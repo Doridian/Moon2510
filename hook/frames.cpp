@@ -16,7 +16,7 @@
 // among the records, as tools/frames.py diff has it) into hook.log, as hex.
 // E2150_FRAMES_PIN: what's pinned, of clock, pace and sse.
 // E2150_CAMERA=X,Y,Z,A,B: the camera put there at the first world tick, as
-// the script natives put it (FUN_005725c0: tiles, and 128ths of pi).
+// the script natives put it (native_put_camera: tiles, and 128ths of pi).
 #include <windows.h>
 #include "trace.h"
 #include "frames.h"
@@ -38,54 +38,56 @@ extern "C" DWORD g_ticks_a_second;      // ticks a second
 extern "C" DWORD g_last_frame_start;    // when the main thread's frame started, the low half
 extern "C" HANDLE g_not_paused_event;   // set while the game isn't paused
 extern "C" DWORD g_longest_frame_interval;  // the longest the tick thread goes on without a
-extern "C" DWORD DAT_00759eec;          // frame, 64 bits; 0: a frame for every tick (0x40ab40)
-extern "C" DWORD g_frame_count;         // the frames drawn since the program started (0x40a980)
+extern "C" DWORD DAT_00759eec;          // frame, 64 bits; 0: a frame for every tick (run_ticks)
+extern "C" DWORD g_frame_count;         // the frames drawn since the program started (run_frames)
 extern "C" unsigned __int64 game_clock();       // the game's clock (src/clock.cpp)
-extern "C" void __stdcall FUN_005725c0(int x, int y, int z, int a, int b, int c, int level);
+extern "C" void __stdcall native_put_camera(int x, int y, int z, int a, int b, int c, int level);
 
 // What the calls take: DWORDs of arguments, and for a pointer among them,
-// which argument it is and how many DWORDs it points at (hashed)
+// which argument it is and how many DWORDs it points at (hashed). And each
+// argument as the port needs it: i a number, f a float, d a double, p an address
 struct Signature {
     const char *name;
     BYTE words;
     BYTE pointer;       // the argument's place, from 1; 0: none
     BYTE pointed;
+    const char *takes;
 };
 
 static const Signature SIGNATURES[] = {
-    { "glBegin", 1, 0, 0 },
-    { "glBindTexture", 2, 0, 0 },
-    { "glBlendFunc", 2, 0, 0 },
-    { "glClear", 1, 0, 0 },
-    { "glClearColor", 4, 0, 0 },
-    { "glClearDepth", 2, 0, 0 },
-    { "glColor3f", 3, 0, 0 },
-    { "glColor3fv", 1, 1, 3 },
-    { "glColor4f", 4, 0, 0 },
-    { "glColor4fv", 1, 1, 4 },
-    { "glDeleteTextures", 2, 2, 1 },    // the game deletes them one by one (0x5f0f70)
-    { "glDepthFunc", 1, 0, 0 },
-    { "glDepthMask", 1, 0, 0 },
-    { "glDisable", 1, 0, 0 },
-    { "glEnable", 1, 0, 0 },
-    { "glEnd", 0, 0, 0 },
-    { "glFinish", 0, 0, 0 },
-    { "glFogfv", 2, 2, 4 },             // only GL_FOG_COLOR (0x5f5080)
-    { "glGenTextures", 1, 0, 0 },       // how many; the names come back later
-    { "glGetString", 1, 0, 0 },
-    { "glLoadIdentity", 0, 0, 0 },
-    { "glMatrixMode", 1, 0, 0 },
-    { "glOrtho", 12, 0, 0 },
-    { "glReadPixels", 6, 0, 0 },
-    { "glShadeModel", 1, 0, 0 },
-    { "glTexCoord2f", 2, 0, 0 },
-    { "glTexCoord2fv", 1, 1, 2 },
-    { "glTexEnvf", 3, 0, 0 },
-    { "glTexImage2D", 8, 0, 0 },        // and its image's hash
-    { "glTexParameterf", 3, 0, 0 },
-    { "glVertex3f", 3, 0, 0 },
-    { "glVertex3fv", 1, 1, 3 },
-    { "wglSwapBuffers", 0, 0, 0 },      // a handle, not the same from run to run
+    { "glBegin", 1, 0, 0, "i" },
+    { "glBindTexture", 2, 0, 0, "ii" },
+    { "glBlendFunc", 2, 0, 0, "ii" },
+    { "glClear", 1, 0, 0, "i" },
+    { "glClearColor", 4, 0, 0, "ffff" },
+    { "glClearDepth", 2, 0, 0, "d" },
+    { "glColor3f", 3, 0, 0, "fff" },
+    { "glColor3fv", 1, 1, 3, "p" },
+    { "glColor4f", 4, 0, 0, "ffff" },
+    { "glColor4fv", 1, 1, 4, "p" },
+    { "glDeleteTextures", 2, 2, 1, "ip" },  // the game deletes them one by one (opengl_release_texture)
+    { "glDepthFunc", 1, 0, 0, "i" },
+    { "glDepthMask", 1, 0, 0, "i" },
+    { "glDisable", 1, 0, 0, "i" },
+    { "glEnable", 1, 0, 0, "i" },
+    { "glEnd", 0, 0, 0, "" },
+    { "glFinish", 0, 0, 0, "" },
+    { "glFogfv", 2, 2, 4, "ip" },  // only GL_FOG_COLOR (opengl_set_fog_colour)
+    { "glGenTextures", 1, 0, 0, "i" },  // how many; the names come back later
+    { "glGetString", 1, 0, 0, "i" },
+    { "glLoadIdentity", 0, 0, 0, "" },
+    { "glMatrixMode", 1, 0, 0, "i" },
+    { "glOrtho", 12, 0, 0, "dddddd" },
+    { "glReadPixels", 6, 0, 0, "iiiiii" },
+    { "glShadeModel", 1, 0, 0, "i" },
+    { "glTexCoord2f", 2, 0, 0, "ff" },
+    { "glTexCoord2fv", 1, 1, 2, "p" },
+    { "glTexEnvf", 3, 0, 0, "iif" },
+    { "glTexImage2D", 8, 0, 0, "iiiiiiiip" },  // and its image's hash
+    { "glTexParameterf", 3, 0, 0, "iif" },
+    { "glVertex3f", 3, 0, 0, "fff" },
+    { "glVertex3fv", 1, 1, 3, "p" },
+    { "wglSwapBuffers", 0, 0, 0, "" },  // a handle, not the same from run to run
 };
 
 // What a call means to the recorder, beyond its record
@@ -373,18 +375,24 @@ static DWORD pixel_size(DWORD format, DWORD type)
     }
 }
 
-// The calls are caught by their arguments on the stack, 4 bytes each: x86-64
-// has them in registers, and records no frames
-#if !defined(PORT) || defined(__i386__)
-#define CATCHES_GL
+// A call's arguments are given on as the original's stack has them, 4 bytes
+// each. The port's are gathered so (moon_gl_call), with the address among them,
+// which a call has one of at most, in full behind them
+#ifdef PORT
+struct Arguments {
+    DWORD words[16];
+    const void *address;
+};
+#define ADDRESS_GIVEN(a, i) (((const Arguments *)(a))->address)
+#else
+#define ADDRESS_GIVEN(a, i) ((const void *)(a)[i])
 #endif
 
-#ifdef CATCHES_GL
 // glTexImage2D's image, and it folded into its texture's hash
 static DWORD image_hash(const DWORD *a)
 {
     DWORD hash = FNV;
-    const BYTE *row = (const BYTE *)a[8];
+    const BYTE *row = (const BYTE *)ADDRESS_GIVEN(a, 8);
     if (row) {
         DWORD width = a[3] * pixel_size(a[6], a[7]);
         for (DWORD y = 0; y < a[4]; y++, row += (width + 3) / 4 * 4)
@@ -424,13 +432,13 @@ static void *__cdecl gl_call(DWORD index, const DWORD *a)
         g_bound = a[1];
     else if (kind == IMAGE)
         image = image_hash(a);
-    else if (kind == DELETED && a[0] == 1 && *(const DWORD *)a[1] < TEXTURES)
-        g_textures[*(const DWORD *)a[1]] = 0;
+    else if (kind == DELETED && a[0] == 1 && *(const DWORD *)ADDRESS_GIVEN(a, 1) < TEXTURES)
+        g_textures[*(const DWORD *)ADDRESS_GIVEN(a, 1)] = 0;
     if (g_file != INVALID_HANDLE_VALUE) {
         const Signature *s = g_signature[index];
         const DWORD *values = a;
         if (s && s->pointer)
-            values = (const DWORD *)a[s->pointer - 1];
+            values = (const DWORD *)ADDRESS_GIVEN(a, s->pointer - 1);
         if (g_inBatch && g_record == g_told && s) {
             char line[96];
             for (DWORD k = 0; k < (DWORD)(s->pointer ? s->pointed : s->words); k++) {
@@ -475,22 +483,68 @@ static void *__cdecl gl_call(DWORD index, const DWORD *a)
 // stack gets the real call's address, and ret goes there, with the
 // registers and the arguments as the game left them
 #ifdef PORT
-// (what gl_call calls wants the stack on 16 bytes; the stubs are made here)
+// (the stubs are made here)
 extern "C" __attribute__((visibility("hidden"))) BYTE moon_gl_stubs[];
-extern "C" void *moon_gl_call(DWORD index, const DWORD *a) { return gl_call(index, a); }
+
+// The registers that x86-64 gives arguments in, as moon_gl_entry keeps them
+struct Registers {
+    unsigned __int64 whole[6];
+    union {
+        float single;
+        double full;
+        char all[16];
+    } broken[8];
+};
+
+extern "C" void *moon_gl_call(DWORD index, const Registers *registers, const unsigned __int64 *stack)
+{
+    Arguments given = {};
+    DWORD *word = given.words;
+    int whole = 0, broken = 0;
+    // (no call that's recorded has more than eight floats)
+    for (const char *take = g_signature[index] ? g_signature[index]->takes : ""; *take; take++)
+        if (*take == 'f')
+            memcpy(word++, &registers->broken[broken++].single, sizeof(float));
+        else if (*take == 'd') {
+            memcpy(word, &registers->broken[broken++].full, sizeof(double));
+            word += 2;
+        } else {
+            unsigned __int64 value = whole < 6 ? registers->whole[whole] : stack[whole - 6];
+            whole++;
+            if (*take == 'p')
+                given.address = (const void *)value;
+            *word++ = (DWORD)value;
+        }
+    return gl_call(index, given.words);
+}
+#ifdef __x86_64__                       // (tools/port.py compiles it for i386 too, only to ask for sizes)
 __asm__(".text\n"
-        "moon_gl_entry:\n"
-        "pusha\n"
-        "movl %esp, %ebp\n"
-        "leal 40(%ebp), %eax\n"
-        "andl $-16, %esp\n"
-        "subl $8, %esp\n"
-        "pushl %eax\n"
-        "pushl 32(%ebp)\n"
+        "moon_gl_entry:\n"              // the stack is on 16 bytes, by the index
+        "subq $176, %rsp\n"
+        "movq %rdi, (%rsp)\n"
+        "movq %rsi, 8(%rsp)\n"
+        "movq %rdx, 16(%rsp)\n"
+        "movq %rcx, 24(%rsp)\n"
+        "movq %r8, 32(%rsp)\n"
+        "movq %r9, 40(%rsp)\n"
+        ".irp n, 0, 1, 2, 3, 4, 5, 6, 7\n"
+        "movaps %xmm\\n, 48 + 16 * \\n(%rsp)\n"
+        ".endr\n"
+        "movl 176(%rsp), %edi\n"
+        "movq %rsp, %rsi\n"
+        "leaq 192(%rsp), %rdx\n"        // past the index and the return address
         "call moon_gl_call\n"
-        "movl %ebp, %esp\n"
-        "movl %eax, 32(%esp)\n"
-        "popa\n"
+        "movq %rax, 176(%rsp)\n"
+        ".irp n, 0, 1, 2, 3, 4, 5, 6, 7\n"
+        "movaps 48 + 16 * \\n(%rsp), %xmm\\n\n"
+        ".endr\n"
+        "movq (%rsp), %rdi\n"
+        "movq 8(%rsp), %rsi\n"
+        "movq 16(%rsp), %rdx\n"
+        "movq 24(%rsp), %rcx\n"
+        "movq 32(%rsp), %r8\n"
+        "movq 40(%rsp), %r9\n"
+        "addq $176, %rsp\n"
         "ret\n"
         ".globl moon_gl_stubs\n"
         "moon_gl_stubs:\n"
@@ -500,6 +554,7 @@ __asm__(".text\n"
         ".byte 0xe9\n.long moon_gl_entry - . - 4\n"    // jmp rel32
         ".set index, index + 1\n"
         ".endr\n");
+#endif
 #else
 static __declspec(naked) void gl_entry()
 {
@@ -515,7 +570,6 @@ static __declspec(naked) void gl_entry()
         ret
     }
 }
-#endif
 #endif
 
 // --- installing ----------------------------------------------------------------
@@ -535,7 +589,6 @@ static Kind kind_of(const char *name)
     return OTHER;
 }
 
-#ifdef CATCHES_GL
 // The executable's GetProcAddress: for g_OpenGLProcs' names from OpenGL,
 // their stubs
 static FARPROC WINAPI get_proc_address(HMODULE module, LPCSTR name)
@@ -551,17 +604,14 @@ static FARPROC WINAPI get_proc_address(HMODULE module, LPCSTR name)
             }
     return p;
 }
-#endif
 
 #ifdef PORT
 // The linker sends the game's calls of the two here (tools/port.py, PROBED)
 extern "C" FARPROC __real_GetProcAddress(HMODULE module, LPCSTR name);
 extern "C" FARPROC __wrap_GetProcAddress(HMODULE module, LPCSTR name)
 {
-#ifdef CATCHES_GL
     if (g_getProcAddress)
         return get_proc_address(module, name);
-#endif
     return __real_GetProcAddress(module, name);
 }
 
@@ -669,9 +719,6 @@ void frames_install()
     pins_install();
     if (!GetEnvironmentVariableA("E2150_FRAMES", text, sizeof text))
         return;
-#ifndef CATCHES_GL
-    say("hook: frames: only the 32-bit build records them\r\n");
-#else
     const char *p = text;
     while (g_wantedCount < MAX_FRAMES && number(p, n))
         g_wanted[g_wantedCount++] = (DWORD)n;
@@ -720,7 +767,6 @@ void frames_install()
     wsprintfA(line, "hook: %d frames to record, pins %lu%s\r\n", g_wantedCount, g_pins,
               g_cameraSet ? ", the camera put" : "");
     say(line);
-#endif
 }
 
 void clock_step()
@@ -730,7 +776,7 @@ void clock_step()
         bool first = !g_clockPinned;
         if (first)
             ((DWORD *)&g_clock)[1] = 0x10000;
-        g_clock += (DWORD)(g_clock_rate * 1000) / g_ticks_a_second;  // a tick's time, as 0x40ab40 has it
+        g_clock += (DWORD)(g_clock_rate * 1000) / g_ticks_a_second;  // a tick's time, as run_ticks has it
         g_clockPinned = true;
         // The main thread, done with a frame, sleeps for what's left of its
         // time: the low halves of the clock then and now, subtracted. Between
@@ -754,7 +800,7 @@ void frames_before_tick()
         g_frame_count = FRAME_COUNTER + g_ticks;
         // draw_screen draws less far after frames that took over a twelfth of a
         // second, the menus' and the level's first among them: from here as
-        // far as it may (prepare_seen_cells and 0x617cc0 cut it to that)
+        // far as it may (prepare_seen_cells and find_cell_fog cut it to that)
         if (!g_ticks)
             g_draw_distance = 1000.0f;
     }
@@ -764,5 +810,5 @@ void frames_before_tick()
 void frames_after_tick()
 {
     if (!g_ticks++ && g_cameraSet)
-        FUN_005725c0(g_camera[0], g_camera[1], g_camera[2], g_camera[3], g_camera[4], 0, 0);
+        native_put_camera(g_camera[0], g_camera[1], g_camera[2], g_camera[3], g_camera[4], 0, 0);
 }

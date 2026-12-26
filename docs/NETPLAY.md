@@ -35,7 +35,7 @@ bytes and the number of the player they're from.
 | kind | what | written by | carried out by |
 |---|---|---|---|
 | 0 | a command (`CommandMessage`) | `give_command` | `command_received` |
-| 1, 2 | a record of the production | `send_record_added`, `send_record_changed` | `FUN_004c99a0`, `FUN_004c9d00` |
+| 1, 2 | a record of the production | `send_record_added`, `send_record_changed` | `order_record_added`, `order_record_changed` |
 | 3 | a player's files (`PlayerFilesMessage`) | `send_player_files` | `player_files_received` |
 
 A command:
@@ -142,7 +142,7 @@ rest is trust. Machines that have drifted apart go on so, unnoticed.
 What the worlds' agreeing rests on:
 
 - `g_random_state`, the world's random numbers, starts at 1 on every machine
-  (`FUN_0063cc90`), and so do six numbers beside it. `g_second_random_state` is for marks on the
+  (`start_network_game`), and so do six numbers beside it. `g_second_random_state` is for marks on the
   ground and other looks, and may differ once a game runs.
 - The programs must be the same: the host's state begins with the id of its
   executable, and a guest with another one can't join. The kind of game, the
@@ -230,13 +230,13 @@ A connector of the port's fills in:
 | | |
 |---|---|
 | `send_to_others` | a message to all the others |
-| `FUN_00696a70`, `FUN_006969b0` | the next message, from any player or from one |
+| `next_setup_message`, `next_setup_message_of` | the next message, from any player or from one |
 | `put_player_out` | a player put out |
-| `FUN_00696c90`, `FUN_00696ad0`, `FUN_00696ea0` | the session's description read, set, and that of one found |
+| `read_session_description`, `set_session_description`, `read_found_session_description` | the session's description read, set, and that of one found |
 | `network_player_flags` | who is the host |
-| `g_turns_mutex`, `g_players_changed`, `DAT_00a3e9e0`, `g_own_player` | held while they look; something changed; the host was heard of; the own player |
+| `g_turns_mutex`, `g_players_changed`, `g_host_last_heard`, `g_own_player` | held while they look; something changed; the host was heard of; the own player |
 
-`FUN_00685330`, `FUN_006954b0` and `FUN_00695d60` belong to the matchmaker,
+`send_lobby_line`, `tell_lobby_of_game` and `tell_matchmaker_left` belong to the matchmaker,
 and can do nothing.
 
 The files sent beside the turns (`src/transfers.cpp`), the thread
@@ -283,17 +283,16 @@ hosting or joining says that it isn't in this build.
 **The library is opened by the first `link_host` or `link_join`**, by its path
 beside the program and no other, and has to have the number of this version
 (`moon_net_version`). It isn't linked in, because Go starts with the program it's
-in: six more threads, handlers of its own for five signals and, at 32 bits, 600 MB
-of address space, in every game played alone. Once open it can't be closed. Go also
-sets the x87's control word (0x27f) of a thread that first calls it on i386;
-`hublink.cpp` puts that, MXCSR and the blocked signals back after each call, and the
+in: six more threads and handlers of its own for five signals, in every game played
+alone. Once open it can't be closed. `hublink.cpp` puts the x87's control word, MXCSR
+and the blocked signals back after each call, and the
 program's signal handlers after Go's start, so that a fault still ends in
 `moon2510.log`. SIGURG stays Go's: its threads interrupt each other by it, and one
 may, seldom, cut short a wait of the game's thread that has just been in the library.
 
 **Host and hub.** A program that makes the session has the hub in it, and the session
 ends with it: the others are told so at once, or find out by the silence if it
-crashed. `moon2510-hub` runs without a game; there the first to join is the host, and
+crashed. Somebody put out just before is still told that. `moon2510-hub` runs without a game; there the first to join is the host, and
 when it goes, the lowest number still there is.
 
 ### What goes over the network
@@ -415,7 +414,7 @@ network), then runs the hub's tests, with Go's race detector (a network that los
 5 and 20 of a hundred packets and swaps others, a client that goes silently, the host's
 going, another certificate and key, garbage from clients and from a hub, floods, a
 full session, and `attack_test.go`, what a review of the hub found: guests that don't
-read, forged and half handshakes, old invites), then two programs of 32 and 64 bits in all four pairings by link.h:
+read, forged and half handshakes, old invites), then two programs by link.h:
 control words, signals and handlers looked at before and after every call, faults
 that must reach the program's own report.
 
@@ -501,12 +500,11 @@ its own process on a hidden display, and compares their traces with each other
 tick for tick as they're written:
 
 ```
-export MOON_GAME=lostsouls
-tools/port.py link --bits 32 --window x11 --harness     # and --bits 64
-tools/port.py link --bits 32 --window x11 --harness --net hub    # the same over the port's own hub
+tools/port.py link --harness
+tools/port.py link --harness --net hub                  # the same over the port's own hub
 make hub                                                # and that as a program of its own
 make net-check                                          # what's to hold, some minutes
-tools/netplay.py --players 2 --bits 32,64 --orders --loss 5 --delay 40 --jitter 60 --ticks 20000 \
+tools/netplay.py --players 2 --orders --loss 5 --delay 40 --jitter 60 --ticks 20000 \
     --map 6 --boxes 0x45e:3,0x461:0,0x52f:3,0x530:3
 ```
 
@@ -553,8 +551,9 @@ isn't compared any more.
 vehicles attack each other, and the other has to find and destroy the last.
 
 `tools/net_pages.py` clicks through the menu's pages with two programs: every wrong
-invite, a good one, long ones, one changed by single keys, a player put out, the new
-invite, the host that leaves. `--shots DIR` takes pictures; `--card --renderer vulkan` has
+invite, a good one, long ones, one changed by single keys, a guest that leaves before its
+page's first tick, a player put out, the new invite, the host that leaves, a guest that
+stands still for 45 seconds. `--shots DIR` takes pictures; `--card --renderer vulkan` has
 Vulkan draw them. There every session listens on 127.0.0.1, also with other computers
 allowed on the page.
 
@@ -631,12 +630,19 @@ And without one:
   waiting for it. If it never comes it isn't put out, and the game stands for good.
 - **`alone`** The same if the last other machine leaves in a pause that began
   while the game waited.
+- **`drawn`** The thread that receives messages shows who's waited for, a pause and its end
+  itself, and gives the order that a player has left. The main thread
+  lays out its own texts meanwhile, chat lines for one, with the same buffers
+  (`Window::make_text_images`), and reads what the other has just freed. In the port that
+  thread only notes what there is, and the next frame shows it (`port/runtime/turnsframe.h`).
+  `turns_check.py` finds whatever it shows itself again; `tools/attack_games.py text-race`
+  has a guest that chats without end and is silent most of the time.
 
 One fault that this list used to have is none. The machine that decides reads
 the byte of `STATE_PAUSE` from the wrong place, where there's always 0; but no
 machine ever sends anything else, as a player pauses the game by an order.
 
-Two more lie outside the queue:
+Three more lie outside the queue:
 
 - **What's on a building's weapon taken off alone.** The construction dialog gives
   an order for it (0x157 with bit 2 and entry -1), and when the weapon has turned round,
@@ -644,7 +650,7 @@ Two more lie outside the queue:
   machines of a network game with it, as each carries the order out: its own code run in the
   emulator faults on reading that entry, or, if there's something to read there, on the
   object that wasn't made. A building whose weapon doesn't turn has the same fault in
-  `CActive::FUN_00410d60`, by the order itself. The port only takes it off, in both.
+  `CActive::change_weapon`, by the order itself. The port only takes it off, in both.
   `MOON_TAKE_OFF=TICK` (port/harness/device.cpp) has the harness do it with every
   building of a game: a mission's 15 weapons stay and lose what was on them. Without the
   mends the port crashes at the first, either way.
@@ -652,6 +658,12 @@ Two more lie outside the queue:
   it has compared the host's game with its own files, and one that was ready for
   one map stays so when the host takes another. The port's guest says so only
   once it has looked, at once then, and the host asks again after each change.
+- **Left before the host has named it.** A guest that goes back from the session's page
+  looks for itself among the players of the host's last state, and leaves the session if it's
+  there. In the page's first two ticks it has read none yet, and one without a place on the map
+  is never among them. It went back all the same but stayed connected, silent, until the host put it
+  out after 45 seconds, and that made the invite no good for anybody. The port's
+  guest leaves in any case.
 
 The new host is the hub's to name.
 
@@ -696,7 +708,35 @@ What isn't prevented:
   takeover can put orders into a turn in another player's name.
 - **Another program that says it's this one.** What "The same game" compares is what
   the other side says of itself. It's there for mistakes, not for cheats.
-- **Floods.** Nothing limits how many good messages come.
+- **Floods.** Nothing limits how many good messages come. Chat is one: a frame lays out
+  all lines that came during the last one, so a machine that takes longer for a line than
+  the next one takes to come has longer and longer frames, until the flood ends.
+
+### Still open
+
+Found in a review in December 2026 and left for later. A player with a changed program can
+end or stop the others' games with them. An honest one comes to none of them, as far as is
+known, but the silence: a very bad connection does the same. Until they're mended, **an invite is only for people one trusts**. Somebody
+without the invite reaches none of them. Nothing was found by which another player's
+program could be made to run code or give out files; that's no proof that there's nothing.
+
+`tools/attack_check.py` and `tools/attack_games.py` show the ones with a name in
+brackets, and fail as long as they're there; so they're in no `make` target.
+
+| who | what happens | mend |
+|---|---|---|
+| a guest | Two orders of 200 KB make a turn larger than a message may be (256 KB). It never arrives: the game stands, and honest guests are put out after 45 seconds (`turn_too_large`, `large-orders`) | a limit for an order, some KB, and one for a turn's sum: the rest goes in the next turn |
+| a guest | Orders numbered up to 16,384 ahead are kept for good: 28 messages, 2 MB, keep the host busy for 21 seconds (`orders_kept`) | some dozens ahead, and a limit of waiting orders and bytes for each player |
+| a guest | 16 bytes that claim 16,000 orders have all others asked for them again and again: 1.8 MB a second in a game of eight (`orders_that_never_come`) | the same limit, and only a few missing ones asked for at a time |
+| a guest | Silent three seconds of every four, it slows the game to a crawl and is never put out | each player's waiting time added up and shown, and the host may put the player out |
+| a guest | The order that a player has left (0xae), given for another: that one's things are gone | taken from the machine that decides alone |
+| any player, with `moon2510-hub` | A part of a file while the game stands after the host has left makes its sender the one that decides (`place_taken`) | such parts refused while no files are sent, and never a reason to change who decides |
+| the host | Its values for the script's variables include the script's state, an index that nobody checks: guests crash as the game starts (`script-state`) | a guest keeps its own first two, and the state is checked |
+| the host | Turns up to 16,384 ahead are all kept: 572 MB in a guest (`turns_kept`) | as for orders |
+
+The limits' numbers should come from what real games send (the largest order and turn, the
+longest gap), with much room above: a good player with a bad connection must never be
+put out by one.
 
 ## The same game
 
@@ -721,7 +761,7 @@ its own (port/runtime/samegame.cpp):
 
 | what | of | when it differs |
 |---|---|---|
-| the program | its sources: `src/`, `port/` without tests and harness (tools/port.py), so 32 and 64 bits, Windows and Linux count as the same | the guest leaves |
+| the program | its sources: `src/`, `port/` without tests and harness (tools/port.py), so Windows and Linux count as the same | the guest leaves |
 | the parameters | the `.par` files loaded | the guest leaves |
 | the units' scripts | all in the index | the guest leaves |
 | the models | every `.msh`: a shot starts where its model's muzzle is | the guest leaves |
@@ -758,8 +798,8 @@ players are told once whose game it is. The tick is in the log. Both machines' l
 get both sums of each level and the last 64 orders. The game goes on: nobody is
 put out for it.
 
-A sum takes 0.07 ms at 64 bits and 0.1 ms at 32 in a battle of 2,900 objects,
-whose ticks take 6 and 9 ms (`MOON_TIME_SUMS=1` tells it for any game of the
+A sum takes 0.07 ms in a battle of 2,900 objects,
+whose ticks take 6 ms (`MOON_TIME_SUMS=1` tells it for any game of the
 harness). With one in every 8 turns that's less than two thousandths of the time.
 `tools/netplay.py --cheat N` shows that it's found out: worlds that part at tick
 6169 are told at 6175.
@@ -783,8 +823,8 @@ stands in its way, read in the code and not tried:
 - **The level shown isn't the same on all machines.** `g_current_level` is the
   level being worked on. `tick_world` sets it for each level in turn, but
   leaves it at the one shown (`current_view_level`) at its end, and the next
-  tick calls `FUN_005715a0`, `FUN_004b55c0`, each player's `FUN_0046df20` and
-  `FUN_00571440` before it sets it again; the turns' orders are carried out then
+  tick calls `save_last_when_due`, `age_search_budgets`, each player's `tick` and
+  `tick_campaign` before it sets it again; the turns' orders are carried out then
   too. What these read by `g_current_level` would differ between machines. With
   one level it can't. What an order can reach reads it in the ways' bounds
   (`src/regionways.cpp`), the ground under a site (`src/site.cpp`), `src/unitroot.cpp`,

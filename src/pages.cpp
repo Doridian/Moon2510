@@ -16,6 +16,8 @@
 #include "buildingkind.h"
 #include "gamestate.h"
 #include "objectkind.h"
+#include "windowmessages.h"
+#include "constructionids.h"
 
 // The null object this file's slots are set to: 0, in .rdata
 static CountedObject *const g_null_object_pages = 0;
@@ -24,7 +26,6 @@ extern "C" CountedObject *g_selected_object;
 // Which panels are shown: bit 4 the game's pages, 5 the labs' and factories'
 extern "C" unsigned g_panels_shown;
 extern "C" int g_game_state;            // the game's state (src/natives_player.cpp)
-extern "C" float g_screen_scale;        // the interface's scale
 class CommandType;
 extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
 
@@ -178,17 +179,17 @@ static __forceinline void name_of(int id, WideText &name)
 
 // --- the options ------------------------------------------------------------
 
-extern "C" void __stdcall FUN_004d3330(int value)
+extern "C" void __stdcall set_right_button_switches_tab(int value)
 {
     g_right_button_switches_tab = value;
 }
 
-extern "C" void __stdcall FUN_004d3340(int value)
+extern "C" void __stdcall set_research_tips_shown(int value)
 {
     g_research_tips_shown = value;
 }
 
-extern "C" void __stdcall FUN_004d3350(int value)
+extern "C" void __stdcall set_research_numbers_shown(int value)
 {
     g_research_numbers_shown = value;
 }
@@ -203,15 +204,15 @@ SelectionPage *SelectionPage::own_deleting_destructor(unsigned flags)
     return this;
 }
 
-void SelectionPage::set_bars(int a, int most, int b, int most_b)
+void SelectionPage::set_bars(int hit_points, int most_hit_points, int shield, int most_shield)
 {
-    if (hit_point_bar && most > 0)
-        hit_point_bar->set_value(a * 100 / most);
-    if (short_hit_point_bar && most > 0)
-        short_hit_point_bar->set_value(a * 100 / most);
+    if (hit_point_bar && most_hit_points > 0)
+        hit_point_bar->set_value(hit_points * 100 / most_hit_points);
+    if (short_hit_point_bar && most_hit_points > 0)
+        short_hit_point_bar->set_value(hit_points * 100 / most_hit_points);
     // The first bar alone, or its other one beside the second
     if (shield_bar) {
-        if (most_b > 0) {
+        if (most_shield > 0) {
             if (!shield_bar->visible()) {
                 shield_bar->set_shown(5);
                 if (hit_point_bar)
@@ -219,7 +220,7 @@ void SelectionPage::set_bars(int a, int most, int b, int most_b)
                 if (short_hit_point_bar)
                     short_hit_point_bar->set_shown(5);
             }
-            shield_bar->set_value(b * 100 / most_b);
+            shield_bar->set_value(shield * 100 / most_shield);
         } else if (shield_bar->visible()) {
             shield_bar->set_shown(0);
             if (hit_point_bar)
@@ -348,7 +349,7 @@ void SelectionPage::close_command_buttons()
         command_buttons.elements[i]->close();
     command_buttons.clear();
     close_tips(command_tips);
-    field_160.clear();
+    commands_with_tip.clear();
     command_tip_texts.empty();
     command_indices.clear();
 }
@@ -470,7 +471,7 @@ extern "C" const MeshPose *__stdcall object_meshes(MapObject *object,
 }
 
 // A production record's meshes: what it makes, and the equipment
-extern "C" const MeshPose *__stdcall FUN_004e47c0(const ProductionRecord *record,
+extern "C" const MeshPose *__stdcall load_record_meshes(const ProductionRecord *record,
                                                         Mesh **meshes, int page)
 {
     if (record->product != -1) {
@@ -576,10 +577,10 @@ extern "C" const MeshPose *__stdcall icon_meshes(int id, Mesh **meshes, int page
 }
 
 // A picture's by its number
-extern "C" const MeshPose *__stdcall FUN_004e4f30(int number, Mesh **meshes,
+extern "C" const MeshPose *__stdcall picture_meshes(int number, Mesh **meshes,
                                                         int page)
 {
-    ParameterValue *values = g_parameters.FUN_004ba750(number);
+    ParameterValue *values = g_parameters.special_mesh_values(number);
     const MeshPose *look = look_of(values[1].word, page);
     Mesh *mesh = load_mesh(values[0].text);
     if (!mesh)
@@ -602,21 +603,21 @@ extern "C" const MeshPose *__stdcall object_meshes(MapObject *object,
 // How fast the pages' meshes turn
 
 // The keyboard, by key (DirectInput's codes): bit 7 while it's down
-extern "C" BYTE DAT_00a3d43d;           // control,
-extern "C" BYTE DAT_00a3d4bd;           // the right one
+extern "C" BYTE g_left_control_key;     // control,
+extern "C" BYTE g_right_control_key;    // the right one
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
 extern "C" int g_mouse_position_y;
-extern "C" BYTE DAT_00a3d458;           // and alt
-extern "C" BYTE DAT_00a3d4d8;
+extern "C" BYTE g_left_alt_key;         // and alt
+extern "C" BYTE g_right_alt_key;
 
 static __forceinline int control_down()
 {
-    return DAT_00a3d43d & 0x80 || DAT_00a3d4bd & 0x80;
+    return g_left_control_key & 0x80 || g_right_control_key & 0x80;
 }
 
 static __forceinline int alt_down()
 {
-    return DAT_00a3d458 & 0x80 || DAT_00a3d4d8 & 0x80;
+    return g_left_alt_key & 0x80 || g_right_alt_key & 0x80;
 }
 
 // A page's own arrays of words, as they are made and destroyed
@@ -668,7 +669,7 @@ static __forceinline int ordered(int id)
     PlayerPart *part = g_interface->get_part();
     OrderedVehicleArray *orders = &part->player->ordered_vehicles;
     for (int i = 0; i < orders->count; i++)
-        if (orders->elements[i].command && orders->elements[i].command->field_1c == id
+        if (orders->elements[i].command && orders->elements[i].command->entry == id
             && orders->elements[i].paying_part == part)
             count++;
     return count;
@@ -1088,7 +1089,7 @@ int BuildPage::own_item_pressed(int index, int twice)
 int BuildPage::own_item_right_pressed(int index)
 {
     if (ordered_counts.elements[index] > 0) {
-        g_interface->FUN_0048e1a0(building_ids.elements[index]);
+        g_interface->take_back_order(building_ids.elements[index]);
         return 1;
     }
     return 0;
@@ -1096,7 +1097,7 @@ int BuildPage::own_item_right_pressed(int index)
 
 float BuildPage::own_turning_speed(int)
 {
-    return DAT_00733cc8;
+    return g_buildable_turning_speed;
 }
 
 const MeshPose *BuildPage::own_get_item_meshes(int index, Mesh **meshes)
@@ -1166,7 +1167,7 @@ STATIC_TEXT(g_interface_our_base_prefix_in_pages_text, destruct_interface_our_ba
 STATIC_TEXT(g_buildings_page_number_text, destruct_buildings_page_number_text)
 STATIC_TEXT(g_buildings_page_name_text, destruct_buildings_page_name_text)
 extern "C" BYTE g_refill_statics_3;
-extern "C" int DAT_00746590;            // the buildings are numbered
+extern "C" int g_shows_building_numbers;  // the buildings are numbered
 // The player's buildings, by their entries' ids, into an array
 extern "C" void __stdcall find_unit_makers(ObjectArray *buildings);
 
@@ -1216,7 +1217,7 @@ int BuildingsPage::make_buildings_page(TabControl *tabs, int index)
 int BuildingsPage::own_page_message(unsigned message, unsigned id, unsigned position)
 {
     switch (message) {
-    case 2:
+    case TOLD_CLOSED:
         empty_objects(g_page_buildings);
         shown_hit_points.clear();
         shown_shields.clear();
@@ -1321,7 +1322,7 @@ void BuildingsPage::refill()
     first_after_filling = first_item;
     begin_filling();
     for (i = 0; i < count; i++) {
-        if (building_of(i)->number != -1 && DAT_00746590) {
+        if (building_of(i)->number != -1 && g_shows_building_numbers) {
             if (g_interface->get_part()->is_base == 1)
                 format_wide(&g_buildings_page_number_text, L"%s%d",
                             g_interface_our_base_prefix_in_pages_text.buffer->text,
@@ -1345,7 +1346,7 @@ void BuildingsPage::refill()
 
 float BuildingsPage::own_turning_speed(int)
 {
-    return DAT_00733cc4;
+    return g_building_list_turning_speed;
 }
 
 const MeshPose *BuildingsPage::own_get_item_meshes(int index, Mesh **meshes)
@@ -1416,7 +1417,7 @@ void PlatoonsPage::refresh()
     }
 }
 
-void PlatoonsPage::FUN_004effd0()
+void PlatoonsPage::forget_platoons()
 {
     forget_meshes();
 }
@@ -1473,7 +1474,7 @@ void PlatoonsPage::refill()
 
 float PlatoonsPage::own_turning_speed(int)
 {
-    return DAT_00733cc0;
+    return g_platoon_turning_speed;
 }
 
 const MeshPose *PlatoonsPage::own_get_item_meshes(int index, Mesh **meshes)
@@ -1522,7 +1523,7 @@ static __forceinline int height_of(const RECT &rect)
 // language table
 extern "C" VehicleArray g_vehicles_by_sort[14];
 extern "C" WideText g_vehicle_sort_names[14];
-extern "C" const char *DAT_007465b8[14];
+extern "C" const char *g_vehicle_sort_name_keys[14];
 STATIC_TEXT(g_tab_selection_long_text, destruct_tab_selection_long_text)
 STATIC_TEXT(g_tab_selection_short_text, destruct_tab_selection_short_text)
 STATIC_TEXT(g_vehicles_page_name_text, destruct_vehicles_page_name_text)
@@ -1530,7 +1531,7 @@ extern "C" BYTE g_refill_statics_5;
 STATIC_TEXT(g_shown_vehicle_name_text, destruct_shown_vehicle_name_text)
 extern "C" BYTE g_refill_sorts_statics;
 // The sorts each race can have, a bit each
-extern "C" const unsigned DAT_00746674[4];
+extern "C" const unsigned g_possible_vehicle_sorts[4];
 extern "C" BYTE g_make_vehicles_page_statics;
 
 // A page's arrays of words, twelve of them, as the compiler constructs and
@@ -1664,7 +1665,7 @@ int VehiclesPage::make_vehicles_page(TabControl *tabs, int index)
 int VehiclesPage::own_page_message(unsigned message, unsigned id, unsigned position)
 {
     switch (message) {
-    case 0x11: {
+    case TOLD_LINE_CHOSEN: {
         int line = sort_list->selection();
         int old = chosen_sort;
         if (line != -1 && line < listed_sorts.count) {
@@ -1680,7 +1681,7 @@ int VehiclesPage::own_page_message(unsigned message, unsigned id, unsigned posit
             refill();
         return 1;
     }
-    case 2:
+    case TOLD_CLOSED:
         if (g_interface)
             g_interface->vehicles_sort = chosen_sort;
         for (int i = 0; i < 14; i++) {
@@ -1845,7 +1846,7 @@ void VehiclesPage::make_sort_list()
     }
     ListControl *list = (ListControl *)allocate_cleared(sizeof *list);
     sort_list = list ? list->construct() : 0;
-    sort_list->make_list(0x90000400, &rect, this, 0x6013, 0);
+    sort_list->make_list(0x90000400, &rect, this, ITEMS_SORTS, 0);
     refill_sorts();
 }
 
@@ -1857,7 +1858,7 @@ void VehiclesPage::fill_sort_list(int choose)
     for (int sort = 0, line = 0; sort < 14; sort++)
         if (present_sorts & 1 << sort) {
             if (!g_vehicle_sort_names[sort].buffer->length)
-                look_up_text(&g_vehicle_sort_names[sort], DAT_007465b8[sort]);
+                look_up_text(&g_vehicle_sort_names[sort], g_vehicle_sort_name_keys[sort]);
             sort_list->append(g_vehicle_sort_names[sort].buffer->text, 0);
             int index = listed_sorts.count;
             listed_sorts.set_size_called(index + 1, -1, 1);
@@ -2035,7 +2036,7 @@ void VehiclesPage::refill_sorts()
     }
     begin_filling();
     unsigned chosen = chosen_sort >= 0 ? 1 << chosen_sort : 0;
-    possible_sorts = DAT_00746674[g_interface->get_part()->player->race];
+    possible_sorts = g_possible_vehicle_sorts[g_interface->get_part()->player->race];
     present_sorts = 0;
     VehicleArray **vehicles = g_interface->get_part()->vehicles_slot();
     while (List<ByDeleting>::next_live(*vehicles, i)) {
@@ -2523,7 +2524,7 @@ void ProductionPanel::show_kept_place(CountedObject *object)
 // Whether there's a page of a kind of buildings: the third is there when it
 // can be told to build one of some walls and tunnels, and any when its player's race has
 // a building of it
-extern "C" int __stdcall LS_004f40d0(CActive *object, int kind)
+extern "C" int __stdcall has_build_page(CActive *object, int kind)
 {
     if (kind == 2 && object
         && (object->has_command(0x27) || object->has_command(0x28)
@@ -2552,10 +2553,10 @@ void ProductionPanel::show_builder(CountedObject *object)
     close_page_tips();
     TabControl *tabs = (TabControl *)allocate_cleared(sizeof *tabs);
     page_tabs = tabs ? tabs->construct() : 0;
-    page_tabs->make_tabs(0x90000000, TEMPORARY(inner_place()), this, 0x6014, 0);
+    page_tabs->make_tabs(0x90000000, TEMPORARY(inner_place()), this, CONSTRUCTION_KINDS, 0);
     set_vehicle(g_page_builder, object);
     for (int i = 0, tab = 0; i < 4; i++) {
-        if (!LS_004f40d0((CActive *)g_page_builder, i))
+        if (!has_build_page((CActive *)g_page_builder, i))
             continue;
         BuilderPage *memory = (BuilderPage *)allocate_cleared(sizeof *memory);
         BuilderPage *page = memory ? memory->construct() : 0;
@@ -2653,7 +2654,7 @@ void ProductionPage::refresh()
         look_up_text(&limit, "translateUnitLimitReached");
     if (!g_production_building)
         return;
-    int made = g_production_building->FUN_0042ee30();
+    int made = g_production_building->get_record_being_made();
     int state = g_production_building->state;
     if (state != 1 || record_being_made != made) {
         if (progress_item != -1 && is_held_by_limit) {
@@ -2667,16 +2668,16 @@ void ProductionPage::refresh()
         if (progress_item == -1) {
             int index = record_ids.index_of(made);
             if (index != -1) {
-                ticks_whole = g_production_building->FUN_0042ee40();
-                ticks_done = g_production_building->FUN_0042ee60();
+                ticks_whole = g_production_building->build_ticks_in_all();
+                ticks_done = g_production_building->build_ticks_left();
                 show_progress_bar(index, ticks_whole, ticks_whole - ticks_done);
-                is_held_by_limit = g_production_building->FUN_0042ee80();
+                is_held_by_limit = g_production_building->is_held_by_units_limit();
                 if (is_held_by_limit)
                     set_own_tip_text(index, &limit);
             }
         } else {
-            int done = g_production_building->FUN_0042ee60();
-            int all = g_production_building->FUN_0042ee40();
+            int done = g_production_building->build_ticks_left();
+            int all = g_production_building->build_ticks_in_all();
             if (done != ticks_done || all != ticks_whole) {
                 ticks_done = done;
                 if (all != ticks_whole) {
@@ -2693,7 +2694,7 @@ void ProductionPage::refresh()
                         progress_bar->set_value(progress_left);
                 }
             }
-            int held = g_production_building->FUN_0042ee80();
+            int held = g_production_building->is_held_by_units_limit();
             if (held != is_held_by_limit) {
                 is_held_by_limit = held;
                 if (progress_item != -1)
@@ -2702,13 +2703,13 @@ void ProductionPage::refresh()
         }
     }
     int was = is_repeating;
-    is_repeating = g_production_building->FUN_0042ed10();
+    is_repeating = g_production_building->is_repeating_production();
     int changed = 0;
     if (is_repeating != was)
         changed = 1;
     for (int i = 0, count = record_ids.count; i < count; i++) {
-        int next = g_production_building->FUN_0042edb0(record_ids.elements[i]);
-        int all = g_production_building->FUN_0042ee00(record_ids.elements[i]);
+        int next = g_production_building->count_still_queued(record_ids.elements[i]);
+        int all = g_production_building->count_queued(record_ids.elements[i]);
         if (next != next_counts.elements[i] || is_repeating && all != queued_counts.elements[i] ||
             changed) {
             START_STATIC(g_production_refreshed_count_text, g_refresh_statics_5, 1,
@@ -2767,7 +2768,7 @@ void ProductionPage::refill()
             own = &g_interface->get_part()->player->research->records[1];
         more = 0;
     }
-    is_repeating = g_production_building->FUN_0042ed10();
+    is_repeating = g_production_building->is_repeating_production();
     int first = 0;
     int last = 0;
     do {
@@ -2785,8 +2786,8 @@ void ProductionPage::refill()
             if (!(record_kinds & records->elements[i].kind_flags))
                 continue;
             int id = records->elements[i].record_id;
-            int next = g_production_building->FUN_0042edb0(id);
-            int all = g_production_building->FUN_0042ee00(id);
+            int next = g_production_building->count_still_queued(id);
+            int all = g_production_building->count_queued(id);
             record_ids.add(id);
             next_counts.add(next);
             queued_counts.add(all);
@@ -2801,7 +2802,7 @@ void ProductionPage::refill()
                     if (!g_new_unit_group_format_in_pages_text.buffer->length)
                         look_up_text(&g_new_unit_group_format_in_pages_text, "translateNewUnitGroupFormat");
                     format_wide(&g_production_group_text, g_new_unit_group_format_in_pages_text.buffer->text,
-                                 groups->elements[place].group_buttons.elements[group].field_4 + 1);
+                                 groups->elements[place].group_buttons.elements[group].group_number + 1);
                     WideText &name = g_production_name_text;
                     name.append('\n');
                     name.append(g_production_group_text.buffer->text);
@@ -2809,8 +2810,9 @@ void ProductionPage::refill()
             }
             format_wide(&g_production_number_text, L"%d", records->elements[i].cost);
             count_text(g_production_count_text, next, all);
-            int making = g_production_building->FUN_0042ee30() == id && g_production_building->state == 1;
-            if (making && g_production_building->FUN_0042ee80()) {
+            int making = g_production_building->get_record_being_made() == id && g_production_building->state
+                == 1;
+            if (making && g_production_building->is_held_by_units_limit()) {
                 is_held_by_limit = 1;
                 share_text(g_production_limit_text, g_unit_limit_reached_text);
             } else
@@ -2819,8 +2821,8 @@ void ProductionPage::refill()
                      &g_production_limit_text, -1, -1);
             if (making) {
                 record_being_made = id;
-                ticks_whole = g_production_building->FUN_0042ee40();
-                ticks_done = g_production_building->FUN_0042ee60();
+                ticks_whole = g_production_building->build_ticks_in_all();
+                ticks_done = g_production_building->build_ticks_left();
                 show_progress_bar(record_ids.count - 1, ticks_whole, ticks_whole - ticks_done);
             }
         }
@@ -2831,14 +2833,14 @@ void ProductionPage::refill()
 int ProductionPage::own_item_pressed(int index, int twice)
 {
     if (!twice && index < record_ids.count)
-        g_interface->FUN_0048d450(record_ids.elements[index], 1);
+        g_interface->give_produce_command(record_ids.elements[index], 1);
     return 1;
 }
 
 int ProductionPage::own_item_right_pressed(int index)
 {
     if (index < record_ids.count) {
-        g_interface->FUN_0048d450(record_ids.elements[index], 0);
+        g_interface->give_produce_command(record_ids.elements[index], 0);
         if (next_counts.elements[index] > 0 ||
             is_repeating && index < queued_counts.count && queued_counts.elements[index] > 0)
             return 1;
@@ -2856,7 +2858,7 @@ const MeshPose *ProductionPage::own_get_item_meshes(int index, Mesh **meshes)
     if (g_production_building) {
         ProductionRecord *record = g_production_building->record_in_production(record_ids.elements[index]);
         if (record)
-            return FUN_004e47c0(record, meshes, 1);
+            return load_record_meshes(record, meshes, 1);
     }
     return 0;
 }
@@ -3071,7 +3073,7 @@ void BuilderPage::refill()
 
 float BuilderPage::own_turning_speed(int)
 {
-    return DAT_00733cc8;
+    return g_buildable_turning_speed;
 }
 
 const MeshPose *BuilderPage::own_get_item_meshes(int index, Mesh **meshes)
@@ -3097,7 +3099,7 @@ void BuilderPage::command_meshes(int index, Mesh **meshes, const MeshPose **look
             break;
     }
     if (i < 8) {
-        ParameterValue *values = values_of(g_parameters.FUN_004ba710(8));
+        ParameterValue *values = values_of(g_parameters.special_entry_id(8));
         if (values[i].text)
             set_mesh(meshes[0], load_mesh(values[i].text));
         for (int j = 0; j < 8; j++)

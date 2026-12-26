@@ -8,11 +8,13 @@
 #include "../net/link.h"
 #include "../net/session.h"
 #include "../render/options.h"
+#include <limits.h>
 #include <string>
 #include <unistd.h>
 #include <utility>
 #include <vector>
 #include <windows.h>
+#include "findgame.h"
 #include "runtime.h"
 
 extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR line, int show);
@@ -20,19 +22,19 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR line, int sho
 // Only where the harness is linked in (port/harness/harness.cpp)
 extern "C" __attribute__((weak)) void moon_harness_start();
 
+#ifndef MOON_VERSION                    // tools/port.py, which makes the programs, says it
+#define MOON_VERSION "unknown"
+#endif
+
 const char *moon_install;
 
-// Address and function; the last has neither. A function that's 0 is one
-// nobody has written (tools/port_link.py)
-struct Start {
-    void (*function)();
-    uintptr_t address;
-};
-extern "C" const Start moon_starts[];
+// The functions that make the game's static objects, in the original's order,
+// and 0 (tools/port_link.py)
+extern "C" void (*const moon_starts[])();
 
 void moon_start_fpu()
 {
-#if defined(__i386__) || defined(__x86_64__)
+#if defined(__x86_64__)
     unsigned short control = 0x027f;
     __asm__ __volatile__("fldcw %0" : : "m"(control));
 #endif
@@ -40,15 +42,8 @@ void moon_start_fpu()
 
 void moon_run_starts()
 {
-    int skipped = 0;
-    for (const Start *start = moon_starts; start->address; start++) {
-        if (start->function)
-            start->function();
-        else
-            skipped++;
-    }
-    if (skipped)
-        platform::log_line("%d start-up functions aren't written", skipped);
+    for (void (*const *start)() = moon_starts; *start; start++)
+        (*start)();
 }
 
 // The arguments as WinMain gets them: one line
@@ -126,7 +121,9 @@ static const char usage[] =
     "moon2510 [--install DIR] [--size WxH|fit] [--window|--fullscreen] [--frames N]\n"
     "         [--renderer opengl|vulkan] [--anti-aliasing off|4|8]\n"
     "         [--texture-filtering standard|2|4|8|16] [--texture-detail standard|full]\n"
-    "  --install     where Lost Souls is (it's only read); else $MOON_INSTALL, or here\n"
+    "  --install     where Lost Souls is (it's only read); else $MOON_INSTALL, or this\n"
+    "                directory, the program's own, where Steam has it, or what\n"
+    "                you choose in the window that asks for it\n"
     "  --size        the picture's size; fit: by the monitor's, as it is without this\n"
     "  --fullscreen  over the whole monitor; --window: in a window, as at first\n"
     "  --frames      so many a second: 60, as it is without this; 20, as the\n"
@@ -141,6 +138,7 @@ static const char usage[] =
     "  --host        a network game made, listening at ADDRESS[:PORT], port 2510 if none is given\n"
     "  --join        one joined: a file with the invite its host has, or - for the standard input\n"
     "  --name        the player's name for it\n"
+    "  --version     says which build this is\n"
     "Keys: Ctrl+Alt+G lets the mouse go (a click takes it back),\n"
     "      Alt+Enter goes to the whole screen and back.\n"
     "Settings, players, saved games and moon2510.log are in\n"
@@ -308,28 +306,55 @@ static std::string with_port(const std::string &address)
     return has_port ? address : address + ":2510";
 }
 
+// The fonts that come with a package, beside the program's directory. A player's
+// own Arial is still taken before them (port/platform/font.cpp)
+static std::string shipped_fonts()
+{
+    char path[PATH_MAX];
+    ssize_t length = readlink("/proc/self/exe", path, sizeof path);
+    std::string program(path, length > 0 ? length : 0);
+    return program.substr(0, program.rfind('/') + 1) + "../share/moon2510/fonts";
+}
+
+static int cannot_use(const std::string &user)
+{
+    std::string text = "Moon2510 cannot use the folder for its settings and saved games:\n" + user
+        + "\n\nMake sure that you are allowed to write to it, then start Moon2510 again.";
+    platform::ask("Moon2510", text.c_str());
+    return 2;
+}
+
 int main(int count, char **arguments)
 {
+    if (count == 2 && !strcmp(arguments[1], "--version")) {
+        puts("Moon2510 " MOON_VERSION);
+        return 0;
+    }
     Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, 0, 0, 0, "", {}};
     if (!read_arguments(&count, &arguments, &asked)) {
         fputs(usage, stderr);
         return 2;
     }
-    const char *directory = asked.directory;
     moon_watch_faults();
+    platform::add_font_directory(shipped_fonts());
     const char *own = getenv("MOON_USER");
     std::string user = own ? own : platform::user_directory();
-    moon_install = directory ? directory : ".";
-    if (!moon_load_data(moon_install))
+    if (!platform::settings_start(user + "/moon2510.ini"))
+        return cannot_use(user);
+    platform::Setting kept;
+    platform::read_setting(platform::Root::Player, "Moon2510", "Install", &kept);
+    FoundGame game;
+    if (!moon_find_game(asked.directory, kept.text, &game) || !moon_load_data(game.executable.c_str()))
         return 2;
-    if (!platform::files_start(moon_install, user)
-        || !platform::settings_start(user + "/moon2510.ini")) {
-        fprintf(stderr, "moon2510: can't use %s and %s\n", moon_install, user.c_str());
-        return 2;
-    }
+    static std::string install = game.executable.substr(0, game.executable.rfind('/'));
+    moon_install = install.c_str();
+    if (!platform::files_start(moon_install, user))
+        return cannot_use(user);
+    if (!game.chosen.empty())
+        platform::write_text(platform::Root::Player, "Moon2510", "Install", game.chosen);
     platform::log_start((user + "/moon2510.log").c_str());
     // Said at once: until there's a window the game looks through all its files
-    platform::log_line("Moon2510 starts with the game in %s;", moon_install);
+    platform::log_line("Moon2510 %s starts with the game in %s;", MOON_VERSION, moon_install);
     platform::log_line("players, saved games, settings and moon2510.log are in %s", user.c_str());
     platform::add_font_directory(user + "/fonts");
     write_machine_settings();

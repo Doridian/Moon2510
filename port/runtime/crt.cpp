@@ -8,9 +8,7 @@
 
 extern "C" void deallocate(void *block)
 {
-#ifdef ADDRESS_HANDLES
     forget_address(block);
-#endif
     free(block);
 }
 
@@ -42,7 +40,7 @@ static void *run_thread(void *given)
 }
 
 // _beginthreadex
-extern "C" uintptr_t FUN_0071e60a(void *, unsigned, unsigned (*start)(void *), void *argument,
+extern "C" uintptr_t begin_thread(void *, unsigned, unsigned (*start)(void *), void *argument,
                                   unsigned, unsigned *id)
 {
     return (uintptr_t)moon_make_thread(run_thread, new ThreadStart{start, argument}, id);

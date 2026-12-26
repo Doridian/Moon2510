@@ -12,8 +12,8 @@ CellArray *CellArray::construct_called()
     return construct();
 }
 
-// Whether a number is below another (0x55ba10 stores it in DAT_0078a03c)
-extern "C" int __stdcall FUN_0056cbd0(const unsigned *a, unsigned b)
+// Whether a number is below another: the order an array of numbers is sorted in
+extern "C" int __stdcall is_number_below(const unsigned *a, unsigned b)
 {
     return *a < b;
 }
@@ -35,19 +35,19 @@ void ListSlot::let_go_at(int index)
     }
 }
 
-PointTable *PointTable::FUN_0056ccb0(int block)
+PointTable *PointTable::construct(int block)
 {
     buckets = 0;
     count = 0;
     free_entries = 0;
     blocks = 0;
-    set_vftable(this, &Class_0073a988::vftable);
+    set_vftable(this, &PointTableBase::vftable);
     bucket_count = 17;
     block_entries = block;
     return this;
 }
 
-int PointTable::FUN_0056c600(Stream *stream)
+int PointTable::read(Stream *stream)
 {
     int count;
     read_value(stream, count);
@@ -60,7 +60,7 @@ int PointTable::FUN_0056c600(Stream *stream)
     return 1;
 }
 
-int PointTable::FUN_0056c770(Stream *stream)
+int PointTable::write(Stream *stream)
 {
     write_value(stream, count);
     if (count != 0)
@@ -72,41 +72,41 @@ int PointTable::FUN_0056c770(Stream *stream)
     return 1;
 }
 
-int Class_0073a968::FUN_0056c800(Stream *stream)
+int DelayedObjectArray::read(Stream *stream)
 {
     int count = 0, grow = 0;
     read_size(this, elements, stream, count, grow);
     for (int i = 0; i < count; i++) {
         DelayedObject made;
         read_entry_id(stream, &made.entry_id);
-        read_value(stream, made.field_4);
-        read_value(stream, made.field_8);
-        read_value(stream, made.field_c);
-        read_value(stream, made.field_10);
-        read_value(stream, made.field_14);
+        read_value(stream, made.tile_x);
+        read_value(stream, made.tile_y);
+        read_value(stream, made.layer);
+        read_value(stream, made.script_number);
+        read_value(stream, made.message_kind);
         read_value(stream, made.ticks_left);
         add(made);
     }
     return 1;
 }
 
-int Class_0073a968::FUN_0056c950(Stream *stream)
+int DelayedObjectArray::write(Stream *stream)
 {
     write_size(this, stream);
     for (int i = 0; i < count; i++) {
         const DelayedObject &made = elements[i];
         write_entry_id(stream, made.entry_id);
-        write_value(stream, made.field_4);
-        write_value(stream, made.field_8);
-        write_value(stream, made.field_c);
-        write_value(stream, made.field_10);
-        write_value(stream, made.field_14);
+        write_value(stream, made.tile_x);
+        write_value(stream, made.tile_y);
+        write_value(stream, made.layer);
+        write_value(stream, made.script_number);
+        write_value(stream, made.message_kind);
         write_value(stream, made.ticks_left);
     }
     return 1;
 }
 
-int ShortArray::FUN_0056ca70(Stream *stream)
+int ShortArray::read(Stream *stream)
 {
     int count = 0, grow = 0;
     read_size(this, elements, stream, count, grow);
@@ -120,7 +120,7 @@ int ShortArray::FUN_0056ca70(Stream *stream)
     return 1;
 }
 
-int ShortArray::FUN_0056cb30(Stream *stream)
+int ShortArray::write(Stream *stream)
 {
     write_size(this, stream);
     for (int i = 0; i < count; i++)
@@ -128,7 +128,7 @@ int ShortArray::FUN_0056cb30(Stream *stream)
     return 1;
 }
 
-void Class_0073a968::set_size(int size, int grow, int release)
+void DelayedObjectArray::set_size(int size, int grow, int release)
 {
     resize(this, elements, size, grow, release);
 }
@@ -156,15 +156,15 @@ TileTable *TileTable::deleting_destructor(unsigned flags)
 
 PointTable *PointTable::deleting_destructor(unsigned flags)
 {
-    destruct_map(this, &Class_0073a988::vftable, (Entry *)0);
+    destruct_map(this, &PointTableBase::vftable, (Entry *)0);
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-Class_0073a968 *Class_0073a968::deleting_destructor(unsigned flags)
+DelayedObjectArray *DelayedObjectArray::deleting_destructor(unsigned flags)
 {
-    destruct_array(this, &Class_0073a998::vftable, elements);
+    destruct_array(this, &DelayedObjectArrayBase::vftable, elements);
     if (flags & 1)
         deallocate(this);
     return this;
@@ -172,7 +172,7 @@ Class_0073a968 *Class_0073a968::deleting_destructor(unsigned flags)
 
 LevelObjectArray *LevelObjectArray::deleting_destructor(unsigned flags)
 {
-    destruct_array(this, &Class_0073a9a8::vftable, (EmptySlot *)0);
+    destruct_array(this, &LevelObjectArrayBase::vftable, (EmptySlot *)0);
     if (flags & 1)
         deallocate(this);
     return this;
@@ -192,18 +192,18 @@ PixelPointerArray *PixelPointerArray::deleting_destructor(unsigned flags)
 }
 
 // A cell read: whether it has an array, then that
-int Type_0056d370::FUN_0056d370(Stream *stream)
+int CellSlot::read(Stream *stream)
 {
     char some;
     read_value(stream, some);
     if (some) {
-        field_0 = new_array((CellArray *)0);
-        field_0->read(stream);
+        array = new_array((CellArray *)0);
+        array->read(stream);
     }
     return 1;
 }
 
-TileTable::Entry *TileTable::FUN_0056d3e0()
+TileTable::Entry *TileTable::new_entry()
 {
     if (!free_entries) {
         BlockLink *block = add_pool_block(&blocks, block_size, sizeof(Entry));
@@ -222,7 +222,7 @@ TileTable::Entry *TileTable::FUN_0056d3e0()
     return entry;
 }
 
-PointTable::Entry *PointTable::FUN_0056d440()
+PointTable::Entry *PointTable::new_entry_called()
 {
     if (!free_entries) {
         BlockLink *block = add_pool_block(&blocks, block_entries, sizeof(Entry));

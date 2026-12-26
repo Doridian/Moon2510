@@ -7,19 +7,24 @@
 # class before it, "Class::", or "*::" where it's one function in many classes. where: Lost
 # Souls' address, or a field's offset. Sorted; written by tools/names.py take, read by all
 # through names.py.
+BufferHolder::FUN_006757f0	copy_construct	function	0068a150	the copy constructor (sound.cpp)
+BufferHolder::FUN_00675810	assign_holder	function	0068a170	operator =, out of line (sound.cpp)
 Channel::FUN_00673950	destruct	function	00688910	the destructor
+Channel::FUN_006756d0	copy_construct	function	0068a030	the copy constructor (sound.cpp)
 Channel::FUN_00675750	assign	function	0068a0b0	src/sound.cpp: operator =
 ComHolder::FUN_004a5110	get	function	0068a020	src/sound.cpp: the object
+ComHolder::FUN_005375f0	holds_other_than	function	005381f0	whether it holds another object than this one (sound.cpp)
 ComHolder::FUN_00671010	assign	function	005cbac0	src/sound.cpp: another
 ComHolder::FUN_00679150	put	function	005cdca0	src/sound.cpp: where one is put, the old one let go of
 HandleHolder::LS_00687440	wait	function	00687440	src/sound.cpp: waited for
+HandleHolder::LS_00687460	is_open	function	00687460	whether there's a handle (sound.cpp)
 HandleHolder::LS_00689de0	release_semaphore	function	00689de0	src/sound.cpp: released (a semaphore)
 HeldObject::FUN_006cde90	destruct	function	00526200	the destructor
 HeldObjects::FUN_00404120	read	function	00404450	src/scripttypes.h: slot 1: a stream read into it; the one there does nothing
 HeldObjects::FUN_00404120_s2	write	function	00404450	src/scripttypes.h: slot 2: written to a stream; the one there does nothing
 HeldObjects::FUN_0063b4f0	set_size	function	006b7aa0	src/scripttypes.h: MFC's SetSize
 HeldScript::LS_0065da50	deleting_destructor	function	0065da50	the deleting destructor: its flag 1 gives the memory back
-IntArray::FUN_00496090	set_size	function	00409790	src/turnqueue.cpp: MFC's SetSize
+IntArray::FUN_00496090	set_size	function	00409790	src/looks.h: MFC's SetSize, WordArray's
 LSClass_0074c954::LS_0047ce30	deleting_destructor	function	0047ce30	the deleting destructor: its flag 1 gives the memory back
 LSClass_0074c954::LS_004973b0	read	function	004973b0	src/gamels.cpp: int LSClass_0074c954::LS_004973b0(Stream *stream); src/gameframe.cpp: STREAM_PART(field_258, LS_004973b0);
 LSClass_0074c954::LS_004974e0	write	function	004974e0	src/gamels.cpp: int LSClass_0074c954::LS_004974e0(Stream *stream); src/gameframe.cpp: STREAM_PART(field_258, LS_004974e0);
@@ -27,16 +32,24 @@ LSClass_0074c954::LS_004981c0	set_size	function	004981c0	src/interface.h: MFC's 
 LSClass_0074c954::LS_004983b0	destruct	function	004983b0	the destructor
 LSClass_0074faa4::LS_0065cab0	destruct_called	function	0065cab0	destruct() where it was called, not inline
 LSClass_0074facc::FUN_004095a0	set_size	function	00409920	src/array.h: MFC's SetSize
+LSClass_0074facc::LS_00526130	write	function	00526130	slot 2: written to a stream
+LSClass_0074facc::LS_005264a0	read	function	005264a0	slot 1: the count and every text read from a stream
 LSClass_0074facc::LS_00527000	deleting_destructor	function	00527000	the deleting destructor: its flag 1 gives the memory back
 LSClass_0074fc38::LS_005265f0	destruct	function	005265f0	the destructor
 LSClass_00751158::FUN_004095a0	set_size	function	00409920	MFC's SetSize; grow -1 keeps the step
+LSClass_00751158::FUN_004961d0	at_called	function	007153a0	the element at a place (operator []), out of line
+LSClass_00751158::LS_00525ff0	read	function	00525ff0	slot 1: the count and every text read from a stream
 LSClass_00751158::LS_00526e90	deleting_destructor	function	00526e90	the deleting destructor: its flag 1 gives the memory back
+LSClass_00751158::LS_00718370	insert_split	function	00718370	a text cut at a character, its parts put into an array at a place; how many there were
 LSClass_00751158::LS_00718670	construct_empty	function	00718670	mission.h: the constructor of an empty one
+LSClass_00751158::LS_00718690	construct_split	function	00718690	made from a text cut at a character
 LSClass_00751168::LS_00706250	construct	function	00706250	the constructor: stores the vtable or clears the fields
 LSClass_00751168::LS_00706270	sort_part	function	00706270	src/language.cpp: from low to high (-1: the last) sorted
 LSClass_007549f8::LS_00550020	construct	function	00550020	the constructor: stores the vtable or clears the fields
 LSClass_007549f8::LS_00550040	own_deleting_destructor	function	00550040	its own function in slot 3 of its vtable
 LSClass_007549f8::LS_005500b0	own_is_on_flier	function	005500b0	its own function in slot 37 of its vtable, MapObject's is_on_flier
+LSClass_007549f8::LS_005500c0	holding_place	function	005500c0	src/transporter.cpp: where it holds what it carries, by what it's on
+LSClass_007549f8::LS_005501a0	ticks_to_let_down	function	005501a0	src/transporter.cpp: how many frames letting down takes
 LSClass_00754f10::LS_00550240	construct	function	00550240	the constructor: stores the vtable or clears the fields
 LSClass_00754f10::LS_005502d0	own_deleting_destructor	function	005502d0	its own function in slot 3 of its vtable
 LSClass_00754f10::LS_00550330	own_make_from_entry	function	00550330	its own function in slot 6 of its vtable, MapObject's make_from_entry
@@ -44,16 +57,23 @@ LSClass_00754f10::LS_00550350	own_read	function	00550350	its own function in slo
 LSClass_00754f10::LS_00550430	own_write	function	00550430	its own function in slot 2 of its vtable, CountedObject's write
 LSClass_00754f10::LS_005504f0	own_put_from_save	function	005504f0	its own function in slot 322 of its vtable, PlacedObject's put_from_save
 LSClass_00754f10::LS_00550550	own_tick_fall	function	00550550	its own function in slot 398 of its vtable, ScriptedUnit's tick_fall
+LSClass_00754f10::LS_005505a0	own_look_around	function	005505a0	src/transporter.cpp: its own look_around: for its players and those of what it carries
 LSClass_00754f10::LS_005506c0	own_release_all	function	005506c0	its own function in slot 14 of its vtable, MapObject's release_all
 LSClass_00754f10::LS_00550700	own_leave_level	function	00550700	its own function in slot 15 of its vtable, MapObject's leave_level
 LSClass_00754f10::LS_005507b0	own_leave_map	function	005507b0	its own function in slot 16 of its vtable, MapObject's leave_map
+LSClass_00754f10::LS_00550850	own_after_set_up	function	00550850	src/transporter.cpp: its own in slot 8: its mount found, its script started
+LSClass_00754f10::LS_00550860	own_flies	function	00550860	src/transporter.cpp: its own in slot 47: whether it flies
+LSClass_00754f10::LS_00550890	find_transport_mount	function	00550890	src/transporter.cpp: transport_mount found on it, or on one of its mounts
 LSClass_00754f10::LS_00550920	own_set_cursors	function	00550920	its own function in slot 381 of its vtable, CActive's set_cursors
 LSClass_00754f10::LS_00550950	own_change_player	function	00550950	its own function in slot 394 of its vtable, CActive's ChangePlayer
 LSClass_00754f10::LS_005509d0	own_be_destroyed	function	005509d0	its own function in slot 63 of its vtable, MapObject's be_destroyed
 LSClass_00754f10::LS_00550ae0	own_carry_out_action	function	00550ae0	its own function in slot 399 of its vtable, ScriptedUnit's carry_out_action
 LSClass_00754f10::LS_00551b90	own_take_up_action	function	00551b90	its own function in slot 400 of its vtable, ScriptedUnit's take_up_action
 LSClass_00754f10::LS_00551be0	start_transporter_order	function	00551be0	the transporter's order: tests that it stands at its object and starts the state for it
+LSClass_00754f10::LS_00551fb0	give_up_action	function	00551fb0	src/transporter.cpp: its state led back to none, its mount up first
 LSClass_00754f10::LS_00552070	own_stop_action	function	00552070	its own function in slot 401 of its vtable, ScriptedUnit's stop_action
+LSClass_00754f10::LS_00552090	tell_unit_to_wait	function	00552090	src/transporter.cpp: what it's about to take told how many ticks to wait
+LSClass_00754f10::LS_00552190	keep_tile_free	function	00552190	src/transporter.cpp: a tile kept free for what it lets down, or given back
 LSClass_00754f10::LS_005522c0	has_source_tile	function	005522c0	whether it has a tile to take from on its own layer (transport.h)
 LSClass_00754f10::LS_005522d0	get_source_tile	function	005522d0	that tile (marks.cpp)
 LSClass_00754f10::LS_00552300	has_target_tile	function	00552300	whether it has one to put on (transport.h)
@@ -83,10 +103,12 @@ LSClass_00754f10::LS_00553510	own_move_to_object	function	00553510	its own funct
 LSClass_007595ac::LS_0063c580	own_deleting_destructor	function	0063c580	its own function in slot 0 of its vtable
 LSClass_00759ce0::FUN_00404120	read	function	00404450	src/widgets.h: slot 1: a stream read into it; the one there does nothing
 LSClass_00759ce0::FUN_00404120_s2	write	function	00404450	src/widgets.h: slot 2: written to a stream; the one there does nothing
+LSClass_00759ce0::LS_0064a9a0	own_deleting_destructor	function	0064a9a0	src/listgone.cpp: slot 3: the deleting destructor
 LSClass_00759ce0::LS_0067ece0	set_size	function	0067ece0	src/widgets.h: MFC's SetSize
 LSClass_00759cf0::FUN_00404120	read	function	00404450	src/widgets.h: slot 1: a stream read into it; the one there does nothing
 LSClass_00759cf0::FUN_00404120_s2	write	function	00404450	src/widgets.h: slot 2: written to a stream; the one there does nothing
 LSClass_00759cf0::FUN_004095a0	set_size	function	00409920	src/widgets.h: MFC's SetSize
+LSClass_00759cf0::FUN_0063adf0	insert_at	function	-	src/widgets.h: MFC's InsertAt, for a text
 LSClass_00759cf0::LS_0064a950	deleting_destructor	function	0064a950	the deleting destructor: its flag 1 gives the memory back
 LSClass_0075a15c::FUN_0064e820	deleting_destructor	function	0065e4e0	the deleting destructor: its flag 1 gives the memory back
 LSClass_0075a15c::LS_0065e4c0	construct	function	0065e4c0	the constructor: stores the vtable or clears the fields
@@ -124,18 +146,27 @@ LSClass_0075a408::LS_0067e930	deleting_destructor	function	0067e930	the deleting
 LSClass_0075aa00::FUN_006d18c0	deleting_destructor	function	006e7b90	the deleting destructor: its flag 1 gives the memory back
 LSClass_0075aa28::FUN_00404120	read	function	00404450	src/language.cpp: slot 1: a stream read into it; the one there does nothing
 LSClass_0075aa28::FUN_00404120_s2	write	function	00404450	src/language.cpp: slot 2: written to a stream; the one there does nothing
+LSClass_0075aa28::FUN_006a1260	new_entry	function	006b86d0	MFC's CMap: an entry from the free ones, a block more if there's none
 LSClass_0075aa28::LS_00706400	deleting_destructor	function	00706400	the deleting destructor: its flag 1 gives the memory back
 LSClass_0075aa38::LS_00706190	deleting_destructor	function	00706190	the deleting destructor: its flag 1 gives the memory back
+LSClass_0075aa7c::FUN_006ef660	read	function	00707160	objectstream.cpp: the array from a stream
+LSClass_0075aa7c::FUN_006ef760	write	function	00707250	objectstream.cpp: the array to a stream
 LSClass_0075aa7c::FUN_006ef800	set_size	function	007072f0	src/stream.h: MFC's SetSize
 LSClass_0075aa7c::FUN_006efa40	add_in_order	function	00707520	src/stream.h: added in its place, which it returns
 LSClass_0075aa7c::FUN_006efdb0	deleting_destructor	function	00707830	the deleting destructor: its flag 1 gives the memory back
-LSClass_0075aa8c::FUN_00496090	set_size	function	00409790	src/stream.h: MFC's SetSize
+LSClass_0075aa8c::FUN_00496090	set_size	function	00409790	src/looks.h: MFC's SetSize, WordArray's
+LSClass_0075aa8c::FUN_006ef3b0	read	function	00706f00	objectstream.cpp: the array from a stream
+LSClass_0075aa8c::FUN_006ef460	write	function	00706fa0	objectstream.cpp: the array to a stream
 LSClass_0075aa8c::FUN_006efd70	deleting_destructor	function	007077f0	the deleting destructor: its flag 1 gives the memory back
 LSClass_00770c10::FUN_0061b400	own_deleting	function	00625d80	its own function in slot 3 of its vtable, NamedArray's deleting
 LSClass_00770c10::FUN_006d1b10	set_size	function	006e7da0	src/scripttypes.h: MFC's SetSize
 LSClass_00770c20::FUN_0061b440	own_deleting	function	00625dc0	its own function in slot 3 of its vtable, NamedArray's deleting
 LSClass_00770c30::FUN_0061b480	deleting_destructor	function	00625e00	the deleting destructor: its flag 1 gives the memory back
+LSType_0063bbe0::LS_0063bbe0	width	function	0063bbe0	src/meshbutton.cpp: right - left
+LSType_0063bbe0::LS_0063bbf0	height	function	0063bbf0	src/meshbutton.cpp: bottom - top
 LSType_0063c3c0::FUN_006cde90	let_go	function	00526200	src/widgets.h: let go of (HeldReference's, the same code)
+LSType_00686170::LS_00686170	is	function	00686170	src/trackreader.cpp: whether it's that one
+LSType_00686170::LS_00686190	set	function	00686190	src/trackreader.cpp: the handle set
 LSType_00715ff0::FUN_0051a310	release_called	function	00439bf0	src/string.h: Let go of, another's text shared, a text copied in, the characters
 LSType_00715ff0::FUN_00535370	share_called	function	005361b0	string.h: another's text shared, out of line
 LSType_00715ff0::FUN_005354d0	characters_called	function	006a1ae0	string.h: the characters, out of line
@@ -161,6 +192,7 @@ LSType_00719060::LS_00719060	construct	function	00719060	the constructor: stores
 LineCharacters::FUN_00404120	read	function	00404450	src/looks.h: slot 1: a stream read into it; the one there does nothing
 LineCharacters::FUN_00404120_s2	write	function	00404450	src/looks.h: slot 2: written to a stream; the one there does nothing
 LineCharacters::FUN_00438a10	deleting_destructor	function	00408960	the deleting destructor: its flag 1 gives the memory back
+LineCharacters::FUN_00496090	set_size	function	00409790	src/looks.h: MFC's SetSize, WordArray's
 NameMap::FUN_00404120	read	function	00404450	src/soundfiles.cpp: slot 1: a stream read into it; the one there does nothing
 NameMap::FUN_00404120_s2	write	function	00404450	src/soundfiles.cpp: slot 2: written to a stream; the one there does nothing
 NamedArray::FUN_00404120	read	function	00404450	src/scripttypes.h: slot 1: a stream read into it; the one there does nothing
@@ -170,6 +202,7 @@ OwnedArray::FUN_00404120	read	function	00404450	src/widgets.h: slot 1: a stream 
 OwnedArray::FUN_00404120_s2	write	function	00404450	src/widgets.h: slot 2: written to a stream; the one there does nothing
 PageArray::FUN_00404120	read	function	00404450	src/pages.h: slot 1: a stream read into it; the one there does nothing
 PageArray::FUN_00404120_s2	write	function	00404450	src/pages.h: slot 2: written to a stream; the one there does nothing
+PageArray::FUN_00409700	destruct_byte_texts	function	00409750	src/pages.h: the destructor of an array of strings of bytes
 PageArray::FUN_00438a50	destruct_words	function	0043b2b0	src/pages.h: of words
 PageArray::FUN_00495fa0	deleting_destructor	function	00497630	the deleting destructor: its flag 1 gives the memory back
 PageArray::FUN_00524c00	destruct_controls	function	00526630	src/pages.h: of controls
@@ -177,39 +210,63 @@ PageArray::FUN_00524c30	destruct_meshes	function	00526660	src/pages.h: of meshes
 PageArray::FUN_00524c80	destruct_tips	function	005266b0	src/pages.h: of tips
 PageArray::FUN_00524cf0	destruct_poses	function	00526710	src/pages.h: of how they're looked at
 PageArray::FUN_005259a0	set_mesh_count	function	005273f0	src/pages.h: for meshes
+PageArray::FUN_0063b4f0	set_window_count	function	006b7aa0	src/pages.h: MFC's SetSize for counted windows
 PageArray::FUN_006c5cd0	set_size_called	function	00409790	src/pages.h: MFC's SetSize
 PageArray::LS_005265f0	destruct_strings	function	005265f0	src/pages.h: and of UTF-16
 PathArray::FUN_004095a0	set_size	function	00409920	a template or macro uses it as LSClass_0074facc's
 PlayersArray::FUN_0064c990	set_size	function	0065ce10	src/gamesetup.h: MFC's SetSize
 SessionsArray::FUN_0064cee0	set_size	function	0065d070	src/gamesetup.h: MFC's SetSize
 SessionsArray::FUN_0069ff40	deleting_destructor	function	006b7350	the deleting destructor: its flag 1 gives the memory back
+TableEntry::FUN_00573410	construct	function	005753d0	src/missiontable.cpp: the constructor
+TableEntry::FUN_00573450	destruct	function	00575410	src/missiontable.cpp: the destructor
 TableEntry::FUN_005734b0	deleting_destructor	function	00575470	the deleting destructor: its flag 1 gives the memory back
+TableEntry::FUN_00573530	assign	function	005754f0	src/missiontable.cpp: its operator =
 TransferArray::FUN_0063b4f0	set_size	function	006b7aa0	src/turnlink.h: MFC's SetSize
 TransferArray::FUN_006a0570	deleting_destructor	function	006b79b0	the deleting destructor: its flag 1 gives the memory back
 Type_00404820::FUN_00404820	deleting_destructor	function	00404990	src/array.h: Type_00404820 *FUN_00404820(unsigned flags);; src/ai.cpp: gone->FUN_00404820(0);
 Type_004127b0::FUN_00413220	assign	function	004131d0	copied from another
+Type_004127b0::FUN_00418d30	add_called	function	00418fe0	building.cpp: another added to it, out of line
+Type_004127b0::FUN_0042cb30	assign_called	function	0042d320	building.cpp: operator=, out of line
+Type_004127b0::FUN_0044b790	set	function	0044d560	src/builderwork.cpp: its three numbers set
+Type_004127b0::FUN_00544f20	x_called	function	005455b0	src/marks.cpp: x, out of line
+Type_004127b0::FUN_00544f30	y_called	function	005455c0	src/marks.cpp: y, out of line
+Type_004127b0::FUN_00544f40	height_in_layer	function	005455d0	src/marks.cpp: z without its layer
 Type_004127b0::FUN_006ff8e0	read	function	00715920	the three words from a stream
 Type_004127b0::FUN_006ff930	write	function	00715960	the three words to a stream
+Type_0041dee0::FUN_0041dee0	construct	function	0041e2c0	building.h: its four edges set
 Type_00437b30::FUN_00431570	destruct	function	00431ba0	the destructor
 Type_00437b30::FUN_00437b30	construct_called	function	00439e30	construct() where it was called, not inline
+Type_00437b30::FUN_00437b60	construct_copy	function	00439e60	buildingarrays.cpp: made as a copy of another, its unit held
 Type_00437b30::FUN_00439380	deleting_destructor	function	0043bea0	the deleting destructor: its flag 1 gives the memory back
 Type_00438150::FUN_004393f0	deleting_destructor	function	00592f40	the deleting destructor: its flag 1 gives the memory back
 Type_00438a80::FUN_00438a80	destruct	function	0043b2e0	the destructor
+Type_0044c530::FUN_00446fc0	construct	function	00448d00	src/ways.cpp: the constructor out of line
 Type_00455890::FUN_00439310	read	function	0043bd80	read from a saved game: whether there's one, then the array (part.h)
 Type_00455890::FUN_00455890	next	function	00496e10	the next live element from an index on
+Type_00455890::FUN_00495e80	drop_dead	function	004976a0	the slot's list without what's dead; the list is given back if nothing is left
+Type_00455890::FUN_00497040	read_orders	function	00498760	the slot's array of orders read from a stream, or none
 Type_00455890::FUN_004970b0	write	function	0043bde0	whether there's one, then the array, written (part.h)
 Type_00455890::FUN_0056cbf0	let_go_at	function	0043ae60	part.h: an element let go of, and the array once it's empty
 Type_004589d0::FUN_004589d0	construct	function	0045ad00	the constructor: stores the vtable or clears the fields
+Type_004589d0::FUN_004589f0	is_before	function	0045ad20	src/command.cpp: whether its type is the lower one
+Type_004589d0::FUN_00458a10	copy	function	0045ad40	src/command.cpp: another one's copied
+Type_004589d0::FUN_00458a40	clear	function	0045ad70	src/command.cpp: as its constructor makes it, on one in use
 Type_00463280::FUN_00463280	construct	function	00464b60	the constructor: stores the vtable or clears the fields
 Type_00463280::FUN_00463300	destruct	function	00464be0	the destructor
+Type_004639c0::FUN_004639c0	set_event	function	004652c0	src/setup.cpp: an event set, or reset with 0
 Type_0046a2b0::FUN_0046a2b0	set_place	function	0046bbc0	src/gamestart.h: void FUN_0046a2b0(int index, int a, int b, int c, const WCHAR *name, RunningScript *script; src/gamesetup.cpp: field_14c.FUN_0046a2b0(i, 0x11, 1, 0, 0, 0);
 Type_0046a2b0::FUN_0046a3a0	set_game	function	0046bca0	src/gamestart.h: void FUN_0046a3a0(const GUID *map, RunningScript *script, int b, int c, int d, int e);; src/gamesetup.cpp: field_14c.FUN_0046a3a0(map, game_script, b, c, (BYTE)network, e);
 Type_0046b560::FUN_0046b430	construct_empty	function	0046cb60	src/player.h: the constructor: empty
 Type_0046b560::FUN_0046b4e0	deleting_destructor	function	0046cbf0	the deleting destructor: its flag 1 gives the memory back
 Type_0046b560::FUN_0046b560	construct	function	0046cc60	the constructor: stores the vtable or clears the fields
+Type_0046b560::FUN_00474cd0	assign	function	00476a70	operator =
 Type_0046e880::FUN_0046b960	construct	function	0046d160	the constructor: stores the vtable or clears the fields
+Type_00474ad0::FUN_0046b4e0	deleting_destructor	function	0046cbf0	slot 0: the deleting destructor
+Type_00474c60::FUN_00474c60	read	function	00476a10	the array in the slot read from a stream, or none
 Type_0047ae00::FUN_0047ad00	destruct	function	0047c100	the destructor
+Type_0047ae00::FUN_0047ad60	assign	function	0047c160	src/gamels.cpp: its operator =
 Type_0047ae00::FUN_0047ae00	deleting_destructor	function	0043be20	the deleting destructor: its flag 1 gives the memory back
+Type_0047ae00::FUN_005363b0	construct_with	function	00536e60	src/unitcommands.cpp: a command made of its number, parameter, key and texts
 Type_00490760::FUN_00490760	destruct	function	00492490	the destructor
 Type_00490760::FUN_004973f0	deleting_destructor	function	00498a90	the deleting destructor: its flag 1 gives the memory back
 Type_00491420::FUN_00491410	destruct	function	004930d0	the destructor
@@ -224,12 +281,20 @@ Type_00497490::FUN_00497490	deleting_destructor	function	00498b30	the deleting d
 Type_004a5120::FUN_004a58b0	assign	function	00457440	the object shared, the old one let go of, the distance copied
 Type_004b9770::FUN_004b9770	construct	function	004ba510	the constructor: stores the vtable or clears the fields
 Type_004b9770::FUN_004b97c0	construct_from_record	function	004ba560	from a record (production.h)
+Type_004b9770::FUN_00503460	assign	function	00503fa0	production.cpp: operator=, out of line
+Type_004c25a0::FUN_004c71f0	copy	function	004c7a70	src/unitlist.cpp: another one's copied, out of line
+Type_004c93a0::FUN_0046b270	assign	function	0046c9a0	operator =: every field copied
 Type_004c93a0::FUN_0046b3e0	deleting_destructor	function	0046cb10	the deleting destructor: its flag 1 gives the memory back
 Type_004c93a0::FUN_005263c0	construct	function	00527e00	the constructor: stores the vtable or clears the fields
+Type_004c99a0::FUN_004c7260	assign	function	004c7ae0	operator =: every field copied, the command held
 Type_004c99a0::FUN_004c9c50	destruct	function	004ca6c0	the destructor
 Type_004c99a0::FUN_004d2ad0	deleting_destructor	function	004d35a0	the deleting destructor: its flag 1 gives the memory back
+Type_004d29f0::FUN_004d29f0	read	function	004d34e0	src/arraybases.cpp: whether there's one, and then its array, read
+Type_004d2a60::FUN_004d2a60	read	function	004d3540	src/arraybases.cpp: whether there's one, and then its array, read
 Type_00511020::FUN_00511020	destruct	function	00511e10	the destructor
 Type_0051a310::FUN_0051a310	release_called	function	00439bf0	src/string.h: Let go of, another's text shared, a text copied in, the characters
+Type_005247f0::FUN_005247f0	let_go	function	005261f0	the mesh held given up
+Type_00535210::FUN_0043bc50	copy	function	0043e3f0	src/carrier.cpp: another one copied, its object held
 Type_00535210::FUN_00535210	construct	function	00535da0	the constructor: stores the vtable or clears the fields
 Type_00535210::FUN_00535270	destruct	function	00535e00	the destructor
 Type_00537590::FUN_00497010	destruct	function	004048d0	the destructor
@@ -246,11 +311,13 @@ Type_005381f0::FUN_005389c0	remake	function	005395a0	src/marks.h: all of them ag
 Type_005381f0::FUN_00538a60	let_go	function	00539650	src/marks.h: nothing held any more
 Type_005381f0::FUN_00538b30	set_part	function	00539700	src/marks.h: another player's part's
 Type_005381f0::FUN_00539180	begin_tile	function	00539ca0	marks.cpp: place kind 0: one tile
-Type_005381f0::FUN_00539290	begin_area	function	00539dc0	marks.cpp: place kind 1, from corner to corner (order steps 2 and 3)
-Type_005381f0::FUN_005392d0	begin_second_area	function	00539e00	marks.cpp: place kind 2, from corner to corner like kind 1
+Type_005381f0::FUN_00539290	begin_narrow_line	function	00539dc0	src/marks.cpp, src/points.cpp: its place is line_tiles' line, a tile wide
+Type_005381f0::FUN_005392d0	begin_wide_line	function	00539e00	the same, two tiles wide
 Type_005381f0::FUN_00539310	begin_wide_bridge	function	00539e40	marks.cpp: place kind 3, a bridge two tiles wide (0x4402b0)
 Type_005381f0::FUN_005393b0	begin_narrow_bridge	function	00539ee0	marks.cpp: place kind 4, a bridge one tile wide (0x4403e0)
-Type_005381f0::FUN_005394d0	begin_line	function	0053a000	marks.cpp: place kind 7, from one tile to another
+Type_005381f0::FUN_00539450	begin_wide_tunnel	function	00539f80	src/marks.cpp: an order's place begun, for a tunnel two tiles wide (src/editorpanel.cpp)
+Type_005381f0::FUN_00539490	begin_narrow_tunnel	function	00539fc0	src/marks.cpp: the same, for one a tile wide
+Type_005381f0::FUN_005394d0	begin_rectangle	function	0053a000	src/marks.cpp: its place is mark_area's rectangle between two tiles, not a line
 Type_005381f0::FUN_00539510	begin_building	function	0053a040	marks.cpp: place kind 8, a building of an entry
 Type_005381f0::FUN_00539600	begin_builder_building	function	0053a130	marks.cpp: place kind 9, the building of a builder's entry
 Type_005381f0::FUN_005396c0	find_command_marks	function	0053a1f0	src/marks.cpp: A command's marks: whether it's of an area, the kinds of ground, and the marks where it can and can't be
@@ -321,13 +388,21 @@ Type_00568a30::FUN_00568b00	set_start	function	0056b310	src/misheader.h: a start
 Type_00568a30::FUN_00568b50	count_starts	function	0056b360	src/misheader.h: how many are set
 Type_00568a30::FUN_0063f860	copy_construct	function	0064f5f0	src/misheader.h: the copy constructor
 Type_00568f70::FUN_00568f70	construct	function	0056b720	the constructor: stores the vtable or clears the fields
+Type_0056d370::FUN_0056d370	read	function	0056f520	the cell's array read from a stream, or none
+Type_00570bc0::FUN_00570bc0	clear	function	00572b50	src/missiontable.cpp: all of it cleared
+Type_00570bc0::FUN_00570c50	clear_choices	function	00572bf0	src/missiontable.cpp: the choices of missions cleared
+Type_005718c0::FUN_00570e80	script_title	function	00572e20	src/campaignscript.cpp: the title of the entry's script, or 0
+Type_0058f070::FUN_0058fff0	assign_called	function	00592df0	aiarrays.cpp: operator=, out of line
 Type_0058f070::FUN_00590080	deleting_destructor	function	00592e80	the deleting destructor: its flag 1 gives the memory back
+Type_0058f470::FUN_0057d380	construct	function	0057edb0	ai.cpp: a plan with nothing in it
+Type_0058f470::FUN_0058fda0	assign_called	function	00592c60	aiarrays.cpp: operator=, out of line
 Type_0058f470::FUN_00590100	deleting_destructor	function	00592ef0	the deleting destructor: its flag 1 gives the memory back
 Type_0058f7a0::FUN_004393f0	deleting_destructor	function	00592f40	the deleting destructor: its flag 1 gives the memory back
 Type_0058f7a0::FUN_0058ff90	destruct	function	00592d90	the destructor
 Type_005ca120::FUN_005ca120	deleting_destructor	function	0060ae70	src/drawstatics.cpp: A texture let go of by its slot
 Type_005d6b60::FUN_005d6b60	clear	function	005e22b0	src/window.h: cleared
 Type_005f0a20::FUN_005b5c30	set_opaque	function	005c1510	src/renderer.h: three of them, and the alpha full (src/treesprites.cpp)
+Type_005f4bf0::FUN_007005c0	list_subkeys	function	007187b0	the names of the key's own keys
 Type_005fb9b0::FUN_005d6b70	assign_called	function	005e22c0	src/view.h: the same, out of line
 Type_005fb9b0::FUN_005f9f00	step_on_way	function	00605060	src/view.h: a step of its way
 Type_005fb9b0::FUN_005fa7b0	set_view	function	006057c0	src/view.h: src/camera.cpp: moved, turned, brought nearer: a value below 0 leaves what it was. Kept within its level, and above the ground
@@ -352,7 +427,10 @@ Type_0061a5b0::FUN_0061b350	deleting_destructor	function	00625ce0	the deleting d
 Type_0061b330::FUN_0061b330	destruct	function	005f8c50	the destructor
 Type_0061b340::FUN_0061b340	destruct	function	00625cd0	the destructor
 Type_0063ac90::FUN_0063ac90	copy	function	0064a620	src/widgets.h: the same, by its name
+Type_0063b7f0::FUN_0063b7f0	write_settings	function	0064afb0	the game that's set up written to a stream (sessiongame.cpp)
+Type_0063b7f0::FUN_0063b960	read_settings	function	0064b100	the game that's set up read from a stream (sessiongame.cpp)
 Type_00644e90::FUN_0063d070	fill_setup_page	function	0064c760	src/gamesetup.h: The game's kinds, the maps and the players' lists read and shown, for a session or without a network: 0 if there's nothing to choose
+Type_00644e90::FUN_0063e7f0	show_host_game	function	0064e4c0	a guest's page: what the host's game says shown on it (guestpage.cpp)
 Type_00644e90::FUN_0063f480	choose_map	function	0064f0f0	src/gamesetup.h: a map chosen,
 Type_00644e90::FUN_0063f8d0	choose_kind	function	0064f660	gamesetup.h: a kind of game chosen on the page
 Type_00644e90::FUN_0063fd60	choose_option	function	0064faf0	gamesetup.h: one of the kind's choices set
@@ -389,6 +467,7 @@ Type_00644e90::FUN_006486f0	host_transfer_told	function	00659000	src/gamesetup.h
 Type_00644e90::FUN_00648950	guest_transfer_told	function	00659260	gamesetup.h: a transfer's news at a guest's
 Type_00644e90::FUN_00648d80	show_places	function	006596f0	src/gamesetup.h: the places shown
 Type_00644e90::FUN_00649080	begin_as_guest	function	006599f0	setupnetwork.cpp: the state of a guest cleared as the session's settings are first read; 0 if the programs differ
+Type_00644e90::FUN_00649500	take_session_settings	function	00659ec0	src/setupnetwork.cpp: a guest takes the host's settings: the places, the files' ids, what's missing and what changed
 Type_00644e90::FUN_00649800	ask_for_missing_file	function	0065a1c0	src/gamesetup.h: a file that's missing asked for
 Type_00644e90::FUN_00649b40	show_file_coming	function	0065a4d0	src/gamesetup.h: that it comes, shown
 Type_00644e90::FUN_00649c70	stop_sending_to	function	0065a600	src/gamesetup.h: what's sent to a player given up
@@ -412,6 +491,8 @@ Type_0064db00::FUN_00645650	destruct	function	00655fd0	the destructor
 Type_0064db00::FUN_0064c730	assign	function	0065cc30	src/gamesetup.h: assigned
 Type_0064db00::FUN_0064db00	deleting_destructor	function	0065d970	the deleting destructor: its flag 1 gives the memory back
 Type_0064db90::FUN_0064db90	deleting_destructor	function	0065da00	the deleting destructor: its flag 1 gives the memory back
+Type_0064e5f0::FUN_0064e5f0	construct	function	0065e4c0	called as WinMain's object is made (winmain.cpp)
+Type_0064e5f0::FUN_0064e850	destruct	function	0065e510	called as WinMain's object goes (winmain.cpp)
 Type_0065b360::FUN_0065b360	construct	function	0066bb50	the constructor: stores the vtable or clears the fields
 Type_0065de70::FUN_0065de70	load	function	0066f400	src/fontfile.cpp: the font's name, height, weight and italic read, CreateFontA, its characters' widths
 Type_0065de70::FUN_0065e830	put_glyph	function	-	src/looks.cpp: A character of a font drawn by Windows put in a texture's first image: the bits that are set are this colour. The bits' rows are padded to 4 bytes and go up.
@@ -419,6 +500,11 @@ Type_0065de70::FUN_0065e970	draw_character	function	00670980	src/widgets.h: A ch
 Type_0065de70::LS_0066ff20	place_character	function	0066ff20	src/widgets.h: a character's place found and it's drawn there: the first time it's needed
 Type_0065de70::LS_006700c0	add_texture	function	006700c0	src/widgets.h: another texture, for this one and those after it
 Type_0065de70::LS_00670290	draw_glyphs	function	00670290	src/widgets.h: Characters drawn by Windows: into their textures, or these pixels, so many across
+Type_0066e4c0::FUN_0066e4c0	construct	function	00683ae0	the constructor
+Type_0066e4c0::FUN_0066e4d0	destruct	function	00683af0	the destructor
+Type_00670fb0::FUN_00670fb0	set	function	00686130	src/trackreader.cpp: the block set, the one before given back
+Type_00670fb0::LS_00686160	at	function	00686160	src/trackreader.cpp: the block's address, so many bytes on
+Type_00670fe0::FUN_00670fe0	ask_for	function	006861a0	src/trackreader.cpp: QueryInterface for another of its interfaces
 Type_00675f70::FUN_00675f70	deleting_destructor	function	0068a8c0	the deleting destructor: its flag 1 gives the memory back
 Type_00676bd0::FUN_00676bd0	release_reference	function	0068b530	src/sound.h: a reference given up: how many are left
 Type_00676bd0::FUN_00677000	read_pack	function	0068b970	src/sound.h: read from its file: 1 if it was
@@ -445,11 +531,23 @@ Type_0068fbf0::FUN_0064cec0	construct	function	006b82c0	the constructor: stores 
 Type_0068fbf0::FUN_0064da80	deleting_destructor	function	006b8280	the deleting destructor: its flag 1 gives the memory back
 Type_006cde90::FUN_006cde90	let_go_called	function	00526200	src/counted.h: given up
 Type_006cde90::FUN_006cdeb0	deleting_destructor	function	0067ec30	the deleting destructor: its flag 1 gives the memory back
+Type_006ce670::FUN_00535280	deleting_destructor	function	00535e10	src/scriptunit.cpp: the deleting destructor
 Type_006ce670::FUN_005360e0	get_script_id	function	00536b90	its script's id (script.h)
+Type_006ce670::FUN_00536230	handler_state_text	function	00536ce0	src/scriptunit.cpp: a command's text for the state it's in, none without the handler
+Type_006ce670::FUN_00536270	handler_second_name	function	00536d20	src/scriptunit.cpp: the image's, none without the handler
+Type_006ce670::FUN_005362b0	handler_key	function	00536d60	src/scriptunit.cpp: the image's, 0 without the handler
+Type_006ce670::FUN_005362f0	handler_flag_0	function	00536da0	src/scriptunit.cpp: bit 0 of the handler's flags
+Type_006ce670::FUN_00536330	handler_flag_1	function	00536de0	src/scriptunit.cpp: bit 1 of the handler's flags
+Type_006ce670::FUN_00536370	handler_description	function	00536e20	src/scriptunit.cpp: the image's, none without the handler
 Type_006ce670::FUN_006ce200	end	function	006e47d0	done with: handler 0, the script let go of (script.h)
+Type_006ce670::FUN_006ce660	set_loop_budget	function	006e4c10	src/script.cpp: sets loop_budget
 Type_006ce730::FUN_004a5110	get_script	function	0068a020	the script (script.h)
 Type_006ce730::FUN_00537550	destruct	function	00538150	the destructor
+Type_006ce730::FUN_00537560	take_over	function	00538160	src/scriptunit.cpp: a script taken without counting it, the one before given back
+Type_006ce730::FUN_005375f0	is_other	function	005381f0	src/script.h: whether it holds another than this
 Type_006ce730::FUN_005fff60	construct	function	0068bf00	the constructor: stores the vtable or clears the fields
+Type_006ce730::FUN_006ce730	hold	function	006e4ce0	src/script.cpp: another script held, the one before given back
+Type_006ce730::FUN_006ce7b0	let_go	function	006e4d40	src/script.cpp: the script given back, none held
 Type_006f0090::FUN_004630c0	destruct_called	function	00464930	src/setup.cpp: A console record's destructor, out of line (src/console.h)
 Type_006f0090::FUN_006f0090	add_int	function	00707ab0	a console entry of an int variable; the name is a format with its arguments after the variable
 Type_006f0090::FUN_006f0260	set_variable	function	00707c80	src/console.cpp: ConsoleEntry *__cdecl ConsoleEntry::FUN_006f0260(const char *name, unsigned &variable, ...; src/campaignscript.cpp: int added = Command().FUN_006f0260(DAT_0074980c, (unsigned &)DAT_009d0908)
@@ -463,6 +561,8 @@ Type_006f0090::FUN_006f0ec0	set_int_int_function	function	007088e0	console.h: of
 Type_006f0090::FUN_006f1080	set_int_text_function	function	00708aa0	console.h: of a function that takes a text and gives an int
 Type_006f0090::FUN_006f1240	add_text_function	function	00708c60	a console entry of a function taking a text, called with an object
 Type_006f0090::FUN_006f1410	limits	function	00708e30	the lowest and highest value set, giving itself
+Type_006f0090::FUN_006f1430	set_bits	function	00708e50	the limits 0 and 1, and the bits of the variable that the argument turns on or off (console.cpp)
+Type_006f0090::FUN_006f1460	set_default	function	00708e80	what stands for a missing argument (console.cpp)
 Type_006f0090::FUN_006f1480	add	function	00708ea0	a copy added to the console's; 0 if the name is taken
 Type_006f0090::FUN_006f15d0	assign	function	00708ff0	src/console.h: the assignment
 Type_006f0090::FUN_006f1650	run	function	00709070	a console command's argument read, its function called or its variable set, the result told
@@ -471,12 +571,14 @@ Type_006f0090::FUN_006f1910	tell_result	function	00709340	its line for the conso
 Type_006f0090::FUN_006f1a60	tell_use	function	00709490	its help line: kinds, default, limits
 Type_006f0090::FUN_006f2800	construct_called	function	0070a830	src/console.h: the constructor: no name
 Type_006f2f30::FUN_006f2f30	construct	function	0070a930	the constructor: stores the vtable or clears the fields
+Type_006f2f30::FUN_006f3270	try_sse	function	0070ac30	an SSE instruction tried, for the exception it gives without the system's support
 Type_006f3310::FUN_006f3310	construct	function	0070acd0	the constructor: stores the vtable or clears the fields
 Type_006f3310::LS_0070acf0	destruct	function	0070acf0	the destructor
 Type_006f67d0::FUN_00408670	destruct	function	004088f0	the destructor
 Type_006f67d0::FUN_006f67d0	construct	function	0070e270	the constructor: stores the vtable or clears the fields
 Type_006f67d0::FUN_006f67f0	copy_construct	function	0070e290	src/index.h: the copy constructor
 Type_006f67d0::FUN_006f6890	assign_called	function	0070e330	src/index.h: assignment
+Type_006f67d0::FUN_006fe2c0	deleting_destructor	function	00715780	the deleting destructor: its flag 1 gives the memory back
 Type_006f6940::FUN_00488420	device_changed	function	00489f40	src/index.h: Told of a device's coming or going (src/window.cpp); does nothing: 1, the same code as other functions'
 Type_006f6940::FUN_006f6940	construct	function	0070e3d0	src/index.cpp: Type_006f6940 *Type_006f6940::FUN_006f6940(const char *name, const char *title, const char; src/setup.cpp: g_index.FUN_006f6940(LSDAT_0075ed90, LSDAT_0075eda0, LSDAT_0075eda8, 0x4745, key.chars(),
 Type_006f6940::FUN_006f7300	destruct	function	0070eee0	the destructor
@@ -494,6 +596,7 @@ Type_006f6940::FUN_006fd0b0	find_next	function	007147c0	called by it and in its 
 Type_006f6940::FUN_006fd2d0	find_close	function	007149d0	the search closed, those at the end of the list taken off
 Type_006f6940::FUN_006fd3c0	next_numbered_name	function	00714ab0	the '?' of a pattern as digits: one more than the last name there is, zeros if none
 Type_006fe330::FUN_006fe330	construct	function	007157f0	the constructor: stores the vtable or clears the fields
+Type_006fe590::FUN_00535370	assign_called	function	005361b0	operator =, out of line
 Type_006fe590::FUN_00624a90	copy_construct	function	00714fc0	src/string.h: the copy constructor
 Type_006fe590::FUN_00633190	construct_from_text	function	00713b20	src/string.h: the constructor of a text
 Type_006fe590::FUN_006fe1f0	deleting_destructor	function	005c1400	the deleting destructor: its flag 1 gives the memory back
@@ -514,8 +617,10 @@ Type_006fe590::FUN_006ff4c0	right	function	00717940	the last count characters, i
 Type_006fe590::FUN_006ff540	find	function	007179c0	the first of a character from start on, or -1
 Type_006fe590::FUN_006ff580	find_last	function	00717a00	the last of a character, or -1
 Type_006fe590::LS_00717dd0	to_wide	function	00717dd0	the text in UTF-16, into out
+Type_006ff990::FUN_006ff990	read_out_of_line	function	00715920	x, y and z read from a stream
 Type_006ff9e0::FUN_006ff9e0	read	function	007159c0	reads them from a stream
 Type_006ff9e0::FUN_006ffa30	write	function	00715a00	writes them to a stream
+Type_006ff9e0::LS_005593f0	assign_called	function	005593f0	operator =, out of line
 Type_006ffa90::FUN_006ffa90	read	function	00715a50	reads it from a stream
 Type_006ffa90::FUN_006ffaf0	write	function	00715aa0	writes it to a stream
 Type_006ffe20::FUN_006ffe50	free_chain	function	00715de0	gives this block and those after it back
@@ -525,6 +630,8 @@ Type_0073b090_flake::FUN_0060c270	construct	function	00616ed0	the constructor: s
 Type_0073d0ec::FUN_006f7790	copy_construct	function	0070f360	src/index.h: the copy constructor
 Type_0073d0ec::LS_007153b0	assign	function	007153b0	src/index.h: the assignment
 Type_00751cb0::FUN_006d01e0	deleting_destructor	function	006e66e0	the deleting destructor: its flag 1 gives the memory back
+Type_0075e160::FUN_004559a0	copy	function	00457410	src/weapon.cpp: another one's copied, its unit held
+Type_0075e160::FUN_004a58b0	assign	function	00457440	src/weapon.cpp, sort: its operator =
 Type_00780ee4::FUN_004972e0	deleting_destructor	function	00498990	the deleting destructor: its flag 1 gives the memory back
 Type_00780ee4::LS_00498710	destruct	function	00498710	src/gameframe.cpp: One of the buildings' pages let go of
 Type_009dc3b8::FUN_0063b300	set_size	function	0064ab70	src/keeptextures.h: MFC's SetSize
@@ -544,18 +651,55 @@ Channel::field_30	is_in_frame	field	+30	src/sound.cpp: and is in this frame
 Channel::field_34	next_half	field	+34	src/sound.cpp: which half of a track's buffer is next
 Channel::field_38	buffer_size	field	+38	src/sound.cpp: the bytes of a track's buffer
 Channel::field_4	left_volume	field	+4	src/sound.cpp: and on the left
-Channel::field_8	mixed_right	field	+8	src/sound.cpp: the same as the mixer has them, of 32767; -1 at
-Channel::field_c	mixed_left	field	+c	src/sound.cpp: first: the left, the right
+Channel::field_8	scaled_left_volume	field	+8	set_volume puts the left volume there, of 32767, and mix takes it for the left (sound.cpp): the name it had was the wrong side
+Channel::field_c	scaled_right_volume	field	+c	set_volume puts the right volume there, of 32767, and mix takes it for the right (sound.cpp)
 ComHolder::field_0	object	field	+0	the COM object it holds
 CommandCopy::field_0	raw	field	+0	commandlist.cpp: a command's fields as plain words, a Raw
+ControlTemplate::field_0	style	field	+0	src/dialogmade.cpp: Windows' DLGITEMTEMPLATE
+ControlTemplate::field_10	id	field	+10	src/dialogmade.cpp: Windows' DLGITEMTEMPLATE
+ControlTemplate::field_4	extended_style	field	+4	src/dialogmade.cpp: Windows' DLGITEMTEMPLATE
+ControlTemplate::field_8	left	field	+8	src/dialogmade.cpp: Windows' DLGITEMTEMPLATE
+ControlTemplate::field_a	top	field	+a	src/dialogmade.cpp: Windows' DLGITEMTEMPLATE
+ControlTemplate::field_c	width	field	+c	src/dialogmade.cpp: Windows' DLGITEMTEMPLATE
+ControlTemplate::field_e	height	field	+e	src/dialogmade.cpp: Windows' DLGITEMTEMPLATE
+ControlTemplateEx::field_0	help_id	field	+0	src/dialogmade.cpp: Windows' DLGITEMTEMPLATEEX
+ControlTemplateEx::field_10	width	field	+10	src/dialogmade.cpp: Windows' DLGITEMTEMPLATEEX
+ControlTemplateEx::field_12	height	field	+12	src/dialogmade.cpp: Windows' DLGITEMTEMPLATEEX
+ControlTemplateEx::field_14	id	field	+14	src/dialogmade.cpp: Windows' DLGITEMTEMPLATEEX
+ControlTemplateEx::field_4	extended_style	field	+4	src/dialogmade.cpp: Windows' DLGITEMTEMPLATEEX
+ControlTemplateEx::field_8	style	field	+8	src/dialogmade.cpp: Windows' DLGITEMTEMPLATEEX
+ControlTemplateEx::field_c	left	field	+c	src/dialogmade.cpp: Windows' DLGITEMTEMPLATEEX
+ControlTemplateEx::field_e	top	field	+e	src/dialogmade.cpp: Windows' DLGITEMTEMPLATEEX
+CopiedText::field_0	characters	field	+0	src/dialogmade.cpp: the text as UTF-16
 DeletingArray::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
 DeletingArray::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
 DeletingArray::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
 DeletingArray::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
+Description::field_0	code	field	+0	crash.cpp: the exception's number the text is for
+Description::field_4	text	field	+4	crash.cpp: the exception in words
+DialogTemplate::field_0	style	field	+0	src/dialogmade.cpp: Windows' DLGTEMPLATE
+DialogTemplate::field_10	height	field	+10	src/dialogmade.cpp: Windows' DLGTEMPLATE
+DialogTemplate::field_4	extended_style	field	+4	src/dialogmade.cpp: Windows' DLGTEMPLATE
+DialogTemplate::field_8	control_count	field	+8	src/dialogmade.cpp: Windows' DLGTEMPLATE
+DialogTemplate::field_a	left	field	+a	src/dialogmade.cpp: Windows' DLGTEMPLATE
+DialogTemplate::field_c	top	field	+c	src/dialogmade.cpp: Windows' DLGTEMPLATE
+DialogTemplate::field_e	width	field	+e	src/dialogmade.cpp: Windows' DLGTEMPLATE
+DialogTemplateEx::field_0	version	field	+0	src/dialogmade.cpp: Windows' DLGTEMPLATEEX: 1
+DialogTemplateEx::field_10	control_count	field	+10	src/dialogmade.cpp: Windows' DLGTEMPLATEEX
+DialogTemplateEx::field_12	left	field	+12	src/dialogmade.cpp: Windows' DLGTEMPLATEEX
+DialogTemplateEx::field_14	top	field	+14	src/dialogmade.cpp: Windows' DLGTEMPLATEEX
+DialogTemplateEx::field_16	width	field	+16	src/dialogmade.cpp: Windows' DLGTEMPLATEEX
+DialogTemplateEx::field_18	height	field	+18	src/dialogmade.cpp: Windows' DLGTEMPLATEEX
+DialogTemplateEx::field_2	signature	field	+2	src/dialogmade.cpp: Windows' DLGTEMPLATEEX: 0xffff
+DialogTemplateEx::field_4	help_id	field	+4	src/dialogmade.cpp: Windows' DLGTEMPLATEEX
+DialogTemplateEx::field_8	extended_style	field	+8	src/dialogmade.cpp: Windows' DLGTEMPLATEEX
+DialogTemplateEx::field_c	style	field	+c	src/dialogmade.cpp: Windows' DLGTEMPLATEEX
 FilePart::field_0	size	field	+0	the size, this counted (transfers.cpp)
 FilePart::field_10	parts_so_far	field	+10	the parts with it, -1 with the last (transfers.cpp)
 FilePart::field_4	message	field	+4	PART_FILE: the message's kind (transfers.cpp)
+FilePart::field_8	transfer_number	field	+8	set from FileSending's number, and matched with it (transfers.cpp, turnqueue.cpp)
 FilePart::field_c	parts_before	field	+c	the parts before it (transfers.cpp)
+FrameMarks::field_0	marks	field	+0	src/meshtext.cpp: the frames' marks
 HandleHolder::field_0	handle	field	+0	src/sound.cpp: HANDLE field_0;; src/sound.cpp: WaitForSingleObject(DAT_00a3d914.field_0, INFINITE);
 Held::field_0	object	field	+0	the object held
 HeldItem::field_0	item	field	+0	src/menu.cpp: MenuItem *field_0;; src/menu.cpp: __forceinline HeldItem(MenuItem *item) : field_0(item)
@@ -577,6 +721,10 @@ ImageParts::field_8	layers	field	+8	how many images over each other (Window::set
 Inline_004127b0::field_0	x	field	+0	the first word, where a tile's x is written (ai.cpp, unit positions)
 Inline_004127b0::field_2	y	field	+2	the second word, where a tile's y is written (ai.cpp)
 Inline_004127b0::field_4	z	field	+4	the third word, as Position's z (aiplan.cpp)
+IntArray::field_10	grow_by	field	+10	MFC's CArray: m_nGrowBy
+IntArray::field_4	elements	field	+4	MFC's CArray: m_pData
+IntArray::field_8	count	field	+8	MFC's CArray: m_nSize
+IntArray::field_c	room	field	+c	MFC's CArray: m_nMaxSize
 KeptWindow::field_0	window	field	+0	src/windowstack.cpp: Window *field_0;; src/windowstack.cpp: __forceinline KeptWindow() : field_0(0) {}
 LSClass_0074c954::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 LSClass_0074c954::field_4	elements	field	+4	the elements, as MFC's CArray has them
@@ -600,9 +748,14 @@ LSClass_00754f10::field_1a6	taking_tile	field	+1a6	the tile it takes from on its
 LSClass_00754f10::field_1ac	putting_tile	field	+1ac	the tile it puts on on its own (transporter.h)
 LSClass_00754f10::field_1b4	keeps_tile_free	field	+1b4	whether it keeps a tile free (transporter.h)
 LSClass_00754f10::field_1b8	kept_tile	field	+1b8	the tile it keeps free (transporter.cpp: set_occupant)
+LSClass_007595ac::field_10	lean	field	+10	src/meshbutton.cpp: the second angle of those draw_button_mesh takes
+LSClass_007595ac::field_14	roll	field	+14	src/meshbutton.cpp: what it takes as roll
+LSClass_007595ac::field_18	offset_x	field	+18	src/meshbutton.cpp: what it takes as x
+LSClass_007595ac::field_1c	offset_y	field	+1c	src/meshbutton.cpp: what it takes as y
+LSClass_007595ac::field_20	offset_z	field	+20	src/meshbutton.cpp: what it takes as z
 LSClass_007595ac::field_24	is_mouse_on	field	+24	src/widgets.h: whether the mouse is on it, as it was drawn last
 LSClass_007595ac::field_8	mesh	field	+8	what the button's mesh number stands for, counted
-LSClass_007595ac::field_c	x	field	+c	controls: moved by MeshButton::FUN_0062f230
+LSClass_007595ac::field_c	turn	field	+c	src/meshbutton.cpp: the first angle of those draw_button_mesh takes, not a place
 LSClass_00759ce0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 LSClass_00759ce0::field_4	elements	field	+4	the elements, as MFC's CArray has them
 LSClass_00759ce0::field_8	count	field	+8	how many elements
@@ -676,15 +829,22 @@ LSClass_0075aa8c::field_14	comes_before	field	+14	src/stream.h: sorted with this
 LSClass_0075aa8c::field_4	elements	field	+4	the elements, as MFC's CArray has them
 LSClass_0075aa8c::field_8	count	field	+8	how many elements
 LSClass_0075aa8c::field_c	room	field	+c	for how many elements there is memory
+LSClass_0075abd4::field_14	is_before	field	+14	whether a name comes before another
 LSClass_00a5db34::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
 LSClass_00a5db34::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
 LSClass_00a5db34::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
 LSClass_00a5db34::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
+LSDevice::field_20	driver	field	+20	the DirectDrawDriver a Direct3D device is on (winmain.cpp)
 LSType_00488a20::field_0	is_kept	field	+0	src/interface.h: whether it's kept
 LSType_00488a20::field_10	angle	field	+10	src/interface.h: angle
 LSType_00488a20::field_14	slope	field	+14	src/interface.h: and slope
 LSType_00488a20::field_4	tile	field	+4	src/interface.h: the tile, and 1 for the tunnels
 LSType_00488a20::field_c	distance	field	+c	src/interface.h: the camera's distance,
+LSType_00632a80::field_0	control_class	field	+0	src/dialogmade.cpp: its class, as make_control takes it
+LSType_00632a80::field_14	style	field	+14	src/dialogmade.cpp: ControlTemplateEx's
+LSType_00632a80::field_18	extended_style	field	+18	src/dialogmade.cpp: ControlTemplateEx's
+LSType_00632a80::field_1c	id	field	+1c	src/dialogmade.cpp: ControlTemplateEx's
+LSType_00632a80::field_20	image	field	+20	src/dialogmade.cpp: the number of its image
 LSType_00632a80::field_24	text	field	+24	src/dialogmade.cpp: WideText field_24;; src/dialogmade.cpp: field_24.buffer = 0;
 LSType_00632a80::field_4	place	field	+4	src/dialogmade.cpp: RECT field_4;; src/dialogmade.cpp: field_4.left = field_4.top = field_4.right = field_4.bottom = 0;
 LSType_0063c3c0::field_0	mesh	field	+0	src/widgets.h: LSClass_007595ac *field_0;; src/meshbutton.cpp: LSClass_007595ac *old = field_0;
@@ -697,12 +857,19 @@ LSType_00715ff0::Buffer::field_8	length	field	+8	in characters
 LSType_00715ff0::Buffer::field_c	text	field	+c	the characters and a 0
 LSType_00715ff0::field_0	buffer	field	+0	the counted buffer
 LSType_0075aa28::field_0	next	field	+0	src/language.cpp: the next in its bucket, or in the free list
+LSType_0075aa28::field_4	hash	field	+4	MFC's CAssoc: the key's hash
 LSType_0075aa28::field_8	key	field	+8	src/language.cpp: the key
 LSType_0075aa28::field_c	text	field	+c	src/language.cpp: the text
 LineCharacters::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 LineCharacters::field_4	elements	field	+4	the elements, as MFC's CArray has them
 LineCharacters::field_8	count	field	+8	how many elements
 LineCharacters::field_c	room	field	+c	for how many elements there is memory
+MadeEntry::field_0	building	field	+0	selection.cpp, set_group_for_made: the building selected, held
+MadeEntry::field_4	group_buttons	field	+4	selection.cpp, set_group_for_made: the groups of its vehicles, by kind
+Mean::field_0	least	field	+0	what the mean isn't under (levelstatics.cpp, set_bounds)
+Mean::field_20	sum	field	+20	the numbers' sum
+Mean::field_4	mean	field	+4	the mean itself, starting at a value given
+Mean::field_8	number_count	field	+8	how many numbers it's of
 Mean::field_c	numbers	field	+c	mean.h: the numbers
 NameMap::Entry::field_0	next	field	+0	src/looks.h: the next in its bucket, or free
 NameMap::Entry::field_4	bucket	field	+4	src/looks.h: the bucket's number
@@ -718,6 +885,7 @@ NamedArray::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the
 NamedArray::field_4	elements	field	+4	the elements, as MFC's CArray has them
 NamedArray::field_8	count	field	+8	how many elements
 NamedArray::field_c	room	field	+c	for how many elements there is memory
+Names::field_0	names	field	+0	src/editor.h: ten names of up to 11 characters
 NativeTable::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
 NativeTable::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
 NativeTable::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
@@ -727,6 +895,12 @@ OwnedArray::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the
 OwnedArray::field_4	elements	field	+4	the elements, as MFC's CArray has them
 OwnedArray::field_8	count	field	+8	how many elements
 OwnedArray::field_c	room	field	+c	for how many elements there is memory
+PackHeader::field_0	mark	field	+0	PACK_MARK wanted (soundfiles.cpp)
+PackHeader::field_10	third_lot_count	field	+10	becomes SoundPack's (soundfiles.cpp)
+PackHeader::field_14	names_size	field	+14	the bytes that follow: the volumes and names (soundfiles.cpp)
+PackHeader::field_4	version	field	+4	0 wanted, after the mark (soundfiles.cpp)
+PackHeader::field_8	first_lot_count	field	+8	becomes SoundPack's (soundfiles.cpp)
+PackHeader::field_c	second_lot_count	field	+c	becomes SoundPack's (soundfiles.cpp)
 PageArray::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 PageArray::field_4	elements	field	+4	the elements, as MFC's CArray has them
 PageArray::field_8	count	field	+8	how many elements
@@ -742,6 +916,12 @@ Pool::field_a04	used_count	field	+a04	src/pool.h: the objects in use
 Pool::field_a06	block_count	field	+a06	src/pool.h: the blocks
 Pool::field_a08	clears_objects	field	+a08	src/pool.h: whether an object is cleared as it's given
 Reference::field_0	object	field	+0	src/arrays.h: CountedObject *field_0;; src/arrays.h: let_go(field_0);
+RiffFormat::field_0	coding	field	+0	1 for plain samples: a WAVEFORMATEX' wFormatTag (soundfiles.cpp)
+RiffFormat::field_2	channel_count	field	+2	WAVEFORMATEX' nChannels: 1 wanted (soundfiles.cpp)
+RiffFormat::field_4	sample_rate	field	+4	WAVEFORMATEX' nSamplesPerSec: g_sample_rate wanted (soundfiles.cpp)
+RiffFormat::field_8	bytes_a_second	field	+8	WAVEFORMATEX' nAvgBytesPerSec, by the format of such files
+RiffFormat::field_c	block_size	field	+c	WAVEFORMATEX' nBlockAlign: 2 wanted (soundfiles.cpp)
+RiffFormat::field_e	sample_bits	field	+e	WAVEFORMATEX' wBitsPerSample, by the format of such files
 SessionsArray::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
 SessionsArray::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
 SessionsArray::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
@@ -756,49 +936,104 @@ Subtitle::field_4	shown_time	field	+4	videopage.cpp: the film's place from which
 Subtitle::field_8	text_height	field	+8	videopage.cpp: said.field_8 = height
 Table::field_4	buckets	field	+4	src/start.cpp: the buckets
 TextTab::field_0	tab_place	field	+0	src/textlayout.h: int field_0;; src/textlayout.cpp: x += tabs->elements[tab].field_0;
+TextTab::field_4	side	field	+4	src/textlayout.cpp: l, r or c: which part of the text after it stands at the tab
+TransferArray::field_10	grow_by	field	+10	MFC's CArray: m_nGrowBy
 TransferArray::field_4	elements	field	+4	the elements
 TransferArray::field_8	count	field	+8	how many (transfers.cpp)
+TransferArray::field_c	room	field	+c	MFC's CArray: m_nMaxSize
 Type_00404820::field_0	object	field	+0	src/array.h: CountedObject *field_0;; src/arrays.cpp: if (field_0)
 Type_004127b0::field_0	x	field	+0	in 256ths of a tile; the high byte is the tile
 Type_004127b0::field_2	y	field	+2	in 256ths of a tile; the high byte is the tile
 Type_004127b0::field_4	z	field	+4	the layer in its high byte, or the height
 Type_00417cb0::field_10	cost	field	+10	what it costs
+Type_00417cb0::field_100	load_entry	field	+100	building.h: the entry of the loads it makes or takes
+Type_00417cb0::field_104	load_sale_ticks	field	+104	building.h: how long a load takes to become money
 Type_00417cb0::field_108	money_per_transport	field	+108	how much money goes at a time (building.cpp: 0x423bc0)
+Type_00417cb0::field_110	money_transport_entry	field	+110	building.h: the entry of the transport that takes its money away
 Type_00417cb0::field_118	ammunition_entry	field	+118	what it shoots, in kinds 0x14 and 0x15 (buildingticks.cpp)
+Type_00417cb0::field_11c	range_bonus	field	+11c	building.cpp: added to the range of its ammunition, for a silo or plasma cannon
 Type_00417cb0::field_124	effect_entry	field	+124	the entry of the effect as it shoots or lets out, -1 for none (buildingticks.cpp)
+Type_00417cb0::field_128	recharge_ticks	field	+128	building.h: how long it recharges after a shot
+Type_00417cb0::field_130	edge_mark_entry	field	+130	building.h: the entry of the marks put along its edges
 Type_00417cb0::field_134	sides	field	+134	its four sides (building.h)
 Type_00417cb0::field_138	door_open_frame	field	+138	the frame its door is open at (buildingticks.cpp)
 Type_00417cb0::field_14	build_ticks	field	+14	the ticks it takes to put up
+Type_00417cb0::field_140	join_beam_entry	field	+140	building.h: the entry of the beam between two joined ones
+Type_00417cb0::field_2c	collapse_entry	field	+2c	building.h: the entry of the explosions while it collapses
+Type_00417cb0::field_6c	mount_masks	field	+6c	building.h: what fits each of its four mounts; bit 0x40000000: not to be offered
 Type_00417cb0::field_7c	kind	field	+7c	its kind
 Type_00417cb0::field_ac	base_entry	field	+ac	building.h, buildingplace.cpp: the entry of what a building of its kind stands on where it's carried, or -1
+Type_00417cb0::field_b0	tunnel_look	field	+b0	building.h: which of a tunnel's meshes is this kind's
+Type_00417cb0::field_d0	puff_source_entry	field	+d0	building.h: the entry of what puffs over it as it works
 Type_00417cb0::field_d4	power_needed	field	+d4	buildingjoin.cpp adds them up as the need; 0: it needs nothing to be switched on
 Type_00417cb0::field_dc	carried_building_entry	field	+dc	building.h: the id of the buildings it carries
 Type_00417cb0::field_e0	carried_capacity	field	+e0	how many buildings it can carry: compared with carried.count (building.cpp)
 Type_00417cb0::field_e4	supply_given	field	+e4	what one of its kind gives: Building::supply_given is set to it (buildingticks.cpp)
+Type_00417cb0::field_e8	supply_reach	field	+e8	building.h: how far it supplies energy
+Type_00417cb0::field_ec	source_reach	field	+ec	building.h: how far a source may be from it
+Type_00417cb0::field_f0	battery_room	field	+f0	building.h: how much energy a battery holds
 Type_00417cb0::field_f8	loading_ticks	field	+f8	the ticks between its loads (building.cpp: state_ticks)
 Type_0042cb30::field_0	x	field	+0	the first word, as Position's x (position.h)
 Type_0042cb30::field_2	y	field	+2	the second word, as Position's y (position.h)
 Type_0042cb30::field_4	z	field	+4	the third word, as Position's z (position.h)
 Type_00433130::field_0	object	field	+0	the unit whose way is asked for (building.cpp: 0x433130)
+Type_00433130::field_4	goes_first	field	+4	building.cpp: a unit with it is chosen before all without
+Type_00433130::field_8	urgency	field	+8	building.cpp: each step of it is worth 300 ticks of waiting in the queue's order
 Type_00437b30::field_0	object	field	+0	the object, held
+Type_00437b30::field_10	weapons_supplied	field	+10	buildingloads.cpp: a bit for each weapon whose ammunition has been loaded for it
+Type_00437b30::field_4	goes_first	field	+4	building.cpp: a unit with it is chosen before all without
+Type_00437b30::field_8	urgency	field	+8	building.cpp: each step of it is worth 300 ticks of waiting in the queue's order
 Type_00437b30::field_c	since_tick	field	+c	a tick: g_world_tick as it began to wait (building.cpp)
+Type_00438150::field_0	unit	field	+0	building.cpp: the unit a supply vehicle has been sent to
+Type_00438150::field_4	supply_vehicle	field	+4	building.cpp: the supply vehicle sent to it
 Type_00438a80::field_4	elements	field	+4	a template or macro uses it as Class_0072b384's
 Type_00438a80::field_8	count	field	+8	a template or macro uses it as Class_0072b384's
+Type_0043bf80::field_100	build_go_on_last	field	+100	src/builder.cpp: the last of them
+Type_0043bf80::field_104	build_end_first	field	+104	src/builder.cpp: as it ends
+Type_0043bf80::field_108	build_end_last	field	+108	src/builder.cpp: the last of them
+Type_0043bf80::field_10c	tunnel_begin_first	field	+10c	src/builder.cpp: the same as it digs tunnels
+Type_0043bf80::field_110	tunnel_begin_last	field	+110	src/builder.cpp: the last of them
+Type_0043bf80::field_114	tunnel_go_on_first	field	+114	src/builder.cpp: as the work goes on
+Type_0043bf80::field_118	tunnel_go_on_last	field	+118	src/builder.cpp: the last of them
+Type_0043bf80::field_11c	tunnel_end_first	field	+11c	src/builder.cpp: as it ends
+Type_0043bf80::field_120	tunnel_end_last	field	+120	src/builder.cpp: the last of them
+Type_0043bf80::field_124	ground_begin_first	field	+124	src/builder.cpp: the same as it changes the ground: ditches, flattening, a bridge's ends
+Type_0043bf80::field_128	ground_begin_last	field	+128	src/builder.cpp: the last of them
+Type_0043bf80::field_12c	ground_go_on_first	field	+12c	src/builder.cpp: as the work goes on
+Type_0043bf80::field_130	ground_go_on_last	field	+130	src/builder.cpp: the last of them
+Type_0043bf80::field_134	ground_end_first	field	+134	src/builder.cpp: as it ends
+Type_0043bf80::field_138	ground_end_last	field	+138	src/builder.cpp: the last of them
+Type_0043bf80::field_140	work_effect	field	+140	src/builder.cpp, make_work_effects: the entry of the effects at two places of its mesh as it works, -1 none
+Type_0043bf80::field_c8	wall_entry	field	+c8	src/bridgework.cpp, begin_wall: the entry of the walls it builds, -1 none
+Type_0043bf80::field_d0	bridge_entry	field	+d0	src/bridgework.cpp, begin_bridge: the entry of the bridges' parts it builds, -1 none
+Type_0043bf80::field_d4	tunnel_look	field	+d4	src/bridgework.cpp: the look of the tunnels it digs, the first of four
+Type_0043bf80::field_d8	ground_4_ticks	field	+d8	src/bridgework.cpp, begin_ground_4: how many ticks a tile takes; 0: it can't do that work
+Type_0043bf80::field_dc	flatten_ticks	field	+dc	src/builderwork.cpp: a flattening's ticks for each step of height, in 256ths; 0: it can't
+Type_0043bf80::field_e0	ditch_ticks	field	+e0	src/bridgework.cpp, begin_ditch: how many ticks a tile takes; 0: it can't
+Type_0043bf80::field_e4	tunnel_ticks	field	+e4	src/bridgework.cpp: how many ticks a tunnel's tile takes; 0: it can't
+Type_0043bf80::field_e8	building_heading	field	+e8	src/bridgework.cpp, heading_off: how far its heading is off what it works at: buildings, walls and bridges
 Type_0043bf80::field_ec	working_heading	field	+ec	the angle it does its work at, off its heading (command.h, bridgework.cpp)
+Type_0043bf80::field_f0	ditch_heading	field	+f0	src/bridgework.cpp, heading_off: the same for a ditch
+Type_0043bf80::field_f4	build_begin_first	field	+f4	src/builder.cpp: frames of its mesh's third row as it builds: its work begins, first to last,
+Type_0043bf80::field_f8	build_begin_last	field	+f8	src/builder.cpp: the last of them
+Type_0043bf80::field_fc	build_go_on_first	field	+fc	src/builder.cpp: as the work goes on
 Type_0044c530::field_0	x	field	+0	x of the corner, in tiles (builder.h)
 Type_0044c530::field_1	y	field	+1	y of the corner, in tiles (builder.h)
 Type_0044c530::field_2	corner_kind	field	+2	builder.h: its kind: up to 5 by the ground about the tiles
 Type_0044c530::field_3	step	field	+3	what a step changes, a signed byte (builder.h)
 Type_0044c530::field_4	to_rise	field	+4	how much higher it's to be (builder.h)
+Type_0044c530::field_8	risen	field	+8	src/bridgework.cpp, go_on_bridge: how much of to_rise is done, a step added every tick
 Type_0044c530::field_c	wanted_height	field	+c	the height it's to have (builder.h)
 Type_0044c910::field_38	range	field	+38	its range: 0x455560 adds its unit's rank's (weapon.h)
 Type_0044c910::field_3c	options	field	+3c	bit 0: its barrel goes down from level, not up (weapon.h)
 Type_0044c910::field_4c	turn_tolerance	field	+4c	how far past the end of its turn a target can be (weapon.h)
 Type_0044c910::field_50	barrel_tolerance	field	+50	how far past the end of its barrel's rise a target can be (weapon.h)
+Type_0044c910::field_54	muzzle_kind	field	+54	src/weapon.cpp: 1 it shows its rockets, 2 its barrel doesn't move but opens to an angle
 Type_0044c910::field_58	open_barrel_angle	field	+58	the barrel's angle once it has opened (weapon.h)
 Type_0044c910::field_5c	burst_shots	field	+5c	how many shots it fires before it loads (weapon.h)
 Type_0044c910::field_64	ammunition_entry	field	+64	its ammunition's entry (weapon.h)
 Type_0044c910::field_68	firing_kind	field	+68	how it fires, 1 to 14 and 17 (weapon.h)
+Type_0044c910::field_6c	target_kinds	field	+6c	src/weapon.cpp: bit 0 it can hit what's on the ground, bit 1 what's in the air
 Type_0044c910::field_70	added_distance	field	+70	what it adds to its ammunition's distance (weapon.h)
 Type_0044c910::field_74	added_damage	field	+74	what it adds to its ammunition's value 0x84, the damage (weapon.h)
 Type_0044c910::field_78	ammunition_to_wait_for	field	+78	how much ammunition it waits for (weapon.h)
@@ -811,8 +1046,11 @@ Type_0044e700::field_0	heading	field	+0	set to the heading of what it's on, 0x45
 Type_0044e700::field_1	barrel_angle	field	+1	set to its values' angle of the open barrel (weapon.cpp)
 Type_00455890::field_0	array	field	+0	the array the slot points at, or 0
 Type_004589d0::field_0	type	field	+0	the type (command.h)
+Type_004589d0::field_4	click_kind	field	+4	src/gamepanel.cpp, press_menu_command: what's to be clicked for it: 0 nothing, 1 an object or a tile, 2 the same with a mouse state of its own, 3 and on a tile or an area with marks
 Type_004589d0::field_5	layers	field	+5	src/command.h: 3 at first
 Type_004589d0::field_6	target_kind	field	+6	marks.cpp: what a command is aimed at: 3 an object (target_object), 4 a place (its parameters)
+Type_004589d0::field_8	cursor	field	+8	src/gamepanel.cpp: the cursor as it waits for the click
+Type_004589d0::field_c	mark	field	+c	src/gamepanel.cpp: which mark the tile gets (begin_tile)
 Type_004639c0::field_0	handle	field	+0	src/state.h: HANDLE field_0;; hook/recording.cpp: if (g_on && WaitForSingleObject(DAT_00759f24.field_0, 0) != WAIT_OBJECT_0)
 Type_0046a2b0::field_0	place_values	field	+0	src/gamestart.h: each place's: a, the player's number, 0x10 a script's or 0x11 nobody's; its race from bit 8; bit 5 for c, the machine's own player
 Type_0046a2b0::field_40	place_scripts	field	+40	src/gamestart.h: the running copy that plays in it, or 0
@@ -820,11 +1058,17 @@ Type_0046a2b0::field_80	player_names	field	+80	src/gamestart.h: the player's nam
 Type_0046a2b0::field_c0	kind_script	field	+c0	src/gamestart.h: the running copy of the script of the game's kind
 Type_0046a2b0::field_c4	start_flags	field	+c4	src/gamestart.h: bits: 30 for c, 29 for e, 31 for d, and b
 Type_0046a2b0::field_c8	map_id	field	+c8	src/gamestart.h: the map's id
+Type_0046ae60::field_0	message	field	+0	src/part.cpp: which message waits
+Type_0046ae60::field_4	ticks_left	field	+4	src/part.cpp: the ticks until it's said
 Type_0046b560::field_10	room_taken	field	+10	src/part.h: the room it takes: 7 in all, with +0xfc
 Type_0046b560::field_14	cost	field	+14	src/part.h: its cost
 Type_0046b560::field_18	is_paid	field	+18	src/part.h: whether it's paid
 Type_0046b560::field_1c	payment_reason	field	+1c	src/part.h: the reason it's paid by
 Type_0046b560::field_20	wait_ticks	field	+20	src/part.h: the ticks left to wait
+Type_0046b560::field_24	joined_wall_x	field	+24	src/orbit.cpp, src/building.cpp (FUN_0042d920): the tile of a laser wall's post the building is to join, x; -1 none
+Type_0046b560::field_28	joined_wall_y	field	+28	src/orbit.cpp, src/building.cpp: its y
+Type_0046b560::field_2c	other_wall_x	field	+2c	orbit.cpp: construct's after_x: the tile after the one ordered for
+Type_0046b560::field_30	other_wall_y	field	+30	src/orbit.cpp, src/building.cpp: its y
 Type_0046b560::field_34	travel_ticks	field	+34	the ticks its transport takes down: height over its speed (orbit.cpp), the room is taken till they're over
 Type_0046b560::field_38	vehicle_count	field	+38	how many vehicles it stands for: taken off its player's +0x118 (player.cpp)
 Type_0046b560::field_4	command	field	+4	the command that ordered it, held
@@ -842,24 +1086,30 @@ Type_00473630::field_0	money_left	field	+0	what's left of it (part.h)
 Type_00473630::field_4	money_each_time	field	+4	how much each time (part.h)
 Type_00473630::field_8	ticks_between	field	+8	the ticks between two times (part.h)
 Type_00473630::field_c	ticks_to_next	field	+c	the ticks until the next (part.h)
+Type_00474c60::field_0	array	field	+0	the array in the slot, or 0
 Type_0047ae00::field_0	command_type	field	+0	the command it gives
+Type_0047ae00::field_10	works_by_key	field	+10	src/interface.cpp: whether its key gives it; the tips then show the key (src/selectedtext.cpp)
 Type_0047ae00::field_14	command_name	field	+14	its name in the menu
 Type_0047ae00::field_18	parameter	field	+18	src/command.h: its parameter: a level's number, for one
 Type_0047ae00::field_1c	second_name	field	+1c	command.h: set()'s second text; field_4 says whether there is one
 Type_0047ae00::field_20	key	field	+20	src/command.h: its key
 Type_0047ae00::field_24	description	field	+24	src/command.h: what it does, if there's a text for it
 Type_0047ae00::field_4	has_second_name	field	+4	command.h: set(): 1 where a second text is given, else 0
+Type_0047ae00::field_8	units_differ	field	+8	whether its second name is shown and not its first (selectedtext.cpp, refresh_command_texts; gamepanel.cpp gives 0 or 0xff by it)
+Type_0047ae00::field_c	is_hidden	field	+c	1: it's left out of the page's buttons (selectedpage.cpp show_commands, selectedtext.cpp); the special tab's commands are made so (selection.cpp)
 Type_004812f0::field_0	first	field	+0	src/spans.h: from, -1 for none
 Type_004812f0::field_4	last	field	+4	src/spans.h: to
 Type_00490760::field_0	building	field	+0	src/interface.h: the building, held
 Type_00490760::field_4	group_buttons	field	+4	src/interface.h: by group
-Type_00490d20::field_0	group	field	+0	src/interface.h: a group's number
+Type_00490d20::field_0	vehicle_kind	field	+0	put_in_building_group (gamearrays.cpp) looks a button up by the kind of the vehicle made (index_of_group_button)
+Type_00490d20::field_4	group_number	field	+4	src/gamearrays.cpp, src/pages.cpp: the group the vehicles go to as they're made, -1 for none; the button shows it and 1
 Type_00491420::field_0	room	field	+0	src/interface.h: room for how many
 Type_00491420::field_4	number_count	field	+4	how many numbers, not bytes (orders.cpp:92 multiplies it by 4); not count: the class has a method count()
 Type_00491420::field_8	numbers	field	+8	the numbers
 Type_00491cb0::field_0	command	field	+0	src/interface.h: UnitCommand *field_0;; src/received.cpp: if (field_0) {
 Type_00491cb0_a::field_0	command	field	+0	src/interface.h: UnitCommand *field_0;; src/interface.h: __forceinline Type_00491cb0_a(UnitCommand *command) : field_0(command)
 Type_00491f80::field_0	kind	field	+0	src/interface.h: 0: a command
+Type_00491f80::field_14	parameter	field	+14	src/orders.cpp, src/received.cpp: the command's parameter
 Type_00491f80::field_20	target_number	field	+20	src/interface.h: its target's number, or 0
 Type_00491f80::field_24	objects_change	field	+24	how the objects sent change the player's last ones: 0 set, 1 the same again, 2 added, 3 taken away, 4 others, only for this order (received.cpp:468)
 Type_00491f80::field_26	number_count	field	+26	src/interface.h: how many numbers follow,
@@ -871,11 +1121,18 @@ Type_00491f80::field_e	parameters	field	+e	src/interface.h: its parameters,
 Type_00492230::Place::field_0	equipment	field	+0	src/interface.h: the record's places[i].equipment
 Type_00492230::Place::field_4	entry_in_equipment	field	+4	src/interface.h: the record's places[i], what's in the equipment's own place
 Type_00492230::field_0	kind	field	+0	src/interface.h: BYTE field_0;; src/received.cpp: message->field_0 = 0;
+Type_00492230::field_10	product	field	+10	src/received.cpp: the record's
+Type_00492230::field_14	kind_flags	field	+14	src/received.cpp: the record's
+Type_00492230::field_18	build_ticks	field	+18	src/received.cpp: the record's
+Type_00492230::field_1c	cost	field	+1c	src/received.cpp: the record's
+Type_00492230::field_20	shield	field	+20	src/received.cpp: the record's
+Type_00492230::field_24	script_id	field	+24	src/received.cpp: the record's
 Type_00492230::field_34	places	field	+34	src/interface.h: the record's places
 Type_00492230::field_4	size	field	+4	src/interface.h: how many bytes in all
 Type_00492230::field_54	name_length	field	+54	src/interface.h: how many characters its name has
 Type_00492230::field_58	name	field	+58	src/interface.h: WCHAR field_58[1];; src/received.cpp: wcsncpy(message->field_58, record->record_name.buffer->text, message->field_54);
 Type_00492230::field_8	player	field	+8	src/interface.h: the player's number
+Type_00492230::field_c	record_id	field	+c	src/received.cpp: the record's
 Type_004939c0::field_0	kind	field	+0	src/interface.h: 3: a player's files
 Type_004939c0::field_1c	second_id	field	+1c	interface.h: Type_00493d70's field_2c, as it's sent
 Type_004939c0::field_2c	id_count	field	+2c	src/interface.h: how many ids follow
@@ -898,16 +1155,26 @@ Type_0049bea0::field_54	shot_kind	field	+54	its kind: what it does in a tick (sh
 Type_0049bea0::field_68	is_told	field	+68	whether what it's shot at is told (shot.h)
 Type_0049bea0::field_6c	speed	field	+6c	how fast it goes, 0 for at once (shot.h)
 Type_0049bea0::field_70	burst_ticks	field	+70	the ticks a burst of it takes (shot.h)
+Type_0049bea0::field_74	more_distance	field	+74	src/groundobjects.cpp: more of how far it goes
 Type_0049bea0::field_78	harms_area	field	+78	whether it hits all around it (shot.h)
 Type_0049bea0::field_7c	area_tiles	field	+7c	so many tiles around (shot.cpp: reach)
 Type_0049bea0::field_80	harm_kinds	field	+80	the kinds of harm it does (shot.h)
+Type_0049bea0::field_84	damage_by_rank	field	+84	src/groundobjects.cpp, Shot::set_shooter: more of the harm it does, by the unit's rank
 Type_0049bea0::field_8c	hit_effect_entry	field	+8c	the entry of what it leaves where it hits, -1 for none (shot.h)
 Type_004a5120::field_0	object	field	+0	the object, held (shot.cpp)
 Type_004a5120::field_4	distance	field	+4	how far it is (shot.cpp)
+Type_004b7d30::field_48	steps	field	+48	src/level.h: the cell's TimedSteps
+Type_004b8190::field_0	entry_id	field	+0	src/level.h: whose step it is
+Type_004b8190::field_4	tick	field	+4	src/level.h: the tick it's there at
+Type_004b8190::field_8	direction	field	+8	src/level.h: the way it goes from there
+Type_004b8190::field_c	distance	field	+c	src/level.h: how far it is along its way
 Type_004b8880::field_0	menu_track	field	+0	src/music.cpp: the menus'; the rest is for a race:
 Type_004b8880::field_10	day_tracks	field	+10	src/music.cpp: kind 1: by day
 Type_004b8880::field_24	night_tracks	field	+24	src/music.cpp: kind 2: by night
 Type_004b8880::field_38	asked_tracks	field	+38	src/music.cpp: kind 3: once asked for
+Type_004b8880::field_4	race_track	field	+4	the one play_race_music plays (music.cpp)
+Type_004b8880::field_8	lost_track	field	+8	played with the statistics when the game was lost (music.cpp, statistics.cpp)
+Type_004b8880::field_c	won_track	field	+c	played with the statistics when the game wasn't lost (music.cpp, statistics.cpp)
 Type_004b9770::Place::field_0	place_flags	field	+0	bits: 1 it takes something, 4 there's something in it (production.h)
 Type_004b9770::Place::field_10	entry_in_equipment	field	+10	the entry in that, or -1 (production.h)
 Type_004b9770::Place::field_4	fitting	field	+4	what fits, by the entry's +0x6c for each place (production.h)
@@ -919,9 +1186,16 @@ Type_004b9770::field_4	shield	field	+4	the ProductionRecord's shield
 Type_004b9770::field_68	design_name	field	+68	its name
 Type_004b9770::field_8	script_id	field	+8	the id of its script (production.cpp: script_id = design->field_8)
 Type_004ba660::field_0	next	field	+0	params.h: the next in its bucket, or in the free list
+Type_004ba660::field_4	hash	field	+4	the entry's hash (MFC's CAssoc)
+Type_004ba660::field_8	name	field	+8	the key
+Type_004ba660::field_c	entry_id	field	+c	the value
 Type_004bcda0::field_0	is_for_type	field	+0	0: for a kind; else a group type (params.h)
 Type_004bcda0::field_4	kind_or_type	field	+4	the kind, or the group type (params.h, paramfile.cpp)
 Type_004bcda0::field_8	struct_size	field	+8	the struct's size in bytes (params.h)
+Type_004bd150::field_0	is_for_type	field	+0	whether the rule is for a type and not for a kind
+Type_004bd150::field_4	kind_or_type	field	+4	the kind or type of entry it's for
+Type_004bd150::field_8	name_offset	field	+8	where in the values the name is
+Type_004bd150::field_c	id_offset	field	+c	where in the values the name's entry's id goes
 Type_004c25a0::field_0	listed_unit	field	+0	the unit, held
 Type_004c25a0::field_10	occupant_ahead	field	+10	what stood on the tile it steps to, put back after (unitlist.cpp: 0x4c3370)
 Type_004c25a0::field_14	state_bits	field	+14	bits: 2 it's where it was sent, others what the list's passes keep of it (unit.h)
@@ -932,16 +1206,24 @@ Type_004c93a0::field_110	score	field	+110	the score (part.h)
 Type_004c93a0::field_114	buildings_destroyed	field	+114	the sum of field_6c (part.cpp)
 Type_004c93a0::field_118	vehicles_destroyed	field	+118	the sum of field_ac (part.cpp)
 Type_004c93a0::field_11c	player_name	field	+11c	the player's name (part.h)
+Type_004c93a0::field_120	player_control	field	+120	src/part.cpp, FUN_004c93a0: Player::control
+Type_004c93a0::field_124	player_is_shown	field	+124	src/part.cpp, FUN_004c93a0: Player::is_shown
+Type_004c93a0::field_128	player_bit	field	+128	src/part.cpp, FUN_004c93a0: Player::player_bit
 Type_004c93a0::field_12c	player_number	field	+12c	the part's +0x1c (part.h)
 Type_004c93a0::field_130	race	field	+130	part.h: the player's race
+Type_004c93a0::field_134	player_colour	field	+134	src/part.cpp, FUN_004c93a0: Player::colour
+Type_004c93a0::field_138	money	field	+138	src/part.cpp, FUN_004c93a0: the part's money
+Type_004c93a0::field_13c	picture	field	+13c	the player's picture's id as the player's get_picture gives it (part.cpp); its picture is shown by it (statisticspages.cpp)
+Type_004c93a0::field_3c	buildings_made	field	+3c	src/buildingput.cpp: buildings put on the map, but for guns, walls and tunnels
+Type_004c93a0::field_40	building_counts	field	+40	src/buildinggone.cpp, src/buildingput.cpp: 0 buildings lost, 1 guns (kinds 0x14 to 0x17) made, 2 guns lost
 Type_004c93a0::field_4c	shields_bought	field	+4c	the shields its units got (part.h, unitbase.cpp: 0x411b30)
 Type_004c93a0::field_50	research_done	field	+50	the research done (part.h)
 Type_004c93a0::field_54	vehicles_made	field	+54	the vehicles added, by 0x4cb670's kinds 0 and 1 (part.h)
-Type_004c93a0::field_58	vehicles_made_kind_2	field	+58	the vehicles added of 0x4cb670's kind 2 (part.h)
-Type_004c93a0::field_5c	vehicles_made_kind_3	field	+5c	the same of kind 3 (part.h)
+Type_004c93a0::field_58	vehicles_captured	field	+58	src/vehicle.cpp, own_change_player with 0: src/repair.cpp alone gives that, as a repairer captures a vehicle
+Type_004c93a0::field_5c	vehicles_received	field	+5c	src/vehicle.cpp, own_change_player with 1: a script's ChangePlayer, or a player's things given to another
 Type_004c93a0::field_60	vehicles_lost	field	+60	the vehicles removed, by 0x4cb810's kind 0 (part.h)
-Type_004c93a0::field_64	vehicles_lost_kind_1	field	+64	the same of kind 1 (part.h)
-Type_004c93a0::field_68	vehicles_lost_kind_2	field	+68	the same of kind 2 (part.h)
+Type_004c93a0::field_64	vehicles_lost_to_capture	field	+64	src/vehicle.cpp, own_change_player with 0: what the other captured
+Type_004c93a0::field_68	vehicles_given_away	field	+68	src/vehicle.cpp, own_change_player with 1
 Type_004c93a0::field_6c	buildings_destroyed_by_player	field	+6c	the buildings its units destroyed, by player's number (part.h)
 Type_004c93a0::field_ac	vehicles_destroyed_by_player	field	+ac	the vehicles its units destroyed, by player's number (part.h)
 Type_004c93a0::field_ec	vehicles_by_rank	field	+ec	the vehicles by their rank, +0xba (part.cpp)
@@ -952,6 +1234,8 @@ Type_004c99a0::field_8	objects	field	+8	src/part.h: the objects
 Type_004ce070::field_0	group_id	field	+0	an entry's id: its group in the high word (part.h)
 Type_004ce070::field_1c	next	field	+1c	the next (part.h)
 Type_004ce070::field_4	values	field	+4	the values (part.h)
+Type_004d29f0::field_0	list	field	+0	src/arraybases.cpp: the array that's read
+Type_004d2a60::field_0	list	field	+0	src/arraybases.cpp: the array that's read
 Type_004e4970::field_0	numbers	field	+0	pages.cpp: x, y, z, alpha and beta, as MeshButton::FUN_0062ec80 takes them (2, 0, 1, 3, 4)
 Type_00511020::field_0	item	field	+0	src/dialog.h: the research item, by its index
 Type_00511020::field_10	queue_state	field	+10	src/dialog.h: the queue's entry's +4, or -1 out of the queue
@@ -966,6 +1250,7 @@ Type_00511020::field_4	is_done	field	+4	src/dialog.h: 1 once it's done
 Type_00511020::field_40	needs_drawing	field	+40	src/dialog.h: 1: to be drawn again
 Type_00511020::field_8	money_left	field	+8	src/dialog.h: what's left to pay for it: its own and the one's above it that isn't done
 Type_00511020::field_c	time_left	field	+c	src/dialog.h: and the time it takes, likewise
+Type_005247f0::field_0	mesh	field	+0	the mesh held
 Type_00535210::field_0	action	field	+0	the action, 0 for none
 Type_00535210::field_10	action_object	field	+10	the object the action is about
 Type_00535210::field_2	x	field	+2	a point's x, in tiles (command.h: 0x414dc0 checks them)
@@ -1017,7 +1302,12 @@ Type_0054f070::field_0	weapon_number	field	+0	the weapon: twice its mount's numb
 Type_0054f070::field_4	ammunition_entry	field	+4	the ammunition's parameter entry (supply.h)
 Type_0054f070::field_8	amount	field	+8	how much (supply.h)
 Type_00568470::field_0	entry_id	field	+0	the entry's id, -1 at first (level.h)
+Type_00568470::field_10	script_number	field	+10	src/level.cpp: goes to the artefact made, as it had it
+Type_00568470::field_14	message_kind	field	+14	src/level.cpp: goes to the artefact made, as it had it
 Type_00568470::field_18	ticks_left	field	+18	the ticks left (level.h)
+Type_00568470::field_4	tile_x	field	+4	src/level.cpp: the first of the tile the object is made at
+Type_00568470::field_8	tile_y	field	+8	src/level.cpp: the second
+Type_00568470::field_c	layer	field	+c	src/level.cpp: and its layer
 Type_00568a30::Start::field_0	x	field	+0	src/misheader.h: x, from the left edge: GetStartingPointX's
 Type_00568a30::Start::field_1	y	field	+1	src/misheader.h: y, from the top edge: GetStartingPointY's
 Type_00568a30::Start::field_4	start_flags	field	+4	src/misheader.h: bit 0: the point is set and there's a player; bits 2-3: its race (0x468060)
@@ -1034,12 +1324,18 @@ Type_00568f70::field_a4	land_name	field	+a4	src/misheader.h: the .lnd's name
 Type_00568f70::field_a8	tile_set_id	field	+a8	src/misheader.h: its tile set's id in the index (0x5602e0 fills these),
 Type_00568f70::field_b8	tile_set_file	field	+b8	src/misheader.h: its file,
 Type_00568f70::field_bc	tile_set_first_byte	field	+bc	src/misheader.h: and the first byte of it
-Type_005718c0::field_0	file_name	field	+0	campaignscript.cpp: put behind a path to open it
+Type_0056d370::field_0	array	field	+0	the cell's array, or 0
+Type_005718c0::field_0	script_name	field	+0	src/missiontable.cpp: the file of the mission's script
+Type_005718c0::field_10	group_bits	field	+10	src/natives_mission.cpp: matched against masks; the campaigns' scripts give each stage a bit
+Type_005718c0::field_14	longitude	field	+14	src/missionwindow.cpp: where it is on the window's globe, in degrees
+Type_005718c0::field_18	latitude	field	+18	src/missionwindow.cpp: the same, up and down
 Type_005718c0::field_20	travel_times	field	+20	mission.h: the times from its level to another
+Type_005718c0::field_4	mission_name	field	+4	src/campaignscript.cpp: the name of the mission file (NAME_MIS) load_mission_as_level loads; file_name is its script's
 Type_005718c0::field_8	text	field	+8	mission.h: a text by its key
 Type_005718c0::field_c	state_bits	field	+c	mission.h: bits 0 to 3, 4 and 5, which the natives set and ask for
 Type_00574b90::field_0	entry_id	field	+0	the entry's id (ai.h)
 Type_00574b90::field_10	mount_mask	field	+10	its +0x3c, as a weapon's (ai.cpp: 0x574b90)
+Type_00574b90::field_14	upper_mount_mask	field	+14	ai.cpp: value 0x40: what fits on it in turn (ProductionPlace::entry_in_equipment)
 Type_00574b90::field_4	research_time	field	+4	the time to research it (ai.h)
 Type_00574b90::field_8	research_cost	field	+8	the cost to research it (ai.h)
 Type_00574b90::field_c	equipment_kind	field	+c	0 or 1 by its class, or its value 19 for the kind 0x802 (ai.cpp: 0x574b90)
@@ -1051,6 +1347,7 @@ Type_00577c30::field_10	burst_time	field	+10	how long it can fire: lasts_of its 
 Type_00577c30::field_14	ammunition_kind	field	+14	the value AmmunitionResearch's ammunition_kind is compared with (ai.cpp: 0x573ae0)
 Type_00577c30::field_1c	research_cost	field	+1c	the cost to research it (ai.h)
 Type_00577c30::field_20	mount_mask	field	+20	its +0x3c, a mask the chassis' mounts' are matched with (ai.cpp: masks_match)
+Type_00577c30::field_24	upper_mount_mask	field	+24	ai.cpp: value 0x40: what fits on it in turn (ProductionPlace::entry_in_equipment)
 Type_00577c30::field_4	research_time	field	+4	the time to research it (ai.h)
 Type_00577c30::field_8	fire_rate	field	+8	how fast it fires: rate_of its values (ai.cpp: 0x5751d0)
 Type_00577c30::field_c	lasting_fire_rate	field	+c	the rate it can keep up with its loading, or 0: kept_rate_of its values (ai.cpp: 0x5751d0)
@@ -1064,9 +1361,11 @@ Type_00577ff0::field_10	weapon_mounts	field	+10	how many of its two masks there 
 Type_00577ff0::field_14	first_mount_mask	field	+14	what its first mount takes, 0 none (ai.cpp: 0x574ea0)
 Type_00577ff0::field_18	second_mount_mask	field	+18	what its second mount takes, 0 none (ai.cpp: 0x574ea0)
 Type_00577ff0::field_1c	hit_points	field	+1c	its values' +0x38, a PlacedObject's most hit points (docs/FORMATS.md, value 14)
+Type_00577ff0::field_20	armour	field	+20	ai.cpp: in percent: its hit points count for so much more in its worth
 Type_00577ff0::field_4	research_time	field	+4	the time to research it (ai.h)
 Type_00577ff0::field_8	research_cost	field	+8	the cost to research it (ai.h)
 Type_00577ff0::field_c	chassis_kinds	field	+c	bits: 1 to 8 by how it moves, 0x100 to 0x1000 by its class or if it has no mounts (ai.cpp: 0x574ea0)
+Type_0057d6b0::field_0	building_number	field	+0	ai.cpp: the building the unit is for, put into its order
 Type_0057d6b0::field_4	role	field	+4	its role, as record_for_role's (ai.cpp)
 Type_0057e380::field_0	building	field	+0	the one that's there (aiplan.cpp)
 Type_0057e380::field_4	building_to_join	field	+4	the one to put beside it (aiplan.cpp)
@@ -1076,12 +1375,18 @@ Type_0058edd0::field_c	building_number	field	+c	its kind and number, as Building
 Type_0058f070::field_0	maker	field	+0	the building it was ordered of, held (aiplan.cpp)
 Type_0058f070::field_14	building_number	field	+14	the number of the building the unit is for (aiplan.cpp: numbered_by_call)
 Type_0058f070::field_4	role	field	+4	its role, as record_for_role's (ai.cpp)
+Type_0058f070::field_8	record_id	field	+8	ai.h: the production record it's made by
+Type_0058f470::field_0	plan_kind	field	+0	aiplan.cpp: 0 a building, 1 parts for the building of that number
 Type_0058f470::field_10	near_x	field	+10	a tile it's to stand near, x, or -1 (aiplan.cpp: point)
 Type_0058f470::field_14	near_y	field	+14	the y of that (aiplan.cpp)
+Type_0058f470::field_18	wanted_parts	field	+18	aiplan.cpp: how many parts the building is to carry
 Type_0058f470::field_4	building_kind	field	+4	the building's kind: compared with 1 and 4, counts its failures (aiplan.cpp)
 Type_0058f470::field_8	building_number	field	+8	the number the building is to have, its kind above: ai_number (aiplan.cpp)
 Type_0058f7a0::field_0	commanded	field	+0	who the command is for, held (aiplan.cpp: give_command)
 Type_0058f7a0::field_4	command	field	+4	the command, held (aiplan.cpp: give_command)
+Type_005c1bf0::field_10	is_first_monitor	field	+10	0x40b490's on_first reads it: films are shown in the device only then (winmain.cpp)
+Type_005c2750::field_0	name	field	+0	src/opengl.cpp: given to GetProcAddress
+Type_005c2750::field_4	slot	field	+4	src/opengl.cpp: where the function's address goes
 Type_005ca120::field_0	texture	field	+0	src/mesh.h: Texture *field_0;; src/mesh.h: Type_005ca120() { field_0 = 0; }
 Type_005cff70::field_0	direction	field	+0	x, y, z towards the sun
 Type_005f0a20::field_0	parts	field	+0	red, green, blue, alpha, each up to g_colour_scale
@@ -1191,6 +1496,9 @@ Type_00612c80::field_14	fog	field	+14	255 none, 0 all fog
 Type_00612c80::field_18	distance	field	+18	how far it is from the camera, roughly, in tiles
 Type_00612c80::field_c	brightness	field	+c	how bright it is
 Type_00617880::field_0	parts	field	+0	red, green, blue
+Type_00619e40::field_0	magic	field	+0	src/textureread.cpp: compared with TEX
+Type_00619e40::field_4	version	field	+4	src/textureread.cpp: has to be 1
+Type_00619e40::field_8	flags	field	+8	src/textureread.cpp: which counts follow, and how the image is kept
 Type_0061a5b0::field_0	last_frame	field	+0	src/renderer.h: the frame it was last drawn in (g_frame_number)
 Type_0061a5b0::field_10	height	field	+10	src/renderer.h: the height
 Type_0061a5b0::field_14	level_count	field	+14	src/renderer.h: the levels
@@ -1213,6 +1521,7 @@ Type_0063b4f0::field_0	region	field	+0	the region, held
 Type_0063b7f0::field_0	session_state	field	+0	setupnetwork.cpp: STATE_CANCELLED and the others of that enum
 Type_0063b7f0::field_10	file_ids	field	+10	ids of the files the game needs
 Type_0063b7f0::field_24	players_values	field	+24	src/sessiongame.h: a player's each
+Type_0063b7f0::field_4	computer_script_count	field	+4	GameSetup's computer_scripts.count (setupnetwork.cpp); so many ids follow the first three (sessiongame.cpp)
 Type_0063b7f0::field_60	chosen_races	field	+60	setupnetwork.cpp: the line chosen in each of the RACES_ID lists
 Type_0063b7f0::field_8	choices_size	field	+8	src/sessiongame.h: field_c's size
 Type_0063b7f0::field_c	choices	field	+c	src/sessiongame.h: the choices, as the game type's script keeps them
@@ -1250,7 +1559,9 @@ Type_0064c990::field_0	number	field	+0	src/gamesetup.h: its number
 Type_0064c990::field_10	last_heard	field	+10	src/gamesetup.h: when it was last heard of
 Type_0064c990::field_18	player_flags	field	+18	src/gamesetup.h: 7: it's ready
 Type_0064c990::field_4	name	field	+4	src/gamesetup.h: its name
+Type_0064c990::field_8	data_changed	field	+8	set as DirectPlay says that the player's data was set; the setup reads the data and clears it (turnqueue.cpp, setupnetwork.cpp)
 Type_0064cee0::field_0	session	field	+0	src/gamesetup.h: Session field_0;; src/gamesetup.cpp: field_0 = other.field_0;
+Type_0064cee0::field_50	shown_text	field	+50	src/setupnetwork.cpp: the text the list shows for the session
 Type_0064d4c0::field_0	file_id	field	+0	src/gamesetup.h: the file's id
 Type_0064d4c0::field_10	other_player	field	+10	src/gamesetup.h: the other machine's player
 Type_0064d4c0::field_14	transfer_number	field	+14	the transfer's number
@@ -1260,6 +1571,7 @@ Type_0064d4c0::field_20	times_stopped	field	+20	setupnetwork.cpp: one more each 
 Type_0064d4c0::field_24	times_asked	field	+24	setupnetwork.cpp: one more each time it's asked for while it runs; after 3 it's sent anew
 Type_0064db00::field_0	header	field	+0	the map's mission header, a FullMissionHeader
 Type_0064db90::field_0	player	field	+0	src/gamesetup.h: the player
+Type_0064db90::field_4	has_all_files	field	+4	src/setupnetwork.cpp: 1 once none of the player's files is missing here
 Type_0064db90::field_8	file_ids	field	+8	src/gamesetup.h: the files' ids
 Type_0065b360::field_0	text	field	+0	src/messages.h: Class_0073bcb0 *field_0;; src/messages.cpp: field_0 = line;
 Type_0065de70::Glyph::field_0	place_x	field	+0	where the glyph is in its texture (GameFont::FUN_0065e970 makes the drawn piece from it)
@@ -1295,16 +1607,29 @@ Type_00676bd0::field_4	name	field	+4	src/sound.h: its name
 Type_00676bd0::field_8	sounds	field	+8	src/sound.h: the sounds
 Type_006775f0::field_0	sound	field	+0	src/sound.h: Sound *field_0;; src/looks.cpp: if (field_0)
 Type_006775f0::field_4	volume	field	+4	src/sound.h: how loud, of 100
+Type_006790b0::field_10	picture_surface	field	+10	film.cpp, show_frame: the DirectDraw surface the picture is on, locked to copy it
+Type_006790b0::field_14	texture	field	+14	film.cpp, show_frame: the texture it's copied to
+Type_006790b0::field_18	second_texture	field	+18	film.cpp, show_frame: a second texture let go of with the first
+Type_006790b0::field_20	duration	field	+20	film.h: how long it is; the only 64-bit value of it, by which a place in it is set (set_place, not written yet)
 Type_006790b0::field_28	is_running	field	+28	src/film.h: whether it goes on
 Type_006790b0::field_2c	shown_part	field	+2c	film.h: where it's shown, four numbers as ImageControl's
+Type_006790b0::field_c	picture_sample	field	+c	film.cpp, show_frame: the stream's sample, whose Update draws the next picture
+Type_0067be20::field_0	name	field	+0	the file's name
+Type_0068fbf0::field_0	number	field	+0	DirectPlay's number for it, compared with g_own_player; SessionPlayer's (gamesetup.h) of the same place (turnqueue.cpp)
+Type_0068fbf0::field_10	last_heard	field	+10	the time it came, or its data was last set (turnqueue.cpp); SessionPlayer's of the same place
 Type_0068fbf0::field_18	machine_number	field	+18	turns.h: the game's number for it
+Type_0068fbf0::field_4	name	field	+4	made of the name in DirectPlay's message that it's there (turnqueue.cpp)
+Type_0068fbf0::field_8	data_changed	field	+8	set when DirectPlay says that its data was set; the setup reads the data and clears it (setupnetwork.cpp)
+Type_006a0cc0::field_8	numbers	field	+8	an array of ints (turnqueue.cpp)
 Type_006cde90::field_0	held	field	+0	the counted object it refers to
 Type_006ce670::field_0	owner	field	+0	what it belongs to (script.h)
 Type_006ce670::field_4	wait_ticks	field	+4	the ticks still to wait (script.h)
 Type_006ce670::field_8	script	field	+8	what it's a copy of
 Type_006ce670::field_c	script_variables	field	+c	the variables, to the script's size (script.h)
+Type_006ce670_c::field_0	state	field	+0	src/script.cpp: the number of the script's state, whose function tick_script calls
 Type_006ce670_c::field_4	loop_budget	field	+4	each function with a loop copies it (script.h)
 Type_006ce730::field_0	loaded	field	+0	the script it's a copy of, held
+Type_006e7da0::field_4	name	field	+4	src/scripttypes.h: the name
 Type_006f0080::field_0	value	field	+0	a ConsoleValue
 Type_006f0090::field_0	name	field	+0	src/console.h: its name
 Type_006f0090::field_10	highest	field	+10	src/console.h: the highest
@@ -1331,6 +1656,7 @@ Type_006f6940::field_1c	ids	field	+1c	src/index.h: the ids
 Type_006f6940::field_38	files	field	+38	the files that hold them
 Type_006f6940::field_4c	searches	field	+4c	src/index.h: Class_0073d0dc field_4c;; src/index.cpp: field_4c.construct();
 Type_006f6940::field_60	data_directory	field	+60	src/index.h: the data directory, which files are written to, with a "\\" after it
+Type_006f6940::field_64	unused_numbers	field	+64	made and destroyed, and nothing adds to it
 Type_006fe590::Buffer::field_0	references	field	+0	copies that share it
 Type_006fe590::Buffer::field_4	room	field	+4	in characters
 Type_006fe590::Buffer::field_8	length	field	+8	in characters
@@ -1343,7 +1669,10 @@ Type_006ff9e0::field_0	heading	field	+0	the first: a unit's at +0x2a, what GetHe
 Type_006ff9e0::field_1	tilt	field	+1	the second of an object's angles, as MapObject's (transport.cpp)
 Type_006ff9e0::field_2	roll	field	+2	the third of an object's angles, as MapObject's (transport.cpp)
 Type_006ffe20::field_0	next	field	+0	src/collection.h: the next block
+Type_0072e86c::field_0	over_tile	field	+0	the order over a tile
+Type_0072e86c::field_2	over_object	field	+2	the order over an object
 Type_00734f00::field_0	text	field	+0	src/dialog.h: its text
+Type_00734f00::field_10	group_columns	field	+10	src/statisticspages.cpp: of a line that's only a title: how many of the next are its columns
 Type_00734f00::field_14	whole_line	field	+14	src/dialog.h: that line
 Type_00734f00::field_18	statistics_index	field	+18	the index in the statistics' elements of the player whose picture is shown (statisticspages.cpp:323)
 Type_00734f00::field_1c	numbers	field	+1c	src/dialog.h: by the player: the numbers,
@@ -1353,6 +1682,9 @@ Type_00734f00::field_44	grown_shares	field	+44	src/dialog.h: and how much of the
 Type_00734f00::field_8	line_bits	field	+8	src/dialog.h: bits; 0 and 1: a bar shows it, 2: a number, 4: the bar's whole is another line's
 Type_00734f00::field_c	number_kind	field	+c	statisticspages.cpp: what StatisticsPage::FUN_0051f140 is asked for, for each player
 Type_007372a8::field_0	next	field	+0	objectmap.h: the next in its bucket, or in the free list
+Type_007372a8::field_4	bucket_number	field	+4	objectmap.cpp: the bucket it's in
+Type_007372a8::field_8	object_number	field	+8	objectmap.cpp: the object's number, its key
+Type_007372a8::field_c	object	field	+c	objectmap.cpp: the object of that number
 Type_0073a8b8::field_0	dx	field	+0	the step in x
 Type_0073a8b8::field_1	dy	field	+1	the step in y
 Type_0073a8b8::field_2	angle	field	+2	its angle, in 256ths of a turn
@@ -1361,6 +1693,9 @@ Type_0073ae94_omni::field_18	brightness	field	+18	src/mesh.h: how bright
 Type_0073ae94_omni::field_c	colour	field	+c	src/mesh.h: its colour
 Type_0073afb4::field_0	numbers	field	+0	mesh.h: three floats, a scale or a translation of one frame
 Type_0073afe8::field_0	position_index	field	+0	src/meshtext.h: int field_0;; src/meshtext.cpp: if (vertices->elements[i].field_0 == position
+Type_0073afe8::field_4	coordinate_index	field	+4	src/meshtext.cpp: which of the text's coordinates
+Type_0073afe8::field_8	normal_index	field	+8	src/meshtext.cpp: which of its normals
+Type_0073afe8::field_c	number	field	+c	src/meshtext.cpp: its number among the node's vertices
 Type_0073b000::field_0	positions	field	+0	meshtext.cpp: its three corners' numbers in the positions
 Type_0073b000::field_18	normals	field	+18	meshtext.cpp: its corners' numbers in the normals
 Type_0073b000::field_24	texture_index	field	+24	meshtext.cpp: what FUN_006012a0 orders the faces by
@@ -1375,8 +1710,12 @@ Type_0073b090::field_1e4	flake_count	field	+1e4	src/terrain.h: how many
 Type_0073b090_flake::field_0	position	field	+0	src/terrain.h: float field_0[3];; src/rainsnow.cpp: flake->field_0[0] = at_x;
 Type_0073b0a0::field_0	screen_point	field	+0	src/terrain.h: 0x612f30 sets it, and 0x615020
 Type_0073b0a0::field_c	sunlight	field	+c	src/terrain.h: how much of the sun gets there, 0 to 1
+Type_0073cc5c::field_0	start	field	+0	copied to a sound's loop_start, twice as much at 44100 (soundfiles.cpp)
+Type_0073cc5c::field_4	margin	field	+4	copied to a sound's loop_margin, twice as much at 44100 (soundfiles.cpp)
 Type_0073cedc::field_0	next	field	+0	script.h: the next in its bucket, or in the free list
 Type_0073cedc::field_18	script	field	+18	the script (scriptload.cpp)
+Type_0073cedc::field_4	hash	field	+4	src/script.h: the hash of the key
+Type_0073cedc::field_8	id	field	+8	src/script.h: the key, a file's id
 Type_0073d0ec::field_0	path	field	+0	its full path
 Type_0073d0ec::field_4	alignment	field	+4	src/index.h: the stamp's alignment, copied with it
 Type_0073d0ec::field_8	stamp	field	+8	src/index.h: the stamp: the directory's for an archive, the last-write time for a file (a FILETIME)
@@ -1392,21 +1731,41 @@ Type_00741130::field_0	base_cost	field	+0	what's paid up to 0xa00, and added aft
 Type_00741130::field_4	cost_by_distance	field	+4	what's added at 0xf600 more (building.cpp: 0x433130)
 Type_00741130::field_8	cost_when_far	field	+8	what's added past 0xa00 at once (building.cpp: 0x433130)
 Type_007422a8::field_0	command_number	field	+0	src/keys.h: its number
+Type_007422a8::field_10	first_held_key	field	+10	src/optionkeys.cpp: copied to the options' held_key as they're set back
 Type_007422a8::field_4	command_bits	field	+4	src/keys.h: bits; 0: given as the key's pressed, 1: as it's let go of; 3: whatever else is held down; 4: it has keys
+Type_007422a8::field_8	name_key	field	+8	src/optionkeys.cpp: the key of its name in the language table
+Type_007422a8::field_c	first_key	field	+c	src/optionkeys.cpp: copied to the options' key as they're set back
 Type_00743040::field_0	code	field	+0	a key's code (command.cpp)
+Type_00743040::field_4	name_text	field	+4	src/command.cpp: key_name returns it
 Type_00745cf4::field_0	x	field	+0	x in the tile (vehiclenext.cpp: compared with position.x & 0xff)
 Type_00745cf4::field_1	y	field	+1	y in the tile (vehiclenext.cpp: compared with position.y's low byte)
 Type_00745dc0::field_0	first_frame	field	+0	the first: animation_frames is set to it (vehiclenext.cpp)
 Type_00745dc0::field_1	last_frame	field	+1	vehiclenext.cpp: a step's end frame is taken from it
+Type_00745e04::field_0	x	field	+0	src/vehiclemove.cpp: follow_curve adds it to the tile's middle
+Type_00745e04::field_1	y	field	+1	src/vehiclemove.cpp: the same, y
+Type_00745e04::field_2	angle	field	+2	src/vehiclemove.cpp: the angle at that point
+Type_00750fa8::field_0	width	field	+0	src/opengl.cpp: a mode's width
+Type_00750fa8::field_4	height	field	+4	src/opengl.cpp: a mode's height
+Type_00750fa8::field_8	is_first_choice	field	+8	src/opengl.cpp: the driver's device draws in this one at first
 Type_00751538::field_0	letters	field	+0	src/meshtext.h: const char *field_0;; src/meshtext.cpp: if (kind[0] != DAT_00751538[j].field_0[0] || kind[1] != DAT_00751538[j].field_0[1])
 Type_00751538::field_10	is_spot_light	field	+10	src/meshtext.h: the spot lights' points: their node is marked
 Type_00751538::field_4	most	field	+4	src/meshtext.h: how many a mesh can have
 Type_00751538::field_8	first_slot	field	+8	src/meshtext.h: the first one's number, less 1
 Type_00751538::field_c	has_floats	field	+c	src/meshtext.h: kept as floats too (field_1c)
+Type_00751cb0::field_4	object	field	+4	src/scriptload.cpp: the counted object, given back with its array
 Type_00751cf0::field_0	function	field	+0	its function, or 0 (scriptimage.h)
+Type_00751cf0::field_4	descriptor_offset	field	+4	src/scriptload.cpp: where its descriptor is in the script's data
 Type_00751cf0_4::field_0	state_count	field	+0	the states: how many texts (scriptimage.h)
+Type_00751cf0_4::field_10	description_key	field	+10	src/unitcommands.cpp: where the key of the command's description is
 Type_00751cf0_4::field_14	text_keys	field	+14	the texts' keys, one more after them (scriptimage.h)
 Type_00751cf0_4::field_4	state_variable	field	+4	where the variable that says which is among the script's (scriptimage.h)
+Type_00751cf0_4::field_8	key	field	+8	src/unitcommands.cpp: the key the command has at first (MenuCommand::key)
+Type_00751cf0_4::field_c	handler_flags	field	+c	src/scriptload.cpp: get_handler_flags gives it
+Type_00751d00::field_0	code_offset	field	+0	src/scriptload.cpp: where in the code the native's address goes
+Type_00751d00::field_4	native_index	field	+4	src/scriptload.cpp: which of g_natives it is
+Type_00752078::field_2_21	quits_after	field	+2	src/views.cpp: the two bits quit_after_game sets
+Type_00752a00::field_0	name	field	+0	the function's name in the library
+Type_00752a00::field_4	address	field	+4	where the function's address is kept
 Type_00759ea8::field_0	graphics_bits	field	+0	bits, the graphics' settings
 Type_00759ea8::field_10	tunnel_light	field	+10	src/keys.h: the light in the tunnels
 Type_00759ea8::field_14	least_view_distance	field	+14	src/keys.h: the least distance drawn
@@ -1428,6 +1787,7 @@ Type_00759ea8::field_50	effects_volume	field	+50	src/keys.h: int field_50;; src/
 Type_00759ea8::field_54	interface_volume	field	+54	src/keys.h: int field_54;; src/options.cpp: options->field_54 = DAT_0075268c;
 Type_00759ea8::field_58	weather_volume	field	+58	src/keys.h: int field_58;; src/options.cpp: options->field_58 = DAT_00752690;
 Type_00759ea8::field_5c	ticks_a_turn	field	+5c	src/keys.h: of a game of many: what the commands 0xac
+Type_00759ea8::field_60	ticks_between_messages	field	+60	src/options.cpp: g_ticks_between_messages, which the command 0xad sets
 Type_00759ea8::field_64	wheel_zoom_speed	field	+64	src/keys.h: how fast the wheel zooms
 Type_00759ea8::field_68	talk_bits	field	+68	src/keys.h: bits 0 and 1 of the talks
 Type_00759ea8::field_6c	scheme_name	field	+6c	src/keys.h: the interface's scheme
@@ -1444,6 +1804,8 @@ Type_0075e160::field_4	distance	field	+4	how far it is (weapon.cpp, unitarrays.c
 Type_0075eb70::field_0	command_number	field	+0	src/keys.h: 0: 0x459320 finds none
 Type_0075eb70::field_4	key	field	+4	src/keys.h: the key, or 0
 Type_0075eb70::field_8	held_key	field	+8	src/keys.h: the one held with it, or 0
+Type_0075edd0::field_0	command_type	field	+0	src/unitsearch.cpp: asked_by compares it with the command's type
+Type_0075edd0::field_4	message	field	+4	src/unitsearch.cpp: what asked_by returns for it: the number say_voice takes
 Type_007717d0::field_0	key	field	+0	port/platform/game_input.cpp: a key
 Type_007717d0::field_4	windows_key	field	+4	port/platform/game_input.cpp: and Windows' number for it
 Type_00780ee4::field_0	object	field	+0	src/pages.h: the object, held
@@ -1452,21 +1814,29 @@ Type_00780ee4::field_8	first_items	field	+8	src/pages.h: the first item each pag
 Type_007ac0a0::field_0	x	field	+0	airways.cpp: x
 Type_007ac0a0::field_1	y	field	+1	airways.cpp: y
 Type_007ac0a0::field_2	distance	field	+2	airways.cpp: how far it is
+Type_009d6978::field_0	tiles	field	+0	ai.h: the tiles that wait, as they came
 Type_009d6978::field_2004	read_at	field	+2004	the next to try (ai.h)
 Type_009d6978::field_2008	write_at	field	+2008	where the next goes (ai.h)
+Type_009d8988::field_0	words	field	+0	ai.h: the bits, 32 tiles to a word
 Type_009dc3b8::field_10	grow_by	field	+10	a template or macro uses it as Class_0072b6a0's
 Type_009dc3b8::field_4	elements	field	+4	a template or macro uses it as Class_0072b6a0's
 Type_009dc3b8::field_8	count	field	+8	a template or macro uses it as Class_0072b6a0's
 Type_009dc3b8::field_c	room	field	+c	a template or macro uses it as Class_0072b6a0's
+Type_009dcd6c::field_0	height_over_width	field	+0	src/camera.cpp: set_place: its place's height over its width
 Type_009dcd6c::field_1c	left_float	field	+1c	src/terrain.h: the same as floats, y as the renderer has it
 Type_009dcd6c::field_20	top_float	field	+20	src/terrain.h: float field_20;; src/camera.cpp: field_20 = DAT_009dcfc4 - (float)top;
 Type_009dcd6c::field_24	right_float	field	+24	src/terrain.h: float field_24;; src/camera.cpp: field_24 = (float)right;
 Type_009dcd6c::field_28	bottom_float	field	+28	src/terrain.h: float field_28;; src/camera.cpp: field_28 = DAT_009dcfc4 - (float)bottom;
+Type_009dcd6c::field_2c	screen_width_share	field	+2c	src/camera.cpp: set_place: its width over the screen's
 Type_009dcd6c::field_30	camera_index	field	+30	src/terrain.h: its camera's record in g_camera_records
 Type_009dcd6c::field_34	is_shown	field	+34	src/terrain.h: whether it's shown
 Type_009dcd6c::field_38	room	field	+38	src/terrain.h: RECT field_38;; src/camera.cpp: field_38.left = field_38.top = field_38.right = field_38.bottom = 0;
+Type_009dcd6c::field_4	middle_x	field	+4	src/camera.cpp: set_place: half of left_float and right_float
+Type_009dcd6c::field_8	middle_y	field	+8	src/camera.cpp: set_place: half of top_float and bottom_float
 Type_009dcd6c::field_c	screen_place	field	+c	src/terrain.h: RECT field_c;; src/camera.cpp: field_c = *place;
 Type_009dcde8::field_0	moment	field	+0	src/renderer.h: __int64 field_0;; src/cameratimes.cpp: DAT_009dcde8[last].field_0 = now();
+Type_009dcde8::field_8	triangles_asked	field	+8	src/cameratimes.cpp: g_triangles_asked of that frame
+Type_009dcde8::field_c	triangles_drawn	field	+c	src/cameratimes.cpp: g_triangles_drawn of that frame
 Type_009dcfd0::field_10	grow_by	field	+10	a template or macro uses it as Class_00731084's
 Type_009dcfd0::field_4	elements	field	+4	a template or macro uses it as Class_0072b384's
 Type_009dcfd0::field_8	count	field	+8	a template or macro uses it as Class_0072b384's
@@ -1474,7 +1844,23 @@ Type_009dcfd0::field_c	room	field	+c	a template or macro uses it as Class_007310
 Type_00a3d530::field_0	x	field	+0	port/platform/game_input.cpp: int field_0;; port/platform/game_input.cpp: return magnitude(g_mouse_position.field_0 - from.field_0) < least
 Type_00a3d530::field_4	y	field	+4	port/platform/game_input.cpp: int field_4;; port/platform/game_input.cpp: && magnitude(g_mouse_position.field_4 - from.field_4) < least
 Type_00a3d530::field_8	wheel	field	+8	port/platform/game_input.cpp: int field_8;; port/platform/game_input.cpp: && magnitude(g_mouse_position.field_8 - from.field_8) < turned;
+Type_00a3e838::field_0	last_message_time_low	field	+0	src/setupstart.cpp: the low half of g_last_message_time (src/turnqueue.cpp)
+Type_00a3e838::field_10	next_order_number	field	+10	src/turnqueue.cpp: g_next_order_number, 0x10 bytes on
+Type_00a3e838::field_14	turn_number	field	+14	src/turnqueue.cpp: g_turn_number, 0x14 bytes on
+Type_00a3e838::field_18	next_turn	field	+18	src/turnqueue.cpp: g_next_turn, 0x18 bytes on
+Type_00a3e838::field_1c	next_order_numbers	field	+1c	src/turnqueue.cpp: g_next_order_numbers, 0x1c bytes on
+Type_00a3e838::field_4	last_message_time_high	field	+4	src/setupstart.cpp: its high half
+Type_00a3e838::field_5c	orders_without_turn	field	+5c	src/turnqueue.cpp: g_orders_without_turn, 0x60 bytes on
+Type_00a3e838::field_70	turns	field	+70	src/turnqueue.cpp: g_turns
+Type_00a3e838::field_8	ticks_to_next_message	field	+8	src/turnqueue.cpp: g_ticks_to_next_message, 8 bytes on
+Type_00a3e838::field_c	ticks_left_in_turn	field	+c	src/turnqueue.cpp: g_ticks_left_in_turn, 0xc bytes on
 Type_00a66d44::field_0	by_kind	field	+0	src/console.h: Type_006f1910 field_0[KIND_TEXT][2];; src/console.cpp: field_0[KIND_NONE - 1][0].field_0 = 0;
+Vendor::field_0	first_letters	field	+0	processor.cpp: ebx of cpuid 0, compared as one text of 12 letters with AMD's and Intel's names
+Vendor::field_4	middle_letters	field	+4	processor.cpp: edx of cpuid 0
+Vendor::field_8	last_letters	field	+8	processor.cpp: ecx of cpuid 0
+Vendor::field_c	end	field	+c	processor.cpp: the 0 after the letters
+Volume::field_0	first_half	field	+0	MMX' eight bytes in two halves of the same (sound.cpp's mix)
+Volume::field_4	second_half	field	+4	MMX' eight bytes in two halves of the same: the second (sound.cpp's mix)
 WindowArray::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 WindowArray::field_4	elements	field	+4	the elements, as MFC's CArray has them
 WindowArray::field_8	count	field	+8	how many elements

@@ -3,6 +3,7 @@
 // which of their units is free.
 #include <windows.h>
 #include "building.h"
+#include "buildingstate.h"
 #include "lists.h"
 #include "params.h"
 #include "effects.h"
@@ -12,13 +13,11 @@
 #include "commandnumbers.h"
 #include "race.h"
 #include "objectkind.h"
+#include "footprint.h"
 
 extern "C" WORD g_ground_height[256][256];  // the ground's height, by tile
 
-extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
-extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
-
-class Class_00731158 { public: static const Vftable vftable; };
+class SelectionCommandArrayBase { public: static const Vftable vftable; };
 
 // The null object the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const g_null_object_building = 0;
@@ -34,9 +33,9 @@ struct Edges : public RECT {
 };
 
 // The way (0 to 7) that a step goes, whatever its length
-static __forceinline int one(int a)
+static __forceinline int one(int value)
 {
-    return a < -1 ? -1 : a > 1 ? 1 : a;
+    return value < -1 ? -1 : value > 1 ? 1 : value;
 }
 
 static __forceinline int step_to(int x, int y)
@@ -46,9 +45,9 @@ static __forceinline int step_to(int x, int y)
             return way;
 }
 
-static __forceinline int magnitude(int a)
+static __forceinline int magnitude(int value)
 {
-    return a < 0 ? -a : a;
+    return value < 0 ? -value : value;
 }
 
 static __forceinline int distance(int x, int y)
@@ -59,8 +58,8 @@ static __forceinline int distance(int x, int y)
 // --- a vehicle let in, or a tick of it ----------------------------------------
 
 // A vehicle that asks to come in: 1 it can, 0 it can't, -1 not yet (the door
-// opens). One without the building it goes with (+0x294) forgets that one.
-int Building::LS_00430bf0(ScriptedUnit *vehicle)
+// opens). One without the building it goes with (linked_building) forgets that one.
+int Building::own_let_vehicle_in(ScriptedUnit *vehicle)
 {
     if (building_kind != BUILDING_RECYCLE_CENTER && (!linked_building || !(linked_building->flags & 2))) {
         clear(linked_building, g_null_object_building);
@@ -70,30 +69,30 @@ int Building::LS_00430bf0(ScriptedUnit *vehicle)
         return 0;
     if (leaving_vehicle && leaving_vehicle != vehicle)
         return 0;
-    if (!field_298 && linked_building && linked_building->state)
+    if (!has_passing_vehicle && linked_building && linked_building->state)
         return 0;
-    if (building_kind == BUILDING_RECYCLE_CENTER && state == 1)
+    if (building_kind == BUILDING_RECYCLE_CENTER && state == STATE_WORKING)
         return -1;
-    if (mesh->frames(1) > 1 && state != 5) {
+    if (mesh->frames(1) > 1 && state != STATE_DOOR_OPENS) {
         if (building_kind != BUILDING_RECYCLE_CENTER) {
-            field_298 = 1;
-            linked_building->state = 0x1c;
+            has_passing_vehicle = 1;
+            linked_building->state = STATE_USED_BY_LINKED;
         }
-        state = 5;
+        state = STATE_DOOR_OPENS;
         state_ticks = mesh->frames(1);
         set_frame(1, 0);
         return -1;
     }
     if (mesh->frames(1) <= 1) {
         if (building_kind != BUILDING_RECYCLE_CENTER) {
-            field_298 = 1;
-            linked_building->state = 0x1c;
+            has_passing_vehicle = 1;
+            linked_building->state = STATE_USED_BY_LINKED;
         }
     } else if (animation_frames[1] < mesh->frames(1) - 1) {
         return -1;
     }
     hold(leaving_vehicle, (CActive *)vehicle);
-    state = 0x1a;
+    state = STATE_VEHICLE_ENTERS;
     if (building_kind != BUILDING_RECYCLE_CENTER) {
         UnitCommand *command = (UnitCommand *)vehicle->command_in_hand.object;
         if (command && command->type == COMMAND_ENTER && command->target_object == this
@@ -108,17 +107,17 @@ int Building::LS_00430bf0(ScriptedUnit *vehicle)
 // The step (0 to 7) that takes a vehicle on from its tile, or what it's to do
 // there: 0x80000001 wait, 0x80000002 it's in, 0x80000003 wait for the door;
 // -1 none
-int Building::FUN_00437920(CActive *vehicle, int a, int b)
+int Building::step_through(CActive *vehicle, int from_x, int from_y)
 {
     Position point(0, 0, 0);
     int direction;
     int x = vehicle->position.tile_x();
     int y = vehicle->position.tile_y();
-    best_weapon_range(&point, &direction);
+    place_outside_door(&point, &direction);
     int to_x = point.tile_x();
     int to_y = point.tile_y();
     if (leaving_vehicle != vehicle) {
-        int let_in = FUN_005463a0_s335((ScriptedUnit *)vehicle);
+        int let_in = let_vehicle_in((ScriptedUnit *)vehicle);
         if (!let_in)
             return -1;
         if (let_in == -1)
@@ -127,24 +126,24 @@ int Building::FUN_00437920(CActive *vehicle, int a, int b)
     if (leaving_vehicle != vehicle)
         return -1;
     switch (state) {
-    case 5:
+    case STATE_DOOR_OPENS:
         break;
-    case 7:
+    case STATE_VEHICLE_LEAVES:
         if (x == to_x && y == to_y) {
             if (vehicle->IsMoving())
                 return 0x80000001;
-            FUN_00547ac0_s332(vehicle);
+            vehicle_has_left(vehicle);
             return 0x80000002;
         }
         return step_to(to_x - x, to_y - y);
-    case 0x1a:
-        FUN_00410c40(&point, &direction);
+    case STATE_VEHICLE_ENTERS:
+        place_and_facing(&point, &direction);
         to_x = point.tile_x();
         to_y = point.tile_y();
         if (x == to_x && y == to_y) {
             if (vehicle->IsMoving())
                 return 0x80000001;
-            FUN_00547ac0_s333(vehicle);
+            vehicle_has_entered(vehicle);
             break;
         }
         return step_to(to_x - x, to_y - y);
@@ -156,21 +155,22 @@ int Building::FUN_00437920(CActive *vehicle, int a, int b)
 
 // --- destroyed ----------------------------------------------------------------
 
-// Its recycle percent: its own (+0xc8), or the one its player has for its type
+// Its recycle percent: its own, if a script has given it one, or else the one its
+// player has for its kind
 int Building::own_recycle_percent()
 {
     int own = CActive::get_recycle_percent();
     if (own != 0xff)
         return own;
-    return player_part()->LS_004d1040(building_kind);
+    return player_part()->get_building_type_recycle_percent(building_kind);
 }
 
 // Taken down with those it carries and the one it goes with
-void Building::LS_00434e80()
+void Building::take_down()
 {
-    if ((building_flags & 0x10) && values()->kind == 0x19)
+    if ((building_flags & BUILDING_IS_TAKEN_DOWN) && values()->kind == BUILDING_TUNNEL_ENTRANCE)
         return;
-    building_flags = building_flags & ~8 | 0x10;
+    building_flags = building_flags & ~BUILDING_IS_SOLD | BUILDING_IS_TAKEN_DOWN;
     {
         Room<ObjectArray> carried;
         carried->elements = 0;
@@ -184,14 +184,15 @@ void Building::LS_00434e80()
         for (int n = this->carried.count; n; n--, to++, from++)
             hold(*to, *from);
         for (int i = 0; i < carried->count; i++)
-            ((Building *)carried->elements[i])->LS_00434e80();
-        if ((values()->kind == 0x19 || building_kind == BUILDING_COPULA) && linked_building)
-            linked_building->LS_00434e80();
+            ((Building *)carried->elements[i])->take_down();
+        if ((values()->kind == BUILDING_TUNNEL_ENTRANCE || building_kind == BUILDING_COPULA)
+            && linked_building)
+            linked_building->take_down();
         if (player_part()->player->race == RACE_LC && values()->field_c8 != -1
             && values()->base_entry == -1) {
             if (!(((BYTE *)&position.z)[1] & 0xe0)) {
                 switch_off();
-                player_part()->LS_004ce970(this);
+                player_part()->add_order_without_command(this);
                 set_changed();
             } else if (!linked_building) {
                 take_hit(&position, 0, 0x7fff, 3);
@@ -204,7 +205,7 @@ void Building::LS_00434e80()
                 (Building *)make_map_object(values()->base_entry, player_part(), 1);
             ruin->set_seen_by(players_seeing());
             ruin->cover = cover;
-            ruin->LS_0042b930(this);
+            ruin->begin_taking_down(this);
             ruin->put_at_tile(position.tile_x(), position.tile_y(), position.layer(), heading, 1);
             ruin->levelled_height = position.z;
             set_changed();
@@ -223,17 +224,17 @@ void Building::LS_00434e80()
 // --- hung from a transport ----------------------------------------------------
 
 // Left on the ground as a wall is, at half of 100 hit points, by a transport
-// that takes it (0x558320)
-void Building::LS_00435120()
+// that takes it
+void Building::hang_to_be_taken_away()
 {
     Edges edges(0, 0, 0, 0);
     is_to_be_on = 1;
-    building_kind = 0x24;
+    building_kind = BUILDING_WALL;
     choose_tick_function();
     set_changed();
     if (leaving_vehicle)
         leaving_vehicle->take_hit(&position, 0, 0x7fff, 3);
-    if (linked_building && values()->kind == 0x19)
+    if (linked_building && values()->kind == BUILDING_TUNNEL_ENTRANCE)
         linked_building->take_hit(&position, 0, 0x7fff, 3);
     int x = position.tile_x();
     int y = position.tile_y();
@@ -258,7 +259,7 @@ void Building::LS_00435120()
         hit_points = GetHP();
     max_hit_points = 50;
     flags &= ~0x10;
-    FUN_0041a7d0(x, y, 0, heading);
+    make_side_panels(x, y, 0, heading);
     levelled_height = position.z;
     unsigned cells = footprint_at(heading);
     unsigned left = cells >> 30;
@@ -273,23 +274,23 @@ void Building::LS_00435120()
     player_part()->get_level()->ground_changed(&edges, 0);
 }
 
-// Let go to fall to the ground under it (its state 0x23)
+// Let go to fall to the ground under it (STATE_FALLS)
 void Building::let_fall()
 {
     int height = g_ground_height[position.tile_y()][position.tile_x()];
-    state = 0x23;
+    state = STATE_FALLS;
     levelled_height = height;
     state_ticks = 0;
     is_on = 1;
 }
 
-void Building::LS_004353b0()
+void Building::be_taken_away()
 {
     be_destroyed();
     leave_map(0);
 }
 
-// --- its weapons of the kind 10 -----------------------------------------------
+// --- its weapons that can look for targets themselves --------------------------
 
 static __forceinline int looks_itself(MapObject *object)
 {
@@ -299,10 +300,10 @@ static __forceinline int looks_itself(MapObject *object)
 
 // Told to look for targets themselves or not; with 0xff, the other than the
 // first of them does
-void Building::LS_004353d0(BYTE how)
+void Building::set_weapons_seek_targets(BYTE how)
 {
     if (how == 0xff)
-        how = (BYTE)LS_00435480() == 0;
+        how = (BYTE)weapons_seek_targets() == 0;
     for (int i = 0; i < 4; i++) {
         MapObject *weapon = child(i);
         if (!weapon)
@@ -316,7 +317,7 @@ void Building::LS_004353d0(BYTE how)
 }
 
 // Whether the first of them does
-int Building::LS_00435480()
+int Building::weapons_seek_targets()
 {
     for (int i = 0; i < 4; i++) {
         MapObject *weapon = child(i);
@@ -343,7 +344,7 @@ int Building::own_has_command(int command)
     set_vftable(commands.words, &SelectionCommandArray::vftable);
     add_script_commands(commands.operator->());
     int found = commands->index_of(command) != -1;
-    set_vftable(commands.words, &Class_00731158::vftable);
+    set_vftable(commands.words, &SelectionCommandArrayBase::vftable);
     if (commands->elements) {
         MenuCommand *element = commands->elements;
         for (int n = commands->count; n; n--, element++) {

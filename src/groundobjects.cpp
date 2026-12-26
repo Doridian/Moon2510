@@ -18,18 +18,17 @@
 static CountedObject *const g_null_object_shot_slots = 0;
 
 // The pools (src/pool.cpp)
-extern "C" void __stdcall FUN_00461840(void *object);
-extern "C" void __stdcall FUN_0045fe30(void *object);
+extern "C" void __stdcall free_mine(void *object);
+extern "C" void __stdcall free_shot(void *object);
 
 // A part read and written (src/mapobject.cpp)
-extern "C" int __stdcall FUN_00477350(Stream *stream, PlayerPart **part);
-extern "C" int __stdcall FUN_004773e0(Stream *stream, PlayerPart *part);
+extern "C" int __stdcall read_player_part(Stream *stream, PlayerPart **part);
+extern "C" int __stdcall write_player_part(Stream *stream, PlayerPart *part);
 
-// By tile, a bit for each layer that has one of the kind 0x801: 8 and on
+// By tile, a bit for each layer that has a mine: 8 and on
 extern "C" BYTE g_tiles_with_mines[256][256];
-extern "C" WORD g_ground_height[256][256];  // the ground's height
 
-// --- the kind 0x802 --------------------------------------------------------------
+// --- the part that turns (0x802) --------------------------------------------------------------
 
 EquipmentMount *EquipmentMount::construct()
 {
@@ -83,7 +82,7 @@ int EquipmentMount::own_tick(int a)
         return 0;
     heading += (BYTE)turn_a_tick;
     if (--ticks_left == 0) {
-        FUN_00497a30();
+        affect_objects_around();
         ticks_left = 21;
     }
     return 1;
@@ -93,9 +92,10 @@ extern "C" WORD g_player_stakes[GRID_WIDTH * GRID_WIDTH];  // by cell, the playe
                                         // something in it
 extern "C" int g_circle_columns[32][64][2];  // a circle's rows, as in src/unitbase.cpp
 
-// What it does to the vehicles and the buildings around it, by its bits: its
-// own part's or enemies' told one of six things
-void EquipmentMount::FUN_00497a30()
+// What it does to the vehicles and the buildings around it, by its bits: 1
+// raises its friends' rank, 2 shows its part all others, 4 jams the enemies, 8
+// hides its friends, 0x10 speeds up their repair and 0x20 their shields
+void EquipmentMount::affect_objects_around()
 {
     PlayerPart *part = owner_part();
     unsigned bits = equipment_kinds;
@@ -169,23 +169,23 @@ void EquipmentMount::FUN_00497a30()
                 if (there.layer() != layer)
                     continue;
                 if (player & own)
-                    object->FUN_00547ac0_s313(amount);
+                    object->raise_rank(amount);
                 if (player & others)
-                    object->FUN_00547ac0_s310(told);
+                    object->add_seen_by(told);
                 if (player & enemies)
-                    object->FUN_004a7da0_s312();
+                    object->jam();
                 if (player & shown)
-                    object->FUN_00547ac0_s311(hidden);
+                    object->hide_from(hidden);
                 if (player & fourth)
-                    object->FUN_00547ac0_s314(fourth_amount);
+                    object->speed_up_repair(fourth_amount);
                 if (player & fifth)
-                    object->FUN_00547ac0_s315(fifth_amount);
+                    object->speed_up_shield(fifth_amount);
             }
         }
     }
 }
 
-// --- the kind 0x801 --------------------------------------------------------------
+// --- the mine (0x801) --------------------------------------------------------------
 
 Mine *Mine::construct()
 {
@@ -202,7 +202,7 @@ Mine *Mine::own_deleting_destructor(unsigned flags)
     set_vftable(this, &vftable);
     destruct();
     if (flags & 1)
-        FUN_00461840(this);
+        free_mine(this);
     return this;
 }
 
@@ -210,7 +210,7 @@ int Mine::own_read(Stream *stream)
 {
     if (!PlacedObject::own_read(stream))
         return 0;
-    if (!FUN_00477350(stream, &owner_part))
+    if (!read_player_part(stream, &owner_part))
         return 0;
     read_value(stream, ticks_to_look);
     read_value(stream, seen_before);
@@ -221,7 +221,7 @@ int Mine::own_write(Stream *stream)
 {
     if (!PlacedObject::own_write(stream))
         return 0;
-    if (!FUN_004773e0(stream, owner_part))
+    if (!write_player_part(stream, owner_part))
         return 0;
     write_value(stream, ticks_to_look);
     write_value(stream, seen_before);
@@ -255,7 +255,7 @@ void Mine::own_leave_map(int a)
     PlacedObject::own_leave_map(a);
 }
 
-int Mine::FUN_00498140(const Position *from, Position *out)
+int Mine::own_nearest_exit_point(const Position *from, Position *out)
 {
     out->copy(position);
     return 0;
@@ -270,10 +270,11 @@ static __forceinline void count_destroyed(PlayerPart *part, PlacedObject *other)
         part->statistics.vehicles_destroyed_by_player[player]++;
     } else if (IS_A(other, OBJECT_BUILDING)) {
         int kind = other->entry_values[0x7c / 4];
-        if (kind != 0x1b
+        if (kind != BUILDING_LASER_WALL
             && !(((Building *)other)->building_kind == BUILDING_TUNNEL_ENTRANCE
                  && (other->position.z & 0xe000) == 0x2000)
-            && kind != 0x16 && kind != 0x17 && kind != 0x14 && kind != 0x15) {
+            && kind != BUILDING_GENERATOR && kind != BUILDING_SOLAR_BATTERY && kind != BUILDING_SILO
+            && kind != BUILDING_PLASMA_CANNON) {
             int player = other->player_part()->player_number;
             part->statistics.buildings_destroyed_by_player[player]++;
         }
@@ -384,7 +385,7 @@ Shot *Shot::own_deleting_destructor(unsigned flags)
     let_go(trail_effect);
     let_go(shooter);
     let_go(target);
-    set_vftable(&objects_by_distance, &Class_00732650::vftable);
+    set_vftable(&objects_by_distance, &ObjectDistanceArrayDestroyed::vftable);
     if (objects_by_distance.elements) {
         ObjectDistance *gone = objects_by_distance.elements;
         for (int count = objects_by_distance.count; count; count--, gone++)
@@ -395,7 +396,7 @@ Shot *Shot::own_deleting_destructor(unsigned flags)
     set_vftable(&objects_by_distance, &ArrayRoot::vftable);
     destruct();
     if (flags & 1)
-        FUN_0045fe30(this);
+        free_shot(this);
     return this;
 }
 
@@ -413,10 +414,10 @@ int Shot::own_make_from_entry(unsigned entry)
         turning_speed = 0x10000;
     slope_speed = turning_speed;
     field_114 = 1;
-    field_12c = 1;
-    set_flags(0x10);
+    is_near_something = 1;
+    begin_sounds(0x10);
     if (shot_kind == 15)
-        set_timed_flags(1);
+        make_sounds_once(1);
     return 1;
 }
 
@@ -424,48 +425,48 @@ void Shot::choose_tick_function(int kind)
 {
     switch (kind) {
     case 2:
-        tick_function = &Shot::FUN_0049e540;
+        tick_function = &Shot::hit_target_when_over;
         break;
     case 1:
     case 3:
     case 15:
-        tick_function = &Shot::FUN_0049e570;
+        tick_function = &Shot::tick_as_beam;
         break;
     case 6:
         if (shot_subkind == 1)
-            tick_function = &Shot::FUN_0049e6c0;
+            tick_function = &Shot::tick_rocket_to_point;
         else
-            tick_function = &Shot::FUN_0049f280;
+            tick_function = &Shot::tick_rocket_to_object;
         break;
     case 7:
     case 14:
-        tick_function = &Shot::FUN_004a08a0;
+        tick_function = &Shot::tick_as_missile;
         break;
     case 8:
     case 17:
-        tick_function = &Shot::FUN_004a1010;
+        tick_function = &Shot::burst_where_it_is;
         break;
     case 9:
-        tick_function = &Shot::FUN_0049f970;
+        tick_function = &Shot::tick_kind_9;
         break;
     case 18:
-        tick_function = &Shot::FUN_004a0090;
+        tick_function = &Shot::tick_falling_away;
         break;
     case 10:
-        tick_function = &Shot::FUN_004a0490;
+        tick_function = &Shot::tick_thrown;
         break;
     case 16:
-        tick_function = &Shot::FUN_004a1540;
+        tick_function = &Shot::tick_kind_16;
         break;
     case 12:
     case 13:
-        tick_function = &Shot::FUN_004a1710;
+        tick_function = &Shot::tick_straight;
         break;
     case 19:
         tick_function = &Shot::spread_blast;
         break;
     default:
-        tick_function = &Shot::FUN_004a13e0;
+        tick_function = &Shot::tick_dropped;
     }
 }
 
@@ -475,8 +476,8 @@ void Shot::set_shooter(int more, int distance, MapObject *unit, BYTE weapon,
     number_in_weapon = number;
     hold(shooter, unit);
     weapon_number = weapon;
-    harm = values()->field_84 + more;
-    range = values()->field_74 + distance;
+    harm = values()->damage_by_rank + more;
+    range = values()->more_distance + distance;
     if (shot_kind == 6 || shot_kind == 9 || shot_kind == 10)
         range += range / 2;
     if (shot_kind == 1 || shot_kind == 2 || shot_kind == 3 || shot_kind == 15) {
@@ -487,7 +488,7 @@ void Shot::set_shooter(int more, int distance, MapObject *unit, BYTE weapon,
         else
             damage = harm;
         harm_done = 0;
-        field_81 = 0;
+        ticks_to_harm = 0;
     } else if (shot_kind == 7) {
         if (!values()->speed)
             set_ticks(1);
@@ -523,21 +524,21 @@ void Shot::own_release_all()
         objects_by_distance.elements = 0;
     }
     objects_by_distance.count = objects_by_distance.room = 0;
-    MapObject::FUN_004a7da0();
+    MapObject::after_set_up();
 }
 
-void Shot::FUN_0049cfc0()
+void Shot::hold_in_silo()
 {
-    field_128 = 1;
+    is_held_in_silo = 1;
 }
 
-void Shot::FUN_0049cfd0()
+void Shot::release_from_silo()
 {
-    field_128 = 0;
+    is_held_in_silo = 0;
 }
 
-int Shot::FUN_0049d400(CountedObject *object, const Position *position, BYTE part,
-                       int a)
+int Shot::aim_at_given_point(CountedObject *object, const Position *position, BYTE part,
+                             int a)
 {
     target_part = part;
     target_position.copy(*position);
@@ -550,7 +551,7 @@ int Shot::FUN_0049d400(CountedObject *object, const Position *position, BYTE par
     return 1;
 }
 
-void Shot::FUN_0049d4a0(const Position *position, const BYTE *angles)
+void Shot::move_to(const Position *position, const BYTE *angles)
 {
     if (flags & 4)
         place_at(position, angles, 3);
@@ -567,18 +568,18 @@ int Shot::own_tick(int a)
     return 1;
 }
 
-void Shot::FUN_0049e540()
+void Shot::hit_target_when_over()
 {
     if (--ticks_left <= 0)
         hit_object(target, &target_position);
 }
 
-void Shot::FUN_0049e690(Position *out)
+void Shot::own_other_end(Position *out)
 {
     out->copy(target_position);
 }
 
-void Shot::FUN_004a1010()
+void Shot::burst_where_it_is()
 {
     const Position *position = &this->position;
     if (values()->harms_area == 0)
@@ -599,7 +600,7 @@ int MapObject::sight_range()
     return 0;
 }
 
-void MapObject::FUN_004a4790(const Position *position, const BYTE *directions)
+void MapObject::set_place(const Position *position, const BYTE *directions)
 {
     this->position.copy(*position);
     heading = directions[0];

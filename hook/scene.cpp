@@ -9,13 +9,13 @@
 #include "../src/unit.h"
 #include "../src/shot.h"
 
-extern "C" void __stdcall FUN_005725c0(int x, int y, int height, int a, int b, int tunnels, int level);
+extern "C" void __stdcall native_put_camera(int x, int y, int height, int a, int b, int tunnels, int level);
 
 extern "C" unsigned g_world_tick;    // the world tick counter
 
 static void mark(int entry, int x, int y, BYTE turn)
 {
-    GroundMark *made = (GroundMark *)allocate_flash(sizeof(GroundMark));
+    GroundMark *made = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
     if (!made)
         return;
     made->construct();
@@ -28,17 +28,17 @@ static void mark(int entry, int x, int y, BYTE turn)
     made->give_up();
 }
 
-extern "C" void *__stdcall FUN_00460b30(unsigned size);    // the beams' pool
+extern "C" void *__stdcall allocate_building_beam(unsigned size);  // the beams' pool
 extern "C" void *__stdcall allocate_shot(unsigned size);   // the shots'
 
 static void join(int entry, MapObject *from, MapObject *to)
 {
-    BuildingBeam *made = (BuildingBeam *)FUN_00460b30(sizeof(BuildingBeam));
+    BuildingBeam *made = (BuildingBeam *)allocate_building_beam(sizeof(BuildingBeam));
     if (!made)
         return;
     made->construct();
     made->make_from_entry(entry);
-    made->FUN_00416e90(from, to);
+    made->link_objects(from, to);
     made->give_up();
 }
 
@@ -65,7 +65,7 @@ static void shoot(int entry, Position from, Position to)
 
 extern "C" int g_shows_hit_points_bar, g_shows_shield_bar, g_shows_electronics_bar, g_shows_ammunition_bar,
     g_shows_experience_bar, g_shows_temperature_bar;
-extern "C" int DAT_007501c8, g_shows_damaged_selection, DAT_009db8e0;
+extern "C" int g_shows_bars_under_mouse, g_shows_damaged_selection, g_marks_other_leaders;
 
 static void bars(WORD which)
 {
@@ -75,9 +75,9 @@ static void bars(WORD which)
     g_shows_ammunition_bar = (which & BAR_AMMO) != 0;
     g_shows_experience_bar = (which & BAR_RANK) != 0;
     g_shows_temperature_bar = (which & BAR_TEMPERATURE) != 0;
-    DAT_007501c8 = (which & BAR_UNDER_MOUSE) != 0;
+    g_shows_bars_under_mouse = (which & BAR_UNDER_MOUSE) != 0;
     g_shows_damaged_selection = (which & BAR_HIT_LATELY) != 0;
-    DAT_009db8e0 = (which & BAR_OTHERS_MARKS) != 0;
+    g_marks_other_leaders = (which & BAR_OTHERS_MARKS) != 0;
 }
 
 static void state(CActive *unit, int which, short value)
@@ -112,7 +112,7 @@ static bool unit_order(WORD type, const short *p, MapObject *const *objects, int
             OrderArray *list = (OrderArray *)new_array((OrderArray *)0);
             for (i = 0; i < count; i++)
                 add(list, objects[i]);
-            objects[0]->player_part()->FUN_004ca340(list);
+            objects[0]->player_part()->make_group(list);
             ((ObjectArray *)list)->deleting_destructor(1);  // the deleting destructor
         }
         return true;
@@ -136,19 +136,19 @@ bool scene_order(WORD type, const BYTE *params, MapObject *const *objects, int c
         return true;
     switch (type) {
     case VIEWED:
-        FUN_005725c0(p[0], p[1], p[2], p[3], p[4], p[5], p[6]);
+        native_put_camera(p[0], p[1], p[2], p[3], p[4], p[5], p[6]);
         return true;
     case WEATHER:
         level = current_view_level();
         if (!level)
             return true;
         switch (p[0]) {
-        case 0: level->FUN_00567ee0(p[1], p[2], p[3], p[4], p[5], p[6], p[7]); break;
-        case 1: level->FUN_00567f10(p[1], p[2], p[3], p[4], p[5], p[6], p[7]); break;
-        case 2: level->FUN_00567f80(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]); break;
-        case 3: level->FUN_00567fc0(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], -1, -1); break;
-        case 4: level->FUN_00568070(p[1], p[2], p[3]); break;
-        case 5: level->FUN_00568000(p[1], p[2], p[3], p[4], p[5]); break;
+        case 0: level->add_rain(p[1], p[2], p[3], p[4], p[5], p[6], p[7]); break;
+        case 1: level->add_snow(p[1], p[2], p[3], p[4], p[5], p[6], p[7]); break;
+        case 2: level->add_rain_storm(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]); break;
+        case 3: level->add_meteor_rain(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], -1, -1); break;
+        case 4: level->drop_meteor(p[1], p[2], p[3]); break;
+        case 5: level->add_wind(p[1], p[2], p[3], p[4], p[5]); break;
         }
         return true;
     case WAITED:

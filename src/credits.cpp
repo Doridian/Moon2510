@@ -7,6 +7,7 @@
 #include "looks.h"
 #include "names.h"
 #include "stream.h"
+#include "lookpiece.h"
 
 extern "C" int g_screen_width;          // the screen's size
 extern "C" int g_screen_height;
@@ -15,8 +16,8 @@ extern "C" void __stdcall play_music_command(int on);
 extern "C" int __stdcall show_menu_page(int page);
 
 extern "C" const WCHAR g_line_end[];    // the end of a line
-extern "C" const WCHAR DAT_00748800[];  // what a group's name starts with
-extern "C" const WCHAR DAT_00751d6c[];  // and what's before a line in it
+extern "C" const WCHAR g_credits_group_start[];  // what a group's name starts with
+extern "C" const WCHAR g_credits_line_start[];  // and what's before a line in it
 
 enum {
     CREDITS_TEXT = 0x82,                // the controls: the text,
@@ -85,17 +86,6 @@ static __forceinline const RECT &called_piece(Look *look, int index)
     return piece;
 }
 
-// The same, the state looked up inline
-static __forceinline const RECT &found_piece(Look *look, int index)
-{
-    HeldReference found;
-    found.held = 0;
-    look->states.find(0, found);
-    const RECT &piece = found.held->pieces[index];
-    found.let_go_called();
-    return piece;
-}
-
 static __forceinline void let_go_text(WideText *text)
 {
     if (text) {
@@ -104,7 +94,9 @@ static __forceinline void let_go_text(WideText *text)
     }
 }
 
-extern "C" Dialog *__stdcall FUN_00625620(Dialog *background)
+// The credits' two windows made, with the frame of the first look round where the lines are: the
+// frame's, which is kept, and the lines', which is returned (0 if the first wasn't made)
+extern "C" Dialog *__stdcall open_credits(Dialog *background)
 {
     RECT place = {0, 0, 0, 0};
     int line = font_of(g_looks[LOOK_CREDITS])->line_height;
@@ -160,7 +152,7 @@ static __forceinline void pass_line(int &at)
 }
 
 // The window behind the credits: its text scrolled up by a timer
-extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int a, int b)
+extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int id, int param)
 {
     switch (message) {
     case WM_CREATE:
@@ -187,7 +179,7 @@ extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int
         break;
     case WM_KEYDOWN:
     case WM_LBUTTONUP:
-        if (((BYTE)b == VK_ESCAPE || message == WM_LBUTTONUP) && g_credits_flags & 1) {
+        if (((BYTE)param == VK_ESCAPE || message == WM_LBUTTONUP) && g_credits_flags & 1) {
             dialog->close(-1);
             if (g_credits_background) {
                 if (g_credits_background->is_window_open())
@@ -260,7 +252,7 @@ extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int
         }
         break;
     }
-    return default_dialog_procedure(dialog, message, a, b);
+    return default_dialog_procedure(dialog, message, id, param);
 }
 
 extern "C" int __stdcall make_credits_controls(Dialog *dialog)
@@ -359,7 +351,7 @@ extern "C" int __stdcall add_credits_line(WideText *text)
                 while (_wcsnicmp(line, L"group", 5) == 0) {
                     name.assign(line + 6);
                     WideText start, whole;
-                    all.append(join_wide_text_and_characters(&whole, LS_00716f50(&start, DAT_00748800, &name),
+                    all.append(join_wide_text_and_characters(&whole, join_characters_and_wide_text(&start, g_credits_group_start, &name),
                                                              g_line_end)->buffer->text);
                     whole.destroy();
                     start.destroy();
@@ -374,7 +366,7 @@ extern "C" int __stdcall add_credits_line(WideText *text)
                 if (!line)
                     goto failed;
                 while (_wcsicmp(line, L"}") != 0) {
-                    all.append(DAT_00751d6c);
+                    all.append(g_credits_line_start);
                     all.append(line);
                     all.append(g_line_end);
                     lines++;

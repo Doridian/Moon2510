@@ -8,18 +8,12 @@
 #include "mean.h"
 #include "region.h"
 
-extern "C" const BYTE g_opposite_ways[8];       // the ways back, by way
-
 extern "C" void __stdcall standing_vehicle_on(int x, int y, int layer, CountedObject **out);
 extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
 
-// What's returned besides a way (0 to 7) and the ticks to wait (below 0)
-const int IS_THERE = 0x80000000;
-const int LOOK_AGAIN = 0x80000001;      // once it has turned, or was let through
+// What Building::step_through returns besides these
 const int BY_ITSELF = 0x80000002;       // the building leaves it to it
 const int NO_WAY_IN = 0x80000003;
-
-const unsigned __int64 ROUTE_STEPS = (unsigned __int64)0xf8000000 << 32;
 
 // A route without its steps, but for the ways themselves
 #define FORGET(route) route = route & ((unsigned __int64)0x5ffffff << 32 | 0xffffffff)

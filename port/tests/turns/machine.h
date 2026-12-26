@@ -77,6 +77,7 @@ public:
     int refused = 0;                        // how many messages it found to make no sense
     unsigned drift = 0;                     // what its world has that the others' haven't
     unsigned told = 0;                      // a bit for each machine that it found to have another world
+    int shown_by_thread = 0;                // how often the receiving thread showed something, or gave an order
     int pauses = 0;                         // how often the game told it that it's paused, or not
 
 private:

@@ -26,40 +26,40 @@ MissionTableBase *MissionTableBase::deleting_destructor(unsigned flags)
     return this;
 }
 
-TableEntry *TableEntry::FUN_00573410()
+TableEntry *TableEntry::construct()
 {
-    start(file_name);
-    start(field_4);
+    start(script_name);
+    start(mission_name);
     start(text);
     return this;
 }
 
-void TableEntry::FUN_00573450()
+void TableEntry::destruct()
 {
     end(text);
-    end(field_4);
-    end(file_name);
+    end(mission_name);
+    end(script_name);
 }
 
 TableEntry *TableEntry::deleting_destructor(unsigned flags)
 {
     end(text);
-    end(field_4);
-    end(file_name);
+    end(mission_name);
+    end(script_name);
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-TableEntry *TableEntry::FUN_00573530(const TableEntry *other)
+TableEntry *TableEntry::assign(const TableEntry *other)
 {
-    file_name.ref(&other->file_name);
-    field_4.ref(&other->field_4);
+    script_name.ref(&other->script_name);
+    mission_name.ref(&other->mission_name);
     text.ref(&other->text);
     state_bits = other->state_bits;
-    field_10 = other->field_10;
-    field_14 = other->field_14;
-    field_18 = other->field_18;
+    group_bits = other->group_bits;
+    longitude = other->longitude;
+    latitude = other->latitude;
     field_1c = other->field_1c;
     int i;
     for (i = 0; i < 3; i++)
@@ -72,17 +72,17 @@ TableEntry *TableEntry::FUN_00573530(const TableEntry *other)
 // --- the state beside it --------------------------------------------------------
 
 extern "C" int g_ai_start_mission;      // the mission chosen; -1 for none
-extern "C" int DAT_009d08d4;
-extern "C" int DAT_009d08d8;            // with DAT_009d08dc, the mission ended
-extern "C" int DAT_009d08dc;
+extern "C" int g_last_save_is_due;
+extern "C" int g_mission_end_asked_by_button;  // with g_mission_end_asked, the mission ended
+extern "C" int g_mission_end_asked;
 extern "C" int g_levels_taking_part;    // the levels that take part, a bit each
 extern "C" int g_can_choose_mission;
 extern "C" int g_campaign_mesh_index;
 // Only in Lost Souls
 extern "C" int g_forbidden_commands;
 
-extern "C" void FUN_00624350();
-extern "C" void FUN_00465870();
+extern "C" void forget_shown_briefing();
+extern "C" void save_restart_game();
 
 // The table emptied: MFC's RemoveAll
 static __forceinline void empty_table()
@@ -90,36 +90,36 @@ static __forceinline void empty_table()
     if (g_mission_table.elements) {
         TableEntry *entry = g_mission_table.elements;
         for (int count = g_mission_table.count; count; count--, entry++)
-            entry->FUN_00573450();
+            entry->destruct();
         deallocate(g_mission_table.elements);
         g_mission_table.elements = 0;
     }
     g_mission_table.count = g_mission_table.room = 0;
 }
 
-Type_00570bc0 *Type_00570bc0::FUN_00570bc0()
+CampaignState *CampaignState::clear()
 {
     g_campaign_script = 0;
     g_levels_taking_part = 0xf;
-    DAT_009d08dc = 0;
-    DAT_009d08d8 = 0;
-    DAT_009d08d4 = 0;
+    g_mission_end_asked = 0;
+    g_mission_end_asked_by_button = 0;
+    g_last_save_is_due = 0;
     empty_table();
     g_can_choose_mission = 0;
     g_campaign_mesh_index = 0;
     g_forbidden_commands = 0;
-    FUN_00624350();
+    forget_shown_briefing();
     return this;
 }
 
-void Type_00570bc0::FUN_00570c50()
+void CampaignState::clear_choices()
 {
     g_can_choose_mission = 0;
     g_campaign_mesh_index = 0;
     g_forbidden_commands = 0;
 }
 
-extern "C" int FUN_00571090()
+extern "C" int forget_campaign()
 {
     g_mission_table.set_size(0, -1, 1);
     RunningScript *script = g_campaign_script;
@@ -129,34 +129,34 @@ extern "C" int FUN_00571090()
         g_campaign_script = 0;
     }
     g_levels_taking_part = 0xf;
-    DAT_009d08dc = 0;
-    DAT_009d08d8 = 0;
+    g_mission_end_asked = 0;
+    g_mission_end_asked_by_button = 0;
     empty_table();
     g_can_choose_mission = 0;
     g_campaign_mesh_index = 0;
     g_forbidden_commands = 0;
-    FUN_00624350();
+    forget_shown_briefing();
     return 1;
 }
 
-extern "C" void FUN_005715a0()
+extern "C" void save_last_when_due()
 {
-    if (DAT_009d08d4) {
-        DAT_009d08d4 = 0;
-        FUN_00465870();
+    if (g_last_save_is_due) {
+        g_last_save_is_due = 0;
+        save_restart_game();
     }
 }
 
-extern "C" void FUN_005722f0()
+extern "C" void end_mission_by_script()
 {
-    DAT_009d08dc = 1;
-    DAT_009d08d8 = 0;
+    g_mission_end_asked = 1;
+    g_mission_end_asked_by_button = 0;
 }
 
-extern "C" void FUN_00572310()
+extern "C" void end_mission_by_button()
 {
-    DAT_009d08dc = 1;
-    DAT_009d08d8 = 1;
+    g_mission_end_asked = 1;
+    g_mission_end_asked_by_button = 1;
 }
 
 extern "C" void __stdcall start_chosen_mission(int mission)
@@ -165,7 +165,7 @@ extern "C" void __stdcall start_chosen_mission(int mission)
     g_ai_start_mission = mission;
 }
 
-extern "C" unsigned __stdcall FUN_005729e0(int level)
+extern "C" unsigned __stdcall is_level_taking_part(int level)
 {
     return g_levels_taking_part & 1 << level;
 }

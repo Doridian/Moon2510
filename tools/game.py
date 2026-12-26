@@ -14,10 +14,6 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# $MOON_GAME chose among two games once, and our own scripts may still say it
-if os.environ.get("MOON_GAME") not in (None, "", "lostsouls"):
-    raise SystemExit(f"game: MOON_GAME={os.environ['MOON_GAME']!r}: there's only Lost Souls here")
-
 ORIG = ROOT / "orig-lostsouls"          # the player's files (make import), ignored by git
 SUMS = ROOT / "lostsouls.sha1"          # their sha1s
 GHIDRA = ROOT / "ghidra-lostsouls"      # the Ghidra project's directory
@@ -31,6 +27,8 @@ MAP = BUILD / "map"
 TEXT = 0x00401000, 0x0074577A           # .text
 IMAGE = 0x00400000, 0x00AA1000          # the loaded executable
 PURECALL = 0x00736BDF                   # the C runtime's _purecall, in vtables' slots without a function
+FILLED = (0x00746000, 0x0077B000), (0x00A90000, 0x00A91000)      # its data, but for what starts as zero
+JOBS = int(os.environ.get("MOON_JOBS", "16"))   # how much the port's build does at once
 
 
 def pair_lists() -> list[dict[int, int]]:

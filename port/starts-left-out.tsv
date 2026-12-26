@@ -1,0 +1,64 @@
+# The functions the C runtime calls before WinMain that the port does without
+# (tools/port_link.py; the others are in src/ or port/runtime/unwritten.cpp).
+# Columns: address	what it makes that isn't zero, by address	what that is
+# Nothing in src/ uses what they make. The link fails once something does.
+005c1540	-	stores zeros
+005c1590	-	stores zeros
+005c15e0	-	stores zeros
+005c1630	-	stores zeros
+005c1680	-	stores zeros
+005c16d0	-	stores zeros
+005c1720	009fbb80	an empty array
+005c17a0	009fbb6c	an empty array
+005cc450	-	stores zeros
+005cc4a0	-	stores zeros
+005cc4f0	-	stores zeros
+005cc540	-	stores zeros
+005cc590	-	stores zeros
+005cc5e0	-	stores zeros
+005cc630	-	stores zeros
+005d54f0	-	stores zeros
+005d5540	-	stores zeros
+005d5590	-	stores zeros
+005d55e0	-	stores zeros
+005d5630	-	stores zeros
+005d5680	-	stores zeros
+005d56d0	-	stores zeros
+005d5720	-	stores zeros
+005d5770	-	stores zeros
+005d57c0	-	stores zeros
+005d5810	-	stores zeros
+005d5860	-	stores zeros
+005d5940	-	stores zeros
+005d5990	-	stores zeros
+005d59e0	-	stores zeros
+005d8d90	-	does nothing
+005d8da0	-	stores zeros
+005e2750	-	stores zeros
+005e56e0	009fcf38	an empty array
+005e5760	009fcf10	an empty array
+005e57e0	-	Glide's console commands: the port has no Glide
+0062ead0	00a5dac0 00a5dad4	two empty lists
+0068ccd0	-	stores zeros
+0068fad0	-	stores zeros
+0068fb30	-	stores zeros
+0068fb90	-	stores zeros
+0068fda0	00a61948	strings, empty
+0068fe60	00a61914	an empty array
+0068ff90	-	stores zeros
+0068fff0	-	stores zeros
+00690290	00a61778	strings, empty
+006902f0	00a61774	strings, empty
+00690350	00a61770	strings, empty
+006903b0	-	stores zeros
+00690400	-	stores zeros
+00690450	00a61748 00a61750 00a61760	an empty map
+00690540	00a6172c 00a61734 00a61744	an empty map
+00690630	00a6170c 00a61714 00a61724	an empty map
+00690730	00a616f0 00a616f8 00a61708	an empty map
+00690a70	00a61654 00a6165c 00a6166c	an empty map
+00690b60	00a61640	an empty array
+006e3d90	00a89a68	a table of functions
+006e3e70	00a89b08	a table of functions
+006e3f90	00a89ba8	a table of functions
+006e40d0	00a89c48	a table of functions

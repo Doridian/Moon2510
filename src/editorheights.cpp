@@ -8,7 +8,7 @@ extern "C" int g_last_sunk_x;               // where the ground was sunk last
 extern "C" int g_last_sunk_y;
 
 extern "C" void __stdcall mark_steep_cells(RECT tiles);
-extern "C" int __stdcall FUN_006b0630(int left, int top, int right, int bottom);
+extern "C" int __stdcall is_all_water(int left, int top, int right, int bottom);
 extern "C" void __stdcall find_water(int left, int top, int right, int bottom);
 
 enum { LEFT_BUTTON = 1, RIGHT_BUTTON = 2 };
@@ -225,7 +225,7 @@ static __forceinline void roughen_slopes(Brush &brush, RECT &tiles)
     tiles.top--;
     tiles.bottom++;
     mark_steep_cells(tiles);
-    if (!FUN_006b0630(tiles.left, tiles.top, tiles.right, tiles.bottom))
+    if (!is_all_water(tiles.left, tiles.top, tiles.right, tiles.bottom))
         roughen(brush, -1);
 }
 

@@ -70,7 +70,7 @@ void MapEditor::put_point(Position tile)
         }
         MapObject *made = make_map_object(point_entry, get_part(), 1);
         made->put_at_tile(tile.x, tile.y, tile.z, 0, 1);
-        level->FUN_00562920(marker, tile.x, tile.y, tile.z, 0);
+        level->set_numbered_point(marker, tile.x, tile.y, tile.z, 0);
         list_markers(Page_entries(pages[2]), level, line, marker);
     }
     line.release();

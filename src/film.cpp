@@ -10,7 +10,7 @@
 #include "terrain.h"
 
 // The pictures of 256 by 192 put in a texture: Glide's
-extern "C" int __stdcall FUN_005e4b90(TextureImage *image, const void *pixels);
+extern "C" int __stdcall put_film_picture(TextureImage *image, const void *pixels);
 
 template <class T>
 static __forceinline void release(T *&object)
@@ -22,41 +22,42 @@ static __forceinline void release(T *&object)
 
 void ShownFilm::show_frame()
 {
-    field_14->use(0, 0x1000);
-    IDirectDrawStreamSample *sample = (IDirectDrawStreamSample *)field_c;
+    texture->use(0, 0x1000);
+    IDirectDrawStreamSample *sample = (IDirectDrawStreamSample *)picture_sample;
     if (!sample)
         return;
     if (sample->Update(0, 0, 0, 0) != 0) {
         if (is_running) {
-            release(field_10);
-            release(field_c);
+            release(picture_surface);
+            release(picture_sample);
             release(field_8);
             release(field_4);
             release(field_0);
-            if (field_14)
-                field_14->release_reference();
-            field_14 = 0;
-            if (field_18)
-                field_18->release_reference();
-            field_18 = 0;
+            if (texture)
+                texture->release_reference();
+            texture = 0;
+            if (second_texture)
+                second_texture->release_reference();
+            second_texture = 0;
             return;
         }
     } else if (is_running) {
-        release(field_10);
+        release(picture_surface);
         RECT place;
-        if (((IDirectDrawStreamSample *)field_c)->GetSurface((IDirectDrawSurface **)&field_10, &place) != 0)
+        if (((IDirectDrawStreamSample *)picture_sample)->GetSurface((IDirectDrawSurface **)&picture_surface,
+                                                                    &place) != 0)
             return;
         DDSURFACEDESC picture;
         memset(&picture, 0, sizeof picture);
         picture.dwSize = sizeof picture;
-        IDirectDrawSurface *&surface = (IDirectDrawSurface *&)field_10;
+        IDirectDrawSurface *&surface = (IDirectDrawSurface *&)picture_surface;
         if (surface->Lock(0, &picture, DDLOCK_WAIT, 0) != 0)
             return;
-        field_14->use(0, 0x1000);
-        FUN_005e4b90(field_14->texture_images.elements, picture.lpSurface);
+        texture->use(0, 0x1000);
+        put_film_picture(texture->texture_images.elements, picture.lpSurface);
         surface->Unlock(0);
     }
-    field_14->use(0, 0x1000);
+    texture->use(0, 0x1000);
     if (shown_part[0] == shown_part[2] && shown_part[1] == shown_part[3])
         g_draw_rectangle(0.0f, g_screen_width_float, 80.0f, g_screen_height_float - 80.0f, 0.0f, 0.998046875f,
                          0.0f, 1.0f,

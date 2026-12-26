@@ -8,7 +8,7 @@
 #include "editorwidgets.h"
 
 extern "C" const WCHAR g_wide_integer_format[];  // %d
-extern "C" const WCHAR DAT_00754768[];      // 0
+extern "C" const WCHAR g_wide_zero_text[];  // 0
 extern "C" const char g_editor_wrecks_key[];  // translateEditorWrecks
 extern "C" const char g_editor_stones_key[];  // translateEditorStones
 extern "C" const char g_editor_trees_key[];  // translateEditorTrees
@@ -156,7 +156,7 @@ SIZE MapEditor::make_group_buttons(Window *window, RECT area)
     RECT place = {0, 0, 0, 0};
     Look *look = g_looks[LOOK_BUTTON];
     int look_width = look->width, look_height = look->height;
-    text.assign(DAT_00754768);
+    text.assign(g_wide_zero_text);
     SIZE size = measure(text, LOOK_BUTTON);
     int width = button_size(look_width, size.cx);
     int height = button_size(look_height, size.cy);

@@ -5,7 +5,7 @@
 #include "widgets.h"
 #include "messages.h"
 
-extern "C" const WCHAR DAT_00752414[];  // a backslash and an n: a new line in a text
+extern "C" const WCHAR g_line_break_mark[];  // a backslash and an n: a new line in a text
 // The colours and the like that a line ends with, for the next to begin with
 extern "C" int __stdcall find_last_mark(WideText *line, WideText *out);
 
@@ -68,7 +68,7 @@ extern "C" int __stdcall cut_into_lines(const WCHAR *text, int width, int hangs,
     }
     int whole = width_of(text, font);
     all.assign(text);
-    if (width >= whole && !wcsstr(all.buffer->text, DAT_00752414)) {
+    if (width >= whole && !wcsstr(all.buffer->text, g_line_break_mark)) {
         WideText only;
         only.buffer = 0;
         only.make(text);
@@ -172,7 +172,7 @@ extern "C" int __stdcall cut_into_lines(const WCHAR *text, int width, int hangs,
 
 // A line without its marks: the icons', and those of a paragraph from the one
 // that starts it to the one that ends it
-extern "C" WideText *__stdcall LS_0065c820(WideText *out, const WCHAR *text)
+extern "C" WideText *__stdcall text_without_marks(WideText *out, const WCHAR *text)
 {
     WideText plain;
     plain.buffer = 0;

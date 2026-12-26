@@ -19,7 +19,7 @@ extern "C" void free_level_meshes();    // the meshes nobody holds let go of (sr
 extern "C" __int64 game_clock();        // the clock
 
 extern "C" int g_moving_shadows_on;
-extern "C" int DAT_009db8c0;
+extern "C" int g_clock_is_speedy;
 extern "C" int g_shows_hit_points_bar;
 extern "C" int g_shows_shield_bar;
 extern "C" int g_shows_electronics_bar;
@@ -28,26 +28,26 @@ extern "C" int g_shows_experience_bar;
 extern "C" int g_shows_temperature_bar;
 extern "C" int g_shows_damaged_selection;
 extern "C" int g_damaged_selection_ticks;
-extern "C" int DAT_007501ac;
+extern "C" int DAT_007501ac;            // Graph.OldMap: nothing of ours reads it, nor the next three
 extern "C" int g_textures_a_frame;
-extern "C" int DAT_009db8e8;
-extern "C" int DAT_009db8ac;
-extern "C" int DAT_009db8a8;
-extern "C" int DAT_009db8e0;
+extern "C" int DAT_009db8e8;            // Graph.Extra.Kajtek
+extern "C" int DAT_009db8ac;            // Stats.mem
+extern "C" int DAT_009db8a8;            // Stats.Auto
+extern "C" int g_marks_other_leaders;
 extern "C" int g_objects_drawn;
-extern "C" int DAT_009db8c8;
+extern "C" int g_bed_is_bright;
 extern "C" int g_cursor_drawn;
-extern "C" float DAT_007501b8;
+extern "C" float g_button_camera_scale;
 extern "C" int g_zoom_in;
-extern "C" float DAT_007501bc;
+extern "C" float g_ship_shadow_height;
 extern "C" int g_draws_lamp_spots;
 extern "C" int g_forced_cursor;
 extern "C" int g_views_are_tinted;
-extern "C" int DAT_007501d0;
+extern "C" int g_forced_mesh_direction;
 extern "C" int g_only_interface_drawn;
 extern "C" int g_banners_shown;
 extern "C" int g_placement_test;
-extern "C" int DAT_009db878;
+extern "C" int g_shows_side_colours;
 extern "C" int g_cursor_size;
 // The marks over the units and buildings (src/screendraw.cpp)
 extern "C" Mesh *g_noise_mesh;
@@ -59,26 +59,26 @@ extern "C" Mesh *g_no_power_mesh;
 extern "C" ByteText g_shown_texture_name;  // a texture shown
 extern "C" int g_logo_ticks_left;       // how much longer the logo is shown
 extern "C" __int64 g_statistics_asked_time;  // when the statistics were asked for, 0 when they aren't
-extern "C" const char DAT_0074f668[];   // the text of a whole number,
+extern "C" const char g_float_format[];  // the text of a whole number,
 extern "C" const char g_number_format[];  // of the volume,
 extern "C" const char LSDAT_0076961c[]; // and of four numbers
 
 // --- the commands ------------------------------------------------------------------------
 
-extern "C" int __stdcall FUN_005d8e20()
+extern "C" int __stdcall graph_logo_command()
 {
     g_logo_ticks_left = 0xff;
     return 1;
 }
 
 // The film: shown,
-extern "C" int __stdcall FUN_005d8e30(const char *file)
+extern "C" int __stdcall graph_video_show_command(const char *file)
 {
     return g_film_player.open(file);
 }
 
 // put somewhere on the screen,
-extern "C" int __stdcall FUN_005d8e50(const char *text)
+extern "C" int __stdcall graph_video_set_rect_command(const char *text)
 {
     float place[4];
     if (sscanf(text, LSDAT_0076961c, &place[0], &place[1], &place[2], &place[3]) != 4)
@@ -91,7 +91,7 @@ extern "C" int __stdcall FUN_005d8e50(const char *text)
 }
 
 // going on or held still,
-extern "C" int __stdcall FUN_005d8ec0(const char *text)
+extern "C" int __stdcall graph_video_play_command(const char *text)
 {
     if (!g_film_player.is_shown())
         return 0;
@@ -102,12 +102,12 @@ extern "C" int __stdcall FUN_005d8ec0(const char *text)
 }
 
 // and at a part of it
-extern "C" int __stdcall FUN_005d8f10(const char *text)
+extern "C" int __stdcall graph_video_seek_command(const char *text)
 {
     if (!g_film_player.is_shown())
         return 0;
     float part;
-    if (sscanf(text, DAT_0074f668, &part) != 1)
+    if (sscanf(text, g_float_format, &part) != 1)
         return 0;
     return g_film_player.set_place(part);
 }
@@ -119,14 +119,14 @@ extern "C" int __stdcall switch_statistics()
     return 1;
 }
 
-extern "C" int __stdcall FUN_005d8fb0()
+extern "C" int __stdcall stats_off_command()
 {
     g_statistics_asked_time = 0;
     return 1;
 }
 
 // The meshes read again from their files, the marks' too
-extern "C" void __stdcall FUN_005d9990()
+extern "C" void __stdcall graph_mesh_cache_clear_command()
 {
     Mesh **marks[5] = {
         &g_noise_mesh, &g_scream_mesh, &g_disabled_mesh, &g_disabled_building_mesh, &g_no_power_mesh,
@@ -160,19 +160,19 @@ extern "C" void __stdcall FUN_005d9990()
 }
 
 // A texture to show
-extern "C" void __stdcall FUN_005d9cb0(const char *name)
+extern "C" void __stdcall graph_texture_show_command(const char *name)
 {
     g_shown_texture_name.assign(name);
 }
 
 // --- registered --------------------------------------------------------------------------
 
-extern "C" int DAT_009db78c;
-extern "C" void FUN_005ca6c0()
+extern "C" int g_scene_commands_added;
+extern "C" void add_scene_commands()
 {
-    DAT_009db78c = TRUE
-            && Command().add_int_function("Graph.Logo", FUN_005d8e20)->add()
-            && Command().add_int("Graph.SpeedyClock", DAT_009db8c0)
+    g_scene_commands_added = TRUE
+            && Command().add_int_function("Graph.Logo", graph_logo_command)->add()
+            && Command().add_int("Graph.SpeedyClock", g_clock_is_speedy)
             ->limits(0, 1)->add()
             && Command().add_int("Graph.ObjectShadows", g_moving_shadows_on)
             ->limits(0, 1)->add()
@@ -268,10 +268,10 @@ extern "C" void FUN_005ca6c0()
             ->limits(-1, 1000)->add()
             && Command().add_int("Graph.Selection", g_looks_under_mouse)
             ->limits(0, 1)->add()
-            && Command().set_int_text_function("Graph.Video.Show", FUN_005d8e30)->add()
-            && Command().set_int_text_function("Graph.Video.SetRect", FUN_005d8e50)->add()
-            && Command().set_int_text_function("Graph.Video.Play", FUN_005d8ec0)->add()
-            && Command().set_int_text_function("Graph.Video.Seek", FUN_005d8f10)->add()
+            && Command().set_int_text_function("Graph.Video.Show", graph_video_show_command)->add()
+            && Command().set_int_text_function("Graph.Video.SetRect", graph_video_set_rect_command)->add()
+            && Command().set_int_text_function("Graph.Video.Play", graph_video_play_command)->add()
+            && Command().set_int_text_function("Graph.Video.Seek", graph_video_seek_command)->add()
             && Command().add_int("Graph.OldMap", DAT_007501ac)
             ->limits(0, 1)->add()
             && Command().add_int("Graph.Extra.Reload", g_textures_a_frame)
@@ -310,23 +310,23 @@ extern "C" void FUN_005ca6c0()
             && Command().add_float("Graph.Fog.C5", g_fog_c[5])->add()
             && Command().add_int_function("Stats.Clear", switch_statistics)->add()
             && Command().add_int_function("Stats.On", switch_statistics)->add()
-            && Command().add_int_function("Stats.Off", FUN_005d8fb0)->add()
+            && Command().add_int_function("Stats.Off", stats_off_command)->add()
             && Command().add_int("Stats.mem", DAT_009db8ac)->add()
             && Command().add_int("Stats.Auto", DAT_009db8a8)
             ->limits(0, 1)->add()
-            && Command().add_int("Graph.Selection.Leader", DAT_009db8e0)
+            && Command().add_int("Graph.Selection.Leader", g_marks_other_leaders)
             ->limits(0, 1)->add()
             && Command().add_int("Graph.Mesh", g_objects_drawn)
             ->limits(0, 1)->add()
-            && Command().add_int("Graph.Bed.Bright", DAT_009db8c8)
+            && Command().add_int("Graph.Bed.Bright", g_bed_is_bright)
             ->limits(0, 1)->add()
             && Command().add_int("Graph.Mouse.Pointer", g_cursor_drawn)
             ->limits(0, 1)->add()
-            && Command().add_float("Graph.Mesh.Perspective", DAT_007501b8)
+            && Command().add_float("Graph.Mesh.Perspective", g_button_camera_scale)
             ->limits(0.01f, 20.0f)->add()
             && Command().add_int("Graph.Zoomin", g_zoom_in)
             ->limits(0, 4)->add()
-            && Command().add_float("Graph.Shadow.Ship", DAT_007501bc)
+            && Command().add_float("Graph.Shadow.Ship", g_ship_shadow_height)
             ->limits(0.0f, 1.0f)->add()
             && Command().add_int("Graph.Mesh.Spots", g_draws_lamp_spots)
             ->limits(0, 1)->add()
@@ -334,8 +334,8 @@ extern "C" void FUN_005ca6c0()
             ->limits(-1, 100)->add()
             && Command().add_int("Graph.View.Covers", g_views_are_tinted)
             ->limits(0, 1)->add()
-            && Command().set_function("Graph.Mesh.Cache.Clear", FUN_005d9990)->add()
-            && Command().add_int("Graph.Angle", DAT_007501d0)
+            && Command().set_function("Graph.Mesh.Cache.Clear", graph_mesh_cache_clear_command)->add()
+            && Command().add_int("Graph.Angle", g_forced_mesh_direction)
             ->limits(-1, 255)->add()
             && Command().set_text_function("Graph.Outro", set_movie)->add()
             && Command().add_int("Graph.Freeze", g_only_interface_drawn)
@@ -346,14 +346,14 @@ extern "C" void FUN_005ca6c0()
             ->limits(0, 1)->add()
             && Command().add_int("Graph.PlacementTest", g_placement_test)
             ->limits(0, 1)->add()
-            && Command().add_int("Graph.ShowSidecolor", DAT_009db878)
+            && Command().add_int("Graph.ShowSidecolor", g_shows_side_colours)
             ->limits(0, 1)->add()
             && Command().add_int("Graph.Cursor.Size", g_cursor_size)
             ->limits(0, 256)->add()
-            && Command().set_text_function("Graph.Texture.Show", FUN_005d9cb0)->add();
+            && Command().set_text_function("Graph.Texture.Show", graph_texture_show_command)->add();
 }
 
-extern "C" void FUN_005ca6b0()
+extern "C" void add_scene_commands_at_start()
 {
-    FUN_005ca6c0();
+    add_scene_commands();
 }

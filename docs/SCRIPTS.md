@@ -255,7 +255,7 @@ of the variables at +0xc0), a reference count at +0xc4, the 16-byte id the
 archive's index gives the file at +0xc8, and at +0xd8 a second image as
 read from the file, not linked, which a save game stores (0x6e6410) and a
 load links again (0x6e6160). The loaded scripts are kept in a map from id
-to script (MFC's `CMap` shape, `Class_0073cedc`, at 0xa89ce8; 17 buckets,
+to script (MFC's `CMap` shape, `LoadedScriptTable`, at 0xa89ce8; 17 buckets,
 hashed by 0x7186f0), so a script is loaded once: 0x6e55f0 by path,
 0x6e5b20 by id, both taking a reference, and 0x6e54c0 gives one back and
 removes the script from the map at 0.
@@ -443,7 +443,7 @@ The rest sit behind particular values, a variable's case or a native's answer.
 Two deliberate mistakes in the translator (`jl` as `<=`, a product off by one)
 each make dozens of scripts differ.
 
-In a 64-bit build of the port a variable stays 32 bits, and an object in one is
+In the port a variable stays 32 bits, and an object in one is
 a handle: docs/PORT.md, "Addresses in 32-bit words", with what the scripts do
 with objects and strings.
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Where the original's globals have their parts in a 64-bit build
-(docs/PORT.md, "Linking"): port.py link --bits 64 asks.
+"""Where the original's globals have their parts in the port
+(docs/PORT.md, "Linking"): port.py link asks.
 
 The executable's data has 4-byte addresses, and so has every place counted in
 it: a global that another one lies in, a field that starts with a value. The
-same declaration compiled for 32 and for 64 bits, read from both objects'
+same declaration compiled for i386, as the original has it, and for the port, read from both objects'
 debugging information by gdb, tells where each part goes.
 """
 from __future__ import annotations
@@ -205,13 +205,16 @@ def inside_gdb() -> None:
     print(json.dumps(out))
 
 
-def layouts(files: dict[Path, list[str]], compile_probe: Callable[[Path, list[str], int], Path | None],
+def layouts(files: dict[Path, list[str]], compile_probe: Callable[[Path, list[str], bool], Path | None],
             room: Callable[[str], int], classes: list[str]) -> dict[str, Layout]:
-    """Each global's, by the files that use it, and each class's, as "class
+    """compile_probe(file, globals, as the original has them) makes an object with their types.
+    Each global's, by the files that use it, and each class's, as "class
     NAME". Where files declare a global differently, the largest."""
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(16) as pool:
-        pairs = list(pool.map(lambda f: (compile_probe(f, files[f], 32), compile_probe(f, files[f], 64)), files))
+
+    import game     # (not at the top: gdb runs this file too)
+    with ThreadPoolExecutor(game.JOBS) as pool:
+        pairs = list(pool.map(lambda f: (compile_probe(f, files[f], True), compile_probe(f, files[f], False)), files))
     wanted: dict[Path, list[str]] = {}
     for (source, names), pair in zip(files.items(), pairs, strict=True):
         for obj in pair:
@@ -223,7 +226,7 @@ def layouts(files: dict[Path, list[str]], compile_probe: Callable[[Path, list[st
     each = [{o: wanted[o] for o in objects[i::4] if o is not None} for objects in zip(*pairs, strict=True)
             for i in range(4)]
     found: dict[Path, dict[str, list[Any]]] = {}
-    with ThreadPoolExecutor(8) as pool:
+    with ThreadPoolExecutor(min(8, game.JOBS)) as pool:
         for part in pool.map(lambda e: trees(e, classes), each):
             found |= part
     made: dict[str, Layout] = {}

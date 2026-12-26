@@ -42,7 +42,7 @@ __forceinline void write(Stream *stream, T value)
 
 // The records written: each with its level and how many of that level's came
 // before it, to find it by
-extern "C" int __stdcall FUN_005f9a30(Stream *stream)
+extern "C" int __stdcall write_camera_records(Stream *stream)
 {
     int counts[4] = { 0, 0, 0, 0 };
     int count = g_camera_records.count;
@@ -62,7 +62,7 @@ extern "C" int __stdcall FUN_005f9a30(Stream *stream)
     return 1;
 }
 
-extern "C" int __stdcall FUN_005f9bc0(Stream *stream)
+extern "C" int __stdcall read_camera_records(Stream *stream)
 {
     CountedObject *followed = 0;
     int count;
@@ -110,7 +110,7 @@ extern "C" int __stdcall FUN_005f9bc0(Stream *stream)
 
 // --- pushed on ---------------------------------------------------------------------------
 
-extern "C" void FUN_005f9de0()
+extern "C" void move_pushed_cameras()
 {
     if (!g_cameras_move)
         return;
@@ -143,24 +143,22 @@ extern "C" void FUN_005f9de0()
 
 // --- the frames counted ------------------------------------------------------------------
 
-extern "C" int g_triangles_asked;       // the triangles asked for,
-extern "C" int g_triangles_drawn;       // and drawn
 extern "C" int g_drawn_image_pixels;    // the pixels of the images drawn this frame
 extern "C" float g_frames_a_second;     // how many frames a second
-extern "C" float DAT_009dd090;          // the longest of them, in seconds
+extern "C" float g_longest_frame_seconds;  // the longest of them, in seconds
 extern "C" int g_has_sse;
-extern "C" int DAT_009dd08c;
-extern "C" const char DAT_00751470[];   // the formats of what's shown
-extern "C" const char DAT_00751464[];
-extern "C" const char DAT_00751458[];
+extern "C" int g_uses_sse;
+extern "C" const char g_frame_rate_format[];  // the formats of what's shown
+extern "C" const char g_triangle_count_format[];
+extern "C" const char g_image_memory_format[];
 extern "C" void print_console_at(int column, int row, const char *format, ...);
 
-extern "C" void FUN_005feb80()
+extern "C" void count_frame()
 {
     int last = g_next_frame_record;
     g_frame_records[last].moment = now();
-    g_frame_records[last].field_8 = g_triangles_asked;
-    g_frame_records[last].field_c = g_triangles_drawn;
+    g_frame_records[last].triangles_asked = g_triangles_asked;
+    g_frame_records[last].triangles_drawn = g_triangles_drawn;
     __int64 elapsed = g_frame_records[last].moment - g_frame_records[g_first_frame_record].moment;
     g_next_frame_record++;
     if (g_next_frame_record >= FRAMES)
@@ -176,16 +174,16 @@ extern "C" void FUN_005feb80()
         if (frames < 0)
             frames += FRAMES;
         g_frames_a_second = frames / time;
-        if (g_has_sse && DAT_009dd08c) {
+        if (g_has_sse && g_uses_sse) {
             float most = (50 - rand() % 100) * 0.001f + 20.0f;
             float more = g_frames_a_second * 1.15f;
             g_frames_a_second = most <= more ? most : more;
         }
-        sprintf(text, DAT_00751470, g_frames_a_second);
+        sprintf(text, g_frame_rate_format, g_frames_a_second);
         print_console_at(3, 5, text);
-        sprintf(text, DAT_00751464, g_triangles_drawn, g_triangles_asked);
+        sprintf(text, g_triangle_count_format, g_triangles_drawn, g_triangles_asked);
         print_console_at(3, 6, text);
-        sprintf(text, DAT_00751458, (__int64)(DWORD)g_drawn_image_pixels * 0xab0 / 0x400 / 0x400);
+        sprintf(text, g_image_memory_format, (__int64)(DWORD)g_drawn_image_pixels * 0xab0 / 0x400 / 0x400);
         print_console_at(3, 7, text);
     }
     __int64 longest = 0;
@@ -194,7 +192,7 @@ extern "C" void FUN_005feb80()
         if (took > longest)
             longest = took;
     }
-    DAT_009dd090 = seconds(longest);
+    g_longest_frame_seconds = seconds(longest);
     g_triangles_asked = 0;
     g_triangles_drawn = 0;
 }

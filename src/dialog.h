@@ -37,7 +37,7 @@ extern "C" int commands_are_blocked();
 extern "C" void __stdcall middle_of_free_screen(int width, int height, POINT *out);
 
 // What a dialog's procedure leaves to the library (__stdcall)
-extern "C" int __stdcall default_dialog_procedure(Dialog *dialog, unsigned message, int a, int b);
+extern "C" int __stdcall default_dialog_procedure(Dialog *dialog, unsigned message, int id, int param);
 
 typedef int (__stdcall *DialogProcedure)(Dialog *dialog, unsigned message, int a, int b);
 
@@ -186,7 +186,7 @@ public:
                                         // next kind of parts shown
     void check_design_changed();        // whether the design can be added or changed, its
                                         // name or its script edited
-    void press_model(int button, int a, int b);     // a model's
+    void press_model(int button, int same, int keep);  // a model's
     // A part shown: its column and row, its name, its cost, its meshes
     void show_part(int column, unsigned row, WideText *name, WideText *cost,
                    Mesh **meshes, const MeshPose *look);
@@ -194,10 +194,10 @@ public:
     void make_kind_button(int index, WideText *name, int kind);       // a kind of parts' button
     void choose_part(int part);         // a part chosen
     void take_part_out();               // and taken out
-    void design_changed(int kind, int places, int a); // the design changed at a kind of parts
+    void design_changed(int kind, int places, int dropped);  // the design changed at a kind of parts
     void show_design(int picture);      // the design shown
     void show_unit_design(MapObject *object);
-    int is_same_make(MapObject *a, MapObject *b);               // whether two units are of the
+    int is_same_make(MapObject *first, MapObject *second);      // whether two units are of the
                                         // same make: their chassis and what they carry
     void mark_same_make(MapObject *object);     // the units of the same make as one marked
     void show_record(int id);           // a record shown
@@ -210,12 +210,12 @@ public:
     void change_unit_to_design();       // the unit changed to it
     void show_models_from(int model);   // the models shown from one
     void list_models_again(int keep);   // the models listed again, and the marked ones kept
-    void close_model_controls();         // their controls closed: 0x5076a0 again, for all of them
+    void close_model_controls();         // their controls closed
     void list_part_kinds(const VehicleDesign *design);  // the kinds of parts a design has
     void show_parts();                  // the parts of the kind chosen shown
     // A model shown: its name, its number, the part it is of, whether it lacks two
     // things, what field_4 keeps, whether it is being changed, its bars and its meshes
-    void show_model(int index, WideText *name, int number, int base, int a, int b,
+    void show_model(int index, WideText *name, int number, int base, int no_power, int disabled,
                     unsigned kept, int changed, int hp, int shield, Mesh **meshes,
                     const MeshPose *look);
     void show_parts_from(int column);   // from a column
@@ -225,8 +225,8 @@ public:
     void close_part_controls();         // its parts' controls closed
     void show_design_picture(const VehicleDesign *design); // a design's picture
     // Its bars and texts: hit points and shields, and what its equipment adds up to
-    void show_protection_text(int shown, int a, int b, int c, int d);
-    void show_weapon_text(int shown, int a, int b, int c, int d, int e);
+    void show_protection_text(int shown, int hit_points, int shield, int armour, int speed);
+    void show_weapon_text(int shown, int damage, int range, int to_air, int ammunition, int mines);
     void show_cost(int shown, int cost);        // the cost shown, or not
     void show_time(int shown, int time);        // and the time
     void refresh_change_buttons();      // the buttons that add and change
@@ -366,7 +366,7 @@ public:
     NumberArray part_kinds;             // the kinds of parts: -2 the chassis, -1 and 0 to 3 more
     VehicleDesign shown_design;         // the design shown
     NumberArray parts;                  // the parts of the kind chosen
-    NumberArray field_234;
+    NumberArray part_costs;
     int can_add;                        // it can be added to the records,
     int can_change;                     // or take the place of the one chosen
     int hides_scroll_buttons;           // 1: a button that can't scroll is hidden, not
@@ -397,16 +397,16 @@ public:
     Buttons kind_buttons;               // the buttons of the kinds of parts
     Buttons part_buttons;               // of the parts
     Tips part_tips;           // the parts' tips
-    Controls field_320;
-    Controls field_334;
+    Controls part_name_texts;
+    Controls part_cost_texts;
     Buttons model_button_list;          // the models' buttons
     Tips model_tips;                    // their tips
-    Controls field_370;                 // and the controls with them
-    Controls field_384;
-    Controls field_398;
+    Controls model_name_texts;          // and the controls with them
+    Controls model_number_texts;
+    Controls model_condition_texts;
     Controls model_state_texts;         // their states' texts
     Bars model_hit_point_bars;          // their bars of hit points
-    Bars field_3d4;
+    Bars model_lone_hit_point_bars;
     Bars model_shield_bars;             // and of shields
     int right_button_down;              // 1 while the right button is down,
     int is_dragging;                    // and once it has moved far enough
@@ -531,11 +531,11 @@ public:
     static const Vftable vftable;
 
     // Its controls made; its tip, or 0
-    ControlTip *make_line(Dialog *window, const RECT *where, int tips, int a,
+    ControlTip *make_line(Dialog *window, const RECT *where, int tips, int numbers,
                           int number, int item, const ResearchQueueEntry *entry);
     void close_line(Dialog *window);            // and closed
     // Brought up to date: its new tip, or 0
-    ControlTip *refresh_line(Dialog *window, int tips, int a, int item,
+    ControlTip *refresh_line(Dialog *window, int tips, int numbers, int item,
                              const ResearchQueueEntry *entry);
 
     RECT place;                         // where it is
@@ -554,8 +554,8 @@ public:
 class LabLineArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual LabLineArray *deleting_destructor(unsigned flags);    // the deleting destructor
 
     static const Vftable vftable;
@@ -627,7 +627,7 @@ public:
     // set_tips_on, inline: its tips shown when the mouse is over them, or not
     __forceinline void show_tips(int on)
     {
-        field_94 = on;
+        tips_are_on = on;
         if (has_tips) {
             int count = tips.count;
             for (int i = 0; i < count; i++) {
@@ -671,7 +671,7 @@ public:
         }
     }
 
-    int field_94;
+    int tips_are_on;
     Control *up_button;                 // the buttons that scroll it: up
     Control *down_button;               // and down
     int line_width;                     // how wide a line is
@@ -728,8 +728,8 @@ public:
     typedef ResearchNode *Element;
 
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual ResearchNodeArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -896,7 +896,7 @@ static __forceinline void start_map(M &map)
 }
 
 // Where places are while the tree is laid out, by row << 16 and column (0x1c
-// bytes; the shape of MFC's CMap, vtable 0x734aac)
+// bytes; an MFC CMap)
 class PlaceTable {
 public:
     static const Vftable vftable;
@@ -921,13 +921,12 @@ public:
     int block_size;                     // entries to a block
 };
 
-// The places by their items (0x1c bytes; the shape of MFC's CMap, vtable
-// 0x734a9c)
+// The places by their items (0x1c bytes; an MFC CMap)
 class ItemPlaceTable {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual ItemPlaceTable *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -1130,7 +1129,7 @@ public:
     int open_offer(int player);         // opened
     int own_class_bits();               // its kind
     void show_question();               // the question's text
-    int FUN_0062f4c0();                 // offering_player
+    int get_offering_player();          // offering_player
 
     int offering_player;                // the player who offers it
 };
@@ -1142,7 +1141,7 @@ public:
 
     GiftDialog *construct();            // the constructor
     GiftDialog *own_deleting_destructor(unsigned flags);  // the deleting destructor
-    int FUN_0062f4c0();                 // is_money
+    int get_is_money();                 // is_money
     int open_gift(int money);           // opened
     int own_class_bits();               // its kind
     void refresh();                     // the lists filled again if the allies have changed
@@ -1176,9 +1175,9 @@ public:
 
 // --- the statistics (src/statistics.cpp) --------------------------------------
 
-// PartStatisticsArrayBase (src/daystats.h) that sorts itself (0x18 bytes; vtables 0x7350ec and
-// SortedStatistics)
-class Class_007350ec { public: static const Vftable vftable; };
+// PartStatisticsArrayBase (src/daystats.h) that sorts itself (0x18 bytes), and the base
+// whose vtable it has while it is made
+class PartStatisticsArrayRoot { public: static const Vftable vftable; };
 class SortedStatistics : public PartStatisticsArrayBase {
 public:
     static const Vftable vftable;
@@ -1188,7 +1187,7 @@ public:
     SortedStatistics *construct(Compare compare);       // the constructor
     void sort_range(int first, int last);       // sorted, the last element with -1
 
-    Compare compare;                    // 0x524b20
+    Compare compare;                    // the higher score first (has_higher_score)
 };
 
 // A line of a page (0x58 bytes): a number of each player's
@@ -1198,7 +1197,7 @@ struct GraphLine {
     unsigned line_bits;                 // bits; 0 and 1: a bar shows it, 2: a number,
                                         // 4: the bar's whole is another line's
     int number_kind;                    // -1 at first
-    int field_10;
+    int group_columns;
     int whole_line;                     // that line
     int statistics_index;               // the player whose picture it has, by its index in the
                                         // statistics' elements, or -1
@@ -1214,8 +1213,8 @@ struct GraphLine {
 class GraphLineArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual GraphLineArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -1239,7 +1238,7 @@ public:
     void find_line_places(int *top, int *height);  // where its first line is, and how high each
     void make_lines();                  // its names, its texts and its bars made
     int own_class_bits();               // its kind
-    int page_told(unsigned message, int a, int b);      // a message: whether it's done with
+    int page_told(unsigned message, int id, int param);  // a message: whether it's done with
     void grow_numbers();                // the time passed, the numbers grown
     int number_of(int part, int what);          // a number of a part's
     void grow_to(int percent);          // the numbers grown to so much of the greatest

@@ -16,13 +16,12 @@
 #include "string.h"
 #include "collection.h"
 
-// An archive's id (0x18 bytes; vtable 0x73d0c8, its one slot the deleting
-// destructor 0x6f7220), counted: an entry holds a reference
+// An archive's id (0x18 bytes), counted: an entry holds a reference
 class ArchiveId : public Counted {
 public:
     static const Vftable vftable;
 
-    // The constructor, inline: the base's out of line (0x6ffc90)
+    // The constructor, inline: the base's out of line
     __forceinline void construct(const GUID &id)
     {
         Counted::construct();
@@ -30,7 +29,7 @@ public:
         this->id = id;
     }
     ArchiveId *own_deleting_destructor(unsigned flags);  // the deleting destructor (slot 0)
-    GUID *FUN_006fc3c0();               // the id (out of line)
+    GUID *get_id();                     // the id (out of line)
 
     GUID id;                            // the id (docs/FORMATS.md, ".wd")
 };
@@ -54,9 +53,8 @@ enum {
 #define VALUE_ARCHIVE 0x2004457
 
 // What the index holds for a name (0x1c bytes): where its data is, and the
-// header's or directory entry's fields. Constructor inline, construct out
-// of line; copy constructor 0x6f67f0, assignment assign_called, destructor
-// 0x408670 (0x6fe2c0 deleting): all out of line, and inline elsewhere.
+// header's or directory entry's fields. What its functions do is inline in
+// most places, and out of line in some.
 struct IndexRecord {
     BYTE entry_flags;                   // the flags (ENTRY_*)
     int offset;                         // the offset in the file (0 for a file of its own)
@@ -64,7 +62,7 @@ struct IndexRecord {
     ByteText entry_name;                // the name (ENTRY_NAME), or empty
     int value;                          // the value (ENTRY_VALUE), or 0
     ArchiveId *archive_id;              // the id (ENTRY_ID), a reference held, or 0
-    int file_index;                     // the file holding it, in the index's (+0x38)
+    int file_index;                     // the file holding it, in the index's list of them
 
     __forceinline void init()
     {
@@ -138,7 +136,7 @@ struct IndexRecord {
     IndexRecord *copy_construct(const IndexRecord *other);      // the copy constructor
     IndexRecord *assign_called(const IndexRecord *other);       // assignment
     void destruct();                    // the destructor, out of line
-    IndexRecord *FUN_006fe2c0(unsigned flags);          // the deleting one
+    IndexRecord *deleting_destructor(unsigned flags);   // the deleting one
 };
 
 // --- the names --------------------------------------------------------------
@@ -156,8 +154,8 @@ struct NameEntry {
 class NameTable {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual NameTable *deleting_destructor(unsigned flags);       // the deleting destructor
 
     static const Vftable vftable;
@@ -328,8 +326,8 @@ struct IdEntry {
 class IdTable {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual IdTable *deleting_destructor(unsigned flags);         // the deleting destructor
 
     static const Vftable vftable;
@@ -458,8 +456,8 @@ struct NameFile {
 class NameFileArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual NameFileArray *deleting_destructor(unsigned flags);   // the deleting destructor
 
     static const Vftable vftable;
@@ -522,8 +520,8 @@ public:
 class FileSearchArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual FileSearchArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -549,14 +547,14 @@ public:
     int grow_by;                        // the step
 };
 
-// The array at +0x64 (the shape of MFC's CArray), of elements with no
+// An array the index has (the shape of MFC's CArray), of elements with no
 // destructor, which no code of the game's adds; only made and destroyed
-class Class_0073d0cc {
+class UnusedNumberArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
-    virtual Class_0073d0cc *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int stream);
+    virtual int write(int stream);
+    virtual UnusedNumberArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -575,13 +573,12 @@ public:
     int grow_by;                        // the step
 };
 
-// An array of strings (the shape of MFC's CStringArray; vtable 0x72b690):
-// the reader's list of names to take out
+// An array of strings (the shape of MFC's CStringArray)
 class ByteTextList {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual ByteTextList *deleting_destructor(unsigned flags);    // the deleting destructor
 
     static const Vftable vftable;
@@ -693,7 +690,7 @@ public:
     FileSearchArray searches;
     ByteText data_directory;            // the data directory, which files are written to,
                                         // with a "\\" after it
-    Class_0073d0cc field_64;
+    UnusedNumberArray unused_numbers;
 };
 extern "C" NameIndex g_index;
 
@@ -714,8 +711,8 @@ extern "C" ByteText *__cdecl join_path_called(ByteText *out, const char *directo
                                               const char *name, ...);
 // The stream opened for reading by such a name, formatted
 class IndexedFile;
-extern "C" int __cdecl FUN_006f5980(IndexedFile *stream, const char *directory,
-                                    const char *name, ...);
+extern "C" int __cdecl open_formatted_name(IndexedFile *stream, const char *directory,
+                                           const char *name, ...);
 
 // A GUID as text, lowercase, 8-4-4-4-12 digits (into out)
 extern "C" ByteText *__stdcall guid_to_text(ByteText *out, const GUID *id);

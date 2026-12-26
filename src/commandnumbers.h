@@ -227,7 +227,7 @@ enum CommandNumber {
     COMMAND_TRANSPORTER_MOVE_TO_BASE_2 = 0x14e,
     COMMAND_CREATE_PLATOON = 0x151,
     COMMAND_RESEARCH_ITEM = 0x152,              // (GameInterface::give_research_command)
-    COMMAND_BUILD_FROM_ORBIT = 0x160,           // the third race's (0x471870)
+    COMMAND_BUILD_FROM_ORBIT = 0x160,           // the third race's
     COMMAND_ADD_UNIT_TO_SPECIAL_TAB = 0x166,
     COMMAND_REMOVE_UNIT_FROM_SPECIAL_TAB = 0x167,
 

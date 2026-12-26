@@ -6,8 +6,8 @@
 #define E2150_ZLIB_H
 
 // ZLIB_VERSION, "1.1.3": the game's callers pass its one copy of the text
-extern "C" const char DAT_00757124[];
-#define ZLIB_VERSION DAT_00757124
+extern "C" const char g_zlib_version[];
+#define ZLIB_VERSION g_zlib_version
 
 #define Z_NO_FLUSH 0
 #define Z_FINISH 4

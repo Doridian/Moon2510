@@ -48,8 +48,8 @@ static void order(const Tried &one, BYTE parts, int entry, int upper)
     UnitCommand *command = make_command(0x157);
     command->parameters[0] = parts;
     command->parameters[1] = (BYTE)one.place;
-    command->field_1c = entry;
-    command->field_20 = upper;
+    command->entry = entry;
+    command->second_entry = upper;
     command->target_object = one.building;
     ++one.building->references;
     one.building->player_part()->carry_out_player_command(command);

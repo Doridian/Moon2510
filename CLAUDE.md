@@ -103,9 +103,12 @@ make imports        # every import and the functions that use it, build/map/impo
 make objects        # object-boundary candidates in build/; objects-check checks config/objects.tsv
 make selftest       # the checks CI runs
 tools/run.py start  # the original under Wine on a hidden display (docs/RUNNING.md); shot, key, move, click, stop
+make port-facts-check  # what the port's link knows of the layout (config/lostsouls/port-*.tsv) against the executable; port-facts writes it
 make hook           # src/ and the hook DLL with VC6: build/hook/ (docs/HOOK.md); hooks-check: config/hooks.tsv
 tools/vtable.py CLASS ROOT  # C++ declarations of a class chain's vtable slots, from the executable
 tools/run.py start --hook   # the game with our functions in it (--hooks-off NAMES to bisect)
+make appimage       # the port as one file for others, its compiler in a container: build/appimage/ (docs/PORT.md)
+make release-check  # before a tag: the AppImage built where the game isn't, then compared with the game (docs/PORT.md)
 make progress       # how much of the game's code is decompiled, by functions and bytes
 make equivcheck     # our equiv functions run beside the original's in an emulator, compared (FN=NAME, OBJ=part; docs/HOOK.md)
 make tellcheck      # signedness, slots and strings that our instructions and the original's don't share, without a run
@@ -134,6 +137,26 @@ Run long or heavy commands (Wine, Ghidra headless, builds) under
 Drafts worth keeping go in `scratch/<topic>/` of the main checkout, by
 absolute path even from a worktree. It's ignored by git and survives
 reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
+
+## Heavy work, and the skills
+
+- **Use other machines where there are any.** If the session has a compute
+  platform (an MCP server that lends machines, such as foxcompute), or its
+  owner named servers, heavy work that needs nothing of the game goes there
+  first: builds of the port, the checks that skill `prove-change` lists for
+  it, linters, fuzzing, cross builds. Claim what's needed, no more, give it back
+  when done, and copy results out before. The own machine isn't worth a claim:
+  run there directly.
+- **Nothing of the game leaves for them**, nor VC6, traces or recordings,
+  unless the owner of the files has said so for that machine. Sending what git
+  tracks (`git ls-files -co --exclude-standard`) sends none of it.
+- The port builds without the game: `nix develop` (flake.nix) has what the
+  build and its checks need, then `python3 -I tools/port.py link`. A tool
+  that's missing there goes into flake.nix.
+- `.claude/skills/`: `prove-change` (which checks a change needs),
+  `play-hidden` (the game on a hidden display: `tools/hidden_play.py`),
+  `match-function` (the way to a matching function). What's learnt twice
+  belongs in one of them, not in one session's notes.
 
 ## Rules
 

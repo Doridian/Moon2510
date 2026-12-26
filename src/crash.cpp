@@ -10,101 +10,103 @@
 #include "index.h"
 
 struct CrashHandler {
-    CrashHandler *construct(int a); // the constructor: Windows is to tell it
+    CrashHandler *construct(int argument); // the constructor: Windows is to tell it
     void destruct();                    // the destructor (src/setup.cpp)
 };
 
 struct Description {
-    DWORD field_0;                      // the exception
-    const char *field_4;                // in words
+    DWORD code;                         // the exception
+    const char *text;                   // in words
 };
-extern "C" const Description DAT_00756b58[21];
-extern "C" int DAT_00a66eb4;            // what the constructor was given
+extern "C" const Description g_exception_texts[21];
+extern "C" int g_crash_handler_argument;  // what the constructor was given
 extern "C" HWND g_crash_control;        // a control that's to show it too
 extern "C" EXCEPTION_POINTERS *g_exception;
 extern "C" char g_last_module_name[260];  // the last module told of
 extern "C" char g_last_source_file[260];  // and source file
 extern "C" char g_symbol_name[260];     // a symbol's name
 // A module's debugging information (IMAGE_DEBUG_TYPE_COFF)
-extern "C" int DAT_00a66ee4;            // there is some
+extern "C" int g_has_debug_information;  // there is some
 extern "C" IMAGE_COFF_SYMBOLS_HEADER *g_symbols_header;
-extern "C" const char *DAT_00a66ed4;    // the long names
+extern "C" const char *g_long_symbol_names;  // the long names
 extern "C" int g_symbol_count;          // how many symbols
 extern "C" const IMAGE_SYMBOL *g_symbols;
 extern "C" const char *g_crash_line;    // a line between the parts
 extern "C" HANDLE g_crash_file;         // the file, once there's something to write
 
 // The formats of the lines
-extern "C" const char DAT_00757018[];   // the exception,
-extern "C" const char DAT_00756eac[];   // in words,
-extern "C" const char DAT_00756ffc[];   // or when there are none
-extern "C" const char DAT_00756fe0[];   // where,
-extern "C" const char DAT_00756f9c[];   // the registers
-extern "C" const char DAT_00756f58[];
-extern "C" const char DAT_00756f14[];
-extern "C" const char DAT_00756ed0[];
-extern "C" const char DAT_00756ec0[];   // and the calls:
-extern "C" const char DAT_007570b0[];   // the module,
-extern "C" const char DAT_00757100[];   // the source file,
-extern "C" const char DAT_007570ec[];   // or none
-extern "C" const char DAT_007570d8[];   // the function,
-extern "C" const char DAT_007570c0[];   // or none
-extern "C" const char DAT_007570a0[];   // the line,
-extern "C" const char DAT_0075708c[];   // or none
-extern "C" const char DAT_00757070[];   // no symbols
-extern "C" const char LSDAT_00775db0[]; // no debugging information
-extern "C" const char DAT_00757058[];   // the address then
-extern "C" const char DAT_00757110[];   // the code's section
-extern "C" const char DAT_00757118[];   // the file's name ends so
+extern "C" const char g_exception_format[];  // the exception,
+extern "C" const char g_exception_text_format[];  // in words,
+extern "C" const char g_unknown_exception_text[];  // or when there are none
+extern "C" const char g_exception_place_format[];  // where,
+extern "C" const char g_registers_format_1[];  // the registers
+extern "C" const char g_registers_format_2[];
+extern "C" const char g_registers_format_3[];
+extern "C" const char g_registers_format_4[];
+extern "C" const char g_calls_text[];   // and the calls:
+extern "C" const char g_module_format[];  // the module,
+extern "C" const char g_source_file_format[];  // the source file,
+extern "C" const char g_no_source_file_text[];  // or none
+extern "C" const char g_function_format[];  // the function,
+extern "C" const char g_no_function_text[];  // or none
+extern "C" const char g_line_format[];  // the line,
+extern "C" const char g_no_line_text[];  // or none
+extern "C" const char g_no_symbols_text[];  // no symbols
+extern "C" const char g_no_debug_information_text[]; // no debugging information
+extern "C" const char g_address_format[];  // the address then
+extern "C" const char g_code_section_name[];  // the code's section
+extern "C" const char g_crash_file_ending[];  // the file's name ends so
 
-extern "C" LONG __stdcall FUN_006f3350(EXCEPTION_POINTERS *exception);
-extern "C" void FUN_006f3370();
-extern "C" void __stdcall FUN_006f3550(const void *address, HMODULE module);
+extern "C" LONG __stdcall handle_crash(EXCEPTION_POINTERS *exception);
+extern "C" void write_crash_log();
+extern "C" void __stdcall write_call(const void *address, HMODULE module);
 extern "C" void __stdcall name_place(DWORD offset);
-extern "C" void __stdcall LS_0070b1f0(DWORD offset);
+extern "C" void __stdcall write_line_of_place(DWORD offset);
 extern "C" void __cdecl write_log_line(const char *format, ...);
 
-CrashHandler *CrashHandler::construct(int a)
+CrashHandler *CrashHandler::construct(int argument)
 {
-    DAT_00a66eb4 = a;
-    SetUnhandledExceptionFilter(FUN_006f3350);
+    g_crash_handler_argument = argument;
+    SetUnhandledExceptionFilter(handle_crash);
     return this;
 }
 
-extern "C" LONG __stdcall FUN_006f3350(EXCEPTION_POINTERS *exception)
+extern "C" LONG __stdcall handle_crash(EXCEPTION_POINTERS *exception)
 {
     g_exception = exception;
-    FUN_006f3370();
+    write_crash_log();
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
-extern "C" void FUN_006f3370()
+// The exception written to the crash log: what it is, where, the processor's registers, and the
+// functions it was in, from the inside out
+extern "C" void write_crash_log()
 {
 #ifndef PORT
-    write_log_line(DAT_00757018, g_exception->ExceptionRecord->ExceptionCode);
+    write_log_line(g_exception_format, g_exception->ExceptionRecord->ExceptionCode);
     int i;
     for (i = 20; i >= 0; i--)
-        if (DAT_00756b58[i].field_0 == g_exception->ExceptionRecord->ExceptionCode)
+        if (g_exception_texts[i].code == g_exception->ExceptionRecord->ExceptionCode)
             break;
     if (i >= 0)
-        write_log_line(DAT_00756eac, DAT_00756b58[i].field_4);
+        write_log_line(g_exception_text_format, g_exception_texts[i].text);
     else
-        write_log_line(DAT_00756ffc);
-    write_log_line(DAT_00756fe0, g_exception->ExceptionRecord->ExceptionAddress);
+        write_log_line(g_unknown_exception_text);
+    write_log_line(g_exception_place_format, g_exception->ExceptionRecord->ExceptionAddress);
     CONTEXT *context = g_exception->ContextRecord;
-    write_log_line(DAT_00756f9c, context->Eax, context->Ebx, context->Ecx, context->Edx);
+    write_log_line(g_registers_format_1, context->Eax, context->Ebx, context->Ecx, context->Edx);
     context = g_exception->ContextRecord;
-    write_log_line(DAT_00756f58, context->Esi, context->Edi, context->Ebp, context->Esp);
+    write_log_line(g_registers_format_2, context->Esi, context->Edi, context->Ebp, context->Esp);
     context = g_exception->ContextRecord;
-    write_log_line(DAT_00756f14, context->Eip, context->SegCs, context->SegSs, context->EFlags);
+    write_log_line(g_registers_format_3, context->Eip, context->SegCs, context->SegSs, context->EFlags);
     context = g_exception->ContextRecord;
-    write_log_line(DAT_00756ed0, context->SegDs, context->SegEs, context->SegFs, context->SegGs);
-    write_log_line(DAT_00756ec0);
+    write_log_line(g_registers_format_4, context->SegDs, context->SegEs, context->SegFs, context->SegGs);
+    write_log_line(g_calls_text);
     write_log_line(g_crash_line);
     // Each function's frame begins with its caller's and where it returns to
     struct Frame {
-        const Frame *field_0;
-        const void *field_4;
+        const Frame *caller;
+        const void *return_address;
     };
     const Frame *frame = (const Frame *)g_exception->ContextRecord->Ebp;
     const void *address = (const void *)g_exception->ContextRecord->Eip;
@@ -112,14 +114,14 @@ extern "C" void FUN_006f3370()
     g_last_source_file[0] = 0;
     while (!((DWORD)frame & 3) && !IsBadReadPtr(frame, sizeof *frame)) {
         if (!address) {
-            address = frame->field_4;
-            frame = frame->field_0;
+            address = frame->return_address;
+            frame = frame->caller;
         }
         MEMORY_BASIC_INFORMATION memory;
         VirtualQuery(address, &memory, sizeof memory);
         if (!memory.AllocationBase)
             break;
-        FUN_006f3550(address, (HMODULE)memory.AllocationBase);
+        write_call(address, (HMODULE)memory.AllocationBase);
         address = 0;
     }
     write_log_line(g_crash_line);
@@ -127,30 +129,30 @@ extern "C" void FUN_006f3370()
 }
 
 // A call told of
-extern "C" void __stdcall FUN_006f3550(const void *address, HMODULE module)
+extern "C" void __stdcall write_call(const void *address, HMODULE module)
 {
     char path[260];
     GetModuleFileNameA(module, path, sizeof path);
     if (_stricmp(path, g_last_module_name)) {
         strcpy(g_last_module_name, path);
-        write_log_line(DAT_007570b0, g_last_module_name);
+        write_log_line(g_module_format, g_last_module_name);
     }
-    if (DAT_00a66ee4) {
+    if (g_has_debug_information) {
         try {
             DWORD offset = (const char *)address - (const char *)module;
             if (g_symbol_count && g_symbols) {
                 name_place(offset);
                 if (g_symbols_header)
-                    LS_0070b1f0(offset);
+                    write_line_of_place(offset);
             } else {
-                write_log_line(DAT_00757070);
-                write_log_line(DAT_00757058, address);
+                write_log_line(g_no_symbols_text);
+                write_log_line(g_address_format, address);
             }
         } catch (...) {
         }
     } else {
-        write_log_line(LSDAT_00775db0);
-        write_log_line(DAT_00757058, address);
+        write_log_line(g_no_debug_information_text);
+        write_log_line(g_address_format, address);
     }
 }
 
@@ -160,7 +162,7 @@ static __forceinline void name_symbol(const IMAGE_SYMBOL *symbol)
         strncpy(g_symbol_name, (const char *)symbol->N.ShortName, 8);
         g_symbol_name[8] = 0;
     } else {
-        strncpy(g_symbol_name, DAT_00a66ed4 + symbol->N.Name.Long, 260);
+        strncpy(g_symbol_name, g_long_symbol_names + symbol->N.Name.Long, 260);
         g_symbol_name[259] = 0;
     }
 }
@@ -177,7 +179,7 @@ extern "C" void __stdcall name_place(DWORD offset)
         if (symbol->StorageClass == IMAGE_SYM_CLASS_FILE)
             file = symbol;
         name_symbol(symbol);
-        if (!_strnicmp(g_symbol_name, DAT_00757110, 5) && symbol->Value <= offset
+        if (!_strnicmp(g_symbol_name, g_code_section_name, 5) && symbol->Value <= offset
             && symbol->Value + ((const IMAGE_AUX_SYMBOL *)(symbol + 1))->Section.Length >= offset)
             found = file;
         if ((symbol->Type & 0x30) == IMAGE_SYM_DTYPE_FUNCTION << 4
@@ -194,22 +196,22 @@ extern "C" void __stdcall name_place(DWORD offset)
         const char *name = (const char *)((const IMAGE_AUX_SYMBOL *)(found + 1))->File.Name;
         if (_stricmp(g_last_source_file, name)) {
             strcpy(g_last_source_file, name);
-            write_log_line(DAT_00757100, name);
+            write_log_line(g_source_file_format, name);
         }
     } else {
         g_last_source_file[0] = 0;
-        write_log_line(DAT_007570ec);
+        write_log_line(g_no_source_file_text);
     }
     if (function) {
         name_symbol(function);
-        write_log_line(DAT_007570d8, g_symbol_name);
+        write_log_line(g_function_format, g_symbol_name);
     } else {
-        write_log_line(DAT_007570c0);
+        write_log_line(g_no_function_text);
     }
 }
 
 // And the line
-extern "C" void __stdcall LS_0070b1f0(DWORD offset)
+extern "C" void __stdcall write_line_of_place(DWORD offset)
 {
     const IMAGE_LINENUMBER *line = (const IMAGE_LINENUMBER *)((const char *)g_symbols_header
                                                               + g_symbols_header->LvaToFirstLinenumber);
@@ -223,9 +225,9 @@ extern "C" void __stdcall LS_0070b1f0(DWORD offset)
         }
     }
     if (number != -1)
-        write_log_line(DAT_007570a0, number);
+        write_log_line(g_line_format, number);
     else
-        write_log_line(DAT_0075708c);
+        write_log_line(g_no_line_text);
 }
 
 // A line written; the first makes the file, and says when and which program
@@ -241,7 +243,7 @@ extern "C" void __cdecl write_log_line(const char *format, ...)
         directory.release();
         written = sizeof text - strlen(text);
         GetComputerNameA(text + strlen(text), &written);
-        strncat(text, DAT_00757118, sizeof text);
+        strncat(text, g_crash_file_ending, sizeof text);
         g_crash_file = CreateFileA(text, GENERIC_WRITE, FILE_SHARE_READ, 0, OPEN_ALWAYS,
                                    FILE_ATTRIBUTE_NORMAL, 0);
         SetFilePointer(g_crash_file, 0, 0, FILE_END);
@@ -295,8 +297,8 @@ extern "C" void __cdecl write_log_line(const char *format, ...)
 
 // Where Windows' OutputDebugStringA is, kept as the program starts; nothing
 // reads it
-extern "C" void (__stdcall *DAT_00a66ea8)(const char *text);
-extern "C" void FUN_006f32d0()
+extern "C" void (__stdcall *g_debug_output)(const char *text);
+extern "C" void keep_debug_output()
 {
-    DAT_00a66ea8 = OutputDebugStringA;
+    g_debug_output = OutputDebugStringA;
 }

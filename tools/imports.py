@@ -9,7 +9,7 @@
 Read from the executable: every place in its code where the address of an import's slot
 stands (call [slot], mov reg, [slot]), and every call or jump to a thunk (jmp [slot]).
 A user is written as src/ names it, with its file, or as the map does with a - if it
-isn't written. Code the map has no function for is named after where it begins, CODE_. All of it goes to build/map/imports.tsv. $MOON_GAME chooses the game;
+isn't written. Code the map has no function for is named after where it begins, CODE_. All of it goes to build/map/imports.tsv.
 needs make import and make map. docs/PLATFORM.md is written from this.
 """
 from __future__ import annotations

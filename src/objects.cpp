@@ -24,10 +24,10 @@ static __forceinline BYTE frames(const Mesh *mesh)
 }
 
 // The pools' operator delete (src/pool.cpp)
-extern "C" void __stdcall FUN_00460090(void *object);
-extern "C" void __stdcall FUN_004602f0(void *object);
-extern "C" void __stdcall FUN_00460550(void *object);
-extern "C" void __stdcall FUN_00460ed0(void *object);
+extern "C" void __stdcall free_ground_mark(void *object);
+extern "C" void __stdcall free_held_ground_mark(void *object);
+extern "C" void __stdcall free_debris(void *object);
+extern "C" void __stdcall free_link_beam(void *object);
 
 // A position's constructor, inline
 static __forceinline void clear(Position &position)
@@ -37,7 +37,7 @@ static __forceinline void clear(Position &position)
     position.z = 0;
 }
 
-// --- 0x72f50c: on another object --------------------------------------------
+// --- Mount: on another object ------------------------------------------------
 
 Mount *Mount::construct()
 {
@@ -84,7 +84,7 @@ int Mount::own_make_from_entry(int entry)
     return 1;
 }
 
-void Mount::own_set_up(int a)
+void Mount::own_set_up(int unused)
 {
     for (MapObject *object = parent; object; object = object->parent)
         if (IS_A(object, OBJECT_ACTIVE)) {
@@ -99,12 +99,12 @@ void Mount::own_set_up(int a)
     lowest_tilt = 0;
 }
 
-MapObject *Mount::own_child(int a)
+MapObject *Mount::own_child(int unused)
 {
     return object_on_it;
 }
 
-int Mount::own_put_child(MapObject *object, int a, int b)
+int Mount::own_put_child(MapObject *object, int unused, int unused_2)
 {
     hold(object_on_it, object);
     if (!this || !object->parent)
@@ -112,12 +112,12 @@ int Mount::own_put_child(MapObject *object, int a, int b)
     return 1;
 }
 
-void Mount::own_remove_child(MapObject *part, int b)
+void Mount::own_remove_child(MapObject *part, int unused)
 {
     remove_ammunition_object(-1);
 }
 
-int Mount::own_remove_ammunition_object(int a)
+int Mount::own_remove_ammunition_object(int unused)
 {
     if (object_on_it) {
         object_on_it->parent = 0;
@@ -151,8 +151,8 @@ found:
 }
 
 // With -1 it looks for the object's place, but doesn't use what it finds:
-// the place stays -1, field_44's
-int Mount::FUN_0045e320(MapObject *object, int place)
+// the place stays -1, which is object_on_it's
+int Mount::own_remove_mounted(MapObject *object, int place)
 {
     if (place == -1) {
         for (int i = 0; i < 4; i++)
@@ -189,7 +189,7 @@ void Mount::own_be_destroyed()
 {
     if (object_on_it)
         object_on_it->be_destroyed();
-    MapObject::FUN_004a7da0();
+    MapObject::after_set_up();
 }
 
 void Mount::own_leave_track()
@@ -204,7 +204,7 @@ PlayerPart *Mount::owner_part()
     return mounted_on->player_part();
 }
 
-BYTE Mount::FUN_0045e640()
+BYTE Mount::heading_on_map()
 {
     BYTE heading = this->heading;
     for (MapObject *object = parent; object; object = object->parent)
@@ -220,7 +220,7 @@ BYTE Mount::heading_of_mounted_on()
     return heading;
 }
 
-BYTE Mount::FUN_0045e680(BYTE last)
+BYTE Mount::heading_if_carrier_faces(BYTE last)
 {
     BYTE heading = 0;
     for (MapObject *object = parent; object; object = object->parent)
@@ -249,19 +249,19 @@ BYTE Mount::own_answer_shot(CountedObject *object)
     return 0;
 }
 
-void Mount::FUN_0045e7b0()
+void Mount::own_update_mounted_places()
 {
     if (object_on_it)
-        object_on_it->FUN_004a7da0_s19();
+        object_on_it->mounted_on_changed();
     update_place();
 }
 
-int Mount::own_tick(int a)
+int Mount::own_tick(int bits)
 {
-    if (!MapObject::tick(a))
+    if (!MapObject::tick(bits))
         return 0;
     if (object_on_it)
-        object_on_it->tick(a);
+        object_on_it->tick(bits);
     return 1;
 }
 
@@ -317,7 +317,7 @@ int Mount::is_at_rest()
     return 0;
 }
 
-void MapObject::FUN_0045ea60(BYTE direction)
+void MapObject::set_heading(BYTE direction)
 {
     heading = direction;
 }
@@ -336,11 +336,11 @@ WORD Mount::own_max_ammo()
     return 0;
 }
 
-void Mount::own_set_lights(int a)
+void Mount::own_set_lights(int on)
 {
     if (object_on_it)
-        object_on_it->set_lights(a);
-    lights_on = (BYTE)a;
+        object_on_it->set_lights(on);
+    lights_on = (BYTE)on;
 }
 
 WORD Mount::own_players_seeing()
@@ -348,7 +348,7 @@ WORD Mount::own_players_seeing()
     return mounted_on->players_seeing();
 }
 
-// --- 0x72e3d8 ---------------------------------------------------------------
+// --- WorkingMount: with an animation -----------------------------------------
 
 WorkingMount *WorkingMount::construct()
 {
@@ -392,21 +392,21 @@ static __forceinline void show_frame(WorkingMount *object, int frame)
         object->animation_frames[2] = (BYTE)frame;
 }
 
-void WorkingMount::FUN_0045bfc0()
+void WorkingMount::begin_reaching_out()
 {
     int first = entry_values[19];
     show_frame(this, first);
     work_ticks = entry_values[20] - entry_values[19];
-    set_timed_flags(1);
+    make_sounds_once(1);
 }
 
-void WorkingMount::FUN_0045c000()
+void WorkingMount::begin_drawing_load_back()
 {
     work_ticks = entry_values[22] - entry_values[21];
     show_frame(this, entry_values[21]);
 }
 
-int WorkingMount::FUN_0045c030()
+int WorkingMount::play_forward()
 {
     if (work_ticks > 0) {
         work_ticks--;
@@ -416,20 +416,20 @@ int WorkingMount::FUN_0045c030()
     return 0;
 }
 
-void WorkingMount::FUN_0045c070()
+void WorkingMount::begin_reaching_out_with_load()
 {
     work_ticks = entry_values[22] - entry_values[21];
     show_frame(this, entry_values[22]);
-    set_timed_flags(1);
+    make_sounds_once(1);
 }
 
-void WorkingMount::FUN_0045c0b0()
+void WorkingMount::begin_drawing_back_empty()
 {
     work_ticks = entry_values[20] - entry_values[19];
     show_frame(this, entry_values[20]);
 }
 
-int WorkingMount::FUN_0045c0e0()
+int WorkingMount::play_backward()
 {
     if (work_ticks > 0) {
         work_ticks--;
@@ -444,26 +444,26 @@ int WorkingMount::own_carries_load()
     return mounted_object(0) != 0;
 }
 
-// --- 0x72eaac: 63 numbers ---------------------------------------------------
+// --- CursorTable: the cursors over each kind of target ------------------------
 
-extern "C" const CursorTable::Values DAT_0072e9e0;
+extern "C" const CursorTable::Values g_no_cursors;
 extern "C" const int g_cursor_ranks[48];
 
 CursorTable *CursorTable::construct()
 {
     set_vftable(this, &vftable);
-    cursors = DAT_0072e9e0;
+    cursors = g_no_cursors;
     return this;
 }
 
-int CursorTable::FUN_0045c200(Stream *stream)
+int CursorTable::read(Stream *stream)
 {
     for (int i = 0; i < 63; i++)
         read_value(stream, cursors.cursor_by_target[i]);
     return 1;
 }
 
-int CursorTable::FUN_0045c230(Stream *stream)
+int CursorTable::write(Stream *stream)
 {
     for (int i = 0; i < 63; i++) {
         write_value(stream, cursors.cursor_by_target[i]);
@@ -471,7 +471,7 @@ int CursorTable::FUN_0045c230(Stream *stream)
     return 1;
 }
 
-void CursorTable::FUN_0045c270(const CursorTable *other)
+void CursorTable::take_higher_ranked(const CursorTable *other)
 {
     for (int i = 0; i < 63; i++)
         if (g_cursor_ranks[cursors.cursor_by_target[i]] < g_cursor_ranks[other->cursors.cursor_by_target[i]])
@@ -484,7 +484,7 @@ void CursorTable::set_all(int value)
         cursors.cursor_by_target[i] = value;
 }
 
-// --- 0x72eabc: for a number of ticks ----------------------------------------
+// --- TimedEffect: for a number of ticks ---------------------------------------
 
 TimedEffect *TimedEffect::construct()
 {
@@ -533,7 +533,7 @@ int TimedEffect::own_write(Stream *stream)
     return 1;
 }
 
-int TimedEffect::own_tick(int a)
+int TimedEffect::own_tick(int bits)
 {
     if (ticks_left > 0 && --ticks_left == 0) {
         leave_map(0);
@@ -549,12 +549,12 @@ int TimedEffect::set_ticks(int ticks)
     return 1;
 }
 
-// --- 0x72efe0 ---------------------------------------------------------------
+// --- PlacedEffect: with a position more ---------------------------------------
 
 PlacedEffect *PlacedEffect::construct()
 {
     TimedEffect::construct();
-    clear(field_70);
+    clear(other_end);
     set_vftable(this, &vftable);
     all_ticks = 2;
     return this;
@@ -581,7 +581,7 @@ int PlacedEffect::own_read(Stream *stream)
 {
     if (!PlacedObject::own_read(stream))
         return 0;
-    if (!field_70.read(stream))
+    if (!other_end.read(stream))
         stream->status = STATUS_MISUSE;
     return 1;
 }
@@ -590,24 +590,24 @@ int PlacedEffect::own_write(Stream *stream)
 {
     if (!PlacedObject::own_write(stream))
         return 0;
-    if (!field_70.write(stream))
+    if (!other_end.write(stream))
         stream->status = STATUS_MISUSE;
     return 1;
 }
 
-void PlacedEffect::FUN_0045c540(Position *position)
+void PlacedEffect::own_other_end(Position *position)
 {
-    position->x = field_70.x;
-    position->y = field_70.y;
-    position->z = field_70.z;
+    position->x = other_end.x;
+    position->y = other_end.y;
+    position->z = other_end.z;
 }
 
-// --- 0x72c21c: the light between two objects --------------------------------
+// --- BuildingBeam: from what builds to what's built ---------------------------
 
 static CountedObject *const g_null_object_beam = 0;
 
 // The pool's operator delete (src/pool.cpp)
-extern "C" void __stdcall FUN_00460c70(void *object);
+extern "C" void __stdcall free_building_beam(void *object);
 
 BuildingBeam *BuildingBeam::construct()
 {
@@ -627,7 +627,7 @@ BuildingBeam *BuildingBeam::own_deleting_destructor(unsigned flags)
     let_go(from_object);
     destruct();
     if (flags & 1)
-        FUN_00460c70(this);
+        free_building_beam(this);
     return this;
 }
 
@@ -635,7 +635,7 @@ void BuildingBeam::own_release_all()
 {
     clear(from_object, g_null_object_beam);
     clear(to_object, g_null_object_beam);
-    MapObject::FUN_004a7da0();          // its slot 14's: the same empty function
+    MapObject::after_set_up();          // its slot 14's: the same empty function
 }
 
 int BuildingBeam::own_read(Stream *stream)
@@ -707,7 +707,7 @@ static inline int angle_to(int from_x, int from_y, int to_x, int to_y)
 // From one object to another: where on each its mesh's slot 0x2d is, turned
 // as the object is, or its own place if the mesh has none; and turned from
 // the one to the other
-void BuildingBeam::FUN_00416e90(MapObject *from, MapObject *to)
+void BuildingBeam::link_objects(MapObject *from, MapObject *to)
 {
     BYTE angles[3];
     angles[2] = angles[1] = angles[0] = 0;
@@ -728,33 +728,33 @@ void BuildingBeam::FUN_00416e90(MapObject *from, MapObject *to)
         to_place.x = to_place.y = to_place.z = 0;
     position.copy(from_object->position);
     position.add(from_place);
-    field_70.copy(to_object->position);
-    field_70.add(to_place);
+    other_end.copy(to_object->position);
+    other_end.add(to_place);
     angles[0] = (BYTE)angle_to(position.x, position.y,
-                               field_70.x, field_70.y);
+                               other_end.x, other_end.y);
     angles[2] = 0;
     angles[1] = 0;
     place_at(&position, angles, 1);
 }
 
-void BuildingBeam::FUN_004171a0()
+void BuildingBeam::follow_objects()
 {
     Position position(0, 0, 0);
     position.copy(from_object->position);
     position.add(from_place);
-    field_70.copy(to_object->position);
-    field_70.add(to_place);
+    other_end.copy(to_object->position);
+    other_end.add(to_place);
     place_at(&position, &heading, 3);
 }
 
-void BuildingBeam::FUN_00417250()
+void BuildingBeam::end_beam()
 {
     clear(from_object, g_null_object_beam);
     clear(to_object, g_null_object_beam);
     leave_map(0);
 }
 
-// --- 0x72f9b0: a mark on the ground -----------------------------------------
+// --- GroundMark --------------------------------------------------------------
 
 // The marks, by cell: a bit for each layer (0 to 1), and bit 2
 extern "C" BYTE g_tiles_with_mines[256][256];
@@ -766,7 +766,7 @@ GroundMark *GroundMark::construct()
 {
     TimedEffect::construct();
     set_vftable(this, &vftable);
-    field_70 = 0;
+    animation_frame = 0;
     return this;
 }
 
@@ -775,7 +775,7 @@ GroundMark *GroundMark::own_deleting_destructor(unsigned flags)
     set_vftable(this, &vftable);
     TimedEffect::destruct();
     if (flags & 1)
-        FUN_00460090(this);
+        free_ground_mark(this);
     return this;
 }
 
@@ -795,7 +795,7 @@ int GroundMark::own_make_from_entry(unsigned entry)
     set_ticks(entry_values[21]);
     int count = frames(mesh);
     if (count == 0 || count == 1)
-        field_70 = -1;
+        animation_frame = -1;
     return 1;
 }
 
@@ -824,7 +824,7 @@ int GroundMark::own_read(Stream *stream)
 {
     if (!TimedEffect::own_read(stream))
         return 0;
-    read_value(stream, field_70);
+    read_value(stream, animation_frame);
     return 1;
 }
 
@@ -832,7 +832,7 @@ int GroundMark::own_write(Stream *stream)
 {
     if (!TimedEffect::own_write(stream))
         return 0;
-    write_value(stream, field_70);
+    write_value(stream, animation_frame);
     return 1;
 }
 
@@ -843,8 +843,8 @@ unsigned GroundMark::FUN_0045f590()
 
 // An entry for a mark at a point, one of its group's by chance if its flags
 // say so (bit 4): 0 if the cell already has one of those
-extern "C" int __stdcall FUN_0045f480(unsigned entry, const Position *position,
-                                      unsigned *chosen)
+extern "C" int __stdcall mark_entry_at(unsigned entry, const Position *position,
+                                       unsigned *chosen)
 {
     ParameterGroup *group = &g_parameters.groups.elements[(int)entry >> 16];
     int once = group->entries[entry & 0xffff].values[22].word & 0x10;
@@ -861,13 +861,13 @@ extern "C" int __stdcall FUN_0045f480(unsigned entry, const Position *position,
     return 1;
 }
 
-extern "C" int __stdcall FUN_0045f550(const Position *position)
+extern "C" int __stdcall has_ground_mark(const Position *position)
 {
     return g_tiles_with_mines[high_byte(position->y)][high_byte(position->x)]
            & (1 << (position->z >> 13));
 }
 
-// --- 0x72fed8 ---------------------------------------------------------------
+// --- HeldGroundMark: on another object ----------------------------------------
 
 HeldGroundMark *HeldGroundMark::construct()
 {
@@ -884,17 +884,17 @@ HeldGroundMark *HeldGroundMark::own_deleting_destructor(unsigned flags)
     let_go(marked_object);
     destruct();
     if (flags & 1)
-        FUN_004602f0(this);
+        free_held_ground_mark(this);
     return this;
 }
 
 void HeldGroundMark::own_release_all()
 {
     clear(marked_object, g_null_object_ground_marks);
-    MapObject::FUN_004a7da0();
+    MapObject::after_set_up();
 }
 
-// --- 0x730438 ---------------------------------------------------------------
+// --- Debris -------------------------------------------------------------------
 
 __forceinline Debris *Debris::construct()
 {
@@ -915,7 +915,7 @@ Debris *Debris::own_deleting_destructor(unsigned flags)
     let_go(puffs);
     destruct();
     if (flags & 1)
-        FUN_00460550(this);
+        free_debris(this);
     return this;
 }
 
@@ -958,19 +958,19 @@ int Debris::own_write(Stream *stream)
 }
 
 // Taken away: what it leaves behind it is over with its last puff
-void Debris::own_leave_map(int a)
+void Debris::own_leave_map(int keeps_number)
 {
     if (puffs) {
         puffs->end_with_last_puff();
         clear(puffs, g_null_object_debris);
     }
-    PlacedObject::own_leave_map(a);
+    PlacedObject::own_leave_map(keeps_number);
 }
 
 void Debris::own_release_all()
 {
     clear(puffs, g_null_object_debris);
-    MapObject::FUN_004a7da0();
+    MapObject::after_set_up();
 }
 
 // The sines, the cosines and the tangents of 256ths of a turn
@@ -982,14 +982,14 @@ extern "C" WORD g_ground_height[256][256];      // the ground's height, and
 extern "C" WORD g_heights_reached[2][256][256];  // by layer that of what's on it
 
 // Room for what it leaves, from their pools
-extern "C" void *__stdcall FUN_00460410(unsigned size);
+extern "C" void *__stdcall allocate_debris(unsigned size);
 
 // Moved by a tick: down in a curve, until it's over, out of its level or in
-// the ground. For its first ticks (field_8c) what's on the ground doesn't
+// the ground. For its first ticks (ticks_to_ground) what's on the ground doesn't
 // stop it.
-int Debris::own_tick(int a)
+int Debris::own_tick(int bits)
 {
-    if (!MapObject::tick(a))
+    if (!MapObject::tick(bits))
         return 0;
     if (--ticks_left <= 0) {
         leave_mark();
@@ -1091,7 +1091,7 @@ void Debris::send_off(const Position *position, const Angles *facing)
     part_of(g_cosines[heading], this->speed, &speed_y);
     speed_y = -speed_y;
     if (entry_values[9] != 0xffffffff) {
-        PuffSource *trail = (PuffSource *)allocate_effect(sizeof(PuffSource));
+        PuffSource *trail = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
         clear(puffs, trail ? trail->construct() : 0);
         puffs->make_from_entry(entry_values[9]);
         trail = puffs;
@@ -1106,12 +1106,12 @@ void Debris::send_off(const Position *position, const Angles *facing)
 void Debris::leave_mark()
 {
     unsigned entry = entry_values[11];
-    if (entry != 0xffffffff && FUN_0045f480(entry, &position, &entry)) {
+    if (entry != 0xffffffff && mark_entry_at(entry, &position, &entry)) {
         BYTE facing[3];
         facing[1] = 0;
         facing[2] = 0;
         facing[0] = heading;
-        GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
+        GroundMark *mark = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
         mark = mark ? mark->construct() : 0;
         mark->make_from_entry(entry);
         mark->set_seen_by(players_seeing());
@@ -1131,7 +1131,7 @@ void Debris::break_up()
     facing.roll = 0;
 #define PIECE(index)                                                            \
     if (entry_values[index] != 0xffffffff) {                                    \
-        Debris *piece = (Debris *)FUN_00460410(sizeof(Debris));                         \
+        Debris *piece = (Debris *)allocate_debris(sizeof(Debris));                      \
         piece = piece ? piece->construct() : 0;                                 \
         piece->make_from_entry(entry_values[index]);                            \
         piece->set_seen_by(players);                                            \
@@ -1146,7 +1146,7 @@ void Debris::break_up()
 #undef PIECE
 }
 
-// --- 0x73a350: between two others ------------------------------------------
+// --- LinkBeam: between two joined buildings -----------------------------------
 
 LinkBeam *LinkBeam::construct()
 {
@@ -1165,7 +1165,7 @@ LinkBeam *LinkBeam::own_deleting_destructor(unsigned flags)
     let_go(first_object);
     destruct();
     if (flags & 1)
-        FUN_00460ed0(this);
+        free_link_beam(this);
     return this;
 }
 
@@ -1196,7 +1196,7 @@ int LinkBeam::own_tick(int)
     return 1;
 }
 
-void LinkBeam::FUN_0055b3f0()
+void LinkBeam::end_if_live()
 {
     if (flags & 2)
         leave_map(0);
@@ -1207,14 +1207,14 @@ int LinkBeam::own_is_seen_by(WORD bits)
     return first_object->is_seen_by(bits) && second_object->is_seen_by(bits);
 }
 
-void LinkBeam::FUN_0055b1e0(Building *to, Building *from, int slot)
+void LinkBeam::link_buildings(Building *to, Building *from, int slot)
 {
     hold(first_object, (PlacedObject *)to);
     hold(second_object, (PlacedObject *)from);
-    to->FUN_0042d630(&position, slot);
-    to->FUN_0042be60(this, from);
-    from->FUN_0042d630(&field_70, slot);
-    from->FUN_0042be60(this, to);
-    heading = angle_of(field_70.x - position.x, field_70.y - position.y);
+    to->get_beam_point(&position, slot);
+    to->keep_join_beam(this, from);
+    from->get_beam_point(&other_end, slot);
+    from->keep_join_beam(this, to);
+    heading = angle_of(other_end.x - position.x, other_end.y - position.y);
     place_at(&position, &heading, 1);
 }

@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../../runtime/received.h"
+#include "../../runtime/turnsframe.h"
 #include "../../runtime/worldsum.h"
 #include "../../../src/turns.h"
 #include "../../../src/array.h"
@@ -29,54 +30,58 @@ extern "C" {
 KEPT int g_turn_flags;
 KEPT Time g_next_tick_time, g_tick_length;
 KEPT int g_ticks_start_now;
-KEPT HANDLE g_sender_end_event, DAT_00a3e9a8, DAT_00a3e9b8, g_turns_mutex, g_lines_mutex;
-KEPT DWORD DAT_00a3e9bc;
+KEPT HANDLE g_sender_end_event, g_turn_thread_wake_event, g_turn_thread, g_turns_mutex, g_lines_mutex;
+KEPT DWORD g_turn_thread_id;
 KEPT OwnedHandle g_not_paused_event;
 
 KEPT int g_ticks_a_turn, g_ticks_left_in_turn, g_turn_number, g_next_turn;
-KEPT int DAT_00a3e754, DAT_00a3e758, DAT_00a3e75c, DAT_00a3e9c0, DAT_00a3e7cc;
+KEPT int g_turns_ahead_limit, g_turns_asked_ahead, g_turns_ahead_divisor, g_seconds_asked_ahead,
+    g_ticks_until_lobby_told;
 KEPT int g_ticks_allowed_late, g_next_order_number, g_next_order_numbers[16];
 KEPT TurnOrdersArray g_orders_without_turn, g_turns;
 
-KEPT Class_0068fbf0 g_session_players;
+KEPT SessionMachineArray g_session_players;
 KEPT int g_players_changed;
 KEPT DWORD g_own_player, g_deciding_player;
 KEPT WORD g_places_without_machine;
-KEPT BYTE g_waited_player, DAT_00a3e820;
+KEPT BYTE g_waited_player, g_lost_deciding_machine;
 
-KEPT Time g_others_heard_at, DAT_00a3e9a0, DAT_00a3e830, g_last_message_time, DAT_00a3e9e0;
+KEPT Time g_others_heard_at, g_wait_start_time, g_last_guaranteed_message_time, g_last_message_time,
+    g_host_last_heard;
 KEPT int g_ticks_to_next_message, g_ticks_between_messages;
-KEPT __int64 DAT_00a3e760, DAT_00a3e768, DAT_00a3e770, DAT_00a3e9c8;
-KEPT Time DAT_00a3e778, DAT_00a3e808, DAT_00a3e810, DAT_00a3e818, DAT_00a3e7b0, DAT_00a3e7b8;
-KEPT int DAT_00a3e79c;
-KEPT DWORD DAT_00a3e7ac;
+KEPT __int64 g_missing_turn_wait_limit, g_missing_order_wait_limit, g_new_order_wait_limit,
+    g_message_interval;
+KEPT Time g_guaranteed_message_interval, g_takeover_wait_limit, g_first_turn_wait_limit, g_wait_limit,
+    g_turn_length, g_turn_length_set_time;
+KEPT int g_waiting_messages_limit;
+KEPT DWORD g_unguaranteed_message_timeout;
 
-KEPT WideText DAT_00a3e8c0;
+KEPT WideText g_turn_end_text;
 KEPT WideTextArray g_others_lines;
-KEPT char DAT_00a3e7e0[64];                 // the orders kept aside: nothing is put there
+KEPT char g_unused_orders[64];              // the orders kept aside: nothing is put there
 KEPT TransferArray g_transfers;
-KEPT int DAT_00a3e780;
-KEPT DWORD DAT_00a3e7a8;
-KEPT Time DAT_00a3e7a0;
+KEPT int g_file_part_size;
+KEPT DWORD g_file_part_timeout;
+KEPT Time g_stalled_transfer_limit;
 
-KEPT int (__stdcall *DAT_00a3e90c)(BYTE);
-KEPT int (__stdcall *DAT_00a3e910)();
-KEPT int (__stdcall *DAT_00a3e914)();
-KEPT int (__stdcall *DAT_00a3e918)();
-KEPT int (__stdcall *DAT_00a3e91c)(BYTE **, int *, int *);
-KEPT int (__stdcall *DAT_00a3e920)(const BYTE *, int, DWORD);
-KEPT int (__stdcall *DAT_00a3e924)(const BYTE *, int);
+KEPT int (__stdcall *g_check_lost_machines)(BYTE);
+KEPT int (__stdcall *g_check_turn_tick)();
+KEPT int (__stdcall *g_carry_out_turn)();
+KEPT int (__stdcall *g_make_turn)();
+KEPT int (__stdcall *g_write_turn_message)(BYTE **, int *, int *);
+KEPT int (__stdcall *g_take_turn_message)(const BYTE *, int, DWORD);
+KEPT int (__stdcall *g_take_transport_message)(const BYTE *, int);
 }
 
-KEPT static Time g_last_sure;               // DAT_00a3e830 between the thread's rounds
+KEPT static Time g_last_sure;               // g_last_guaranteed_message_time between the thread's rounds
 
 // --- what all of them share -----------------------------------------------------
 
 extern "C" {
 int g_clock_rate = 1000000;                 // kHz: a nanosecond each
 int g_ticks_a_second = 20;
-int DAT_00752e5c = 50, DAT_00752e60 = -25;  // how much shorter or longer a tick gets,
-int DAT_00752e64 = 300, DAT_00752e68 = 200; // and at most
+int g_network_up = 50, g_network_down = -25;  // how much shorter or longer a tick gets,
+int g_network_up_1 = 300, g_network_down_1 = 200; // and at most
 int g_game_state = 1;
 ByteText g_empty_byte_text;
 WideText g_empty_wide_text_kept;
@@ -107,6 +112,7 @@ const Vftable LSClass_0075ac44::vftable = {};
 
 static Machine *g_machine;
 static int g_rounds;                        // how often the thread has waited
+static bool g_receiving;                    // it's the receiving thread that's at work
 static DWORD g_woken;                       // and what the first time gave
 
 static __attribute__((noreturn)) void broken(const char *what)
@@ -201,7 +207,8 @@ BOOL ResetEvent(HANDLE event) { ((Event *)event)->set = false; return 1; }
 HANDLE CreateSemaphoreA(void *, LONG, LONG, LPCSTR) { return new_event(true); }
 BOOL ReleaseSemaphore(HANDLE, LONG, LONG *) { return 1; }
 BOOL CloseHandle(HANDLE event) { delete (Event *)event; return 1; }
-DWORD GetCurrentThreadId() { return 1; }
+enum { GAME_THREAD = 1, RECEIVING_THREAD };
+DWORD GetCurrentThreadId() { return g_receiving ? RECEIVING_THREAD : GAME_THREAD; }
 
 DWORD WaitForSingleObject(HANDLE event, DWORD milliseconds)
 {
@@ -214,10 +221,10 @@ DWORD WaitForSingleObject(HANDLE event, DWORD milliseconds)
 DWORD WaitForMultipleObjects(DWORD, const HANDLE *, BOOL, DWORD)
 {
     if (g_rounds++ == 0) {
-        DAT_00a3e830 = g_last_sure;
+        g_last_guaranteed_message_time = g_last_sure;
         return g_woken;
     }
-    g_last_sure = DAT_00a3e830;
+    g_last_sure = g_last_guaranteed_message_time;
     SetEvent(g_sender_end_event);
     return WAIT_OBJECT_0 + 1;
 }
@@ -328,7 +335,7 @@ private:
     }
 };
 
-extern "C" int __stdcall FUN_00699880(int pause);
+extern "C" int __stdcall pause_network_game(int pause);
 
 // What's told of a message that's refused (port/runtime/turncheck.cpp)
 void moon_refused(const char *format, ...)
@@ -372,52 +379,57 @@ void GameInterface::message_received(const BYTE *bytes, int size, int player)
     int turn = g_turn_flags & TURNS_FOLLOWS ? g_turn_number : g_next_turn;
     g_machine->carried_out.push_back({turn, player, Bytes((const char *)bytes, size)});
     if (size == 10 && !memcmp(bytes + 5, Machine::PAUSE, 5))
-        FUN_00699880(1);
+        pause_network_game(1);
 }
-void GameInterface::FUN_004866b0(BYTE) {}
-void GameInterface::resume_or_refresh(int) { g_machine->pauses++; }
-void GameInterface::show_pause_if_paused(int) {}
+// What lays out texts, or gives an order: only the game's own threads may
+static void shows() { g_machine->shown_by_thread += g_receiving; }
+void GameInterface::send_machine_gone(BYTE) { shows(); }
+void GameInterface::resume_or_refresh(int) { shows(); g_machine->pauses++; }
+void GameInterface::show_pause_if_paused(int) { shows(); }
+
+// The log of a game's course (port/runtime/pacelog.h), which a test has none of
+void moon_pace_turn() {}
 
 extern "C" {
-int __stdcall FUN_00657b80(const WCHAR *) { return 1; }
-int __stdcall show_lasting_text(const WCHAR *, int) { return 1; }
-int __stdcall FUN_0067d650(int) { return 1; }
-int __stdcall FUN_006954b0(int) { return 1; }
+int __stdcall end_game_with_text(const WCHAR *text) { if (text) shows(); return 1; }
+int __stdcall show_lasting_text(const WCHAR *, int) { shows(); return 1; }
+int __stdcall end_session(int) { return 1; }
+int __stdcall tell_lobby_of_game(int) { return 1; }
 void __stdcall FUN_005e4480(int, int) {}
 void __cdecl format_language_text(WideText *, const char *, ...) {}
 int __stdcall tell_transfer_progress(int, DWORD, int) { return 1; }
 
 // The files have a test of their own
-FileSending *__stdcall FUN_006973a0() { return 0; }
-int __stdcall FUN_006976e0(FileSending *) { return -1; }
-int __stdcall FUN_006978a0(FileSending *, const BYTE *, int) { return 0; }
-int __stdcall FUN_00697c20() { return 0; }
+FileSending *__stdcall next_transfer_to_send() { return 0; }
+int __stdcall send_next_file_part(FileSending *) { return -1; }
+int __stdcall take_file_part(FileSending *, const BYTE *, int) { return 0; }
+int __stdcall give_up_stalled_transfers() { return 0; }
 
 // src/turns.cpp and src/turnthread.cpp
 void __stdcall state_changes(int state);
-int __stdcall FUN_00699610(BYTE *message, int size);
-int __stdcall FUN_00699880(int pause);
-int __stdcall FUN_00699970(const WCHAR *text);
-int __stdcall FUN_00699a20(int a);
+int __stdcall queue_order(BYTE *message, int size);
+int __stdcall pause_network_game(int pause);
+int __stdcall show_text_at_turn_end(const WCHAR *text);
+int __stdcall tick_turns(int a);
 int __stdcall take_other_lines(WideTextArray *out);
 void __stdcall set_ticks_a_turn(int ticks);
 int __stdcall set_turn_length(__int64 interval);
-DWORD __stdcall FUN_00697fd0(LPVOID);
+DWORD __stdcall receive_and_send_messages(LPVOID);
 
 // src/turnqueue.cpp: what a machine that follows does, and one that decides
-int __stdcall FUN_00699b70(const Message *, int);
-int __stdcall FUN_0069a0d0(const BYTE *, int, DWORD);
-int __stdcall FUN_0069a900(BYTE **, int *, int *);
-int __stdcall FUN_0069b030();
-int __stdcall FUN_0069b280();
-int __stdcall FUN_0069b450(int);
-int __stdcall FUN_0069b640(const Message *, int);
-int __stdcall FUN_0069be20(const BYTE *, int, DWORD);
-int __stdcall write_deciding_state(BYTE **, int *, int *);
-int __stdcall FUN_0069cff0();
-int __stdcall FUN_0069d320();
-int __stdcall FUN_0069d590();
-int __stdcall FUN_0069d7e0(BYTE);
+int __stdcall take_transport_message_as_follower(const Message *, int);
+int __stdcall take_message_as_follower(const BYTE *, int, DWORD);
+int __stdcall write_message_as_follower(BYTE **, int *, int *);
+int __stdcall carry_out_turn_as_follower();
+int __stdcall check_tick_as_follower();
+int __stdcall check_decider_is_there(int);
+int __stdcall take_transport_message_as_decider(const Message *, int);
+int __stdcall take_message_as_decider(const BYTE *, int, DWORD);
+int __stdcall write_message_as_decider(BYTE **, int *, int *);
+int __stdcall make_turn();
+int __stdcall carry_out_turn_as_decider();
+int __stdcall check_tick_as_decider();
+int __stdcall remove_lost_machines(BYTE);
 }
 static int nothing() { return 1; }
 
@@ -465,46 +477,50 @@ Machine::Machine(Network *network, int number, int count)
 void Machine::start(int count)
 {
     bool decides = number == 0;
-    DAT_00a3e770 = DAT_00a3e768 = 2000000;
-    DAT_00a3e760 = 1000000;
-    DAT_00a3e778 = 100000000;
-    DAT_00a3e9c8 = 20000000;
-    DAT_00a3e818 = 450000000;
-    DAT_00a3e810 = 1800000000;
-    DAT_00a3e808 = 900000000;
-    DAT_00a3e7a0 = 600000000;
-    g_ticks_a_turn = DAT_00a3e9c0 = DAT_00a3e75c = DAT_00a3e79c = 5;
-    DAT_00a3e7ac = DAT_00a3e7a8 = 45000;
+    g_new_order_wait_limit = g_missing_order_wait_limit = 2000000;
+    g_missing_turn_wait_limit = 1000000;
+    g_guaranteed_message_interval = 100000000;
+    g_message_interval = 20000000;
+    g_wait_limit = 450000000;
+    g_first_turn_wait_limit = 1800000000;
+    g_takeover_wait_limit = 900000000;
+    g_stalled_transfer_limit = 600000000;
+    g_ticks_a_turn = g_seconds_asked_ahead = g_turns_ahead_divisor = g_waiting_messages_limit = 5;
+    g_unguaranteed_message_timeout = g_file_part_timeout = 45000;
     g_ticks_between_messages = 0x28;
-    DAT_00a3e758 = 2;
+    g_turns_asked_ahead = 2;
     g_ticks_allowed_late = 10;
-    DAT_00a3e7cc = 6000;
+    g_ticks_until_lobby_told = 6000;
     g_ticks_to_next_message = 0;
     g_next_turn = g_turn_number = g_next_order_number = 1;
     g_ticks_left_in_turn = 2;
     for (int i = 0; i < 16; i++)
         g_next_order_numbers[i] = decides || i == 0;
-    DAT_00a3e820 = 0xff;
+    g_lost_deciding_machine = 0xff;
     g_own_player = id;
     g_deciding_player = 0x1000;
     g_turn_flags = TURNS_RUNNING | TURNS_NETWORK | TURNS_WAITING | (decides ? 0 : TURNS_FOLLOWS);
-    set_callback(DAT_00a3e90c, decides ? (void *)FUN_0069d7e0 : (void *)FUN_0069b450);
-    set_callback(DAT_00a3e910, decides ? (void *)FUN_0069d590 : (void *)FUN_0069b280);
-    set_callback(DAT_00a3e914, decides ? (void *)FUN_0069d320 : (void *)nothing);
-    set_callback(DAT_00a3e918, decides ? (void *)FUN_0069cff0 : (void *)FUN_0069b030);
-    set_callback(DAT_00a3e91c, decides ? (void *)write_deciding_state : (void *)FUN_0069a900);
-    set_callback(DAT_00a3e920, decides ? (void *)FUN_0069be20 : (void *)FUN_0069a0d0);
-    set_callback(DAT_00a3e924, decides ? (void *)FUN_0069b640 : (void *)FUN_00699b70);
-    DAT_00a3e8c0.init();
+    set_callback(g_check_lost_machines, decides
+                 ? (void *)remove_lost_machines : (void *)check_decider_is_there);
+    set_callback(g_check_turn_tick, decides ? (void *)check_tick_as_decider : (void *)check_tick_as_follower);
+    set_callback(g_carry_out_turn, decides ? (void *)carry_out_turn_as_decider : (void *)nothing);
+    set_callback(g_make_turn, decides ? (void *)make_turn : (void *)carry_out_turn_as_follower);
+    set_callback(g_write_turn_message, decides
+                 ? (void *)write_message_as_decider : (void *)write_message_as_follower);
+    set_callback(g_take_turn_message, decides
+                 ? (void *)take_message_as_decider : (void *)take_message_as_follower);
+    set_callback(g_take_transport_message, decides
+                 ? (void *)take_transport_message_as_decider : (void *)take_transport_message_as_follower);
+    g_turn_end_text.init();
 
     WORD absent = (WORD)~((1 << count) - 1);
     g_places_without_machine = absent;
-    Class_0068fbf0 *players = &g_session_players;
-    players->elements = (Type_0068fbf0 *)allocate_cleared(count * sizeof(Type_0068fbf0));
+    SessionMachineArray *players = &g_session_players;
+    players->elements = (SessionMachine *)allocate_cleared(count * sizeof(SessionMachine));
     players->count = players->room = count;
     for (int i = 0; i < count; i++) {
-        players->elements[i].field_0 = 0x1000 + i * 7;
-        players->elements[i].field_4.init();
+        players->elements[i].number = 0x1000 + i * 7;
+        players->elements[i].name.init();
         players->elements[i].machine_number = (BYTE)i;
     }
     TurnOrders first;
@@ -514,10 +530,11 @@ void Machine::start(int count)
 
     g_turns_mutex = new_event(true);
     g_lines_mutex = new_event(true);
-    DAT_00a3e9b8 = new_event(true);         // the thread, by which the queue knows that there's one
+    g_turn_thread = new_event(true);         // the thread, by which the queue knows that there's one
+    g_turn_thread_id = RECEIVING_THREAD;
     g_not_paused_event.handle = new_event(network->ticking);
     g_sender_end_event = new_event(false);
-    DAT_00a3e9a8 = new_event(false);
+    g_turn_thread_wake_event = new_event(false);
     g_tick_length = (Time)g_clock_rate * 1000 / g_ticks_a_second;
     ::set_turn_length(g_tick_length);
     state_changes(2);
@@ -526,12 +543,13 @@ void Machine::start(int count)
 void Machine::tick()
 {
     enter();
+    moon_turns_frame();
     if (WaitForSingleObject(g_not_paused_event.handle, 0) != WAIT_OBJECT_0) {
         next_tick = network->now + 1;
         return;
     }
     if (!network->real_clock) {
-        FUN_00699a20(0);
+        tick_turns(0);
         next_tick = std::max(next_tick, network->now - 100)
                     + std::max(1.0, (double)g_tick_length / g_clock_rate);
         return;
@@ -541,7 +559,7 @@ void Machine::tick()
         g_next_tick_time = game_clock();
         g_ticks_start_now = 0;
     }
-    FUN_00699a20(0);
+    tick_turns(0);
     g_next_tick_time += g_tick_length;
     next_tick = std::max(network->now, (double)g_next_tick_time / g_clock_rate);
 }
@@ -555,7 +573,9 @@ void Machine::receive(bool woken)
     CloseHandle(g_turns_mutex);
     CloseHandle(g_lines_mutex);
     ResetEvent(g_sender_end_event);
-    FUN_00697fd0(this);
+    g_receiving = true;
+    receive_and_send_messages(this);
+    g_receiving = false;
     ResetEvent(g_sender_end_event);
     g_turns_mutex = new_event(true);
     g_lines_mutex = new_event(true);
@@ -566,7 +586,7 @@ void Machine::order(const Bytes &bytes)
 {
     enter();
     given.push_back(bytes);
-    FUN_00699610((BYTE *)bytes.data(), (int)bytes.size());
+    queue_order((BYTE *)bytes.data(), (int)bytes.size());
 }
 const char Machine::PAUSE[] = "pause";
 Bytes Machine::tag()
@@ -577,7 +597,7 @@ Bytes Machine::tag()
 void Machine::pause(int on)
 {
     enter();
-    FUN_00699880(on);
+    pause_network_game(on);
 }
 void Machine::set_ticks_a_turn(int ticks)
 {
@@ -588,7 +608,7 @@ void Machine::text()
 {
     enter();
     const WCHAR text[] = {'t', 0};
-    FUN_00699970(text);
+    show_text_at_turn_end(text);
 }
 void Machine::take_lines()
 {

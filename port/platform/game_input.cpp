@@ -104,7 +104,7 @@ static __forceinline int magnitude(int value)
 
 // --- its statics -------------------------------------------------------------
 
-extern "C" void FUN_0066e430() {}       // the keys held, made
+extern "C" void make_held_keys() {}     // the keys held, made
 
 #define ADDED(command)                                                          \
     if (!command->add())                                                        \
@@ -117,7 +117,7 @@ static __forceinline int add_settings()
     return 1;
 }
 
-extern "C" void LS_00683a00()
+extern "C" void add_input_settings()
 {
     LSDAT_00a601e8 = add_settings();
 }
@@ -128,11 +128,11 @@ extern "C" int __stdcall take_input(int on);
 
 // The input, made with the program's other parts (0x409920): nothing of its own
 struct ProgramInput {
-    ProgramInput *FUN_0066e4c0();
-    void FUN_0066e4d0();
+    ProgramInput *construct();
+    void destruct();
 };
 
-ProgramInput *ProgramInput::FUN_0066e4c0()
+ProgramInput *ProgramInput::construct()
 {
     SettingsKey settings(ResourceText(0x1f37).chars());
     pad_numbers = settings.read_or(ResourceText(0x1f39).chars(), 1) != 0;
@@ -142,7 +142,7 @@ ProgramInput *ProgramInput::FUN_0066e4c0()
     return this;
 }
 
-void ProgramInput::FUN_0066e4d0()
+void ProgramInput::destruct()
 {
     made = false;
     platform::hold_mouse(false);

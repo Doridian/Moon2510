@@ -11,7 +11,7 @@ table's rows" and "The games played".
 make hook                       # build/lostsouls/hook/e2150hook.dll and e2150load.exe (VC6 under Wine)
 make compare OBJ=build/lostsouls/hook/obj/src/winmain.obj   # our functions against the original's
 tools/run.py start --hook       # the game through the loader (docs/RUNNING.md)
-tools/run.py start --hook --hooks-off FUN_0040b060   # one function left the original's
+tools/run.py start --hook --hooks-off dispatch_waiting_messages   # one function left the original's
 tools/run.py start --hook --trace build/lostsouls/run/a.trace  # the probes on (tools/trace.py reads it)
 E2150_WATCH=757134 tools/run.py start --hook         # who writes a global: build/lostsouls/run/watch.log
 ```
@@ -54,6 +54,21 @@ E2150_WATCH=757134 tools/run.py start --hook         # who writes a global: buil
   ("Watchpoints" below).
 - **`tools/hook.py`**: compiles `src/` and `hook/` with VC6
   (`tools/vc6.sh`), writes three objects of its own, and links.
+
+## What is compiled again
+
+`make hook` and `tools/port.py` compile a file only if something its object is
+made from changed: the file, a header it can include, the flags, the compiler
+(`tools/objcache.py`). Dates don't count, only contents. So a header has only its
+users compiled again, and a changed name in the names' tables nothing by itself:
+the address names are put into VC6's object again.
+
+Objects are shared by all worktrees, in `~/.cache/moon2510/objects`
+(`$XDG_CACHE_HOME`; `MOON_CACHE=DIRECTORY` for another place). `MOON_CACHE=off`
+does without: to have everything compiled, set it and delete the objects'
+directory in `build/`. The cache keeps to 10 GB (`MOON_CACHE_GB`), the longest
+unused go first, and it can be deleted at any time. `MOON_JOBS` says how many
+files are compiled at once.
 
 ## Binding to the original
 
@@ -150,8 +165,8 @@ one are in the table (0x479fc0 is a bare `ret`).
 
 ## So far
 
-`FUN_0040b060` (the message pump WinMain runs every frame) and
-`FUN_0040a950` (`ShowWindow` and `UpdateWindow` on `g_hMainWindow`; a
+`dispatch_waiting_messages` (the message pump WinMain runs every frame) and
+`show_main_window` (`ShowWindow` and `UpdateWindow` on `g_hMainWindow`; a
 `__stdcall`, as its `ret 4` says) match byte for byte. Through the hook
 DLL the game starts, reaches its menus and takes input. A temporary marker
 in our pump confirmed that ours is the one that runs.
@@ -188,7 +203,7 @@ game's classes (`src/player.h`):
   6 (0x46ce50) sets its number, race and name and makes, for each of the
   four levels, a `PlayerPart`. `GetName` gives its name's characters
   (`name_characters`: +0x18's text, from +0xc) and `SetName` sets it
-  (`FUN_0046ddc0`) to the string table's copy of the script's text
+  (`set_name`) to the string table's copy of the script's text
   (0x6eda90, which adds a text it doesn't hold yet).
 - `PlayerPart` is a player's part in one level (0x288 bytes), the
   object the player natives get. `set_player` gives it its player (+8)
@@ -197,7 +212,7 @@ game's classes (`src/player.h`):
   `set_level` gives it its level (+0xc) and that level's index
   (+0x10).
 - `Level` is a level (0x1c0 bytes; 0x468bf0 makes one with
-  `FUN_0055bae0` and 0x469000 puts it in `g_levels`). Its +8 and +0xc
+  `construct` and 0x469000 puts it in `g_levels`). Its +8 and +0xc
   are its left and top edges, and from +0x68 the players' 16 starting
   points, 8 bytes each (`GetStartingPointX` and `Y`).
 - `PartAi` is what the part's constructor makes at +0x12c (0x2cc
@@ -253,7 +268,7 @@ array of their own at +0x158.
 
 `GetNumberOfUnits_461` counts the player's units on the grid. It visits
 the cells the player's level covers, skips the ones where the player's
-byte in `DAT_0088a0a0` (by cell, 16 players) is 0, and walks each
+byte in `g_object_counts_by_cell` (by cell, 16 players) is 0, and walks each
 remaining cell's array (`g_cells`, 64 by 64). It counts the objects
 whose kind (slot 0) has the bits 0xc00101 and whose slot 37
 (`player_part`) gives the player's part; the original tests the kind
@@ -405,7 +420,7 @@ with its argument and slot 39's value.
 
 - The goals are an array class of the game's, `GoalArray`, embedded
   at +0x50: its elements (+4), their count (+8), the room for them (+0xc)
-  and the step it grows by (+0x10); `FUN_005b5870` sizes it (133
+  and the step it grows by (+0x10); `set_size` sizes it (133
   callers). An element is 12 bytes: a counted string, then the goal's
   state and whether it's enabled. Each goal native grows the array to the
   goal and clears the new elements' words inline.
@@ -1787,7 +1802,7 @@ the draw distance at the farthest allowed. The C
 runtime's `rand()` needs nothing more: the drawing seeds it from the clock in
 every frame (0x5d38d0). The three generators of the simulation don't depend on
 the frames. `--camera X,Y,Z,A,B` puts the camera at the first tick
-(`FUN_005725c0`), and nothing moves it then.
+(`native_put_camera`), and nothing moves it then.
 
 While the game is paused no tick comes, and `pace` gives it its own pace back:
 the main loop would otherwise draw one frame and wait for the tick thread
@@ -3081,7 +3096,7 @@ The production records' orders go in three ways. The game's own 0x119 and
 0x11a remove a record and move one to another's place. A design finished or
 changed comes from the design dialog instead, through a queue the part's
 tick empties (0x4c86b0); the harness has orders of its own that make the
-same calls (`FUN_0046f830`, `FUN_0046f870`), with a design made from one of
+same calls (`add_design`, `change_design`), with a design made from one of
 the player's records or from a unit: 0xfffe and 0xfffd. And some of the
 code only runs for a dialog, a script or a saved game: 0xfffc asks a
 record's questions (what a player could make of it, what fits it), 0xfffb

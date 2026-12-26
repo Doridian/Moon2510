@@ -1,4 +1,4 @@
-// The menus (0x669990 to 0x66b670): made from one of the program's resources,
+// The menus: made from one of the program's resources,
 // the bar's and those opened from it.
 #ifndef E2150_MENU_H
 #define E2150_MENU_H
@@ -8,7 +8,7 @@
 
 class MenuWindow;
 
-// A menu's item (0x68 bytes; vtable 0x73c9f8; made in MenuWindow::make_items)
+// A menu's item (0x68 bytes; made in MenuWindow::make_items)
 class MenuItem : public Window {
 public:
     virtual int close_menu();           // closed, and let go of
@@ -23,7 +23,7 @@ public:
     int make_item(MenuWindow *menu, DWORD bits, int id, const WCHAR *key);
     int own_close_window();             // slot 2
     int own_state();                    // slot 10
-    void own_draw_window(int a);        // slot 5
+    void own_draw_window(int how);      // slot 5
     int own_left_pressed(int x, int y, int keys);  // slot 17
     int own_mouse_moved(int x, int y, int keys);  // slot 16
     int own_left_released(int x, int y, int keys);  // slot 18
@@ -85,15 +85,15 @@ public:
     MenuWindow *menu;                   // the menu it's in, or 0
 };
 
-// A menu's items (vtable 0x73cb20)
+// A menu's items
 class MenuItemArray : public WindowArray<MenuItem> {
 public:
-    MenuItemArray *FUN_0066b670(unsigned flags);    // slot 3: the deleting destructor
+    MenuItemArray *own_deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
 
     static const Vftable vftable;
 };
 
-// A menu (0x88 bytes; constructor 0x66a300)
+// A menu (0x88 bytes)
 class MenuWindow : public MenuItem {
 public:
     MenuWindow *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor

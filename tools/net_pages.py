@@ -1,10 +1,10 @@
 """The menu's pages for playing over a network, used as players use them.
 
-  net_pages.py [--bits 32|64,...] [--place NAME] [--shots DIR] [--size WxH]
+  net_pages.py [--place NAME] [--shots DIR] [--size WxH]
                [--renderer opengl|vulkan] [--card]
 
-Two native programs (programs linked with --net hub: `tools/port.py link --bits N
---window x11 --harness --net hub`), each on a hidden display of its own, without
+Two native programs (programs linked with --net hub: `tools/port.py link --harness
+--net hub`), each on a hidden display of its own, without
 sound. The controls are clicked with the display's mouse and names typed with its
 keys; what a page says is asked of the harness (port/harness/pages.cpp). The hub
 listens on 127.0.0.1 only. One program hosts, the other tries what a guest can do
@@ -15,10 +15,13 @@ wrong, and joins:
 - the real one, copied by the host's button, pasted and sent off by the keyboard, with
   blanks around it
 - changed by single keys; long ones, and one that has to be shortened, shown and joined by
+- left again before the session's page has had its first tick: the host has to know at once, and
+  the invite stays good
 - after the host has put the guest out: the host's page has another invite, the
   old one is refused, the new one lets the guest in again
 - the host leaves, by Escape, the Back button or the window's close button, after a question
   whether to, as somebody has joined: the guest is told, and both can begin again
+- the guest's program stands still, though connected: it's put out after the original's 45 seconds
 
 --renderer and --card: what draws, and on the graphics card (as port_replay.py has
 them; Vulkan's pictures are only seen with --card).
@@ -54,7 +57,7 @@ class Bad(Exception):
 class Menu:
     """A program whose menu is used."""
 
-    def __init__(self, index: int, bits: int, shots: Path | None) -> None:
+    def __init__(self, index: int, shots: Path | None) -> None:
         directory = netplay.directory_of(index)
         pipe = directory.with_name(directory.name + ".pages")
         self.name, self.shots, self.speed = ("host", "guest")[index], shots, 0.0
@@ -64,7 +67,7 @@ class Menu:
             os.mkfifo(path, 0o600)
         self.asks = os.open(pipe, os.O_RDWR)
         self.says = os.open(f"{pipe}.said", os.O_RDWR | os.O_NONBLOCK)
-        self.program = netplay.Program(index, bits, 1, [], {"MOON_PAGES": str(pipe)}, [], True)
+        self.program = netplay.Program(index, 1, [], {"MOON_PAGES": str(pipe)}, [], True)
 
     def ask(self, what: str) -> str:
         os.write(self.asks, what.encode() + b"\n")
@@ -202,8 +205,7 @@ def long_invites(host: Menu, guest: Menu, invite: str) -> None:
     host.wait("the longest invite, shortened", lambda: "..." in host.invite(HOSTS_INVITE), 5)
     host.shot("longest-invite")
     host.click(COPY)
-    if host.ask("clipboard") != longest:
-        raise Bad("the shortened invite isn't copied whole")
+    host.wait("the shortened invite copied whole", lambda: host.ask("clipboard") == longest, 5)
     host.ask("invite")
     guest.paste(longest)
     guest.wait("the longest invite, shortened", lambda: "..." in guest.invite(INVITE), 5)
@@ -227,6 +229,33 @@ def typed(guest: Menu, invite: str) -> None:
     guest.input("key", "--delay", "60", "Delete")
     guest.wait("another less", lambda: guest.invite(INVITE) == invite[:line] + invite[line + 1:], 5)
     print("net_pages: the invite is changed by single keys", flush=True)
+
+
+def leaves_at_once(host: Menu, guest: Menu, invite: str) -> None:
+    """Escape before the guest's page has read who's in the session. The guest once stayed in it
+    unseen, and the host put it out after 45 silent seconds, which made the invite expire."""
+    guest.paste(invite)
+    guest.ask(f"escape at {GUESTS}")
+    guest.click(JOIN)
+    guest.page(SESSIONS_AGAIN)
+    time.sleep(1)                       # (the host may not have shown it yet)
+    host.wait("the guest that left at once to be gone", lambda: host.ask("player 1") == "-", 20)
+    if host.invite(HOSTS_INVITE) != invite:
+        raise Bad("the invite changed because a guest left")
+    print("net_pages: a guest that leaves as soon as it's in is gone at once", flush=True)
+
+
+def stands_still(host: Menu, guest: Menu) -> None:
+    """A guest that says nothing for 45 seconds is put out, and no sooner."""
+    host.wait("the guest", lambda: host.ask("player 1") != "-")
+    guest.ask("stand 52")
+    begin = time.monotonic()            # (it was last heard of up to 3 seconds before)
+    host.wait("the silent guest to be put out", lambda: host.ask("player 1") == "-")
+    after = time.monotonic() - begin
+    if not 40 < after < 52:
+        raise Bad(f"the silent guest is put out after {after:.0f} seconds, not 45")
+    guest.told_on_the_way_back("removed from the game")
+    print(f"net_pages: a guest that stands still is put out, {after:.0f} seconds after", flush=True)
 
 
 def play(host: Menu, guest: Menu) -> None:
@@ -284,6 +313,7 @@ def play(host: Menu, guest: Menu) -> None:
     print(f"net_pages: the guest is told: {guest.ask(f'text {SAID}')}", flush=True)
     guest.shot("nobody")
     typed(guest, invite)
+    leaves_at_once(host, guest, invite)
     long_invites(host, guest, invite)
     # The shortened one is joined by whole: its first address is the host's
     guest.click(JOIN)
@@ -360,11 +390,11 @@ def play(host: Menu, guest: Menu) -> None:
     guest.click(JOIN)
     guest.page(GUESTS)
     print("net_pages: another session is made and joined after it", flush=True)
+    stands_still(host, guest)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--bits", default="32")
     ap.add_argument("--place", default="pages")
     ap.add_argument("--shots", type=Path)
     ap.add_argument("--size", default=netplay.SIZE)
@@ -374,11 +404,10 @@ def main() -> int:
     netplay.PLACE, netplay.OWN_HUB, netplay.SIZE = args.place, True, args.size
     netplay.RENDERER, netplay.CARD = args.renderer, args.card
     netplay.OUT.mkdir(parents=True, exist_ok=True)
-    bits = [int(b) for b in args.bits.split(",")]
     menus: list[Menu] = []
     try:
         for i in range(2):
-            menus.append(Menu(i, bits[min(i, len(bits) - 1)], args.shots))
+            menus.append(Menu(i, args.shots))
         play(*menus)
     except (Bad, netplay.Failed) as e:
         print(f"net_pages: {e}")

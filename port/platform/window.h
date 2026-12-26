@@ -101,6 +101,10 @@ void *gl_function(const char *name);
 std::string clipboard_text();
 bool set_clipboard_text(const std::string &text);
 
+// A folder chosen by the player in the desktop's window for that; empty: none after
+// all. False: there's no such window here (last_error says why)
+bool choose_folder(std::string *folder);
+
 }
 
 #endif

@@ -1,7 +1,7 @@
-// The game object WinMain makes on its stack (Type_00463280::construct, Type_00463280::destruct): what is
+// The game object WinMain makes on its stack (GameProgram::construct, GameProgram::destruct): what is
 // set up before a game and let go of after the last, and the pieces around
 // it: the saved games' version, saving under a name, and the static objects
-// of 0x463000 to 0x468000.
+// made before WinMain that are the game's own.
 #include <stdlib.h>
 #include <windows.h>
 #include <stdio.h>
@@ -40,12 +40,12 @@
         string.buffer = 0;                                                      \
     }
 
-STRING(g_autosave_title_text, FUN_00464d10)
-STRING(DAT_007679cc, FUN_00464d40)
-STRING(DAT_007679d0, FUN_00464d70)
-STRING(DAT_007679a8, FUN_00465d00)
-STRING(g_saved_game_extension, FUN_004679b0)
-STRING(DAT_00767950, FUN_00468030)
+STRING(g_autosave_title_text, destruct_autosave_title_text)
+STRING(g_autosave_name_text, destruct_autosave_name_text)
+STRING(g_autosave_message_text, destruct_autosave_message_text)
+STRING(g_end_mission_save_extension, destruct_end_mission_save_extension)
+STRING(g_saved_game_extension, destruct_saved_game_extension)
+STRING(g_quick_save_extension, destruct_quick_save_extension)
 
 // An array of plain elements (the shape of MFC's CArray), known by its
 // destructor's vtable: let go of, and its deleting destructor
@@ -79,13 +79,13 @@ STRING(DAT_00767950, FUN_00468030)
         return this;                                                            \
     }
 
-ARRAY(Class_0072b6c4, FUN_0040a520)
-ARRAY(Class_007309a0, FUN_004644f0)
+ARRAY(WinMainArray, own_deleting_destructor)
+ARRAY(MessageTimeArrayBase, own_deleting_destructor)
 ARRAY(RectangleArray, own_deleting_destructor)
-ARRAY(HeldArrayBase, FUN_00466aa0)
+ARRAY(HeldArrayBase, own_deleting_destructor)
 
 // The one WinMain has of its own, destroyed out of line
-extern "C" void __fastcall FUN_0040a4f0(Class_0072b6c4 *array)
+extern "C" void __fastcall destruct_word_array_called(WinMainArray *array)
 {
     array->destruct();
 }
@@ -98,10 +98,10 @@ extern "C" void __fastcall FUN_0040a4f0(Class_0072b6c4 *array)
         array.destruct();                                                       \
     }
 
-ARRAY_GONE(g_campaign_values, Class_007309a0, FUN_004644b0)
-ARRAY_GONE(DAT_007679b0, RectangleArray, FUN_00465550)
-ARRAY_GONE(DAT_00767978, HeldArrayBase, FUN_00466ae0)
-ARRAY_GONE(DAT_00767960, RectangleArray, FUN_00466cf0)
+ARRAY_GONE(g_campaign_values, MessageTimeArrayBase, destruct_campaign_values)
+ARRAY_GONE(g_loaded_level_edges, RectangleArray, destruct_loaded_level_edges)
+ARRAY_GONE(g_saved_level_ids, HeldArrayBase, destruct_saved_level_ids)
+ARRAY_GONE(g_checked_level_edges, RectangleArray, destruct_checked_level_edges)
 
 // The files' ids' destructor, out of line (src/part.h)
 void IdArray::destruct()
@@ -117,11 +117,11 @@ ByteTextArrayBase *ByteTextArrayBase::deleting_destructor(unsigned flags)
     return this;
 }
 
-extern "C" ByteTextArrayBase DAT_00767990;
+extern "C" ByteTextArrayBase g_saved_level_names;
 
-extern "C" void FUN_00466b20()
+extern "C" void destruct_saved_level_names()
 {
-    DAT_00767990.destruct();
+    g_saved_level_names.destruct();
 }
 
 // A console record's destructor, out of line (src/console.h)
@@ -133,15 +133,15 @@ void ConsoleEntry::destruct_called()
 
 // --- the static handles -----------------------------------------------------
 
-// Bits of DAT_00759f04 say which handles have closed already
-extern "C" BYTE DAT_00759f04;
+// Bits of g_closed_tick_handles say which handles have closed already
+extern "C" BYTE g_closed_tick_handles;
 
 #define HANDLE_OF(handle_, bit, made, destroyed)                                \
     extern "C" OwnedHandle handle_;                                             \
     extern "C" void destroyed()                                                 \
     {                                                                           \
-        if (!(DAT_00759f04 & bit)) {                                            \
-            DAT_00759f04 |= bit;                                                \
+        if (!(g_closed_tick_handles & bit)) {                                   \
+            g_closed_tick_handles |= bit;                                       \
             handle_.close();                                                    \
         }                                                                       \
     }                                                                           \
@@ -151,11 +151,11 @@ extern "C" BYTE DAT_00759f04;
         atexit(destroyed);                                                \
     }
 
-HANDLE_OF(g_tick_mutex, 1, FUN_0040a570, FUN_0040a590)
-HANDLE_OF(g_tick_thread_end, 2, FUN_0040a5d0, FUN_0040a5f0)
-HANDLE_OF(g_not_paused_event, 4, FUN_0040a630, FUN_0040a650)
+HANDLE_OF(g_tick_mutex, 1, clear_tick_mutex, close_tick_mutex)
+HANDLE_OF(g_tick_thread_end, 2, clear_tick_thread_end, close_tick_thread_end)
+HANDLE_OF(g_not_paused_event, 4, clear_not_paused_event, close_not_paused_event)
 
-void OwnedHandle::FUN_004639c0(int set)
+void OwnedHandle::set_event(int set)
 {
     if (set)
         SetEvent(handle);
@@ -165,7 +165,6 @@ void OwnedHandle::FUN_004639c0(int set)
 
 // --- the times --------------------------------------------------------------
 
-extern "C" int g_clock_rate;            // the clock's rate in kHz, 0 until it's measured
 extern "C" void measure_clock_rate();   // measures it (src/clock.cpp)
 
 __forceinline unsigned __int64 counts(unsigned milliseconds)
@@ -183,19 +182,19 @@ __forceinline unsigned __int64 counts(unsigned milliseconds)
         interval = counts(milliseconds);                                        \
     }
 
-INTERVAL(g_shortest_frame_interval, 50, FUN_0040a690)
-INTERVAL(g_longest_frame_interval, 200, FUN_0040a6c0)
-INTERVAL(g_tick_length, 50, FUN_0040a6f0)
+INTERVAL(g_shortest_frame_interval, 50, set_first_shortest_frame_interval)
+INTERVAL(g_longest_frame_interval, 200, set_first_longest_frame_interval)
+INTERVAL(g_tick_length, 50, set_first_tick_length)
 
 // --- what's made as the program starts --------------------------------------
 
 // The ticks' thread (src/winmain.cpp), not started
 extern "C" HANDLE g_tick_thread;
-extern "C" unsigned DAT_00759f0c;
-extern "C" void FUN_0040a560()
+extern "C" unsigned g_tick_thread_id;
+extern "C" void clear_tick_thread()
 {
     g_tick_thread = 0;
-    DAT_00759f0c = 0;
+    g_tick_thread_id = 0;
 }
 
 // What the processor can do, found out
@@ -204,10 +203,10 @@ struct ProcessorCheck {
 
     BYTE unknown_00[4];
 };
-extern "C" ProcessorCheck DAT_00759edc;
-extern "C" void FUN_00409910()
+extern "C" ProcessorCheck g_processor_check;
+extern "C" void construct_processor_check()
 {
-    DAT_00759edc.construct();
+    g_processor_check.construct();
 }
 
 // Windows' version, asked for
@@ -222,26 +221,26 @@ WindowsVersion *WindowsVersion::construct()
     return this;
 }
 
-extern "C" WindowsVersion LSDAT_0077ae26;
-extern "C" void FUN_0040b560()
+extern "C" WindowsVersion g_windows_version_check;
+extern "C" void construct_windows_version_check()
 {
-    LSDAT_0077ae26.construct();
+    g_windows_version_check.construct();
 }
 
 // Whether the game's installed, and its last archive the right one
 struct InstallCheck {
     InstallCheck *construct(int what);      // the constructor
 };
-extern "C" InstallCheck LSDAT_0077ae25;
-extern "C" InstallCheck DAT_0075a024;
-extern "C" void LS_0040b860()
+extern "C" InstallCheck g_install_check;
+extern "C" InstallCheck g_archive_check;
+extern "C" void construct_install_check()
 {
-    LSDAT_0077ae25.construct(0);
+    g_install_check.construct(0);
 }
 
-extern "C" void FUN_0040ba60()
+extern "C" void construct_archive_check()
 {
-    DAT_0075a024.construct(1);
+    g_archive_check.construct(1);
 }
 
 // What's written of a crash
@@ -249,7 +248,7 @@ struct CrashHandler {
     CrashHandler *construct(int a); // the constructor: Windows is to tell it
     void destruct();                    // the destructor: its file closed
 };
-extern "C" CrashHandler DAT_0075a018;
+extern "C" CrashHandler g_crash_handler;
 extern "C" HANDLE g_crash_file;         // its file
 
 #pragma inline_depth(0)
@@ -259,22 +258,22 @@ void CrashHandler::destruct()
         CloseHandle(g_crash_file);
 }
 
-extern "C" void FUN_0040b650()
+extern "C" void destruct_crash_handler()
 {
-    DAT_0075a018.destruct();
+    g_crash_handler.destruct();
 }
 #pragma inline_depth()
 
-extern "C" void FUN_0040b630()
+extern "C" void construct_crash_handler()
 {
-    DAT_0075a018.construct(0);
-    atexit(FUN_0040b650);
+    g_crash_handler.construct(0);
+    atexit(destruct_crash_handler);
 }
 
 // The game's keys of the registry, the player's and the machine's: their
 // name from the resources
-extern "C" HKEY DAT_00759fd0;           // set back to none only: the two roots stay open
-extern "C" HKEY DAT_00759fd4;
+extern "C" HKEY g_kept_registry_root;   // set back to none only: the two roots stay open
+extern "C" HKEY g_kept_registry_read_root;
 extern "C" HINSTANCE g_instance;        // the texts' module
 
 static __forceinline void make_from(ByteText &string, unsigned id, char *text)
@@ -283,24 +282,24 @@ static __forceinline void make_from(ByteText &string, unsigned id, char *text)
     string.make(text, length);
 }
 
-extern "C" void FUN_0040b7b0()
+extern "C" void close_registry_roots()
 {
-    if (g_registry_root == DAT_00759fd0)
+    if (g_registry_root == g_kept_registry_root)
         g_registry_root = 0;
-    if (g_registry_read_root == DAT_00759fd4)
+    if (g_registry_read_root == g_kept_registry_read_root)
         g_registry_read_root = 0;
-    if (DAT_00759fd0)
-        RegCloseKey(DAT_00759fd0);
-    DAT_00759fd0 = 0;
-    if (DAT_00759fd4)
-        RegCloseKey(DAT_00759fd4);
-    DAT_00759fd4 = 0;
+    if (g_kept_registry_root)
+        RegCloseKey(g_kept_registry_root);
+    g_kept_registry_root = 0;
+    if (g_kept_registry_read_root)
+        RegCloseKey(g_kept_registry_read_root);
+    g_kept_registry_read_root = 0;
 }
 
-extern "C" void FUN_0040b660()
+extern "C" void open_registry_roots()
 {
-    DAT_00759fd0 = 0;
-    DAT_00759fd4 = 0;
+    g_kept_registry_root = 0;
+    g_kept_registry_read_root = 0;
     DWORD disposition;
     char text[256];
     ByteText name;
@@ -312,14 +311,13 @@ extern "C" void FUN_0040b660()
     RegCreateKeyExA(HKEY_LOCAL_MACHINE, name.chars(), 0, 0, 0, KEY_READ, 0, &g_registry_read_root,
                     &disposition);
     name.release();
-    atexit(FUN_0040b7b0);
+    atexit(close_registry_roots);
 }
 
 // The empty strings that every other one starts from
 extern "C" BYTE g_empty_strings_made;
-extern "C" const WCHAR g_empty_wide_text[];
 
-extern "C" void FUN_0040b870()
+extern "C" void destruct_empty_byte_text()
 {
     if (!(g_empty_strings_made & 1)) {
         g_empty_strings_made |= 1;
@@ -327,13 +325,13 @@ extern "C" void FUN_0040b870()
     }
 }
 
-extern "C" void FUN_0040b810()
+extern "C" void construct_empty_byte_text()
 {
     g_empty_byte_text.make(g_empty_text);
-    atexit(FUN_0040b870);
+    atexit(destruct_empty_byte_text);
 }
 
-extern "C" void LS_0040bb50()
+extern "C" void destruct_empty_wide_text_kept()
 {
     if (!(g_empty_strings_made & 2)) {
         g_empty_strings_made |= 2;
@@ -341,22 +339,22 @@ extern "C" void LS_0040bb50()
     }
 }
 
-extern "C" void LS_0040baf0()
+extern "C" void construct_empty_wide_text_kept()
 {
     g_empty_wide_text_kept.make(g_empty_wide_text);
-    atexit(LS_0040bb50);
+    atexit(destruct_empty_wide_text_kept);
 }
 
 // The index of the files
 extern "C" const char g_lost_souls_exe_name[]; // the program's name,
 extern "C" const char g_game_name[]; // its title
 extern "C" const char LSDAT_0075eda8[]; // and its id
-extern "C" void FUN_0040ba50()
+extern "C" void destruct_index()
 {
     g_index.destruct();
 }
 
-extern "C" void FUN_0040b8b0()
+extern "C" void construct_index()
 {
     char data_text[256];
     char search_text[256];
@@ -372,44 +370,44 @@ extern "C" void FUN_0040b8b0()
     key.destroy();
     search.destroy();
     data.release();
-    atexit(FUN_0040ba50);
+    atexit(destruct_index);
 }
 
 // The console
-extern "C" void FUN_0040ba90()
+extern "C" void destruct_console()
 {
     g_console.destruct_called();
 }
 
-extern "C" void FUN_0040ba70()
+extern "C" void construct_console()
 {
     g_console.construct();
-    atexit(FUN_0040ba90);
+    atexit(destruct_console);
 }
 
 // --- the parameters and the rest --------------------------------------------
 
-extern "C" BYTE DAT_00767a30;           // bit 0: the parameters gone, bit 1: g_mission_records
+extern "C" BYTE g_ended_records;        // bit 0: the parameters gone, bit 1: g_mission_records
 
-extern "C" void FUN_00463120()
+extern "C" void destruct_parameters()
 {
-    if (!(DAT_00767a30 & 1)) {
-        DAT_00767a30 |= 1;
+    if (!(g_ended_records & 1)) {
+        g_ended_records |= 1;
         g_parameters.destruct_called();
     }
 }
 
-extern "C" void FUN_00463100()
+extern "C" void construct_parameters()
 {
     g_parameters.construct();
-    atexit(FUN_00463120);
+    atexit(destruct_parameters);
 }
 
 // The records of a mission's players (src/results.cpp)
-extern "C" void FUN_00463170()
+extern "C" void destruct_mission_records()
 {
-    if (!(DAT_00767a30 & 2)) {
-        DAT_00767a30 |= 2;
+    if (!(g_ended_records & 2)) {
+        g_ended_records |= 2;
         set_vftable(&g_mission_records, &PartStatisticsArrayBase::vftable);
         PartStatistics *element = g_mission_records.elements;
         if (element) {
@@ -422,19 +420,19 @@ extern "C" void FUN_00463170()
     }
 }
 
-extern "C" void FUN_00463140()
+extern "C" void construct_mission_records()
 {
     g_mission_records.elements = 0;
     g_mission_records.grow_by = 0;
     g_mission_records.room = 0;
     g_mission_records.count = 0;
     set_vftable(&g_mission_records, &PartStatisticsArray::vftable);
-    atexit(FUN_00463170);
+    atexit(destruct_mission_records);
 }
 
 // The progress window (src/saved.cpp), let go of as the program ends
 extern "C" Counted *g_progress_window;
-extern "C" BYTE DAT_00767a24;
+extern "C" BYTE g_ended_progress_window;
 
 // An object of that root, given up by its own function: the last reference
 // deletes it, after a test of `this`
@@ -448,23 +446,23 @@ struct Released : public Counted {
     }
 };
 
-extern "C" void FUN_00463240()
+extern "C" void release_progress_window()
 {
-    if (!(DAT_00767a24 & 1)) {
-        DAT_00767a24 |= 1;
+    if (!(g_ended_progress_window & 1)) {
+        g_ended_progress_window |= 1;
         if (g_progress_window)
             ((Released *)g_progress_window)->give_up();
     }
 }
 
-extern "C" void FUN_00463220()
+extern "C" void clear_progress_window()
 {
     g_progress_window = 0;
-    atexit(FUN_00463240);
+    atexit(release_progress_window);
 }
 
 
-extern "C" void FUN_00463200()
+extern "C" void clear_all_level_edges()
 {
     g_all_level_edges.left = 0;
     g_all_level_edges.top = 0;
@@ -474,8 +472,6 @@ extern "C" void FUN_00463200()
 
 // Whether the version a game was saved by (the high word of g_loaded_game_version: the
 // major in its low byte, the minor in its high) is this one or later
-extern "C" DWORD g_loaded_game_version;
-
 extern "C" int __stdcall save_is_at_least(int major, int minor)
 {
     DWORD version = g_loaded_game_version;
@@ -490,13 +486,13 @@ extern "C" int __stdcall save_is_at_least(int major, int minor)
 // --- the console's ----------------------------------------------------------
 
 
-extern "C" const char DAT_00740e1c[];
+extern "C" const char g_two_words_format[];
 
-extern "C" int __stdcall FUN_00462da0(const char *text)
+extern "C" int __stdcall save_game_command(const char *text)
 {
     char file[256];
     char title[256];
-    if (sscanf(text, DAT_00740e1c, file, title) != 2)
+    if (sscanf(text, g_two_words_format, file, title) != 2)
         return 0;
     ByteText bytes;
     WideText wide;
@@ -516,47 +512,47 @@ extern "C" int __stdcall FUN_00462da0(const char *text)
 
 extern "C" void __stdcall EnableEndMissionButton_873(Mission *mission, int enable);
 
-extern "C" void __stdcall FUN_00462df0(int enable)
+extern "C" void __stdcall end_mission_command(int enable)
 {
     if (g_current_level && g_current_level->mission)
         EnableEndMissionButton_873(g_current_level->mission, enable);
 }
 
-extern "C" int __stdcall FUN_00462e20(const char *file)
+extern "C" int __stdcall load_game_command(const char *file)
 {
     return load_game_called(file, 1);
 }
 
 extern "C" int g_saves_itself;          // whether the game saves itself, and
 extern "C" int g_minutes_between_saves;  // after how many minutes
-extern "C" int DAT_00767a34;            // whether the commands were registered
+extern "C" int g_saving_commands_added;  // whether the commands were registered
 
 struct Registered : public ConsoleEntry {
     __forceinline ~Registered() { destruct_called(); }
 };
 
-extern "C" void FUN_00462e40()
+extern "C" void add_saving_commands()
 {
-    DAT_00767a34 = Registered().set_int_text_function("Game.SaveGame", FUN_00462da0)->add()
-        && Command().set_int_text_function("Game.LoadGame", FUN_00462e20)->add()
-        && Command().set_int_function("Game.SetTime", FUN_00469930)->limits(0, 0xff)
+    g_saving_commands_added = Registered().set_int_text_function("Game.SaveGame", save_game_command)->add()
+        && Command().set_int_text_function("Game.LoadGame", load_game_command)->add()
+        && Command().set_int_function("Game.SetTime", set_time_of_day)->limits(0, 0xff)
                ->add()
         && Command().add_int("Game.UseAutoSave", g_saves_itself)->add()
         && Command().add_int("Game.AutoSaveTime", g_minutes_between_saves)->add()
-        && Command().set_int_function("World.EndMission", FUN_00462df0)->add();
+        && Command().set_int_function("World.EndMission", end_mission_command)->add();
 }
 
 // --- the last saved game ----------------------------------------------------
 
-extern "C" int FUN_00465870()
+extern "C" int save_restart_game()
 {
     return save_last();
 }
 
 extern "C" int is_paused();
-extern "C" void __stdcall pause_game(int a);
+extern "C" void __stdcall pause_game(int pause);
 
-extern "C" int FUN_00465910()
+extern "C" int load_restart_game()
 {
     ByteText file;
     file.init();
@@ -570,28 +566,24 @@ extern "C" int FUN_00465910()
 
 // --- WinMain's object -------------------------------------------------------
 
-extern "C" int FUN_00617070();
-extern "C" int FUN_00546500();
-extern "C" void FUN_004b5430();
+extern "C" int start_terrain();
+extern "C" int set_visit_counters();
+extern "C" void set_up_search_budgets();
 extern "C" void ScriptNatives_RegisterAll();
-extern "C" void FUN_00456050();         // the commands' types (src/command.cpp)
-extern "C" void FUN_0040cf20();
-extern "C" void FUN_0040d030();
+extern "C" void fill_command_types();   // the commands' types (src/command.cpp)
+extern "C" void fill_circle_rows();
+extern "C" void fill_rank_values();
 
-extern "C" void write_player_file();
-extern "C" void FUN_0054bf50();
-extern "C" int FUN_00571090();
-extern "C" void FUN_00414210();
-extern "C" int FUN_006171b0();
-extern "C" void FUN_006ed750();
+extern "C" int end_terrain();
+extern "C" void let_go_of_script_types();
 
-class Type_00463280 {
+class GameProgram {
 public:
-    Type_00463280 *construct();         // the constructor
+    GameProgram *construct();           // the constructor
     void destruct();                    // the destructor
 };
 
-Type_00463280 *Type_00463280::construct()
+GameProgram *GameProgram::construct()
 {
     g_world_tick = 0;
     g_current_level = 0;
@@ -600,33 +592,33 @@ Type_00463280 *Type_00463280::construct()
     memset(g_players, 0, 16 * sizeof *g_players);
     g_game_state = GAME_NOT_YET;
     g_levels[3] = 0;
-    FUN_00617070();
+    start_terrain();
     load_map_colours(0x1604, 0x1605);
-    FUN_00546500();
-    g_parameters.FUN_004b9d40();
-    FUN_004b5430();
+    set_visit_counters();
+    g_parameters.load_file();
+    set_up_search_budgets();
     ScriptNatives_RegisterAll();
-    FUN_00456050();
-    FUN_0040cf20();
-    FUN_0040d030();
+    fill_command_types();
+    fill_circle_rows();
+    fill_rank_values();
     return this;
 }
 
-void Type_00463280::destruct()
+void GameProgram::destruct()
 {
     write_player_file();
-    FUN_0054bf50();
+    forget_objects_by_number();
     close_map();
-    FUN_004691d0(0, 1);
+    destroy_level(0, 1);
     destroy_player(0);
     if (g_interface) {
         g_interface->deleting_destructor(1);
         g_interface = 0;
     }
-    FUN_00571090();
+    forget_campaign();
     FUN_00414210();
-    FUN_006171b0();
-    Type_00570bc0().FUN_00570bc0();
-    Type_00570bc0().FUN_00570c50();
-    FUN_006ed750();
+    end_terrain();
+    CampaignState().clear();
+    CampaignState().clear_choices();
+    let_go_of_script_types();
 }

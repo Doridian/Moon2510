@@ -9,18 +9,15 @@
 #include "effects.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "race.h"
+#include "buildingpoints.h"
+#include "footprint.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const g_null_object_building = 0;
 
 extern "C" WORD g_ground_height[256][256];  // the ground's height, by tile
 extern "C" WORD g_heights_taken[256][256];  // by tile, bit 15 where a wall stands
-
-extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
-extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
-extern "C" int __stdcall can_be_levelled(RECT tiles, const RECT *edges, int *height, float *volume);
-// Whether a building is near a tile, in a rectangle
-extern "C" int __stdcall FUN_0042a240(int x, int y, int layer, const RECT *edges);
 
 // Whether two tiles are beside each other, on one of the four sides
 static __forceinline int beside(int x, int y, int other_x, int other_y)
@@ -39,7 +36,7 @@ struct Edges : public RECT {
     }
 };
 
-Type_0041dee0 *Type_0041dee0::FUN_0041dee0(int left_, int top_, int right_, int bottom_)
+OutOfLineRect *OutOfLineRect::construct(int left_, int top_, int right_, int bottom_)
 {
     left = left_;
     top = top_;
@@ -50,7 +47,7 @@ Type_0041dee0 *Type_0041dee0::FUN_0041dee0(int left_, int top_, int right_, int 
 
 // --- hung from a transport, and set down ------------------------------------
 
-int Building::FUN_0041a4f0(int x, int y, int direction)
+int Building::levelled_height_at(int x, int y, int direction)
 {
     Edges edges(0, 0, 0, 0);
     unsigned cells = footprint_at(direction);
@@ -66,10 +63,10 @@ int Building::FUN_0041a4f0(int x, int y, int direction)
     return height;
 }
 
-void Building::FUN_0041a5c0(const Position *position, const BYTE *angles, int height)
+void Building::hang_from_transport(const Position *position, const BYTE *angles, int height)
 {
     levelled_height = height;
-    building_kind = 0x24;
+    building_kind = BUILDING_WALL;
     choose_tick_function();
     set_changed();
     flags &= ~0x10;
@@ -109,7 +106,7 @@ void Building::FUN_0041a5c0(const Position *position, const BYTE *angles, int he
     player_part()->get_level()->ground_changed(&edges, 0);
 }
 
-void Building::FUN_0041ad80(int x, int y, int direction)
+void Building::set_down_at(int x, int y, int direction)
 {
     set_tile_bits(0, x, y, direction);
     unsigned cells = footprint_at(direction);
@@ -136,10 +133,10 @@ void Building::FUN_0041ad80(int x, int y, int direction)
         hit_points = hit_points * now / most;
     choose_tick_function();
     set_changed();
-    set_timed_flags(8);
+    make_sounds_once(8);
     place_at(&position, &heading, 2);
     put_at_tile(x, y, 0, direction, 1);
-    if (values()->kind == 0x19) {
+    if (values()->kind == BUILDING_TUNNEL_ENTRANCE) {
         int layer;
         int entry;
         if (position.layer() == 0) {
@@ -160,9 +157,9 @@ void Building::FUN_0041ad80(int x, int y, int direction)
 
 // --- what lies along its edges ----------------------------------------------
 
-void Building::FUN_0041a7d0(int x, int y, int layer, int direction)
+void Building::make_side_panels(int x, int y, int layer, int direction)
 {
-    int entry = values()->field_130;
+    int entry = values()->edge_mark_entry;
     if (entry == -1)
         return;
     unsigned cells = mesh->turned_footprints[direction >> 6];
@@ -188,12 +185,12 @@ void Building::FUN_0041a7d0(int x, int y, int layer, int direction)
 }
 
 // A mark for each tile of its footprint
-void Building::FUN_0041a9a0(int x, int y, int layer, int direction)
+void Building::mark_footprint(int x, int y, int layer, int direction)
 {
     Position position(0, 0, 0);
     BYTE directions[3] = { 0, 0, 0 };
     Held<GroundMark> mark(0, 0);
-    int entry = values()->field_130;
+    int entry = values()->edge_mark_entry;
     if (entry == -1)
         return;
     directions[0] = 0;
@@ -209,7 +206,7 @@ void Building::FUN_0041a9a0(int x, int y, int layer, int direction)
                 position.y = (down - up + y) * 256 + 128;
                 position.z = layer ? 0x800 : g_ground_height[down - up + y][along - left + x];
                 position.z += layer << 13;
-                GroundMark *made = (GroundMark *)allocate_flash(sizeof(GroundMark));
+                GroundMark *made = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
                 made = made ? made->construct() : 0;
                 if (mark.object)
                     mark.object->give_up();
@@ -256,7 +253,7 @@ void Building::make_side_panel(int x, int y, int layer, int side, int entry)
         position.z += layer << 13;
         directions[0] = 0xc0;
     }
-    GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
+    GroundMark *mark = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
     mark = mark ? mark->construct() : 0;
     mark->make_from_entry(entry);
     mark->set_seen_by(players_seeing());
@@ -265,7 +262,7 @@ void Building::make_side_panel(int x, int y, int layer, int side, int entry)
     mark->give_up();
 }
 
-// The door's tile, from the points of its mesh's slots 0x2e and 0x2f: the last
+// The door's tile, from the points inside and before it: the last
 // of its own, that way, in its four by four
 void Building::door_tile(int facing, int *x, int *y, unsigned *side)
 {
@@ -274,8 +271,8 @@ void Building::door_tile(int facing, int *x, int *y, unsigned *side)
     unsigned cells = mesh->turned_footprints[facing];
     int left = cells >> 30;
     int up = cells >> 28 & 3;
-    mesh->point_of_slot(0x2e, facing << 6, &from);
-    mesh->point_of_slot(0x2f, facing << 6, &to);
+    mesh->point_of_slot(POINT_INSIDE_DOOR, facing << 6, &from);
+    mesh->point_of_slot(POINT_BEFORE_DOOR, facing << 6, &to);
     from.x += 128;
     from.y += 128;
     to.x += 128;
@@ -327,9 +324,9 @@ static __forceinline int cut(int first, int last, int side, int later)
 }
 
 // One of the two halves of the marks round it, by the side it's on
-void Building::FUN_0042b0e0(int later, int side)
+void Building::make_half_side_panels(int later, int side)
 {
-    int entry = values()->field_130;
+    int entry = values()->edge_mark_entry;
     if (entry == -1)
         return;
     int x = position.tile_x();
@@ -383,17 +380,17 @@ void Building::FUN_0042b0e0(int later, int side)
 
 // --- the buildings it carries: where they can be ----------------------------
 
-// The next of those it's to carry put on a tile, or for a builder's
-// (ParameterEntry's group kind 3) told to be made there
-void Building::FUN_0041df00(int x, int y, int direction)
+// The next of those it's to carry put on a tile, or for the LC, ordered from orbit for
+// it
+void Building::add_carried_building(int x, int y, int direction)
 {
-    if (g_parameters.groups.elements[(int)entry_id >> 16].side == 3) {
+    if (g_parameters.groups.elements[(int)entry_id >> 16].side == RACE_LC) {
         if (has_room_to_carry()) {
             left_to_carry++;
             int index = places_to_carry.count;
             places_to_carry.set_size_called(index + 1, -1, 1);
             places_to_carry.elements[index].copy(Position((WORD)x, (WORD)y, 0));
-            player_part()->FUN_004ce2e0(this, values()->carried_building_entry, x, y, direction);
+            player_part()->order_from_orbit(this, values()->carried_building_entry, x, y, direction);
             set_changed();
         }
         return;
@@ -407,21 +404,21 @@ void Building::FUN_0041df00(int x, int y, int direction)
         int entry = building->values()->base_entry;
         if (entry != -1) {
             Building *base = (Building *)make_map_object(entry, player_part(), 1);
-            if (field_134)
-                field_134->give_up();
-            field_134 = base;
+            if (building_to_carry)
+                building_to_carry->give_up();
+            building_to_carry = base;
             base->set_seen_by(players_seeing());
             Position position((WORD)x, (WORD)y, this->position.layer());
-            field_134->FUN_0054b720_s322(building, &position, direction << 6, 1, 0);
-            BYTE facing = FUN_0041e210(x, y, field_134->values()->sides);
-            field_134->put_at_tile(position.x, position.y, position.z, facing, 1);
+            building_to_carry->set_planned(building, &position, direction << 6, 1, 0);
+            BYTE facing = facing_for_carried(x, y, building_to_carry->values()->sides);
+            building_to_carry->put_at_tile(position.x, position.y, position.z, facing, 1);
         } else {
-            hold(field_134, building);
-            Building *base = field_134;
+            hold(building_to_carry, building);
+            Building *base = building_to_carry;
             base->set_seen_by(players_seeing());
             Position position((WORD)x, (WORD)y, this->position.layer());
-            field_134->put_at_tile(position.x, position.y, position.z,
-                                   direction << 6, 1);
+            building_to_carry->put_at_tile(position.x, position.y, position.z,
+                                           direction << 6, 1);
         }
     } else if (!building)
         return;
@@ -443,7 +440,7 @@ static __forceinline int facing_from(int x, int y, int other_x, int other_y, int
 
 // The direction to give one on a tile, so that the first of its sides that
 // joins is to this or to one it carries; 0 beside neither
-int Building::FUN_0041e210(int x, int y, Type_0042b000 sides)
+int Building::facing_for_carried(int x, int y, SideBits sides)
 {
     if (sides.bits_0 & 2)
         return 0;
@@ -508,7 +505,7 @@ BYTE Building::can_carry_at(Building *building, int x, int y, int layer, int any
     if (((g_tiles[y][x] >> (own * 3 + 12) & 7)
          || own == 0 && (g_tiles[y][x] & 15) == 5) && !occupied)
         return 0;
-    if (FUN_0042a240(x, y, own, &edges))
+    if (is_access_tile_of_any(x, y, own, &edges))
         return 0;
     if (!any)
         for (int i = 0; i < places_to_carry.count; i++)
@@ -521,7 +518,7 @@ BYTE Building::can_carry_at(Building *building, int x, int y, int layer, int any
     if (!can_be_levelled(Edges(x - 1, y - 1, x + 1, y + 1), &player_part()->get_level()->edges,
                          &height, &volume))
         return 0;
-    if (!FUN_0041e6e0(x, y, own, height))
+    if (!is_beside_carried(x, y, own, height))
         return 0;
     if (!building || building->building_kind == BUILDING_SOLAR_BATTERY
         || building->building_kind == BUILDING_GENERATOR)
@@ -532,10 +529,10 @@ BYTE Building::can_carry_at(Building *building, int x, int y, int layer, int any
 
 // Whether a tile is beside it, one it carries or one it's to carry, with no
 // other building too high or low around it
-int Building::FUN_0041e6e0(int x, int y, int layer, int height)
+int Building::is_beside_carried(int x, int y, int layer, int height)
 {
     int i;
-    if (distance_to_footprint(x, y, layer) && !FUN_0041e870(x, y, layer, height))
+    if (distance_to_footprint(x, y, layer) && !is_uneven_around(x, y, layer, height))
         return 1;
     int count = carried.count;
     for (i = 0; i < count; i++) {
@@ -543,13 +540,13 @@ int Building::FUN_0041e6e0(int x, int y, int layer, int height)
         Position place(&carried->position);
         int at_x = place.x >> 8;
         int at_y = place.y >> 8;
-        if (beside(x, y, at_x, at_y) && !FUN_0041e870(x, y, layer, height))
+        if (beside(x, y, at_x, at_y) && !is_uneven_around(x, y, layer, height))
             return 1;
     }
     count = places_to_carry.count;
     for (i = 0; i < count; i++) {
         const Position *place = &places_to_carry.elements[i];
-        if (beside(x, y, place->x, place->y) && !FUN_0041e870(x, y, layer, height))
+        if (beside(x, y, place->x, place->y) && !is_uneven_around(x, y, layer, height))
             return 1;
     }
     return 0;
@@ -557,7 +554,7 @@ int Building::FUN_0041e6e0(int x, int y, int layer, int height)
 
 // Whether a building on one of the eight tiles around stands over 0x30 higher
 // or lower
-int Building::FUN_0041e870(int x, int y, int layer, int height)
+int Building::is_uneven_around(int x, int y, int layer, int height)
 {
     Held<Building> found(0, 0);
     Level *level = player_part()->get_level();
@@ -584,10 +581,10 @@ int Building::FUN_0041e870(int x, int y, int layer, int height)
 
 // --- where it can stand -----------------------------------------------------
 
-BYTE Building::can_stand_at(const Position *position, int direction, int a)
+BYTE Building::can_stand_at(const Position *position, int direction, int even_taken)
 {
     Position point(0, 0, 0);
-    return FUN_00428630(position, direction, a, 0, &point);
+    return check_place(position, direction, even_taken, 0, &point);
 }
 
 // Whether a source reaches a tile for it: 3 one does (or it needs none), 2
@@ -595,12 +592,14 @@ BYTE Building::can_stand_at(const Position *position, int direction, int a)
 BYTE Building::supply_reaches(const Position *position, int needed)
 {
     int kind = values()->kind;
-    if (kind != 1 && kind != 2 && kind != 3 && kind != 4 && kind != 0x16) {
-        if (kind == 0x17)
+    if (kind != BUILDING_POWER_PLANT && kind != BUILDING_SOLAR_POWER_PLANT
+        && kind != BUILDING_ENERGY_TRANSMITTER && kind != BUILDING_ENERGY_BATTERY
+        && kind != BUILDING_GENERATOR) {
+        if (kind == BUILDING_SOLAR_BATTERY)
             return 3;
         if (needed == 0)
             return 3;
-    } else if (kind == 0x17 || kind == 0x16)
+    } else if (kind == BUILDING_SOLAR_BATTERY || kind == BUILDING_GENERATOR)
         return 3;
     int any = 0;
     int index = -1;
@@ -611,13 +610,14 @@ BYTE Building::supply_reaches(const Position *position, int needed)
         if (!source.object)
             break;
         any = 1;
-        if (values()->kind == 4 || values()->kind == 1 || values()->kind == 2
-            || source.object->FUN_0041f9e0(needed))
+        if (values()->kind == BUILDING_ENERGY_BATTERY || values()->kind == BUILDING_POWER_PLANT
+            || values()->kind == BUILDING_SOLAR_POWER_PLANT
+            || source.object->has_power_for(needed))
             return 3;
     }
     if (any)
         return 2;
-    if (values()->kind == 1 || values()->kind == 2) {
+    if (values()->kind == BUILDING_POWER_PLANT || values()->kind == BUILDING_SOLAR_POWER_PLANT) {
         ObjectArray **buildings = player_part()->get_sources();
         int first = -1;
         int none = *buildings == 0;
@@ -643,42 +643,43 @@ int Building::FUN_00419e10(int x, int y, int layer, int direction)
 }
 
 // The points before its two doors, as tiles: x and y of each, or -1
-void Building::door_points(int x, int y, int facing, int *a, int *b, int *c, int *d)
+void Building::door_points(int x, int y, int facing, int *inside_x, int *inside_y,
+                           int *outside_x, int *outside_y)
 {
     Position offset(0, 0, 0);
-    *d = -1;
-    *c = -1;
-    *b = -1;
-    *a = -1;
+    *outside_y = -1;
+    *outside_x = -1;
+    *inside_y = -1;
+    *inside_x = -1;
     Position middle(x * 256 + 128, y * 256 + 128, 0);
     if (building_kind == BUILDING_FACTORY || building_kind == BUILDING_FACTORY_LC
         || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE
         || building_kind == BUILDING_TELEPORT || building_kind == BUILDING_TUNNEL_ENTRANCE
         || building_kind == BUILDING_RECYCLE_CENTER) {
-        mesh->point_of_slot(0x2f, facing, &offset);
+        mesh->point_of_slot(POINT_BEFORE_DOOR, facing, &offset);
         if (offset.x != 0x8000) {
-            *a = (WORD)(offset.x + middle.x) >> 8;
-            *b = (WORD)(offset.y + middle.y) >> 8;
+            *inside_x = (WORD)(offset.x + middle.x) >> 8;
+            *inside_y = (WORD)(offset.y + middle.y) >> 8;
         }
     } else if (building_kind == BUILDING_TRANSPORT_CENTER) {
-        mesh->point_of_slot(0x30, facing, &offset);
+        mesh->point_of_slot(POINT_LANDING, facing, &offset);
         if (offset.x != 0x8000) {
-            *a = (WORD)(offset.x + middle.x) >> 8;
-            *b = (WORD)(offset.y + middle.y) >> 8;
+            *inside_x = (WORD)(offset.x + middle.x) >> 8;
+            *inside_y = (WORD)(offset.y + middle.y) >> 8;
         }
     } else if (building_kind == BUILDING_MINE || building_kind == BUILDING_MINE_LC
         || building_kind == BUILDING_MINE_TRANSPORT_LC || building_kind == BUILDING_REFINERY
         || building_kind == BUILDING_RESOURCE_TRANSPORT_BASE) {
         if (values()->field_f4 & 0x31) {
-            mesh->point_of_slot(0x14, facing, &offset);
+            mesh->point_of_slot(POINT_LOADING, facing, &offset);
             if (offset.x != 0x8000) {
-                *a = (WORD)(offset.x + middle.x) >> 8;
-                *b = (WORD)(offset.y + middle.y) >> 8;
+                *inside_x = (WORD)(offset.x + middle.x) >> 8;
+                *inside_y = (WORD)(offset.y + middle.y) >> 8;
             }
-            mesh->point_of_slot(0x15, facing, &offset);
+            mesh->point_of_slot(POINT_LOADING_2, facing, &offset);
             if (offset.x != 0x8000) {
-                *c = (WORD)(offset.x + middle.x) >> 8;
-                *d = (WORD)(offset.y + middle.y) >> 8;
+                *outside_x = (WORD)(offset.x + middle.x) >> 8;
+                *outside_y = (WORD)(offset.y + middle.y) >> 8;
             }
         }
     }

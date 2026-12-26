@@ -9,9 +9,9 @@
 #include "renderer.h"
 #include "screen.h"
 
-extern "C" int DAT_00751c48;            // Graph.Textures
+extern "C" int g_textures_on;           // Graph.Textures
 extern "C" int g_drawn_image_pixels;    // the pixels of the images drawn this frame
-extern "C" int DAT_00a3c8fc;            // Graph.ShowReloading: say on the console when one drawn
+extern "C" int g_shows_reloading;       // Graph.ShowReloading: say on the console when one drawn
                                         // this frame has to go
 
 // Out of the backend's memory, whichever of its two kinds it's of
@@ -141,7 +141,7 @@ extern "C" void __stdcall make_images(TextureImageArray *images, int count, int 
 
 void TextureImage::take(unsigned detail)
 {
-    if (!DAT_00751c48) {
+    if (!g_textures_on) {
         g_set_textured(0);
         return;
     }
@@ -163,10 +163,10 @@ void TextureImage::take(unsigned detail)
 // either way is the same), then the ones uploaded at least of what was
 // asked. The last one is the
 // first to go.
-extern "C" int __cdecl FUN_0061a640(const void *a, const void *b)
+extern "C" int __cdecl compare_held_images(const void *one, const void *other)
 {
-    const TextureImage *first = *(TextureImage *const *)a;
-    const TextureImage *second = *(TextureImage *const *)b;
+    const TextureImage *first = *(TextureImage *const *)one;
+    const TextureImage *second = *(TextureImage *const *)other;
     int later = (second->last_frame - first->last_frame) & ~1;
     if (later)
         return later;
@@ -190,7 +190,7 @@ void TextureImage::upload(unsigned detail)
     for (;;) {
         if (uploaded_detail >= 1) {
             unload(this);
-            FUN_0061a960(this);
+            forget_held_image(this);
         }
         if (is_small) {
             detail_to_upload = detail;
@@ -209,17 +209,18 @@ void TextureImage::upload(unsigned detail)
         }
         if (!sorted) {
             qsort(g_held_images.elements, g_held_images.count, sizeof *g_held_images.elements,
-                  FUN_0061a640);
+                  compare_held_images);
             sorted = 1;
         }
-        if (g_held_images.elements[g_held_images.count - 1]->last_frame == g_frame_number && DAT_00a3c8fc)
+        if (g_held_images.elements[g_held_images.count - 1]->last_frame == g_frame_number
+            && g_shows_reloading)
             print_console("Reload %d\n", g_frame_number);
         TextureImage *last = g_held_images.elements[g_held_images.count - 1];
         let_go(last);
     }
 }
 
-extern "C" void __stdcall FUN_0061a960(TextureImage *texture)
+extern "C" void __stdcall forget_held_image(TextureImage *texture)
 {
     forget(texture);
 }

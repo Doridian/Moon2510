@@ -97,19 +97,30 @@ extern "C" void moon_missing(const char *name)
     _exit(3);
 }
 
+// The faults that are watched for
+static const struct { int number; const char *name; } FAULTS[] = {
+    {SIGSEGV, "SEGV"}, {SIGBUS, "BUS"}, {SIGILL, "ILL"}, {SIGFPE, "FPE"}, {SIGABRT, "ABRT"},
+};
+
+static const char *name_of(int number)
+{
+    for (const auto &fault : FAULTS)
+        if (fault.number == number)
+            return fault.name;
+    return "?";
+}
+
 static void say_fault(int number, siginfo_t *about, void *state)
 {
     const mcontext_t &at = ((ucontext_t *)state)->uc_mcontext;
-#if defined(__i386__)
-    uintptr_t place = at.gregs[REG_EIP], stack = at.gregs[REG_ESP];
-#elif defined(__x86_64__)
+#if defined(__x86_64__)
     uintptr_t place = at.gregs[REG_RIP], stack = at.gregs[REG_RSP];
 #else
     uintptr_t place = 0, stack = 0;
 #endif
     char what[200];
     snprintf(what, sizeof what, "moon2510: signal %d (%s) at address %p, code at %#lx, thread %ld of %d\n",
-             number, sigabbrev_np(number), about->si_addr, (unsigned long)place, (long)syscall(SYS_gettid),
+             number, name_of(number), about->si_addr, (unsigned long)place, (long)syscall(SYS_gettid),
              (int)getpid());
     report(what, stack);
     raise(number);
@@ -166,8 +177,8 @@ void moon_watch_faults()
     struct sigaction action = {};
     action.sa_sigaction = say_fault;
     action.sa_flags = SA_SIGINFO | SA_RESETHAND | SA_ONSTACK;
-    for (int number : {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT})
-        sigaction(number, &action, 0);
+    for (const auto &fault : FAULTS)
+        sigaction(fault.number, &action, 0);
     action.sa_sigaction = say_all;
     sigaction(SIGQUIT, &action, 0);
     action.sa_sigaction = say_thread;

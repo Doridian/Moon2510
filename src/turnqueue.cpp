@@ -19,6 +19,9 @@
 #include "turnlink.h"
 
 #include "turnparts.h"
+#ifdef PORT
+#include "../port/runtime/turnsframe.h"
+#endif
 
 extern "C" int g_turn_flags;            // the game running (TURNS_FOLLOWS and so on)
 
@@ -28,21 +31,21 @@ extern "C" unsigned __int64 g_next_tick_time;  // when the next tick is due
 extern "C" unsigned __int64 g_tick_length;  // and how long one is
 extern "C" int g_ticks_start_now;       // the tick's time is taken anew
 extern "C" HANDLE g_sender_end_event;   // set to end the thread that sends
-extern "C" HANDLE DAT_00a3e9a8;         // and to wake it
-extern "C" int DAT_00752e5c;            // how much shorter a tick gets, to catch up
-extern "C" int DAT_00752e64;            // and at most
-extern "C" int DAT_00752e60;            // the same for longer ones
-extern "C" int DAT_00752e68;
-extern "C" __int64 __stdcall FUN_0040b3a0(int change, int limit);
+extern "C" HANDLE g_turn_thread_wake_event;  // and to wake it
+extern "C" int g_network_up;            // how much shorter a tick gets, to catch up
+extern "C" int g_network_up_1;          // and at most
+extern "C" int g_network_down;          // the same for longer ones
+extern "C" int g_network_down_1;
+extern "C" __int64 __stdcall adjust_tick_length(int change, int limit);
 
 // The turns
 extern "C" int g_ticks_a_turn;          // a turn's length in ticks
 extern "C" int g_ticks_left_in_turn;    // the ticks left of this one
 extern "C" int g_turn_number;           // the number of the turn being carried out
 extern "C" int g_next_turn;             // the next to carry out: its place, or its number for the one that decides
-extern "C" int DAT_00a3e754;            // how many are given out ahead
-extern "C" int DAT_00a3e758;            // the most to ask for ahead, in turns
-extern "C" int DAT_00a3e9c0;            // and in seconds
+extern "C" int g_turns_ahead_limit;     // how many are given out ahead
+extern "C" int g_turns_asked_ahead;     // the most to ask for ahead, in turns
+extern "C" int g_seconds_asked_ahead;   // and in seconds
 extern "C" int g_ticks_allowed_late;    // the ticks one may be late
 extern "C" int g_next_order_number;     // the next order's number
 // The next order's number of each machine, INT_MIN for one not heard yet; of
@@ -50,95 +53,95 @@ extern "C" int g_next_order_number;     // the next order's number
 extern "C" int g_next_order_numbers[16];
 extern "C" TurnOrdersArray g_orders_without_turn;  // the orders in no turn yet
 extern "C" TurnOrdersArray g_turns;          // the turns
-extern "C" int DAT_00a3e7cc;            // the ticks after which the lobby is told that it goes on
-extern "C" int __stdcall FUN_006954b0(int a);
+extern "C" int g_ticks_until_lobby_told;  // the ticks after which the lobby is told that it goes on
+extern "C" int __stdcall tell_lobby_of_game(int a);
 
 // The machines
-extern "C" Class_0068fbf0 g_session_players;
+extern "C" SessionMachineArray g_session_players;
 extern "C" int g_players_changed;       // whether they've changed
 extern "C" DWORD g_own_player;          // this one
 extern "C" DWORD g_deciding_player;     // the one that decides
 extern "C" WORD g_places_without_machine;  // a bit for each that isn't there
 extern "C" BYTE g_waited_player;        // the one waited for, 0xff for none, 0xfe not known, 16 at the start
-extern "C" BYTE DAT_00a3e820;           // the one that decided until now, 0xff for none
+extern "C" BYTE g_lost_deciding_machine;  // the one that decided until now, 0xff for none
 
 // When, as FILETIMEs, and how long
 extern "C" unsigned __int64 g_others_heard_at;  // the others were last heard of
-extern "C" unsigned __int64 DAT_00a3e9a0;   // and at first
-extern "C" unsigned __int64 DAT_00a3e830;   // a message that must arrive was last sent
+extern "C" unsigned __int64 g_wait_start_time;  // and at first
+extern "C" unsigned __int64 g_last_guaranteed_message_time;  // a message that must arrive was last sent
 extern "C" unsigned __int64 g_last_message_time;  // any message was last sent
 extern "C" int g_ticks_to_next_message;  // the ticks until the next
-extern "C" __int64 DAT_00a3e760;        // how long a turn asked for again may wait
-extern "C" __int64 DAT_00a3e768;        // an order
-extern "C" __int64 DAT_00a3e770;        // and a new one
-extern "C" unsigned __int64 DAT_00a3e778;   // the least between two messages that must arrive
-extern "C" __int64 DAT_00a3e9c8;        // and between any
-extern "C" unsigned __int64 DAT_00a3e808;   // how long a new one to decide is waited for
-extern "C" unsigned __int64 DAT_00a3e810;   // the first turn
-extern "C" unsigned __int64 DAT_00a3e818;   // and any other
+extern "C" __int64 g_missing_turn_wait_limit;  // how long a turn asked for again may wait
+extern "C" __int64 g_missing_order_wait_limit;  // an order
+extern "C" __int64 g_new_order_wait_limit;  // and a new one
+extern "C" unsigned __int64 g_guaranteed_message_interval;  // the least between two messages that must arrive
+extern "C" __int64 g_message_interval;  // and between any
+extern "C" unsigned __int64 g_takeover_wait_limit;  // how long a new one to decide is waited for
+extern "C" unsigned __int64 g_first_turn_wait_limit;  // the first turn
+extern "C" unsigned __int64 g_wait_limit;   // and any other
 
-extern "C" WideText DAT_00a3e8c0;           // the text shown at the turn's end
-extern "C" int __stdcall FUN_00657b80(const WCHAR *text);   // a text that ends the game, 0 for none
+extern "C" WideText g_turn_end_text;        // the text shown at the turn's end
+extern "C" int __stdcall end_game_with_text(const WCHAR *text);  // a text that ends the game, 0 for none
 extern "C" int __stdcall show_lasting_text(const WCHAR *text, int lasting);
-extern "C" int __stdcall FUN_0067d650(int a);
+extern "C" int __stdcall end_session(int a);
 
 // Orders kept aside (src/turns.h has the queue), nothing put there any more
 struct IntArray {
     void set_size(int size, int grow, int release);         // MFC's SetSize
 
     const Vftable *field_0;
-    int *field_4;                       // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
-struct Type_006a0cc0 {
-    int field_0;
-    int field_4;
-    IntArray field_8;
-};
-__forceinline void construct_elements(Type_006a0cc0 *elements, int count)
-{
-    memset(elements, 0, count * sizeof(Type_006a0cc0));
-    for (; count; count--, elements++) {
-        set_vftable(&elements->field_8, &NumberArrayBase::vftable);
-        elements->field_8.field_4 = 0;
-        elements->field_8.field_10 = 0;
-        elements->field_8.field_c = 0;
-        elements->field_8.field_8 = 0;
-        elements->field_0 = 0;
-        elements->field_4 = 0;
-        elements->field_8.set_size(0, -1, 1);
-    }
-}
-__forceinline void destruct_elements(Type_006a0cc0 *elements, int count)
-{
-    for (; count; count--, elements++) {
-        set_vftable(&elements->field_8, &NumberArrayBase::vftable);
-        if (elements->field_8.field_4) {
-            deallocate(elements->field_8.field_4);
-            elements->field_8.field_4 = 0;
-        }
-        set_vftable(&elements->field_8, &ArrayRoot::vftable);
-    }
-}
-class Class_0073ccf0 { public: static const Vftable vftable; };
-class Class_006a0cc0 {
-public:
-    typedef Type_006a0cc0 Element;
-
-    void FUN_006a0cc0(int size, int grow, int release);
-    Class_006a0cc0 *deleting_destructor(unsigned flags);  // the deleting destructor
-
-    const Vftable *field_0;
-    Type_006a0cc0 *elements;            // the elements
+    int *elements;                      // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
-extern "C" Class_006a0cc0 DAT_00a3e7e0;
+struct UnusedOrders {
+    int field_0;
+    int field_4;
+    IntArray numbers;
+};
+__forceinline void construct_elements(UnusedOrders *elements, int count)
+{
+    memset(elements, 0, count * sizeof(UnusedOrders));
+    for (; count; count--, elements++) {
+        set_vftable(&elements->numbers, &NumberArrayBase::vftable);
+        elements->numbers.elements = 0;
+        elements->numbers.grow_by = 0;
+        elements->numbers.room = 0;
+        elements->numbers.count = 0;
+        elements->field_0 = 0;
+        elements->field_4 = 0;
+        elements->numbers.set_size(0, -1, 1);
+    }
+}
+__forceinline void destruct_elements(UnusedOrders *elements, int count)
+{
+    for (; count; count--, elements++) {
+        set_vftable(&elements->numbers, &NumberArrayBase::vftable);
+        if (elements->numbers.elements) {
+            deallocate(elements->numbers.elements);
+            elements->numbers.elements = 0;
+        }
+        set_vftable(&elements->numbers, &ArrayRoot::vftable);
+    }
+}
+class UnusedOrdersArrayBase { public: static const Vftable vftable; };
+class UnusedOrdersArray {
+public:
+    typedef UnusedOrders Element;
 
-void Class_006a0cc0::FUN_006a0cc0(int size, int grow, int release)
+    void set_size(int size, int grow, int release);
+    UnusedOrdersArray *deleting_destructor(unsigned flags);  // the deleting destructor
+
+    const Vftable *field_0;
+    UnusedOrders *elements;             // the elements
+    int count;                          // how many
+    int room;                           // room for how many
+    int grow_by;                        // the step it grows by
+};
+extern "C" UnusedOrdersArray g_unused_orders;
+
+void UnusedOrdersArray::set_size(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }
@@ -158,34 +161,34 @@ static __forceinline Array *destroy_elements_array(Array *array, const Vftable *
     return array;
 }
 
-Class_006a0cc0 *Class_006a0cc0::deleting_destructor(unsigned flags)
+UnusedOrdersArray *UnusedOrdersArray::deleting_destructor(unsigned flags)
 {
-    return destroy_elements_array(this, &Class_0073ccf0::vftable, flags);
+    return destroy_elements_array(this, &UnusedOrdersArrayBase::vftable, flags);
 }
 
 // The machines'
-class Class_0073ccb0 { public: static const Vftable vftable; };
-Class_0068fbf0 *Class_0068fbf0::deleting_destructor(unsigned flags)
+class SessionMachineArrayBase { public: static const Vftable vftable; };
+SessionMachineArray *SessionMachineArray::deleting_destructor(unsigned flags)
 {
-    return destroy_elements_array(this, &Class_0073ccb0::vftable, flags);
+    return destroy_elements_array(this, &SessionMachineArrayBase::vftable, flags);
 }
 
 #include "turnmessages.h"
 
-extern "C" unsigned __int64 DAT_00a3e9e0;   // when the data was last set
+extern "C" unsigned __int64 g_host_last_heard;  // when the data was last set
 extern "C" HANDLE g_lines_mutex;        // held by who uses the others' lines
 extern "C" WideTextArray g_others_lines;
 extern "C" void __stdcall FUN_005e4480(int machine, int value);  // does nothing
 
 // What a turn does, set by whether this machine decides
-extern "C" int (__stdcall *DAT_00a3e924)(const Message *message, int size);  // DirectPlay's own messages
-extern "C" int (__stdcall *DAT_00a3e920)(const BYTE *message, int size, DWORD from);
-extern "C" int (__stdcall *DAT_00a3e91c)(BYTE **message, int *size, int *room);
-extern "C" int (__stdcall *DAT_00a3e918)();
-extern "C" int (__stdcall *DAT_00a3e914)();
-extern "C" int (__stdcall *DAT_00a3e910)();
-extern "C" int (__stdcall *DAT_00a3e90c)(BYTE machine);
-extern "C" int __stdcall FUN_0069b640(const Message *message, int size);
+extern "C" int (__stdcall *g_take_transport_message)(const Message *message, int size);  // DirectPlay's own messages
+extern "C" int (__stdcall *g_take_turn_message)(const BYTE *message, int size, DWORD from);
+extern "C" int (__stdcall *g_write_turn_message)(BYTE **message, int *size, int *room);
+extern "C" int (__stdcall *g_make_turn)();
+extern "C" int (__stdcall *g_carry_out_turn)();
+extern "C" int (__stdcall *g_check_turn_tick)();
+extern "C" int (__stdcall *g_check_lost_machines)(BYTE machine);
+extern "C" int __stdcall take_transport_message_as_decider(const Message *message, int size);
 
 // --- what all of it uses -----------------------------------------------------
 
@@ -206,7 +209,7 @@ static __forceinline int ticks_late()
 static __forceinline BYTE machine_number(DWORD id)
 {
     for (int i = 0; i < g_session_players.count; i++)
-        if (g_session_players.elements[i].field_0 == id)
+        if (g_session_players.elements[i].number == id)
             return g_session_players.elements[i].machine_number;
     return 0xff;
 }
@@ -214,10 +217,10 @@ static __forceinline BYTE own_number() { return machine_number(g_own_player); }
 
 // The next message no later than so long after the last
 #define SEND_WITHIN(wait)                                       \
-    if (g_last_message_time > time_now() - DAT_00a3e9c8 + (wait))  \
-        g_last_message_time = time_now() - DAT_00a3e9c8 + (wait);
+    if (g_last_message_time > time_now() - g_message_interval + (wait)) \
+        g_last_message_time = time_now() - g_message_interval + (wait);
 
-static __forceinline void heard_now() { DAT_00a3e9a0 = g_others_heard_at = time_now(); }
+static __forceinline void heard_now() { g_wait_start_time = g_others_heard_at = time_now(); }
 
 static __forceinline bool goes_on() { return WaitForSingleObject(g_not_paused_event.handle, 0)
                                      == WAIT_OBJECT_0; }
@@ -271,9 +274,9 @@ static __forceinline void free_sizes(NumberArray *sizes)
 static __forceinline void remove_machine(int index)
 {
     int moved = g_session_players.count - (index + 1);
-    g_session_players.elements[index].field_4.destroy();
+    g_session_players.elements[index].name.destroy();
     if (moved)
-        memcpy(&g_session_players.elements[index], &g_session_players.elements[index + 1], moved * sizeof(Type_0068fbf0));
+        memcpy(&g_session_players.elements[index], &g_session_players.elements[index + 1], moved * sizeof(SessionMachine));
     g_session_players.count--;
     g_players_changed = 1;
 }
@@ -321,7 +324,11 @@ static __forceinline void show_text()
 {
     if (g_turn_flags & TURNS_TEXT) {
         g_turn_flags &= ~TURNS_TEXT;
-        FUN_00657b80(DAT_00a3e8c0.buffer->text);
+#ifdef PORT                                 // mend: drawn
+        if (moon_leave_to_frame(SHOWS_TEXT))
+            return;
+#endif
+        end_game_with_text(g_turn_end_text.buffer->text);
     }
 }
 
@@ -415,7 +422,7 @@ static __forceinline void take_file(const BYTE *part, int size, DWORD from)
             && g_transfers.elements[i]->message_on_way == -1)
             break;
     if (i >= 0) {
-        int more = FUN_006978a0(g_transfers.elements[i], part + 4, size - 4);
+        int more = take_file_part(g_transfers.elements[i], part + 4, size - 4);
         if (!more || g_transfers.elements[i]->parts_done == -1) {
             tell_transfer_progress(g_transfers.elements[i]->number, from, g_transfers.elements[i]->parts_done
                                    == -1);
@@ -443,6 +450,12 @@ static __forceinline int seconds_left(const unsigned __int64 &since, const unsig
 // Who is waited for, and how long yet, shown
 extern "C" void show_waiting_for()
 {
+#ifdef PORT                                 // mend: drawn
+    // Not by the thread that receives messages: the main one lays out texts
+    // meanwhile, with the same buffers
+    if (moon_leave_to_frame(SHOWS_WAITED_FOR))
+        return;
+#endif
     WideText text;
     text.init();
     if (g_turn_flags & TURNS_STOPPED || g_waited_player == 0xfe) {
@@ -451,13 +464,13 @@ extern "C" void show_waiting_for()
         text.assign(g_empty_wide_text);
     } else if (g_waited_player < 16) {
         if (g_players[g_waited_player]) {
-            int left = seconds_left(DAT_00a3e9a0, DAT_00a3e818);
+            int left = seconds_left(g_wait_start_time, g_wait_limit);
             format_language_text(&text, g_waiting_for_player_s_i_key, g_player_name_colours[g_waited_player],
                                  g_players[g_waited_player]->name_characters(), left);
         }
     } else {
         format_language_text(&text, g_waiting_for_initialisation_i_key,
-                             seconds_left(DAT_00a3e9a0, DAT_00a3e810));
+                             seconds_left(g_wait_start_time, g_first_turn_wait_limit));
     }
     show_lasting_text(text.buffer->text, 0);
     text.release();
@@ -466,10 +479,10 @@ extern "C" void show_waiting_for()
 // --- a machine that follows ----------------------------------------------------
 
 extern "C" int __stdcall write_following_state(int turn);
-extern "C" int __stdcall FUN_0069dca0();
+extern "C" int __stdcall start_deciding();
 
 // A message, or a part of one, received from a machine
-extern "C" int __stdcall FUN_0069a0d0(const BYTE *message, int size, DWORD from)
+extern "C" int __stdcall take_message_as_follower(const BYTE *message, int size, DWORD from)
 {
     int code = read_int(message);
     message += 4;
@@ -525,7 +538,7 @@ extern "C" int __stdcall FUN_0069a0d0(const BYTE *message, int size, DWORD from)
             && g_turns.elements[g_next_turn].turn == g_turn_number) {
             go_on();
             ticks_late();
-            FUN_0040b3a0(DAT_00752e5c, DAT_00752e64);
+            adjust_tick_length(g_network_up, g_network_up_1);
         }
     } else if (code == PART_HAVE) {
         // The turns before one aren't needed any more
@@ -575,7 +588,7 @@ extern "C" int __stdcall FUN_0069a0d0(const BYTE *message, int size, DWORD from)
                         if (g_orders_without_turn.elements[i].turn != read_int(wanted))
                             break;
                         g_orders_without_turn.elements[i].turn = -1 - g_orders_without_turn.elements[i].turn;
-                        SEND_WITHIN(DAT_00a3e768)
+                        SEND_WITHIN(g_missing_order_wait_limit)
                     }
                 }
             }
@@ -583,7 +596,7 @@ extern "C" int __stdcall FUN_0069a0d0(const BYTE *message, int size, DWORD from)
     } else if (code == PART_SEVERAL) {
         while (size) {
             int part = read_int(message);
-            FUN_0069a0d0(message + 4, part - 4, from);
+            take_message_as_follower(message + 4, part - 4, from);
             message += part;
             size -= part;
         }
@@ -593,7 +606,7 @@ extern "C" int __stdcall FUN_0069a0d0(const BYTE *message, int size, DWORD from)
 
 // The next message to the one that decides, put after what's in one; whether
 // it must arrive
-extern "C" int __stdcall FUN_0069a900(BYTE **message, int *size, int *room)
+extern "C" int __stdcall write_message_as_follower(BYTE **message, int *size, int *room)
 {
     int sure = 0;
     unsigned more = 0;
@@ -609,9 +622,9 @@ extern "C" int __stdcall FUN_0069a900(BYTE **message, int *size, int *room)
     int ahead = ticks_late() - 2 + g_ticks_left_in_turn;
     if (g_ticks_allowed_late > g_ticks_a_turn)
         ahead += g_ticks_allowed_late / 2;
-    int most = g_ticks_a_second * DAT_00a3e9c0;
-    if (most < DAT_00a3e758 * g_ticks_a_turn)
-        most = DAT_00a3e758 * g_ticks_a_turn;
+    int most = g_ticks_a_second * g_seconds_asked_ahead;
+    if (most < g_turns_asked_ahead * g_ticks_a_turn)
+        most = g_turns_asked_ahead * g_ticks_a_turn;
     if (ahead > most)
         ahead = most;
     ahead += g_turn_number * g_ticks_a_turn;
@@ -642,7 +655,7 @@ extern "C" int __stdcall FUN_0069a900(BYTE **message, int *size, int *room)
         more += 8 + missing * 4;
     send_again(&g_orders_without_turn, &sizes, &more);
     more += 16;
-    if (more == 8 + 16 && time_now() < g_last_message_time + DAT_00a3e9c8) {
+    if (more == 8 + 16 && time_now() < g_last_message_time + g_message_interval) {
         free_sizes(&sizes);
         return 0;
     }
@@ -709,7 +722,7 @@ extern "C" int __stdcall FUN_0069a900(BYTE **message, int *size, int *room)
         }
     }
     if ((sure || g_waited_player != 0xff || g_turn_flags & (TURNS_PAUSED | TURNS_PAUSE_ASKED))
-        && time_now() - DAT_00a3e830 > DAT_00a3e778) {
+        && time_now() - g_last_guaranteed_message_time > g_guaranteed_message_interval) {
         free_sizes(&sizes);
         return 1;
     }
@@ -718,7 +731,7 @@ extern "C" int __stdcall FUN_0069a900(BYTE **message, int *size, int *room)
 }
 
 // The next turn's orders carried out
-extern "C" int __stdcall FUN_0069b030()
+extern "C" int __stdcall carry_out_turn_as_follower()
 {
     if (g_turn_flags & TURNS_PAUSED) {
         if (g_interface)
@@ -728,7 +741,7 @@ extern "C" int __stdcall FUN_0069b030()
         if (!(g_turn_flags & TURNS_WAITING))
             heard_now();
         g_turn_flags |= TURNS_WAITING;
-        DAT_00a3e7e0.FUN_006a0cc0(0, -1, 1);
+        g_unused_orders.set_size(0, -1, 1);
     }
     if (g_waited_player != 0xff) {
         g_waited_player = 0xff;
@@ -742,8 +755,8 @@ extern "C" int __stdcall FUN_0069b030()
             g_interface->message_received(orders->bytes, orders->size, orders->machine & 0xf);
     }
     if (g_turn_flags & TURNS_WAITING && g_turn_number == g_next_order_numbers[0] - 1) {
-        if (g_last_message_time > time_now() + (DAT_00a3e770 - DAT_00a3e9c8))
-            g_last_message_time = time_now() + (DAT_00a3e770 - DAT_00a3e9c8);
+        if (g_last_message_time > time_now() + (g_new_order_wait_limit - g_message_interval))
+            g_last_message_time = time_now() + (g_new_order_wait_limit - g_message_interval);
     }
 #ifdef PORT                                 // mend: behind
     // (it may be ahead of the one that decides now)
@@ -760,7 +773,7 @@ extern "C" int __stdcall FUN_0069b030()
 }
 
 // A tick: the game stopped before a turn that hasn't come
-extern "C" int __stdcall FUN_0069b280()
+extern "C" int __stdcall check_tick_as_follower()
 {
     int turn = g_turn_number;
     int i;
@@ -772,7 +785,7 @@ extern "C" int __stdcall FUN_0069b280()
     }
     if (turn > g_turn_number
         && (turn - g_turn_number - 1) * g_ticks_a_turn + g_ticks_left_in_turn > g_ticks_allowed_late + 2)
-        FUN_0040b3a0(DAT_00752e60, DAT_00752e68);
+        adjust_tick_length(g_network_down, g_network_down_1);
     // How many should have come, which nothing uses
     int ahead = ticks_late() - 2 + (g_ticks_a_turn * g_turn_number - g_ticks_left_in_turn);
     if (g_ticks_allowed_late > g_ticks_a_turn)
@@ -789,18 +802,18 @@ extern "C" int __stdcall FUN_0069b280()
         ResetEvent(g_not_paused_event.handle);
         heard_now();
         g_ticks_to_next_message = 0;
-        SetEvent(DAT_00a3e9a8);
+        SetEvent(g_turn_thread_wake_event);
     }
     return 1;
 }
 
 // Whether the one that decides is still there: the game ends without it
-extern "C" int __stdcall FUN_0069b450(int a)
+extern "C" int __stdcall check_decider_is_there(int a)
 {
     ByteText unused;
     unused.init();
     if ((g_turn_flags & 0xf) == 0xd) {
-        unsigned __int64 wait = g_turn_number == 1 ? DAT_00a3e810 : DAT_00a3e818;
+        unsigned __int64 wait = g_turn_number == 1 ? g_first_turn_wait_limit : g_wait_limit;
         if (time_now() - g_others_heard_at > wait / 100 && !(g_turn_flags & TURNS_PAUSED) && !goes_on()
             && g_waited_player == 0xff) {
             g_waited_player = machine_number(g_deciding_player);
@@ -808,9 +821,10 @@ extern "C" int __stdcall FUN_0069b450(int a)
                 g_waited_player = 0xfe;
         }
         show_waiting_for();
-        wait = g_turn_flags & TURNS_STOPPED ? DAT_00a3e808 : g_turn_number == 1 ? DAT_00a3e810 : DAT_00a3e818;
+        wait = g_turn_flags & TURNS_STOPPED ? g_takeover_wait_limit : g_turn_number == 1
+            ? g_first_turn_wait_limit : g_wait_limit;
         if (time_now() - g_others_heard_at > wait && !(g_turn_flags & TURNS_PAUSED) && !goes_on()) {
-            FUN_00657b80(0);
+            end_game_with_text(0);
             unused.release();
             return 0;
         }
@@ -843,7 +857,7 @@ static __forceinline void part_sent(const SentMessage *message)
     if (message->result) {
         tell_transfer_progress(g_transfers.elements[i]->number, g_own_player, 0);
     } else {
-        int more = FUN_006976e0(g_transfers.elements[i]);
+        int more = send_next_file_part(g_transfers.elements[i]);
         if (more < 0)
             tell_transfer_progress(g_transfers.elements[i]->number, g_own_player, 0);
         else if (more == 0)
@@ -853,8 +867,8 @@ static __forceinline void part_sent(const SentMessage *message)
     }
     if (i < g_transfers.count)
         remove_file(i);
-    while (FileSending *file = FUN_006973a0()) {
-        if (FUN_006976e0(file) < 0) {
+    while (FileSending *file = next_transfer_to_send()) {
+        if (send_next_file_part(file) < 0) {
             tell_transfer_progress(file->number, g_own_player, 0);
             for (i = 0; i < g_transfers.count; i++) {
                 if (g_transfers.elements[i] == file) {
@@ -886,7 +900,7 @@ static __forceinline BufferStream *memory_stream(BYTE *data, int size)
 }
 
 // One of DirectPlay's own messages, to a machine that follows
-extern "C" int __stdcall FUN_00699b70(const Message *message, int size)
+extern "C" int __stdcall take_transport_message_as_follower(const Message *message, int size)
 {
     ByteText unused;
     unused.init();
@@ -894,7 +908,7 @@ extern "C" int __stdcall FUN_00699b70(const Message *message, int size)
     switch (message->type) {
     case MESSAGE_HOST:
         if (g_turn_flags & TURNS_RUNNING) {
-            int result = FUN_0069dca0();
+            int result = start_deciding();
             unused.release();
             return result;
         }
@@ -911,16 +925,16 @@ extern "C" int __stdcall FUN_00699b70(const Message *message, int size)
                 show_waiting_for();
             }
             for (i = g_session_players.count - 1; i >= 0; i--)
-                if (g_session_players.elements[i].field_0 == gone->id)
+                if (g_session_players.elements[i].number == gone->id)
                     break;
             if (i >= 0) {
                 if (gone->id == g_deciding_player)
-                    DAT_00a3e820 = g_session_players.elements[i].machine_number;
+                    g_lost_deciding_machine = g_session_players.elements[i].machine_number;
                 remove_machine(i);
             }
         }
         if (g_own_player == gone->id)
-            FUN_00657b80(0);
+            end_game_with_text(0);
         break;
     }
     case MESSAGE_DATA: {
@@ -932,8 +946,8 @@ extern "C" int __stdcall FUN_00699b70(const Message *message, int size)
             if (id == g_own_player)
                 break;
             for (i = 0; i < g_session_players.count; i++) {
-                if (g_session_players.elements[i].field_0 == ((const DataMessage *)message)->id) {
-                    DWORD count = machine_data(g_session_players.elements[i].field_0, data);
+                if (g_session_players.elements[i].number == ((const DataMessage *)message)->id) {
+                    DWORD count = machine_data(g_session_players.elements[i].number, data);
                     if (count) {
                         ObjectStream stream;
                         stream.construct_on(memory_stream(data, count));
@@ -965,7 +979,7 @@ extern "C" int __stdcall FUN_00699b70(const Message *message, int size)
             }
         }
         g_players_changed = 1;
-        DAT_00a3e9e0 = time_now();
+        g_host_last_heard = time_now();
         time_now();
         break;
     }
@@ -1023,7 +1037,7 @@ static int last_order_in_turns(BYTE machine)
 
 // What a machine that followed another tells this one, which decides now: the
 // turns it has, and its orders
-extern "C" int __stdcall FUN_0069e7f0(const BYTE *message, int size, BYTE machine)
+extern "C" int __stdcall take_state_of_follower(const BYTE *message, int size, BYTE machine)
 {
     TurnOrders orders;
     int part = read_int(message);
@@ -1140,7 +1154,7 @@ extern "C" int __stdcall FUN_0069e7f0(const BYTE *message, int size, BYTE machin
 }
 
 // A message, or a part of one, received from a machine
-extern "C" int __stdcall FUN_0069be20(const BYTE *message, int size, DWORD from)
+extern "C" int __stdcall take_message_as_decider(const BYTE *message, int size, DWORD from)
 {
     TurnOrders orders;
     int code = read_int(message);
@@ -1208,7 +1222,7 @@ extern "C" int __stdcall FUN_0069be20(const BYTE *message, int size, DWORD from)
                 orders.bytes = 0;
                 g_orders_without_turn.set_size(j + 1, -1, 1);
                 g_orders_without_turn.elements[j] = orders;
-                SEND_WITHIN(DAT_00a3e768)
+                SEND_WITHIN(g_missing_order_wait_limit)
             }
         }
     } else if (code == PART_FILE) {
@@ -1238,13 +1252,16 @@ extern "C" int __stdcall FUN_0069be20(const BYTE *message, int size, DWORD from)
                     g_turn_flags &= ~TURNS_WAITED_FOR;
                     g_ticks_start_now = 1;
                     go_on();
+#ifdef PORT                                 // mend: drawn
+                    if (!moon_leave_to_frame(SHOWS_GOES_ON))
+#endif
                     if (g_interface)
                         g_interface->resume_or_refresh(1);
                 }
             }
             break;
         case STATE_HAS:
-            FUN_0069e7f0(message + 4, size - 4, machine);
+            take_state_of_follower(message + 4, size - 4, machine);
             break;
         }
     } else if (code == PART_AGAIN) {
@@ -1256,14 +1273,14 @@ extern "C" int __stdcall FUN_0069be20(const BYTE *message, int size, DWORD from)
                         break;
                     if (g_turns.elements[i].turn >= 0)
                         g_turns.elements[i].turn = -1 - g_turns.elements[i].turn;
-                    SEND_WITHIN(DAT_00a3e760)
+                    SEND_WITHIN(g_missing_turn_wait_limit)
                 }
             }
         }
     } else if (code == PART_SEVERAL) {
         while (size) {
             int part = read_int(message);
-            FUN_0069be20(message + 4, part - 4, from);
+            take_message_as_decider(message + 4, part - 4, from);
             message += part;
             size -= part;
         }
@@ -1273,7 +1290,7 @@ extern "C" int __stdcall FUN_0069be20(const BYTE *message, int size, DWORD from)
 
 // The next message to all the others, put after what's in one; whether it
 // must arrive
-extern "C" int __stdcall write_deciding_state(BYTE **message, int *size, int *room)
+extern "C" int __stdcall write_message_as_decider(BYTE **message, int *size, int *room)
 {
     unsigned more = 0;
     NumberArray sizes;
@@ -1369,7 +1386,8 @@ extern "C" int __stdcall write_deciding_state(BYTE **message, int *size, int *ro
                   (g_turns.count ? number_of(g_turns.elements[0].turn) : g_turn_number) - 1);
         (*message)[at + 12] = g_waited_player;
     }
-    if (g_turn_flags & (TURNS_PAUSED | TURNS_PAUSE_ASKED) && time_now() - DAT_00a3e830 > DAT_00a3e778) {
+    if (g_turn_flags & (TURNS_PAUSED | TURNS_PAUSE_ASKED) && time_now()
+        - g_last_guaranteed_message_time > g_guaranteed_message_interval) {
         free_sizes(&sizes);
         return 1;
     }
@@ -1378,7 +1396,7 @@ extern "C" int __stdcall write_deciding_state(BYTE **message, int *size, int *ro
 }
 
 // The next turn made of the orders that have come
-extern "C" int __stdcall FUN_0069cff0()
+extern "C" int __stdcall make_turn()
 {
     int i;
     for (i = 0; i < g_turns.count; i++) {
@@ -1416,7 +1434,7 @@ extern "C" int __stdcall FUN_0069cff0()
         g_next_order_number++;
     }
     if (g_turn_flags & TURNS_WAITING && !(g_turn_flags & TURNS_WAITED_FOR)
-        && number_of(g_turns.elements[0].turn) >= g_turn_number - DAT_00a3e754) {
+        && number_of(g_turns.elements[0].turn) >= g_turn_number - g_turns_ahead_limit) {
         g_turn_flags &= ~TURNS_WAITING;
         g_ticks_start_now = 1;
     }
@@ -1434,7 +1452,7 @@ extern "C" int __stdcall FUN_0069cff0()
 }
 
 // The next turn's orders carried out
-extern "C" int __stdcall FUN_0069d320()
+extern "C" int __stdcall carry_out_turn_as_decider()
 {
     if (g_waited_player != 0xff && !(g_turn_flags & TURNS_WAITING)) {
         g_waited_player = 0xff;
@@ -1464,15 +1482,15 @@ extern "C" int __stdcall FUN_0069d320()
         }
     }
     g_next_turn++;
-    if (!(g_turn_flags & TURNS_TOLD) && g_next_turn > DAT_00a3e7cc / g_ticks_a_turn) {
+    if (!(g_turn_flags & TURNS_TOLD) && g_next_turn > g_ticks_until_lobby_told / g_ticks_a_turn) {
         g_turn_flags |= TURNS_TOLD;
-        FUN_006954b0(1);
+        tell_lobby_of_game(1);
     }
     return 1;
 }
 
 // A tick: the game stopped while a machine is too far behind
-extern "C" int __stdcall FUN_0069d590()
+extern "C" int __stdcall check_tick_as_decider()
 {
     ByteText unused;
     unused.init();
@@ -1480,7 +1498,7 @@ extern "C" int __stdcall FUN_0069d590()
     if (g_ticks_left_in_turn <= 1
         && (g_turn_flags & TURNS_WAITED_FOR
             || g_turns.count
-                   && number_of(g_turns.elements[0].turn) < g_turn_number - DAT_00a3e754)) {
+                   && number_of(g_turns.elements[0].turn) < g_turn_number - g_turns_ahead_limit)) {
         if (!(g_turn_flags & TURNS_WAITING)) {
             if (!(g_turn_flags & TURNS_WAITED_FOR)) {
                 for (i = 0; i < 16; i++) {
@@ -1493,7 +1511,7 @@ extern "C" int __stdcall FUN_0069d590()
             g_turn_flags |= TURNS_WAITING;
             heard_now();
             g_ticks_to_next_message = 0;
-            SetEvent(DAT_00a3e9a8);
+            SetEvent(g_turn_thread_wake_event);
         }
     }
     if (g_ticks_left_in_turn == 2) {
@@ -1525,7 +1543,7 @@ extern "C" int __stdcall FUN_0069d590()
 
 // A machine is gone, or with 0xff those that have been waited for too long;
 // whether none is
-extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
+extern "C" int __stdcall remove_lost_machines(BYTE machine)
 {
     int removed = 0;
     BYTE gone = 0xff;
@@ -1535,7 +1553,7 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
     do {
         if (machine == 0xff) {
             if (g_turn_flags & TURNS_STOPPED) {
-                if (time_now() - g_others_heard_at <= DAT_00a3e818)
+                if (time_now() - g_others_heard_at <= g_wait_limit)
                     break;
                 for (i = 0; i < 16; i++)
                     if (g_next_order_numbers[i] == INT_MIN)
@@ -1557,7 +1575,7 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
                 show_waiting_for();
                 if (!(g_turn_flags & TURNS_WAITING) || !g_turns.count)
                     break;
-                unsigned __int64 wait = g_turn_number == 1 ? DAT_00a3e810 : DAT_00a3e818;
+                unsigned __int64 wait = g_turn_number == 1 ? g_first_turn_wait_limit : g_wait_limit;
                 if (time_now() - g_others_heard_at <= wait)
                     break;
             }
@@ -1604,15 +1622,18 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
             }
         }
 #endif
+#ifdef PORT                                 // mend: drawn
+        if (!moon_leave_gone_to_frame(gone))
+#endif
         if (g_interface)
-            g_interface->FUN_004866b0(gone);
+            g_interface->send_machine_gone(gone);
         for (i = 0; i < g_session_players.count; i++)
             if (g_session_players.elements[i].machine_number == gone)
                 break;
         if (i < g_session_players.count) {
-            DWORD id = g_session_players.elements[i].field_0;
+            DWORD id = g_session_players.elements[i].number;
             if (g_own_player == id) {
-                FUN_0067d650(0);
+                end_session(0);
             } else {
                 remove_machine(i);
                 g_turn_transport->DestroyPlayer(id);
@@ -1639,7 +1660,10 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
     }
     if (g_turn_flags & TURNS_TEXT && last_missing() < 0) {
         g_turn_flags &= ~TURNS_TEXT;
-        FUN_00657b80(DAT_00a3e8c0.buffer->text);
+#ifdef PORT                                 // mend: drawn
+        if (!moon_leave_to_frame(SHOWS_TEXT))
+#endif
+        end_game_with_text(g_turn_end_text.buffer->text);
     }
     return !removed;
 }
@@ -1691,23 +1715,26 @@ static __forceinline int take_back(int turn)
 }
 
 // This machine decides from now on
-extern "C" int __stdcall FUN_0069dca0()
+extern "C" int __stdcall start_deciding()
 {
-    DAT_00a3e924 = FUN_0069b640;
-    DAT_00a3e920 = FUN_0069be20;
-    DAT_00a3e91c = write_deciding_state;
-    DAT_00a3e918 = FUN_0069cff0;
-    DAT_00a3e914 = FUN_0069d320;
-    DAT_00a3e910 = FUN_0069d590;
-    DAT_00a3e90c = FUN_0069d7e0;
+    g_take_transport_message = take_transport_message_as_decider;
+    g_take_turn_message = take_message_as_decider;
+    g_write_turn_message = write_message_as_decider;
+    g_make_turn = make_turn;
+    g_carry_out_turn = carry_out_turn_as_decider;
+    g_check_turn_tick = check_tick_as_decider;
+    g_check_lost_machines = remove_lost_machines;
     g_turn_flags = g_turn_flags & ~3 | TURNS_STOPPED | TURNS_RUNNING | TURNS_NETWORK;
     show_waiting_for();
+#ifdef PORT                                 // mend: drawn
+    if (!moon_leave_to_frame(SHOWS_PAUSE))
+#endif
     if (g_interface)
         g_interface->show_pause_if_paused(1);
     g_others_heard_at = time_now();
-    if (DAT_00a3e820 != 0xff)
-        FUN_0069d7e0(DAT_00a3e820);
-    DAT_00a3e820 = 0xff;
+    if (g_lost_deciding_machine != 0xff)
+        remove_lost_machines(g_lost_deciding_machine);
+    g_lost_deciding_machine = 0xff;
     int turn;
     int i;
     first_turn(&turn, &i);
@@ -1859,21 +1886,21 @@ extern "C" int __stdcall write_following_state(int from)
 
 // --- the machines -----------------------------------------------------------------
 
-static __forceinline void construct_elements(Type_0068fbf0 *elements, int count)
+static __forceinline void construct_elements(SessionMachine *elements, int count)
 {
-    memset(elements, 0, count * sizeof(Type_0068fbf0));
+    memset(elements, 0, count * sizeof(SessionMachine));
     for (; count; count--, elements++)
         if (elements)
             elements->construct();
 }
-static __forceinline void destruct_elements(Type_0068fbf0 *elements, int count)
+static __forceinline void destruct_elements(SessionMachine *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
 // One of DirectPlay's own messages, to the machine that decides
-extern "C" int __stdcall FUN_0069b640(const Message *message, int size)
+extern "C" int __stdcall take_transport_message_as_decider(const Message *message, int size)
 {
     ByteText unused;
     unused.init();
@@ -1884,7 +1911,7 @@ extern "C" int __stdcall FUN_0069b640(const Message *message, int size)
         if (made->kind != 1)
             break;
         for (i = g_session_players.count - 1; i >= 0; i--)
-            if (made->id == g_session_players.elements[i].field_0)
+            if (made->id == g_session_players.elements[i].number)
                 break;
         if (i >= 0)
             break;
@@ -1893,12 +1920,12 @@ extern "C" int __stdcall FUN_0069b640(const Message *message, int size)
         wide.make(made->name);
         ByteText name;
         wide.to_bytes(&name);
-        g_session_players.elements[g_session_players.count - 1].field_4.ref(&name);
+        g_session_players.elements[g_session_players.count - 1].name.ref(&name);
         name.destroy();
         wide.destroy();
-        g_session_players.elements[g_session_players.count - 1].field_0 = made->id;
-        g_session_players.elements[g_session_players.count - 1].field_10 = time_now();
-        g_session_players.elements[g_session_players.count - 1].field_8 = 1;
+        g_session_players.elements[g_session_players.count - 1].number = made->id;
+        g_session_players.elements[g_session_players.count - 1].last_heard = time_now();
+        g_session_players.elements[g_session_players.count - 1].data_changed = 1;
         break;
     }
     case MESSAGE_DESTROYED: {
@@ -1907,14 +1934,14 @@ extern "C" int __stdcall FUN_0069b640(const Message *message, int size)
             break;
         BYTE number = machine_number(gone->id);
         for (i = g_session_players.count - 1; i >= 0; i--)
-            if (g_session_players.elements[i].field_0 == gone->id)
+            if (g_session_players.elements[i].number == gone->id)
                 break;
         if (i >= 0)
             remove_machine(i);
         if (g_turn_flags & TURNS_RUNNING && gone->kind == 1 && number != 0xff)
-            FUN_0069d7e0(number);
+            remove_lost_machines(number);
         if (g_own_player == gone->id)
-            FUN_00657b80(0);
+            end_game_with_text(0);
         break;
     }
     case MESSAGE_DATA: {
@@ -1922,11 +1949,11 @@ extern "C" int __stdcall FUN_0069b640(const Message *message, int size)
         if (data->id == g_own_player)
             break;
         for (i = g_session_players.count - 1; i >= 0; i--)
-            if (g_session_players.elements[i].field_0 == data->id)
+            if (g_session_players.elements[i].number == data->id)
                 break;
         if (i >= 0) {
-            g_session_players.elements[i].field_8 = 1;
-            g_session_players.elements[i].field_10 = time_now();
+            g_session_players.elements[i].data_changed = 1;
+            g_session_players.elements[i].last_heard = time_now();
             time_now();
         }
         break;

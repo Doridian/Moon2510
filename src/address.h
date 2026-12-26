@@ -1,6 +1,6 @@
 // An address in a 32-bit word. The original keeps one in many: an object in
 // a script's variable, a text in a parameter record, what a dialog's
-// procedure is given. For VC6 the word is the address. In a 64-bit build it's
+// procedure is given. For VC6 the word is the address. In the port it's
 // a handle (port/runtime/addresses.cpp): the same one for the same address
 // until its block is given back, 0 for none; a wrong or an old one gives 0
 // and says so. Addresses under 64 K, which are numbers, stand for themselves.
@@ -9,11 +9,6 @@
 
 #ifdef PORT
 #include <stdint.h>
-#endif
-
-#if defined(PORT) && UINTPTR_MAX > 0xffffffff
-
-#define ADDRESS_HANDLES
 
 extern "C" int word_of_address(const void *address);
 extern "C" void *address_of_word(int word);

@@ -26,16 +26,16 @@ extern "C" void __stdcall FUN_00547ac0(int)
 {
 }
 
-// Their argument handed to 0x619740 as text, which formats its arguments
+// Their argument handed to print_console as text, which formats its arguments
 // into 256 bytes and walks the characters (other natives call it too): a
 // string with "%s" (00754e48), an integer with "%d" (Lost Souls' 0075eacc)
 extern "C" void __cdecl print_console(const char *format, ...);
-extern "C" const char DAT_00754e48[];
+extern "C" const char g_string_format[];
 extern "C" const char LSDAT_0075eacc[];
 
 extern "C" void __stdcall PrintString(const char *text)
 {
-    print_console(DAT_00754e48, text);
+    print_console(g_string_format, text);
 }
 
 extern "C" void __stdcall PrintNumber(int value)
@@ -47,7 +47,7 @@ extern "C" void __stdcall PrintNumber(int value)
 typedef ADDRESS_FIELD(CountedObject) ScriptObject;
 
 // The stream a script's state is saved to or loaded from: read_running_script and
-// write_running_script set it (0x6d1e20) before the script's variables go through it,
+// write_running_script set it (set_script_state_stream) before the script's variables go through it,
 // each type's through its first helper, given the variable
 extern "C" Stream *g_script_state_stream;
 
@@ -63,7 +63,7 @@ extern "C" void __stdcall ScriptHelper_SerializeInt(int *variable)
 }
 
 // A player variable: players aren't counted, so the one read replaces it
-#ifdef ADDRESS_HANDLES
+#ifdef PORT
 extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
 {
     if (g_script_state_stream->mode & 1) {
@@ -85,7 +85,7 @@ extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
 
 // A variable of a counted type: the object it holds let go of before one is
 // read into it
-#ifdef ADDRESS_HANDLES
+#ifdef PORT
 extern "C" void __stdcall ScriptHelper_SerializeCounted(ScriptObject *variable)
 {
     if (g_script_state_stream->mode & 1) {

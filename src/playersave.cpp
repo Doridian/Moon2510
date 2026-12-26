@@ -78,7 +78,7 @@ static __forceinline void read_list(Stream *stream, A *&list)
     }
 }
 
-int PlayerPart::FUN_004c7ce0(Stream *stream)
+int PlayerPart::write(Stream *stream)
 {
     if (!((SavedObject *)this)->SavedObject::write(stream))
         return 0;
@@ -94,7 +94,7 @@ int PlayerPart::FUN_004c7ce0(Stream *stream)
     check(stream, slot_of(sources)->write(stream));
     check(stream, slot_of(buildings)->write(stream));
     check(stream, slot_of(carried_buildings)->write(stream));
-    check(stream, slot_of(field_34)->write(stream));
+    check(stream, slot_of(copulas)->write(stream));
     check(stream, slot_of(unit_lists)->write(stream));
     write_value(stream, field_3c);
     check(stream, slot_of(vehicles)->write(stream));
@@ -107,20 +107,20 @@ int PlayerPart::FUN_004c7ce0(Stream *stream)
     }
     write_value(stream, money);
     write_value(stream, message_time);
-    check(stream, (&message_times)->FUN_0054fa00(stream));
+    check(stream, (&message_times)->write(stream));
     write_value(stream, last_message_tick);
-    check(stream, (&waiting_messages)->FUN_004d1c80(stream));
+    check(stream, (&waiting_messages)->write(stream));
     check(stream, (&objects_to_supply)->write(stream));
     write_value(stream, has_waiting_order);
-    check(stream, (&pending_orders)->FUN_004d2070(stream));
+    check(stream, (&pending_orders)->write(stream));
     stream->write_object(transport_centre);
     write_value(stream, can_send_money);
-    write_value(stream, field_128);
+    write_value(stream, headquarters_tasks);
     stream->write_object((CountedObject *)ai);
-    write_value(stream, field_130);
-    FUN_00526460(stream, &statistics);
-    write_list(stream, field_280);
-    write_value(stream, field_284);
+    write_value(stream, is_in_statistics);
+    write_part_statistics(stream, &statistics);
+    write_list(stream, laser_walls);
+    write_value(stream, near_building_turn);
     check(stream, (&disabled_commands)->write(stream));
     for (int i = 0; i < 0x25; i++)
         write_value(stream, building_recycle_percents[i]);
@@ -134,7 +134,7 @@ static __forceinline SortedValues *new_numbers()
 {
     SortedValues *numbers = (SortedValues *)allocate_cleared(sizeof(SortedValues));
     if (numbers) {
-        numbers->values.FUN_004381b0();
+        numbers->values.construct_ascending();
         numbers->group_id = 0xffffffff;
         return numbers;
     }
@@ -169,7 +169,7 @@ static __forceinline void remove_all(ObjectArray *list)
     list->count = list->room = 0;
 }
 
-int PlayerPart::FUN_004c77c0(Stream *stream)
+int PlayerPart::read(Stream *stream)
 {
     if (!((SavedObject *)this)->SavedObject::read(stream))
         return 0;
@@ -185,10 +185,10 @@ int PlayerPart::FUN_004c77c0(Stream *stream)
     check(stream, slot_of(sources)->read(stream));
     check(stream, slot_of(buildings)->read(stream));
     check(stream, slot_of(carried_buildings)->read(stream));
-    check(stream, slot_of(field_34)->read(stream));
-    check(stream, ((Type_004d29f0 *)&unit_lists)->FUN_004d29f0(stream));
+    check(stream, slot_of(copulas)->read(stream));
+    check(stream, ((SavedUnitListList *)&unit_lists)->read(stream));
     read_value(stream, field_3c);
-    check(stream, ((Type_004d2a60 *)&vehicles)->FUN_004d2a60(stream));
+    check(stream, ((SavedVehicleList *)&vehicles)->read(stream));
     int first;
     read_value(stream, first);
     sorted_values = (SortedValues *)(size_t)first;
@@ -206,18 +206,18 @@ int PlayerPart::FUN_004c77c0(Stream *stream)
     }
     read_value(stream, money);
     read_value(stream, message_time);
-    check(stream, (&message_times)->FUN_0054f930(stream));
+    check(stream, (&message_times)->read(stream));
     if (player->is_shown) {
         int entry = -1;
         switch (player->race) {
         case RACE_UCS:
-            entry = g_parameters.FUN_004ba710(0xb);
+            entry = g_parameters.special_entry_id(0xb);
             break;
         case RACE_ED:
-            entry = g_parameters.FUN_004ba710(0xa);
+            entry = g_parameters.special_entry_id(0xa);
             break;
         case RACE_LC:
-            entry = g_parameters.FUN_004ba710(0xc);
+            entry = g_parameters.special_entry_id(0xc);
             break;
         }
         if (entry != -1)
@@ -227,22 +227,22 @@ int PlayerPart::FUN_004c77c0(Stream *stream)
     } else
         set_voice(voice, g_null_object_part);
     read_value(stream, last_message_tick);
-    check(stream, (&waiting_messages)->FUN_004d1bb0(stream));
+    check(stream, (&waiting_messages)->read(stream));
     check(stream, (&objects_to_supply)->read(stream));
     read_value(stream, has_waiting_order);
-    check(stream, (&pending_orders)->FUN_004d1d20(stream));
+    check(stream, (&pending_orders)->read(stream));
     clear(transport_centre, 0);
     stream->read_object(object(transport_centre));
     read_value(stream, can_send_money);
-    read_value(stream, field_128);
+    read_value(stream, headquarters_tasks);
     if (ai)
         ai->give_up();
     ai = 0;
     stream->read_object(object(ai));
-    read_value(stream, field_130);
-    FUN_005267a0(stream, &statistics);
-    read_list(stream, field_280);
-    read_value(stream, field_284);
+    read_value(stream, is_in_statistics);
+    read_part_statistics(stream, &statistics);
+    read_list(stream, laser_walls);
+    read_value(stream, near_building_turn);
     check(stream, (&disabled_commands)->read(stream));
     for (int i = 0; i < 0x25; i++)
         read_value(stream, building_recycle_percents[i]);
@@ -271,13 +271,13 @@ static __forceinline void read_all(Stream *stream, T *values, int count)
         read_value(stream, values[i]);
 }
 
-int Player::FUN_0046c6e0(Stream *stream)
+int Player::write(Stream *stream)
 {
     int i;
     if (!((SavedObject *)this)->SavedObject::write(stream))
         return 0;
     write_length_text(stream, name_text.buffer->text);
-    write_bytes(stream, &field_1c, sizeof field_1c);
+    write_bytes(stream, &picture, sizeof picture);
     write_value(stream, race);
     write_value(stream, player_bit);
     write_value(stream, number_in_game);
@@ -290,39 +290,39 @@ int Player::FUN_0046c6e0(Stream *stream)
     write_value(stream, neutrals);
     write_value(stream, enemies);
     write_value(stream, control);
-    write_value(stream, field_50);
+    write_value(stream, outlives_level);
     write_value(stream, is_shown);
     for (i = 0; i < 4; i++)
         stream->write_object((CountedObject *)parts[i]);
     check(stream, research->own_write(stream));
     stream->write_object((CountedObject *)research_ai);
-    write_value(stream, field_60);
+    write_value(stream, is_before_first_tick);
     write_value(stream, has_units_limit_set);
     write_value(stream, units_limit);
     write_value(stream, units_limit_used);
     write_value(stream, alliances_offered);
     write_value(stream, alliances_received);
     check(stream, (&alliance_offer_numbers)->write(stream));
-    FUN_0046cda0(stream);
+    write_unseen_cells(stream);
     write_value(stream, money_sent_to_orbit);
     write_value(stream, orbit_send_count);
     write_value(stream, orbit_send_count_told);
     write_value(stream, orbit_messages_told);
     stream->write_object(orbit_building);
     check(stream, slot_of(buildings_waiting_for_transport)->write(stream));
-    check(stream, slot_of(field_a0)->write(stream));
+    check(stream, slot_of(buildings_being_served)->write(stream));
     write_value(stream, building_transports_out);
     write_all(stream, building_transports_by_level, 4);
     write_value(stream, money_transport_out);
     write_list(stream, waiting_money_transports);
     write_value(stream, orbit_transport_out);
-    check(stream, (&money_on_its_way)->FUN_00473ae0(stream));
-    check(stream, (&ordered_vehicles)->FUN_00473d40(stream));
-    check(stream, (&orders_on_their_way)->FUN_00473d40(stream));
+    check(stream, (&money_on_its_way)->write(stream));
+    check(stream, (&ordered_vehicles)->write(stream));
+    check(stream, (&orders_on_their_way)->write(stream));
     write_value(stream, vehicles_awaited);
     write_all(stream, vehicles_awaited_by_level, 4);
     write_value(stream, field_128);
-    check(stream, (&research_queue)->FUN_00473f60(stream));
+    check(stream, (&research_queue)->write(stream));
     write_value(stream, research_index);
     write_list(stream, labs);
     write_value(stream, lab_count);
@@ -341,26 +341,26 @@ int Player::FUN_0046c6e0(Stream *stream)
     write_all(stream, script_data, 20);
     for (i = 0; i < 20; i++)
         stream->write_object(script_units[i]);
-    write_all(stream, field_23c, 20);
-    write_value(stream, field_28c);
-    write_value(stream, field_290);
+    write_all(stream, script_unit_may_be_off_map, 20);
+    write_value(stream, can_give_units);
+    write_value(stream, can_give_money);
     write_value(stream, is_research_paused);
     write_value(stream, is_production_paused);
     check(stream, ((NumberArray *)&special_tab_units)->write(stream));
     write_all(stream, lent_view_ticks, 16);
-    check(stream, (&orders_on_their_way_up)->FUN_00473d40(stream));
+    check(stream, (&orders_on_their_way_up)->write(stream));
     return 1;
 }
 
-// The buildings waiting (the player's +0xb8), which its own function reads:
-// whether there are any, then their array
-int Type_00474c60::FUN_00474c60(Stream *stream)
+// An array of held objects (the money transports that wait) read: whether there
+// are any, then their array
+int WaitingVehicleSlot::read(Stream *stream)
 {
     BYTE present;
     read_value(stream, present);
     if (present) {
-        field_0 = new_array(field_0);
-        field_0->read(stream);
+        array = new_array(array);
+        array->read(stream);
     }
     return 1;
 }
@@ -377,13 +377,13 @@ static __forceinline void read_labs(Stream *stream, ObjectArray *&list)
     }
 }
 
-int Player::FUN_0046bfa0(Stream *stream)
+int Player::read(Stream *stream)
 {
     int i;
     if (!((SavedObject *)this)->SavedObject::read(stream))
         return 0;
     read_wide_string(stream, &name_text);
-    read_bytes(stream, &field_1c, sizeof field_1c);
+    read_bytes(stream, &picture, sizeof picture);
     read_value(stream, race);
     read_value(stream, player_bit);
     read_value(stream, number_in_game);
@@ -396,7 +396,7 @@ int Player::FUN_0046bfa0(Stream *stream)
     read_value(stream, neutrals);
     read_value(stream, enemies);
     read_value(stream, control);
-    read_value(stream, field_50);
+    read_value(stream, outlives_level);
     read_value(stream, is_shown);
     for (i = 0; i < 4; i++)
         stream->read_object(object(parts[i]));
@@ -405,14 +405,14 @@ int Player::FUN_0046bfa0(Stream *stream)
         research_ai->release_reference();
     research_ai = 0;
     stream->read_object(object(research_ai));
-    read_value(stream, field_60);
+    read_value(stream, is_before_first_tick);
     read_value(stream, has_units_limit_set);
     read_value(stream, units_limit);
     read_value(stream, units_limit_used);
     read_value(stream, alliances_offered);
     read_value(stream, alliances_received);
     check(stream, (&alliance_offer_numbers)->read(stream));
-    FUN_0046c660(stream);
+    read_unseen_cells(stream);
     read_value(stream, money_sent_to_orbit);
     read_value(stream, orbit_send_count);
     read_value(stream, orbit_send_count_told);
@@ -420,19 +420,19 @@ int Player::FUN_0046bfa0(Stream *stream)
     clear(orbit_building, 0);
     stream->read_object(object(orbit_building));
     check(stream, slot_of(buildings_waiting_for_transport)->read(stream));
-    check(stream, slot_of(field_a0)->read(stream));
+    check(stream, slot_of(buildings_being_served)->read(stream));
     read_value(stream, building_transports_out);
     read_all(stream, building_transports_by_level, 4);
     read_value(stream, money_transport_out);
-    check(stream, ((Type_00474c60 *)&waiting_money_transports)->FUN_00474c60(stream));
+    check(stream, ((WaitingVehicleSlot *)&waiting_money_transports)->read(stream));
     read_value(stream, orbit_transport_out);
-    check(stream, (&money_on_its_way)->FUN_004739d0(stream));
-    check(stream, (&ordered_vehicles)->FUN_00473bc0(stream));
-    check(stream, (&orders_on_their_way)->FUN_00473bc0(stream));
+    check(stream, (&money_on_its_way)->read(stream));
+    check(stream, (&ordered_vehicles)->read(stream));
+    check(stream, (&orders_on_their_way)->read(stream));
     read_value(stream, vehicles_awaited);
     read_all(stream, vehicles_awaited_by_level, 4);
     read_value(stream, field_128);
-    check(stream, (&research_queue)->FUN_00473dc0(stream));
+    check(stream, (&research_queue)->read(stream));
     read_value(stream, research_index);
     read_labs(stream, labs);
     read_value(stream, lab_count);
@@ -454,16 +454,16 @@ int Player::FUN_0046bfa0(Stream *stream)
         clear(script_units[i], 0);
         stream->read_object(object(script_units[i]));
     }
-    read_all(stream, field_23c, 20);
-    read_value(stream, field_28c);
-    read_value(stream, field_290);
+    read_all(stream, script_unit_may_be_off_map, 20);
+    read_value(stream, can_give_units);
+    read_value(stream, can_give_money);
     read_value(stream, is_research_paused);
     read_value(stream, is_production_paused);
     check(stream, ((NumberArray *)&special_tab_units)->read(stream));
     read_all(stream, lent_view_ticks, 16);
     // None in the older saves
     if (save_is_at_least(10, 1))
-        check(stream, (&orders_on_their_way_up)->FUN_00473bc0(stream));
+        check(stream, (&orders_on_their_way_up)->read(stream));
     else
         remove_all(&orders_on_their_way_up);
     show_loading_step(5);

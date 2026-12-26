@@ -1,6 +1,5 @@
-// The marks on the map's tiles (src/marks.h; vtable 0x736788): the place of
-// the order the player is giving, the orders already given, the buildings'
-// reach.
+// The marks on the map's tiles (src/marks.h): the place of the order the
+// player is giving, the orders already given, the buildings' reach.
 #include <windows.h>
 #include <string.h>
 #include "player.h"
@@ -21,7 +20,9 @@
 #include "transporter.h"
 #include "spans.h"
 #include "arrays.h"
+#include "markkinds.h"
 #include "marks.h"
+#include "orderplace.h"
 #include "mesh.h"
 #include "points.h"
 #include "serial.h"
@@ -35,17 +36,13 @@ static CountedObject *const g_null_object_marks = 0;
 
 // The console's interface.DrawWaterBasePlaces, and whether it's there
 extern "C" int g_draws_water_base_places;
-extern "C" int DAT_00789cb8;
+extern "C" int g_water_base_places_variable_added;
 
 // By tile, a bit: whether OrderMarks::mark_water_base_places has found how it is, and whether it can
 // have a building of kind 7; by layer, how
 extern "C" DWORD g_water_base_checked[0x800];
 extern "C" DWORD g_water_base_possible[0x800];
 extern "C" DWORD g_marked_tiles[2 * 0x800];
-
-// Whether a bridge can begin at a tile, two wide or one
-extern "C" int __stdcall can_begin_wide_bridge(int x, int y, int layer);
-extern "C" int __stdcall can_begin_narrow_bridge(int x, int y, int layer);
 
 // Whether a work can be done at a point (src/builder.cpp)
 extern "C" int __stdcall can_do_work_at(int work, int x, int y, int layer,
@@ -155,11 +152,12 @@ __forceinline void OrderMark::destroy()
     name.construct()
 
 // The console's variable, as the program starts
-extern "C" void FUN_00538180()
+extern "C" void add_water_base_places_variable()
 {
     BYTE made[sizeof(ConsoleEntry)];
     ConsoleEntry *variable = (ConsoleEntry *)made;
-    DAT_00789cb8 = variable->add_int("interface.DrawWaterBasePlaces", g_draws_water_base_places)
+    g_water_base_places_variable_added = variable->add_int("interface.DrawWaterBasePlaces",
+                                                           g_draws_water_base_places)
                        ->add();
     variable->destruct();
 }
@@ -210,7 +208,7 @@ __forceinline void OrderMarks::mark_building(int on)
     mark_footprint(edges, building, &marked_tile, building_direction, tile_states, on);
 }
 
-// Kind 7's place, from one tile to another
+// PLACE_RECTANGLE's place, from one tile to another
 __forceinline void OrderMarks::mark_between(int on)
 {
     int border = marked_part->get_level()->border;
@@ -242,13 +240,14 @@ static __forceinline int fits(int layers, int layer)
 // Whether a bridge's first tile is still to be given
 __forceinline int OrderMarks::waits() const
 {
-    return place_kind == 3 && order_step == 4 || place_kind == 4 && order_step == 6;
+    return place_kind == PLACE_WIDE_BRIDGE && order_step == STEP_WIDE_BRIDGE_START
+        || place_kind == PLACE_NARROW_BRIDGE && order_step == STEP_NARROW_BRIDGE_START;
 }
 
-// The building held is of kind 7, and its places are drawn
+// The building held is a water base, and its places are drawn
 #define DRAWS_WATER                                                             \
-    (g_draws_water_base_places && place_kind == 8 && object &&                  \
-     ((BuildingValues *)object->entry_values)->kind == 7)
+    (g_draws_water_base_places && place_kind == PLACE_BUILDING && object &&                  \
+     ((BuildingValues *)object->entry_values)->kind == BUILDING_WATER_BASE)
 
 // The places found forgotten
 __forceinline void OrderMarks::clear_found()
@@ -300,7 +299,7 @@ OrderMarks *OrderMarks::construct()
     set_vftable(this, &Class_00736788::vftable);
     calls_to_refresh = 0;
     building_entry = -1;
-    order_step = 0;
+    order_step = STEP_NONE;
     building_direction = 0;
     place_layers = 0;
     marked_part = 0;
@@ -383,39 +382,39 @@ void OrderMarks::set_part(PlayerPart *part)
     set_mark_pictures();
 }
 
-void OrderMarks::begin_tile(BYTE layers, int shown, int a)
+void OrderMarks::begin_tile(BYTE layers, int shown, int command)
 {
     place_layers = layers;
     place_shown = shown;
-    place_kind = 0;
+    place_kind = PLACE_TILE;
     find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 1;
+    order_step = STEP_ONLY_PLACE;
     mark_orders(0);
     mark_all(1);
 }
 
-void OrderMarks::begin_area(BYTE layers, int command)
+void OrderMarks::begin_narrow_line(BYTE layers, int command)
 {
     place_layers = layers;
-    place_kind = 1;
+    place_kind = PLACE_NARROW_LINE;
     find_command_marks(command, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 2;
+    order_step = STEP_FIRST_END;
 }
 
-void OrderMarks::begin_second_area(BYTE layers, int command)
+void OrderMarks::begin_wide_line(BYTE layers, int command)
 {
     place_layers = layers;
-    place_kind = 2;
+    place_kind = PLACE_WIDE_LINE;
     find_command_marks(command, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 2;
+    order_step = STEP_FIRST_END;
 }
 
 void OrderMarks::begin_wide_bridge(BYTE layers)
 {
     place_layers = layers;
-    place_kind = 3;
+    place_kind = PLACE_WIDE_BRIDGE;
     find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 4;
+    order_step = STEP_WIDE_BRIDGE_START;
     marked_tile.z = !view_surface();
     g_interface->get_shown_tiles(&shown_tiles);
     mark_bridge_starts(1);
@@ -424,44 +423,44 @@ void OrderMarks::begin_wide_bridge(BYTE layers)
 void OrderMarks::begin_narrow_bridge(BYTE layers)
 {
     place_layers = layers;
-    place_kind = 4;
+    place_kind = PLACE_NARROW_BRIDGE;
     find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 6;
+    order_step = STEP_NARROW_BRIDGE_START;
     marked_tile.z = !view_surface();
     g_interface->get_shown_tiles(&shown_tiles);
     mark_bridge_starts(1);
 }
 
-void OrderMarks::FUN_00539450(BYTE layers)
+void OrderMarks::begin_wide_tunnel(BYTE layers)
 {
     place_layers = layers;
-    place_kind = 5;
+    place_kind = PLACE_WIDE_TUNNEL;
     find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 8;
+    order_step = STEP_WIDE_TUNNEL_START;
 }
 
-void OrderMarks::FUN_00539490(BYTE layers)
+void OrderMarks::begin_narrow_tunnel(BYTE layers)
 {
     place_layers = layers;
-    place_kind = 6;
+    place_kind = PLACE_NARROW_TUNNEL;
     find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 10;
+    order_step = STEP_NARROW_TUNNEL_START;
 }
 
-void OrderMarks::begin_line(BYTE layers, int command)
+void OrderMarks::begin_rectangle(BYTE layers, int command)
 {
     place_layers = layers;
-    place_kind = 7;
+    place_kind = PLACE_RECTANGLE;
     find_command_marks(command, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 2;
+    order_step = STEP_FIRST_END;
 }
 
 void OrderMarks::begin_building(int entry, BYTE layers)
 {
     place_layers = layers;
-    place_kind = 8;
+    place_kind = PLACE_BUILDING;
     find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 1;
+    order_step = STEP_ONLY_PLACE;
     building_entry = entry;
     clear(object, make_map_object(entry, marked_part, 1));
     marked_tile.x = 0;
@@ -476,9 +475,9 @@ void OrderMarks::begin_building(int entry, BYTE layers)
 void OrderMarks::begin_builder_building(MapObject *builder, BYTE layers)
 {
     place_layers = layers;
-    place_kind = 9;
+    place_kind = PLACE_CARRIED_BUILDING;
     find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 1;
+    order_step = STEP_ONLY_PLACE;
     hold(this->builder, builder);
     building_entry = ((BuildingValues *)this->builder->entry_values)->carried_building_entry;
     clear(object, make_map_object(building_entry, marked_part, 1));
@@ -501,66 +500,66 @@ static __forceinline int ground_kinds(MapObject *unit)
 
 // A command's marks: whether it's of an area, the kinds of ground, and the
 // marks where it can and can't be
-void OrderMarks::find_command_marks(int command, int *a, BYTE *kinds, int *mark, int *other,
+void OrderMarks::find_command_marks(int command, int *is_area, BYTE *kinds, int *mark, int *other,
                                     MapObject *builder)
 {
     if (command == 2) {
-        *a = 0;
+        *is_area = 0;
         *kinds = 1;
         *mark = 1;
         *other = 1;
         return;
     }
     if (command >= 0x68 && command <= 0x71 || command >= 0x72 && command <= 0x72) {
-        *a = 0;
+        *is_area = 0;
         *kinds = 1;
         *mark = 1;
         *other = 1;
         return;
     }
     if (command >= 0x7c && command <= 0x85) {
-        *a = 0;
+        *is_area = 0;
         *kinds = 1;
         *mark = 1;
         *other = 1;
         return;
     }
     switch (command) {
-    case 0x21:
-        *a = 1;
+    case COMMAND_DITCH:
+        *is_area = 1;
         *kinds = 0x18;
         *mark = 0x12;
         *other = 0x13;
         return;
-    case 0x22:
-        *a = 1;
+    case COMMAND_FLATTEN:
+        *is_area = 1;
         *kinds = 0x18;
         *mark = 0x10;
         *other = 0x11;
         return;
-    case 0x23:
-        *a = 1;
+    case COMMAND_WALL:
+        *is_area = 1;
         *kinds = 0x11;
         *mark = 0x14;
         *other = 0x15;
         return;
     case 0x161:
-        *a = 1;
+        *is_area = 1;
         *kinds = 0x31;
         *mark = 0x14;
         *other = 0x15;
         return;
     case 0x24:
-        *a = 1;
+        *is_area = 1;
         *kinds = 0x11;
         *mark = 0x10;
         *other = 0x11;
         return;
-    case 0x29:
+    case COMMAND_MINE:
     case 0x2a:
     case 0x2b:
     case 0x2c:
-        *a = 1;
+        *is_area = 1;
         *kinds = 0;
         *mark = 0x1b;
         *other = 0x1c;
@@ -583,7 +582,7 @@ void OrderMarks::find_command_marks(int command, int *a, BYTE *kinds, int *mark,
             *kinds |= 4;
         return;
     }
-    *a = 0;
+    *is_area = 0;
     *kinds = 1;
     *mark = 1;
     *other = 1;
@@ -591,7 +590,7 @@ void OrderMarks::find_command_marks(int command, int *a, BYTE *kinds, int *mark,
 
 void OrderMarks::turn_building()
 {
-    if (place_kind != 8 || order_step != 1 || !object)
+    if (place_kind != PLACE_BUILDING || order_step != STEP_ONLY_PLACE || !object)
         return;
     if (DRAWS_WATER)
         mark_water_base_places(&shown_tiles, marked_tile.z, building_direction, 0);
@@ -610,27 +609,27 @@ void OrderMarks::hide_place()
         return;
     }
     switch (place_kind) {
-    case 0:
-        order_step = 0;
+    case PLACE_TILE:
+        order_step = STEP_NONE;
         if (place_shown) {
             set_mark(marked_tile.x, marked_tile.y, marked_tile.z, 0);
             show();
         }
         break;
-    case 1:
-    case 2:
-        if (order_step == 3) {
+    case PLACE_NARROW_LINE:
+    case PLACE_WIDE_LINE:
+        if (order_step == STEP_OTHER_END) {
             mark_tiles_by_sight(&tiles, marked_tile.z, mark_possible, mark_impossible, 0);
             show();
         }
         break;
-    case 7:
-        if (order_step == 3) {
+    case PLACE_RECTANGLE:
+        if (order_step == STEP_OTHER_END) {
             mark_between(0);
             show();
         }
         break;
-    case 8:
+    case PLACE_BUILDING:
         if (DRAWS_WATER)
             mark_water_base_places(&shown_tiles, marked_tile.z, building_direction, 0);
         mark_building(0);
@@ -638,42 +637,42 @@ void OrderMarks::hide_place()
         clear(object, g_null_object_marks);
         clear(builder, g_null_object_marks);
         break;
-    case 9:
+    case PLACE_CARRIED_BUILDING:
         mark_tile(&marked_tile, tile_states, 0);
         show();
         clear(object, g_null_object_marks);
         clear(builder, g_null_object_marks);
         break;
-    case 3:
-        if (order_step == 4)
+    case PLACE_WIDE_BRIDGE:
+        if (order_step == STEP_WIDE_BRIDGE_START)
             mark_bridge_starts(0);
-        else if (order_step == 5) {
+        else if (order_step == STEP_WIDE_BRIDGE_END) {
             mark_bridge_tiles(&tiles, marked_tile.z, 0);
             show();
         }
         break;
-    case 4:
-        if (order_step == 6)
+    case PLACE_NARROW_BRIDGE:
+        if (order_step == STEP_NARROW_BRIDGE_START)
             mark_bridge_starts(0);
-        else if (order_step == 7) {
+        else if (order_step == STEP_NARROW_BRIDGE_END) {
             mark_bridge_tiles(&tiles, marked_tile.z, 0);
             show();
         }
         break;
-    case 5:
-        if (order_step == 9) {
+    case PLACE_WIDE_TUNNEL:
+        if (order_step == STEP_WIDE_TUNNEL_END) {
             mark_tiles(&tiles, marked_tile.z, 0);
             show();
         }
         break;
-    case 6:
-        if (order_step == 11) {
+    case PLACE_NARROW_TUNNEL:
+        if (order_step == STEP_NARROW_TUNNEL_END) {
             mark_tiles(&tiles, marked_tile.z, 0);
             show();
         }
         break;
     }
-    order_step = 0;
+    order_step = STEP_NONE;
 }
 
 void OrderMarks::get_tile(Position *tile)
@@ -685,7 +684,7 @@ void OrderMarks::get_building_place(int *entry, Position *tile, int *direction)
 {
     *entry = building_entry;
     tile->copy(marked_tile);
-    if (place_kind == 8)
+    if (place_kind == PLACE_BUILDING)
         *direction = building_direction;
     else
         *direction = 0;
@@ -738,7 +737,7 @@ static __forceinline void shrink(RECT &edges, int border)
     edges.bottom += -1 - border;
 }
 
-void OrderMarks::keep_possible_tiles(RECT edges, int border, PositionArray *tiles, int layer, int a,
+void OrderMarks::keep_possible_tiles(RECT edges, int border, PositionArray *tiles, int layer, int is_area,
                                      int kinds)
 {
     shrink(edges, border);
@@ -750,8 +749,8 @@ void OrderMarks::keep_possible_tiles(RECT edges, int border, PositionArray *tile
         int y = where.y;
         if (x >= edges.left && x < edges.right && y >= edges.top && y < edges.bottom) {
             // (0x20: only near a friend's starting place)
-            int can = can_be(x, y, layer, a, kinds);
-            if (a && can && (kinds & 0x20) && !marked_part->is_near_starting_place(x, y, layer))
+            int can = can_be(x, y, layer, is_area, kinds);
+            if (is_area && can && (kinds & 0x20) && !marked_part->is_near_starting_place(x, y, layer))
                 can = 0;
             tile->z = can;
         } else {
@@ -760,7 +759,7 @@ void OrderMarks::keep_possible_tiles(RECT edges, int border, PositionArray *tile
     }
 }
 
-void OrderMarks::mark_order_tiles(RECT edges, int border, PositionArray *tiles, int a, int kinds,
+void OrderMarks::mark_order_tiles(RECT edges, int border, PositionArray *tiles, int is_area, int kinds,
                                   int mark, int other, int on)
 {
     shrink(edges, border);
@@ -774,7 +773,7 @@ void OrderMarks::mark_order_tiles(RECT edges, int border, PositionArray *tiles, 
         if (!(g_unseen_cells[layer][y >> 2][x >> 2] & marked_part->player->player_bit) && x >= edges.left &&
             x < edges.right && y >= edges.top && y < edges.bottom) {
             if (on)
-                shown = can_be(x, y, layer, a, kinds) ? mark : other;
+                shown = can_be(x, y, layer, is_area, kinds) ? mark : other;
         } else
             shown = on ? other : 0;
         set_mark(x, y, layer, shown);
@@ -782,7 +781,7 @@ void OrderMarks::mark_order_tiles(RECT edges, int border, PositionArray *tiles, 
 }
 
 void OrderMarks::mark_area(RECT edges, int border, const Position *from,
-                           const Position *to, int layer, int a, int kinds, int other,
+                           const Position *to, int layer, int is_area, int kinds, int other,
                            int mark, int on)
 {
     shrink(edges, border);
@@ -807,7 +806,7 @@ void OrderMarks::mark_area(RECT edges, int border, const Position *from,
             if (!(g_unseen_cells[layer][y >> 2][x >> 2] & marked_part->player->player_bit) &&
                 x >= edges.left && x < edges.right && y >= edges.top && y < edges.bottom) {
                 if (on)
-                    shown = can_be(x, y, layer, a, kinds) ? mark : other;
+                    shown = can_be(x, y, layer, is_area, kinds) ? mark : other;
             } else
                 shown = on ? other : 0;
             set_mark(x, y, layer, shown);
@@ -941,7 +940,7 @@ void OrderMarks::mark_target(MapObject *object, Position *tile, int mark, int on
 void OrderMarks::mark_bridge_starts(int on)
 {
     int (__stdcall *can)(int, int, int) = can_begin_wide_bridge;
-    if (place_kind != 3)
+    if (place_kind != PLACE_WIDE_BRIDGE)
         can = can_begin_narrow_bridge;
     if (on) {
         for (int y = shown_tiles.top; y <= shown_tiles.bottom; y++)
@@ -973,24 +972,24 @@ int OrderMarks::has_place()
     if (!order_step)
         return 0;
     switch (place_kind) {
-    case 0:
+    case PLACE_TILE:
         return 1;
-    case 1:
-    case 2:
-        return order_step != 2;
-    case 7:
-        return order_step != 2;
-    case 3:
-        return order_step != 4;
-    case 4:
-        return order_step != 6;
-    case 5:
-        return order_step != 8;
-    case 6:
-        return order_step != 10;
-    case 8:
+    case PLACE_NARROW_LINE:
+    case PLACE_WIDE_LINE:
+        return order_step != STEP_FIRST_END;
+    case PLACE_RECTANGLE:
+        return order_step != STEP_FIRST_END;
+    case PLACE_WIDE_BRIDGE:
+        return order_step != STEP_WIDE_BRIDGE_START;
+    case PLACE_NARROW_BRIDGE:
+        return order_step != STEP_NARROW_BRIDGE_START;
+    case PLACE_WIDE_TUNNEL:
+        return order_step != STEP_WIDE_TUNNEL_START;
+    case PLACE_NARROW_TUNNEL:
+        return order_step != STEP_NARROW_TUNNEL_START;
+    case PLACE_BUILDING:
         return 1;
-    case 9:
+    case PLACE_CARRIED_BUILDING:
         return 1;
     }
     return 0;
@@ -1374,7 +1373,7 @@ void OrderMarks::mark_water_base_places(const RECT *tiles, int layer, int direct
     if (!g_draws_water_base_places)
         return;
     if (on) {
-        if (!object || ((BuildingValues *)object->entry_values)->kind != 7)
+        if (!object || ((BuildingValues *)object->entry_values)->kind != BUILDING_WATER_BASE)
             return;
         tile.z = 0;
         for (int y = tiles->top; y <= tiles->bottom; y++) {
@@ -1383,8 +1382,8 @@ void OrderMarks::mark_water_base_places(const RECT *tiles, int layer, int direct
                 if (!bit_test(g_water_base_checked, bit_of(x, y, 0))) {
                     bit_set(g_water_base_checked, bit_of(x, y, 0));
                     tile.x = x;
-                    int how = ((Building *)object)->FUN_004292d0(&tile, direction, 0, 0,
-                                                                 &where);
+                    int how = ((Building *)object)->check_harbour_place(&tile, direction, 0, 0,
+                                                                        &where);
                     if (how) {
                         bit_set(g_water_base_possible, bit_of(x, y, 0));
                         switch (how) {
@@ -1425,7 +1424,7 @@ void OrderMarks::mark_water_base_places(const RECT *tiles, int layer, int direct
     }
 }
 
-void OrderMarks::follow_camera(int a)
+void OrderMarks::follow_camera(int with_building)
 {
     if (!DRAWS_WATER)
         return;
@@ -1447,7 +1446,7 @@ void OrderMarks::follow_camera(int a)
     shown_tiles = shown;
     if (DRAWS_WATER)
         mark_water_base_places(&shown_tiles, marked_tile.z, building_direction, 1);
-    if (a) {
+    if (with_building) {
         if (!fits(place_layers, marked_tile.z))
             return;
         if (marked_tile.z == 0 || ((Building *)object)->building_kind == BUILDING_TUNNEL_ENTRANCE)
@@ -1518,7 +1517,7 @@ void OrderMarks::mark_gathering_point(CActive *unit, OrderedUnitMarks *orders)
     orders->source = 2;
     hold(orders->unit, unit);
     MADE_MARK(mark);
-    mark.mark_kind = 8;
+    mark.mark_kind = MARKS_GATHERING_POINT;
     mark.place_owner = 0;
     gather_point(unit, &mark.last_tile);
     int size = orders->marks.count;
@@ -1533,16 +1532,16 @@ int OrderMarks::drop_done_builder_points(BuilderVehicle *builder, OrderMark *mar
 {
     Position at(0, 0, 0);
     switch (mark->mark_kind) {
-    case 0:
-        if (builder->FUN_00449f50())
+    case MARKS_BUILDING:
+        if (builder->is_building_on_map())
             show_mark(mark, 0);
         else
             return 1;
         break;
-    case 3:
-    case 4:
-    case 5:
-        if (builder->FUN_0044a2c0(&at)) {
+    case MARKS_GROUND_WORK:
+    case MARKS_BRIDGE:
+    case MARKS_TUNNEL:
+        if (builder->get_work_point(&at)) {
             int count = mark->tiles.count;
             while (count > 0) {
                 Position *point = mark->tiles.elements;
@@ -1569,8 +1568,8 @@ int OrderMarks::drop_done_layer_points(MineLayer *layer, OrderMark *mark, BYTE *
 {
     Position at(0, 0, 0);
     switch (mark->mark_kind) {
-    case 6:
-        if (layer->FUN_00534050(&at)) {
+    case MARKS_MINE_TILES:
+        if (layer->get_next_listed_tile(&at)) {
             int count = mark->tiles.count;
             while (count > 0) {
                 Position *point = mark->tiles.elements;
@@ -1587,9 +1586,9 @@ int OrderMarks::drop_done_layer_points(MineLayer *layer, OrderMark *mark, BYTE *
         }
         show_mark(mark, 0);
         break;
-    case 7: {
+    case MARKS_MINE_AREA: {
         int direction;
-        if (layer->FUN_005340a0(&at, &direction)) {
+        if (layer->get_next_tile(&at, &direction)) {
             if (at.x != mark->builder_place.x || at.y != mark->builder_place.y ||
                 at.z != mark->builder_place.z || direction != mark->builder_direction) {
                 show_mark(mark, 0);
@@ -1624,7 +1623,7 @@ static __forceinline int is_in_level(MapObject *const &target, PlayerPart *const
 // The same for a unit that carries
 int OrderMarks::refresh_carrier_mark(Vehicle *unit, OrderMark *mark, BYTE *gone)
 {
-    if (mark->mark_kind == 9) {
+    if (mark->mark_kind == MARKS_TARGET) {
         if (!mark->place_owner)
             hold(mark->target, (MapObject *)unit->get_followed_object());
         if (is_in_level(mark->target, marked_part) &&
@@ -1634,7 +1633,7 @@ int OrderMarks::refresh_carrier_mark(Vehicle *unit, OrderMark *mark, BYTE *gone)
             tile.y = high_byte(tile.y);
             tile.z >>= 13;
             Position at(Position::unset);
-            at.FUN_0042cb30(&tile);
+            at.assign_called(&tile);
             if (at.x != mark->last_tile.x || at.y != mark->last_tile.y ||
                 at.z != mark->last_tile.z)
                 *gone |= 3;
@@ -1649,8 +1648,8 @@ int OrderMarks::refresh_carrier_mark(Vehicle *unit, OrderMark *mark, BYTE *gone)
     Position at(Position::unset);
     if (IS_A(unit, OBJECT_CARRIER)) {
         CarrierVehicle *carrier = (CarrierVehicle *)unit;
-        if (mark->mark_kind == 10) {
-            if (!carrier->FUN_0045b620())
+        if (mark->mark_kind == MARKS_SOURCE_TILE) {
+            if (!carrier->own_has_source_building())
                 goto none;
             at.clear();
             carrier->get_source_tile(&at);
@@ -1662,7 +1661,7 @@ int OrderMarks::refresh_carrier_mark(Vehicle *unit, OrderMark *mark, BYTE *gone)
         }
     } else if ((unit->class_bits() & 0x4c00101) == 0x4c00101) {
         HarvesterVehicle *carrier = (HarvesterVehicle *)unit;
-        if (mark->mark_kind == 10) {
+        if (mark->mark_kind == MARKS_SOURCE_TILE) {
             if (!carrier->has_source_tile())
                 goto none;
             at.clear();
@@ -1675,7 +1674,7 @@ int OrderMarks::refresh_carrier_mark(Vehicle *unit, OrderMark *mark, BYTE *gone)
         }
     } else if (IS_A(unit, OBJECT_TRANSPORTER)) {
         Transporter *carrier = (Transporter *)unit;
-        if (mark->mark_kind == 10) {
+        if (mark->mark_kind == MARKS_SOURCE_TILE) {
             if (!carrier->has_source_tile())
                 goto none;
             at.clear();
@@ -1706,20 +1705,20 @@ none:
 void OrderMarks::show_mark(OrderMark *mark, int on)
 {
     switch (mark->mark_kind) {
-    case 0: {
+    case MARKS_BUILDING: {
         Position tile(mark->tile_x, mark->tile_y, mark->tile_layer);
         MapObject *building = mark->building;
         const RECT *edges = &marked_part->get_level()->edges;
         mark_footprint(edges, building, &tile, mark->direction, mark->placing_answer, on);
         break;
     }
-    case 1: {
+    case MARKS_BROUGHT_BUILDING: {
         Position tile(mark->tile_x, mark->tile_y, mark->tile_layer);
         set_mark(tile.x, tile.y, tile.z,
                  on ? gather_mark(mark->placing_answer) : 0);
         break;
     }
-    case 2: {
+    case MARKS_WORK: {
         Position tile(mark->tile_x, mark->tile_y, mark->tile_layer);
         int shown;
         if (on) {
@@ -1734,22 +1733,22 @@ void OrderMarks::show_mark(OrderMark *mark, int on)
         set_mark(tile.x, tile.y, tile.z, shown);
         break;
     }
-    case 3:
+    case MARKS_GROUND_WORK:
         mark_tiles_by_sight(&mark->tiles, mark->tile_layer, mark->mark_possible, mark->mark_impossible, on);
         break;
-    case 4:
+    case MARKS_BRIDGE:
         mark_bridge_tiles(&mark->tiles, mark->tile_layer, on);
         break;
-    case 5:
+    case MARKS_TUNNEL:
         mark_tiles(&mark->tiles, mark->tile_layer, on);
         break;
-    case 6: {
+    case MARKS_MINE_TILES: {
         int border = marked_part->get_level()->border;
         mark_order_tiles(marked_part->get_level()->edges, border, &mark->tiles, mark->is_area,
                          mark->ground_kinds, mark->mark_possible, mark->mark_impossible, on);
         break;
     }
-    case 7:
+    case MARKS_MINE_AREA:
         if (mark->builder_direction == -1) {
             int border = marked_part->get_level()->border;
             mark_area(marked_part->get_level()->edges, border, &mark->line_start,
@@ -1764,8 +1763,8 @@ void OrderMarks::show_mark(OrderMark *mark, int on)
                                on);
         }
         break;
-    case 8: {
-        int placing = place_kind == 0 && order_step == 1;
+    case MARKS_GATHERING_POINT: {
+        int placing = place_kind == PLACE_TILE && order_step == STEP_ONLY_PLACE;
         int shown;
         if (on) {
             if (placing)
@@ -1776,7 +1775,7 @@ void OrderMarks::show_mark(OrderMark *mark, int on)
         set_mark(mark->last_tile.x, mark->last_tile.y, mark->last_tile.z, shown);
         break;
     }
-    case 9: {
+    case MARKS_TARGET: {
         MapObject *target;
         if (!mark->place_owner)
             target = mark->target;
@@ -1792,8 +1791,8 @@ void OrderMarks::show_mark(OrderMark *mark, int on)
         mark_target(target, &mark->last_tile, mark->mark_possible, on);
         break;
     }
-    case 10:
-    case 11:
+    case MARKS_SOURCE_TILE:
+    case MARKS_TARGET_TILE:
         set_mark(mark->last_tile.x, mark->last_tile.y, mark->last_tile.z,
                  on ? mark->mark_possible : 0);
         break;
@@ -1806,7 +1805,7 @@ void OrderMarks::set_building_mark(OrderMark *mark, const OrderedVehicle *ordere
     if (!ordered->command)
         return;
     mark->place_owner = 0;
-    clear(mark->building, make_map_object(ordered->command->field_1c, marked_part, 1));
+    clear(mark->building, make_map_object(ordered->command->entry, marked_part, 1));
     mark->tile_x = ordered->command->parameters[0];
     mark->tile_y = ordered->command->parameters[1];
     mark->tile_layer = ordered->command->parameters[2];
@@ -1819,7 +1818,7 @@ void OrderMarks::set_building_mark(OrderMark *mark, const OrderedVehicle *ordere
             mark->placing_answer = ((Building *)ordered->ordered_by)
                                  ->can_carry_at((Building *)mark->building, mark->tile_x,
                                                 mark->tile_y, mark->tile_layer, 1, own);
-        mark->mark_kind = 1;
+        mark->mark_kind = MARKS_BROUGHT_BUILDING;
     } else if (((Building *)mark->building)->building_kind == BUILDING_LASER_WALL) {
         if (own)
             mark->placing_answer = 1;
@@ -1828,7 +1827,7 @@ void OrderMarks::set_building_mark(OrderMark *mark, const OrderedVehicle *ordere
             mark->placing_answer = can_do_work_at(2, mark->tile_x, mark->tile_y, mark->tile_layer,
                                                   &nowhere, &marked_part->get_level()->edges, 0, 1);
         }
-        mark->mark_kind = 2;
+        mark->mark_kind = MARKS_WORK;
     } else {
         if (g_unseen_cells[mark->tile_layer][mark->tile_y >> 2][mark->tile_x >> 2] &
             marked_part->player->player_bit)
@@ -1838,12 +1837,12 @@ void OrderMarks::set_building_mark(OrderMark *mark, const OrderedVehicle *ordere
             mark->placing_answer = ((Building *)mark->building)
                                  ->can_stand_at(&where, mark->direction, own);
         }
-        mark->mark_kind = 0;
+        mark->mark_kind = MARKS_BUILDING;
     }
 }
 
 // The constructors of its arrays
-OrderMarkArray *OrderMarkArray::FUN_0053f090()
+OrderMarkArray *OrderMarkArray::construct()
 {
     construct_array(this);
     return this;
@@ -2058,9 +2057,6 @@ extern "C" Stream *__stdcall read_order_mark(Stream *stream, OrderMark *mark)
     return stream;
 }
 
-extern "C" void __stdcall read_entry_id(Stream *stream, int *id);
-extern "C" void __stdcall write_entry_id(Stream *stream, int id);
-
 extern "C" Stream *__stdcall write_order_marks(Stream *stream, OrderMarks *marks)
 {
     write_value(stream, marks->calls_to_refresh);
@@ -2127,17 +2123,17 @@ extern "C" Stream *__stdcall read_order_marks(Stream *stream, OrderMarks *marks)
 
 // A position's words, and its height without its layer
 
-WORD Position::FUN_00544f20()
+WORD Position::x_called()
 {
     return x;
 }
 
-WORD Position::FUN_00544f30()
+WORD Position::y_called()
 {
     return y;
 }
 
-WORD Position::FUN_00544f40()
+WORD Position::height_in_layer()
 {
     return z & 0x1fff;
 }
@@ -2152,11 +2148,11 @@ void OrderMarks::let_go_of_level(Level *level)
 {
     if (object && is_in(object, level)) {
         clear(object, 0);
-        order_step = 0;
+        order_step = STEP_NONE;
     }
     if (builder && is_in(builder, level)) {
         clear(builder, 0);
-        order_step = 0;
+        order_step = STEP_NONE;
     }
     int count = units.count;
     for (int i = 0; i < count; ) {
@@ -2200,63 +2196,43 @@ void OrderMarks::let_go_of_level(Level *level)
 
 // --- the footprint of a building --------------------------------------------
 
-void OrderMarks::mark_footprint(const RECT *edges, MapObject *building,
-                                const Position *tile, int direction, int how, int on)
+// The mark of a building's tiles, by how it can stand there
+static __forceinline int footprint_mark(int how)
 {
-    if (!building)
-        return;
-    DWORD print = building->mesh->turned_footprints[direction];
-    int cells = print & 0xffff;
-    int corner_x = print >> 30;
-    int corner_y = print >> 28 & 3;
-    int left, right, top, bottom;
-    if (tile->x - edges->left < corner_x)
-        left = edges->left - tile->x + corner_x;
-    else
-        left = 0;
-    if (tile->x - corner_x + 4 > edges->right)
-        right = edges->right - tile->x + corner_x;
-    else
-        right = 4;
-    if (tile->y - edges->top < corner_y)
-        top = edges->top - tile->y + corner_y;
-    else
-        top = 0;
-    if (tile->y - corner_y + 4 > edges->bottom)
-        bottom = edges->bottom - tile->y + corner_y;
-    else
-        bottom = 4;
-    int mark;
-    if (on) {
-        if (how == 0)
-            mark = 6;
-        else if (how == 1)
-            mark = 7;
-        else if (how == 2)
-            mark = 8;
-        else
-            mark = how == 3 ? 9 : 6;
-    } else
-        mark = 0;
+    if (how == 0)
+        return 6;
+    if (how == 1)
+        return 7;
+    if (how == 2)
+        return 8;
+    return how == 3 ? 9 : 6;
+}
+
+// A tile further from a building's front
+static __forceinline void step_ahead(int direction, int &x, int &y)
+{
+    switch (direction) {
+    case 0:
+        y--;
+        break;
+    case 1:
+        x++;
+        break;
+    case 2:
+        y++;
+        break;
+    case 3:
+        x--;
+        break;
+    }
+}
+
+// The tile before the middle of a footprint's front, in it, and the mark of an
+// arrow that way
+static __forceinline void find_front(int cells, int direction, int left, int right, int top, int bottom,
+                                     int &mark, int &x, int &y)
+{
     int row, column;
-    for (row = top; row < bottom; row++)
-        for (column = left; column < right; column++)
-            if (cells & 1 << (15 - row * 4 - column))
-                set_mark(tile->x - corner_x + column, tile->y - corner_y + row,
-                         tile->z, mark);
-    // The two tiles Building::door_points gives
-    int first_x, first_y, second_x, second_y;
-    ((Building *)building)->door_points(tile->x, tile->y, direction << 6,
-                                        &first_x, &first_y, &second_x, &second_y);
-    int way = on ? 10 : 0;
-    if (first_x != -1 && first_x >= edges->left && first_x < edges->right && first_y >= edges->top
-        && first_y < edges->bottom)
-        set_mark(first_x, first_y, tile->z, way);
-    if (second_x != -1 && second_x >= edges->left && second_x < edges->right
-        && second_y >= edges->top && second_y < edges->bottom)
-        set_mark(second_x, second_y, tile->z, way);
-    // An arrow before the middle of its front
-    int x = 0, y = 0;
     int any = 0;
     int low = 5;
     int high = -1;
@@ -2370,24 +2346,64 @@ void OrderMarks::mark_footprint(const RECT *edges, MapObject *building,
         y = 0;
         break;
     }
+}
+
+void OrderMarks::mark_footprint(const RECT *edges, MapObject *building,
+                                const Position *tile, int direction, int how, int on)
+{
+    if (!building)
+        return;
+    DWORD print = building->mesh->turned_footprints[direction];
+    int cells = print & 0xffff;
+    int corner_x = print >> 30;
+    int corner_y = print >> 28 & 3;
+    int left, right, top, bottom;
+    if (tile->x - edges->left < corner_x)
+        left = edges->left - tile->x + corner_x;
+    else
+        left = 0;
+    if (tile->x - corner_x + 4 > edges->right)
+        right = edges->right - tile->x + corner_x;
+    else
+        right = 4;
+    if (tile->y - edges->top < corner_y)
+        top = edges->top - tile->y + corner_y;
+    else
+        top = 0;
+    if (tile->y - corner_y + 4 > edges->bottom)
+        bottom = edges->bottom - tile->y + corner_y;
+    else
+        bottom = 4;
+    int mark;
+    if (on) {
+        mark = footprint_mark(how);
+    } else
+        mark = 0;
+    int row, column;
+    for (row = top; row < bottom; row++)
+        for (column = left; column < right; column++)
+            if (cells & 1 << (15 - row * 4 - column))
+                set_mark(tile->x - corner_x + column, tile->y - corner_y + row,
+                         tile->z, mark);
+    // The two tiles Building::door_points gives
+    int first_x, first_y, second_x, second_y;
+    ((Building *)building)->door_points(tile->x, tile->y, direction << 6,
+                                        &first_x, &first_y, &second_x, &second_y);
+    int way = on ? 10 : 0;
+    if (first_x != -1 && first_x >= edges->left && first_x < edges->right && first_y >= edges->top
+        && first_y < edges->bottom)
+        set_mark(first_x, first_y, tile->z, way);
+    if (second_x != -1 && second_x >= edges->left && second_x < edges->right
+        && second_y >= edges->top && second_y < edges->bottom)
+        set_mark(second_x, second_y, tile->z, way);
+    // An arrow before the middle of its front
+    int x = 0, y = 0;
+    find_front(cells, direction, left, right, top, bottom, mark, x, y);
     x += tile->x - corner_x;
     y += tile->y - corner_y;
     if (first_x != -1 && x == first_x && y == first_y
         || second_x != -1 && x == second_x && y == second_y) {
-        switch (direction) {
-        case 0:
-            y--;
-            break;
-        case 1:
-            x++;
-            break;
-        case 2:
-            y++;
-            break;
-        case 3:
-            x--;
-            break;
-        }
+        step_ahead(direction, x, y);
     }
     if (x >= edges->left && x < edges->right && y >= edges->top && y < edges->bottom)
         set_mark(x, y, tile->z, on ? mark : 0);
@@ -2395,7 +2411,7 @@ void OrderMarks::mark_footprint(const RECT *edges, MapObject *building,
 
 void OrderMarks::resize_marked_area(RECT edges, int border, const Position *from,
                                     const Position *to, int layer, const Position *tile,
-                                    int side, int a, int kinds, int other, int mark, int on)
+                                    int side, int is_area, int kinds, int other, int mark, int on)
 {
     Position end(0, 0, 0);
     Position first(0, 0, 0);
@@ -2460,9 +2476,9 @@ void OrderMarks::resize_marked_area(RECT edges, int border, const Position *from
     default:
         return;
     }
-    mark_area(edges, border, tile, &end, layer, a, kinds, other, mark, on);
+    mark_area(edges, border, tile, &end, layer, is_area, kinds, other, mark, on);
     if (first.x <= last.x && first.y <= last.y)
-        mark_area(edges, border, &first, &last, layer, a, kinds, other, mark, on);
+        mark_area(edges, border, &first, &last, layer, is_area, kinds, other, mark, on);
 }
 
 // --- an order's place, tile by tile -----------------------------------------
@@ -2483,21 +2499,21 @@ static __forceinline int is_tile(const Position &tile, int x, int y, int layer)
 int OrderMarks::give_place(int x, int y, int layer)
 {
     switch (order_step) {
-    case 1:
+    case STEP_ONLY_PLACE:
         switch (place_kind) {
-        case 0:
+        case PLACE_TILE:
             if (place_shown) {
                 set_mark(marked_tile.x, marked_tile.y, marked_tile.z, 0);
                 mark_all(1);
             }
             break;
-        case 8:
-        case 9:
+        case PLACE_BUILDING:
+        case PLACE_CARRIED_BUILDING:
             if (DRAWS_WATER)
                 mark_water_base_places(&shown_tiles, marked_tile.z, building_direction, 0);
             if (!tile_states)
                 return 0;
-            if (place_kind == 8) {
+            if (place_kind == PLACE_BUILDING) {
                 mark_building(0);
                 mark_all(1);
             } else {
@@ -2510,63 +2526,63 @@ int OrderMarks::give_place(int x, int y, int layer)
         default:
             return 1;
         }
-        order_step = 0;
+        order_step = STEP_NONE;
         return 1;
-    case 2:
+    case STEP_FIRST_END:
         put_tile(marked_tile, x, y, layer);
-        order_step = 3;
+        order_step = STEP_OTHER_END;
         return 0;
-    case 3:
+    case STEP_OTHER_END:
         switch (place_kind) {
-        case 1:
-        case 2:
+        case PLACE_NARROW_LINE:
+        case PLACE_WIDE_LINE:
             mark_tiles_by_sight(&tiles, marked_tile.z, mark_possible, mark_impossible, 0);
             mark_all(1);
             break;
-        case 7:
+        case PLACE_RECTANGLE:
             mark_between(0);
             show();
             break;
         }
-        order_step = 0;
+        order_step = STEP_NONE;
         return 1;
-    case 4:
+    case STEP_WIDE_BRIDGE_START:
         mark_bridge_starts(0);
         put_tile(marked_tile, x, y, layer);
-        order_step = 5;
+        order_step = STEP_WIDE_BRIDGE_END;
         return 0;
-    case 5:
+    case STEP_WIDE_BRIDGE_END:
         mark_bridge_tiles(&tiles, marked_tile.z, 0);
         show();
-        order_step = 0;
+        order_step = STEP_NONE;
         return 1;
-    case 6:
+    case STEP_NARROW_BRIDGE_START:
         mark_bridge_starts(0);
         put_tile(marked_tile, x, y, layer);
-        order_step = 7;
+        order_step = STEP_NARROW_BRIDGE_END;
         return 0;
-    case 7:
+    case STEP_NARROW_BRIDGE_END:
         mark_bridge_tiles(&tiles, marked_tile.z, 0);
         show();
-        order_step = 0;
+        order_step = STEP_NONE;
         return 1;
-    case 8:
+    case STEP_WIDE_TUNNEL_START:
         put_tile(marked_tile, x, y, layer);
-        order_step = 9;
+        order_step = STEP_WIDE_TUNNEL_END;
         return 0;
-    case 9:
+    case STEP_WIDE_TUNNEL_END:
         mark_tiles(&tiles, marked_tile.z, 0);
         show();
-        order_step = 0;
+        order_step = STEP_NONE;
         return 1;
-    case 10:
+    case STEP_NARROW_TUNNEL_START:
         put_tile(marked_tile, x, y, layer);
-        order_step = 11;
+        order_step = STEP_NARROW_TUNNEL_END;
         return 0;
-    case 11:
+    case STEP_NARROW_TUNNEL_END:
         mark_tiles(&tiles, marked_tile.z, 0);
         show();
-        order_step = 0;
+        order_step = STEP_NONE;
         return 1;
     }
     return 1;
@@ -2593,31 +2609,31 @@ extern "C" int is_paused();             // whether the game is paused
         }                                                                                   \
     }
 
-int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
+int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int always, int player)
 {
-    if (!a) {
+    if (!always) {
         switch (order_step) {
-        case 0:
-        case 1:
-        case 2:
+        case STEP_NONE:
+        case STEP_ONLY_PLACE:
+        case STEP_FIRST_END:
             if (is_tile(marked_tile, x, y, layer))
                 return tile_states;
             break;
-        case 3:
+        case STEP_OTHER_END:
             if (is_tile(other_end, x, y, layer))
                 return tile_states;
             break;
-        case 4:
-        case 6:
-        case 8:
-        case 10:
+        case STEP_WIDE_BRIDGE_START:
+        case STEP_NARROW_BRIDGE_START:
+        case STEP_WIDE_TUNNEL_START:
+        case STEP_NARROW_TUNNEL_START:
             if (is_tile(marked_tile, x, y, layer))
                 return tile_states;
             break;
-        case 5:
-        case 7:
-        case 9:
-        case 11:
+        case STEP_WIDE_BRIDGE_END:
+        case STEP_NARROW_BRIDGE_END:
+        case STEP_WIDE_TUNNEL_END:
+        case STEP_NARROW_TUNNEL_END:
             if (is_tile(other_end, x, y, layer))
                 return tile_states;
             break;
@@ -2626,7 +2642,7 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
         }
     }
     switch (place_kind) {
-    case 0:
+    case PLACE_TILE:
         if (place_shown) {
             set_mark(marked_tile.x, marked_tile.y, marked_tile.z, 0);
             show();
@@ -2639,9 +2655,9 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
         else
             tile_states = 1;
         return tile_states;
-    case 1:
-    case 2:
-        if (order_step == 2) {
+    case PLACE_NARROW_LINE:
+    case PLACE_WIDE_LINE:
+        if (order_step == STEP_FIRST_END) {
             put_tile(marked_tile, x, y, layer);
             if (!UNSEEN_TILE(marked_tile) && fits(place_layers, layer)
                 && (!(ground_kinds & 0x20)
@@ -2654,7 +2670,8 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
         mark_tiles_by_sight(&tiles, marked_tile.z, mark_possible, mark_impossible, 0);
         show();
         put_tile(other_end, x, y, layer);
-        line_tiles(by_value(marked_tile), by_value(other_end), place_kind == 1 ? 1 : 2, &tiles);
+        line_tiles(by_value(marked_tile), by_value(other_end),
+                   place_kind == PLACE_NARROW_LINE ? 1 : 2, &tiles);
         {
             int border = marked_part->get_level()->border;
             const RECT *edges = &marked_part->get_level()->edges;
@@ -2670,8 +2687,8 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
         else
             tile_states = 1;
         return tile_states;
-    case 3:
-        if (order_step == 4) {
+    case PLACE_WIDE_BRIDGE:
+        if (order_step == STEP_WIDE_BRIDGE_START) {
             SHOW_AGAIN
             put_tile(marked_tile, x, y, layer);
             if (UNSEEN_TILE(marked_tile))
@@ -2692,8 +2709,8 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
             mark_bridge_tiles(&tiles, marked_tile.z, 1);
             return tile_states;
         }
-    case 4:
-        if (order_step == 6) {
+    case PLACE_NARROW_BRIDGE:
+        if (order_step == STEP_NARROW_BRIDGE_START) {
             SHOW_AGAIN
             put_tile(marked_tile, x, y, layer);
             if (UNSEEN_TILE(marked_tile))
@@ -2706,7 +2723,7 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
             mark_all(1);
             put_tile(other_end, x, y, layer);
             int height;
-            tile_states = FUN_00441370(by_value(marked_tile), by_value(other_end), &tiles, &height);
+            tile_states = plan_narrow_bridge(by_value(marked_tile), by_value(other_end), &tiles, &height);
             if (UNSEEN_TILE(other_end))
                 tile_states = 0;
             if (!fits(place_layers, layer))
@@ -2714,8 +2731,8 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
             mark_bridge_tiles(&tiles, marked_tile.z, 1);
             return tile_states;
         }
-    case 5:
-        if (order_step == 8) {
+    case PLACE_WIDE_TUNNEL:
+        if (order_step == STEP_WIDE_TUNNEL_START) {
             put_tile(marked_tile, x, y, layer);
             tile_states = can_be_tunnel(marked_tile.x, marked_tile.y, marked_tile.z);
             if (tile_states && UNSEEN(marked_tile.x, marked_tile.y, marked_tile.z)
@@ -2733,8 +2750,8 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
             return 0;
         mark_tiles(&tiles, marked_tile.z, 1);
         return tile_states;
-    case 6:
-        if (order_step == 10) {
+    case PLACE_NARROW_TUNNEL:
+        if (order_step == STEP_NARROW_TUNNEL_START) {
             put_tile(marked_tile, x, y, layer);
             tile_states = can_be_tunnel(marked_tile.x, marked_tile.y, marked_tile.z);
             if (tile_states && UNSEEN(marked_tile.x, marked_tile.y, marked_tile.z)
@@ -2752,8 +2769,8 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
             return 0;
         mark_tiles(&tiles, marked_tile.z, 1);
         return tile_states;
-    case 7:
-        if (order_step == 2) {
+    case PLACE_RECTANGLE:
+        if (order_step == STEP_FIRST_END) {
             put_tile(marked_tile, x, y, layer);
             if (!UNSEEN_TILE(marked_tile) && fits(place_layers, layer))
                 tile_states = 1;
@@ -2774,7 +2791,7 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
         else
             tile_states = 1;
         return tile_states;
-    case 8:
+    case PLACE_BUILDING:
         if (!object)
             return 0;
         mark_building(0);
@@ -2787,14 +2804,15 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
         else {
             // Asked for a player who isn't the one shown: its for the time
             PlayerPart *part = 0;
-            if (b != -1 && g_players[b] && g_players[b]->part_in(0)) {
+            if (player != -1 && g_players[player] && g_players[player]->part_in(0)) {
                 part = object->player_part();
-                object->set_player_part(g_players[b]->part_in(0));
+                object->set_player_part(g_players[player]->part_in(0));
             }
             int kind = ((BuildingValues *)object->entry_values)->kind;
-            if (kind == 0x16 || kind == 0x17 || kind == 0x14 || kind == 0x15)
-                tile_states = ((Building *)object)->FUN_00429c40(&marked_tile);
-            else if (b == -1 && marked_part->player->race != RACE_LC) {
+            if (kind == BUILDING_GENERATOR || kind == BUILDING_SOLAR_BATTERY || kind == BUILDING_SILO
+                || kind == BUILDING_PLASMA_CANNON)
+                tile_states = ((Building *)object)->check_place_beside_carrier(&marked_tile);
+            else if (player == -1 && marked_part->player->race != RACE_LC) {
                 // Whether one of the builders selected can come to it
                 ObjectArray **selected = (ObjectArray **)g_interface->selected_here();
                 MapObject *builder = 0;
@@ -2816,7 +2834,7 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
                     from.y = builder->position.tile_y();
                     from.z = builder->position.z >> 13;
                     tile_states = ((Building *)object)
-                                   ->FUN_00428630(&marked_tile, building_direction, 0, 1, &from);
+                                   ->check_place(&marked_tile, building_direction, 0, 1, &from);
                     release(builder);
                 } else
                     tile_states = ((Building *)object)->can_stand_at(&marked_tile, building_direction, 0);
@@ -2833,7 +2851,7 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
             return 0;
         mark_building(1);
         return tile_states != 0;
-    case 9:
+    case PLACE_CARRIED_BUILDING:
         if (!builder || !object)
             return 0;
         mark_tile(&marked_tile, tile_states, 0);
@@ -2862,8 +2880,8 @@ static __forceinline void put_reach(BuildingReach &to, MapObject *building)
     to.tile.x = at.x >> 8;
     to.tile.y = at.y >> 8;
     to.tile.z = 0;
-    to.first_reach = values->field_e8;
-    to.second_reach = values->field_ec;
+    to.first_reach = values->supply_reach;
+    to.second_reach = values->source_reach;
 }
 
 // Its fields alone: what lies between them stays as it was
@@ -3019,9 +3037,9 @@ void OrderMarks::selection_changed()
         CActive *object = (CActive *)(*selected)->elements[i];
         if (object->player_part()->player->player_bit != marked_part->player->player_bit)
             continue;
-        if (!(is_of_kind(object, 0x2c00101) || is_of_kind(object, 0x8c00101)
-              || all_orders_shown && (is_of_kind(object, 0xc00101) || is_of_kind(object, 0x20101))
-              || is_of_kind(object, 0x10101)
+        if (!(is_of_kind(object, OBJECT_BUILDER) || is_of_kind(object, OBJECT_MINELAYER)
+              || all_orders_shown && (is_of_kind(object, OBJECT_VEHICLE) || is_of_kind(object, OBJECT_UNIT_LIST))
+              || is_of_kind(object, OBJECT_BUILDING)
                  && (((Building *)object)->get_makes_units()
                      || ((Building *)object)->building_kind == BUILDING_SUPPLY_CENTER
                      || ((Building *)object)->building_kind == BUILDING_TRANSPORT_CENTER
@@ -3034,7 +3052,7 @@ void OrderMarks::selection_changed()
             if (units.elements[k].unit == object)
                 break;
         if (k == known) {
-            if (is_of_kind(object, 0x10101)) {
+            if (is_of_kind(object, OBJECT_BUILDING)) {
                 MADE_ORDERS(made);
                 add(&units, &made);
                 destroy(made);
@@ -3053,11 +3071,11 @@ void OrderMarks::selection_changed()
 
 // The player's buildings ordered, those on their way after them
 extern "C" OrderedVehicleArray g_ordered_buildings;
-extern "C" BYTE DAT_007814b4;           // bit 0 once it's made
+extern "C" BYTE g_ordered_buildings_made;  // bit 0 once it's made
 
-extern "C" void __cdecl FUN_0053f420()
+extern "C" void __cdecl destruct_ordered_buildings()
 {
-    set_vftable(&g_ordered_buildings, &Class_00730a88::vftable);
+    set_vftable(&g_ordered_buildings, &OrderedVehicleArrayBase::vftable);
     if (g_ordered_buildings.elements) {
         OrderedVehicle *gone = g_ordered_buildings.elements;
         for (int count = g_ordered_buildings.count; count; count--, gone++)
@@ -3071,7 +3089,7 @@ extern "C" void __cdecl FUN_0053f420()
 static __forceinline void copy_ordered(OrderedVehicle *to, const OrderedVehicle *from, int count)
 {
     while (count--)
-        (to++)->FUN_00474cd0(from++);
+        (to++)->assign(from++);
 }
 
 void OrderMarks::mark_ordered_buildings(OrderedUnitMarks *orders)
@@ -3082,10 +3100,10 @@ void OrderMarks::mark_ordered_buildings(OrderedUnitMarks *orders)
     orders->last_repeats = 0;
     clear(orders->unit, g_null_object_marks);
     remove_all(&orders->marks);
-    if (!(DAT_007814b4 & 1)) {
-        DAT_007814b4 |= 1;
+    if (!(g_ordered_buildings_made & 1)) {
+        g_ordered_buildings_made |= 1;
         construct_array(&g_ordered_buildings);
-        atexit(FUN_0053f420);
+        atexit(destruct_ordered_buildings);
     }
     remove_all(&g_ordered_buildings);
     const OrderedVehicleArray *from = &marked_part->player->ordered_vehicles;
@@ -3117,9 +3135,9 @@ void OrderMarks::mark_unit_orders(CActive *unit, OrderedUnitMarks *orders)
     UnitCommand *command = 0;
     if (!unit)
         return;
-    if (is_of_kind(unit, 0xc00101))
+    if (is_of_kind(unit, OBJECT_VEHICLE))
         command = (UnitCommand *)((ScriptedUnit *)unit)->command_in_hand.object;
-    else if (is_of_kind(unit, 0x20101))
+    else if (is_of_kind(unit, OBJECT_UNIT_LIST))
         command = ((UnitList *)unit)->list_command;
     if (command) {
         MADE_MARK(mark);
@@ -3168,11 +3186,11 @@ static __forceinline void put_first(OrderMarkArray *marks, const OrderMark *mark
 
 // The function's own list of what's ordered
 extern "C" OrderedVehicleArray g_own_ordered_vehicles;
-extern "C" BYTE DAT_0078149c;           // bit 0 once it's made
+extern "C" BYTE g_own_ordered_vehicles_made;  // bit 0 once it's made
 
-extern "C" void __cdecl FUN_00541480()
+extern "C" void __cdecl destruct_own_ordered_vehicles()
 {
-    set_vftable(&g_own_ordered_vehicles, &Class_00730a88::vftable);
+    set_vftable(&g_own_ordered_vehicles, &OrderedVehicleArrayBase::vftable);
     if (g_own_ordered_vehicles.elements) {
         OrderedVehicle *gone = g_own_ordered_vehicles.elements;
         for (int count = g_own_ordered_vehicles.count; count; count--, gone++)
@@ -3187,17 +3205,17 @@ extern "C" void __cdecl FUN_00541480()
 // direction
 static __forceinline int is_ordered(const OrderMark *mark, const UnitCommand *command)
 {
-    return command->field_1c == (int)mark->building->entry_id
+    return command->entry == (int)mark->building->entry_id
         && command->parameters[0] == mark->tile_x && command->parameters[1] == mark->tile_y
         && command->parameters[2] == mark->tile_layer && command->parameters[3] == mark->direction;
 }
 
 BYTE OrderMarks::refresh_ordered_buildings(OrderedUnitMarks *orders)
 {
-    if (!(DAT_0078149c & 1)) {
-        DAT_0078149c |= 1;
+    if (!(g_own_ordered_vehicles_made & 1)) {
+        g_own_ordered_vehicles_made |= 1;
         construct_array(&g_own_ordered_vehicles);
-        atexit(FUN_00541480);
+        atexit(destruct_own_ordered_vehicles);
     }
     remove_all(&g_own_ordered_vehicles);
     BYTE changed = 0;
@@ -3261,9 +3279,9 @@ BYTE OrderMarks::refresh_unit_orders(OrderedUnitMarks *orders)
     if (!unit)
         return 2;
     UnitCommand *command = 0;
-    if (is_of_kind(unit, 0xc00101))
+    if (is_of_kind(unit, OBJECT_VEHICLE))
         command = (UnitCommand *)((ScriptedUnit *)unit)->command_in_hand.object;
-    else if (is_of_kind(unit, 0x20101))
+    else if (is_of_kind(unit, OBJECT_UNIT_LIST))
         command = ((UnitList *)unit)->list_command;
     int count = unit->commands.count;
     int first = unit->command_index;
@@ -3277,12 +3295,12 @@ BYTE OrderMarks::refresh_unit_orders(OrderedUnitMarks *orders)
             int left = 0;
             kept = 1;
             is_new = 0;
-            if (kind >= 0 && kind <= 5) {
-                if (is_of_kind(unit, 0x2c00101))
+            if (kind >= MARKS_BUILDING && kind <= MARKS_TUNNEL) {
+                if (is_of_kind(unit, OBJECT_BUILDER))
                     left = drop_done_builder_points((BuilderVehicle *)unit, &orders->marks.elements[0],
                                                     &changed);
-            } else if (kind >= 6 && kind <= 7) {
-                if (is_of_kind(unit, 0x8c00101))
+            } else if (kind >= MARKS_MINE_TILES && kind <= MARKS_MINE_AREA) {
+                if (is_of_kind(unit, OBJECT_MINELAYER))
                     left = drop_done_layer_points((MineLayer *)unit, &orders->marks.elements[0],
                                                   &changed);
             } else
@@ -3301,12 +3319,12 @@ BYTE OrderMarks::refresh_unit_orders(OrderedUnitMarks *orders)
         int marks = orders->marks.count;
         for (int i = kept != 0; i < marks;) {
             OrderMark *mark = &orders->marks.elements[i];
-            if (mark->mark_kind >= 9 && !refresh_carrier_mark((Vehicle *)unit, mark, &changed)) {
+            if (mark->mark_kind >= MARKS_TARGET && !refresh_carrier_mark((Vehicle *)unit, mark, &changed)) {
                 mark = &orders->marks.elements[i];
                 if (!mark->place_owner) {
-                    if (mark->mark_kind == 9)
+                    if (mark->mark_kind == MARKS_TARGET)
                         orders->current_count &= ~1;
-                    else if (mark->mark_kind == 10)
+                    else if (mark->mark_kind == MARKS_SOURCE_TILE)
                         orders->current_count &= ~2;
                     else
                         orders->current_count &= ~4;
@@ -3387,10 +3405,10 @@ BYTE OrderMarks::refresh_unit_orders(OrderedUnitMarks *orders)
             OrderMark *mark = &orders->marks.elements[i];
             int kind = mark->mark_kind;
             mark->place_owner = 1;
-            if (kind >= 6 && kind <= 7 && orders->unit
-                && is_of_kind(orders->unit, 0x8c00101))
-                ((MineLayer *)orders->unit)->FUN_005340a0(&mark->builder_place,
-                                                          &mark->builder_direction);
+            if (kind >= MARKS_MINE_TILES && kind <= MARKS_MINE_AREA && orders->unit
+                && is_of_kind(orders->unit, OBJECT_MINELAYER))
+                ((MineLayer *)orders->unit)->get_next_tile(&mark->builder_place,
+                                                           &mark->builder_direction);
             for (; i > 0; i--) {
                 show_mark(&orders->marks.elements[0], 0);
                 orders->marks.remove_at(0);
@@ -3459,12 +3477,12 @@ void OrderMarks::refresh_own_work(OrderedUnitMarks *orders, BYTE *found)
     CActive *unit = orders->unit;
     if (!unit)
         return;
-    if (is_of_kind(unit, 0x10c00101)) {
+    if (is_of_kind(unit, OBJECT_CARRIER)) {
         CarrierVehicle *carrier = (CarrierVehicle *)unit;
-        if (carrier->FUN_0045b620() && !(orders->current_count & 2))
-            CARRIER_MARK(10, 10, 2, carrier->get_source_tile(&mark.last_tile))
+        if (carrier->own_has_source_building() && !(orders->current_count & 2))
+            CARRIER_MARK(MARKS_SOURCE_TILE, 10, 2, carrier->get_source_tile(&mark.last_tile))
         if (carrier->has_target_tile() && !(orders->current_count & 4))
-            CARRIER_MARK(11, 10, 4, carrier->get_target_tile(&mark.last_tile))
+            CARRIER_MARK(MARKS_TARGET_TILE, 10, 4, carrier->get_target_tile(&mark.last_tile))
     } else if (is_of_kind(unit, 0x4c00101)) {
         HarvesterVehicle *carrier = (HarvesterVehicle *)unit;
         if (carrier->has_source_tile() && !(orders->current_count & 2)) {
@@ -3472,7 +3490,7 @@ void OrderMarks::refresh_own_work(OrderedUnitMarks *orders, BYTE *found)
             carrier->get_source_tile(&mark.last_tile);
             if (g_resources[mark.last_tile.y][mark.last_tile.x]) {
                 mark.place_owner = 0;
-                mark.mark_kind = 10;
+                mark.mark_kind = MARKS_SOURCE_TILE;
                 mark.mark_possible = 0x1f;
                 add(&orders->marks, &mark);
                 orders->current_count |= 2;
@@ -3481,21 +3499,21 @@ void OrderMarks::refresh_own_work(OrderedUnitMarks *orders, BYTE *found)
             mark.destroy();
         }
         if (carrier->has_target_tile() && !(orders->current_count & 4))
-            CARRIER_MARK(11, 10, 4, carrier->get_target_tile(&mark.last_tile))
-    } else if (is_of_kind(unit, 0x40c00101)) {
+            CARRIER_MARK(MARKS_TARGET_TILE, 10, 4, carrier->get_target_tile(&mark.last_tile))
+    } else if (is_of_kind(unit, OBJECT_TRANSPORTER)) {
         Transporter *carrier = (Transporter *)unit;
         if (carrier->has_source_tile() && !(orders->current_count & 2))
-            CARRIER_MARK(10, 0x1f, 2, carrier->get_source_tile(&mark.last_tile))
+            CARRIER_MARK(MARKS_SOURCE_TILE, 0x1f, 2, carrier->get_source_tile(&mark.last_tile))
         if (carrier->has_target_tile() && !(orders->current_count & 4))
-            CARRIER_MARK(11, 10, 4, carrier->get_target_tile(&mark.last_tile))
+            CARRIER_MARK(MARKS_TARGET_TILE, 10, 4, carrier->get_target_tile(&mark.last_tile))
         MapObject *target = (MapObject *)carrier->get_followed_object();
         if (target && !(orders->current_count & 1))
-            CARRIER_MARK(9, 0x1f, 1, hold(mark.target, target))
-    } else if (is_of_kind(unit, 0xc00101)) {
+            CARRIER_MARK(MARKS_TARGET, 0x1f, 1, hold(mark.target, target))
+    } else if (is_of_kind(unit, OBJECT_VEHICLE)) {
         MapObject *target = (MapObject *)((Vehicle *)unit)->get_followed_object();
         if (target && !(orders->current_count & 1))
-            CARRIER_MARK(9, 0x1e, 1, hold(mark.target, target);
-                         if (is_of_kind(unit, 0x1c00101) || is_of_kind(unit, 0x20c00101))
+            CARRIER_MARK(MARKS_TARGET, 0x1e, 1, hold(mark.target, target);
+                         if (is_of_kind(unit, OBJECT_SUPPLY_VEHICLE) || is_of_kind(unit, OBJECT_REPAIR_VEHICLE))
                              mark.mark_possible = 0x1f)
     }
 }
@@ -3529,7 +3547,7 @@ static __forceinline void begin(OrderMark *mark, int what, UnitCommand *command,
 #define MARK_TARGET(target_, picture)                                           \
     {                                                                           \
         MADE_MARK(mark);                                                        \
-        mark.mark_kind = 9;                                                     \
+        mark.mark_kind = MARKS_TARGET;                                                     \
         mark.place_owner = 0;                                                   \
         hold(mark.target, (MapObject *)target_);                                \
         mark.mark_possible = picture;                                           \
@@ -3555,19 +3573,19 @@ static __forceinline int can_be_shown(CountedObject *target, const OrderMarks *m
 // and what the others are after
 void OrderMarks::mark_own_work(CActive *unit, OrderedUnitMarks *orders)
 {
-    if (is_of_kind(unit, 0x10c00101)) {
+    if (is_of_kind(unit, OBJECT_CARRIER)) {
         CarrierVehicle *carrier = (CarrierVehicle *)unit;
-        if (carrier->FUN_0045b620())
-            MARK_POINT(10, 10, carrier->get_source_tile, 2)
+        if (carrier->own_has_source_building())
+            MARK_POINT(MARKS_SOURCE_TILE, 10, carrier->get_source_tile, 2)
         if (carrier->has_target_tile())
-            MARK_POINT(11, 10, carrier->get_target_tile, 4)
+            MARK_POINT(MARKS_TARGET_TILE, 10, carrier->get_target_tile, 4)
     } else if (is_of_kind(unit, 0x4c00101)) {
         HarvesterVehicle *carrier = (HarvesterVehicle *)unit;
         if (carrier->has_source_tile()) {
             MADE_MARK(mark);
             carrier->get_source_tile(&mark.last_tile);
             if (g_resources[mark.last_tile.y][mark.last_tile.x]) {
-                mark.mark_kind = 10;
+                mark.mark_kind = MARKS_SOURCE_TILE;
                 mark.place_owner = 0;
                 mark.mark_possible = 0x1f;
                 add(&orders->marks, &mark);
@@ -3576,20 +3594,20 @@ void OrderMarks::mark_own_work(CActive *unit, OrderedUnitMarks *orders)
             mark.destroy();
         }
         if (carrier->has_target_tile())
-            MARK_POINT(11, 10, carrier->get_target_tile, 4)
-    } else if (is_of_kind(unit, 0x40c00101)) {
+            MARK_POINT(MARKS_TARGET_TILE, 10, carrier->get_target_tile, 4)
+    } else if (is_of_kind(unit, OBJECT_TRANSPORTER)) {
         Transporter *carrier = (Transporter *)unit;
         if (carrier->has_source_tile())
-            MARK_POINT(10, 0x1f, carrier->get_source_tile, 2)
+            MARK_POINT(MARKS_SOURCE_TILE, 0x1f, carrier->get_source_tile, 2)
         if (carrier->has_target_tile())
-            MARK_POINT(11, 10, carrier->get_target_tile, 4)
+            MARK_POINT(MARKS_TARGET_TILE, 10, carrier->get_target_tile, 4)
         CountedObject *target = carrier->get_followed_object();
         if (can_be_shown(target, this))
             MARK_TARGET(target, 0x1f)
-    } else if (is_of_kind(unit, 0xc00101)) {
+    } else if (is_of_kind(unit, OBJECT_VEHICLE)) {
         CountedObject *target = ((Vehicle *)unit)->get_followed_object();
         if (can_be_shown(target, this))
-            MARK_TARGET(target, is_of_kind(unit, 0x1c00101) || is_of_kind(unit, 0x20c00101)
+            MARK_TARGET(target, is_of_kind(unit, OBJECT_SUPPLY_VEHICLE) || is_of_kind(unit, OBJECT_REPAIR_VEHICLE)
                                     ? 0x1f : 0x1e)
     }
 }
@@ -3608,14 +3626,14 @@ int OrderMarks::mark_command(MapObject *unit, UnitCommand *command, int now,
     case COMMAND_NARROW_BRIDGE:
     case COMMAND_WIDE_TUNNEL:
     case COMMAND_NARROW_TUNNEL:
-        if (unit && is_of_kind(unit, 0x2c00101))
+        if (unit && is_of_kind(unit, OBJECT_BUILDER))
             return mark_builder_order((BuilderVehicle *)unit, command, now, mark);
         return 0;
     case COMMAND_MINE:
     case 0x2a:
     case 0x2b:
     case 0x2c:
-        if (unit && is_of_kind(unit, 0x8c00101))
+        if (unit && is_of_kind(unit, OBJECT_MINELAYER))
             return mark_layer_order((MineLayer *)unit, command, now, mark);
         return 0;
     }
@@ -3637,10 +3655,10 @@ int OrderMarks::mark_command(MapObject *unit, UnitCommand *command, int now,
     mark->place_owner = now ? 1 : 2;
     hold(mark->command, command);
     if (type->target_kind == 3) {
-        mark->mark_kind = 9;
+        mark->mark_kind = MARKS_TARGET;
         hold(mark->target, (MapObject *)command->target_object);
     } else {
-        mark->mark_kind = 10;
+        mark->mark_kind = MARKS_SOURCE_TILE;
         mark->last_tile.x = command->parameters[0];
         mark->last_tile.y = command->parameters[1];
         mark->last_tile.z = command->parameters[2];
@@ -3676,10 +3694,10 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
     int height;
     switch (command->type) {
     case COMMAND_BUILD: {
-        if (now && builder->FUN_00449f50())
+        if (now && builder->is_building_on_map())
             return 0;
-        begin(mark, 0, command, now);
-        clear(mark->building, make_map_object(command->field_1c, marked_part, 1));
+        begin(mark, MARKS_BUILDING, command, now);
+        clear(mark->building, make_map_object(command->entry, marked_part, 1));
         mark->tile_x = command->parameters[0];
         mark->tile_y = command->parameters[1];
         mark->tile_layer = command->parameters[2];
@@ -3693,7 +3711,7 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
                       builder->position.layer());
         Position at(mark->tile_x, mark->tile_y, mark->tile_layer);
         mark->placing_answer = ((Building *)mark->building)
-                             ->FUN_00428630(&at, mark->direction, 0, 1, &from);
+                             ->check_place(&at, mark->direction, 0, 1, &from);
         return 1;
     }
     case COMMAND_DITCH:
@@ -3703,12 +3721,12 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
         if (now) {
             if (!builder->copy_points_left(&mark->tiles))
                 return 0;
-            begin(mark, 3, command, 1);
+            begin(mark, MARKS_GROUND_WORK, command, 1);
             mark->tile_layer = 0;
             find_command_marks(command->type, &asks, &kinds, &mark->mark_possible, &mark->mark_impossible, 0);
             return 1;
         }
-        begin(mark, 3, command, 0);
+        begin(mark, MARKS_GROUND_WORK, command, 0);
         mark->tile_layer = 0;
         {
             TILES(from, to, command);
@@ -3724,17 +3742,17 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
         if (now) {
             if (!builder->copy_points_left(&mark->tiles))
                 return 0;
-            begin(mark, 4, command, 1);
+            begin(mark, MARKS_BRIDGE, command, 1);
             mark->tile_layer = 0;
             return 1;
         }
-        begin(mark, 4, command, 0);
+        begin(mark, MARKS_BRIDGE, command, 0);
         mark->tile_layer = 0;
         TILES(from, to, command);
         if (command->type == COMMAND_WIDE_BRIDGE)
             plan_bridge(by_value(from), by_value(to), &mark->tiles, &height);
         else
-            FUN_00441370(by_value(from), by_value(to), &mark->tiles, &height);
+            plan_narrow_bridge(by_value(from), by_value(to), &mark->tiles, &height);
         return 1;
     }
     case COMMAND_WIDE_TUNNEL:
@@ -3742,11 +3760,11 @@ int OrderMarks::mark_builder_order(BuilderVehicle *builder, UnitCommand *command
         if (now) {
             if (!builder->copy_points_left(&mark->tiles))
                 return 0;
-            begin(mark, 5, command, 1);
+            begin(mark, MARKS_TUNNEL, command, 1);
             mark->tile_layer = 1;
             return 1;
         }
-        begin(mark, 5, command, 0);
+        begin(mark, MARKS_TUNNEL, command, 0);
         mark->tile_layer = 1;
         TILES(from, to, command);
         // A bridge's number, which it never is here: every tunnel is marked
@@ -3786,12 +3804,12 @@ int OrderMarks::mark_layer_order(MineLayer *layer, UnitCommand *command, int now
             mark->second_tile.y = swapped;
         }
         if (now) {
-            if (!layer->FUN_005340a0(&mark->builder_place, &mark->builder_direction))
+            if (!layer->get_next_tile(&mark->builder_place, &mark->builder_direction))
                 return 0;
-            mark->mark_kind = 7;
+            mark->mark_kind = MARKS_MINE_AREA;
             mark->place_owner = 1;
         } else {
-            mark->mark_kind = 7;
+            mark->mark_kind = MARKS_MINE_AREA;
             mark->place_owner = 2;
             mark->builder_direction = -1;
         }
@@ -3800,11 +3818,11 @@ int OrderMarks::mark_layer_order(MineLayer *layer, UnitCommand *command, int now
         return 1;
     case 0x2c:
         if (now) {
-            if (!layer->FUN_00533e00(&mark->tiles))
+            if (!layer->get_tile_list(&mark->tiles))
                 return 0;
-            begin(mark, 6, command, 1);
+            begin(mark, MARKS_MINE_TILES, command, 1);
         } else {
-            begin(mark, 6, command, 0);
+            begin(mark, MARKS_MINE_TILES, command, 0);
             TILES(from, to, command);
             line_tiles(by_value(from), by_value(to), 1, &mark->tiles);
         }

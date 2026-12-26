@@ -13,9 +13,9 @@
 extern "C" int g_turn_flags;            // bits: 2 it's one of several machines, 20 another kind of
                                         // session, whose names are of bytes
 extern "C" ByteText g_player_name_bytes;  // the player's name, of bytes
-extern "C" WideText g_default_computer_name;  // and of UTF-16
+extern "C" WideText g_player_name;            // and of UTF-16
 extern "C" HINSTANCE g_instance;        // the texts' module
-extern "C" const char DAT_00752024[];   // how an id is written
+extern "C" const char g_id_format[];    // how an id is written
 extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
 
 // --- the records and their arrays ---------------------------------------------
@@ -63,7 +63,7 @@ void TurnOrdersArray::set_size(int size, int grow, int release)
     array_set_size_step(this, size, grow, release);
 }
 
-FileTransferArray *FileTransferArray::FUN_0064c850(unsigned flags)
+FileTransferArray *FileTransferArray::deleting_destructor(unsigned flags)
 {
     array_destruct(this);
     if (flags & 1)
@@ -82,7 +82,7 @@ static __forceinline void destruct_transfers(PlayerFilesArray *array)
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-PlayerFilesArray *PlayerFilesArray::FUN_0064c890(unsigned flags)
+PlayerFilesArray *PlayerFilesArray::deleting_destructor(unsigned flags)
 {
     destruct_transfers(this);
     if (flags & 1)
@@ -104,7 +104,7 @@ SessionPlayer *SessionPlayer::copy_construct(const SessionPlayer &other)
     name.buffer = 0;
     name.buffer = other.name.buffer;
     name.buffer->references++;
-    field_8 = other.field_8;
+    data_changed = other.data_changed;
     last_heard = other.last_heard;
     player_flags = other.player_flags;
     field_20 = other.field_20;
@@ -115,7 +115,7 @@ SessionPlayer &SessionPlayer::assign(const SessionPlayer &other)
 {
     number = other.number;
     name.ref(&other.name);
-    field_8 = other.field_8;
+    data_changed = other.data_changed;
     last_heard = other.last_heard;
     player_flags = other.player_flags;
     field_20 = other.field_20;
@@ -125,7 +125,7 @@ SessionPlayer &SessionPlayer::assign(const SessionPlayer &other)
 SessionEntry &SessionEntry::assign(const SessionEntry &other)
 {
     session = other.session;
-    field_50.ref(&other.field_50);
+    shown_text.ref(&other.shown_text);
     return *this;
 }
 
@@ -199,7 +199,7 @@ void MapHeaderTable::destruct()
     set_vftable(this, &ArrayRoot::vftable);
 }
 
-MapHeaderTable *MapHeaderTable::FUN_0064c610(unsigned flags)
+MapHeaderTable *MapHeaderTable::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     destruct_entries();
@@ -318,9 +318,9 @@ static __forceinline ComboBox *box(Dialog *page, int id)
     return (ComboBox *)page->control(id);
 }
 
-BYTE GameSetup::choose_map_alone(Dialog *page, int a)
+BYTE GameSetup::choose_map_alone(Dialog *page, int line)
 {
-    choose_map(page, a);
+    choose_map(page, line);
     int show = ready(page) ? 0 : 5;
     place_owners[0] = script_count + 1;
     box(page, PLAYERS_ID)->select_line(script_count + 1);
@@ -380,7 +380,7 @@ BYTE GameSetup::start_alone(Dialog *page)
         bytes.to_wide(&wide);
         name.copy(&wide);
     } else
-        name.copy(&g_default_computer_name);
+        name.copy(&g_player_name);
     int index = names.count;
     names.set_size(index + 1, -1, 1);
     names.elements[index].ref(&name);
@@ -504,7 +504,7 @@ int GameSetup::start_game(Dialog *page, int own, BYTE network, BYTE chosen,
     for (i = 0; i < PLACES; i++) {
         const MissionHeader::Start &start = header.header.header.starting_points[i];
         if (!(start.start_flags & 1)) {
-            game_start.set_place(i, 0x11, 1, 0, 0, 0);
+            game_start.set_place(i, PLACE_NOBODY, 1, 0, 0, 0);
             continue;
         }
         WideText none;
@@ -517,13 +517,13 @@ int GameSetup::start_game(Dialog *page, int own, BYTE network, BYTE chosen,
         int is_own = 0;
         if (!network) {
             if (who == 0) {
-                kind = 0x11;
+                kind = PLACE_NOBODY;
                 copy = 0;
             } else if (who <= this->script_count) {
                 LoadedScript *script = script_of(scripts, computer_scripts.elements, who - 1);
                 if (script)
                     copy = start_script_copy(script, nobody);
-                kind = 0x10;
+                kind = PLACE_COMPUTER;
             } else {
                 name.ref(&names->elements[0]);
                 is_own = 1;
@@ -531,13 +531,13 @@ int GameSetup::start_game(Dialog *page, int own, BYTE network, BYTE chosen,
                 copy = 0;
             }
         } else if (who < 2) {
-            kind = 0x11;
+            kind = PLACE_NOBODY;
             copy = 0;
         } else if (who < 0x100) {
             LoadedScript *script = script_of(scripts, computer_scripts.elements, who - 2);
             if (script)
                 copy = start_script_copy(script, nobody);
-            kind = 0x10;
+            kind = PLACE_COMPUTER;
         } else {
             kind = who - 0x100;
             name.ref(&names->elements[kind]);
@@ -548,9 +548,9 @@ int GameSetup::start_game(Dialog *page, int own, BYTE network, BYTE chosen,
         int its_race = by_map ? start.start_flags >> 2 & 3 : race(box(page, RACES_ID + place)->list);
         box(page, RACES_ID + place)->select_line(its_race);
         place++;
-        game_start.set_place(i, kind, its_race, is_own, kind == 0x10 ? 0 : name.buffer->text,
+        game_start.set_place(i, kind, its_race, is_own, kind == PLACE_COMPUTER ? 0 : name.buffer->text,
                              copy);
-        if (kind != 0x10) {
+        if (kind != PLACE_COMPUTER) {
             // What was made of these is gone
             ByteText bytes;
             name.to_bytes(&bytes);
@@ -561,7 +561,7 @@ int GameSetup::start_game(Dialog *page, int own, BYTE network, BYTE chosen,
             bytes.release();
         }
     }
-    game_start.set_place(i, 0x11, 1, 0, 0, 0);
+    game_start.set_place(i, PLACE_NOBODY, 1, 0, 0, 0);
     if (kind_script.script)
         kind_script.script->release_reference();
     kind_script.script = 0;
@@ -629,7 +629,7 @@ void GameSetup::read_ids(unsigned resource)
         DWORD data1;
         int data2, data3;
         int bytes[8];
-        if (sscanf(line, DAT_00752024, &data1, &data2, &data3, &bytes[0], &bytes[1], &bytes[2],
+        if (sscanf(line, g_id_format, &data1, &data2, &data3, &bytes[0], &bytes[1], &bytes[2],
                    &bytes[3], &bytes[4], &bytes[5], &bytes[6], &bytes[7])
             != 11)
             continue;
@@ -658,8 +658,8 @@ void WideTextList::destruct_called()
 SessionEntry *SessionEntry::copy_construct(const SessionEntry &other)
 {
     session = other.session;
-    field_50.buffer = 0;
-    field_50.copy(&other.field_50);
+    shown_text.buffer = 0;
+    shown_text.copy(&other.shown_text);
     return this;
 }
 
