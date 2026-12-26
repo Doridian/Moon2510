@@ -9,9 +9,11 @@ on:
 
 jobs:
   selftest:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04            # its g++ tells of the classes' tables (tools/port_facts.py form)
     steps:
       - uses: actions/checkout@v7
+      - name: OpenGL's headers, which some of src/'s take
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libgl-dev
       - name: Nothing of the game in the repository, the tools parse
         run: make selftest
 
@@ -39,7 +41,101 @@ jobs:
           python3 tools/hub.py build
           python3 tools/hub.py check
 
+  network:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: The libraries whose headers the port takes
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++ libgl-dev zlib1g-dev
+      - name: What other machines send, good and changed (docs/NETPLAY.md, "What's checked")
+        run: python3 tools/setup_check.py
+      - name: Whole network games' turns, and each mend of the queue shown
+        run: |
+          python3 tools/turns_check.py --runs 300 -j 4
+          python3 tools/turns_check.py --mends --runs 300 -j 4
+
+  # The linters' work is that of the C++ files that a change has looked at again. For
+  # most changes the job `lint` does it alone, with what main's found before; for
+  # one to a header that everybody takes, these share it first
+  lint-width:
+    runs-on: ubuntu-26.04
+    outputs:
+      shares: ${{ steps.width.outputs.shares }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/cache/restore@v6
+        id: kept
+        with:
+          path: ~/.cache/moon2510
+          key: lint-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: lint-
+          lookup-only: true
+      - name: How many files are looked at again
+        id: width
+        run: |
+          width=$(python3 -I tools/lint.py wide ${{ github.event_name == 'push' && 'HEAD^' || '' }})
+          echo "$width, kept: $KEPT"
+          if [ "$width" = narrow ] && [ -n "$KEPT" ]; then echo 'shares=[]'; else echo 'shares=[1, 2, 3, 4, 5, 6]'; fi >> "$GITHUB_OUTPUT"
+        env:
+          KEPT: ${{ steps.kept.outputs.cache-matched-key }}
+      # Fetched once for all jobs; one that lacks them tries by itself
+      - uses: actions/cache@v6
+        with:
+          path: build/vulkan-headers
+          key: vulkan-${{ hashFiles('tools/vulkan_headers.py') }}
+      - run: python3 -I tools/vulkan_headers.py || true
+
+  lint-share:
+    needs: lint-width
+    if: needs.lint-width.outputs.shares != '[]'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        share: ${{ fromJSON(needs.lint-width.outputs.shares) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/moon2510
+          key: lint-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: lint-
+      - uses: actions/cache/restore@v6
+        with:
+          path: build/vulkan-headers
+          key: vulkan-${{ hashFiles('tools/vulkan_headers.py') }}
+      - name: The libraries whose headers the port takes
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++ pkg-config libsdl3-dev libfreetype-dev
+      - name: Its share of the C++ files
+        run: |
+          UV_PROJECT_ENVIRONMENT=.env uv sync --locked --only-group dev
+          mkdir -p ~/.cache/moon2510
+          (cd ~/.cache/moon2510 && find . -type f) > ../before
+          .env/bin/python -I tools/lint.py share "$SHARE/6" --quick
+          # Only what's new is handed on: the same file from two shares at once ends broken
+          (cd ~/.cache/moon2510 && xargs -r rm -f) < ../before
+        env:
+          SHARE: ${{ matrix.share }}
+          MOON_JOBS: '4'
+          MOON_CACHE_GB: '0.2'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lint-${{ matrix.share }}
+          path: ~/.cache/moon2510
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 1
+
   lint:
+    needs: [lint-width, lint-share]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
@@ -58,6 +154,16 @@ jobs:
           path: ~/.cache/moon2510
           key: lint-${{ github.sha }}-${{ github.run_attempt }}
           restore-keys: lint-
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.lint-share.result != 'skipped'
+        with:
+          pattern: lint-*
+          merge-multiple: true
+          path: ~/.cache/moon2510
+      - uses: actions/cache/restore@v6
+        with:
+          path: build/vulkan-headers
+          key: vulkan-${{ hashFiles('tools/vulkan_headers.py') }}
       - name: The libraries whose headers the port takes
         run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++ pkg-config libsdl3-dev libfreetype-dev
       - name: No new findings (docs/LINTING.md)

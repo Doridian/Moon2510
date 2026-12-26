@@ -111,12 +111,16 @@ __forceinline void MapEditor::take_unit(const char *line, unsigned sort, int rac
         add_name(neutral_objects, line);
     else if (sort & SORT_LAID) {
         // The first place that's free from its race's on (after the last the
-        // original writes over what follows, and so does this)
+        // original writes over what follows)
         if (race < 0)
             race = 0;
         for (; race < 4; race++)
             if (!strlen(laid_entry_names[race]))
                 break;
+#ifdef PORT
+        if (race >= 4)
+            return;
+#endif
         strcpy(laid_entry_names[race], line);
     } else if (sort & SORT_ARTEFACT)
         add_name(artefacts, line);

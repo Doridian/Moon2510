@@ -114,7 +114,7 @@ static int load(const char *file, int a)
     end_recording();
     // the names are in the game's output directory (tools/run.py)
     wsprintfA(from, "out\\%s", file);
-    wsprintfA(to, "%s\\%lu.sav", g_dir, ++g_number);
+    wsprintfA(to, "%s\\%u.sav", g_dir, ++g_number);
     bool kept = CopyFileA(from, to, FALSE) != 0;
     if (!kept)
         note("recording: no copy of saved game %lu (error %lu)\r\n", g_number, GetLastError());

@@ -77,8 +77,8 @@ void test_threads()
     CHECK(sleeper.start(sleep_long, &woken));
     for (int i = 0; i < 2000 && !woken.wait(0); i++)
         clock_step(CLOCK_RATE);
-    // (steps before the sleep began don't count for it; it may have begun after 2000 seconds,
-    // and the clock begins at 0 again: so by more than the 3000 it can last to)
+    // (steps before the sleep began don't count for it: it may end at up to 3000 s, and
+    // the clock starts from 0 each time it's stepped again)
     for (int i = 0; i < 100 && !woken.wait(0); i++) {
         clock_mode(ClockMode::Real);
         clock_sleep(1);
