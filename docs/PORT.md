@@ -126,7 +126,12 @@ says which).
   still" while its frames went on is another player's or the network.
 - `make port-play ARGS="--fullscreen"`, or `--size 2560x1600`, `--size fit`,
   `--window`, `--frames 20`, `--renderer vulkan` (which has options of its own,
-  "Vulkan"): what's asked for is kept for the next time.
+  "Vulkan"): what's asked for counts for that run and isn't saved. The game's
+  options have the same under "Video", in the main menu too, and save it
+  (`port/runtime/display.cpp`, `optionpages.cpp`): it's in force at once, and
+  another size, renderer or full screen goes back by itself after 15 seconds
+  unless the player keeps it. A value in the file that can't be is as if it
+  weren't there. `tools/option_pages.py` clicks through the page.
   Without any the picture is the largest usual size that leaves the monitor
   some room, or the monitor's own over the whole screen. The window can be
   made any size: the picture keeps its own, and is drawn as large as fits.
@@ -847,8 +852,7 @@ instead of stopping.
 
 ### Vulkan
 
-`--renderer vulkan` (kept for the next time, like the others; `--renderer
-opengl` goes back) draws with the port's own renderer, `port/render/`. It takes
+`--renderer vulkan`, or "Renderer" in the game's options, draws with the port's own renderer, `port/render/`. It takes
 Glide's place among the game's three: the setting `RendererType` is 2, and the
 three functions of Glide's that the game calls are ours. Without a Vulkan 1.3
 driver the log says why, and OpenGL draws.

@@ -5,7 +5,16 @@
 //   page            the page's number, or - without one
 //   text ID         a control's text, or - if it isn't there
 //   place ID        the middle of a control on the screen, or - if it can't be seen
-//   box ID          the same of the topmost window, such as a question's box
+//   box ID          the same of the topmost window, such as a question's box or the options
+//   box text ID     a control's text there
+//   box tab I       the middle of a tab's label there
+//   box line ID I   a list's line, or that of a box's list, scrolled to where it shows: its middle
+//   box line text ID I  its text
+//   box chosen ID   the number of the line that's chosen there, and its text; or of a check box
+//                   whether it's on, 1 or 0
+//   box lines ID    how many lines there are
+//   display         the picture's size, the window's, whether it's over the whole screen, and what draws
+//   options         the options of a game opened, as its bar's button does
 //   mouse           where the game's own pointer is
 //   clipboard       what's in the clipboard
 //   copy TEXT       the clipboard filled
@@ -42,13 +51,18 @@ extern "C" int g_view_layout;
 extern "C" int g_mouse_position, g_mouse_position_y;     // the pointer, in eighths
 extern "C" PlayersArray g_session_players;
 extern "C" ScreenState g_panels_shown;
+extern "C" int g_screen_width, g_screen_height;
+extern "C" int g_renderer_backend;
+extern "C" void open_options_window();
 
-static std::string text_of(int id)
+enum { OPTIONS_TABS = 0x4ee };
+
+static std::string text_of(Dialog *window, int id)
 {
     WideText text;
     text.init();
     std::string made = "-";
-    if (g_main_menu_dialog && g_main_menu_dialog->control(id) && g_main_menu_dialog->get_wide_text(id, &text))
+    if (window && window->control(id) && window->get_wide_text(id, &text))
         made = platform::utf8_of(text.chars());
     text.release();
     for (char &c : made)
@@ -57,13 +71,75 @@ static std::string text_of(int id)
     return made;
 }
 
-static std::string place_of(Dialog *window, int id)
+static std::string middle_of(Window *control)
 {
-    Window *control = window ? window->control(id) : 0;
     if (!control || (control->window_flags & 0x80))
         return "-";
     const RECT &place = control->screen_place;
     return std::to_string((place.left + place.right) / 2) + " " + std::to_string((place.top + place.bottom) / 2);
+}
+
+
+static Dialog *topmost()
+{
+    return g_shown_windows.count ? (Dialog *)g_shown_windows.elements[g_shown_windows.count - 1] : 0;
+}
+
+static ComboBox *dynamic_box(Window *control)
+{
+    return *(const Vftable **)control == &ComboBox::vftable ? (ComboBox *)control : 0;
+}
+
+// (a box that drops down: its button's)
+static std::string place_of(Dialog *window, int id)
+{
+    Window *control = window ? window->control(id) : 0;
+    ComboBox *box = control ? dynamic_box(control) : 0;
+    return middle_of(box ? box->open_button : control);
+}
+
+static ListControl *list_of(Window *control)
+{
+    if (ComboBox *box = dynamic_box(control))
+        return box->list;
+    return (ListControl *)control;
+}
+
+// The topmost window's: "text 0x5d1", "line 0x5d1 3" and so on, or only a control's number
+static std::string answer_of_box(const std::string &asked)
+{
+    char what[16] = "";
+    int id = 0, line = 0;
+    Dialog *window = topmost();
+    if (sscanf(asked.c_str(), "line text %i %d", &id, &line) == 2)
+        strcpy(what, "says");
+    else if (sscanf(asked.c_str(), "%15[a-z] %i %d", what, &id, &line) < 2)
+        return place_of(window, (int)strtol(asked.c_str(), 0, 0));
+    if (!strcmp(what, "text"))
+        return text_of(window, id);
+    if (!strcmp(what, "tab")) {
+        TabControl *tabs = window ? (TabControl *)window->control(OPTIONS_TABS) : 0;
+        return tabs && id < tabs->labels.count ? middle_of(tabs->labels.elements[id]) : "-";
+    }
+    Window *control = window ? window->control(id) : 0;
+    if (!control)
+        return "-";
+    if (*(const Vftable **)control == &Button::vftable)
+        return ((Button *)control)->is_checked() ? "1" : "0";
+    ListControl *list = list_of(control);
+    if (!strcmp(what, "lines"))
+        return std::to_string(list->texts.count);
+    if (!strcmp(what, "chosen")) {
+        int chosen = list->selection();
+        return std::to_string(chosen) + (chosen < 0 ? "" : " " + platform::utf8_of(list->texts.elements[chosen].chars()));
+    }
+    if (!strcmp(what, "says") && line < list->texts.count)
+        return platform::utf8_of(list->texts.elements[line].chars());
+    if (!strcmp(what, "line") && line < list->texts.count) {
+        list->scroll_to_line(line);
+        return list->is_shown(line) ? middle_of(list->shown_lines.elements[line - list->first_line]) : "-";
+    }
+    return "-";
 }
 
 // What the page has of the session's players
@@ -98,12 +174,21 @@ static std::string answer(const std::string &asked)
         return number;
     }
     if (what == "text")
-        return text_of((int)strtol(rest.c_str(), 0, 0));
+        return text_of(g_main_menu_dialog, (int)strtol(rest.c_str(), 0, 0));
     if (what == "place")
         return place_of(g_main_menu_dialog, (int)strtol(rest.c_str(), 0, 0));
     if (what == "box")
-        return place_of(g_shown_windows.count ? (Dialog *)g_shown_windows.elements[g_shown_windows.count - 1] : 0,
-                        (int)strtol(rest.c_str(), 0, 0));
+        return answer_of_box(rest);
+    if (what == "display") {
+        platform::WindowSize inside = platform::window_inside();
+        return std::to_string(g_screen_width) + "x" + std::to_string(g_screen_height) + " "
+            + std::to_string(inside.width) + "x" + std::to_string(inside.height)
+            + (platform::fills_screen() ? " whole " : " window ") + (g_renderer_backend == 2 ? "vulkan" : "opengl");
+    }
+    if (what == "options") {
+        open_options_window();
+        return "opened";
+    }
     if (what == "mouse")
         return std::to_string(g_mouse_position / 8) + " " + std::to_string(g_mouse_position_y / 8);
     if (what == "player")
