@@ -1,6 +1,7 @@
 // The models by the graphics card (models.h): which nodes it can draw, and what it keeps of them.
 #include "models.h"
 #include <algorithm>
+#include <cmath>
 #include <mutex>
 #include <stdlib.h>
 #include <unordered_map>
@@ -25,16 +26,23 @@ void moon_model_place(const MeshNode *node, render::ModelPlace *place);
 namespace render {
 namespace {
 
-// MOON_MODELS_ON_CARD=1, until it does all that the original's way does
+// MOON_MODELS_ON_CARD=0 leaves them all to the original's way, to compare the two
 bool is_wanted()
 {
     static const char *asked = getenv("MOON_MODELS_ON_CARD");
-    return asked && atoi(asked);
+    return !asked || atoi(asked);
 }
+
+// A face that's drawn, and its longest side in the model's own size
+struct KeptFace {
+    float length;
+    WORD corners[3];
+};
 
 struct Kept {
     uint32_t model;                     // keep_model's, 0: the card has no room for it
     float least[3], most[3];            // the box about its corners
+    std::vector<KeptFace> faces;        // the longest first
     uint32_t snow;                      // the faces that snow lies on, made as the first falls; 0: none
     bool snow_is_made;
 };
@@ -113,14 +121,30 @@ bool keep_faces(const MeshNode *node, const std::vector<ModelCorner> &corners, i
 
 Kept keep(const MeshNode *node)
 {
-    Kept made = {0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}, 0, false};
+    Kept made = {0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}, {}, 0, false};
     std::vector<ModelCorner> corners = corners_of(node);
     for (const ModelCorner &corner : corners)
         for (int axis = 0; axis < 3; axis++) {
             made.least[axis] = std::min(made.least[axis], corner.place[axis]);
             made.most[axis] = std::max(made.most[axis], corner.place[axis]);
         }
-    keep_faces(node, corners, FACE_DRAWN, &made.model);
+    if (!keep_faces(node, corners, FACE_DRAWN, &made.model))
+        return made;
+    for (int i = 0; i < node->faces.count; i++) {
+        const MeshFace &face = node->faces.elements[i];
+        if (!(face.face_flags & (FACE_DRAWN | FACE_LOOKS_UP)))
+            continue;
+        KeptFace one = {0, {face.vertices[0], face.vertices[1], face.vertices[2]}};
+        if (*std::max_element(one.corners, one.corners + 3) >= corners.size())
+            continue;                   // (keep_snow won't take it either)
+        for (int side = 0; side < 3; side++) {
+            const float *from = corners[one.corners[side]].place, *to = corners[one.corners[(side + 1) % 3]].place;
+            one.length = std::max<float>(one.length, std::hypot(from[0] - to[0], from[1] - to[1], from[2] - to[2]));
+        }
+        made.faces.push_back(one);
+    }
+    std::sort(made.faces.begin(), made.faces.end(),
+              [](const KeptFace &a, const KeptFace &b) { return a.length > b.length; });
     return made;
 }
 
@@ -149,33 +173,80 @@ void draw_or_keep(uint32_t model, const ModelPlace &place, Texture *texture, int
     draw_model(model, place);
 }
 
-// Whether all of a node is where the original's way would leave no face out
-// (src/meshproject.cpp, CLIP), and whether the pointer is near it. By the corners of its box:
-// what's between them in the model is between them on the picture. A pixel more for
-// what's rounded another way
-bool is_plain_to_see(const Kept &node, const ModelPlace &place, bool *near_pointer)
-{
+// Places on the picture, and the rectangle about them
+struct Rectangle {
     float left = 1e9f, right = -1e9f, bottom = 1e9f, top = -1e9f;
-    for (int i = 0; i < 8; i++) {
-        float x = i & 1 ? node.most[0] : node.least[0], y = i & 2 ? node.most[1] : node.least[1],
-              z = i & 4 ? node.most[2] : node.least[2];
+    float nearest = 1e9f, farthest = -1e9f;     // in depth
+
+    void take(const ModelPlace &place, float x, float y, float z)
+    {
         auto along = [x, y, z](const float *row) { return row[0] * x + row[1] * y + row[2] * z + row[3]; };
-        float away = along(place.away);
-        if (!(away > 0.0011f && away < 0.9999f))
-            return false;
-        float scale = scene.tile_pixels / away;
+        float away = along(place.away), scale = scene.tile_pixels / away;
         float across = along(place.across) * scale + scene.middle[0], up = along(place.up) * scale + scene.middle[1];
         left = std::min(left, across);
         right = std::max(right, across);
         bottom = std::min(bottom, up);
         top = std::max(top, up);
+        nearest = std::min(nearest, away);
+        farthest = std::max(farthest, away);
     }
-    const float ROUNDED = 1, OUTSIDE = 200 - ROUNDED;
-    if (!(left > -OUTSIDE && right < g_screen_width_float + OUTSIDE && bottom > -OUTSIDE
-          && top < g_screen_height_float + OUTSIDE))
+    // Whether it's nowhere farther than that outside the picture
+    bool is_within(float outside) const
+    {
+        return left > -outside && right < g_screen_width_float + outside && bottom > -outside
+            && top < g_screen_height_float + outside;
+    }
+    bool touches_picture() const
+    {
+        return right >= -ROUNDED && left <= g_screen_width_float + ROUNDED && top >= -ROUNDED
+            && bottom <= g_screen_height_float + ROUNDED;
+    }
+
+    static constexpr float ROUNDED = 1;         // a pixel for what's rounded another way
+};
+
+// The original leaves out each face with a corner so far outside the picture (src/meshproject.cpp, CLIP)
+const float LEFT_OUT = 200 - Rectangle::ROUNDED;
+
+// Whether that would be seen of a node: a face left out that reaches into the picture. It has to
+// be long for that, at least as LEFT_OUT is on the picture where the node is nearest
+bool misses_a_face(const MeshNode *node, const Kept &kept_node, const ModelPlace &place, float nearest)
+{
+    auto stretched = [](const float *row) { return std::hypot(row[0], row[1], row[2]); };
+    // From a place in the picture to one with another depth, both ways change where it is
+    float half = std::max(g_screen_width_float, g_screen_height_float);
+    float longest = (scene.tile_pixels * std::max(stretched(place.across), stretched(place.up))
+                     + half * stretched(place.away)) / nearest;
+    for (const KeptFace &face : kept_node.faces) {
+        if (face.length * longest < LEFT_OUT)
+            return false;
+        Rectangle on_picture;
+        for (WORD corner : face.corners) {
+            const FourVertices &four = node->elements[corner >> 2];
+            int i = corner & 3;
+            on_picture.take(place, four.positions[0][i], four.positions[1][i], four.positions[2][i]);
+        }
+        if (!on_picture.is_within(LEFT_OUT) && on_picture.touches_picture())
+            return true;
+    }
+    return false;
+}
+
+// Whether the card draws of a node what the original's way does, and whether the pointer is near
+// it. By the corners of its box: what's between them in the model is between them on the picture
+bool is_plain_to_see(const MeshNode *node, const Kept &kept_node, const ModelPlace &place, bool *near_pointer)
+{
+    Rectangle box;
+    for (int i = 0; i < 8; i++)
+        box.take(place, i & 1 ? kept_node.most[0] : kept_node.least[0], i & 2 ? kept_node.most[1] : kept_node.least[1],
+                 i & 4 ? kept_node.most[2] : kept_node.least[2]);
+    if (!(box.nearest > 0.0011f && box.farthest < 0.9999f))
         return false;
-    *near_pointer = g_mouse_screen_x >= left - ROUNDED && g_mouse_screen_x <= right + ROUNDED
-        && g_mouse_screen_y >= bottom - ROUNDED && g_mouse_screen_y <= top + ROUNDED;
+    if (!box.is_within(LEFT_OUT) && misses_a_face(node, kept_node, place, box.nearest))
+        return false;
+    const float ROUNDED = Rectangle::ROUNDED;
+    *near_pointer = g_mouse_screen_x >= box.left - ROUNDED && g_mouse_screen_x <= box.right + ROUNDED
+        && g_mouse_screen_y >= box.bottom - ROUNDED && g_mouse_screen_y <= box.top + ROUNDED;
     return true;
 }
 
@@ -218,7 +289,7 @@ bool render::draw_on_card(const MeshNode *node, Texture *snow, bool *near_pointe
     moon_model_place(node, &place);
     if (snow && !keep_snow(node, &found->second))
         return false;
-    if (!is_plain_to_see(found->second, place, near_pointer))
+    if (!is_plain_to_see(node, found->second, place, near_pointer))
         return false;
     g_triangles_asked += node->faces.count;
     g_triangles_drawn += node->faces.count;     // (which of them face away only the card knows)

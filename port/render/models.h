@@ -1,7 +1,7 @@
 // The models by the graphics card (docs/RENDERER.md, "The models on the card"): a
 // node's corners lie in its memory once, and each frame says only where the node is
-// and what light falls there. Behind MOON_MODELS_ON_CARD=1 for now; without it, and
-// for what it can't draw, the original's own way (src/meshproject.cpp) goes on.
+// and what light falls there. For what it can't draw, and for everything with
+// MOON_MODELS_ON_CARD=0, the original's own way (src/meshproject.cpp) goes on.
 //
 // For the thread that draws, but for forget_node.
 #ifndef MOON_RENDER_MODELS_H
@@ -30,8 +30,8 @@ public:
 };
 
 // A node drawn by the card, where g_node_to_map says. False: nothing was done, and the
-// original's way has to do it: a node that lies on the picture's edge. One that's partly
-// clear waits for draw_kept_models, as its faces would.
+// original's way has to do it: a node of which that way leaves out faces at the picture's
+// edge. One that's partly clear waits for draw_kept_models, as its faces would.
 // near_pointer: the pointer may be on it, which the original's way has to find out
 // Snow: the texture that then lies on its faces that look up, or 0
 bool draw_on_card(const MeshNode *node, Texture *snow, bool *near_pointer);

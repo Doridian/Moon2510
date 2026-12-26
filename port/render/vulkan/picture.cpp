@@ -318,12 +318,12 @@ bool VulkanDevice::give_models(Submission *submission, const Pass &pass)
         {&submission->cells, pass.cells, pass.cell_count * sizeof *pass.cells},
     };
     for (uint32_t i = 0; i < 3; i++) {
-        VkBuffer had = parts[i].to->buffer;
+        VkDeviceSize had = parts[i].to->size;
         if (!grow(parts[i].to, parts[i].bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT))
             return false;
         memcpy(parts[i].to->mapped, parts[i].from, parts[i].bytes);
-        if (parts[i].to->buffer == had)
-            continue;
+        if (parts[i].to->size == had)
+            continue;                   // (a new one may have the old one's handle, so that doesn't tell)
         VkDescriptorBufferInfo is = {parts[i].to->buffer, 0, VK_WHOLE_SIZE};
         VkWriteDescriptorSet write = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, submission->models_set, i, 0,
                                       1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &is, nullptr};

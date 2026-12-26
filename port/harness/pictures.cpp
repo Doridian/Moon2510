@@ -1,7 +1,8 @@
 // Pictures of chosen frames, as the game itself reads its screen.
 //
 // MOON_PICTURES=N[,N...]: the world ticks whose frames to keep, each the first
-// drawn after it. MOON_PICTURES_DIR: where to, TICK.bmp, for tools/frames.py.
+// drawn after it. MOON_PICTURES_DIR: where to, TICK.bmp, for tools/frames.py. Beside them
+// pointed.txt: what the game found under the pointer in each, by its place on the map.
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,10 +11,12 @@
 #include <vector>
 #include "../platform/system.h"
 #include "windows_more.h"
+#include "../../src/objects.h"
 #include "../../src/renderer.h"
 #include "play/trace.h"
 
 extern "C" DWORD g_world_tick;
+extern "C" MapObject *g_object_under_mouse;
 
 static std::vector<DWORD> g_wanted;     // the ticks still to come
 static long g_tick = -1;                // the one the frame that's being drawn is of
@@ -72,6 +75,18 @@ static int begin_frame(const Colour *colour, int clear)
     return g_real_begin(colour, clear);
 }
 
+static void note_pointed(const std::string &directory)
+{
+    FILE *out = fopen((directory + "/pointed.txt").c_str(), "a");
+    if (!out)
+        return say("pictures: can't write what's pointed at\n");
+    if (const MapObject *object = g_object_under_mouse)
+        fprintf(out, "%ld: %d, %d, %d\n", g_tick, (int)object->position.x, (int)object->position.y, (int)object->position.z);
+    else
+        fprintf(out, "%ld: nothing\n", g_tick);
+    fclose(out);
+}
+
 static int end_frame(int show)
 {
     if (g_tick >= 0 && show) {
@@ -80,6 +95,7 @@ static int end_frame(int show)
         std::string path = std::string(platform::os::environment("MOON_PICTURES_DIR")) + "/" + std::to_string(g_tick) + ".bmp";
         if (!write_picture(path.c_str(), pixels.data(), g_device_width, g_device_height))
             say("pictures: can't write one\n");
+        note_pointed(getenv("MOON_PICTURES_DIR"));
         g_tick = -1;
     }
     return g_real_end(show);
