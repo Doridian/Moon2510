@@ -248,13 +248,6 @@ GameFontMap::Entry *GameFontMap::new_entry_called()
     return entry;
 }
 
-extern "C" void __stdcall delete_looks(Look **looks, int count)
-{
-    while (--count >= 0)
-        if (looks[count])
-            looks[count]->deleting_destructor(1);
-}
-
 Texture *Look::state_texture(WORD state, int index)
 {
     return ::state_texture(this, state, index);

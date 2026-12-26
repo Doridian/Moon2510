@@ -112,19 +112,19 @@ extern "C" void add_view_commands()
 }
 
 // For objects that need nothing made
-extern "C" void FUN_005f9000()
+extern "C" void FUN_006040f0()
 {
 }
 
-extern "C" void FUN_005f9010()
+extern "C" void FUN_00604100()
 {
 }
 
-extern "C" void FUN_005f9020()
+extern "C" void FUN_00604110()
 {
 }
 
-extern "C" void FUN_005fd310()
+extern "C" void FUN_00608330()
 {
 }
 

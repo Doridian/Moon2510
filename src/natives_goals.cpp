@@ -38,7 +38,7 @@ static inline void register_goal(Mission *mission, int goal, WideText &text)
     text.release();
 }
 
-extern "C" void __stdcall RegisterGoal_734(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_940(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2,
                                            const WCHAR *value3, const WCHAR *value4,
                                            const WCHAR *value5, const WCHAR *value6)
@@ -51,7 +51,7 @@ extern "C" void __stdcall RegisterGoal_734(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_735(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_941(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2,
                                            const WCHAR *value3, const WCHAR *value4,
                                            const WCHAR *value5, int value6)
@@ -66,7 +66,7 @@ extern "C" void __stdcall RegisterGoal_735(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_736(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_942(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2,
                                            const WCHAR *value3, const WCHAR *value4, int value5,
                                            const WCHAR *value6)
@@ -81,7 +81,7 @@ extern "C" void __stdcall RegisterGoal_736(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_737(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_943(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2,
                                            const WCHAR *value3, const WCHAR *value4, int value5,
                                            int value6)
@@ -98,7 +98,7 @@ extern "C" void __stdcall RegisterGoal_737(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_738(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_944(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2,
                                            const WCHAR *value3, int value4, const WCHAR *value5,
                                            const WCHAR *value6)
@@ -113,7 +113,7 @@ extern "C" void __stdcall RegisterGoal_738(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_739(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_945(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2,
                                            const WCHAR *value3, int value4, const WCHAR *value5,
                                            int value6)
@@ -130,7 +130,7 @@ extern "C" void __stdcall RegisterGoal_739(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_740(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_946(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2,
                                            const WCHAR *value3, int value4, int value5,
                                            const WCHAR *value6)
@@ -147,7 +147,7 @@ extern "C" void __stdcall RegisterGoal_740(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_741(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_947(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2,
                                            const WCHAR *value3, int value4, int value5, int value6)
 {
@@ -166,7 +166,7 @@ extern "C" void __stdcall RegisterGoal_741(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_742(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_948(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2, int value3,
                                            const WCHAR *value4, const WCHAR *value5,
                                            const WCHAR *value6)
@@ -181,7 +181,7 @@ extern "C" void __stdcall RegisterGoal_742(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_743(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_949(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2, int value3,
                                            const WCHAR *value4, const WCHAR *value5, int value6)
 {
@@ -197,7 +197,7 @@ extern "C" void __stdcall RegisterGoal_743(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_744(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_950(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2, int value3,
                                            const WCHAR *value4, int value5, const WCHAR *value6)
 {
@@ -213,7 +213,7 @@ extern "C" void __stdcall RegisterGoal_744(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_745(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_951(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2, int value3,
                                            const WCHAR *value4, int value5, int value6)
 {
@@ -232,7 +232,7 @@ extern "C" void __stdcall RegisterGoal_745(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_746(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_952(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2, int value3,
                                            int value4, const WCHAR *value5, const WCHAR *value6)
 {
@@ -248,7 +248,7 @@ extern "C" void __stdcall RegisterGoal_746(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_747(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_953(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2, int value3,
                                            int value4, const WCHAR *value5, int value6)
 {
@@ -267,7 +267,7 @@ extern "C" void __stdcall RegisterGoal_747(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_748(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_954(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2, int value3,
                                            int value4, int value5, const WCHAR *value6)
 {
@@ -286,7 +286,7 @@ extern "C" void __stdcall RegisterGoal_748(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_749(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_955(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2, int value3,
                                            int value4, int value5, int value6)
 {
@@ -307,7 +307,7 @@ extern "C" void __stdcall RegisterGoal_749(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_750(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_956(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, const WCHAR *value3,
                                            const WCHAR *value4, const WCHAR *value5,
                                            const WCHAR *value6)
@@ -322,7 +322,7 @@ extern "C" void __stdcall RegisterGoal_750(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_751(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_957(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, const WCHAR *value3,
                                            const WCHAR *value4, const WCHAR *value5, int value6)
 {
@@ -338,7 +338,7 @@ extern "C" void __stdcall RegisterGoal_751(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_752(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_958(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, const WCHAR *value3,
                                            const WCHAR *value4, int value5, const WCHAR *value6)
 {
@@ -354,7 +354,7 @@ extern "C" void __stdcall RegisterGoal_752(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_753(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_959(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, const WCHAR *value3,
                                            const WCHAR *value4, int value5, int value6)
 {
@@ -373,7 +373,7 @@ extern "C" void __stdcall RegisterGoal_753(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_754(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_960(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, const WCHAR *value3,
                                            int value4, const WCHAR *value5, const WCHAR *value6)
 {
@@ -389,7 +389,7 @@ extern "C" void __stdcall RegisterGoal_754(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_755(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_961(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, const WCHAR *value3,
                                            int value4, const WCHAR *value5, int value6)
 {
@@ -408,7 +408,7 @@ extern "C" void __stdcall RegisterGoal_755(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_756(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_962(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, const WCHAR *value3,
                                            int value4, int value5, const WCHAR *value6)
 {
@@ -427,7 +427,7 @@ extern "C" void __stdcall RegisterGoal_756(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_757(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_963(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, const WCHAR *value3,
                                            int value4, int value5, int value6)
 {
@@ -448,7 +448,7 @@ extern "C" void __stdcall RegisterGoal_757(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_758(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_964(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, int value3,
                                            const WCHAR *value4, const WCHAR *value5,
                                            const WCHAR *value6)
@@ -465,7 +465,7 @@ extern "C" void __stdcall RegisterGoal_758(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_759(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_965(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, int value3,
                                            const WCHAR *value4, const WCHAR *value5, int value6)
 {
@@ -484,7 +484,7 @@ extern "C" void __stdcall RegisterGoal_759(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_760(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_966(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, int value3,
                                            const WCHAR *value4, int value5, const WCHAR *value6)
 {
@@ -503,7 +503,7 @@ extern "C" void __stdcall RegisterGoal_760(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_761(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_967(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, int value3,
                                            const WCHAR *value4, int value5, int value6)
 {
@@ -524,7 +524,7 @@ extern "C" void __stdcall RegisterGoal_761(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_762(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_968(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, int value3, int value4,
                                            const WCHAR *value5, const WCHAR *value6)
 {
@@ -543,7 +543,7 @@ extern "C" void __stdcall RegisterGoal_762(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_763(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_969(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, int value3, int value4,
                                            const WCHAR *value5, int value6)
 {
@@ -564,7 +564,7 @@ extern "C" void __stdcall RegisterGoal_763(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_764(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_970(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, int value3, int value4,
                                            int value5, const WCHAR *value6)
 {
@@ -585,7 +585,7 @@ extern "C" void __stdcall RegisterGoal_764(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_765(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_971(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, int value3, int value4,
                                            int value5, int value6)
 {
@@ -608,7 +608,7 @@ extern "C" void __stdcall RegisterGoal_765(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_766(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_972(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, const WCHAR *value3,
                                            const WCHAR *value4, const WCHAR *value5,
                                            const WCHAR *value6)
@@ -623,7 +623,7 @@ extern "C" void __stdcall RegisterGoal_766(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_767(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_973(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, const WCHAR *value3,
                                            const WCHAR *value4, const WCHAR *value5, int value6)
 {
@@ -639,7 +639,7 @@ extern "C" void __stdcall RegisterGoal_767(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_768(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_974(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, const WCHAR *value3,
                                            const WCHAR *value4, int value5, const WCHAR *value6)
 {
@@ -655,7 +655,7 @@ extern "C" void __stdcall RegisterGoal_768(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_769(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_975(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, const WCHAR *value3,
                                            const WCHAR *value4, int value5, int value6)
 {
@@ -674,7 +674,7 @@ extern "C" void __stdcall RegisterGoal_769(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_770(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_976(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, const WCHAR *value3, int value4,
                                            const WCHAR *value5, const WCHAR *value6)
 {
@@ -690,7 +690,7 @@ extern "C" void __stdcall RegisterGoal_770(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_771(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_977(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, const WCHAR *value3, int value4,
                                            const WCHAR *value5, int value6)
 {
@@ -709,7 +709,7 @@ extern "C" void __stdcall RegisterGoal_771(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_772(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_978(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, const WCHAR *value3, int value4,
                                            int value5, const WCHAR *value6)
 {
@@ -728,7 +728,7 @@ extern "C" void __stdcall RegisterGoal_772(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_773(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_979(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, const WCHAR *value3, int value4,
                                            int value5, int value6)
 {
@@ -749,7 +749,7 @@ extern "C" void __stdcall RegisterGoal_773(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_774(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_980(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, int value3, const WCHAR *value4,
                                            const WCHAR *value5, const WCHAR *value6)
 {
@@ -765,7 +765,7 @@ extern "C" void __stdcall RegisterGoal_774(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_775(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_981(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, int value3, const WCHAR *value4,
                                            const WCHAR *value5, int value6)
 {
@@ -784,7 +784,7 @@ extern "C" void __stdcall RegisterGoal_775(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_776(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_982(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, int value3, const WCHAR *value4,
                                            int value5, const WCHAR *value6)
 {
@@ -803,7 +803,7 @@ extern "C" void __stdcall RegisterGoal_776(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_777(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_983(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, int value3, const WCHAR *value4,
                                            int value5, int value6)
 {
@@ -824,7 +824,7 @@ extern "C" void __stdcall RegisterGoal_777(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_778(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_984(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, int value3, int value4,
                                            const WCHAR *value5, const WCHAR *value6)
 {
@@ -843,7 +843,7 @@ extern "C" void __stdcall RegisterGoal_778(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_779(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_985(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, int value3, int value4,
                                            const WCHAR *value5, int value6)
 {
@@ -864,7 +864,7 @@ extern "C" void __stdcall RegisterGoal_779(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_780(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_986(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, int value3, int value4, int value5,
                                            const WCHAR *value6)
 {
@@ -885,7 +885,7 @@ extern "C" void __stdcall RegisterGoal_780(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_781(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_987(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, int value3, int value4, int value5,
                                            int value6)
 {
@@ -908,7 +908,7 @@ extern "C" void __stdcall RegisterGoal_781(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_782(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_988(Mission *mission, int goal, const char *key, int value1,
                                            int value2, const WCHAR *value3, const WCHAR *value4,
                                            const WCHAR *value5, const WCHAR *value6)
 {
@@ -924,7 +924,7 @@ extern "C" void __stdcall RegisterGoal_782(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_783(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_989(Mission *mission, int goal, const char *key, int value1,
                                            int value2, const WCHAR *value3, const WCHAR *value4,
                                            const WCHAR *value5, int value6)
 {
@@ -943,7 +943,7 @@ extern "C" void __stdcall RegisterGoal_783(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_784(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_990(Mission *mission, int goal, const char *key, int value1,
                                            int value2, const WCHAR *value3, const WCHAR *value4,
                                            int value5, const WCHAR *value6)
 {
@@ -962,7 +962,7 @@ extern "C" void __stdcall RegisterGoal_784(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_785(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_991(Mission *mission, int goal, const char *key, int value1,
                                            int value2, const WCHAR *value3, const WCHAR *value4,
                                            int value5, int value6)
 {
@@ -983,7 +983,7 @@ extern "C" void __stdcall RegisterGoal_785(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_786(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_992(Mission *mission, int goal, const char *key, int value1,
                                            int value2, const WCHAR *value3, int value4,
                                            const WCHAR *value5, const WCHAR *value6)
 {
@@ -1002,7 +1002,7 @@ extern "C" void __stdcall RegisterGoal_786(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_787(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_993(Mission *mission, int goal, const char *key, int value1,
                                            int value2, const WCHAR *value3, int value4,
                                            const WCHAR *value5, int value6)
 {
@@ -1023,7 +1023,7 @@ extern "C" void __stdcall RegisterGoal_787(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_788(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_994(Mission *mission, int goal, const char *key, int value1,
                                            int value2, const WCHAR *value3, int value4, int value5,
                                            const WCHAR *value6)
 {
@@ -1044,7 +1044,7 @@ extern "C" void __stdcall RegisterGoal_788(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_789(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_995(Mission *mission, int goal, const char *key, int value1,
                                            int value2, const WCHAR *value3, int value4, int value5,
                                            int value6)
 {
@@ -1067,7 +1067,7 @@ extern "C" void __stdcall RegisterGoal_789(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_790(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_996(Mission *mission, int goal, const char *key, int value1,
                                            int value2, int value3, const WCHAR *value4,
                                            const WCHAR *value5, const WCHAR *value6)
 {
@@ -1086,7 +1086,7 @@ extern "C" void __stdcall RegisterGoal_790(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_791(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_997(Mission *mission, int goal, const char *key, int value1,
                                            int value2, int value3, const WCHAR *value4,
                                            const WCHAR *value5, int value6)
 {
@@ -1107,7 +1107,7 @@ extern "C" void __stdcall RegisterGoal_791(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_792(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_998(Mission *mission, int goal, const char *key, int value1,
                                            int value2, int value3, const WCHAR *value4, int value5,
                                            const WCHAR *value6)
 {
@@ -1128,7 +1128,7 @@ extern "C" void __stdcall RegisterGoal_792(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_793(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_999(Mission *mission, int goal, const char *key, int value1,
                                            int value2, int value3, const WCHAR *value4, int value5,
                                            int value6)
 {
@@ -1151,7 +1151,7 @@ extern "C" void __stdcall RegisterGoal_793(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_794(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1000(Mission *mission, int goal, const char *key, int value1,
                                            int value2, int value3, int value4, const WCHAR *value5,
                                            const WCHAR *value6)
 {
@@ -1172,7 +1172,7 @@ extern "C" void __stdcall RegisterGoal_794(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_795(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1001(Mission *mission, int goal, const char *key, int value1,
                                            int value2, int value3, int value4, const WCHAR *value5,
                                            int value6)
 {
@@ -1195,7 +1195,7 @@ extern "C" void __stdcall RegisterGoal_795(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_796(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1002(Mission *mission, int goal, const char *key, int value1,
                                            int value2, int value3, int value4, int value5,
                                            const WCHAR *value6)
 {
@@ -1218,7 +1218,7 @@ extern "C" void __stdcall RegisterGoal_796(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_797(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1003(Mission *mission, int goal, const char *key, int value1,
                                            int value2, int value3, int value4, int value5,
                                            int value6)
 {
@@ -1243,7 +1243,7 @@ extern "C" void __stdcall RegisterGoal_797(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_798(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1004(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2,
                                            const WCHAR *value3, const WCHAR *value4,
                                            const WCHAR *value5)
@@ -1256,7 +1256,7 @@ extern "C" void __stdcall RegisterGoal_798(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_799(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1005(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2,
                                            const WCHAR *value3, const WCHAR *value4, int value5)
 {
@@ -1270,7 +1270,7 @@ extern "C" void __stdcall RegisterGoal_799(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_800(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1006(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2,
                                            const WCHAR *value3, int value4, const WCHAR *value5)
 {
@@ -1284,7 +1284,7 @@ extern "C" void __stdcall RegisterGoal_800(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_801(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1007(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2,
                                            const WCHAR *value3, int value4, int value5)
 {
@@ -1300,7 +1300,7 @@ extern "C" void __stdcall RegisterGoal_801(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_802(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1008(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2, int value3,
                                            const WCHAR *value4, const WCHAR *value5)
 {
@@ -1314,7 +1314,7 @@ extern "C" void __stdcall RegisterGoal_802(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_803(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1009(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2, int value3,
                                            const WCHAR *value4, int value5)
 {
@@ -1330,7 +1330,7 @@ extern "C" void __stdcall RegisterGoal_803(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_804(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1010(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2, int value3,
                                            int value4, const WCHAR *value5)
 {
@@ -1346,7 +1346,7 @@ extern "C" void __stdcall RegisterGoal_804(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_805(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1011(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2, int value3,
                                            int value4, int value5)
 {
@@ -1364,7 +1364,7 @@ extern "C" void __stdcall RegisterGoal_805(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_806(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1012(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, const WCHAR *value3,
                                            const WCHAR *value4, const WCHAR *value5)
 {
@@ -1378,7 +1378,7 @@ extern "C" void __stdcall RegisterGoal_806(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_807(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1013(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, const WCHAR *value3,
                                            const WCHAR *value4, int value5)
 {
@@ -1394,7 +1394,7 @@ extern "C" void __stdcall RegisterGoal_807(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_808(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1014(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, const WCHAR *value3,
                                            int value4, const WCHAR *value5)
 {
@@ -1410,7 +1410,7 @@ extern "C" void __stdcall RegisterGoal_808(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_809(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1015(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, const WCHAR *value3,
                                            int value4, int value5)
 {
@@ -1428,7 +1428,7 @@ extern "C" void __stdcall RegisterGoal_809(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_810(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1016(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, int value3,
                                            const WCHAR *value4, const WCHAR *value5)
 {
@@ -1444,7 +1444,7 @@ extern "C" void __stdcall RegisterGoal_810(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_811(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1017(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, int value3,
                                            const WCHAR *value4, int value5)
 {
@@ -1462,7 +1462,7 @@ extern "C" void __stdcall RegisterGoal_811(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_812(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1018(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, int value3, int value4,
                                            const WCHAR *value5)
 {
@@ -1480,7 +1480,7 @@ extern "C" void __stdcall RegisterGoal_812(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_813(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1019(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, int value3, int value4,
                                            int value5)
 {
@@ -1501,7 +1501,7 @@ extern "C" void __stdcall RegisterGoal_813(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_814(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1020(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, const WCHAR *value3,
                                            const WCHAR *value4, const WCHAR *value5)
 {
@@ -1515,7 +1515,7 @@ extern "C" void __stdcall RegisterGoal_814(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_815(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1021(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, const WCHAR *value3,
                                            const WCHAR *value4, int value5)
 {
@@ -1531,7 +1531,7 @@ extern "C" void __stdcall RegisterGoal_815(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_816(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1022(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, const WCHAR *value3, int value4,
                                            const WCHAR *value5)
 {
@@ -1547,7 +1547,7 @@ extern "C" void __stdcall RegisterGoal_816(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_817(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1023(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, const WCHAR *value3, int value4,
                                            int value5)
 {
@@ -1565,7 +1565,7 @@ extern "C" void __stdcall RegisterGoal_817(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_818(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1024(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, int value3, const WCHAR *value4,
                                            const WCHAR *value5)
 {
@@ -1581,7 +1581,7 @@ extern "C" void __stdcall RegisterGoal_818(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_819(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1025(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, int value3, const WCHAR *value4,
                                            int value5)
 {
@@ -1599,7 +1599,7 @@ extern "C" void __stdcall RegisterGoal_819(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_820(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1026(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, int value3, int value4,
                                            const WCHAR *value5)
 {
@@ -1617,7 +1617,7 @@ extern "C" void __stdcall RegisterGoal_820(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_821(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1027(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, int value3, int value4, int value5)
 {
     if (key) {
@@ -1637,7 +1637,7 @@ extern "C" void __stdcall RegisterGoal_821(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_822(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1028(Mission *mission, int goal, const char *key, int value1,
                                            int value2, const WCHAR *value3, const WCHAR *value4,
                                            const WCHAR *value5)
 {
@@ -1653,7 +1653,7 @@ extern "C" void __stdcall RegisterGoal_822(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_823(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1029(Mission *mission, int goal, const char *key, int value1,
                                            int value2, const WCHAR *value3, const WCHAR *value4,
                                            int value5)
 {
@@ -1671,7 +1671,7 @@ extern "C" void __stdcall RegisterGoal_823(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_824(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1030(Mission *mission, int goal, const char *key, int value1,
                                            int value2, const WCHAR *value3, int value4,
                                            const WCHAR *value5)
 {
@@ -1689,7 +1689,7 @@ extern "C" void __stdcall RegisterGoal_824(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_825(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1031(Mission *mission, int goal, const char *key, int value1,
                                            int value2, const WCHAR *value3, int value4, int value5)
 {
     if (key) {
@@ -1709,7 +1709,7 @@ extern "C" void __stdcall RegisterGoal_825(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_826(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1032(Mission *mission, int goal, const char *key, int value1,
                                            int value2, int value3, const WCHAR *value4,
                                            const WCHAR *value5)
 {
@@ -1727,7 +1727,7 @@ extern "C" void __stdcall RegisterGoal_826(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_827(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1033(Mission *mission, int goal, const char *key, int value1,
                                            int value2, int value3, const WCHAR *value4, int value5)
 {
     if (key) {
@@ -1747,7 +1747,7 @@ extern "C" void __stdcall RegisterGoal_827(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_828(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1034(Mission *mission, int goal, const char *key, int value1,
                                            int value2, int value3, int value4, const WCHAR *value5)
 {
     if (key) {
@@ -1767,7 +1767,7 @@ extern "C" void __stdcall RegisterGoal_828(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_829(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1035(Mission *mission, int goal, const char *key, int value1,
                                            int value2, int value3, int value4, int value5)
 {
     if (key) {
@@ -1789,7 +1789,7 @@ extern "C" void __stdcall RegisterGoal_829(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_830(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1036(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2,
                                            const WCHAR *value3, const WCHAR *value4)
 {
@@ -1801,7 +1801,7 @@ extern "C" void __stdcall RegisterGoal_830(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_831(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1037(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2,
                                            const WCHAR *value3, int value4)
 {
@@ -1815,7 +1815,7 @@ extern "C" void __stdcall RegisterGoal_831(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_832(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1038(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2, int value3,
                                            const WCHAR *value4)
 {
@@ -1829,7 +1829,7 @@ extern "C" void __stdcall RegisterGoal_832(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_833(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1039(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2, int value3,
                                            int value4)
 {
@@ -1845,7 +1845,7 @@ extern "C" void __stdcall RegisterGoal_833(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_834(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1040(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, const WCHAR *value3,
                                            const WCHAR *value4)
 {
@@ -1859,7 +1859,7 @@ extern "C" void __stdcall RegisterGoal_834(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_835(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1041(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, const WCHAR *value3,
                                            int value4)
 {
@@ -1875,7 +1875,7 @@ extern "C" void __stdcall RegisterGoal_835(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_836(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1042(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, int value3,
                                            const WCHAR *value4)
 {
@@ -1891,7 +1891,7 @@ extern "C" void __stdcall RegisterGoal_836(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_837(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1043(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, int value3, int value4)
 {
     if (key) {
@@ -1908,7 +1908,7 @@ extern "C" void __stdcall RegisterGoal_837(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_838(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1044(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, const WCHAR *value3,
                                            const WCHAR *value4)
 {
@@ -1922,7 +1922,7 @@ extern "C" void __stdcall RegisterGoal_838(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_839(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1045(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, const WCHAR *value3, int value4)
 {
     if (key) {
@@ -1937,7 +1937,7 @@ extern "C" void __stdcall RegisterGoal_839(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_840(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1046(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, int value3, const WCHAR *value4)
 {
     if (key) {
@@ -1952,7 +1952,7 @@ extern "C" void __stdcall RegisterGoal_840(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_841(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1047(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, int value3, int value4)
 {
     if (key) {
@@ -1969,7 +1969,7 @@ extern "C" void __stdcall RegisterGoal_841(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_842(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1048(Mission *mission, int goal, const char *key, int value1,
                                            int value2, const WCHAR *value3, const WCHAR *value4)
 {
     if (key) {
@@ -1984,7 +1984,7 @@ extern "C" void __stdcall RegisterGoal_842(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_843(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1049(Mission *mission, int goal, const char *key, int value1,
                                            int value2, const WCHAR *value3, int value4)
 {
     if (key) {
@@ -2001,7 +2001,7 @@ extern "C" void __stdcall RegisterGoal_843(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_844(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1050(Mission *mission, int goal, const char *key, int value1,
                                            int value2, int value3, const WCHAR *value4)
 {
     if (key) {
@@ -2018,7 +2018,7 @@ extern "C" void __stdcall RegisterGoal_844(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_845(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1051(Mission *mission, int goal, const char *key, int value1,
                                            int value2, int value3, int value4)
 {
     if (key) {
@@ -2037,7 +2037,7 @@ extern "C" void __stdcall RegisterGoal_845(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_846(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1052(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2,
                                            const WCHAR *value3)
 {
@@ -2049,7 +2049,7 @@ extern "C" void __stdcall RegisterGoal_846(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_847(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1053(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2, int value3)
 {
     if (key) {
@@ -2062,7 +2062,7 @@ extern "C" void __stdcall RegisterGoal_847(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_848(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1054(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, const WCHAR *value3)
 {
     if (key) {
@@ -2075,7 +2075,7 @@ extern "C" void __stdcall RegisterGoal_848(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_849(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1055(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2, int value3)
 {
     if (key) {
@@ -2090,7 +2090,7 @@ extern "C" void __stdcall RegisterGoal_849(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_850(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1056(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, const WCHAR *value3)
 {
     if (key) {
@@ -2103,7 +2103,7 @@ extern "C" void __stdcall RegisterGoal_850(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_851(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1057(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2, int value3)
 {
     if (key) {
@@ -2118,7 +2118,7 @@ extern "C" void __stdcall RegisterGoal_851(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_852(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1058(Mission *mission, int goal, const char *key, int value1,
                                            int value2, const WCHAR *value3)
 {
     if (key) {
@@ -2133,7 +2133,7 @@ extern "C" void __stdcall RegisterGoal_852(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_853(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1059(Mission *mission, int goal, const char *key, int value1,
                                            int value2, int value3)
 {
     if (key) {
@@ -2150,7 +2150,7 @@ extern "C" void __stdcall RegisterGoal_853(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_854(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1060(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, const WCHAR *value2)
 {
     if (key) {
@@ -2161,7 +2161,7 @@ extern "C" void __stdcall RegisterGoal_854(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_855(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1061(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1, int value2)
 {
     if (key) {
@@ -2174,7 +2174,7 @@ extern "C" void __stdcall RegisterGoal_855(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_856(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1062(Mission *mission, int goal, const char *key, int value1,
                                            const WCHAR *value2)
 {
     if (key) {
@@ -2187,7 +2187,7 @@ extern "C" void __stdcall RegisterGoal_856(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_857(Mission *mission, int goal, const char *key, int value1,
+extern "C" void __stdcall RegisterGoal_1063(Mission *mission, int goal, const char *key, int value1,
                                            int value2)
 {
     if (key) {
@@ -2202,7 +2202,7 @@ extern "C" void __stdcall RegisterGoal_857(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_858(Mission *mission, int goal, const char *key,
+extern "C" void __stdcall RegisterGoal_1064(Mission *mission, int goal, const char *key,
                                            const WCHAR *value1)
 {
     if (key) {
@@ -2213,7 +2213,7 @@ extern "C" void __stdcall RegisterGoal_858(Mission *mission, int goal, const cha
     }
 }
 
-extern "C" void __stdcall RegisterGoal_859(Mission *mission, int goal, const char *key, int value1)
+extern "C" void __stdcall RegisterGoal_1065(Mission *mission, int goal, const char *key, int value1)
 {
     if (key) {
         WCHAR value1_text[12];

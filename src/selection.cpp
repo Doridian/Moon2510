@@ -1194,7 +1194,7 @@ static __forceinline int fits(CActive *object, BYTE by, unsigned chassis, unsign
 
 // The player's units in what's shown selected or not (how as select_in_rectangle's): all
 // of them, those that don't fly, those that do, those with or without the bit
-// 0 of their slot 294, or those like the one given
+// 0 of their weapon_kinds, or those like the one given
 int GameInterface::select_like(BYTE by, BYTE how, MapObject *like)
 {
     int any_yet = 0;

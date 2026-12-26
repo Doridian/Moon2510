@@ -32,6 +32,7 @@ void moon_tell_pace(int mouse_x, int mouse_y)
     frames++;
     if (now - start < every)
         return;
+    moon_tell_minimap();
     float seconds = (now - start) / 1000.0f;
     const int shown = g_current_view.camera_index;
     const CameraRecord *camera = shown >= 0 && shown < g_camera_records.count ? &g_camera_records.elements[shown] : 0;

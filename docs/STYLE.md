@@ -49,7 +49,7 @@ as a new function. Take the larger pieces first, and stop there.
 **Declarations.** VC6's code for a few large functions depends on how much was
 declared before them, even if nothing uses it: two new enums in src/command.h
 changed 9 functions of 8,369, none of them a match: from one instruction moved
-to 13 more of them (0x6568b0).
+to 13 more of them (0x6674c0).
 So a header of constants is included by the `.cpp` files that use it, not by
 other headers, and the hashes of all functions are looked at, not only those of
 the file that was changed.

@@ -42,7 +42,7 @@ extern "C" int mouse_over_map();                    // the windows' cursor,
 extern "C" int __stdcall cursor_over_map(MapObject *object, int x, int y);      // and the view's
 extern "C" int is_paused();                         // whether the game is paused
 extern "C" void __stdcall set_game_state(int state);
-extern "C" void FUN_00546c50();
+extern "C" void FUN_004ede90();
 extern "C" void draw_falling_rain();
 extern "C" void draw_falling_snow();
 extern "C" void draw_tunnels();
@@ -126,7 +126,7 @@ extern "C" ByteText g_film_to_show;     // the name of a movie to show
 
 extern "C" int g_moving_shadows_on;
 extern "C" int g_statistics_asked_time;
-extern "C" int DAT_009db8a4;
+extern "C" int DAT_009fca7c;
 extern "C" int g_damaged_selection_ticks;
 
 #define CLOSE 0.001f
@@ -208,7 +208,7 @@ extern "C" int __stdcall start_renderer(int device, HWND window)
     array_set_size_step(&g_seen_first_effects, 200, -1, 1);
     set_texture(g_cursors_texture, find_texture(g_cursors_texture_name));
     g_statistics_asked_time = 0;
-    DAT_009db8a4 = 0;
+    DAT_009fca7c = 0;
     set_mesh(g_noise_mesh, load_mesh(g_noise_name));
     set_mesh(g_scream_mesh, load_mesh(g_scream_name));
     set_mesh(g_disabled_mesh, load_mesh(g_disable_name));
@@ -574,7 +574,7 @@ static __forceinline void draw_view(int view, int first, int current, MapObject 
     g_kept_face_count = 0;
     g_frame_number++;
     set_day_light();
-    FUN_00546c50();
+    FUN_004ede90();
     RECT place = g_current_view.screen_place;
     POINT mouse;
     mouse.y = (int)(g_projection_scale_y > 0 ? g_screen_height_float - g_mouse_screen_y : g_mouse_screen_y);
@@ -617,7 +617,7 @@ static __forceinline void draw_view(int view, int first, int current, MapObject 
         fill(g_current_view.screen_place, colour | 0xff000000, g_depth_far - 0.001f);
         g_test_depth(1);
     }
-    FUN_00546c50();
+    FUN_004ede90();
     if (prepare_seen_cells()) {
         find_cell_fog();
         if (view_camera().layer) {
@@ -715,6 +715,7 @@ static __forceinline void keep_time(__int64 time)
 // port/platform/: whether OpenGL is this thread's. The ticks' draws too, for the
 // progress of a level a script loads, and nothing is seen of it in the original
 bool moon_draws_here();
+void moon_draw_minimap();               // the map view, for this frame (port/runtime/minimap.cpp)
 #endif
 
 // A frame: each view, the current one last, the interface over them, and the cursor; the object
@@ -801,6 +802,9 @@ extern "C" void __stdcall draw_screen(int still)
                 texture->release_reference();
         }
         g_kept_face_count = 0;
+#ifdef PORT
+        moon_draw_minimap();
+#endif
         draw_interface();
         if (g_film_player.is_shown())
             g_film_player.show_frame();

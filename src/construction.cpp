@@ -207,7 +207,7 @@ void ConstructionDialog::mark_same_make(MapObject *object)
     if (g_dialog_objects.count > 0) {
         CountedObject **element = g_dialog_objects.elements;
         for (int n = g_dialog_objects.count; n; n--, element++)
-            FUN_00497010(element);
+            FUN_004048d0(element);
         g_dialog_objects.count = 0;
     }
     for (int i = 0; i < g_models_shown.count; i++) {

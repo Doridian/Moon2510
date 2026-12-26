@@ -414,8 +414,8 @@ struct ProgramInput {
     void destruct();
 };
 // The interface's globals set to nothing, and let go of at the end
-struct Type_0064e5f0 {
-    Type_0064e5f0 *construct();
+struct Type_0065e4c0 {
+    Type_0065e4c0 *construct();
     void destruct();
     Vftable *field_0;
 };
@@ -599,7 +599,7 @@ static __forceinline void play()
     ProgramInput input;
     input.construct();
     load_lobby_profile();
-    Type_0064e5f0 pictures;
+    Type_0065e4c0 pictures;
     pictures.construct();
     make_game_screen((int)g_screen_width_float, (int)g_screen_height_float, 0, 0);
     run_frames();

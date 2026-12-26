@@ -41,7 +41,7 @@ public:
 const int CHANNELS = 32;
 
 // What the game's channels do, sample for sample as its own mixer (its
-// 0x672b00) but for sums too large, which are limited here and wrapped there.
+// 0x687b50) but for sums too large, which are limited here and wrapped there.
 // Each function takes the lock; sources are deleted only by the functions the
 // game calls, never by mix.
 class Mixer {

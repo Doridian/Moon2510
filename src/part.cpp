@@ -562,7 +562,7 @@ void PlayerPart::building_enabled(int entry, int enabled)
 void PlayerPart::tell_interface_research_enabled(int item, int enabled)
 {
     if (game_interface)
-        game_interface->FUN_005e4480(item, enabled);
+        game_interface->FUN_004edea0(item, enabled);
 }
 
 // --- its buildings ----------------------------------------------------------

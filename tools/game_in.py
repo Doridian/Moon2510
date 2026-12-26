@@ -146,7 +146,7 @@ def main() -> int:
     ours = public()
     sections = Sections(game.EXE)
     known = sections.texts()
-    for file in game.THIS.orig.rglob("*"):
+    for file in game.ORIG.rglob("*"):
         if file.suffix.lower() == ".lan":
             known |= texts_in(file.read_bytes())
     count = 0

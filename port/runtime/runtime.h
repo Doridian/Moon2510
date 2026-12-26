@@ -39,6 +39,7 @@ void moon_watch_faults();
 
 // A line of how many there are, every few seconds (pace.cpp)
 void moon_tell_pace(int mouse_x, int mouse_y);
+void moon_tell_minimap();               // how long the minimap took since (minimap.cpp)
 // A save that failed, told where the player sees it (givenup.cpp)
 void moon_tell_given_up();
 // The original's frame begins; and the same chances as in the original's last frame, for one that's drawn again (crt.cpp)

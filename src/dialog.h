@@ -157,11 +157,12 @@ public:
     int changes_buildings();            // whether it changes buildings
     void say_paused();                  // whether the game is paused, said or not
     void refresh();
-    int own_mouse_moved(int x, int y, unsigned keys);  // its slot 16: the parts or the models
+    int own_mouse_moved(int x, int y, unsigned keys);  // its slot 20: the parts or the models
                                         // dragged with the right button
     int drag_scroll(int x, int y, unsigned keys, int parts);    // one of them
     void building_changed(Building *building, int added);
-    void object_added(CountedObject *object);   // one of the part's +0x30's or +0x2ac's added
+    void object_added(CountedObject *object);   // one of the part's carried_buildings or its player's
+                                        // special_tab_units added
     void object_removed(CountedObject *object);  // and removed
     void building_added(Building *building);        // a building added
     __forceinline void added(Building *building)            // and inline
@@ -458,10 +459,10 @@ public:
     int make_production_page(TabControl *tabs, int index, unsigned kinds);  // made
     int own_class_bits();               // its kind
     void refill();                      // filled again
-    int own_has_third_text();           // slot 43: whether there's a line in their tips
-    int own_item_pressed(int index, int twice);  // slot 52: a record chosen
-    float own_turning_speed(int index);          // slot 54
-    const MeshPose *own_get_item_meshes(int index, Mesh **meshes);          // slot 55
+    int own_has_third_text();           // slot 57: whether there's a line in their tips
+    int own_item_pressed(int index, int twice);  // slot 64: a record chosen
+    float own_turning_speed(int index);          // slot 66
+    const MeshPose *own_get_item_meshes(int index, Mesh **meshes);          // slot 67
     int record_at(int index);           // a record's id, or -1
 
     // An item's button pressed, or not
@@ -591,7 +592,7 @@ public:
     int own_class_bits();               // its kind
     int page_told(unsigned message, int id, int where);     // what the dialog's procedure
                                         // gives it
-    int own_mouse_moved(int x, int y, unsigned keys);  // its slot 16: dragged with the right
+    int own_mouse_moved(int x, int y, unsigned keys);  // its slot 20: dragged with the right
                                         // button
     void close_tips();                  // its tips closed and let go of
     void set_tips_on(int on);           // and shown when the mouse is over, or not
@@ -707,7 +708,7 @@ public:
     void say_paused();                  // whether the game is paused, said or not
     int take_paused();                  // paused_game, which is then 0
     int take_first_item();              // first_item, which is then 0
-    int own_mouse_moved(int x, int y, unsigned keys);  // its slot 16: the page's first
+    int own_mouse_moved(int x, int y, unsigned keys);  // its slot 20: the page's first
     void labs_changed();                // the player's labs changed: its pages told
     void refresh();                     // its money and its pages brought up to date
 
@@ -955,7 +956,7 @@ public:
     static const Vftable vftable;
 
     PlaceTip *own_deleting_destructor(unsigned flags);  // the deleting destructor
-    int show_tip(DWORD ticks);          // slot 27: its text made again when the place's changed
+    int show_tip(DWORD ticks);          // slot 38: its text made again when the place's changed
 
     ResearchNode *node;                 // the place
 };
@@ -971,7 +972,7 @@ public:
     void destruct();                    // the destructor
     int own_class_bits();               // its kind
     void refresh_scroll_buttons();      // its scrolling buttons, enabled or not
-    int own_mouse_moved(int x, int y, unsigned keys);  // its slot 16: dragged with the right
+    int own_mouse_moved(int x, int y, unsigned keys);  // its slot 20: dragged with the right
                                         // button
     void scroll_right(int page);        // scrolled to the right by one, or by a page
     void scroll_down(int page);         // and down

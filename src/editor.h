@@ -311,7 +311,7 @@ struct Names {
 class MapEditor : public GameInterface {
 public:
     virtual int make_windows(int width, int height, int random);  // its windows made
-    virtual int FUN_00547ac0(int a);
+    virtual int FUN_006ccd70(int a);
 
     static const Vftable vftable;
 

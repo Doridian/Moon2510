@@ -175,7 +175,7 @@ void Player::labs_changed()
     else
         research_rate = g_research_rates[3];
     int count = research_queue.count;
-    // (Lost Souls multiplies by the reciprocal first: cut to whole numbers, the order could show)
+    // (the original multiplies by the reciprocal first: cut to whole numbers, the order could show)
     for (int i = 0; i < count; i++) {
         research_queue.elements[i].time_left = (int)(research_queue.elements[i].time_left * (1.0f / old) * research_rate);
         research_queue.elements[i].whole_time = (int)(research_queue.elements[i].whole_time * (1.0f / old) * research_rate);

@@ -80,8 +80,8 @@ POOL(g_timed_steps_pool, ROOM_OF(TimedSteps, 0x2c), TimedStepsPool, 1, make_time
      destruct_timed_steps_pool,
      allocate_timed_steps, free_timed_steps, own_delete_pool)
 // (not among the saved classes)
-POOL(DAT_007614b0, ROOM_OF(BYTE[0x34 * sizeof(void *) / 4], 0x34), Class_00730424, 0, FUN_004611c0,
-     FUN_004611f0, FUN_00461250, free_screen_picture, own_delete_pool)
+POOL(DAT_00782628, ROOM_OF(BYTE[0x34 * sizeof(void *) / 4], 0x34), Class_0074bc58, 0, FUN_00462ca0,
+     FUN_00462cd0, allocate_screen_picture, free_screen_picture, own_delete_pool)
 // the commands, UnitCommand (0x8004, src/command.h)
 POOL(g_unit_command_pool, ROOM_OF(UnitCommand, 0x28), UnitCommandPool, 0, make_unit_command_pool,
      destruct_unit_command_pool,

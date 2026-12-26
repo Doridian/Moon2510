@@ -84,7 +84,7 @@ static __forceinline void remove_all(PositionArray *array)
 }
 
 // Whether an area takes in an object: one of the players' given, or with
-// bit 15 one of nobody's that can be hit, if its slot 332 says so too
+// bit 15 one of nobody's that can be hit, if can_be_hit says so too
 static __forceinline bool is_for(MapObject *object, WORD players)
 {
     return (object->player_part() && (object->player_part()->player->player_bit & players))
@@ -214,7 +214,7 @@ extern "C" void __stdcall damage_area(Level *level, WORD players, int x, int y, 
 }
 
 // The objects of a cell shown to the players, unless they see them already, by
-// their kinds: 1 scenery, 2 a building, 4 a vehicle. Lost Souls' own
+// their kinds: 1 scenery, 2 a building, 4 a vehicle
 #define TELL_OBJECTS                                                           \
     if (kinds) {                                                               \
         int place = row * GRID_WIDTH + column;                                 \
@@ -286,13 +286,13 @@ extern "C" void __stdcall show_area(Level *level, WORD players, int x, int y, in
 }
 
 // An element of a list by its index, out of line
-struct Type_004d2630 {
-    CountedObject **LS_004d2630(const int *index);
+struct Type_004d3380 {
+    CountedObject **FUN_004d2630(const int *index);
 
     CellArray *field_0;
 };
 
-CountedObject **Type_004d2630::LS_004d2630(const int *index)
+CountedObject **Type_004d3380::FUN_004d2630(const int *index)
 {
     return (CountedObject **)&field_0->elements[*index];
 }

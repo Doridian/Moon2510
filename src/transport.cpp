@@ -1698,9 +1698,9 @@ struct LocalText : public WideText {
 };
 
 // command_to_level's statics
-extern "C" BYTE LSDAT_007aaf9c;                 // bit 0: the first is made, bit 1: the second
+extern "C" BYTE DAT_007aaf9c;                 // bit 0: the first is made, bit 1: the second
 STATIC_TEXT(g_command_move_to_base_s_description_text, destruct_command_move_to_base_s_description_text)  // "to a base's level", with its name
-STATIC_TEXT(LSDAT_007aaf94, destruct_command_name)  // the command's name
+STATIC_TEXT(DAT_007aaf94, destruct_command_name)  // the command's name
 
 // The command that sends it to a level, by what its player has there: the
 // mission, its own base or one of the two others; the mission's where it has
@@ -1726,9 +1726,9 @@ MenuCommand Transport::command_to_level(int level)
             command = 0x14e;
             key = "translateCommandMoveToBase2";
         }
-        START_STATIC(g_command_move_to_base_s_description_text, LSDAT_007aaf9c, 1,
+        START_STATIC(g_command_move_to_base_s_description_text, DAT_007aaf9c, 1,
                      destruct_command_move_to_base_s_description_text)
-        START_STATIC(LSDAT_007aaf94, LSDAT_007aaf9c, 2, destruct_command_name)
+        START_STATIC(DAT_007aaf94, DAT_007aaf9c, 2, destruct_command_name)
         if (!g_command_move_to_base_s_description_text.buffer->length)
             look_up_text(&g_command_move_to_base_s_description_text,
                          "translateCommandMoveToBase_sDescription");
@@ -1736,8 +1736,8 @@ MenuCommand Transport::command_to_level(int level)
         LocalText name;
         look_up_text(&name, g_levels[level]->name_key.buffer->text);
         format_wide(&description, g_command_move_to_base_s_description_text.buffer->text, name.buffer->text);
-        look_up_text(&LSDAT_007aaf94, key);
-        return MenuCommand(command, level, g_characters_by_key[command], LSDAT_007aaf94.buffer->text,
+        look_up_text(&DAT_007aaf94, key);
+        return MenuCommand(command, level, g_characters_by_key[command], DAT_007aaf94.buffer->text,
                            0, description.buffer->text, 0, 1);
     }
     return MenuCommand(0x14b, "translateCommandMoveToMission",

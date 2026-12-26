@@ -61,7 +61,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import eco  # noqa: E402
 import wd  # noqa: E402
 
-# Lost Souls' natives by index: the type helpers (docs/SCRIPTS.md) and what `show` calls
+# The natives by index: the type helpers (docs/SCRIPTS.md) and what `show` calls
 HOLD, RELEASE, SERIALIZE_INT, SERIALIZE_COUNTED, SERIALIZE_PLAYER = 1344, 1345, 8, 1343, 559
 SET_MONEY, RANDOM = 557, 5
 # How many arguments a native takes where that isn't what it's registered with

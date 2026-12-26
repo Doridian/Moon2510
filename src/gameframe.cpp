@@ -104,7 +104,7 @@ static __forceinline void empty_calling(A &list)
     if (list.count > 0) {
         CountedObject **gone = list.elements;
         for (int count = list.count; count; count--, gone++)
-            FUN_00497010(gone);
+            FUN_004048d0(gone);
         list.count = 0;
     }
 }
@@ -592,7 +592,7 @@ void GameInterface::begin_game()
         PagePlace *gone = g_page_places.elements;
         for (int count = g_page_places.count; count; count--, gone++) {
             gone->first_items.destruct_words();
-            FUN_00497010(&gone->object);
+            FUN_004048d0(&gone->object);
         }
         g_page_places.count = 0;
     }

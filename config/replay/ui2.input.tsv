@@ -1,0 +1,222 @@
+# The game "ui2" (tools/replay.py; docs/HOOK.md, "Input"; tools/inputs.py has the words): the
+# skirmish of "ui" with the console, lost, the menus after it, and a campaign's start.
+#
+# The console, by return: what's no command, the cheats refused and on, their names' hint twice (the map
+# drawn upside down), objects made, research, limits.
+0	move	500,300
+6	console	nosuch
+27	console	Money 5
+50	console	cheater
+73	console	I_wanna_cheat
+108	console	I_wanna_cheat
+143	console	Limit_up 30000
+180	console	MoneyForNothing 5000
+229	console	HereYouAre!
+260	console	NewOne 23, 96, 0 UCSU4L1 # UCSWTRS1
+339	console	NewOne 28, 101, 0, 64 UCSBPP
+404	console	NewOne 1 # nothing
+449	console	IDKFA
+468	console	ScienceForNothing
+511	console	UltraScience
+544	console	NobelPrize 1
+577	console	MyBrainIsFaster 1
+620	console	CreateIFF 20, 96, 0, 1
+# The game saved.
+674	key	alt+f2
+705	click	450,150
+717	click	358,440
+749	key	escape
+# Lines for later, listed and taken away; the help, a variable shown, set and refused.
+770	console	+9:cheater
+799	console	+5 30 3:Moonlight
+842	console	99999:cheater
+877	console	Console.List
+910	console	Console.List 0 99999
+959	console	Console.Delete 0 99999
+1012	console	Console.Help *Cheat*
+1061	console	Console.Help
+1094	console	Graph.Limit
+1125	console	Graph.Limit=x
+1160	console	Graph.Limit(5)
+1197	console	Graph.Limit 99999999
+1246	console	@nofile
+1269	console	+x:
+1284	console	Moonlight
+1311	console	BeautifulMoon
+1346	console	Hide
+1363	console	Hide
+1380	console	InitTimer
+1407	console	GraphRate 60
+1440	console	GraphMinRate 10
+# The weather, what a player may build; then the end of both sides.
+1479	console	weather.addwind 5, 5, 10, 100, 10
+1554	console	weather.addrain 20, 90, 10, 100, 500, 100, 5
+1651	console	weather.addsnow 30, 95, 10, 100, 500, 100, 5
+1748	console	weather.removecloud 20, 90
+1809	console	world.SetWind 20, 30
+1858	console	world.AddWind 5, -5
+1905	console	world.CreateMeteor 60, 60, 5
+1970	console	enableResearch RES_UCS_WTR2 1
+2037	console	enableBuilding 0 UCSBTE 1
+2096	console	enableUnitsLimit 1
+2141	console	Game.SetTime 120
+2182	console	playMusic 0
+2214	console	SwitchToPlayer 1
+2255	console	SwitchToPlayer 0
+2296	console	Smash
+2315	console	KillArea 0, 60, 60, 65, 65
+2376	console	weather.addmeteorrain 24, 95, 10, 10, 2000, 100, 5, 5, 5, 5
+# The statistics and their pages, then the menu of skirmishes: its lists, by mouse and keys.
+2504	click	330,12
+2536	click	460,12
+2568	click	570,12
+2600	click	660,12
+2632	click	250,12
+2664	click	250,12	right
+2696	click	1011,12
+2728	move	300,700
+2758	move	310,700
+2789	click	390,122
+2811	key	down
+2832	key	return
+2853	click	612,163
+2875	key	escape
+2896	click	612,290
+2918	key	down
+2939	key	return
+2960	click	820,122
+2982	key	escape
+3003	click	962,122
+3025	key	down
+3046	key	return
+3067	click	200,180
+3089	key	down
+3110	key	down
+3131	key	up
+3152	key	end
+3173	key	home
+3194	key	pagedown
+3215	key	pageup
+3236	click	392,185
+3258	click	392,350
+3280	drag	392,200	392,300
+3306	click	650,600
+# The saved games. The players: a new one, one removed, asked twice. The network's players, no further.
+3329	click	513,592
+3371	move	320,60
+3411	click	320,60
+3453	move	320,100
+3494	key	escape
+3555	click	268,547
+3617	click	320,358
+3679	type	Ab c
+3746	key	backspace
+3807	key	left-arrow
+3868	key	home
+3929	key	insert
+3990	key	right-arrow
+4051	key	end
+4112	key	delete
+4173	key	return
+4235	click	268,547
+4297	click	200,140
+4359	click	320,462
+4421	key	escape
+4482	click	320,462
+4544	key	return
+4605	click	320,508
+4668	click	278,322
+4731	key	escape
+4793	click	320,508
+# The Lunar Corporation: a player, its saved games and films, a new campaign.
+4855	click	308,172
+4917	click	320,358
+4979	type	lc
+5042	key	return
+5103	click	322,150
+5165	key	escape
+5226	click	322,252
+5288	click	618,572
+5350	key	down
+5411	key	return
+5472	click	178,543
+5534	click	686,570
+5596	click	322,100
+# The briefing, the goals, the globe.
+6198	click	788,619
+6214	click	824,619
+6230	click	268,619
+6246	click	305,619
+6262	drag	858,150	858,300
+6282	click	280,96
+6298	click	198,96
+6315	click	510,671
+6332	click	962,190
+6374	move	960,40
+6414	click	370,718
+6456	key	down
+6497	key	return
+6538	drag	500,300	600,320	right
+6584	drag	400,200	450,250
+6631	click	390,210
+6673	click	510,718
+6716	key	escape
+# The panels, units chosen, the dialogs by their keys.
+6778	click	308,592
+6794	click	260,640
+6810	click	390,592
+6826	click	260,640
+6842	click	490,592
+6858	click	260,640
+6874	click	565,592
+6890	click	260,640
+6906	click	260,640	right
+6922	click	220,592
+6938	drag	580,170	800,300
+6959	click	260,640
+6986	click	360,640
+7013	key	f1
+7039	key	escape
+7065	key	f2
+7091	key	escape
+7117	key	f3
+7143	key	escape
+7169	key	f4
+7195	key	escape
+7221	key	f5
+7247	key	escape
+7273	key	f6
+7299	key	escape
+7325	key	f7
+7351	key	escape
+7377	key	f8
+7403	key	escape
+7429	key	f9
+7455	key	f9
+7482	console	cheater
+7505	console	I_wanna_cheat
+7540	console	weather.addmeteorrain 90, 90, 5, 10, 200, 10, 5, 5, 5, 5
+7661	console	weather.addstorm 60, 60, 10, 100, 500, 100, 5, 5
+7766	console	weather.addrainstorm 60, 60, 10, 100, 500, 100, 5, 5, 5
+7885	console	weather.addwind 5, 5, 10, 100, 10
+7960	console	world.SetWind 20, 30
+8009	console	enableResearch RES_LC_WCH2 1
+8074	console	enableBuilding 0 LCBPP 1
+8131	console	CreateIFF 90, 90, 1, 1
+8184	console	KillArea 1, 90, 90, 95, 95
+8245	console	AI.local 1
+8274	console	Shower
+8295	console	Tromaville
+# The menu; then what ends the units.
+8325	click	654,758
+8357	key	escape
+8388	console	HotGround
+8439	move	500,300
+8469	move	510,300
+8499	move	500,300
+8529	console	GoHome!
+8576	console	ByeBye
+8621	move	510,300
+8651	move	500,300
+8681	move	510,300
+8711	move	500,300

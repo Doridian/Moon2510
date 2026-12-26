@@ -369,7 +369,7 @@ extern "C" void __stdcall draw_objects(MapObject **under)
         g_takes_no_images = 0;
 
         // The marks over it
-        if (object->is_hidden_from_others(player) && object->LS_004ede90()) {
+        if (object->is_hidden_from_others(player) && object->FUN_004ede90_twin()) {
             put_mark(object);
             g_noise_mesh->draw(0);
         }

@@ -107,7 +107,7 @@ static __forceinline void lower(int x, int y, int height)
 }
 
 // The two of a side (0 to 3) of a tile, or its four for -1
-extern "C" void __stdcall FUN_004c0f30(int x, int y, int height, int side)
+extern "C" void __stdcall FUN_004c1890(int x, int y, int height, int side)
 {
     switch (side) {
     case 0:

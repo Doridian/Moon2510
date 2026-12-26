@@ -630,7 +630,7 @@ NameRuleArray *NameRuleArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-void SizeRuleArray::FUN_004bd970(int size, int grow, int release)
+void SizeRuleArray::FUN_0057a080(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }
@@ -906,11 +906,6 @@ int ParameterDatabase::special_entry_id(int index)
 ParameterValue *ParameterDatabase::special_mesh_values(int index)
 {
     return values((first_special_mesh & 0xffff0000) + index);
-}
-
-unsigned ParameterDatabase::special_name(int index)
-{
-    return values((first_special_name & 0xffff0000) + index)->word;
 }
 
 // --- the schema's static objects --------------------------------------------

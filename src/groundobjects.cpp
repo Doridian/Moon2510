@@ -389,7 +389,7 @@ Shot *Shot::own_deleting_destructor(unsigned flags)
     if (objects_by_distance.elements) {
         ObjectDistance *gone = objects_by_distance.elements;
         for (int count = objects_by_distance.count; count; count--, gone++)
-            FUN_00497010(&gone->object);
+            FUN_004048d0(&gone->object);
         deallocate(objects_by_distance.elements);
         objects_by_distance.elements = 0;
     }

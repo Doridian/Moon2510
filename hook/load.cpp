@@ -48,7 +48,7 @@ extern "C" void start()
     PROCESS_INFORMATION pi;
     GetStartupInfoA(&si);   // ours, filled in: no memset without a CRT
     if (!CreateProcessA(exe, command, NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, dir, &si, &pi))
-        fail("can't start Earth2150.exe");
+        fail("can't start LostSouls.exe");
 
     // LoadLibraryA(dll) in the game, by a thread of its own
     DWORD size = lstrlenA(dll) + 1;

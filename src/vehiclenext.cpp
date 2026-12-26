@@ -696,7 +696,7 @@ static __forceinline void do_asked(Vehicle *vehicle, AirStep &step)
         step.next = LAND;
     } else {
         step.next = step.ground_height; // the original leaves the two unset: this is what's
-                                        // in next's slot. Lost Souls never wrote turn's, so
+                                        // in next's slot. Nothing ever wrote turn's, so
         step.turn = step.from;          // from is ours; it's asked only if next is 0 (TURN)
     }
 }

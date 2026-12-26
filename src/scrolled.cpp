@@ -1,5 +1,5 @@
 // A window drawn from its image, whose text can be longer than its place
-// (src/textscroll.cpp moves it). Only in Lost Souls.
+// (src/textscroll.cpp moves it).
 #include <windows.h>
 #include "looks.h"
 #include "renderer.h"

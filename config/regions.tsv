@@ -3,9 +3,9 @@
 # Regions: game (the developers' C++), zlib (zlib 1.1.3 built from source with the
 # game), asm (the developers' hand-written assembly), imports (import-library thunks),
 # crt (the MSVC 6 C runtime, from its static library).
-# tools/analyze.py reads this; build/map/functions.tsv carries each function's region.
-00401000	00701030	game	the code above calls into it (FUN_00700d10 calls FUN_00408c50); nothing from 00701030 up calls into the game but the CRT's entry point (make regions-check)
-00701030	00706bd0	zlib	adler32 first (BASE 65521 at 0070113d, NMAX 5552 at 00701063), inflate's error strings referenced from 00702a80-007043f0; zlib 1.1.3's copyright strings in .rdata; Rich header: 10 C objects at 12.00.8447, the game's compiler, not the CRT's
-00706bd0	0071d204	asm	MMX code (pxor/movq) with no prologues, reached through a table of 132 entry points loaded by FUN_00671680; Rich header: 38 MASM 6.13.7299 objects
-0071d204	0071e2bc	imports	jmp [IAT] thunks of DDRAW, DINPUT, MSACM32 and VERSION, and what lies between them (to be classified)
-0071e2bc	0072a92a	crt	Function ID's names (vsOlder_x86): _strchr, __ftol, __alldiv, ... from 0071e2e0 to the end of .text; Rich header: 131 C objects at 12.00.8168 (VC6 RTM's libraries)
+# tools/analyze.py reads this; build/lostsouls/map/functions.tsv carries each function's region.
+00401000	00719110	game	everything below zlib; nothing above it calls into it but the CRT's entry point (make regions-check)
+00719110	0071ea10	zlib	adler32 first; its 39 functions are zlib 1.1.3's, in the order our build has them, 21 of them byte for byte (make zlib-check); Rich header: 10 C objects of product 48 at build 9044, and zlib is 10 files
+0071ea10	00734c24	asm	the first of 132 entry points with one entry code, not the compiler's, up to the last one's epilogue; Rich header: 37 MASM 6.14.7299 objects
+00734c24	00735d24	imports	jmp [IAT] thunks, 24 from the first to the last, and what lies between them
+00735d24	0074577a	crt	follows the last thunk; _strchr at 00735d40, the entry point at 00738f14; Rich header: 160 C objects at 12.00.8047

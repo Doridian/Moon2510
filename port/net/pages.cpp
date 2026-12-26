@@ -1,5 +1,5 @@
 // The menu's pages for playing over a network. The original's asked DirectPlay
-// for its providers (0x84, 0x67d8a0) and the sessions there (0x85, 0x640f60).
+// for its providers (0x84, 0x691370) and the sessions there (0x85, 0x650be0).
 // Here one page stands for both: a session is made, or joined by the invite
 // that its host was given. The pages of the session itself (0x86 the host's, 0x87 a
 // guest's: src/setuppage.cpp) are the original's; the host's has the invite below.

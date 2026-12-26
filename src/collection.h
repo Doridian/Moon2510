@@ -36,7 +36,7 @@ extern "C" void __stdcall construct_strings(ByteText *elements, int count);
 // Strings let go of, count of them, each left 0 (DestructElements)
 extern "C" void __stdcall destruct_strings(ByteText *elements, int count);
 
-// The same functions for Lost Souls' strings of UTF-16: a string of either
+// The same functions for the strings of UTF-16: a string of either
 // kind lets go of its buffer in the same way
 static __forceinline void construct_strings(WideText *elements, int count)
 {
