@@ -253,9 +253,11 @@ How each thing stays as it is:
 **What stays on the processor**
 
 - **What's under the pointer.** The game reads it (`draw_objects` gives the object, by which the
-  cursor and the player's orders go), so it isn't worked out in another way: a node whose box on the
-  screen, a pixel larger, has the pointer in it takes the original's way whole. The others can't
-  be under it, so the answer is the original's to the last bit. With those on the edge that is 1 to 3 plain nodes a frame.
+  cursor and the player's orders go), so it isn't worked out in another way: for a node whose box on the
+  screen, a pixel larger, has the pointer in it, the original's transform and its test of the faces
+  run as before. The others can't be under it, so the answer is the original's to the last bit.
+  Only the finding is the processor's: the card draws such a node like the others, or the lamps on
+  what's pointed at would go.
 - **Nodes on the picture's edge.** The original leaves out each face with a corner
   200 pixels outside or out of the depth. A card can't leave out a whole triangle for one corner, so
   a node whose box goes that far is drawn the original's way.

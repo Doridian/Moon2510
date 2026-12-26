@@ -150,10 +150,10 @@ void draw_or_keep(uint32_t model, const ModelPlace &place, Texture *texture, int
 }
 
 // Whether all of a node is where the original's way would leave no face out
-// (src/meshproject.cpp, CLIP), and away from the pointer. By the corners of its box:
+// (src/meshproject.cpp, CLIP), and whether the pointer is near it. By the corners of its box:
 // what's between them in the model is between them on the picture. A pixel more for
 // what's rounded another way
-bool is_plain_to_see(const Kept &node, const ModelPlace &place)
+bool is_plain_to_see(const Kept &node, const ModelPlace &place, bool *near_pointer)
 {
     float left = 1e9f, right = -1e9f, bottom = 1e9f, top = -1e9f;
     for (int i = 0; i < 8; i++) {
@@ -174,8 +174,9 @@ bool is_plain_to_see(const Kept &node, const ModelPlace &place)
     if (!(left > -OUTSIDE && right < g_screen_width_float + OUTSIDE && bottom > -OUTSIDE
           && top < g_screen_height_float + OUTSIDE))
         return false;
-    return g_mouse_screen_x < left - ROUNDED || g_mouse_screen_x > right + ROUNDED
-        || g_mouse_screen_y < bottom - ROUNDED || g_mouse_screen_y > top + ROUNDED;
+    *near_pointer = g_mouse_screen_x >= left - ROUNDED && g_mouse_screen_x <= right + ROUNDED
+        && g_mouse_screen_y >= bottom - ROUNDED && g_mouse_screen_y <= top + ROUNDED;
+    return true;
 }
 
 }
@@ -200,7 +201,7 @@ render::ObjectsDrawn::~ObjectsDrawn()
     draws_objects = false;              // (the scene stays for the kept ones, which are drawn in the same view)
 }
 
-bool render::draw_on_card(const MeshNode *node, Texture *snow)
+bool render::draw_on_card(const MeshNode *node, Texture *snow, bool *near_pointer)
 {
     if (!draws_objects || !node->vertices || !node->faces.count)
         return false;
@@ -215,7 +216,9 @@ bool render::draw_on_card(const MeshNode *node, Texture *snow)
         return false;
     ModelPlace place;
     moon_model_place(node, &place);
-    if (!is_plain_to_see(found->second, place) || (snow && !keep_snow(node, &found->second)))
+    if (snow && !keep_snow(node, &found->second))
+        return false;
+    if (!is_plain_to_see(found->second, place, near_pointer))
         return false;
     g_triangles_asked += node->faces.count;
     g_triangles_drawn += node->faces.count;     // (which of them face away only the card knows)
