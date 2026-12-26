@@ -624,7 +624,7 @@ int FileStream::own_flush_file()
     return FlushFileBuffers(file) ? STATUS_GOOD : STATUS_FAILED;
 }
 
-extern "C" int __stdcall make_directories_called(const char *path)
+extern "C" int make_directories_called(const char *path)
 {
     const char *at = path;
     if (path[0] == '\\' && path[1] == '\\') {

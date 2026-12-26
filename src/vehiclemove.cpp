@@ -14,8 +14,8 @@
 
 // What's found at a tile, held: standing_vehicle_on's in a layer (src/mapfind.h),
 // object_at_height's at a level counted from the route's low four bits
-extern "C" void __stdcall standing_vehicle_on(int x, int y, int layer, CountedObject **out);
-extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
+extern "C" void standing_vehicle_on(int x, int y, int layer, CountedObject **out);
+extern "C" void object_at_height(int x, int y, int height, CountedObject **out);
 
 // The way through a turn: 47 points of a tile's 1/256ths from its middle,
 // and the angle at each
@@ -37,7 +37,7 @@ extern "C" int g_second_random_state;   // the marks' random generator
 
 // The building on a tile of its kind of ground (5): the slot given takes it,
 // held
-extern "C" void __stdcall bridge_part_at(int x, int y, int layer, MapObject **found);
+extern "C" void bridge_part_at(int x, int y, int layer, MapObject **found);
 
 Vehicle *Vehicle::construct()
 {
@@ -55,7 +55,7 @@ Vehicle *Vehicle::construct()
 }
 
 // An array of slots let go of, from the last
-static __forceinline void let_go_backwards(CountedObject **slots, int count)
+static inline void let_go_backwards(CountedObject **slots, int count)
 {
     slots += count;
     do {
@@ -65,7 +65,7 @@ static __forceinline void let_go_backwards(CountedObject **slots, int count)
 }
 
 // The destructor's parts, in the order the compiler gives them
-static __forceinline void destroy(Vehicle *unit)
+static inline void destroy(Vehicle *unit)
 {
     let_go(unit->followed_object);
     let_go_backwards(unit->ground_effects, 2);
@@ -156,7 +156,7 @@ int Vehicle::own_put_at_tile(int x, int y, int z, BYTE facing, int flags)
 
 // The step's curve: which one in the low four bits of step_curve, turned or
 // mirrored by the next three, and driven backwards with the last
-__forceinline void Vehicle::follow_curve()
+inline void Vehicle::follow_curve()
 {
     int point = curve_end_point - (signed char)curve_points * step_ticks_left / step_ticks - 1;
     if (point < 0)
@@ -218,7 +218,7 @@ __forceinline void Vehicle::follow_curve()
 }
 
 // Its roll, by how it turned
-__forceinline void Vehicle::roll_on(int before)
+inline void Vehicle::roll_on(int before)
 {
     if (!step_x && !step_y) {
         if (step_roll > 0)
@@ -234,7 +234,7 @@ __forceinline void Vehicle::roll_on(int before)
     }
 }
 
-__forceinline void Vehicle::drop_waiting()
+inline void Vehicle::drop_waiting()
 {
     // More than 200 ticks into a step of more than 0xf00: one tick is left, and
     // if it waits for room, the vehicle it asked for it (waited_way says where

@@ -11,20 +11,20 @@
 #include "objectkind.h"
 #include "angles.h"
 
-extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
+extern "C" int register_exit(void (*function)());                  // the C runtime's atexit
 
 extern "C" WORD g_player_stakes[GRID_WIDTH * GRID_WIDTH];  // by cell, the players' bits with
                                         // something in it
-extern "C" void __stdcall redraw_map_cell(int x, int y, int layer);
-extern "C" void __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
+extern "C" void redraw_map_cell(int x, int y, int layer);
+extern "C" void redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
 
 // The distances' measure: the longer side and half the shorter
-static __forceinline int length(int x, int y)
+static inline int length(int x, int y)
 {
     return x < y ? x / 2 + y : y / 2 + x;
 }
 
-static __forceinline int cells(int radius)
+static inline int cells(int radius)
 {
     return radius % 4 ? (radius >> 2) + 1 : radius >> 2;
 }
@@ -50,17 +50,17 @@ extern "C" BYTE g_damage_area_statics;      // bits 0 and 1 for the two
     }                                                                       \
     set_vftable(&array, &ArrayRoot::vftable);
 
-void __cdecl destruct_area_cell_objects()
+void destruct_area_cell_objects()
 {
     DESTRUCT_ARRAY(g_area_cell_objects, CellArrayBase, Reference)
 }
 
-void __cdecl destruct_area_object_positions()
+void destruct_area_object_positions()
 {
     destruct_array(&g_area_object_positions, &PositionArrayBase::vftable, g_area_object_positions.elements);
 }
 
-void __cdecl destruct_area_objects()
+void destruct_area_objects()
 {
     DESTRUCT_ARRAY(g_area_objects, CellArrayBase, Reference)
 }
@@ -77,7 +77,7 @@ void __cdecl destruct_area_objects()
         array.count = 0;                                                    \
     }
 
-static __forceinline void remove_all(PositionArray *array)
+static inline void remove_all(PositionArray *array)
 {
     if (array->count > 0)
         array->count = 0;
@@ -85,7 +85,7 @@ static __forceinline void remove_all(PositionArray *array)
 
 // Whether an area takes in an object: one of the players' given, or with
 // bit 15 one of nobody's that can be hit, if can_be_hit says so too
-static __forceinline bool is_for(MapObject *object, WORD players)
+static inline bool is_for(MapObject *object, WORD players)
 {
     return (object->player_part() && (object->player_part()->player->player_bit & players))
         || (IS_A(object, OBJECT_SCENERY)
@@ -93,8 +93,8 @@ static __forceinline bool is_for(MapObject *object, WORD players)
 }
 
 // The objects in an area destroyed, a cell at a time
-extern "C" void __stdcall kill_area(Level *level, WORD players, int x, int y, int layer,
-                                    int radius)
+extern "C" void kill_area(Level *level, WORD players, int x, int y, int layer,
+                          int radius)
 {
     if (!(g_kill_area_statics & 1)) {
         g_kill_area_statics |= 1;
@@ -146,8 +146,8 @@ extern "C" void __stdcall kill_area(Level *level, WORD players, int x, int y, in
 
 // The objects in an area hit where they are, for a part of the hit points
 // they have, in hundredths
-extern "C" void __stdcall damage_area(Level *level, WORD players, int x, int y, int layer,
-                                      int radius, int percent)
+extern "C" void damage_area(Level *level, WORD players, int x, int y, int layer,
+                            int radius, int percent)
 {
     if (!(g_damage_area_statics & 1)) {
         g_damage_area_statics |= 1;
@@ -236,7 +236,7 @@ extern "C" void __stdcall damage_area(Level *level, WORD players, int x, int y, 
 // The cells round a tile, so far away, are seen by these players from now on,
 // and the objects in them of these kinds (TELL_OBJECTS). If the view shown is
 // one of the players', the map is drawn again there
-extern "C" void __stdcall show_area(Level *level, WORD players, int x, int y, int layer,
+extern "C" void show_area(Level *level, WORD players, int x, int y, int layer,
                                       int radius, int kinds)
 {
     WORD others = (WORD)~players;
@@ -299,8 +299,8 @@ CountedObject **Type_004d3380::FUN_004d2630(const int *index)
 
 // The cells of an area hidden from players: their bits put in, and the map
 // there drawn again where one's view is shown
-extern "C" void __stdcall hide_area(Level *level, WORD players, int x, int y, int layer,
-                                    int radius)
+extern "C" void hide_area(Level *level, WORD players, int x, int y, int layer,
+                          int radius)
 {
     RECT edges = level->edges;
     int left = (x - radius) >> 2;

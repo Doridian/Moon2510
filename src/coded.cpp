@@ -15,7 +15,7 @@ extern "C" const WCHAR DAT_00772cc8[];    // the same in UTF-16
 extern "C" const WCHAR DAT_00772cc0[];
 extern "C" const WCHAR DAT_00772cb8[];
 
-extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, unsigned what)
+extern "C" ByteText *coded_text(ByteText *out, const char *text, unsigned what)
 {
     int at;
     ByteText left, made, one, joined, part, rest;
@@ -82,7 +82,7 @@ extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, unsig
     return out;
 }
 
-extern "C" WideText *__stdcall coded_wide_text(WideText *out, const WCHAR *text, unsigned what)
+extern "C" WideText *coded_wide_text(WideText *out, const WCHAR *text, unsigned what)
 {
     int at;
     WideText left, made, one, joined, part, rest;

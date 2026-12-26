@@ -18,17 +18,17 @@ extern "C" PartStatisticsArray g_mission_records;  // the records of a mission's
 
 extern "C" int is_one_level_file();         // whether a level is read or written alone
 extern "C" int one_level_index();           // its index in g_levels
-extern "C" int __stdcall destroy_player(Player *player);
-extern "C" int __stdcall destroy_interface(int a);    // the game destroyed
-extern "C" int __stdcall place_level(Level *level, int index, int number);
-extern "C" int __stdcall destroy_level(Level *level, int everything_goes);
-extern "C" Level *__stdcall level_at_tile(int x, int y);
-extern "C" Player *__stdcall make_game_player(int number, int colour, int race, int kind, int shown,
-                                              int outlives_level, const WCHAR *name);
-extern "C" GameInterface *__stdcall make_interface_for(Player *player, int level);
+extern "C" int destroy_player(Player *player);
+extern "C" int destroy_interface(int a);              // the game destroyed
+extern "C" int place_level(Level *level, int index, int number);
+extern "C" int destroy_level(Level *level, int everything_goes);
+extern "C" Level *level_at_tile(int x, int y);
+extern "C" Player *make_game_player(int number, int colour, int race, int kind, int shown,
+                                    int outlives_level, const WCHAR *name);
+extern "C" GameInterface *make_interface_for(Player *player, int level);
 extern "C" void make_all_due_next_tick();
-extern "C" void __stdcall set_time_of_day(int time);
-extern "C" void __stdcall put_in_player(Player *player);            // a player put in
-extern "C" void __stdcall enter_game_state(int state);  // the state entered (src/state.h)
+extern "C" void set_time_of_day(int time);
+extern "C" void put_in_player(Player *player);                      // a player put in
+extern "C" void enter_game_state(int state);            // the state entered (src/state.h)
 
 #endif

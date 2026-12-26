@@ -64,13 +64,13 @@ KEPT int g_file_part_size;
 KEPT DWORD g_file_part_timeout;
 KEPT Time g_stalled_transfer_limit;
 
-KEPT int (__stdcall *g_check_lost_machines)(BYTE);
-KEPT int (__stdcall *g_check_turn_tick)();
-KEPT int (__stdcall *g_carry_out_turn)();
-KEPT int (__stdcall *g_make_turn)();
-KEPT int (__stdcall *g_write_turn_message)(BYTE **, int *, int *);
-KEPT int (__stdcall *g_take_turn_message)(const BYTE *, int, DWORD);
-KEPT int (__stdcall *g_take_transport_message)(const BYTE *, int);
+KEPT int (*g_check_lost_machines)(BYTE);
+KEPT int (*g_check_turn_tick)();
+KEPT int (*g_carry_out_turn)();
+KEPT int (*g_make_turn)();
+KEPT int (*g_write_turn_message)(BYTE **, int *, int *);
+KEPT int (*g_take_turn_message)(const BYTE *, int, DWORD);
+KEPT int (*g_take_transport_message)(const BYTE *, int);
 }
 
 KEPT static Time g_last_sure;               // g_last_guaranteed_message_time between the thread's rounds
@@ -97,7 +97,7 @@ GameInterface *g_interface;
 TurnTransport *g_turn_transport;
 }
 static int no_text(ByteText *, const char *) { return 1; }
-extern "C" int (__stdcall *g_look_up_function)(ByteText *, const char *) = no_text;
+extern "C" int (*g_look_up_function)(ByteText *, const char *) = no_text;
 
 // The tables of classes that nothing here calls a slot of
 struct Vftable {
@@ -127,7 +127,7 @@ extern "C" void *allocate_cleared(unsigned size)
         broken("asked for more than 16 MB");
     return calloc(size ? size : 1, 1);
 }
-extern "C" void __cdecl deallocate(void *block) { free(block); }
+extern "C" void deallocate(void *block) { free(block); }
 extern "C" void *move_bytes(void *to, const void *from, unsigned size) { return memmove(to, from, size); }
 
 // The original's linker kept one of some functions for both kinds of texts and
@@ -264,13 +264,13 @@ int measure_clock_rate() { return g_clock_rate; }
 
 // --- the connection -------------------------------------------------------------------
 
-#define UNUSED(slot) LONG __stdcall slot() override { broken(#slot " of the connection asked for"); }
+#define UNUSED(slot) LONG slot() override { broken(#slot " of the connection asked for"); }
 
 class TestTransport : public TurnTransport {
 public:
-    LONG __stdcall QueryInterface(const GUID &, void **) override { return 0; }
-    DWORD __stdcall AddRef() override { return 1; }
-    DWORD __stdcall Release() override { return 1; }
+    LONG QueryInterface(const GUID &, void **) override { return 0; }
+    DWORD AddRef() override { return 1; }
+    DWORD Release() override { return 1; }
     UNUSED(slot_3) UNUSED(slot_4) UNUSED(slot_5) UNUSED(slot_6) UNUSED(slot_7) UNUSED(slot_8)
     UNUSED(slot_10) UNUSED(slot_11) UNUSED(slot_12) UNUSED(slot_13) UNUSED(slot_14) UNUSED(slot_15)
     UNUSED(slot_16) UNUSED(slot_17) UNUSED(slot_18) UNUSED(slot_19) UNUSED(slot_21) UNUSED(slot_22)
@@ -279,21 +279,21 @@ public:
     UNUSED(slot_37) UNUSED(slot_38) UNUSED(slot_39) UNUSED(slot_41) UNUSED(slot_42) UNUSED(slot_43)
     UNUSED(slot_44) UNUSED(slot_45) UNUSED(slot_47) UNUSED(slot_48)
 
-    LONG __stdcall DestroyPlayer(DWORD id) override
+    LONG DestroyPlayer(DWORD id) override
     {
         g_machine->network->drop(id, g_machine);
         return 0;
     }
-    LONG __stdcall GetPlayerData(DWORD, BYTE *, DWORD *, DWORD) override { return (LONG)0x80004005; }
-    LONG __stdcall GetPlayerFlags(DWORD id, DWORD *flags) override
+    LONG GetPlayerData(DWORD, BYTE *, DWORD *, DWORD) override { return (LONG)0x80004005; }
+    LONG GetPlayerFlags(DWORD id, DWORD *flags) override
     {
         *flags = g_machine->network->is_host(id) ? 0x100 : 0;    // NETWORK_HOST
         return 0;
     }
-    LONG __stdcall SendChatMessage(DWORD, DWORD, DWORD, ChatText *) override { return 0; }
-    LONG __stdcall CancelMessage(int, DWORD) override { return 0; }
+    LONG SendChatMessage(DWORD, DWORD, DWORD, ChatText *) override { return 0; }
+    LONG CancelMessage(int, DWORD) override { return 0; }
 
-    LONG __stdcall Receive(DWORD *from, DWORD *to, DWORD, BYTE *data, DWORD *size) override
+    LONG Receive(DWORD *from, DWORD *to, DWORD, BYTE *data, DWORD *size) override
     {
         std::vector<Arriving> &all = g_machine->arriving;
         auto next = std::min_element(all.begin(), all.end());
@@ -309,18 +309,18 @@ public:
         all.erase(next);
         return 0;
     }
-    LONG __stdcall Send(DWORD, DWORD to, DWORD flags, const BYTE *data, DWORD size) override
+    LONG Send(DWORD, DWORD to, DWORD flags, const BYTE *data, DWORD size) override
     {
         send(to, flags, data, size);
         return 0;
     }
-    LONG __stdcall SendEx(DWORD, DWORD to, DWORD flags, const BYTE *data, DWORD size, DWORD, DWORD, int *,
-                          int *) override
+    LONG SendEx(DWORD, DWORD to, DWORD flags, const BYTE *data, DWORD size, DWORD, DWORD, int *,
+                int *) override
     {
         send(to, flags, data, size);
         return 0;
     }
-    LONG __stdcall GetMessageQueue(DWORD, DWORD, DWORD, int *count, DWORD *) override
+    LONG GetMessageQueue(DWORD, DWORD, DWORD, int *count, DWORD *) override
     {
         *count = g_machine->network->queued;
         return 0;
@@ -335,7 +335,7 @@ private:
     }
 };
 
-extern "C" int __stdcall pause_network_game(int pause);
+extern "C" int pause_network_game(int pause);
 
 // What's told of a message that's refused (port/runtime/turncheck.cpp)
 void moon_refused(const char *format, ...)
@@ -391,45 +391,45 @@ void GameInterface::show_pause_if_paused(int) { shows(); }
 void moon_pace_turn() {}
 
 extern "C" {
-int __stdcall end_game_with_text(const WCHAR *text) { if (text) shows(); return 1; }
-int __stdcall show_lasting_text(const WCHAR *, int) { shows(); return 1; }
-int __stdcall end_session(int) { return 1; }
-int __stdcall tell_lobby_of_game(int) { return 1; }
-void __stdcall FUN_004edea0(int, int) {}
-void __cdecl format_language_text(WideText *, const char *, ...) {}
-int __stdcall tell_transfer_progress(int, DWORD, int) { return 1; }
+int end_game_with_text(const WCHAR *text) { if (text) shows(); return 1; }
+int show_lasting_text(const WCHAR *, int) { shows(); return 1; }
+int end_session(int) { return 1; }
+int tell_lobby_of_game(int) { return 1; }
+void FUN_004edea0(int, int) {}
+void format_language_text(WideText *, const char *, ...) {}
+int tell_transfer_progress(int, DWORD, int) { return 1; }
 
 // The files have a test of their own
-FileSending *__stdcall next_transfer_to_send() { return 0; }
-int __stdcall send_next_file_part(FileSending *) { return -1; }
-int __stdcall take_file_part(FileSending *, const BYTE *, int) { return 0; }
-int __stdcall give_up_stalled_transfers() { return 0; }
+FileSending *next_transfer_to_send() { return 0; }
+int send_next_file_part(FileSending *) { return -1; }
+int take_file_part(FileSending *, const BYTE *, int) { return 0; }
+int give_up_stalled_transfers() { return 0; }
 
 // src/turns.cpp and src/turnthread.cpp
-void __stdcall state_changes(int state);
-int __stdcall queue_order(BYTE *message, int size);
-int __stdcall pause_network_game(int pause);
-int __stdcall show_text_at_turn_end(const WCHAR *text);
-int __stdcall tick_turns(int a);
-int __stdcall take_other_lines(WideTextArray *out);
-void __stdcall set_ticks_a_turn(int ticks);
-int __stdcall set_turn_length(__int64 interval);
-DWORD __stdcall receive_and_send_messages(LPVOID);
+void state_changes(int state);
+int queue_order(BYTE *message, int size);
+int pause_network_game(int pause);
+int show_text_at_turn_end(const WCHAR *text);
+int tick_turns(int a);
+int take_other_lines(WideTextArray *out);
+void set_ticks_a_turn(int ticks);
+int set_turn_length(__int64 interval);
+DWORD receive_and_send_messages(LPVOID);
 
 // src/turnqueue.cpp: what a machine that follows does, and one that decides
-int __stdcall take_transport_message_as_follower(const Message *, int);
-int __stdcall take_message_as_follower(const BYTE *, int, DWORD);
-int __stdcall write_message_as_follower(BYTE **, int *, int *);
-int __stdcall carry_out_turn_as_follower();
-int __stdcall check_tick_as_follower();
-int __stdcall check_decider_is_there(int);
-int __stdcall take_transport_message_as_decider(const Message *, int);
-int __stdcall take_message_as_decider(const BYTE *, int, DWORD);
-int __stdcall write_message_as_decider(BYTE **, int *, int *);
-int __stdcall make_turn();
-int __stdcall carry_out_turn_as_decider();
-int __stdcall check_tick_as_decider();
-int __stdcall remove_lost_machines(BYTE);
+int take_transport_message_as_follower(const Message *, int);
+int take_message_as_follower(const BYTE *, int, DWORD);
+int write_message_as_follower(BYTE **, int *, int *);
+int carry_out_turn_as_follower();
+int check_tick_as_follower();
+int check_decider_is_there(int);
+int take_transport_message_as_decider(const Message *, int);
+int take_message_as_decider(const BYTE *, int, DWORD);
+int write_message_as_decider(BYTE **, int *, int *);
+int make_turn();
+int carry_out_turn_as_decider();
+int check_tick_as_decider();
+int remove_lost_machines(BYTE);
 }
 static int nothing() { return 1; }
 

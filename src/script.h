@@ -35,7 +35,7 @@ struct ScriptVariables {
                                         // (RunningScript::set_loop_budget)
 };
 
-// A function of a script's, linked: __stdcall, the variables first, then
+// A function of a script's, linked: the variables first, then
 // the arguments the call site gives. A state function returns the ticks to
 // wait; what the others return is whatever the code left in EAX.
 //
@@ -254,15 +254,15 @@ public:
 // A script's image: its blocks, as the .eco has them (LinkedScriptImage::read_image reads one,
 // LinkedScriptImage::write_image writes one). The slots are written by tools/vtable.py
 // (0075a984 0075abf0): none past the root's.
-class __declspec(novtable) ScriptImage : public SavedObject {
+class ScriptImage : public SavedObject {
 public:
     static const Vftable vftable;
 
     ScriptImage *construct_called();    // the constructor
     void destruct_called();             // the destructor
     ScriptImage *own_deleting_destructor(unsigned flags);  // the deleting destructor
-    __forceinline void construct();
-    __forceinline void destruct();
+    inline void construct();
+    inline void destruct();
 
     ScriptByteArray code;               // the code
     WordArray field_1c;                 // not read by the loaders
@@ -271,14 +271,14 @@ public:
 
 extern "C" const WCHAR g_empty_wide_text[];  // no text, in UTF-16
 
-class __declspec(novtable) LinkedScriptImage : public ScriptImage {
+class LinkedScriptImage : public ScriptImage {
 public:
     static const Vftable vftable;
 
     LinkedScriptImage *construct_called();  // the constructor
     LinkedScriptImage *own_deleting_destructor(unsigned flags);  // the deleting destructor
-    __forceinline void construct();
-    __forceinline void destruct();
+    inline void construct();
+    inline void destruct();
 
     // Read from a script's file, by its id (1 if there's one) or from the
     // stream; written; another's taken over
@@ -315,11 +315,11 @@ public:
     void link_states();
 
     // A slot's descriptor, and the text whose key is in the data block, inline
-    __forceinline const HandlerDescriptor *descriptor(const ScriptHandler *slot) const
+    inline const HandlerDescriptor *descriptor(const ScriptHandler *slot) const
     {
         return (const HandlerDescriptor *)(slot->descriptor_offset + data.elements);
     }
-    __forceinline const WCHAR *text(unsigned key) const;
+    inline const WCHAR *text(unsigned key) const;
 
     BYTE unknown_44[4];
     ScriptByteArray data;               // the data block: the strings, the descriptors
@@ -341,7 +341,7 @@ public:
     int own_write(Stream *stream);                      // the image; written to one
     LoadedScript *own_deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
     LoadedScript *construct();                          // the constructor
-    __forceinline void link();                          // the image as read kept, this one linked
+    inline void link();                                 // the image as read kept, this one linked
 
     int release_reference();            // a reference given up (the last unloads it)
     int add_reference();                // one taken
@@ -391,7 +391,7 @@ public:
 
     // The key's entry, or 0; the key's script, its entry made if it isn't
     // there (MFC's Lookup and operator [])
-    __forceinline LoadedScriptEntry *find(const GUID &key, unsigned &hash)
+    inline LoadedScriptEntry *find(const GUID &key, unsigned &hash)
     {
         hash = hash_guid(key) % bucket_count;
         if (buckets)
@@ -400,7 +400,7 @@ public:
                     return entry;
         return 0;
     }
-    __forceinline LoadedScript *&at(const GUID &key)
+    inline LoadedScript *&at(const GUID &key)
     {
         unsigned hash;
         LoadedScriptEntry *entry = find(key, hash);
@@ -511,41 +511,41 @@ public:
 
 // A script's running copy read and written, with its owner (ScriptReference's
 // reference written alone by write_held_object)
-extern "C" int __stdcall read_running_script(Stream *stream, RunningScript **copy,
-                                             ScriptOwner owner);
-extern "C" int __stdcall write_running_script(Stream *stream, RunningScript *copy);
+extern "C" int read_running_script(Stream *stream, RunningScript **copy,
+                                   ScriptOwner owner);
+extern "C" int write_running_script(Stream *stream, RunningScript *copy);
 
 // A script by its file's id, loaded once, held
-extern "C" LoadedScript *__stdcall load_script_by_id(const GUID &id);
+extern "C" LoadedScript *load_script_by_id(const GUID &id);
 
 // A script by its path, loaded and linked once (FORMATS.md), or 0
-extern "C" LoadedScript *__stdcall load_script_by_path(const char *path);
+extern "C" LoadedScript *load_script_by_path(const char *path);
 // A running copy of the script, for its owner, its variables cleared
-extern "C" RunningScript *__stdcall start_script_copy(LoadedScript *script, ScriptOwner owner);
+extern "C" RunningScript *start_script_copy(LoadedScript *script, ScriptOwner owner);
 // One tick of a running copy: its state's function called, unless it's
 // still waiting
-extern "C" void __stdcall tick_script(RunningScript *copy);
+extern "C" void tick_script(RunningScript *copy);
 // A handler slot's function called, if the script has one, with 0, 1, 3,
 // 5 or 6 arguments: what it returns, or 0
-extern "C" int __stdcall call_script_handler(RunningScript *copy, int slot);
-extern "C" int __stdcall call_script_handler_with(RunningScript *copy, int slot, int value);
-extern "C" int __stdcall call_script_handler_with_three(RunningScript *copy, int slot, int value_1,
-                                                        int value_2,
-                                                        int value_3);
-extern "C" int __stdcall call_script_handler_with_five(RunningScript *copy, int slot, int value_1,
-                                                       int value_2,
-                                                       int value_3, int value_4, int value_5);
-extern "C" int __stdcall call_script_handler_with_six(RunningScript *copy, int slot, int value_1, int value_2,
-                                                      int value_3, int value_4, int value_5, int value_6);
+extern "C" int call_script_handler(RunningScript *copy, int slot);
+extern "C" int call_script_handler_with(RunningScript *copy, int slot, int value);
+extern "C" int call_script_handler_with_three(RunningScript *copy, int slot, int value_1,
+                                              int value_2,
+                                              int value_3);
+extern "C" int call_script_handler_with_five(RunningScript *copy, int slot, int value_1,
+                                             int value_2,
+                                             int value_3, int value_4, int value_5);
+extern "C" int call_script_handler_with_six(RunningScript *copy, int slot, int value_1, int value_2,
+                                            int value_3, int value_4, int value_5, int value_6);
 // An event's function called, if the script has one, with 0 to 4
 // arguments: what it returns, or 0
-extern "C" int __stdcall call_script_event(RunningScript *copy, int event);
-extern "C" int __stdcall call_script_event_with(RunningScript *copy, int event, int value);
-extern "C" int __stdcall call_script_event_with_two(RunningScript *copy, int event, int value_1, int value_2);
-extern "C" int __stdcall call_script_event_with_three(RunningScript *copy, int event, int value_1,
-                                                      int value_2,
-                                                      int value_3);
-extern "C" int __stdcall call_script_event_with_four(RunningScript *copy, int event, int value_1, int value_2,
-                                                     int value_3, int value_4);
+extern "C" int call_script_event(RunningScript *copy, int event);
+extern "C" int call_script_event_with(RunningScript *copy, int event, int value);
+extern "C" int call_script_event_with_two(RunningScript *copy, int event, int value_1, int value_2);
+extern "C" int call_script_event_with_three(RunningScript *copy, int event, int value_1,
+                                            int value_2,
+                                            int value_3);
+extern "C" int call_script_event_with_four(RunningScript *copy, int event, int value_1, int value_2,
+                                           int value_3, int value_4);
 
 #endif

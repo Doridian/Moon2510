@@ -62,7 +62,7 @@ CountedVerticesArray *CountedVerticesArray::construct()
     return this;
 }
 
-__forceinline void MeshNode::construct()
+inline void MeshNode::construct()
 {
     array_construct(this);
     vertices = 0;
@@ -156,14 +156,14 @@ int GeometryMesh::own_write_mesh(Stream *stream)
 }
 
 template <class T>
-__forceinline bool write_elements(Stream *stream, const T *elements, int count)
+inline bool write_elements(Stream *stream, const T *elements, int count)
 {
     const void *data = elements;
     unsigned size = count * sizeof(T);
     return stream->write(data, size)->good();
 }
 
-__forceinline bool MeshNode::write_vertices(Stream *stream)
+inline bool MeshNode::write_vertices(Stream *stream)
 {
     if (!stream->write(&vertices, 4)->good())
         return false;
@@ -227,7 +227,7 @@ int MeshNode::write(Stream *stream)
 #define NODE_SPOT(n) (0x1000 << (n))
 #define NO_PLACE ((short)0x8000)
 
-__forceinline void move_by_half(float *at)
+inline void move_by_half(float *at)
 {
     at[0] -= 0.5f;
     at[1] -= 0.5f;
@@ -408,7 +408,7 @@ void GeometryMesh::add_omni_lights(const MapObject *object)
 
 extern "C" float g_shadow_intensity;    // Graph.ShadowIntensity
 
-__forceinline void clear(SunShadow &shadow, int sun)
+inline void clear(SunShadow &shadow, int sun)
 {
     memset(shadow.picture.lines, 0, sizeof shadow.picture.lines);
     shadow.sun_place = sun;
@@ -416,7 +416,7 @@ __forceinline void clear(SunShadow &shadow, int sun)
 
 // Its dots in a texture of their size, this colour or nothing. Turned
 // left to right; the two at each edge stay empty.
-__forceinline void put_dots(Texture *texture, const ShadowPicture &shadow, DWORD color)
+inline void put_dots(Texture *texture, const ShadowPicture &shadow, DWORD color)
 {
     texture->writers++;
     DWORD *pixels = image(texture, 0, 0, 0)->pixels;
@@ -612,7 +612,7 @@ void ShadowPicture::add_triangle(float x1, float y1, float x2, float y2, float x
 }
 
 // A line's dots from one to the other, whichever way round
-__forceinline void set_dots(DWORD &line, int from, int to)
+inline void set_dots(DWORD &line, int from, int to)
 {
     if (from <= to) {
         for (int x = from; x <= to; x++)
@@ -623,7 +623,7 @@ __forceinline void set_dots(DWORD &line, int from, int to)
     }
 }
 
-__forceinline void swap_points(int &x1, int &y1, int &x2, int &y2)
+inline void swap_points(int &x1, int &y1, int &x2, int &y2)
 {
     int t = x1;
     x1 = x2;

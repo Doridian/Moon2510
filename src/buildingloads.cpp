@@ -19,7 +19,7 @@
 // --- those that wait ------------------------------------------------------------
 
 // Whether one that waits is still there, and its player's still
-__forceinline int is_ours(Building *building, CountedObject *object)
+inline int is_ours(Building *building, CountedObject *object)
 {
     if (!(object->flags & 2) || !(object->flags & 4))
         return 0;
@@ -27,7 +27,7 @@ __forceinline int is_ours(Building *building, CountedObject *object)
 }
 
 // MFC's RemoveAt, the element let go of out of line
-static __forceinline void drop_at(ObjectWithOrdersArray &waiting, int index)
+static inline void drop_at(ObjectWithOrdersArray &waiting, int index)
 {
     int move = waiting.count - (index + 1);
     ObjectWithOrders *gone = &waiting.elements[index];
@@ -39,7 +39,7 @@ static __forceinline void drop_at(ObjectWithOrdersArray &waiting, int index)
     waiting.count--;
 }
 
-__forceinline void ObjectWithOrders::let_go()
+inline void ObjectWithOrders::let_go()
 {
     set_vftable(&weapons_supplied, &NumberArrayBase::vftable);
     if (weapons_supplied.elements) {
@@ -52,7 +52,7 @@ __forceinline void ObjectWithOrders::let_go()
 }
 
 // Whether an object is a weapon that isn't full
-static __forceinline int lacks(MapObject *object)
+static inline int lacks(MapObject *object)
 {
     return IS_A(object, OBJECT_WEAPON)
         && (((Weapon *)object)->weapon_flags & 1)
@@ -60,7 +60,7 @@ static __forceinline int lacks(MapObject *object)
 }
 
 // The best its player has of the ammunition, or -1
-__forceinline int Building::ammunition(int id)
+inline int Building::ammunition(int id)
 {
     PlayerResearch *research = player_part()->player->research;
     return research->best_entry_of_group(id);
@@ -95,7 +95,7 @@ void Building::recheck_units_without_ammunition()
 
 // --- what one of them lacks -------------------------------------------------------
 
-static __forceinline void add(AmmunitionLoadArray &loads, int weapon, int id, int count)
+static inline void add(AmmunitionLoadArray &loads, int weapon, int id, int count)
 {
     int index = loads.count;
     loads.set_size(index + 1, -1, 1);
@@ -294,7 +294,7 @@ int Building::is_load_worth_sending()
 // --- a vehicle loaded ---------------------------------------------------------------
 
 // A pair of the unit and the vehicle that goes to it added, both held
-static __forceinline void add(HeldPairArray &pairs, const HeldPair &pair)
+static inline void add(HeldPairArray &pairs, const HeldPair &pair)
 {
     int index = pairs.count;
     pairs.set_size(index + 1, -1, 1);
@@ -303,13 +303,13 @@ static __forceinline void add(HeldPairArray &pairs, const HeldPair &pair)
     hold(to->supply_vehicle, pair.supply_vehicle);
 }
 
-static __forceinline void destroy(SupplyRequest *what)
+static inline void destroy(SupplyRequest *what)
 {
     destruct_array(&what->ammunition, &AmmunitionLoadArrayBase::vftable, what->ammunition.elements);
     let_go(what->supplied_unit);
 }
 
-static __forceinline void destroy_called(SupplyRequest *what)
+static inline void destroy_called(SupplyRequest *what)
 {
     ((Type_0043b2e0 *)&what->ammunition)->destruct();
     let_go(what->supplied_unit);

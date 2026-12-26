@@ -63,7 +63,7 @@ void PlacedObject::leave_numbered_objects()
         g_objects_by_number.remove(object_number, (ByDestructor *)0, (Inline *)0);
 }
 
-extern "C" CountedObject *__stdcall object_by_number(unsigned number)
+extern "C" CountedObject *object_by_number(unsigned number)
 {
     CountedObject *object;
     if (!g_objects_by_number.find(number, object))

@@ -46,12 +46,12 @@ extern "C" volatile int g_track_plays;  // one plays
 
 
 // The music group's entry of a race (1 to 3); and of the menus
-static __forceinline const MusicValues *tracks_of(const int &race)
+static inline const MusicValues *tracks_of(const int &race)
 {
     int id = (g_parameters.special_entry_id(0xf) & 0xffff0000) + race - 1;
     return (const MusicValues *)g_parameters.values(id);
 }
-static __forceinline const MusicValues *menu_tracks()
+static inline const MusicValues *menu_tracks()
 {
     int id = g_parameters.special_entry_id(0xf);
     return (const MusicValues *)g_parameters.values(id);
@@ -59,7 +59,7 @@ static __forceinline const MusicValues *menu_tracks()
 
 // --- the console's command -------------------------------------------------
 
-extern "C" void __stdcall play_music_command(int on)
+extern "C" void play_music_command(int on)
 {
     g_has_music = on;
     if (g_game_state < GAME_EDITOR && g_interface) {
@@ -295,7 +295,7 @@ void LevelMusic::play_next_of_kind(int kind)
 // --- outside one ------------------------------------------------------------
 
 // A race's track, or the menus', again and again; not once more if it plays
-extern "C" void __stdcall play_race_music(int race)
+extern "C" void play_race_music(int race)
 {
     if (!g_has_music)
         return;
@@ -317,7 +317,7 @@ extern "C" void __stdcall play_race_music(int race)
 }
 
 // The same with the track for a game that's lost, or for one that isn't
-extern "C" void __stdcall play_result_music(int race, int lost)
+extern "C" void play_result_music(int race, int lost)
 {
     if (!g_has_music)
         return;

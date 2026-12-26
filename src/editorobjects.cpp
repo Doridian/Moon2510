@@ -16,17 +16,17 @@
 extern "C" BYTE g_left_shift_key;       // bit 7: the left shift key is down
 extern "C" int g_tile_under_mouse_x;    // the tile the mouse is over
 extern "C" int g_tile_under_mouse_y;
-extern "C" int __stdcall put_on_ground(Position *position);         // the ground's height there
+extern "C" int put_on_ground(Position *position);                   // the ground's height there
 
 // The number of a map object's entry that says what it does (0x10, 0x19 and
 // 0x1b here: kinds of building that go together with another)
-static __forceinline unsigned building_type(MapObject *object)
+static inline unsigned building_type(MapObject *object)
 {
     return object->entry_values[31];
 }
 
 // Whether two objects are of the same player's part, the first one asked first
-static __forceinline int same_part(MapObject *first, MapObject *second)
+static inline int same_part(MapObject *first, MapObject *second)
 {
     PlayerPart *part = first->player_part();
     return second->player_part() == part;
@@ -36,7 +36,7 @@ static __forceinline int same_part(MapObject *first, MapObject *second)
 
 // What's held or shown at the mouse marked at a tile, and whether it may be
 // put there
-__forceinline void MapEditor::mark_at(int x, int y)
+inline void MapEditor::mark_at(int x, int y)
 {
     g_editor_mouse_is_off_map = 0;
     if (is_marking
@@ -235,7 +235,7 @@ void MapEditor::object_clicked(Held<MapObject> clicked)
 }
 
 // The objects of the kind 0x201 on some tiles taken away
-extern "C" void __stdcall clear_things(int left, int top, int right, int bottom)
+extern "C" void clear_things(int left, int top, int right, int bottom)
 {
     Level *level = g_current_level;
     if (right >= level->edges.right - 1)
@@ -276,7 +276,7 @@ extern "C" void __stdcall clear_things(int left, int top, int right, int bottom)
 // What stands on some tiles of a layer, by bit: 1 a kind 0x201, 2 a kind
 // 0xc00101, 4 a kind 0x1020201 (they have the bits of the first too: never)
 // and 8 a building
-extern "C" int __stdcall things_on_tiles(const RECT *tiles, int layer)
+extern "C" int things_on_tiles(const RECT *tiles, int layer)
 {
     int found = 0;
     for (int cell_y = tiles->top >> 2; cell_y <= tiles->bottom >> 2; cell_y++)
@@ -305,7 +305,7 @@ extern "C" int __stdcall things_on_tiles(const RECT *tiles, int layer)
 }
 
 // Every object of the level that's on the surface put on the ground again
-extern "C" void __stdcall editor_repair_buildings_command()
+extern "C" void editor_repair_buildings_command()
 {
     Level *level = g_current_level;
     for (int y = level->edges.top >> 2; y < level->edges.bottom >> 2; y++)

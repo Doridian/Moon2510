@@ -12,7 +12,7 @@
 #include "buildingkind.h"
 #include "buildingpoints.h"
 
-static __forceinline void put(Position *point, int x, int y, int layer)
+static inline void put(Position *point, int x, int y, int layer)
 {
     point->x = x;
     point->y = y;
@@ -20,7 +20,7 @@ static __forceinline void put(Position *point, int x, int y, int layer)
 }
 
 // Whether nothing stands on a tile, on ground for a vehicle or a boat
-static __forceinline int is_free(int x, int y, int layer, int boat)
+static inline int is_free(int x, int y, int layer, int boat)
 {
     DWORD cell = g_tiles[y][x];
     if (cell >> (layer * 3 + 12) & 7)
@@ -33,8 +33,8 @@ static __forceinline int is_free(int x, int y, int layer, int boat)
 // The free tile so far from a tile in a direction, or the first one in the
 // rings of up to 4 about that but not the tile itself; the one so far where
 // there's none
-void __stdcall find_free_tile_ahead(int x, int y, int layer, int direction, int length, int boat,
-                                    const RECT *edges, const Position *position)
+void find_free_tile_ahead(int x, int y, int layer, int direction, int length, int boat,
+                          const RECT *edges, const Position *position)
 {
     Position *point = (Position *)position;
     int along;
@@ -92,7 +92,7 @@ void __stdcall find_free_tile_ahead(int x, int y, int layer, int direction, int 
 
 // Whether a tile is within the edges, on ground for a vehicle, and has no
 // building on it
-static __forceinline int can_stand(int x, int y, int layer, const RECT *edges)
+static inline int can_stand(int x, int y, int layer, const RECT *edges)
 {
     if (x < edges->left || x >= edges->right || y < edges->top || y >= edges->bottom)
         return 0;
@@ -163,7 +163,7 @@ void Building::find_exit(int x, int y, int layer, int direction, const RECT *edg
 }
 
 // Which quarter a way goes in: 0 up the map, 1 along it
-static __forceinline int quarter(int x, int y)
+static inline int quarter(int x, int y)
 {
     int angle = angle_of(x, y);
     if (angle > 0xe0 || angle <= 0x20)

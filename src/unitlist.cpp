@@ -31,7 +31,7 @@ extern "C" const GUID g_group_script_id;
 extern "C" const GUID g_ai_group_script_id;
 
 // A script told (handler 0) and its block given back
-static __forceinline void end_script(RunningScript *script)
+static inline void end_script(RunningScript *script)
 {
     if (script) {
         script->end();
@@ -43,7 +43,7 @@ static __forceinline void end_script(RunningScript *script)
 extern "C" int g_slowest_speeds[7];
 
 // What's known of a command's type (src/command.cpp)
-extern "C" CommandType *__stdcall command_type_of(int type);
+extern "C" CommandType *command_type_of(int type);
 
 // The list's elements: a unit, held, and its place
 
@@ -62,14 +62,14 @@ inline void destruct_elements(UnitListEntry *elements, int count)
 
 // The same, where the game calls the holder's destructor out of line, which
 // is the element's
-static __forceinline void destroy(UnitListEntry *elements, int count)
+static inline void destroy(UnitListEntry *elements, int count)
 {
     for (; count; count--, elements++)
         ((ArrayElement *)elements)->deleting_destructor(0);
 }
 
 // MFC's RemoveAt with a count of one
-static __forceinline void remove_at(UnitListEntryArray *array, int index)
+static inline void remove_at(UnitListEntryArray *array, int index)
 {
     int move = array->count - (index + 1);
     destruct_elements(&array->elements[index], 1);
@@ -79,7 +79,7 @@ static __forceinline void remove_at(UnitListEntryArray *array, int index)
     array->count--;
 }
 
-__forceinline void UnitListEntryArray::add(const UnitListEntry &element)
+inline void UnitListEntryArray::add(const UnitListEntry &element)
 {
     int index = count;
     set_size(index + 1, -1, 1);
@@ -303,12 +303,12 @@ void UnitList::start_own_script(int which)
 // The script: another, by its file's id, if it's one for the list. The old
 // one is told (handler 4) and let go of, the new one started (handler 3).
 
-static __forceinline int same_id(const GUID &a, const GUID &b)
+static inline int same_id(const GUID &a, const GUID &b)
 {
     return !memcmp(&a, &b, sizeof a);
 }
 
-static __forceinline GUID id_of(RunningScript *script)
+static inline GUID id_of(RunningScript *script)
 {
     return script->script.loaded->script_id;
 }
@@ -481,7 +481,7 @@ void UnitList::own_say_voice_at(int message, const Position *position)
     }
 }
 
-static __forceinline void swap(UnitListEntry &a, UnitListEntry &b)
+static inline void swap(UnitListEntry &a, UnitListEntry &b)
 {
     UnitListEntry old(a);
     a = b;
@@ -628,7 +628,7 @@ int UnitList::add_unit(CActive *unit)
     return 1;
 }
 
-static __forceinline DWORD least(const DWORD &a, const DWORD &b)
+static inline DWORD least(const DWORD &a, const DWORD &b)
 {
     return a < b ? a : b;
 }
@@ -729,7 +729,7 @@ int UnitList::own_command_state_text(int slot, WideText *out)
 // What stands on its units' tiles, cleared as a route is looked for, and put
 // back
 
-static __forceinline int way_out(MapObject *unit)
+static inline int way_out(MapObject *unit)
 {
     if (unit->flags & FLAG_MOVING && unit->flags & FLAG_NEXT_TILE_TAKEN)
         return (int)((Vehicle *)unit)->way & 7;
@@ -878,13 +878,13 @@ __int64 UnitList::route_for(CActive *unit, RegionArray *regions)
 }
 
 // Stopped where its first unit is, or steps to; the others by it
-static __forceinline int within(const int &value, const int &low, const int &high)
+static inline int within(const int &value, const int &low, const int &high)
 {
     return value < low ? low : value > high ? high : value;
 }
 
 // One of the units sent to its place around a point, inside its level's edges
-__forceinline void UnitList::send(int i, const int &x, const int &y, const int &layer)
+inline void UnitList::send(int i, const int &x, const int &y, const int &layer)
 {
     int high = units.elements[i].listed_unit->level_bottom();
     int low = units.elements[i].listed_unit->level_top();
@@ -1297,7 +1297,7 @@ void UnitList::turn_places(int angle)
 }
 
 // Set of a speed and its third in what the search is given
-static __forceinline void fill_speeds(RouteSpeeds &speeds, const DWORD *by_kind)
+static inline void fill_speeds(RouteSpeeds &speeds, const DWORD *by_kind)
 {
     speeds.field_0 = (WORD)by_kind[0];
     speeds.field_2 = (WORD)by_kind[2];
@@ -1553,7 +1553,7 @@ int UnitList::has_repair_vehicle()
 }
 
 // A number kept within two others
-extern "C" int __stdcall within_limits(const int &value, const int &least, const int &most)
+extern "C" int within_limits(const int &value, const int &least, const int &most)
 {
     if (value < least)
         return least;

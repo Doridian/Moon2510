@@ -12,7 +12,7 @@
 extern "C" HINSTANCE g_instance;       // the strings' module
 
 // The effect the line's word is, after Type: by name, the most common first as the original asks
-static __forceinline int effect_here()
+static inline int effect_here()
 {
     if (!_stricmp(g_mesh_line + 5, "Laser"))
         return 6;
@@ -50,7 +50,7 @@ static __forceinline int effect_here()
 #define AFTER(word) (g_mesh_line + sizeof(word))
 
 // As it is where the source says nothing
-static __forceinline void set_defaults(TreeMesh *tree)
+static inline void set_defaults(TreeMesh *tree)
 {
     tree->effect = 0;
     tree->light_type = 0;
@@ -73,7 +73,7 @@ static __forceinline void set_defaults(TreeMesh *tree)
 }
 
 // A square that wide about the middle
-static __forceinline void set_width(float *size, float half)
+static inline void set_width(float *size, float half)
 {
     size[0] = -half;
     size[1] = half;

@@ -12,7 +12,7 @@
 static CountedObject *const g_null_object_mounts = 0;
 
 // An object on it off it, and let go of
-static __forceinline void let_off(MapObject *&slot)
+static inline void let_off(MapObject *&slot)
 {
     if (slot) {
         slot->parent = 0;

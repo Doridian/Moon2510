@@ -62,12 +62,12 @@ extern "C" WideTextArray g_others_lines;
 
 // The message to send next, by whether this machine decides (src/turnqueue.cpp);
 // whether it must arrive
-extern "C" int (__stdcall *g_write_turn_message)(BYTE **message, int *size, int *room);
+extern "C" int (*g_write_turn_message)(BYTE **message, int *size, int *room);
 // Sent through DirectPlay: to (0 for all), and whether it must arrive
-extern "C" void __stdcall send_to_player(DWORD to, BYTE *message, int size, int sure);
+extern "C" void send_to_player(DWORD to, BYTE *message, int size, int sure);
 
 // A text's characters written so that they mean nothing where it goes
 // (src/coded.cpp): what is 2 for what's shown, 4 for the lobby
-extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, unsigned what);
+extern "C" ByteText *coded_text(ByteText *out, const char *text, unsigned what);
 
 #endif

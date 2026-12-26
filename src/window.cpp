@@ -28,12 +28,12 @@ extern "C" int is_paused()
 }
 
 extern "C" int g_mouse_is_ignored;      // while 1 the mouse's messages are ignored
-extern "C" void (__cdecl *g_window_activated)();  // called as the window is made active,
-extern "C" void (__cdecl *g_window_deactivated)();  // and as it no longer is
+extern "C" void (*g_window_activated)();          // called as the window is made active,
+extern "C" void (*g_window_deactivated)();          // and as it no longer is
 
-extern "C" void __stdcall take_input(int active);
-extern "C" void __stdcall host_address_found(int request, int done, int first);
-extern "C" void __stdcall socket_is_ready(int socket, int event, int done);
+extern "C" void take_input(int active);
+extern "C" void host_address_found(int request, int done, int first);
+extern "C" void socket_is_ready(int socket, int event, int done);
 
 
 // What Winsock tells the window (docs/PLATFORM.md): a host's address found,
@@ -109,10 +109,10 @@ extern "C" volatile __int64 g_longest_frame_interval;
 extern "C" volatile __int64 g_tick_length;
 extern "C" int g_ticks_start_now;
 
-extern "C" void __stdcall set_turn_length(__int64 interval);
+extern "C" void set_turn_length(__int64 interval);
 
 // The ticks a second set
-extern "C" void __stdcall set_tick_rate(int rate)
+extern "C" void set_tick_rate(int rate)
 {
     g_ticks_a_second = rate;
     MAKE_INTERVAL(g_tick_length, rate)
@@ -120,7 +120,7 @@ extern "C" void __stdcall set_tick_rate(int rate)
     set_turn_length(g_tick_length);
 }
 
-extern "C" void __stdcall set_frame_rates(int rate, int second)
+extern "C" void set_frame_rates(int rate, int second)
 {
     g_greatest_frame_rate = rate;
     g_least_frame_rate = second;
@@ -129,7 +129,7 @@ extern "C" void __stdcall set_frame_rates(int rate, int second)
 }
 
 // The second interval none, or as its rate has it
-extern "C" void __stdcall set_frame_limit_off(int none)
+extern "C" void set_frame_limit_off(int none)
 {
     if (none)
         g_longest_frame_interval = 0;
@@ -139,7 +139,7 @@ extern "C" void __stdcall set_frame_limit_off(int none)
 
 // The tick's interval made longer by thousandths, kept within so many
 // thousandths of what the rate has; the interval
-extern "C" __int64 __stdcall adjust_tick_length(int change, int limit)
+extern "C" __int64 adjust_tick_length(int change, int limit)
 {
     if (!g_clock_rate)
         measure_clock_rate();
@@ -162,7 +162,7 @@ extern "C" __int64 __stdcall adjust_tick_length(int change, int limit)
 extern "C" int g_window_x;              // where the window is
 extern "C" int g_window_y;
 
-extern "C" void __stdcall move_window_called(int x, int y)
+extern "C" void move_window_called(int x, int y)
 {
     g_window_x = x;
     g_window_y = y;

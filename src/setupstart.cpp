@@ -16,7 +16,7 @@ extern "C" int g_deciding_player;       // the host's number
 extern "C" WORD g_places_without_machine;  // the places without a machine, in bits
 extern "C" void restart_object_numbers();  // the levels are of several machines
 extern "C" void forget_objects_by_number();
-extern "C" int __stdcall start_game(const GameStart *settings);
+extern "C" int start_game(const GameStart *settings);
 
 // The random numbers, the same on every machine
 extern "C" int g_second_random_state;
@@ -44,7 +44,7 @@ struct NetworkTurnState {
 extern "C" NetworkTurnState g_last_message_time;
 
 // The place of a player, by its number
-static __forceinline BYTE place_of(int player)
+static inline BYTE place_of(int player)
 {
     for (int i = 0; i < g_session_players.count; i++)
         if (g_session_players.elements[i].number == player)
@@ -53,7 +53,7 @@ static __forceinline BYTE place_of(int player)
 }
 
 // An empty one put after the players, for which the array grows (MFC's SetAtGrow)
-static __forceinline void add_player()
+static inline void add_player()
 {
     int index = g_session_players.count;
     SessionPlayer player;
@@ -65,13 +65,13 @@ static __forceinline void add_player()
 
 // A text of bytes, let go of at the end
 struct OwnName : public ByteText {
-    __forceinline OwnName() { init(); }
-    __forceinline ~OwnName() { release(); }
+    inline OwnName() { init(); }
+    inline ~OwnName() { release(); }
 };
 
 // The host's own player, the first of the session, and the empty game sent.
 // Not the host's: nothing but its name read
-extern "C" int __stdcall make_host_player(int host)
+extern "C" int make_host_player(int host)
 {
     OwnName name;
     if (g_turn_flags & TURNS_LOBBY) {
@@ -125,7 +125,7 @@ extern "C" int __stdcall make_host_player(int host)
     return 1;
 }
 
-extern "C" int __stdcall start_network_game(GameStart *start, int host)
+extern "C" int start_network_game(GameStart *start, int host)
 {
     restart_object_numbers();
     forget_objects_by_number();

@@ -40,12 +40,12 @@ ARRAY_DELETE(TextCoordinatesArray, deleting_destructor)
 ARRAY_DELETE(TextFaceArray, deleting_destructor)
 ARRAY_DELETE(HeightArray, deleting_destructor)
 
-extern "C" int __cdecl compare_faces(const TextFace *a, const TextFace *b)
+extern "C" int compare_faces(const TextFace *a, const TextFace *b)
 {
     return a->texture_index - b->texture_index;
 }
 
-__forceinline int add(TextVertexArray *vertices, const TextVertex &element)
+inline int add(TextVertexArray *vertices, const TextVertex &element)
 {
     int index = vertices->count;
     array_set_size(vertices, index + 1);
@@ -56,11 +56,11 @@ __forceinline int add(TextVertexArray *vertices, const TextVertex &element)
 // The node's vertex made of these, unless it has it: its number. The
 // original goes round v here, so that it's down from the top. A vertex is
 // also given the first that has its position and the first with its normal.
-extern "C" int __stdcall vertex_number_of(MeshNode *node, TextVertexArray *vertices,
-                                          const MeshVectorArray *positions,
-                                          const TextCoordinatesArray *coordinates,
-                                          const MeshVectorArray *normals, int position, int coordinate,
-                                          int normal)
+extern "C" int vertex_number_of(MeshNode *node, TextVertexArray *vertices,
+                                const MeshVectorArray *positions,
+                                const TextCoordinatesArray *coordinates,
+                                const MeshVectorArray *normals, int position, int coordinate,
+                                int normal)
 {
     int i;
     for (i = 0; i < vertices->count; i++)
@@ -106,7 +106,7 @@ extern "C" int __stdcall vertex_number_of(MeshNode *node, TextVertexArray *verti
     return last;
 }
 
-extern "C" int __stdcall read_positions(Stream *stream, MeshVectorArray *positions)
+extern "C" int read_positions(Stream *stream, MeshVectorArray *positions)
 {
     int count = atoi(g_mesh_line + 11);
     read_mesh_line(stream);
@@ -125,7 +125,7 @@ extern "C" int __stdcall read_positions(Stream *stream, MeshVectorArray *positio
     return !_stricmp(g_mesh_line, "}");
 }
 
-extern "C" int __stdcall read_coordinates(Stream *stream, TextCoordinatesArray *coordinates)
+extern "C" int read_coordinates(Stream *stream, TextCoordinatesArray *coordinates)
 {
     int count = atoi(g_mesh_line + 13);
     read_mesh_line(stream);
@@ -144,7 +144,7 @@ extern "C" int __stdcall read_coordinates(Stream *stream, TextCoordinatesArray *
     return !_stricmp(g_mesh_line, "}");
 }
 
-extern "C" int __stdcall read_normals(Stream *stream, MeshVectorArray *normals)
+extern "C" int read_normals(Stream *stream, MeshVectorArray *normals)
 {
     int count = atoi(g_mesh_line + 11);
     read_mesh_line(stream);
@@ -164,7 +164,7 @@ extern "C" int __stdcall read_normals(Stream *stream, MeshVectorArray *normals)
 }
 
 // A face of a mesh without texture coordinates has 7 numbers, not 10
-extern "C" int __stdcall read_faces(Stream *stream, TextFaceArray *faces)
+extern "C" int read_faces(Stream *stream, TextFaceArray *faces)
 {
     int count = atoi(g_mesh_line + 9);
     read_mesh_line(stream);
@@ -216,7 +216,7 @@ int GeometryMesh::read_footprint(Stream *stream)
     return !_stricmp(g_mesh_line, "}");
 }
 
-__forceinline void set_place(float (&place)[3], float x, float y, float z)
+inline void set_place(float (&place)[3], float x, float y, float z)
 {
     place[0] = x;
     place[1] = y;
@@ -318,7 +318,7 @@ double GeometryMesh::top_height()
 }
 
 // How far, nearly: the longest side, half the next and a quarter of the last
-__forceinline KeptFloat rough_distance(float x1, float y1, float z1, float x2, float y2, float z2)
+inline KeptFloat rough_distance(float x1, float y1, float z1, float x2, float y2, float z2)
 {
     KeptFloat x = x2 - x1;
     if (x < 0.0f)
@@ -345,7 +345,7 @@ __forceinline KeptFloat rough_distance(float x1, float y1, float z1, float x2, f
     return z * 0.25f + x * 0.5f + y;
 }
 
-__forceinline KeptFloat rough_distance(float x1, float y1, float x2, float y2)
+inline KeptFloat rough_distance(float x1, float y1, float x2, float y2)
 {
     KeptFloat x = x2 - x1;
     if (x < 0.0f)
@@ -428,7 +428,7 @@ struct FrameMarks {
 
 // A rotation as the text has it, with y the other way round: turned over
 // before and after
-__forceinline void turn_over(Matrix *result, const Matrix *rotation)
+inline void turn_over(Matrix *result, const Matrix *rotation)
 {
     result->identity();
     result->rows[1][0] = 0.0f;
@@ -440,7 +440,7 @@ __forceinline void turn_over(Matrix *result, const Matrix *rotation)
     result->rows[1][2] = -result->rows[1][2];
 }
 
-__forceinline bool off_zero(float value)
+inline bool off_zero(float value)
 {
     return (value < 0.0f ? -value : value) > 1e-6;
 }
@@ -578,14 +578,14 @@ int GeometryMesh::read_animation(Stream *stream, MeshNode *node)
 
 // One of the readers' arrays, a function's own: empty, and its destructor
 // called at the end
-__forceinline void destroy(MeshVectorArray *array) { array->destruct(); }
-__forceinline void destroy(TextCoordinatesArray *array) { array->destruct(); }
-__forceinline void destroy(TextFaceArray *array) { array->destruct(); }
-__forceinline void destroy(TextVertexArray *array) { array->destruct(); }
+inline void destroy(MeshVectorArray *array) { array->destruct(); }
+inline void destroy(TextCoordinatesArray *array) { array->destruct(); }
+inline void destroy(TextFaceArray *array) { array->destruct(); }
+inline void destroy(TextVertexArray *array) { array->destruct(); }
 
 template <class A>
 struct Local {
-    __forceinline Local()
+    inline Local()
     {
         set_vftable(&field_0, &A::vftable);
         array_construct(&field_0);
@@ -596,14 +596,14 @@ struct Local {
 };
 
 // The node after which none comes
-__forceinline MeshNode *last_node(MeshNode *node)
+inline MeshNode *last_node(MeshNode *node)
 {
     while (node->next)
         node = node->next;
     return node;
 }
 
-__forceinline MeshVector vertex_place(const MeshNode *node, int vertex)
+inline MeshVector vertex_place(const MeshNode *node, int vertex)
 {
     MeshVector place;
     place.set(node->elements[vertex >> 2].positions[0][vertex & 3],
@@ -689,7 +689,7 @@ int GeometryMesh::read_objects(Stream *stream, MeshNode *node,
             return 0;
     }
     qsort(faces.field_0.elements, faces.field_0.count, sizeof(TextFace),
-          (int(__cdecl *)(const void *, const void *))compare_faces);
+          (int(*)(const void *, const void *))compare_faces);
     Local<TextVertexArray> vertices;
     MeshNode *made = 0;
     for (int texture = 0; texture < textures->count; texture++) {
@@ -753,7 +753,7 @@ int GeometryMesh::read_objects(Stream *stream, MeshNode *node,
 
 // --- the whole source -----------------------------------------------------------------------
 
-static __forceinline void destruct_elements(HeldMeshTexture *elements, int count)
+static inline void destruct_elements(HeldMeshTexture *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
@@ -761,7 +761,7 @@ static __forceinline void destruct_elements(HeldMeshTexture *elements, int count
 
 // A function's own textures, let go of at its end
 struct LocalTextures : public TextureArray {
-    __forceinline LocalTextures()
+    inline LocalTextures()
     {
         elements = 0;
         grow_by = 0;
@@ -769,7 +769,7 @@ struct LocalTextures : public TextureArray {
         count = 0;
         set_vftable(this, &TextureArray::vftable);
     }
-    __forceinline ~LocalTextures()
+    inline ~LocalTextures()
     {
         set_vftable(this, &TextureArray::vftable);
         if (elements) {

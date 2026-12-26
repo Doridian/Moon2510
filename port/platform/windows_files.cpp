@@ -133,14 +133,14 @@ BOOL FlushFileBuffers(HANDLE handle)
 }
 
 // What was written to a file isn't to take the old one's place (src/port.h)
-void __stdcall moon_give_up_file(HANDLE handle)
+void moon_give_up_file(HANDLE handle)
 {
     if (File *file = file_of(handle))
         file->give_up();
 }
 
-void __stdcall moon_files_together() { files_together(); }
-int __stdcall moon_files_placed() { return files_placed(); }
+void moon_files_together() { files_together(); }
+int moon_files_placed() { return files_placed(); }
 
 BOOL DeleteFileA(LPCSTR path) { return delete_file(path); }
 

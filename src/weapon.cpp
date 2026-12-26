@@ -31,32 +31,32 @@ extern "C" WORD g_water_height[256][256];
 extern "C" WORD g_player_stakes[];
 
 // What a shot meets at a point: 3 an object, held, and 4 the ground
-extern "C" int __stdcall what_is_at(const Position *position, CountedObject **object,
-                                    MapObject *from, int a);
+extern "C" int what_is_at(const Position *position, CountedObject **object,
+                          MapObject *from, int a);
 // How high it is at a tile, in its layer
-extern "C" int __stdcall top_at_tile(unsigned x, unsigned y, unsigned layer);
+extern "C" int top_at_tile(unsigned x, unsigned y, unsigned layer);
 
 // Room for the two kinds of a shot's flash, from their pools
-extern "C" void *__stdcall allocate_ground_mark(unsigned size);
-extern "C" void *__stdcall allocate_held_ground_mark(unsigned size);
+extern "C" void *allocate_ground_mark(unsigned size);
+extern "C" void *allocate_held_ground_mark(unsigned size);
 
 // Room for a shot, from their pool
-extern "C" void *__stdcall allocate_shot(unsigned size);
+extern "C" void *allocate_shot(unsigned size);
 
 // An entry's id as it's saved: by its name (read_entry_id reads, write_entry_id writes)
-extern "C" void __stdcall read_entry_id(Stream *stream, int *id);
-extern "C" void __stdcall write_entry_id(Stream *stream, int id);
+extern "C" void read_entry_id(Stream *stream, int *id);
+extern "C" void write_entry_id(Stream *stream, int id);
 
 // --- the parts of its functions they have inline ----------------------------
 
 // The values of an entry of the parameters
-static __forceinline ParameterValue *values_of(int entry)
+static inline ParameterValue *values_of(int entry)
 {
     return g_parameters.groups.elements[entry >> 16].entry((WORD)entry)->values;
 }
 
 // Whether an object is live, and on the map
-static __forceinline int is_there(const CountedObject *object)
+static inline int is_there(const CountedObject *object)
 {
     return object && object->flags & FLAG_EXISTS && object->flags & FLAG_ON_MAP;
 }
@@ -68,19 +68,19 @@ static inline int better_ammunition(PlayerResearch *research, const WeaponValues
 }
 
 // The ticks until a weapon looks at its target again: fewer on a building
-static __forceinline int look_again(const Weapon *weapon)
+static inline int look_again(const Weapon *weapon)
 {
     return weapon->weapon_flags & 8 ? 30 : 40;
 }
 
 // Whether it has the ammunition it waits for
-static __forceinline int is_loaded(const Weapon *weapon)
+static inline int is_loaded(const Weapon *weapon)
 {
     return weapon->ammunition >= weapon->ammunition_to_wait_for || !(weapon->weapon_flags & 1);
 }
 
 // Turned back, if it was turning or firing
-static __forceinline void turn_back(Weapon *weapon)
+static inline void turn_back(Weapon *weapon)
 {
     if (weapon->state == 3 || weapon->state == 4 || weapon->state == 5) {
         weapon->idle_ticks = 40;
@@ -90,7 +90,7 @@ static __forceinline void turn_back(Weapon *weapon)
 }
 
 // Turned to its target
-static __forceinline void turn_to(Weapon *weapon)
+static inline void turn_to(Weapon *weapon)
 {
     if (weapon->weapon_flags & 0x60) {
         weapon->state = 4;
@@ -106,7 +106,7 @@ static __forceinline void turn_to(Weapon *weapon)
 }
 
 // The frame of its mesh's third animation
-static __forceinline void set_frame(Weapon *weapon, int frame)
+static inline void set_frame(Weapon *weapon, int frame)
 {
     if (frame < weapon->mesh->frames(2))
         weapon->animation_frames[2] = (BYTE)frame;
@@ -115,7 +115,7 @@ static __forceinline void set_frame(Weapon *weapon, int frame)
 // The next live element of an array, those no longer live let go of: as
 // ListSlot::next has it out of line and the others inline
 template <class Release, class Array>
-static __forceinline int next_shot(Array *&list, int *index, Release * = 0)
+static inline int next_shot(Array *&list, int *index, Release * = 0)
 {
     if (!list)
         return 0;
@@ -142,7 +142,7 @@ static __forceinline int next_shot(Array *&list, int *index, Release * = 0)
 struct Listed {
 };
 
-static __forceinline int next_shot(ShotArray *&list, int *index, Listed *)
+static inline int next_shot(ShotArray *&list, int *index, Listed *)
 {
     return List<ByDeleting>::next_live_at(list, *index);
 }
@@ -152,7 +152,7 @@ static __forceinline int next_shot(ShotArray *&list, int *index, Listed *)
 // another as the array is emptied
 template <class Walk, class Release>
 struct Shots {
-    static __forceinline void remove(ShotArray *shots)
+    static inline void remove(ShotArray *shots)
     {
         if (shots && shots->count > 0) {
             CountedObject **gone = (CountedObject **)shots->elements;
@@ -162,7 +162,7 @@ struct Shots {
         }
     }
 
-    static __forceinline void end(Weapon *weapon)
+    static inline void end(Weapon *weapon)
     {
         if (weapon->state == 5) {
             int i = -1;
@@ -180,14 +180,14 @@ struct Walked {
     int index;
 };
 
-static __forceinline Walked walked(int index)
+static inline Walked walked(int index)
 {
     Walked walked;
     walked.index = index;
     return walked;
 }
 
-static __forceinline void end_shots_called(Weapon *weapon)
+static inline void end_shots_called(Weapon *weapon)
 {
     Walked shots = walked(-1);
     if (weapon->state == 5) {
@@ -201,7 +201,7 @@ static __forceinline void end_shots_called(Weapon *weapon)
 }
 
 // Its target's fields cleared
-static __forceinline void no_target(Weapon *weapon)
+static inline void no_target(Weapon *weapon)
 {
     weapon->has_target_point = 0;
     weapon->is_in_range = 0;
@@ -210,7 +210,7 @@ static __forceinline void no_target(Weapon *weapon)
     weapon->hits_target = 0;
 }
 
-static __forceinline void drop_target(Weapon *weapon)
+static inline void drop_target(Weapon *weapon)
 {
     clear(weapon->target, g_null_object_weapon);
     clear(weapon->weapon_target, g_null_object_weapon);
@@ -218,7 +218,7 @@ static __forceinline void drop_target(Weapon *weapon)
 }
 
 // Where it fires from
-static __forceinline void muzzle(Weapon *weapon, Position *position, BYTE *facing)
+static inline void muzzle(Weapon *weapon, Position *position, BYTE *facing)
 {
     weapon->unit()->next_position(position, facing);
     position->z += weapon->field_66;
@@ -227,7 +227,7 @@ static __forceinline void muzzle(Weapon *weapon, Position *position, BYTE *facin
 }
 
 // The same, as its own function has it
-static __forceinline void muzzle_apart(Weapon *weapon, Position *position, BYTE *facing)
+static inline void muzzle_apart(Weapon *weapon, Position *position, BYTE *facing)
 {
     weapon->unit()->next_position(position, facing);
     position->z += weapon->field_66;
@@ -238,7 +238,7 @@ static __forceinline void muzzle_apart(Weapon *weapon, Position *position, BYTE 
 }
 
 // A position cleared
-static __forceinline void clear(Position &position)
+static inline void clear(Position &position)
 {
     position.x = 0;
     position.y = 0;
@@ -246,13 +246,13 @@ static __forceinline void clear(Position &position)
 }
 
 // The higher of two
-static __forceinline int higher(int a, int b)
+static inline int higher(int a, int b)
 {
     return a < b ? b : a;
 }
 
 // A place turned by a heading
-static __forceinline void turn(BYTE heading, const Position &place, int *x, int *y)
+static inline void turn(BYTE heading, const Position &place, int *x, int *y)
 {
     float across = g_sines[heading];
     float along = g_cosines[heading];
@@ -266,7 +266,7 @@ static __forceinline void turn(BYTE heading, const Position &place, int *x, int 
 }
 
 // How high a tile is, or the tunnels' middle under it
-static __forceinline int height(int x, int y, WORD layer)
+static inline int height(int x, int y, WORD layer)
 {
     if (!layer)
         return higher(g_ground_height[y][x], g_water_height[y][x] & 0x1fff);
@@ -278,25 +278,25 @@ struct Players {
     unsigned bits;
 };
 
-static __forceinline Players both(WORD a, WORD b)
+static inline Players both(WORD a, WORD b)
 {
     Players players;
     players.bits = a & b;
     return players;
 }
 
-static __forceinline int is_enemy(PlayerPart *part, PlayerPart *other)
+static inline int is_enemy(PlayerPart *part, PlayerPart *other)
 {
     return other && both(part->player->enemies, other->player->player_bit).bits;
 }
 
-static __forceinline int is_unit(CountedObject *object)
+static inline int is_unit(CountedObject *object)
 {
     return IS_A(object, OBJECT_ACTIVE);
 }
 
 // Its rockets put on it, as many as it shows
-static __forceinline void show_rockets(Weapon *weapon)
+static inline void show_rockets(Weapon *weapon)
 {
     if (weapon->ammunition > 4)
         weapon->ammunition = 4;
@@ -313,7 +313,7 @@ static __forceinline void show_rockets(Weapon *weapon)
 }
 
 // How long it loads, by its unit's rank
-static __forceinline void set_loading(Weapon *weapon)
+static inline void set_loading(Weapon *weapon)
 {
     int ticks = weapon->values()->loading_ticks;
     weapon->loading_ticks = ticks - weapon->unit()->rank_value(3) * ticks / 100;
@@ -651,7 +651,7 @@ int Weapon::own_write(Stream *stream)
 // --- its ammunition ----------------------------------------------------------
 
 // Whether it can hit an object: one in the air by bit 1, else by bit 8
-static __forceinline int can_hit(Weapon *weapon, MapObject *object)
+static inline int can_hit(Weapon *weapon, MapObject *object)
 {
     if (!object->is_wall() || object->is_flier_down())
         return weapon->weapon_flags & 0x100;
@@ -918,8 +918,8 @@ void Weapon::set_seeks_targets(int on)
 }
 
 // What the way to an object is, from a point with its unit facing so
-static __forceinline BYTE way_to(Weapon *weapon, MapObject *object, Position *from,
-                                 BYTE facing)
+static inline BYTE way_to(Weapon *weapon, MapObject *object, Position *from,
+                          BYTE facing)
 {
     Position to(0, 0, 0);
     Position aim(0, 0, 0);
@@ -932,8 +932,8 @@ static __forceinline BYTE way_to(Weapon *weapon, MapObject *object, Position *fr
 }
 
 // The same where it has the positions' functions out of line
-static __forceinline BYTE way_to_called(Weapon *weapon, MapObject *object,
-                                        Position *from, BYTE facing)
+static inline BYTE way_to_called(Weapon *weapon, MapObject *object,
+                                 Position *from, BYTE facing)
 {
     Position to;
     Position aim;
@@ -946,14 +946,14 @@ static __forceinline BYTE way_to_called(Weapon *weapon, MapObject *object,
 }
 
 // Its range, with its unit's rank's
-static __forceinline int range_of(Weapon *weapon)
+static inline int range_of(Weapon *weapon)
 {
     WeaponValues *values = weapon->values();
     return weapon->unit()->rank_value(4) + values->range;
 }
 
 // The found sorted, the first step of it
-static __forceinline void sort(SortedFoundUnitArray *found)
+static inline void sort(SortedFoundUnitArray *found)
 {
     int first = 0;
     int last = found->count - 1;
@@ -982,7 +982,7 @@ static __forceinline void sort(SortedFoundUnitArray *found)
     }
 }
 
-static __forceinline void empty(SortedFoundUnitArray *found)
+static inline void empty(SortedFoundUnitArray *found)
 {
     if (found->count > 0) {
         FoundUnit *gone = found->elements;
@@ -1116,13 +1116,13 @@ static inline WORD seen_by(const Position &position)
 }
 
 // Its shots' list, empty
-static __forceinline ShotArray *new_shots()
+static inline ShotArray *new_shots()
 {
     return new_array((ShotArray *)0);
 }
 
 // A shot, by its unit
-static __forceinline Shot *make_shot(Weapon *weapon)
+static inline Shot *make_shot(Weapon *weapon)
 {
     Shot *made = (Shot *)allocate_shot(sizeof(Shot));
     Shot *shot = made ? made->construct() : 0;
@@ -1130,20 +1130,20 @@ static __forceinline Shot *make_shot(Weapon *weapon)
     return shot;
 }
 
-static __forceinline int distance_of(Weapon *weapon)
+static inline int distance_of(Weapon *weapon)
 {
     WeaponValues *values = weapon->values();
     return weapon->unit()->rank_value(5) + values->added_distance;
 }
 
-static __forceinline int harm_of(Weapon *weapon, Shot *shot)
+static inline int harm_of(Weapon *weapon, Shot *shot)
 {
     int harm = shot->values()->damage_by_rank;
     WeaponValues *values = weapon->values();
     return weapon->unit()->rank_value(2) * harm / 100 + values->added_damage;
 }
 
-static __forceinline void shoot(Weapon *weapon, Shot *shot, int number)
+static inline void shoot(Weapon *weapon, Shot *shot, int number)
 {
     MapObject *unit = weapon->mounted_on;
     int distance = distance_of(weapon);
@@ -1152,7 +1152,7 @@ static __forceinline void shoot(Weapon *weapon, Shot *shot, int number)
 }
 
 // src/counted.h's, inline however long the function is
-static __forceinline void release_shot(CountedObject *object)
+static inline void release_shot(CountedObject *object)
 {
     if (object && --object->references == 0) {
         if (object->flags & FLAG_LIVE)
@@ -1161,7 +1161,7 @@ static __forceinline void release_shot(CountedObject *object)
     }
 }
 
-static __forceinline void hold_shot(CountedObject *&slot, CountedObject *object)
+static inline void hold_shot(CountedObject *&slot, CountedObject *object)
 {
     CountedObject *old = slot;
     slot = object;
@@ -1170,7 +1170,7 @@ static __forceinline void hold_shot(CountedObject *&slot, CountedObject *object)
     release_shot(old);
 }
 
-static __forceinline void add_shot(ShotArray *shots, Shot *shot)
+static inline void add_shot(ShotArray *shots, Shot *shot)
 {
     int index = shots->count;
     shots->set_size(index + 1, -1, 1);
@@ -1178,28 +1178,28 @@ static __forceinline void add_shot(ShotArray *shots, Shot *shot)
 }
 
 // The players that see it and an object, once it's a unit
-static __forceinline WORD seen_with(Weapon *weapon, CountedObject *object)
+static inline WORD seen_with(Weapon *weapon, CountedObject *object)
 {
     WORD players = (WORD)((MapObject *)object)->players_seeing();
     return players |= (WORD)weapon->players_seeing();
 }
 
 // The same, asked in the other order
-static __forceinline WORD seen_with_it(Weapon *weapon, CountedObject *object)
+static inline WORD seen_with_it(Weapon *weapon, CountedObject *object)
 {
     WORD players = (WORD)weapon->players_seeing();
     return players |= (WORD)((MapObject *)object)->players_seeing();
 }
 
-static __forceinline int is_hostile(Weapon *weapon, CountedObject *object)
+static inline int is_hostile(Weapon *weapon, CountedObject *object)
 {
     return is_unit(object)
         && is_enemy(weapon->owner_part(), ((MapObject *)object)->player_part());
 }
 
 // Where a shot ends that can't go all the way
-static __forceinline void shorten(Position &end, const Position &from, int range,
-                                  int distance)
+static inline void shorten(Position &end, const Position &from, int range,
+                           int distance)
 {
     end.x = (end.x - from.x) * range / distance + from.x;
     end.y = (end.y - from.y) * range / distance + from.y;
@@ -1208,7 +1208,7 @@ static __forceinline void shorten(Position &end, const Position &from, int range
 
 // A shot sent on to what's hit, to what's in the way or to the place; seen by the players
 // who see either end
-static __forceinline void send_shot(Weapon *weapon, const Position *from, int shielded, int i)
+static inline void send_shot(Weapon *weapon, const Position *from, int shielded, int i)
 {
     // The shot is looked up before the players are asked for, as the original does
     if (weapon->hits_target_itself) {
@@ -1244,7 +1244,7 @@ static __forceinline void send_shot(Weapon *weapon, const Position *from, int sh
 }
 
 // The same for one the weapon carries along
-static __forceinline void send_carried_shot(Weapon *weapon, CountedObject *object, Shot *shot)
+static inline void send_carried_shot(Weapon *weapon, CountedObject *object, Shot *shot)
 {
     if (weapon->hits_target && is_there(weapon->target)) {
         if (is_unit(weapon->target))
@@ -1266,8 +1266,8 @@ static __forceinline void send_carried_shot(Weapon *weapon, CountedObject *objec
 }
 
 // Shots that follow the target: all made, then sent from one muzzle after the other
-static __forceinline int fire_after_target(Weapon *weapon, int *ticks, Position &position,
-                                           WeaponAngles &angles)
+static inline int fire_after_target(Weapon *weapon, int *ticks, Position &position,
+                                    WeaponAngles &angles)
 {
     if (!weapon->target)
         return 2;
@@ -1304,8 +1304,8 @@ static __forceinline int fire_after_target(Weapon *weapon, int *ticks, Position 
 }
 
 // Shots that go straight: only if nothing of one's own is in the way
-static __forceinline int fire_straight(Weapon *weapon, const Position *from, int *ticks,
-                                       Position &position, WeaponAngles &angles)
+static inline int fire_straight(Weapon *weapon, const Position *from, int *ticks,
+                                Position &position, WeaponAngles &angles)
 {
     BYTE facing;
     muzzle(weapon, &position, &facing);
@@ -1367,7 +1367,7 @@ static __forceinline int fire_straight(Weapon *weapon, const Position *from, int
 }
 
 // Shots that stay with the weapon as they go
-static __forceinline int fire_beam(Weapon *weapon, Position &position, WeaponAngles &angles)
+static inline int fire_beam(Weapon *weapon, Position &position, WeaponAngles &angles)
 {
     BYTE facing;
     muzzle(weapon, &position, &facing);
@@ -1500,8 +1500,8 @@ static inline int is_near(const Position &a, const Position &b)
 }
 
 // The same within half of one, and a few degrees: for the kind 9
-static __forceinline int is_near_enough(BYTE a, BYTE b, const Position &from,
-                                        const Position &to)
+static inline int is_near_enough(BYTE a, BYTE b, const Position &from,
+                                 const Position &to)
 {
     return magnitude(a - b) <= 9 && magnitude(from.x - to.x) < 0x80
         && magnitude(from.y - to.y) <= 0x80
@@ -1514,7 +1514,7 @@ static inline int differ(const Position &a, const Position &b)
 }
 
 // How far a point is on the map
-static __forceinline int flat_distance(const Position &to, const Position &from)
+static inline int flat_distance(const Position &to, const Position &from)
 {
     int y = magnitude(to.y - from.y);
     int x = magnitude(to.x - from.x);
@@ -1523,8 +1523,8 @@ static __forceinline int flat_distance(const Position &to, const Position &from)
 
 // How far a point is; how high it is doesn't count for the kinds 8, 11 and 17,
 // and what they fire at counts where it stands, if that's nearer
-static __forceinline int distance_to(Weapon *weapon, const Position &to,
-                                     const Position &from)
+static inline int distance_to(Weapon *weapon, const Position &to,
+                              const Position &from)
 {
     if (weapon->values()->firing_kind == 11 || weapon->values()->firing_kind == 8
         || weapon->values()->firing_kind == 17) {
@@ -1542,7 +1542,7 @@ static __forceinline int distance_to(Weapon *weapon, const Position &to,
 }
 
 // Its burst over, its unit's script told what of it
-static __forceinline void stop(Weapon *weapon)
+static inline void stop(Weapon *weapon)
 {
     weapon->idle_ticks = 40;
     weapon->state = 6;
@@ -1550,20 +1550,20 @@ static __forceinline void stop(Weapon *weapon)
 }
 
 // Whether what it fires at can't be fired at any more
-static __forceinline int is_lost(Weapon *weapon)
+static inline int is_lost(Weapon *weapon)
 {
     return !is_there(weapon->target) || !can_hit(weapon, (MapObject *)weapon->target);
 }
 
 // The ticks it loads for, less by its unit's rank's
-static __forceinline int loading(Weapon *weapon)
+static inline int loading(Weapon *weapon)
 {
     int ticks = weapon->values()->loading_ticks;
     return ticks - weapon->unit()->rank_value(3) * ticks / 100;
 }
 
 // The target given up: it couldn't be fired at for too long
-static __forceinline void give_up_target(Weapon *weapon)
+static inline void give_up_target(Weapon *weapon)
 {
     weapon->unit()->tell_target_gone(weapon, 1);
     weapon->has_target_point = 0;
@@ -1574,7 +1574,7 @@ static __forceinline void give_up_target(Weapon *weapon)
 
 // Whether it has to turn again first: what carries it, or the target, has moved too
 // far since it was turned. Moved a little, only the distance is measured again
-static __forceinline int has_to_turn(Weapon *weapon, const Position &from, BYTE heading)
+static inline int has_to_turn(Weapon *weapon, const Position &from, BYTE heading)
 {
     if (weapon->has_target_point) {
         if (heading == weapon->traced_heading && is_near(from, weapon->traced_unit_position)) {
@@ -1632,7 +1632,7 @@ static __forceinline int has_to_turn(Weapon *weapon, const Position &from, BYTE 
 
 // Its shots sent off, and what comes of them: the target let go if there's one's own in
 // the way, the loading, the unit told when the ammunition is low or out
-static __forceinline void shoot_at_target(Weapon *weapon, const Position &from)
+static inline void shoot_at_target(Weapon *weapon, const Position &from)
 {
     weapon->idle_ticks = 0;
     BYTE fired = weapon->fire(&from, &weapon->idle_ticks);
@@ -1682,7 +1682,7 @@ static __forceinline void shoot_at_target(Weapon *weapon, const Position &from)
 
 // With a target it points at: fired once it is loaded and near enough, let go when the
 // target is lost or it has waited too long; turned again when either has moved
-static __forceinline void fire_when_ready(Weapon *weapon)
+static inline void fire_when_ready(Weapon *weapon)
 {
     weapon->idle_ticks++;
     if (weapon->ticks_to_look-- > 0)
@@ -1718,7 +1718,7 @@ static __forceinline void fire_when_ready(Weapon *weapon)
 }
 
 // While it turns to its target; once it points there it can fire
-static __forceinline void turn_to_target(Weapon *weapon)
+static inline void turn_to_target(Weapon *weapon)
 {
     weapon->idle_ticks++;
     if (weapon->ticks_to_look-- <= 0) {
@@ -1755,7 +1755,7 @@ static __forceinline void turn_to_target(Weapon *weapon)
 
 // While its shots go on: they turn as it does, and end when it can no longer reach or
 // aim at the place
-static __forceinline void keep_shots_going(Weapon *weapon)
+static inline void keep_shots_going(Weapon *weapon)
 {
     if (weapon->idle_ticks-- == 0) {
         Shots<Inline, Inline>::remove(weapon->shots);
@@ -1924,7 +1924,7 @@ void Weapon::firing_place(Position *position, BYTE *facing)
 }
 
 // The distance between two angles
-static __forceinline BYTE apart(signed char angle)
+static inline BYTE apart(signed char angle)
 {
     int off = angle;
     return (BYTE)(off < 0 ? -off : off);
@@ -2049,7 +2049,7 @@ void Weapon::muzzle_position(int spot, Position *position, WeaponAngles *angles,
 }
 
 // The angle up a slope: how much higher, and how far
-static __forceinline signed char slope(int up, int far_off)
+static inline signed char slope(int up, int far_off)
 {
     if (!up)
         return 0;
@@ -2460,8 +2460,8 @@ int Weapon::harm_in_20_ticks()
 // The same of its parameters alone, with the best ammunition a player has
 // for it; how far it shoots, whether it can hit what flies, and the most
 // ammunition it holds
-extern "C" void __stdcall weapon_values_with_best(const WeaponValues *weapon, int *hits, int *distance,
-                                                  int *flying, int *most, PlayerResearch *research)
+extern "C" void weapon_values_with_best(const WeaponValues *weapon, int *hits, int *distance,
+                                        int *flying, int *most, PlayerResearch *research)
 {
     int entry = research->best_entry_of_group(weapon->ammunition_entry);
     if (entry == -1)
@@ -2601,7 +2601,7 @@ void Shot::end_soon()
 // --- the rest -------------------------------------------------------------------
 
 // Done with a target: its unit told, and it turns back
-static __forceinline void done_with(Weapon *weapon, int how)
+static inline void done_with(Weapon *weapon, int how)
 {
     weapon->unit()->tell_target_gone(weapon, how);
     weapon->idle_ticks = 40;
@@ -2609,7 +2609,7 @@ static __forceinline void done_with(Weapon *weapon, int how)
     weapon->ticks_to_look = look_again(weapon);
 }
 
-static __forceinline void turn_soon(Weapon *weapon)
+static inline void turn_soon(Weapon *weapon)
 {
     weapon->idle_ticks = 0;
     weapon->ticks_to_look = 10;

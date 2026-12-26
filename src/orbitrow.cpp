@@ -13,24 +13,24 @@
 #include "orbitorders.h"
 
 // How far a line between two places has come: the walk's own (line_tiles)
-extern "C" void __stdcall plan_work_line(int kind, PositionArray *points, PositionArgument from,
-                                         PositionArgument to, Position *at, const RECT *edges,
-                                         int a);
+extern "C" void plan_work_line(int kind, PositionArray *points, PositionArgument from,
+                               PositionArgument to, Position *at, const RECT *edges,
+                               int a);
 // The next of the points the kind can be at, first in the array; 0 with none
-extern "C" int __stdcall drop_bad_points(int kind, PositionArray *points, const Position *last,
-                                         const Position *at, const RECT *edges, int a, int b);
+extern "C" int drop_bad_points(int kind, PositionArray *points, const Position *last,
+                               const Position *at, const RECT *edges, int a, int b);
 
-extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
+extern "C" int register_exit(void (*function)());                  // the C runtime's atexit
 
 // The two arrays it keeps between its calls
 extern "C" PositionArray g_row_tiles;       // the row's tiles
 extern "C" CommandArray g_row_commands;     // and a command for each
 extern "C" BYTE g_orbit_statics;            // bits 0 and 1 once they're made
 
-void __cdecl destruct_row_commands();       // their destructors (src/arraybases.cpp)
-void __cdecl destruct_row_tiles();
+void destruct_row_commands();               // their destructors (src/arraybases.cpp)
+void destruct_row_tiles();
 
-static __forceinline void remove_points()
+static inline void remove_points()
 {
     if (g_row_tiles.count > 0)
         g_row_tiles.count = 0;

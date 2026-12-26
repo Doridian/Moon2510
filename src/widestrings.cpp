@@ -16,7 +16,7 @@
 typedef WideText::Buffer WideBuffer;
 
 // A buffer for length characters, one reference, inline
-static __forceinline WideBuffer *new_buffer(unsigned room, unsigned length)
+static inline WideBuffer *new_buffer(unsigned room, unsigned length)
 {
     WideBuffer *buffer = (WideBuffer *)allocate_cleared(room * sizeof(WCHAR) + 0x10);
     buffer->room = room;
@@ -48,7 +48,7 @@ void WideText::reserve(unsigned room)
 
 // An empty buffer with this room in place of the one there, inline
 template <class T>
-static __forceinline void new_room(T *string, unsigned room)
+static inline void new_room(T *string, unsigned room)
 {
     typedef typename T::Buffer Buffer;
     if (string->buffer) {
@@ -67,7 +67,7 @@ static __forceinline void new_room(T *string, unsigned room)
 
 // A new string of length characters, make_buffer's code inline (as large for
 // bytes as for UTF-16)
-static __forceinline void make_inline(WideText *string, const WCHAR *text, int length)
+static inline void make_inline(WideText *string, const WCHAR *text, int length)
 {
     string->buffer = new_buffer(length, length);
     WideBuffer *buffer = string->buffer;
@@ -75,7 +75,7 @@ static __forceinline void make_inline(WideText *string, const WCHAR *text, int l
     buffer->length = length;
     buffer->text[length] = 0;
 }
-static __forceinline void make_inline(ByteText *string, const char *text, int length)
+static inline void make_inline(ByteText *string, const char *text, int length)
 {
     string->buffer = (ByteText::Buffer *)new_buffer(length, length);
     ByteText::Buffer *buffer = string->buffer;
@@ -229,7 +229,7 @@ extern "C" const WCHAR g_missing_argument_text[];
 
 // A text by its key with the arguments in it: "<%0>" is the first of them,
 // "<%1>" the second. After the last argument comes a 0.
-extern "C" void __cdecl translate(WideText *out, const char *key, ...)
+extern "C" void translate(WideText *out, const char *key, ...)
 {
     enum { PLAIN, OPENED, PERCENT, NUMBER };
 
@@ -384,7 +384,7 @@ int WideText::find(WCHAR character, int start)
 
 // A string read: its length in characters, then those. The stream, for the
 // next.
-extern "C" Stream *__stdcall read_wide_string(Stream *stream, WideText *string)
+extern "C" Stream *read_wide_string(Stream *stream, WideText *string)
 {
     int length = 0;
     stream->read(&length, 4);
@@ -399,7 +399,7 @@ extern "C" Stream *__stdcall read_wide_string(Stream *stream, WideText *string)
 
 // The assignment with the new buffer's code inline
 template <class T, class C>
-static __forceinline void assign_inline(T *string, const C *text, unsigned length)
+static inline void assign_inline(T *string, const C *text, unsigned length)
 {
     if (string->buffer->references > 1 || string->buffer->room < length) {
         typename T::Buffer *buffer =
@@ -415,8 +415,8 @@ static __forceinline void assign_inline(T *string, const C *text, unsigned lengt
     buffer->text[length] = 0;
 }
 
-extern "C" WideText *__stdcall join_wide_texts(WideText *out, const WideText *first,
-                                               const WideText *second)
+extern "C" WideText *join_wide_texts(WideText *out, const WideText *first,
+                                     const WideText *second)
 {
     WideText joined;
     joined.init();
@@ -425,8 +425,8 @@ extern "C" WideText *__stdcall join_wide_texts(WideText *out, const WideText *fi
     return joined.give(out);
 }
 
-extern "C" WideText *__stdcall join_wide_text_and_characters(WideText *out, const WideText *first,
-                                                             const WCHAR *second)
+extern "C" WideText *join_wide_text_and_characters(WideText *out, const WideText *first,
+                                                   const WCHAR *second)
 {
     WideText joined;
     joined.init();
@@ -435,8 +435,8 @@ extern "C" WideText *__stdcall join_wide_text_and_characters(WideText *out, cons
     return joined.give(out);
 }
 
-extern "C" WideText *__stdcall join_characters_and_wide_text(WideText *out, const WCHAR *first,
-                                                             const WideText *second)
+extern "C" WideText *join_characters_and_wide_text(WideText *out, const WCHAR *first,
+                                                   const WideText *second)
 {
     WideText joined;
     joined.init();
@@ -445,7 +445,7 @@ extern "C" WideText *__stdcall join_characters_and_wide_text(WideText *out, cons
     return joined.give(out);
 }
 
-extern "C" ByteText *__stdcall join_characters_and_byte_text(ByteText *out, const char *first,
+extern "C" ByteText *join_characters_and_byte_text(ByteText *out, const char *first,
                                                 const ByteText *second)
 {
     ByteText joined;
@@ -461,7 +461,7 @@ extern "C" ByteText *__stdcall join_characters_and_byte_text(ByteText *out, cons
 extern "C" const char g_missing_character[];
 
 // The text as bytes, up to size of them
-extern "C" void __stdcall wide_to_bytes(char *out, const WCHAR *text, int size)
+extern "C" void wide_to_bytes(char *out, const WCHAR *text, int size)
 {
     BOOL missing;
     WideCharToMultiByte(CP_ACP, 0, text, -1, out, size, g_missing_character, &missing);

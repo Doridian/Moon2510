@@ -72,10 +72,10 @@ public:
 
 // A camera's record (0xcc bytes; move_camera fills one: the level, where it looks)
 struct CameraRecord {
-    __forceinline CameraRecord() { empty(); }
+    inline CameraRecord() { empty(); }
 
     // As it's made
-    __forceinline void empty()
+    inline void empty()
     {
         followed = 0;
         shaking = 0;
@@ -161,7 +161,7 @@ public:
     void set_size(int size, int grow, int release);         // MFC's SetSize
 
     // MFC's RemoveAt with a count of one, inline
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         CameraRecord *gone = &elements[index];
@@ -216,19 +216,19 @@ inline Level *current_view_level()
 }
 
 // A view by its index, -1 for the current one; 0 if there's none
-extern "C" View *__stdcall get_view(int index);
+extern "C" View *get_view(int index);
 
 // The view brought to the level (bring_view_to); 0 if it wasn't
-extern "C" int __stdcall bring_view_to(Level *level, View *view, int again);
-extern "C" int __stdcall show_surface_or_tunnels(int surface, View *view, int unused);
+extern "C" int bring_view_to(Level *level, View *view, int again);
+extern "C" int show_surface_or_tunnels(int surface, View *view, int unused);
 
 // The camera (take_ground_height_at_once, put_camera: the current view's record)
-extern "C" void __stdcall take_ground_height_at_once(int view);
-extern "C" void __stdcall restore_camera(int view);   // -1 for the current one
-extern "C" void __stdcall keep_camera(int view);
-extern "C" void __stdcall put_camera(float x, float y, float distance, float angle, float slope,
-                                     int view);
-extern "C" void __stdcall send_camera(int steps, float x, float y, float distance, float angle,
-                                      float slope, int up, int view);
+extern "C" void take_ground_height_at_once(int view);
+extern "C" void restore_camera(int view);             // -1 for the current one
+extern "C" void keep_camera(int view);
+extern "C" void put_camera(float x, float y, float distance, float angle, float slope,
+                           int view);
+extern "C" void send_camera(int steps, float x, float y, float distance, float angle,
+                            float slope, int up, int view);
 
 #endif

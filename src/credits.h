@@ -24,12 +24,12 @@ public:
 };
 
 // The next line of the credits' file that says something, or 0 (src/briefing.cpp)
-extern "C" WCHAR *__stdcall next_credits_line(Stream *file, WCHAR *line);
+extern "C" WCHAR *next_credits_line(Stream *file, WCHAR *line);
 // Its text added to one, or 0 (src/credits.cpp)
-extern "C" int __stdcall add_credits_line(WideText *text);
-extern "C" int __stdcall make_credits_controls(Dialog *dialog);  // the window's controls made
+extern "C" int add_credits_line(WideText *text);
+extern "C" int make_credits_controls(Dialog *dialog);            // the window's controls made
 // The windows' procedures
-extern "C" int __stdcall credits_background_procedure(Dialog *dialog, unsigned message, int id, int param);
-extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int id, int param);
+extern "C" int credits_background_procedure(Dialog *dialog, unsigned message, int id, int param);
+extern "C" int credits_procedure(Dialog *dialog, unsigned message, int id, int param);
 
 #endif

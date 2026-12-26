@@ -23,7 +23,7 @@ enum {
 };
 
 // A text the program has, by its number
-static __forceinline void program_text(ByteText *text, unsigned id)
+static inline void program_text(ByteText *text, unsigned id)
 {
     char own[256];
     unsigned length = LoadStringA(g_instance, id, own, 255);
@@ -37,7 +37,7 @@ static __forceinline void program_text(ByteText *text, unsigned id)
 }
 
 // Whether a directory of the two has no file
-extern "C" int __stdcall is_a_directory_empty()
+extern "C" int is_a_directory_empty()
 {
     ByteText one;
     one.buffer = 0;
@@ -69,7 +69,7 @@ extern "C" int __stdcall is_a_directory_empty()
 }
 
 // The dialog's procedure
-extern "C" int __stdcall missing_files_message(Dialog *dialog, unsigned message, int id, int param)
+extern "C" int missing_files_message(Dialog *dialog, unsigned message, int id, int param)
 {
     if (message == 0 && id == 1) {
         if (((Button *)dialog->control(NOT_AGAIN))->is_checked()) {
@@ -93,7 +93,7 @@ extern "C" int __stdcall missing_files_message(Dialog *dialog, unsigned message,
 
 // Called as the main menu comes up: the second time it says once that files are missing, if they
 // are and the player has not said to be told no more
-extern "C" void __stdcall warn_of_missing_files()
+extern "C" void warn_of_missing_files()
 {
     if (g_missing_files_state == 0) {
         g_missing_files_state = 1;

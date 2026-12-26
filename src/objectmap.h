@@ -28,7 +28,7 @@ public:
     ObjectNumberEntry *new_entry();     // an entry, empty (MFC's NewAssoc)
 
     // MFC's Lookup
-    __forceinline bool find(unsigned number, CountedObject *&object)
+    inline bool find(unsigned number, CountedObject *&object)
     {
         unsigned bucket;
         ObjectNumberEntry *entry = find_or_bucket(number, bucket);
@@ -39,7 +39,7 @@ public:
     }
 
     // MFC's operator[]
-    __forceinline CountedObject *&at(unsigned number)
+    inline CountedObject *&at(unsigned number)
     {
         unsigned bucket;
         ObjectNumberEntry *entry = find_or_bucket(number, bucket);
@@ -54,7 +54,7 @@ public:
         }
         return entry->object;
     }
-    __forceinline ObjectNumberEntry *find_or_bucket(unsigned number, unsigned &bucket)
+    inline ObjectNumberEntry *find_or_bucket(unsigned number, unsigned &bucket)
     {
         bucket = (number >> 4) % bucket_count;
         if (!buckets)
@@ -64,7 +64,7 @@ public:
                 return entry;
         return 0;
     }
-    __forceinline void init_table(unsigned size)
+    inline void init_table(unsigned size)
     {
         buckets = (ObjectNumberEntry **)allocate_cleared(size * sizeof *buckets);
         memset(buckets, 0, size * sizeof *buckets);
@@ -73,7 +73,7 @@ public:
 
     // An entry taken out (MFC's RemoveKey)
     template <class Release, class ReleaseAll>
-    __forceinline void remove(unsigned number, Release *, ReleaseAll *all)
+    inline void remove(unsigned number, Release *, ReleaseAll *all)
     {
         if (!buckets)
             return;
@@ -96,7 +96,7 @@ public:
 
     // Every entry given back, and the buckets (MFC's RemoveAll)
     template <class Release>
-    __forceinline void remove_all(Release *)
+    inline void remove_all(Release *)
     {
         if (buckets) {
             for (unsigned i = 0; i < bucket_count; i++)

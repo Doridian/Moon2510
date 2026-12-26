@@ -449,11 +449,11 @@ static int network_page(Dialog *page, unsigned message, int id, int param)
     return 1;
 }
 
-extern "C" int __stdcall menu_page_4_procedure(Dialog *page, unsigned message, int id, int param)
+extern "C" int menu_page_4_procedure(Dialog *page, unsigned message, int id, int param)
 {
     return network_page(page, message, id, param);
 }
-extern "C" int __stdcall menu_page_5_procedure(Dialog *page, unsigned message, int id, int param)
+extern "C" int menu_page_5_procedure(Dialog *page, unsigned message, int id, int param)
 {
     return network_page(page, message, id, param);
 }

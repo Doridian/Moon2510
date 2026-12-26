@@ -26,8 +26,8 @@ struct z_stream_s {
     unsigned long total_out;
     char *msg;
     internal_state *state;
-    void *(__stdcall *zalloc)(void *opaque, unsigned items, unsigned size);
-    void (__stdcall *zfree)(void *opaque, void *address);
+    void *(*zalloc)(void *opaque, unsigned items, unsigned size);
+    void (*zfree)(void *opaque, void *address);
     void *opaque;
     int data_type;
     unsigned long adler;
@@ -36,12 +36,12 @@ struct z_stream_s {
 typedef z_stream_s z_stream;
 
 extern "C" {
-int __stdcall inflateInit_(z_stream *strm, const char *version, int stream_size);
-int __stdcall inflate(z_stream *strm, int flush);
-int __stdcall inflateEnd(z_stream *strm);
-int __stdcall deflateInit_(z_stream *strm, int level, const char *version, int stream_size);
-int __stdcall deflate(z_stream *strm, int flush);
-int __stdcall deflateEnd(z_stream *strm);
+int inflateInit_(z_stream *strm, const char *version, int stream_size);
+int inflate(z_stream *strm, int flush);
+int inflateEnd(z_stream *strm);
+int deflateInit_(z_stream *strm, int level, const char *version, int stream_size);
+int deflate(z_stream *strm, int flush);
+int deflateEnd(z_stream *strm);
 }
 
 #define inflateInit(strm) inflateInit_((strm), ZLIB_VERSION, sizeof(z_stream))

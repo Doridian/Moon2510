@@ -11,28 +11,28 @@
 // The null windows' slots are cleared with
 static Window *const g_null_window_controls = 0;
 
-__forceinline int magnitude(int value)
+inline int magnitude(int value)
 {
     return value < 0 ? -value : value;
 }
 
-__forceinline int is_in(const RECT &rect, const POINT *point)
+inline int is_in(const RECT &rect, const POINT *point)
 {
     return PtInRect(&rect, *point);
 }
 
-__forceinline int width(const RECT &rect)
+inline int width(const RECT &rect)
 {
     return rect.right - rect.left;
 }
 
-__forceinline int height(const RECT &rect)
+inline int height(const RECT &rect)
 {
     return rect.bottom - rect.top;
 }
 
 template <class T>
-__forceinline void let_go_window(T *&slot)
+inline void let_go_window(T *&slot)
 {
     if (slot)
         slot->give_up();
@@ -40,14 +40,14 @@ __forceinline void let_go_window(T *&slot)
 
 // Set to a new one, whose reference it takes over
 template <class T, class U>
-__forceinline void take(T *&slot, U *window)
+inline void take(T *&slot, U *window)
 {
     let_go_window(slot);
     slot = window;
 }
 
 template <class T>
-__forceinline void clear_slot(T *&slot)
+inline void clear_slot(T *&slot)
 {
     Window *none = 0;
     let_go_window(slot);
@@ -56,7 +56,7 @@ __forceinline void clear_slot(T *&slot)
 
 // What RangeControl::make_range_control and the controls made of others hand on of their own bits:
 // 10: whether it's in pixels; field_40's bits
-__forceinline unsigned in_pixels(unsigned flags)
+inline unsigned in_pixels(unsigned flags)
 {
     unsigned where = 0;
     if (flags & 0x80000000)
@@ -64,7 +64,7 @@ __forceinline unsigned in_pixels(unsigned flags)
     return where;
 }
 
-__forceinline unsigned bits(unsigned flags)
+inline unsigned bits(unsigned flags)
 {
     unsigned bits = 0;
     if (!(flags & 0x10000000))
@@ -78,7 +78,7 @@ __forceinline unsigned bits(unsigned flags)
 
 // A part of a control's made
 template <class T>
-__forceinline T *new_part()
+inline T *new_part()
 {
     T *part = (T *)allocate_cleared(sizeof(T));
     if (part) {
@@ -91,7 +91,7 @@ __forceinline T *new_part()
 }
 
 // A control's tip closed, if it's open, and let go of
-__forceinline void drop_tip(Control *control)
+inline void drop_tip(Control *control)
 {
     if (control->tip) {
         if (control->tip->is_window_open())
@@ -101,7 +101,7 @@ __forceinline void drop_tip(Control *control)
 }
 
 // Control's constructor, and the destructors', inline
-__forceinline void construct_control(Control *control)
+inline void construct_control(Control *control)
 {
     control->Window::construct();
     control->window = 0;
@@ -109,7 +109,7 @@ __forceinline void construct_control(Control *control)
     control->control_flags = 0;
 }
 
-__forceinline void destroy_control(Control *control)
+inline void destroy_control(Control *control)
 {
     set_vftable(control, &Control::vftable);
     drop_tip(control);
@@ -118,7 +118,7 @@ __forceinline void destroy_control(Control *control)
 }
 
 template <class A>
-__forceinline void construct_window_array(A *array)
+inline void construct_window_array(A *array)
 {
     set_vftable(array, &A::vftable);
     array->elements = 0;
@@ -129,7 +129,7 @@ __forceinline void construct_window_array(A *array)
 
 // The destructor of an array of windows, inline
 template <class A>
-__forceinline void destroy_windows(A *array)
+inline void destroy_windows(A *array)
 {
     set_vftable(array, &A::vftable);
     if (array->elements) {
@@ -144,7 +144,7 @@ __forceinline void destroy_windows(A *array)
 }
 
 // The sound a state has played
-__forceinline void Look::play(WORD state)
+inline void Look::play(WORD state)
 {
     HeldReference found;
     found.held = 0;
@@ -163,7 +163,7 @@ __forceinline void Look::play(WORD state)
 }
 
 // The same, the state let go another way once its sound is found
-__forceinline void Look::play_called(WORD state)
+inline void Look::play_called(WORD state)
 {
     HeldReference found;
     found.held = 0;
@@ -180,7 +180,7 @@ __forceinline void Look::play_called(WORD state)
         play_sound(made);
 }
 
-__forceinline void Look::play_let_go(WORD state)
+inline void Look::play_let_go(WORD state)
 {
     HeldReference found;
     found.held = 0;
@@ -198,7 +198,7 @@ __forceinline void Look::play_let_go(WORD state)
 }
 
 // How far the mouse has moved from a point: the longer way and half the other
-static __forceinline int distance(int x, int y)
+static inline int distance(int x, int y)
 {
     int across = abs(x);
     int down = abs(y);
@@ -206,7 +206,7 @@ static __forceinline int distance(int x, int y)
 }
 
 // A page shown and the one before it hidden, inline
-__forceinline int TabControl::show(int index)
+inline int TabControl::show(int index)
 {
     int before = page_index;
     page_index = index;

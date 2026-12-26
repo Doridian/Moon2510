@@ -22,9 +22,9 @@ extern "C" BYTE g_tunnel_tile_looks[256][256];  // by tile the tunnels' look; 'A
 extern "C" int g_bridge_height_tolerance;
 
 // A tile of the map view drawn again (src/player.cpp)
-extern "C" int __stdcall redraw_map_tile(unsigned a, unsigned x, unsigned y, unsigned layer);
+extern "C" int redraw_map_tile(unsigned a, unsigned x, unsigned y, unsigned layer);
 // The bridge's part on a tile, held; what was in the slot is let go of
-extern "C" void __stdcall bridge_part_at(int x, int y, int layer, Scenery **part);
+extern "C" void bridge_part_at(int x, int y, int layer, Scenery **part);
 
 // The kinds of ground, by the tile's low four bits: a bridge's
 const int BRIDGE = 5;
@@ -41,7 +41,7 @@ const DWORD TUNNEL = 0x80000;
 // --- where a bridge can begin -----------------------------------------------
 
 // Whether a bridge two tiles wide can begin at a tile, with one of those beside it
-int __stdcall can_begin_wide_bridge(int x, int y, int layer)
+int can_begin_wide_bridge(int x, int y, int layer)
 {
     if (layer)
         return 0;
@@ -73,7 +73,7 @@ int __stdcall can_begin_wide_bridge(int x, int y, int layer)
 }
 
 // The same for one tile wide, to any side
-int __stdcall can_begin_narrow_bridge(int x, int y, int layer)
+int can_begin_narrow_bridge(int x, int y, int layer)
 {
     if (layer)
         return 0;
@@ -90,7 +90,7 @@ int __stdcall can_begin_narrow_bridge(int x, int y, int layer)
 // the rows, 2 and 3 right and left. From another bridge's end, to a tile with
 // water, lower ground or a bridge as high; from the ground, with dry ground
 // behind it
-int __stdcall can_begin_bridge(int x, int y, int side)
+int can_begin_bridge(int x, int y, int side)
 {
     DWORD cell = g_tiles[y][x];
     int kind = cell & 15;
@@ -222,9 +222,9 @@ int __stdcall can_begin_bridge(int x, int y, int side)
 // Behind the end of a bridge two wide, at a tile and the one beside it: the
 // mean of the three corners there; and ahead of it, the same a tile on. The
 // bridge goes by dx and dy
-void __stdcall heights_at_wide_bridge_end(int x, int y, int beside_x, int beside_y, int dx, int dy,
-                                          int *behind,
-                                          int *ahead)
+void heights_at_wide_bridge_end(int x, int y, int beside_x, int beside_y, int dx, int dy,
+                                int *behind,
+                                int *ahead)
 {
     if (absolute(beside_y - y) == 0) {
         if (dy > 0) {
@@ -280,7 +280,7 @@ void __stdcall heights_at_wide_bridge_end(int x, int y, int beside_x, int beside
 }
 
 // The same for a bridge one wide: the means of two corners
-void __stdcall heights_at_bridge_end(int x, int y, int dx, int dy, int *behind, int *ahead)
+void heights_at_bridge_end(int x, int y, int dx, int dy, int *behind, int *ahead)
 {
     if (absolute(dx) > absolute(dy)) {
         if (dx > 0) {
@@ -336,8 +336,8 @@ void __stdcall heights_at_bridge_end(int x, int y, int dx, int dy, int *behind, 
 
 // Whether a bridge two wide can end at a tile and the one beside it: both on
 // free ground, with dry ground a tile on
-int __stdcall can_wide_bridge_end(int x, int y, int beside_x, int beside_y, int dx, int dy, int on_bridge,
-                                  int height, int other, int *out)
+int can_wide_bridge_end(int x, int y, int beside_x, int beside_y, int dx, int dy, int on_bridge,
+                        int height, int other, int *out)
 {
     int kind, beside;
     if (g_tiles[y][x] & TAKEN || (kind = g_tiles[y][x] & 15) == BRIDGE)
@@ -374,8 +374,8 @@ int __stdcall can_wide_bridge_end(int x, int y, int beside_x, int beside_y, int 
 }
 
 // The same for one a tile wide
-int __stdcall can_narrow_bridge_go_on(int x, int y, int dx, int dy, int on_bridge, int height, int other,
-                                      int *out)
+int can_narrow_bridge_go_on(int x, int y, int dx, int dy, int on_bridge, int height, int other,
+                            int *out)
 {
     int kind;
     if (g_tiles[y][x] & TAKEN || (kind = g_tiles[y][x] & 15) == BRIDGE)
@@ -402,10 +402,10 @@ int __stdcall can_narrow_bridge_go_on(int x, int y, int dx, int dy, int on_bridg
 
 // --- a bridge's way ---------------------------------------------------------
 
-extern "C" void *__cdecl move_bytes(void *to, const void *from, unsigned size); // memmove
+extern "C" void *move_bytes(void *to, const void *from, unsigned size);         // memmove
 
 // The points' tiles taken by one another's
-static __forceinline void swap_tiles(PositionArray *list, int a, int b)
+static inline void swap_tiles(PositionArray *list, int a, int b)
 {
     WORD x = list->elements[a].x;
     list->elements[a].x = list->elements[b].x;
@@ -416,7 +416,7 @@ static __forceinline void swap_tiles(PositionArray *list, int a, int b)
 }
 
 // MFC's InsertAt of one point, inline
-static __forceinline void insert_point(PositionArray *list, int index, WORD x, WORD y, WORD kind)
+static inline void insert_point(PositionArray *list, int index, WORD x, WORD y, WORD kind)
 {
     if (index < list->count) {
         int old = list->count;
@@ -441,7 +441,7 @@ static __forceinline void insert_point(PositionArray *list, int index, WORD x, W
     (absolute((a).x - (b).x) != 0 && absolute((a).y - (b).y) != 0)
 
 // The points of a bridge two tiles wide, a pair of them for each step
-int __stdcall plan_bridge(PositionArgument from, PositionArgument to, PositionArray *list, int *out)
+int plan_bridge(PositionArgument from, PositionArgument to, PositionArray *list, int *out)
 {
     if (from.z || to.z)
         return 0;
@@ -674,7 +674,7 @@ int __stdcall plan_bridge(PositionArgument from, PositionArgument to, PositionAr
     return 1;
 }
 
-int __stdcall plan_narrow_bridge(PositionArgument from, PositionArgument to, PositionArray *list, int *out)
+int plan_narrow_bridge(PositionArgument from, PositionArgument to, PositionArray *list, int *out)
 {
     if (from.z || to.z)
         return 0;
@@ -778,24 +778,24 @@ int __stdcall plan_narrow_bridge(PositionArgument from, PositionArgument to, Pos
 
 extern "C" BYTE g_terrain_kinds[256][256];      // the terrain's kinds, bits 0 to 2
 // A bridge's piece and its angle (src/bridge.cpp)
-extern "C" void __stdcall bridge_piece_at(PositionArray *places, int index, int way,
-                                          unsigned height, int *piece, int *facing);
+extern "C" void bridge_piece_at(PositionArray *places, int index, int way,
+                                unsigned height, int *piece, int *facing);
 
-static __forceinline void show_corner(int what, int x, int y)
+static inline void show_corner(int what, int x, int y)
 {
     if (g_map_level == g_current_level)
         redraw_map_tile(what, x, y, 0);
 }
 
 // What stands at a corner is as high as the ground, unless something does
-static __forceinline void stand_on(int x, int y, int height)
+static inline void stand_on(int x, int y, int height)
 {
     if (!(g_tiles[y][x] & TAKEN) && (g_tiles[y][x] & 15) != BRIDGE)
         g_heights_reached[0][y][x] = (WORD)height;
 }
 
 // A corner by a bridge's end as high as it, its terrain of the kind 3
-static __forceinline void raise(int x, int y, int height)
+static inline void raise(int x, int y, int height)
 {
     g_terrain_kinds[y][x] = g_terrain_kinds[y][x] & ~7 | 3;
     show_corner(8, x, y);
@@ -805,7 +805,7 @@ static __forceinline void raise(int x, int y, int height)
 }
 
 // And one under it, no higher than that
-static __forceinline void lower(int x, int y, int height)
+static inline void lower(int x, int y, int height)
 {
     if (GROUND[y][x] > height) {
         GROUND[y][x] = (WORD)height;
@@ -814,7 +814,7 @@ static __forceinline void lower(int x, int y, int height)
     }
 }
 
-static __forceinline void show_corners(int left, int top, int right, int bottom)
+static inline void show_corners(int left, int top, int right, int bottom)
 {
     RECT tiles;
     tiles.left = left - 3;
@@ -825,7 +825,7 @@ static __forceinline void show_corners(int left, int top, int right, int bottom)
 }
 
 // The ground at the end of a bridge one tile wide, that goes so from it
-static __forceinline void meet_ground(int x, int y, int across, int onward, int height)
+static inline void meet_ground(int x, int y, int across, int onward, int height)
 {
     Corner end[2], under[2];
     find_ends(x, y, across, onward, end, under);
@@ -840,8 +840,8 @@ static __forceinline void meet_ground(int x, int y, int across, int onward, int 
 
 // A part of the bridge made, of the entry's kind, and put on a point's tile
 // if there's none there
-static __forceinline void put_part(PositionArray *list, int index, int x, int y, int way,
-                                   int height, int entry, Scenery *&part)
+static inline void put_part(PositionArray *list, int index, int x, int y, int way,
+                            int height, int entry, Scenery *&part)
 {
     if ((g_tiles[y][x] & 15) == BRIDGE)
         return;
@@ -860,7 +860,7 @@ extern "C" BYTE g_bridge_points_made;   // whether the points' array has been ma
 POINTS(g_bridge_points, destruct_bridge_points)
 
 // A bridge two tiles wide, from one tile to another, of parts of an entry's kind
-int __stdcall make_wide_bridge(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
+int make_wide_bridge(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
 {
     Scenery *part = 0;
     NEED(g_bridge_points, g_bridge_points_made, 1, destruct_bridge_points)
@@ -972,7 +972,7 @@ extern "C" BYTE g_narrow_bridge_points_made;
 POINTS(g_narrow_bridge_points, destruct_narrow_bridge_points)
 
 // And one a tile wide
-int __stdcall make_narrow_bridge(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
+int make_narrow_bridge(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
 {
     Scenery *part = 0;
     NEED(g_narrow_bridge_points, g_narrow_bridge_points_made, 1, destruct_narrow_bridge_points)
@@ -1038,7 +1038,7 @@ int __stdcall make_narrow_bridge(WORD x, WORD y, WORD to_x, WORD to_y, int entry
 // --- the tunnels ------------------------------------------------------------
 
 // Whether a tunnel can begin at a tile: from one beside it
-int __stdcall can_be_tunnel(int x, int y, int layer)
+int can_be_tunnel(int x, int y, int layer)
 {
     if (layer == 1 && !(g_tiles[y][x] & TUNNEL) && g_tunnel_tile_looks[y][x] != 'A'
         && (g_tiles[y][x - 1] & TUNNEL || g_tiles[y][x + 1] & TUNNEL
@@ -1069,7 +1069,7 @@ int __stdcall can_be_tunnel(int x, int y, int layer)
     }
 
 // A tunnel two tiles wide
-int __stdcall plan_tunnel(PositionArgument from, PositionArgument to, PositionArray *list)
+int plan_tunnel(PositionArgument from, PositionArgument to, PositionArray *list)
 {
     if (from.z != 1 || to.z != 1)
         return 0;
@@ -1083,7 +1083,7 @@ extern "C" BYTE g_tunnel_points_made;   // whether the points' array has been ma
 POINTS(g_tunnel_points, destruct_tunnel_points)
 
 // A tile dug, and shown
-static __forceinline void dig(int x, int y, BYTE look)
+static inline void dig(int x, int y, BYTE look)
 {
     if (!(g_tiles[y][x] & TUNNEL))
         g_tunnel_heights[y][x] -= 0x200;
@@ -1104,7 +1104,7 @@ static __forceinline void dig(int x, int y, BYTE look)
 
 // Dug at once, from one tile to another. The tiles at its ends have the look
 // given, those between one of the four from it on
-int __stdcall dig_tunnel(WORD x, WORD y, WORD to_x, WORD to_y, int look)
+int dig_tunnel(WORD x, WORD y, WORD to_x, WORD to_y, int look)
 {
     Position from(x, y, 1);
     Position to(to_x, to_y, 1);
@@ -1134,7 +1134,7 @@ int __stdcall dig_tunnel(WORD x, WORD y, WORD to_x, WORD to_y, int look)
 }
 
 // The same for one a tile wide
-int __stdcall plan_narrow_tunnel(PositionArgument from, PositionArgument to, PositionArray *list)
+int plan_narrow_tunnel(PositionArgument from, PositionArgument to, PositionArray *list)
 {
     if (from.z != 1 || to.z != 1)
         return 0;
@@ -1147,7 +1147,7 @@ extern "C" BYTE g_dug_narrow_tunnel_points_made;
 
 POINTS(g_dug_narrow_tunnel_points, destruct_narrow_tunnel_points)
 
-int __stdcall dig_narrow_tunnel(WORD x, WORD y, WORD to_x, WORD to_y, int look)
+int dig_narrow_tunnel(WORD x, WORD y, WORD to_x, WORD to_y, int look)
 {
     Position from(x, y, 1);
     Position to(to_x, to_y, 1);
@@ -1188,7 +1188,7 @@ CornerHeight *CornerHeight::construct()
     return this;
 }
 
-static __forceinline int price_of(int entry)
+static inline int price_of(int entry)
 {
     return g_parameters.groups.elements[entry >> 16].entry((WORD)entry)->values[4].word;
 }

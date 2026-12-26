@@ -33,19 +33,19 @@ extern "C" void clear_mission_records();  // and let go of
 extern "C" unsigned __int64 game_clock();       // the clock, and its rate measured
 extern "C" int measure_clock_rate();
 
-extern "C" void __stdcall play_music_command(int value);
-extern "C" void __stdcall play_result_music(int race, int lost);
-extern "C" void __stdcall show_panel_tips(int shown);
-extern "C" int __stdcall make_game_screen(int width, int height, const char *interface_name, int keep);
-extern "C" int __stdcall show_menu_page(int menu);
-extern "C" void __stdcall pause_game(int paused);
+extern "C" void play_music_command(int value);
+extern "C" void play_result_music(int race, int lost);
+extern "C" void show_panel_tips(int shown);
+extern "C" int make_game_screen(int width, int height, const char *interface_name, int keep);
+extern "C" int show_menu_page(int menu);
+extern "C" void pause_game(int paused);
 
 // A file's hash in the archives, 0 if there's none, and its name, by its
 // kind, a text and a number
-extern "C" __int64 __cdecl find_file_stamp(int kind, const char *text, int number);
+extern "C" __int64 find_file_stamp(int kind, const char *text, int number);
 
-extern "C" ByteText *__cdecl join_path_called(ByteText *out, const char *directory,
-                                              const char *name, ...)
+extern "C" ByteText *join_path_called(ByteText *out, const char *directory,
+                                      const char *name, ...)
 {
     TAKE_ARGUMENTS(name)
     join_path(out, directory, name, ARGUMENTS_AFTER(name));
@@ -54,7 +54,7 @@ extern "C" ByteText *__cdecl join_path_called(ByteText *out, const char *directo
 
 // --- the picture behind --------------------------------------------------------
 
-__forceinline BackgroundWindow *BackgroundWindow::construct()
+inline BackgroundWindow *BackgroundWindow::construct()
 {
     Dialog::construct();
     set_vftable(this, &BackgroundWindow::vftable);
@@ -80,7 +80,7 @@ int BackgroundWindow::own_class_bits()
     return 19;
 }
 
-extern "C" int __stdcall statistics_dialog_message(Dialog *window, unsigned message, int id, int param)
+extern "C" int statistics_dialog_message(Dialog *window, unsigned message, int id, int param)
 {
     return default_dialog_procedure(window, message, id, param);
 }
@@ -151,21 +151,21 @@ int StatisticsDialog::own_class_bits()
 }
 
 // A page left, or come to
-static __forceinline void leave(StatisticsPage *page)
+static inline void leave(StatisticsPage *page)
 {
     page->clear_numbers();
     page->grow_to(0);
     page->restart(0);
 }
 
-static __forceinline void enter(StatisticsPage *page)
+static inline void enter(StatisticsPage *page)
 {
     page->clear_numbers();
     page->restart(1);
 }
 
 // A slot set to another window, held before the old one is let go of
-static __forceinline void set_held(BackgroundWindow *&slot, BackgroundWindow *window)
+static inline void set_held(BackgroundWindow *&slot, BackgroundWindow *window)
 {
     BackgroundWindow *old = slot;
     slot = window;
@@ -195,11 +195,11 @@ extern "C" void clear_statistics_background()
     atexit(release_statistics_background);
 }
 
-extern "C" int __stdcall has_higher_score(const PartStatistics *first, const PartStatistics *second);
-extern "C" int __stdcall statistics_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int has_higher_score(const PartStatistics *first, const PartStatistics *second);
+extern "C" int statistics_procedure(Dialog *window, unsigned message, int id, int param);
 
 // The constructor: the level's parts copied, and sorted
-__forceinline StatisticsDialog *StatisticsDialog::construct()
+inline StatisticsDialog *StatisticsDialog::construct()
 {
     Dialog::construct();
     background = 0;
@@ -220,7 +220,7 @@ __forceinline StatisticsDialog *StatisticsDialog::construct()
 }
 
 // Opened: over a level that goes on (paused) or after one
-extern "C" StatisticsDialog *__stdcall open_statistics(int paused)
+extern "C" StatisticsDialog *open_statistics(int paused)
 {
     if (paused) {
         pause_game(1);
@@ -275,7 +275,7 @@ extern "C" void close_briefing_progress()
 }
 
 // The dialog closed, and the picture behind with it, or kept
-static __forceinline void close_with_picture(StatisticsDialog *dialog)
+static inline void close_with_picture(StatisticsDialog *dialog)
 {
     if (keeps_briefing_picture())
         set_held(g_statistics_background, dialog->background);
@@ -284,7 +284,7 @@ static __forceinline void close_with_picture(StatisticsDialog *dialog)
     dialog->close(-1);
 }
 
-extern "C" int __stdcall statistics_procedure(Dialog *window, unsigned message, int id, int param)
+extern "C" int statistics_procedure(Dialog *window, unsigned message, int id, int param)
 {
     StatisticsDialog *dialog = (StatisticsDialog *)window;
     switch (message) {
@@ -347,7 +347,7 @@ extern "C" int __stdcall statistics_procedure(Dialog *window, unsigned message, 
     }
 }
 
-static __forceinline StatisticsPage *new_page(SortedStatistics *parts)
+static inline StatisticsPage *new_page(SortedStatistics *parts)
 {
     StatisticsPage *page = (StatisticsPage *)allocate_cleared(sizeof(StatisticsPage));
     return page ? page->construct(parts) : 0;
@@ -410,7 +410,7 @@ StatisticsPage *StatisticsPage::construct(SortedStatistics *parts)
     return this;
 }
 
-__forceinline void GraphLine::destruct()
+inline void GraphLine::destruct()
 {
     destroy_array(grown_shares, &NumberArrayBase::vftable);
     destroy_array(grown_numbers, &NumberArrayBase::vftable);
@@ -452,7 +452,7 @@ int StatisticsPage::own_class_bits()
 }
 
 // The page after the one shown, the first after the last; -1 if there's none
-static __forceinline int next_page(StatisticsPage *page)
+static inline int next_page(StatisticsPage *page)
 {
     int now = page->tabs()->page_index;
     if (now < page->tabs()->labels.count - 1)

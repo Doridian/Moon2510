@@ -25,29 +25,29 @@ extern "C" const char g_editor_artefacts_key[];  // "translateEditorArtefacts"
 extern "C" const char g_editor_starting_points_key[];  // "translateEditorStartingPoints"
 extern "C" const char g_editor_marker_key[];  // "translateEditorMarker"
 
-static __forceinline Button *button(Dialog *page, int id)
+static inline Button *button(Dialog *page, int id)
 {
     return (Button *)page->control(id);
 }
 
-static __forceinline Slider *slider(Dialog *page, int id)
+static inline Slider *slider(Dialog *page, int id)
 {
     return (Slider *)page->control(id);
 }
 
 // A slider's value, looked up before the slider is
-static __forceinline void set_slider(Dialog *page, int id, int value)
+static inline void set_slider(Dialog *page, int id, int value)
 {
     slider(page, id)->set_value(value);
 }
 
-static __forceinline TabControl *panel_tabs()
+static inline TabControl *panel_tabs()
 {
     return (TabControl *)child(g_selection_panel, 0x210d);
 }
 
 // A slider's range, and what a step and a page of it are
-static __forceinline void set_range(Dialog *const &page, int id, int low, int high, int step)
+static inline void set_range(Dialog *const &page, int id, int low, int high, int step)
 {
     slider(page, id)->set_range(low, high, 0);
     slider(page, id)->field_88 = step;
@@ -143,31 +143,31 @@ void MapEditor::fill_panel()
 
 // --- the combo boxes --------------------------------------------------------
 
-static __forceinline ComboBox *combo(Dialog *page, int id)
+static inline ComboBox *combo(Dialog *page, int id)
 {
     return (ComboBox *)page->control(id);
 }
 
-static __forceinline void add_line(ComboBox *box, WideText &text, const char *key)
+static inline void add_line(ComboBox *box, WideText &text, const char *key)
 {
     look_up_text(&text, key);
     ComboList *list = box->list;
     list->add_line(list->texts.count, text.buffer->text, 0);
 }
 
-static __forceinline void show_dialog(int show)
+static inline void show_dialog(int show)
 {
     if (g_editor_preview)
         g_editor_preview->set_shown(show);
 }
 
-__forceinline void MapEditor::drop_chosen()
+inline void MapEditor::drop_chosen()
 {
     clear(chosen, g_null_object_editor);
 }
 
 // A building shown at the mouse taken away
-__forceinline void MapEditor::hide_building()
+inline void MapEditor::hide_building()
 {
     if (!(g_editor_bits & (PUT_POINTS | PUT_MARKERS | PUT_ARTEFACTS)) && race > 0 && object_line >= 0
         && chosen && is_kind(chosen, 0x10101))
@@ -175,8 +175,8 @@ __forceinline void MapEditor::hide_building()
 }
 
 // The number an object is put with shown, and what it's a number of
-static __forceinline void show_number(Dialog *window, WideText &text, const char *key,
-                                      int number)
+static inline void show_number(Dialog *window, WideText &text, const char *key,
+                               int number)
 {
     look_up_text(&text, key);
     window->set_wide_text(TEXT_NUMBER, &text);
@@ -321,13 +321,13 @@ void MapEditor::combo_chosen(Dialog *window, int id)
 
 // --- the pages --------------------------------------------------------------
 
-static __forceinline int is_pressed(Dialog *page, int id)
+static inline int is_pressed(Dialog *page, int id)
 {
     return button(page, id)->is_checked();
 }
 
 // The first of some buttons that's pressed: count if none is
-static __forceinline int first_pressed(Dialog *page, int first, int count)
+static inline int first_pressed(Dialog *page, int first, int count)
 {
     int i;
     for (i = 0; i < count; i++)
@@ -336,7 +336,7 @@ static __forceinline int first_pressed(Dialog *page, int first, int count)
     return i;
 }
 
-static __forceinline void hide_dialog()
+static inline void hide_dialog()
 {
     show_dialog(0);
 }
@@ -445,26 +445,26 @@ void MapEditor::show_page_called(Dialog *window, int page)
 
 // --- the buttons ------------------------------------------------------------
 
-static __forceinline void press(Dialog *page, int id, int pressed)
+static inline void press(Dialog *page, int id, int pressed)
 {
     button(page, id)->set_checked(pressed);
 }
 
 // Some buttons no longer pressed
-static __forceinline void unpress(Dialog *page, int first, int count)
+static inline void unpress(Dialog *page, int first, int count)
 {
     for (int id = first; id <= first + count - 1; id++)
         press(page, id, 0);
 }
 
-static __forceinline void unpress_ground(Dialog *page)
+static inline void unpress_ground(Dialog *page)
 {
     press(page, BUTTON_RESOURCES, 0);
     press(page, BUTTON_WATER, 0);
 }
 
 // The second group used, and no other
-static __forceinline void use_group_b(MapEditor *editor, Dialog *window)
+static inline void use_group_b(MapEditor *editor, Dialog *window)
 {
     if (!(g_editor_bits & MODE_GROUP_B)) {
         editor->set_mode(MODE_GROUP_B);
@@ -476,7 +476,7 @@ static __forceinline void use_group_b(MapEditor *editor, Dialog *window)
 }
 
 // The preview shows what's chosen: the first in the middle, up to four others around it
-static __forceinline void show_pressed(MapEditor *editor)
+static inline void show_pressed(MapEditor *editor)
 {
     int i;
     if (!g_editor_preview)
@@ -657,17 +657,17 @@ extern "C" float g_slope_share;
 extern "C" float g_distance_slope_limit;
 
 extern "C" int turn_ground_upside_down();
-extern "C" int __stdcall add_fractal_ground(const char *text, int flat);
-extern "C" void __stdcall roughen_ground(int);
-extern "C" void __stdcall find_water(int left, int top, int right, int bottom);
-extern "C" void __stdcall show_tunnels(int shown);
+extern "C" int add_fractal_ground(const char *text, int flat);
+extern "C" void roughen_ground(int);
+extern "C" void find_water(int left, int top, int right, int bottom);
+extern "C" void show_tunnels(int shown);
 extern "C" void open_players_window();
-extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer);
+extern "C" int ground_changed_in(Level *level, RECT tiles, int layer);
 
 const WORD WATER_BITS = 0x1fff;
 
 // The ground's heights kept, for BUTTON_HEIGHTS_BACK
-static __forceinline void keep_heights()
+static inline void keep_heights()
 {
     const Level *level = g_current_level;
     for (int y = level->edges.top; y < level->edges.bottom; y++)
@@ -677,7 +677,7 @@ static __forceinline void keep_heights()
 
 // After the whole ground has changed: its kinds, its bounds, its slopes and
 // the water found again
-__forceinline void MapEditor::settle_ground()
+inline void MapEditor::settle_ground()
 {
     RECT all = g_current_level->edges;
     settle_objects(&all);
@@ -687,13 +687,13 @@ __forceinline void MapEditor::settle_ground()
     find_water(edges.left, edges.top, edges.right, edges.bottom);
 }
 
-static __forceinline void choose_entry(Dialog *window, int line)
+static inline void choose_entry(Dialog *window, int line)
 {
     ((ListControl *)window->control(LIST_ENTRIES))->select_line(line);
 }
 
 // The number of the marker or the player to put with, one more or less
-__forceinline void MapEditor::change_number(Dialog *window, int more)
+inline void MapEditor::change_number(Dialog *window, int more)
 {
     char text[8];
     if (g_editor_bits & PUT_MARKERS) {
@@ -712,7 +712,7 @@ __forceinline void MapEditor::change_number(Dialog *window, int more)
 }
 
 // The resources laid from now on, in place of what was pressed
-static __forceinline void put_resources(MapEditor *editor, Dialog *window)
+static inline void put_resources(MapEditor *editor, Dialog *window)
 {
     unpress(window, BUTTON_GROUP_A, 5);
     unpress(window, BUTTON_GROUP_B, 5);
@@ -727,7 +727,7 @@ static __forceinline void put_resources(MapEditor *editor, Dialog *window)
 }
 
 // The same for water
-static __forceinline void put_water(MapEditor *editor, Dialog *window)
+static inline void put_water(MapEditor *editor, Dialog *window)
 {
     unpress(window, BUTTON_GROUP_A, 5);
     unpress(window, BUTTON_GROUP_B, 5);
@@ -741,7 +741,7 @@ static __forceinline void put_water(MapEditor *editor, Dialog *window)
 }
 
 // The same another way
-static __forceinline void make_noise_ground(MapEditor *editor, Dialog *window)
+static inline void make_noise_ground(MapEditor *editor, Dialog *window)
 {
     float height = (float)slider(window, SLIDER_HEIGHT)->slider_value;
     float rough = slider(window, SLIDER_ROUGHNESS)->slider_value * 0.027f + 0.22f;
@@ -751,7 +751,7 @@ static __forceinline void make_noise_ground(MapEditor *editor, Dialog *window)
 }
 
 // A tunnel dug from one tile to another
-static __forceinline void dig_or_stop(MapEditor *editor, Dialog *window)
+static inline void dig_or_stop(MapEditor *editor, Dialog *window)
 {
     if (is_pressed(window, BUTTON_DIG)) {
         editor->is_marking = 1;
@@ -769,7 +769,7 @@ static __forceinline void dig_or_stop(MapEditor *editor, Dialog *window)
 }
 
 // The heights as they were kept
-static __forceinline void heights_back(MapEditor *editor, Dialog *window)
+static inline void heights_back(MapEditor *editor, Dialog *window)
 {
     int x, y;
     Level *level = g_current_level;
@@ -780,7 +780,7 @@ static __forceinline void heights_back(MapEditor *editor, Dialog *window)
     press(window, BUTTON_HEIGHTS_BACK, 0);
 }
 
-static __forceinline void take_points_away(MapEditor *editor)
+static inline void take_points_away(MapEditor *editor)
 {
     int x, y;
     RECT edges = g_current_level->edges;
@@ -790,7 +790,7 @@ static __forceinline void take_points_away(MapEditor *editor)
 }
 
 // The ground made at random, by its height and how rough it is
-static __forceinline void make_fractal_ground(MapEditor *editor, Dialog *window)
+static inline void make_fractal_ground(MapEditor *editor, Dialog *window)
 {
     int height = slider(window, SLIDER_HEIGHT)->slider_value;
     int rough = slider(window, SLIDER_ROUGHNESS)->slider_value;

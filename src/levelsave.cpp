@@ -13,26 +13,26 @@
 #include "mapview.h"
 
 // The loading window's bar moved on by a step (src/playersave.cpp)
-extern "C" void __stdcall show_loading_step(int step);
+extern "C" void show_loading_step(int step);
 
 // An object that's part of another read or written through its vtable; what
 // fails makes the stream fail
 template <class T>
-static __forceinline void read_part(Stream *stream, T &part)
+static inline void read_part(Stream *stream, T &part)
 {
     if (!part.read(stream))
         stream->status = STATUS_MISUSE;
 }
 
 template <class T>
-static __forceinline void write_part(Stream *stream, T &part)
+static inline void write_part(Stream *stream, T &part)
 {
     if (!part.write(stream))
         stream->status = STATUS_MISUSE;
 }
 
 // A text written: its length, then its characters
-static __forceinline void write_name(Stream *stream, const char *text)
+static inline void write_name(Stream *stream, const char *text)
 {
     if (text) {
         int length = strlen(text);

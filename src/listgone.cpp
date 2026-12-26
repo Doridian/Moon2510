@@ -4,7 +4,7 @@
 #include "array.h"
 #include "collection.h"
 
-__forceinline void destruct(ListTextArray *array)
+inline void destruct(ListTextArray *array)
 {
     set_vftable(array, &ListTextArray::vftable);
     if (array->elements) {

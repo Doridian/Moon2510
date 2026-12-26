@@ -41,7 +41,7 @@ public:
     // line. The game's holders call it as `if (slot) slot->give_up();`. The
     // second null test, which `delete this` makes, isn't in the original's code:
     // its compiler knows the answer.
-    __forceinline int give_up()
+    inline int give_up()
     {
         if (--references == 0) {
             if (flags & 1)
@@ -72,7 +72,7 @@ inline void release(CountedObject *object)
 
 // A slot that holds an object, as its constructor makes it
 template <class T>
-static __forceinline void start(T *&slot, CountedObject *object)
+static inline void start(T *&slot, CountedObject *object)
 {
     slot = (T *)object;
     if (slot)
@@ -82,7 +82,7 @@ static __forceinline void start(T *&slot, CountedObject *object)
 // A slot that holds an object: let go of, and set to another whose reference
 // it takes over (the null object, which each file has its own of)
 template <class T>
-static __forceinline void let_go(T *&slot)
+static inline void let_go(T *&slot)
 {
     if (slot)
         ((CountedObject *)slot)->give_up();
@@ -90,7 +90,7 @@ static __forceinline void let_go(T *&slot)
 
 // An array of them, from the last, as its destructor does
 template <class T>
-__forceinline void let_go_all(T **slots, int count)
+inline void let_go_all(T **slots, int count)
 {
     slots += count;
     do {
@@ -99,7 +99,7 @@ __forceinline void let_go_all(T **slots, int count)
 }
 
 template <class T>
-static __forceinline void clear(T *&slot, CountedObject *none)
+static inline void clear(T *&slot, CountedObject *none)
 {
     let_go(slot);
     slot = (T *)none;
@@ -157,7 +157,7 @@ public:
     void destruct();                    // the destructor: back to its root's vtable
     int release_reference();            // a reference given up: how many are left
     // The same, inline: the last deletes it
-    __forceinline void give_up()
+    inline void give_up()
     {
         if (--references == 0)
             deleting_destructor(1);
@@ -177,8 +177,8 @@ public:
     Counted *construct();               // the constructor: 1 reference
     void destruct();                    // the destructor
     int release_reference();            // a reference given up: the last deletes it; how many are left
-    __forceinline int more() { return ++references; }  // a reference taken
-    __forceinline int less()            // the same as release_reference, inline
+    inline int more() { return ++references; }         // a reference taken
+    inline int less()                   // the same as release_reference, inline
     {
         int left = --references;
         if (left == 0)
@@ -193,18 +193,18 @@ public:
 // constructor of its own adds to the list as the program starts,
 // src/kinds.cpp)
 struct ObjectMaker {
-    __forceinline void add(unsigned kind, int size, CountedObject *(__cdecl *make)());
+    inline void add(unsigned kind, int size, CountedObject *(*make)());
 
     ObjectMaker *next;                  // the next
     unsigned kind;                      // the kind (what slot 0 gives)
     int size;                           // the object's size, which nothing here reads
-    CountedObject *(__cdecl *make)();       // makes one, empty
+    CountedObject *(*make)();               // makes one, empty
 };
 
 // The list, the last added first
 extern "C" ObjectMaker *g_object_kinds;
 
-__forceinline void ObjectMaker::add(unsigned kind, int size, CountedObject *(__cdecl *make)())
+inline void ObjectMaker::add(unsigned kind, int size, CountedObject *(*make)())
 {
     this->kind = kind;
     next = g_object_kinds;

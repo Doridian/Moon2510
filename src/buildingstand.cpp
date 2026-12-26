@@ -14,23 +14,23 @@
 
 extern "C" BYTE g_tunnel_tile_looks[256][256];  // by tile the tunnels' look; 'A' where none
 
-extern "C" void __stdcall spread_footprint(unsigned bits, unsigned __int64 *joined);
-extern "C" int __stdcall is_flat_enough(const int *corners);
+extern "C" void spread_footprint(unsigned bits, unsigned __int64 *joined);
+extern "C" int is_flat_enough(const int *corners);
 
 // A cell of a footprint with a cell more on each side, by its bit
-static __forceinline int has_cell(unsigned __int64 rows, int down, int along)
+static inline int has_cell(unsigned __int64 rows, int down, int along)
 {
     return (((unsigned __int64)1 << (45 - down * 8 - along)) & rows) != 0;
 }
 
-static __forceinline int is_inside(const RECT &edges, int x, int y)
+static inline int is_inside(const RECT &edges, int x, int y)
 {
     return x >= edges.left && x < edges.right && y >= edges.top && y < edges.bottom;
 }
 
 // Whether a vehicle can be on a tile: no building there, and its ground one
 // they can drive on
-static __forceinline int is_open(const Position &point)
+static inline int is_open(const Position &point)
 {
     unsigned tile = g_tiles[point.y >> 8][point.x >> 8];
     if (((BYTE)(tile >> ((BYTE)point.z * 3 + 12)) & 7) == 4)
@@ -45,8 +45,8 @@ static __forceinline int is_open(const Position &point)
 
 // Whether none is on the tile already, or it's of no matter: even_taken, or it's
 // the tile the one that asks stands on itself
-static __forceinline int is_free(int x, int y, int even_taken, int has_own_tile,
-                                 const Position *own_tile)
+static inline int is_free(int x, int y, int even_taken, int has_own_tile,
+                          const Position *own_tile)
 {
     unsigned tile = g_tiles[y][x];
     if (!(tile & 0x7000) && (tile & 15) != 5)
@@ -56,7 +56,7 @@ static __forceinline int is_free(int x, int y, int even_taken, int has_own_tile,
 }
 
 // Whether a building stands on a tile beside, over 0x30 higher or lower
-static __forceinline int is_uneven(int x, int y, int height, Held<Building> &found)
+static inline int is_uneven(int x, int y, int height, Held<Building> &found)
 {
     if ((g_tiles[y][x] & 0x7000) != 0x4000)
         return 0;
@@ -71,10 +71,10 @@ static __forceinline int is_uneven(int x, int y, int height, Held<Building> &fou
 // Whether each tile it would stand on is free: dry and even enough ground, none
 // on it, not near another building's door. A mine stands on resources, of which
 // has_resources says whether there are any; the others can't
-static __forceinline int ground_is_free(Building *building, const Position *position,
-                                        unsigned __int64 rows, int left, int up,
-                                        const RECT &edges, int even_taken, int has_own_tile,
-                                        const Position *own_tile, int is_mine, int &has_resources)
+static inline int ground_is_free(Building *building, const Position *position,
+                                 unsigned __int64 rows, int left, int up,
+                                 const RECT &edges, int even_taken, int has_own_tile,
+                                 const Position *own_tile, int is_mine, int &has_resources)
 {
     int down;
     int along;
@@ -106,9 +106,9 @@ static __forceinline int ground_is_free(Building *building, const Position *posi
 
 // The same of the tunnels under a tunnel's entrance: dug if it's put down there,
 // else such as can be dug
-static __forceinline int tunnels_are_free(const Position *position, unsigned __int64 rows,
-                                          int left, int up, const RECT &edges, int has_own_tile,
-                                          const Position *own_tile)
+static inline int tunnels_are_free(const Position *position, unsigned __int64 rows,
+                                   int left, int up, const RECT &edges, int has_own_tile,
+                                   const Position *own_tile)
 {
     int down;
     int along;
@@ -132,8 +132,8 @@ static __forceinline int tunnels_are_free(const Position *position, unsigned __i
 }
 
 // Where a point of its mesh is, a door's, as it stands at x and y; 0 if it has none
-static __forceinline int door_at(Building *building, int slot, int direction, WORD x, WORD y,
-                                 int z, Position &door)
+static inline int door_at(Building *building, int slot, int direction, WORD x, WORD y,
+                          int z, Position &door)
 {
     Position offset(0, 0, 0);
     building->mesh->point_of_slot(slot, direction << 6, &offset);
@@ -147,9 +147,9 @@ static __forceinline int door_at(Building *building, int slot, int direction, WO
 
 // Where vehicles come out of it, by its kind: at one place, or at two; a
 // tunnel's entrance on the surface and below. 0 if there's rock below
-static __forceinline int find_doors(Building *building, int kind, const Position *position,
-                                    int direction, Position &first, Position &second,
-                                    int &has_first, int &has_second)
+static inline int find_doors(Building *building, int kind, const Position *position,
+                             int direction, Position &first, Position &second,
+                             int &has_first, int &has_second)
 {
     WORD x = position->x * 256 + 128;
     WORD y = position->y * 256 + 128;
@@ -184,9 +184,9 @@ static __forceinline int find_doors(Building *building, int kind, const Position
 }
 
 // Whether the tiles about it have no building much higher or lower
-static __forceinline int is_level_about(const Position *position, unsigned __int64 around,
-                                        int left, int up, const RECT &edges, int height,
-                                        Held<Building> &found)
+static inline int is_level_about(const Position *position, unsigned __int64 around,
+                                 int left, int up, const RECT &edges, int height,
+                                 Held<Building> &found)
 {
     int down;
     int along;
@@ -205,7 +205,7 @@ static __forceinline int is_level_about(const Position *position, unsigned __int
 }
 
 // Whether vehicles can drive on its door's tile, with the ground levelled round it
-static __forceinline int is_level_at_door(const Position &door, const RECT &tiles, int height)
+static inline int is_level_at_door(const Position &door, const RECT &tiles, int height)
 {
     int x = door.x >> 8;
     int y = door.y >> 8;

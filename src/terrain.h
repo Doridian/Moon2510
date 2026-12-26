@@ -68,18 +68,18 @@ union StoredFloat {
 };
 // (a union's copy is only a conversion to gcc, and one from a
 // float's expression to double and back is none)
-__forceinline float rounded(double value) { return in_memory((float)value); }
+inline float rounded(double value) { return in_memory((float)value); }
 
 // Three added in this order, which the last bit shows: a statement each, or VC6
 // adds them in its own
-__forceinline double added(double a, double b, double c)
+inline double added(double a, double b, double c)
 {
     double sum = a;
     sum += b;
     sum += c;
     return sum;
 }
-__forceinline double added(double a, double b, double c, double d)
+inline double added(double a, double b, double c, double d)
 {
     double sum = added(a, b, c);
     sum += d;
@@ -87,7 +87,7 @@ __forceinline double added(double a, double b, double c, double d)
 }
 
 // The same for a product
-__forceinline double multiplied(double a, double b, double c)
+inline double multiplied(double a, double b, double c)
 {
     double product = a;
     product *= b;
@@ -96,7 +96,7 @@ __forceinline double multiplied(double a, double b, double c)
 }
 
 // The layer the current view looks at: 0 the surface, else the tunnels
-__forceinline int view_layer()
+inline int view_layer()
 {
     return g_camera_records.elements[g_drawn_view_list[g_view_index].camera_index].layer;
 }
@@ -280,7 +280,7 @@ extern "C" int g_graph_mesh_snow;       // set with the snow: draw reads it
 // the renderer can draw a vertex's fog: without that set_fog_mode makes it 1
 extern "C" int g_fog_mode;
 extern "C" int g_fog_mode_2_as_1;       // makes mode 2 count as 1 too
-extern "C" void __stdcall set_fog_mode(int mode);   // the mode it's to have
+extern "C" void set_fog_mode(int mode);             // the mode it's to have
 
 // A setting on, off, and as it is, by its number:
 enum {
@@ -297,9 +297,9 @@ enum {
     GRAPH_RESOURCES = 12,
     GRAPH_MIPMAP_LEVEL = 13             // the textures are uploaded again
 };
-extern "C" void __stdcall switch_graph_on(int setting);
-extern "C" void __stdcall switch_graph_off(int setting);
-extern "C" int __stdcall graph_setting(int setting);
+extern "C" void switch_graph_on(int setting);
+extern "C" void switch_graph_off(int setting);
+extern "C" int graph_setting(int setting);
 // The fog of war's mode as the current view has it: in the tunnels, or with
 // g_fog_mode_2_as_1 set, 1 for 2
 extern "C" int shown_fog_mode();
@@ -327,7 +327,7 @@ static Texture *const g_null_texture_terrain = 0;  // no texture
 
 // They're loaded, all but the arrows', the kinds' and the resources', for a
 // level with this tile set. Always 1.
-extern "C" int __stdcall load_terrain_textures(const char *tiles);
+extern "C" int load_terrain_textures(const char *tiles);
 // The ground drawn, if it's to be. Those three are loaded the first time
 // they're shown.
 extern "C" void draw_ground();
@@ -342,10 +342,10 @@ extern "C" void draw_water();
 // The lava drawn, in a level that has it for water
 extern "C" void draw_lava();
 // Whether two cells are lit the same
-extern "C" int __stdcall are_lit_alike(const CellLook *a, const CellLook *b);
+extern "C" int are_lit_alike(const CellLook *a, const CellLook *b);
 // A point of the map (in tiles) as the camera sees it: x and y on the
 // screen, in pixels, and how deep it is
-extern "C" void __stdcall project_point(ScreenPoint *point, float x, float y, float z);
+extern "C" void project_point(ScreenPoint *point, float x, float y, float z);
 
 // The terrain's start and its end; the search for the cell under the mouse
 extern "C" int start_terrain();
@@ -355,7 +355,7 @@ extern "C" void stop_finding_tile_under_mouse();
 
 // A point on the screen
 struct ScreenPosition {
-    __forceinline void take(const ScreenPosition &other)
+    inline void take(const ScreenPosition &other)
     {
         parts[0] -= other.parts[0];
         parts[1] -= other.parts[1];
@@ -365,8 +365,8 @@ struct ScreenPosition {
 };
 // Whether a point is in a triangle. One that goes the other way round than
 // front asks for has none.
-extern "C" int __stdcall is_in_triangle(const ScreenPosition *a, const ScreenPosition *b,
-                                        const ScreenPosition *c, const ScreenPosition *point, int front);
+extern "C" int is_in_triangle(const ScreenPosition *a, const ScreenPosition *b,
+                              const ScreenPosition *c, const ScreenPosition *point, int front);
 
 // A light of a tunnel's cell (0x18 bytes)
 struct TunnelLight {
@@ -407,8 +407,8 @@ extern "C" float g_draw_distance;       // Graph.DrawDistance, in tiles
 // The cells seen from one on, each looked at from a seen one beside it: the
 // surface's, the ground and the water; and the tunnels', all at 8 tiles. 0
 // if the first isn't seen, else 1.
-extern "C" int __stdcall find_seen_surface(WORD x, BYTE y);
-extern "C" int __stdcall find_seen_tunnels(WORD x, BYTE y);
+extern "C" int find_seen_surface(WORD x, BYTE y);
+extern "C" int find_seen_tunnels(WORD x, BYTE y);
 // The frame's cells: the ones in sight found, the arrays made as large, and
 // each cell's fog of war, shadow and ground light. 0 with none.
 extern "C" int prepare_seen_cells();
@@ -416,15 +416,15 @@ extern "C" int prepare_seen_cells();
 // The lights put on the cells in sight, places in 1/256 of a tile. Around a
 // place on the map, as bright as given there, out to 5 cells, or 2 in the
 // tunnels:
-extern "C" void __stdcall add_ground_light(int x, int y, const LightColour *color, float bright);
-extern "C" void __stdcall add_tunnel_light(int x, int y, const LightColour *color, float bright);
+extern "C" void add_ground_light(int x, int y, const LightColour *color, float bright);
+extern "C" void add_tunnel_light(int x, int y, const LightColour *color, float bright);
 // Around a point in the air:
-extern "C" void __stdcall add_light_from_height(int x, int y, int z, float red, float green, float blue);
+extern "C" void add_light_from_height(int x, int y, int z, float red, float green, float blue);
 // Along a line, added to what's there:
-extern "C" void __stdcall add_light_line(int x1, int y1, int x2, int y2, float red, float green,
-                                         float blue);
+extern "C" void add_light_line(int x1, int y1, int x2, int y2, float red, float green,
+                               float blue);
 // The light at a cell: the water's or the ground's, whichever is above,
 // and the lights put on it
-extern "C" void __stdcall light_at(int x, int y, LightColour *color);
+extern "C" void light_at(int x, int y, LightColour *color);
 
 #endif

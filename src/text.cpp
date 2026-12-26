@@ -33,14 +33,14 @@ enum {
     TEXT_EDITED = 0x100
 };
 
-__forceinline int size_of(char offset) { return offset < 0 ? -offset : offset; }
+inline int size_of(char offset) { return offset < 0 ? -offset : offset; }
 
 // --- a character ------------------------------------------------------------------------
 
 // A character drawn by Windows put in pixels, the bits that are set in this
 // colour. The bits' rows are padded to 4 bytes and go up.
-static __forceinline void put_bits(DWORD *row, int across, const BYTE *bits, int width, int height,
-                                   int bits_width, DWORD color)
+static inline void put_bits(DWORD *row, int across, const BYTE *bits, int width, int height,
+                            int bits_width, DWORD color)
 {
     for (int i = 0; i < height; i++) {
         for (int j = 0; j < width; j++) {
@@ -235,11 +235,11 @@ ScreenPicture *GameFont::draw_character(DWORD character, int x, int y, const REC
 
 // --- the size of a text -----------------------------------------------------------------
 
-__forceinline int larger(int first, int second) { return first > second ? first : second; }
+inline int larger(int first, int second) { return first > second ? first : second; }
 
 // A paragraph's mark, from after its "<p": the side the picture's on (left,
 // right, or two more), and three numbers
-__forceinline int is_paragraph(const WCHAR *mark)
+inline int is_paragraph(const WCHAR *mark)
 {
     WCHAR side, f, r, i, end;
     int first, second, third;
@@ -254,8 +254,8 @@ __forceinline int is_paragraph(const WCHAR *mark)
 // low 12 bits and ends in the next 10. above, if it isn't 0: how much of the
 // line is above where its characters stand. own: the font it starts in, and
 // out, the one it ends in.
-extern "C" SIZE __stdcall measure_line(const WCHAR *text, unsigned flags, GameFont *font,
-                                       int *, int *at, int *above, GameFont **own)
+extern "C" SIZE measure_line(const WCHAR *text, unsigned flags, GameFont *font,
+                             int *, int *at, int *above, GameFont **own)
 {
     LocalText style;
     int start = 0;
@@ -439,7 +439,7 @@ extern "C" SIZE __stdcall measure_line(const WCHAR *text, unsigned flags, GameFo
     return size;
 }
 
-__forceinline void add_line(TextLineArray *lines, const SIZE &size, int start, int length)
+inline void add_line(TextLineArray *lines, const SIZE &size, int start, int length)
 {
     int last = lines->count;
     lines->set_size(last + 1, -1, 1);
@@ -454,8 +454,8 @@ __forceinline void add_line(TextLineArray *lines, const SIZE &size, int start, i
 // wider than this are broken at the last space that lets them fit, or the
 // first there is. A paragraph with a picture is one line, up to its "<p/>".
 // A mark that starts as one's and isn't ends the text.
-extern "C" SIZE __stdcall measure_lines(const WCHAR *text, unsigned flags, GameFont *font,
-                                        int width, TextLineArray *lines)
+extern "C" SIZE measure_lines(const WCHAR *text, unsigned flags, GameFont *font,
+                              int width, TextLineArray *lines)
 {
     LocalText line;
     LocalText part;
@@ -548,8 +548,8 @@ extern "C" SIZE __stdcall measure_lines(const WCHAR *text, unsigned flags, GameF
 // A text's size. at, for an edited one: in, the character asked for; out,
 // where it starts and ends in its line, and the line in the high 10 bits.
 // Its lines and the line it's in are kept from one call to the next.
-extern "C" SIZE __stdcall measure_text(const WCHAR *text, unsigned flags, GameFont *font,
-                                       int width, int *at)
+extern "C" SIZE measure_text(const WCHAR *text, unsigned flags, GameFont *font,
+                             int width, int *at)
 {
     static LocalLines lines;
     int unused = 0;

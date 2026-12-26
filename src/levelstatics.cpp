@@ -13,7 +13,7 @@
 #include "resize.h"
 #include "region.h"
 
-extern "C" int __stdcall is_number_below(const unsigned *a, unsigned b);
+extern "C" int is_number_below(const unsigned *a, unsigned b);
 
 extern "C" const Vftable DAT_00746720;      // words' arrays'
 
@@ -27,7 +27,7 @@ class SortedTileArray : public WordArray {
 public:
     static const Vftable vftable;
 
-    int (__stdcall *is_before)(const unsigned *a, unsigned b);  // whether a comes first
+    int (*is_before)(const unsigned *a, unsigned b);            // whether a comes first
 };
 
 extern "C" TileTable g_tile_table;          // the terrain's tiles
@@ -38,7 +38,7 @@ extern "C" NumberArray g_map_surfaces_changed;  // and which of them are held
 extern "C" SortedTileArray g_map_tiles_to_draw;
 
 template <class A>
-static __forceinline void make_empty(A *array, const Vftable *table)
+static inline void make_empty(A *array, const Vftable *table)
 {
     set_vftable(array, table);
     array->elements = 0;
@@ -48,15 +48,15 @@ static __forceinline void make_empty(A *array, const Vftable *table)
 }
 
 // A reference given up; `delete` on the last tests it again
-static __forceinline void give_up(Counted *element)
+static inline void give_up(Counted *element)
 {
     if (--element->references == 0)
         if (element)
             element->deleting_destructor(1);
 }
 
-static __forceinline void destruct_elements(DWORD *, int) {}
-static __forceinline void destruct_elements(DWORD **, int) {}
+static inline void destruct_elements(DWORD *, int) {}
+static inline void destruct_elements(DWORD **, int) {}
 
 extern "C" BYTE g_ended_mean_statics;  // whether they've ended
 
@@ -78,7 +78,7 @@ extern "C" void destruct_flight_means()
     }
 }
 
-static __forceinline void set_bounds(Mean &mean, int least, int first, int count)
+static inline void set_bounds(Mean &mean, int least, int first, int count)
 {
     mean.least = least;
     mean.mean = first;

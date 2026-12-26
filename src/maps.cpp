@@ -20,7 +20,7 @@ extern "C" int g_is_one_level_file;     // whether one is
 enum { NAME_LND = 0x1301, NAME_MIS = 0x1302 };
 
 // A file opened by its id in the index, or 0 without the memory
-static __forceinline IndexedFile *open(const GUID *id)
+static inline IndexedFile *open(const GUID *id)
 {
     IndexedFile *stream = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
     return stream ? stream->construct_by_id(id, MODE_READ | 0x6000) : 0;
@@ -30,7 +30,7 @@ static __forceinline IndexedFile *open(const GUID *id)
 
 // The version asked for in a number's high word taken off it: whether it's
 // the file's
-static __forceinline bool same_version(unsigned magic, unsigned &version)
+static inline bool same_version(unsigned magic, unsigned &version)
 {
     if (version & 0xffff0000) {
         if ((version & 0xffff0000) != (magic & 0xffff0000))
@@ -44,8 +44,8 @@ static __forceinline bool same_version(unsigned magic, unsigned &version)
 // the levels there are, or 1 to 3 a tunnel of 64 by 80 tiles. number is the
 // player who sees it from the start. The players its header has starting
 // points for are made unless they're there. 1 if it worked.
-extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned version, int index,
-                                       int number)
+extern "C" int LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned version, int index,
+                             int number)
 {
     int loaded = 0;
     MissionHeader header;
@@ -138,7 +138,7 @@ end:
 }
 
 // The current level's number, or -1
-static __forceinline int current_number()
+static inline int current_number()
 {
     for (int i = 0; i < 4; i++)
         if (g_levels[i] == g_current_level)
@@ -148,8 +148,8 @@ static __forceinline int current_number()
 
 // port/platform/files.h: a map's two files take their places together, or
 // neither does
-extern "C" void __stdcall moon_files_together();
-extern "C" int __stdcall moon_files_placed();
+extern "C" void moon_files_together();
+extern "C" int moon_files_placed();
 
 // 1 if they did. If not, the level and the index have the old land again
 static int place_map(Level *level, const GUID &old_land, const char *land)
@@ -166,7 +166,7 @@ static int place_map(Level *level, const GUID &old_land, const char *land)
 
 // The current level written as a mission of this name, under an id or a new
 // one, and its land beside it, under the name it had or the mission's
-extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigned version)
+extern "C" int SaveMisAndLnd(const char *name, const GUID *id, unsigned version)
 {
     ByteText land;
     land.init();
@@ -237,7 +237,7 @@ int save_map(const char *name)
 }
 
 // A land alone, as the surface; 1 if it worked
-extern "C" int __stdcall LoadLnd(const GUID *id, unsigned version)
+extern "C" int LoadLnd(const GUID *id, unsigned version)
 {
     ObjectStream stream;
     stream.construct_on(open(id));

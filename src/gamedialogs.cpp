@@ -30,7 +30,7 @@ extern "C" BYTE g_construction_dialog_message_statics, g_researches_dialog_messa
         drop_text(text);                                                      \
     }
 
-static __forceinline Button *new_button()
+static inline Button *new_button()
 {
     Button *button = (Button *)allocate_cleared(sizeof *button);
     return button ? button->construct() : 0;
@@ -70,7 +70,7 @@ static __forceinline Button *new_button()
 
 // All the money of the player whose part is shown: that of each of its
 // parts with labs
-static __forceinline int all_money()
+static inline int all_money()
 {
     Player *player = g_interface->get_part()->player;
     int money = 0;
