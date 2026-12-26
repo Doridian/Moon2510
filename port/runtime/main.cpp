@@ -108,8 +108,6 @@ static void write_first_settings()
         unsigned number;
         const char *text;               // or null
     } settings[] = {
-        {"Graphics\\Default", "RendererType", 1, 0},
-        {"Graphics\\Default", "Renderer", 0, "OpenGL Hardware"},
         {"Graphics\\Default", "BitDepth", 32, 0},
         {"Intro", "ShowOnStart", 0, 0},                 // there are no films yet
         {"Interface", "AllFontsAtStart", 1, 0},
@@ -135,7 +133,7 @@ static void write_first_settings()
 
 static const char usage[] =
     "moon2510 [--install DIR] [--size WxH|fit] [--window|--fullscreen] [--frames N]\n"
-    "         [--renderer opengl|vulkan] [--anti-aliasing off|2|4|8]\n"
+    "         [--anti-aliasing off|2|4|8]\n"
     "         [--texture-filtering standard|2|4|8|16] [--texture-detail standard|full]\n"
     "         [--own-pictures on|off] [--own-sounds on|off]\n"
     "  --install     where Lost Souls is (it's only read); else $MOON_INSTALL, or this\n"
@@ -146,9 +144,7 @@ static const char usage[] =
     "  --frames      so many a second, 20 to 240: 20 are the original's. 0, as it is\n"
     "                without this: as many as the monitor shows. The game's speed is\n"
     "                the same with any\n"
-    "  --renderer    what draws: vulkan, as it is without this where the graphics\n"
-    "                card has it; or opengl, the original's own\n"
-    "  Only with vulkan, and off without these:\n"
+    "  Off without these:\n"
     "  --anti-aliasing      smooth edges, by so many samples a pixel\n"
     "  --texture-filtering  sharper ground into the distance, 16 the most\n"
     "  --texture-detail     full: every texture at its largest at once\n"
@@ -172,7 +168,6 @@ struct Asked {
     int whole;                          // -1: as it was
     int frames;                         // -1: as it was; 0: as many as the monitor shows
     const char *host, *join, *name;     // a network game, or null
-    std::string renderer;               // "": as it was
     std::vector<std::pair<std::string, std::string>> options;   // the picture's, port/render/options.h
 };
 
@@ -189,8 +184,6 @@ static bool read_arguments(int *count, char ***arguments, Asked *asked)
         else if (!strcmp(*at, "--frames") && at[1] && (atoi(at[1]) >= LEAST_FRAMES || !strcmp(at[1], "0"))
                  && atoi(at[1]) <= MOST_FRAMES)
             asked->frames = atoi(*++at);
-        else if (!strcmp(*at, "--renderer") && at[1] && (!strcmp(at[1], "opengl") || !strcmp(at[1], "vulkan")))
-            asked->renderer = *++at;
         else if (render::Options tried = {}; at[1] && render::set_option(&tried, *at + 2, at[1])) {
             asked->options.push_back({*at + 2, at[1]});
             at++;
@@ -225,10 +218,6 @@ static DisplaySettings display_asked_for(const Asked &asked)
         settings.whole_screen = asked.whole != 0;
     if (asked.frames >= 0)
         settings.frames = asked.frames;
-    if (!asked.renderer.empty()) {
-        settings.vulkan = asked.renderer == "vulkan";
-        settings.only_with_card = false;
-    }
     for (const auto &one : asked.options)
         render::set_option(&settings.picture, one.first.c_str(), one.second.c_str());
     return settings;
@@ -292,7 +281,7 @@ int main(int count, char **arguments)
         puts("Moon2510 " MOON_VERSION);
         return 0;
     }
-    Asked asked = {getenv("MOON_INSTALL"), "", -1, -1, 0, 0, 0, "", {}};
+    Asked asked = {getenv("MOON_INSTALL"), "", -1, -1, 0, 0, 0, {}};
     if (!read_arguments(&count, &arguments, &asked)) {
         fputs(usage, stderr);
         return 2;
@@ -330,8 +319,7 @@ int main(int count, char **arguments)
         return 2;
     if (asked.join)
         asked.join = invite;
-    // The game has no standard input, and reads it as the renderer starts
-    // (src/opengl.cpp's scanf): never the terminal's
+    // The game has no standard input: never the terminal's
     if (!freopen("/dev/null", "r", stdin))
         fclose(stdin);
     static std::string listens;

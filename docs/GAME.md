@@ -1645,11 +1645,14 @@ bits of +0x15a are none of 8 to 11; ours has what's in their slots then.
 The equivalents: 0x560cc0, 0x56b380 and 0x56b5f0 store the stream calls'
 unused results elsewhere; 0x55fd50 walks the cells as 0x5640a0 does.
 
-## The renderer's interface and the OpenGL backend
+## The renderer's interface and the original's OpenGL backend
 
 `src/renderer.h` is the renderer's interface (docs/RENDERER.md has it slot by
-slot), `src/opengl.cpp` the OpenGL backend, `src/openglprocs.h` the table of
-OpenGL's functions (`g_OpenGLProcs`): 51 functions, 32 matching.
+slot). The OpenGL backend was decompiled too, 51 functions, 32 matching, and was the
+port's first renderer until December 2026 (`src/opengl.cpp`, `src/openglprocs.h`). What
+of it is the game's rather than OpenGL's is still in use: the vertices' transforms and light
+are `src/meshproject.cpp`, the ground `src/grounddraw.cpp`. The rest gave way to
+`port/render/` (docs/PORT.md, "Vulkan").
 
 The interface isn't a class. It's a table of global function pointers,
 0x9fe170 to 0x9fe33c, all `__stdcall`, which the start of each backend fills

@@ -41,7 +41,7 @@ bool VulkanDevice::make_instance(std::string *why)
 {
     uint32_t version = 0;
     if (!find_library_calls() || vkEnumerateInstanceVersion(&version) != VK_SUCCESS) {
-        *why = "there's no Vulkan library";
+        *why = "the Vulkan library is not installed";
         return false;
     }
     if (version < VK_API_VERSION_1_3) {
@@ -53,7 +53,7 @@ bool VulkanDevice::make_instance(std::string *why)
     about.apiVersion = VK_API_VERSION_1_3;
     const char *of_window = surface_extension();
     if (!of_window) {
-        *why = "there's no window for it";
+        *why = "there is no window that Vulkan can draw on";
         return false;
     }
     std::vector<const char *> extensions = {VK_KHR_SURFACE_EXTENSION_NAME, of_window};
@@ -87,8 +87,10 @@ bool VulkanDevice::make_instance(std::string *why)
     }
     make.enabledExtensionCount = (uint32_t)extensions.size();
     make.ppEnabledExtensionNames = extensions.data();
-    if (vkCreateInstance(&make, nullptr, &instance) != VK_SUCCESS) {
-        *why = "Vulkan makes no instance for this window system";
+    VkResult made = vkCreateInstance(&make, nullptr, &instance);
+    if (made != VK_SUCCESS) {
+        *why = made == VK_ERROR_INCOMPATIBLE_DRIVER ? "there is no graphics driver with Vulkan"
+                                                    : "Vulkan can't be started (error " + std::to_string(made) + ")";
         return false;
     }
     if (!find_instance_calls(instance)) {
@@ -128,14 +130,15 @@ static bool has_swapchains(VkPhysicalDevice card)
 }
 
 // The best kind of card there is that can do all that's needed, its first queue that can
-bool VulkanDevice::choose_card(std::string *why, bool only_card)
+bool VulkanDevice::choose_card(std::string *why)
 {
     uint32_t count = 0;
     vkEnumeratePhysicalDevices(instance, &count, nullptr);
     std::vector<VkPhysicalDevice> cards(count);
     vkEnumeratePhysicalDevices(instance, &count, cards.data());
     int best = -1;
-    *why = count ? "no card here can draw on this window by Vulkan 1.3" : "there's no card with a Vulkan driver";
+    *why = count ? "no graphics card can draw on this window with Vulkan 1.3"
+                 : "there is no graphics card with a Vulkan driver";
     for (VkPhysicalDevice one : cards) {
         VkPhysicalDeviceProperties2 about = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
         vkGetPhysicalDeviceProperties2(one, &about);
@@ -150,8 +153,6 @@ bool VulkanDevice::choose_card(std::string *why, bool only_card)
         int rank = type == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? 3
             : type == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU ? 2
             : type == VK_PHYSICAL_DEVICE_TYPE_CPU ? 0 : 1;
-        if (!rank && only_card)
-            continue;
         uint32_t families = 0;
         vkGetPhysicalDeviceQueueFamilyProperties(one, &families, nullptr);
         std::vector<VkQueueFamilyProperties> queues(families);
@@ -170,8 +171,7 @@ bool VulkanDevice::choose_card(std::string *why, bool only_card)
     if (best < 0)
         return false;
     vkGetPhysicalDeviceMemoryProperties(card, &memories);
-    // OpenGL's window has 24 bits of depth, and the same card gives the same
-    // depths then; where there are none, a float has them too
+    // The original's window has 24 bits of depth; where there are none, a float has them too
     static const struct { VkFormat format; VkImageAspectFlags aspect; } depths[] = {
         {VK_FORMAT_X8_D24_UNORM_PACK32, VK_IMAGE_ASPECT_DEPTH_BIT},
         {VK_FORMAT_D24_UNORM_S8_UINT, VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT},
@@ -446,9 +446,9 @@ bool VulkanDevice::make_shown_pipeline(VkFormat format)
     return shown != VK_NULL_HANDLE;
 }
 
-bool VulkanDevice::open(std::string *why, bool only_card)
+bool VulkanDevice::open(std::string *why)
 {
-    if (!make_instance(why) || !make_surface(why) || !choose_card(why, only_card))
+    if (!make_instance(why) || !make_surface(why) || !choose_card(why))
         return false;
     static const uint32_t one_white = 0xffffffff;
     if (!make_device() || !make_layouts() || !make_submissions() || !make_scene_pipelines()
@@ -514,10 +514,10 @@ VulkanDevice::~VulkanDevice()
     }
 }
 
-Device *open_vulkan(std::string *why, bool only_card)
+Device *open_vulkan(std::string *why)
 {
     VulkanDevice *device = new VulkanDevice;
-    if (device->open(why, only_card))
+    if (device->open(why))
         return device;
     delete device;
     return nullptr;

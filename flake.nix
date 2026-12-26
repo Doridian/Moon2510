@@ -3,14 +3,14 @@
 {
   description = "Moon2510's build environment";
 
-  # Unstable, for its glibc: the program loads the system's OpenGL and Vulkan
+  # Unstable, for its glibc: the program loads the system's Vulkan
   # drivers, which on NixOS need one at least as new as the system's
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
   outputs = { nixpkgs, ... }:
     let
       pkgs = nixpkgs.legacyPackages.x86_64-linux;
-      linked = [ pkgs.freetype pkgs.libGL pkgs.sdl3 pkgs.zlib ];
+      linked = [ pkgs.freetype pkgs.sdl3 pkgs.zlib ];
       # Looked for as the program runs, and done without where they aren't
       opened = [ pkgs.vulkan-loader ];
     in

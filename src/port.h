@@ -30,9 +30,8 @@ extern "C" void moon_give_up_file(void *file);
 #include <stdint.h>
 #define SHOWN_ADDRESS(pointer) ((unsigned)(uintptr_t)(pointer))
 
-// Whether pictures are the original's own by OpenGL, to be compared with them,
-// not as its Direct3D has them (src/opengl.cpp), and its windows without what the
-// port adds to them: MOON_ORIGINAL_PIXELS is set
+// Whether pictures and windows are to be compared with the original's: no fog, which its
+// OpenGL hadn't, and none of what the port adds to the windows: MOON_ORIGINAL_PIXELS is set
 extern "C" int original_pixels();
 // Whether the landscapes look as the original has them, by its two slips: a light file
 // read no further than its first table of four numbers (src/terrainlight.cpp), and the

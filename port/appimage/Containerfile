@@ -7,7 +7,7 @@ FROM docker.io/library/almalinux:8.10@sha256:768bedc30fe0a536adb0a65d2eddb7caad3
 # (the i686 ones: tools/port.py asks the compiler how the original's 32 bits lay things out)
 RUN dnf -y --setopt=install_weak_deps=0 --enablerepo=powertools install gcc-toolset-14-gcc-c++ \
         glibc-devel.i686 gcc-toolset-14-libstdc++-devel.x86_64 gcc-toolset-14-libstdc++-devel.i686 \
-        mesa-libGL-devel freetype-devel zlib-devel pkgconf-pkg-config file \
+        freetype-devel zlib-devel pkgconf-pkg-config file \
         liberation-sans-fonts liberation-mono-fonts \
         cmake ninja-build meson libX11-devel libXcursor-devel libXext-devel libXfixes-devel libXi-devel \
         libXrandr-devel libXScrnSaver-devel libXtst-devel libxkbcommon-devel mesa-libEGL-devel wayland-devel \

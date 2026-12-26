@@ -705,7 +705,7 @@ static inline void keep_time(__int64 time)
 }
 
 // The screen drawn. still: the time doesn't go on in it
-// port/platform/: whether OpenGL is this thread's. The ticks' draws too, for the
+// port/platform/: whether this thread draws. The ticks' draws too, for the
 // progress of a level a script loads, and nothing is seen of it in the original
 bool moon_draws_here();
 void moon_draw_minimap();               // the map view, for this frame (port/runtime/minimap.cpp)

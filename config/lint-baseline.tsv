@@ -46,7 +46,6 @@ bugprone-branch-clone	src/marks.cpp	5
 bugprone-branch-clone	src/misbody.cpp	1
 bugprone-branch-clone	src/mounts.cpp	1
 bugprone-branch-clone	src/natives_count.cpp	1
-bugprone-branch-clone	src/opengl.cpp	1
 bugprone-branch-clone	src/pages.cpp	1
 bugprone-branch-clone	src/production.cpp	1
 bugprone-branch-clone	src/profiles.cpp	1
@@ -161,7 +160,7 @@ clang-analyzer-cplusplus.NewDelete	port/platform/game_method.cpp	1
 clang-analyzer-cplusplus.StringChecker	port/harness/pictures.cpp	1
 clang-analyzer-deadcode.DeadStores	src/levelstatics.cpp	1
 clang-analyzer-deadcode.DeadStores	src/mapobject.cpp	1
-clang-analyzer-deadcode.DeadStores	src/opengl.cpp	2
+clang-analyzer-deadcode.DeadStores	src/meshproject.cpp	2
 clang-analyzer-deadcode.DeadStores	src/saved.cpp	1
 clang-analyzer-deadcode.DeadStores	src/screendraw.cpp	1
 clang-analyzer-deadcode.DeadStores	src/strings.cpp	1
@@ -185,8 +184,8 @@ clang-analyzer-security.ArrayBound	src/console.cpp	1
 clang-analyzer-security.ArrayBound	src/design.cpp	3
 clang-analyzer-security.ArrayBound	src/designparts.cpp	2
 clang-analyzer-security.ArrayBound	src/libraries.cpp	2
+clang-analyzer-security.ArrayBound	src/meshproject.cpp	2
 clang-analyzer-security.ArrayBound	src/objects.cpp	1
-clang-analyzer-security.ArrayBound	src/opengl.cpp	2
 clang-analyzer-security.ArrayBound	src/received.cpp	1
 clang-analyzer-security.ArrayBound	src/regionways.cpp	1
 clang-analyzer-security.ArrayBound	src/selectedpage.cpp	2
@@ -255,7 +254,6 @@ clang-diagnostic-unused-but-set-variable	src/array.h	1
 clang-diagnostic-unused-but-set-variable	src/building.cpp	1
 clang-diagnostic-unused-but-set-variable	src/credits.cpp	1
 clang-diagnostic-unused-but-set-variable	src/meshtext.cpp	1
-clang-diagnostic-unused-but-set-variable	src/opengl.cpp	2
 clang-diagnostic-unused-but-set-variable	src/part.h	2
 clang-diagnostic-unused-but-set-variable	src/research.h	1
 clang-diagnostic-unused-const-variable	src/buildingplace.cpp	1

@@ -354,8 +354,9 @@ def odd_tables(original: Original) -> list[str]:
     """Where the tables aren't those the code stores: one of our functions stores one that
     isn't there, or one ends before the functions do or runs on into the next."""
     found, stored = tables(), original.stored_tables()
-    ours = sorted(int(line.split("\t")[0], 16) for line in (game.CONFIG / "functions.tsv").read_text().splitlines()
-                  if ADDRESS.match(line))
+    here = set(re.findall(r"\w+", _source()))       # (functions.tsv also has those that src/ had once)
+    rows = [line.split("\t") for line in (game.CONFIG / "functions.tsv").read_text().splitlines() if ADDRESS.match(line)]
+    ours = sorted(int(row[0], 16) for row in rows if not here.isdisjoint(row[1].split("::")))
     inside = {f: f + original.exe.sizes.get(f, 0) for f in ours}
     wrong = []
     for table in sorted(stored.keys() - found.keys()):
