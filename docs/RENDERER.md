@@ -191,7 +191,7 @@ filled by Glide only, and nothing calls them.
 
 Begun, and off (`MOON_MODELS_ON_CARD=1` turns it on): the graphics card puts the
 models' corners on the screen and lights them, instead of `opengl_project_near_lights`
-on the processor. Plain nodes of the objects in sight go this way so far
+on the processor. The nodes of the objects in sight go this way so far, but for snowed ones
 (`port/render/models.cpp`, `shaders/model.vert`).
 
 **What it's for.** A saved battle at 1920x1200, some 45 vehicles in sight, 138 meshes of
@@ -239,8 +239,11 @@ How each thing stays as it is:
 - **Depth and textures**: w is 1, as everywhere: the depth is even over the view and textures
   aren't corrected for perspective.
 - **The order**: a node's draw stands where its triangles stood. Partly clear nodes are kept
-  for the frame's end, unsorted, as the original does; the draws of their nodes can be kept
-  the same way.
+  for the frame's end, unsorted, as the original does, in one row with the faces that its own
+  way keeps (`draw_kept_models`).
+- **Lamps and the like**, which lie in the plane of the face they're on: which is seen goes by the
+  last bits of the depth. So both have to be worked out the same way: while partly clear nodes still
+  went the original's way, lamps of a building were missing. And the depth is rounded once (`away_rest`).
 - **Snow** lies exactly on the faces it's drawn over, so such a node is drawn in one way or the
   other, never half and half.
 
@@ -256,8 +259,14 @@ How each thing stays as it is:
 - Going through the nodes, what's mounted on them, and which image they take.
 - The beams, the flares and the effects, which are few corners.
 
-**What's still to do**, in this order: partly clear nodes (70 of the 330 above); snow, with its faces as a
-second range of the triangles and u and v from the corner's place; the one colour of
-`opengl_project_one_colour`; pictures of single meshes (`opengl_project_sun_alone`); memory for cards
-that don't let the program write to all of theirs, where the blocks are in the computer's own now;
-the original's way for corners gone, but for the pointer and the edge.
+**How near it comes.** The ten scenes of `tools/frames.py`, 1024x768, one card, both ways: 0 to
+0.15 % of a picture's pixels differ, nearly all by 1 of 255, as the corners are worked out in 32
+bits instead of the x87's 53. Up to 0.002 % (some 15 pixels) differ by more, one here and one there on a
+model's edges, where a pixel's middle falls to the other side. More than a few of them side by side is a
+fault, as the lamps were: that's the limit for a comparison.
+
+**What's still to do**, in this order: snow, with its faces as a second range of the triangles
+and u and v from the corner's place; the one colour of `opengl_project_one_colour`; pictures of
+single meshes (`opengl_project_sun_alone`); memory for cards that don't let the program write to
+all of theirs, where the blocks are in the computer's own now; the original's way for corners
+gone, but for the pointer and the edge.
