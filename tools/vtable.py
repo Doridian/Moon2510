@@ -2,7 +2,7 @@
 """C++ declarations for a class chain's vtable slots, from the executable.
 
 A class in src/ declares its vtable's slots as virtual functions named by
-the functions in them (docs/HOOK.md, "The script natives"), and a class
+the functions in them (docs/GAME.md, "The script natives"), and a class
 deriving from another declares only the slots after its base's: its own
 functions in the base's slots are called through the base's names. For a
 deep chain (the units have 363 slots) this writes those declarations:

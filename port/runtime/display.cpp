@@ -26,6 +26,7 @@
 #include "../../src/terrain.h"
 #include "../../src/gamestate.h"
 #include "runtime.h"
+#include "smooth.h"
 
 extern "C" HWND g_hMainWindow;
 extern "C" int g_renderer_backend;      // what draws: 1 OpenGL, 2 the port's own, in Glide's place
@@ -182,34 +183,16 @@ DisplaySettings moon_display()
     return now;
 }
 
-// The frames between go by twentieths of a second (between.cpp): of the monitor's rate as many
-// of those as it has, but not fewer than 60 a second
 int moon_frame_limit(int frames)
 {
     if (frames)
         return frames;
-    int shown = (int)lround(platform::screen_rate()) / 20 * 20;
-    return std::min(std::max(shown, 60), (int)MOST_FRAMES);
+    const int shown = (int)lround(platform::screen_rate());
+    return shown < LEAST_FRAMES ? 60 : shown;           // (0: it isn't known)
 }
-
-static bool g_by_monitor;               // the limit goes with the monitor that the window is on
 
 // The one place that says how many frames there are
-void moon_limit_frames(int frames)
-{
-    g_by_monitor = !frames;
-    moon_frames = moon_frame_limit(frames);
-}
-
-static void follow_rate()
-{
-    static uint32_t asked;
-    uint32_t now = platform::clock_milliseconds();
-    if (!g_by_monitor || now - asked < 1000)
-        return;
-    asked = now;
-    moon_frames = moon_frame_limit(0);
-}
+void moon_limit_frames(int frames) { moon_frames = frames; }
 
 // --- a change while the game runs ------------------------------------------------------------
 
@@ -401,7 +384,6 @@ void moon_display_frame()
 {
     if (g_game_state >= GAME_NONE)
         follow_monitor();
-    follow_rate();
     if (g_asks) {
         look_at_answer();
         return;

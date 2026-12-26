@@ -65,7 +65,7 @@ Game::Game(unsigned seed, Kind kind, bool story)
     std::sort(planned.begin(), planned.end());
 }
 
-// As tools/queuecheck.py plans it, drawing the same numbers in the same order
+// As tools/original_turns.py plans it, drawing the same numbers in the same order
 void Game::plan(int count)
 {
     double length = random.one_of({3000, 8000, 20000});
@@ -578,7 +578,7 @@ static unsigned sum(unsigned so_far, const Bytes &bytes)
 }
 
 // The game told so that two programs' can be compared: tools/turns_check.py
-// makes the same of tools/queuecheck.py's
+// makes the same of tools/original_turns.py's
 std::string Game::line()
 {
     std::string line;

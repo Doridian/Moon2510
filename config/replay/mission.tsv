@@ -1,4 +1,4 @@
-# The mission game's order (tools/replay.py; docs/HOOK.md, "Orders"): the Lunar
+# The mission game's order (tools/replay.py; docs/REPLAY.md, "Orders"): the Lunar
 # Corporation's campaign goes from its base to its mission 1 at tick 6345, as the
 # globe's dialog would send it (type 0xffff: the mission's number in the params'
 # first word). The rest of the game is input by frame (mission.input.tsv).

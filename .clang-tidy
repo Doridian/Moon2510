@@ -1,4 +1,4 @@
-# clang-tidy for src/ and hook/ (tools/lint.py, `make lint`; docs/LINTING.md).
+# clang-tidy for src/ (tools/lint.py, `make lint`; docs/LINTING.md).
 # Checks that find faults, not ones of taste. src/ is what VC6 compiles to the
 # original's code, so what the original does everywhere on purpose is left out
 # here (that it takes an object to be there which it asked for elsewhere, for one);

@@ -288,7 +288,7 @@ Class_00747940::FUN_0041d760	own_exit_point	function	0041d760	building.cpp: its 
 Class_00747940::FUN_0041d7d0	own_nearest_exit_point	function	0041d7d0	its own function in slot 24 of its vtable, MapObject's nearest_exit_point
 Class_00747940::FUN_0041d8d0	switch_off	function	0041d8d0	the comment and its caller FUN_0041dae0(0): the building switched off
 Class_00747940::FUN_0041d9b0	switch_on	function	0041d9b0	building.cpp: on if it's wanted on and has its power
-Class_00747940::FUN_0041dae0	switch_power	function	0041dae0	docs/HOOK.md: the building switched on (1) and off (0)
+Class_00747940::FUN_0041dae0	switch_power	function	0041dae0	docs/GAME.md: the building switched on (1) and off (0)
 Class_00747940::FUN_0041e2e0	add_carried_building	function	0041e2e0	buildingplace.cpp: a building put onto one of the places it has for them
 Class_00747940::FUN_0041e5c0	facing_for_carried	function	0041e5c0	buildingplace.cpp: the direction of a building put at one of its places
 Class_00747940::FUN_0041e880	can_carry_at	function	0041e880	src/buildingplace.cpp: Whether one it's to carry can be on a tile: 0 no; 3 yes; or what 0x42aa00 says of the building's supply. any: not only a tile that none is to be on already; occupied: nor

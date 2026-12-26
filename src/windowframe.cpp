@@ -425,6 +425,51 @@ static __forceinline void put_corners(Window *window, WindowLook *made, int stat
     }
 }
 
+#ifdef PORT
+// The arrow of a button that's longer than its look, once in its middle rather than
+// again and again along it; before and after it the ground, by its
+// first line of pixels. Only where the player's pictures are: the original's look as they did
+static bool put_one_arrow(Window *window, WindowLook *made, int state, const RECT &place, unsigned bits)
+{
+    const int LONGEST = 12;             // what's repeated is a pattern if it's longer
+    RECT whole = called(window->look, state, MIDDLE);
+    int across = whole.right - whole.left, down = whole.bottom - whole.top;
+    unsigned filling = bits & 0xff;
+    bool lying = (filling & ~STRETCHED_DOWN) == REPEATED && across <= LONGEST && down > across;
+    if (!lying && !((filling & ~STRETCHED) == REPEATED_DOWN && down <= LONGEST && across > down))
+        return false;
+    Texture *texture = called_texture(window->look, state, MIDDLE);
+    int number = called_image(window->look, state, MIDDLE);
+    if (number < 0 || !texture->texture_images.elements[number].larger)
+        return false;
+    int length = lying ? place.right - place.left : place.bottom - place.top;
+    int size = lying ? across * (place.bottom - place.top) / down : down * (place.right - place.left) / across;
+    if (length < size * 3 / 2)
+        size = length;
+    // (add_piece itself gives a stretched part of no width one line)
+    int before = (length - size) / 2;
+    const int ends[4] = {0, before, before + size, length};
+    for (int i = 0; i < 3; i++) {
+        RECT part = place, from = whole;
+        if (lying) {
+            part.left = place.left + ends[i];
+            part.right = place.left + ends[i + 1];
+            if (i != 1)
+                from.right = from.left;
+        } else {
+            part.top = place.top + ends[i];
+            part.bottom = place.top + ends[i + 1];
+            if (i != 1)
+                from.bottom = from.top;
+        }
+        if (ends[i] < ends[i + 1])
+            window->add_piece(&made->pieces, &part, &from, texture, number,
+                              starts(window->look) | STRETCHED | STRETCHED_DOWN);
+    }
+    return true;
+}
+#endif
+
 int Window::make_frame_images(WindowLook *made, const WindowLook *of)
 {
     int state = this->state();
@@ -458,6 +503,13 @@ int Window::make_frame_images(WindowLook *made, const WindowLook *of)
     Texture *texture = called_texture(look, state, MIDDLE);
     int number = called_image(look, state, MIDDLE);
     find_sides_with_middle(this, state, bits, left, top, right, bottom, texture, number);
+#ifdef PORT
+    if (across && down && put_one_arrow(this, made, state, place, bits)) {
+        // The sides beside it are drawn by themselves
+        bits &= ~(WITH_LEFT | WITH_RIGHT | WITH_TOP | WITH_BOTTOM);
+        bits |= (left ? 0 : WITH_LEFT) | (right ? 0 : WITH_RIGHT) | (top ? 0 : WITH_TOP) | (bottom ? 0 : WITH_BOTTOM);
+    } else
+#endif
     if (across && down)
         put_middle(this, made, state, place, bits, down, left, top, right, bottom, texture, number);
     if (!(bits & WITH_LEFT))

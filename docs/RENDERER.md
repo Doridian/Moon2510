@@ -2,7 +2,7 @@
 
 What the game asks of whatever draws it: the seam where the port's renderer
 goes in. `src/renderer.h` declares it, `src/opengl.cpp` is the OpenGL
-backend's side of it (docs/HOOK.md, "The renderer's interface and the
+backend's side of it (docs/GAME.md, "The renderer's interface and the
 OpenGL backend").
 
 It isn't a class. It's a table of global function pointers, 0x9fe170 to
@@ -174,7 +174,7 @@ filled by Glide only, and nothing calls them.
 - 0x5fb620 calls `scanf` where it means `sscanf`: OpenGL's version is never
   read, and the code for 1.0 (0x5fc270) never runs. The port shouldn't read
   its standard input.
-- The baseline is OpenGL's frames (docs/HOOK.md, "Frames").
+- The baseline is OpenGL's frames (docs/REPLAY.md, "Frames").
 - The port's own renderer fills the table in Glide's place
   (`port/render/renderer.cpp`; docs/PORT.md, "Vulkan"). It does what OpenGL's
   functions do, with these of OpenGL's habits, which the game relies on: a

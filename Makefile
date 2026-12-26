@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-originals port-play appimage release-check platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check mends-check lint lint-baseline
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-play appimage release-check platform-check imports names-check port-width hub hub-check net-check turns-check setup-check orders-check same-check lint lint-baseline mends-check
 
 all: check
 
@@ -62,20 +62,12 @@ objects-check:
 export-names:
 	$(PY) tools/export_names.py
 
-# our compiled functions against the original's: make compare OBJ=build/lostsouls/hook/obj/src/foo.obj
-compare:
-	$(PY) tools/fcompare.py $(OBJ) $(if $(V),-v)
-
 # config/classes.tsv from the vtables (names and evidence kept); and the check that it agrees
 classes:
 	$(PY) tools/classes.py
 
 classes-check:
 	$(PY) tools/classes.py --check
-
-# the toolchain's test: zlib 1.1.3 built with VC6 matches the game's copy (tools/get_vc6.sh first)
-zlib-check:
-	$(PY) tools/zlib_check.py $(if $(V),-v)
 
 # every .wd archive in orig-lostsouls/ rebuilt by tools/wd.py and compared byte for byte (docs/FORMATS.md)
 wd-check:
@@ -123,17 +115,6 @@ lnd-check:
 mis-check:
 	$(PY) tools/mis.py check
 
-# the hook DLL and its loader, build/lostsouls/hook/ (docs/HOOK.md); the table's check
-hook:
-	$(PY) tools/hook.py build
-
-# src/ alone compiled, for compare and equivcheck
-hook-objects:
-	$(PY) tools/hook.py objects
-
-hooks-check:
-	python3 -I tools/hook.py check
-
 # the native build (docs/PORT.md): src/ compiled by clang (CXX=g++: gcc)
 port-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)
 port-check:
@@ -177,11 +158,7 @@ port-facts:
 port-facts-check:
 	$(PY) tools/port_facts.py check
 
-# the original's traces for port-replay, by its OpenGL renderer (GAME=skirmish,lc): Wine, make hook
-port-originals:
-	$(PY) tools/port_replay.py --play-original $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL))
-
-# the replay's games by the native build, against the original's traces (make port-originals;
+# the recorded games by the native build, against the original's traces (docs/REPLAY.md;
 # or ORIGINAL=DIR; GAME=skirmish,lc; SHOT=PNG): docs/PORT.md, "The replay"
 port-replay:
 	$(PY) tools/port.py link --harness --again
@@ -196,99 +173,6 @@ port-types:
 # where src/ counts on addresses of 4 bytes (KIND=cut,abi,...): each a question; needs clang's headers
 port-width:
 	$(PY) tools/port_width.py $(if $(KIND),--kind $(KIND))
-
-# how much of the game's own code is in config/hooks.tsv, by functions and bytes
-progress:
-	$(PY) tools/progress.py
-
-replay-check: hook
-	$(PY) tools/replay.py check
-
-# the skirmish drawn twice by the OpenGL renderer, chosen frames' GL calls and pictures compared
-frames-check: hook
-	$(PY) tools/frames.py check
-
-# our functions run beside the original's in an emulator and compared (docs/HOOK.md, "Running both"):
-# the equiv and fix rows, or FN=NAME|ADDRESS, OBJ=part (src/part.cpp's), STATUS=match SAMPLE=200; V=1, J=jobs
-equivcheck: hook-objects
-	nice -n 10 $(PY) tools/equivcheck.py $(FN) $(if $(OBJ),--obj $(OBJ)) $(if $(STATUS),--status $(STATUS)) \
-		$(if $(SAMPLE),--sample $(SAMPLE)) $(if $(RUNS),--runs $(RUNS)) $(if $(J),-j $(J)) $(if $(V),-v) \
-		$(if $(TREE),--tree $(TREE)) $(if $(BREAK),--break $(BREAK))
-
-# what our functions' instructions say about types, calls and strings against the original's, without a run
-# (docs/HOOK.md, "What the instructions tell"); FN=NAME|ADDRESS, ALL=1: the weak kinds too
-tellcheck: hook-objects
-	$(PY) tools/tellcheck.py $(FN) $(if $(ALL),--all)
-
-# whom our functions call and how often against the original's, what the compiler does by itself set aside
-# (docs/HOOK.md, "Whom they call"); FN=NAME|ADDRESS, ALL=1: what's only likely explained too
-calls-check: hook-objects
-	$(PY) tools/callcheck.py $(FN) $(if $(ALL),--all)
-
-# and callcheck itself, on made-up functions with errors planted (the venv, but neither the game nor VC6)
-calls-test:
-	$(PY) tools/callcheck_test.py
-
-# what tools/hooktable.py makes of the reasons why a function is an equivalent
-hooktable-test:
-	$(PY) tools/hooktable_test.py
-
-# the blocks no run of equivcheck reached, ours beside the original's, and those read so far (tools/blocks.py,
-# docs/HOOK.md, "Reading what no run reached"); FN=NAME|ADDRESS, ALL=1: long stretches of equal lines too
-blocks: hook-objects
-	$(PY) tools/blocks.py show $(FN) $(if $(ALL),--all)
-
-blocks-check:
-	$(PY) tools/blocks.py check
-	$(PY) tools/samecheck.py check
-
-# functions of ours as they are beside what they were at a commit, in the emulator (tools/samecheck.py, docs/HOOK.md,
-# "Two versions of ours"); BASE=COMMIT, FN=NAME|ADDRESS (none: each whose compiled code has changed)
-samecheck: hook-objects
-	$(PY) tools/samecheck.py --base $(or $(BASE),HEAD) $(FN)
-
-# fields that ours reads after a call where the original reads them before it, or the other way round, found without
-# running anything (tools/latecheck.py, docs/HOOK.md, "Read before or after a call"); FN=NAME|ADDRESS shows the code
-late-check: hook-objects
-	$(PY) tools/latecheck.py $(FN)
-
-# and latecheck itself, on made-up functions (the venv, but neither the game nor VC6)
-late-test:
-	$(PY) tools/latecheck_test.py
-
-# its reading of the jumps' conditions against the processor's (the venv, but neither the game nor VC6)
-samecheck-test:
-	$(PY) tools/samecheck_test.py
-
-# and which fields, bits, bounds and variables only one side has (tools/constcheck.py); FN, ALL=1 as above
-consts-check: hook-objects
-	$(PY) tools/constcheck.py $(FN) $(if $(ALL),--all)
-
-# and constcheck itself, on made-up functions with errors planted (the venv, but neither the game nor VC6)
-consts-test:
-	$(PY) tools/constcheck_test.py
-
-# and in which order they add their floats, and where they round them (tools/floatcheck.py); FN as above; ALL=1:
-# also what only one side computes; OUT=1: those of ours that no table has
-floats-check: hook-objects
-	$(PY) tools/floatcheck.py $(FN) $(if $(ALL),--all) $(if $(OUT),--out)
-
-# and floatcheck itself, on made-up functions with an order or a rounding planted
-floats-test:
-	$(PY) tools/floatcheck_test.py
-
-# the scripts' natives registered by ours (after hook-objects) as by Lost Souls': the same calls, in order
-register-check:
-	$(PY) tools/registercheck.py
-
-# the index of the game's files by our functions and the original's, compared
-index-check:
-	$(PY) tools/indexcheck.py
-	$(PY) tools/indexcheck.py --install
-
-# A network game's turns by several machines in an emulator, ours against the original's
-queue-check:
-	$(PY) tools/queuecheck.py --runs 300
 
 # the port's turns natively: random games, and each mend of the original's faults taken out (docs/NETPLAY.md)
 turns-check:
@@ -313,18 +197,6 @@ mends-check:
 orders-check:
 	$(PY) tools/port.py link --harness --again
 	$(PY) tools/orders_check.py $(foreach r,$(wildcard $(RECORDINGS)),--recording $(r))
-
-# functions that equivcheck can't take far, run whole with ours and the original's (Lost Souls)
-hand-check:
-	$(PY) tools/handcheck.py
-
-# the RegisterGoal_* natives by ours and the original's, compared
-goal-check:
-	$(PY) tools/goalcheck.py
-
-# equivcheck itself on made-up functions (the venv, but neither the game nor VC6)
-equivcheck-test:
-	$(PY) tools/equivcheck_test.py
 
 # where the map objects' vtables read their parameter values: build/lostsouls/map/par_reads.tsv (docs/FORMATS.md)
 par-reads:
@@ -357,7 +229,7 @@ guard:
 	python3 -I tools/guard.py --tracked
 
 # the checks CI runs (no game files needed)
-selftest: guard names-check symbols-check objects-check hooks-check
+selftest: guard names-check symbols-check objects-check
 	for f in tools/*.sh; do sh -n $$f; done
 	python3 -I -m py_compile tools/*.py
 	python3 -I tools/scripts_test.py
@@ -389,10 +261,6 @@ net-check: hub
 	$(NETPLAY) --hub --orders --kind 0 --map 9 --boxes 0x461:0 --ticks 4000
 	$(PY) tools/net_pages.py
 	! $(NETPLAY) --hub --orders --cheat 1 --ticks 1500
-
-# the classes that VC6 and g++ for i386 lay out differently (docs/PORT.md)
-port-vc6:
-	$(PY) tools/port_vc6.py
 
 # the platform layer's tests, headless, and its SDL3 side where SDL3 is (docs/PORT.md)
 platform-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)

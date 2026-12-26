@@ -16,7 +16,7 @@
 #include "../../src/setuppage.h"
 #include "../../src/turnflags.h"
 #include "../../src/state.h"
-#include "../../hook/trace.h"
+#include "play/trace.h"
 
 extern "C" DWORD g_turn_flags;
 extern "C" PlayersArray g_session_players;
