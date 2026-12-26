@@ -522,8 +522,8 @@ code never calls `VirtualAlloc` or `VirtualProtect`, and the executable
 doesn't declare that it can live with `NX`. It runs because Windows leaves
 the heap executable for such a program.
 
-So for a 32-bit build that keeps the original's scripts, the allocation in
-`LinkedScriptImage` has to become one that's executable, and it's the only
+So whoever ran the original's scripts as they are would have to make the allocation in
+`LinkedScriptImage` one that's executable, and it's the only
 place. The port runs the scripts as C (`make eco-c`, docs/SCRIPTS.md) and has
 no such memory. The same, wholly: every value a script gets and gives is part
 of the simulation.

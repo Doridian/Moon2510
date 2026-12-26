@@ -45,7 +45,6 @@ template <>
 struct CellAs<const WCHAR *> {
     static const WCHAR *from(const ScriptCells &cells, int cell) { return cell_wide_text(cells, cell); }
 };
-#ifdef ADDRESS_HANDLES
 template <class T>
 struct CellAs<AddressWord<T> *> {
     static AddressWord<T> *from(const ScriptCells &cells, int cell)
@@ -53,7 +52,6 @@ struct CellAs<AddressWord<T> *> {
         return (AddressWord<T> *)cell_variable(cells, cell);
     }
 };
-#endif
 
 template <class T>
 inline int cell_of(T value) { return (int)value; }

@@ -8,6 +8,7 @@
 #include <SDL3/SDL.h>
 #include <atomic>
 #include <stdio.h>
+#include "clipboard.h"
 
 using namespace platform;
 
@@ -46,8 +47,10 @@ static void send_key(SDL_Scancode code, SDL_Keycode made, bool down, bool repeat
     SDL_PushEvent(&event);
 }
 
-int main()
+int main(int count, char **arguments)
 {
+    if (count > 1)
+        return test_clipboard(count, arguments);
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
     SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
     CHECK(open_window("test", 640, 480));

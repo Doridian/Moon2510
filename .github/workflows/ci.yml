@@ -36,5 +36,5 @@ jobs:
           cache-dependency-path: port/net/hub/go.sum
       - name: The network game's hub, built and tested, its modules' known holes
         run: |
-          python3 tools/hub.py build --bits 64
-          python3 tools/hub.py check --bits 64
+          python3 tools/hub.py build
+          python3 tools/hub.py check

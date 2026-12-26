@@ -8,8 +8,8 @@ does no harm, until the same bytes are read by another declaration: one of the
 two that the game has for a thing, a file's, the original's data. So each class
 should come out the same from both.
 
-g++'s side is the debugging information of the objects that tools/port.py link
---bits 32 leaves. VC6's (tools/vc6.sh) is a file made for each source, with
+g++'s side is the debugging information of each source compiled for i386, as
+tools/port.py's link asks for the original's layout (types_probe). VC6's (tools/vc6.sh) is a file made for each source, with
 the source in it and a table of what VC6 says of the sizes and offsets. A field
 that only one of the two has (#ifdef PORT) is told as such.
 """
@@ -37,6 +37,9 @@ KNOWN = {
     "GameFont": "an unsigned __int64 array after an odd number of ints; made by its size, read by its fields",
     "ShownFilm": "an __int64, by which VC6 ends it on 8 bytes; one global, zero at the start",
     "Shot": "a pointer to a member function: 8 bytes in g++, 4 in VC6",
+    "Building": "a pointer to a member function, as a shot's",
+    "MineLayer": "a vehicle's __int64s, by which VC6 ends it on 8 bytes; made by its size there (ROOM_OF)",
+    "SupplyVehicle": "a vehicle's __int64s, as a mine layer's",
     "_finddata_t": "the C runtime's, the port's own there (port/include/)",
 }
 
@@ -189,13 +192,17 @@ def main() -> int:
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("-v", action="store_true", help="every field that differs, not the first only")
     args = ap.parse_args()
-    objects = port.objects("g++", 32)
-    sources = [s for s in sorted((ROOT / "src").glob("*.cpp")) if port.object_of(objects, s).exists()]
-    if not sources:
-        print("port_vc6: no objects: tools/port.py link --bits 32")
-        return 1
+    out = port.objects("g++", original=True) / "vc6"
+    out.mkdir(parents=True, exist_ok=True)
+    sources = [s for s in sorted((ROOT / "src").glob("*.cpp")) if s.name not in port.blocked()]
+
+    def ours(source: Path) -> list[Class]:
+        obj = port.types_probe("g++", source, [], original=True)
+        if obj is None:
+            raise SystemExit(f"port_vc6: {source.name} doesn't compile")
+        return classes_of(obj)
     with ThreadPoolExecutor(args.jobs) as pool:
-        read = dict(zip(sources, pool.map(lambda s: classes_of(port.object_of(objects, s)), sources), strict=True))
+        read = dict(zip(sources, pool.map(ours, sources), strict=True))
     # Each class once; the sources with the most new ones first
     left = {(c.name, c.size, c.fields): c for cs in read.values() for c in cs}
     chosen: dict[Path, list[Class]] = {}
@@ -203,8 +210,6 @@ def main() -> int:
         mine = [c for c in read[source] if left.pop((c.name, c.size, c.fields), None)]
         if mine:
             chosen[source] = mine
-    out = objects / "vc6"
-    out.mkdir(exist_ok=True)
     os.environ.setdefault("WINEDEBUG", "-all")
     with ThreadPoolExecutor(args.jobs) as pool:
         answers = list(pool.map(lambda s: vc6_of(s, chosen[s], out), chosen))

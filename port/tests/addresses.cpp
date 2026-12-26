@@ -12,8 +12,6 @@ static int failures = 0;
 #define CHECK(condition) \
     ((condition) ? (void)0 : (void)(failures++, printf("%s:%d: %s\n", __FILE__, __LINE__, #condition)))
 
-#ifdef ADDRESS_HANDLES
-
 union Value {                           // as a parameter record's
     unsigned word;
     ADDRESS_FIELD(const char) text;
@@ -121,16 +119,3 @@ int main()
     printf("addresses: %s\n", failures ? "FAILED" : "ok");
     return failures != 0;
 }
-
-#else
-
-int main()
-{
-    int object = 0;
-    CHECK(ADDRESS_WORD(&object) == (int)(uintptr_t)&object);
-    CHECK(WORD_ADDRESS(int *, ADDRESS_WORD(&object)) == &object);
-    printf("addresses: the words are the addresses, %s\n", failures ? "FAILED" : "ok");
-    return failures != 0;
-}
-
-#endif
