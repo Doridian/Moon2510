@@ -236,11 +236,22 @@ class Twins(Case):
 
     # --- judging ------------------------------------------------------------------
 
+    @staticmethod
+    def bytes_at(v: Loaded, addr: int) -> bytes:
+        """What's at addr, but a call to outside is where it goes: how far
+        that is depends on where the version was put."""
+        data = bytearray(v.item(addr))
+        for place in v.away:
+            if addr <= place <= addr + len(data) - 4:
+                far = struct.unpack_from("<I", data, place - addr)[0]
+                struct.pack_into("<I", data, place - addr, far + place + 4 & M32)
+        return bytes(data)
+
     def same(self, a: int, b: int) -> bool:
         """The same value; or a place in each one's frame, or two constants of the same bytes."""
         ours = [OURS[0] <= v < OURS[1] for v in (a, b)]
         if all(ours):
-            x, y = self.old.item(a), self.ours.item(b)
+            x, y = self.bytes_at(self.old, a), self.bytes_at(self.ours, b)
             return x.rstrip(b"\0") == y.rstrip(b"\0") and (bool(x) and bool(y) or a - self.old.entry == b - self.ours.entry)
         return a == b or in_frame(a) and in_frame(b)
 
