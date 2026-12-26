@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import equivcheck  # noqa: E402
+import heavy  # noqa: E402
 import indexcheck  # noqa: E402
 from indexcheck import M32, STOP, Stuck  # noqa: E402
 
@@ -570,6 +571,7 @@ def main() -> int:
     ap.add_argument("-j", "--jobs", type=int, default=min(8, os.cpu_count() or 1))
     ap.add_argument("-v", action="store_true", help="each game")
     args = ap.parse_args()
+    heavy.take("queuecheck", args.jobs)
     orig = equivcheck.Original()
     ORIGINAL.append(orig)
     setattr(indexcheck, "LIMIT", 5_000_000)     # (a call of the queue's takes some thousands)
