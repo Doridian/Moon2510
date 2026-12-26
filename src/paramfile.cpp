@@ -44,7 +44,7 @@ static __forceinline void read_text(Stream *stream, char *&text)
 }
 
 // The same into an entry's value
-#ifdef ADDRESS_HANDLES
+#ifdef PORT
 static void read_value_text(Stream *stream, ParameterValue &value)
 {
     char *text = 0;

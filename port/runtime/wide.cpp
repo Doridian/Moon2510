@@ -150,7 +150,7 @@ struct Text {
     }
 };
 
-// (in a struct, a function can take from a caller's list at both widths)
+// (in a struct, a function can take from a caller's list: va_list is an array)
 struct Arguments {
     va_list list;
 };

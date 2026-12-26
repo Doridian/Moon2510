@@ -111,7 +111,7 @@ eco-check:
 eco-c:
 	$(PY) tools/eco_c.py check
 
-# every script's translation run beside its original code and compared, built 32-bit (cc -m32)
+# every script's translation run beside its original code, which is i386's, and compared: built 32-bit (cc -m32)
 eco-c-test:
 	$(PY) tools/eco_c.py test
 
@@ -152,34 +152,30 @@ hook-objects:
 hooks-check:
 	python3 -I tools/hook.py check
 
-# the native build (docs/PORT.md): src/ compiled by clang (CXX=g++: gcc) in both widths
+# the native build (docs/PORT.md): src/ compiled by clang (CXX=g++: gcc)
 port-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)
 port-check:
-	$(PY) tools/port.py compile --cxx $(PORT_CXX) --bits 32
-	$(PY) tools/port.py compile --cxx $(PORT_CXX) --bits 64
+	$(PY) tools/port.py compile --cxx $(PORT_CXX)
 
 # the handles that stand for addresses in 32-bit words (src/address.h), without the game
 address-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)
 address-check:
 	mkdir -p build/port
-	for bits in 64 32; do \
-		$(PORT_CXX) -m$$bits -std=gnu++17 -Wall -Wextra -DPORT -pthread \
-			port/runtime/addresses.cpp port/tests/addresses.cpp -o build/port/addresses-$$bits \
-			&& build/port/addresses-$$bits 2>/dev/null || exit 1; done
+	$(PORT_CXX) -std=gnu++17 -Wall -Wextra -DPORT -pthread \
+		port/runtime/addresses.cpp port/tests/addresses.cpp -o build/port/addresses
+	build/port/addresses 2>/dev/null
 
 # what it's missing to link: functions, vtables, data, Windows' functions
 port-missing:
 	$(PY) tools/port.py missing
 
 # the program, linked with stubs that say their name and stop (docs/PORT.md, "Linking"); needs orig-lostsouls/ and make map
-port-replay: BITS ?= 32
-port port-play: BITS ?= 64
 port:
-	$(PY) tools/port.py link --bits $(BITS) --again
+	$(PY) tools/port.py link --again
 
-# built and started, to play (BITS=32 for the other width; docs/PORT.md, "Playing it")
+# built and started, to play (docs/PORT.md, "Playing it")
 port-play: port
-	build/lostsouls/port/g++-$(BITS)/moon2510 --install orig-lostsouls $(ARGS)
+	build/lostsouls/port/g++/moon2510 --install orig-lostsouls $(ARGS)
 
 # the port as one file for others, build/appimage/: podman, Go (docs/PORT.md, "The AppImage"); MOON_JOBS=6
 appimage:
@@ -204,10 +200,10 @@ port-originals:
 	$(PY) tools/port_replay.py --play-original $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL))
 
 # the replay's games by the native build, against the original's traces (make port-originals;
-# or ORIGINAL=DIR; GAME=skirmish,lc; SHOT=PNG; BITS=64): docs/PORT.md, "The replay"
+# or ORIGINAL=DIR; GAME=skirmish,lc; SHOT=PNG): docs/PORT.md, "The replay"
 port-replay:
-	$(PY) tools/port.py link --bits $(BITS) --harness --again
-	$(PY) tools/port_replay.py --bits $(BITS) $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL)) $(if $(SHOT),--shot $(SHOT))
+	$(PY) tools/port.py link --harness --again
+	$(PY) tools/port_replay.py $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL)) $(if $(SHOT),--shot $(SHOT))
 
 # the vtables' slots as declared against the functions there; and names declared differently in two files
 port-slots:
@@ -322,13 +318,13 @@ setup-check:
 	$(PY) tools/setup_check.py
 
 # sessions whose players haven't the same game, and files asked for (docs/NETPLAY.md, "The same game");
-# after tools/port.py link --bits 64 (and 32) --harness
+# after tools/port.py link --harness
 same-check:
-	$(PY) tools/same_check.py --bits 64,32
+	$(PY) tools/same_check.py
 
 # the orders of played games and recordings through the port's check of orders: none refused (docs/NETPLAY.md)
 orders-check:
-	$(PY) tools/port.py link --bits 64 --harness --again
+	$(PY) tools/port.py link --harness --again
 	$(PY) tools/orders_check.py $(foreach r,$(wildcard $(RECORDINGS)),--recording $(r))
 
 # functions that equivcheck can't take far, run whole with ours and the original's (Lost Souls)
@@ -393,29 +389,29 @@ selftest: guard names-check symbols-check objects-check hooks-check pairs-check 
 # the network game's hub, which is Go: the library beside the native program and the
 # hub by itself; hub-check: its tests, and two programs in a session (docs/NETPLAY.md, "The hub")
 hub:
-	$(PY) tools/hub.py build --bits 64 --bits 32
+	$(PY) tools/hub.py build
 hub-check:
-	$(PY) tools/hub.py check --bits 64 --bits 32
+	$(PY) tools/hub.py check
 
 # whole network games among native programs on this machine, and the menu's pages for them;
-# needs tools/port.py link --harness --net hub at both widths (docs/NETPLAY.md,
-# "Playing it here"). The last one has a program cheat, and has to fail
+# needs tools/port.py link --harness --net hub (docs/NETPLAY.md, "Playing
+# it here"). The last one has a program cheat, and has to fail
 NETPLAY := $(PY) tools/netplay.py --speed 12
 net-check: hub
-	$(NETPLAY) --hub --bits 32,64 --orders --ticks 4000 --map 6 --boxes 0x45e:3,0x461:0,0x52f:3,0x530:3 \
+	$(NETPLAY) --hub --orders --ticks 4000 --map 6 --boxes 0x45e:3,0x461:0,0x52f:3,0x530:3 \
 	    --loss 5 --delay 40 --jitter 60
-	$(NETPLAY) --hub --bits 64,32 --kinds
-	$(NETPLAY) --server --bits 64,32 --players 4 --map 6 --orders --ticks 3000 --leave 0:800 --loss 2 --delay 20
-	$(NETPLAY) --server --bits 64,32 --orders --ticks 2500 --cut 0:800
-	$(NETPLAY) --hub --bits 32,64 --orders --kind 0 --map 9 --boxes 0x461:0 --ticks 4000
-	$(PY) tools/net_pages.py --bits 64,32
-	! $(NETPLAY) --hub --bits 32,64 --orders --cheat 1 --ticks 1500
+	$(NETPLAY) --hub --kinds
+	$(NETPLAY) --server --players 4 --map 6 --orders --ticks 3000 --leave 0:800 --loss 2 --delay 20
+	$(NETPLAY) --server --orders --ticks 2500 --cut 0:800
+	$(NETPLAY) --hub --orders --kind 0 --map 9 --boxes 0x461:0 --ticks 4000
+	$(PY) tools/net_pages.py
+	! $(NETPLAY) --hub --orders --cheat 1 --ticks 1500
 
-# the classes that VC6 and g++ at 32 bits lay out differently (docs/PORT.md)
+# the classes that VC6 and g++ for i386 lay out differently (docs/PORT.md)
 port-vc6:
 	$(PY) tools/port_vc6.py
 
-# the platform layer's tests, headless at 64 and 32 bits, and its SDL3 side where SDL3 is (docs/PORT.md)
+# the platform layer's tests, headless, and its SDL3 side where SDL3 is (docs/PORT.md)
 platform-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)
 platform-check:
-	$(PY) tools/platform_check.py --cxx $(PORT_CXX) --bits 64 --bits 32
+	$(PY) tools/platform_check.py --cxx $(PORT_CXX)

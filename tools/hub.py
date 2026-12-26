@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """The network game's hub (port/net/hub, which is Go; docs/NETPLAY.md, "The hub").
 
-  hub.py build [--bits 64]...     the library beside the native program,
-        build/<game>/port/g++-<bits>/libmoon2510-net.so, and the hub as a
+  hub.py build                    the library beside the native program,
+        build/<game>/port/g++/libmoon2510-net.so, and the hub as a
         program, build/hub/moon2510-hub. Without Go they're left out, and said to be.
-  hub.py check [--bits 64]... [--cxx g++]   the hub's own tests, with the race
+  hub.py check [--cxx g++]   the hub's own tests, with the race
         detector, then port/net/tests/hublink.cpp: two programs in a session by
-        link.h, one of each width too, and what the library does to the program
-        it's in. On this machine's loopback only. Before them, where there's a
+        link.h, and what the library does to the program it's in. On this machine's loopback only. Before them, where there's a
         network, whether the modules have known holes (govulncheck).
 """
 from __future__ import annotations
@@ -27,16 +26,14 @@ HUB = port.PORT / "net" / "hub"
 NAME = "libmoon2510-net.so"
 GOVULNCHECK = "golang.org/x/vuln/cmd/govulncheck@v1.11.0"
 HOLES_FOUND = 3                 # what it ends with then
-GOARCH = {32: "386", 64: "amd64"}
 # The same bytes from the same sources, Go and C compiler, wherever the tree is
 REPRODUCIBLE = ["-trimpath", "-buildvcs=false", "-mod=readonly", "-ldflags=-s -w -buildid="]
 
 
-def environment(bits: int = 64) -> dict[str, str]:
+def environment() -> dict[str, str]:
     """For the go command: no other Go than the one that's here is fetched."""
-    width = f"-m{bits}"
-    return {**os.environ, "GOTOOLCHAIN": "local", "GOOS": "linux", "GOARCH": GOARCH[bits], "CGO_ENABLED": "1",
-            "CGO_CFLAGS": f"-O2 {width}", "CGO_LDFLAGS": width, "GOWORK": "off", "GOFLAGS": ""}
+    return {**os.environ, "GOTOOLCHAIN": "local", "GOOS": "linux", "GOARCH": "amd64", "CGO_ENABLED": "1",
+            "CGO_CFLAGS": "-O2", "CGO_LDFLAGS": "", "GOWORK": "off", "GOFLAGS": ""}
 
 
 def missing() -> str | None:
@@ -56,11 +53,11 @@ def missing() -> str | None:
     return None
 
 
-def go(arguments: list[str], bits: int = 64) -> bool:
-    return subprocess.run(["go", *arguments], cwd=HUB, env=environment(bits), check=False).returncode == 0
+def go(arguments: list[str]) -> bool:
+    return subprocess.run(["go", *arguments], cwd=HUB, env=environment(), check=False).returncode == 0
 
 
-def library(bits: int, out: Path) -> bool:
+def library(out: Path) -> bool:
     """The library made in `out`, or a word about why it's left out. False: it's
     there to be built, and doesn't."""
     path = out / NAME
@@ -69,19 +66,18 @@ def library(bits: int, out: Path) -> bool:
         path.unlink(missing_ok=True)
         print(f"port: playing over a network is left out: {why}")
         return True
-    if not go(["build", *REPRODUCIBLE, "-buildmode=c-shared", "-o", str(path), "./library"], bits):
+    if not go(["build", *REPRODUCIBLE, "-buildmode=c-shared", "-o", str(path), "./library"]):
         return False
     path.with_suffix(".h").unlink(missing_ok=True)      # (cgo's; port/net/hublink.cpp has its own)
     print(f"port: {path.relative_to(port.ROOT)}: {path.stat().st_size} bytes")
     return True
 
 
-def cmd_build(widths: list[int]) -> int:
-    for bits in widths:
-        out = port.objects("g++", bits)
-        out.mkdir(parents=True, exist_ok=True)
-        if not library(bits, out):
-            return 1
+def cmd_build() -> int:
+    out = port.objects("g++")
+    out.mkdir(parents=True, exist_ok=True)
+    if not library(out):
+        return 1
     if missing():
         return 0
     return 0 if go(["build", *REPRODUCIBLE, "-o", str(port.ROOT / "build" / "hub" / "moon2510-hub"), "./server"]) else 1
@@ -109,7 +105,7 @@ def compiled(command: list[str | Path]) -> None:
     subprocess.run(command, check=True)
 
 
-def cmd_check(widths: list[int], cxx: str) -> int:
+def cmd_check(cxx: str) -> int:
     why = missing()
     if why:
         print(f"hub: not checked: {why}")
@@ -119,39 +115,29 @@ def cmd_check(widths: list[int], cxx: str) -> int:
     if not go(["vet", "./..."]) or not go(["test", "-race", "-count=1", "."]):
         return 1
     tests = port.PORT / "net" / "tests"
-    programs: dict[int, Path] = {}
-    for bits in widths:
-        out = port.ROOT / "build" / "hub" / f"{Path(cxx).name}-{bits}"
-        for name in ("whole", "without", "other"):
-            (out / name).mkdir(parents=True, exist_ok=True)
-        program = out / "whole" / "hublink"
-        sources = [tests / "hublink.cpp", port.PORT / "net" / "hublink.cpp", port.PORT / "runtime" / "crash.cpp",
-                   *(port.PORT / "platform" / f for f in ("error.cpp", "clock.cpp", "headless/ask.cpp"))]
-        flags = [f for f in port.flags(cxx, bits)]
-        compiled([cxx, *flags, "-O1", "-g", "-rdynamic", *sources, "-pthread", "-ldl", "-o", program])
-        if not library(bits, out / "whole"):
-            return 1
-        for name in ("without", "other"):
-            shutil.copy2(program, out / name / "hublink")
-        compiled(["gcc", f"-m{bits}", "-shared", "-fPIC", tests / "otherlibrary.c", "-o", out / "other" / NAME])
-        programs[bits] = program
-    good = True
-    for bits, program in programs.items():
-        print(f"{Path(cxx).name}, {bits} bits")
-        good = alone(program) and good
-        good = session(program, program) and good
-        good = what_others_send(cxx, bits, program.parents[1]) and good
-    if len(programs) == 2:
-        print("a host of 32 bits, a guest of 64, and the other way round")
-        good = session(programs[32], programs[64]) and session(programs[64], programs[32]) and good
+    out = port.ROOT / "build" / "hub" / Path(cxx).name
+    for name in ("whole", "without", "other"):
+        (out / name).mkdir(parents=True, exist_ok=True)
+    program = out / "whole" / "hublink"
+    sources = [tests / "hublink.cpp", port.PORT / "net" / "hublink.cpp", port.PORT / "runtime" / "crash.cpp",
+               *(port.PORT / "platform" / f for f in ("error.cpp", "clock.cpp", "headless/ask.cpp"))]
+    compiled([cxx, *port.flags(cxx), "-O1", "-g", "-rdynamic", *sources, "-pthread", "-ldl", "-o", program])
+    if not library(out / "whole"):
+        return 1
+    for name in ("without", "other"):
+        shutil.copy2(program, out / name / "hublink")
+    compiled(["gcc", "-shared", "-fPIC", tests / "otherlibrary.c", "-o", out / "other" / NAME])
+    good = alone(program)
+    good = session(program, program) and good
+    good = what_others_send(cxx, out) and good
     print("hub: " + ("all as it should be" if good else "NOT as it should be"))
     return 0 if good else 1
 
 
-def what_others_send(cxx: str, bits: int, out: Path) -> bool:
+def what_others_send(cxx: str, out: Path) -> bool:
     """port/net/session.cpp by itself, against players that send what they like."""
     program = out / "session"
-    compiled([cxx, *port.flags(cxx, bits), "-w", "-O1", "-g", "-no-pie", port.PORT / "net" / "tests" / "session.cpp",
+    compiled([cxx, *port.flags(cxx), "-w", "-O1", "-g", "-no-pie", port.PORT / "net" / "tests" / "session.cpp",
               "-pthread", "-Wl,--unresolved-symbols=ignore-all", "-o", program])
     done = subprocess.run([program], capture_output=True, text=True, check=False, timeout=60)
     print(f"  {'what other players send':44} {'good' if not done.returncode else 'BAD'}")
@@ -206,11 +192,9 @@ def session(host: Path, guest: Path) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0] if __doc__ else None)
     parser.add_argument("command", choices=("build", "check"))
-    parser.add_argument("--bits", type=int, action="append", choices=(32, 64))
     parser.add_argument("--cxx", default="g++")
     arguments = parser.parse_args()
-    widths = arguments.bits or [64]
-    return cmd_build(widths) if arguments.command == "build" else cmd_check(widths, arguments.cxx)
+    return cmd_build() if arguments.command == "build" else cmd_check(arguments.cxx)
 
 
 if __name__ == "__main__":

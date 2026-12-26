@@ -314,6 +314,9 @@ def main() -> int:
         print(f"port-facts: {game.missing()}")
         return 1
     original = Original()
+    if not original.exe.sizes:          # (which functions there are is the map's: with fewer, fewer give a field)
+        print("port-facts: no build/lostsouls/map/: make map")
+        return 1
     bad = 0
     if filled(original) != game.THIS.filled:
         print("port-facts: tools/game.py's `filled` should be "

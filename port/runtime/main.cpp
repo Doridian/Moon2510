@@ -34,7 +34,7 @@ extern "C" void (*const moon_starts[])();
 
 void moon_start_fpu()
 {
-#if defined(__i386__) || defined(__x86_64__)
+#if defined(__x86_64__)
     unsigned short control = 0x027f;
     __asm__ __volatile__("fldcw %0" : : "m"(control));
 #endif

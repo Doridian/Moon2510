@@ -2,7 +2,7 @@
 """Sessions whose players haven't the same game, among native programs on this
 machine (docs/NETPLAY.md, "The same game"), and what's asked of a player's files.
 
-  same_check.py [--bits 32|64,...] [--only NAME,...] [--shots DIR] [--place NAME]
+  same_check.py [--only NAME,...] [--shots DIR] [--place NAME]
 
 Each session is of the port's harness (tools/port.py link --harness), on
 hidden displays, over the hub in tools/netplay.py. The first program is the host and
@@ -29,7 +29,6 @@ begin without it, or it with it. Then files:
 from __future__ import annotations
 
 import argparse
-import itertools
 import os
 import struct
 import sys
@@ -102,8 +101,8 @@ class Files:
 
 
 class Session:
-    def __init__(self, name: str, bits: list[int], hub: netplay.Hub, shots: Path | None) -> None:
-        self.name, self.bits, self.hub, self.shots = name, bits, hub, shots
+    def __init__(self, name: str, hub: netplay.Hub, shots: Path | None) -> None:
+        self.name, self.hub, self.shots = name, hub, shots
         self.programs: list[netplay.Program] = []
 
     def add(self, files: dict[str, bytes], extra: dict[str, str]) -> netplay.Program:
@@ -111,7 +110,7 @@ class Session:
         there = len(self.hub.members)       # (some may have left)
         netplay.trace_of(i).unlink(missing_ok=True)
         extra = {"MOON_NET_LINES": "1", "E2150_TRACE": os.devnull, **extra}
-        program = netplay.Program(i, self.bits[i % len(self.bits)], 1,
+        program = netplay.Program(i, 1,
                                   ["--join", self.hub.invite(i + 1)] if i else ["--host", self.hub.listens],
                                   extra, [], True, files)
         self.programs.append(program)
@@ -231,7 +230,6 @@ CHECKS: dict[str, Callable[[Session, Files], None]] = {
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--bits", default="64,32")
     ap.add_argument("--only", default=",".join(CHECKS))
     ap.add_argument("--shots", type=Path)
     ap.add_argument("--place", default="same")
@@ -241,8 +239,7 @@ def main() -> int:
     files, bad = Files(), 0
     for name in args.only.split(","):
         with tempfile.TemporaryDirectory(prefix="same") as directory:
-            it = Session(name, list(itertools.islice(itertools.cycle(int(b) for b in args.bits.split(",")), 3)),
-                         netplay.Hub(f"{directory}/hub"), args.shots)
+            it = Session(name, netplay.Hub(f"{directory}/hub"), args.shots)
             try:
                 CHECKS[name](it, files)
                 print(f"same_check: {name}: as it should be", flush=True)

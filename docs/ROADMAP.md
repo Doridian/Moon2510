@@ -242,8 +242,8 @@ docs/PLATFORM.md). Nothing of DirectX goes in it. docs/PORT.md has the state,
 the plan and the decisions.
 
 - [ ] **Build**: CMake, clang or GCC on Linux, MSVC or clang-cl (and
-      MinGW cross builds) for Windows, x86-64. `-m32` builds kept working
-      early on, to separate 64-bit bugs from port bugs.
+      MinGW cross builds) for Windows, x86-64. (Early on there was a
+      32-bit build too, to separate 64-bit bugs from port bugs.)
 - [ ] **Window, input, timing**: SDL3. Keyboard, mouse, the original's
       bindings; the registry replaced by a config file in the user's
       config directory.

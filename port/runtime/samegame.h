@@ -16,7 +16,7 @@ struct SessionSettings;
 extern bool moon_sends_files;
 
 enum { PROGRAM_SUM = 20, SUM = 8 };
-// Of the sources the program is made from: the same at 32 and 64 bits (tools/port.py)
+// Of the sources the program is made from: the same for every build of them (tools/port.py)
 extern BYTE moon_program_sum[PROGRAM_SUM];
 // " - " and its beginning, for the main menu behind the original's version: two players
 // who see the same can play together. "" where the original's picture is wanted

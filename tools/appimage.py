@@ -102,11 +102,11 @@ def build(container: Container, again: bool, *more: str) -> Path:
     temporary.mkdir(exist_ok=True)
     env = {**os.environ, "MOON_BUILD": "-appimage", "PATH": f"{compilers}:{os.environ['PATH']}",
            "TMPDIR": str(temporary), "GOCACHE": str(MADE / "gocache"), "CC": "gcc"}
-    done = subprocess.run([sys.executable, ROOT / "tools" / "port.py", "link", "--cxx", "g++", "--bits", "64",
+    done = subprocess.run([sys.executable, ROOT / "tools" / "port.py", "link", "--cxx", "g++",
                            *(["--again"] if again else []), *more], env=env, check=False)
     if done.returncode:
         raise SystemExit("appimage: the program wasn't built")
-    out = port.OUT / "g++-64-appimage"
+    out = port.OUT / "g++-appimage"
     if not (out / hub.NAME).exists():
         raise SystemExit("appimage: without Go there's no network game in it: not made")
     if not port.vulkan():

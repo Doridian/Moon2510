@@ -2,7 +2,7 @@
 """The native build linked (docs/PORT.md, "Linking"): port.py link calls it.
 
 What the objects of src/, port/runtime/ and port/platform/ leave undefined
-is written as assembly into build/<game>/port/<cxx>-<bits>/tables/, from the
+is written as assembly into build/<game>/port/<cxx>/tables/, from the
 names' addresses and what config/ says of the original's layout
 (tools/port_facts.py). It never looks at the player's executable: what's in
 that the program reads as it starts (port/runtime/places.cpp).
@@ -45,6 +45,10 @@ OVERLAPS_READ = {
     ("LSDAT_00776274", "LSDAT_00776328"),
     ("LSDAT_00776274", "DAT_0075759c"),
 }
+
+
+WORD = ".quad"          # an address, in the tables
+SIZE = 8                # and its bytes
 
 
 class LinkError(Exception):
@@ -100,9 +104,9 @@ def static_members() -> set[str]:
 
 
 class Linker:
-    def __init__(self, cxx: str, bits: int, objects: Path, sizes: dict[str, int], defined: list[str],
+    def __init__(self, cxx: str, objects: Path, sizes: dict[str, int], defined: list[str],
                  fastcall: set[str], layouts: dict[str, port_layout.Layout]) -> None:
-        self.cxx, self.bits, self.objects = cxx, bits, objects
+        self.cxx, self.objects = cxx, objects
         self.out = objects / "tables"
         self.out.mkdir(exist_ok=True)
         self.places = port_facts.Places()
@@ -111,15 +115,13 @@ class Linker:
         self.left_out = {int(c[0], 16): [int(a, 16) for a in c[1].split() if a != "-"]
                          for c in port_facts.rows(STARTS_LEFT_OUT)}
         self.fields = port_facts.fields()
-        self.word = ".long" if bits == 32 else ".quad"
-        self.size = bits // 8
         self.statics = static_members()
         # by their addresses
         self.tables = {names.old(name) for f in (game.ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
                        for name in re.findall(r'^extern "C" const Vftable (\w+);', f.read_text(), re.M)}
         self.fastcall = fastcall        # C names whose first argument is an object, as a member's is
         self.sizes = sizes              # as the original has them, with addresses of 4 bytes
-        self.layouts = layouts          # and their parts, with where those go in 64 bits
+        self.layouts = layouts          # and their parts, with where those go in the port
         self.notes: dict[str, list[str]] = {}
         self.ours: dict[int, list[str]] = {}
         self.plain = demangled(defined)
@@ -177,12 +179,10 @@ class Linker:
         return stub
 
     def reader(self, symbol: str, address: int) -> str | None:
-        """For 64 bits, a function that only gives a field, read where the
-        class it's called for has it: the original's linker kept one for all
+        """A function that only gives a field, read where the class it's
+        called for has it: the original's linker kept one for all
         the classes that have one at that offset. Its name, or None for
         another function."""
-        if self.bits == 32:
-            return None
         if found := self.fields.get(address):
             offset, size, signed = found
             name = bare(self.plain.get(symbol) or demangled([symbol])[symbol])
@@ -252,15 +252,15 @@ class Linker:
             if not address:
                 stub = f"moon_no_{symbol}"
                 self.stubs[stub] = f"a slot of {demangled([symbol])[symbol]}, which has no address here"
-                lines += [f"{symbol}:"] + [f"{self.word} {stub}"] * 400
+                lines += [f"{symbol}:"] + [f"{WORD} {stub}"] * 400
                 continue
             slots = self.slots.get(address)
             if slots is None:
                 raise LinkError(f"{demangled([symbol])[symbol]}, at {address:08x}, isn't in classes.tsv or "
                                 f"{port_facts.SLOTS.name}: make port-facts, where the game is")
-            head = [f"{self.word} 0, 0"] if symbol.startswith("_ZTV") else []
+            head = [f"{WORD} 0, 0"] if symbol.startswith("_ZTV") else []
             lines += [f"{symbol}:", *head]
-            lines += [f"{self.word} {self.reader(symbol, a) or self.function(a, True, f'slot {i} of {address:08x}: {a:08x}')}"
+            lines += [f"{WORD} {self.reader(symbol, a) or self.function(a, True, f'slot {i} of {address:08x}: {a:08x}')}"
                       for i, a in enumerate(slots)]
         (self.out / "vtables.s").write_text("\n".join(lines) + "\n")
 
@@ -279,8 +279,6 @@ class Linker:
 
     def at(self, e: Entry, offset: int) -> int:
         """Where a byte of a global is in ours."""
-        if self.bits == 32:
-            return offset
         layout = self.layouts.get(e.symbol)
         found = port_layout.place(layout, offset) if layout else offset
         if found is None:
@@ -291,7 +289,7 @@ class Linker:
     def room(self, e: Entry) -> int:
         """How large it is in ours."""
         layout = self.layouts.get(e.symbol)
-        return max(e.size, layout.size64) if layout and self.bits == 64 else e.size
+        return max(e.size, layout.size64) if layout else e.size
 
     def named(self, e: Entry, offset: int) -> str:
         place = self.at(e, offset)
@@ -302,7 +300,7 @@ class Linker:
         entries = self.entries()
         data = [self.section("moon_unplaced", "bss"), ".balign 16"]
         for symbol in sorted(self.unplaced, key=by_address):
-            data += [".balign 16", f".globl {symbol}", f"{symbol}:", f".skip {self.sizes.get(symbol, 64) * self.size // 4}"]
+            data += [".balign 16", f".globl {symbol}", f"{symbol}:", f".skip {self.sizes.get(symbol, 64) * SIZE // 4}"]
         owner: Entry | None = None
         across, across_end = "", 0      # an alias that ends behind its owner, and where
         for e in entries:
@@ -318,7 +316,7 @@ class Linker:
                     continue
                 data += [f".globl {e.symbol}", f".set {e.symbol}, {owner.symbol} + {self.at(owner, e.address - owner.address)}"]
                 self.check_alias(owner, e)
-                if self.bits == 64 and self.wants_16(e) and (
+                if self.wants_16(e) and (
                         self.at(owner, e.address - owner.address) + self.shift(owner, entries)) % 16:
                     self.note("arrays of 16 bytes or more in another global that aren't at 16", f"{e.symbol} in {owner.symbol}")
                 self.note("aliases", f"{e.symbol} = {owner.symbol} + {e.address - owner.address:#x}")
@@ -331,7 +329,7 @@ class Linker:
                                     f"use {e.symbol} for that part, or add the pair to OVERLAPS_READ")
                 self.note("globals kept apart from one that reaches into them", f"{e.symbol}, {across}")
             # On x86-64 the compilers count on an array of 16 bytes or more being at 16
-            aligned = 16 if self.bits == 64 and self.reach(e, entries) >= 16 else min(16, max(4, e.address & -e.address))
+            aligned = 16 if self.reach(e, entries) >= 16 else min(16, max(4, e.address & -e.address))
             shift = self.shift(e, entries)
             data += [self.section(e.symbol, "bss"), f".balign {aligned}", *([f".skip {shift}"] if shift else []),
                      f".globl {e.symbol}", f"{e.symbol}:", f".skip {max(self.reach(e, entries), 1)}"]
@@ -348,31 +346,30 @@ class Linker:
             if layout is None:
                 self.note("globals whose type isn't found, taken as numbers", f"{e.address:08x} {e.symbol}")
             parts = layout.parts if layout else [port_layout.Part(0, 0, e.size, False)]
-            is_same = self.bits == 32 or layout is None or layout.size32 == layout.size64
+            is_same = layout is None or layout.size32 == layout.size64
             ours.append((e.address, max(e.size, 1) if is_same else 1, e.symbol))
             for p in parts:
                 size = min(p.size, e.size - p.at32, self.places.filled(e.address + p.at32))
                 if size <= 0:
                     continue
-                to = p.at32 if self.bits == 32 else p.at64
                 if p.address:
-                    addresses.append((f"{e.symbol} + {to}", e.address + p.at32))
+                    addresses.append((f"{e.symbol} + {p.at64}", e.address + p.at32))
                 else:
-                    loads.append((f"{e.symbol} + {to}", e.address + p.at32, size))
+                    loads.append((f"{e.symbol} + {p.at64}", e.address + p.at32, size))
         ours += [(address, 1, self.function(address, False)) for address in self.pointed]
-        head = 2 * self.size            # past the two words before gcc's table
+        head = 2 * SIZE            # past the two words before gcc's table
         vtables = [(f"{symbol} + {head if symbol.startswith('_ZTV') else 0}", address) for symbol, address in
                    sorted(self.vtables.items(), key=lambda e: by_address(e[0])) if address]
         ours += [(address, 1, symbol) for symbol, address in vtables]
         load = [".data", ".balign 8", ".globl moon_loads", "moon_loads:"]
-        load += [f"{self.word} {to}, {address:#x}, {size}" for to, address, size in loads]
-        load += [f"{self.word} 0, 0, 0", ".globl moon_addresses", "moon_addresses:"]
-        load += [f"{self.word} {to}, {address:#x}" for to, address in addresses]
-        load += [f"{self.word} 0, 0", ".globl moon_ours", "moon_ours:"]
-        load += [f"{self.word} {symbol}, {address:#x}, {size}" for address, size, symbol in ours]
-        load += [f"{self.word} 0, 0, 0", ".globl moon_vtables", "moon_vtables:"]
-        load += [f"{self.word} {symbol}, {address:#x}" for symbol, address in vtables]
-        load += [f"{self.word} 0, 0"]
+        load += [f"{WORD} {to}, {address:#x}, {size}" for to, address, size in loads]
+        load += [f"{WORD} 0, 0, 0", ".globl moon_addresses", "moon_addresses:"]
+        load += [f"{WORD} {to}, {address:#x}" for to, address in addresses]
+        load += [f"{WORD} 0, 0", ".globl moon_ours", "moon_ours:"]
+        load += [f"{WORD} {symbol}, {address:#x}, {size}" for address, size, symbol in ours]
+        load += [f"{WORD} 0, 0, 0", ".globl moon_vtables", "moon_vtables:"]
+        load += [f"{WORD} {symbol}, {address:#x}" for symbol, address in vtables]
+        load += [f"{WORD} 0, 0"]
         (self.out / "load.s").write_text("\n".join(load) + "\n")
 
     def reach(self, owner: Entry, entries: list[Entry]) -> int:
@@ -389,7 +386,7 @@ class Linker:
         """How far past a place at 16 it goes, for an array in it to be at 16:
         the compilers count on that of an array, not of what it's in."""
         layout = self.layouts.get(owner.symbol)
-        if self.bits == 32 or layout is None or layout.array:
+        if layout is None or layout.array:
             return 0
         inside = {-self.at(owner, e.address - owner.address) % 16 for e in entries
                   if owner.address < e.address and e.address + e.size <= owner.address + owner.size and self.wants_16(e)}
@@ -399,7 +396,7 @@ class Linker:
         """Whether a global that lies in another has its addresses where the
         other has them."""
         layout = self.layouts.get(e.symbol)
-        if self.bits == 32 or layout is None:
+        if layout is None:
             return
         start = e.address - owner.address
         for p in layout.parts:
@@ -414,7 +411,7 @@ class Linker:
         entries = self.entries()
         for address in self.starts:
             if address in self.ours:
-                lines.append(f"{self.word} {self.function(address, False)}")
+                lines.append(f"{WORD} {self.function(address, False)}")
                 continue
             if address not in self.left_out:
                 raise LinkError(f"nobody has written {address:08x}, which is called before WinMain, "
@@ -423,7 +420,7 @@ class Linker:
                 if used := next((e.symbol for e in entries if e.address <= made < e.address + e.size), None):
                     raise LinkError(f"{used} is used, and what makes it, {address:08x}, is left out: write it in "
                                     f"port/runtime/unwritten.cpp and take it out of {STARTS_LEFT_OUT.name}")
-        lines.append(f"{self.word} 0")
+        lines.append(f"{WORD} 0")
         digest = next(line.split()[0] for line in game.THIS.sums.read_text().splitlines()
                       if line.endswith("  " + game.EXE.name))
         lines += [".globl moon_executable", f'moon_executable: .asciz "{game.EXE.name}"',
@@ -440,17 +437,13 @@ class Linker:
             lines += [self.section(name, "ax"), ".balign 16", f".globl {name}", f"{name}: {how}", "ret"]
         for thunk, target in sorted(self.thunks.items(), key=lambda e: by_address(e[0])):
             lines += [self.section(thunk, "ax"), ".balign 16", f".globl {thunk}", f"{thunk}:"]
-            if self.bits == 32:     # eight words of arguments again, without the object
-                lines += ["pushl 36(%esp)"] * 8 + [f"call {target}", "addl $32, %esp", "ret"]
-            else:
-                lines += [f"movq %{b}, %{a}" for a, b in
-                          (("rdi", "rsi"), ("rsi", "rdx"), ("rdx", "rcx"), ("rcx", "r8"), ("r8", "r9"))]
-                lines += [f"jmp {target}"]
+            lines += [f"movq %{b}, %{a}" for a, b in
+                      (("rdi", "rsi"), ("rsi", "rdx"), ("rdx", "rcx"), ("rcx", "r8"), ("r8", "r9"))]
+            lines += [f"jmp {target}"]
         for symbol, say in sorted(self.stubs.items(), key=lambda e: by_address(e[0])):
             text = say.replace("\\", "\\\\").replace('"', '\\"')
             lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}:"]
-            lines += ["pushl $1f", "call moon_missing", "addl $4, %esp"] if self.bits == 32 else \
-                ["subq $8, %rsp", "leaq 1f(%rip), %rdi", "call moon_missing", "addq $8, %rsp"]
+            lines += ["subq $8, %rsp", "leaq 1f(%rip), %rdi", "call moon_missing", "addq $8, %rsp"]
             lines += ["xorl %eax, %eax", "ret"]
             lines += [f'1: .asciz "{text}"']
         (self.out / "stubs.s").write_text("\n".join(lines) + "\n")
@@ -466,7 +459,7 @@ class Linker:
             source = self.out / f"{name}.s"
             source.write_text(source.read_text() + note)
             obj = self.out / f"{name}.o"
-            r = subprocess.run([self.cxx, f"-m{self.bits}", "-c", str(source), "-o", str(obj)],
+            r = subprocess.run([self.cxx, "-c", str(source), "-o", str(obj)],
                                capture_output=True, text=True)
             if r.returncode:
                 raise LinkError(r.stderr[:2000])
@@ -476,7 +469,7 @@ class Linker:
     def link(self, objs: list[Path], libraries: list[str], program: Path) -> None:
         tables = self.write_all()
         for _ in range(20):
-            r = subprocess.run([self.cxx, f"-m{self.bits}", "-no-pie", "-Wl,--gc-sections", "-Wl,--no-demangle",
+            r = subprocess.run([self.cxx, "-no-pie", "-Wl,--gc-sections", "-Wl,--no-demangle",
                                 "-Wl,--warn-unresolved-symbols", *map(str, objs), *map(str, tables), *libraries,
                                 "-o", str(program)], capture_output=True, text=True)
             undefined = set(re.findall(r"undefined reference to [`']([^']+)'", r.stderr))

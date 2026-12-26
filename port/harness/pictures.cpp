@@ -1,6 +1,6 @@
-// Pictures of chosen frames, whichever renderer draws them and at any width:
+// Pictures of chosen frames, whichever renderer draws them:
 // as the game itself reads its screen. (hook/frames.cpp has OpenGL's calls
-// too, but only at 32 bits and only of the original's renderer.)
+// too, but only of the original's renderer.)
 //
 // MOON_PICTURES=N[,N...]: the world ticks whose frames to keep, each the first
 // drawn after it. MOON_PICTURES_DIR: where to, TICK.bmp, for tools/frames.py.

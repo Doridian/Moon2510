@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """The native build of src/ (docs/PORT.md), surveyed.
 
-  port.py compile [--cxx clang++] [--bits 64]
+  port.py compile [--cxx clang++]
         every file of src/ compiled with port/flags.txt, as
-        port/CMakeLists.txt does, into build/<game>/port/<cxx>-<bits>/.
+        port/CMakeLists.txt does, into build/<game>/port/<cxx>/.
         Fails when a file doesn't compile that port/blocked.tsv doesn't
-        list, or one it lists does.
-  port.py link [--cxx g++] [--bits 32] [--again] [--window sdl|headless]
+        list.
+  port.py link [--cxx g++] [--again] [--window sdl|headless]
                [--harness] [--sanitize address]
-        the program, build/<game>/port/<cxx>-<bits>/moon2510, from src/,
+        the program, build/<game>/port/<cxx>/moon2510, from src/,
         port/runtime/, port/platform/ and the tables tools/port_link.py
         makes. What isn't written says its name and stops when it's called
         (tables/stubs.txt there; tables/notes.txt has what the tables had
@@ -24,7 +24,7 @@
   port.py types
         names that two files of src/ declare with different types, as gcc's
         link sees them: types.tsv.
-  port.py missing [--cxx clang++] [--bits 32]
+  port.py missing [--cxx clang++]
         what those objects leave undefined, by kind: functions nobody has
         written, ones written under another name (a stub that fills many
         slots, declared in each), ones in the files
@@ -66,17 +66,20 @@ class Done(NamedTuple):
     output: str
 
 
-def flags(cxx: str, bits: int) -> list[str]:
-    """port/flags.txt's for a compiler, and what CMakeLists.txt adds."""
+def flags(cxx: str, original: bool = False) -> list[str]:
+    """port/flags.txt's for a compiler, and what CMakeLists.txt adds. original:
+    for i386, as the original is. Nothing that runs is built so: it's how the
+    compiler is asked for the sizes and the places of what src/ declares as the
+    original has them (sizes_of, types_probe), which the tables' addresses go by."""
     kind = "clang" if "clang" in Path(cxx).name else "gnu"
-    found = ["-std=gnu++17", "-DPORT", f"-I{PORT / 'include'}", "-include", "msvc.h", f"-m{bits}"]
-    if bits == 32:
-        found += ["-march=i686", "-mno-sse"]
-    elif kind == "gnu":                 # the x87 as at 32 bits, fisttp with it (docs/PORT.md, "Numbers")
+    found = ["-std=gnu++17", "-DPORT", f"-I{PORT / 'include'}", "-include", "msvc.h"]
+    if original:
+        found += ["-m32", "-march=i686", "-mno-sse"]
+    elif kind == "gnu":                 # the x87 as the original has it, fisttp with it (docs/PORT.md, "Numbers")
         found += ["-mfpmath=387", "-msse3"]
     else:                               # floats computed as doubles, on any processor
         found.append("-ffp-eval-method=double")
-    if bits == 64:                      # what most distributions' compilers do unasked: the tables' linking counts on it
+    if not original:                    # what most distributions' compilers do unasked: the tables' linking counts on it
         found.append("-fPIE")
     for line in (PORT / "flags.txt").read_text().splitlines():
         if not line or line.startswith("#"):
@@ -109,25 +112,18 @@ def vulkan() -> Path | None:
     return vulkan_headers.include()
 
 
-def replaced() -> set[str]:
-    """The files left out at any width, whether they compile or not."""
+def blocked() -> dict[str, str]:
+    """{file: cause} for src/'s files that aren't in the port."""
     rows = (line.split("\t") for line in (PORT / "blocked.tsv").read_text().splitlines()
             if line and not line.startswith("#"))
-    return {r[0] for r in rows if r[1] == "all"}
-
-
-def blocked(bits: int) -> dict[str, str]:
-    """{file: cause} for the files known not to compile."""
-    rows = (line.split("\t") for line in (PORT / "blocked.tsv").read_text().splitlines()
-            if line and not line.startswith("#"))
-    return {r[0]: r[2] for r in rows if r[1] in ("all", str(bits))}
+    return {r[0]: r[1] for r in rows}
 
 
 SANITIZE: list[str] = []                 # link's --sanitize
 
 
-def objects(cxx: str, bits: int) -> Path:
-    return OUT / ("-".join([Path(cxx).name, str(bits), *SANITIZE]) + os.environ.get("MOON_BUILD", ""))
+def objects(cxx: str, original: bool = False) -> Path:
+    return OUT / ("-".join([Path(cxx).name, *(["original"] if original else []), *SANITIZE]) + os.environ.get("MOON_BUILD", ""))
 
 
 def sanitizing() -> list[str]:
@@ -185,7 +181,7 @@ def object_of(out: Path, source: Path) -> Path:
 def program_sum() -> bytes:
     """The sha1 of the sources that a program is made from, which programs that play
     together must have in common (port/runtime/samegame.cpp). The same for every
-    build of them: neither the bits, the window nor the harness are in it."""
+    build of them: neither the compiler, the window nor the harness are in it."""
     said = hashlib.sha1()
     files = [f for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")]
     files += [f for f in PORT.rglob("*") if f.suffix in (".h", ".cpp", ".txt", ".tsv")
@@ -214,11 +210,11 @@ def write_changed(path: Path, text: str) -> Path:
 LIBRARY_HEADER = re.compile(r"fatal error: '?(?:(?:GL|SDL3)/\w|zlib\.h|ft2build\.h)")
 
 
-def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless",
+def compile_all(cxx: str, again: bool = False, side: str = "headless",
                 harness: bool = False, net: str = "") -> list[Done]:
     """Every file compiled; again: but those whose object is newer than
     everything they could include."""
-    out = objects(cxx, bits)
+    out = objects(cxx)
     out.mkdir(parents=True, exist_ok=True)
     headers = max(f.stat().st_mtime for d in ("src", "port") for f in (ROOT / d).rglob("*")
                   if f.suffix in (".h", ".txt"))
@@ -228,7 +224,7 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
                 f"#define MOON_PROGRAM_SUM {', '.join(f'0x{b:02x}' for b in program_sum())}\n"),
             PORT / "runtime" / "main.cpp": write_changed(out / "version.h", f'#define MOON_VERSION "{version()}"\n')}
     # The flags the objects there were compiled with: others, and none counts
-    given = " ".join([*flags(cxx, bits), *sanitizing(), os.environ.get("MOON_CXXFLAGS", "")])
+    given = " ".join([*flags(cxx), *sanitizing(), os.environ.get("MOON_CXXFLAGS", "")])
     stamp = out / "flags"
     again = again and stamp.exists() and stamp.read_text() == given
     stamp.unlink(missing_ok=True)
@@ -240,7 +236,7 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
         if again and obj.exists() and obj.stat().st_mtime > newest:
             return Done(source, True, obj.with_suffix(".log").read_text())
         obj.unlink(missing_ok=True)
-        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *own_flags(source), *(["-include", str(header)] if header else []),
+        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx), *own_flags(source), *(["-include", str(header)] if header else []),
                             *sanitizing(), *os.environ.get("MOON_CXXFLAGS", "").split(), "-O1", "-g", "-c", str(source), "-o", str(obj)],
                            capture_output=True, text=True)
         obj.with_suffix(".log").write_text(r.stderr)
@@ -253,23 +249,20 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
 
 
 def cmd_compile(args: argparse.Namespace) -> int:
-    done = compile_all(args.cxx, args.bits)
-    known = blocked(args.bits)
+    done = compile_all(args.cxx)
+    known = blocked()
     bad = 0
     warnings: dict[str, set[str]] = {}
     for d in done:
         for where, name in re.findall(r"^(\S+): warning: .*\[(-W[\w+-]+)=?\]?$", d.output, re.M):
             warnings.setdefault(name, set()).add(where)
-        if d.good and d.source.name in known and d.source.name not in replaced():
-            print(f"port: {d.source.name} compiles: take it out of port/blocked.tsv")
-            bad += 1
-        elif not d.good and d.source.name not in known:
+        if not d.good and d.source.name not in known:
             first = next((line for line in d.output.splitlines() if "error:" in line), d.output[:200])
             print(f"port: {first}")
             bad += 1
     for name, places in sorted(warnings.items(), key=lambda w: -len(w[1])):
         print(f"{len(places):6d} {name}")
-    print(f"port: {args.cxx} -m{args.bits}: {sum(d.good for d in done)} of {len(done)} files compile, "
+    print(f"port: {args.cxx}: {sum(d.good for d in done)} of {len(done)} files compile, "
           f"{len(known)} left out")
     return bad > 0
 
@@ -287,16 +280,16 @@ def source_named(file: str) -> Path:
     return ROOT / f"{file}.cpp" if "/" in file else ROOT / "src" / f"{file}.cpp"
 
 
-def sizes_of(cxx: str, bits: int, source: Path, names: list[str]) -> dict[str, int]:
-    """The size of each of the original's globals as a file declares it: an
+def sizes_of(cxx: str, source: Path, names: list[str]) -> dict[str, int]:
+    """The size that each of the original's globals has there, as a file declares it: an
     array of that size defined beside it, for nm to tell."""
-    out = objects(cxx, bits)
+    out = objects(cxx, original=True)
     probe, obj = (object_of(out, source).with_suffix(f".sizes.{kind}") for kind in ("cpp", "o"))
     while names:
         text = [f'#include "{source}"']
         text += [f'extern "C" char size_of_{n}[sizeof({n})]; char size_of_{n}[sizeof({n})];' for n in names]
         probe.write_text("\n".join(text) + "\n")
-        r = subprocess.run([cxx, *flags(cxx, bits), *own_flags(source), "-w", "-c", str(probe), "-o", str(obj)],
+        r = subprocess.run([cxx, *flags(cxx, original=True), *own_flags(source), "-w", "-c", str(probe), "-o", str(obj)],
                            capture_output=True, text=True)
         if r.returncode == 0:
             break
@@ -312,13 +305,13 @@ def sizes_of(cxx: str, bits: int, source: Path, names: list[str]) -> dict[str, i
     return {n: int(size, 16) for size, n in re.findall(r"^\w+ (\w+) \w size_of_(\w+)$", listed, re.M)}
 
 
-def types_probe(cxx: str, bits: int, source: Path, names: list[str]) -> Path | None:
-    """An object whose debugging information has the types of a file's globals."""
-    out = objects(cxx, bits)
+def types_probe(cxx: str, source: Path, names: list[str], original: bool) -> Path | None:
+    """An object whose debugging information has the types of a file's globals, the port's or as the original has them."""
+    out = objects(cxx, original)
     probe, obj = (object_of(out, source).with_suffix(f".types.{kind}") for kind in ("cpp", "o"))
     probe.write_text(f'#include "{source}"\n' + "".join(f"__typeof__({n}) *type_of_{n};\n" for n in names))
     whole = "-fstandalone-debug" if "clang" in cxx else "-femit-class-debug-always"
-    r = subprocess.run([cxx, *flags(cxx, bits), *own_flags(source), "-w", "-g", whole, "-c", str(probe), "-o", str(obj)],
+    r = subprocess.run([cxx, *flags(cxx, original), *own_flags(source), "-w", "-g", whole, "-c", str(probe), "-o", str(obj)],
                        capture_output=True, text=True)
     if r.returncode:
         print(r.stderr[:1000])
@@ -348,8 +341,8 @@ def text_size(data: bytes) -> int | None:
 def cmd_missing(args: argparse.Namespace) -> int:
     import hook
     import port_facts
-    done = compile_all(args.cxx, args.bits)
-    out = objects(args.cxx, args.bits)
+    done = compile_all(args.cxx)
+    out = objects(args.cxx)
     source_of = {object_of(out, d.source).stem: str(d.source.relative_to(ROOT).with_suffix("")) for d in done}
     defined: set[str] = set()
     users: dict[str, list[str]] = {}
@@ -370,7 +363,7 @@ def cmd_missing(args: argparse.Namespace) -> int:
     exe, base = original.exe, original.base
     ours = {address for name in demangled(sorted(defined)).values()
             if (address := hook.resolve("_" + name.split("(")[0], {}, named)) is not None}
-    left_out = {address for file in blocked(args.bits)
+    left_out = {address for file in blocked()
                 for name in re.findall(r"^\S[^;{}]*?([\w:]+)\([^;{}]*\)\n\{", names.source(ROOT / "src" / file), re.M)
                 if (address := hook.resolve("_" + name, {}, named)) is not None}
     windows = {re.sub(r"^_imp__", "", n) for n in imports}
@@ -398,8 +391,9 @@ def cmd_missing(args: argparse.Namespace) -> int:
                 if user in source_of:
                     wanted.setdefault(source_of[user], []).append(symbol)
     sizes: dict[str, int] = {}
+    objects(args.cxx, original=True).mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(game.JOBS) as pool:
-        for found in pool.map(lambda w: sizes_of(args.cxx, args.bits, source_named(w[0]), w[1]),
+        for found in pool.map(lambda w: sizes_of(args.cxx, source_named(w[0]), w[1]),
                               wanted.items()):
             for name, size in found.items():
                 sizes[name] = max(size, sizes.get(name, 0))
@@ -440,7 +434,7 @@ def cmd_missing(args: argparse.Namespace) -> int:
 
 def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
                more: AbstractSet[str] = frozenset()) -> dict[str, port_layout.Layout]:
-    """Where the parts of the globals go in 64 bits, and those of src/'s
+    """Where the parts of the globals go in the port, and those of src/'s
     classes and of more (a macro's aren't found), both by address names; a
     global whose size isn't known reaches to the next."""
     import port_facts
@@ -455,10 +449,10 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
 
     classes = {m for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp") for m in
                re.findall(r"^(?:class|struct) (?:__declspec\(\w+\) )?(\w+)(?: : [^{;]*)?\s*\{", f.read_text(), re.M)}
-    for bits in (32, 64):
-        objects(cxx, bits).mkdir(parents=True, exist_ok=True)
+    for out in (objects(cxx, original=True), objects(cxx)):
+        out.mkdir(parents=True, exist_ok=True)
     found = port_layout.layouts({source_named(file): those for file, those in wanted.items()},
-                                lambda source, those, bits: types_probe(cxx, bits, source, those), room,
+                                functools.partial(types_probe, cxx), room,
                                 sorted(classes | set(map(names.shown, more))))
     return {f"class {names.old(k.removeprefix('class '))}" if k.startswith("class ") else k: v for k, v in found.items()}
 
@@ -467,8 +461,8 @@ def cmd_link(args: argparse.Namespace) -> int:
     SANITIZE[:] = [s for s in args.sanitize.split(",") if s]
     import port_facts
     import port_link
-    done = compile_all(args.cxx, args.bits, args.again, args.window, args.harness, args.net)
-    known = blocked(args.bits)
+    done = compile_all(args.cxx, args.again, args.window, args.harness, args.net)
+    known = blocked()
     bad = [d for d in done if not d.good and not (d.source.name in known and d.source.parent.name == "src")]
     for d in bad:
         print("port: " + next((line for line in d.output.splitlines() if "error:" in line), d.output[:200]))
@@ -476,7 +470,7 @@ def cmd_link(args: argparse.Namespace) -> int:
         print('port: a library\'s headers aren\'t here: README.md, "Playing it", says which it takes (with Nix: nix develop)')
     if bad:
         return 1
-    out = objects(args.cxx, args.bits)
+    out = objects(args.cxx)
     objs = [object_of(out, d.source) for d in done
             if d.good and not (d.source.name in known and d.source.parent.name == "src")]
     if "clang" in args.cxx:
@@ -501,9 +495,9 @@ def cmd_link(args: argparse.Namespace) -> int:
         for user in users[name]:
             wanted.setdefault(user, []).append(name)
     sizes: dict[str, int] = {}          # as the original has them
-    objects(args.cxx, 32).mkdir(parents=True, exist_ok=True)
+    objects(args.cxx, original=True).mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(game.JOBS) as pool:
-        for found in pool.map(lambda w: sizes_of(args.cxx, 32, source_named(w[0]), w[1]),
+        for found in pool.map(lambda w: sizes_of(args.cxx, source_named(w[0]), w[1]),
                               wanted.items()):
             for name, size in found.items():
                 sizes[name] = max(size, sizes.get(name, 0))
@@ -517,7 +511,7 @@ def cmd_link(args: argparse.Namespace) -> int:
     private = out / "private.ver"
     private.write_text("{ local: g_*; };\n")
     try:
-        linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined, key=port_link.by_address), fastcall,
+        linker = port_link.Linker(args.cxx, out, sizes, sorted(defined, key=port_link.by_address), fastcall,
                                   layouts_of(args.cxx, wanted, sizes))
         linker.link(objs, [*sanitizing(), "-rdynamic", f"-Wl,--version-script={private}", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
                           *os.environ.get("MOON_LDFLAGS", "").split()], program)
@@ -530,14 +524,14 @@ def cmd_link(args: argparse.Namespace) -> int:
         print(f"{len(texts):6d} {kind}")
     if net_of(args.harness, args.net) == "hub":
         import hub
-        return 0 if hub.library(args.bits, out) else 1
+        return 0 if hub.library(out) else 1
     return 0
 
 
 def cmd_slots(args: argparse.Namespace) -> int:
     import port_slots
-    compile_all(args.cxx, args.bits, True)
-    wrong, looked = port_slots.check(args.cxx, args.bits)
+    compile_all(args.cxx, True)
+    wrong, looked = port_slots.check(args.cxx)
     port_slots.write(OUT / "slots.tsv", wrong)
     by_file = Counter(w.file for w in wrong if w.why != "class")
     print(f"port: {looked} slots with a function of ours: " +
@@ -549,17 +543,17 @@ def cmd_slots(args: argparse.Namespace) -> int:
 
 def cmd_types(args: argparse.Namespace) -> int:
     """gcc at its link sees every file's idea of a name's type together."""
-    out = objects(args.cxx, args.bits) / "lto"
+    out = objects(args.cxx) / "lto"
     out.mkdir(parents=True, exist_ok=True)
-    known = blocked(args.bits)
+    known = blocked()
     files = [s for s in sorted((ROOT / "src").glob("*.cpp")) if s.name not in known]
 
     def one(source: Path) -> None:
-        subprocess.run([args.cxx, *flags(args.cxx, args.bits), "-w", "-O1", "-flto", "-c", str(source), "-o",
+        subprocess.run([args.cxx, *flags(args.cxx), "-w", "-O1", "-flto", "-c", str(source), "-o",
                         str(out / f"{source.stem}.o")], capture_output=True, check=True)
     with ThreadPoolExecutor(8) as pool:
         list(pool.map(one, files))
-    r = subprocess.run([args.cxx, f"-m{args.bits}", "-flto=8", "-O1", "-r", "-flinker-output=nolto-rel",
+    r = subprocess.run([args.cxx, "-flto=8", "-O1", "-r", "-flinker-output=nolto-rel",
                         "-Wlto-type-mismatch", "-Wodr", *[str(out / f"{s.stem}.o") for s in files],
                         "-o", str(out / "all")], capture_output=True, text=True)
     (out / "all").unlink(missing_ok=True)
@@ -581,7 +575,7 @@ def cmd_types(args: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name, bits in (("compile", 64), ("missing", 32), ("link", 32), ("slots", 32), ("types", 32)):
+    for name in ("compile", "missing", "link", "slots", "types"):
         sub = commands.add_parser(name)
         sub.add_argument("--cxx", default="g++" if name in ("link", "types") else "clang++")
         if name == "link":
@@ -590,7 +584,6 @@ def main() -> int:
             sub.add_argument("--window", choices=SIDES, default="sdl")
             sub.add_argument("--harness", action="store_true")
             sub.add_argument("--net", choices=NETS, default="", help="what's behind port/net/link.h (NETS)")
-        sub.add_argument("--bits", type=int, choices=(32, 64), default=bits)
     args = parser.parse_args()
     return {"compile": cmd_compile, "missing": cmd_missing, "link": cmd_link, "slots": cmd_slots, "types": cmd_types}[args.command](args)
 

@@ -1,5 +1,5 @@
-# The native build of src/ (docs/PORT.md): clang or gcc, x86-64 or i386
-# (-DMOON_32BIT=ON). So far object libraries: the program also needs the
+# The native build of src/ (docs/PORT.md): clang or gcc, x86-64.
+# So far object libraries: the program also needs the
 # tables tools/port_link.py makes from the player's executable, over several
 # links, and `tools/port.py link` does all of it (docs/PORT.md, "Linking").
 cmake_minimum_required(VERSION 3.20)
@@ -11,7 +11,6 @@ endif()
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()
-option(MOON_32BIT "Build for i386, to tell 64-bit bugs from the port's" OFF)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -36,17 +35,13 @@ foreach(line IN LISTS lines)
 endforeach()
 
 # Every file of src/ but the ones port/blocked.tsv gives a reason for
-# (file, bits it doesn't build for or "all", cause)
-set(bits 64)
-if(MOON_32BIT)
-    set(bits 32)
-endif()
+# (file, cause)
 file(GLOB sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../src/*.cpp")
 file(STRINGS blocked.tsv blocked REGEX "^[a-z]")
 foreach(line IN LISTS blocked)
-    if(line MATCHES "^([a-z0-9_]+\\.cpp)\t(all|${bits})\t(.*)$")
+    if(line MATCHES "^([a-z0-9_]+\\.cpp)\t(.*)$")
         list(REMOVE_ITEM sources "${CMAKE_CURRENT_SOURCE_DIR}/../src/${CMAKE_MATCH_1}")
-        message(STATUS "left out: src/${CMAKE_MATCH_1}: ${CMAKE_MATCH_3}")
+        message(STATUS "left out: src/${CMAKE_MATCH_1}: ${CMAKE_MATCH_2}")
     endif()
 endforeach()
 
@@ -54,11 +49,9 @@ add_library(game OBJECT ${sources})
 target_compile_definitions(game PRIVATE PORT)
 target_include_directories(game PRIVATE include)
 target_compile_options(game PRIVATE ${flags} "SHELL:-include msvc.h")
-if(MOON_32BIT)
-    # The x87, as the original's code has it (docs/PORT.md, "Numbers")
-    target_compile_options(game PRIVATE -m32 -march=i686 -mno-sse)
-elseif(kind STREQUAL "gnu")
-    # and in 64 bits; SSE3 has the x87 itself make whole numbers (fisttp)
+if(kind STREQUAL "gnu")
+    # The x87, as the original's code has it (docs/PORT.md, "Numbers"); SSE3 has
+    # it make whole numbers by itself (fisttp)
     target_compile_options(game PRIVATE -mfpmath=387 -msse3)
 else()
     # clang: floats computed as doubles, on any processor
@@ -67,7 +60,7 @@ endif()
 
 # The layer between the game and the system (docs/PORT.md, "The platform
 # layer"), with one of its two sides
-option(MOON_HEADLESS "No window and no sound: for replays and tests" ${MOON_32BIT})
+option(MOON_HEADLESS "No window and no sound: for replays and tests" OFF)
 set(side sdl)
 if(MOON_HEADLESS)
     set(side headless)
@@ -78,10 +71,7 @@ add_library(platform OBJECT ${layer})
 target_compile_definitions(platform PRIVATE PORT)
 target_include_directories(platform PRIVATE include)
 target_compile_options(platform PRIVATE ${flags} "SHELL:-include msvc.h")
-if(MOON_32BIT)
-    target_compile_options(platform PRIVATE -m32 -march=i686 -mno-sse)
-endif()
-# The texts' fonts (at 32 bits, the 32-bit library of the same version)
+# The texts' fonts
 find_package(Freetype REQUIRED)
 target_include_directories(platform PRIVATE ${FREETYPE_INCLUDE_DIRS})
 target_link_libraries(platform PUBLIC Freetype::Freetype)
@@ -96,6 +86,3 @@ add_library(runtime OBJECT ${runtime})
 target_compile_definitions(runtime PRIVATE PORT)
 target_include_directories(runtime PRIVATE include)
 target_compile_options(runtime PRIVATE ${flags} "SHELL:-include msvc.h")
-if(MOON_32BIT)
-    target_compile_options(runtime PRIVATE -m32 -march=i686 -mno-sse)
-endif()
