@@ -130,6 +130,8 @@ says which).
   Without any the picture is the largest usual size that leaves the monitor
   some room, or the monitor's own over the whole screen. The window can be
   made any size: the picture keeps its own, and is drawn as large as fits.
+- Units in tunnels shine through the ground. `--show-underground off` leaves that
+  out, and is kept too ("Units underground").
 - Alt and return goes to the whole screen and back. The mouse is held while
   the window has the keyboard: control, alt and G lets it go until a button
   is pressed in the window, and alt and tab does too. It moves as far as the
@@ -922,6 +924,33 @@ detail on that it asks for just then, and had kept a finer one.
 
 In a player's saved battle at 1920x1200 the thread that draws works 2.3 ms
 a frame with Vulkan and 4.2 ms with OpenGL.
+
+### Units underground
+
+The original draws the surface or the tunnels, whichever the view's camera is in,
+and nothing of the other. With the view on the surface the port also shows
+the vehicles in the tunnels (`port/render/underground.cpp`), by either
+renderer: flat shapes with a line round them, in their player's colour on the
+map. The setting is `ShowUnderground` under `Moon2510` in `moon2510.ini`, 0 or
+1, 1 without it; a settings page calls `render::show_underground`.
+
+- **Whom**: those that `is_seen_by` gives to the player, which is what the game
+  asks to draw them when the view is in the tunnels (`gather_objects`). Whoever
+  isn't drawn there isn't shown here. The console's cheat that draws what
+  isn't seen isn't followed.
+- **Where**: at their place on the map, on top of the ground or water above them. The
+  tunnels' floor is at one height everywhere, so by its own height a unit would
+  seem to be under another tile.
+- **How**: after the ground and before all that stands on it, which so covers
+  them. The game's own code draws the mesh, with another function for its faces
+  that fills them into a picture of whose each pixel is; from that come
+  rectangles a pixel high. Nothing the game goes by is changed: the
+  replays are the same with it. A click finds what it did.
+- Not in the editor, nor with `MOON_ORIGINAL_PIXELS=1`.
+
+The scene `tunnels` (`port_replay.py --pictures DIR --scene tunnels`) shows
+units of both sides from above and from below, and enemies that aren't seen:
+in a tunnel with one tile of rock before ours, and far away.
 
 ## The order
 

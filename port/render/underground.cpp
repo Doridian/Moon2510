@@ -64,11 +64,24 @@ int shown = -1;                         // -1: the file hasn't been asked yet
 
 typedef uint16_t Number;                // 0: none, else a vehicle's place in the list, from 1
 
+// The pixels between two corners, both in it
+struct Box {
+    int left, top, right, bottom;
+
+    void take(int from, int to, int y)
+    {
+        left = std::min(left, from);
+        right = std::max(right, to);
+        top = std::min(top, y);
+        bottom = std::max(bottom, y);
+    }
+};
+
 struct Shapes {
     int left, top, width, height;       // the view on the screen
     std::vector<Number> pixels;         // with a border on all sides, wide enough to look beyond an edge
     int border, row;                    // its width, and how many pixels a row has with it
-    int first_x, last_x, first_y, last_y;   // what has been filled
+    std::vector<Box> boxes;             // what has been filled of each vehicle, by its number
 
     Number *at(int x, int y) { return &pixels[(size_t)((y + border) * row + x + border)]; }
 };
@@ -77,7 +90,7 @@ Number filled;                          // the vehicle whose faces come in
 
 const int MOST = 0xffff;
 
-void start(const RECT &place, int border)
+void start(const RECT &place, int border, size_t vehicles)
 {
     shapes.left = place.left;
     shapes.top = place.top;
@@ -86,16 +99,15 @@ void start(const RECT &place, int border)
     shapes.border = border;
     shapes.row = shapes.width + 2 * border;
     shapes.pixels.resize((size_t)shapes.row * (size_t)(shapes.height + 2 * border));
-    shapes.first_x = shapes.width;
-    shapes.first_y = shapes.height;
-    shapes.last_x = shapes.last_y = -1;
+    shapes.boxes.assign(vehicles + 1, {shapes.width, shapes.height, -1, -1});
 }
 
 // What was filled made empty again
 void clear()
 {
-    for (int y = shapes.first_y; y <= shapes.last_y; y++)
-        std::fill(shapes.at(shapes.first_x, y), shapes.at(shapes.last_x, y) + 1, (Number)0);
+    for (const Box &box : shapes.boxes)
+        for (int y = box.top; y <= box.bottom; y++)
+            std::fill(shapes.at(box.left, y), shapes.at(box.right, y) + 1, (Number)0);
 }
 
 struct Point { float x, y; };
@@ -127,10 +139,7 @@ void fill(Point a, Point b, Point c)
         if (first > last)
             continue;
         std::fill(shapes.at(first, y), shapes.at(last, y) + 1, filled);
-        shapes.first_x = std::min(shapes.first_x, first);
-        shapes.last_x = std::max(shapes.last_x, last);
-        shapes.first_y = std::min(shapes.first_y, y);
-        shapes.last_y = std::max(shapes.last_y, y);
+        shapes.boxes[filled].take(first, last, y);
     }
 }
 
@@ -139,6 +148,13 @@ Point on_picture(const ScreenVertex &vertex)
     // (the screen's points go up from the bottom, by either renderer of the port)
     return {vertex.screen_point.parts[0] - (float)shapes.left,
             g_screen_height_float - vertex.screen_point.parts[1] - (float)shapes.top};
+}
+
+// (as the renderer has it: a mesh's corners go the other way round)
+bool faces_us(const ScreenVertex &a, const ScreenVertex &b, const ScreenVertex &c)
+{
+    const float *p = a.screen_point.parts, *q = b.screen_point.parts, *r = c.screen_point.parts;
+    return (q[0] - p[0]) * (r[1] - q[1]) >= (r[0] - q[0]) * (q[1] - p[1]);
 }
 
 // In g_draw_faces' place. What's see-through or shines by itself has no shape:
@@ -153,7 +169,7 @@ void __stdcall take_faces(Texture *texture, const MeshFaceArray *faces, int mask
         if (!(mask & face.face_flags))
             continue;
         const ScreenVertex &a = all[face.vertices[0]], &b = all[face.vertices[1]], &c = all[face.vertices[2]];
-        if (!a.is_off_screen && !b.is_off_screen && !c.is_off_screen)
+        if (faces_us(a, b, c) && !a.is_off_screen && !b.is_off_screen && !c.is_off_screen)
             fill(on_picture(a), on_picture(b), on_picture(c));
     }
 }
@@ -294,45 +310,50 @@ DWORD colour_of(PlacedObject *object)
 enum Part : uint8_t { NOTHING, SHADE, LINE, RIM };
 const DWORD ALPHAS[] = {0, 0x58, 0xf0, 0x90};
 
-// A pixel's part, by those so many pixels from it: at a vehicle's edge the
-// line, next to it the rim
-void find_parts(int y, int line, int rim, std::vector<Part> *parts)
+// What a pixel is of vehicle n, by those so many pixels from it: at its edge the
+// line, next to it the rim, which is only one vehicle's where two are close
+Part part_of(const Number *at, Number n, int line, int rim)
 {
-    const Number *own = shapes.at(0, y);
-    const Number *above = shapes.at(0, y - line), *below = shapes.at(0, y + line);
-    const Number *rim_above = shapes.at(0, y - rim), *rim_below = shapes.at(0, y + rim);
-    for (int x = std::max(shapes.first_x - rim, 0); x <= std::min(shapes.last_x + rim, shapes.width - 1); x++) {
-        Number n = own[x];
-        if (n)
-            (*parts)[(size_t)x] = above[x] != n || below[x] != n || own[x - line] != n || own[x + line] != n ? LINE : SHADE;
-        else
-            (*parts)[(size_t)x] = rim_above[x] | rim_below[x] | own[x - rim] | own[x + rim] ? RIM : NOTHING;
+    const int down = shapes.row;
+    if (*at == n)
+        return at[-line * down] != n || at[line * down] != n || at[-line] != n || at[line] != n ? LINE : SHADE;
+    if (*at)
+        return NOTHING;
+    for (Number next : {at[-rim * down], at[rim * down], at[-rim], at[rim]})
+        if (next)
+            return next == n ? RIM : NOTHING;
+    return NOTHING;
+}
+
+void draw_shape(Number n, DWORD colour, int line, int rim)
+{
+    const Box &box = shapes.boxes[n];
+    if (box.right < 0)
+        return;
+    int first = std::max(box.left - rim, 0), end = std::min(box.right + rim, shapes.width - 1) + 1;
+    int last_row = std::min(box.bottom + rim, shapes.height - 1);
+    for (int y = std::max(box.top - rim, 0); y <= last_row; y++) {
+        const Number *row = shapes.at(0, y);
+        int from = first;
+        Part part = part_of(row + first, n, line, rim);
+        for (int x = first + 1; x <= end; x++) {
+            Part next = x < end ? part_of(row + x, n, line, rim) : NOTHING;
+            if (next == part && x < end)
+                continue;
+            if (part != NOTHING)
+                g_draw_rectangle((float)(shapes.left + from), (float)(shapes.left + x), (float)(shapes.top + y),
+                                 (float)(shapes.top + y + 1), 0, 0, 0, 0,
+                                 (part == RIM ? 0 : colour) | ALPHAS[part] << 24, NEAREST);
+            from = x;
+            part = next;
+        }
     }
 }
 
 void draw_shapes(int line, int rim)
 {
-    static std::vector<Part> parts;
-    static std::vector<DWORD> colours;
-    parts.assign((size_t)shapes.width, NOTHING);
-    colours.assign(1, 0);
-    for (const Seen &one : seen)
-        colours.push_back(colour_of(one.object));
-    int first = std::max(shapes.first_x - rim, 0), end = std::min(shapes.last_x + rim, shapes.width - 1) + 1;
-    for (int y = std::max(shapes.first_y - rim, 0); y <= std::min(shapes.last_y + rim, shapes.height - 1); y++) {
-        find_parts(y, line, rim, &parts);
-        const Number *own = shapes.at(0, y);
-        for (int x = first; x < end;) {
-            int from = x;
-            Part part = parts[(size_t)x];
-            Number n = own[x];
-            for (x++; x < end && parts[(size_t)x] == part && own[x] == n; x++)
-                ;
-            if (part != NOTHING)
-                g_draw_rectangle((float)(shapes.left + from), (float)(shapes.left + x), (float)(shapes.top + y),
-                                 (float)(shapes.top + y + 1), 0, 0, 0, 0, colours[n] | ALPHAS[part] << 24, NEAREST);
-        }
-    }
+    for (size_t i = 0; i < seen.size(); i++)
+        draw_shape((Number)(i + 1), colour_of(seen[i].object), line, rim);
 }
 
 void draw()
@@ -342,7 +363,7 @@ void draw()
         return;
     // Lines as thick on a large picture as on a small one
     int line = std::max((int)std::lround(g_screen_height_float / 600), 1), rim = std::max(line / 2, 1);
-    start(g_current_view.screen_place, line);
+    start(g_current_view.screen_place, line, seen.size());
     if (shapes.width <= 0 || shapes.height <= 0)
         return;
     {
