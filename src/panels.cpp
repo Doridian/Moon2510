@@ -1011,7 +1011,8 @@ static inline void take_bar_button(int id)
     }
 }
 
-int moon_menu_button(int id);           // a button of the port's in the main menu (port/runtime/optionpages.cpp)
+bool moon_is_menu_button(int id);       // a button of the port's in the main menu (port/runtime/optionpages.cpp),
+void moon_open_menu_window(int id);     // and its window, once the menu has slid out
 
 // The procedure of the main menu's pages and of the game's bar. As a page
 // closes, param is the choice
@@ -1054,7 +1055,8 @@ extern "C" int menu_page_procedure(Dialog *window, unsigned message, int id, int
             if (!(page & ~0xe0))
                 warn_of_missing_files();
         } else if (message == TOLD_USED) {
-            if (moon_menu_button(id)) {
+            if (moon_is_menu_button(id)) {
+                window->close(id);
                 LEAVE();
                 return 1;
             }
@@ -1074,6 +1076,8 @@ extern "C" int menu_page_procedure(Dialog *window, unsigned message, int id, int
             }
             if (param == MENU_ASK_AND_QUIT || param == MENU_QUIT)
                 PostQuitMessage(0);
+            if (moon_is_menu_button(param))
+                moon_open_menu_window(param);
             if ((unsigned)param >= MENU_CAMPAIGNS && (unsigned)param <= MENU_CAMPAIGNS_LAST)
                 open_campaigns(lines, param);
             if (param == MENU_EDITOR && !start_editor()) {
