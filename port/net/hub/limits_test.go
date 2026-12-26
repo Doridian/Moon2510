@@ -185,25 +185,40 @@ func TestSlowLineIsLeftAlone(t *testing.T) {
 	}
 }
 
-// A break in the network is no slowness: the player has its connection's own time.
+// A break in the network is no slowness: the player has its connection's own time
+// (silenceMost), and then what was on its way comes. How far apart the library's tries
+// are goes by the line's delay: with some of these the next one after the break is
+// too late for a connection that doesn't ask by itself, or later than a slow player's time.
 func TestBreakInTheNetwork(t *testing.T) {
 	t.Parallel()
-	s, a := hosted(t)
-	n := newBadNetwork(t, addressOf(s), 1, 0, time.Millisecond, 0)
-	b := joined(t, strings.Replace(s.Invite(), addressOf(s), n.address(), 1), "b")
-	b.expect(text(Came, 1, 0, "host"))
-	a.expect(text(Came, 2, 0, "b"))
-	n.set(true)
-	const count = 300
-	for range count {
-		if _, err := a.Send(2, make([]byte, 3000), true); err != nil {
-			t.Fatal(err)
-		}
-	}
-	time.Sleep(slowTime + 3*time.Second)
-	n.set(false)
-	if got, good := takes(b, count, 15*time.Second); !good {
-		t.Errorf("after the break %d of %d messages came", got, count)
+	for _, one := range []struct{ lasts, delay time.Duration }{
+		{slowTime + 3*time.Second, time.Millisecond},
+		{slowTime + 3*time.Second, 170 * time.Millisecond},
+		{silenceMost - 6*time.Second, 110 * time.Millisecond},
+		{silenceMost - 4*time.Second, 110 * time.Millisecond},
+		{silenceMost - 4*time.Second, 120 * time.Millisecond},
+	} {
+		t.Run(one.lasts.String()+" "+one.delay.String(), func(t *testing.T) {
+			t.Parallel()
+			s, a := hosted(t)
+			n := newBadNetwork(t, addressOf(s), 1, 0, one.delay, 0)
+			b := joined(t, strings.Replace(s.Invite(), addressOf(s), n.address(), 1), "b")
+			b.expect(text(Came, 1, 0, "host"))
+			a.expect(text(Came, 2, 0, "b"))
+			n.set(true)
+			const count = 300
+			for range count {
+				if _, err := a.Send(2, make([]byte, 3000), true); err != nil {
+					t.Fatal(err)
+				}
+			}
+			time.Sleep(one.lasts)
+			n.set(false)
+			// The library's next try may be as long after the break as that was
+			if got, good := takes(b, count, one.lasts+15*time.Second); !good {
+				t.Errorf("after the break %d of %d messages came", got, count)
+			}
+		})
 	}
 }
 
