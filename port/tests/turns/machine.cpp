@@ -387,6 +387,9 @@ void GameInterface::send_machine_gone(BYTE) { shows(); }
 void GameInterface::resume_or_refresh(int) { shows(); g_machine->pauses++; }
 void GameInterface::show_pause_if_paused(int) { shows(); }
 
+// The log of a game's course (port/runtime/pacelog.h), which a test has none of
+void moon_pace_turn() {}
+
 extern "C" {
 int __stdcall end_game_with_text(const WCHAR *text) { if (text) shows(); return 1; }
 int __stdcall show_lasting_text(const WCHAR *, int) { shows(); return 1; }
