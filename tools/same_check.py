@@ -15,6 +15,7 @@ The third is the one that differs:
   parameters  a number in its parameter file is another one
   scripts     it has a script more for its units
   program     it's a program of another version
+  mends       it has the original's faults mended, which the others haven't (fixes.h)
   same        nothing differs: all three play, or this check says nothing
 
 It has to be told why in plain words, and the others too; and the game has to
@@ -52,6 +53,7 @@ WORDS = {
     "parameters": ("Your game files differ from the host's: parameters.", "my game files differ from yours"),
     "scripts": ("Your game files differ from the host's: units' scripts.", "my game files differ from yours"),
     "program": ("The host has another version of Moon2510", "I have another version of Moon2510"),
+    "mends": ("The host plays by other rules (MOON_MENDS)", "I play by other rules (MOON_MENDS)"),
 }
 WORDS["late"] = WORDS["missing"]
 
@@ -153,7 +155,7 @@ def somebody_differs(it: Session, files: Files) -> None:
     others = {"missing": {}, "late": {}, "differs": files.other_map, "parameters": files.map | files.parameters,
               "scripts": files.map | files.script}
     # The one that differs comes first: it's there when the others are ready
-    it.add(others.get(it.name, files.map), {"MOON_NET_PROGRAM": "1"} if it.name == "program" else {})
+    it.add(others.get(it.name, files.map), {"program": {"MOON_NET_PROGRAM": "1"}, "mends": {"MOON_MENDS": "all"}}.get(it.name, {}))
     if it.name != "same" and it.name != "late":
         here, told = WORDS[it.name]
         it.says(1, here)
@@ -223,7 +225,7 @@ def files_are_asked_for(it: Session, files: Files) -> None:
 
 
 CHECKS: dict[str, Callable[[Session, Files], None]] = {
-    **dict.fromkeys(("same", "missing", "differs", "late", "parameters", "scripts", "program"), somebody_differs),
+    **dict.fromkeys(("same", "missing", "differs", "late", "parameters", "scripts", "program", "mends"), somebody_differs),
     **dict.fromkeys(("asked", "wanted", "sent"), files_are_asked_for)}
 
 

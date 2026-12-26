@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <windows.h>
+#include "fixes.h"
 #include "runtime.h"
 #include "samegame.h"
 #include "../net/pages.h"
@@ -156,6 +157,7 @@ const GameSums &of_the_files()
         return sums;
     is_known = true;
     memcpy(sums.program, moon_program_sum, sizeof sums.program);
+    sums.mends = moon_mends;
     std::vector<std::string> names;
     for (int i = 0; i < g_parameters.loaded_files.count; i++)
         names.push_back(path_of_parameters(g_parameters.loaded_files.elements[i]));
@@ -362,6 +364,14 @@ int moon_what_is_missing(const SessionSettings *game, int missing)
         g_lack.clear();
         say({why, "", {"I can't join, my game files differ from yours:", files + "."}});
         moon_left_because((why + " All players need the same files.").c_str());
+        return DIFFERS | LEAVES;
+    }
+    if (own.mends != g_hosts.mends) {
+        platform::log_line("not the same as the host's: %s", moon_mends_that_differ(g_hosts.mends));
+        std::string why = "The host plays by other rules (MOON_MENDS).";
+        g_lack.clear();
+        say({why, "", {"I can't join, I play by other rules (MOON_MENDS)."}});
+        moon_left_because((why + " All players need the same.").c_str());
         return DIFFERS | LEAVES;
     }
     if (!missing)

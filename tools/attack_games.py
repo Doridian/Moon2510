@@ -34,7 +34,7 @@ import netplay  # noqa: E402
 FOR_SETUP, FOR_TURNS = 1, 2                     # port/net/session.cpp
 SEVERAL = -1                                    # src/turnparts.h
 PROGRAM_SUM, SUM, SUMS = 20, 8, 7               # port/runtime/samegame.h
-CHOICES = PROGRAM_SUM + SUM * SUMS              # then two texts, and what's before the choices
+CHOICES = PROGRAM_SUM + SUM * SUMS + 4          # with the mends; then two texts, and what's before the choices
 
 
 def choices_at(state: bytes) -> tuple[int, int]:

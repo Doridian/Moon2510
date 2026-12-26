@@ -604,6 +604,30 @@ The natives' numbers are the order VC6 makes them in, the last argument first.
 C++17 makes the first first, so in the port `src/scriptregister.cpp` turns each
 type's numbers round once its list is made.
 
+### Mended faults
+
+Most faults of the original's are mended where that changes no game (`#ifdef PORT`).
+Some can only be mended by letting a game go another way. Each of those has a name in
+`port/runtime/fixes.h` and is on for players. In the replay harness all are off, so the
+replays and `make net-check` go on comparing with the original.
+
+| Name | What's mended |
+|---|---|
+| `held-research` | what a mission holds back stays so when a script hands one player's research to another |
+| `second-weapon` | attack orders, the cursor and the range shown count a second weapon that reaches further |
+| `shorter-way` | a vehicle sent a little less far than before stops there |
+| `formation` | platoons told to keep their places do |
+
+`MOON_MENDS` chooses others, in the harness and for players: `all`, `none`,
+`formation,held-research`, `all,-formation`. All players of a network game need the
+same; who has others is told so and doesn't get in (docs/NETPLAY.md, "The same game").
+A saved game doesn't say which were on: it goes on with those of the program that
+loads it.
+
+A new one: its name in `fixes.h` and `fixes.cpp`, then `is_mended(MEND_...)` in `src/`,
+under `#ifdef PORT` with the original's way beside it, and a test that shows the fault
+without it and none with it.
+
 ### Behind the two seams
 
 - docs/RENDERER.md: the renderer's table of functions. The original's OpenGL

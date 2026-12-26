@@ -762,6 +762,7 @@ its own (port/runtime/samegame.cpp):
 | what | of | when it differs |
 |---|---|---|
 | the program | its sources: `src/`, `port/` without tests and harness (tools/port.py), so Windows and Linux count as the same | the guest leaves |
+| the rules | which of the original's faults are mended (docs/PORT.md, "Mended faults") | the guest leaves |
 | the parameters | the `.par` files loaded | the guest leaves |
 | the units' scripts | all in the index | the guest leaves |
 | the models | every `.msh`: a shot starts where its model's muzzle is | the guest leaves |

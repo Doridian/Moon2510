@@ -15,6 +15,7 @@
 #include <vector>
 #include <windows.h>
 #include "findgame.h"
+#include "fixes.h"
 #include "runtime.h"
 
 extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR line, int show);
@@ -376,6 +377,8 @@ int main(int count, char **arguments)
     if (asked.host && !moon_harness_start)          // (the tests' connection has a socket's path there)
         asked.host = (listens = with_port(asked.host)).c_str();
     moon_session_ask(asked.host, asked.join, asked.name);
+    if (!moon_choose_mends(!moon_harness_start))
+        return 2;
     moon_start_fpu();
     moon_run_starts();
     if (moon_harness_start)
