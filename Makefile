@@ -206,9 +206,9 @@ typecheck:
 	.env/bin/ty check
 
 # the linters: clang-tidy, g++'s warnings, ruff, go vet and staticcheck, shellcheck (docs/LINTING.md). What config/lint-baseline.tsv
-# has is known, more fails; PART="python shell": only these; QUICK=1: as CI does; ALL=1: the known ones too
+# has is known, more fails; PART="python shell": only these; WHOLE=1: clang's analyzer over every file, as on main; ALL=1: the known ones too
 lint:
-	$(PY) tools/lint.py $(PART) $(if $(QUICK),--quick) $(if $(ALL),--all)
+	$(PY) tools/lint.py $(PART) $(if $(WHOLE),,--quick) $(if $(ALL),--all)
 
 # after mending some: the baseline, smaller
 lint-baseline:
