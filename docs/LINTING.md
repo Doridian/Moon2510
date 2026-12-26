@@ -32,8 +32,11 @@ known ones too.
   is `#ifdef PORT`.
 - **After mending old ones**, `make lint-baseline` writes the smaller numbers. It
   never makes them larger. In a pull request, CI compares the sums for
-  each check with main's: code that moves to another file takes its findings along
-  (`tools/lint.py baseline --grow`), more in all is refused.
+  each check with main's: more in all is refused.
+- **Renaming is no finding.** What the baseline has for a file that's gone goes to files
+  it doesn't know, and `make lint-baseline` writes the new names. Names within the code
+  aren't in it. Code that moves into a file that was there before takes its findings
+  along with `tools/lint.py baseline --grow`.
 - A g++ or C library newer than CI's may warn of other things. If main itself has new
   findings on your machine, that's it: `tools/lint.py baseline --most` keeps the
   larger number of both.

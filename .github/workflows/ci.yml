@@ -52,11 +52,11 @@ jobs:
           go-version: '1.27'
           check-latest: true
           cache-dependency-path: port/net/hub/go.sum
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
         with:
           # What clang-tidy and g++ said of each file, by all that it's made of (tools/objcache.py)
           path: ~/.cache/moon2510
-          key: lint-${{ github.sha }}
+          key: lint-${{ github.sha }}-${{ github.run_attempt }}
           restore-keys: lint-
       - name: The libraries whose headers the port takes
         run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++ pkg-config libsdl3-dev libfreetype-dev
@@ -67,6 +67,11 @@ jobs:
         env:
           MOON_JOBS: '4'
           MOON_CACHE_GB: '0.2'
+      - uses: actions/cache/save@v6
+        if: always()                # what was looked at needn't be again, whatever was found
+        with:
+          path: ~/.cache/moon2510
+          key: lint-${{ github.sha }}-${{ github.run_attempt }}
       - name: The baseline has only shrunk
         if: github.event_name == 'pull_request'
         run: python3 -I tools/lint.py shrunk "origin/$GITHUB_BASE_REF"

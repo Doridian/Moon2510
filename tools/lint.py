@@ -10,7 +10,8 @@ are counted in config/lint-baseline.tsv, which may only shrink.
         go       go vet and staticcheck over port/net/hub
         shell    shellcheck over the scripts
         Fails when a file has more findings of a check than the baseline
-        says. --all: also the ones that the baseline has. --quick, for CI:
+        says; what it has for a file that's gone goes to files it doesn't know, so
+        renaming is no finding. --all: also the ones that the baseline has. --quick, for CI:
         without clang's analyzer for those of src/'s files that are as on main.
   lint.py baseline [PART...]  the baseline written again, as far as it
         shrinks. --grow: also where it grows, which wants a reason in the commit;
@@ -30,6 +31,7 @@ import argparse
 import functools
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -58,6 +60,8 @@ CLANG = ["-Wconditional-uninitialized", "-Wloop-analysis", "-Wthread-safety", "-
 CLANG_SRC = ["-Wno-cast-function-type-mismatch", "-Wno-dynamic-class-memaccess", "-Wno-nontrivial-memcall"]
 GCC = ["-O2", "-Wduplicated-cond", "-Wduplicated-branches", "-Wlogical-op", "-Wformat-security"]
 GCC_SRC = ["-Wno-class-memaccess"]
+if platform.machine() == "x86_64":      # some systems' g++ aims at newer processors, CI's too, and warns of other things then
+    GCC.append("-march=x86-64")
 
 
 class Finding(NamedTuple):
@@ -268,6 +272,22 @@ def baseline() -> Counter[Key]:
     return parsed(BASELINE.read_text()) if BASELINE.exists() else Counter()
 
 
+def moved(known: Counter[Key], counts: Counter[Key]) -> Counter[Key]:
+    """The baseline with what it has for files that are gone given to files that
+    it doesn't know, check by check: a file renamed or cut in two isn't new."""
+    out = Counter({key: n for key, n in known.items() if (ROOT / key[1]).exists()})
+    spare: Counter[str] = Counter()
+    for (check, file), n in known.items():
+        if (check, file) not in out:
+            spare[check] += n
+    files = {file for _, file in known}
+    for (check, file), n in sorted(counts.items()):
+        if file not in files and (given := min(n, spare[check])):
+            out[check, file] = given
+            spare[check] -= given
+    return out
+
+
 def changed_lines() -> dict[str, set[int]]:
     """{file: its lines that differ from main's}, to show those first."""
     base = subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=ROOT, capture_output=True, text=True, check=False).stdout.strip()
@@ -283,13 +303,13 @@ def changed_lines() -> dict[str, set[int]]:
 
 
 def cmd_check(parts: list[str], everything: bool, quick: bool) -> int:
-    known = baseline()
     bad = 0
     fewer: Counter[str] = Counter()
     touched = changed_lines()
     for part in parts:
         found = sorted(tidy(quick) if part == "tidy" else PARTS[part]())
         counts = Counter((f.check, f.file) for f in found)
+        known = moved(baseline(), counts)
         more = {key for key, n in counts.items() if n > known[key]}
         new = 0
         for key in sorted(more):
@@ -311,6 +331,8 @@ def cmd_check(parts: list[str], everything: bool, quick: bool) -> int:
         bad += new
     if fewer and not bad:
         print(f"lint: {sum(fewer.values())} fewer than the baseline has ({', '.join(fewer)}): tools/lint.py baseline writes it again")
+    if gone := sorted({file for _, file in baseline() if not (ROOT / file).exists()}):
+        print(f"lint: {len(gone)} of the baseline's files are gone or renamed ({', '.join(gone[:3])}{', ...' if len(gone) > 3 else ''}): tools/lint.py baseline")
     if bad:
         print("lint: mend them, or say at the place why it's right (docs/LINTING.md)")
     return bad > 0
@@ -322,7 +344,7 @@ def cmd_baseline(parts: list[str], grow: bool, most: bool) -> int:
     grown = 0
     for part in parts:
         counts = Counter((f.check, f.file) for f in PARTS[part]())
-        old = Counter({key: n for key, n in known.items() if part_of(*key) == part})
+        old = Counter({key: n for key, n in moved(known, counts).items() if part_of(*key) == part})
         if most:
             out |= counts | old
         elif grow:
