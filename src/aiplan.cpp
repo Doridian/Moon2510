@@ -2576,13 +2576,8 @@ void PartAi::tick_computer_player()
         want_up_to(this, ROLE_ARMED_FLIER, room + room_in(&air_defence_groups, air_attack_group_units));
     }
     // What goes with them. The original's slip: the first of these never has its turn, as no
-    // tick divided by 10 leaves 10; the others have one in 20
-    unsigned shadows_every = 10;
-#ifdef PORT
-    if (is_mended(MEND_SHADOW_UNITS))
-        shadows_every = 20;
-#endif
-    if (its_turn(part, shadows_every, 10) && features & FEATURE_SHADOWS
+    // tick divided by 10 leaves 10
+    if (its_turn(part, 10, 10) && features & FEATURE_SHADOWS
         && may_make(this, ROLE_SHADOW, AI_PART_SHADOWS)) {
         LACKING(lacking, ROLE_SHADOW, hides_friends)
         want_up_to(this, ROLE_SHADOW, lacking);
