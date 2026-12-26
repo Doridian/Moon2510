@@ -7,7 +7,7 @@ against the original's (docs/HOOK.md, "Reading what no run reached").
                                 one of ours that corresponds, side by side
   blocks.py read NAME WHO FOUND [--only ORIGINAL|OURS]
                                 they've been read (by whom, and what was found):
-                                a row of config/lostsouls/blocks-read.tsv, good
+                                a row of config/blocks-read.tsv, good
                                 for this code of ours only
   blocks.py list [FROM TO]      the table's functions with blocks that neither
                                 ran nor were read, by address

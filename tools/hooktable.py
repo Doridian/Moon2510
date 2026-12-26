@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""config/lostsouls/hooks.tsv from what our functions are found to be.
+"""config/hooks.tsv from what our functions are found to be.
 
   hooktable.py check [-j N] [--runs N] [--time N] [--through CMD] [NAME...]
               equivcheck for each function in src/ that doesn't match (or
@@ -20,19 +20,19 @@
               (reason). No reason is cut off: where one is too long, or the
               table has it cut off, nothing is written and the functions are
               listed: shorter words in --notes, or "see src" where src/ says
-              it. Left out: what config/lostsouls/hooks-out.tsv names, with
+              it. Left out: what config/hooks-out.tsv names, with
               why, what uses a name without a pair, what equivcheck reached
               little of, and the rest of a group of
-              config/lostsouls/hooks-together.tsv that lacks one of them.
+              config/hooks-together.tsv that lacks one of them.
               Prints how many of each
   hooktable.py read NAME WHY
               a function equivcheck disagrees on, read by somebody who didn't
               write it, against the original block by block, and the same: what
-              the difference really is goes into config/lostsouls/hooks-read.tsv
+              the difference really is goes into config/hooks-read.tsv
               with the hash of its code, and write takes it as an equivalent
               while that's its code
 
-config/lostsouls/proven.tsv is for what equivcheck reaches little of: address,
+config/proven.tsv is for what equivcheck reaches little of: address,
 name, what proves it, what that covered. Either a check of its own (then
 equivcheck's verdict doesn't matter), or "read by" somebody who didn't write it,
 or "equivcheck" itself with more runs or first values than check gives it (for

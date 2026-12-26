@@ -2,7 +2,7 @@
 """The game's parameters, .par (docs/FORMATS.md): parse, dump, check.
 
   par.py info FILE.par...        the header and each collection's counts
-  par.py dump FILE.par [-o FILE] every record as JSON (default dump/par/<name>.json)
+  par.py dump FILE.par [-o FILE] every record as JSON (default dump/lostsouls/par/<name>.json)
   par.py schema FILE.par...      the entries by kind, the class each kind makes and
                                  its words, and whether the file meets the schema
   par.py refs FILE.par...        for each word that names another entry, what the

@@ -14,9 +14,9 @@
                     each game (default: those it can play, GAMES) played by
                     the native build, on a hidden display of its own, by the
                     menus and with the orders of tools/replay.py; its trace,
-                    build/<game>/port/replay/G.trace, must agree tick for tick
+                    build/lostsouls/port/replay/G.trace, must agree tick for tick
                     with the original's, DIR/G.original.trace (default:
-                    build/<game>/port/original). --compare: only the traces
+                    build/lostsouls/port/original). --compare: only the traces
                     there are. --play-original: the original's are made
                     instead, by its OpenGL renderer, which needs Wine and the
                     hook DLL. (replay.py check's are Direct3D's, which finds
@@ -41,7 +41,7 @@
 
 The program is tools/port.py link --harness: ours, with the hook
 DLL's trace and orders in it. Its settings, its players and its saved games are
-in build/<game>/run-native/ ($E2150_RUN: another name), new each time. It needs Xvfb, xdotool and
+in build/lostsouls/run-native/ ($E2150_RUN: another name), new each time. It needs Xvfb, xdotool and
 ImageMagick, and Mesa's OpenGL, which draws without a card.
 """
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """The game's files: the player's (orig-lostsouls/), what's derived from them
 (ghidra-lostsouls/, build/lostsouls/, dump/lostsouls/) and what we know of them
-(config/lostsouls/). The tools take the paths from here.
+(config/). The tools take the paths from here.
 
 A name with an address in it (FUN_0046ded0) says where the thing is.
 """
@@ -17,7 +17,7 @@ GHIDRA = ROOT / "ghidra-lostsouls"      # the Ghidra project's directory
 PROJECT = "lostsouls"                   # and its name
 BUILD = ROOT / "build" / "lostsouls"    # what's derived
 DUMP = ROOT / "dump" / "lostsouls"      # and what's extracted
-CONFIG = ROOT / "config" / "lostsouls"  # the shared names, regions, classes, hooks
+CONFIG = ROOT / "config"  # the shared names, regions, classes, hooks
 EXE = ORIG / "LostSouls.exe"
 MAP = BUILD / "map"
 TEXT = 0x00401000, 0x0074577A           # .text
@@ -31,7 +31,7 @@ def named(name: str) -> int | None:
     """The address in a plain name of src/'s: FUN_x, DAT_x, Class_x::FUN_y,
     Class_x::vftable, FUN_x_s12 (one function in several of a class's slots),
     FUN_x_twin (another of ours that the linker made one with FUN_x). A name of
-    ours (config/lostsouls/names*.tsv) is what it stands for. None if there's
+    ours (config/names*.tsv) is what it stands for. None if there's
     none in it."""
     import names
     m = re.search(r"_([0-9a-fA-F]{8})(?:_s\d+)?(?:_twin\d*)?(?:::vftable)?$", names.old(name))

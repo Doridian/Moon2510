@@ -2,7 +2,7 @@
 """The game's missions, .mis (docs/FORMATS.md): parse, describe, dump, check.
 
   mis.py info FILE.mis...         the header and the counts
-  mis.py dump FILE.mis [-o FILE]  everything as JSON (default dump/mis/<name>.json)
+  mis.py dump FILE.mis [-o FILE]  everything as JSON (default dump/lostsouls/mis/<name>.json)
   mis.py check                    every .mis of the game's files parsed and written
                                   back byte for byte, each one's .lnd found with
                                   the size and the resources' total its header

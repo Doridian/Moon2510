@@ -7,7 +7,7 @@ describe, export, check.
                                  tile set's
   lnd.py png FILE.lnd... [-o DIR] each of a .lnd's grids as a grey PNG (the
                                  heights at 16 bits), into DIR/<name>/
-                                 (default DIR: dump/lnd)
+                                 (default DIR: dump/lostsouls/lnd)
   lnd.py preview NAME [-o DIR]   a level from the game's files (Levels\\NAME.lnd)
                                  drawn two ways: map.png, a pixel per point in
                                  its tile set's map colours, and tiles.png, each

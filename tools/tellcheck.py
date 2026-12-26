@@ -39,7 +39,7 @@ compilers order and share code differently, and the following goes wrong where
 paths meet. Nothing said isn't a verdict either: docs/HOOK.md has how many
 of a hundred planted errors it saw. The weak kinds leave out what an inlined
 function, a folded constant or a moved pointer explains. What was read and is right goes into config/tellcheck.tsv
-(Lost Souls': config/lostsouls/tellcheck.tsv) with its reason: address, kind,
+with its reason: address, kind,
 place, why. The weak kinds are listed with --all or --kind.
 """
 from __future__ import annotations

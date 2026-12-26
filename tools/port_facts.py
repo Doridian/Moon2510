@@ -15,7 +15,7 @@ built where the game isn't.
                     and those that only a global points at
   port-fields.tsv   the functions that only give a field of their object back
 
-Each is of addresses, offsets and sizes, as config/lostsouls/classes.tsv and
+Each is of addresses, offsets and sizes, as config/classes.tsv and
 hooks.tsv are. Nothing in them is a value, a text or code of the game's:
 those the port reads from the player's executable as it starts
 (port/runtime/places.cpp). Before a row of another kind goes in, read
@@ -79,7 +79,7 @@ class Field(NamedTuple):
 
 
 class Class(NamedTuple):
-    """A row of config/<game>/classes.tsv."""
+    """A row of config/classes.tsv."""
     base: int | None
     slots: int
     new: int

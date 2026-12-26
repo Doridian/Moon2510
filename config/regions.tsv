@@ -3,7 +3,7 @@
 # Regions: game (the developers' C++), zlib (zlib 1.1.3 built from source with the
 # game), asm (the developers' hand-written assembly), imports (import-library thunks),
 # crt (the MSVC 6 C runtime, from its static library).
-# tools/analyze.py reads this; build/map/functions.tsv carries each function's region.
+# tools/analyze.py reads this; build/lostsouls/map/functions.tsv carries each function's region.
 00401000	00719110	game	everything below zlib; nothing above it calls into it but the CRT's entry point (make regions-check)
 00719110	0071ea10	zlib	adler32 first; its 39 functions are zlib 1.1.3's, in the order our build has them, 21 of them byte for byte (make zlib-check); Rich header: 10 C objects of product 48 at build 9044, and zlib is 10 files
 0071ea10	00734c24	asm	the first of 132 entry points with one entry code, not the compiler's, up to the last one's epilogue; Rich header: 37 MASM 6.14.7299 objects

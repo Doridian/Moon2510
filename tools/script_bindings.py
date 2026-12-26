@@ -10,7 +10,7 @@ passing their own name.
 
 This tool reads both, from the addresses config/symbols.tsv names:
 
-  build/map/script_bindings.tsv   one row per registration, in order: index,
+  build/lostsouls/map/script_bindings.tsv   one row per registration, in order: index,
                                   the call's address, the native, the flag,
                                   the type objects, the names it reports
   --propose                       symbols.tsv lines for natives whose

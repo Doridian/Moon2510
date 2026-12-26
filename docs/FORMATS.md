@@ -323,7 +323,7 @@ words.
 passes) and the handler slots (by meaning where it's known, with their
 descriptors' offsets), shows each string a relocation
 points at, and names each native call by its index, its address and its
-name where `config/lostsouls/symbols.tsv` has one. That takes
+name where `config/symbols.tsv` has one. That takes
 `build/lostsouls/map/script_bindings.tsv` (`make script-bindings`). Its output
 quotes the game's strings, so it stays out of the repository.
 
@@ -486,7 +486,7 @@ name (0x4bb340 for an entry's id, 0x4bb390 for an item's index) are decompiled
 in `src/params.cpp`, the database's types in `src/params.h`. `tools/par.py`
 holds the whole schema (36 kinds, `KIND_SIZES`, `KIND_REFS`, `KIND_CLASSES`).
 Every registered kind is the slot 0 constant of exactly one class in
-`config/lostsouls/classes.tsv`, and the classes' bases agree with the bits.
+`config/classes.tsv`, and the classes' bases agree with the bits.
 
 What the base's words are, from the code that reads them:
 

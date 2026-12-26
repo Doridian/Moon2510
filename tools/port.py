@@ -3,12 +3,12 @@
 
   port.py compile [--cxx clang++]
         every file of src/ compiled with port/flags.txt, as
-        port/CMakeLists.txt does, into build/<game>/port/<cxx>/.
+        port/CMakeLists.txt does, into build/lostsouls/port/<cxx>/.
         Fails when a file doesn't compile that port/blocked.tsv doesn't
         list.
   port.py link [--cxx g++] [--again] [--window sdl|headless]
                [--harness] [--sanitize address]
-        the program, build/<game>/port/<cxx>/moon2510, from src/,
+        the program, build/lostsouls/port/<cxx>/moon2510, from src/,
         port/runtime/, port/platform/ and the tables tools/port_link.py
         makes. What isn't written says its name and stops when it's called
         (tables/stubs.txt there; tables/notes.txt has what the tables had
@@ -30,7 +30,7 @@
         slots, declared in each), ones in the files
         port/blocked.tsv leaves out, names with no address here, vtables, the original's data (with its size, and what the
         executable starts it with), Windows' functions and the C library's.
-        Lists in build/<game>/port/*.tsv. Needs the import (orig*/).
+        Lists in build/lostsouls/port/*.tsv. Needs the import (orig-lostsouls/).
 
 """
 from __future__ import annotations

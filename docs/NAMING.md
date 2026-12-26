@@ -2,7 +2,7 @@
 
 What the original's strings name has the developers' name
 (docs/ANALYSIS.md, "Naming things"). Everything else gets a descriptive one
-of ours, in `config/lostsouls/names*.tsv`, or keeps its address name
+of ours, in `config/names*.tsv`, or keeps its address name
 (`FUN_0046f700`, `Class_0074c2d0::field_30`) until somebody has read it.
 
 ## The table

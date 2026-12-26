@@ -14,7 +14,7 @@
 
 A script is i386 machine code with relocation tables. It calls the game's
 natives by their registration index (docs/SCRIPTS.md). `dis` and `natives`
-name a native by its index, its address (from build/map/script_bindings.tsv,
+name a native by its index, its address (from build/lostsouls/map/script_bindings.tsv,
 `make script-bindings`) and its name where config/symbols.tsv has one.
 
 `natives` and `check` read the scripts straight out of the archives in

@@ -4,8 +4,8 @@
   hook.py objects   src/ alone compiled, for tools/fcompare.py and tools/equivcheck.py
   hook.py build     src/ compiled with the game's flags, hook/ with ours, the
                     table from config/hooks.tsv and config/probes.tsv, and the
-                    original's symbols, linked: build/hook/e2150hook.dll and
-                    build/hook/e2150load.exe
+                    original's symbols, linked: build/lostsouls/hook/e2150hook.dll and
+                    build/lostsouls/hook/e2150load.exe
   hook.py check     config/hooks.tsv and config/probes.tsv well-formed; with
                     build's objects, also each function in src/ listed and
                     each listed one in src/, and each Class::vftable a vtable
@@ -14,7 +14,7 @@ Our functions use the original's functions, globals and imports by name.
 build binds every name src/'s objects leave undefined to an address: the
 executable's import slot for __imp__F (so we call through the game's own
 import table), config/symbols.tsv's address for its names, the address in a
-FUN_/DAT_-style name for the rest. Those go into build/hook/orig.obj as
+FUN_/DAT_-style name for the rest. Those go into build/lostsouls/hook/orig.obj as
 absolute symbols, except the ones our code calls (a relative relocation, which
 VC6's linker resolves to an absolute symbol plus the image base): those get a
 thunk there, push and ret to the original's address. The DLL links no CRT (the
@@ -360,7 +360,7 @@ LIBRARIES = ("crt", "zlib")    # regions whose names Ghidra's Function ID gives 
 
 def library_names() -> dict[str, int]:
     """The C runtime's and zlib's functions by name (malloc, memcpy, ...), as
-    Ghidra's Function ID named them in build/map/functions.tsv (make map):
+    Ghidra's Function ID named them in build/lostsouls/map/functions.tsv (make map):
     config/symbols.tsv leaves those out."""
     path = game.MAP / "functions.tsv"
     if not path.exists():

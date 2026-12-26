@@ -11,7 +11,7 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
              [--place NAME]
                     N programs (default 2) in one skirmish: each its own process
                     on a hidden display, with its own directory
-                    (build/<game>/run-net0/ and on). The first is the host. They
+                    (build/lostsouls/run-net0/ and on). The first is the host. They
                     talk through the hub in here, by a Unix socket
                     (port/net/testlink.cpp). --loss: how many of a hundred unsure
                     messages are lost; --delay and --jitter: how long each takes,

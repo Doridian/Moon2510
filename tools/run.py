@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The original game, run under Wine on a hidden X display (docs/RUNNING.md).
 
-  run.py setup                  the Wine prefix, build/run/ and the registry
+  run.py setup                  the Wine prefix, build/lostsouls/run/ and the registry
   run.py start [--visible] [--fullscreen | --window] [--music] [--debug CHANNELS] [--timeout S]
                [--hook] [--hooks-off NAMES] [--wide] [--trace FILE]
                [--orders FILE | --record FILE] [--calls FILE] [--speed N]
@@ -46,7 +46,7 @@
                                 opengl and --trace, the GL calls and a picture
                                 of the frame after each of these world ticks
                                 (comma-separated), into DIR (tools/frames.py)
-  run.py shot [FILE]            a screenshot (default build/run/shot.png, or the
+  run.py shot [FILE]            a screenshot (default build/lostsouls/run/shot.png, or the
                                 instance's run directory)
   run.py key KEY...             keys, by X keysym names (Return, Escape, s, ...)
   run.py type TEXT              text, typed
@@ -58,17 +58,16 @@
   run.py running                "yes" or "no": whether the game has been left
   run.py stop                   the game, the prefix's Wine processes and our Xvfb
 
-The prefix is $E2150_WINEPREFIX, or ~/.local/share/moon2510/wine-game. It
+The prefix is $E2150_WINEPREFIX, or ~/.local/share/moon2510/wine-game-lostsouls. It
 holds nothing but this game, so stop's `wineserver -k` touches nothing else.
-build/run/ links the player's files from orig/; the game writes its own
-files (players, saves) to build/run/out/. Lost Souls has its own of each:
-that prefix's path with -lostsouls after it, and build/lostsouls/run/.
+build/lostsouls/run/ links the player's files from orig-lostsouls/; the game writes its own
+files (players, saves) to build/lostsouls/run/out/.
 Without --visible the game is silent: the prefix has no sound driver, or the
 one $E2150_AUDIO names (pulse, for a sound server of a test's own in
 $PULSE_SERVER).
 
 Several games run side by side as instances: with $E2150_RUN=NAME, every
-command works on its own run directory, build/run-NAME/, and its own prefix,
+command works on its own run directory, build/lostsouls/run-NAME/, and its own prefix,
 the default one's path with -NAME after it (made the first time, about a
 minute). In a git worktree the worktree's name comes before NAME, so that
 two checkouts' runs of one name don't meet; its prefixes (400 MB each) stay

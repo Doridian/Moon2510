@@ -24,7 +24,7 @@ in the original the name config/symbols.tsv or the map gives the target. Then:
              tables, statics) pair with the original's unnamed addresses
   reloc      same bytes, but an address isn't the same thing: a name of ours
              that stands for another address (the one in it, or the one
-             config/lostsouls/hooks.tsv, symbols.tsv or the map give it), or a
+             config/hooks.tsv, symbols.tsv or the map give it), or a
              constant of ours (a float, a string, a const table) that isn't
              the bytes the original has there. A difference: never a match
   NN%        the instructions' similarity (difflib), for a near miss
@@ -586,7 +586,7 @@ def main() -> int:
             if a is None and m:
                 a = game.named(plain(fn[0]))   # an address name: the address is in it
             if a is None:
-                print(f"     -            {plain(fn[0])} (not in config/lostsouls/symbols.tsv)")
+                print(f"     -            {plain(fn[0])} (not in config/symbols.tsv)")
                 continue
             one(fn, a)
     return 0 if results and all(r == "match" for r in results) else 1

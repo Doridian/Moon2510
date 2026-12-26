@@ -4,12 +4,12 @@ what each does compared (make equivcheck, docs/HOOK.md "Running both").
 
   equivcheck.py                     every equiv and fix row of config/hooks.tsv
   equivcheck.py NAME|ADDRESS ...    these functions, whatever their status
-  equivcheck.py --obj part          every function of build/hook/obj/src/part.obj
+  equivcheck.py --obj part          every function of build/lostsouls/hook/obj/src/part.obj
   equivcheck.py --status match --sample 200    200 of the match rows
   equivcheck.py --break N ...       instead, break each function's bytes N
                                     ways and count how many are noticed
 
-It needs orig/, build/map/ and make hook's objects (make objects' do). Results: one line a
+It needs orig-lostsouls/, build/lostsouls/map/ and make hook's objects (make objects' do). Results: one line a
 function in build/equivcheck/results.tsv, and the disagreements' details in
 build/equivcheck/ADDRESS.txt.
 """

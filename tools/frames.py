@@ -18,14 +18,13 @@ chosen frames of the replay's skirmish, and a picture of each.
                     the plain ones, whatever processor it is: the game takes
                     them on Intel's only (docs/RENDERER.md).
                     --scene: another game, or more orders, than the base's:
-                    config/replay/scenes/NAME.tsv (config/lostsouls/...), orders as the replay's
+                    config/replay/scenes/NAME.tsv (config/...), orders as the replay's
                     (docs/HOOK.md, "Orders"), given with the game's own, after
                     lines saying which game it is and its ticks ("# game: lc",
                     "# ticks: 6200,6300")
   frames.py check [capture's options]
-                    two captures side by side, into build/frames/a and b,
-                    both of the original; --ours: b is of our functions
-                    (Lost Souls': build/lostsouls/frames; each
+                    two captures side by side, into build/lostsouls/frames/a and b,
+                    both of the original; --ours: b is of our functions (each
                     a run.py instance of its own), and their diff
   frames.py show FILE [-v]
                     a frame's header and its calls counted; -v: each record

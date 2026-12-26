@@ -2,7 +2,7 @@
 """The native build linked (docs/PORT.md, "Linking"): port.py link calls it.
 
 What the objects of src/, port/runtime/ and port/platform/ leave undefined
-is written as assembly into build/<game>/port/<cxx>/tables/, from the
+is written as assembly into build/lostsouls/port/<cxx>/tables/, from the
 names' addresses and what config/ says of the original's layout
 (tools/port_facts.py). It never looks at the player's executable: what's in
 that the program reads as it starts (port/runtime/places.cpp).

@@ -25,7 +25,7 @@ docs/ROADMAP.md has the phases. Phase 0 is done: the install imports and
 checks, and the repository is guarded. Phase 1 is done: the Ghidra
 project is rebuilt from the executable and `config/` (`make analyze`),
 `.text` is cut into its regions (game, zlib, asm, imports, crt; checked
-against the call graph), the map is in `build/map/`, names travel through
+against the call graph), the map is in `build/lostsouls/map/`, names travel through
 `config/symbols.tsv` with their evidence, and `tools/fcompare.py` compares
 compiled functions with the original's. The compiler is VC6 12.00.8168
 under Wine, proven on zlib (`/O2 /Ob2 /Oy- /Gz`; `make zlib-check`, all 39
@@ -40,7 +40,7 @@ seam (docs/SUBSYSTEMS.md). Phase 2 is under way: the game's functions
 decompiled into `src/` and played through the hook DLL (`make progress` says
 how far). Names in `src/` carry the first game's addresses (`FUN_`, `DAT_`,
 `Class_`), and Lost Souls' own where only it has the thing (`LS_`, `LSDAT_`,
-`LSClass_`); `config/lostsouls/pairs*.tsv` say which is which. The map keeps growing, which is work for many hands
+`LSClass_`); `config/pairs*.tsv` say which is which. The map keeps growing, which is work for many hands
 (docs/CONTRIBUTING.md).
 
 Other people, and their agents, work on this too: docs/CONTRIBUTING.md is
@@ -72,11 +72,11 @@ make setup          # once: the pre-commit hook, the venv (.env/), finds Ghidra 
 make typecheck      # ty over tools/ (CI); every function annotated
 make import         # orig-lostsouls/ from the Steam install, sha1-checked
 make check          # orig/ still matches
-make analyze        # ghidra/e2150 from orig/ + config/, then build/map/ (FRESH=1: re-import, ~3 min)
-make map            # build/map/ again from the project
+make analyze        # ghidra/e2150 from orig/ + config/, then build/lostsouls/map/ (FRESH=1: re-import, ~3 min)
+make map            # build/lostsouls/map/ again from the project
 make regions-check  # no library region calls the game
 make symbols-check  # config/ well-formed, sorted, every name with evidence (CI)
-make names-check    # our own names, config/lostsouls/names.tsv, well-formed (CI; docs/NAMING.md)
+make names-check    # our own names, config/names.tsv, well-formed (CI; docs/NAMING.md)
 make export-names   # names given in the Ghidra GUI into config/symbols.tsv (evidence TODO)
 make compare OBJ=x.obj V=1   # our compiled functions against the original's
 tools/get_vc6.sh DISC.iso    # once: VC6 from your Visual C++ 6 disc into $VC6_DIR (outside the repo)
@@ -85,8 +85,8 @@ make zlib-check     # the toolchain's test: zlib 1.1.3 built with VC6 matches th
 make wd-check       # every .wd archive rebuilt by tools/wd.py, byte for byte (docs/FORMATS.md)
 make wd-extract     # the archives' members into dump/wd/ (ignored), with a manifest each
 make eco-check      # every .eco script parsed, its relocations checked, written back byte for byte
-make script-usage   # natives' call sites across all scripts, build/map/script_usage.tsv
-make eco-c          # the scripts translated to C for the port, build/eco/, each compiled (tools/eco_c.py)
+make script-usage   # natives' call sites across all scripts, build/lostsouls/map/script_usage.tsv
+make eco-c          # the scripts translated to C for the port, build/lostsouls/eco/, each compiled (tools/eco_c.py)
 make eco-c-test     # each translation run beside the script's original code and compared (cc -m32)
 make tex-check      # every .tex parsed and written back byte for byte (tools/tex.py png: PNGs to dump/)
 make par-check      # both .par parsed and written back byte for byte (tools/par.py dump: JSON to dump/)
@@ -95,16 +95,16 @@ make wpk-check      # every .wpk sound pack parsed and written back byte for byt
 make msh-check      # every .msh mesh parsed and written back byte for byte (tools/msh.py info)
 make lnd-check      # every .lnd and terrain tile set parsed and written back byte for byte (tools/lnd.py png)
 make mis-check      # every .mis mission parsed and written back byte for byte, its .lnd found (tools/mis.py dump)
-make par-reads      # where the map objects' code reads their parameter values: build/map/par_reads.tsv
-make script-bindings  # the script natives' registrations, build/map/script_bindings.tsv
+make par-reads      # where the map objects' code reads their parameter values: build/lostsouls/map/par_reads.tsv
+make script-bindings  # the script natives' registrations, build/lostsouls/map/script_bindings.tsv
 make classes        # config/classes.tsv regenerated from the project (keeps names); classes-check verifies it
-make subsystems     # functions tagged by API family, build/map/subsystems.tsv
-make imports        # every import and the functions that use it, build/map/imports.tsv (docs/PLATFORM.md)
+make subsystems     # functions tagged by API family, build/lostsouls/map/subsystems.tsv
+make imports        # every import and the functions that use it, build/lostsouls/map/imports.tsv (docs/PLATFORM.md)
 make objects        # object-boundary candidates in build/; objects-check checks config/objects.tsv
 make selftest       # the checks CI runs
 tools/run.py start  # the original under Wine on a hidden display (docs/RUNNING.md); shot, key, move, click, stop
-make port-facts-check  # what the port's link knows of the layout (config/lostsouls/port-*.tsv) against the executable; port-facts writes it
-make hook           # src/ and the hook DLL with VC6: build/hook/ (docs/HOOK.md); hooks-check: config/hooks.tsv
+make port-facts-check  # what the port's link knows of the layout (config/port-*.tsv) against the executable; port-facts writes it
+make hook           # src/ and the hook DLL with VC6: build/lostsouls/hook/ (docs/HOOK.md); hooks-check: config/hooks.tsv
 tools/vtable.py CLASS ROOT  # C++ declarations of a class chain's vtable slots, from the executable
 tools/run.py start --hook   # the game with our functions in it (--hooks-off NAMES to bisect)
 make appimage       # the port as one file for others, its compiler in a container: build/appimage/ (docs/PORT.md)

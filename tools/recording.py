@@ -24,7 +24,7 @@ A recording is a directory: start.sav, the saved game it starts from; events.bin
 what reached the world (hook/recording.cpp); trace.gz, some numbers of each tick;
 about.json (with --wide it says so, and the size: check plays it the same). It has no paths, and the player's name in start.sav is
 replaced. The games you save while you record stay in
-build/run-record/out/Players/NAME/ (Lost Souls': build/lostsouls/run-record/...):
+build/lostsouls/run-record/out/Players/NAME/:
 to go on from a saved game of another
 install, copy it there.
 """

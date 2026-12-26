@@ -88,7 +88,7 @@ def main() -> int:
             cmd.append("-v")
         r = subprocess.run(cmd, capture_output=True, text=True)
         for line in r.stdout.splitlines():
-            if "not in config/lostsouls/symbols.tsv" in line and not args.verbose:
+            if "not in config/symbols.tsv" in line and not args.verbose:
                 continue
             parts = line.split()
             st = parts[0] if parts else ""

@@ -49,7 +49,7 @@ The archives' names say what is in them: `Interface`/`InterfaceEx`,
 
 ### .text, cut by what made it
 
-`config/lostsouls/regions.tsv` has the ranges and their evidence. `make
+`config/regions.tsv` has the ranges and their evidence. `make
 regions-check` confirms that no library code calls into the game's, which
 is what fixes the first boundary. The counts are from `make analyze`
 (build/lostsouls/map/summary.txt):

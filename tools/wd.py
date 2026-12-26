@@ -3,14 +3,14 @@
 
   wd.py list ARCHIVE...                   the header and the directory
   wd.py extract ARCHIVE... [-o DIR]       members to DIR/<archive>/, with DIR/<archive>.json
-                                          (default DIR: dump/wd, which git ignores)
+                                          (default DIR: dump/lostsouls/wd, which git ignores)
   wd.py build DIR/<archive>.json -o OUT   an archive again, from an extracted tree
   wd.py check [ARCHIVE...]                rebuild each in memory and compare, byte for byte
-                                          (default: every orig/WDFiles/*.wd; make wd-check)
+                                          (default: every orig-lostsouls/WDFiles/*.wd; make wd-check)
   wd.py resolve NAME... [--root DIR]      which archive (or loose file) the game opens NAME from,
                                           by its rule for names held more than once
   wd.py overrides [--root DIR]            every name held more than once, and which copy wins
-                                          (DIR: the directory the game searches, default orig/)
+                                          (DIR: the directory the game searches, default orig-lostsouls/)
 
 Archives are read with Python's zlib. They are written with zlib 1.1.3 at
 level 6, the game's own copy and settings, built here with the system's C

@@ -37,7 +37,7 @@ names its build.
 zlib 1.1.3 is open source and the game built it with its own compiler and
 settings, so it pins the flags: `make zlib-check` (`tools/zlib_check.py`)
 fetches it (sha256-pinned, into `build/zlib/`), compiles it through `vc6.sh`,
-and compares every zlib function `config/lostsouls/symbols.tsv` names.
+and compares every zlib function `config/symbols.tsv` names.
 
 - `/O2 /Oy-`: optimised for speed, frame pointers kept. Without `/Oy-`
   no function is the same.

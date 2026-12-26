@@ -86,7 +86,7 @@ This is the evidence for natives' names:
 
 - 741 of the 1188 natives report a name;
 - 208 names are reported by exactly one native. Those natives are named in
-  `config/lostsouls/symbols.tsv`, each with its registration index;
+  `config/symbols.tsv`, each with its registration index;
 - four names (`AddBriefing`, `RegisterGoal`, `SetConsoleText2`,
   `SetConsoleTextCol2`) are reported by 126 or 127 natives each. The
   original code passes a borrowed name there, so it says nothing about

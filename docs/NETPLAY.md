@@ -523,7 +523,7 @@ the program's `hook.log`.
 What's compared is everything traced of the world but `g_second_random_state`,
 which is for looks. The hash is told apart, as it has what a program's own
 harness read back. At the first difference the game stops, and the last
-hundred ticks of each stay in `build/<game>/port/net/N.last` for
+hundred ticks of each stay in `build/lostsouls/port/net/N.last` for
 `tools/trace.py diff`. The tool also says every 2000 ticks how many objects are
 gone and hit points lost: a game where nothing happens shows nothing.
 

@@ -8,7 +8,7 @@
                                  a geometry mesh as Wavefront OBJ (z up, y as
                                  the source had it), its nodes placed at frame
                                  N of their animations, or their last
-                                 (default DIR: dump/msh)
+                                 (default DIR: dump/lostsouls/msh)
   msh.py check                   every .msh of the game's files parsed, its
                                  derived header fields recomputed, and written
                                  back byte for byte (make msh-check)

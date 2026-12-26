@@ -112,7 +112,7 @@ def start() -> ModuleType:
 
 
 class Program:
-    """with Program() as prog: the analysed executable in ghidra/ (make analyze)."""
+    """with Program() as prog: the analysed executable in ghidra-lostsouls/ (make analyze)."""
 
     def __init__(self, write: bool = False) -> None:
         self.write = write

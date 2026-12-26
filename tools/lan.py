@@ -2,7 +2,7 @@
 """The game's language table, .lan (docs/FORMATS.md): parse, dump, check.
 
   lan.py info FILE.lan...         the header and the number of pairs
-  lan.py dump FILE.lan [-o FILE]  the pairs as JSON (default dump/lan/<name>.json)
+  lan.py dump FILE.lan [-o FILE]  the pairs as JSON (default dump/lostsouls/lan/<name>.json)
   lan.py check                    every .lan of the game's files parsed and written
                                   back byte for byte (make lan-check)
 

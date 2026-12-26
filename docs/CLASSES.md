@@ -3,10 +3,10 @@
 LostSouls.exe was built without RTTI, so no class names or type descriptors
 are in it. What's left is what MSVC 6's code does with vtables, and that's
 enough for a hierarchy. `tools/classes.py` turns the map's vtable candidates
-(`build/lostsouls/map/vtables.tsv`) into `config/lostsouls/classes.tsv`, the
+(`build/lostsouls/map/vtables.tsv`) into `config/classes.tsv`, the
 same way every time:
 
-    make classes         # write config/lostsouls/classes.tsv (names and evidence kept)
+    make classes         # write config/classes.tsv (names and evidence kept)
     make classes-check   # the file agrees with the project
     tools/classes.py --stats             # counts, and the conflicts
     tools/classes.py --explain 007463d4  # the evidence for one class
@@ -112,25 +112,25 @@ Every class is `Class_<vtable>` until evidence names it. To name one:
    that names it. What a method does is not a name. Neither are names from
    other games, from other builds without proof that they're the same
    class, or from memory.
-2. In `config/lostsouls/classes.tsv`, change the `name` column and write the
+2. In `config/classes.tsv`, change the `name` column and write the
    evidence in `evidence` (addresses, the string). Keep the rest of the
    row: `make classes` regenerates everything except these two columns.
 3. If you want the vtable named in Ghidra under your own name, add a line to
-   `config/lostsouls/symbols.tsv` with kind `vtable` and name
+   `config/symbols.tsv` with kind `vtable` and name
    `<Name>::vftable`, and the same evidence. Then run `python3 -I
    tools/symbols.py --sort`. Otherwise `make analyze` labels every vtable
-   `<name>::vftable` from `config/lostsouls/classes.tsv`, as an analysis
+   `<name>::vftable` from `config/classes.tsv`, as an analysis
    label.
 4. Run `make analyze classes-check symbols-check`.
 
 One class has a name of the developers': `CActive` (`00746770`), by the debug
 strings of two functions in its slots. Those of the others are ours
-(docs/NAMING.md), in `config/lostsouls/names.tsv`.
+(docs/NAMING.md), in `config/names.tsv`.
 
 ### Classes without a vtable
 
 A class with no virtual functions has no vtable to name it after, and
-`config/lostsouls/classes.tsv` doesn't list it. Until evidence names one, it's
+`config/classes.tsv` doesn't list it. Until evidence names one, it's
 `Type_<address>`, after the function that best defines it, given in the
 header where it's declared. The first is the game's string,
 `ByteText` (`src/string.h`), after the function that makes its

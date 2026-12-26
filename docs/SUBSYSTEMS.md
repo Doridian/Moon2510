@@ -25,7 +25,7 @@ SDK GUID names and identifiers, never the game's text.
    DirectSound, DirectInput, DirectPlay (with its lobby and service
    providers) and DirectShow's multimedia streams. 1229 GUIDs are read from
    VC6's and Wine's headers at run time, and all-zero GUIDs are skipped;
-4. calls into the zlib region (`config/lostsouls/regions.tsv`).
+4. calls into the zlib region (`config/regions.tsv`).
 
 `make subsystems` prints each family's count, first and last address, and
 its runs. A run is a stretch of tagged functions with at most 8 untagged
@@ -34,7 +34,7 @@ evidence.
 
 ## The subsystems (game region, 0x401000–0x719110)
 
-| family | funcs | where | entry points (config/lostsouls/symbols.tsv) |
+| family | funcs | where | entry points (config/symbols.tsv) |
 |---|---|---|---|
 | window, startup | 17 | 0x409a90, 0x40a860–0x40b7a0 | `WinMain`, `RegisterWindowClass`, `CreateMainWindow`, `WindowProc`, `g_hMainWindow` |
 | registry | 30 | spread out; 0x409a90 and 0x40b8a0–0x40b9f0 at startup | the per-renderer settings live next to each backend |

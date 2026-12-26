@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Our own names for what the original's strings don't name (docs/NAMING.md).
 
-  names.py check          the table (config/lostsouls/names*.tsv) well-formed, its
+  names.py check          the table (config/names*.tsv) well-formed, its
                           names free and in the style of their kind (CI)
   names.py find X..       what's named so: a name, an address of either game's
                           (0x46f700), an address name (FUN_0046f700) or a part

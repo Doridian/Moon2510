@@ -64,7 +64,7 @@ three (README.md). The Moon Project comes after (phase 8).
       the executable into Ghidra headless (`ghidra/`, ignored), makes
       functions at every pointer into `.text`, drops Function ID's false
       positives in the game's code, applies `config/symbols.tsv`, and
-      writes the map to `build/map/`. `tools/genv.py` finds Ghidra and
+      writes the map to `build/lostsouls/map/`. `tools/genv.py` finds Ghidra and
       its JDK, and opens the project from Python (pyghidra).
 - [x] **The libraries set aside** (docs/LAYOUT.md, ".text"):
       `config/regions.tsv` cuts `.text` into game (8411 functions), zlib

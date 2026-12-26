@@ -2,7 +2,7 @@
 """The game's textures, .tex (docs/FORMATS.md): parse, export to PNG, check.
 
   tex.py info FILE.tex...              header, counts and each image's fields
-  tex.py png FILE.tex... [-o DIR]      each image's top level as PNG (default DIR: dump/tex)
+  tex.py png FILE.tex... [-o DIR]      each image's top level as PNG (default DIR: dump/lostsouls/tex)
   tex.py check                         every .tex of the game's files parsed and written
                                        back byte for byte (make tex-check)
 

@@ -4,7 +4,7 @@
   eco_c.py FILE.eco [-o OUT.c]      one script
   eco_c.py all [-o DIR]             every script the game loads (where two
                                     archives hold one, the copy the index
-                                    keeps), into build/eco/ (the archive's
+                                    keeps), into build/lostsouls/eco/ (the archive's
                                     paths, .c for .eco), eco.h beside them
   eco_c.py check                    all, and every file compiled by cc
                                     (-std=c99 -Wall -Werror), make eco-c
@@ -49,7 +49,7 @@ faults faults both ways. The port's own machine for the scripts' code
 (port/runtime/eco_machine.h) plays the same beside them.
 
 The C is made from the player's own files and stays out of the repository
-like them: it goes to build/eco/ (ignored). eco.h, which declares what
+like them: it goes to build/lostsouls/eco/ (ignored). eco.h, which declares what
 the C needs from the port's runtime, is written beside it.
 """
 from __future__ import annotations

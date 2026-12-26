@@ -40,8 +40,7 @@ object: nothing else has looked there. It's a list to read, not a verdict:
 arguments and conditions aren't compared, a call dropped from one of two
 branches that go on alike is taken for a shared end, and a wrong call beside
 a function that the rules lay open can be explained by it. What was read and
-is right goes into config/callcheck.tsv (Lost Souls':
-config/lostsouls/callcheck.tsv): address, callee, why ("unread" for the callee:
+is right goes into config/callcheck.tsv: address, callee, why ("unread" for the callee:
 one that can't be followed, read by hand).
 """
 from __future__ import annotations

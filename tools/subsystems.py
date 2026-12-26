@@ -16,7 +16,7 @@ reaches directly:
 - zlib: calls into the zlib region (config/regions.tsv), which is how the
   .wd archives are read.
 
-Writes build/map/subsystems.tsv (build/lostsouls/map/ for that game; address, size, name, tags, what each tag
+Writes build/lostsouls/map/subsystems.tsv (address, size, name, tags, what each tag
 rests on) and subsystems.txt beside it (per family: functions, first and
 last address, and the runs they form in link order).
 

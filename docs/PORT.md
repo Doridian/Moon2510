@@ -243,7 +243,7 @@ What the link has to know of the original comes from three places:
   in them is of. One of a global, a vtable or a function of ours becomes that;
   one of a text that no name is for stays in the file's copy; one of a variable
   that's zero and that nothing in `src/` names gets a word of its own.
-- **`config/lostsouls/port-*.tsv`**, for what neither can say
+- **`config/port-*.tsv`**, for what neither can say
   (`tools/port_facts.py`): addresses, offsets and sizes only, as in
   `classes.tsv`. `make port-facts` writes them where the game is, `make
   port-facts-check` compares, and `make selftest` sees that they're whole.
@@ -334,7 +334,7 @@ with one would run the base's function.
    executable slot by slot. Of 19827 slots in 431 tables, 1158 are filled by
    only 20 functions we don't have. Nothing here uses RTTI, `virtual`
    destructors or virtual bases. Classes with a second vtable inside
-   (`parts` in config/lostsouls/classes.tsv) get theirs the same way.
+   (`parts` in config/classes.tsv) get theirs the same way.
 2. **The slots' types.** A call goes by the declaration, the callee by its
    own. On x86-64 an `int` argument leaves the upper half of the register
    undefined, so a function expecting an address there crashes, and no
@@ -981,7 +981,7 @@ make port-replay     # the replay's games by the native build, against the origi
 make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
 make port            # the program
 make port-width      # where src/ counts on addresses of 4 bytes (KIND=cut,abi)
-make port-facts-check  # config/lostsouls/port-*.tsv against the executable; port-facts writes them
+make port-facts-check  # config/port-*.tsv against the executable; port-facts writes them
 make port-missing    # what's missing to link, by kind; needs orig-lostsouls/ and make map
 make platform-check  # the platform layer's tests, headless and SDL3's side, without the game (CXX=g++)
 cmake -S port -B build/port && cmake --build build/port      # untested so far

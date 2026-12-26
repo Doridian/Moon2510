@@ -6,7 +6,7 @@ commit, and as it is now (docs/HOOK.md, "Two versions of ours").
                     these functions, or each one whose compiled code isn't the
                     commit's (HEAD's if none is named)
   samecheck.py --base COMMIT --keep WHO FOUND NAME
-                    the same, and its row in config/lostsouls/same.tsv: the
+                    the same, and its row in config/same.tsv: the
                     proof of the code it had holds for the code it has. FOUND
                     is what reading showed of the blocks the run lists
   samecheck.py --base COMMIT --plant N NAME ...

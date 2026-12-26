@@ -75,14 +75,14 @@ files are compiled at once.
 Our code calls the original's functions, reads its globals and calls
 Windows the way the original does, by name. `tools/hook.py` binds each
 name the `src/` and `hook/` objects leave undefined to an address, in
-`build/hook/obj/orig.obj`, as COFF absolute symbols:
+`build/lostsouls/hook/obj/orig.obj`, as COFF absolute symbols:
 
 - `__imp__F@N` (a call into Windows) is the executable's own import slot
   for `F`. Our functions call through the game's import table, as the
   originals do, and the DLL needs no import library for them.
 - A name in `config/symbols.tsv` is its address there.
 - A C runtime or zlib function (`malloc`, `memcpy`, ...) is where
-  Ghidra's Function ID found it, from `build/map/functions.tsv` (`make
+  Ghidra's Function ID found it, from `build/lostsouls/map/functions.tsv` (`make
   map`): `config/symbols.tsv` leaves those names out.
 - A `FUN_`/`DAT_`-style name is the address it ends with, and
   `Class_<address>::vftable` is that class's vtable, at its address.
@@ -95,7 +95,7 @@ live in `config/`.
 A call to one of the original's functions is a relative relocation, and
 VC6's linker resolves one to an absolute symbol as if the symbol were
 relative to the image base: the call lands 0x20000000 too far. So a name
-our code calls gets a thunk instead, in `build/hook/obj/thunks.obj`: six
+our code calls gets a thunk instead, in `build/lostsouls/hook/obj/thunks.obj`: six
 bytes, `push` the original's address and `ret`, with no relocation and no
 register touched. Names only read, written or pointed at (data, and
 function pointers in tables) stay absolute symbols. A function our code
@@ -123,15 +123,15 @@ only, not for ours.
 
 ## The table's rows
 
-`tools/hooktable.py` writes `config/lostsouls/hooks.tsv`:
+`tools/hooktable.py` writes `config/hooks.tsv`:
 
 - `hooktable.py check` runs equivcheck on every function that doesn't match
   and has no verdict yet for its code as it is.
 - `hooktable.py write` puts in what matches, what equivcheck agrees on, and
   the two fixes of the clock. It leaves out what equivcheck disagrees on or
   can't run, what it reached under 60% of the blocks of (unless
-  `config/lostsouls/proven.tsv` says what else proves it), and what
-  `config/lostsouls/hooks-out.tsv` lists with its reason.
+  `config/proven.tsv` says what else proves it), and what
+  `config/hooks-out.tsv` lists with its reason.
 - An equivalent's note says how its code differs, from `--notes` or as the
   table had it. With no such words it differs only in registers, what's kept
   on the stack and the order, which `write` measures: it says `other
@@ -1820,7 +1820,7 @@ same 11 frames, with 3378 functions ours. 902 of them were called there: 11 of
 the terrain's 30, 45 of the pages' 145 and 84 of the windows' 196. None of the
 OpenGL renderer's own was ours yet.
 
-The scenes are in `config/lostsouls/replay/scenes/`: marks, night, weather,
+The scenes are in `config/replay/scenes/`: marks, night, weather,
 effects, campaign and tutorial, 125 frames with the base's five
 (`build/lostsouls/frames/`). The renderer lights the meshes with SSE functions
 when there's SSE, whose last bits are others (docs/RENDERER.md): `frames.py`
@@ -1836,7 +1836,7 @@ again.
 Two runs of the original agree in all 125 frames, and ours with it, in every
 call and every pixel, with 7,067 functions ours: 3,335 of them were called, 114
 of the 162 between 0x605000 and 0x61bbbf (the OpenGL renderer and the terrain
-from outside) among them. `config/lostsouls/proven.tsv` has those that are in
+from outside) among them. `config/proven.tsv` has those that are in
 the table by this (`frames-check`): it's no proof of what the scenes don't
 reach.
 
@@ -2098,7 +2098,7 @@ tick depends on the machine. So does GameInterface's +0x1cc, written by
 0x47da80: the main loop's rounds since the program started (0x77ad2c, counted
 by 0x40ab60) when the game was made, less 10000.
 So the check compares each saved game with ours to the original's, and the
-original's to the one of the check before (kept in `build/replay/`): it
+original's to the one of the check before (kept in `build/lostsouls/replay/`): it
 prints both counts, and fails where ours differs and the original's two runs
 don't. The first check has nothing to compare to and says so. What a save
 holds is also checked by the game going on from it.
@@ -2296,7 +2296,7 @@ wrong. The usual cause is one type (`field_10[]` is DWORD: compared with an
 int it's unsigned), so look at the field's or parameter's type first.
 
 What was read and is right goes into `config/tellcheck.tsv` (Lost Souls':
-`config/lostsouls/tellcheck.tsv`) with why, and isn't listed again.
+`config/tellcheck.tsv`) with why, and isn't listed again.
 
 `make consts-check` (`tools/constcheck.py`) does the same for the constants:
 the fields, the bits of a field, what a field is compared with and the
@@ -2304,7 +2304,7 @@ variables that only one side has, or the original more often. Bits that one
 side tests and the other only sets or clears are `tested`: a mask that lost
 one of its bits, though the function has that bit elsewhere. `--all` lists a
 mask that the other side has only in parts, too. What was read
-goes into `config/constcheck.tsv` or `config/lostsouls/constcheck.tsv`. An
+goes into `config/constcheck.tsv`. An
 item `*` is for all of a function's, where another check covers them (the two
 functions of SSE, by hand-check).
 
@@ -2327,7 +2327,7 @@ in a float's last place), and a unit moved by one ends elsewhere after some
 minutes. VC6 orders a sum as it likes, whatever the parentheses say: `added()`
 (`src/terrain.h`) keeps an order, `rounded()` a rounding. `OUT=1` looks at our
 functions that are in no table. What was read and makes no difference goes into
-`config/floatcheck.tsv` or `config/lostsouls/floatcheck.tsv`. Where a value
+`config/floatcheck.tsv`. Where a value
 can't be named, its sums are only counted. `--all` lists what one side alone
 computes as well (`only`): most of it is a matter of names, but a missing
 rounding can hide there, so those lines are to be read too. The proof is
@@ -2345,7 +2345,7 @@ call), `extra` (the original never does) or `count`, with `not run` where no run
 of `equivcheck` got to it.
 
 What was read and is right goes into `config/callcheck.tsv` (Lost Souls':
-`config/lostsouls/callcheck.tsv`): address, callee, why. What comes up after
+`config/callcheck.tsv`): address, callee, why. What comes up after
 that is new: read it first.
 
 Arguments, conditions and the order of calls aren't looked at. `make calls-test`
@@ -2696,13 +2696,13 @@ control.
 `make goal-check` does it for the `RegisterGoal_*` natives, 126 of one
 shape, whose strings equivcheck doesn't make up.
 
-`config/lostsouls/proven.tsv` names what such a check proves, with what it
+`config/proven.tsv` names what such a check proves, with what it
 covered, and what somebody other than its writer read whole:
 `tools/hooktable.py` puts those in the table by it, and says so in their
 notes. Everything else has to have 60% of its blocks run by equivcheck.
 Nothing notices when a function in that file changes, so check it again then.
 
-What equivcheck disagrees on goes in only by `config/lostsouls/hooks-read.tsv`
+What equivcheck disagrees on goes in only by `config/hooks-read.tsv`
 (`hooktable.py read`): somebody who didn't write it read it block by block and
 says what the difference is, for the code with that hash and no other.
 
@@ -2724,7 +2724,7 @@ something about what's in the hole, nothing about the condition.
 
 ```
 tools/blocks.py show NAME --minutes 5     # a longer run first; what it reaches needn't be read
-tools/blocks.py read NAME WHO "the same"  # recorded: config/lostsouls/blocks-read.tsv
+tools/blocks.py read NAME WHO "the same"  # recorded: config/blocks-read.tsv
 tools/blocks.py list 500000 580000        # the table's functions with something left to read
 tools/blocks.py check                     # rows whose code has changed since (make blocks-check)
 tools/blocks.py take FILE                 # what equivcheck --blocks printed on another machine
@@ -2786,7 +2786,7 @@ versions the same and
 - every block of both was run or made to run, or
 - the ones left, which it lists, were read beside each other by somebody.
 
-`--keep` writes that down in `config/lostsouls/same.tsv`: the hash of the new
+`--keep` writes that down in `config/same.tsv`: the hash of the new
 code, that of the code before, what was compared and what reading showed.
 `tools/hooktable.py` and `tools/blocks.py` then take a verdict, a reading or a
 row of blocks of the older code for the newer one's, and the row in `hooks.tsv`
@@ -2985,7 +2985,7 @@ about half of the clicks, with our functions and without. A click on the new
 player's name shows by nothing but the letters typed after it, so the two are
 given together until there are letters (`named`). A retry prints a
 line, and an attempt that fails keeps its last screen as
-`build/replay/GAME-SIDE.attemptN.png`. The first key still waits 15 seconds
+`build/lostsouls/replay/GAME-SIDE.attemptN.png`. The first key still waits 15 seconds
 after the main menu shows. Then the first tick's setup must be the one the
 drive intends (`SETUP`: the players' races, the level's cells, and the objects
 on the map by class and cell), or the game is stopped and played again, three
@@ -3163,7 +3163,7 @@ tick's hash: every window with those in it (class, place, state, text),
 the game object's fields for what's being done, the selection, the camera, the
 cursor and what's under it. So a wrong panel is a difference in the trace. The
 trace gives only the hash; the logs say more: a line for each frame where
-something changed, in `build/replay/ui-ours.input.log` and the original's
+something changed, in `build/lostsouls/replay/ui-ours.input.log` and the original's
 beside it, to `diff`.
 
 What a window draws isn't hashed, only what it holds.
@@ -3187,12 +3187,12 @@ script out of a text of ours, and the player's own script lends it the rest
   unit's script).
 
 A line is one call, `OBJECT.NAME#INDEX(ARGUMENTS)`, the native by its place
-in the registrations (`build/map/script_bindings.tsv`), its name for the
+in the registrations (`build/lostsouls/map/script_bindings.tsv`), its name for the
 reader. What a native returns is added up, and `show @player` makes the sum
 that player's money, `stir` draws random numbers by it: so a wrong answer
 shows in the ticks.
 
-`config/lostsouls/replay/GAME.script` and `GAME.*.script` are written into
+`config/replay/GAME.script` and `GAME.*.script` are written into
 the run directory before the game starts, where the game finds them before
 its archives, listed with their sha1 in `scripts-of-ours.txt` there, and
 taken out by that list when it ends. The player's files aren't touched: with
@@ -3205,7 +3205,7 @@ directory.
 ## The games played
 
 `tools/replay.py` plays these, with what they do in
-`config/lostsouls/replay/`. Each of the eleven described here agrees with the
+`config/replay/`. Each of the eleven described here agrees with the
 original's in every tick, also after a save is loaded, and the saves differ as
 two runs of the original's do: only in addresses and one or two other bytes.
 
@@ -3257,7 +3257,7 @@ building 0xb and 0x20.
 ## What the windows showed
 
 A game played by input leaves a log of what its interface showed
-(`build/replay/GAME-SIDE.input.log`): a line for each frame where it changed,
+(`build/lostsouls/replay/GAME-SIDE.input.log`): a line for each frame where it changed,
 with hashes of the windows' classes, places, states and texts, of the game's
 mode, the selection and the camera, and the mouse, what's under it and the
 dialog open. `replay.py check` compares the two logs line by line, as far as
@@ -3294,9 +3294,9 @@ tools/recording.py show scratch/recordings/NAME-1     # what the player did, by 
 
 `start` runs the original (every function but the fixes) at its own speed, with
 its menus and its sound effects, in a Wine desktop on `$DISPLAY`: 1024x768, or
-`--size WxH`. Its instance is `record` (`build/run-record/`, a Wine prefix of
-its own), so `orig/` isn't touched and its saved games stay in
-`build/run-record/out/Players/`, where the next session finds them (its
+`--size WxH`. Its instance is `record` (`build/lostsouls/run-record/`, a Wine prefix of
+its own), so `orig-lostsouls/` isn't touched and its saved games stay in
+`build/lostsouls/run-record/out/Players/`, where the next session finds them (its
 `DataPath` has that directory too). To go on from a game saved in another
 install, copy its player's directory there. The music is off unless `--music`
 (docs/RUNNING.md, "Wine"). Each game played, from its load or start to the
@@ -3404,7 +3404,7 @@ limit like the watchpoints' four:
   that only ours called is given 1.
 
 `replay.py check` counts in each game's run with ours
-(`build/replay/<game>.calls.tsv`) and says how many of the table's
+(`build/lostsouls/replay/<game>.calls.tsv`) and says how many of the table's
 functions each game called, and both together.
 
 ## The windows and the simple controls

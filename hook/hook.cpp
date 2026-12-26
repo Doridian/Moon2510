@@ -35,7 +35,7 @@ struct Probe {
     const char *name;
 };
 
-// build/hook/table.obj, written by tools/hook.py from config/hooks.tsv and
+// build/lostsouls/hook/table.obj, written by tools/hook.py from config/hooks.tsv and
 // config/probes.tsv
 // VC6 marks code with floating point by a reference to _fltused, which a C
 // runtime defines; the DLL has none. Our floating point is the FPU's own

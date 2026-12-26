@@ -29,7 +29,7 @@ check:
 	@test -f $(ORIG)/.ok || { echo "no $(ORIG)/: run make import" >&2; exit 1; }
 	@cd $(ORIG) && grep -v '^#' $(CURDIR)/$(SUMS) | sha1sum -c --quiet && echo "$(ORIG)/: every file matches $(SUMS)"
 
-# the Ghidra project from orig/ and config/, and the map in build/map/ (FRESH=1 re-imports)
+# the Ghidra project from orig-lostsouls/ and config/, and the map in build/lostsouls/map/ (FRESH=1 re-imports)
 analyze:
 	$(PY) tools/analyze.py $(if $(FRESH),--fresh)
 
@@ -43,15 +43,15 @@ regions-check:
 symbols-check:
 	python3 -I tools/symbols.py
 
-# functions tagged by the APIs they reach (imports, run-time GetProcAddress, COM GUIDs), into build/map/
+# functions tagged by the APIs they reach (imports, run-time GetProcAddress, COM GUIDs), into build/lostsouls/map/
 subsystems:
 	$(PY) tools/subsystems.py
 
-# every import and the functions that use it, into build/map/imports.tsv (docs/PLATFORM.md)
+# every import and the functions that use it, into build/lostsouls/map/imports.tsv (docs/PLATFORM.md)
 imports:
 	$(PY) tools/imports.py
 
-# candidate object boundaries from data order, into build/map/ (not proof: docs/SUBSYSTEMS.md)
+# candidate object boundaries from data order, into build/lostsouls/map/ (not proof: docs/SUBSYSTEMS.md)
 objects:
 	$(PY) tools/objects.py
 
@@ -62,11 +62,11 @@ objects-check:
 export-names:
 	$(PY) tools/export_names.py
 
-# our compiled functions against the original's: make compare OBJ=build/obj/foo.obj
+# our compiled functions against the original's: make compare OBJ=build/lostsouls/hook/obj/src/foo.obj
 compare:
 	$(PY) tools/fcompare.py $(OBJ) $(if $(V),-v)
 
-# config/classes.tsv (config/lostsouls/classes.tsv) from the vtables (names and evidence kept); and the check that it agrees
+# config/classes.tsv from the vtables (names and evidence kept); and the check that it agrees
 classes:
 	$(PY) tools/classes.py
 
@@ -77,19 +77,19 @@ classes-check:
 zlib-check:
 	$(PY) tools/zlib_check.py $(if $(V),-v)
 
-# every .wd archive in orig/ rebuilt by tools/wd.py and compared byte for byte (docs/FORMATS.md)
+# every .wd archive in orig-lostsouls/ rebuilt by tools/wd.py and compared byte for byte (docs/FORMATS.md)
 wd-check:
 	$(PY) tools/wd.py check
 
-# every .wd archive's members into dump/wd/ (ignored), with a manifest each for tools/wd.py build
+# every .wd archive's members into dump/lostsouls/wd/ (ignored), with a manifest each for tools/wd.py build
 wd-extract:
 	$(PY) tools/wd.py extract $(ORIG)/WDFiles/*.wd
 
-# every .eco script in orig/'s archives parsed, its relocations checked, written back byte for byte
+# every .eco script in orig-lostsouls/'s archives parsed, its relocations checked, written back byte for byte
 eco-check:
 	$(PY) tools/eco.py check
 
-# the scripts the game loads translated to C for the port, each compiled by cc: build/eco/ (docs/SCRIPTS.md)
+# the scripts the game loads translated to C for the port, each compiled by cc: build/lostsouls/eco/ (docs/SCRIPTS.md)
 eco-c:
 	$(PY) tools/eco_c.py check
 
@@ -97,11 +97,11 @@ eco-c:
 eco-c-test:
 	$(PY) tools/eco_c.py test
 
-# every native's call sites across all scripts: build/map/script_usage.tsv (make script-bindings first, for names)
+# every native's call sites across all scripts: build/lostsouls/map/script_usage.tsv (make script-bindings first, for names)
 script-usage:
 	$(PY) tools/eco.py natives -o $(MAP)/script_usage.tsv
 
-# every .tex in orig/'s archives parsed and written back byte for byte
+# every .tex in orig-lostsouls/'s archives parsed and written back byte for byte
 tex-check:
 	$(PY) tools/tex.py check
 
@@ -123,7 +123,7 @@ lnd-check:
 mis-check:
 	$(PY) tools/mis.py check
 
-# the hook DLL and its loader, build/hook/ (docs/HOOK.md); the table's check
+# the hook DLL and its loader, build/lostsouls/hook/ (docs/HOOK.md); the table's check
 hook:
 	$(PY) tools/hook.py build
 
@@ -170,7 +170,7 @@ appimage:
 release-check:
 	tools/release_check.sh $(if $(FILE),"$(FILE)")
 
-# what the port's link knows of the original's layout, config/lostsouls/port-*.tsv, from the player's executable
+# what the port's link knows of the original's layout, config/port-*.tsv, from the player's executable
 # (docs/PORT.md, "Linking"); port-facts-check: whether they're what it says
 port-facts:
 	$(PY) tools/port_facts.py make
@@ -321,11 +321,11 @@ goal-check:
 equivcheck-test:
 	$(PY) tools/equivcheck_test.py
 
-# where the map objects' vtables read their parameter values: build/map/par_reads.tsv (docs/FORMATS.md)
+# where the map objects' vtables read their parameter values: build/lostsouls/map/par_reads.tsv (docs/FORMATS.md)
 par-reads:
 	$(PY) tools/par_reads.py
 
-# the scripts' natives: build/map/script_bindings.tsv (docs/SCRIPTS.md); PROPOSE=1 prints new names
+# the scripts' natives: build/lostsouls/map/script_bindings.tsv (docs/SCRIPTS.md); PROPOSE=1 prints new names
 script-bindings:
 	$(PY) tools/script_bindings.py $(if $(PROPOSE),--propose)
 
@@ -333,7 +333,7 @@ script-bindings:
 typecheck:
 	.env/bin/ty check
 
-# our own names, config/lostsouls/names.tsv: well-formed, free, in the style of docs/NAMING.md
+# our own names, config/names.tsv: well-formed, free, in the style of docs/NAMING.md
 names-check:
 	python3 -I tools/names_test.py
 	python3 -I tools/names.py check

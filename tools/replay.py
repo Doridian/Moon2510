@@ -13,7 +13,7 @@ our functions and without, tick for tick.
                     every function of config/hooks.tsv ours, once with all
                     but the fixes the original's; the two traces must agree
                     (tools/trace.py diff). The run with ours counts the calls
-                    to ours (build/replay/<game>.calls.tsv): how many the
+                    to ours (build/lostsouls/replay/<game>.calls.tsv): how many the
                     game ran. The runs play side by side, N at a time
                     (default all), each a run.py instance of its own
                     (E2150_RUN, tools/run.py). --window: drawn by the graphics
@@ -56,7 +56,7 @@ The games:
             keyboard of config/replay/ui.input.tsv, given by the hook DLL
             frame by frame (tools/inputs.py; docs/HOOK.md, "Input"), with a
             frame to each tick. What the interface shows is in the ticks'
-            hashes, and in build/replay/ui-ours.input.log as it changes:
+            hashes, and in build/lostsouls/replay/ui-ours.input.log as it changes:
             check compares the two logs of every game played by input, line by
             line to the shorter one's end. They hold what the windows contain
             (places, states, texts), the camera, the selection and the mouse,
@@ -81,7 +81,7 @@ The games:
             between the two
 
 For save and savelc `check` compares the traces before and after the load, and
-the saved games: the harness's and the game's own, kept in build/replay/.
+the saved games: the harness's and the game's own, kept in build/lostsouls/replay/.
 Their bytes differ from run to run (compare_saves), so the original's run of
 the check before is the baseline: ours may only differ where that does.
 
@@ -308,7 +308,7 @@ def instance() -> str:
 
 
 def scratch(name: str) -> Path:
-    """A file of this thread's run in build/replay/ (screenshots, orders)."""
+    """A file of this thread's run in build/lostsouls/replay/ (screenshots, orders)."""
     return OUT / (f"{instance()}.{name}" if instance() else name)
 
 
@@ -593,7 +593,7 @@ class Shown(NamedTuple):
 
 
 def shown(log: Path) -> list[Shown]:
-    """What the interface showed in a game played by input (build/replay/
+    """What the interface showed in a game played by input (build/lostsouls/replay/
     INSTANCE.input.log), a line for each frame where it changed: the tick; how
     many windows there are and a hash of their classes, places, states and
     texts; hashes of the game's mode and of what's selected; the camera's; the
