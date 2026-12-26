@@ -2030,9 +2030,14 @@ void GameInterface::look_at_object(CountedObject *pressed, int anothers)
     if (object && (own = part, object->player_part() == own)) {
         TO_ITS_PLACE(object, current_view()->cameras[current_view()->camera_index])
     } else {
+#ifdef PORT
+        if (!anothers || !object)
+            return;
+#else
         // the original asks no object at all here too
         if (!anothers)
             return;
+#endif
         Level *level = g_levels[object->player_part()->get_level_index()];
         if (!level || !current_view() || !bring_view_to(level, current_view(), 0))
             return;

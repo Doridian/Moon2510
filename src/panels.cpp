@@ -218,11 +218,19 @@ static __forceinline void add_slide_texts(int page)
         if (!rest)
             break;
         int x, y;
+#ifdef PORT                                 // no longer than there's room for, and of chars, as the port's swscanf reads it
+        char look_text[16];
+        if (swscanf(text.buffer->text, L"%d,%d,%15s\n", &x, &y, look_text) != 3)
+            break;
+        int look;
+        if (look_text[0] == '*' || sscanf(look_text, "%d", &look) != 1 || look < 0
+#else
         WCHAR look_text[16];     // the game's bug: a longer one goes past it
         if (swscanf(text.buffer->text, L"%d,%d,%s\n", &x, &y, look_text) != 3)
             break;
         int look;
         if (look_text[0] == '*' || swscanf(look_text, L"%d", &look) != 1 || look < 0
+#endif
             || look >= g_look_count || !g_looks[look])
             look = 2;
         WideText shown;

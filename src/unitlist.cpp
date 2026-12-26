@@ -1034,6 +1034,10 @@ int UnitList::own_x_of_position()
         sum += units.elements[i].listed_unit->position.x;
         ++count;
     }
+#ifdef PORT                                 // only a camera that follows it asks: the original divides by 0
+    if (!count)
+        return position.x;
+#endif
     return sum / count;
 }
 
@@ -1045,6 +1049,10 @@ int UnitList::own_y_of_position()
         sum += units.elements[i].listed_unit->position.y;
         ++count;
     }
+#ifdef PORT                                 // only a camera that follows it asks: the original divides by 0
+    if (!count)
+        return position.y;
+#endif
     return sum / count;
 }
 

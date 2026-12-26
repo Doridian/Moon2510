@@ -132,6 +132,17 @@ struct Menu {
     Item items[64];
 };
 
+// A menu that wasn't read to its end, given back with those below it
+static void give_back(Menu *menu)
+{
+    for (int i = 0; i < menu->count; i++) {
+        free(menu->items[i].text);
+        if (menu->items[i].below)
+            give_back((Menu *)menu->items[i].below);
+    }
+    free(menu);
+}
+
 // A menu's items up to its last one; each menu below another follows its
 // item, eight deep at most. 0: they go on past the end
 static const unsigned char *read_menu(const unsigned char *at, const unsigned char *end,
@@ -159,17 +170,22 @@ static const unsigned char *read_menu(const unsigned char *at, const unsigned ch
         if (item.flags & MF_POPUP) {
             Menu *below = (Menu *)calloc(1, sizeof(Menu));
             at = depth ? read_menu(at, end, below, depth - 1) : 0;
-            if (!at)
-                return 0;
             item.below = (HMENU)below;
         }
-        if (menu->count < 64)
+        if (menu->count < 64) {
             menu->items[menu->count++] = item;
+        } else {
+            free(item.text);
+            if (item.below)
+                give_back((Menu *)item.below);
+        }
+        if (!at)
+            return 0;
     }
     return at;
 }
 
-// They're never given back: the game loads one as a mission starts, of a few hundred bytes
+// Those read are never given back: the game loads one as a mission starts, of a few hundred bytes
 HMENU LoadMenuA(HINSTANCE, LPCSTR name)
 {
     uint32_t size;
@@ -177,7 +193,10 @@ HMENU LoadMenuA(HINSTANCE, LPCSTR name)
     if (!at || size < 4 || half(at) || half(at + 2) > size - 4 || half(at + 2) & 1)   // (1 is the extended kind)
         return 0;
     Menu *menu = (Menu *)calloc(1, sizeof(Menu));
-    return read_menu(at + 4 + half(at + 2), at + size, menu, 8) ? (HMENU)menu : 0;
+    if (read_menu(at + 4 + half(at + 2), at + size, menu, 8))
+        return (HMENU)menu;
+    give_back(menu);
+    return 0;
 }
 
 int GetMenuItemCount(HMENU menu) { return menu ? ((Menu *)menu)->count : -1; }

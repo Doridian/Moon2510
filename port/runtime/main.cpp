@@ -238,13 +238,14 @@ static bool read_invite(const char *given, char *invite, int size)
     if (!strcmp(given, "-") && isatty(STDIN_FILENO))
         fputs("The invite: ", stderr);
     FILE *file = strcmp(given, "-") ? fopen(given, "r") : stdin;
-    if (!file || !fgets(invite, size, file)) {
+    bool there = file && fgets(invite, size, file);
+    if (file && file != stdin)
+        fclose(file);
+    if (!there) {
         fputs("moon2510: --join takes a file with the invite in it, or - to read it from the standard input\n", stderr);
         return false;
     }
     invite[strcspn(invite, "\r\n")] = 0;
-    if (file != stdin)
-        fclose(file);
     return true;
 }
 
