@@ -47,6 +47,9 @@ extern "C" Dialog *g_first_view_line;       // and the one between those and the
 extern "C" Dialog *g_text_panel;            // the messages'
 extern "C" Dialog *g_main_menu_dialog;      // the dialog on the main menu's page, held, or 0
 extern "C" Dialog *g_map_window;            // the map's
+#ifdef PORT
+bool moon_minimap_is_live();            // whether the map view's picture is the port's (mapview.h)
+#endif
 extern "C" Dialog *g_top_bar;               // the bar
 extern "C" ProductionPanel *g_production_panel;  // the panel of what the buildings do
 extern "C" Dialog *g_selection_panel;       // the panel of what's selected
@@ -204,6 +207,16 @@ static __forceinline int upright()      // whether the panel is at the top or th
 static __forceinline int map_size()
 {
     return g_screen_scale >= 2.0f ? 256 : 128;
+}
+
+// The map's in its window: the port's is as large as there's room for
+static __forceinline int map_size_in(const RECT &inside)
+{
+#ifdef PORT
+    if (moon_minimap_is_live())
+        return max(map_size(), min(inside.right - inside.left, inside.bottom - inside.top));
+#endif
+    return map_size();
 }
 
 
@@ -761,10 +774,10 @@ extern "C" int make_map_window()
     g_map_window->set_slide(upright_slide, to, from);
     g_map_window->set_procedure(menu_page_procedure, 0, 0, 0);
     const RECT &inside = g_map_window->inner_place();
-    rect.left = inside.left + (inside.right - map_size() - inside.left) / 2;
-    rect.right = map_size() + rect.left;
-    rect.top = inside.top + (inside.bottom - map_size() - inside.top) / 2;
-    rect.bottom = map_size() + rect.top;
+    rect.left = inside.left + (inside.right - map_size_in(inside) - inside.left) / 2;
+    rect.right = map_size_in(inside) + rect.left;
+    rect.top = inside.top + (inside.bottom - map_size_in(inside) - inside.top) / 2;
+    rect.bottom = map_size_in(inside) + rect.top;
     MapScroller *map = (MapScroller *)allocate_cleared(sizeof *map);
     if (map) {
         map->construct();

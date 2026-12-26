@@ -340,6 +340,15 @@ void MapScroller::set_texture(Texture *texture, int scale)
     ((Dialog *)parent())->remove_child(old);
     cover(map_image);
     ImageControl *image = map_image;
+#ifdef PORT
+    if (moon_minimap_is_live()) {
+        ImageParts one = { 1, 1, 1 };
+        ShownPart whole = { 0, 1, 0, 1 };
+        image->change_image(moon_minimap_texture(image->screen_place.right - image->screen_place.left),
+                            &whole, &one);
+        return;
+    }
+#endif
     part.right = (float)(image->screen_place.right - image->screen_place.left)
                      / (texture->texture_images.elements->width * scale);
     part.bottom = (float)(image->screen_place.bottom - image->screen_place.top)

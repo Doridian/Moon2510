@@ -845,6 +845,31 @@ VC6 keeps some values in memory as a `float` where gcc goes on with the x87's
 `MOON_GO_ON=1` makes a function that isn't written say so once and give 0,
 instead of stopping.
 
+### The minimap
+
+The original keeps the minimap as a picture of one point a tile, or of one for
+several, in one of two sizes (128 or 256 points), and the renderer gets what
+changed in it every 11th tick: about twice a second at the usual speed. The port draws
+its own in every frame (`port/runtime/minimap.cpp`):
+
+- It's as large as its window has room for (about 430 points instead of 256 at 3840x2160), always shows the whole level, and has no bars to scroll it.
+- The ground is worked out for each point from the heights at the tiles' corners, so
+  shores and slopes are smooth, and only again where a tile changed. All tiles are
+  compared with what was drawn, so nothing has to say that it changed.
+- Units are where they are, not on the middle of a tile, and shots are on it too, as
+  white points: those that the player sees in the view as well.
+- What may be seen is asked of the game's own code (`show_on_tile`). A tile that isn't
+  seen shows nothing.
+
+No thread is needed: it takes 0.3 ms a frame at 1280x960 and 0.5 ms at 3840x2160 in a
+saved battle with some 700 marks (`MOON_PACE` says how long), and 7 ms once, when a
+level starts. It's drawn while the ticks wait, reads the game's arrays and writes none.
+
+The original's is still kept behind it, as saves have what it shows.
+`MOON_ORIGINAL_MINIMAP=1` shows it, and `MOON_ORIGINAL_PIXELS=1` does too. The replay's
+games that are played by the mouse need it: they click where it is, and the
+windows' places are compared (`tools/port_replay.py` sets it for them).
+
 ### Vulkan
 
 `--renderer vulkan` (kept for the next time, like the others; `--renderer

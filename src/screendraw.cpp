@@ -712,6 +712,7 @@ static __forceinline void keep_time(__int64 time)
 // port/platform/: whether OpenGL is this thread's. The ticks' draws too, for the
 // progress of a level a script loads, and nothing is seen of it in the original
 bool moon_draws_here();
+void moon_draw_minimap();               // the map view, for this frame (port/runtime/minimap.cpp)
 #endif
 
 // A frame: each view, the current one last, the interface over them, and the cursor; the object
@@ -795,6 +796,9 @@ extern "C" void __stdcall draw_screen(int still)
                 texture->release_reference();
         }
         g_kept_face_count = 0;
+#ifdef PORT
+        moon_draw_minimap();
+#endif
         draw_interface();
         if (g_film_player.is_shown())
             g_film_player.show_frame();
