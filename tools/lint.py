@@ -17,7 +17,7 @@ are counted in config/lint-baseline.tsv, which may only shrink.
   lint.py baseline [PART...]  the baseline written again, as far as it
         shrinks. g++'s findings only shrink in files that differ from main:
         CI's older g++ has some that a newer one doesn't. --grow: also where it
-        grows, which wants a reason in the commit; --most: the larger number of
+        grows, which wants a reason in the commit, and shrinks no further than without; --most: the larger number of
         both, for another compiler's findings beside this one's
   lint.py share K/N [PART...] looks only at every Nth of the C++ files, from the
         Kth on, and keeps what's found there (MOON_CACHE), for a check that
@@ -388,13 +388,13 @@ def cmd_baseline(parts: list[str], grow: bool, most: bool) -> int:
     for part in parts:
         counts = Counter((f.check, f.file) for f in PARTS[part]())
         old = Counter({key: n for key, n in moved(known, counts).items() if part_of(*key) == part})
+        if part == "gcc":               # (what this g++ doesn't say, CI's may)
+            counts |= Counter({key: n for key, n in old.items() if key[1] not in touched})
         if most:
             out |= counts | old
         elif grow:
             out |= counts
         else:
-            if part == "gcc":           # (what this g++ doesn't say, CI's may)
-                counts |= Counter({key: n for key, n in old.items() if key[1] not in touched})
             out |= counts & old
             grown += sum((counts - old).values())
     BASELINE.write_text(HEAD + "".join(f"{check}\t{file}\t{n}\n" for (check, file), n in sorted(out.items()) if n > 0))
