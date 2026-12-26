@@ -33,6 +33,7 @@ struct GameSums {
     BYTE map[SUM];                      // with its ground
     BYTE kind[SUM];                     // the kind of game's script,
     BYTE computers[SUM];                // and the computer players'
+    DWORD mends;                        // which of the original's faults are mended (fixes.h)
     BYTE mods[SUM];                     // the mods that change the game (mods.h), 0 without any
 };
 // After it come the map's name, the kind of game's and the mods', as they're shown, each its

@@ -106,6 +106,11 @@ TICKS = 2400            # two minutes of game time
 TICK_RATE = 20
 # how many times as fast the game's time runs: tools/port_replay.py's --speed
 SPEED = [1]
+# the games whose menus the program goes through by itself (port/harness/start.cpp), and
+# how often they're looked at then, in seconds
+SHOWN_TO: dict[str, int] = {}   # tools/port_replay.py's: up to which frame a game's windows are to be compared
+START_ITSELF: list[str] = []
+LOOK = 0.1
 
 # (dx, dy) from the top left corner, for a 1024x768 screen
 NEW_PLAYER = (186, 222)         # the players screen: the new player's name
@@ -125,17 +130,17 @@ SETUP = {
 SETUP["save"] = SETUP["skirmish"]
 SETUP["savelc"] = SETUP["lc"]
 SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["battle2"] = SETUP["battle3"] = SETUP["natives"] = SETUP["skirmish"]
-SETUP["mouse"] = SETUP["weapons"] = SETUP["weather"] = SETUP["skirmish"]
+SETUP["mouse"] = SETUP["weapons"] = SETUP["weather"] = SETUP["mends"] = SETUP["skirmish"]
 SETUP["keys"] = "players=0:1,1:1 cells=0,0-40,40 objects=2625:7abb103d"
 SETUP["mission"] = SETUP["lc"]
 SETUP["ed"] = "players=1:1,2:2,3:3 cells=0,20-16,40 objects=904:e71524ae"
 SETUP["goals"] = SETUP["tutorial"]
 SKIRMISHES = ("skirmish", "save", "ui", "ui2", "battle", "battle2", "battle3", "natives", "keys",
-              "mouse", "weapons", "weather")       # the games on the skirmish's menus: no briefings
+              "mouse", "weapons", "weather", "mends")  # the games on the skirmish's menus: no briefings
 TUTORIALS = ("tutorial", "goals")
-GAMES = tuple(SETUP)
+GAMES = tuple(game for game in SETUP if game != "mends")       # (tools/mends_check.py's: the port's alone)
 LONGER = {"ui": 7300, "ui2": 5000, "battle": 5000, "battle2": 3900, "battle3": 4400, "mission": 2800, "goals": 200, "natives": 900, "keys": 1180, "ed": 3350,
-          "mouse": 660, "weapons": 900, "weather": 1400}   # ticks a check plays a game for, if more than TICKS: its input goes on
+          "mouse": 660, "weapons": 900, "weather": 1400, "mends": 500}  # ticks a check plays a game for, if more than TICKS: its input goes on
 AFTER = ("keys", "menus")       # played on after the end, by input: the statistics, the menus, the editor
 PLAYED = {"ui": 2, "ui2": 3, "battle": 2, "battle2": 2, "battle3": 2, "mission": 2}   # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
 CAMPAIGN_KEYS = {"ed": "e", "ucs": "u"}       # the main menu's, of the other sides than the Lunar Corporation
@@ -421,6 +426,13 @@ def play(game: str, path: Path, ticks: int, orders: list[Order] | None = None) -
             print(f"replay: {e}; again ({attempt + 1} of {ATTEMPTS})")
 
 
+def kind_of(game: str) -> str:
+    """What port/harness/start.cpp calls a game's menus."""
+    if game in SKIRMISHES:
+        return "skirmish"
+    return "tutorial" if game in TUTORIALS else game if game in CAMPAIGN_KEYS else "lc"
+
+
 def skirmish_menus() -> None:
     """From the main menu to a skirmish on the map's own starting
     conditions, started."""
@@ -562,16 +574,24 @@ def input_log() -> Path:
     return scratch("input.log")
 
 
+def last_frame(game: str) -> int:
+    """Up to which frame a game's windows are written down: its input's last after the
+    game's end, and the last that they're to be compared for."""
+    of_input = inputs.read_tsv(ORDERS / f"{game}.input.tsv")[-1].frame if game in AFTER else 0
+    return max(of_input, SHOWN_TO.get(game, 0))
+
+
 def play_on(game: str) -> None:
-    """The game is over: the rest of its input, played to its last frame."""
-    last = inputs.read_tsv(ORDERS / f"{game}.input.tsv")[-1].frame
+    """The ticks are all there: on to the last frame that's asked for."""
+    last = last_frame(game)
     deadline = time.monotonic() + 600
     while not (log := shown(input_log())) or log[-1].frame < last:
         if time.monotonic() > deadline:
             brightness(scratch("shot.png"))
             raise ReplayError(f"{game}: frame {log[-1].frame if log else 0} of {last} after its end"
                               f" ({scratch('shot.png')})")
-        time.sleep(1)
+        records(scratch("none"))        # (whether it still runs)
+        time.sleep(LOOK if game in START_ITSELF else 1)
 
 
 def compare_shown(game: str, ours: Path, original: Path) -> int:
@@ -617,6 +637,23 @@ def play_once(game: str, path: Path, ticks: int, orders: list[Order] | None = No
         play_now(game, path, ticks, orders)
 
 
+def through_the_menus(game: str, shot: Path) -> float:
+    """With the mouse and the keys; when the menu was there."""
+    for _ in range(90):                 # the screen stops being black
+        if brightness(shot) > 0:
+            break
+        time.sleep(2)
+    else:
+        raise ReplayError(f"no menu after three minutes ({shot})")
+    there = time.monotonic()
+    time.sleep(MENU_SETTLE)
+    if game in SKIRMISHES:
+        skirmish_menus()
+    else:
+        campaign_menus(CAMPAIGN_KEYS.get(game, "l"), TUTORIAL if game in TUTORIALS else START_NEW)
+    return there
+
+
 def play_now(game: str, path: Path, ticks: int, orders: list[Order] | None) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     shot = scratch("shot.png")
@@ -631,27 +668,22 @@ def play_now(game: str, path: Path, ticks: int, orders: list[Order] | None) -> N
         start += ["--orders", str(scratch("orders.bin"))]
     start += input_args(game)
     put_scripts(game)
+    itself = game in START_ITSELF
+    if itself:
+        start += ["--start", kind_of(game)]
+    times = [time.monotonic()]
     run(*start)
     try:
-        # the main menu: the screen stops being black
-        for _ in range(90):
-            if brightness(shot) > 0:
-                break
-            time.sleep(2)
-        else:
-            raise ReplayError(f"no menu after three minutes ({shot})")
-        time.sleep(MENU_SETTLE)
-        if game in SKIRMISHES:
-            skirmish_menus()
-        else:
-            campaign_menus(CAMPAIGN_KEYS.get(game, "l"), TUTORIAL if game in TUTORIALS else START_NEW)
+        if not itself:
+            times.append(through_the_menus(game, shot))
         deadline = time.monotonic() + 180
         while records(path) < 1:            # the map is up
             if time.monotonic() > deadline:
                 brightness(shot)
                 # a click missed: the menus are still up
                 raise SetupError(f"no game after three minutes ({shot}, {scratch('setup.png')})")
-            time.sleep(1)
+            time.sleep(LOOK if itself else 1)
+        times += [time.monotonic()] * (3 - len(times))
         got = first_setup(path)
         if got != SETUP[game]:
             raise SetupError(f"set up {got}, not {SETUP[game]} ({scratch('setup.png')})")
@@ -663,21 +695,23 @@ def play_now(game: str, path: Path, ticks: int, orders: list[Order] | None) -> N
             now = time.monotonic()
             if n != last:
                 last, last_change = n, now
-            elif not by_input and game not in SKIRMISHES and now - last_change > PAUSED and closed < 20:
+            elif not itself and not by_input and game not in SKIRMISHES and now - last_change > PAUSED and closed < 20:
                 run("key", "Return")        # a briefing: closed
                 closed += 1
                 last_change = now
             if now > deadline or (n and now - last_change > (300 if game in PLAYED else 60)):
                 brightness(shot)
                 raise ReplayError(f"{n} of {ticks} ticks traced ({shot}, {scratch('setup.png')})")
-            time.sleep(2)
+            time.sleep(LOOK if itself else 2)
         check_saves(orders or [])
-        if game in AFTER:
+        if last_frame(game):
             play_on(game)
     finally:
         run("stop")
         clear_scripts()
-    print(f"replay: {path}: {records(path)} ticks")
+    times.append(time.monotonic())
+    took = ", ".join(f"{b - a:.0f} s {what}" for what, a, b in zip(("starting", "in the menus", "playing"), times, times[1:]))
+    print(f"replay: {path}: {records(path)} ticks ({took})")
 
 
 def check_saves(orders: list[Order]) -> None:

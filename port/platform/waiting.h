@@ -20,6 +20,7 @@ struct Waiting {
 Waiting &waiting();
 
 int64_t clock_locked(const Waiting &all);       // the clock, the lock held
+int clock_times();                              // how many times as fast as the machine's it runs
 
 // Waits until ready() is true, or the clock reaches the end (-1: no end).
 // The lock is held at the call and after; whether it was ready
@@ -38,7 +39,7 @@ bool wait_until(Waiting &all, std::unique_lock<std::mutex> &held, int64_t end, R
             all.stepped = end;
             all.changed.notify_all();
         } else {
-            all.changed.wait_for(held, std::chrono::nanoseconds(left * (1000000000 / CLOCK_RATE)));
+            all.changed.wait_for(held, std::chrono::nanoseconds(left * (1000000000 / CLOCK_RATE) / clock_times()));
         }
     }
 }

@@ -1,0 +1,33 @@
+# The game `mends` (tools/mends_check.py): faults of the original's that are mended by a switch
+# (port/runtime/fixes.h). A skirmish on Duel's map in which each comes up.
+over Scripts\GameTypes\Single\_UncleSamMP.ecomp
+@me = mission.GetPlayer#1110(0)
+@foe = mission.GetPlayer#1110(1)
+@me.SetMoney#557(90000)
+@foe.SetMoney#557(90000)
+@foe.AIEnableFeatures#535(0xffff, 0)
+@foe.AIEnableFeatures2#534(7, 0)
+@me.SetNeutral#554(@foe)
+@foe.SetNeutral#554(@me)
+x = @me.GetStartingPointX#533()
+y = @me.GetStartingPointY#532()
+fx = @foe.GetStartingPointX#533()
+fy = @foe.GetStartingPointY#532()
+@me.CreateDefaultUnit#495(x, y, 0)
+@foe.CreateDefaultUnit#495(fx, fy, 0)
+wait 5
+# held-research: held back while what it needs isn't there; then handed on, and what it needs given
+@me.EnableResearch#508("RES_UCS_WMR1", 0)
+@foe.TakeOver#478(@me)
+@foe.AddResearch#507("RES_UCS_WSR1")
+@foe.AddResearch#507("RES_UCS_WSR2")
+# second-weapon: one weapon, two at two places, and one on another
+&one = @me.#497(20, 116, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
+&two = @me.#497(23, 116, 0, "Tank", "UCSUHL3", "UCSWBHC1", 0, "UCSWSSR1", 0)
+&four = @me.#497(26, 116, 0, "Tank", "EDUBT2", "EDWHL3", "EDWHC2", "EDWSR3", "EDWMR3")
+# formation: the computer's own, whose platoon gets its places from mends.platoon.script
+&f1 = @foe.#497(120, 80, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
+&f2 = @foe.#497(123, 80, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
+&f3 = @foe.#497(120, 83, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
+wait 300
+show @me

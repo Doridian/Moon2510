@@ -17,6 +17,7 @@ The third is the one that differs:
   program     it's a program of another version
   mods        it has a mod on that the host hasn't
   hostmods    the host and one more have a mod on that it hasn't
+  mends       it has the original's faults mended, which the others haven't (fixes.h)
   same        nothing differs: all three play, or this check says nothing
 
 It has to be told why in plain words, and the others too; and the game has to
@@ -57,6 +58,7 @@ WORDS = {
     "program": ("The host has another version of Moon2510", "I have another version of Moon2510"),
     "mods": ("The host plays without mods. Turn yours off in Mods to join.", "I have other mods: Ours."),
     "hostmods": ("The host uses these mods: Ours. Turn on the same ones in Mods to join.", "I have no mods."),
+    "mends": ("The host plays by other rules (MOON_MENDS)", "I play by other rules (MOON_MENDS)"),
 }
 MODS_ON = b'[Software\\Reality Pump\\LostSouls\\BaseGame\\Moon2510]\nMods="Ours"\n'
 WORDS["late"] = WORDS["missing"]
@@ -167,7 +169,7 @@ def somebody_differs(it: Session, files: Files) -> None:
     others = {"missing": {}, "late": {}, "differs": files.other_map, "parameters": files.map | files.parameters,
               "scripts": files.map | files.script, "mods": files.map | files.mod}
     # The one that differs comes first: it's there when the others are ready
-    it.add(others.get(it.name, files.map), {"MOON_NET_PROGRAM": "1"} if it.name == "program" else {})
+    it.add(others.get(it.name, files.map), {"program": {"MOON_NET_PROGRAM": "1"}, "mends": {"MOON_MENDS": "all"}}.get(it.name, {}))
     if it.name != "same" and it.name != "late":
         here, told = WORDS[it.name]
         it.says(1, here)
@@ -237,7 +239,7 @@ def files_are_asked_for(it: Session, files: Files) -> None:
 
 
 CHECKS: dict[str, Callable[[Session, Files], None]] = {
-    **dict.fromkeys(("same", "missing", "differs", "late", "parameters", "scripts", "program", "mods", "hostmods"),
+    **dict.fromkeys(("same", "missing", "differs", "late", "parameters", "scripts", "program", "mends", "mods", "hostmods"),
                     somebody_differs),
     **dict.fromkeys(("asked", "wanted", "sent"), files_are_asked_for)}
 

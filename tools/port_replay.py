@@ -27,6 +27,12 @@
                     --frames: the frames of these ticks into DIR, TICK.gl and
                     TICK.bmp, pinned and with the camera as tools/frames.py
                     has them, whose diff compares them
+                    -j N: so many games at a time, each in a run of its own
+                    --fast: for a first answer; what counts before a merge is the run
+                    without it. The program goes through the menus by itself
+                    (port/harness/start.cpp), by the same pages, but in BY_MOUSE's games;
+                    and where nothing but the traces is asked for, its clock runs CLOCK times
+                    as fast, and a game without input draws a picture a second
                     --renderer: what draws (docs/PORT.md, "Vulkan"). Vulkan is
                     always checked by its validation layers, and what they say
                     fails the game. --card: on the graphics card, OpenGL too,
@@ -42,7 +48,7 @@
 
 The program is tools/port.py link --harness: ours, with the harness's
 trace and orders in it (port/harness/). Its settings, its players and its saved games are
-in build/lostsouls/run-native/ ($E2150_RUN: another name), new each time. It needs Xvfb, xdotool and
+in build/lostsouls/run-native/ ($E2150_RUN: another name, which its traces get too, G.NAME.trace), new each time. It needs Xvfb, xdotool and
 ImageMagick, and Mesa's OpenGL, which draws without a card.
 """
 from __future__ import annotations
@@ -54,6 +60,7 @@ import signal
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -71,6 +78,10 @@ ORIGINALS = which.BUILD / "port" / "original"
 SPEED = 4                       # --speed, when nothing asks for another
 GAMES = ["skirmish", "save", "lc", "savelc", "tutorial", "ui", "ui2", "battle", "battle2", "battle3",
          "mission", "goals", "natives", "keys", "ed", "mouse", "weapons", "weather"]
+LONG = ["ui", "ui2", "battle", "goals", "mouse", "mission"]      # those that take longest, by the clock
+BY_MOUSE = ["goals", "mouse"]     # whose menus are gone through with the mouse and the keys with --fast, too
+DRAWN = os.environ.get("MOON_DRAWN", "1000")      # milliseconds between two pictures of a game that isn't played by input
+CLOCK = os.environ.get("MOON_CLOCK", "16")         # how many times as fast its clock runs, on top of --speed
 RUN = os.environ.get("E2150_RUN", "native")
 
 
@@ -158,6 +169,12 @@ class Native:
             # (gamescope's layer adds an extension to the program's device without
             # what that needs, which the validation layers would hold against us)
             e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"}
+        if start := given.get("--start"):
+            e["MOON_START"] = start
+            if self.only_plays():
+                e["MOON_CLOCK"] = CLOCK
+                if "--input" not in given:
+                    e |= {"MOON_DRAWN": DRAWN, "MOON_BETWEEN": "0"}      # and no pictures between two frames
         if orders := given.get("--orders"):
             shutil.copyfile(orders, user / "orders.bin")
             e["E2150_ORDERS_IN"] = "U:\\orders.bin"
@@ -198,6 +215,12 @@ class Native:
             self.program = subprocess.Popen(command, env=e, stdout=log, stderr=log, start_new_session=True)
         if self.card:
             self.display = self.display_made()
+
+    def only_plays(self) -> bool:
+        """Whether nobody asks for what's drawn: the ticks can go as fast as they
+        like then. A build of its own (--program) may be there to find faults in the drawing."""
+        return not (self.frames or self.pictures or self.own_pictures or self.shot or self.card or self.options
+                    or self.renderer != "opengl" or self.path != PROGRAM.resolve())
 
     def start_screen(self) -> None:
         r, w = os.pipe()
@@ -349,7 +372,8 @@ def shot(native: Native, path: str) -> None:
 
 
 def traced(game: str) -> Path:
-    return OUT / f"{game}.trace"
+    """Its own for each name of a run, so that a game can be played twice at a time."""
+    return OUT / (f"{game}.trace" if RUN == "native" else f"{game}.{RUN}.trace")
 
 
 def speed_file(path: Path) -> Path:
@@ -385,6 +409,17 @@ def original_speed(game: str, original: Path, asked: int | None) -> int | None:
         print(f"port_replay: {game}: not played: the original's trace was made at --speed {speed}, not {asked}")
         return None
     return speed
+
+
+def all_there_is(game: str, original: Path) -> int:
+    """The ticks to play for: all that the original's trace has, and as far as its
+    windows were written down, so that how much is compared isn't the clock's to say."""
+    log = original / f"{game}.original.input.log"
+    if replay.plays_input(game) and log.exists():
+        replay.SHOWN_TO[game] = replay.shown(log)[-1].frame
+    theirs = original / f"{game}.original.trace"
+    count = sum(map(len, trace.games(trace.load(theirs)))) if theirs.exists() else 0
+    return max(count, replay.LONGER.get(game, replay.TICKS))
 
 
 def played(x: list[trace.Tick], y: list[trace.Tick]) -> str:
@@ -467,11 +502,43 @@ def native_log() -> Path:
     return unfinished if unfinished.exists() else log
 
 
+def side_by_side(games: list[str], jobs: int) -> int:
+    """The games, so many at a time, by this same command; the longest first."""
+    words = sys.argv[1:]
+    began = time.monotonic()
+    running: list[subprocess.Popen[str]] = []
+
+    def one(game: str) -> bool:
+        program = subprocess.Popen([sys.executable, "-I", __file__, *words, "--game", game, "--jobs", "1"], text=True,
+                                   env={**os.environ, "E2150_RUN": f"{RUN}-{game}"}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        running.append(program)
+        said = program.communicate()[0]
+        print(said, end="", flush=True)
+        return program.returncode == 0
+
+    first = [g for g in LONG if g in games]
+    order = [*first, *(g for g in games if g not in first)]
+    with ThreadPoolExecutor(jobs) as pool:
+        try:
+            good = dict(zip(order, pool.map(one, order)))
+        except BaseException:           # ended: each ends its game
+            pool.shutdown(wait=False, cancel_futures=True)
+            for program in running:
+                program.terminate()
+            raise
+    wrong = [g for g in order if not good[g]]
+    print(f"port_replay: {'fast: ' if '--fast' in words else ''}{len(order) - len(wrong)} of {len(order)} games the original's, in {time.monotonic() - began:.0f} s"
+          + (f"; NOT {', '.join(wrong)}" if wrong else ""))
+    return int(bool(wrong))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game", default=",".join(GAMES))
     ap.add_argument("--ticks", type=int, default=0)
     ap.add_argument("--speed", type=int)
+    ap.add_argument("-j", "--jobs", type=int, default=1)
+    ap.add_argument("--fast", action="store_true")
     ap.add_argument("--original", type=Path, default=ORIGINALS)
     ap.add_argument("--program", type=Path)
     ap.add_argument("--compare", action="store_true")
@@ -487,14 +554,19 @@ def main() -> int:
     ap.add_argument("--pictures", type=Path, metavar="DIR")
     ap.add_argument("--scene", default="base")
     args = ap.parse_args()
-    native = Native()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that stop() is reached
+    games = args.game.split(",")
+    if args.jobs > 1 and len(games) > 1 and not (args.pictures or args.recording):
+        return side_by_side(games, args.jobs)
+    native = Native()
     native.shot = args.shot
     native.renderer, native.card, native.size = args.renderer, args.card, args.size
     native.options = args.options.split()
     native.own_pictures = args.own_pictures
     native.path = (args.program or PROGRAM).resolve()
     native.frames = tuple(args.frames) if args.frames else None
+    if args.fast:
+        replay.START_ITSELF[:] = [g for g in replay.GAMES if g not in BY_MOUSE]
     OUT.mkdir(parents=True, exist_ok=True)
     replay._local.name = RUN
     replay.SPEED[0] = args.speed or SPEED
@@ -513,8 +585,8 @@ def main() -> int:
         heavy.take(f"recording {args.recording.name}", heavy.GAME)
         return play_recording(native, args.recording.resolve(), args.ticks)
     bad = 0
-    for name in args.game.split(","):
-        ticks = args.ticks or replay.LONGER.get(name, replay.TICKS)
+    for name in games:
+        ticks = args.ticks or all_there_is(name, args.original)
         speed = original_speed(name, args.original, args.speed)
         if speed is None:
             bad += 1
