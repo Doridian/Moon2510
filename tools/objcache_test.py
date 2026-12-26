@@ -244,11 +244,13 @@ def by_gnu(tree: Tree, other: Tree, cache: Path) -> None:
         os.environ["MOON_CACHE"] = place
         for t in (tree, other):
             objcache.ROOT = t.at
+            os.chdir(t.at)                      # as the builds do: the debug information names the directory
             shutil.rmtree(t.at / "build", ignore_errors=True)
             (t.at / "build").mkdir()
             t.write("src/a.cpp", '#include <string.h>\n#include "few.h"\nconst char *here() { return __FILE__; }\n'
                                  "int f(const char *a) { int unused; return strlen(a); }\n")
-            words = ["g++", "-Wall", "-O1", "-g", f"-ffile-prefix-map={t.at}=."]
+            # (-gz=none: a path must be seen here where g++ compresses it otherwise)
+            words = ["g++", "-Wall", "-O1", "-g", "-gz=none", f"-ffile-prefix-map={t.at}=."]
             build = objcache.Build()
             got = objcache.compile_gnu(build, words, t.at / "src/a.cpp", t.obj("a"))
             assert got.good and f"{t.at}/src/a.cpp:4:" in got.log
