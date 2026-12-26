@@ -797,8 +797,10 @@ neither SDL nor Windows in them:
 | `error.h` | message boxes, the log |
 | `png.h` | PNG files read, for the player's own pictures |
 | `font.h` | characters as pictures of one bit a pixel, and their widths |
+| `system.h` | what the port asks of the operating system: files, directories, libraries, a crash's report (docs/PLATFORM.md, "The system under the port") |
 
-The program is built from `port/platform/*.cpp` and one of two directories
+The program is built from `port/platform/*.cpp`, the system's directory (`linux/`)
+and one of two directories
 (`tools/port.py link --window`):
 
 - `headless/`, without a library: no window, events only by

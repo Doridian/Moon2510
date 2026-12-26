@@ -145,8 +145,9 @@ def cmd_check(cxx: str, if_changed: bool) -> int:
     for name in ("whole", "without", "other"):
         (out / name).mkdir(parents=True, exist_ok=True)
     program = out / "whole" / "hublink"
+    system = sorted(port.PORT.glob("platform/linux/*.cpp"))
     sources = [tests / "hublink.cpp", port.PORT / "net" / "hublink.cpp", port.PORT / "runtime" / "crash.cpp",
-               *(port.PORT / "platform" / f for f in ("error.cpp", "clock.cpp", "headless/ask.cpp"))]
+               *(port.PORT / "platform" / f for f in ("error.cpp", "clock.cpp", "headless/ask.cpp")), *system]
     compiled([cxx, *port.flags(cxx), "-O1", "-g", "-rdynamic", *sources, "-pthread", "-ldl", "-o", program])
     if not library(out / "whole"):
         return 1
@@ -164,6 +165,7 @@ def what_others_send(cxx: str, out: Path) -> bool:
     """port/net/session.cpp by itself, against players that send what they like."""
     program = out / "session"
     compiled([cxx, *port.flags(cxx), "-w", "-O1", "-g", "-no-pie", port.PORT / "net" / "tests" / "session.cpp",
+              port.PORT / "platform" / "linux" / "program.cpp",
               "-pthread", "-Wl,--unresolved-symbols=ignore-all", "-o", program])
     done = subprocess.run([program], capture_output=True, text=True, check=False, timeout=60)
     print(f"  {'what other players send':44} {'good' if not done.returncode else 'BAD'}")

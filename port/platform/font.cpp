@@ -1,13 +1,12 @@
 #include "font.h"
 #include "error.h"
+#include "system.h"
 #include <algorithm>
 #include <map>
 #include <mutex>
-#include <dirent.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include <sys/stat.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include FT_OUTLINE_H
@@ -49,23 +48,18 @@ std::string small(std::string text)
 // The first file of a name stays: directories are looked at in their order
 void search(const std::string &directory, int depth)
 {
-    DIR *open = opendir(directory.c_str());
-    if (!open)
-        return;
     std::vector<std::string> names;
-    while (dirent *entry = readdir(open))
-        if (entry->d_name[0] != '.')
-            names.push_back(entry->d_name);
-    closedir(open);
+    if (!os::list_names(directory, &names))
+        return;
     std::sort(names.begin(), names.end());
     for (const std::string &name : names) {
         std::string path = directory + "/" + name;
-        struct stat info;
-        if (stat(path.c_str(), &info))
+        os::PathInfo info;
+        if (name[0] == '.' || !os::path_info(path, &info))
             continue;
-        if (S_ISDIR(info.st_mode) && depth)
+        if (info.directory && depth)
             search(path, depth - 1);
-        else if (S_ISREG(info.st_mode))
+        else if (info.file)
             found_files.emplace(small(name), path);
     }
 }
@@ -78,14 +72,8 @@ void search_all()
     found_files.clear();
     for (size_t i = own_directories.size(); i--;)
         search(own_directories[i], 1);
-    const char *home = getenv("HOME");
-    if (home && *home) {
-        search(std::string(home) + "/.local/share/fonts", 4);
-        search(std::string(home) + "/.fonts", 4);
-    }
-    search("/usr/local/share/fonts", 4);
-    search("/usr/share/fonts", 4);
-    search("/run/current-system/sw/share/X11/fonts", 4);        // NixOS (fonts.fontDir.enable)
+    for (const os::FontDirectory &one : os::font_directories())
+        search(one.path, one.depth);
 }
 
 int rounded(FT_Pos value) { return (int)((value + 32) >> 6); }

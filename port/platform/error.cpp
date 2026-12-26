@@ -1,10 +1,7 @@
 #include "error.h"
 #include "clock.h"
+#include "system.h"
 #include <atomic>
-#include <fcntl.h>
-#include <sys/stat.h>
-#include <unistd.h>
-#include <string.h>
 #include <mutex>
 #include <stdarg.h>
 #include <stdio.h>
@@ -23,9 +20,9 @@ bool log_start(const char *path)
 {
     // (for the user's eyes: it says what the player's files are called)
     std::string old = std::string(path) + ".old";
-    if (!rename(path, old.c_str()))
-        chmod(old.c_str(), 0600);
-    file = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND | O_CLOEXEC, 0600);
+    if (os::replace_file(path, old))
+        os::make_private(old);
+    file = os::open_file(path, os::Open::Log);
     return file >= 0;
 }
 
@@ -42,19 +39,12 @@ void note(const char *format, ...)
     va_end(arguments);
 }
 
-static void write_all(int to, const char *text)
-{
-    if (write(to, text, strlen(text)) < 0) {
-        // nobody left to tell
-    }
-}
-
 void write_notes(int to)
 {
     unsigned end = noted;
     for (unsigned i = end > NOTES ? end - NOTES : 0; i != end; i++) {
-        write_all(to, notes[i % NOTES].text);
-        write_all(to, "\n");
+        os::say(to, notes[i % NOTES].text);
+        os::say(to, "\n");
     }
 }
 static thread_local std::string last;
@@ -69,7 +59,7 @@ void log_line(const char *format, ...)
     std::lock_guard<std::mutex> held(log_lock);
     fprintf(stderr, "moon2510: %s\n", text);
     if (file >= 0)
-        dprintf(file, "%s\n", text);
+        os::say(file, (std::string(text) + "\n").c_str());
 }
 
 void fail(const char *text)
