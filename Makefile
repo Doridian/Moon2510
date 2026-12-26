@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-originals port-play appimage release-check platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-originals port-play appimage release-check platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check lint lint-baseline
 
 all: check
 
@@ -367,6 +367,15 @@ shifts:
 # the tools' type annotations, checked by ty (pyproject.toml, [tool.ty])
 typecheck:
 	.env/bin/ty check
+
+# the linters: clang-tidy, g++'s warnings, ruff, go vet and staticcheck, shellcheck (docs/LINTING.md). What config/lint-baseline.tsv
+# has is known, more fails; PART="python shell": only these; QUICK=1: as CI does; ALL=1: the known ones too
+lint:
+	$(PY) tools/lint.py $(PART) $(if $(QUICK),--quick) $(if $(ALL),--all)
+
+# after mending some: the baseline, smaller
+lint-baseline:
+	$(PY) tools/lint.py baseline $(PART)
 
 # our own names, config/lostsouls/names.tsv: well-formed, free, in the style of docs/NAMING.md
 names-check:

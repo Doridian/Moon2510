@@ -56,7 +56,8 @@ Open an issue saying what you take, so two people don't do the same work:
    `make export-names`. Write the evidence for every name
    (docs/ANALYSIS.md, "Naming things"; docs/NAMING.md for names of ours).
 3. `make symbols-check selftest` (and `make regions-check` if you touched
-   regions, `make typecheck` if you touched `tools/`).
+   regions, `make typecheck` if you touched `tools/`, `make lint` for any code:
+   docs/LINTING.md).
 4. Commit on a branch, open a pull request against `main`. Keep one topic
    (one class, one subsystem) per pull request, so they merge without
    conflicts. `symbols.tsv` is one line per address, sorted, so parallel
