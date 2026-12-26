@@ -71,7 +71,8 @@ static bool look_in(const std::string &directory, int depth, Look *look)
 static Look look_around(const std::string &kept)
 {
     Look look;
-    if (look_in(kept, CHOSEN, &look) || look_in(platform::os::current_directory(), 0, &look) || look_in(beside_program(), 0, &look))
+    if (look_in(kept, CHOSEN, &look) || look_in(platform::os::current_directory(), 0, &look)
+        || look_in(beside_program(), 0, &look))
         return look;
     for (const std::string &install : platform::steam_installs(platform::os::home_directory(), STEAM_APP))
         if (look_in(install, WRAPPED, &look))

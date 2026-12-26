@@ -81,8 +81,9 @@ std::string find_file(const std::string &directory, const std::string &name, int
     std::vector<std::string> names, files, below;
     if (!os::list_names(directory, &names))
         return std::string();
+    std::string inside = directory + "/";
     for (const std::string &one : names) {
-        std::string path = directory + "/" + one;
+        std::string path = inside + one;
         os::PathInfo info;
         if (!os::path_info(path, &info))
             continue;

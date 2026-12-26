@@ -19,8 +19,6 @@ namespace platform::os {
 
 static void (*report)(const char *what, uintptr_t stack);
 
-static void say(int file, const char *text) { write_file(file, text, strlen(text)); }
-
 __attribute__((noinline)) int find_callers(void **callers, int most)
 {
     void *all[64];                      // with this function

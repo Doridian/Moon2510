@@ -38,6 +38,8 @@ int64_t write_file(int file, const void *data, int64_t size)
     return put;
 }
 
+void say(int file, const char *text) { write_file(file, text, (int64_t)strlen(text)); }
+
 int64_t seek_file(int file, int64_t offset, int from) { return lseek(file, offset, from); }
 
 int64_t file_size(int file)

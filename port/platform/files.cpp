@@ -202,9 +202,10 @@ bool list_directory(const char *path, std::vector<FileInfo> *entries)
     std::vector<std::string> names;
     if (directory.empty() || !os::list_names(directory, &names))
         return false;
+    directory += '/';
     for (const std::string &one : names) {
         FileInfo info;
-        std::string name = directory + "/" + one;
+        std::string name = directory + one;
         if (is_unfinished(one) || !info_of(name, &info))
             continue;
         // A link to a directory may lead out of this one, or round and round:

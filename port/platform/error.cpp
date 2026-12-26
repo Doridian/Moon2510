@@ -2,7 +2,6 @@
 #include "clock.h"
 #include "system.h"
 #include <atomic>
-#include <string.h>
 #include <mutex>
 #include <stdarg.h>
 #include <stdio.h>
@@ -40,15 +39,12 @@ void note(const char *format, ...)
     va_end(arguments);
 }
 
-// (if it can't, there's nobody left to tell)
-static void write_all(int to, const char *text) { os::write_file(to, text, strlen(text)); }
-
 void write_notes(int to)
 {
     unsigned end = noted;
     for (unsigned i = end > NOTES ? end - NOTES : 0; i != end; i++) {
-        write_all(to, notes[i % NOTES].text);
-        write_all(to, "\n");
+        os::say(to, notes[i % NOTES].text);
+        os::say(to, "\n");
     }
 }
 static thread_local std::string last;
@@ -63,7 +59,7 @@ void log_line(const char *format, ...)
     std::lock_guard<std::mutex> held(log_lock);
     fprintf(stderr, "moon2510: %s\n", text);
     if (file >= 0)
-        write_all(file, (std::string(text) + "\n").c_str());
+        os::say(file, (std::string(text) + "\n").c_str());
 }
 
 void fail(const char *text)

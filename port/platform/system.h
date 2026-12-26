@@ -25,9 +25,11 @@ enum class Open {
 // A file's number, which programs started from this one don't get; -1: it can't be opened
 int open_file(const std::string &path, Open how);
 // How much was read or written, which may be less than asked for; 0: there's no
-// more, or nothing was accepted; -1: failed. A crash's report may write
+// more, or nothing was accepted; -1: failed
 int64_t read_file(int file, void *data, int64_t size);
 int64_t write_file(int file, const void *data, int64_t size);
+// A text, if the file takes it. A fault's handler may
+void say(int file, const char *text);
 int64_t seek_file(int file, int64_t offset, int from);  // SEEK_SET..: where it's now, or -1
 int64_t file_size(int file);                            // -1: unknown
 enum class Flushed { Done, Failed, Unknown };           // Unknown: this file system can't

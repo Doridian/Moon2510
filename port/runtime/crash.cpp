@@ -5,15 +5,11 @@
 #include <initializer_list>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include "runtime.h"
 
 namespace os = platform::os;
 
 static const int STANDARD_ERROR = 2;    // its number, on any system
-
-// (if it can't, there's nobody left to tell)
-static void say(int file, const char *text) { os::write_file(file, text, strlen(text)); }
 
 static void report(const char *what, uintptr_t stack)
 {
@@ -22,9 +18,9 @@ static void report(const char *what, uintptr_t stack)
     for (int file : {STANDARD_ERROR, platform::log_file()}) {
         if (file < 0)
             continue;
-        say(file, what);
+        os::say(file, what);
         if (file != STANDARD_ERROR) {
-            say(file, "what came before it (seconds since the start):\n");
+            os::say(file, "what came before it (seconds since the start):\n");
             platform::write_notes(file);
         }
         if (stack)
@@ -34,11 +30,11 @@ static void report(const char *what, uintptr_t stack)
     int count = os::find_callers(callers, 48);
     for (int file : {STANDARD_ERROR, platform::log_file()})
         if (file >= 0) {
-            say(file, "the way back:\n");
+            os::say(file, "the way back:\n");
             os::write_callers(file, callers + 1, count - 1);
         }
     if (platform::log_file() >= 0)
-        say(STANDARD_ERROR, "moon2510: moon2510.log in the player's directory has more\n");
+        os::say(STANDARD_ERROR, "moon2510: moon2510.log in the player's directory has more\n");
 }
 
 bool moon_go_on;
