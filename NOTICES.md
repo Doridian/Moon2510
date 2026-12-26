@@ -21,6 +21,7 @@ when it comes in.
 | golang.org/x/crypto 0.61.0, net 0.65.0, sys 0.51.0, text 0.45.0, and Go's own runtime and library (the Go authors) | as quic-go; Go's own from the Go that builds it | BSD, 3 clauses |
 | Vulkan-Headers 1.3.296 (The Khronos Group) | not in the repository: `tools/vulkan_headers.py` downloads the ones that are used (a pinned commit, sha256 each) into `build/vulkan-headers/`, and port/render/vulkan/ is compiled with them | Apache License 2.0 or MIT |
 | Liberation Sans and Liberation Mono 2.00.3 (Red Hat, Google) | not in the repository: three files from AlmaLinux's packages, in the AppImage (`tools/appimage.py`) | SIL Open Font License 1.1 |
+| SDL 3.4.22 (Sam Lantinga and others) | not in the repository: `port/appimage/Containerfile` downloads it (pinned sha256), and it's linked into the AppImage's program; other builds take the system's | the zlib license |
 | AppImage's type 2 runtime 20251108, with squashfuse, libfuse, zlib, zstd and musl in it (the AppImage, squashfuse and libfuse authors and others) | not in the repository: `tools/appimage.py` downloads it (pinned sha256); it's the start of the AppImage. Its source and all their terms: https://github.com/AppImage/type2-runtime | MIT; libfuse LGPL 2.1; the others BSD, zlib and MIT |
 | the GNU C++ library, parts of it (the Free Software Foundation) | not in the repository: linked into the AppImage's program by its compiler, gcc 14 | GPL 3 or later with the GCC Runtime Library Exception |
 

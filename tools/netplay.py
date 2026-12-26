@@ -60,7 +60,7 @@ own interface shows, nor the second random state, which is for the marks and
 looks of a program's own. An order that's refused, which no program of these
 should give, fails too, but with --garbage.
 
-The program is tools/port.py link --window x11 --harness. It needs Xvfb and the
+The program is tools/port.py link --harness. It needs Xvfb and the
 OpenGL of Mesa.
 """
 from __future__ import annotations
@@ -522,7 +522,7 @@ class Program:
             (user / name).write_bytes(content)
         self.screen: subprocess.Popen[bytes] | None = None
         self.display = "" if CARD else self.start_screen()
-        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "MOON_USER": str(user),
+        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": str(user),
              "E2150_TRACE": str(self.trace), "E2150_HOOK_LOG": str(self.directory / "hook.log"),
              "E2150_SPEED": str(speed), "MOON_GO_ON": "1", **({} if draw else {"MOON_NET_DRAWN": "1000"}),
              "MOON_NET_INVITE": str(self.directory / "invite"), **extra}
@@ -531,9 +531,9 @@ class Program:
         if RENDERER == "vulkan":
             e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"}
         own = "-hub" if OWN_HUB else ""
-        path = Path(PROGRAM) if PROGRAM else which.THIS.build / "port" / f"g++-{bits}" / f"moon2510-x11-harness{own}"
+        path = Path(PROGRAM) if PROGRAM else which.THIS.build / "port" / f"g++-{bits}" / f"moon2510-harness{own}"
         if not path.exists():
-            raise Failed(f"no {path}: tools/port.py link --bits {bits} --window x11 --harness"
+            raise Failed(f"no {path}: tools/port.py link --bits {bits} --harness"
                          + (" --net hub" if OWN_HUB else ""))
         command = ["nice", "-n", "10", *under, str(path), "--install", str(which.THIS.orig), "--size", SIZE,
                    "--window", "--renderer", RENDERER, "--name", f"player{index + 1}", *arguments]
@@ -556,7 +556,7 @@ class Program:
     def start_screen(self) -> str:
         r, w = os.pipe()
         self.screen = subprocess.Popen(["Xvfb", "-r", "-displayfd", str(w), "-screen", "0", f"{SIZE}x24",
-                                        "-nolisten", "tcp"], pass_fds=(w,), stdout=subprocess.DEVNULL,
+                                        "-extension", "RANDR", "-nolisten", "tcp"], pass_fds=(w,), stdout=subprocess.DEVNULL,
                                        stderr=subprocess.DEVNULL)
         os.close(w)
         with os.fdopen(r) as f:

@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play appimage platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-play appimage platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check
 
 all: check
 
@@ -172,16 +172,13 @@ port-missing:
 
 # the program, linked with stubs that say their name and stop (docs/PORT.md, "Linking"); needs orig-lostsouls/ and make map
 port-replay: BITS ?= 32
-port port-x11 port-play: BITS ?= 64
+port port-play: BITS ?= 64
 port:
-	$(PY) tools/port.py link --bits $(BITS)
+	$(PY) tools/port.py link --bits $(BITS) --again
 
-# the native game with a window of X11's, to play (BITS=32 for the other width; docs/PORT.md, "Playing it")
-port-x11:
-	$(PY) tools/port.py link --bits $(BITS) --window x11 --again
-
-port-play: port-x11
-	build/lostsouls/port/g++-$(BITS)/moon2510-x11 --install orig-lostsouls $(ARGS)
+# built and started, to play (BITS=32 for the other width; docs/PORT.md, "Playing it")
+port-play: port
+	build/lostsouls/port/g++-$(BITS)/moon2510 --install orig-lostsouls $(ARGS)
 
 # the port as one file for others, build/appimage/: podman, Go (docs/PORT.md, "The AppImage"); MOON_JOBS=6
 appimage:
@@ -195,7 +192,7 @@ port-originals:
 # the replay's games by the native build, against the original's traces (make port-originals;
 # or ORIGINAL=DIR; GAME=skirmish,lc; SHOT=PNG; BITS=64): docs/PORT.md, "The replay"
 port-replay:
-	$(PY) tools/port.py link --bits $(BITS) --window x11 --harness --again
+	$(PY) tools/port.py link --bits $(BITS) --harness --again
 	$(PY) tools/port_replay.py --bits $(BITS) $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL)) $(if $(SHOT),--shot $(SHOT))
 
 # the vtables' slots as declared against the functions there; and names declared differently in two files
@@ -311,13 +308,13 @@ setup-check:
 	$(PY) tools/setup_check.py
 
 # sessions whose players haven't the same game, and files asked for (docs/NETPLAY.md, "The same game");
-# after tools/port.py link --bits 64 (and 32) --window x11 --harness
+# after tools/port.py link --bits 64 (and 32) --harness
 same-check:
 	$(PY) tools/same_check.py --bits 64,32
 
 # the orders of played games and recordings through the port's check of orders: none refused (docs/NETPLAY.md)
 orders-check:
-	$(PY) tools/port.py link --bits 64 --window x11 --harness --again
+	$(PY) tools/port.py link --bits 64 --harness --again
 	$(PY) tools/orders_check.py $(foreach r,$(wildcard $(RECORDINGS)),--recording $(r))
 
 # functions that equivcheck can't take far, run whole with ours and the original's (Lost Souls)
@@ -387,7 +384,7 @@ hub-check:
 	$(PY) tools/hub.py check --bits 64 --bits 32
 
 # whole network games among native programs on this machine, and the menu's pages for them;
-# needs tools/port.py link --window x11 --harness --net hub at both widths (docs/NETPLAY.md,
+# needs tools/port.py link --harness --net hub at both widths (docs/NETPLAY.md,
 # "Playing it here"). The last one has a program cheat, and has to fail
 NETPLAY := $(PY) tools/netplay.py --speed 12
 net-check: hub

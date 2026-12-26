@@ -41,7 +41,7 @@
                     --recording: a person's game (tools/recording.py) instead,
                     --ticks of it or all, against the trace that was recorded
 
-The program is tools/port.py link --window x11 --harness: ours, with the hook
+The program is tools/port.py link --harness: ours, with the hook
 DLL's trace and orders in it. Its settings, its players and its saved games are
 in build/<game>/run-native/ ($E2150_RUN: another name), new each time. It needs Xvfb, xdotool and
 ImageMagick, and the 32-bit OpenGL of Mesa, which draws without a card.
@@ -65,7 +65,7 @@ import replay  # noqa: E402
 import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-PROGRAMS = {bits: which.THIS.build / "port" / f"g++-{bits}" / "moon2510-x11-harness" for bits in (32, 64)}
+PROGRAMS = {bits: which.THIS.build / "port" / f"g++-{bits}" / "moon2510-harness" for bits in (32, 64)}
 OUT = which.THIS.build / "port" / "replay"
 ORIGINALS = which.THIS.build / "port" / "original"
 SPEED = 4                       # --speed, when nothing asks for another
@@ -75,9 +75,10 @@ RUN = os.environ.get("E2150_RUN", "native")
 
 
 def on_the_card(wide: str, high: str) -> list[str]:
-    """What runs a program on the graphics card, with a display that no screen shows."""
+    """What runs a program on the graphics card, with a display that no screen shows.
+    (Without SDL_VIDEO_DRIVER the program would find the desktop's Wayland by itself.)"""
     return ["gamescope", "--backend", "headless", "-W", wide, "-H", high, "-w", wide, "-h", high, "-r", "240",
-            "--force-grab-cursor", "--", "env", "-u", "WAYLAND_DISPLAY"]
+            "--force-grab-cursor", "--", "env", "-u", "WAYLAND_DISPLAY", "SDL_VIDEO_DRIVER=x11"]
 
 
 def display_of(session: int, program: Path) -> str | None:
@@ -145,7 +146,7 @@ class Native:
             (user / name).write_bytes(data)
         if not self.card:
             self.start_screen()
-        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "MOON_USER": str(user),
+        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": str(user),
              "E2150_TRACE": given["--trace"], "E2150_HOOK_LOG": str(directory / "hook.log"),
              "E2150_SPEED": given.get("--speed", "1"), "MOON_GO_ON": "1"}
         if not self.card:
@@ -191,8 +192,9 @@ class Native:
 
     def start_screen(self) -> None:
         r, w = os.pipe()
+        # (its RandR can say 1280x1024 of any screen, and SDL puts the window in the middle of that)
         self.screen = subprocess.Popen(["Xvfb", "-r", "-displayfd", str(w), "-screen", "0",
-                                        f"{self.size}x24", "-nolisten", "tcp"], pass_fds=(w,),
+                                        f"{self.size}x24", "-extension", "RANDR", "-nolisten", "tcp"], pass_fds=(w,),
                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(w)
         with os.fdopen(r) as f:

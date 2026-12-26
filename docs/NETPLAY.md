@@ -502,8 +502,8 @@ tick for tick as they're written:
 
 ```
 export MOON_GAME=lostsouls
-tools/port.py link --bits 32 --window x11 --harness     # and --bits 64
-tools/port.py link --bits 32 --window x11 --harness --net hub    # the same over the port's own hub
+tools/port.py link --bits 32 --harness     # and --bits 64
+tools/port.py link --bits 32 --harness --net hub    # the same over the port's own hub
 make hub                                                # and that as a program of its own
 make net-check                                          # what's to hold, some minutes
 tools/netplay.py --players 2 --bits 32,64 --orders --loss 5 --delay 40 --jitter 60 --ticks 20000 \

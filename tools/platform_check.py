@@ -3,8 +3,8 @@
 
   platform_check.py [--cxx clang++] [--bits 64]...
         builds port/platform/ headless with its tests, with the flags of the
-        native build, and runs them; at 64 bits its SDL3 side as well, where
-        pkg-config finds sdl3. They need nothing of the game's.
+        native build, and runs them; its SDL3 side as well, where there's
+        one of that width (pkg-config sdl3). They need nothing of the game's.
 """
 from __future__ import annotations
 
@@ -60,13 +60,18 @@ def package(name: str) -> tuple[list[str], list[str]] | None:
     return found[0], found[1]
 
 
-def x11(cxx: str, bits: int, out: Path) -> bool:
-    """The clipboard between programs, on a display of its own."""
+def links(cxx: str, bits: int, libraries: list[str]) -> bool:
+    """Whether the libraries are there at this width."""
+    return subprocess.run([cxx, f"-m{bits}", "-shared", "-Wl,--no-as-needed", "-x", "c++", os.devnull, "-x", "none",
+                           *libraries, "-o", os.devnull], capture_output=True, check=False).returncode == 0
+
+
+def between_programs(program: Path) -> bool:
+    """The clipboard's test, on a display of its own."""
     if not shutil.which("xvfb-run"):
-        print("x11      not run: no xvfb-run here")
+        print("sdl      the clipboard: not run, no xvfb-run here")
         return True
-    sources = [LAYER / "x11" / "clipboard.cpp", LAYER / "clock.cpp", LAYER / "tests" / "x11" / "clipboard.cpp"]
-    return build(cxx, bits, sources, [], ["-lX11"], out / "x11") and run(["xvfb-run", "-a", out / "x11"])
+    return run(["env", "SDL_VIDEO_DRIVER=x11", "xvfb-run", "-a", program, "clipboard"])
 
 
 def main() -> int:
@@ -89,14 +94,14 @@ def main() -> int:
                     port.PORT / "runtime" / "executable.cpp", port.PORT / "runtime" / "findgame.cpp"]
         good = (build(arguments.cxx, bits, headless, *freetype, out / "tests")
                 and run([out / "tests", out])) and good
-        good = x11(arguments.cxx, bits, out) and good
-        sdl = package("sdl3") if bits == 64 else None
-        if sdl is None:
-            print("sdl      not built" + (": no SDL3 here" if bits == 64 else " at 32 bits"))
+        sdl = package("sdl3")
+        if sdl is None or not links(arguments.cxx, bits, sdl[1]):
+            print(f"sdl      not built: no SDL3 of {bits} bits here")
             continue
         sources = [*layer, *sorted(LAYER.glob("sdl/*.cpp")), *sorted(LAYER.glob("tests/sdl/*.cpp"))]
         good = (build(arguments.cxx, bits, sources, sdl[0] + freetype[0], sdl[1] + freetype[1], out / "sdl")
-                and run([out / "sdl"])) and good
+                and run([out / "sdl"])
+                and between_programs(out / "sdl")) and good
     return 0 if good else 1
 
 
