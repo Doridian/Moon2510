@@ -171,9 +171,9 @@ static void write_design(const char *what, PlayerPart *part, const ProductionRec
 
 #define WRAPPED(name) "__wrap_" name
 #define REAL(name) "__real_" name
-#define ORDER_ARRIVES "_ZN10PlayerPart12FUN_004c9fb0EP11UnitCommandP8ListSlot"
-#define DESIGN_ARRIVES "_ZN10PlayerPart12FUN_004c99a0EPK16ProductionRecord"
-#define DESIGN_CHANGES "_ZN10PlayerPart12FUN_004c9d00EPK16ProductionRecord"
+#define ORDER_ARRIVES "_ZN10PlayerPart13order_commandEP11UnitCommandP8ListSlot"
+#define DESIGN_ARRIVES "_ZN10PlayerPart18order_record_addedEPK16ProductionRecord"
+#define DESIGN_CHANGES "_ZN10PlayerPart20order_record_changedEPK16ProductionRecord"
 void order_goes_on(PlayerPart *, UnitCommand *, ListSlot *) asm(REAL(ORDER_ARRIVES));
 void design_goes_on(PlayerPart *, const ProductionRecord *) asm(REAL(DESIGN_ARRIVES));
 void change_goes_on(PlayerPart *, const ProductionRecord *) asm(REAL(DESIGN_CHANGES));
