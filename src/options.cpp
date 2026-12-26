@@ -1446,8 +1446,19 @@ static __forceinline int open_options(Dialog *window, int param)
     return 1;
 }
 
+#ifdef PORT
+// The port's page and its search among the keys (port/runtime/optionpages.cpp,
+// keysearch.cpp): 1 if there's nothing left to do here
+int moon_options_message(Dialog *window, unsigned message, int id, int param);
+void moon_options_opened(Dialog *window);
+#endif
+
 extern "C" int __stdcall options_message(Dialog *window, unsigned message, int id, int param)
 {
+#ifdef PORT
+    if (moon_options_message(window, message, id, param))
+        return default_dialog_procedure(window, message, id, param);
+#endif
     if (!(g_options_message_statics & 1)) {
         g_options_message_statics |= 1;
         g_scheme_names.construct();
@@ -1457,6 +1468,9 @@ extern "C" int __stdcall options_message(Dialog *window, unsigned message, int i
     case 1:                             // made
         if (!open_options(window, param))
             return 0;
+#ifdef PORT
+        moon_options_opened(window);
+#endif
         break;
     case 2:                             // closed
         close_options();
