@@ -59,9 +59,27 @@ struct TextureStart {
     DWORD flags;                        // the flags
 };
 
+#ifdef PORT
+// The player's pictures in place of the images', noted in them (port/render/larger.h)
+extern "C" void moon_find_larger(TextureImageArray *images, const char *name);
+
+static int read_images(TextureImageArray *images, const char *name, int *sides, int *second_count, int *first_count);
+
+extern "C" int __stdcall read_texture_file(TextureImageArray *images, const char *name, int *sides,
+                                           int *second_count, int *first_count)
+{
+    if (!read_images(images, name, sides, second_count, first_count))
+        return 0;
+    moon_find_larger(images, name);
+    return 1;
+}
+
+static int read_images(TextureImageArray *images, const char *name, int *sides, int *second_count, int *first_count)
+#else
 extern "C" int __stdcall read_texture_file(TextureImageArray *images, const char *name, int *sides,
                                            int *second_count,
                                            int *first_count)
+#endif
 {
     TextureStart start;
     IndexedFile file;
