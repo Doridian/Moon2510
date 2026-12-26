@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-originals port-play appimage release-check platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-originals port-play appimage release-check platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check lint lint-baseline
 
 all: check
 
@@ -20,26 +20,16 @@ setup:
 import:
 	tools/import.sh $(if $(GAME),"$(GAME)")
 
-# Lost Souls, unless MOON_GAME=e2150 says the first game (tools/game.py)
-ifneq ($(MOON_GAME),e2150)
 ORIG := orig-lostsouls
 MAP := build/lostsouls/map
 SUMS := lostsouls.sha1
-# its hook DLL isn't built yet: the objects alone
-HOOK := hook-objects
-else
-ORIG := orig
-MAP := build/map
-SUMS := e2150.sha1
-HOOK := hook
-endif
 
 # the import is there and matches its sha1s
 check:
 	@test -f $(ORIG)/.ok || { echo "no $(ORIG)/: run make import" >&2; exit 1; }
 	@cd $(ORIG) && grep -v '^#' $(CURDIR)/$(SUMS) | sha1sum -c --quiet && echo "$(ORIG)/: every file matches $(SUMS)"
 
-# the Ghidra project from orig/ and config/, and the map in build/map/ (FRESH=1 re-imports)
+# the Ghidra project from orig-lostsouls/ and config/, and the map in build/lostsouls/map/ (FRESH=1 re-imports)
 analyze:
 	$(PY) tools/analyze.py $(if $(FRESH),--fresh)
 
@@ -53,15 +43,15 @@ regions-check:
 symbols-check:
 	python3 -I tools/symbols.py
 
-# functions tagged by the APIs they reach (imports, run-time GetProcAddress, COM GUIDs), into build/map/
+# functions tagged by the APIs they reach (imports, run-time GetProcAddress, COM GUIDs), into build/lostsouls/map/
 subsystems:
 	$(PY) tools/subsystems.py
 
-# every import and the functions that use it, into build/map/imports.tsv (docs/PLATFORM.md)
+# every import and the functions that use it, into build/lostsouls/map/imports.tsv (docs/PLATFORM.md)
 imports:
 	$(PY) tools/imports.py
 
-# candidate object boundaries from data order, into build/map/ (not proof: docs/SUBSYSTEMS.md)
+# candidate object boundaries from data order, into build/lostsouls/map/ (not proof: docs/SUBSYSTEMS.md)
 objects:
 	$(PY) tools/objects.py
 
@@ -72,42 +62,34 @@ objects-check:
 export-names:
 	$(PY) tools/export_names.py
 
-# our compiled functions against the original's: make compare OBJ=build/obj/foo.obj
+# our compiled functions against the original's: make compare OBJ=build/lostsouls/hook/obj/src/foo.obj
 compare:
 	$(PY) tools/fcompare.py $(OBJ) $(if $(V),-v)
 
-# config/classes.tsv (config/lostsouls/classes.tsv) from the vtables (names and evidence kept); and the check that it agrees
+# config/classes.tsv from the vtables (names and evidence kept); and the check that it agrees
 classes:
 	$(PY) tools/classes.py
 
 classes-check:
 	$(PY) tools/classes.py --check
 
-# Lost Souls' classes beside the first game's: config/lostsouls/class-pairs.tsv, from both classes.tsv, both
-# maps and pairs.tsv (notes kept); and the check that it has every class of both (docs/LOSTSOULS.md)
-class-pairs:
-	$(PY) tools/class_pairs.py
-
-class-pairs-check:
-	python3 -I tools/class_pairs.py --check
-
 # the toolchain's test: zlib 1.1.3 built with VC6 matches the game's copy (tools/get_vc6.sh first)
 zlib-check:
 	$(PY) tools/zlib_check.py $(if $(V),-v)
 
-# every .wd archive in orig/ rebuilt by tools/wd.py and compared byte for byte (docs/FORMATS.md)
+# every .wd archive in orig-lostsouls/ rebuilt by tools/wd.py and compared byte for byte (docs/FORMATS.md)
 wd-check:
 	$(PY) tools/wd.py check
 
-# every .wd archive's members into dump/wd/ (ignored), with a manifest each for tools/wd.py build
+# every .wd archive's members into dump/lostsouls/wd/ (ignored), with a manifest each for tools/wd.py build
 wd-extract:
 	$(PY) tools/wd.py extract $(ORIG)/WDFiles/*.wd
 
-# every .eco script in orig/'s archives parsed, its relocations checked, written back byte for byte
+# every .eco script in orig-lostsouls/'s archives parsed, its relocations checked, written back byte for byte
 eco-check:
 	$(PY) tools/eco.py check
 
-# the scripts the game loads translated to C for the port, each compiled by cc: build/eco/ (docs/SCRIPTS.md)
+# the scripts the game loads translated to C for the port, each compiled by cc: build/lostsouls/eco/ (docs/SCRIPTS.md)
 eco-c:
 	$(PY) tools/eco_c.py check
 
@@ -115,11 +97,11 @@ eco-c:
 eco-c-test:
 	$(PY) tools/eco_c.py test
 
-# every native's call sites across all scripts: build/map/script_usage.tsv (make script-bindings first, for names)
+# every native's call sites across all scripts: build/lostsouls/map/script_usage.tsv (make script-bindings first, for names)
 script-usage:
 	$(PY) tools/eco.py natives -o $(MAP)/script_usage.tsv
 
-# every .tex in orig/'s archives parsed and written back byte for byte
+# every .tex in orig-lostsouls/'s archives parsed and written back byte for byte
 tex-check:
 	$(PY) tools/tex.py check
 
@@ -141,7 +123,7 @@ lnd-check:
 mis-check:
 	$(PY) tools/mis.py check
 
-# the hook DLL and its loader, build/hook/ (docs/HOOK.md); the table's check
+# the hook DLL and its loader, build/lostsouls/hook/ (docs/HOOK.md); the table's check
 hook:
 	$(PY) tools/hook.py build
 
@@ -188,7 +170,7 @@ appimage:
 release-check:
 	tools/release_check.sh $(if $(FILE),"$(FILE)")
 
-# what the port's link knows of the original's layout, config/lostsouls/port-*.tsv, from the player's executable
+# what the port's link knows of the original's layout, config/port-*.tsv, from the player's executable
 # (docs/PORT.md, "Linking"); port-facts-check: whether they're what it says
 port-facts:
 	$(PY) tools/port_facts.py make
@@ -228,7 +210,7 @@ frames-check: hook
 
 # our functions run beside the original's in an emulator and compared (docs/HOOK.md, "Running both"):
 # the equiv and fix rows, or FN=NAME|ADDRESS, OBJ=part (src/part.cpp's), STATUS=match SAMPLE=200; V=1, J=jobs
-equivcheck: $(HOOK)
+equivcheck: hook-objects
 	nice -n 10 $(PY) tools/equivcheck.py $(FN) $(if $(OBJ),--obj $(OBJ)) $(if $(STATUS),--status $(STATUS)) \
 		$(if $(SAMPLE),--sample $(SAMPLE)) $(if $(RUNS),--runs $(RUNS)) $(if $(J),-j $(J)) $(if $(V),-v) \
 		$(if $(TREE),--tree $(TREE)) $(if $(BREAK),--break $(BREAK))
@@ -339,36 +321,28 @@ goal-check:
 equivcheck-test:
 	$(PY) tools/equivcheck_test.py
 
-# where the map objects' vtables read their parameter values: build/map/par_reads.tsv (docs/FORMATS.md)
+# where the map objects' vtables read their parameter values: build/lostsouls/map/par_reads.tsv (docs/FORMATS.md)
 par-reads:
 	$(PY) tools/par_reads.py
 
-# the scripts' natives: build/map/script_bindings.tsv (docs/SCRIPTS.md); PROPOSE=1 prints new names
+# the scripts' natives: build/lostsouls/map/script_bindings.tsv (docs/SCRIPTS.md); PROPOSE=1 prints new names
 script-bindings:
 	$(PY) tools/script_bindings.py $(if $(PROPOSE),--propose)
-
-# which function, vtable and global of Lost Souls is which of the first game's: config/lostsouls/pairs.tsv
-# and pairs-data.tsv, from both executables and maps (docs/LOSTSOULS.md); TEST=1 measures the methods
-pairs:
-	$(PY) tools/pair.py $(if $(TEST),--test)
-
-pairs-check:
-	python3 -I tools/pair.py --check
-	python3 -I tools/shifts.py --check
-
-# the first game's names into config/lostsouls/symbols.tsv through the pairs (make script-bindings for both first)
-pairs-symbols:
-	$(PY) tools/pair.py --symbols
-
-# where the classes' fields went, from the pairs: config/lostsouls/shifts.tsv; AT="ADDRESS ..." one function's instead
-shifts:
-	$(PY) tools/shifts.py $(if $(AT),--at $(AT))
 
 # the tools' type annotations, checked by ty (pyproject.toml, [tool.ty])
 typecheck:
 	.env/bin/ty check
 
-# our own names, config/lostsouls/names.tsv: well-formed, free, in the style of docs/NAMING.md
+# the linters: clang-tidy, g++'s warnings, ruff, go vet and staticcheck, shellcheck (docs/LINTING.md). What config/lint-baseline.tsv
+# has is known, more fails; PART="python shell": only these; QUICK=1: as CI does; ALL=1: the known ones too
+lint:
+	$(PY) tools/lint.py $(PART) $(if $(QUICK),--quick) $(if $(ALL),--all)
+
+# after mending some: the baseline, smaller
+lint-baseline:
+	$(PY) tools/lint.py baseline $(PART)
+
+# our own names, config/names.tsv: well-formed, free, in the style of docs/NAMING.md
 names-check:
 	python3 -I tools/names_test.py
 	python3 -I tools/names.py check
@@ -378,12 +352,13 @@ guard:
 	python3 -I tools/guard.py --tracked
 
 # the checks CI runs (no game files needed)
-selftest: guard names-check symbols-check objects-check hooks-check pairs-check class-pairs-check
+selftest: guard names-check symbols-check objects-check hooks-check
 	for f in tools/*.sh; do sh -n $$f; done
 	python3 -I -m py_compile tools/*.py
 	python3 -I tools/scripts_test.py
 	python3 -I tools/shown_test.py
 	python3 -I tools/objcache_test.py
+	python3 -I tools/lint_test.py
 	python3 -I tools/shaders.py check
 	python3 -I tools/port_facts.py form
 

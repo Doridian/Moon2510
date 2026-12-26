@@ -29,7 +29,7 @@ extern "C" int g_research_cost_divisor;
 extern "C" int __stdcall run_tick_thread(int run);  // the tick thread stopped (0), or started
 extern "C" void __stdcall set_tick_rate(int rate);
 extern "C" void __stdcall set_frame_rates(int rate, int second);
-extern "C" void FUN_00414210();
+extern "C" void FUN_004142a0();
 extern "C" void forget_objects_by_number();
 extern "C" void write_player_file();
 extern "C" int forget_campaign();
@@ -88,7 +88,7 @@ static __forceinline void destroy_all(int calls)
     else
         destroy_game();
     forget_campaign();
-    FUN_00414210();
+    FUN_004142a0();
 }
 
 // The game's state entered: from 4 up, everything of a game destroyed
@@ -214,7 +214,7 @@ static __forceinline GameInterface *make_game(Player *player, int level)
     if (!g_interface)
         g_interface = game;
     game->show_part(player->part_in(level));
-    game->FUN_006ffb70();
+    game->FUN_00715b20();
     set_map_player(player);
     return game;
 }

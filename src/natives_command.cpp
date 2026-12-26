@@ -1,6 +1,6 @@
 // The Command* script natives (docs/HOOK.md, "The script natives"): each
 // makes a command of its type, puts its parameters in, gives it to a unit
-// (slot 346) and lets it go. The object a script passes is any of the map's;
+// (CActive::give_command) and lets it go. The object a script passes is any of the map's;
 // a unit is one whose kind (slot 0) has the bits 0x101.
 #include <windows.h>
 #include "unit.h"
@@ -1060,7 +1060,7 @@ extern "C" void __stdcall CommandUserArea9(CountedObject *unit, int a, int b, in
     ReportScriptError_IIIIII(g_command_user_area9_name, unit, a, b, c, x, y, z);
 }
 
-// Lost Souls' own: a game recorded into a unit's commands, the transporters', the
+// A game recorded into a unit's commands, the transporters', the
 // buildings' that make weather and more. Their names, the reports':
 extern "C" const char g_begin_record_name[];  // BeginRecord
 extern "C" const char g_end_record_name[];  // EndRecord

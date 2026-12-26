@@ -334,28 +334,11 @@ unsigned LabelledControl::text_bits_of_style(unsigned style)
     return text_bits(style);
 }
 
-Class_0073bc08 *Class_0073bc08::construct()
-{
-    construct_text();
-    set_vftable(this, &vftable);
-    return this;
-}
-
-int Class_0073bc08::own_contains(int x, int y, int keys)
-{
-    return 0x10f;
-}
-
 MessageText *MessageText::construct()
 {
     construct_text();
     set_vftable(this, &vftable);
     return this;
-}
-
-unsigned MessageText::own_text_flags()
-{
-    return (control_flags & 0x1000000 | 0x800000) >> 18 | set_as(control_flags);
 }
 
 // --- images ------------------------------------------------------------------------------

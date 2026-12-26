@@ -35,14 +35,14 @@ public:
 
 // What a texture has besides, never filled in: elements with a block and
 // images of their own
-struct Type_0061b330 {
+struct Type_005f8c50 {
     void destruct();                    // the destructor
 
     BYTE *field_0;
 };
 struct AnimatedImages {
     BYTE unknown_00[0xc];
-    Type_0061b330 field_c;
+    Type_005f8c50 field_c;
     TextureImageArray field_10;
 };
 class __declspec(novtable) AnimatedImageArray {
@@ -259,7 +259,7 @@ public:
 
     static const Vftable vftable;
 
-    int FUN_004a7da0();                 // gives 0, and nobody asks
+    int after_text_read();              // gives 0, and nobody asks
     int release_reference();            // a reference given up: how many are left
     // A slot's point (its index in field_1e0), turned to a direction
     int point_of_slot(int slot, int direction, Position *point);
@@ -292,7 +292,7 @@ public:
     BYTE unknown_1bc[4];
     TurnedCellFlags turned_cell_flags[4];  // the cells' flags turned likewise, four bits a cell, the
                                         // first cell's on top; 0xf outside the footprint
-    MeshSlot mesh_slots[49];            // the slots, 1 to 49 (the game's +0x1d8 + 8n)
+    MeshSlot mesh_slots[49];            // the slots, 1 to 49
     WORD top_extent[4];                 // the top level's extent, in 1/256 (GeometryMesh::find_top_extent)
 };
 
@@ -553,8 +553,8 @@ public:
 class FourVerticesArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
+    virtual int FUN_00404450(int a);
+    virtual int FUN_00404450_s2(int a);
     virtual FourVerticesArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;

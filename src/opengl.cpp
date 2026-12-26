@@ -780,7 +780,7 @@ extern "C" BOOL __stdcall set_closest_pixel_format(HDC dc, int fullscreen)
 extern "C" const char g_dotted_numbers_format[];  // two numbers with a dot between
 
 // The functions the table gets that come after its start, and two that
-// other backends share: FUN_0049bd90 returns 0 and FUN_00547ac0 does nothing
+// other backends share: FUN_00557310 returns 0 and FUN_006ccd70 does nothing
 extern "C" int __stdcall opengl_project_near_lights(const MeshNode *node);
 extern "C" int __stdcall opengl_project_one_colour(const MeshNode *node, const Colour *color, float unused);
 extern "C" int __stdcall opengl_project_sun_alone(const MeshNode *node);
@@ -807,12 +807,12 @@ extern "C" void __stdcall opengl_draw_lit_ground_rectangle(int x1, int y1, int x
                                                            int angle,
                                                            float left, float top, float right, float bottom,
                                                            float alpha, int fogged);
-extern "C" int __stdcall FUN_0049bd90();
+extern "C" int __stdcall FUN_00557310();
 #ifdef PORT
 static void start_fog();
 extern "C" int __stdcall can_draw_fog();
 #endif
-extern "C" void __stdcall FUN_00547ac0(TextureImage *texture);
+extern "C" void __stdcall FUN_006ccd70(TextureImage *texture);
 
 extern "C" int __stdcall start_opengl(const char *library, HWND window, int fullscreen, unsigned width,
                                       unsigned height, int bits, int format)
@@ -848,7 +848,7 @@ extern "C" int __stdcall start_opengl(const char *library, HWND window, int full
                 float half = (float)(width >> 1);
                 g_half_screen_width = half;
                 g_projection_scale_y = half;
-                DAT_009dd040 = half;
+                DAT_009fe1f0 = half;
                 g_half_screen_height = (float)(height >> 1);
                 g_colour_scale = 1;
                 g_texture_scale = 1;
@@ -918,7 +918,7 @@ extern "C" int __stdcall start_opengl(const char *library, HWND window, int full
                 start_fog();
                 g_can_draw_two_textures = can_draw_fog;
 #else
-                g_can_draw_two_textures = FUN_0049bd90;
+                g_can_draw_two_textures = FUN_00557310;
 #endif
                 g_set_gamma = opengl_set_gamma;
                 g_lay_texture_on_cells = opengl_lay_texture_on_cells;
@@ -926,7 +926,7 @@ extern "C" int __stdcall start_opengl(const char *library, HWND window, int full
                 g_draw_lit_ground_rectangle = opengl_draw_lit_ground_rectangle;
                 if (g_opengl_version < 0x10001) {
                     g_upload_texture = opengl_upload_unnamed_texture;
-                    g_release_texture = FUN_00547ac0;
+                    g_release_texture = FUN_006ccd70;
                 }
                 return 1;
             }

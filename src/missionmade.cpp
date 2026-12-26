@@ -32,7 +32,7 @@ static __forceinline void end_objects(CountedObjectArray *objects)
     if (objects->elements) {
         CountedObject **object = objects->elements;
         for (int count = objects->count; count; count--, object++)
-            FUN_00497010(object);
+            FUN_004048d0(object);
         deallocate(objects->elements);
         objects->elements = 0;
     }
@@ -180,7 +180,7 @@ int Mission::write(Stream *stream)
     stream->write_object((CountedObject *)level);
     if (!(&goals)->write(stream))
         stream->status = STATUS_MISUSE;
-    if (!(&briefings)->LS_00526130(stream))
+    if (!(&briefings)->FUN_00526130(stream))
         stream->status = STATUS_MISUSE;
     write_word_of(stream, mission_flags);
     if (!(&field_80)->write(stream))

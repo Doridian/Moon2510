@@ -5,7 +5,7 @@
   wpk.py check              every .wpk of the game's files parsed and written
                             back byte for byte (make wpk-check)
 
-The layout is the reader's, 0x677000: a 0x18-byte header (a magic, a
+The layout is the reader's, 0x68b970: a 0x18-byte header (a magic, a
 version 0, three counts, the size of what follows), then the entries, as
 many as the three counts together: each a word and a sound's path, ending
 in a zero byte.
@@ -20,7 +20,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wd  # noqa: E402
 
-MAGIC = 0x004B5057   # "WPK\0", 0x677000 compares it
+MAGIC = 0x004B5057   # "WPK\0", 0x68b970 compares it
 VERSION = 0
 HEADER = struct.Struct("<6I")
 
@@ -44,7 +44,7 @@ def parse(data: bytes, what: str = "sound pack") -> Pack:
         raise FormatError(f"{what}: shorter than its header")
     magic, version, a, b, c, size = HEADER.unpack_from(data)
     if magic != MAGIC or version != VERSION:
-        raise FormatError(f"{what}: not a .wpk (0x677000 wants the magic and version {VERSION})")
+        raise FormatError(f"{what}: not a .wpk (0x68b970 wants the magic and version {VERSION})")
     if HEADER.size + size != len(data):
         raise FormatError(f"{what}: the header says {size} bytes follow, {len(data) - HEADER.size} do")
     at, entries = HEADER.size, []

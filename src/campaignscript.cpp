@@ -20,7 +20,6 @@ extern "C" int g_can_choose_mission;    // whether a mission can be chosen
 extern "C" int g_campaign_mesh_index;   // the meshes the campaign shows, by number
 extern "C" int g_ai_all_missions;
 extern "C" int g_mission_commands_added;  // whether the variables below were added
-// Only in Lost Souls
 extern "C" int g_forbidden_commands;
 
 extern "C" const char g_campaigns_directory[];  // the campaigns' directory

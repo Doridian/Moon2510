@@ -38,12 +38,12 @@ public:
     int make_map_scroller(const RECT *rect, Dialog *window);        // made
     void set_texture(Texture *texture, int scale);          // another texture on it
     __forceinline void cover(ImageControl *image);
-    int own_scroll_across(int value, int last);     // slot 43: scrolled across
-    int own_scroll_down(int value, int last);       // slot 44: up or down
-    int own_button_pressed(int x, int y, int keys);  // slots 17 and 19: a button pressed: it keeps
+    int own_scroll_across(int value, int last);     // slot 54: scrolled across
+    int own_scroll_down(int value, int last);       // slot 55: up or down
+    int own_button_pressed(int x, int y, int keys);  // slots 22 and 24: a button pressed: it keeps
                                                     // the mouse
-    int own_right_released(int x, int y, int keys);  // slot 20: the right one released
-    int own_left_released(int x, int y, int keys);  // slot 18: the left one released
+    int own_right_released(int x, int y, int keys);  // slot 25: the right one released
+    int own_left_released(int x, int y, int keys);  // slot 23: the left one released
 
     // A button released on it: whether it kept the mouse
     __forceinline int captured();

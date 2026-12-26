@@ -4,8 +4,8 @@
   hook.py objects   src/ alone compiled, for tools/fcompare.py and tools/equivcheck.py
   hook.py build     src/ compiled with the game's flags, hook/ with ours, the
                     table from config/hooks.tsv and config/probes.tsv, and the
-                    original's symbols, linked: build/hook/e2150hook.dll and
-                    build/hook/e2150load.exe
+                    original's symbols, linked: build/lostsouls/hook/e2150hook.dll and
+                    build/lostsouls/hook/e2150load.exe
   hook.py check     config/hooks.tsv and config/probes.tsv well-formed; with
                     build's objects, also each function in src/ listed and
                     each listed one in src/, and each Class::vftable a vtable
@@ -14,7 +14,7 @@ Our functions use the original's functions, globals and imports by name.
 build binds every name src/'s objects leave undefined to an address: the
 executable's import slot for __imp__F (so we call through the game's own
 import table), config/symbols.tsv's address for its names, the address in a
-FUN_/DAT_-style name for the rest. Those go into build/hook/orig.obj as
+FUN_/DAT_-style name for the rest. Those go into build/lostsouls/hook/orig.obj as
 absolute symbols, except the ones our code calls (a relative relocation, which
 VC6's linker resolves to an absolute symbol plus the image base): those get a
 thunk there, push and ret to the original's address. The DLL links no CRT (the
@@ -43,7 +43,7 @@ import symbols  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 HOOK = ROOT / "hook"
-OUT = game.THIS.build / "hook"
+OUT = game.BUILD / "hook"
 OBJ = OUT / "obj"
 TABLE = game.CONFIG / "hooks.tsv"
 CLASSES = game.CONFIG / "classes.tsv"
@@ -68,19 +68,8 @@ class HookError(Exception):
 # --- config/hooks.tsv -----------------------------------------------------------
 
 def load_table() -> list[tuple[int, str, str]]:
-    """(address, name, status) from config/hooks.tsv. A game without its own
-    has the first game's, at the addresses the pairs give its functions."""
-    if differ := game.pairs_differ():
-        raise HookError("the pairs differ: " + "; ".join(differ))
-    if not TABLE.exists() and game.THIS is not game.FIRST:
-        return placed()
+    """(address, name, status) from hooks.tsv."""
     return read_table(TABLE)
-
-
-def placed() -> list[tuple[int, str, str]]:
-    """The first game's table, at the addresses the pairs give its functions."""
-    rows = [(game.here(a), n, s) for a, n, s in read_table(game.FIRST.config / "hooks.tsv")]
-    return sorted((a, n, s) for a, n, s in rows if a is not None)
 
 
 def read_table(table: Path) -> list[tuple[int, str, str]]:
@@ -109,8 +98,6 @@ def read_table(table: Path) -> list[tuple[int, str, str]]:
 
 def load_probes() -> list[tuple[int, str, str]]:
     """(call site, callee, probe) from config/probes.tsv."""
-    if not PROBES.exists() and game.THIS is not game.FIRST:
-        return []       # call sites have no pairs
     rows: list[tuple[int, str, str]] = []
     last = -1
     for n, line in enumerate(PROBES.read_text().splitlines(), 1):
@@ -189,6 +176,10 @@ def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
 
     with concurrent.futures.ThreadPoolExecutor(int(os.environ.get("MOON_JOBS", 8))) as pool:
         objs = list(pool.map(compile_one, sorted(srcdir.glob("*.cpp"))))
+    for made in outdir.glob("*.obj.made"):      # of a file that's gone or has another name now
+        if not (srcdir / made.name.removesuffix(".obj.made")).with_suffix(".cpp").exists():
+            made.with_suffix("").unlink(missing_ok=True)
+            made.unlink()
     print(f"hook: {srcdir.name}/: {build.end()}")
     return objs
 
@@ -373,7 +364,7 @@ LIBRARIES = ("crt", "zlib")    # regions whose names Ghidra's Function ID gives 
 
 def library_names() -> dict[str, int]:
     """The C runtime's and zlib's functions by name (malloc, memcpy, ...), as
-    Ghidra's Function ID named them in build/map/functions.tsv (make map):
+    Ghidra's Function ID named them in build/lostsouls/map/functions.tsv (make map):
     config/symbols.tsv leaves those out."""
     path = game.MAP / "functions.tsv"
     if not path.exists():
@@ -396,8 +387,7 @@ def resolve(name: str, imports: dict[str, int], named: dict[str, int]) -> int | 
     if plain in named:
         return named[plain]
     # FUN_/DAT_ names (one in several of a class's slots has the slot after it),
-    # and Class_<vtable>::vftable: the class's vtable itself; LS_, LSDAT_, LSClass_
-    # the same by Lost Souls' addresses
+    # and Class_<vtable>::vftable: the class's vtable itself
     a = game.named(plain)
     return a if a is not None and fcompare.IMAGE[0] <= a < fcompare.IMAGE[1] else None
 
@@ -633,9 +623,8 @@ def check_compared(rows: list[tuple[int, str, str]], exe: fcompare.Exe) -> None:
 
 
 def check(rows: list[tuple[int, str, str]], ours: dict[str, str]) -> None:
-    """Every function in src/ is in the table, and every one there is in src/."""
+    """Every function in the table is in src/, and has room for a jump."""
     exe = fcompare.Exe()
-    listed = {name for _, name, _ in rows}
     for addr, name, _ in rows:
         if name not in ours:
             raise HookError(f"{TABLE.name}: {name} isn't defined in src/")
@@ -645,9 +634,6 @@ def check(rows: list[tuple[int, str, str]], ours: dict[str, str]) -> None:
             raise HookError(f"{TABLE.name}: {name} is under 5 bytes, with no padding after it for a jump")
     check_together(rows)
     check_compared(rows, exe)
-    stray = sorted(set(ours) - listed)
-    if stray and game.THIS is game.FIRST:   # elsewhere those are left the original's (apart)
-        raise HookError(f"src/ defines functions {TABLE.name} doesn't list: {', '.join(stray)}")
 
 
 def cmd_build(args: argparse.Namespace) -> None:
@@ -662,16 +648,15 @@ def cmd_build(args: argparse.Namespace) -> None:
     address = {ours[name]: addr for addr, name, _ in rows}
     stamp, imports, named = original_addresses()
     ours_at = dict(address)
-    if game.THIS is not game.FIRST:
-        # not all of src/ is this game's yet: every call goes by the original
-        for sym in ours.values():
-            if sym not in ours_at and (at := resolve(sym, imports, named)) is not None:
-                ours_at[sym] = at
-        ours_hook = functions(defined_and_undefined([o for o in hook_objs if o != load])[0])
-        probed = probed_calls(rows, probes, ours, ours_hook, fcompare.Exe())
-        src_objs = [apart(o, set(ours_at), OBJ / "apart" / o.name, probed,
-                          lambda name: resolve(name, imports, named)) for o in src_objs]
-        defined, undefined = defined_and_undefined(src_objs)
+    # not all of src/ is in the table: every call goes by the original
+    for sym in ours.values():
+        if sym not in ours_at and (at := resolve(sym, imports, named)) is not None:
+            ours_at[sym] = at
+    ours_hook = functions(defined_and_undefined([o for o in hook_objs if o != load])[0])
+    probed = probed_calls(rows, probes, ours, ours_hook, fcompare.Exe())
+    src_objs = [apart(o, set(ours_at), OBJ / "apart" / o.name, probed,
+                      lambda name: resolve(name, imports, named)) for o in src_objs]
+    defined, undefined = defined_and_undefined(src_objs)
     dll_objs = [through_original(o, set(ours_at), OBJ / "bound" / o.name)
                 for o in hook_objs if o != load]
 
@@ -687,9 +672,7 @@ def cmd_build(args: argparse.Namespace) -> None:
             missing.append(name)
         else:
             absolutes[name] = a
-    if missing and game.THIS is game.FIRST:
-        raise HookError("no address for: " + ", ".join(missing))
-    # elsewhere what isn't moved yet may use them, linked but never run
+    # what isn't in the table may use them, linked but never run
     stuck = without_address(src_objs, set(missing))
     bad = [f"{name} ({fcompare.plain(stuck[ours[name]])})" for _, name, _ in rows if ours[name] in stuck]
     if bad:
@@ -738,9 +721,6 @@ def cmd_check(args: argparse.Namespace) -> None:
     rows = load_table()
     load_probes()
     check_together(rows)                # without objects or the game too
-    if not TABLE.exists():
-        print(f"hooks: no {TABLE.relative_to(ROOT)}; {len(rows)} of the first game's functions have a pair")
-        return
     objs = sorted((OBJ / "src").glob("*.obj"))
     if objs:
         defined, undefined = defined_and_undefined(objs)

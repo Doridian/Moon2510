@@ -19,7 +19,7 @@ struct FrameHeader {
     DWORD height;
     DWORD pins;         // PIN_ bits
     DWORD clock[2];     // the game's clock as the frame started, low half first
-    float camera[5];    // the current camera: +0x14, +0x18, +0x1c, +0x3c, +0x54
+    float camera[5];    // the current camera: look_at, angle, wanted_slope
     int level;          // its level's index
     DWORD names;        // how many
     DWORD namesSize;    // their bytes, with the padding

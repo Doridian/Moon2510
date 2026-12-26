@@ -19,7 +19,7 @@ struct Named_button {
     const char *key;                        // in the language table
     int id;
 };
-extern "C" const Named_button LSDAT_00772d48[64];
+extern "C" const Named_button DAT_00772d48[64];
 
 // How many lines of so many go in a space, with a point at least between them
 // and at both ends
@@ -59,7 +59,7 @@ SIZE MapEditor::make_buttons(Window *window, RECT area, int count, unsigned flag
     int i;
     for (i = 0; i < count; i++) {
         if (named)
-            look_up_text(&text, LSDAT_00772d48[first + i].key);
+            look_up_text(&text, DAT_00772d48[first + i].key);
         else
             format_wide(&text, format, i);
         SIZE size = measure(text, LOOK_BUTTON);
@@ -121,9 +121,9 @@ SIZE MapEditor::make_buttons(Window *window, RECT area, int count, unsigned flag
                 make_label(caption, VISIBLE, place, window);
             else {
                 Button *button = new_button();
-                int id = own_ids ? LSDAT_00772d48[first_id + i].id : first_id + i;
+                int id = own_ids ? DAT_00772d48[first_id + i].id : first_id + i;
                 if (named)
-                    look_up_text(&text, LSDAT_00772d48[first + i].key);
+                    look_up_text(&text, DAT_00772d48[first + i].key);
                 else
                     format_wide(&text, format, i + 1);
                 button->make_by_text(text.buffer->text, flags, &place, window, id, 0);

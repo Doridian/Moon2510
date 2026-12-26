@@ -1,5 +1,5 @@
-// The briefings' and the goals' texts cut into lines as wide as their window,
-// as Lost Souls does it: each line filled up with spaces between its words,
+// The briefings' and the goals' texts cut into lines as wide as their window:
+// each line filled up with spaces between its words,
 // and what's in <> not counted (it's a mark, drawn as a picture or a colour).
 #include <windows.h>
 #include "dialog.h"
@@ -8,7 +8,7 @@
 #include "window.h"
 
 extern "C" const WCHAR g_briefing_line_start[];  // what every line starts with
-extern "C" const WCHAR LSDAT_00763e24[];        // what fills it up
+extern "C" const WCHAR DAT_00763e24[];        // what fills it up
 extern "C" const char g_empty_line[];           // the empty line, in bytes
 extern "C" const WCHAR g_line_end[];            // the end of a line
 extern "C" int g_briefing_lines_shown;          // how many lines the briefings' list shows
@@ -294,7 +294,7 @@ extern "C" WideText *__stdcall justify_line(WideText *out, WideText *text,
             at = text->find(' ', at);
             if (at < 0 || at >= end) {
                 for (int left = missing - added; left > 0; left--)
-                    line.append(LSDAT_00763e24);
+                    line.append(DAT_00763e24);
                 append_part(line, text, from, end - from);
                 line.give(out);
                 return out;
@@ -302,7 +302,7 @@ extern "C" WideText *__stdcall justify_line(WideText *out, WideText *text,
             spaces--;
         }
         for (int left = more; left > 0; left--) {
-            line.append(LSDAT_00763e24);
+            line.append(DAT_00763e24);
             added++;
         }
         if (missing - added <= (more - 1) * spaces)

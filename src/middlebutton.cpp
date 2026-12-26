@@ -1,6 +1,6 @@
-// What Lost Souls' windows and controls do with the mouse's other buttons: the
+// What the windows and controls do with the mouse's other buttons: the
 // middle one, the double clicks of the right and the middle one, the presses
-// told to the child with the focus, and the wheel. Each as its first game's
+// told to the child with the focus, and the wheel. Each as its older
 // siblings (src/windows.cpp, src/controls.cpp).
 #include <windows.h>
 #include "controls.h"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The executable's map from the Ghidra project, as text in build/map/.
+"""The executable's map from the Ghidra project, as text in build/lostsouls/map/.
 
   functions.tsv  address, size, region, name, source (default, fid: Function
                  ID's library names, ours: config/symbols.tsv), class,

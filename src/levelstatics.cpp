@@ -15,7 +15,7 @@
 
 extern "C" int __stdcall is_number_below(const unsigned *a, unsigned b);
 
-extern "C" const Vftable DAT_0072b6b0;      // words' arrays'
+extern "C" const Vftable DAT_00746720;      // words' arrays'
 
 // Those already ended, by bit
 extern "C" BYTE g_ended_level_statics;
@@ -77,7 +77,7 @@ extern "C" void destruct_flight_means()
         Mean *mean = &g_flight_means[2];
         for (int i = 2; --i >= 0;) {
             --mean;
-            set_vftable(&mean->numbers, &DAT_0072b6b0);
+            set_vftable(&mean->numbers, &DAT_00746720);
             if (mean->numbers.elements) {
                 volatile int count = mean->numbers.count;       // the original keeps it
                 deallocate(mean->numbers.elements);
@@ -137,7 +137,7 @@ extern "C" void construct_flight_means()
 {
     Mean *mean = g_flight_means;
     for (int i = 2; --i >= 0; mean++) {
-        make_empty(&mean->numbers, &DAT_0072b6b0);
+        make_empty(&mean->numbers, &DAT_00746720);
         mean->least = 0x7fffffff;
         mean->mean = 0x7fffffff;
         mean->number_count = 1;
@@ -254,7 +254,7 @@ extern "C" void construct_map_view_texture()
 
 ARRAY(g_map_surface_points, 0x10, PixelPointerArray::vftable, construct_map_surface_points,
       destruct_map_surface_points)
-ARRAY(g_map_surfaces_changed, 0x20, DAT_0072b6b0, construct_map_surfaces_changed,
+ARRAY(g_map_surfaces_changed, 0x20, DAT_00746720, construct_map_surfaces_changed,
       destruct_map_surfaces_changed)
 
 extern "C" void destruct_map_tiles_to_draw()

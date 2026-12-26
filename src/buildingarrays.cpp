@@ -50,11 +50,11 @@ __forceinline void ObjectWithOrders::let_go()
 }
 
 // The elements as those the out of line functions let go of
-struct LetGo_00437b30 {
+struct LetGo_00439e30 {
     ObjectWithOrders element;
 };
 
-static __forceinline void destruct_elements(LetGo_00437b30 *elements, int count)
+static __forceinline void destruct_elements(LetGo_00439e30 *elements, int count)
 {
     for (; count; count--, elements++)
         elements->element.let_go();
@@ -127,7 +127,7 @@ void SortedNumberArray::destruct()
 }
 
 // An array of points' (its last user the grid's: SupplyVehicle::own_deleting_destructor)
-void Type_00438a80::destruct()
+void Type_0043b2e0::destruct()
 {
     destruct_array(this, &AmmunitionLoadArrayBase::vftable, elements);
 }
@@ -149,7 +149,7 @@ void ObjectArray::destruct()
 
 ObjectWithOrdersArray *ObjectWithOrdersArray::base_deleting_destructor(unsigned flags)
 {
-    return delete_array(this, &ObjectWithOrdersArrayBase::vftable, (LetGo_00437b30 *)0, flags);
+    return delete_array(this, &ObjectWithOrdersArrayBase::vftable, (LetGo_00439e30 *)0, flags);
 }
 
 ObjectWithOrdersArray *ObjectWithOrdersArray::deleting_destructor(unsigned flags)

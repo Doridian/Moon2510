@@ -1,0 +1,298 @@
+# Functions of ours that equivcheck reaches little of, and what else proves them
+# (tools/hooktable.py): they go into hooks.tsv by it. Check again when one changes.
+# "read by": the agent who read it whole, not the one who wrote it.
+# Columns: address	name	what proves it	what that covered
+-	RegisterGoal_*	goal-check	400 calls of each; 25 of 26 blocks
+00402cc0	FUN_00402cc0	read by mvui	whole, beside the original
+004040f0	FUN_004040f0	read by mvui	whole, beside the original
+00409a90	WinMain	start-check	called once; a skirmish of 400 ticks the same as without it, the menu shown, left by Exit
+0040a8d0	CreateMainWindow	start-check	called once; a skirmish of 400 ticks the same as without it, the menu shown, left by Exit
+0040ab60	FUN_0040ab60	start-check	called once; a skirmish of 400 ticks the same as without it, the menu shown, left by Exit
+00411330	Class_00746770::FUN_00411330	read by calls	whole, beside the original
+004126e0	Class_00746770::FUN_004126e0	equivcheck, 2055 runs	76% of the blocks
+004136f0	Class_00746770::FUN_004136f0	read by wr4	whole, beside the original
+004176d0	Class_00747940::FUN_004176d0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+004176d0	Class_00747940::FUN_004176d0	read by low	whole, beside the original: each field; the blocks not reached let go of what was just set to 0
+00419000	Class_00747940::FUN_00419000	read by calls	whole, beside the original
+0041ec30	Class_00747940::FUN_0041ec30	read by mvunit	whole, beside the original
+00422860	Class_00747940::FUN_00422860	read by mvunit	whole, beside the original
+00424350	Class_00747940::FUN_00424350	read by wr4	whole, beside the original
+004285d0	Class_00747940::FUN_004285d0	read by calls	whole, beside the original
+00428830	Class_00747940::FUN_00428830	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00429280	Class_00747940::FUN_00429280	read by wr4	whole, beside the original
+00429e80	Class_00747940::FUN_00429e80	read by wr4	whole, beside the original
+0042b650	Class_00747940::FUN_0042b650	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, effects
+0042dc10	Class_00747940::FUN_0042dc10	read by calls	whole, beside the original
+0042e450	Class_00747940::FUN_0042e450	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign
+00432280	Class_00747940::FUN_00432280	read by mvunit	whole, beside the original
+00434e80	Class_00747940::FUN_00434e80	read by mvunit	whole, beside the original
+00439b50	Class_00747940::FUN_00439b50	read by low	whole, beside the original: the list's end, 0x28 bytes and three texts an element
+00439b50	Class_00747940::FUN_00439b50	read by mvunit	whole, beside the original
+00439e60	Type_00439e30::FUN_00439e60	read by mvunit	whole, beside the original
+0043a8a0	Class_00747f88::FUN_0043a8a0	read by mvunit	whole, beside the original
+0043aba0	Class_00747f98::FUN_0043aba0	read by mvunit	whole, beside the original
+004442a0	FUN_004442a0	read by calls	whole, beside the original
+00445e20	FUN_00445e20	read by calls	whole, beside the original
+00446150	FUN_00446150	read by calls	whole, beside the original
+00449170	Class_00748610::FUN_00449170	read by calls	whole, beside the original
+004529e0	Class_00748c90::FUN_004529e0	read by agent low and loose3	the blocks no run reached, beside the original; the others run the same
+00454730	Class_00748c90::FUN_00454730	read by calls	whole, beside the original
+0045be20	Class_00749240::FUN_0045be20	equivcheck, 2193 runs	68% of the blocks
+00464560	FUN_00464560	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+0046c2d0	Class_0074c264::FUN_0046c2d0	read by mvunit	whole, beside the original
+0046cb60	Type_0046cc60::FUN_0046cb60	read by mvunit	whole, beside the original
+00473050	Class_0074c2d0::FUN_00473050	read by loose2 and loose3	the blocks no run reached, beside the original; the others run the same
+00475f50	Class_0074c2fc::FUN_00475f50	read by mvunit	whole, beside the original
+00479430	Class_0074c3a0::FUN_00479430	equivcheck, 1169 runs	73% of the blocks
+0047c810	Class_0074c8c0::FUN_0047c810	read by mvunit	whole, beside the original
+0047f7d0	Class_0074c8c0::FUN_0047f7d0	read by mvunit	whole, beside the original
+0047fd50	Class_0074c8c0::FUN_0047fd50	read by mvunit	whole, beside the original
+00484bf0	Class_0074c8c0::FUN_00484bf0	read by mvunit	whole, beside the original
+00493f70	Class_0074c8c0::FUN_00493f70	equivcheck, 1754 runs	89% of the blocks
+00496ee0	Class_0074c974::FUN_00496ee0	read by mvunit	whole, beside the original
+004973b0	Class_0074c954::FUN_004973b0	read by mvunit	whole, beside the original
+00499750	Class_0074d000::FUN_00499750	read by mvunit	whole, beside the original
+0049ead0	Class_0074dc00::FUN_0049ead0	equivcheck, 435 runs	100% of the blocks
+004a4c80	FUN_004a4c80	read by mvunit	whole, beside the original
+004a8590	Class_0074e1e0::FUN_004a8590	read by calls	whole, beside the original
+004ab810	Class_0074e1e0::FUN_004ab810	read by rb and loose3	the blocks no run reached, beside the original; the others run the same
+004adf70	Class_0074e1e0::FUN_004adf70	equivcheck, 1493 runs	68% of the blocks
+004b21e0	Class_0074e1e0::FUN_004b21e0	read by calls	whole, beside the original
+004b4d90	Class_0074e1e0::FUN_004b4d90	read by loose2 and loose3	the blocks no run reached, beside the original; the others run the same
+004b6820	Class_0074e1e0::FUN_004b6820	read by mvunit	whole, beside the original
+004c0a60	FUN_004c0a60	read by mvunit	whole, beside the original
+004c0da0	Class_0074ec48::FUN_004c0da0	read by mvunit	whole, beside the original
+004c1090	Class_0074ec48::FUN_004c1090	read by calls	whole, beside the original
+004c6cd0	FUN_004c6cd0	read by mvunit	whole, beside the original
+004ca030	Class_0074f870::FUN_004ca030	read by mvunit	whole, beside the original
+004ca420	Class_0074f870::FUN_004ca420	read by mvunit	whole, beside the original
+004ca770	Class_0074f870::FUN_004ca770	read by mvunit	whole, beside the original
+004caa10	Class_0074f870::FUN_004caa10	read by mvunit	whole, beside the original
+004ce290	Class_0074f870::FUN_004ce290	read by loose2	the blocks no run reached, beside the original; the others run the same
+004d28d0	Class_0074f894::FUN_004d28d0	read by mvunit	whole, beside the original
+004f4c10	Class_007502e8::FUN_004f4c10	read by loose2 and loose3	the blocks no run reached, beside the original; the others run the same
+004fb450	Class_00750558::FUN_004fb450	equivcheck	573 of 617 blocks, 4046 runs ended, in 25 minutes instead of 4
+00500340	Class_00750558::FUN_00500340	read by loose3	the blocks no run reached, beside the original; the others run the same
+005059a0	Class_00750558::FUN_005059a0	read by mvbld	whole, beside the original
+0050a530	Class_00750558::FUN_0050a530	read by mvunit	whole, beside the original
+0050e9b0	Class_00750848::FUN_0050e9b0	equivcheck, 916 runs	100% of the blocks
+00517660	Class_007509f8::FUN_00517660	read by mvunit	whole, beside the original
+00525ff0	Class_00751158::FUN_00525ff0	read by mvunit	whole, beside the original
+00526740	Class_00750200::FUN_00526740	read by low	whole, beside the original
+005279f0	Class_00751078::FUN_005279f0	read by low	whole, beside the original: the elements made and let go of in the same order
+0052f9f0	Class_00751880::FUN_0052f9f0	equivcheck, 2181 runs	67% of the blocks
+0053f330	Type_00538e10::FUN_0053f330	read by low	whole, beside the original
+00541dc0	Type_00538e10::FUN_00541dc0	read by low	whole, beside the original
+0054f310	Class_00754420::FUN_0054f310	read by low	whole, beside the original
+00553c60	Class_00755580::FUN_00553c60	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign
+0055b450	Class_00756d68::FUN_0055b450	equivcheck, 2052 runs	61% of the blocks
+0055e3c0	FUN_0055e3c0	read by mvbld	whole, beside the original
+00561980	Class_00757f38::ReadMisBody	read by wr4	whole, beside the original
+00562ff0	FUN_00562ff0	read by mvbld	whole, beside the original
+00564b90	LoadTerrainDat	read by wr4	whole, beside the original
+00565a80	FUN_00565a80	read by mvunit	whole, beside the original
+00566170	FUN_00566170	read by low	whole, beside the original; the link of two regions is inline there
+005664d0	FUN_005664d0	read by mvunit	whole, beside the original
+005683e0	FUN_005683e0	read by mvunit	whole, beside the original
+005688c0	FUN_005688c0	read by mvbld	whole, beside the original
+0056a110	FUN_0056a110	read by mvunit	whole, beside the original
+0056afe0	Class_00757f38::FUN_0056afe0	frames-check	125 frames of seven scenes, every call and pixel the same; called in night, weather, effects
+0057d920	Class_00758134::FUN_0057d920	read by mvbld	whole, beside the original
+005820a0	Class_00758134::FUN_005820a0	read by mvbld	whole, beside the original
+00582330	Class_00758134::FUN_00582330	equivcheck, 1794 runs	85% of the blocks
+00582cd0	Class_00758134::FUN_00582cd0	read by mvbld	whole, beside the original
+00583100	Class_00758134::FUN_00583100	read by wr4	whole, beside the original
+00585370	Class_00758134::FUN_00585370	read by mvbld	whole, beside the original
+00589660	GetNumberOfUnits_541	read by mvunit	whole, beside the original
+0058bbc0	AddUnitToSpecialTab	read by wr6	whole, beside the original
+00590710	FUN_00590710	read by mvunit	whole, beside the original
+00591670	Class_00758188::FUN_00591670	equivcheck, 759 runs	90% of the blocks
+005c1510	Type_005fbb10::FUN_005c1510	frames-check	139 frames of nine scenes, every call and pixel the same; called in marks, night, weather, effects, beams
+005c9be0	FUN_005c9be0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005c9c30	FUN_005c9c30	hand-check	cell: 28 of 28 blocks, 200 runs of 40 points the same
+005cdf50	Class_007582f0::FUN_005cdf50	frames-check	139 frames of nine scenes, every call and pixel the same; called in marks, night, weather, effects, beams
+005ce730	Class_007582f0::FUN_005ce730	frames-check	139 frames of nine scenes, every call and pixel the same; called in marks, night, weather, effects
+005cedf0	Class_007582f0::FUN_005cedf0	frames-check	139 frames of nine scenes, every call and pixel the same; called in marks, night, weather, effects
+005cf220	Class_007582f0::FUN_005cf220	frames-check	139 frames of nine scenes, every call and pixel the same; called in marks
+005cf600	Class_007582f0::FUN_005cf600	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, weather, effects, site
+005d04b0	Class_007582f0::FUN_005d04b0	frames-check	139 frames of nine scenes, every call and pixel the same; called in base, marks, night, weather, effects, bars, site, beams
+005d0890	Class_007582f0::FUN_005d0890	frames-check	139 frames of nine scenes, every call and pixel the same; called in base, marks, night, weather, effects, site
+005d16f0	Class_007582f0::FUN_005d16f0	frames-check	139 frames of nine scenes, every call and pixel the same; called in night, weather, effects
+005d2330	Class_007582f0::FUN_005d2330	frames-check	139 frames of nine scenes, every call and pixel the same; called in beams
+005d2f00	Class_007582f0::FUN_005d2f00	frames-check	139 frames of nine scenes, every call and pixel the same; called in bars, beams
+005d3730	Class_007582f0::FUN_005d3730	frames-check	139 frames of nine scenes, every call and pixel the same; called in marks, night, weather
+005d5aa0	FUN_005d5aa0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005d95f0	FUN_005d95f0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005da360	FUN_005da360	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005db2b0	FUN_005db2b0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005db930	FUN_005db930	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005dcac0	FUN_005dcac0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005dcef0	FUN_005dcef0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, effects, bars, site
+005dd1d0	FUN_005dd1d0	frames-check	139 frames of nine scenes, every call and pixel the same; called in bars, site
+005de060	FUN_005de060	frames-check	139 frames of nine scenes, every call and pixel the same; called in bars, site
+005de290	FUN_005de290	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005de930	FUN_005de930	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005deb20	FUN_005deb20	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005df420	FUN_005df420	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e0bf0	FUN_005e0bf0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e1750	FUN_005e1750	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e1920	FUN_005e1920	frames-check	139 frames of nine scenes, every call and pixel the same; called in base, marks, night, weather, tutorial, effects, bars, site, beams
+005e22b0	Type_005e22b0::FUN_005e22b0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e26d0	FUN_005e26d0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e2760	FUN_005e2760	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e3c60	FUN_005e3c60	frames-check	139 frames of nine scenes, every call and pixel the same; called in base, marks, night, weather, tutorial, effects, bars, site, beams
+005e3f60	FUN_005e3f60	frames-check	139 frames of nine scenes, every call and pixel the same; called in base, marks, night, weather, tutorial, effects, bars, site, beams
+005e43f0	FUN_005e43f0	frames-check	139 frames of nine scenes, every call and pixel the same; called in base, marks, night, weather, tutorial, effects, bars, site, beams
+005e48f0	FUN_005e48f0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e4cd0	FUN_005e4cd0	frames-check	140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005fbb10	FUN_005fbb10	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fbbf0	FUN_005fbbf0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fc3b0	FUN_005fc3b0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fc620	FUN_005fc620	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fcb50	FUN_005fcb50	frames-check	125 frames of seven scenes, every call and pixel the same; called in marks, effects
+005fcdf0	FUN_005fcdf0	frames-check	125 frames of seven scenes, every call and pixel the same; called in night, weather, effects
+005fd050	FUN_005fd050	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fd2b0	FUN_005fd2b0	frames-check	125 frames of seven scenes, every call and pixel the same; called in marks, effects
+005fd650	FUN_005fd650	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fe1e0	FUN_005fe1e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in marks, night, weather
+005fe610	FUN_005fe610	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign
+005fec30	FUN_005fec30	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fedf0	FUN_005fedf0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fef40	FUN_005fef40	read by mvunit	whole, beside the original
+00600040	FUN_00600040	read by mvui	whole, beside the original
+00600130	FUN_00600130	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+006021b0	FUN_006021b0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, effects
+00602820	FUN_00602820	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00603550	FUN_00603550	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00603d40	FUN_00603d40	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00608d10	FUN_00608d10	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00609b20	FUN_00609b20	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00609ed0	FUN_00609ed0	read by mvui	whole, beside the original
+0060a660	FUN_0060a660	read by mvunit	whole, beside the original
+0060aa20	FUN_0060aa20	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+0060aea0	FUN_0060aea0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+0060b490	FUN_0060b490	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+0060cf70	Class_0075854c::FUN_0060cf70	read by mvui	whole, beside the original
+0060e1f0	Class_0075854c::FUN_0060e1f0	read by wr7	whole, beside the original
+0060f100	Class_0075854c::FUN_0060f100	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00610470	Class_0075854c::FUN_00610470	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00610ff0	Class_0075854c::FUN_00610ff0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+006126d0	Class_00758574::FUN_006126d0	equivcheck, 1993 runs	80% of the blocks
+00614fd0	FUN_00614fd0	frames-check	125 frames of seven scenes, every call and pixel the same; called in marks, effects
+00615340	FUN_00615340	read by mvui	the same operations; not the roundings and the order of its float sums
+00616840	FUN_00616840	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00616ee0	FUN_00616ee0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00617720	FUN_00617720	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00618430	FUN_00618430	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+0061bbc0	FUN_0061bbc0	frames-check	125 frames of seven scenes, every call and pixel the same; called in marks, night, campaign, tutorial, effects
+0061bdc0	FUN_0061bdc0	frames-check	125 frames of seven scenes, every call and pixel the same; called in marks, effects
+0061daa0	FUN_0061daa0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+006204c0	FUN_006204c0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00621f40	FUN_00621f40	frames-check	125 frames of seven scenes, every call and pixel the same; called in marks, night, weather, effects
+006225f0	FUN_006225f0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00623aa0	FUN_00623aa0	read by mvui	whole, beside the original
+00623e40	FUN_00623e40	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00624860	FUN_00624860	read by mvui	whole, beside the original
+00625330	FUN_00625330	read by mvui	whole, beside the original
+006254b0	Type_00624fb0::FUN_006254b0	read by mvui	whole, beside the original
+006259e0	Class_00758444::FUN_006259e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00627ca0	FUN_00627ca0	hand-check	sse: 99 of 106 blocks, 3000 runs the same to the last bit
+0062c690	FUN_0062c690	hand-check	sse: 102 of 105 blocks, 3000 runs the same to the last bit
+0062f0f0	FUN_0062f0f0	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign, tutorial
+00630980	FUN_00630980	read by mvunit	whole, beside the original
+00632a80	Class_007587d8::FUN_00632a80	read by wr7	whole, beside the original
+00637af0	FUN_00637af0	read by wr7	whole, beside the original
+0063b790	Class_00758b48::FUN_0063b790	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+0063e270	Class_00759818::FUN_0063e270	read by mvunit	whole, beside the original
+0063e850	Class_007598c8::FUN_0063e850	read by wr7	whole, beside the original
+0063f040	Class_007598c8::FUN_0063f040	read by wr7	whole, beside the original
+00640380	Class_00759be8::FUN_00640380	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00641030	Class_00759be8::FUN_00641030	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00641ec0	Class_00759be8::FUN_00641ec0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, effects
+00644bf0	Class_00759248::FUN_00644bf0	read by wr8	whole, beside the original
+006462a0	Class_00759248::FUN_006462a0	read by wr7	whole, beside the original
+00646940	Class_00759248::FUN_00646940	read by wr7	whole, beside the original
+006497e0	Class_00758dd0::FUN_006497e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign
+0064c760	Type_006556c0::FUN_0064c760	read by agent high and loose3	the blocks no run reached, beside the original; the others run the same
+00651760	FUN_00651760	read by calls	whole, beside the original
+006529e0	Type_006556c0::FUN_006529e0	read by high	whole, beside the original: the same; equivcheck runs out of its time on what it calls
+0065e670	FUN_0065e670	read by mvunit	whole, beside the original
+006665d0	FUN_006665d0	read by mvunit	whole, beside the original
+0066f400	Type_0066f400::FUN_0066f400	read by rd2	the blocks no run reached, beside the original; the others run the same
+0066ff20	Type_0066f400::FUN_0066ff20	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+006700c0	Type_0066f400::FUN_006700c0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00670290	Type_0066f400::FUN_00670290	read by mvunit	whole, beside the original
+00670980	Type_0066f400::FUN_00670980	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+006745b0	Class_0075a2f8::FUN_006745b0	hand-check	layout: 85 of 108 of its blocks in 800 windows' texts with every kind of mark, the image made the same
+00675800	Class_0075a2f8::FUN_00675800	hand-check	layout: 540 of 684 of its blocks in 800 windows' texts with every kind of mark, the image made the same
+006785d0	FUN_006785d0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+006788a0	FUN_006788a0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00678e70	FUN_00678e70	read by mvunit	whole, beside the original
+0067d110	Class_0075a3c8::FUN_0067d110	hand-check	layout: 31 of 31 of its blocks in 800 windows' texts with every kind of mark, the image made the same
+0067d3a0	Class_0075a3c8::FUN_0067d3a0	hand-check	layout: 101 of 109 of its blocks in 800 windows' texts with every kind of mark, the image made the same
+006845d0	FUN_006845d0	read by wr4	whole, beside the original
+006875f0	FUN_006875f0	read by calls	whole, beside the original, after mending; wr4's reading (22 Dec, whole) and mvveh's had missed that Unlock gets the places past what was written
+00688280	FUN_00688280	read by calls	whole, beside the original, after mending; mvveh's reading had missed that Unlock gets the places past what was written
+00688600	FUN_00688600	read by calls	whole, beside the original
+0068e370	FUN_0068e370	hand-check	video: 72 of 83 blocks, 600 runs the same
+0068f220	FUN_0068f220	hand-check	video: 73 of 85 blocks, 600 runs the same
+006aec40	FUN_006aec40	queue-check	7 of 23 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006aee30	FUN_006aee30	queue-check	50 of 53 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006af190	FUN_006af190	queue-check	9 of 11 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006af430	FUN_006af430	hand-check	said: 200 of 200 runs the same, 54 of 62 blocks
+006af720	FUN_006af720	hand-check	coded: 200 of 200 texts the same, 147 of 175 blocks
+006b0230	FUN_006b0230	hand-check	coded: 200 of 200 texts the same, 143 of 172 blocks
+006b0f80	FUN_006b0f80	queue-check	25 of 29 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b11f0	FUN_006b11f0	queue-check	13 of 13 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b12e0	FUN_006b12e0	queue-check	10 of 10 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b1390	FUN_006b1390	queue-check	18 of 18 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b14e0	FUN_006b14e0	queue-check	69 of 129 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b1bf0	FUN_006b1bf0	queue-check	102 of 122 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b23e0	FUN_006b23e0	queue-check	121 of 129 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b2af0	FUN_006b2af0	queue-check	27 of 27 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b2d30	FUN_006b2d30	queue-check	28 of 30 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b2f00	FUN_006b2f00	queue-check	32 of 34 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b30e0	FUN_006b30e0	queue-check	77 of 145 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b38c0	FUN_006b38c0	queue-check	109 of 143 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b4290	FUN_006b4290	queue-check	124 of 133 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b4980	FUN_006b4980	queue-check	43 of 48 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b4c90	FUN_006b4c90	queue-check	44 of 50 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b4f10	FUN_006b4f10	queue-check	41 of 44 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b5160	FUN_006b5160	queue-check	75 of 82 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b5600	FUN_006b5600	queue-check	73 of 87 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b5b50	FUN_006b5b50	queue-check	81 of 87 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b6120	FUN_006b6120	queue-check	43 of 50 blocks, 300 games of 2 to 4 machines, 24,250 orders carried out, the same (again on 23 Dec); the other 7 read by rd2; no real network game played
+006b6510	FUN_006b6510	queue-check	8 of 11 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b6610	FUN_006b6610	queue-check	6 of 7 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b66d0	FUN_006b66d0	queue-check	4 of 5 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006bef50	FUN_006bef50	read by editor3	whole, beside the original
+006c2db0	FUN_006c2db0	hand-check	tiles: 27 of 27 blocks, 200 runs of the group the same (115 of them until the original divides by 0)
+006c2ee0	FUN_006c2ee0	hand-check	tiles: 278 of 279 blocks, 300 runs of the group the same (173 of them until the original divides by 0)
+006c3e30	FUN_006c3e30	hand-check	tiles: 116 of 116 blocks, 300 runs of the group the same (173 of them until the original divides by 0)
+006c5d30	FUN_006c5d30	hand-check	tiles: 85 of 89 blocks, 300 runs of the group the same (173 of them until the original divides by 0)
+006c8db0	FUN_006c8db0	hand-check	tiles: 43 of 45 blocks, 300 runs of the group the same (173 of them until the original divides by 0)
+006ca600	FUN_006ca600	read by editor3	whole, beside the original; played natively
+006cdd80	Class_0075a838::FUN_006cdd80	hand-check	panel: 291 of 394 blocks (left: strings shared, no memory), 200 runs of the group the same; one look changed for another is seen
+006d20e0	FUN_006d20e0	hand-check	tiles: 82 of 86 blocks, 300 runs of the group the same (173 of them until the original divides by 0)
+006d2e00	FUN_006d2e00	hand-check	tiles: 111 of 119 blocks, 300 runs of the group the same (173 of them until the original divides by 0)
+006e54c0	Class_0075a984::FUN_006e54c0	read by mvui	whole, beside the original
+006e55f0	FUN_006e55f0	hand-check	39 of 52 blocks, 300 runs of the group the same
+006e5b20	FUN_006e5b20	hand-check	29 of 38 blocks, 300 runs of the group the same
+006e6a20	Class_0075a99c::FUN_006e6a20	read by mvui	whole, beside the original
+006e8190	ScriptNatives_RegisterAll	register-check	the same 5,144 calls and 20 writes in order
+0070a780	FUN_0070a780	hand-check	22 of 22 blocks, 300 runs of the group the same
+0070b030	FUN_0070b030	hand-check	crash: 200 of 200 runs the same, all 32 blocks
+0070b260	FUN_0070b260	hand-check	crash: 200 of 200 runs the same, 14 of 15 blocks
+0070c410	Class_0075ab30::FUN_0070c410	read by mvunit	whole, beside the original
+0070e3d0	Type_0070e3d0::FUN_0070e3d0	index-check	the same index; 116 of 149 blocks
+0070f120	Type_0070e3d0::FUN_0070f120	read by mvui	whole, beside the original
+0070f390	Type_0070e3d0::FUN_0070f390	read by mvui	whole, beside the original
+0070ff60	Type_0070e3d0::FUN_0070ff60	index-check	the same index; 706 of 855 blocks
+00713b80	Type_0070e3d0::FUN_00713b80	index-check	the same index; 102 of 115 blocks
+00714320	FUN_00714320	hand-check	6 of 6 blocks, 300 runs of the group the same
+00715050	Class_0075abb4::FUN_00715050	read by mvui	whole, beside the original
+00716520	FUN_00716520	read by mvui	whole, beside the original
+00716f50	FUN_00716f50	read by mvui	whole, beside the original
+00717170	Type_00715ff0::FUN_00717170	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00718370	Class_00751158::FUN_00718370	read by mvui	whole, beside the original
+00718a60	Type_00718a60::FUN_00718a60	hand-check	files: 200 of 200 runs the same, 40 of 46 blocks

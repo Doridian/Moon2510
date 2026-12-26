@@ -1,5 +1,5 @@
-// What a player's part in a level (PlayerPart, src/player.h) has in Lost
-// Souls and hadn't, or not on its own, in the first game.
+// More of what a player's part in a level (PlayerPart, src/player.h) does
+// (the rest is in src/part.cpp).
 #include <windows.h>
 #include <string.h>
 #include "player.h"
