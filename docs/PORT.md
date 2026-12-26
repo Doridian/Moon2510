@@ -523,7 +523,10 @@ different game (docs/PLATFORM.md, "Numbers").
   on `float`s is done on `double`s, and only what's stored, given or returned
   is a `float`. By its description that's the x87 at 53 bits but for the
   exponent's range, on processors that have no x87 too, with `src/` as it is.
-  Not proven yet: no game has been played to its end with it.
+  Played with it, on x86-64 and on emulated 64-bit ARM: the skirmish, the mission,
+  the saved games, both battles and the 98 minutes a person played are the
+  original's, tick for tick. It goes with `-ffp-contract=off`: ARM would else
+  multiply and add in one step, rounded once.
 - A `float` made a 32-bit `int` that has no such value: the original's `_ftol`
   makes 64 bits and takes the lower half, which is 0 for a NaN, an infinity and
   what's beyond 64 bits too. A plain `(int)` gives 0x80000000 there, by both
@@ -533,6 +536,9 @@ different game (docs/PLATFORM.md, "Numbers").
   `-O0` and `-O2`). The rounding `fistp` is the other way round: it
   gives 0x80000000, and `lrintf`, whose `long` has 64 bits on Linux, didn't:
   `moon_fistp()`. `port.py link --sanitize float-cast-overflow` finds them.
+  ARM gives the nearest number there is instead, so an infinity made 64 bits has
+  -1 as its lower half there, not 0: the bars and the sun's shadows above, drawn
+  only. None of ten games had one.
 - `port_width.py --kind float` lists the 825 places where it matters: 56
   compare the result of an operation on `float`s, 220 make a whole number of
   it, 179 a `double`, and 370 store, give or return the result of several.
@@ -540,6 +546,10 @@ different game (docs/PLATFORM.md, "Numbers").
   SSE.
 - `sin`, `cos`, `atan2` and the others: VC6's are the FPU's instructions. The
   port calls the C library's, and no game played has shown a difference.
+  What the simulation takes of them is in tables of `float`s
+  (`src/mathtables.cpp`) and in slopes' angles by 256ths of a turn:
+  `port/tests/maths.cpp` compares these between two systems. Apple's library
+  gives the same.
 
 ### Where a global ends
 
@@ -923,6 +933,29 @@ detail on that it asks for just then, and had kept a finer one.
 In a player's saved battle at 1920x1200 the thread that draws works 2.3 ms
 a frame with Vulkan and 4.2 ms with OpenGL.
 
+## On a Mac
+
+Built on GitHub's machines, with Apple's processor (`.github/workflows/mac.yml`): it
+compiles and links there, and the tests that need nothing of the game pass, the
+renderer's by MoltenVK among them. No game has been played on one yet.
+
+- **The link** is the same but for the tables' form (`tools/port_link.py`,
+  `for_macho`) and what GNU's tools do to an object and Apple's don't
+  (`tools/macho.py`). Where the original's globals have their parts is asked of a
+  compiler for i386 and gdb, which a Mac doesn't have: `port.py link --layouts-to FILE`
+  writes it on Linux, `--layouts-from FILE` reads it.
+- **`tools/mac.py`** builds SDL3 and FreeType from their releases, links with them,
+  and packs the program with MoltenVK's library, which turns Vulkan into Metal.
+- **The game's files**: Steam has Lost Souls for the Mac too, as an app of its own
+  (from Steam's list of its packages; nobody here has opened it). It's from the time of
+  OS X 10.7, so it may well not start on today's macOS, but the port looks for
+  `LostSouls.exe` inside it. Whether that's there, and the known version, is to be
+  tried. Else the folder comes from a PC (`--install`).
+- **Drawing** is by Vulkan unless the player asks for `--renderer opengl`; Apple's
+  OpenGL ends at 2.1 for what the original's backend uses, and hasn't been tried.
+- **Crash reports** have no list of what called what there, and
+  `E2150_FRAMES` can't record.
+
 ## The order
 
 1. `make` the CMake build where there's a CMake. The program is built in CI by
@@ -963,9 +996,9 @@ it, no loop variable used after its loop. `tools/port.py compile` tells.
    tested against (a), which developers use. (c) breaks "nothing of the game".
 2. **How long the 32-bit build lives.** *Decided*: gone in December 2026, as 64
    bits pass the replays.
-3. **The numbers on x86-64.** gcc's x87 for the ticks, which rules out clang
-   and arm64, or `double` intermediates from the start, which is slow work.
-   Recommended: the first until the replays pass, then the second.
+3. **The numbers on x86-64.** gcc's x87, or clang with `double` intermediates,
+   which passes the same replays and is the only one for ARM ("Numbers").
+   Recommended: gcc's stays what's shipped for x86-64; clang's for a Mac.
 4. **Whether old saves must load.** Recommended: yes, both ways, as above.
 5. **Which executable the data comes from.** Recommended: only the one in
    `lostsouls.sha1`; another version is refused with a message that says so.
@@ -984,5 +1017,6 @@ make port-width      # where src/ counts on addresses of 4 bytes (KIND=cut,abi)
 make port-facts-check  # config/lostsouls/port-*.tsv against the executable; port-facts writes them
 make port-missing    # what's missing to link, by kind; needs orig-lostsouls/ and make map
 make platform-check  # the platform layer's tests, headless and SDL3's side, without the game (CXX=g++)
+tools/vulkan_check.py  # the renderer's Vulkan device by itself, on a window, without the game
 cmake -S port -B build/port && cmake --build build/port      # untested so far
 ```

@@ -183,6 +183,10 @@ bool FreeTypeFont::size(const FontWanted &wanted)
     if (!wanted.height)
         pixels = 12;
     pixels = std::min(std::max(pixels, 1), 1000);
+    // Asked for by a line's height: the largest size whose lines, by the font's table, aren't higher
+    int above, below;
+    while (wanted.height > 0 && pixels > 1 && read_vdmx(pixels, &above, &below) && above + below > wanted.height)
+        pixels--;
     // A fixed font of a width: the largest size that isn't wider
     if (wanted.width && FT_IS_FIXED_WIDTH(face))
         while (pixels > 1 && fixed_width(pixels) > abs(wanted.width))

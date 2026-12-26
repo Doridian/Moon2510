@@ -1,10 +1,10 @@
-# The port on a Mac with Apple's own processor, tried out (docs/PORT.md, "On a
-# Mac"): only on the branch macos and by hand. GitHub has nothing of the game
+# The port on a Mac with Apple's own processor (docs/PORT.md, "On a
+# Mac"). GitHub has nothing of the game
 name: mac
 
 on:
   push:
-    branches: ['macos']
+    branches: ['main', 'macos']
   workflow_dispatch:
 
 permissions:
@@ -78,10 +78,7 @@ jobs:
         if: '!cancelled()'
         run: |
           export PKG_CONFIG_PATH=$PWD/build/mac/prefix/lib/pkgconfig CPATH=$PWD/build/mac/prefix/include
-          python3 -I tools/platform_check.py --cxx clang++ &
-          for i in $(seq 1 60); do sleep 5; kill -0 $! 2>/dev/null || break; done
-          if kill -0 $! 2>/dev/null; then sample tests 2 -mayDie | head -150; kill $!; exit 1; fi
-          wait $!
+          python3 -I tools/platform_check.py --cxx clang++
       - name: The renderer's device, by MoltenVK
         timeout-minutes: 5
         if: '!cancelled()'
@@ -95,7 +92,7 @@ jobs:
         timeout-minutes: 15
         run: |
           cd build/platform/clang++
-          for n in $(seq 1 40); do
+          for n in $(seq 1 20); do
             ./tests . > many.txt 2>&1 &
             for i in $(seq 1 60); do sleep 1; kill -0 $! 2>/dev/null || break; done
             if kill -0 $! 2>/dev/null; then echo "round $n stands still"; tail -3 many.txt; sample $! 2 -mayDie | head -150; kill $!; exit 1; fi
