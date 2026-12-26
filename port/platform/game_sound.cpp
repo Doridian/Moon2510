@@ -76,6 +76,8 @@ public:
     }
     const int16_t *samples(int from) override { return sound->samples + from; }
     int length() override { return sound->sample_count; }
+    int rate() override { return g_sample_rate; }
+    int again_from() override { return sound->loop_start; }
     int tail() override { return sound->loop_margin; }
     bool go_on(int *position) override
     {
@@ -91,9 +93,10 @@ private:
 // A track, read as it's played
 class PlayedTrack : public platform::Source {
 public:
-    bool open(const char *path, int rate) { return reader.open(path, rate) && reader.read(&piece); }
+    bool open(const char *path) { return reader.open(path, platform::OUTPUT_RATE) && reader.read(&piece); }
     const int16_t *samples(int from) override { return &piece[from * 2]; }
     int length() override { return (int)piece.size() / 2; }
+    int rate() override { return platform::OUTPUT_RATE; }
     bool is_track() override { return true; }
     bool go_on(int *position) override
     {
@@ -107,7 +110,7 @@ private:
     std::vector<int16_t> piece;
 };
 
-void give_samples(void *, int16_t *samples, int frames) { mixer->mix(samples, frames); }
+void give_samples(void *, float *samples, int frames) { mixer->mix(samples, frames); }
 
 }
 
@@ -252,7 +255,7 @@ static void change_track()
             g_playing_track_volume = g_track_volume / 2;
             ByteText path;
             PlayedTrack *track = new PlayedTrack;
-            if (track->open(find_file_path(&path, track_file.c_str())->chars(), g_sample_rate)) {
+            if (track->open(find_file_path(&path, track_file.c_str())->chars())) {
                 g_track_plays = 1;
                 faded = platform::clock_now();
                 mixer->play(track, 0, 64, 64, true);
@@ -370,8 +373,8 @@ extern "C" int __stdcall play_track_next(const char *file)
 
 // --- started and ended ------------------------------------------------------------------------
 
-// So many samples a second; how many sounds at once our mixer plays. The
-// original's kinds and what the hardware can do are DirectSound's
+// The sounds' files' samples a second, not what's put out (platform::OUTPUT_RATE);
+// how many sounds at once our mixer plays. The original's kinds and what the hardware can do are DirectSound's
 extern "C" int __stdcall start_sound(int speed, int, unsigned, unsigned ours)
 {
     if (speed != 44100 && speed != 22050) {
@@ -381,7 +384,7 @@ extern "C" int __stdcall start_sound(int speed, int, unsigned, unsigned ours)
     g_sample_rate = speed;
     delete mixer;
     mixer = new platform::Mixer((int)ours);
-    if (!platform::open_sound(speed, give_samples, 0)) {
+    if (!platform::open_sound(platform::OUTPUT_RATE, give_samples, 0)) {
         platform::log_line("could not open a sound device: %s", platform::last_error());
         delete mixer;
         mixer = 0;
