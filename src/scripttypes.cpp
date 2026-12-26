@@ -6,7 +6,7 @@
 
 // --- a function's description -------------------------------------------------
 
-__forceinline void ScriptFunctionType::construct()
+inline void ScriptFunctionType::construct()
 {
     Counted::construct();
     name.buffer = 0;
@@ -17,7 +17,7 @@ __forceinline void ScriptFunctionType::construct()
 }
 
 // What it gives and takes, up to the 0 at the end of the types
-__forceinline void ScriptFunctionType::take_types(ScriptType *result, ScriptType **types)
+inline void ScriptFunctionType::take_types(ScriptType *result, ScriptType **types)
 {
     if (result) {
         result_type.hold(result);
@@ -29,7 +29,7 @@ __forceinline void ScriptFunctionType::take_types(ScriptType *result, ScriptType
     }
 }
 
-ScriptFunctionType *__cdecl ScriptFunctionType::construct_event(const char *name, ScriptType *result,
+ScriptFunctionType *ScriptFunctionType::construct_event(const char *name, ScriptType *result,
                                                          TYPES)
 {
     construct();
@@ -41,7 +41,7 @@ ScriptFunctionType *__cdecl ScriptFunctionType::construct_event(const char *name
     return this;
 }
 
-ScriptFunctionType *__cdecl ScriptFunctionType::construct_state_function(const char *name, ScriptType *result,
+ScriptFunctionType *ScriptFunctionType::construct_state_function(const char *name, ScriptType *result,
                                                          TYPES)
 {
     construct();
@@ -61,8 +61,8 @@ ScriptFunctionType *ScriptFunctionType::own_deleting_destructor(unsigned flags)
     return this;
 }
 
-NativeFunction *__cdecl NativeFunction::construct_native(const void *native, int flag,
-                                                         const char *name, ScriptType *result, TYPES)
+NativeFunction *NativeFunction::construct_native(const void *native, int flag,
+                                                 const char *name, ScriptType *result, TYPES)
 {
     construct();
     set_vftable(this, &NativeFunction::vftable);
@@ -153,7 +153,7 @@ FunctionList *FunctionList::own_deleting_destructor(unsigned flags)
 
 // --- a type -------------------------------------------------------------------
 
-__forceinline void ScriptType::construct()
+inline void ScriptType::construct()
 {
     Counted::construct();
     name.buffer = 0;
@@ -255,7 +255,7 @@ ScriptType *ScriptType::set_base(ScriptType *base)
 }
 
 // One more in a list, made with the first, which takes over its reference
-static __forceinline void add(HeldObject<FunctionList> &list, ScriptFunctionType *function)
+static inline void add(HeldObject<FunctionList> &list, ScriptFunctionType *function)
 {
     if (!list) {
         FunctionList *made = (FunctionList *)allocate_cleared(sizeof(FunctionList));
@@ -325,7 +325,7 @@ extern "C" void let_go_of_script_types()
 // through (src/natives_runtime.cpp)
 extern "C" Stream *g_script_state_stream;
 
-extern "C" void __stdcall set_script_state_stream(Stream *stream)
+extern "C" void set_script_state_stream(Stream *stream)
 {
     g_script_state_stream = stream;
 }

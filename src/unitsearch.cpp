@@ -15,7 +15,7 @@
 #include "objectkind.h"
 #include "unitvalues.h"
 
-static __forceinline void destruct_elements(FoundUnit *elements, int count)
+static inline void destruct_elements(FoundUnit *elements, int count)
 {
     for (; count; count--, elements++)
         FUN_004048d0(&elements->unit);
@@ -26,7 +26,7 @@ extern "C" WORD g_ground_height[256][256];  // the ground's height, by tile
 
 // How long a way is, about: its longest side, half the next and a quarter
 // of the shortest
-static __forceinline int length_of(int x, int y, int z)
+static inline int length_of(int x, int y, int z)
 {
     if (x > z) {
         if (x > y) {
@@ -47,7 +47,7 @@ static __forceinline int length_of(int x, int y, int z)
 // --- the nearest around it --------------------------------------------------
 
 struct Mines {                              // those of kind 0x201 with the entry's bit 5
-    static __forceinline int wanted(CActive *object, unsigned)
+    static inline int wanted(CActive *object, unsigned)
     {
         return IS_A(object, OBJECT_SCENERY)
             && (object->entry_values[0x54 / 4] & 0x20);
@@ -55,7 +55,7 @@ struct Mines {                              // those of kind 0x201 with the entr
 };
 
 struct Artefacts {                          // those of some of the kinds
-    static __forceinline int wanted(CActive *object, unsigned kinds)
+    static inline int wanted(CActive *object, unsigned kinds)
     {
         return (object->class_bits() & 0x1020201) == 0x1020201
             && (object->entry_values[0x60 / 4] & kinds);
@@ -64,8 +64,8 @@ struct Artefacts {                          // those of some of the kinds
 
 // The nearest that its player sees within so many cells, in its layer, or 0
 template <class Kind>
-static __forceinline CActive *nearest_of(CActive *unit, unsigned kinds, int radius,
-                                         Kind *)
+static inline CActive *nearest_of(CActive *unit, unsigned kinds, int radius,
+                                  Kind *)
 {
     Held<CActive> best(0, 0);
     int least = 0x7fffffff;
@@ -115,13 +115,13 @@ CActive *CActive::own_find_nearest_artefact(unsigned kinds, int radius)
 }
 
 // What a vehicle stands on, for its tables' bits
-static __forceinline int ground_of(CActive *object)
+static inline int ground_of(CActive *object)
 {
     return ground(g_tiles[object->position.tile_y()][object->position.tile_x()],
                   object->position.layer());
 }
 
-static __forceinline int is_vehicle(CActive *object)
+static inline int is_vehicle(CActive *object)
 {
     return IS_A(object, OBJECT_VEHICLE);
 }
@@ -129,7 +129,7 @@ static __forceinline int is_vehicle(CActive *object)
 // Whether it's of the kinds only aimed at when they're asked for: what
 // flies (2), and vehicles by how they move and what's under them (1, 4: the
 // second those that fly too, while they're down)
-static __forceinline int left_alone(CActive *object, unsigned kinds)
+static inline int left_alone(CActive *object, unsigned kinds)
 {
     if (object->is_wall() && !object->is_flier_down() && !(kinds & 2))
         return 1;
@@ -150,7 +150,7 @@ static __forceinline int left_alone(CActive *object, unsigned kinds)
 }
 
 // Whether it's one of the players', or nobody's and of the kinds asked for
-static __forceinline int is_aimed_at(CActive *object, unsigned kinds, WORD players)
+static inline int is_aimed_at(CActive *object, unsigned kinds, WORD players)
 {
     return (object->player_part() && (object->player_part()->player->player_bit & players))
         || ((kinds & 0x10) && IS_A(object, OBJECT_SCENERY)
@@ -161,7 +161,7 @@ static __forceinline int is_aimed_at(CActive *object, unsigned kinds, WORD playe
 }
 
 // A building of two kinds, passed over if asked
-static __forceinline int passed_over(CActive *object, unsigned kinds)
+static inline int passed_over(CActive *object, unsigned kinds)
 {
     return IS_A(object, OBJECT_BUILDING) && (kinds & 0x40)
         && (((Building *)object)->building_kind == BUILDING_TUNNEL_ENTRANCE
@@ -437,7 +437,7 @@ int CActive::own_find_units_around_it(int kinds, int players, int layers, int ra
 // --- what's seen ------------------------------------------------------------
 
 // Whether the ground is nowhere above the straight line between two points
-extern "C" int __stdcall is_ground_below_line(int x, int y, int z, int to_x, int to_y, int to_z)
+extern "C" int is_ground_below_line(int x, int y, int z, int to_x, int to_y, int to_z)
 {
     int along = to_x - x;
     int down = to_y - y;
@@ -497,11 +497,11 @@ void CActive::tell_of_resources(int x, int y, int layer)
         say_resources_found(x, y);
 }
 
-extern "C" void __stdcall redraw_map_cell(int x, int y, int layer);
+extern "C" void redraw_map_cell(int x, int y, int layer);
 
 // A cell no longer hidden from the players: the map's picture of it drawn
 // again if it was from the player here, and its allies told of it if asked
-__forceinline void CActive::uncover(int x, int y, int layer, unsigned players, int told)
+inline void CActive::uncover(int x, int y, int layer, unsigned players, int told)
 {
     player_part();                          // asked for, and nothing done with it
     WORD &cell = g_unseen_cells[layer][y][x];
@@ -516,7 +516,7 @@ __forceinline void CActive::uncover(int x, int y, int layer, unsigned players, i
 }
 
 // An enemy just seen, not a building: said
-__forceinline void CActive::meet(CActive *object, const Position *at)
+inline void CActive::meet(CActive *object, const Position *at)
 {
     PlayerPart *its = object->player_part();
     PlayerPart *own = player_part();
@@ -636,7 +636,7 @@ struct CommandVoice {
 };
 extern "C" const CommandVoice g_command_voices[6];
 
-static __forceinline int asked_by(unsigned type)
+static inline int asked_by(unsigned type)
 {
     for (unsigned i = 0; i < 6; i++)
         if (g_command_voices[i].command_type == type)
@@ -800,7 +800,7 @@ int CActive::get_recycle_percent()
 
 // --- an artefact put on a tile ----------------------------------------------
 
-extern "C" int __stdcall make_delayed_object(int entry, int x, int y, int layer, int number, int message,
+extern "C" int make_delayed_object(int entry, int x, int y, int layer, int number, int message,
                                      int player)
 {
     Artefact *artefact = (Artefact *)make_map_object(entry, 0, 1);
@@ -833,7 +833,7 @@ extern "C" int __stdcall make_delayed_object(int entry, int x, int y, int layer,
     return 1;
 }
 
-extern "C" int __stdcall make_delayed_object_by_name(const char *name, int x, int y, int layer, int number,
+extern "C" int make_delayed_object_by_name(const char *name, int x, int y, int layer, int number,
                                      int message, int player)
 {
     if (!name)

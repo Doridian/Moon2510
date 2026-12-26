@@ -10,13 +10,13 @@
 
 // --- elements that are strings ----------------------------------------------
 
-extern "C" void __stdcall construct_strings(ByteText *elements, int count)
+extern "C" void construct_strings(ByteText *elements, int count)
 {
     for (; count; count--, elements++)
         elements->buffer = 0;
 }
 
-extern "C" void __stdcall destruct_strings(ByteText *elements, int count)
+extern "C" void destruct_strings(ByteText *elements, int count)
 {
     for (; count; count--, elements++) {
         elements->release();
@@ -24,21 +24,21 @@ extern "C" void __stdcall destruct_strings(ByteText *elements, int count)
     }
 }
 
-extern "C" void __stdcall copy_strings_called(ByteText *to, const ByteText *from, int count)
+extern "C" void copy_strings_called(ByteText *to, const ByteText *from, int count)
 {
     for (; count; count--)
         (to++)->ref(from++);
 }
 
-extern "C" BOOL __stdcall is_same_text(const ByteText *element, const char *const *key)
+extern "C" BOOL is_same_text(const ByteText *element, const char *const *key)
 {
     return _stricmp(element->buffer->text, *key) == 0;
 }
 
 // --- the maps' blocks -------------------------------------------------------
 
-extern "C" BlockLink *__stdcall add_pool_block(BlockLink **chain, unsigned count,
-                                               unsigned size)
+extern "C" BlockLink *add_pool_block(BlockLink **chain, unsigned count,
+                                     unsigned size)
 {
     // The original's link takes eight bytes: a pointer and what aligns the
     // entries (MFC's CPlex has the same)
@@ -58,7 +58,7 @@ void BlockLink::free_chain()
     }
 }
 
-extern "C" unsigned __stdcall hash_guid(GUID key)
+extern "C" unsigned hash_guid(GUID key)
 {
     unsigned hash = 0;
     for (unsigned i = 0; i < sizeof key; i++)
@@ -163,13 +163,13 @@ int ByteTextArray::insert_parts(int index, const char *text, char separator)
 }
 
 // Whether a string is after another, for qsort: it never says before
-extern "C" int __cdecl compare_texts(const void *a, const void *b)
+extern "C" int compare_texts(const void *a, const void *b)
 {
     return strcmp(((const ByteText *)a)->buffer->text,
                   ((const ByteText *)b)->buffer->text) > 0;
 }
 
-extern "C" int __cdecl compare_texts_ignoring_case(const void *a, const void *b)
+extern "C" int compare_texts_ignoring_case(const void *a, const void *b)
 {
     const char *right = ((const ByteText *)b)->buffer->text;
     return _stricmp(((const ByteText *)a)->buffer->text, right) > 0;

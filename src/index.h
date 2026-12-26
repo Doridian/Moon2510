@@ -22,7 +22,7 @@ public:
     static const Vftable vftable;
 
     // The constructor, inline: the base's out of line
-    __forceinline void construct(const GUID &id)
+    inline void construct(const GUID &id)
     {
         Counted::construct();
         set_vftable(this, &vftable);
@@ -64,13 +64,13 @@ struct IndexRecord {
     ArchiveId *archive_id;              // the id (ENTRY_ID), a reference held, or 0
     int file_index;                     // the file holding it, in the index's list of them
 
-    __forceinline void init()
+    inline void init()
     {
         entry_name.buffer = 0;
         entry_name.init();
         archive_id = 0;
     }
-    __forceinline void release()
+    inline void release()
     {
         if (archive_id)
             archive_id->less();
@@ -79,7 +79,7 @@ struct IndexRecord {
 
     // The id set to a new one, whose reference it takes over (the old let
     // go of out of line)
-    __forceinline void set_id(ArchiveId *id)
+    inline void set_id(ArchiveId *id)
     {
         if (archive_id)
             archive_id->release_reference();
@@ -87,7 +87,7 @@ struct IndexRecord {
     }
 
     // The assignment (assign_called inline)
-    __forceinline void assign(const IndexRecord *other)
+    inline void assign(const IndexRecord *other)
     {
         entry_flags = other->entry_flags;
         offset = other->offset;
@@ -112,7 +112,7 @@ struct IndexRecord {
 
     // The copy constructor's body, inline (copy_construct): a reference to the
     // other's name and id
-    __forceinline void copy(const IndexRecord *other)
+    inline void copy(const IndexRecord *other)
     {
         init();
         entry_flags = other->entry_flags;
@@ -160,7 +160,7 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline void construct()
+    inline void construct()
     {
         set_vftable(this, &vftable);
         buckets = 0;
@@ -172,7 +172,7 @@ public:
     }
 
     // The key's entry, or 0 (MFC's GetAssocAt)
-    __forceinline NameEntry *find(const char *key)
+    inline NameEntry *find(const char *key)
     {
         unsigned hash = hash_ignoring_case(key) % bucket_count;
         if (!buckets)
@@ -184,7 +184,7 @@ public:
     }
 
     // Whether the key is there, its value copied out (MFC's Lookup)
-    __forceinline bool lookup(const char *key, IndexRecord *value)
+    inline bool lookup(const char *key, IndexRecord *value)
     {
         NameEntry *entry = find(key);
         if (!entry)
@@ -194,7 +194,7 @@ public:
     }
 
     // The buckets made anew, empty (MFC's InitHashTable)
-    __forceinline void init_table(unsigned size)
+    inline void init_table(unsigned size)
     {
         if (buckets) {
             deallocate(buckets);
@@ -206,7 +206,7 @@ public:
     }
 
     // An entry let go of: its value and key, onto the free list
-    __forceinline void free_entry(NameEntry *entry)
+    inline void free_entry(NameEntry *entry)
     {
         entry->record.release();
         entry->record.entry_name.buffer = 0;
@@ -218,7 +218,7 @@ public:
     }
 
     // Every entry given back, and the buckets (MFC's RemoveAll)
-    __forceinline void remove_all()
+    inline void remove_all()
     {
         if (buckets) {
             for (unsigned i = 0; i < bucket_count; i++)
@@ -238,7 +238,7 @@ public:
     }
 
     // The key's entry taken out (MFC's RemoveKey)
-    __forceinline void remove(const char *key)
+    inline void remove(const char *key)
     {
         if (!buckets)
             return;
@@ -255,7 +255,7 @@ public:
 
     // The next entry from position (0: the first), or 0 after the last
     // (MFC's GetNextAssoc: the position is the entry after it)
-    __forceinline NameEntry *next(NameEntry **position)
+    inline NameEntry *next(NameEntry **position)
     {
         NameEntry *entry = *position;
         if (entry == (NameEntry *)-1) {
@@ -278,7 +278,7 @@ public:
 
     // The key set to the value, which is the callee's (MFC's SetAt, the
     // value by value)
-    __forceinline void set(const char *key, IndexRecord *value, bool called = false)
+    inline void set(const char *key, IndexRecord *value, bool called = false)
     {
         unsigned hash = hash_ignoring_case(key) % bucket_count;
         NameEntry *entry = 0;
@@ -332,7 +332,7 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline void construct()
+    inline void construct()
     {
         set_vftable(this, &vftable);
         buckets = 0;
@@ -344,7 +344,7 @@ public:
     }
 
     // The key's entry, or 0 (MFC's GetAssocAt)
-    __forceinline IdEntry *find(GUID key)
+    inline IdEntry *find(GUID key)
     {
         unsigned hash = hash_guid(key) % bucket_count;
         if (!buckets)
@@ -355,7 +355,7 @@ public:
         return 0;
     }
 
-    __forceinline void init_table(unsigned size)
+    inline void init_table(unsigned size)
     {
         if (buckets) {
             deallocate(buckets);
@@ -367,7 +367,7 @@ public:
     }
 
     // The key's name, made if it isn't there (MFC's operator [])
-    __forceinline ByteText *at(const GUID &id)
+    inline ByteText *at(const GUID &id)
     {
         GUID key = id;
         unsigned hash = hash_guid(key) % bucket_count;
@@ -389,7 +389,7 @@ public:
         return &entry->name;
     }
 
-    __forceinline void remove_all()
+    inline void remove_all()
     {
         if (buckets) {
             for (unsigned i = 0; i < bucket_count; i++)
@@ -406,7 +406,7 @@ public:
     }
 
     // The key's entry taken out (MFC's RemoveKey)
-    __forceinline void remove(const GUID &id)
+    inline void remove(const GUID &id)
     {
         GUID key = id;
         if (!buckets)
@@ -462,7 +462,7 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline void construct()
+    inline void construct()
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -473,7 +473,7 @@ public:
 
     // The file's index, by its path with case ignored (_stricmp), or the
     // count when it isn't there
-    __forceinline int find(const char *path)
+    inline int find(const char *path)
     {
         int i = 0;
         for (; i < count; i++)
@@ -483,7 +483,7 @@ public:
     }
 
     // The last one taken out (MFC's RemoveAt)
-    __forceinline void remove_last()
+    inline void remove_last()
     {
         int index = count - 1;
         int move = count - (index + 1);
@@ -500,7 +500,7 @@ public:
     void set_size(int size, int step, int free);        // MFC's SetSize
 
     // One added at the end, which is the callee's (MFC's Add)
-    __forceinline void add(NameFile *file)
+    inline void add(NameFile *file)
     {
         int index = count;
         if (index >= count)
@@ -526,7 +526,7 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline void construct()
+    inline void construct()
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -558,7 +558,7 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline void construct()
+    inline void construct()
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -583,7 +583,7 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline void construct()
+    inline void construct()
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -591,7 +591,7 @@ public:
         room = 0;
         grow_by = 0;
     }
-    __forceinline void destruct()
+    inline void destruct()
     {
         set_vftable(this, &vftable);
         if (elements) {
@@ -604,7 +604,7 @@ public:
     // back when the size is 0 (out of line, shared with the other string
     // arrays)
     void set_size(int size, int grow, int release);
-    __forceinline void add(const char *text)    // MFC's Add, of a string made of the text
+    inline void add(const char *text)           // MFC's Add, of a string made of the text
     {
         int index = count;
         set_size(index + 1, -1, 1);
@@ -617,7 +617,7 @@ public:
     int grow_by;                        // the step
 };
 
-__forceinline void ByteTextArray::destruct()
+inline void ByteTextArray::destruct()
 {
     set_vftable(this, &ByteTextList::vftable);
     if (elements) {
@@ -698,26 +698,26 @@ extern "C" NameIndex g_index;
 extern "C" ByteText g_data_directory;
 
 // The path of the file a name is, or empty: also when an archive holds it
-extern "C" ByteText *__stdcall find_file_path(ByteText *out, const char *name);
+extern "C" ByteText *find_file_path(ByteText *out, const char *name);
 // A name's file deleted, if it's one of its own, and the name taken out of
 // the index; 0 if there's no such name
-extern "C" int __stdcall delete_file_called(const char *name);
+extern "C" int delete_file_called(const char *name);
 // A name formatted: the directory, a "\\" and the name, or the one that
 // isn't empty
-extern "C" ByteText *__stdcall join_path(ByteText *out, const char *directory,
-                                         const char *name, va_list arguments);
+extern "C" ByteText *join_path(ByteText *out, const char *directory,
+                               const char *name, va_list arguments);
 // The same with the arguments themselves (src/statistics.cpp)
-extern "C" ByteText *__cdecl join_path_called(ByteText *out, const char *directory,
-                                              const char *name, ...);
+extern "C" ByteText *join_path_called(ByteText *out, const char *directory,
+                                      const char *name, ...);
 // The stream opened for reading by such a name, formatted
 class IndexedFile;
-extern "C" int __cdecl open_formatted_name(IndexedFile *stream, const char *directory,
-                                           const char *name, ...);
+extern "C" int open_formatted_name(IndexedFile *stream, const char *directory,
+                                   const char *name, ...);
 
 // A GUID as text, lowercase, 8-4-4-4-12 digits (into out)
-extern "C" ByteText *__stdcall guid_to_text(ByteText *out, const GUID *id);
+extern "C" ByteText *guid_to_text(ByteText *out, const GUID *id);
 // Text as a GUID, or the null GUID
-extern "C" GUID __stdcall text_to_guid(const char *text);
+extern "C" GUID text_to_guid(const char *text);
 
 // The null GUID
 extern "C" const GUID g_no_guid;

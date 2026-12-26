@@ -11,7 +11,7 @@
 #include "../../../src/player.h"
 #include "../../../src/research.h"
 
-extern "C" int __stdcall tick_world(unsigned flags);    // the world tick
+extern "C" int tick_world(unsigned flags);              // the world tick
 extern "C" unsigned g_world_tick;
 extern "C" DWORD g_menu_ticks;
 extern "C" int g_game_state;
@@ -319,7 +319,7 @@ static void setup(TickRecord &r)
 }
 
 // The tick thread's call of the world tick.
-extern "C" int __stdcall probe_world_tick(unsigned flags)
+extern "C" int probe_world_tick(unsigned flags)
 {
     if (!orders_before_tick())
         return 0;

@@ -10,7 +10,7 @@
 struct MessageTextArgument {
     MessageTextArgument(MessageText *line);
     MessageTextArgument *construct(MessageText *line);
-    __forceinline ~MessageTextArgument()
+    inline ~MessageTextArgument()
     {
         if (text)
             text->give_up();
@@ -24,22 +24,22 @@ class MessageTextArray : public WindowArray<MessageText> {
 public:
     virtual MessageTextArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    __forceinline void insert(int index, const MessageTextArgument &line, int count);  // the same in line
+    inline void insert(int index, const MessageTextArgument &line, int count);         // the same in line
 
     static const Vftable vftable;
 
 private:
-    static __forceinline void destroy(MessageText **lines, int count);
-    __forceinline void size(int size);
+    static inline void destroy(MessageText **lines, int count);
+    inline void size(int size);
 };
 
 extern "C" MessageTextArray g_message_texts;
 extern "C" int g_most_messages;         // how many there can be
 
 // A text cut into lines no wider than this in a font, by its words
-extern "C" int __stdcall cut_into_lines(const WCHAR *text, int width, int hangs, GameFont *font,
-                                        WideTextList *lines);
+extern "C" int cut_into_lines(const WCHAR *text, int width, int hangs, GameFont *font,
+                              WideTextList *lines);
 // A text shown, as many lines as it takes: 0 without the panel
-extern "C" int __stdcall show_message(const WCHAR *text);
+extern "C" int show_message(const WCHAR *text);
 
 #endif

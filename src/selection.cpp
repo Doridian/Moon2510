@@ -38,22 +38,22 @@ extern "C" int g_camera_direction;      // the current camera's record
 extern "C" BYTE g_mouse_buttons;        // bits: the mouse's buttons down
 
 extern "C" int is_paused();             // whether the game is paused
-extern "C" void __stdcall show_production_panel(int show);
+extern "C" void show_production_panel(int show);
 
 // Whether an object is of a kind
-static __forceinline int is_kind(CountedObject *object, unsigned kind)
+static inline int is_kind(CountedObject *object, unsigned kind)
 {
     return (object->class_bits() & kind) == kind;
 }
 
 // Whether a camera shows the surface
-static __forceinline int surface(const Camera *camera)
+static inline int surface(const Camera *camera)
 {
     return g_camera_records.elements[camera->record_index].layer == 0;
 }
 
 // Whether the current view's camera does; 0 if there's none
-static __forceinline int surface_shown()
+static inline int surface_shown()
 {
     View *view = current_view();
     return view ? surface(view->cameras[view->camera_index]) : 0;
@@ -61,7 +61,7 @@ static __forceinline int surface_shown()
 
 // A slot set to share an object, the old one let go of after
 template <class T>
-static __forceinline void share_object(T *&slot, CountedObject *object)
+static inline void share_object(T *&slot, CountedObject *object)
 {
     T *old = slot;
     slot = (T *)object;
@@ -71,39 +71,39 @@ static __forceinline void share_object(T *&slot, CountedObject *object)
 }
 
 // An element of a list
-static __forceinline CountedObject *at(const ListSlot *slot, int i)
+static inline CountedObject *at(const ListSlot *slot, int i)
 {
     return slot->array->elements[i];
 }
 
 // Whether a list has a live element, the ones before it that aren't let go of
-static __forceinline int live(ListSlot *slot)
+static inline int live(ListSlot *slot)
 {
     slot->drop_dead();
     return slot->array != 0;
 }
 
 // Whether it has any, live or not
-static __forceinline int some(const ListSlot *slot)
+static inline int some(const ListSlot *slot)
 {
     return slot->array && slot->array->count > 0;
 }
 
 // Whether an object is a part's
-static __forceinline int is_of(MapObject *object, PlayerPart *part)
+static inline int is_of(MapObject *object, PlayerPart *part)
 {
     return object->player_part() == part;
 }
 
 // Whether two positions are the same
-static __forceinline int same(const Position &a, const Position &b)
+static inline int same(const Position &a, const Position &b)
 {
     return a.x == b.x && a.y == b.y && a.z == b.z;
 }
 
 // Whether nothing can be ordered: the game's paused, in a game of several
 // machines
-static __forceinline int stopped()
+static inline int stopped()
 {
     return is_paused() && g_turn_flags & TURNS_NETWORK;
 }
@@ -111,7 +111,7 @@ static __forceinline int stopped()
 // The keys that change what a click does: control 1, alt 2
 #define CONTROL() (g_keyboard[0x1d] & 0x80 || g_keyboard[0x9d] & 0x80)
 #define ALT() (g_keyboard[0x38] & 0x80 || g_keyboard[0xb8] & 0x80)
-static __forceinline BYTE held_keys()
+static inline BYTE held_keys()
 {
     if (CONTROL())
         return 1;
@@ -121,7 +121,7 @@ static __forceinline BYTE held_keys()
 }
 
 // A text put in a string, if there is one
-static __forceinline void put(WideText &string, const WCHAR *text)
+static inline void put(WideText &string, const WCHAR *text)
 {
     if (text)
         string.assign(text);
@@ -141,7 +141,7 @@ void ListSlot::drop_dead()
 }
 
 // A list given back if it has no live element
-static __forceinline void tidy(ListSlot *slot)
+static inline void tidy(ListSlot *slot)
 {
     int i = -1;
     if (slot->array && !slot->next(&i))
@@ -149,13 +149,13 @@ static __forceinline void tidy(ListSlot *slot)
 }
 
 // Whether it has one, after that
-static __forceinline int any(ListSlot *slot)
+static inline int any(ListSlot *slot)
 {
     tidy(slot);
     return slot->array != 0;
 }
 
-static __forceinline void add(ListSlot *slot, CountedObject *object)
+static inline void add(ListSlot *slot, CountedObject *object)
 {
     if (!slot->array)
         slot->array = (ObjectArray *)new_array((OrderArray *)0);
@@ -293,8 +293,8 @@ extern "C" void destruct_command_add_unit_to_special_tab_description_text();
 extern "C" void destruct_command_add_unit_to_special_tab_text();
 
 // A command added to those what's selected can be given
-static __forceinline void add_command(SelectionCommandArray *commands, int number, const WCHAR *text,
-                                      int value, const WCHAR *description, int is_special = 0)
+static inline void add_command(SelectionCommandArray *commands, int number, const WCHAR *text,
+                               int value, const WCHAR *description, int is_special = 0)
 {
     MenuCommand command;
     command.command_type = number;
@@ -310,7 +310,7 @@ static __forceinline void add_command(SelectionCommandArray *commands, int numbe
 }
 
 // A command taken out of them
-static __forceinline void take_out(SelectionCommandArray *commands, int index)
+static inline void take_out(SelectionCommandArray *commands, int index)
 {
     int rest = commands->count - index - 1;
     MenuCommand *command = &commands->elements[index];
@@ -479,7 +479,7 @@ void GameInterface::drop_gone_from_groups()
 
 // --- what a rectangle holds -------------------------------------------------
 
-extern "C" int __stdcall is_object_before(CountedObject *const *element, CountedObject *object)
+extern "C" int is_object_before(CountedObject *const *element, CountedObject *object)
 {
     return *element < object;
 }
@@ -597,10 +597,10 @@ int GameInterface::select_in_camera_rectangle(int x1, int y1, int x2, int y2, in
 
 // --- the cursors ------------------------------------------------------------
 
-extern "C" int __stdcall is_camera_on_surface(int view);  // whether a view shows the surface
+extern "C" int is_camera_on_surface(int view);            // whether a view shows the surface
 
 // The number of the cursor for each of what the mouse can be over
-__forceinline int GameInterface::cursor(int index)
+inline int GameInterface::cursor(int index)
 {
     return cursors.cursors.cursor_by_target[index];
 }
@@ -608,14 +608,14 @@ __forceinline int GameInterface::cursor(int index)
 // The cursor over a tile: 1 outside the level's edges
 
 // Whether an object can be repaired: its bit 3, or hit points lost
-static __forceinline int damaged(const CActive *object)
+static inline int damaged(const CActive *object)
 {
     return object->flags & 8
            || object->hit_points < ((CActive *)object)->max_hp();
 }
 
 // The one selected, or 0 if there are others
-__forceinline CountedObject *GameInterface::only()
+inline CountedObject *GameInterface::only()
 {
     if (!live(&selected[level_index]))
         return 0;
@@ -627,21 +627,21 @@ __forceinline CountedObject *GameInterface::only()
 
 // Whether an object is a friend's of a part's player, an enemy's or a
 // neutral player's
-static __forceinline int its_friend(PlayerPart *part, MapObject *object)
+static inline int its_friend(PlayerPart *part, MapObject *object)
 {
     return part->is_friend(object->player_part());
 }
-static __forceinline int its_enemy(PlayerPart *part, MapObject *object)
+static inline int its_enemy(PlayerPart *part, MapObject *object)
 {
     return part->is_enemy(object->player_part());
 }
-static __forceinline int its_neutral(PlayerPart *part, MapObject *object)
+static inline int its_neutral(PlayerPart *part, MapObject *object)
 {
     return part->is_neutral(object->player_part());
 }
 
 // Whether a kind is one of two
-static __forceinline int either(int kind, int one, int other)
+static inline int either(int kind, int one, int other)
 {
     return kind == one || kind == other;
 }
@@ -656,13 +656,13 @@ static __forceinline int either(int kind, int one, int other)
             index = whole;                                                      \
     }
 // The number that says of a unit's kind bit 8 of its values, in the lowest bit
-static __forceinline int plain(MapObject *object)
+static inline int plain(MapObject *object)
 {
     return !(object->entry_values[0x98 / 4] & 0x100);
 }
 
 // How far an object is from a point, near enough
-static __forceinline int far_from(MapObject *from, int x, int y)
+static inline int far_from(MapObject *from, int x, int y)
 {
     int down = from->position.y - y;
     if (down < 0)
@@ -677,7 +677,7 @@ static __forceinline int far_from(MapObject *from, int x, int y)
 extern "C" int g_orders_within_reach;
 
 // The building of its own that's the only thing selected, or 0
-__forceinline CActive *GameInterface::own_building()
+inline CActive *GameInterface::own_building()
 {
     CActive *building = (CActive *)only();
     if (building && is_kind(building, OBJECT_BUILDING)) {
@@ -906,7 +906,7 @@ extern "C" BYTE g_cursor_over_object_statics;
             building_tip->close_tip();                                          \
         clear(building_tip);                                                    \
     }
-static __forceinline void clear_called(BuildingTip *&slot)
+static inline void clear_called(BuildingTip *&slot)
 {
     BuildingTip *none = 0;
     if (slot)
@@ -926,13 +926,13 @@ static __forceinline void clear_called(BuildingTip *&slot)
         else if (is_kind(selected, OBJECT_BUILDING))                                    \
             number = number + (0x1d << shift);                                  \
     }
-static __forceinline int has(PlayerPart *part, MapObject *object)
+static inline int has(PlayerPart *part, MapObject *object)
 {
     return part == object->player_part();
 }
 
 // The same as only(), with branches, and with its first look inline
-static __forceinline CountedObject *only_one(GameInterface *game)
+static inline CountedObject *only_one(GameInterface *game)
 {
     if (live(&game->selected[game->level_index])) {
         int i = -1;
@@ -943,7 +943,7 @@ static __forceinline CountedObject *only_one(GameInterface *game)
     }
     return 0;
 }
-static __forceinline CountedObject *only_inline(GameInterface *game)
+static inline CountedObject *only_inline(GameInterface *game)
 {
     if (any(&game->selected[game->level_index])) {
         int i = -1;
@@ -954,7 +954,7 @@ static __forceinline CountedObject *only_inline(GameInterface *game)
     }
     return 0;
 }
-static __forceinline int live_inline(ListSlot *slot)
+static inline int live_inline(ListSlot *slot)
 {
     if (slot->array) {
         int i = -1;
@@ -980,7 +980,7 @@ int GameInterface::cursor_over_tile(int x, int y)
     return (clicked_cursor << 24) + number;
 }
 
-static __forceinline BuildingTip *construct(BuildingTip *tip)
+static inline BuildingTip *construct(BuildingTip *tip)
 {
     tip->construct();
     tip->building_name.buffer = 0;
@@ -988,7 +988,7 @@ static __forceinline BuildingTip *construct(BuildingTip *tip)
     set_vftable(tip, &BuildingTip::vftable);
     return tip;
 }
-static __forceinline BuildingTip *make_tip()
+static inline BuildingTip *make_tip()
 {
     BuildingTip *tip = (BuildingTip *)allocate_cleared(sizeof(BuildingTip));
     return tip ? construct(tip) : 0;
@@ -996,7 +996,7 @@ static __forceinline BuildingTip *make_tip()
 
 // A string let go of, its count read again after it's written, and one set
 // to a new empty one (as in src/pages.cpp)
-static __forceinline void drop_text(WideText &text)
+static inline void drop_text(WideText &text)
 {
     WideText::Buffer *buffer = text.buffer;
     if (buffer) {
@@ -1005,7 +1005,7 @@ static __forceinline void drop_text(WideText &text)
             deallocate(buffer);
     }
 }
-static __forceinline void empty_text(WideText &text)
+static inline void empty_text(WideText &text)
 {
     WideText empty;
     empty.init();
@@ -1016,7 +1016,7 @@ static __forceinline void empty_text(WideText &text)
 }
 
 // An entry's name in the player's language, by its id, or an empty text
-static __forceinline void name_of(int id, WideText &name)
+static inline void name_of(int id, WideText &name)
 {
     if ((id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count) {
         ByteText key;
@@ -1031,7 +1031,7 @@ static __forceinline void name_of(int id, WideText &name)
 }
 
 // Whether the mouse has stayed near where it was
-static __forceinline int apart(int first, int second)
+static inline int apart(int first, int second)
 {
     int apart = first - second;
     if (apart < 0)
@@ -1107,7 +1107,7 @@ int GameInterface::cursor_over_object(MapObject *object)
 // --- the mouse --------------------------------------------------------------
 
 // A command of the type given, without parameters
-static __forceinline void give(GameInterface *game, WORD type)
+static inline void give(GameInterface *game, WORD type)
 {
     UnitCommand *command = make_command(type);
     game->give_command(command, 0);
@@ -1155,7 +1155,7 @@ void GameInterface::give_up_mouse_action(int orders)
 }
 
 // Whether any tile of a cell is shown, by cell_corner_bits
-static __forceinline int shown(int x, int y)
+static inline int shown(int x, int y)
 {
     int left = x * 4;
     for (int j = y * 4; j <= y * 4 + 3; j++)
@@ -1166,7 +1166,7 @@ static __forceinline int shown(int x, int y)
 }
 
 // Whether an object is among those GameInterface::select_like is asked for
-static __forceinline int fits(CActive *object, BYTE by, unsigned chassis, unsigned first)
+static inline int fits(CActive *object, BYTE by, unsigned chassis, unsigned first)
 {
     switch (by) {
     case 0:
@@ -1428,12 +1428,12 @@ struct CursorOrders {
     WORD over_object;                   // over an object
 };
 extern "C" const CursorOrders g_orders_by_cursor[48];
-extern "C" CommandType *__stdcall command_type_of(int type);    // a command's entry
+extern "C" CommandType *command_type_of(int type);              // a command's entry
 extern "C" int g_extended_selection_key_place;  // the place of the command 0xa2, held down to go on
                                         // putting the same building
 
 // How long the cursor shows an order was given, by the order
-static __forceinline int shown_for(int type)
+static inline int shown_for(int type)
 {
     switch (type) {
     case 7:
@@ -1453,7 +1453,7 @@ static __forceinline int shown_for(int type)
     (first->player_part() && bit_of(first->player_part()) != bit_of(part))
 
 // The tile a position is on, and its layer
-static __forceinline void tile_of(Position &tile, const Position &position)
+static inline void tile_of(Position &tile, const Position &position)
 {
     Position at(&position);
     at.x >>= 8;
@@ -1464,7 +1464,7 @@ static __forceinline void tile_of(Position &tile, const Position &position)
 
 // Whether an order can be given in a layer, by its entry's field_5: 3 in
 // both, 1 above ground, 2 underground
-static __forceinline int fits_layer(int where, int layer)
+static inline int fits_layer(int where, int layer)
 {
     return where == 3 || where == 1 && layer == 0 || where == 2 && layer == 1;
 }
@@ -1592,7 +1592,7 @@ void GameInterface::hide_mouse_marks()
 }
 
 // The same, inline
-static __forceinline void leave(GameInterface *game)
+static inline void leave(GameInterface *game)
 {
     game->is_putting_building = 0;
     game->has_building_to_order = 0;
@@ -1610,7 +1610,7 @@ static __forceinline void leave(GameInterface *game)
 }
 
 // Whether a command can be given in a layer, by its entry
-static __forceinline int allowed(int number, int layer)
+static inline int allowed(int number, int layer)
 {
     CommandType *entry = command_type_of(number);
     return fits_layer(entry->layers, layer);
@@ -1730,7 +1730,7 @@ void GameInterface::order_building_put()
 
 // Whether another of the building just put is held: for the Lunar Corporation
 // while the key for it's down, and for the others while recording_state is set
-__forceinline int GameInterface::more()
+inline int GameInterface::more()
 {
     if (part->player->race != RACE_LC)
         return recording_state != 0;
@@ -1827,7 +1827,7 @@ int GameInterface::right_clicked_on_map(const Position *position, int a)
 }
 
 // The panel's first tab chosen again
-static __forceinline void first_tab(GameInterface *game)
+static inline void first_tab(GameInterface *game)
 {
     if (g_interface_switch_to_selection_tab_on_dbl_click && game->selection_page && g_panels_shown & 0x10)
         game->show_tab(game->page_tabs[0]);
@@ -1858,14 +1858,14 @@ int GameInterface::double_clicked_on_map(const Position *position, int b)
 // --- the groups buildings' vehicles go to -----------------------------------
 
 // A building's place among those with groups, and a kind's among one's
-static __forceinline int place_of(const GameInterface *game, CountedObject *building)
+static inline int place_of(const GameInterface *game, CountedObject *building)
 {
     for (int i = 0; i < game->building_groups.count; i++)
         if (building == *&game->building_groups.elements[i].building)
             return i;
     return -1;
 }
-static __forceinline int entry_of(const BuildingGroups *building, int kind)
+static inline int entry_of(const BuildingGroups *building, int kind)
 {
     for (int i = 0; i < building->group_buttons.count; i++) {
         GroupButton entry = building->group_buttons.elements[i];
@@ -1946,10 +1946,10 @@ int GameInterface::set_group_for_made(int group)
     return 1;
 }
 
-extern "C" int __stdcall show_surface_in_view(int level, int view, int again);  // a level shown in a view
+extern "C" int show_surface_in_view(int level, int view, int again);            // a level shown in a view
 
 // Whether an object is the one selected, by itself
-static __forceinline int selected_alone(GameInterface *game, CountedObject *object)
+static inline int selected_alone(GameInterface *game, CountedObject *object)
 {
     int i = -1;
     if (!List<ByDestructor>::next_live(game->selected[game->level_index].array, i))

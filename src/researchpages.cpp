@@ -15,21 +15,21 @@ extern "C" int g_ticks_a_second;        // ticks to a second of the times shown
 extern "C" BYTE g_refresh_lab_page_statics, g_research_time_text_statics, g_queue_state_text_statics;
 
 // A distance, near enough: the longer side and half the shorter
-static __forceinline int distance(int x, int y)
+static inline int distance(int x, int y)
 {
     return x < y ? x / 2 + y : y / 2 + x;
 }
 
 // An array emptied, its room kept
 template <class A>
-static __forceinline void empty(A &array)
+static inline void empty(A &array)
 {
     if (array.count > 0)
         array.count = 0;
 }
 
 // MFC's Copy, inline
-static __forceinline void copy_words(NumberArray &to, const NumberArray &from)
+static inline void copy_words(NumberArray &to, const NumberArray &from)
 {
     to.set_size_called(from.count, -1, 1);
     int *out = to.elements;
@@ -39,7 +39,7 @@ static __forceinline void copy_words(NumberArray &to, const NumberArray &from)
 }
 
 // And a queue's (ResearchQueue::copy with this loop's test)
-static __forceinline void copy_queue(ResearchQueue &to, const ResearchQueue &from)
+static inline void copy_queue(ResearchQueue &to, const ResearchQueue &from)
 {
     to.set_size(from.count, -1, 1);
     ResearchQueueEntry *out = to.elements;
@@ -188,17 +188,17 @@ void LabPage::hold_item(int line)
 extern "C" NumberArray g_shown_research_items;  // LabPage::refresh's, kept between its calls: the items
 extern "C" ResearchQueue g_shown_research_queue;  // and the queue's entries
 
-extern "C" void __cdecl destruct_shown_research_queue()
+extern "C" void destruct_shown_research_queue()
 {
     destroy_array(g_shown_research_queue, &ResearchQueueBase::vftable);
 }
 
-extern "C" void __cdecl destruct_shown_research_items()
+extern "C" void destruct_shown_research_items()
 {
     destroy_array(g_shown_research_items, &NumberArrayBase::vftable);
 }
 
-__forceinline void LabPage::items_of_kind(NumberArray *out, int kind)
+inline void LabPage::items_of_kind(NumberArray *out, int kind)
 {
     SortedNumberArray *items = g_interface->get_part()->get_open_items();
     empty(*out);
@@ -210,7 +210,7 @@ __forceinline void LabPage::items_of_kind(NumberArray *out, int kind)
     }
 }
 
-__forceinline void LabPage::queue_of_kind(ResearchQueue *out, int kind)
+inline void LabPage::queue_of_kind(ResearchQueue *out, int kind)
 {
     ResearchQueue *queue = g_interface->get_part()->get_research_queue();
     empty(*out);
@@ -271,7 +271,7 @@ void LabPage::refresh(int all)
     empty(g_shown_research_queue);
 }
 
-extern "C" int __stdcall find_in_queue(int item, const ResearchQueue *queue)
+extern "C" int find_in_queue(int item, const ResearchQueue *queue)
 {
     for (int i = 0; i < queue->count; i++) {
         if (item == queue->elements[i].item_index)
@@ -324,7 +324,7 @@ STATIC_TEXT(g_researches_time_min_sec_text, destruct_researches_time_min_sec_tex
 STATIC_TEXT(g_researches_time_min_text, destruct_researches_time_min_text)
 
 // A time, in minutes and seconds; it returns the seconds
-extern "C" int __stdcall research_time_text(int time, int seconds, WideText *out)
+extern "C" int research_time_text(int time, int seconds, WideText *out)
 {
     time /= g_ticks_a_second;
     if (time < 60) {
@@ -351,7 +351,7 @@ STATIC_TEXT(g_research_status_paused_text, destruct_research_status_paused_text)
 STATIC_TEXT(g_research_status_researching_text, destruct_research_status_researching_text)
 
 // A string let go of and another shared, its count written once
-static __forceinline void take_text(WideText *to, const WideText &from)
+static inline void take_text(WideText *to, const WideText &from)
 {
     WideText::Buffer *buffer = to->buffer;
     if (buffer && --buffer->references == 0)
@@ -361,7 +361,7 @@ static __forceinline void take_text(WideText *to, const WideText &from)
 }
 
 // What an entry of the queue is doing, by its +4
-extern "C" void __stdcall queue_state_text(int state, WideText *out)
+extern "C" void queue_state_text(int state, WideText *out)
 {
     switch (state) {
     case 0:
@@ -391,15 +391,15 @@ extern "C" int g_line_margin;           // the space around a line's controls
 static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
 extern "C" BYTE g_make_lab_page_statics;
 
-// How high a line is, with that space (__stdcall)
-extern "C" int __stdcall lab_line_height(Dialog *window);
+// How high a line is, with that space
+extern "C" int lab_line_height(Dialog *window);
 
 STATIC_TEXT(g_tab_chassis_text, destruct_tab_chassis_text)
 STATIC_TEXT(g_tab_weapon_text, destruct_tab_weapon_text)
 STATIC_TEXT(g_tab_ammo_text, destruct_tab_ammo_text)
 STATIC_TEXT(g_tab_special_text, destruct_tab_special_text)
 
-static __forceinline void drop(WideText &text)
+static inline void drop(WideText &text)
 {
     WideText::Buffer *buffer = text.buffer;
     if (buffer && --buffer->references == 0)

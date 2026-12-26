@@ -26,29 +26,29 @@ enum {
 extern "C" const char g_number_format[];  // %d
 extern "C" BYTE g_left_shift_key;       // bit 7: the left shift key is down
 extern "C" BYTE g_mouse_buttons;        // bits: the mouse's buttons down
-extern "C" void __stdcall clear_things(int left, int top, int right, int bottom);
-extern "C" void __stdcall remove_scenery_at(int x, int y);
+extern "C" void clear_things(int left, int top, int right, int bottom);
+extern "C" void remove_scenery_at(int x, int y);
 
-extern "C" int __stdcall dig_tunnel(WORD x, WORD y, WORD to_x, WORD to_y, int look);
-extern "C" int __stdcall dig_narrow_tunnel(WORD x, WORD y, WORD to_x, WORD to_y, int look);
+extern "C" int dig_tunnel(WORD x, WORD y, WORD to_x, WORD to_y, int look);
+extern "C" int dig_narrow_tunnel(WORD x, WORD y, WORD to_x, WORD to_y, int look);
 
-extern "C" int __stdcall redraw_level(Level *level, int what);
-extern "C" void __stdcall show_map(int shown);
-extern "C" void __stdcall show_selection_panel(int shown);
-extern "C" void __stdcall show_other_views(int shown);
+extern "C" int redraw_level(Level *level, int what);
+extern "C" void show_map(int shown);
+extern "C" void show_selection_panel(int shown);
+extern "C" void show_other_views(int shown);
 
 extern "C" unsigned g_panels_shown;     // bits: what of the interface is shown
 
 const BYTE KEY_DOWN = 0x80;
 
 // Whether the key held down with a command's is: none of the six if it has none
-static __forceinline int held_with(int key)
+static inline int held_with(int key)
 {
     return key ? g_keyboard[key] & KEY_DOWN : !dialog_command_key();
 }
 
 // The panel's page of a mode shown
-__forceinline void MapEditor::show_page(int page)
+inline void MapEditor::show_page(int page)
 {
     ((TabControl *)child(g_selection_panel, 0x210d))->show_page(page);
     show_page_called(pages[page], page);

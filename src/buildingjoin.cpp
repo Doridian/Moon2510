@@ -17,12 +17,12 @@
 #include "buildingpoints.h"
 #include "footprint.h"
 
-extern "C" void *__stdcall allocate_link_beam(unsigned size);
+extern "C" void *allocate_link_beam(unsigned size);
 extern "C" int g_ticks_a_second;            // ticks a second (20)
 extern "C" const CursorTable::Values g_no_cursors;
 
 // The ticks until a weapon has all the ammunition it waits for
-static __forceinline int ticks_to_load(const Weapon *weapon)
+static inline int ticks_to_load(const Weapon *weapon)
 {
     if (weapon->ammunition >= weapon->ammunition_to_wait_for)
         return weapon->loading_ticks;
@@ -35,7 +35,7 @@ static __forceinline int ticks_to_load(const Weapon *weapon)
 // An array of positions a function keeps from one call to the next: made at
 // its first call, given back as the program ends
 struct KeptPositions : public Room<PositionArray> {
-    __forceinline KeptPositions()
+    inline KeptPositions()
     {
         PositionArray *array = operator->();
         array->elements = 0;
@@ -44,7 +44,7 @@ struct KeptPositions : public Room<PositionArray> {
         array->count = 0;
         set_vftable(array, &PositionArray::vftable);
     }
-    __forceinline ~KeptPositions()
+    inline ~KeptPositions()
     {
         PositionArray *array = operator->();
         set_vftable(array, &PositionArrayBase::vftable);
@@ -54,7 +54,7 @@ struct KeptPositions : public Room<PositionArray> {
         }
         set_vftable(array, &ArrayRoot::vftable);
     }
-    __forceinline void empty()
+    inline void empty()
     {
         if (operator->()->count > 0)
             operator->()->count = 0;
@@ -63,7 +63,7 @@ struct KeptPositions : public Room<PositionArray> {
 
 // The buildings of a list that are on and wait for a source, within its reach:
 // what they need, summed
-static __forceinline int waiting_need(Building *source, ObjectArray **buildings, int need)
+static inline int waiting_need(Building *source, ObjectArray **buildings, int need)
 {
     int i = -1;
     while (List<ByDestructor>::next_live(*buildings, i)) {
@@ -78,7 +78,7 @@ static __forceinline int waiting_need(Building *source, ObjectArray **buildings,
 // --- the tiles between two --------------------------------------------------
 
 // The tiles on the line between two, each once
-extern "C" void __stdcall tiles_on_line(PositionArray *tiles, PositionArgument from, PositionArgument to)
+extern "C" void tiles_on_line(PositionArray *tiles, PositionArgument from, PositionArgument to)
 {
     int first = 1;
     if (tiles->count > 0)
@@ -185,9 +185,9 @@ int Building::join_crosses_door_tile(Building *other)
 }
 
 // A line from the further down of two buildings' tiles to the other
-static __forceinline void line_between(KeptPositions &tiles, Building *building,
-                                       Building *other, Position &from,
-                                       Position &to)
+static inline void line_between(KeptPositions &tiles, Building *building,
+                                Building *other, Position &from,
+                                Position &to)
 {
     if (TILE_KEY(building->position.x, building->position.y)
         > TILE_KEY(other->position.x, other->position.y)) {
@@ -204,8 +204,8 @@ static __forceinline void line_between(KeptPositions &tiles, Building *building,
     tiles_on_line((PositionArray *)tiles.words, by_value(from), by_value(to));
 }
 
-static __forceinline void line_between(KeptPositions &tiles, Building *building,
-                                       Building *other)
+static inline void line_between(KeptPositions &tiles, Building *building,
+                                Building *other)
 {
     Position from(0, 0, 0);
     Position to(0, 0, 0);
@@ -215,7 +215,7 @@ static __forceinline void line_between(KeptPositions &tiles, Building *building,
 // The ground shut to those that would cross a side or a corner of a tile
 // opened again: the sides 0 to 3 (the top, the right, the bottom, the left),
 // the corners 4 to 7
-static __forceinline void open_side(int x, int y, int layer, int side)
+static inline void open_side(int x, int y, int layer, int side)
 {
     int column = side == 1 || side == 6 ? x + 1 : x;
     if (side == 7)
@@ -225,7 +225,7 @@ static __forceinline void open_side(int x, int y, int layer, int side)
 }
 
 // The corner that the line crosses from a tile to the one before
-static __forceinline void open_corner(KeptPositions &tiles, int i, int layer)
+static inline void open_corner(KeptPositions &tiles, int i, int layer)
 {
     const Position *tile = &tiles->elements[i];
     if (tile[0].x == tile[-1].x || tile[0].y == tile[-1].y)
@@ -273,8 +273,8 @@ void Building::open_joined_lines()
 #define TILE(i) tiles->elements[i].x, tiles->elements[i].y
 
 // A vehicle beside a tile that steps to it, held
-static __forceinline void find_coming(Held<CountedObject> &found, Held<Vehicle> &coming,
-                                      KeptPositions &tiles, int i, int layer)
+static inline void find_coming(Held<CountedObject> &found, Held<Vehicle> &coming,
+                               KeptPositions &tiles, int i, int layer)
 {
     const Position *tile = &tiles->elements[i];
     int left = tile->x - 1;
@@ -292,7 +292,7 @@ static __forceinline void find_coming(Held<CountedObject> &found, Held<Vehicle> 
 }
 
 // What is on a cell for the pathfinder, by layer: 1 a vehicle on its way
-static __forceinline int standing(int layer, int x, int y)
+static inline int standing(int layer, int x, int y)
 {
     return g_tiles[y][x] >> (layer * 3 + 12) & 7;
 }
@@ -336,7 +336,7 @@ int Building::hit_what_stands_in_join(int index)
 }
 
 // Whether an object on the line between two keeps them from being joined
-__forceinline int Building::keeps_apart(CActive *object)
+inline int Building::keeps_apart(CActive *object)
 {
     if (IS_A(object, OBJECT_BUILDING)
         && ((Building *)object)->building_kind != BUILDING_WALL
@@ -369,7 +369,7 @@ int Building::is_join_blocked(Building *other)
 }
 
 // The beams between it and another gone
-static __forceinline void end_beams(BuildingArray *&list)
+static inline void end_beams(BuildingArray *&list)
 {
     int i = -1;
     while (List<Inline>::next_live(list, i)) {
@@ -490,7 +490,7 @@ void Building::switch_join(Building *other, int on, int flags_only)
 }
 
 // The cells of the grid that a tile is in, and is beside
-extern "C" int __stdcall is_access_tile_of_any(int x, int y, int layer, const RECT *edges)
+extern "C" int is_access_tile_of_any(int x, int y, int layer, const RECT *edges)
 {
     static KeptPositions cells;
     Held<MapObject> object(0, 0);
@@ -557,7 +557,7 @@ void Building::keep_join_beam(CountedObject *object, Building *other)
 // --- the points before its doors --------------------------------------------
 
 // The buildings that have points before their doors, by kind
-static __forceinline int has_doors(const BuildingValues *values)
+static inline int has_doors(const BuildingValues *values)
 {
     int kind = values->kind;
     if (kind == BUILDING_FACTORY || kind == BUILDING_FACTORY_LC || kind == BUILDING_BASE
@@ -654,7 +654,7 @@ void Building::next_exit_point(Position *point, int *direction, int slot)
 
 // --- what it makes ----------------------------------------------------------
 
-static __forceinline int last_of(const NumberArray *ids, int id)
+static inline int last_of(const NumberArray *ids, int id)
 {
     if (ids->count <= 0)
         return -1;

@@ -17,7 +17,7 @@
 #include "optionpages.h"
 #include "template.h"
 
-extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
 
 extern "C" Dialog *g_main_menu_dialog;
 
@@ -290,7 +290,7 @@ static void show_menu(int shown)
         g_main_menu_dialog->show_window(shown);
 }
 
-static int __stdcall menu_options_message(Dialog *window, unsigned message, int id, int param)
+static int menu_options_message(Dialog *window, unsigned message, int id, int param)
 {
     if (message == TOLD_CLOSED)
         show_menu(1);

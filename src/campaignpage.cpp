@@ -6,9 +6,9 @@
 struct Menu { BYTE field_0, page; };    // the menu's page, in the second byte
 extern "C" Menu g_panels_shown;
 
-extern "C" int __stdcall start_campaign_by_name(const char *file);  // a campaign started
-extern "C" int __stdcall show_menu_page(int menu);
-extern "C" int __stdcall campaign_page_procedure(Dialog *window, unsigned message, int a, int b);
+extern "C" int start_campaign_by_name(const char *file);            // a campaign started
+extern "C" int show_menu_page(int menu);
+extern "C" int campaign_page_procedure(Dialog *window, unsigned message, int a, int b);
 
 CampaignsDialog *CampaignsDialog::construct()
 {
@@ -40,7 +40,7 @@ CampaignsDialog *CampaignsDialog::own_deleting_destructor(unsigned flags)
 }
 
 // The picture behind closed, if it's open, and let go of
-static __forceinline void close_picture(CampaignsDialog *dialog)
+static inline void close_picture(CampaignsDialog *dialog)
 {
     if (dialog->background && dialog->background->is_window_open())
         dialog->background->close(-1);
@@ -52,16 +52,16 @@ static __forceinline void close_picture(CampaignsDialog *dialog)
 
 // Strings copied (MFC's Copy)
 template <class Strings>
-static __forceinline void copy_strings(Strings &to, const Strings &from)
+static inline void copy_strings(Strings &to, const Strings &from)
 {
     ((ByteTextArrayInUse &)to).set_size(from.count, -1, 1);
     copy_strings_called((ByteText *)to.elements, (const ByteText *)from.elements, from.count);
 }
 
 // The page of these campaigns, over a picture
-extern "C" Dialog *__stdcall open_campaigns_dialog(ByteTextArrayBase *files, WideTextList *titles,
-                                                   WideTextList *descriptions, int campaigns,
-                                                   BackgroundWindow *background)
+extern "C" Dialog *open_campaigns_dialog(ByteTextArrayBase *files, WideTextList *titles,
+                                         WideTextList *descriptions, int campaigns,
+                                         BackgroundWindow *background)
 {
     CampaignsDialog *dialog = (CampaignsDialog *)allocate_cleared(sizeof(CampaignsDialog));
     dialog = dialog ? dialog->construct() : 0;
@@ -96,7 +96,7 @@ int CampaignsDialog::own_class_bits()
 }
 
 // The line that's selected chosen, and the page closed
-static __forceinline int choose(CampaignsDialog *dialog)
+static inline int choose(CampaignsDialog *dialog)
 {
     int line = ((ListControl *)dialog->control(0x593))->selection();
     if (line == -1)
@@ -106,7 +106,7 @@ static __forceinline int choose(CampaignsDialog *dialog)
     return 1;
 }
 
-extern "C" int __stdcall campaign_page_procedure(Dialog *window, unsigned message, int a, int b)
+extern "C" int campaign_page_procedure(Dialog *window, unsigned message, int a, int b)
 {
     CampaignsDialog *dialog = (CampaignsDialog *)window;
     switch (message) {

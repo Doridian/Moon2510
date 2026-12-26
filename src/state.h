@@ -26,25 +26,25 @@ extern "C" int g_artefact_respawn_divide;
 extern "C" int g_research_divisor;
 extern "C" int g_research_cost_divisor;
 
-extern "C" int __stdcall run_tick_thread(int run);  // the tick thread stopped (0), or started
-extern "C" void __stdcall set_tick_rate(int rate);
-extern "C" void __stdcall set_frame_rates(int rate, int second);
+extern "C" int run_tick_thread(int run);            // the tick thread stopped (0), or started
+extern "C" void set_tick_rate(int rate);
+extern "C" void set_frame_rates(int rate, int second);
 extern "C" void FUN_004142a0();
 extern "C" void forget_objects_by_number();
 extern "C" void write_player_file();
 extern "C" int forget_campaign();
-extern "C" void __stdcall clear_banner(Player *player);
-extern "C" void __stdcall set_race_banner(Player *player);
+extern "C" void clear_banner(Player *player);
+extern "C" void set_race_banner(Player *player);
 extern "C" void free_level_meshes();
 extern "C" void forget_camera_objects();
-extern "C" int __stdcall make_level_cameras(Level *level);
-extern "C" void __stdcall level_closed_in_views(Level *level);
-extern "C" int __stdcall set_up_views(int state, int make);
-extern "C" void __stdcall state_changes(int state);
+extern "C" int make_level_cameras(Level *level);
+extern "C" void level_closed_in_views(Level *level);
+extern "C" int set_up_views(int state, int make);
+extern "C" void state_changes(int state);
 
 // A handle that closes itself
 struct OwnedHandle {
-    __forceinline void close()
+    inline void close()
     {
         HANDLE handle = this->handle;
         if (handle) {
@@ -59,7 +59,7 @@ struct OwnedHandle {
 
 extern "C" OwnedHandle g_not_paused_event;
 
-static __forceinline void destroy_game()
+static inline void destroy_game()
 {
     if (g_interface) {
         g_interface->deleting_destructor(1);
@@ -76,7 +76,7 @@ enum {
 };
 
 // Everything of a game destroyed
-static __forceinline void destroy_all(int calls)
+static inline void destroy_all(int calls)
 {
     write_player_file();
     forget_objects_by_number();
@@ -92,7 +92,7 @@ static __forceinline void destroy_all(int calls)
 }
 
 // The game's state entered: from 4 up, everything of a game destroyed
-static __forceinline void enter(int state, int calls)
+static inline void enter(int state, int calls)
 {
     if (state >= 4)
         destroy_all(calls);
@@ -110,7 +110,7 @@ static __forceinline void enter(int state, int calls)
     run_tick_thread(state <= 3);
 }
 
-static __forceinline void change(int state, int calls)
+static inline void change(int state, int calls)
 {
     if (g_game_state != state) {
         enter(state, calls);
@@ -119,7 +119,7 @@ static __forceinline void change(int state, int calls)
 }
 
 // No game
-static __forceinline void leave()
+static inline void leave()
 {
     if (g_game_state != 4) {
         enter_game_state(4);
@@ -128,7 +128,7 @@ static __forceinline void leave()
 }
 
 // Level::work_out_tiles for a level, or all of them until one returns 0
-static __forceinline int each_level(Level *level, int what)
+static inline int each_level(Level *level, int what)
 {
     Level *current = g_current_level;
     int done = 0;
@@ -147,7 +147,7 @@ static __forceinline int each_level(Level *level, int what)
 
 // A flat level of a size made in the surface's place; 0 if it couldn't be,
 // and the state is 4 then
-static __forceinline Level *flat_level(int width, int height, int calls)
+static inline Level *flat_level(int width, int height, int calls)
 {
     int state = g_game_state;
     destroy_level(0, 1);
@@ -168,7 +168,7 @@ static __forceinline Level *flat_level(int width, int height, int calls)
 }
 
 // A player told of the levels, and shown on the map view if none is
-static __forceinline void put_in(Player *player)
+static inline void put_in(Player *player)
 {
     set_race_banner(player);
     for (int i = 0; i < 4; i++)
@@ -179,7 +179,7 @@ static __forceinline void put_in(Player *player)
 }
 
 // How many levels there are
-static __forceinline int count_levels()
+static inline int count_levels()
 {
     int count = 0;
     for (int i = 0; i < 4; i++)
@@ -190,8 +190,8 @@ static __forceinline int count_levels()
 
 // A player made, by its number, and put in (by a call, or inline); 0 if it
 // couldn't be
-static __forceinline Player *make_player(int number, int colour, int race, int kind, int shown,
-                                         int c, const WCHAR *name, bool called)
+static inline Player *make_player(int number, int colour, int race, int kind, int shown,
+                                  int c, const WCHAR *name, bool called)
 {
     Player *player = (Player *)allocate_cleared(sizeof(Player));
     player = player ? player->construct() : 0;
@@ -207,7 +207,7 @@ static __forceinline Player *make_player(int number, int colour, int race, int k
 }
 
 // A game made for a player's part in a level
-static __forceinline GameInterface *make_game(Player *player, int level)
+static inline GameInterface *make_game(Player *player, int level)
 {
     GameInterface *game = (GameInterface *)allocate_cleared(sizeof(GameInterface));
     game = game ? game->construct() : 0;

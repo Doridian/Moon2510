@@ -17,7 +17,7 @@ class SortedNumberArrayBase { public: static const Vftable vftable; };
 
 // --- the elements -------------------------------------------------------------
 
-__forceinline void ObjectWithOrders::construct()
+inline void ObjectWithOrders::construct()
 {
     object = 0;
     weapons_supplied.elements = 0;
@@ -31,13 +31,13 @@ __forceinline void ObjectWithOrders::construct()
     since_tick = 0;
 }
 
-__forceinline void ObjectWithOrders::destroy()
+inline void ObjectWithOrders::destroy()
 {
     destruct_array(&weapons_supplied, &NumberArrayBase::vftable, weapons_supplied.elements);
     ::let_go(object);
 }
 
-__forceinline void ObjectWithOrders::let_go()
+inline void ObjectWithOrders::let_go()
 {
     set_vftable(&weapons_supplied, &NumberArrayBase::vftable);
     if (weapons_supplied.elements) {
@@ -54,13 +54,13 @@ struct LetGo_00439e30 {
     ObjectWithOrders element;
 };
 
-static __forceinline void destruct_elements(LetGo_00439e30 *elements, int count)
+static inline void destruct_elements(LetGo_00439e30 *elements, int count)
 {
     for (; count; count--, elements++)
         elements->element.let_go();
 }
 
-static __forceinline void construct_elements(ObjectWithOrders *elements, int count)
+static inline void construct_elements(ObjectWithOrders *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -68,13 +68,13 @@ static __forceinline void construct_elements(ObjectWithOrders *elements, int cou
             elements->construct();
 }
 
-static __forceinline void destruct_elements(ObjectWithOrders *elements, int count)
+static inline void destruct_elements(ObjectWithOrders *elements, int count)
 {
     for (; count; count--, elements++)
         elements->destroy();
 }
 
-static __forceinline void destruct_elements(HeldPair *elements, int count)
+static inline void destruct_elements(HeldPair *elements, int count)
 {
     for (; count; count--, elements++) {
         ::let_go(elements->supply_vehicle);
@@ -192,7 +192,7 @@ UnitArray *UnitArray::deleting_destructor(unsigned flags)
 
 // --- sizes ------------------------------------------------------------------------
 
-SortedNumberArray *SortedNumberArray::construct(int (__stdcall *order)(const int *element, int value))
+SortedNumberArray *SortedNumberArray::construct(int (*order)(const int *element, int value))
 {
     elements = 0;
     grow_by = 0;

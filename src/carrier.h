@@ -72,19 +72,19 @@ public:
     void get_target_tile(Position *out);
 
     // Whether it's in one of the states 0x1c to 0x20, and 0x24 to 0x28
-    __forceinline int takes()
+    inline int takes()
     {
         return action_state == 0x1c || action_state == 0x1d || action_state == 0x1e || action_state == 0x1f
             || action_state == 0x20;
     }
-    __forceinline int gives()
+    inline int gives()
     {
         return action_state == 0x24 || action_state == 0x25 || action_state == 0x26 || action_state == 0x27
             || action_state == 0x28;
     }
-    __forceinline void unreserve();     // no building reserved any more
-    __forceinline void reserve(Building *const &building);
-    __forceinline void turn_back();
+    inline void unreserve();            // no building reserved any more
+    inline void reserve(Building *const &building);
+    inline void turn_back();
 
     WorkingMount *carrying_mount;       // the mount it carries with (kind 0x402), held
     BYTE source_kind;                   // it takes from a building, 2: from the ground

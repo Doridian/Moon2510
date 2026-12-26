@@ -13,8 +13,8 @@
 
 extern "C" HINSTANCE g_instance;            // the texts' module
 
-extern "C" Level *__stdcall make_flat_level(int width, int height);
-extern "C" int __stdcall make_object_command(const char *text);
+extern "C" Level *make_flat_level(int width, int height);
+extern "C" int make_object_command(const char *text);
 
 // The resources' two parts of the file's name
 enum { NAME_DIRECTORY = 0x1400, NAME_FILE = 0x1405 };
@@ -40,7 +40,7 @@ const int VALUE_POINT_KIND = 0x1f;
 const int LINE_LENGTH = 0x104;
 
 // A line added to one of the lists
-static __forceinline void add_name(ByteTextArray &names, const char *line)
+static inline void add_name(ByteTextArray &names, const char *line)
 {
     ByteText name;
     name.make(line);
@@ -48,14 +48,14 @@ static __forceinline void add_name(ByteTextArray &names, const char *line)
     name.release();
 }
 
-static __forceinline ParameterValue *values_of(int entry)
+static inline ParameterValue *values_of(int entry)
 {
     return g_parameters.values_by_id(entry);
 }
 
 // Without what is not a letter or a digit at a line's end, and without spaces
 // at its start; and the first word of it
-static __forceinline void trim(char *line)
+static inline void trim(char *line)
 {
     int length = 0;
     while (line[length])
@@ -70,7 +70,7 @@ static __forceinline void trim(char *line)
         strcpy(line, line + spaces);
 }
 
-static __forceinline void take_word(char *word, const char *line)
+static inline void take_word(char *word, const char *line)
 {
     int i;
     for (i = 0; line[i] && line[i] != ' '; i++)
@@ -87,7 +87,7 @@ static __forceinline void take_word(char *word, const char *line)
     case 3: add_name(race_3_buildings, line); break;                           \
     }
 
-__forceinline void MapEditor::take_unit(const char *line, unsigned sort, int race)
+inline void MapEditor::take_unit(const char *line, unsigned sort, int race)
 {
     // The number at its name's end, by tens: which button it belongs to
     int button = atoi(line + strlen(line) - 2) / 10 - 1;
@@ -125,7 +125,7 @@ __forceinline void MapEditor::take_unit(const char *line, unsigned sort, int rac
 }
 
 // A line of the file: an entry's name, with what a unit has after it
-__forceinline void MapEditor::take_entry(const char *line)
+inline void MapEditor::take_entry(const char *line)
 {
     char name[0x100];
     take_word(name, line);
@@ -154,7 +154,7 @@ __forceinline void MapEditor::take_entry(const char *line)
         }
 }
 
-__forceinline void MapEditor::read_entries(IndexedFile &file)
+inline void MapEditor::read_entries(IndexedFile &file)
 {
     char text[256];
     ByteText directory, name, path;
@@ -187,7 +187,7 @@ __forceinline void MapEditor::read_entries(IndexedFile &file)
 
 // A level of its own whose inside is all of one kind of ground, its tiles at
 // random
-static __forceinline void make_random_level(int width, int height)
+static inline void make_random_level(int width, int height)
 {
     int corners[4] = {3, 3, 3, 3};
     make_flat_level(width, height);

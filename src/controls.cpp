@@ -47,7 +47,7 @@ int Control::make(unsigned flags, const RECT *rect, Look *look,
     return 1;
 }
 
-__forceinline void close_control(Control *control)
+inline void close_control(Control *control)
 {
     int captured;
     control->control_flags &= ~0x8000;
@@ -78,7 +78,7 @@ unsigned Control::enable(int enable)
     return was;
 }
 
-__forceinline int key_of(const WCHAR *text)
+inline int key_of(const WCHAR *text)
 {
     for (int i = 0; i < (int)lstrlenW(text) - 1; i++)
         if (text[i] == '&')
@@ -222,7 +222,7 @@ ButtonPart *ButtonPart::own_deleting_destructor(unsigned flags)
 
 // --- texts -------------------------------------------------------------------------------
 
-__forceinline void LabelledControl::construct_text()
+inline void LabelledControl::construct_text()
 {
     construct_control(this);
     keep_vftable(this, &Control::vftable);
@@ -231,9 +231,9 @@ __forceinline void LabelledControl::construct_text()
 }
 
 // make_labelled, inline
-__forceinline int LabelledControl::set_and_make(const WCHAR *text, unsigned flags, const RECT *rect,
-                                                Look *look, Window *window,
-                                                int id, unsigned where)
+inline int LabelledControl::set_and_make(const WCHAR *text, unsigned flags, const RECT *rect,
+                                         Look *look, Window *window,
+                                         int id, unsigned where)
 {
     label.assign(text);
     return make(flags, rect, look, window, id, where);
@@ -249,7 +249,7 @@ int LabelledControl::make_labelled(const WCHAR *text, unsigned flags, const RECT
 
 // How a text is set, of slot 12's bits: 4 and 8 where across, 1 and 2 where
 // down, 0x10 and 0x40 as field_64's bits 25 and 24 have it
-__forceinline unsigned set_as(DWORD bits)
+inline unsigned set_as(DWORD bits)
 {
     unsigned as = 0;
     if (!(bits & 0x40000000))
@@ -298,7 +298,7 @@ TextControl *TextControl::construct()
     return this;
 }
 
-__forceinline unsigned text_bits(unsigned style)
+inline unsigned text_bits(unsigned style)
 {
     unsigned bits = style & 0x200 ? 0x8000000 : 0x4000000;
     if ((style & 0xc) != 0xc) {
@@ -343,7 +343,7 @@ MessageText *MessageText::construct()
 
 // --- images ------------------------------------------------------------------------------
 
-__forceinline void destroy_image(ImageControl *image)
+inline void destroy_image(ImageControl *image)
 {
     keep_vftable(image, &ImageControl::vftable);
     if (image->texture)
@@ -547,7 +547,7 @@ Button *Button::construct()
 }
 
 // The place a dialog's resource has, in the window: in pixels
-__forceinline void place_in(RECT &place, unsigned style, Window *window)
+inline void place_in(RECT &place, unsigned style, Window *window)
 {
     if (!(style & 0x80000000)) {
         to_pixels(place);
@@ -556,8 +556,8 @@ __forceinline void place_in(RECT &place, unsigned style, Window *window)
 }
 
 // A part of the button's made and placed
-__forceinline void place_part(Button *button, int index, const RECT &place,
-                              Look *look)
+inline void place_part(Button *button, int index, const RECT &place,
+                       Look *look)
 {
     ButtonPart *part = new_part<ButtonPart>();
     if (button->button_parts[index])

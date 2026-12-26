@@ -2,7 +2,7 @@
 // entries, a free list, the entries made in blocks) and arrays as CArray.
 // These are the out-of-line pieces their inline code calls, MFC's helpers
 // by their code: the blocks (CPlex), the keys' hashes, and the elements'
-// construction, destruction and comparison (all __stdcall, as AFXAPI is).
+// construction, destruction and comparison (AFXAPI's).
 #ifndef E2150_COLLECTION_H
 #define E2150_COLLECTION_H
 
@@ -21,44 +21,44 @@ struct BlockLink {
 };
 
 // A new block of count entries of size bytes, linked first in the chain
-extern "C" BlockLink *__stdcall add_pool_block(BlockLink **chain, unsigned count,
-                                               unsigned size);
+extern "C" BlockLink *add_pool_block(BlockLink **chain, unsigned count,
+                                     unsigned size);
 
 // A GUID's hash: 33 times the hash so far plus each byte (the key by value)
-extern "C" unsigned __stdcall hash_guid(GUID key);
+extern "C" unsigned hash_guid(GUID key);
 
 // A text's hash, case blind (src/strings.cpp)
-extern "C" unsigned int __stdcall hash_ignoring_case(const char *key);
+extern "C" unsigned int hash_ignoring_case(const char *key);
 
 // Strings made empty, count of them: each a 0 pointer (ConstructElements)
-extern "C" void __stdcall construct_strings(ByteText *elements, int count);
+extern "C" void construct_strings(ByteText *elements, int count);
 
 // Strings let go of, count of them, each left 0 (DestructElements)
-extern "C" void __stdcall destruct_strings(ByteText *elements, int count);
+extern "C" void destruct_strings(ByteText *elements, int count);
 
 // The same functions for the strings of UTF-16: a string of either
 // kind lets go of its buffer in the same way
-static __forceinline void construct_strings(WideText *elements, int count)
+static inline void construct_strings(WideText *elements, int count)
 {
     construct_strings((ByteText *)elements, count);
 }
-static __forceinline void destruct_strings(WideText *elements, int count)
+static inline void destruct_strings(WideText *elements, int count)
 {
     destruct_strings((ByteText *)elements, count);
 }
 
 // Strings copied, count of them, each then sharing its buffer (CopyElements)
-extern "C" void __stdcall copy_strings_called(ByteText *to, const ByteText *from, int count);
+extern "C" void copy_strings_called(ByteText *to, const ByteText *from, int count);
 
 // Moves size bytes, which may overlap (the C runtime's memmove, by its code)
-extern "C" void *__cdecl move_bytes(void *to, const void *from, unsigned size);
+extern "C" void *move_bytes(void *to, const void *from, unsigned size);
 
 // Whether a string is the text, case blind (CompareElements; _stricmp)
-extern "C" BOOL __stdcall is_same_text(const ByteText *element, const char *const *key);
+extern "C" BOOL is_same_text(const ByteText *element, const char *const *key);
 
 // An array of strings with what the game does to one as a whole (0x14 bytes): a
 // text split at a character, sorted, copied
-class __declspec(novtable) ByteTextArray {
+class ByteTextArray {
 public:
     virtual unsigned class_bits();
     virtual int read(class Stream *stream);                     // read from a stream
@@ -78,13 +78,13 @@ public:
     ByteTextArray *assign(const ByteTextArray *other);          // made a copy; itself
 
     void destruct_called();             // the destructor, shared with the other string arrays
-    __forceinline void destruct();      // the same inline (src/index.h)
+    inline void destruct();             // the same inline (src/index.h)
 
     // The size; grow, unless -1, the step it grows by; release: all given
     // back when the size is 0 (shared with the other string arrays)
     void set_size(int size, int grow, int release);
 
-    __forceinline void construct()
+    inline void construct()
     {
         elements = 0;
         count = room = grow_by = 0;
@@ -92,7 +92,7 @@ public:
     }
 
     // MFC's Add, of a string made of the text
-    __forceinline void add(const char *text)
+    inline void add(const char *text)
     {
         int index = count;
         set_size(index + 1, -1, 1);
@@ -100,7 +100,7 @@ public:
     }
 
     // MFC's InsertAt, of a string made of the text for each
-    __forceinline void insert_at(int index, const char *text, int count)
+    inline void insert_at(int index, const char *text, int count)
     {
         if (index >= this->count) {
             set_size(index + count, -1, 1);

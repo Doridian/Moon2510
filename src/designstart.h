@@ -11,7 +11,7 @@ extern "C" void destruct_constructor_radio_chassis_in_designstart_text();
 extern "C" BYTE g_name_chassis_in_designstart_statics;
 
 // A design from nothing
-__forceinline void ConstructionDialog::start_design()
+inline void ConstructionDialog::start_design()
 {
     clear_design_shown();
     changes_record = 0;

@@ -19,7 +19,7 @@ extern "C" int g_mouse_position;        // where the mouse is, in eighths of a p
 extern "C" int g_mouse_position_y;
 
 // One of control_flags' bits set by one a dialog's resource has
-static __forceinline void take_bit(unsigned &bits, unsigned style, unsigned from, unsigned to)
+static inline void take_bit(unsigned &bits, unsigned style, unsigned from, unsigned to)
 {
     if (style & from)
         bits |= to;
@@ -130,7 +130,7 @@ int EditControl::own_text_scrolled()
 }
 
 // How far a step goes: a line, or a pixel where the text doesn't scroll
-__forceinline int EditControl::line_height()
+inline int EditControl::line_height()
 {
     int line = 1;
     if (has_scrolling_text()) {
@@ -228,7 +228,7 @@ int EditControl::own_right_pressed(int x, int y, int keys)
 }
 
 // A button released: the text no longer dragged, or the window told
-__forceinline int EditControl::let_go(int message, int x, int y, int keys)
+inline int EditControl::let_go(int message, int x, int y, int keys)
 {
     if (!(control_flags & EDIT_LINES))
         return send(message, MAKELONG(x, y));

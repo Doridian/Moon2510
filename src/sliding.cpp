@@ -11,7 +11,7 @@
 const DWORD SLIDING = 0xff000000;
 
 // What its look says of a kind, or 0 without
-__forceinline const int *says(Look *look, int kind)
+inline const int *says(Look *look, int kind)
 {
     HeldReference found;
     found.held = 0;
@@ -22,7 +22,7 @@ __forceinline const int *says(Look *look, int kind)
     return values;
 }
 
-__forceinline const int *says_called(Look *look, int kind)
+inline const int *says_called(Look *look, int kind)
 {
     HeldReference found;
     found.held = 0;
@@ -85,7 +85,7 @@ void Dialog::soft_slide_step(int *x, int *y, int across, int down)
 }
 
 // Slid out: hidden, or closed when it doesn't slide any more
-__forceinline void Dialog::hide()
+inline void Dialog::hide()
 {
     dialog_flags |= 0x4000;
     if (dialog_flags & 0x40000)
@@ -95,7 +95,7 @@ __forceinline void Dialog::hide()
 }
 
 // The slide over, and the window told, by message 0x14, if it's open
-__forceinline void Dialog::end()
+inline void Dialog::end()
 {
     dialog_flags &= ~SLIDING;
     dialog_flags &= ~0x2000;
@@ -163,7 +163,7 @@ void Dialog::step_slide_beside(Window *beside, int at_once, int across, int down
 }
 
 // The windows' own procedure
-extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param)
+extern "C" int default_dialog_procedure(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
     case WM_CHAR:

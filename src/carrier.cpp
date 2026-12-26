@@ -48,20 +48,20 @@ enum CarrierSource {
 };
 
 // Whether a thing on the ground is one that can be taken: its values' bit 5
-static __forceinline int is_load(CountedObject *const &object)
+static inline int is_load(CountedObject *const &object)
 {
     return IS_A(object, OBJECT_SCENERY)
         && ((MapObject *)object)->entry_values[0x54 / 4] & 0x20;
 }
 
 // Whether a mount is one that carries
-static __forceinline int is_carrying(MapObject *mount)
+static inline int is_carrying(MapObject *mount)
 {
     return (mount->class_bits() & 0x402) == 0x402;
 }
 
 // Whether two positions are on the same tile, in the same layer
-static __forceinline int same_tile(const Position &a, const Position &b)
+static inline int same_tile(const Position &a, const Position &b)
 {
     return (WORD)high_byte(a.x) == (WORD)high_byte(b.x)
         && (WORD)high_byte(a.y) == (WORD)high_byte(b.y)
@@ -69,18 +69,18 @@ static __forceinline int same_tile(const Position &a, const Position &b)
 }
 
 // Whether a held building is still there; forgotten if it isn't
-static __forceinline int is_there(Building *building)
+static inline int is_there(Building *building)
 {
     return building && building->flags & FLAG_EXISTS;
 }
 
 // Whether a building has a place for carriers
-static __forceinline int has_dock(Building *building)
+static inline int has_dock(Building *building)
 {
     return building->entry_values[VALUE_DOCKS] & 0x11;
 }
 
-__forceinline void CarrierVehicle::unreserve()
+inline void CarrierVehicle::unreserve()
 {
     if (has_reserved) {
         if (reserved_building)
@@ -90,7 +90,7 @@ __forceinline void CarrierVehicle::unreserve()
     }
 }
 
-__forceinline void CarrierVehicle::reserve(Building *const &building)
+inline void CarrierVehicle::reserve(Building *const &building)
 {
     unreserve();
     Building *old = reserved_building;
@@ -254,14 +254,14 @@ void CarrierVehicle::own_change_player(PlayerPart *part, int given)
 }
 
 // Nothing under way any more, and the action done
-static __forceinline void end_action(CarrierVehicle *carrier)
+static inline void end_action(CarrierVehicle *carrier)
 {
     carrier->set_gives_way(1);
     carrier->set_action_state(CARRIER_IDLE);
 }
 
 // A tick of the turn it began in place: whether it still turns
-static __forceinline int still_turns(CarrierVehicle *carrier)
+static inline int still_turns(CarrierVehicle *carrier)
 {
     if (carrier->tick_move())
         return 1;
@@ -274,7 +274,7 @@ static __forceinline int still_turns(CarrierVehicle *carrier)
 
 // It stands right: at a building it waits for a load, on the ground it reaches
 // for what lies there, if that's still there
-static __forceinline void begin_taking(CarrierVehicle *carrier)
+static inline void begin_taking(CarrierVehicle *carrier)
 {
     if (carrier->source_kind == TAKES_FROM_BUILDING) {
         carrier->set_action_state(CARRIER_WAIT_TO_TAKE);
@@ -290,7 +290,7 @@ static __forceinline void begin_taking(CarrierVehicle *carrier)
     }
 }
 
-static __forceinline void wait_for_load(CarrierVehicle *carrier)
+static inline void wait_for_load(CarrierVehicle *carrier)
 {
     if (!is_there(carrier->source_building)) {
         clear(carrier->source_building, g_null_object_carrier);
@@ -305,7 +305,7 @@ static __forceinline void wait_for_load(CarrierVehicle *carrier)
 }
 
 // The load into its mount, from the building or off the ground
-static __forceinline void take_load(CarrierVehicle *carrier)
+static inline void take_load(CarrierVehicle *carrier)
 {
     if (carrier->source_kind == TAKES_FROM_BUILDING) {
         carrier->unreserve();
@@ -329,7 +329,7 @@ static __forceinline void take_load(CarrierVehicle *carrier)
     carrier->set_action_state(CARRIER_DRAW_BACK_TAKING);
 }
 
-static __forceinline void wait_for_room(CarrierVehicle *carrier)
+static inline void wait_for_room(CarrierVehicle *carrier)
 {
     if (!is_there(carrier->receiving_building)) {
         clear(carrier->receiving_building, g_null_object_carrier);
@@ -343,7 +343,7 @@ static __forceinline void wait_for_room(CarrierVehicle *carrier)
     }
 }
 
-static __forceinline void give_load(CarrierVehicle *carrier)
+static inline void give_load(CarrierVehicle *carrier)
 {
     carrier->unreserve();
     if (is_there(carrier->receiving_building)) {
@@ -356,7 +356,7 @@ static __forceinline void give_load(CarrierVehicle *carrier)
 
 // Its mount is back: done, or the turn for the action that came meanwhile. done: the
 // state that's done after it, the one after that takes
-static __forceinline void end_drawing_back(CarrierVehicle *carrier, int done)
+static inline void end_drawing_back(CarrierVehicle *carrier, int done)
 {
     carrier->unreserve();
     if (carrier->action_state == done) {
@@ -457,7 +457,7 @@ void CarrierVehicle::own_take_up_action()
 }
 
 // Back out of it, or with nothing under way, done
-__forceinline void CarrierVehicle::turn_back()
+inline void CarrierVehicle::turn_back()
 {
     if (takes()) {
         carrying_mount->begin_drawing_load_back();

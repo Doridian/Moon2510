@@ -35,28 +35,28 @@ extern "C" const float g_sines[256];
 
 // What's laid at a tile, not held: one of the players' with the bits given
 // (src/ doesn't have it); the slot given takes it, held
-extern "C" int __stdcall mine_of_players_at(int x, int y, int layer, WORD players,
-                                            CountedObject **found);
+extern "C" int mine_of_players_at(int x, int y, int layer, WORD players,
+                                  CountedObject **found);
 // The tiles of a line between two points, added to a list or in its place
 // as src/points.cpp has it: one with a copying of its own
-extern "C" void __stdcall line_tiles(PositionArgument from, PositionArgument to, int a,
-                                     PositionArray *points);
+extern "C" void line_tiles(PositionArgument from, PositionArgument to, int a,
+                           PositionArray *points);
 
 // Random's step: 0 to 0x7fff
-static __forceinline int next_random()
+static inline int next_random()
 {
     g_random_state = g_random_state * 0x343fd + 0x269ec3;
     return (g_random_state >> 16) & 0x7fff;
 }
 
 // A player's friends and those of its other word, by bit
-static __forceinline WORD friends_of(PlayerPart *part)
+static inline WORD friends_of(PlayerPart *part)
 {
     return part->lent_view | part->friends;
 }
 
 // The positions made one by one, cleared
-static __forceinline void construct_elements(Position *elements, int count)
+static inline void construct_elements(Position *elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -64,7 +64,7 @@ static __forceinline void construct_elements(Position *elements, int count)
 }
 
 // A frame of the mesh's third animation, unless it hasn't that many
-static __forceinline void show_frame(MineLayer *unit, int frame)
+static inline void show_frame(MineLayer *unit, int frame)
 {
     if (frame < unit->mesh->frames(2))
         unit->animation_frames[2] = (BYTE)frame;
@@ -317,7 +317,7 @@ int MineLayer::own_tick_fall()
 
 // What's laid by its player's enemies at a point in front of it, or a little
 // to a side, hit
-static __forceinline int rounded(float value)
+static inline int rounded(float value)
 {
     int result;
     int *place = &result;
@@ -325,7 +325,7 @@ static __forceinline int rounded(float value)
     return result;
 }
 
-static __forceinline void hit_at(MineLayer *unit, int turn, float distance, int layer)
+static inline void hit_at(MineLayer *unit, int turn, float distance, int layer)
 {
     int across = rounded(g_sines[(BYTE)(unit->heading + turn)] * distance);
     int up = rounded(g_cosines[(BYTE)(unit->heading + turn)] * distance);
@@ -863,8 +863,8 @@ int MineLayer::get_next_tile(Position *point, int *direction)
 }
 
 // An effect at a point of its mesh, as it faces
-static __forceinline void show_at(MineLayer *unit, int slot, Position &position,
-                                  Position &point, BYTE *facing)
+static inline void show_at(MineLayer *unit, int slot, Position &position,
+                           Position &point, BYTE *facing)
 {
     if (unit->mesh->position_of_slot(slot, unit->heading, &point)) {
         position.x = unit->position.x + point.x;
@@ -957,7 +957,7 @@ int MineLayer::own_lay_by_chance(int x, int y, int z, int to_x, int to_y, int to
 }
 
 // The line's points are given 0 as their layer, then its own
-static __forceinline void line(PositionArray *points, int x, int y, int z, int to_x, int to_y)
+static inline void line(PositionArray *points, int x, int y, int z, int to_x, int to_y)
 {
     Position from(x, y, 0), to(to_x, to_y, 0);
     line_tiles(by_value(from), by_value(to), 1, points);

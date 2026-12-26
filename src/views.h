@@ -25,9 +25,9 @@ union ScreenState {
 // out, 6 for yes, and its owner's procedure gets message 0x113. The looks are
 // the window's and its text's, 0 for the usual ones. Its window, or 0
 // (src/dialogmade.cpp)
-extern "C" Dialog *__stdcall show_message_box(
+extern "C" Dialog *show_message_box(
     const WCHAR *text, unsigned kind,
-    int (__stdcall *procedure)(Dialog *window, unsigned message, int id, int param),
+    int (*procedure)(Dialog *window, unsigned message, int id, int param),
     int *out, Look *look, Look *text_look, int slides);
 
 // The level's map, scrolled (0x7c bytes; made by make_map_window): what it shows is
@@ -37,7 +37,7 @@ public:
     MapScroller *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
     int make_map_scroller(const RECT *rect, Dialog *window);        // made
     void set_texture(Texture *texture, int scale);          // another texture on it
-    __forceinline void cover(ImageControl *image);
+    inline void cover(ImageControl *image);
     int own_scroll_across(int value, int last);     // slot 54: scrolled across
     int own_scroll_down(int value, int last);       // slot 55: up or down
     int own_button_pressed(int x, int y, int keys);  // slots 22 and 24: a button pressed: it keeps
@@ -46,7 +46,7 @@ public:
     int own_left_released(int x, int y, int keys);  // slot 23: the left one released
 
     // A button released on it: whether it kept the mouse
-    __forceinline int captured();
+    inline int captured();
 
     static const Vftable vftable;
 
@@ -63,7 +63,7 @@ class BackgroundWindow : public Dialog {
 public:
     static const Vftable vftable;
 
-    __forceinline BackgroundWindow *construct();    // the constructor
+    inline BackgroundWindow *construct();           // the constructor
     BackgroundWindow *construct_called();  // the same, out of line
     BackgroundWindow *own_deleting_destructor(unsigned flags);  // the deleting destructor
     // Made: the image is that of a page's number, or of the other's (-1 for

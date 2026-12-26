@@ -13,7 +13,7 @@ CellArray *CellArray::construct_called()
 }
 
 // Whether a number is below another: the order an array of numbers is sorted in
-extern "C" int __stdcall is_number_below(const unsigned *a, unsigned b)
+extern "C" int is_number_below(const unsigned *a, unsigned b)
 {
     return *a < b;
 }
@@ -138,7 +138,7 @@ void ObjectArray::set_size(int size, int grow, int release)
     resize(this, *(EmptySlot **)&elements, size, grow, release);
 }
 
-extern "C" void __stdcall delete_object_array(ObjectArray **slot)
+extern "C" void delete_object_array(ObjectArray **slot)
 {
     if (*slot) {
         (*slot)->deleting_destructor(1);

@@ -24,7 +24,7 @@ class ProductionPanel;              // src/pages.h
 
 // The vtable stored as a constructor of the compiler's does it: kept in its
 // place among the stores around it
-__forceinline void keep_vftable(void *object, const Vftable *table)
+inline void keep_vftable(void *object, const Vftable *table)
 {
     *(const Vftable *volatile *)object = table;
 }
@@ -35,7 +35,7 @@ __forceinline void keep_vftable(void *object, const Vftable *table)
 class LookValues {
 public:
     int first_called();                 // the first, or -1 without any
-    __forceinline int first()
+    inline int first()
     {
         return values ? *values : -1;
     }
@@ -65,7 +65,7 @@ public:
     int piece_images[9];                // their images, or -1
 };
 
-__forceinline void HeldReference::let_go()
+inline void HeldReference::let_go()
 {
     if (held && --held->references == 0)
         held->deleting_destructor(1);
@@ -91,7 +91,7 @@ public:
     static const Vftable vftable;
 
     // One looked up, inline: the entry, or 0
-    __forceinline Entry *entry(WORD state)
+    inline Entry *entry(WORD state)
     {
         if (!buckets)
             return 0;
@@ -101,7 +101,7 @@ public:
         return 0;
     }
 
-    __forceinline int find(WORD state, HeldReference &out)
+    inline int find(WORD state, HeldReference &out)
     {
         Entry *found = entry(state);
         if (!found)
@@ -127,7 +127,7 @@ public:
     int read(class Stream *stream);
 
     // A piece of a state's, and what it says of a kind
-    __forceinline const RECT &piece(WORD state, int index)
+    inline const RECT &piece(WORD state, int index)
     {
         HeldReference found;
         found.held = 0;
@@ -137,7 +137,7 @@ public:
         return piece;
     }
     // The same with the look-up inline
-    __forceinline const RECT &held_piece(WORD state, int index)
+    inline const RECT &held_piece(WORD state, int index)
     {
         HeldReference found;
         found.held = 0;
@@ -146,7 +146,7 @@ public:
         found.let_go_called();
         return piece;
     }
-    __forceinline const RECT &found_piece_freed(WORD state, int index)  // let go by a call
+    inline const RECT &found_piece_freed(WORD state, int index)         // let go by a call
     {
         HeldReference found;
         found.held = 0;
@@ -157,7 +157,7 @@ public:
         return piece;
     }
     // What a state says of a kind
-    __forceinline const int *values(WORD state, int kind)
+    inline const int *values(WORD state, int kind)
     {
         HeldReference found;
         found.held = 0;
@@ -166,7 +166,7 @@ public:
         found.let_go();
         return values;
     }
-    __forceinline const int *called_values(WORD state, int kind)
+    inline const int *called_values(WORD state, int kind)
     {
         HeldReference found;
         found.held = 0;
@@ -176,7 +176,7 @@ public:
         return values;
     }
     // Both with the state looked up by a call and let go by another
-    __forceinline const RECT &freed_piece(WORD state, int index)
+    inline const RECT &freed_piece(WORD state, int index)
     {
         HeldReference found;
         found.held = 0;
@@ -186,7 +186,7 @@ public:
             found.held->release_reference();
         return piece;
     }
-    __forceinline const int *freed_values(WORD state, int kind)
+    inline const int *freed_values(WORD state, int kind)
     {
         HeldReference found;
         found.held = 0;
@@ -197,7 +197,7 @@ public:
         return values;
     }
     // The state looked up inline and let go by a call
-    __forceinline const int *found_values_freed(WORD state, int kind)
+    inline const int *found_values_freed(WORD state, int kind)
     {
         HeldReference found;
         found.held = 0;
@@ -218,7 +218,7 @@ public:
     struct GameFont *found_font_first(WORD state);          // first value by a call; the state
     struct GameFont *found_font_freed(WORD state);          // let go by one; and inline
     struct GameFont *found_font_let_go(WORD state);
-    __forceinline const int *held_values(WORD state, int kind)
+    inline const int *held_values(WORD state, int kind)
     {
         HeldReference found;
         found.held = 0;
@@ -228,9 +228,9 @@ public:
         return values;
     }
 
-    __forceinline void play(WORD state);
-    __forceinline void play_called(WORD state);
-    __forceinline void play_let_go(WORD state);
+    inline void play(WORD state);
+    inline void play_called(WORD state);
+    inline void play_let_go(WORD state);
     const int *state_values(WORD state, int kind);      // values(), out of line
     const struct PieceRect *state_piece_rect(WORD state, int index);        // piece(), out of line
     Sound *state_sound(WORD state);      // the sound of a state, or 0
@@ -259,7 +259,7 @@ extern "C" Look **g_looks;
 
 // The sounds, by their number
 extern "C" Sound **g_look_sound_elements;
-extern "C" int __stdcall play_sound(Sound *sound);      // played
+extern "C" int play_sound(Sound *sound);                // played
 
 // The images a window is drawn as (0x70 bytes)
 class WindowLook;
@@ -286,16 +286,16 @@ public:
     typedef T Element;
 
     // An element, 0 past the end or before the start
-    __forceinline T *get(int index)
+    inline T *get(int index)
     {
         return index < count ? elements[index] : 0;
     }
-    __forceinline int size() const { return count; }
-    __forceinline T *at(int index) const { return elements[index]; }
+    inline int size() const { return count; }
+    inline T *at(int index) const { return elements[index]; }
 
     // MFC's RemoveAt with a count of one, inline; the first with the
     // elements' destructor called
-    __forceinline void remove_at_called(int index)
+    inline void remove_at_called(int index)
     {
         int move = count - (index + 1);
         HeldReference *gone = (HeldReference *)&elements[index];
@@ -305,7 +305,7 @@ public:
             memcpy(&elements[index], &elements[index + 1], move * sizeof *elements);
         this->count--;
     }
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         T **gone = &elements[index];
@@ -318,7 +318,7 @@ public:
     }
 
     // The same with the element's deleting destructor
-    __forceinline void remove_at_deleting(int index)
+    inline void remove_at_deleting(int index)
     {
         int move = count - (index + 1);
         destroy_elements((HeldReference *)&elements[index], 1);
@@ -327,7 +327,7 @@ public:
         count--;
     }
 
-    __forceinline void remove_at_freed(int index)       // the same with them let go by a call
+    inline void remove_at_freed(int index)              // the same with them let go by a call
     {
         int move = count - (index + 1);
         free_elements(&elements[index], 1);
@@ -336,18 +336,18 @@ public:
         count--;
     }
 
-    static __forceinline void free_elements(T **elements, int count)
+    static inline void free_elements(T **elements, int count)
     {
         for (; count; count--, elements++)
             if (*elements)
                 (*elements)->release_reference();
     }
-    static __forceinline void destroy_elements(HeldReference *elements, int count)
+    static inline void destroy_elements(HeldReference *elements, int count)
     {
         for (; count; count--, elements++)
             elements->deleting_destructor(0);
     }
-    static __forceinline void make_elements(WindowSlot *elements, int count)
+    static inline void make_elements(WindowSlot *elements, int count)
     {
         memset((void *)elements, 0, count * sizeof *elements);
         for (; count; count--, elements++)
@@ -356,13 +356,13 @@ public:
 
     // MFC's Add, inline; the second with the one that was there let go by a
     // call
-    __forceinline void add(T *element)
+    inline void add(T *element)
     {
         int index = count;
         set_size_called(index + 1, -1, 1);
         assign_window(elements[index], element);
     }
-    __forceinline void add_called(T *element)
+    inline void add_called(T *element)
     {
         int index = count;
         set_size_called(index + 1, -1, 1);
@@ -370,7 +370,7 @@ public:
     }
 
     // MFC's InsertAt, inline
-    __forceinline void insert_at(int index, T *element, int count)
+    inline void insert_at(int index, T *element, int count)
     {
         if (index >= this->count) {
             set_size_called(index + count, -1, 1);
@@ -386,14 +386,14 @@ public:
     }
 
     // The same with a count of one and the elements let go of inline
-    static __forceinline void let_go_elements(T **elements, int count)
+    static inline void let_go_elements(T **elements, int count)
     {
         for (; count; count--, elements++)
             if (*elements)
                 (*elements)->give_up();
     }
-    __forceinline void set_size(int size, int step = -1) { set_size_called(size, step, 1); }
-    __forceinline void insert_at_inline(int index, T *element, int count = 1)
+    inline void set_size(int size, int step = -1) { set_size_called(size, step, 1); }
+    inline void insert_at_inline(int index, T *element, int count = 1)
     {
         if (index >= this->count) {
             set_size(index + count);
@@ -541,25 +541,25 @@ public:
     int set_tiled_image(Texture *texture, const ShownPart *part, const ImageParts *parts,
                         int filtered, int by_alpha);
 
-    __forceinline RECT rect() const { return screen_place; }
-    __forceinline int holds(int x, int y) const
+    inline RECT rect() const { return screen_place; }
+    inline int holds(int x, int y) const
     {
         POINT point = { x, y };
         return PtInRect(&screen_place, point);
     }
 
     // The same, one step of it inline
-    __forceinline class Dialog *outermost()
+    inline class Dialog *outermost()
     {
         return (class Dialog *)(parent() ? parent()->outermost_called() : this);
     }
 
     // Placed as a look's size has it, and drawn (the call of the root's own
     // function, for a class known to have it)
-    __forceinline int place(RECT &rect, Look *look, unsigned char where);
+    inline int place(RECT &rect, Look *look, unsigned char where);
 
     // A reference given up, as CountedObject's is
-    __forceinline void give_up()
+    inline void give_up()
     {
         if (--references == 0 && this)
             deleting_destructor(1);
@@ -578,12 +578,12 @@ public:
     int scroll_start;                   // from where it starts to: 0 and 1 the window's
                                         // top, 2 and 3 its bottom; even ones out of its sight
     DWORD scroll_start_moment;          // the moment it did
-    void (__stdcall *scroll_step)(int ticks, int *scrolled);  // what moves it
+    void (*scroll_step)(int ticks, int *scrolled);            // what moves it
 };
 
 // A slot set to another window, which it holds
 template <class T>
-static __forceinline void assign_window(T *&slot, Window *window)
+static inline void assign_window(T *&slot, Window *window)
 {
     T *old = slot;
     slot = (T *)window;
@@ -594,7 +594,7 @@ static __forceinline void assign_window(T *&slot, Window *window)
 }
 
 template <class T>
-static __forceinline void assign_window_called(T *&slot, T *window)
+static inline void assign_window_called(T *&slot, T *window)
 {
     T *old = slot;
     slot = window;
@@ -606,7 +606,7 @@ static __forceinline void assign_window_called(T *&slot, T *window)
 
 // A window's reference given up by a call, and another taken over
 template <class T>
-static __forceinline void take_called(T *&slot, T *window)
+static inline void take_called(T *&slot, T *window)
 {
     if (slot)
         slot->release_reference();
@@ -615,25 +615,25 @@ static __forceinline void take_called(T *&slot, T *window)
 
 // The window in a slot
 template <class T>
-static __forceinline T *window_in(T *const &slot)
+static inline T *window_in(T *const &slot)
 {
     return slot;
 }
 
 // A window held by a local while it's called
 struct HeldWindow {
-    __forceinline HeldWindow() : window(0) {}
-    __forceinline HeldWindow(Window *window) : window(window)
+    inline HeldWindow() : window(0) {}
+    inline HeldWindow(Window *window) : window(window)
     {
         if (window)
             ++window->references;
     }
-    __forceinline void set(Window *window)
+    inline void set(Window *window)
     {
         assign_window(this->window, window);
     }
-    __forceinline int is(const Window *window) const { return this->window == window; }
-    __forceinline ~HeldWindow()
+    inline int is(const Window *window) const { return this->window == window; }
+    inline ~HeldWindow()
     {
         if (window && --window->references == 0)
             window->deleting_destructor(1);
@@ -647,7 +647,7 @@ struct HeldWindow {
 class InputMethodText {
 public:
     virtual InputMethodText *deleting_destructor(unsigned flags);   // the deleting destructor
-    __forceinline void give_up()
+    inline void give_up()
     {
         if (--references == 0 && this)
             deleting_destructor(1);
@@ -674,10 +674,10 @@ public:
 };
 extern "C" int g_input_method_open;     // an input method is open
 extern "C" InputMethodText *g_input_method_text;  // the one that has the control with the focus
-__forceinline InputMethodText *open_method() { return g_input_method_open ? g_input_method_text : 0; }
-extern "C" WCHAR *__stdcall character_buffer(int length);  // room for so many characters, the one buffer
-extern "C" InputMethodText *__stdcall make_input_method_text(class Dialog *window);  // made for one
-extern "C" Window *__stdcall tell_focus_control(Window *control);           // the control with
+inline InputMethodText *open_method() { return g_input_method_open ? g_input_method_text : 0; }
+extern "C" WCHAR *character_buffer(int length);            // room for so many characters, the one buffer
+extern "C" InputMethodText *make_input_method_text(class Dialog *window);            // made for one
+extern "C" Window *tell_focus_control(Window *control);                     // the control with
                                         // the focus told: the one before
 
 // A dialog's units (Control::make) to pixels: the screen's height and width
@@ -689,22 +689,13 @@ extern "C" float g_screen_width_float;
 // A reference held over a call, let go at the end of its block: taken from a
 // slot in memory (copy) or from a value a call returned (set)
 struct HeldSlot {
-    __forceinline HeldSlot() : window(0) {}
-    __forceinline HeldSlot(Window *window) : window(window)
+    inline HeldSlot() : window(0) {}
+    inline HeldSlot(Window *window) : window(window)
     {
         if (this->window)
             this->window->more();
     }
-    __forceinline void copy(Window *const &window)
-    {
-        Window *old = this->window;
-        this->window = window;
-        if (this->window)
-            this->window->more();
-        if (old)
-            old->less();
-    }
-    __forceinline void set(Window *window)
+    inline void copy(Window *const &window)
     {
         Window *old = this->window;
         this->window = window;
@@ -713,7 +704,16 @@ struct HeldSlot {
         if (old)
             old->less();
     }
-    __forceinline ~HeldSlot()
+    inline void set(Window *window)
+    {
+        Window *old = this->window;
+        this->window = window;
+        if (this->window)
+            this->window->more();
+        if (old)
+            old->less();
+    }
+    inline ~HeldSlot()
     {
         if (window)
             window->less();
@@ -722,7 +722,7 @@ struct HeldSlot {
     Window *window;
 };
 
-__forceinline void to_pixels(RECT &rect)
+inline void to_pixels(RECT &rect)
 {
     rect.left = (int)(rect.left * g_screen_scale);
     rect.top = (int)(rect.top * g_dialog_unit_scale);
@@ -732,9 +732,9 @@ __forceinline void to_pixels(RECT &rect)
 
 // A place cut to a look's size: where in it, by the bits (1 the top, 2 the
 // bottom, 4 the left, 8 the right, else the middle); 1 if it's the same
-extern "C" int __stdcall cut_to_look_size(RECT *rect, Look *look, unsigned where);
+extern "C" int cut_to_look_size(RECT *rect, Look *look, unsigned where);
 
-__forceinline int Window::place(RECT &rect, Look *look, unsigned char where)
+inline int Window::place(RECT &rect, Look *look, unsigned char where)
 {
     cut_to_look_size(&rect, look, where);
     if (!Window::open_window(&rect, look))
@@ -759,7 +759,7 @@ public:
     virtual void step_slide_beside(Window *beside, int at_once, int across, int down);
 
     Dialog *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
-    __forceinline int show_window(int show)
+    inline int show_window(int show)
     {
         if (window_flags == -1)
             return 0;
@@ -784,7 +784,7 @@ public:
     int close(int value);               // closed
 
     // Where it is once it has slid in (shown_place_called inline)
-    __forceinline RECT shown_place() const
+    inline RECT shown_place() const
     {
         RECT place = rect();
         if (dialog_flags & 0x40000) {
@@ -813,8 +813,8 @@ public:
     Dialog *construct_from_resource(const char *name, Look *look);          // by its resource
     Dialog *construct_made(unsigned style, const RECT *rect, Look *look);
     void destruct();                    // the destructor
-    int set_procedure(int (__stdcall *procedure)(Dialog *dialog, unsigned message,
-                                                 int id, int param),
+    int set_procedure(int (*procedure)(Dialog *dialog, unsigned message,
+                                       int id, int param),
                       int opened_with, int modal, int hides_views);
                                         // its procedure set, and told that it's opened
     void move_to(int left, int top, int upright);       // moved; how it slides in: upright, across
@@ -883,7 +883,7 @@ public:
     WideText title;                       // its title
     unsigned style;                     // its style, as a dialog's resource has it; 0 until
                                         // it's made
-    int (__stdcall *procedure)(Dialog *dialog, unsigned message, int id, int param);
+    int (*procedure)(Dialog *dialog, unsigned message, int id, int param);
     int slide_end;                      // its left once it has slid in, or its top
     int slide_start;                    // nearest_edge's: from which side
     DWORD dialog_flags;                 // its bits (src/dialogflags.h)
@@ -901,9 +901,9 @@ class ControlTip;
 
 // A string of bytes handed over by value
 struct LSNarrow : public ByteText {
-    __forceinline LSNarrow(const char *text) { make(text); }
-    __forceinline LSNarrow(const LSNarrow &other) { copy(&other); }
-    __forceinline ~LSNarrow() { destroy(); }
+    inline LSNarrow(const char *text) { make(text); }
+    inline LSNarrow(const LSNarrow &other) { copy(&other); }
+    inline ~LSNarrow() { destroy(); }
 };
 
 // A control: a button, a text, and what derives from it (0x68 bytes). What
@@ -957,24 +957,24 @@ public:
     int own_key_released(int key, int keys);    // slot 35: WM_KEYUP
 
     // A message to the outermost window
-    __forceinline int send(int message, int param);
+    inline int send(int message, int param);
     // Its bits changed, and its tip told whether it's hidden
-    __forceinline void set_bits(DWORD bits);
+    inline void set_bits(DWORD bits);
 
     // Some of them set or cleared: change_flags inline
-    __forceinline void change_bits(DWORD bits, int on)
+    inline void change_bits(DWORD bits, int on)
     {
         DWORD now = control_flags;
         set_bits(on ? now | bits : now & ~bits);
     }
-    __forceinline void change_bits_called(DWORD bits, int on)
+    inline void change_bits_called(DWORD bits, int on)
     {
         DWORD now = control_flags;
         set_bits_called(on ? now | bits : now & ~bits);
     }
 
     // The same with ControlTip::set_on called
-    __forceinline void set_bits_called(DWORD bits)
+    inline void set_bits_called(DWORD bits)
     {
         if (control_flags != bits) {
             control_flags = bits;
@@ -983,9 +983,9 @@ public:
                 tell_tip(~control_flags >> 14 & 1);
         }
     }
-    __forceinline void tell_tip(int shown);
+    inline void tell_tip(int shown);
 
-    __forceinline int visible() { return ~control_flags & 0x4000; }
+    inline int visible() { return ~control_flags & 0x4000; }
 
     static const Vftable vftable;
 
@@ -1019,7 +1019,7 @@ public:
     unsigned own_text_flags();          // slot 12: how its text is drawn: 0, 4 or 8, and 0x40 by
                                         // tip_flags's bit 24
 
-    __forceinline void turn(int on)
+    inline void turn(int on)
     {
         if (!on) {
             if (!(tip_flags & 0x4000)) {
@@ -1060,18 +1060,18 @@ public:
     int shown_money;                    // and how much it was
 };
 
-__forceinline void Control::tell_tip(int shown)
+inline void Control::tell_tip(int shown)
 {
     tip->set_on(shown);
 }
 
-__forceinline int Control::send(int message, int param)
+inline int Control::send(int message, int param)
 {
     int id = this->id;
     return outermost()->message(message, id, param);
 }
 
-__forceinline void Control::set_bits(DWORD bits)
+inline void Control::set_bits(DWORD bits)
 {
     if (control_flags != bits) {
         control_flags = bits;
@@ -1082,7 +1082,7 @@ __forceinline void Control::set_bits(DWORD bits)
 }
 
 // The key a text has: the letter after its '&', small, or -1
-extern "C" int __stdcall key_of_text(const WCHAR *text);
+extern "C" int key_of_text(const WCHAR *text);
 
 // A tab's pages
 class TabPageArray : public WindowArray<Dialog> {
@@ -1138,18 +1138,18 @@ public:
     int own_press_by_key(int id);                       // slot 46: a control pressed by its id
 
     // The page shown, or 0
-    __forceinline Dialog *current()
+    inline Dialog *current()
     {
         return page_index >= 0 ? pages.elements[page_index] : 0;
     }
 
     // A page by its index, or 0 past the last
-    __forceinline Dialog *page(int index)
+    inline Dialog *page(int index)
     {
         return index < pages.count ? pages.elements[index] : 0;
     }
     // Whether a page is the one shown
-    __forceinline int shows(Dialog *page) { return current() && current() == page; }
+    inline int shows(Dialog *page) { return current() && current() == page; }
 
     static const Vftable vftable;
 
@@ -1174,7 +1174,7 @@ extern "C" Dialog *g_selection_panel;
 #define DIALOG(number) (dialog->class_bits() == number)
 
 // A panel's child, or 0 without the panel
-static __forceinline Window *child(Dialog *panel, int id)
+static inline Window *child(Dialog *panel, int id)
 {
     return panel ? panel->control(id) : 0;
 }
@@ -1182,7 +1182,7 @@ static __forceinline Window *child(Dialog *panel, int id)
 // A reference to a window let go of and another stored, as the game has it
 // inline
 template <class T>
-static __forceinline void set_window(T *&slot, T *window)
+static inline void set_window(T *&slot, T *window)
 {
     if (slot)
         slot->give_up();
@@ -1193,13 +1193,13 @@ static __forceinline void set_window(T *&slot, T *window)
 static CountedObject *const g_null_object_game = 0;
 
 template <class T>
-static __forceinline void clear_window(T *&slot)
+static inline void clear_window(T *&slot)
 {
     T *none = 0;
     set_window(slot, none);
 }
 
 // A window put below all the others shown (src/windowbase.cpp)
-extern "C" void __stdcall put_window_lowest(Window *window);
+extern "C" void put_window_lowest(Window *window);
 
 #endif

@@ -28,20 +28,20 @@ static CountedObject *const g_null_object_harvester = 0;
 extern "C" int g_resource_load;         // how much of a tile's resources a load takes
 
 // A tile changed, for the map view (redraw_map_tile: what's changed, by number)
-extern "C" int __stdcall redraw_map_tile(unsigned a, unsigned x, unsigned y, unsigned layer);
+extern "C" int redraw_map_tile(unsigned a, unsigned x, unsigned y, unsigned layer);
 
 // The next tile with resources for a player's part from one, into out
-extern "C" int __stdcall find_resources_near(PlayerPart *part, int x, int y, int layer,
-                                             Position *out);
+extern "C" int find_resources_near(PlayerPart *part, int x, int y, int layer,
+                                   Position *out);
 
 // Whether there are no resources within 2 tiles of one
-extern "C" int __stdcall has_no_resources_near(int x, int y);
+extern "C" int has_no_resources_near(int x, int y);
 
 // The tile HarvesterVehicle::own_find_harvest_tile finds
 extern "C" Position g_found_harvest_tile;
 
 // An effect of its ended
-static __forceinline void end_effect(PuffSource *&slot)
+static inline void end_effect(PuffSource *&slot)
 {
     if (slot)
         slot->end_with_last_puff();
@@ -49,13 +49,13 @@ static __forceinline void end_effect(PuffSource *&slot)
 }
 
 // Told to the building it's at that it leaves; how, by its kind of vehicle
-static __forceinline int stays(HarvesterVehicle *vehicle)
+static inline int stays(HarvesterVehicle *vehicle)
 {
     DWORD kind = vehicle->entry_values[VALUE_MOVES] >> GOES_SHIFT & 7;
     return kind == 3 || kind == 4 || kind == 5;
 }
 
-static __forceinline void leave(HarvesterVehicle *vehicle)
+static inline void leave(HarvesterVehicle *vehicle)
 {
     if (vehicle->is_at_building) {
         if (vehicle->building)
@@ -65,7 +65,7 @@ static __forceinline void leave(HarvesterVehicle *vehicle)
 }
 
 // The same, where there's a building
-static __forceinline void leave_building(HarvesterVehicle *vehicle)
+static inline void leave_building(HarvesterVehicle *vehicle)
 {
     if (vehicle->is_at_building && vehicle->building) {
         vehicle->building->give_door_back(vehicle->flies() ? 2 : 1);
@@ -74,14 +74,14 @@ static __forceinline void leave_building(HarvesterVehicle *vehicle)
 }
 
 // Whether two positions are on the same tile
-static __forceinline int same_tile(const Position &a, const Position &b)
+static inline int same_tile(const Position &a, const Position &b)
 {
     return a.tile_x() == b.tile_x() && a.tile_y() == b.tile_y() && a.layer() == b.layer();
 }
 
 // A slot set to share an object, the old one let go of after
 template <class T>
-static __forceinline void share_object(T *&slot, T *object)
+static inline void share_object(T *&slot, T *object)
 {
     T *old = slot;
     slot = object;
@@ -91,26 +91,26 @@ static __forceinline void share_object(T *&slot, T *object)
 }
 
 // Whether a part's player is one of another's friends
-static __forceinline int is_friend_of(PlayerPart *own, PlayerPart *part)
+static inline int is_friend_of(PlayerPart *own, PlayerPart *part)
 {
     return own->is_friend(part);
 }
 
 // Its building, while it's live
-static __forceinline int has_building(HarvesterVehicle *vehicle)
+static inline int has_building(HarvesterVehicle *vehicle)
 {
     return vehicle->building && vehicle->building->flags & FLAG_EXISTS;
 }
 
 // A frame of the mesh's third animation, unless it hasn't that many
-static __forceinline void show_frame(HarvesterVehicle *unit, int frame)
+static inline void show_frame(HarvesterVehicle *unit, int frame)
 {
     if (frame < unit->mesh->frames(2))
         unit->animation_frames[2] = (BYTE)frame;
 }
 
 // The resources of a tile
-static __forceinline BYTE resources(const Position &position)
+static inline BYTE resources(const Position &position)
 {
     return g_resources[position.tile_y()][position.tile_x()];
 }
@@ -283,7 +283,7 @@ void HarvesterVehicle::own_end_disabling()
 }
 
 // A load of a tile's resources gone, off the level's too, and the map view told
-static __forceinline void take_load(int x, int y)
+static inline void take_load(int x, int y)
 {
     BYTE &cell = g_resources[y][x];
     int taken = g_resource_load;
@@ -297,26 +297,26 @@ static __forceinline void take_load(int x, int y)
         redraw_map_tile(4, x, y, 0);
 }
 
-static __forceinline void end_action(HarvesterVehicle *harvester)
+static inline void end_action(HarvesterVehicle *harvester)
 {
     harvester->set_gives_way(1);
     harvester->set_action_state(HARVESTER_IDLE);
 }
 
 // The place at the building it stands or flies at, as the building counts them
-static __forceinline int place_at_building(HarvesterVehicle *harvester)
+static inline int place_at_building(HarvesterVehicle *harvester)
 {
     return harvester->flies() ? 2 : 1;
 }
 
 // The building is gone: nothing to unload at
-static __forceinline void forget_building(HarvesterVehicle *harvester)
+static inline void forget_building(HarvesterVehicle *harvester)
 {
     clear(harvester->building, g_null_object_harvester);
     end_action(harvester);
 }
 
-static __forceinline void begin_lowering(HarvesterVehicle *harvester)
+static inline void begin_lowering(HarvesterVehicle *harvester)
 {
     harvester->frame_step = 1;
     harvester->frames_left = harvester->entry_values[FRAME_LOWERED] - harvester->animation_frames[2];
@@ -324,7 +324,7 @@ static __forceinline void begin_lowering(HarvesterVehicle *harvester)
     harvester->set_action_state(HARVESTER_LOWER);
 }
 
-static __forceinline void end_coming_down(HarvesterVehicle *harvester)
+static inline void end_coming_down(HarvesterVehicle *harvester)
 {
     leave_building(harvester);
     harvester->set_gives_way(1);
@@ -334,7 +334,7 @@ static __forceinline void end_coming_down(HarvesterVehicle *harvester)
 }
 
 // The loading animation from its first frame, with its two effects
-static __forceinline void begin_loading_frames(HarvesterVehicle *harvester)
+static inline void begin_loading_frames(HarvesterVehicle *harvester)
 {
     show_frame(harvester, harvester->entry_values[FRAME_LOADING]);
     harvester->make_loading_effects();
@@ -345,7 +345,7 @@ static __forceinline void begin_loading_frames(HarvesterVehicle *harvester)
 
 // A tick of a load: once it's in, the time for the next one begins if there's
 // room for it and something left here (load_ticks is -1 if not)
-static __forceinline void load(HarvesterVehicle *harvester)
+static inline void load(HarvesterVehicle *harvester)
 {
     if (harvester->load_ticks > 0) {
         --harvester->load_ticks;
@@ -367,7 +367,7 @@ static __forceinline void load(HarvesterVehicle *harvester)
         harvester->load_ticks = harvester->entry_values[HARVESTER_LOAD_TIME];
 }
 
-static __forceinline void tick_loading(HarvesterVehicle *harvester)
+static inline void tick_loading(HarvesterVehicle *harvester)
 {
     load(harvester);
     if (harvester->frames_left > 0) {
@@ -383,7 +383,7 @@ static __forceinline void tick_loading(HarvesterVehicle *harvester)
     }
 }
 
-static __forceinline void tick_lifting(HarvesterVehicle *harvester)
+static inline void tick_lifting(HarvesterVehicle *harvester)
 {
     if (harvester->frames_left > 0) {
         --harvester->frames_left;
@@ -400,7 +400,7 @@ static __forceinline void tick_lifting(HarvesterVehicle *harvester)
     end_action(harvester);
 }
 
-static __forceinline void end_turn(HarvesterVehicle *harvester)
+static inline void end_turn(HarvesterVehicle *harvester)
 {
     if (harvester->flies())
         harvester->forget_height_to_keep();
@@ -413,7 +413,7 @@ static __forceinline void end_turn(HarvesterVehicle *harvester)
     end_action(harvester);
 }
 
-static __forceinline void wait_for_place(HarvesterVehicle *harvester)
+static inline void wait_for_place(HarvesterVehicle *harvester)
 {
     if (!has_building(harvester)) {
         forget_building(harvester);
@@ -426,7 +426,7 @@ static __forceinline void wait_for_place(HarvesterVehicle *harvester)
     }
 }
 
-static __forceinline void go_in(HarvesterVehicle *harvester)
+static inline void go_in(HarvesterVehicle *harvester)
 {
     if (!has_building(harvester)) {
         harvester->is_at_building = 0;
@@ -440,7 +440,7 @@ static __forceinline void go_in(HarvesterVehicle *harvester)
 }
 
 // 60 ticks for each load, then all of them are the building's
-static __forceinline void unload(HarvesterVehicle *harvester)
+static inline void unload(HarvesterVehicle *harvester)
 {
     if (!has_building(harvester)) {
         harvester->is_at_building = 0;
@@ -533,7 +533,7 @@ void HarvesterVehicle::own_take_up_action()
 
 // Whether its third animation is under way: it lifts what it loads with
 // before anything else
-static __forceinline int is_down_to_load(HarvesterVehicle *vehicle)
+static inline int is_down_to_load(HarvesterVehicle *vehicle)
 {
     return vehicle->action_state == HARVESTER_LOWER
         || vehicle->action_state == HARVESTER_LOAD
@@ -684,18 +684,18 @@ int HarvesterVehicle::set_unloading_building(Building *building)
 // --- where there are resources -----------------------------------------------------
 
 // Whether a vehicle can load at a tile: some, ground to stand on, nothing there
-static __forceinline int can_load(int x, int y)
+static inline int can_load(int x, int y)
 {
     return g_resources[y][x] > 0 && (WORD)g_ground_kinds_to_stand & 1 << (g_tiles[y][x] & 15)
         && !(g_tiles[y][x] & OCCUPANT_MASK);
 }
 
-extern "C" int __stdcall find_tile_to_harvest(PlayerPart *part, int cell_x, int cell_y, int way,
-                                              Position *out);
+extern "C" int find_tile_to_harvest(PlayerPart *part, int cell_x, int cell_y, int way,
+                                    Position *out);
 
 // Ring by ring of the grid's cells around the tile, to the level's edges
-extern "C" int __stdcall find_resources_near(PlayerPart *part, int x, int y, int layer,
-                                             Position *out)
+extern "C" int find_resources_near(PlayerPart *part, int x, int y, int layer,
+                                   Position *out)
 {
     RECT edges = part->get_level()->edges;
     int first_x = edges.left >> 2;
@@ -758,8 +758,8 @@ extern "C" int __stdcall find_resources_near(PlayerPart *part, int x, int y, int
 
 // A tile to load at in a cell its player's bits aren't in: row by row from the
 // left (0) or the right (1), or column by column from the top (2) or the bottom (3)
-extern "C" int __stdcall find_tile_to_harvest(PlayerPart *part, int cell_x, int cell_y, int way,
-                                              Position *out)
+extern "C" int find_tile_to_harvest(PlayerPart *part, int cell_x, int cell_y, int way,
+                                    Position *out)
 {
     if (part->player->player_bit & g_unseen_cells[0][cell_y][cell_x])
         return 0;
@@ -813,7 +813,7 @@ extern "C" int __stdcall find_tile_to_harvest(PlayerPart *part, int cell_x, int 
     return 0;
 }
 
-extern "C" int __stdcall has_no_resources_near(int x, int y)
+extern "C" int has_no_resources_near(int x, int y)
 {
     if (g_resources[y][x] > 0)
         return 0;
@@ -839,14 +839,14 @@ extern "C" int __stdcall has_no_resources_near(int x, int y)
 // --- its effects -------------------------------------------------------------------
 
 // Seen by the players that see another
-static __forceinline void seen_with(PuffSource *effect, HarvesterVehicle *unit)
+static inline void seen_with(PuffSource *effect, HarvesterVehicle *unit)
 {
     effect->set_seen_by(unit->players_seeing());
 }
 
 // An effect at a point of its mesh, as it faces, in place of the one before
-static __forceinline void show_at(HarvesterVehicle *unit, int slot, PuffSource *&effect,
-                                  Position &position, Position &point, BYTE *facing)
+static inline void show_at(HarvesterVehicle *unit, int slot, PuffSource *&effect,
+                           Position &position, Position &point, BYTE *facing)
 {
     if (unit->mesh->position_of_slot(slot, unit->heading, &point)) {
         if (effect)
@@ -910,43 +910,43 @@ void HarvesterVehicle::get_target_tile(Position *tile)
 }
 
 // A handler slot's texts, value and flags, as src/scriptunit.cpp has them
-static __forceinline LoadedScript *script_of(RunningScript *script)
+static inline LoadedScript *script_of(RunningScript *script)
 {
     return script->script.loaded;
 }
 
-static __forceinline int has(RunningScript *script, int slot)
+static inline int has(RunningScript *script, int slot)
 {
     return script_of(script)->handlers.elements[slot].function != 0;
 }
 
-static __forceinline const WCHAR *name_of(RunningScript *script, int slot)
+static inline const WCHAR *name_of(RunningScript *script, int slot)
 {
     return has(script, slot)
         ? script_of(script)->present_state_text(slot, script->variables()) : g_empty_wide_text;
 }
 
-static __forceinline const WCHAR *text_of(RunningScript *script, int slot)
+static inline const WCHAR *text_of(RunningScript *script, int slot)
 {
     return has(script, slot) ? script_of(script)->handler_second_name(slot) : g_empty_wide_text;
 }
 
-static __forceinline const WCHAR *description_of(RunningScript *script, int slot)
+static inline const WCHAR *description_of(RunningScript *script, int slot)
 {
     return has(script, slot) ? script_of(script)->handler_description(slot) : g_empty_wide_text;
 }
 
-static __forceinline int flag_of(RunningScript *script, int slot, int bit)
+static inline int flag_of(RunningScript *script, int slot, int bit)
 {
     return has(script, slot) ? script_of(script)->get_handler_flags(slot) & bit : 0;
 }
 
-static __forceinline int value_of(RunningScript *script, int slot)
+static inline int value_of(RunningScript *script, int slot)
 {
     return has(script, slot) ? script_of(script)->handler_key(slot) : 0;
 }
 
-static __forceinline void put(WideText &string, const WCHAR *text)
+static inline void put(WideText &string, const WCHAR *text)
 {
     if (text)
         string.assign(text);

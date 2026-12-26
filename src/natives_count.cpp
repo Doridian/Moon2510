@@ -12,14 +12,14 @@ extern "C" const char g_get_number_of_buildings_name[];  // GetNumberOfBuildings
 extern "C" const char g_get_number_of_units_name[];  // GetNumberOfUnits
 
 // With three integers: nothing counted, 0
-extern "C" int __stdcall GetNumberOfBuildings_537(PlayerPart *player, int a, int b, int c)
+extern "C" int GetNumberOfBuildings_537(PlayerPart *player, int a, int b, int c)
 {
     if (!player)
         ReportScriptError_III(g_get_number_of_buildings_name, 0, a, b, c);
     return 0;
 }
 
-extern "C" int __stdcall GetNumberOfUnits_540(PlayerPart *player, int a, int b, int c)
+extern "C" int GetNumberOfUnits_540(PlayerPart *player, int a, int b, int c)
 {
     if (!player)
         ReportScriptError_III(g_get_number_of_units_name, 0, a, b, c);
@@ -27,7 +27,7 @@ extern "C" int __stdcall GetNumberOfUnits_540(PlayerPart *player, int a, int b, 
 }
 
 // How many buildings the player has
-extern "C" int __stdcall GetNumberOfBuildings_539(PlayerPart *player)
+extern "C" int GetNumberOfBuildings_539(PlayerPart *player)
 {
     if (player) {
         ObjectArray *buildings = *player->buildings_slot();
@@ -42,7 +42,7 @@ extern "C" int __stdcall GetNumberOfBuildings_539(PlayerPart *player)
 // How many of the player's buildings, and the buildings they carry, are of
 // the kind. The walk lets go of the buildings no longer live (field_4's bit
 // 0 clear) as it meets them.
-extern "C" int __stdcall GetNumberOfBuildings_538(PlayerPart *player, int kind)
+extern "C" int GetNumberOfBuildings_538(PlayerPart *player, int kind)
 {
     if (player) {
         ObjectArray **list = player->buildings_slot();
@@ -71,7 +71,7 @@ extern "C" int __stdcall GetNumberOfBuildings_538(PlayerPart *player, int kind)
 // How many units the player has: the objects of the grid's cells the player
 // has a stake in, within the player's level, that are units (kind bits
 // 0xc00101) and the player's. The walk lets go of objects no longer live.
-extern "C" int __stdcall GetNumberOfUnits_542(PlayerPart *player)
+extern "C" int GetNumberOfUnits_542(PlayerPart *player)
 {
     if (player) {
         Level *level = player->get_level();
@@ -105,7 +105,7 @@ extern "C" int __stdcall GetNumberOfUnits_542(PlayerPart *player)
 // in the same walk as GetNumberOfUnits_542's
 #define GIVE_ALL_NATIVE(name, string, kind)                                             \
     extern "C" const char string[];                                                     \
-    extern "C" void __stdcall name(PlayerPart *player, PlayerPart *other)               \
+    extern "C" void name(PlayerPart *player, PlayerPart *other)                         \
     {                                                                                   \
         if (player && other) {                                                          \
             Level *level = player->get_level();                                         \
@@ -139,7 +139,7 @@ GIVE_ALL_NATIVE(GiveAllBuildingsTo_545, g_give_all_buildings_to_name, 0x10101)
 // the walk of GetNumberOfUnits_542, each unit's class tested against the
 // mask's bits 8 to 18, then its parameter entry's field 38 (bits 3 to 5)
 // against bits 0 to 3
-extern "C" int __stdcall GetNumberOfUnits_541(PlayerPart *player, int mask)
+extern "C" int GetNumberOfUnits_541(PlayerPart *player, int mask)
 {
     if (player) {
         Level *level = player->get_level();

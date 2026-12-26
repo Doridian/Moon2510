@@ -7,7 +7,7 @@
 #include "string.h"
 
 // A text shared with a new empty one
-static __forceinline void empty_text(WideText &text)
+static inline void empty_text(WideText &text)
 {
     WideText empty;
     empty.init();
@@ -18,7 +18,7 @@ static __forceinline void empty_text(WideText &text)
 
 // An entry's name in the player's language, by its id, or its group's short
 // one: an empty text where there's none
-static __forceinline void entry_name(WideText &name, int id, const char *start, int first)
+static inline void entry_name(WideText &name, int id, const char *start, int first)
 {
     if ((id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count) {
         ByteText key;

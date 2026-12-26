@@ -4,13 +4,13 @@
 
 #include "widgets.h"
 
-static __forceinline Button *new_button()
+static inline Button *new_button()
 {
     Button *button = (Button *)allocate_cleared(sizeof *button);
     return button ? button->construct() : 0;
 }
 
-static __forceinline ProgressBar *new_bar()
+static inline ProgressBar *new_bar()
 {
     ProgressBar *bar = (ProgressBar *)allocate_cleared(sizeof *bar);
     return bar ? bar->construct() : 0;

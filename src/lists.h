@@ -16,50 +16,50 @@
 // inline, by the element's destructor, and by its deleting
 // destructor with its flags 0
 struct Inline {
-    static __forceinline void let_go(CountedObject **element)
+    static inline void let_go(CountedObject **element)
     {
         ::let_go(*element);
     }
 };
 
 struct ByDestructor {
-    static __forceinline void let_go(CountedObject **element)
+    static inline void let_go(CountedObject **element)
     {
         FUN_004048d0(element);
     }
 };
 
 struct ByDeleting {
-    static __forceinline void let_go(CountedObject **element)
+    static inline void let_go(CountedObject **element)
     {
         ((ArrayElement *)element)->deleting_destructor(0);
     }
 };
 
 // An array and its elements given back
-static __forceinline void delete_array(ObjectArray *array)
+static inline void delete_array(ObjectArray *array)
 {
     array->deleting_destructor(1);
 }
 
-static __forceinline void delete_array(VehicleArray *array)
+static inline void delete_array(VehicleArray *array)
 {
     array->deleting_destructor(1);
 }
 
-static __forceinline void delete_array(UnitListArray *array)
+static inline void delete_array(UnitListArray *array)
 {
     array->deleting_destructor(1);
 }
 
-static __forceinline void delete_array(TransportArray *array)
+static inline void delete_array(TransportArray *array)
 {
     array->deleting_destructor(1);
 }
 
 // A list's array made as its first element is added, inline
 template <class A>
-static __forceinline A *new_array(A *)
+static inline A *new_array(A *)
 {
     A *array = (A *)allocate_cleared(sizeof(A));
     if (array) {
@@ -75,7 +75,7 @@ static __forceinline A *new_array(A *)
 
 // MFC's Add
 template <class A>
-static __forceinline void add(A *array, CountedObject *object)
+static inline void add(A *array, CountedObject *object)
 {
     int index = array->count;
     array->set_size(index + 1, -1, 1);
@@ -92,7 +92,7 @@ struct EmptySlot {
 // MFC's InsertAt with a count of one: the last of the elements is let go of
 // before the rest move up
 template <class A>
-static __forceinline void insert_at(A *array, int index, CountedObject *object)
+static inline void insert_at(A *array, int index, CountedObject *object)
 {
     int old_size = array->count;
     if (index >= old_size)
@@ -113,7 +113,7 @@ static __forceinline void insert_at(A *array, int index, CountedObject *object)
 
 // A list emptied and its array given back
 template <class A>
-static __forceinline void empty(A *&list)
+static inline void empty(A *&list)
 {
     if (list) {
         list->set_size(0, -1, 1);
@@ -127,7 +127,7 @@ static __forceinline void empty(A *&list)
 // and not a function given it, VC6 gives the walks the original's registers.
 template <class Release, class A>
 struct Shrinking : A {
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = this->count - (index + 1);
         CountedObject **gone = (CountedObject **)&this->elements[index];
@@ -142,7 +142,7 @@ struct Shrinking : A {
 template <class Release>
 struct List {
     template <class A>
-    static __forceinline void remove_at(A *array, int index)
+    static inline void remove_at(A *array, int index)
     {
         ((Shrinking<Release, A> *)array)->remove_at(index);
     }
@@ -150,7 +150,7 @@ struct List {
     // The next live element after index (the object's bit 0 set), the ones no
     // longer live let go of on the way; 0 at the end
     template <class A>
-    static __forceinline int next_live(A *&list, int &index)
+    static inline int next_live(A *&list, int &index)
     {
         if (!list)
             return 0;
@@ -168,7 +168,7 @@ struct List {
     // The same through remove_at, where VC6 needs it for the original's
     // registers
     template <class A>
-    static __forceinline int next_live_at(A *&list, int &index)
+    static inline int next_live_at(A *&list, int &index)
     {
         if (!list)
             return 0;
@@ -185,7 +185,7 @@ struct List {
 
     // An element let go of, and the array once it's empty
     template <class A>
-    static __forceinline void remove(A *&list, const int &index)
+    static inline void remove(A *&list, const int &index)
     {
         ((Shrinking<Release, A> *)list)->remove_at(index);
         if (list->count == 0 && list) {
@@ -196,7 +196,7 @@ struct List {
 };
 
 template <class Release>
-static __forceinline void destruct_held(CountedObject **elements, int count, Release *)
+static inline void destruct_held(CountedObject **elements, int count, Release *)
 {
     for (; count; count--, elements++)
         Release::let_go(elements);
@@ -204,7 +204,7 @@ static __forceinline void destruct_held(CountedObject **elements, int count, Rel
 
 // MFC's SetSize for such an array, inline
 template <class A, class Release>
-static __forceinline void set_size(A *array, int size, Release *form)
+static inline void set_size(A *array, int size, Release *form)
 {
     if (size == 0) {
         if (array->elements) {
@@ -244,7 +244,7 @@ static __forceinline void set_size(A *array, int size, Release *form)
 }
 
 template <class A, class Release>
-static __forceinline void add_inline(A *array, CountedObject *object, Release *form)
+static inline void add_inline(A *array, CountedObject *object, Release *form)
 {
     int index = array->count;
     set_size(array, index + 1, form);
@@ -252,13 +252,13 @@ static __forceinline void add_inline(A *array, CountedObject *object, Release *f
 }
 
 template <class A>
-static __forceinline void add_inline(A *array, CountedObject *object)
+static inline void add_inline(A *array, CountedObject *object)
 {
     add_inline(array, object, (ByDestructor *)0);
 }
 
 // One of an array's objects let go of, the rest moved down
-static __forceinline void remove_object(OrderArray &objects, int index)
+static inline void remove_object(OrderArray &objects, int index)
 {
     int move = objects.count - (index + 1);
     let_go(objects.elements[index]);
