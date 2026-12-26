@@ -16,6 +16,7 @@ static const int64_t SECONDS_TO_1970 = 11644473600;     // from 1601
 
 static std::string install_root;
 static std::string user_root;
+static std::string port_root;
 
 // Without the C library's locale
 static int upper(char c) { return c >= 'a' && c <= 'z' ? c - 32 : (unsigned char)c; }
@@ -120,6 +121,11 @@ bool files_start(const std::string &install, const std::string &user)
     return !user_root.empty() && is_directory(install_root) && make_directories(user_root);
 }
 
+void files_of_port(const std::string &directory)
+{
+    port_root = is_directory(directory) ? without_end(directory) : std::string();
+}
+
 std::string user_directory()
 {
     const char *base = getenv("XDG_DATA_HOME");
@@ -157,6 +163,8 @@ std::string native_path(const char *path)
         root = install_root;
     else if (upper(path[0]) == USER_DRIVE)
         root = user_root;
+    else if (upper(path[0]) == PORT_DRIVE)
+        root = port_root;
     if (root.empty())
         return root;
     for (path += 2; *path;) {
