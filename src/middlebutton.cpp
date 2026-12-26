@@ -125,7 +125,7 @@ int TextControl::own_mouse_moved(int x, int y, int keys)
 }
 
 // As src/controls.cpp's
-static __forceinline unsigned set_as(DWORD bits)
+static inline unsigned set_as(DWORD bits)
 {
     unsigned as = 0;
     if (!(bits & 0x40000000))

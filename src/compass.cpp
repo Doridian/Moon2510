@@ -10,7 +10,7 @@ extern "C" float g_texture_edge_far;    // 32nds of a pixel
 extern "C" int g_nearer_is_smaller;
 
 struct Corner : public ScreenPoint {
-    __forceinline void set(double x, double y, float z)
+    inline void set(double x, double y, float z)
     {
         parts[0] = (float)x;
         parts[1] = (float)y;
@@ -19,7 +19,7 @@ struct Corner : public ScreenPoint {
 };
 
 // A texture's image in four corners, the upper two first
-static __forceinline void draw(const Corner *corners, const Colour &white, float first, float last)
+static inline void draw(const Corner *corners, const Colour &white, float first, float last)
 {
     g_draw_opaque_fogged_triangle(&corners[0], &white, first, first, &corners[1], &white, last, first,
                                   &corners[2],
@@ -31,8 +31,8 @@ static __forceinline void draw(const Corner *corners, const Colour &white, float
 
 // The compass drawn in a place of the screen: its picture, and over it the needle, turned by the
 // direction (0x100 all the way round); both as flat as the camera sees the ground
-extern "C" void __stdcall draw_compass(int left, int top, int right, int bottom, int direction,
-                                       Texture *texture)
+extern "C" void draw_compass(int left, int top, int right, int bottom, int direction,
+                             Texture *texture)
 {
     texture->use(0, 0x1000);
     double half_width = (right - left) * 0.5f;

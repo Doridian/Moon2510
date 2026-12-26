@@ -20,7 +20,7 @@ struct TalkOptions {
 
 extern "C" int g_show_place_command_added;
 extern "C" TalkOptions g_talk_options;
-extern "C" void __stdcall show_film_place(int on);
+extern "C" void show_film_place(int on);
 
 extern "C" void add_show_place_command()
 {
@@ -28,7 +28,7 @@ extern "C" void add_show_place_command()
                          ->limits(0, 1)->add();
 }
 
-extern "C" void __stdcall show_film_place(int on)
+extern "C" void show_film_place(int on)
 {
     if (on)
         g_talk_options.shown = 1;
@@ -46,7 +46,7 @@ extern "C" int g_network_up;
 extern "C" int g_network_down;
 extern "C" int g_network_up_1;
 extern "C" int g_network_down_1;
-extern "C" int __stdcall network_info_command(int on);
+extern "C" int network_info_command(int on);
 
 extern "C" void add_network_commands()
 {

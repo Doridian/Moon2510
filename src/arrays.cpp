@@ -12,7 +12,7 @@
 #pragma inline_depth(255)
 
 // Their bases' vtables, which the destructors store
-class __declspec(novtable) PendingOrderArrayBase {
+class PendingOrderArrayBase {
 public:
     virtual unsigned class_bits();
     virtual int read(int stream);
@@ -29,13 +29,13 @@ public:
 
 // --- the elements -------------------------------------------------------------
 
-static __forceinline void destruct_elements(OrderedVehicle *elements, int count)
+static inline void destruct_elements(OrderedVehicle *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
-static __forceinline void destruct_elements(PartStatistics *elements, int count)
+static inline void destruct_elements(PartStatistics *elements, int count)
 {
     for (; count; count--, elements++) {
         elements->player_name.release();
@@ -43,7 +43,7 @@ static __forceinline void destruct_elements(PartStatistics *elements, int count)
     }
 }
 
-static __forceinline void construct_elements(PartStatistics *elements, int count)
+static inline void construct_elements(PartStatistics *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -150,8 +150,8 @@ OrderedVehicle *OrderedVehicle::construct_empty()
 }
 
 // One written to a stream, and read
-extern "C" Stream *__stdcall write_ordered_vehicle(Stream *stream,
-                                                   const OrderedVehicle *order)
+extern "C" Stream *write_ordered_vehicle(Stream *stream,
+                                         const OrderedVehicle *order)
 {
     stream->write_object(order->command);
     stream->write_object((CountedObject *)order->paying_part);
@@ -170,7 +170,7 @@ extern "C" Stream *__stdcall write_ordered_vehicle(Stream *stream,
     return stream;
 }
 
-extern "C" Stream *__stdcall read_ordered_vehicle(Stream *stream, OrderedVehicle *order)
+extern "C" Stream *read_ordered_vehicle(Stream *stream, OrderedVehicle *order)
 {
     clear(order->command, 0);
     stream->read_object((CountedObject **)&order->command);
@@ -198,7 +198,7 @@ extern "C" Stream *__stdcall read_ordered_vehicle(Stream *stream, OrderedVehicle
 
 // --- a part's record ----------------------------------------------------------------
 
-__forceinline void assign(PartStatistics &to, const PartStatistics &from)
+inline void assign(PartStatistics &to, const PartStatistics &from)
 {
     int i;
     for (i = 0; i < 15; i++)
@@ -370,21 +370,21 @@ int MoneyTransferArray::write(Stream *stream)
 
 // --- the orders for a part's next tick ----------------------------------------------------
 
-static __forceinline void construct(PendingOrder *order)
+static inline void construct(PendingOrder *order)
 {
     order->command = 0;
     construct_array(&order->objects);
     order->record.construct();
 }
 
-static __forceinline void destruct(PendingOrder *order)
+static inline void destruct(PendingOrder *order)
 {
     order->record.destruct_called();
     destruct_array(&order->objects, &OrderArrayBase::vftable, (CountedObject **)0);
     let_go(order->command);
 }
 
-static __forceinline void construct_elements(PendingOrder *elements, int count)
+static inline void construct_elements(PendingOrder *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -394,7 +394,7 @@ static __forceinline void construct_elements(PendingOrder *elements, int count)
 
 // Orders let go of, as the array's own code does it: the objects' array by
 // its elements' deleting destructors
-static __forceinline void destruct_elements(PendingOrder *elements, int count)
+static inline void destruct_elements(PendingOrder *elements, int count)
 {
     for (; count; count--, elements++) {
         elements->record.destruct_called();
@@ -403,13 +403,13 @@ static __forceinline void destruct_elements(PendingOrder *elements, int count)
     }
 }
 
-static __forceinline void destruct_elements(ArrayElement *elements, int count)
+static inline void destruct_elements(ArrayElement *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
-static __forceinline void copy_slot(CountedObject **to, CountedObject *const *from)
+static inline void copy_slot(CountedObject **to, CountedObject *const *from)
 {
     CountedObject *value = *from;
     CountedObject *old = *to;
@@ -419,8 +419,8 @@ static __forceinline void copy_slot(CountedObject **to, CountedObject *const *fr
     release(old);
 }
 
-static __forceinline void copy_elements(CountedObject **to, CountedObject *const *from,
-                                        int count)
+static inline void copy_elements(CountedObject **to, CountedObject *const *from,
+                                 int count)
 {
     for (; count; count--) {
         CountedObject *const *source = from++;
@@ -429,13 +429,13 @@ static __forceinline void copy_elements(CountedObject **to, CountedObject *const
 }
 
 // The objects of one order given to another: MFC's Copy
-static __forceinline void copy_objects(OrderArray *to, const OrderArray *from)
+static inline void copy_objects(OrderArray *to, const OrderArray *from)
 {
     to->set_size(from->count, -1, 1);
     copy_elements(to->elements, from->elements, from->count);
 }
 
-static __forceinline void assign(PendingOrder *to, const PendingOrder *from)
+static inline void assign(PendingOrder *to, const PendingOrder *from)
 {
     to->kind = from->kind;
     UnitCommand *old = to->command;
@@ -483,7 +483,7 @@ void PendingOrderArray::destruct()
 // ends
 extern "C" PendingOrderArray g_carried_out_orders;
 
-void __cdecl destruct_carried_out_orders()
+void destruct_carried_out_orders()
 {
     set_vftable(&g_carried_out_orders, &PendingOrderArrayBase::vftable);
     if (g_carried_out_orders.elements) {
@@ -528,7 +528,7 @@ void PendingOrderArray::set_size(int size, int grow, int release)
 }
 
 // The order added to a part's: MFC's Add
-static __forceinline void add_order(PendingOrderArray *orders, const PendingOrder *order)
+static inline void add_order(PendingOrderArray *orders, const PendingOrder *order)
 {
     int index = orders->count;
     orders->set_size(index + 1, -1, 1);

@@ -16,19 +16,19 @@
 #include "objectkind.h"
 
 // What's known of a command's type (src/command.cpp)
-extern "C" CommandType *__stdcall command_type_of(int type);
+extern "C" CommandType *command_type_of(int type);
 
 // Whether two ids are the same
-extern "C" int __stdcall is_same_id(const GUID &a, const GUID &b)
+extern "C" int is_same_id(const GUID &a, const GUID &b)
 {
     return !memcmp(&a, &b, sizeof a);
 }
 
 // A held object written
-extern "C" void __stdcall write_held_object(Stream *stream, HeldCounted *object);
+extern "C" void write_held_object(Stream *stream, HeldCounted *object);
 
 // The resources in a tile
-extern "C" int __stdcall resources_at(int x, int y)
+extern "C" int resources_at(int x, int y)
 {
     return g_resources[y][x];
 }
@@ -73,7 +73,7 @@ CountedObject **HeldCounted::empty_place()
 }
 
 // A held object read (CountedObject::add_reference's kind of reference)
-extern "C" Stream *__stdcall read_held_object(Stream *stream, HeldCounted *object)
+extern "C" Stream *read_held_object(Stream *stream, HeldCounted *object)
 {
     return stream->read_object(object->empty_place());
 }
@@ -100,12 +100,12 @@ ScriptHandler *ScriptHandlerArray::at(int index)
 }
 
 // A length's size, and the distance of two: the larger and half the smaller
-extern "C" int __stdcall size_of_length(const int &value)
+extern "C" int size_of_length(const int &value)
 {
     return value < 0 ? -value : value;
 }
 
-extern "C" int __stdcall about_distance(const int &a, const int &b)
+extern "C" int about_distance(const int &a, const int &b)
 {
     return a < b ? a / 2 + b : b / 2 + a;
 }
@@ -124,7 +124,7 @@ void UnitAction::destruct()
 }
 
 // Read and written, field by field
-extern "C" Stream *__stdcall read_unit_action(Stream *stream, UnitAction *action)
+extern "C" Stream *read_unit_action(Stream *stream, UnitAction *action)
 {
     read_value(stream, action->action);
     read_value(stream, action->x);
@@ -138,7 +138,7 @@ extern "C" Stream *__stdcall read_unit_action(Stream *stream, UnitAction *action
     return stream;
 }
 
-extern "C" Stream *__stdcall write_unit_action(Stream *stream, UnitAction *action)
+extern "C" Stream *write_unit_action(Stream *stream, UnitAction *action)
 {
     write_value(stream, action->action);
     write_value(stream, action->x);

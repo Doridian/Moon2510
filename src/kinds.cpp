@@ -37,7 +37,7 @@
 // (src/pool.cpp)
 #define HEAP(size) allocate_cleared(size)
 #define FROM(pool) \
-    extern "C" void *__stdcall pool(unsigned size)
+    extern "C" void *pool(unsigned size)
 FROM(allocate_shot);
 FROM(allocate_ground_mark);
 FROM(allocate_held_ground_mark);
@@ -50,9 +50,9 @@ FROM(allocate_command);
 FROM(allocate_mine);
 
 // A class: the function that makes one, its constructor (without arguments;
-// a __thiscall, which __fastcall with one argument is) and its record
+// a member, called as a function) and its record
 #define MADE(kind, size, room, constructor, make, add_, record)                 \
-    extern "C" CountedObject *__fastcall constructor(CountedObject *object);    \
+    extern "C" CountedObject *OBJECT_FIRST constructor(CountedObject *object);  \
     extern "C" ObjectMaker record;                                              \
     extern "C" CountedObject *make()                                            \
     {                                                                           \

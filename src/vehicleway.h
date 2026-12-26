@@ -8,8 +8,8 @@
 #include "mean.h"
 #include "region.h"
 
-extern "C" void __stdcall standing_vehicle_on(int x, int y, int layer, CountedObject **out);
-extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
+extern "C" void standing_vehicle_on(int x, int y, int layer, CountedObject **out);
+extern "C" void object_at_height(int x, int y, int height, CountedObject **out);
 
 // What Building::step_through returns besides these
 const int BY_ITSELF = 0x80000002;       // the building leaves it to it
@@ -20,7 +20,7 @@ const int NO_WAY_IN = 0x80000003;
 #define STEPS(route) ((unsigned __int64)(route) >> 59)
 
 // One step of it done
-static __forceinline void go_on(__int64 &route)
+static inline void go_on(__int64 &route)
 {
     unsigned __int64 steps = STEPS(route);
     if (steps)
@@ -29,7 +29,7 @@ static __forceinline void go_on(__int64 &route)
 }
 
 // Which of the ways it faces
-static __forceinline int faced(BYTE angle)
+static inline int faced(BYTE angle)
 {
     int i;
     for (i = 0; g_tile_ways[i].angle != angle; i++)
@@ -37,7 +37,7 @@ static __forceinline int faced(BYTE angle)
     return i;
 }
 
-static __forceinline void empty(RegionArray &regions)
+static inline void empty(RegionArray &regions)
 {
     if (regions.elements) {
         HeldReference *gone = (HeldReference *)regions.elements;
@@ -49,7 +49,7 @@ static __forceinline void empty(RegionArray &regions)
     regions.count = regions.room = 0;
 }
 
-static __forceinline void remove_from(RegionArray &regions, int index, int count)
+static inline void remove_from(RegionArray &regions, int index, int count)
 {
     int move = regions.count - count - index;
     HeldRegion *gone = &regions.elements[index];
@@ -62,7 +62,7 @@ static __forceinline void remove_from(RegionArray &regions, int index, int count
     regions.count -= count;
 }
 
-static __forceinline int is_building(CountedObject *object)
+static inline int is_building(CountedObject *object)
 {
     return object && (object->class_bits() & 0x10101) == 0x10101;
 }

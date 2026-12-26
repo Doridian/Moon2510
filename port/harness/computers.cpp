@@ -35,11 +35,11 @@
 extern "C" unsigned g_world_tick;
 extern "C" int g_random_state;
 extern "C" int g_ai_enemies_are_computers;   // or else computer players only fight persons
-extern "C" WORD __stdcall region_distance(MapRegion *from, MapRegion *to);
-extern "C" void __stdcall SetAIScript(PlayerPart *player, const char *name);
-extern "C" void __stdcall native_add_building_to_attack(PlayerPart *player, CountedObject *object);
-extern "C" void __stdcall native_clear_building_kinds_to_attack(PlayerPart *player);
-extern "C" void __stdcall native_add_building_kind_to_attack(PlayerPart *player, int value);
+extern "C" WORD region_distance(MapRegion *from, MapRegion *to);
+extern "C" void SetAIScript(PlayerPart *player, const char *name);
+extern "C" void native_add_building_to_attack(PlayerPart *player, CountedObject *object);
+extern "C" void native_clear_building_kinds_to_attack(PlayerPart *player);
+extern "C" void native_add_building_kind_to_attack(PlayerPart *player, int value);
 
 namespace {
 

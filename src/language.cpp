@@ -35,7 +35,7 @@ public:
     LanguageEntry *new_entry();         // a new entry (MFC's NewAssoc)
 
     // The key's entry, or 0 (MFC's GetAssocAt)
-    __forceinline LanguageEntry *find(const char *key, unsigned &hash)
+    inline LanguageEntry *find(const char *key, unsigned &hash)
     {
         hash = hash_ignoring_case(key) % bucket_count;
         if (!buckets)
@@ -47,7 +47,7 @@ public:
     }
 
     // Whether the key is there, its text shared (MFC's Lookup)
-    __forceinline int lookup(const char *key, WideText *text)
+    inline int lookup(const char *key, WideText *text)
     {
         unsigned hash;
         LanguageEntry *entry = find(key, hash);
@@ -58,7 +58,7 @@ public:
     }
 
     // The key's text, made if it isn't there (MFC's operator [])
-    __forceinline WideText &at(const char *key)
+    inline WideText &at(const char *key)
     {
         unsigned hash;
         LanguageEntry *entry = find(key, hash);
@@ -168,7 +168,7 @@ LanguageTable *LanguageTable::deleting_destructor(unsigned flags)
 // --- a text by its key ------------------------------------------------------------
 
 // The key as a text
-static __forceinline void widen(WideText *out, const char *key)
+static inline void widen(WideText *out, const char *key)
 {
     ByteText bytes;
     bytes.make(key);
@@ -177,7 +177,7 @@ static __forceinline void widen(WideText *out, const char *key)
 }
 
 // The characters of the key's text, which the map keeps
-extern "C" const WCHAR *__stdcall kept_text(const char *key)
+extern "C" const WCHAR *kept_text(const char *key)
 {
     WideText text;
     text.init();
@@ -200,7 +200,7 @@ extern "C" const WCHAR *__stdcall kept_text(const char *key)
 }
 
 // The text, into out: 1 if there's one, else the key is it from now on
-extern "C" int __stdcall look_up_text_or_key(WideText *out, const char *key)
+extern "C" int look_up_text_or_key(WideText *out, const char *key)
 {
     if (g_texts_by_key.lookup(key, out))
         return 1;
@@ -219,7 +219,7 @@ extern "C" int __stdcall look_up_text_or_key(WideText *out, const char *key)
 }
 
 // The same without that: without a text out is empty
-extern "C" int __stdcall look_up_text_or_empty(WideText *out, const char *key)
+extern "C" int look_up_text_or_empty(WideText *out, const char *key)
 {
     if (g_texts_by_key.lookup(key, out))
         return 1;
@@ -237,7 +237,7 @@ extern "C" int __stdcall look_up_text_or_empty(WideText *out, const char *key)
 #define LANGUAGE_WIDE 2                 // the version whose texts are UTF-16
 
 // A file's keys and texts put into the map: 1 if it's one
-extern "C" int __stdcall load_language_table(Stream *stream)
+extern "C" int load_language_table(Stream *stream)
 {
     ByteText key;
     key.init();
@@ -278,14 +278,14 @@ extern "C" int __stdcall load_language_table(Stream *stream)
 }
 
 // The files' names, sorted (0x18 bytes)
-class __declspec(novtable) FileNameList : public ByteTextArray {
+class FileNameList : public ByteTextArray {
 public:
     static const Vftable vftable;
 
     FileNameList *construct();          // the constructor
     void sort_part(int low, int high);          // from low to high (-1: the last) sorted
 
-    int (__stdcall *is_before)(const ByteText *a, const char *b);       // sorted with this:
+    int (*is_before)(const ByteText *a, const char *b);                 // sorted with this:
                                                                         // whether a is before b
 };
 class Class_0075aa38 {
@@ -295,7 +295,7 @@ public:
     void *deleting_destructor(unsigned flags);  // the deleting destructor, of one or (bit 1) an array
 };
 
-static __forceinline void destroy_names(FileNameList *names)
+static inline void destroy_names(FileNameList *names)
 {
     set_vftable(names, &ByteTextList::vftable);
     if (names->elements) {
@@ -323,7 +323,7 @@ void *Class_0075aa38::deleting_destructor(unsigned flags)
     return names;
 }
 
-extern "C" int __stdcall is_file_name_before(const ByteText *a, const char *b)
+extern "C" int is_file_name_before(const ByteText *a, const char *b)
 {
     return _stricmp(a->buffer->text, b) < 0;
 }
@@ -374,9 +374,9 @@ void FileNameList::sort_part(int low, int high)
 extern "C" const char g_language_files_pattern[];  // the pattern of the files' names
 
 // Every language file read: whether the last one was good
-extern "C" int __stdcall load_language_files()
+extern "C" int load_language_files()
 {
-    set_look_up_function((int (__stdcall *)(ByteText *, const char *))look_up_text_or_key);
+    set_look_up_function((int (*)(ByteText *, const char *))look_up_text_or_key);
     ByteText name;
     name.init();
     int read = 0;

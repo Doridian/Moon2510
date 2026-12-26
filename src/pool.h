@@ -21,7 +21,7 @@ public:
         BYTE bytes[ROOM];
     };
 
-    __forceinline void construct(const Vftable *table, int clear)
+    inline void construct(const Vftable *table, int clear)
     {
         set_vftable(this, table);
         block_count = 0;
@@ -29,7 +29,7 @@ public:
         clears_objects = clear;
     }
 
-    __forceinline void destruct(const Vftable *table)
+    inline void destruct(const Vftable *table)
     {
         set_vftable(this, table);
         for (BYTE i = 0; i < block_count; i++) {
@@ -40,7 +40,7 @@ public:
 
     // A block more, all its objects free; the arrays' own addresses are
     // tested, not what was allocated
-    __forceinline bool grow(BYTE block)
+    inline bool grow(BYTE block)
     {
         blocks[block] = (Room *)allocate_cleared(COUNT * sizeof(Room));
         free_numbers[block] = (WORD *)allocate_cleared(COUNT * sizeof(WORD));
@@ -53,7 +53,7 @@ public:
     }
 
     // A block with an object free, a new one if none has
-    __forceinline bool find(BYTE *block)
+    inline bool find(BYTE *block)
     {
         for (BYTE i = 0; i < block_count; i++)
             if (free_counts[i] > 0) {
@@ -66,7 +66,7 @@ public:
         return true;
     }
 
-    __forceinline void *allocate()
+    inline void *allocate()
     {
         BYTE block;
         if (!find(&block))
@@ -81,7 +81,7 @@ public:
         return room;
     }
 
-    __forceinline void give_back(void *object)
+    inline void give_back(void *object)
     {
         Room *room = (Room *)object;
         BYTE block;

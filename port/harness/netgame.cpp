@@ -65,11 +65,11 @@
 extern "C" DWORD g_turn_flags;
 extern "C" PlayersArray g_session_players;
 extern "C" unsigned g_world_tick;
-extern "C" PlacedObject *__stdcall object_by_number(int number);  // an object by its number
+extern "C" PlacedObject *object_by_number(int number);            // an object by its number
 extern "C" int g_turn_number, g_next_turn, g_ticks_left_in_turn, g_ticks_to_next_message, g_next_order_number;
 extern "C" int g_next_order_numbers[16];
 extern "C" TurnOrdersArray g_orders_without_turn, g_turns;
-extern "C" int __stdcall end_game_with_text(const WCHAR *text);  // the game ended, after a text if there's
+extern "C" int end_game_with_text(const WCHAR *text);            // the game ended, after a text if there's
                                                                  // one
 extern "C" int g_view_layout;           // 4 and up: no level is shown
 
@@ -763,8 +763,8 @@ static void choose_all(Dialog *page, int map, const char *map_file)
 // chosen in the same way, then started
 static Dialog *g_alone;
 
-extern "C" int __stdcall __real_skirmish_setup_procedure(Dialog *page, unsigned message, unsigned id, int param);
-extern "C" int __stdcall __wrap_skirmish_setup_procedure(Dialog *page, unsigned message, unsigned id, int param)
+extern "C" int __real_skirmish_setup_procedure(Dialog *page, unsigned message, unsigned id, int param);
+extern "C" int __wrap_skirmish_setup_procedure(Dialog *page, unsigned message, unsigned id, int param)
 {
     enum { OPENED = 1, CLOSED = 2 };
     int result = __real_skirmish_setup_procedure(page, message, id, param);

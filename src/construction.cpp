@@ -22,22 +22,22 @@ extern "C" unsigned g_turn_flags;
 extern "C" int is_paused();             // whether the game is paused
 extern "C" int get_pauses_in_construction();
 extern "C" int get_pauses_in_building_upgrade();
-extern "C" void __stdcall pause_game(int paused);
-extern "C" void __stdcall show_panel_tips(int shown);
-extern "C" int __stdcall construction_dialog_message(Dialog *dialog, unsigned message, int control_id,
-                                                     int param);
+extern "C" void pause_game(int paused);
+extern "C" void show_panel_tips(int shown);
+extern "C" int construction_dialog_message(Dialog *dialog, unsigned message, int control_id,
+                                           int param);
 
 // What it changes, kept while it's open
 extern "C" MapObject *g_designed_object;
 extern "C" BYTE g_show_cost_statics;
 
 // A distance, near enough: the longer side and half the shorter
-static __forceinline int distance(int x, int y)
+static inline int distance(int x, int y)
 {
     return x < y ? x / 2 + y : y / 2 + x;
 }
 
-static __forceinline int is_in(const RECT *rect, int x, int y)
+static inline int is_in(const RECT *rect, int x, int y)
 {
     POINT at;
     at.x = x;
@@ -45,7 +45,7 @@ static __forceinline int is_in(const RECT *rect, int x, int y)
     return PtInRect(rect, at);
 }
 
-static __forceinline void SetRect_(RECT *rect, int left, int top, int right, int bottom)
+static inline void SetRect_(RECT *rect, int left, int top, int right, int bottom)
 {
     rect->left = left;
     rect->top = top;

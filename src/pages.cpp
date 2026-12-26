@@ -27,24 +27,24 @@ extern "C" CountedObject *g_selected_object;
 extern "C" unsigned g_panels_shown;
 extern "C" int g_game_state;            // the game's state (src/natives_player.cpp)
 class CommandType;
-extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
+extern "C" CommandType *command_type_of(int type);              // a command's type, or 0
 
 // A tip, or a mesh, let go of and its slot set to nothing
 #define NO_TIP ((ControlTip *)0)
-static __forceinline void set_mesh(Mesh *&slot, Mesh *mesh)
+static inline void set_mesh(Mesh *&slot, Mesh *mesh)
 {
     if (slot)
         slot->release_reference();
     slot = mesh;
 }
-static __forceinline void clear_mesh(Mesh *&slot)
+static inline void clear_mesh(Mesh *&slot)
 {
     Mesh *none = 0;
     set_mesh(slot, none);
 }
 
 // MFC's DestructElements for tips, and for meshes
-static __forceinline void destruct_tips(ControlTip **tips, int count)
+static inline void destruct_tips(ControlTip **tips, int count)
 {
     for (; count; count--, tips++)
         if (*tips)
@@ -52,14 +52,14 @@ static __forceinline void destruct_tips(ControlTip **tips, int count)
 }
 
 // Every tip let go of; closed first
-static __forceinline void empty_tips(Tips &tips)
+static inline void empty_tips(Tips &tips)
 {
     if (tips.count > 0) {
         destruct_tips(tips.elements, tips.count);
         tips.count = 0;
     }
 }
-static __forceinline void close_tips(Tips &tips)
+static inline void close_tips(Tips &tips)
 {
     int count = tips.count;
     for (int i = 0; i < count; i++) {
@@ -71,18 +71,18 @@ static __forceinline void close_tips(Tips &tips)
 }
 
 // The same where the game calls the release
-static __forceinline void set_window_called(ControlTip *&slot, ControlTip *window)
+static inline void set_window_called(ControlTip *&slot, ControlTip *window)
 {
     if (slot)
         slot->release_reference();
     slot = window;
 }
-static __forceinline void destruct_tips_called(ControlTip **tips, int count)
+static inline void destruct_tips_called(ControlTip **tips, int count)
 {
     for (; count; count--, tips++)
         ((HeldReference *)tips)->deleting_destructor(0);
 }
-static __forceinline void empty_tips_called(Tips &tips)
+static inline void empty_tips_called(Tips &tips)
 {
     if (tips.count > 0) {
         destruct_tips_called(tips.elements, tips.count);
@@ -90,7 +90,7 @@ static __forceinline void empty_tips_called(Tips &tips)
     }
 }
 // The array's destructor
-static __forceinline void destroy_tips(Tips &tips)
+static inline void destroy_tips(Tips &tips)
 {
     set_vftable(&tips, &TipArray::vftable);
     if (tips.elements) {
@@ -101,7 +101,7 @@ static __forceinline void destroy_tips(Tips &tips)
     set_vftable(&tips, &ArrayRoot::vftable);
 }
 
-static __forceinline void set_vehicle2(CountedObject *&slot, CountedObject *vehicle)
+static inline void set_vehicle2(CountedObject *&slot, CountedObject *vehicle)
 {
     CountedObject *old = slot;
     slot = vehicle;
@@ -113,13 +113,13 @@ static __forceinline void set_vehicle2(CountedObject *&slot, CountedObject *vehi
 // An object held by a function, set to one after another
 template <class T>
 struct Reference {
-    __forceinline Reference() : object(0) {}
-    __forceinline ~Reference()
+    inline Reference() : object(0) {}
+    inline ~Reference()
     {
         if (object)
             object->give_up();
     }
-    __forceinline void operator=(T *const &object)
+    inline void operator=(T *const &object)
     {
         T *old = this->object;
         this->object = object;
@@ -135,7 +135,7 @@ struct Reference {
 // --- the pages' texts -------------------------------------------------------
 
 // A string let go of, its count read again after it's written
-static __forceinline void drop_text(WideText &text)
+static inline void drop_text(WideText &text)
 {
     WideText::Buffer *buffer = text.buffer;
     if (buffer) {
@@ -146,7 +146,7 @@ static __forceinline void drop_text(WideText &text)
 }
 
 // A string shared with another
-static __forceinline void share_text(WideText &to, const WideText &from)
+static inline void share_text(WideText &to, const WideText &from)
 {
     drop_text(to);
     to.buffer = from.buffer;
@@ -154,7 +154,7 @@ static __forceinline void share_text(WideText &to, const WideText &from)
 }
 
 // And with a new empty one
-static __forceinline void empty_text(WideText &text)
+static inline void empty_text(WideText &text)
 {
     WideText empty;
     empty.init();
@@ -163,7 +163,7 @@ static __forceinline void empty_text(WideText &text)
 }
 
 // An entry's name in the language table, by its id, or an empty text
-static __forceinline void name_of(int id, WideText &name)
+static inline void name_of(int id, WideText &name)
 {
     if ((id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count) {
         ByteText key;
@@ -179,17 +179,17 @@ static __forceinline void name_of(int id, WideText &name)
 
 // --- the options ------------------------------------------------------------
 
-extern "C" void __stdcall set_right_button_switches_tab(int value)
+extern "C" void set_right_button_switches_tab(int value)
 {
     g_right_button_switches_tab = value;
 }
 
-extern "C" void __stdcall set_research_tips_shown(int value)
+extern "C" void set_research_tips_shown(int value)
 {
     g_research_tips_shown = value;
 }
 
-extern "C" void __stdcall set_research_numbers_shown(int value)
+extern "C" void set_research_numbers_shown(int value)
 {
     g_research_numbers_shown = value;
 }
@@ -408,7 +408,7 @@ void SelectionPage::refresh_arrows()
 // --- the items' meshes ------------------------------------------------------
 
 // An entry's values, by its id
-static __forceinline ParameterValue *values_of(int id)
+static inline ParameterValue *values_of(int id)
 {
     return g_parameters.groups.elements[id >> 16].entry((WORD)id)->values;
 }
@@ -418,7 +418,7 @@ static __forceinline ParameterValue *values_of(int id)
                                            : (g_dialog_poses & 0xffff0000) + (number)))
 
 // A mesh a slot shares with an object
-static __forceinline void share_mesh(Mesh *&slot, Mesh *mesh)
+static inline void share_mesh(Mesh *&slot, Mesh *mesh)
 {
     Mesh *old = slot;
     slot = mesh;
@@ -430,7 +430,7 @@ static __forceinline void share_mesh(Mesh *&slot, Mesh *mesh)
 
 // An object's meshes: its own, and for each of its four places the mesh of
 // what's in it and of what that holds
-extern "C" const MeshPose *__stdcall object_meshes(MapObject *object,
+extern "C" const MeshPose *object_meshes(MapObject *object,
                                                         Mesh **meshes, int page)
 {
     const MeshPose *look = look_of(object->entry_values[3], page);
@@ -471,8 +471,8 @@ extern "C" const MeshPose *__stdcall object_meshes(MapObject *object,
 }
 
 // A production record's meshes: what it makes, and the equipment
-extern "C" const MeshPose *__stdcall load_record_meshes(const ProductionRecord *record,
-                                                        Mesh **meshes, int page)
+extern "C" const MeshPose *load_record_meshes(const ProductionRecord *record,
+                                              Mesh **meshes, int page)
 {
     if (record->product != -1) {
         ParameterValue *values = values_of(record->product);
@@ -505,14 +505,14 @@ extern "C" const MeshPose *__stdcall load_record_meshes(const ProductionRecord *
 }
 
 // What the player builds now in an entry's place, or the entry itself
-static __forceinline int newest(int id)
+static inline int newest(int id)
 {
     int now = g_interface->get_part()->player->research->best_part(id);
     return now != -1 ? now : id;
 }
 
 // An entry's: a building's four more by its values 35, 37, 39 and 41
-extern "C" const MeshPose *__stdcall entry_meshes(int id, Mesh **meshes, int page)
+extern "C" const MeshPose *entry_meshes(int id, Mesh **meshes, int page)
 {
     Mesh *part;
     ParameterValue *values = values_of(id);
@@ -560,7 +560,7 @@ extern "C" const MeshPose *__stdcall entry_meshes(int id, Mesh **meshes, int pag
 }
 
 // An entry's whose mesh is its value 3, or none
-extern "C" const MeshPose *__stdcall icon_meshes(int id, Mesh **meshes, int page)
+extern "C" const MeshPose *icon_meshes(int id, Mesh **meshes, int page)
 {
     ParameterValue *values = values_of(id);
     const MeshPose *look = look_of(values[4].word, page);
@@ -577,7 +577,7 @@ extern "C" const MeshPose *__stdcall icon_meshes(int id, Mesh **meshes, int page
 }
 
 // A picture's by its number
-extern "C" const MeshPose *__stdcall picture_meshes(int number, Mesh **meshes,
+extern "C" const MeshPose *picture_meshes(int number, Mesh **meshes,
                                                         int page)
 {
     ParameterValue *values = g_parameters.special_mesh_values(number);
@@ -591,13 +591,13 @@ extern "C" const MeshPose *__stdcall picture_meshes(int number, Mesh **meshes,
     return look;
 }
 
-static __forceinline int length_of(int x, int y)
+static inline int length_of(int x, int y)
 {
     return x < y ? x / 2 + y : y / 2 + x;
 }
 
 // An object's
-extern "C" const MeshPose *__stdcall object_meshes(MapObject *object,
+extern "C" const MeshPose *object_meshes(MapObject *object,
                                                         Mesh **meshes, int page);
 
 // How fast the pages' meshes turn
@@ -610,24 +610,24 @@ extern "C" int g_mouse_position_y;
 extern "C" BYTE g_left_alt_key;         // and alt
 extern "C" BYTE g_right_alt_key;
 
-static __forceinline int control_down()
+static inline int control_down()
 {
     return g_left_control_key & 0x80 || g_right_control_key & 0x80;
 }
 
-static __forceinline int alt_down()
+static inline int alt_down()
 {
     return g_left_alt_key & 0x80 || g_right_alt_key & 0x80;
 }
 
 // A page's own arrays of words, as they are made and destroyed
-static __forceinline void construct_words(PageArray<int, NumberArray> &words)
+static inline void construct_words(PageArray<int, NumberArray> &words)
 {
     words.elements = 0;
     words.count = words.room = words.grow_by = 0;
     set_vftable(&words, &NumberArray::vftable);
 }
-static __forceinline void destroy_words(PageArray<int, NumberArray> &words)
+static inline void destroy_words(PageArray<int, NumberArray> &words)
 {
     set_vftable(&words, &NumberArrayBase::vftable);
     if (words.elements) {
@@ -638,13 +638,13 @@ static __forceinline void destroy_words(PageArray<int, NumberArray> &words)
     set_vftable(&words, &ArrayRoot::vftable);
 }
 // Objects let go of, the array's room kept
-static __forceinline void destruct_objects(CountedObject **objects, int count)
+static inline void destruct_objects(CountedObject **objects, int count)
 {
     for (; count; count--, objects++)
         if (*objects)
             (*objects)->give_up();
 }
-static __forceinline void empty_objects_called(ObjectArray &objects)
+static inline void empty_objects_called(ObjectArray &objects)
 {
     if (objects.count > 0) {
         ArrayElement *gone = (ArrayElement *)objects.elements;
@@ -653,7 +653,7 @@ static __forceinline void empty_objects_called(ObjectArray &objects)
         objects.count = 0;
     }
 }
-static __forceinline void empty_objects(ObjectArray &objects)
+static inline void empty_objects(ObjectArray &objects)
 {
     if (objects.count > 0) {
         destruct_objects(objects.elements, objects.count);
@@ -663,7 +663,7 @@ static __forceinline void empty_objects(ObjectArray &objects)
 
 // How many of a building the player has ordered in the level: the vehicles'
 // orders (OrderedVehicleArray) hold them too
-static __forceinline int ordered(int id)
+static inline int ordered(int id)
 {
     int count = 0;
     PlayerPart *part = g_interface->get_part();
@@ -1073,7 +1073,7 @@ void BuildPage::refresh()
     refresh_counts();
 }
 
-void __stdcall BuildPage::own_get_tip_line(WideText *text, WideText *line)
+void BuildPage::own_get_tip_line(WideText *text, WideText *line)
 {
     line->release();
     line->buffer = text->buffer;
@@ -1169,9 +1169,9 @@ STATIC_TEXT(g_buildings_page_name_text, destruct_buildings_page_name_text)
 extern "C" BYTE g_refill_statics_3;
 extern "C" int g_shows_building_numbers;  // the buildings are numbered
 // The player's buildings, by their entries' ids, into an array
-extern "C" void __stdcall find_unit_makers(ObjectArray *buildings);
+extern "C" void find_unit_makers(ObjectArray *buildings);
 
-static __forceinline Building *building_of(int index)
+static inline Building *building_of(int index)
 {
     return (Building *)g_page_buildings.elements[index];
 }
@@ -1499,17 +1499,17 @@ int PlatoonsPage::own_item_colour(int index)
 // --- the vehicles -----------------------------------------------------------
 
 // Whether a point is in a rectangle
-static __forceinline int is_in(const RECT &rect, int x, int y)
+static inline int is_in(const RECT &rect, int x, int y)
 {
     POINT point = {x, y};
     return PtInRect(&rect, point);
 }
 
-static __forceinline int width_of(const RECT &rect)
+static inline int width_of(const RECT &rect)
 {
     return rect.right - rect.left;
 }
-static __forceinline int height_of(const RECT &rect)
+static inline int height_of(const RECT &rect)
 {
     return rect.bottom - rect.top;
 }
@@ -1531,7 +1531,7 @@ extern "C" BYTE g_make_vehicles_page_statics;
 
 // A page's arrays of words, twelve of them, as the compiler constructs and
 // destroys an array of them
-static __forceinline void construct_twelve(PageArray<int, NumberArray> *words)
+static inline void construct_twelve(PageArray<int, NumberArray> *words)
 {
     for (int i = 14; i; i--, words++) {
         set_vftable(words, &NumberArrayBase::vftable);
@@ -1540,13 +1540,13 @@ static __forceinline void construct_twelve(PageArray<int, NumberArray> *words)
         set_vftable(words, &NumberArray::vftable);
     }
 }
-static __forceinline void destroy_twelve(PageArray<int, NumberArray> *words)
+static inline void destroy_twelve(PageArray<int, NumberArray> *words)
 {
     words += 14;
     for (int i = 14; i; i--)
         destroy_words(*--words);
 }
-static __forceinline void empty_vehicles(VehicleArray &vehicles)
+static inline void empty_vehicles(VehicleArray &vehicles)
 {
     if (vehicles.count > 0) {
         destruct_objects(vehicles.elements, vehicles.count);
@@ -1554,7 +1554,7 @@ static __forceinline void empty_vehicles(VehicleArray &vehicles)
     }
 }
 
-static __forceinline void set_vehicle(CountedObject *&slot, CountedObject *vehicle)
+static inline void set_vehicle(CountedObject *&slot, CountedObject *vehicle)
 {
     CountedObject *old = slot;
     slot = vehicle;
@@ -1564,18 +1564,18 @@ static __forceinline void set_vehicle(CountedObject *&slot, CountedObject *vehic
         old->give_up();
 }
 // MFC's SetAtGrow and Add, inline
-static __forceinline void grow_vehicle(VehicleArray &vehicles, int index, CountedObject *vehicle)
+static inline void grow_vehicle(VehicleArray &vehicles, int index, CountedObject *vehicle)
 {
     if (index >= vehicles.count)
         vehicles.set_size(index + 1, -1, 1);
     set_vehicle(vehicles.elements[index], vehicle);
 }
-static __forceinline void add_vehicle(VehicleArray &vehicles, CountedObject *vehicle)
+static inline void add_vehicle(VehicleArray &vehicles, CountedObject *vehicle)
 {
     grow_vehicle(vehicles, vehicles.count, vehicle);
 }
 // MFC's RemoveAt with a count of one, inline
-static __forceinline void remove_vehicle(VehicleArray &vehicles, int index)
+static inline void remove_vehicle(VehicleArray &vehicles, int index)
 {
     int move = vehicles.count - (index + 1);
     destruct_objects(&vehicles.elements[index], 1);
@@ -1586,20 +1586,20 @@ static __forceinline void remove_vehicle(VehicleArray &vehicles, int index)
 }
 
 // A vehicle of a sort, by item
-static __forceinline CActive *vehicle_at(int sort, int index)
+static inline CActive *vehicle_at(int sort, int index)
 {
     return (CActive *)g_vehicles_by_sort[sort].elements[index];
 }
 
 // Whether a vehicle is the player's own: the interface is looked up before the
 // vehicle is asked for its part
-static __forceinline int is_own(CActive *vehicle)
+static inline int is_own(CActive *vehicle)
 {
     GameInterface *shown = g_interface;
     return vehicle->player_part() == shown->get_part();
 }
 // Whether it's selected too
-static __forceinline int own_selected(CActive *vehicle)
+static inline int own_selected(CActive *vehicle)
 {
     return vehicle->is_selected() && is_own(vehicle);
 }
@@ -1715,7 +1715,7 @@ int VehiclesPage::own_mouse_moved(int x, int y, unsigned keys)
     return ItemPage::own_mouse_moved(x, y, keys);
 }
 
-__forceinline void VehiclesPage::choose_first()
+inline void VehiclesPage::choose_first()
 {
     chosen_sort = listed_sorts.elements[0];
     sort_list->select_line(0);
@@ -2003,7 +2003,7 @@ Look *VehiclesPage::own_second_bar_look()
 }
 
 // A vehicle's item on the page, pressed if it's chosen
-__forceinline void VehiclesPage::show_vehicle(CActive *vehicle)
+inline void VehiclesPage::show_vehicle(CActive *vehicle)
 {
     name_of_object(vehicle, &g_shown_vehicle_name_text);
     int item = add_item(&g_shown_vehicle_name_text, TEMPORARY(Text()), TEMPORARY(Text()), TEMPORARY(Text()),
@@ -2072,7 +2072,7 @@ void VehiclesPage::refill_sorts()
 
 // The sorts a vehicle is of: one by its kind, and one for each thing its
 // mounts, and what's mounted on those, can do
-static __forceinline void look_at(MapObject *mount, unsigned &abilities, unsigned &sorts)
+static inline void look_at(MapObject *mount, unsigned &abilities, unsigned &sorts)
 {
     if ((mount->class_bits() & 0x802) == 0x802)
         abilities |= ((EquipmentMount *)mount)->equipment_kinds;
@@ -2239,7 +2239,7 @@ extern "C" Building *g_production_building;
 extern "C" CountedObject *g_page_builder;
 extern "C" PageArray<PagePlace, PagePlaceArray> g_page_places;
 
-static __forceinline void destruct_places(PagePlace *places, int count)
+static inline void destruct_places(PagePlace *places, int count)
 {
     for (; count; count--, places++)
         places->destroy();
@@ -2356,7 +2356,7 @@ void ProductionPanel::empty_panel()
 }
 
 // Whether an object is of the player's own part in the level
-static __forceinline int own(MapObject *object)
+static inline int own(MapObject *object)
 {
     if (!object->player_part())
         return 0;
@@ -2367,7 +2367,7 @@ static __forceinline int own(MapObject *object)
 }
 // What the panel shows for what's selected, and the object: 1 what the
 // player's builder can build, 2 what the player's lab or factory makes, or 0
-static __forceinline int shown_for(MapObject *&object)
+static inline int shown_for(MapObject *&object)
 {
     ObjectArray **selected = (ObjectArray **)g_interface->selected_here();
     int i = -1;
@@ -2477,7 +2477,7 @@ void ProductionPanel::refill_pages()
         }
 }
 
-static __forceinline int place_of(CountedObject *object)
+static inline int place_of(CountedObject *object)
 {
     for (int i = 0, count = g_page_places.count; i < count; i++)
         if (g_page_places.elements[i].object == object)
@@ -2519,7 +2519,7 @@ void ProductionPanel::show_kept_place(CountedObject *object)
 // Whether there's a page of a kind of buildings: the third is there when it
 // can be told to build one of some walls and tunnels, and any when its player's race has
 // a building of it
-extern "C" int __stdcall has_build_page(CActive *object, int kind)
+extern "C" int has_build_page(CActive *object, int kind)
 {
     if (kind == 2 && object
         && (object->has_command(0x27) || object->has_command(0x28)
@@ -2624,7 +2624,7 @@ extern "C" BYTE g_refresh_statics_5;
 
 // How many of a record are asked for, as text: with the queue made over and
 // over, those next in it and those in all of it
-__forceinline void ProductionPage::count_text(WideText &text, int next, int all)
+inline void ProductionPage::count_text(WideText &text, int next, int all)
 {
     if (next <= 0 && (!is_repeating || all <= 0))
         empty_text(text);
@@ -2908,7 +2908,7 @@ STATIC_TEXT(g_tab_buildings_other_short_text, destruct_tab_buildings_other_short
 extern "C" BYTE g_make_builder_page_statics;
 
 // Which of the eight the commands of what's selected have, and how many
-__forceinline void BuilderPage::count_commands()
+inline void BuilderPage::count_commands()
 {
     SelectionCommandArray *commands = g_interface->get_commands();
     extra_commands = 0;
@@ -3025,7 +3025,7 @@ int BuilderPage::own_item_pressed(int index, int twice)
 }
 
 // Whether the level's liquid is 1
-static __forceinline int level_kind_is_one()
+static inline int level_kind_is_one()
 {
     if (g_interface)
         return g_interface->get_part()->get_level()->header.liquid == 1;

@@ -13,7 +13,7 @@ const int MISSION_BUDGET = 0x10000;
 const int NO_TIMER = 0x7fffffff;
 
 // An array embedded, given back: its elements let go of
-static __forceinline void end_goals(GoalArray *goals)
+static inline void end_goals(GoalArray *goals)
 {
     set_vftable(goals, &GoalArrayBase::vftable);
     if (goals->elements) {
@@ -26,7 +26,7 @@ static __forceinline void end_goals(GoalArray *goals)
     set_vftable(goals, &ArrayRoot::vftable);
 }
 
-static __forceinline void end_objects(CountedObjectArray *objects)
+static inline void end_objects(CountedObjectArray *objects)
 {
     set_vftable(objects, &CountedObjectArrayBase::vftable);
     if (objects->elements) {
@@ -109,7 +109,7 @@ int Mission::forget_parts()
 
 // A player's part in the level: a player who is destroyed with a level has
 // one in the first only
-static __forceinline PlayerPart *part_in(Player *player, int level)
+static inline PlayerPart *part_in(Player *player, int level)
 {
     if (player && (player->outlives_level || !level))
         return player->part_in(level);
@@ -166,7 +166,7 @@ int Mission::read(Stream *stream)
     return 1;
 }
 
-static __forceinline void write_word_of(Stream *stream, int word)
+static inline void write_word_of(Stream *stream, int word)
 {
     stream->write(&word, 4);
 }

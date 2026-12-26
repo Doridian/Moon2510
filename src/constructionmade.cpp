@@ -23,7 +23,7 @@ extern "C" MapObject *g_designed_object;
 
 // An array of held objects emptied
 template <class A>
-static __forceinline void empty(A &list)
+static inline void empty(A &list)
 {
     if (list.count > 0) {
         CountedObject **gone = list.elements;
@@ -146,13 +146,13 @@ void ConstructionDialog::destruct()
 
 // --- laid out ----------------------------------------------------------------
 
-static __forceinline int magnitude(int number)
+static inline int magnitude(int number)
 {
     return number < 0 ? -number : number;
 }
 
 // What a look says of a kind, or 0 if it has no such state
-static __forceinline const int *found_values(Look *look, int kind)
+static inline const int *found_values(Look *look, int kind)
 {
     HeldReference found;
     found.held = 0;
@@ -241,7 +241,7 @@ void ConstructionDialog::find_places(RECT *picture, RECT *beside, RECT *parts, R
 // --- kept up -----------------------------------------------------------------
 
 // A page scrolled so that an item shows, the arrows on from it by a call or not
-static __forceinline void show_item(ProductionItemPage *page, int item, int called)
+static inline void show_item(ProductionItemPage *page, int item, int called)
 {
     if (!(item >= page->first_item && item < page->items_shown + page->first_item)) {
         if (item >= page->first_item) {
@@ -348,7 +348,7 @@ void ConstructionDialog::record_changed(int id, int other, BYTE)
 }
 
 // The design there is, before it's made again
-static __forceinline void keep_design(VehicleDesign &old, const VehicleDesign &design)
+static inline void keep_design(VehicleDesign &old, const VehicleDesign &design)
 {
     old.chassis = design.chassis;
     old.shield = design.shield;
@@ -360,7 +360,7 @@ static __forceinline void keep_design(VehicleDesign &old, const VehicleDesign &d
 }
 
 // It made again by way of a record: what fits in its places set right
-static __forceinline void remake_design(ConstructionDialog *dialog)
+static inline void remake_design(ConstructionDialog *dialog)
 {
     ProductionRecord record;
     VehicleDesign design;
@@ -370,7 +370,7 @@ static __forceinline void remake_design(ConstructionDialog *dialog)
 }
 
 // The kind of parts there was shown again, and its part chosen: 0 if it's gone
-static __forceinline int choose_again(ConstructionDialog *dialog, int chosen, int kind, int part)
+static inline int choose_again(ConstructionDialog *dialog, int chosen, int kind, int part)
 {
     int found = -1;
     if (chosen != -1) {
@@ -489,7 +489,7 @@ void ConstructionDialog::building_changed(Building *building, int added)
 }
 
 // A record's design made again, with what was chosen, typed and picked before
-static __forceinline void remake_record(ConstructionDialog *dialog)
+static inline void remake_record(ConstructionDialog *dialog)
 {
     int i;
     int item;
@@ -557,7 +557,7 @@ static __forceinline void remake_record(ConstructionDialog *dialog)
 }
 
 // The same of a new one, that is in no record yet
-static __forceinline void remake_new_design(ConstructionDialog *dialog)
+static inline void remake_new_design(ConstructionDialog *dialog)
 {
     int i;
     int item;
@@ -622,7 +622,7 @@ static __forceinline void remake_new_design(ConstructionDialog *dialog)
 }
 
 // The same of a building's, or of the model chosen
-static __forceinline void remake_model(ConstructionDialog *dialog)
+static inline void remake_model(ConstructionDialog *dialog)
 {
     int i;
     int item;
@@ -705,7 +705,7 @@ STATIC_TEXT(g_upgrade_all_shields_in_buildings_in_constructionmade_text,
 STATIC_TEXT(g_pause_production_in_constructionmade_text, destruct_pause_production_in_constructionmade_text)
 STATIC_TEXT(g_resume_production_in_constructionmade_text, destruct_resume_production_in_constructionmade_text)
 
-static __forceinline Button *new_button()
+static inline Button *new_button()
 {
     Button *button = (Button *)allocate_cleared(sizeof *button);
     return button ? button->construct() : 0;
@@ -869,18 +869,18 @@ extern "C" BYTE g_right_control_key;    // the right one
 extern "C" BYTE g_window_key;           // the key pressed or released, by its place
 extern "C" int g_scroll_items_back_key;  // the keys that scroll it back
 extern "C" int g_scroll_items_forward_key;  // and on
-extern "C" int __stdcall key_gives_command(int place, int key);
-extern "C" void __stdcall pause_game(int paused);
-extern "C" void __stdcall show_panel_tips(int shown);
+extern "C" int key_gives_command(int place, int key);
+extern "C" void pause_game(int paused);
+extern "C" void show_panel_tips(int shown);
 extern "C" int is_paused();             // whether the game is paused
 
 extern "C" WideText g_full_dialog_info_game_paused_in_constructionmade_text;  // src/gamedialogs.cpp
 extern "C" void destruct_full_dialog_info_game_paused_in_constructionmade_text();
 extern "C" BYTE g_construction_dialog_message_statics;
 
-static __forceinline int shift() { return (g_left_shift_key & 0x80) || (g_right_shift_key & 0x80); }
+static inline int shift() { return (g_left_shift_key & 0x80) || (g_right_shift_key & 0x80); }
 
-static __forceinline int is_at(const RECT *rect, DWORD position)
+static inline int is_at(const RECT *rect, DWORD position)
 {
     POINT at;
     at.x = LOWORD(position);
@@ -889,7 +889,7 @@ static __forceinline int is_at(const RECT *rect, DWORD position)
 }
 
 template <class A>
-static __forceinline void empty_calling(A &list)
+static inline void empty_calling(A &list)
 {
     if (list.count > 0) {
         CountedObject **gone = list.elements;
@@ -899,7 +899,7 @@ static __forceinline void empty_calling(A &list)
     }
 }
 
-static __forceinline void change_model(ConstructionDialog *dialog)
+static inline void change_model(ConstructionDialog *dialog)
 {
     if (dialog->can_add && dialog->can_change)
         dialog->change_record_to_design();
@@ -913,7 +913,7 @@ static __forceinline void change_model(ConstructionDialog *dialog)
     }
 }
 
-static __forceinline void show_whether_paused(Control *control)
+static inline void show_whether_paused(Control *control)
 {
     FORMAT(g_full_dialog_info_game_paused_in_constructionmade_text, g_construction_dialog_message_statics, 1,
            destruct_full_dialog_info_game_paused_in_constructionmade_text,
@@ -927,7 +927,7 @@ static __forceinline void show_whether_paused(Control *control)
 }
 
 // A line up
-static __forceinline void scroll_up(ConstructionDialog *dialog)
+static inline void scroll_up(ConstructionDialog *dialog)
 {
     if (dialog->is_for_buildings)
         dialog->scroll_models_back(0);
@@ -941,7 +941,7 @@ static __forceinline void scroll_up(ConstructionDialog *dialog)
     }
 }
 
-static __forceinline void take_last_part_out(ConstructionDialog *dialog)
+static inline void take_last_part_out(ConstructionDialog *dialog)
 {
     dialog->take_part_out();
     if (dialog->chosen_part_kind > 0) {
@@ -953,7 +953,7 @@ static __forceinline void take_last_part_out(ConstructionDialog *dialog)
 }
 
 // The record changes places with the next
-static __forceinline void change_with_next(ConstructionDialog *dialog)
+static inline void change_with_next(ConstructionDialog *dialog)
 {
     int line = dialog->chosen_model;
     if (line == -1)
@@ -968,7 +968,7 @@ static __forceinline void change_with_next(ConstructionDialog *dialog)
 }
 
 // And with the one before
-static __forceinline void change_with_one_before(ConstructionDialog *dialog)
+static inline void change_with_one_before(ConstructionDialog *dialog)
 {
     int line = dialog->chosen_model;
     if (line == -1 || line <= 0)
@@ -979,7 +979,7 @@ static __forceinline void change_with_one_before(ConstructionDialog *dialog)
     game->move_design(page->record_at(line - 1), id);
 }
 
-static __forceinline void closed(ConstructionDialog *dialog, int id, int param)
+static inline void closed(ConstructionDialog *dialog, int id, int param)
 {
     int i;
     if (dialog->kind_tabs) {
@@ -999,7 +999,7 @@ static __forceinline void closed(ConstructionDialog *dialog, int id, int param)
 }
 
 // A double click: a part, and the next kind
-static __forceinline void choose_part_at(ConstructionDialog *dialog, int position)
+static inline void choose_part_at(ConstructionDialog *dialog, int position)
 {
     int i;
     if (commands_are_blocked())
@@ -1015,7 +1015,7 @@ static __forceinline void choose_part_at(ConstructionDialog *dialog, int positio
 }
 
 // The right button released, not after a drag
-static __forceinline void release_right(ConstructionDialog *dialog, int id, int position)
+static inline void release_right(ConstructionDialog *dialog, int id, int position)
 {
     if (commands_are_blocked())
         return;
@@ -1036,7 +1036,7 @@ static __forceinline void release_right(ConstructionDialog *dialog, int id, int 
 }
 
 // A key pressed
-static __forceinline void press_key(ConstructionDialog *dialog, int id, int key)
+static inline void press_key(ConstructionDialog *dialog, int id, int key)
 {
     if ((BYTE)key == 0x1b) {
         dialog->close(-1);
@@ -1068,8 +1068,8 @@ static __forceinline void press_key(ConstructionDialog *dialog, int id, int key)
     default_dialog_procedure(dialog, WM_KEYUP, id, key);
 }
 
-extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned message, int control_id,
-                                                     int param)
+extern "C" int construction_dialog_message(Dialog *window, unsigned message, int control_id,
+                                           int param)
 {
     ConstructionDialog *dialog = (ConstructionDialog *)window;
     int i;

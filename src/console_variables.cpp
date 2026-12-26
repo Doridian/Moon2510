@@ -65,16 +65,16 @@ extern "C" int g_show_pause_research_button;
 extern "C" int g_old_pause_button;
 extern "C" int g_upgrade_shields_button_shown;
 extern "C" int g_old_upgrade_shields_button;
-extern "C" void __stdcall set_right_button_switches_tab(int value);
-extern "C" void __stdcall set_research_tips_shown(int value);
-extern "C" void __stdcall set_research_numbers_shown(int value);
+extern "C" void set_right_button_switches_tab(int value);
+extern "C" void set_research_tips_shown(int value);
+extern "C" void set_research_numbers_shown(int value);
 
 // Adds one, or gives up
 #define ADDED(command)                                                          \
     if (!command->add())                                                        \
         return 0;
 
-static __forceinline int add_settings()
+static inline int add_settings()
 {
     ADDED(Command().set_int_function("interface.ShowResearchToolTips", set_research_tips_shown))
     ADDED(Command().set_int_function("interface.ShowResearchNumbers", set_research_numbers_shown))

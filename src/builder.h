@@ -183,7 +183,7 @@ public:
     BuilderValues *values() { return (BuilderValues *)entry_values; }
 
     // The point it's at, by index; -1 none
-    __forceinline int current()
+    inline int current()
     {
         // Walls, ditches, flat ground and ground 4 (BUILDS_..., src/builderwork.h)
         if (work == 2 || work == 3 || work == 4 || work == 9)

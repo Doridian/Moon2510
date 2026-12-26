@@ -44,13 +44,13 @@ extern "C" const char g_side_colour_texture_name[];  // that texture's file
 
 #define IS(object, kind) (((object)->class_bits() & (kind)) == (kind))
 
-static __forceinline int within(int value, int low, int high)
+static inline int within(int value, int low, int high)
 {
     return value < low ? low : value > high ? high : value;
 }
 
 // Whether one of an object's tiles is seen
-static __forceinline int footprint_seen(PlacedObject *object, int x, int y)
+static inline int footprint_seen(PlacedObject *object, int x, int y)
 {
     for (int i = -3; i < 3; i++)
         for (int j = -3; j < 3; j++)
@@ -60,7 +60,7 @@ static __forceinline int footprint_seen(PlacedObject *object, int x, int y)
 }
 
 // Put in the list it's drawn from, if where it stands is seen
-static __forceinline void gather(PlacedObject *object)
+static inline void gather(PlacedObject *object)
 {
     Mesh *mesh = object->mesh;
     moon_place(object);                 // where the frame shows it, until all's drawn
@@ -88,7 +88,7 @@ static __forceinline void gather(PlacedObject *object)
     }
 }
 
-extern "C" void __stdcall gather_objects(int all, int layer)
+extern "C" void gather_objects(int all, int layer)
 {
     if (g_drawn_left == -1)
         return;
@@ -129,7 +129,7 @@ int TreeMesh::is_drawn_first()
 
 // How far something is from the camera, about: the longest way, half the
 // next and a quarter of the shortest
-static __forceinline int distance(const MapObject *object)
+static inline int distance(const MapObject *object)
 {
     int z = abs((WORD)object->position.z - g_camera_map_z);
     int y = abs((WORD)object->position.y - g_camera_map_y);
@@ -169,7 +169,7 @@ extern "C" int nearer_first(const void *a, const void *b)
                  (double)g_node_to_map.rows[2][axis] * z, g_node_to_map.rows[3][axis])
 
 // The node at an object's slot for the marks, turned as the object is
-static __forceinline void put_mark(const MapObject *object)
+static inline void put_mark(const MapObject *object)
 {
     Position point(0, 0, 0);
     object->mesh->position_of_slot(MARK_SLOT, 0, &point);
@@ -188,7 +188,7 @@ static __forceinline void put_mark(const MapObject *object)
 }
 
 // The object under the mouse: the first, or a nearer one at a depth
-static __forceinline void found(MapObject **under, MapObject *object)
+static inline void found(MapObject **under, MapObject *object)
 {
     MapObject *old = *under;
     *under = object;
@@ -199,7 +199,7 @@ static __forceinline void found(MapObject **under, MapObject *object)
 
 // The depth of the node's origin, as the renderer has it: the origin is turned
 // too, which is nothing unless the matrix isn't of numbers
-static __forceinline double turned_origin(int axis)
+static inline double turned_origin(int axis)
 {
     float origin = rounded(0.0);        // or VC6 leaves it all out
     double along = added(g_node_to_map.rows[0][axis], g_node_to_map.rows[1][axis],
@@ -207,7 +207,7 @@ static __forceinline double turned_origin(int axis)
     return along * origin + g_node_to_map.rows[3][axis];
 }
 
-static __forceinline double node_depth()
+static inline double node_depth()
 {
     double x = turned_origin(0) + g_camera_record.offset[0];
     double y = turned_origin(1) + g_camera_record.offset[1];
@@ -220,7 +220,7 @@ static __forceinline double node_depth()
 }
 
 // The object's own, by the camera's matrix
-static __forceinline double object_depth(const MapObject *object)
+static inline double object_depth(const MapObject *object)
 {
     double z = height_of(object) * TILE;
     double x = (WORD)object->position.x * TILE;
@@ -243,7 +243,7 @@ static __forceinline double object_depth(const MapObject *object)
 
 // A part of an object drawn, at a place in the node kept last: whether the
 // mouse is on it
-static __forceinline unsigned draw_part(MapObject *part, const float *place)
+static inline unsigned draw_part(MapObject *part, const float *place)
 {
     Mesh *mesh = part->mesh;
     put_at(place);
@@ -258,7 +258,7 @@ static __forceinline unsigned draw_part(MapObject *part, const float *place)
 
 // Which images an object's faces take, from its harm and its colour, and how
 // hot it is
-static __forceinline void set_looks(PlacedObject *object, Texture *texture)
+static inline void set_looks(PlacedObject *object, Texture *texture)
 {
     g_view_turn = object->rotor_angle_drawn();
     g_view_turn = moon_rotor(object, g_view_turn);
@@ -283,8 +283,8 @@ static __forceinline void set_looks(PlacedObject *object, Texture *texture)
 }
 
 // Whether a building shows that it's short of power
-static __forceinline int short_of_power(Building *building, WORD player,
-                                        PlayerPart *part)
+static inline int short_of_power(Building *building, WORD player,
+                                 PlayerPart *part)
 {
     if (!building->is_to_be_on || building->is_on || building->flags & 8)
         return 0;
@@ -300,14 +300,14 @@ static __forceinline int short_of_power(Building *building, WORD player,
 }
 
 // The kept faces' textures as the arrays make them and let them go
-static __forceinline void construct_elements(KeptLook *elements, int count)
+static inline void construct_elements(KeptLook *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof(*elements));
     for (; count; count--, elements++)
         ::new ((void *)&elements->texture) HeldMeshTexture;
 }
 
-static __forceinline void destruct_elements(KeptLook *elements, int count)
+static inline void destruct_elements(KeptLook *elements, int count)
 {
     for (; count; count--, elements++)
         if (elements->texture)
@@ -317,7 +317,7 @@ static __forceinline void destruct_elements(KeptLook *elements, int count)
 // Room for so many more kept faces
 #define ROOM 10000
 
-extern "C" void __stdcall draw_objects(MapObject **under)
+extern "C" void draw_objects(MapObject **under)
 {
     float nearest = FAR_AWAY;
     PlayerPart *part_of_player = g_interface->get_part();

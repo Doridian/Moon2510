@@ -42,7 +42,7 @@ extern "C" const char g_three_numbers_format[];  // three numbers
 extern "C" const char g_script_file_ending[]; // the scripts' ending
 extern "C" int g_ai_commands_added;     // whether the three commands were added
 
-extern "C" int __cdecl print_console(const char *format, ...);
+extern "C" int print_console(const char *format, ...);
 
 extern "C" void empty_tiles_to_search()
 {
@@ -57,7 +57,7 @@ void PartAi::set_features(int bits, int set)
         features &= ~(bits & 0xfffffff2);
 }
 
-static __forceinline void enable_features(PlayerPart *part, unsigned features, int enable)
+static inline void enable_features(PlayerPart *part, unsigned features, int enable)
 {
     if (g_ai_natives_work) {
         if (enable) {
@@ -70,7 +70,7 @@ static __forceinline void enable_features(PlayerPart *part, unsigned features, i
     ReportScriptError_I(g_ai_enable_features_name, part, features);
 }
 
-static __forceinline PlayerPart *part_of(int number)
+static inline PlayerPart *part_of(int number)
 {
     if (number >= 0 && number <= 15)
         return g_players[number]->part_in(level_index(g_current_level));
@@ -78,7 +78,7 @@ static __forceinline PlayerPart *part_of(int number)
 }
 
 // AIEnableFeatures' for a player by its number
-extern "C" int __stdcall ai_features_command(const char *text)
+extern "C" int ai_features_command(const char *text)
 {
     int number, features, enable;
     if (sscanf(text, g_three_numbers_format, &number, &features, &enable) == 3) {
@@ -92,7 +92,7 @@ extern "C" int __stdcall ai_features_command(const char *text)
 }
 
 // A player's AI's features in a level shown
-extern "C" int __stdcall ai_dump_flags_command(const char *text)
+extern "C" int ai_dump_flags_command(const char *text)
 {
     int level, number;
     if (sscanf(text, g_two_numbers_format, &level, &number) == 2 && g_players[number]) {
@@ -107,7 +107,7 @@ extern "C" int __stdcall ai_dump_flags_command(const char *text)
 }
 
 
-static __forceinline void set_script(PlayerPart *part, const char *name)
+static inline void set_script(PlayerPart *part, const char *name)
 {
     PartAi *ai = part->get_ai();
     ByteText path;
@@ -127,7 +127,7 @@ static __forceinline void set_script(PlayerPart *part, const char *name)
 
 // SetAIScript's for a player by its number, in a level: the script's name
 // follows the two numbers
-extern "C" void __stdcall ai_load_script_command(const char *text)
+extern "C" void ai_load_script_command(const char *text)
 {
     int number, level;
     sscanf(text, g_two_numbers_format, &level, &number);
@@ -138,7 +138,7 @@ extern "C" void __stdcall ai_load_script_command(const char *text)
     set_script(player->part_in(level), name);
 }
 
-static __forceinline int add_commands()
+static inline int add_commands()
 {
     int added = Command().set_text_function(g_ai_load_script_name, ai_load_script_command)->add();
     if (!added)
@@ -167,20 +167,20 @@ extern "C" void add_ai_commands()
 extern "C" unsigned g_tiles_taken[256 * 256 / 32];
 extern "C" int g_taken_tiles_shown;     // whether those tiles are shown
 
-static __forceinline int is_taken(int tile)
+static inline int is_taken(int tile)
 {
     return g_tiles_taken[tile >> 5] & 1 << (tile & 31);
 }
 
-static __forceinline int can_stand(Building *building, const Position *position,
-                                   int direction)
+static inline int can_stand(Building *building, const Position *position,
+                            int direction)
 {
     return building->can_stand_at(position, direction, 0);
 }
 
 // Whether a building can stand at a point, turned as it has to be
 // (g_next_building_direction), and off the tiles taken: what Building::can_stand_at says
-extern "C" int __stdcall can_building_stand_turned(Building *building, const int *x, const int *y)
+extern "C" int can_building_stand_turned(Building *building, const int *x, const int *y)
 {
     ClearedPosition position;
     position.x = *x;
@@ -217,7 +217,7 @@ struct BuildingPair {
 };
 
 // What Building::can_carry_at says of a point for them
-extern "C" int __stdcall can_carry_pair_at(const BuildingPair *pair, const int *x, const int *y)
+extern "C" int can_carry_pair_at(const BuildingPair *pair, const int *x, const int *y)
 {
     return pair->building->can_carry_at(pair->building_to_join, *x, *y, 0, 0, 0);
 }
@@ -270,7 +270,7 @@ struct Movement {
     unsigned field_6 : 26;
 };
 
-static __forceinline unsigned movement_of(MapObject *unit)
+static inline unsigned movement_of(MapObject *unit)
 {
     return ((Movement *)&unit->entry_values[0x98 / 4])->kind;
 }
@@ -306,7 +306,7 @@ CountedObject *PartAi::find_free_builder(const PlacedObject *building)
     return 0;
 }
 
-static __forceinline int is_mount_802(MapObject *object)
+static inline int is_mount_802(MapObject *object)
 {
     return IS_A(object, OBJECT_EQUIPMENT);
 }
@@ -353,20 +353,20 @@ void PartAi::improve_mounts(Building *unit)
 
 // The elements made and let go of by calls, as the inline SetSize and
 // InsertAt here have them
-static __forceinline void construct_plans(BuildingPlan *elements, int count)
+static inline void construct_plans(BuildingPlan *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements)
             elements->construct();
 }
-static __forceinline void destroy_plans(BuildingPlan *elements, int count)
+static inline void destroy_plans(BuildingPlan *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
-static __forceinline void set_size_plans(BuildingPlanArray *array, int size)
+static inline void set_size_plans(BuildingPlanArray *array, int size)
 {
     if (size == 0) {
         if (array->elements) {
@@ -403,8 +403,8 @@ static __forceinline void set_size_plans(BuildingPlanArray *array, int size)
 }
 
 // MFC's InsertAt with a count of one
-static __forceinline void insert_plan(BuildingPlanArray *array, int index,
-                                      const BuildingPlan &plan)
+static inline void insert_plan(BuildingPlanArray *array, int index,
+                               const BuildingPlan &plan)
 {
     int old_size = array->count;
     if (index >= old_size)
@@ -442,12 +442,12 @@ BuildingPlan *PartAi::add_plan(int priority)
     return &building_plans.elements[0];
 }
 
-static __forceinline Building *building_at(ObjectArray **list, int index)
+static inline Building *building_at(ObjectArray **list, int index)
 {
     return static_cast<Building *>((*list)->elements[index]);
 }
 
-static __forceinline Building *numbered(PlayerPart *part, int number)
+static inline Building *numbered(PlayerPart *part, int number)
 {
     ObjectArray **list = part->buildings_slot();
     int i = -1;
@@ -460,7 +460,7 @@ static __forceinline Building *numbered(PlayerPart *part, int number)
 }
 
 // Whether the player may build a kind of building
-static __forceinline int may_build(PartAi *ai, int kind)
+static inline int may_build(PartAi *ai, int kind)
 {
     if (ai->building_name(kind)) {
         int entry = g_parameters.find_entry(ai->building_name(kind));
@@ -470,7 +470,7 @@ static __forceinline int may_build(PartAi *ai, int kind)
     return 0;
 }
 
-static __forceinline void swap_plans(BuildingPlan &a, BuildingPlan &b)
+static inline void swap_plans(BuildingPlan &a, BuildingPlan &b)
 {
     BuildingPlan moved(a);
     a = b;
@@ -478,7 +478,7 @@ static __forceinline void swap_plans(BuildingPlan &a, BuildingPlan &b)
 }
 
 // The first of a kind's numbers none of the part's buildings has
-static __forceinline int free_number(PartAi *ai, int kind)
+static inline int free_number(PartAi *ai, int kind)
 {
     int number = kind << 16;
     while (numbered(ai->part, number))
@@ -517,7 +517,7 @@ int PartAi::want_building(int kind, int number, int near_x, int near_y, int prio
 // --- its tick ---------------------------------------------------------------------------
 
 // The number of the part's buildings of a kind, by the AI's numbers for them
-static __forceinline int buildings_of_kind(PlayerPart *part, int kind)
+static inline int buildings_of_kind(PlayerPart *part, int kind)
 {
     ListSlot *list = (ListSlot *)part->buildings_slot();
     int count = 0;
@@ -528,7 +528,7 @@ static __forceinline int buildings_of_kind(PlayerPart *part, int kind)
     return count;
 }
 
-static __forceinline int its_turn(PlayerPart *part, unsigned tick)
+static inline int its_turn(PlayerPart *part, unsigned tick)
 {
     return (unsigned)part->get_level()->mission_ticks % 200 == tick;
 }
@@ -579,24 +579,24 @@ int PartAi::tick(int unused)
 
 // --- its end ------------------------------------------------------------------------------
 
-static __forceinline void delete_elements(CountedObject **elements, int count)
+static inline void delete_elements(CountedObject **elements, int count)
 {
     for (; count; count--, elements++)
         ((ArrayElement *)elements)->deleting_destructor(0);
 }
-static __forceinline void delete_elements(OrderedBuilding *elements, int count)
+static inline void delete_elements(OrderedBuilding *elements, int count)
 {
     for (; count; count--, elements++)
         ((ArrayElement *)elements)->deleting_destructor(0);
 }
-static __forceinline void delete_elements(OrderedProduct *elements, int count)
+static inline void delete_elements(OrderedProduct *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
 template <class A, class Template>
-static __forceinline void destruct(A *array, const Template *)
+static inline void destruct(A *array, const Template *)
 {
     set_vftable(array, &Template::vftable);
     if (array->elements) {
@@ -649,7 +649,7 @@ void PartAi::destruct()
 // --- what it lacks -------------------------------------------------------------------------
 
 // Its buildings of a kind, by the AI's numbers for them, inline
-static __forceinline int live_of_kind(PlayerPart *part, int kind)
+static inline int live_of_kind(PlayerPart *part, int kind)
 {
     ObjectArray **list = part->buildings_slot();
     int count = 0;
@@ -660,13 +660,13 @@ static __forceinline int live_of_kind(PlayerPart *part, int kind)
     return count;
 }
 
-static __forceinline int size_of(ObjectArray *list)
+static inline int size_of(ObjectArray *list)
 {
     return list ? list->count : 0;
 }
 
 // The simulation's generator, inline wherever it's used
-static __forceinline int next_random()
+static inline int next_random()
 {
     g_random_state = g_random_state * 214013 + 2531011;
     return (g_random_state >> 16) & 0x7fff;
@@ -696,7 +696,7 @@ void PartAi::plan_superweapon()
 }
 
 // The same as may_build, the search inline
-static __forceinline int may_build_inline(PartAi *ai, int kind)
+static inline int may_build_inline(PartAi *ai, int kind)
 {
     if (ai->building_name(kind)) {
         int entry = g_parameters.find_entry(ai->building_name(kind));
@@ -729,17 +729,17 @@ void PartAi::plan_towers()
     }
 }
 
-extern "C" void __stdcall find_object_at(int x, int y, int layer, CountedObject **out);
+extern "C" void find_object_at(int x, int y, int layer, CountedObject **out);
 
 // A tile shown while they are
-static __forceinline void show_tile(int x, int y)
+static inline void show_tile(int x, int y)
 {
     if (g_taken_tiles_shown)
         g_tiles[y][x] = g_tiles[y][x] & 0xf87fffff | 0x400000;
 }
 
 // An enemy kept in its enemies_near, unless it's there
-static __forceinline void add_enemy(PartAi *ai, CountedObject *object)
+static inline void add_enemy(PartAi *ai, CountedObject *object)
 {
     for (int i = 0; i < ai->enemies_near.count; i++)
         if (object == ai->enemies_near.elements[i])
@@ -783,7 +783,7 @@ void PartAi::look_for_enemies_near(Building *building)
 }
 
 // The part's building of a number, or 0, the walk out of line
-static __forceinline Building *numbered_by_call(PlayerPart *part, int number)
+static inline Building *numbered_by_call(PlayerPart *part, int number)
 {
     ListSlot *list = (ListSlot *)part->buildings_slot();
     int i = -1;
@@ -796,7 +796,7 @@ static __forceinline Building *numbered_by_call(PlayerPart *part, int number)
 }
 
 // A position in tiles
-static __forceinline void tile_at(Position *point, const Position &position)
+static inline void tile_at(Position *point, const Position &position)
 {
     point->x = position.x;
     point->y = position.y;
@@ -843,7 +843,7 @@ void PartAi::find_middle(Position *point)
 }
 
 // How many of a role it has ordered and wants, and its builders
-static __forceinline int role_count(PartAi *ai, int role)
+static inline int role_count(PartAi *ai, int role)
 {
     int have = ai->repair_vehicles.count;
     int ordered = 0;
@@ -859,7 +859,7 @@ static __forceinline int role_count(PartAi *ai, int role)
 
 // MFC's Add, inline
 template <class A, class E>
-static __forceinline void add_plain(A *array, const E &entry)
+static inline void add_plain(A *array, const E &entry)
 {
     int index = array->count;
     array_set_size(array, index + 1);
@@ -867,7 +867,7 @@ static __forceinline void add_plain(A *array, const E &entry)
 }
 
 // A unit of a role wanted
-static __forceinline void want_unit(PartAi *ai, int role)
+static inline void want_unit(PartAi *ai, int role)
 {
     WantedUnit unit;
     unit.role = role;
@@ -900,7 +900,7 @@ extern "C" RegionSet g_searched_regions; // the regions the present search has s
 extern "C" BYTE g_searched_regions_statics;  // bit 0: that map ended
 
 // Whether there's a way from one region to another
-extern "C" WORD __stdcall region_distance(Counted *from, Counted *to);
+extern "C" WORD region_distance(Counted *from, Counted *to);
 
 extern "C" void destruct_searched_regions()
 {
@@ -931,7 +931,7 @@ RegionSet *RegionSet::deleting_destructor(unsigned flags)
 }
 
 // The region of the first kind of movement a tile is in, or 0
-static __forceinline Counted *region_at(int x, int y, int layer)
+static inline Counted *region_at(int x, int y, int layer)
 {
     int number = region_number_at(x, y, layer, 0);
     return (number ? g_sector_regions[y / 16 + layer * 16][x / 16].elements[number - 1]
@@ -940,7 +940,7 @@ static __forceinline Counted *region_at(int x, int y, int layer)
 
 // Whether a region can be come to from the tiles in a building's row and
 // column (0: there's nowhere to go, so yes)
-extern "C" int __stdcall is_region_reached_from_building(const Building *building, Counted *target)
+extern "C" int is_region_reached_from_building(const Building *building, Counted *target)
 {
     if (!target)
         return 1;
@@ -972,7 +972,7 @@ extern "C" int __stdcall is_region_reached_from_building(const Building *buildin
 
 // --- the tiles taken ------------------------------------------------------------------------
 
-static __forceinline void set_taken(int tile)
+static inline void set_taken(int tile)
 {
     unsigned *word = &g_tiles_taken[tile >> 5];
     *word = *word | 1 << (tile & 31);
@@ -1037,7 +1037,7 @@ void PartAi::mark_building_tiles(Building *building, int x, int y, int kind)
 }
 
 // Whether a tile a building would stand on is taken
-static __forceinline int is_blocked(Building *building, int x, int y)
+static inline int is_blocked(Building *building, int x, int y)
 {
     for (int dx = -3; dx <= 3; dx++)
         for (int dy = -3; dy <= 3; dy++)
@@ -1049,7 +1049,7 @@ static __forceinline int is_blocked(Building *building, int x, int y)
 // The resources in the 7 by 7 tiles about a point a mine can stand at, and
 // the point moved, a tile at a time, while that takes in a row with some
 // for one with none; 0 if it can't stand there
-extern "C" int __stdcall resources_about_point(Building *building, int *x, int *y)
+extern "C" int resources_about_point(Building *building, int *x, int *y)
 {
     ClearedPosition position;
     position.x = *x;
@@ -1124,7 +1124,7 @@ extern "C" int __stdcall resources_about_point(Building *building, int *x, int *
 // --- its builders, transporters and defences ----------------------------------------------------
 
 // The region of a unit's kind of movement it's in, or 0
-static __forceinline Counted *region_of(MapObject *unit)
+static inline Counted *region_of(MapObject *unit)
 {
     int layer = unit->position.z >> 13;
     int y = high_byte(unit->position.y);
@@ -1136,7 +1136,7 @@ static __forceinline Counted *region_of(MapObject *unit)
 }
 
 // Two held objects changed about
-static __forceinline void swap_held(CountedObject *&a, CountedObject *&b)
+static inline void swap_held(CountedObject *&a, CountedObject *&b)
 {
     HeldElement moved;
     moved.object = a;
@@ -1147,7 +1147,7 @@ static __forceinline void swap_held(CountedObject *&a, CountedObject *&b)
 }
 
 // How many of a role are ordered and wanted, and how many it has
-static __forceinline int role_count(PartAi *ai, int role, const VehicleArray &owned)
+static inline int role_count(PartAi *ai, int role, const VehicleArray &owned)
 {
     int have = owned.count;
     int ordered = 0;
@@ -1161,7 +1161,7 @@ static __forceinline int role_count(PartAi *ai, int role, const VehicleArray &ow
     return ordered + have;
 }
 
-static __forceinline int ordered_count(PartAi *ai, int role)
+static inline int ordered_count(PartAi *ai, int role)
 {
     int ordered = 0;
     int i;
@@ -1175,13 +1175,13 @@ static __forceinline int ordered_count(PartAi *ai, int role)
 }
 
 // A unit of a role wanted, SetSize out of line
-static __forceinline void add_called(WantedUnitArray *array, const WantedUnit &unit)
+static inline void add_called(WantedUnitArray *array, const WantedUnit &unit)
 {
     int index = array->count;
     array->resize(index + 1);
     array->elements[index] = unit;
 }
-static __forceinline void add_unit(PartAi *ai, int role, int kind)
+static inline void add_unit(PartAi *ai, int role, int kind)
 {
     WantedUnit unit;
     unit.role = role;
@@ -1192,7 +1192,7 @@ static __forceinline void add_unit(PartAi *ai, int role, int kind)
 // MFC's RemoveAt with a count of one, as a function given the array (as a
 // member, src/lists.h's, VC6 takes other registers here)
 template <class A>
-static __forceinline void remove_plain(A *array, int index)
+static inline void remove_plain(A *array, int index)
 {
     int move = array->count - (index + 1);
     CountedObject **gone = &array->elements[index];
@@ -1254,13 +1254,13 @@ void PartAi::plan_supply()
     ai_flags |= AI_HAS_SUPPLY_CENTERS;
 }
 
-static __forceinline int at_most(int value, int limit)
+static inline int at_most(int value, int limit)
 {
     return value < limit ? value : limit;
 }
 
 // Its enemy's part in the level (PartAi::enemy_part, inline)
-static __forceinline PlayerPart *enemy_of(PartAi *ai)
+static inline PlayerPart *enemy_of(PartAi *ai)
 {
     if (ai->chosen_enemy >= 0 && ai->features & FEATURE_AS_MANY_AS_ENEMY) {
         Level *level = ai->part->get_level();
@@ -1314,18 +1314,18 @@ void PartAi::plan_factories()
 }
 
 // Who shot last at a unit of its
-static __forceinline CountedObject *aim_of(CountedObject *unit)
+static inline CountedObject *aim_of(CountedObject *unit)
 {
     return ((CActive *)unit)->own_get_last_shooter();
 }
 
-static __forceinline int is_unit_101(CountedObject *object)
+static inline int is_unit_101(CountedObject *object)
 {
     return IS_A(object, OBJECT_ACTIVE);
 }
 
 // The best shield the part's player has for a building
-static __forceinline int shield_for(PlayerPart *part, Building *building)
+static inline int shield_for(PlayerPart *part, Building *building)
 {
     return part->player->get_research()->best_shield_for(building->entry_id);
 }
@@ -1402,14 +1402,14 @@ void PartAi::defend(int attackers_too)
 
 // --- a level gone -------------------------------------------------------------------------------
 
-static __forceinline int is_in(CountedObject *object, Level *level)
+static inline int is_in(CountedObject *object, Level *level)
 {
     return ((CActive *)object)->player_part()->get_level() == level;
 }
 
 // The objects of an array that are in the level let go of
 template <class A, class Release>
-static __forceinline void forget(A *array, Level *level, Release *)
+static inline void forget(A *array, Level *level, Release *)
 {
     int i = 0;
     while (i < array->count) {
@@ -1420,7 +1420,7 @@ static __forceinline void forget(A *array, Level *level, Release *)
     }
 }
 
-static __forceinline void remove_order(ObjectPairArray *array, int index)
+static inline void remove_order(ObjectPairArray *array, int index)
 {
     int move = array->count - (index + 1);
     ObjectPair *gone = &array->elements[index];
@@ -1466,7 +1466,7 @@ void PartAi::forget_level(Level *level)
 // --- places looked for ---------------------------------------------------------------------------
 
 // The search begun from a tile
-static __forceinline void begin_search(int tile)
+static inline void begin_search(int tile)
 {
     g_tiles_to_search.write_at = 0;
     memset(&g_tiles_searched, 0, sizeof g_tiles_searched);
@@ -1474,7 +1474,7 @@ static __forceinline void begin_search(int tile)
     g_tiles_to_search.tiles[0x800] = tile;
 }
 
-static __forceinline void search_on(int x, int y)
+static inline void search_on(int x, int y)
 {
     int tile = y * 256 + x;
     if (!g_tiles_searched.has(tile)) {
@@ -1484,7 +1484,7 @@ static __forceinline void search_on(int x, int y)
 }
 
 // The tiles about a tile to try next, in the level's
-static __forceinline void search_about(int x, int y, const RECT &tiles)
+static inline void search_about(int x, int y, const RECT &tiles)
 {
     if (x < tiles.right)
         search_on(x + 1, y);
@@ -1504,7 +1504,7 @@ static __forceinline void search_about(int x, int y, const RECT &tiles)
         search_on(x - 1, y - 1);
 }
 
-static __forceinline RECT inside(Level *level)
+static inline RECT inside(Level *level)
 {
     RECT tiles;
     int edge = level->border;
@@ -1535,7 +1535,7 @@ static bool builder_reaches(PartAi *ai, int x, int y)
 }
 
 // Whether a builder may be sent to a tile that find_place wasn't asked about
-static __forceinline int may_send_builder(PartAi *ai, int x, int y)
+static inline int may_send_builder(PartAi *ai, int x, int y)
 {
     if (is_mended(MEND_BUILDER_WAY)) {
         g_searched_regions.remove_all();
@@ -1545,8 +1545,8 @@ static __forceinline int may_send_builder(PartAi *ai, int x, int y)
 }
 
 int PartAi::find_place(Building *object, int x, int y, int *out_x, int *out_y,
-                       int (__stdcall *right)(Building *object, const int *x,
-                                              const int *y),
+                       int (*right)(Building *object, const int *x,
+                                    const int *y),
                        int place_for)
 {
     const bool asks_builder = place_for == PLACE_FOR_BUILDER && is_mended(MEND_BUILDER_WAY);
@@ -1598,18 +1598,18 @@ int PartAi::find_place(Building *object, int x, int y, int *out_x, int *out_y,
 }
 
 // Its starting point in the level: -1 without
-static __forceinline int start_x(Level *level, int number)
+static inline int start_x(Level *level, int number)
 {
     return level->header.starting_points[number].start_flags & 1
         ? level->header.starting_points[number].x + level->edges.left : -1;
 }
-static __forceinline int start_y(Level *level, int number)
+static inline int start_y(Level *level, int number)
 {
     return level->header.starting_points[number].start_flags & 1
         ? level->header.starting_points[number].y + level->edges.top : -1;
 }
 
-static __forceinline void mark(PartAi *ai, Building *building, int kind)
+static inline void mark(PartAi *ai, Building *building, int kind)
 {
     ai->mark_building_tiles(building, high_byte(building->position.x), high_byte(building->position.y),
                             kind);
@@ -1822,7 +1822,7 @@ int PartAi::put_in_group_without_repairer(CActive *vehicle, UnitListArray *first
 
 // One plan let go of and the rest moved down
 template <class Release>
-static __forceinline void remove_plan(BuildingPlanArray *array, int index, Release *)
+static inline void remove_plan(BuildingPlanArray *array, int index, Release *)
 {
     int move = array->count - index - 1;
     CountedObject **gone = &array->elements[index].field_c;
@@ -1834,7 +1834,7 @@ static __forceinline void remove_plan(BuildingPlanArray *array, int index, Relea
 }
 
 // Every player's buildings in the level, and what it has ordered, taken
-static __forceinline void take_all(PartAi *ai, int kind)
+static inline void take_all(PartAi *ai, int kind)
 {
     memset(g_tiles_taken, 0, sizeof g_tiles_taken);
     for (int i = 0; i < 16; i++) {
@@ -1849,7 +1849,7 @@ static __forceinline void take_all(PartAi *ai, int kind)
 }
 
 // A kind's place not found: it isn't looked for again for 16 times
-static __forceinline void count_failure(int &left)
+static inline void count_failure(int &left)
 {
     if (left < 1)
         left = 16;
@@ -1857,7 +1857,7 @@ static __forceinline void count_failure(int &left)
         left--;
 }
 
-typedef int (__stdcall *Right)(Building *object, const int *x, const int *y);
+typedef int (*Right)(Building *object, const int *x, const int *y);
 
 int PartAi::carry_out_plans()
 {
@@ -2008,7 +2008,7 @@ int PartAi::carry_out_plans()
 
 // --- what brings money in ------------------------------------------------------------------------
 
-static __forceinline int count_of_kind(PlayerPart *part, int kind)
+static inline int count_of_kind(PlayerPart *part, int kind)
 {
     int count = 0;
     ListSlot *list = (ListSlot *)part->buildings_slot();
@@ -2020,7 +2020,7 @@ static __forceinline int count_of_kind(PlayerPart *part, int kind)
 }
 
 // The same of those that say so (Building::resources_left)
-static __forceinline int working_of_kind(PlayerPart *part, int kind)
+static inline int working_of_kind(PlayerPart *part, int kind)
 {
     int count = 0;
     ListSlot *list = (ListSlot *)part->buildings_slot();
@@ -2034,7 +2034,7 @@ static __forceinline int working_of_kind(PlayerPart *part, int kind)
 
 // As many as its enemy has mines (the LC) or refineries, two at least and three for
 // the third race; one without a unit for the others
-static __forceinline int wanted_mines(PartAi *ai)
+static inline int wanted_mines(PartAi *ai)
 {
     int wanted;
     PlayerPart *enemy = ai->enemy_part();
@@ -2054,7 +2054,7 @@ static __forceinline int wanted_mines(PartAi *ai)
 }
 
 // A command about a building, at no place
-static __forceinline UnitCommand *command_about(int type, Building *building)
+static inline UnitCommand *command_about(int type, Building *building)
 {
     UnitCommand *command = make_command(type);
     command->parameters[0] = 0;
@@ -2065,7 +2065,7 @@ static __forceinline UnitCommand *command_about(int type, Building *building)
 }
 
 // One to a unit
-static __forceinline void send_to(CountedObject *unit, int type, Building *building)
+static inline void send_to(CountedObject *unit, int type, Building *building)
 {
     UnitCommand *command = command_about(type, building);
     ((CActive *)unit)->give_command(command);
@@ -2073,8 +2073,8 @@ static __forceinline void send_to(CountedObject *unit, int type, Building *build
 }
 
 // And to one in a list, looked up once the command is made
-static __forceinline void send_to(const VehicleArray &units, int index, int type,
-                                  Building *building)
+static inline void send_to(const VehicleArray &units, int index, int type,
+                           Building *building)
 {
     UnitCommand *command = command_about(type, building);
     ((CActive *)units.elements[index])->give_command(command);
@@ -2179,7 +2179,7 @@ void PartAi::plan_income()
 
 // Something of the enemy's in the level: a building of a kind (any for -1),
 // the first of the list, or 0
-static __forceinline Building *enemy_building(PartAi *ai, int kind)
+static inline Building *enemy_building(PartAi *ai, int kind)
 {
     Player *enemy = g_players[ai->chosen_enemy];
     Level *level = ai->part->get_level();
@@ -2197,7 +2197,7 @@ static __forceinline Building *enemy_building(PartAi *ai, int kind)
 }
 
 // A group's command, and that it's on its way
-static __forceinline void send_groups(UnitListArray *groups, UnitCommand *command)
+static inline void send_groups(UnitListArray *groups, UnitCommand *command)
 {
     for (int i = 0; i < groups->count; i++)
         if (groups->elements[i]->units.count) {
@@ -2206,7 +2206,7 @@ static __forceinline void send_groups(UnitListArray *groups, UnitCommand *comman
         }
 }
 
-static __forceinline void tell_groups(UnitListArray *groups, int type)
+static inline void tell_groups(UnitListArray *groups, int type)
 {
     UnitCommand *command = make_command(type);
     for (int i = 0; i < groups->count; i++)
@@ -2216,29 +2216,29 @@ static __forceinline void tell_groups(UnitListArray *groups, int type)
 }
 
 // Whether the first of some groups has its share of units
-static __forceinline int is_full(const UnitListArray *groups, int most, int share)
+static inline int is_full(const UnitListArray *groups, int most, int share)
 {
     return groups->count && groups->elements[0]->units.count >= most / share;
 }
 
 // Of no use on the first pass if there's no way to it
-static __forceinline Building *if_reached(Building *target, Counted *region,
-                                          int pass)
+static inline Building *if_reached(Building *target, Counted *region,
+                                   int pass)
 {
     if (pass && (!region || !is_region_reached_from_building(target, region)))
         return 0;
     return target;
 }
 
-static __forceinline void to_tile(UnitCommand *command, const Building *target)
+static inline void to_tile(UnitCommand *command, const Building *target)
 {
     command->parameters[0] = high_byte(target->position.x);
     command->parameters[1] = high_byte(target->position.y);
     command->parameters[2] = (BYTE)(target->position.z >> 13);
 }
 
-extern "C" int __stdcall distance_by_regions(int x, int y, int layer, int *to_x, int *to_y, int *to_layer,
-                                             unsigned kind);
+extern "C" int distance_by_regions(int x, int y, int layer, int *to_x, int *to_y, int *to_layer,
+                                   unsigned kind);
 
 void PartAi::send_attack()
 {
@@ -2388,13 +2388,13 @@ void PartAi::send_attack()
 
 extern "C" unsigned g_ai_parts_running;  // what of the computer player runs, a bit each
 
-static __forceinline int its_turn(PlayerPart *part, unsigned every, unsigned tick)
+static inline int its_turn(PlayerPart *part, unsigned every, unsigned tick)
 {
     return (unsigned)part->get_level()->mission_ticks % every == tick;
 }
 
 // The units some groups at home have room for
-static __forceinline int room_in(const UnitListArray *groups, int most)
+static inline int room_in(const UnitListArray *groups, int most)
 {
     int room = 0;
     for (int i = 0; i < groups->count; i++)
@@ -2403,7 +2403,7 @@ static __forceinline int room_in(const UnitListArray *groups, int most)
     return room;
 }
 
-static __forceinline int called_count(PartAi *ai, int role)
+static inline int called_count(PartAi *ai, int role)
 {
     int called = 0;
     for (int i = 0; i < ai->wanted_units.count; i++)
@@ -2414,19 +2414,19 @@ static __forceinline int called_count(PartAi *ai, int role)
 
 // A unit wanted for a role while fewer are ordered than there's room for,
 // one at a time
-static __forceinline void want_up_to(PartAi *ai, int role, int wanted)
+static inline void want_up_to(PartAi *ai, int role, int wanted)
 {
     if (ordered_count(ai, role) < wanted && !called_count(ai, role))
         add_unit(ai, role, -1);
 }
 
-static __forceinline int may_make(PartAi *ai, int role, unsigned bit)
+static inline int may_make(PartAi *ai, int role, unsigned bit)
 {
     return ai->part->player->get_research_ai()->record_for_role(role, 0) != -1
            && g_ai_parts_running & bit && ai->ai_flags & AI_MAY_MAKE_UNITS;
 }
 
-static __forceinline void make_groups(PartAi *ai)
+static inline void make_groups(PartAi *ai)
 {
     ai->features &= ~FEATURE_NEEDS_GROUPS;
     ai->set_group_count(&ai->attack_groups, 3);
@@ -2583,7 +2583,7 @@ void PartAi::tick_computer_player()
 
 // --- a unit added --------------------------------------------------------------------------------
 
-static __forceinline void add_held(VehicleArray *array, CountedObject *object)
+static inline void add_held(VehicleArray *array, CountedObject *object)
 {
     int index = array->count;
     array->set_size(index + 1, -1, 1);
@@ -2591,7 +2591,7 @@ static __forceinline void add_held(VehicleArray *array, CountedObject *object)
 }
 
 // The order a unit comes from, by who makes it: its place, or -1
-static __forceinline int order_of(PartAi *ai, CountedObject *maker)
+static inline int order_of(PartAi *ai, CountedObject *maker)
 {
     for (int i = 0; i < ai->ordered_units.count; i++)
         if (ai->ordered_units.elements[i].maker == maker)
@@ -2599,7 +2599,7 @@ static __forceinline int order_of(PartAi *ai, CountedObject *maker)
     return -1;
 }
 
-static __forceinline void remove_unit_order(PartAi *ai, CountedObject *maker)
+static inline void remove_unit_order(PartAi *ai, CountedObject *maker)
 {
     int index = order_of(ai, maker);
     if (index == -1)
@@ -2614,7 +2614,7 @@ static __forceinline void remove_unit_order(PartAi *ai, CountedObject *maker)
 }
 
 // What finds the resources a miner starts at (src/ai.cpp)
-extern "C" int __stdcall resources_at_tile(int unused, const int *x, const int *y);
+extern "C" int resources_at_tile(int unused, const int *x, const int *y);
 
 void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
 {

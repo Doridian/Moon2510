@@ -20,7 +20,7 @@ Colour *Colour::set_opaque(const float *from)
 }
 
 // The tree's colour as the backend has them
-static __forceinline void tree_color(Colour &color, const TreeMesh *tree)
+static inline void tree_color(Colour &color, const TreeMesh *tree)
 {
     color.set_opaque(tree->colour);
     color.parts[0] *= g_colour_scale;
@@ -29,8 +29,8 @@ static __forceinline void tree_color(Colour &color, const TreeMesh *tree)
 }
 
 // Its alpha: by how far through the pictures it is, or by the effect's ticks
-static __forceinline float tree_alpha(const TreeMesh *tree, const TimedEffect *effect,
-                                      float part, float rest)
+static inline float tree_alpha(const TreeMesh *tree, const TimedEffect *effect,
+                               float part, float rest)
 {
     double alpha = ((double)tree->alpha2 * part + (double)tree->alpha * rest) * g_colour_scale;
     if (tree->alpha_by_ticks) {

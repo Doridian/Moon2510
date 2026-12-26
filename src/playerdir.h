@@ -8,7 +8,7 @@ extern "C" ByteText g_player_directory;  // the player's directory
 
 // Text of a known length copied into a string, and a character added to one,
 // inline
-static __forceinline void assign(ByteText &string, const char *text, unsigned length)
+static inline void assign(ByteText &string, const char *text, unsigned length)
 {
     if (!string.buffer)
         string.make_buffer(length);
@@ -20,7 +20,7 @@ static __forceinline void assign(ByteText &string, const char *text, unsigned le
     buffer->text[length] = 0;
 }
 
-static __forceinline void append(ByteText &string, char c)
+static inline void append(ByteText &string, char c)
 {
     if (!string.buffer)
         string.reserve(1);
@@ -34,7 +34,7 @@ static __forceinline void append(ByteText &string, char c)
 }
 
 // The player's directory, with a backslash at its end
-static __forceinline void in_players(ByteText &directory)
+static inline void in_players(ByteText &directory)
 {
     directory.assign(g_player_directory.buffer->text);
     unsigned length = directory.buffer->length;

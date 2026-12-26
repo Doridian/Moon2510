@@ -14,7 +14,7 @@ extern "C" const signed char g_way_steps_y[8];  // and in y
 extern "C" RouteSpeeds g_route_speeds;          // its speeds, for the search
 extern "C" const WORD g_route_limits[8];
 
-static __forceinline int is_vehicle(Vehicle *object)
+static inline int is_vehicle(Vehicle *object)
 {
     return object && IS_A(object, OBJECT_VEHICLE);
 }
@@ -26,8 +26,8 @@ static __forceinline int is_vehicle(Vehicle *object)
     (clear(found.object, 0), standing_vehicle_on(x, y, layer, (CountedObject **)&found.object))
 
 // Aslant, between two others: whether one of them crosses it (6), or none (0)
-static __forceinline int crossed(Vehicle *vehicle, int x, int y, int layer, int way,
-                                 Held<Vehicle> &found)
+static inline int crossed(Vehicle *vehicle, int x, int y, int layer, int way,
+                          Held<Vehicle> &found)
 {
     int one_x = x, one_y = y;
     step(one_x, one_y, (int)vehicle->way & 3);
@@ -64,7 +64,7 @@ static __forceinline int crossed(Vehicle *vehicle, int x, int y, int layer, int 
 }
 
 // Whether all of what's left of its way is taken by those that stand
-static __forceinline int is_taken(Vehicle *vehicle, int x, int y, int layer)
+static inline int is_taken(Vehicle *vehicle, int x, int y, int layer)
 {
     int steps = (int)STEPS(vehicle->way);
     int at_x = x, at_y = y;
@@ -81,7 +81,7 @@ static __forceinline int is_taken(Vehicle *vehicle, int x, int y, int layer)
 
 // How fast it goes on each kind of ground given to the search: as its group does, if it
 // goes in one
-static __forceinline void set_speeds(Vehicle *vehicle)
+static inline void set_speeds(Vehicle *vehicle)
 {
     const int *speeds = vehicle->flags & FLAG_IN_GROUP && vehicle->leader
                             ? vehicle->leader->slowest_speeds(vehicle)
@@ -95,7 +95,7 @@ static __forceinline void set_speeds(Vehicle *vehicle)
 }
 
 // The one beside a tile that's on its way there
-static __forceinline void find_who_comes(int to_x, int to_y, int layer, Held<Vehicle> &found)
+static inline void find_who_comes(int to_x, int to_y, int layer, Held<Vehicle> &found)
 {
     for (int i = 0; i < 8; i++) {
         int near_x = g_way_steps_x[i] + to_x;
@@ -139,7 +139,7 @@ static int has_to_look(Vehicle *vehicle)
 }
 
 // Let through by the one that waited for it: that one goes first
-static __forceinline void let_go_first(Vehicle *vehicle, int next, Held<Vehicle> &found)
+static inline void let_go_first(Vehicle *vehicle, int next, Held<Vehicle> &found)
 {
     found.object->flags |= FLAG_NEXT_TILE_TAKEN;
     found.object->flags &= ~FLAG_WAITS_FOR_ROOM;
@@ -153,8 +153,8 @@ static __forceinline void let_go_first(Vehicle *vehicle, int next, Held<Vehicle>
 
 // One waits to come where it was a step ago, on the ground or down from the air: let
 // go first, or 0 while that one can't yet
-static __forceinline int let_through(Vehicle *vehicle, int x, int y, int layer, int next,
-                                     Held<Vehicle> &found)
+static inline int let_through(Vehicle *vehicle, int x, int y, int layer, int next,
+                              Held<Vehicle> &found)
 {
     if ((vehicle->waited_way & 0xf0) < 0x80) {
         // The one that waits to come where it was a step ago
@@ -189,8 +189,8 @@ static __forceinline int let_through(Vehicle *vehicle, int x, int y, int layer, 
 
 // In a building, that says how it's to go through it: BY_ITSELF if it isn't one, or the
 // building doesn't say
-static __forceinline int way_through(Vehicle *vehicle, int x, int y, int layer, int next,
-                                     Held<Building> &building, Held<Vehicle> &found)
+static inline int way_through(Vehicle *vehicle, int x, int y, int layer, int next,
+                              Held<Building> &building, Held<Vehicle> &found)
 {
     int to_x = x, to_y = y;
     if (occupant(x, y, layer) != OCCUPANT_BUILDING)
@@ -241,8 +241,8 @@ static __forceinline int way_through(Vehicle *vehicle, int x, int y, int layer, 
 }
 
 // Into a building, at the end of its way: as it says, asked again once it's let in
-static __forceinline int go_in(Vehicle *vehicle, int x, int y, int to_x, int to_y, int layer,
-                               int next, Held<Vehicle> &found)
+static inline int go_in(Vehicle *vehicle, int x, int y, int to_x, int to_y, int layer,
+                        int next, Held<Vehicle> &found)
 {
     first_object_on(to_x, to_y, layer, (CountedObject **)&found.object);
     if (!is_building(found.object))
@@ -264,8 +264,8 @@ static __forceinline int go_in(Vehicle *vehicle, int x, int y, int to_x, int to_
 
 // Its route looked for: with a tile where others cross taken for the time (6), or the way
 // from its region to the next one shut (0x8000)
-static __forceinline void look_for_route(Vehicle *vehicle, int x, int y, int layer, int what,
-                                         int to_x, int to_y, MapRegion *here, MapRegion *there)
+static inline void look_for_route(Vehicle *vehicle, int x, int y, int layer, int what,
+                                  int to_x, int to_y, MapRegion *here, MapRegion *there)
 {
     set_speeds(vehicle);
     if (what == 6)
@@ -293,7 +293,7 @@ static __forceinline void look_for_route(Vehicle *vehicle, int x, int y, int lay
 
 // Not sent anywhere: it's to stay where it is, once the count in the highest four bits
 // has run out
-static __forceinline void stay_or_count(Vehicle *vehicle, int x, int y, int layer)
+static inline void stay_or_count(Vehicle *vehicle, int x, int y, int layer)
 {
     if (!(vehicle->destination_flags & DESTINATION_STEPS)) {
         vehicle->destination_y = y;
@@ -307,7 +307,7 @@ static __forceinline void stay_or_count(Vehicle *vehicle, int x, int y, int laye
 }
 
 // Whether one more search for a route is allowed, which is counted
-static __forceinline int may_search()
+static inline int may_search()
 {
     if (g_flight_means[0].least <= (int)g_flight_means[0].numbers.elements[0]
         || g_flight_means[0].mean <= g_flight_means[0].sum)

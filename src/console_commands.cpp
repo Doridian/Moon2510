@@ -43,46 +43,46 @@
         done = Command().record(name, handler)->add();                          \
     }
 
-extern "C" void __stdcall init_timer_command();
-extern "C" int __stdcall editor_check_sub_buildings_command();
-extern "C" int __stdcall allow_cheats_command();
-extern "C" int __stdcall create_from_text_command(const char *text);
-extern "C" int __stdcall create_iff_command(const char *text);
-extern "C" int __stdcall restore_selected_command();
-extern "C" int __stdcall lay_mines_here_command();
-extern "C" int __stdcall switch_to_player_command(int value);
-extern "C" int __stdcall give_own_money_command(int value);
-extern "C" int __stdcall weather_addrain_command(const char *text);
-extern "C" int __stdcall weather_addsnow_command(const char *text);
-extern "C" int __stdcall weather_addstorm_command(const char *text);
-extern "C" int __stdcall weather_addrainstorm_command(const char *text);
-extern "C" int __stdcall weather_addmeteorrain_command(const char *text);
-extern "C" int __stdcall weather_addwind_command(const char *text);
-extern "C" int __stdcall weather_removecloud_command(const char *text);
-extern "C" int __stdcall world_set_wind_command(const char *text);
-extern "C" int __stdcall world_add_wind_command(const char *text);
-extern "C" int __stdcall world_create_meteor_command(const char *text);
-extern "C" int __stdcall enable_research_command(const char *text);
-extern "C" int __stdcall enable_building_command(const char *text);
-extern "C" int __stdcall enable_units_limit_command(const char *text);
-extern "C" int __stdcall units_limit_command(const char *text);
-extern "C" int __stdcall instant_research_command(int value);
-extern "C" int __stdcall instant_human_research_command(int value);
-extern "C" int __stdcall kill_others_here_command();
-extern "C" int __stdcall kill_all_here_command();
-extern "C" int __stdcall destroy_selected_command();
-extern "C" int __stdcall destroy_shown_enemies_command();
-extern "C" int __stdcall damage_others_here_command();
-extern "C" int __stdcall show_area_here_command();
-extern "C" int __stdcall meteors_here_command();
-extern "C" int __stdcall show_whole_layer_command();
-extern "C" int __stdcall hide_area_here_command();
-extern "C" int __stdcall faster_research_command();
-extern "C" int __stdcall cheaper_research_command();
-extern "C" int __stdcall show_unseen_objects_command();
-extern "C" void __stdcall quit_command();
-extern "C" void __stdcall play_music_command(int value);
-extern "C" void __stdcall set_map_upside_down(int up);
+extern "C" void init_timer_command();
+extern "C" int editor_check_sub_buildings_command();
+extern "C" int allow_cheats_command();
+extern "C" int create_from_text_command(const char *text);
+extern "C" int create_iff_command(const char *text);
+extern "C" int restore_selected_command();
+extern "C" int lay_mines_here_command();
+extern "C" int switch_to_player_command(int value);
+extern "C" int give_own_money_command(int value);
+extern "C" int weather_addrain_command(const char *text);
+extern "C" int weather_addsnow_command(const char *text);
+extern "C" int weather_addstorm_command(const char *text);
+extern "C" int weather_addrainstorm_command(const char *text);
+extern "C" int weather_addmeteorrain_command(const char *text);
+extern "C" int weather_addwind_command(const char *text);
+extern "C" int weather_removecloud_command(const char *text);
+extern "C" int world_set_wind_command(const char *text);
+extern "C" int world_add_wind_command(const char *text);
+extern "C" int world_create_meteor_command(const char *text);
+extern "C" int enable_research_command(const char *text);
+extern "C" int enable_building_command(const char *text);
+extern "C" int enable_units_limit_command(const char *text);
+extern "C" int units_limit_command(const char *text);
+extern "C" int instant_research_command(int value);
+extern "C" int instant_human_research_command(int value);
+extern "C" int kill_others_here_command();
+extern "C" int kill_all_here_command();
+extern "C" int destroy_selected_command();
+extern "C" int destroy_shown_enemies_command();
+extern "C" int damage_others_here_command();
+extern "C" int show_area_here_command();
+extern "C" int meteors_here_command();
+extern "C" int show_whole_layer_command();
+extern "C" int hide_area_here_command();
+extern "C" int faster_research_command();
+extern "C" int cheaper_research_command();
+extern "C" int show_unseen_objects_command();
+extern "C" void quit_command();
+extern "C" void play_music_command(int value);
+extern "C" void set_map_upside_down(int up);
 
 REGISTER(add_init_timer_command, g_init_timer_added, set_function, g_init_timer_name, init_timer_command)
 REGISTER(add_editor_check_sub_buildings_command, g_editor_check_sub_buildings_added, add_int_function,
@@ -132,11 +132,11 @@ REGISTER(add_quit_command, g_quit_added, set_function, g_quit_name, quit_command
                    ->limits(0, 160)->add();                       \
     }
 
-extern "C" void __stdcall set_tick_rate(int rate);
-extern "C" int __stdcall graph_rate_command(int);
-extern "C" int __stdcall graph_min_rate_command(int);
+extern "C" void set_tick_rate(int rate);
+extern "C" int graph_rate_command(int);
+extern "C" int graph_min_rate_command(int);
 REGISTER_RATE(add_game_rate_command, g_game_rate_added, set_unsigned_function, g_game_rate_name,
-              (void (__stdcall *)(unsigned))set_tick_rate)
+              (void (*)(unsigned))set_tick_rate)
 REGISTER_RATE(add_graph_rate_command, g_graph_rate_added, set_int_int_function, g_graph_rate_name,
               graph_rate_command)
 REGISTER_RATE(add_graph_min_rate_command, g_graph_min_rate_added, set_int_int_function, g_graph_min_rate_name,
@@ -147,7 +147,7 @@ extern "C" int g_world_map_settings_added;
 extern "C" int g_private_info_type;
 extern "C" const char g_world_map_flags_name[];
 extern "C" const char g_private_info_type_name[];
-extern "C" int __stdcall set_level_map_bits(int bits);
+extern "C" int set_level_map_bits(int bits);
 extern "C" void add_world_map_settings()
 {
     g_world_map_settings_added = Command().set_int_int_function(g_world_map_flags_name, set_level_map_bits)
@@ -156,7 +156,7 @@ extern "C" void add_world_map_settings()
 }
 
 // What the hint to ask for the cheats does: the map drawn upside down
-extern "C" int __stdcall turn_map_over_command()
+extern "C" int turn_map_over_command()
 {
     set_map_upside_down(1);
     return 1;
@@ -168,7 +168,7 @@ extern "C" int __stdcall turn_map_over_command()
 
 extern "C" char g_shown_command_name[260];  // a name as it's registered
 
-static __forceinline char *shown(char *hidden)
+static inline char *shown(char *hidden)
 {
     char *to = g_shown_command_name;
     char raised = 0x11;
@@ -267,7 +267,7 @@ extern "C" int g_game_state;            // the game's state (src/gamestate.h)
 extern "C" int g_cheats_allowed;        // whether the cheats are allowed
 
 // Whether a cheat may do anything
-static __forceinline bool allowed()
+static inline bool allowed()
 {
     return g_game_state != 2 && g_cheats_allowed && g_interface;
 }
@@ -275,21 +275,21 @@ static __forceinline bool allowed()
 extern "C" int g_greatest_frame_rate;   // frames a second, at most
 extern "C" int g_least_frame_rate;      // and at least
 extern "C" int g_ticks_a_second;
-extern "C" void __stdcall set_tick_rate(int rate);
-extern "C" void __stdcall set_frame_rates(int greatest, int least);
+extern "C" void set_tick_rate(int rate);
+extern "C" void set_frame_rates(int greatest, int least);
 
-extern "C" void __stdcall init_timer_command()
+extern "C" void init_timer_command()
 {
     set_tick_rate(g_ticks_a_second);
 }
 
-extern "C" int __stdcall graph_rate_command(int greatest)
+extern "C" int graph_rate_command(int greatest)
 {
     set_frame_rates(greatest, g_least_frame_rate);
     return 1;
 }
 
-extern "C" int __stdcall graph_min_rate_command(int least)
+extern "C" int graph_min_rate_command(int least)
 {
     set_frame_rates(g_greatest_frame_rate, least);
     return 1;
@@ -300,7 +300,7 @@ extern "C" GameInterface *get_game_interface()
     return g_interface;
 }
 
-extern "C" int __stdcall allow_cheats_command()
+extern "C" int allow_cheats_command()
 {
     g_cheats_allowed = 1;
     return 1;
@@ -316,7 +316,7 @@ extern "C" int g_draws_unseen_objects;  // what the player doesn't see is drawn 
 extern "C" int g_private_info_type;
 extern "C" int g_shows_reached_heights;  // the heights to stand on are shown (src/terrain.cpp)
 
-extern "C" void __stdcall set_map_upside_down(int up);  // src/camera.cpp
+extern "C" void set_map_upside_down(int up);            // src/camera.cpp
 
 extern "C" void undo_cheats()
 {
@@ -333,9 +333,9 @@ extern "C" void undo_cheats()
     set_map_upside_down(0);
 }
 
-extern "C" int __stdcall make_object_command(const char *text);
+extern "C" int make_object_command(const char *text);
 
-extern "C" int __stdcall create_from_text_command(const char *text)
+extern "C" int create_from_text_command(const char *text)
 {
     if (allowed()) {
         return make_object_command(text);
@@ -346,7 +346,7 @@ extern "C" int __stdcall create_from_text_command(const char *text)
 // --- the views (src/view.h) -------------------------------------------------
 
 // A view by its index, -1 for the current one, or 0
-static __forceinline View *view_of(int index)
+static inline View *view_of(int index)
 {
     if (index == -1) {
         if (g_view_index < 0 || g_view_index > 2)
@@ -357,7 +357,7 @@ static __forceinline View *view_of(int index)
     return g_views[g_view_index];
 }
 
-extern "C" View *__stdcall get_view(int index)
+extern "C" View *get_view(int index)
 {
     return view_of(index);
 }
@@ -370,13 +370,13 @@ Camera *View::get_camera(int index)
 }
 
 // A camera's record, of a view's current camera
-static __forceinline CameraRecord *camera(View *view)
+static inline CameraRecord *camera(View *view)
 {
     return &g_camera_records.elements[view->cameras[view->camera_index]->record_index];
 }
 
 // Whether a view's camera looks at the surface; -1 for the current view
-extern "C" int __stdcall is_camera_on_surface(int index)
+extern "C" int is_camera_on_surface(int index)
 {
     if (index < -1 || index >= 3 || !view_of(index))
         return 0;
@@ -388,7 +388,7 @@ extern "C" int __stdcall is_camera_on_surface(int index)
 // The game's own player shown as another's part in the view's level, and
 // the interface told
 
-extern "C" int __stdcall switch_to_player_command(int number)
+extern "C" int switch_to_player_command(int number)
 {
     if (allowed() && number >= 0 && number <= 15) {
         Player *player = g_players[number];
@@ -409,7 +409,7 @@ extern "C" int __stdcall switch_to_player_command(int number)
     return 0;
 }
 
-extern "C" int __stdcall give_own_money_command(int amount)
+extern "C" int give_own_money_command(int amount)
 {
     if (allowed()) {
         g_interface->get_part()->receive_money(amount, 1);
@@ -437,7 +437,7 @@ extern "C" const char g_name_and_number_format[];
 extern "C" const char g_enable_building_format[];
 extern "C" const char g_number_format[];
 
-extern "C" int __stdcall weather_addrain_command(const char *text)
+extern "C" int weather_addrain_command(const char *text)
 {
     if (allowed()) {
         int x, y, radius, grow, stay, fade, strength;
@@ -449,7 +449,7 @@ extern "C" int __stdcall weather_addrain_command(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall weather_addsnow_command(const char *text)
+extern "C" int weather_addsnow_command(const char *text)
 {
     if (allowed()) {
         int x, y, radius, grow, stay, fade, strength;
@@ -461,7 +461,7 @@ extern "C" int __stdcall weather_addsnow_command(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall weather_addstorm_command(const char *text)
+extern "C" int weather_addstorm_command(const char *text)
 {
     if (allowed()) {
         int x, y, radius, grow, stay, fade, strength, second;
@@ -474,7 +474,7 @@ extern "C" int __stdcall weather_addstorm_command(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall weather_addrainstorm_command(const char *text)
+extern "C" int weather_addrainstorm_command(const char *text)
 {
     if (allowed()) {
         int x, y, radius, grow, stay, fade, rain, strength, second;
@@ -487,7 +487,7 @@ extern "C" int __stdcall weather_addrainstorm_command(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall weather_addmeteorrain_command(const char *text)
+extern "C" int weather_addmeteorrain_command(const char *text)
 {
     if (allowed()) {
         int x, y, radius, grow, stay, fade, strength, second, direction, angle;
@@ -501,7 +501,7 @@ extern "C" int __stdcall weather_addmeteorrain_command(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall weather_addwind_command(const char *text)
+extern "C" int weather_addwind_command(const char *text)
 {
     if (allowed()) {
         int grow, stay, fade, strength, direction;
@@ -513,7 +513,7 @@ extern "C" int __stdcall weather_addwind_command(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall weather_removecloud_command(const char *text)
+extern "C" int weather_removecloud_command(const char *text)
 {
     if (allowed()) {
         int x, y;
@@ -526,7 +526,7 @@ extern "C" int __stdcall weather_removecloud_command(const char *text)
 }
 
 // The wind set, and changed from what it was
-extern "C" int __stdcall world_set_wind_command(const char *text)
+extern "C" int world_set_wind_command(const char *text)
 {
     if (allowed()) {
         int x, y;
@@ -538,7 +538,7 @@ extern "C" int __stdcall world_set_wind_command(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall world_add_wind_command(const char *text)
+extern "C" int world_add_wind_command(const char *text)
 {
     if (allowed()) {
         int x, y;
@@ -550,7 +550,7 @@ extern "C" int __stdcall world_add_wind_command(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall world_create_meteor_command(const char *text)
+extern "C" int world_create_meteor_command(const char *text)
 {
     if (allowed()) {
         int x, y, strength;
@@ -564,7 +564,7 @@ extern "C" int __stdcall world_create_meteor_command(const char *text)
 
 // --- the player -------------------------------------------------------------
 
-extern "C" int __stdcall enable_research_command(const char *text)
+extern "C" int enable_research_command(const char *text)
 {
     if (allowed()) {
         char name[256];
@@ -578,7 +578,7 @@ extern "C" int __stdcall enable_research_command(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall enable_building_command(const char *text)
+extern "C" int enable_building_command(const char *text)
 {
     if (allowed()) {
         int level;
@@ -593,7 +593,7 @@ extern "C" int __stdcall enable_building_command(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall enable_units_limit_command(const char *text)
+extern "C" int enable_units_limit_command(const char *text)
 {
     if (allowed()) {
         int enabled;
@@ -607,7 +607,7 @@ extern "C" int __stdcall enable_units_limit_command(const char *text)
 }
 
 // How many military units the player may have, where that's limited
-extern "C" int __stdcall units_limit_command(const char *text)
+extern "C" int units_limit_command(const char *text)
 {
     if (allowed()) {
         int limit;
@@ -620,7 +620,7 @@ extern "C" int __stdcall units_limit_command(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall instant_research_command(int is_instant)
+extern "C" int instant_research_command(int is_instant)
 {
     if (allowed()) {
         g_research_is_instant = is_instant;
@@ -629,7 +629,7 @@ extern "C" int __stdcall instant_research_command(int is_instant)
     return 0;
 }
 
-extern "C" int __stdcall instant_human_research_command(int is_instant)
+extern "C" int instant_human_research_command(int is_instant)
 {
     if (allowed()) {
         g_human_research_is_instant = is_instant;
@@ -638,7 +638,7 @@ extern "C" int __stdcall instant_human_research_command(int is_instant)
     return 0;
 }
 
-extern "C" int __stdcall faster_research_command()
+extern "C" int faster_research_command()
 {
     if (allowed()) {
         g_research_divisor = 10;
@@ -647,7 +647,7 @@ extern "C" int __stdcall faster_research_command()
     return 0;
 }
 
-extern "C" int __stdcall cheaper_research_command()
+extern "C" int cheaper_research_command()
 {
     if (allowed()) {
         g_research_cost_divisor = 10;
@@ -656,7 +656,7 @@ extern "C" int __stdcall cheaper_research_command()
     return 0;
 }
 
-extern "C" int __stdcall show_unseen_objects_command()
+extern "C" int show_unseen_objects_command()
 {
     if (allowed()) {
         g_draws_unseen_objects = 1;
@@ -669,25 +669,25 @@ extern "C" int __stdcall show_unseen_objects_command()
 
 // KillArea's, ShowArea's (src/natives_mission.cpp), and two more: with the
 // players' bits, a point, a layer and a radius
-extern "C" void __stdcall kill_area(Level *level, WORD players, int x, int y,
-                                    int layer, int radius);
-extern "C" void __stdcall damage_area(Level *level, WORD players, int x, int y,
-                                      int layer, int radius, int damage);
-extern "C" void __stdcall show_area(Level *level, WORD players, int x, int y,
-                                    int layer, int radius, int kinds);
-extern "C" void __stdcall hide_area(Level *level, WORD players, int x, int y,
-                                    int layer, int radius);
+extern "C" void kill_area(Level *level, WORD players, int x, int y,
+                          int layer, int radius);
+extern "C" void damage_area(Level *level, WORD players, int x, int y,
+                            int layer, int radius, int damage);
+extern "C" void show_area(Level *level, WORD players, int x, int y,
+                          int layer, int radius, int kinds);
+extern "C" void hide_area(Level *level, WORD players, int x, int y,
+                          int layer, int radius);
 
 extern "C" float g_camera_point_x;      // the point, in tiles
 extern "C" float g_camera_point_y;
 
-static __forceinline int within(int value, int low, int high)
+static inline int within(int value, int low, int high)
 {
     return value < low ? low : value > high ? high : value;
 }
 
 // The point's tile, or the nearest that belongs to the map
-static __forceinline void find_camera_tile(int *at_x, int *at_y)
+static inline void find_camera_tile(int *at_x, int *at_y)
 {
     int x = (int)g_camera_point_x;
     int y = (int)g_camera_point_y;
@@ -697,7 +697,7 @@ static __forceinline void find_camera_tile(int *at_x, int *at_y)
 
 // What others than the player's friends have near the point destroyed, but for
 // player 15 (0x8000)
-extern "C" int __stdcall kill_others_here_command()
+extern "C" int kill_others_here_command()
 {
     if (allowed()) {
         int at_x, at_y;
@@ -713,7 +713,7 @@ extern "C" int __stdcall kill_others_here_command()
 }
 
 // What anybody has near the point destroyed, the player's own too
-extern "C" int __stdcall kill_all_here_command()
+extern "C" int kill_all_here_command()
 {
     if (allowed()) {
         int at_x, at_y;
@@ -729,7 +729,7 @@ extern "C" int __stdcall kill_all_here_command()
 
 // What's selected made whole again: its points, temperature, electronics,
 // shield and ammunition, and a shield if its values name one
-extern "C" int __stdcall restore_selected_command()
+extern "C" int restore_selected_command()
 {
     if (!allowed())
         return 0;
@@ -752,7 +752,7 @@ extern "C" int __stdcall restore_selected_command()
 }
 
 // What's selected destroyed, of a list its units one by one
-extern "C" int __stdcall destroy_selected_command()
+extern "C" int destroy_selected_command()
 {
     if (!allowed())
         return 0;
@@ -771,7 +771,7 @@ extern "C" int __stdcall destroy_selected_command()
 }
 
 // What others have near the point damaged
-extern "C" int __stdcall damage_others_here_command()
+extern "C" int damage_others_here_command()
 {
     if (allowed()) {
         int at_x, at_y;
@@ -787,7 +787,7 @@ extern "C" int __stdcall damage_others_here_command()
 }
 
 // The ground near the point seen by the player and its friends
-extern "C" int __stdcall show_area_here_command()
+extern "C" int show_area_here_command()
 {
     if (allowed()) {
         int at_x, at_y;
@@ -803,7 +803,7 @@ extern "C" int __stdcall show_area_here_command()
 }
 
 // It rains meteors on the point
-extern "C" int __stdcall meteors_here_command()
+extern "C" int meteors_here_command()
 {
     if (allowed()) {
         int at_x, at_y;
@@ -815,7 +815,7 @@ extern "C" int __stdcall meteors_here_command()
 }
 
 // All of the level's layer in view seen by the player and its friends
-extern "C" int __stdcall show_whole_layer_command()
+extern "C" int show_whole_layer_command()
 {
     if (allowed()) {
         int surface;
@@ -832,7 +832,7 @@ extern "C" int __stdcall show_whole_layer_command()
 }
 
 // The ground near the point hidden from the player and its friends again
-extern "C" int __stdcall hide_area_here_command()
+extern "C" int hide_area_here_command()
 {
     if (allowed()) {
         int at_x, at_y;
@@ -854,7 +854,7 @@ extern "C" const WCHAR g_no_bad_buildings_text[];  // what's said when there's n
 // The map looked through for a building that belongs to another (a silo, a
 // plasma cannon, a generator or a solar battery) and isn't among those the
 // other has: the first is shown and selected
-extern "C" int __stdcall editor_check_sub_buildings_command()
+extern "C" int editor_check_sub_buildings_command()
 {
     if (!g_current_level)
         return 0;
@@ -901,11 +901,11 @@ extern "C" const char g_object_with_angle_format[];
 extern "C" const char g_mine_entry_name[];
 
 // An object made of a record, held; its part given unless that's 0
-extern "C" MapObject *__stdcall make_from_record(const ProductionRecord *record,
-                                                 PlayerPart *part);
+extern "C" MapObject *make_from_record(const ProductionRecord *record,
+                                       PlayerPart *part);
 
 // Whether an entry has a place for equipment of its own there already
-static __forceinline bool has_own(int id, int place)
+static inline bool has_own(int id, int place)
 {
     const ParameterValue *values = g_parameters.values(id);
     if ((values[0].word & OBJECT_BUILDING) != OBJECT_BUILDING)
@@ -924,7 +924,7 @@ static __forceinline bool has_own(int id, int place)
 }
 
 // Whether the current view's camera looks at the surface
-static __forceinline int surface_shown()
+static inline int surface_shown()
 {
     View *view = current_view();
     if (view)
@@ -934,7 +934,7 @@ static __forceinline int surface_shown()
 
 // An object made at a tile for a player: its facing if it's given, its entry
 // and up to four of equipment, each with what goes in it after an @
-extern "C" int __stdcall create_iff_command(const char *text)
+extern "C" int create_iff_command(const char *text)
 {
     if (allowed()) {
         int facing = 0;
@@ -1002,7 +1002,7 @@ extern "C" int __stdcall create_iff_command(const char *text)
 extern "C" BYTE g_tiles_with_mines[256][256];  // what's laid on the tiles, by layer
 
 // Mines laid on 25 by 25 tiles round the point the camera looks at
-extern "C" int __stdcall lay_mines_here_command()
+extern "C" int lay_mines_here_command()
 {
     if (allowed()) {
         int x = (int)g_camera_point_x;
@@ -1042,7 +1042,7 @@ extern "C" int __stdcall lay_mines_here_command()
 }
 
 // The enemies' units that the player sees in the current view destroyed
-extern "C" int __stdcall destroy_shown_enemies_command()
+extern "C" int destroy_shown_enemies_command()
 {
     if (!allowed())
         return 0;
@@ -1085,15 +1085,15 @@ extern "C" int __stdcall destroy_shown_enemies_command()
     return 1;
 }
 
-extern "C" void __stdcall quit_command()
+extern "C" void quit_command()
 {
     PostQuitMessage(0);
 }
 
 // An array's elements made or destroyed, by the function that does it for one:
 // the compiler calls it for arrays
-extern "C" void __stdcall call_for_elements(BYTE *elements, unsigned size, int count,
-                                            void (__fastcall *function)(BYTE *element))
+extern "C" void call_for_elements(BYTE *elements, unsigned size, int count,
+                                  void (*function)(BYTE *element))
 {
     while (--count >= 0) {
         function(elements);

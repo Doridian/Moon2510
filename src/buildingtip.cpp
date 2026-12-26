@@ -29,7 +29,7 @@ BuildingTip *BuildingTip::own_deleting_destructor(unsigned flags)
 }
 
 // The building the mouse is on
-static __forceinline Building *building()
+static inline Building *building()
 {
     return (Building *)g_interface->tip_building;
 }
@@ -100,7 +100,7 @@ STATIC_TEXT(g_building_copula_money_short_in_buildingtip_2_text,
 STATIC_TEXT(g_building_tip_changed_money_line, destruct_building_tip_changed_money_line)
 extern "C" BYTE g_own_frame_passed_statics;
 
-static __forceinline int magnitude(int value)
+static inline int magnitude(int value)
 {
     return value < 0 ? -value : value;
 }

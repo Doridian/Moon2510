@@ -12,7 +12,7 @@
 #include "view.h"
 
 extern "C" __int64 game_clock();        // the clock
-extern "C" void __stdcall camera_place(float *x, float *y, float *z);   // where the camera is
+extern "C" void camera_place(float *x, float *y, float *z);             // where the camera is
 extern "C" int g_camera_map_x;          // where that was, in 1/256
 extern "C" int g_camera_map_y;
 extern "C" int g_camera_map_z;
@@ -20,7 +20,7 @@ extern "C" int g_draws_lamp_spots;      // the lamps' beams are drawn (Graph.Mes
 extern "C" int g_view_index;            // the current view
 
 // A smoke, which is drawn with its puffs
-static __forceinline void draw_smoke(PuffSource *smoke, Mesh *mesh)
+static inline void draw_smoke(PuffSource *smoke, Mesh *mesh)
 {
     place_object(smoke, height_of(smoke));
     mesh->draw(smoke);
@@ -46,7 +46,7 @@ static __forceinline void draw_smoke(PuffSource *smoke, Mesh *mesh)
 }
 
 // Any other: how much it shakes the view
-static __forceinline int draw_object(MapObject *object, Mesh *mesh)
+static inline int draw_object(MapObject *object, Mesh *mesh)
 {
     mesh->animation_places = frames_of(object);
     place_object(object, height_of(object));

@@ -30,11 +30,11 @@
         pool.construct(&Class::vftable, clear);                                        \
         atexit(destruct_);                                                       \
     }                                                                                  \
-    extern "C" void *__stdcall new_(unsigned)                                          \
+    extern "C" void *new_(unsigned)                                                    \
     {                                                                                  \
         return pool.allocate();                                                        \
     }                                                                                  \
-    extern "C" void __stdcall delete_(void *object)                                    \
+    extern "C" void delete_(void *object)                                              \
     {                                                                                  \
         pool.give_back(object);                                                        \
     }                                                                                  \

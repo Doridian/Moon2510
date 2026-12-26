@@ -13,7 +13,7 @@ extern "C" WORD g_water_height[256][256];       // the water's in the low 13 bit
 extern "C" BYTE g_terrain_kinds[256][256];      // the terrain's kinds, bits 0 to 2; bit 7: turned
 
 // Whether a tile with such corners isn't too steep
-extern "C" int __stdcall is_flat_enough(const int *corners);
+extern "C" int is_flat_enough(const int *corners);
 
 // Where a tile's corner is among the four, by its column and its row
 extern "C" const int g_corner_order[2][2];
@@ -38,7 +38,7 @@ static inline int length(int x, int y)
      || absolute((x) - (other_x)) == 0 && absolute((y) - (other_y)) == 1)
 
 // What stands on a tile, in a layer; 4 is a building
-static __forceinline BYTE standing(int x, int y, int layer)
+static inline BYTE standing(int x, int y, int layer)
 {
     return (BYTE)(g_tiles[y][x] >> (layer * 3 + 12)) & 7;
 }
@@ -325,7 +325,7 @@ int BuilderVehicle::place_beside_tile(int x, int y, int layer, Position *out)
 }
 
 // MFC's Add for a corner
-static __forceinline void add_corner(GroundPointArray *corners, int x, int y, int kind)
+static inline void add_corner(GroundPointArray *corners, int x, int y, int kind)
 {
     CornerHeight corner((BYTE)x, (BYTE)y, (BYTE)kind);
     int index = corners->count;
@@ -494,7 +494,7 @@ void BuilderVehicle::make_way_off()
 }
 
 // MFC's RemoveAt for one of the corners
-static __forceinline void remove_at(GroundPointArray *corners, int index)
+static inline void remove_at(GroundPointArray *corners, int index)
 {
     int move = corners->count - (index + 1);
     if (move)

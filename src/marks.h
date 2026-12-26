@@ -32,7 +32,7 @@ struct BuildingReach {
 };
 
 // Them (0x14 bytes)
-class __declspec(novtable) BuildingReachArray {
+class BuildingReachArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);
@@ -55,15 +55,15 @@ public:
 class BuildingReachArrayBase { public: static const Vftable vftable; };
 
 // What one order marks (0x6c bytes)
-class __declspec(novtable) OrderMark {
+class OrderMark {
 public:
     virtual OrderMark *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     OrderMark *construct_called();      // the constructor
-    __forceinline void construct();     // and inline
-    __forceinline void destroy();       // the destructor, inline
+    inline void construct();            // and inline
+    inline void destroy();              // the destructor, inline
     void destruct();                    // the destructor
     OrderMark *assign(const OrderMark *from);                   // the assignment
 
@@ -92,7 +92,7 @@ public:
 };
 
 // The marks (0x14 bytes)
-class __declspec(novtable) OrderMarkArray {
+class OrderMarkArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);
@@ -104,7 +104,7 @@ public:
     OrderMarkArray *construct();        // the constructor: empty
     void destruct();                    // the destructor
     void set_size(int size, int grow, int release);         // MFC's SetSize
-    __forceinline void remove_at(int index);
+    inline void remove_at(int index);
 
     typedef OrderMark Element;
     OrderMark *elements;                // the elements
@@ -117,7 +117,7 @@ public:
 class OrderMarkArrayBase { public: static const Vftable vftable; };
 
 // One unit's, or the player's buildings ordered (0x30 bytes)
-class __declspec(novtable) OrderedUnitMarks {
+class OrderedUnitMarks {
 public:
     virtual OrderedUnitMarks *deleting_destructor(unsigned flags);  // the deleting destructor
 
@@ -138,7 +138,7 @@ public:
 };
 
 // Them all (0x14 bytes)
-class __declspec(novtable) OrderedUnitMarksArray {
+class OrderedUnitMarksArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);
@@ -149,8 +149,8 @@ public:
 
     void set_size(int size, int grow, int release);         // MFC's SetSize
     typedef OrderedUnitMarks Element;
-    __forceinline void remove_at(int index);
-    __forceinline void remove_all();
+    inline void remove_at(int index);
+    inline void remove_all();
 
     OrderedUnitMarks *elements;         // the elements
     int count;                          // how many
@@ -164,7 +164,7 @@ class OrderedUnitMarksArrayBase { public: static const Vftable vftable; };
 // Where the interface shows an order's place: a building's to be put, a
 // line's, an area's (0xac bytes; a member of the game's interface and of
 // the map editor)
-class __declspec(novtable) OrderMarks {
+class OrderMarks {
 public:
     virtual OrderMarks *deleting_destructor(unsigned flags);  // the deleting destructor
 
@@ -284,13 +284,13 @@ public:
     void follow_camera(int with_building);      // the places shown again where the camera is
                                         // now, and the building held
 
-    __forceinline void mark_orders(int on);
-    __forceinline void mark_all(int on);
-    __forceinline void mark_building(int on);
-    __forceinline void mark_between(int on);
-    __forceinline void show();
-    __forceinline int waits() const;
-    __forceinline void clear_found();
+    inline void mark_orders(int on);
+    inline void mark_all(int on);
+    inline void mark_building(int on);
+    inline void mark_between(int on);
+    inline void show();
+    inline int waits() const;
+    inline void clear_found();
 
     int calls_to_refresh;               // how many calls of refresh before it does its work
     BYTE place_kind;                    // the order's place's kind, from PLACE_TILE on
@@ -324,9 +324,9 @@ public:
 };
 
 // A mark and the lot of them written to a stream and read from one
-extern "C" Stream *__stdcall write_order_mark(Stream *stream, OrderMark *mark);
-extern "C" Stream *__stdcall read_order_mark(Stream *stream, OrderMark *mark);
-extern "C" Stream *__stdcall write_order_marks(Stream *stream, OrderMarks *marks);
-extern "C" Stream *__stdcall read_order_marks(Stream *stream, OrderMarks *marks);
+extern "C" Stream *write_order_mark(Stream *stream, OrderMark *mark);
+extern "C" Stream *read_order_mark(Stream *stream, OrderMark *mark);
+extern "C" Stream *write_order_marks(Stream *stream, OrderMarks *marks);
+extern "C" Stream *read_order_marks(Stream *stream, OrderMarks *marks);
 
 #endif

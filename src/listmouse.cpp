@@ -14,7 +14,7 @@ extern "C" int g_mouse_position_y;
 
 // Scrolled so that a line's the first shown, but not past the last. Whether
 // it wasn't already
-__forceinline int ListControl::scroll(int line, int room)
+inline int ListControl::scroll(int line, int room)
 {
     if (line + shown_lines.size() > texts.size() && room <= height(inner_place()))
         line = texts.size() - shown_lines.size();
@@ -74,7 +74,7 @@ int ListControl::own_wheel_turned(int x, int y, int turned, int keys)
 }
 
 // A line selected or not, and its window told
-__forceinline void ListControl::mark(int line, int select)
+inline void ListControl::mark(int line, int select)
 {
     set_line_selected(line, select);
     tell_parent(TOLD_LINE_CHOSEN, line);
@@ -83,7 +83,7 @@ __forceinline void ListControl::mark(int line, int select)
 // Every line up to the one so far past a given one that isn't as asked for
 // turned. The window's told of each and can change the list, so where it ends
 // is looked up each time
-__forceinline void ListControl::mark_all(int &line, const int &from, int past, int select)
+inline void ListControl::mark_all(int &line, const int &from, int past, int select)
 {
     for (; line < from + past; line++)
         if (!selected_marks.elements[line] == select)

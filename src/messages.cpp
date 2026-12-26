@@ -7,7 +7,7 @@
 
 extern "C" void drop_oldest_message();  // the oldest gone, and the others moved up
 // Where the newest goes, and whether they're below it
-extern "C" RECT __stdcall message_window_place(int *above);
+extern "C" RECT message_window_place(int *above);
 
 // --- their array ---------------------------------------------------------------------
 
@@ -20,14 +20,14 @@ MessageTextArgument *MessageTextArgument::construct(MessageText *line)
     return this;
 }
 
-__forceinline void MessageTextArray::destroy(MessageText **lines, int count)
+inline void MessageTextArray::destroy(MessageText **lines, int count)
 {
     for (; count; count--, lines++)
         ((HeldReference *)lines)->deleting_destructor(0);
 }
 
 // MFC's SetSize, inline
-__forceinline void MessageTextArray::size(int size)
+inline void MessageTextArray::size(int size)
 {
     if (size == 0) {
         if (elements) {
@@ -64,7 +64,7 @@ __forceinline void MessageTextArray::size(int size)
 }
 
 // MFC's InsertAt
-__forceinline void MessageTextArray::insert(int index, const MessageTextArgument &line, int count)
+inline void MessageTextArray::insert(int index, const MessageTextArgument &line, int count)
 {
     if (index >= this->count) {
         set_size_called(index + count, -1, 1);
@@ -93,11 +93,11 @@ MessageTextArray *MessageTextArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-extern "C" int __stdcall show_message_line(const WideText *text);
+extern "C" int show_message_line(const WideText *text);
 
 // --- a text shown ----------------------------------------------------------------------
 
-extern "C" int __stdcall show_message(const WCHAR *text)
+extern "C" int show_message(const WCHAR *text)
 {
     WideTextList lines;
     set_vftable(&lines, &WideTextList::vftable);
@@ -116,7 +116,7 @@ extern "C" int __stdcall show_message(const WCHAR *text)
 }
 
 // A line shown, the last
-extern "C" int __stdcall show_message_line(const WideText *text)
+extern "C" int show_message_line(const WideText *text)
 {
     WideText unused;
     unused.init();

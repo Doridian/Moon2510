@@ -6,10 +6,10 @@
 #include "editor.h"
 
 extern "C" WORD g_unseen_cells[2][GRID_WIDTH][GRID_WIDTH];  // the players a cell is hidden from
-extern "C" void __stdcall redraw_map_cell(int x, int y, int layer);
+extern "C" void redraw_map_cell(int x, int y, int layer);
 
 // A cell of a layer hidden no longer from a player and those whose view it has
-static __forceinline void show_cell_to(Player *owner, int x, int y, int layer)
+static inline void show_cell_to(Player *owner, int x, int y, int layer)
 {
     WORD &cell = g_unseen_cells[layer][y][x];
     WORD bits = cell;
@@ -20,13 +20,13 @@ static __forceinline void show_cell_to(Player *owner, int x, int y, int layer)
     }
 }
 
-static __forceinline void show_cell(Player *player, int x, int y, int layer)
+static inline void show_cell(Player *player, int x, int y, int layer)
 {
     show_cell_to(player->part_in(0)->player, x, y, layer);
 }
 
 // Every player the friend of all the others
-static __forceinline void make_friends()
+static inline void make_friends()
 {
     int all = 0;
     for (int i = 0; i < 16; i++)

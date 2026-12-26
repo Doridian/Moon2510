@@ -126,7 +126,7 @@ STATIC_TEXT(g_building_power_plant_needed_long_text, destruct_building_power_pla
 STATIC_TEXT(g_building_power_plant_needed_short_text, destruct_building_power_plant_needed_short_text)
 
 // What it gives: a generator, or one that others carry, while it's on
-static __forceinline int given_by(Building *building)
+static inline int given_by(Building *building)
 {
     if ((building->building_kind == BUILDING_SOLAR_POWER_PLANT
          || building->building_kind == BUILDING_POWER_PLANT || building->carrier)
@@ -135,7 +135,7 @@ static __forceinline int given_by(Building *building)
     return 0;
 }
 
-static __forceinline int takes_power(Building *building)
+static inline int takes_power(Building *building)
 {
     int takes = 0 < building->entry_values[0xd4 / 4];
     return takes;
@@ -174,7 +174,7 @@ static __forceinline int takes_power(Building *building)
     ADD_LINE(g_building_text_numbers)
 
 // Whether it gives power
-static __forceinline int is_power_plant(Building *building)
+static inline int is_power_plant(Building *building)
 {
     return building->building_kind == BUILDING_POWER_PLANT
            || building->building_kind == BUILDING_SOLAR_POWER_PLANT
@@ -183,7 +183,7 @@ static __forceinline int is_power_plant(Building *building)
 }
 
 // What a power plant gives, and what there is and is needed in all
-static __forceinline void keep_power(SelectionPage *page, Building *building, int &changed)
+static inline void keep_power(SelectionPage *page, Building *building, int &changed)
 {
     if (building->building_kind == BUILDING_POWER_PLANT
         || building->building_kind == BUILDING_SOLAR_POWER_PLANT) {
@@ -204,7 +204,7 @@ static __forceinline void keep_power(SelectionPage *page, Building *building, in
 }
 
 // Whether it's on, which is said of what takes power
-static __forceinline void keep_on(SelectionPage *page, Building *building, int &changed)
+static inline void keep_on(SelectionPage *page, Building *building, int &changed)
 {
     if (building->is_on != page->shown_values[0]) {
         page->shown_values[0] = building->is_on;
@@ -220,7 +220,7 @@ static __forceinline void keep_on(SelectionPage *page, Building *building, int &
 }
 
 // What is said of a building, by its kind
-static __forceinline void keep_values(SelectionPage *page, Building *building, int &changed)
+static inline void keep_values(SelectionPage *page, Building *building, int &changed)
 {
     switch (building->building_kind) {
     case BUILDING_FACTORY:
@@ -351,7 +351,7 @@ static __forceinline void keep_values(SelectionPage *page, Building *building, i
 }
 
 // Whether the battery is charged or used, and how full it is
-static __forceinline void add_battery_lines(SelectionPage *page)
+static inline void add_battery_lines(SelectionPage *page)
 {
     if (page->shown_values[0]) {
         if (page->shown_values[1]) {
@@ -385,7 +385,7 @@ static __forceinline void add_battery_lines(SelectionPage *page)
 }
 
 // What's left to mine there, and what's there to be carried
-static __forceinline void add_mine_lines(SelectionPage *page, Building *building)
+static inline void add_mine_lines(SelectionPage *page, Building *building)
 {
     if (page->shown_values[3] > 0) {
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_mine_money_left_long_text, 0x20,
@@ -419,7 +419,7 @@ static __forceinline void add_mine_lines(SelectionPage *page, Building *building
 }
 
 // The money that's there and that's needed, and what was sent
-static __forceinline void add_station_lines(SelectionPage *page)
+static inline void add_station_lines(SelectionPage *page)
 {
     LONG_OR_SHORT_OF(page->is_wide, g_building_text_line,
                      g_building_transport_base_resources_long_in_buildingtext_3_text, 0x20,
@@ -452,7 +452,7 @@ static __forceinline void add_station_lines(SelectionPage *page)
 }
 
 // The resources there, by what it makes of them
-static __forceinline void add_refinery_line(SelectionPage *page, Building *building)
+static inline void add_refinery_line(SelectionPage *page, Building *building)
 {
     if (building->entry_values[0xf4 / 4] & 0x11) {
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_rafinery_containers_long_text, 8,
@@ -475,7 +475,7 @@ static __forceinline void add_refinery_line(SelectionPage *page, Building *build
 }
 
 // The rocket: carried or not, ready or not
-static __forceinline void add_silo_lines(SelectionPage *page)
+static inline void add_silo_lines(SelectionPage *page)
 {
     if (page->shown_values[1]) {
         if (page->shown_values[2]) {
@@ -498,7 +498,7 @@ static __forceinline void add_silo_lines(SelectionPage *page)
 }
 
 // The cannon: carried or not, ready or charging
-static __forceinline void add_cannon_lines(SelectionPage *page)
+static inline void add_cannon_lines(SelectionPage *page)
 {
     if (page->shown_values[1]) {
         if (page->shown_values[2]) {
@@ -527,7 +527,7 @@ static __forceinline void add_cannon_lines(SelectionPage *page)
 }
 
 // The defence: ready or charging
-static __forceinline void add_defence_line(SelectionPage *page)
+static inline void add_defence_line(SelectionPage *page)
 {
     if (page->shown_values[1]) {
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line,
@@ -553,7 +553,7 @@ static __forceinline void add_defence_line(SelectionPage *page)
 }
 
 // The teleport at the other end, and where it is
-static __forceinline void add_teleport_line(SelectionPage *page)
+static inline void add_teleport_line(SelectionPage *page)
 {
     if (page->shown_values[1]) {
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_teleport_connected_long_text, 0x80,
@@ -576,7 +576,7 @@ static __forceinline void add_teleport_line(SelectionPage *page)
 }
 
 // The transporters, and the orders that wait
-static __forceinline void add_supply_lines(SelectionPage *page)
+static inline void add_supply_lines(SelectionPage *page)
 {
     LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_supply_centers_suppliers_long_text, 8,
                      destruct_building_supply_centers_suppliers_long_text,
@@ -599,7 +599,7 @@ static __forceinline void add_supply_lines(SelectionPage *page)
 }
 
 // The weather control: charging or ready
-static __forceinline void add_weather_line(SelectionPage *page)
+static inline void add_weather_line(SelectionPage *page)
 {
     if (page->shown_values[1] == 0x25) {
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_wether_control_charging_long_text,
@@ -623,7 +623,7 @@ static __forceinline void add_weather_line(SelectionPage *page)
 }
 
 // How long until the transporter lands
-static __forceinline void add_landing_line(SelectionPage *page)
+static inline void add_landing_line(SelectionPage *page)
 {
     if (page->shown_values[1]) {
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_landing_time_long_text, 0x20,
@@ -658,7 +658,7 @@ static __forceinline void add_landing_line(SelectionPage *page)
 }
 
 // What the headquarters do
-static __forceinline void add_headquarters_line(SelectionPage *page)
+static inline void add_headquarters_line(SelectionPage *page)
 {
     switch (page->shown_values[3]) {
     case 1:
@@ -695,7 +695,7 @@ static __forceinline void add_headquarters_line(SelectionPage *page)
 }
 
 // The lines of a power plant
-static __forceinline void add_power_lines(SelectionPage *page, Building *building)
+static inline void add_power_lines(SelectionPage *page, Building *building)
 {
     if (building->building_kind == BUILDING_POWER_PLANT
         || building->building_kind == BUILDING_SOLAR_POWER_PLANT) {
@@ -763,7 +763,7 @@ static __forceinline void add_power_lines(SelectionPage *page, Building *buildin
 }
 
 // Whether it's on
-static __forceinline void add_on_line(SelectionPage *page, Building *building)
+static inline void add_on_line(SelectionPage *page, Building *building)
 {
     if (takes_power(building) && building->building_kind != BUILDING_WALL
         && building->building_kind != BUILDING_UNDER_COPULA) {
@@ -789,7 +789,7 @@ static __forceinline void add_on_line(SelectionPage *page, Building *building)
 }
 
 // The lines of a building, by its kind
-static __forceinline void add_lines(SelectionPage *page, Building *building)
+static inline void add_lines(SelectionPage *page, Building *building)
 {
     switch (building->building_kind) {
     case BUILDING_FACTORY:
@@ -890,7 +890,7 @@ static __forceinline void add_lines(SelectionPage *page, Building *building)
 }
 
 // The lines shown in the page's place for them, as wide and high as they are
-static __forceinline void show_lines(SelectionPage *page)
+static inline void show_lines(SelectionPage *page)
 {
     RECT room = { 0, 0, 0, 0 };
     RECT all = { 0, 0, 0, 0 };

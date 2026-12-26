@@ -19,17 +19,17 @@
 static MessageSoundArray *const g_null_object_part = 0;
 
 // Whether the saved game being read is of the version or a later one
-extern "C" int __stdcall save_is_at_least(int major, int minor);
+extern "C" int save_is_at_least(int major, int minor);
 
 // A string of UTF-16 read, its length first
-extern "C" Stream *__stdcall read_wide_string(Stream *stream, WideText *string);
+extern "C" Stream *read_wide_string(Stream *stream, WideText *string);
 
 // The window shown while a level or a game loads moved on by a step (its
 // number: how far is a table's)
-extern "C" void __stdcall show_loading_step(int step);
+extern "C" void show_loading_step(int step);
 
 // Every element destroyed: the array's RemoveAll, inline
-static __forceinline void remove_all(OrderedVehicleArray *array)
+static inline void remove_all(OrderedVehicleArray *array)
 {
     if (array->count > 0) {
         OrderedVehicle *gone = array->elements;
@@ -40,27 +40,27 @@ static __forceinline void remove_all(OrderedVehicleArray *array)
 }
 
 // A part of it that couldn't be read or written marks the stream
-static __forceinline void check(Stream *stream, int done)
+static inline void check(Stream *stream, int done)
 {
     if (!done)
         stream->status = STATUS_MISUSE;
 }
 
 template <class A>
-static __forceinline ListSlot *slot_of(A *&list)
+static inline ListSlot *slot_of(A *&list)
 {
     return (ListSlot *)&list;
 }
 
 template <class T>
-static __forceinline CountedObject **object(T *&slot)
+static inline CountedObject **object(T *&slot)
 {
     return (CountedObject **)&slot;
 }
 
 // Whether there's a list, then its array
 template <class A>
-static __forceinline void write_list(Stream *stream, A *&list)
+static inline void write_list(Stream *stream, A *&list)
 {
     write_value(stream, (BYTE)(list != 0));
     if (list)
@@ -68,7 +68,7 @@ static __forceinline void write_list(Stream *stream, A *&list)
 }
 
 template <class A>
-static __forceinline void read_list(Stream *stream, A *&list)
+static inline void read_list(Stream *stream, A *&list)
 {
     BYTE present;
     read_value(stream, present);
@@ -130,7 +130,7 @@ int PlayerPart::write(Stream *stream)
 }
 
 // Sorted words made empty, for a parameter group's entry read next
-static __forceinline SortedValues *new_numbers()
+static inline SortedValues *new_numbers()
 {
     SortedValues *numbers = (SortedValues *)allocate_cleared(sizeof(SortedValues));
     if (numbers) {
@@ -141,7 +141,7 @@ static __forceinline SortedValues *new_numbers()
     return 0;
 }
 
-static __forceinline void read_numbers(Stream *stream, SortedValues *numbers)
+static inline void read_numbers(Stream *stream, SortedValues *numbers)
 {
     read_entry_id(stream, (int *)&numbers->group_id);
     check(stream, (&numbers->values)->read(stream));
@@ -151,7 +151,7 @@ static __forceinline void read_numbers(Stream *stream, SortedValues *numbers)
     numbers->next = (SortedValues *)(size_t)next;
 }
 
-static __forceinline void set_voice(MessageSoundArray *&slot, MessageSoundArray *voice)
+static inline void set_voice(MessageSoundArray *&slot, MessageSoundArray *voice)
 {
     if (slot)
         slot->release_reference();
@@ -159,7 +159,7 @@ static __forceinline void set_voice(MessageSoundArray *&slot, MessageSoundArray 
 }
 
 // MFC's RemoveAll: every element let go of, and their room given back
-static __forceinline void remove_all(ObjectArray *list)
+static inline void remove_all(ObjectArray *list)
 {
     if (list->elements) {
         destruct_elements(list->elements, list->count);
@@ -251,21 +251,21 @@ int PlayerPart::read(Stream *stream)
     return 1;
 }
 
-static __forceinline void read_bytes(Stream *stream, void *data, unsigned size)
+static inline void read_bytes(Stream *stream, void *data, unsigned size)
 {
     stream->read(data, size);
 }
 
 // Some words, one after another
 template <class T>
-static __forceinline void write_all(Stream *stream, const T *values, int count)
+static inline void write_all(Stream *stream, const T *values, int count)
 {
     for (int i = 0; i < count; i++)
         write_value(stream, values[i]);
 }
 
 template <class T>
-static __forceinline void read_all(Stream *stream, T *values, int count)
+static inline void read_all(Stream *stream, T *values, int count)
 {
     for (int i = 0; i < count; i++)
         read_value(stream, values[i]);
@@ -366,7 +366,7 @@ int WaitingVehicleSlot::read(Stream *stream)
 }
 
 // read_list, where the array's constructor is called
-static __forceinline void read_labs(Stream *stream, ObjectArray *&list)
+static inline void read_labs(Stream *stream, ObjectArray *&list)
 {
     BYTE present;
     read_value(stream, present);
@@ -472,9 +472,9 @@ int Player::read(Stream *stream)
 
 // --- the bar while a level or a saved game loads -----------------------------
 
-extern "C" void __stdcall draw_screen(int a);    // the screen drawn
+extern "C" void draw_screen(int a);              // the screen drawn
 
-extern "C" void __stdcall show_loading_step(int step)
+extern "C" void show_loading_step(int step)
 {
     Dialog *window = g_progress_window;
     if (!window)

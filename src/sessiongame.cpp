@@ -18,7 +18,7 @@ extern "C" void construct_program_id()
     g_program_id = file_id("LostSouls.exe", false);
 }
 
-static __forceinline void write_int(Stream *stream, int value)
+static inline void write_int(Stream *stream, int value)
 {
     stream->write(&value, sizeof value);
 }
@@ -88,12 +88,12 @@ MissionHeader *MissionHeader::copy_construct(const MissionHeader *other)
     return this;
 }
 
-static __forceinline int is_id(GUID id)
+static inline int is_id(GUID id)
 {
     return id != g_no_guid;
 }
 
-static __forceinline ByteText *path_of(ByteText *out, GUID id)
+static inline ByteText *path_of(ByteText *out, GUID id)
 {
     g_index.name_of_id(out, &id);
     return out;

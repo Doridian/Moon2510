@@ -15,7 +15,7 @@
 
 // Which ground a cell is, by its corners' kinds: the kind most of them have,
 // the second kind if that's two and two. 1 rough, 11 all of the kind 1, or 0
-extern "C" int __stdcall corners_kind(const int *corners)
+extern "C" int corners_kind(const int *corners)
 {
     int count[8] = {0, 0, 0, 0, 0, 0, 0, 0};
     int a = corners[0], b = corners[1], c = corners[2], d = corners[3];
@@ -55,12 +55,12 @@ extern "C" int g_bridge_height_tolerance;  // how much a building's edge may ris
 extern "C" int g_most_tile_bend;        // how much a tile may bend,
 extern "C" int g_most_tile_rise;        // and how much it may rise
 
-static __forceinline int lower(int first, int second) { return first < second ? first : second; }
-static __forceinline int higher(int first, int second) { return first >= second ? first : second; }
+static inline int lower(int first, int second) { return first < second ? first : second; }
+static inline int higher(int first, int second) { return first >= second ? first : second; }
 
 // Whether a tile of these four corners' heights is flat enough: the slope
 // too, along the diagonal its lowest and highest corners say
-extern "C" int __stdcall is_flat_enough(const int *heights)
+extern "C" int is_flat_enough(const int *heights)
 {
     int lowest = min(min(heights[0], heights[1]), min(heights[2], heights[3]));
     int highest = max(max(heights[0], heights[1]), max(heights[2], heights[3]));
@@ -128,8 +128,8 @@ extern "C" int __stdcall is_flat_enough(const int *heights)
 // height (its corners' mean), if one of its sides allows that. How much ground
 // that would move is always given as 0: the original adds it up at the end and
 // throws it away
-extern "C" int __stdcall can_be_levelled(RECT tiles, const RECT *edges, int *height,
-                                         float *volume)
+extern "C" int can_be_levelled(RECT tiles, const RECT *edges, int *height,
+                               float *volume)
 {
     *volume = 0;
     int north = 0, south = 0, west = 0, east = 0;
@@ -174,7 +174,7 @@ extern "C" int __stdcall can_be_levelled(RECT tiles, const RECT *edges, int *hei
 extern "C" const WCHAR g_wide_number_format[];  // %d
 
 // A number shown in the resources' window, as the money it's worth
-static __forceinline void show_worth(Dialog *const &window, int id, int resources)
+static inline void show_worth(Dialog *const &window, int id, int resources)
 {
     WideText text;
     text.init();
@@ -212,7 +212,7 @@ void MapEditor::change_resources(int left, int top, int right, int bottom, int k
 
 extern "C" DWORD g_way_back_steps[0x19cc];    // the way back, 2 bits a step, 16 steps in each
 
-static __forceinline void walk(int direction, int &x, int &y)
+static inline void walk(int direction, int &x, int &y)
 {
     switch (direction) {
     case 0: y--; break;
@@ -222,7 +222,7 @@ static __forceinline void walk(int direction, int &x, int &y)
     }
 }
 
-static __forceinline void walk_back(int direction, int &x, int &y)
+static inline void walk_back(int direction, int &x, int &y)
 {
     switch (direction) {
     case 0: y++; break;
@@ -234,7 +234,7 @@ static __forceinline void walk_back(int direction, int &x, int &y)
 
 // The resources of the field a tile is in, within the edges (their first
 // column and row left out): the tiles next to each other that have any
-extern "C" int __stdcall resources_of_field(int x, int y, const RECT *edges)
+extern "C" int resources_of_field(int x, int y, const RECT *edges)
 {
     DWORD *way = g_way_back_steps;
     int shift = 30;
@@ -301,7 +301,7 @@ void MapEditor::show_resources()
 
 // --- the heights ------------------------------------------------------------
 
-extern "C" int __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
+extern "C" int redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
 
 int MapEditor::bound_heights(int how)
 {
@@ -425,7 +425,7 @@ extern "C" int turn_ground_upside_down()
 
 // The ground made rough: each point up or down by a little (its argument
 // isn't used)
-extern "C" void __stdcall roughen_ground(int)
+extern "C" void roughen_ground(int)
 {
     Level *level = g_current_level;
     for (int y = level->edges.top; y < level->edges.bottom; y++)
@@ -441,7 +441,7 @@ extern "C" void __stdcall roughen_ground(int)
 
 // A height kept within a step of its two neighbours in a triangle's three,
 // and between them where it can't be
-extern "C" int __stdcall keep_near(int *heights, int corner, int step)
+extern "C" int keep_near(int *heights, int corner, int step)
 {
     int before = corner - 1;
     if (before < 0)
@@ -469,20 +469,20 @@ extern "C" int __stdcall keep_near(int *heights, int corner, int step)
 // --- the water --------------------------------------------------------------
 
 // The ways from a point of the ground to the eight round it
-static __forceinline int step_x(int direction)
+static inline int step_x(int direction)
 {
     static const int x[8] = {0, 1, 1, 1, 0, -1, -1, -1};
     return x[direction];
 }
 
-static __forceinline int step_y(int direction)
+static inline int step_y(int direction)
 {
     static const int y[8] = {-1, -1, 0, 1, 1, 1, 0, -1};
     return y[direction];
 }
 
 // Whether a cell's diagonal lets water from a point go across it
-static __forceinline int goes_across(int x, int y, int direction)
+static inline int goes_across(int x, int y, int direction)
 {
     static const int cell[4][2] = {{0, -1}, {0, 0}, {-1, 0}, {-1, -1}};
     const int *beside = cell[direction >> 1];
@@ -490,7 +490,7 @@ static __forceinline int goes_across(int x, int y, int direction)
     return direction & 2 ? !turned : turned;
 }
 
-static __forceinline void set_water(int x, int y, int height)
+static inline void set_water(int x, int y, int height)
 {
     g_water_height[y][x] = g_water_height[y][x] & 0xe000 | height;
     tell_map(2, x, y, 0);
@@ -500,7 +500,7 @@ static __forceinline void set_water(int x, int y, int height)
 // water is lower (rising) or higher, to the shore: the points from the first
 // to the last it came to, or four times -1 if the way back is too long. The
 // way back has 3 bits a step, ten steps in each number
-static __forceinline RECT fill_water(int x, int y, int height, int rising, int room)
+static inline RECT fill_water(int x, int y, int height, int rising, int room)
 {
     Level *level = g_current_level;
     int shift = 27, place = 0, direction = 0;
@@ -568,12 +568,12 @@ static __forceinline RECT fill_water(int x, int y, int height, int rising, int r
     }
 }
 
-extern "C" RECT __stdcall raise_water(int x, int y, int height)     // raised,
+extern "C" RECT raise_water(int x, int y, int height)               // raised,
 {
     return fill_water(x, y, height, 1, 6604);
 }
 
-extern "C" RECT __stdcall lower_water(int x, int y, int height)     // or lowered
+extern "C" RECT lower_water(int x, int y, int height)               // or lowered
 {
     const RECT &edges = g_current_level->edges;
     return fill_water(x, y, height, 0,
@@ -605,7 +605,7 @@ RECT MapEditor::change_water(int x, int y, int keys)
 
 // The water of the tiles that have any run over what's around them:
 // g_flooded_area grows by the tiles it covers
-extern "C" void __stdcall find_water(int left, int top, int right, int bottom)
+extern "C" void find_water(int left, int top, int right, int bottom)
 {
     for (int y = top; y < bottom; y++)
         for (int x = left; x < right; x++) {
@@ -631,7 +631,7 @@ extern "C" void __stdcall find_water(int left, int top, int right, int bottom)
 
 // Whether every tile of these, within the level's edges, is under water, or
 // a slope that water's beside
-extern "C" int __stdcall is_all_water(int left, int top, int right, int bottom)
+extern "C" int is_all_water(int left, int top, int right, int bottom)
 {
     left = higher(left, g_current_level->edges.left + 1);
     top = higher(top, g_current_level->edges.top + 1);
@@ -651,7 +651,7 @@ extern "C" int __stdcall is_all_water(int left, int top, int right, int bottom)
 // --- the objects and the tunnels --------------------------------------------
 
 // The first artefact or piece of scenery on a tile, taken off the map
-extern "C" void __stdcall remove_scenery_at(int x, int y)
+extern "C" void remove_scenery_at(int x, int y)
 {
     CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
     int index = -1;
@@ -669,7 +669,7 @@ extern "C" void __stdcall remove_scenery_at(int x, int y)
 }
 
 // The tunnels' walls again, by which of the tiles around have a tunnel
-extern "C" int __stdcall make_tunnel_walls(int left, int top, int right, int bottom)
+extern "C" int make_tunnel_walls(int left, int top, int right, int bottom)
 {
     for (int y = top; y < bottom; y++)
         for (int x = left; x < right; x++) {
@@ -700,7 +700,7 @@ extern "C" int __stdcall make_tunnel_walls(int left, int top, int right, int bot
 }
 
 // Whether the current view shows the surface: 0 without one
-static __forceinline int view_surface()
+static inline int view_surface()
 {
     if (get_view(-1))
         return surface(camera(get_view(-1)));
@@ -708,7 +708,7 @@ static __forceinline int view_surface()
 }
 
 // The tunnels' tiles marked (seen from the surface) or no longer
-extern "C" void __stdcall show_tunnels(int shown)
+extern "C" void show_tunnels(int shown)
 {
     Level *level = g_current_level;
     if (shown) {
@@ -729,7 +729,7 @@ extern "C" void __stdcall show_tunnels(int shown)
 extern "C" BYTE g_tunnel_tile_looks[256][256];
 
 // The console's command of g_editor_clear_tunnels_name: every tunnel within the border filled
-extern "C" void __stdcall editor_clear_tunnels_command()
+extern "C" void editor_clear_tunnels_command()
 {
     Level *level = g_current_level;
     int border = level->border;
@@ -780,12 +780,12 @@ extern "C" void make_noise_table()
 
 // The noise at a point: between the directions of the four corners of its
 // square (Perlin's, with 3 t t - 2 t t t)
-static __forceinline KeptFloat along(int number, KeptFloat x, KeptFloat y)
+static inline KeptFloat along(int number, KeptFloat x, KeptFloat y)
 {
     return y * g_noise_directions[number][1] + x * g_noise_directions[number][0];
 }
 
-extern "C" KeptFloat __stdcall noise_at(const float *point)
+extern "C" KeptFloat noise_at(const float *point)
 {
     KeptFloat x = point[0] + 4096.0f;
     int column = (int)x & 255, next_column = column + 1 & 255;

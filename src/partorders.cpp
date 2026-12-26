@@ -16,11 +16,11 @@
 #include "objectkind.h"
 #include "objectflags.h"
 
-extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
+extern "C" int register_exit(void (*function)());                  // the C runtime's atexit
 
 extern "C" unsigned g_world_tick;        // the game's time, in ticks
 
-static __forceinline Building *building_at(ObjectArray *list, int index)
+static inline Building *building_at(ObjectArray *list, int index)
 {
     return static_cast<Building *>(list->elements[index]);
 }
@@ -39,13 +39,13 @@ extern "C" NumberArray g_used_name_counts;
 extern "C" NumberArray g_used_number_counts;
 extern "C" BYTE g_used_name_arrays_made;
 
-void __cdecl destruct_carried_out_orders();  // src/arrays.cpp
-void __cdecl destruct_unit_number_counts();
-void __cdecl destruct_unit_name_numbers();
-void __cdecl destruct_used_number_counts();
-void __cdecl destruct_used_name_counts();
+void destruct_carried_out_orders();          // src/arrays.cpp
+void destruct_unit_number_counts();
+void destruct_unit_name_numbers();
+void destruct_used_number_counts();
+void destruct_used_name_counts();
 
-static __forceinline void destruct_words(NumberArray *array)
+static inline void destruct_words(NumberArray *array)
 {
     set_vftable(array, &NumberArrayBase::vftable);
     if (array->elements) {
@@ -55,29 +55,29 @@ static __forceinline void destruct_words(NumberArray *array)
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-void __cdecl destruct_unit_number_counts()
+void destruct_unit_number_counts()
 {
     destruct_words(&g_unit_number_counts);
 }
 
-void __cdecl destruct_unit_name_numbers()
+void destruct_unit_name_numbers()
 {
     destruct_words(&g_unit_name_numbers);
 }
 
-void __cdecl destruct_used_number_counts()
+void destruct_used_number_counts()
 {
     destruct_words(&g_used_number_counts);
 }
 
-void __cdecl destruct_used_name_counts()
+void destruct_used_name_counts()
 {
     destruct_words(&g_used_name_counts);
 }
 
 // --- the tick ---------------------------------------------------------------
 
-static __forceinline void remove_all(PendingOrderArray *orders)
+static inline void remove_all(PendingOrderArray *orders)
 {
     if (orders->count > 0) {
         PendingOrder *gone = orders->elements;
@@ -88,7 +88,7 @@ static __forceinline void remove_all(PendingOrderArray *orders)
 }
 
 // 0 to 100 by the time of day, as PlayerPart::light_of_day has it
-static __forceinline int light(int time)
+static inline int light(int time)
 {
     if (time > 0x46 && time <= 0x5f)
         return (time - 0x46) * 100 / 25;
@@ -227,12 +227,12 @@ int PlayerPart::carry_out_waiting_orders(int bits)
         }                                                                   \
     }
 
-static __forceinline bool has_command(const PendingOrder *order)
+static inline bool has_command(const PendingOrder *order)
 {
     return order->kind == 0 && order->command;
 }
 
-static __forceinline PlayerPart *part_of(CountedObject *object)
+static inline PlayerPart *part_of(CountedObject *object)
 {
     return ((MapObject *)object)->player_part();
 }
@@ -279,12 +279,12 @@ void PlayerPart::leave_level(Level *level)
 // --- a player's things in the level shown ------------------------------------
 
 extern "C" Level *g_current_level;          // the level shown
-extern "C" void __stdcall kill_area(Level *level, int a, int x, int y, int layer,
-                                    int b);
+extern "C" void kill_area(Level *level, int a, int x, int y, int layer,
+                          int b);
 
 // A player's things in the level shown, over all of it and on both layers
 // (kill_area is KillArea's), after its part's scripts are told
-void __stdcall clear_player_from_level(int player)
+void clear_player_from_level(int player)
 {
     Level *level = g_current_level;
     if (!level || player >= 16 || !g_players[player])
@@ -301,8 +301,8 @@ void __stdcall clear_player_from_level(int player)
 
 // --- a unit made of several objects -----------------------------------------
 
-static __forceinline void make_words(NumberArray *array, BYTE &made, BYTE bit,
-                                     void (__cdecl *destroy)())
+static inline void make_words(NumberArray *array, BYTE &made, BYTE bit,
+                              void (*destroy)())
 {
     if (!(made & bit)) {
         made |= bit;
@@ -311,14 +311,14 @@ static __forceinline void make_words(NumberArray *array, BYTE &made, BYTE bit,
     }
 }
 
-static __forceinline void remove_all(NumberArray *array)
+static inline void remove_all(NumberArray *array)
 {
     if (array->count > 0)
         array->count = 0;
 }
 
 // The parameters' group of the units with lists, by the player's race
-static __forceinline int units_group(int race)
+static inline int units_group(int race)
 {
     switch (race) {
     case RACE_UCS:

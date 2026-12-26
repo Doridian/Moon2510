@@ -8,7 +8,7 @@
 #include "script.h"
 
 // Numbers (0x14 bytes; its base WordArray), saved as they are
-class __declspec(novtable) SavedIntArray {
+class SavedIntArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read from a stream
@@ -36,14 +36,14 @@ public:
     virtual int write(Stream *stream);
     virtual SortedObjectArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    typedef int (__stdcall *Order)(CountedObject *const *element, CountedObject *object);
+    typedef int (*Order)(CountedObject *const *element, CountedObject *object);
 
     static const Vftable vftable;
 
     SortedObjectArray *construct(Order order);  // the constructor
     void set_size(int size, int grow, int release);         // MFC's SetSize
 
-    __forceinline int place_of(CountedObject *object)
+    inline int place_of(CountedObject *object)
     {
         int low = 0, high = count;
         while (low < high) {
@@ -56,7 +56,7 @@ public:
         return low;
     }
 
-    __forceinline int index_of(CountedObject *object)
+    inline int index_of(CountedObject *object)
     {
         int low = 0, high = count;
         while (low < high) {
@@ -73,7 +73,7 @@ public:
     }
 
     // One added in its place, inline: MFC's InsertAt with a count of one
-    __forceinline void insert(CountedObject *object)
+    inline void insert(CountedObject *object)
     {
         int index = place_of(object);
         int count = 1;
@@ -100,29 +100,29 @@ struct FoundObjectArray {
     static const Vftable vftable;
 };
 
-extern "C" int __stdcall is_object_before(CountedObject *const *element, CountedObject *object);
+extern "C" int is_object_before(CountedObject *const *element, CountedObject *object);
 
 // The objects found, on the stack
 struct Found {
-    __forceinline Found()
+    inline Found()
     {
         array()->construct(is_object_before);
         set_vftable(this, &FoundObjectArray::vftable);
     }
     // The same made inline, but for its base
-    __forceinline Found(SortedObjectArray::Order order)
+    inline Found(SortedObjectArray::Order order)
     {
         ((SavedIntArray *)this)->construct();
         set_vftable(this, &FoundObjectArray::vftable);
         array()->comes_before = order;
     }
-    __forceinline ~Found()
+    inline ~Found()
     {
         set_vftable(this, &WordArray::vftable);
         if (array()->elements)
             deallocate(array()->elements);
     }
-    __forceinline SortedObjectArray *array() { return (SortedObjectArray *)this; }
+    inline SortedObjectArray *array() { return (SortedObjectArray *)this; }
 
     int words[sizeof(SortedObjectArray) / sizeof(int)];
 };

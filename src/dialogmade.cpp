@@ -9,31 +9,31 @@
 #include "views.h"
 #include "dialogflags.h"
 
-extern "C" int __stdcall message_box_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" void __stdcall pause_game(int pause);
+extern "C" int message_box_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" void pause_game(int pause);
 extern "C" int is_paused();             // whether the game stands still
 extern "C" HINSTANCE g_program_instance;  // where the resources are
 
 // Button's parts, each made by a function
-extern "C" void __stdcall call_for_elements(void *elements, unsigned size, int count,
-                                            void (HeldCounted::*constructor)());
+extern "C" void call_for_elements(void *elements, unsigned size, int count,
+                                  void (HeldCounted::*constructor)());
 
 // A string the function's end lets go of
 struct LocalText : public WideText {
-    __forceinline LocalText() { init(); }
-    __forceinline ~LocalText() { release(); }
+    inline LocalText() { init(); }
+    inline ~LocalText() { release(); }
 };
 
 // The same in bytes
 struct LocalBytes : public ByteText {
-    __forceinline LocalBytes() { init(); }
-    __forceinline ~LocalBytes() { release(); }
+    inline LocalBytes() { init(); }
+    inline ~LocalBytes() { release(); }
 };
 
 // The controls' constructors, where the game calls their base's and has the
 // rest inline
 template <class T>
-static __forceinline T *made(T * = 0)
+static inline T *made(T * = 0)
 {
     T *control = (T *)allocate_cleared(sizeof(T));
     if (control) {
@@ -43,7 +43,7 @@ static __forceinline T *made(T * = 0)
     return 0;
 }
 
-__forceinline void construct(LabelledControl *text)
+inline void construct(LabelledControl *text)
 {
     text->Control::construct();
     text->label.buffer = 0;
@@ -51,7 +51,7 @@ __forceinline void construct(LabelledControl *text)
 }
 
 // The same with the parts cleared inline
-__forceinline void construct_inline(Button *button)
+inline void construct_inline(Button *button)
 {
     construct((LabelledControl *)button);
     button->inner_button = 0;
@@ -62,13 +62,13 @@ __forceinline void construct_inline(Button *button)
     set_vftable(button, &Button::vftable);
 }
 
-__forceinline void construct(TextControl *text)
+inline void construct(TextControl *text)
 {
     construct((LabelledControl *)text);
     set_vftable(text, &TextControl::vftable);
 }
 
-__forceinline void construct(Button *button)
+inline void construct(Button *button)
 {
     construct((LabelledControl *)button);
     set_vftable(button, &LabelledControl::vftable);
@@ -78,7 +78,7 @@ __forceinline void construct(Button *button)
     set_vftable(button, &Button::vftable);
 }
 
-__forceinline void construct(EditControl *edit)
+inline void construct(EditControl *edit)
 {
     edit->ScrollControl::construct();
     edit->text.buffer = 0;
@@ -86,7 +86,7 @@ __forceinline void construct(EditControl *edit)
     set_vftable(edit, &EditControl::vftable);
 }
 
-__forceinline void construct(ListControl *list)
+inline void construct(ListControl *list)
 {
     list->ScrollControl::construct();
     construct_window_array(&list->texts);
@@ -99,7 +99,7 @@ __forceinline void construct(ListControl *list)
     set_vftable(list, &ListControl::vftable);
 }
 
-__forceinline void construct(ScrollBar *bar)
+inline void construct(ScrollBar *bar)
 {
     bar->Control::construct();
     bar->thumb = 0;
@@ -109,7 +109,7 @@ __forceinline void construct(ScrollBar *bar)
     bar->highest = 100;
 }
 
-__forceinline void construct(ComboBox *box)
+inline void construct(ComboBox *box)
 {
     box->Control::construct();
     box->edit = 0;
@@ -119,7 +119,7 @@ __forceinline void construct(ComboBox *box)
     set_vftable(box, &ComboBox::vftable);
 }
 
-__forceinline void construct(Slider *slider)
+inline void construct(Slider *slider)
 {
     slider->ScrollBar::construct();
     set_vftable(slider, &Slider::vftable);
@@ -128,7 +128,7 @@ __forceinline void construct(Slider *slider)
     slider->slider_highest = 100;
 }
 
-__forceinline void construct(ProgressBar *bar)
+inline void construct(ProgressBar *bar)
 {
     bar->Control::construct();
     bar->full_part = 0;
@@ -139,7 +139,7 @@ __forceinline void construct(ProgressBar *bar)
     bar->field_78 = 1;
 }
 
-__forceinline void construct(TabControl *tabs)
+inline void construct(TabControl *tabs)
 {
     tabs->Control::construct();
     construct_window_array(&tabs->pages);
@@ -149,21 +149,21 @@ __forceinline void construct(TabControl *tabs)
     set_vftable(tabs, &TabControl::vftable);
 }
 
-__forceinline void construct(ImageControl *image)
+inline void construct(ImageControl *image)
 {
     image->Control::construct();
     image->texture = 0;
     set_vftable(image, &ImageControl::vftable);
 }
 
-__forceinline void construct(MovieControl *movie)
+inline void construct(MovieControl *movie)
 {
     movie->ImageControl::construct();
     movie->movie_player.construct();
     set_vftable(movie, &MovieControl::vftable);
 }
 
-__forceinline void construct(Dialog *window)
+inline void construct(Dialog *window)
 {
     window->Window::construct();
     window->title.buffer = 0;
@@ -178,8 +178,8 @@ __forceinline void construct(Dialog *window)
 }
 
 // A text made in a place, as make_text does it for the styles it knows
-__forceinline int TextControl::make(const WCHAR *text, unsigned style, const RECT *rect,
-                                    Window *window, int id, Look *look)
+inline int TextControl::make(const WCHAR *text, unsigned style, const RECT *rect,
+                             Window *window, int id, Look *look)
 {
     unsigned own = bits(style);
     unsigned kind = style & 0x1f;
@@ -247,31 +247,31 @@ struct ControlTemplateEx {
 // T by an argument it doesn't use (VC6 joins the functions of a template that
 // differ in nothing else)
 template <class T>
-__forceinline const T *in(const WCHAR *at, const T * = 0)
+inline const T *in(const WCHAR *at, const T * = 0)
 {
     return (const T *)at;
 }
 
 template <class T>
-__forceinline const WCHAR *after(const WCHAR *at, const T * = 0)
+inline const WCHAR *after(const WCHAR *at, const T * = 0)
 {
     return (const WCHAR *)((const T *)at + 1);
 }
 
 // The next boundary of 4
-__forceinline const WCHAR *aligned(const WCHAR *at)
+inline const WCHAR *aligned(const WCHAR *at)
 {
     return (const WCHAR *)(((UINT_PTR)at + 3) & ~3);
 }
 
-__forceinline void to_text(const WCHAR *from, char *to)
+inline void to_text(const WCHAR *from, char *to)
 {
     WideCharToMultiByte(CP_ACP, 0, from, -1, to, MAX_PATH, 0, 0);
 }
 
 // Bytes as UTF-16, in the one buffer for that
 struct CopiedText {
-    __forceinline CopiedText(const char *text)
+    inline CopiedText(const char *text)
     {
         characters = character_buffer(strlen(text) + 1);
         MultiByteToWideChar(CP_ACP, 0, text, -1, characters, strlen(text) + 1);
@@ -283,13 +283,13 @@ struct CopiedText {
 // A control of an extended template, before it's made: they're made once all
 // are read
 struct TemplateControl {
-    __forceinline TemplateControl()
+    inline TemplateControl()
     {
         place.left = place.top = place.right = place.bottom = 0;
         text.buffer = 0;
         text.init();
     }
-    __forceinline ~TemplateControl() { text.release(); }
+    inline ~TemplateControl() { text.release(); }
 
     int control_class;                  // its class, as make_control takes them all
     RECT place;
@@ -302,7 +302,7 @@ struct TemplateControl {
 
 // Those read so far. Its functions are those of the class of words
 struct Class_00a5db34 {
-    __forceinline void make_empty()
+    inline void make_empty()
     {
         set_vftable(this, &WordArray::vftable);
         elements = 0;
@@ -310,7 +310,7 @@ struct Class_00a5db34 {
         room = 0;
         count = 0;
     }
-    __forceinline void add(TemplateControl *control)
+    inline void add(TemplateControl *control)
     {
         int index = count;
         SET_SIZE_BY(WordArray, this, index + 1, -1, 1);
@@ -338,15 +338,15 @@ extern "C" void destruct_template_controls()
     set_vftable(&g_template_controls, &ArrayRoot::vftable);
 }
 
-static __forceinline TemplateControl *new_control()
+static inline TemplateControl *new_control()
 {
     void *memory = allocate_cleared(sizeof(TemplateControl));
     return memory ? new (memory) TemplateControl : 0;
 }
 
 // A control kept, to be made once all of them are read
-static __forceinline void keep_control(const RECT &place, DWORD style, DWORD shown, WORD id,
-                                       int kind, int image, const CopiedText &wide)
+static inline void keep_control(const RECT &place, DWORD style, DWORD shown, WORD id,
+                                int kind, int image, const CopiedText &wide)
 {
     TemplateControl *control = new_control();
     control->control_class = kind;
@@ -360,7 +360,7 @@ static __forceinline void keep_control(const RECT &place, DWORD style, DWORD sho
 }
 
 // The controls kept made
-static __forceinline void make_kept_controls(Dialog *dialog)
+static inline void make_kept_controls(Dialog *dialog)
 {
     for (int n = 0; n < g_template_controls.count; n++) {
         TemplateControl *control = g_template_controls.elements[n];
@@ -375,7 +375,7 @@ static __forceinline void make_kept_controls(Dialog *dialog)
 }
 
 // Slid in from a side, when the extended style says from which
-static __forceinline void slide_in(Dialog *dialog, DWORD extended)
+static inline void slide_in(Dialog *dialog, DWORD extended)
 {
     int from;
     if (extended & 0x2000) {
@@ -390,7 +390,7 @@ static __forceinline void slide_in(Dialog *dialog, DWORD extended)
 }
 
 // A control's kind: a number, or the class of its name, -1 if it's none of ours
-static __forceinline int read_kind(const WCHAR *&at, char *text, const char *const *classes)
+static inline int read_kind(const WCHAR *&at, char *text, const char *const *classes)
 {
     int kind;
     if (*at != 0xffff) {
@@ -409,7 +409,7 @@ static __forceinline int read_kind(const WCHAR *&at, char *text, const char *con
 }
 
 // A control's picture by its number, or its text
-static __forceinline int read_image(char text[MAX_PATH], const WCHAR *&at)
+static inline int read_image(char text[MAX_PATH], const WCHAR *&at)
 {
     int image;
     if (*at == 0xffff) {
@@ -571,7 +571,7 @@ int Dialog::make_from_resource(const char *resource, Look *look)
 }
 
 // A text by its key, the key in UTF-16
-static __forceinline void look_up_wide(WideText &words, const WCHAR *text)
+static inline void look_up_wide(WideText &words, const WCHAR *text)
 {
     WideText wide;
     ByteText key;
@@ -669,13 +669,13 @@ class ButtonIdArray {
 public:
     static const Vftable vftable;
 
-    __forceinline ButtonIdArray()
+    inline ButtonIdArray()
     {
         set_vftable(this, &vftable);
         elements = 0;
         count = field_c = field_10 = 0;
     }
-    __forceinline void destruct()
+    inline void destruct()
     {
         set_vftable(this, &vftable);
         if (elements) {
@@ -686,13 +686,13 @@ public:
     }
 
     // MFC's Add and InsertAt
-    __forceinline void add(int number)
+    inline void add(int number)
     {
         int index = count;
         set_size(index + 1, -1, 1);
         elements[index] = number;
     }
-    __forceinline void insert_at(int index, int number, int count = 1)
+    inline void insert_at(int index, int number, int count = 1)
     {
         if (index >= this->count) {
             set_size(index + count, -1, 1);
@@ -723,7 +723,7 @@ ButtonIdArray *ButtonIdArray::own_deleting_destructor(unsigned flags)
     return this;
 }
 
-__forceinline void destruct(WideTextArray &strings)
+inline void destruct(WideTextArray &strings)
 {
     set_vftable(&strings, &WideTextArrayBase::vftable);
     if (strings.elements) {
@@ -737,9 +737,9 @@ __forceinline void destruct(WideTextArray &strings)
 // The buttons' texts, in their order in the language table's string
 enum { OK, CANCEL, YES, NO, RETRY, ABORT, IGNORE_ };
 
-extern "C" Dialog *__stdcall show_message_box(
+extern "C" Dialog *show_message_box(
     const WCHAR *text, unsigned kind,
-    int (__stdcall *procedure)(Dialog *window, unsigned message, int id, int param),
+    int (*procedure)(Dialog *window, unsigned message, int id, int param),
     int *out, Look *look, Look *text_look, int slides)
 {
     WideTextArray names;

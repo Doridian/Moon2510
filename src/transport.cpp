@@ -36,24 +36,24 @@ extern "C" const CursorTable::Values g_no_cursors;
 extern "C" WORD g_ground_height[256][256];
 extern "C" DWORD g_tiles[256][256];
 
-static __forceinline float cosine(BYTE angle) { return g_cosines[angle]; }
-static __forceinline float sine(BYTE angle) { return g_sines[angle]; }
+static inline float cosine(BYTE angle) { return g_cosines[angle]; }
+static inline float sine(BYTE angle) { return g_sines[angle]; }
 
 // The nearest whole number, by the FPU (the original's code has it inline)
-static __forceinline void nearest(float value, int *at)
+static inline void nearest(float value, int *at)
 {
     *at = moon_fistp(value);
 }
 
 // Whether the program that saved the game was at least this version
 // (src/setup.cpp)
-extern "C" int __stdcall save_is_at_least(int major, int minor);
+extern "C" int save_is_at_least(int major, int minor);
 
 // Whether a building of kind 0x1b can stand
-extern "C" int __stdcall can_do_work_at(int what, int x, int y, int layer,
-                                        const Position *position, const RECT *edges, int a, int b);
+extern "C" int can_do_work_at(int what, int x, int y, int layer,
+                              const Position *position, const RECT *edges, int a, int b);
 
-static __forceinline PuffSource *new_trail()
+static inline PuffSource *new_trail()
 {
     PuffSource *trail = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
     return trail ? trail->construct() : 0;
@@ -582,7 +582,7 @@ BuildingTransport *BuildingTransport::own_deleting_destructor(unsigned flags)
 
 // A held object read: the old one let go of first
 template <class T>
-static __forceinline void read_held(Stream *stream, T *&slot)
+static inline void read_held(Stream *stream, T *&slot)
 {
     let_go(slot);
     slot = 0;
@@ -684,7 +684,7 @@ void BuildingTransport::own_be_destroyed()
 }
 
 // Whether an object is off the map
-static __forceinline BYTE gone(const CountedObject *object)
+static inline BYTE gone(const CountedObject *object)
 {
     return (BYTE)~(object->flags >> 1) & 1;
 }
@@ -702,7 +702,7 @@ enum BuildingTransportOrder {
     ORDER_TAKE_AWAY = 2
 };
 
-static __forceinline void drop_all_lights(BuildingTransport *transport)
+static inline void drop_all_lights(BuildingTransport *transport)
 {
     transport->drop_light(g_null_object_transport);
     if (transport->first_helper)
@@ -711,7 +711,7 @@ static __forceinline void drop_all_lights(BuildingTransport *transport)
         transport->second_helper->drop_light(g_null_object_transport);
 }
 
-static __forceinline void forget_gone_helpers(BuildingTransport *transport)
+static inline void forget_gone_helpers(BuildingTransport *transport)
 {
     if (transport->first_helper && gone(transport->first_helper))
         clear(transport->first_helper, g_null_object_transport);
@@ -719,14 +719,14 @@ static __forceinline void forget_gone_helpers(BuildingTransport *transport)
         clear(transport->second_helper, g_null_object_transport);
 }
 
-static __forceinline void level_helpers(BuildingTransport *transport)
+static inline void level_helpers(BuildingTransport *transport)
 {
     transport->level_with(transport->first_helper);
     transport->level_with(transport->second_helper);
 }
 
 // The building it takes away went on the way up, or one of the helpers did
-static __forceinline void give_up_leaving(BuildingTransport *transport)
+static inline void give_up_leaving(BuildingTransport *transport)
 {
     if (transport->order_kind == ORDER_TAKE_AWAY && transport->has_load())
         transport->transported_building->let_fall();
@@ -739,7 +739,7 @@ static __forceinline void give_up_leaving(BuildingTransport *transport)
         drop_all_lights(transport);
 }
 
-static __forceinline void rise_further(BuildingTransport *transport)
+static inline void rise_further(BuildingTransport *transport)
 {
     if (transport->has_load() && transport->order_kind == ORDER_TAKE_AWAY) {
         Building *building = transport->transported_building;
@@ -754,7 +754,7 @@ static __forceinline void rise_further(BuildingTransport *transport)
 
 // High enough: its player is paid for the building it took away, by what it
 // cost and the hit points it has left, and all of them go off the map
-static __forceinline void leave_with_building(BuildingTransport *transport)
+static inline void leave_with_building(BuildingTransport *transport)
 {
     if (transport->order_kind == ORDER_TAKE_AWAY && transport->has_load()) {
         DWORD amount = transport->transported_building->entry_values[0x10 / 4]
@@ -781,7 +781,7 @@ static __forceinline void leave_with_building(BuildingTransport *transport)
     transport->leave_map(0);
 }
 
-static __forceinline void tick_leaving(BuildingTransport *transport)
+static inline void tick_leaving(BuildingTransport *transport)
 {
     if ((transport->order_kind == ORDER_TAKE_AWAY && transport->transported_building
          && gone(transport->transported_building))
@@ -795,7 +795,7 @@ static __forceinline void tick_leaving(BuildingTransport *transport)
 }
 
 // The building to take away hangs under it now, in its light and the helpers'
-static __forceinline void take_building(BuildingTransport *transport)
+static inline void take_building(BuildingTransport *transport)
 {
     if (!transport->has_load())
         return;
@@ -811,7 +811,7 @@ static __forceinline void take_building(BuildingTransport *transport)
     }
 }
 
-static __forceinline void put_building_down(BuildingTransport *transport)
+static inline void put_building_down(BuildingTransport *transport)
 {
     transport->building_to_place->set_down_at(transport->building_x, transport->building_y, transport->building_heading);
     if (transport->building_to_place->building_kind == BUILDING_LASER_WALL)
@@ -823,7 +823,7 @@ static __forceinline void put_building_down(BuildingTransport *transport)
 }
 
 // Down there: whoever ordered it is told, and it leaves again
-static __forceinline void do_work(BuildingTransport *transport)
+static inline void do_work(BuildingTransport *transport)
 {
     if (transport->building_to_place)
         transport->told(1);
@@ -845,7 +845,7 @@ static __forceinline void do_work(BuildingTransport *transport)
 }
 
 // One of the buildings or the helpers went on the way down: nothing comes of it
-static __forceinline void give_up_lowering(BuildingTransport *transport)
+static inline void give_up_lowering(BuildingTransport *transport)
 {
     if (transport->building_to_place && transport->building_to_place->entry_values[VALUE_BUILDING_KIND] != BUILDING_LASER_WALL)
         transport->told_ai();
@@ -867,7 +867,7 @@ static __forceinline void give_up_lowering(BuildingTransport *transport)
 }
 
 // Down with the new building under it, which it tells once that's near the ground
-static __forceinline void lower_building(BuildingTransport *transport)
+static inline void lower_building(BuildingTransport *transport)
 {
     Position position(0, 0, 0);
     BYTE angles[3] = {0, 0, 0};
@@ -891,7 +891,7 @@ static __forceinline void lower_building(BuildingTransport *transport)
     }
 }
 
-static __forceinline void tick_lowering(BuildingTransport *transport)
+static inline void tick_lowering(BuildingTransport *transport)
 {
     if ((transport->building_to_place && gone(transport->building_to_place))
         || (transport->transported_building && gone(transport->transported_building))
@@ -928,14 +928,14 @@ int BuildingTransport::own_tick(int bits)
     return 1;
 }
 
-static __forceinline int entrance_fits(Building *building, const Position &position,
-                                       int direction)
+static inline int entrance_fits(Building *building, const Position &position,
+                                int direction)
 {
     return building->can_stand_at(&position, direction, 0) != 0;
 }
 
-static __forceinline int tile_fits(int x, int y, const Position &position,
-                                   const RECT *edges)
+static inline int tile_fits(int x, int y, const Position &position,
+                            const RECT *edges)
 {
     return can_do_work_at(2, x, y, 0, &position, edges, 0, 1) != 0;
 }
@@ -1339,14 +1339,14 @@ int Transport::own_give_command(UnitCommand *command)
 }
 
 // Whether a vehicle stands on a tile's surface
-static __forceinline int has_vehicle(int x, int y)
+static inline int has_vehicle(int x, int y)
 {
     DWORD what = g_tiles[y][x] & 0x7000;
     return what == 0x2000 || what == 0x3000;
 }
 
 // Whether another transport is under one at a tile
-static __forceinline int is_under(int y, int x, int bit)
+static inline int is_under(int y, int x, int bit)
 {
     for (; bit >= 0; bit--)
         if (g_heights_taken[y][x] & (1 << bit))
@@ -1391,7 +1391,7 @@ enum TransportValue {
 };
 
 // What it's at next, once it could take another vehicle
-static __forceinline int next_to_load(Transport *transport)
+static inline int next_to_load(Transport *transport)
 {
     return transport->carried_vehicles.count == (int)transport->entry_values[TRANSPORT_CAPACITY]
         ? STEP_FULL : STEP_LOOK_FOR_VEHICLE;
@@ -1399,7 +1399,7 @@ static __forceinline int next_to_load(Transport *transport)
 
 // Its player is told that it's down; where its part's is_base is 2, the first
 // player with a main base in that level too
-static __forceinline void report_landing(Transport *transport)
+static inline void report_landing(Transport *transport)
 {
     transport->player_part()->say_at(0x10, &transport->position, 0);
     if (transport->player_part()->is_base != 2)
@@ -1414,7 +1414,7 @@ static __forceinline void report_landing(Transport *transport)
     }
 }
 
-static __forceinline void begin_loading(Transport *transport)
+static inline void begin_loading(Transport *transport)
 {
     transport->transport_state = TRANSPORT_LOADING;
     if (transport->engine_flags & 4) {
@@ -1427,7 +1427,7 @@ static __forceinline void begin_loading(Transport *transport)
 }
 
 // High enough: off the map, until it's due in the level it goes to
-static __forceinline void leave_level(Transport *transport)
+static inline void leave_level(Transport *transport)
 {
     transport->player_part()->add_transport_from_orbit(transport);
     transport->leave_map(2);
@@ -1436,7 +1436,7 @@ static __forceinline void leave_level(Transport *transport)
     transport->state_ticks = transport->player_part()->time_between_parts(transport->player_part(), transport->destination_part);
 }
 
-static __forceinline void run_third_on(Transport *transport)
+static inline void run_third_on(Transport *transport)
 {
     int frame = transport->animation_frames[2] + 1;
     if (frame < transport->mesh->frames(2)) {
@@ -1447,7 +1447,7 @@ static __forceinline void run_third_on(Transport *transport)
     }
 }
 
-static __forceinline void run_third_back(Transport *transport)
+static inline void run_third_back(Transport *transport)
 {
     if (transport->animation_frames[2] > 0) {
         transport->set_frame(2, transport->animation_frames[2] - 1);
@@ -1460,7 +1460,7 @@ static __forceinline void run_third_back(Transport *transport)
 }
 
 // A vehicle that waits below is held, if no other transport is under this one
-static __forceinline void look_for_vehicle(Transport *transport)
+static inline void look_for_vehicle(Transport *transport)
 {
     if (!has_vehicle(transport->position.tile_x(), transport->position.tile_y()))
         return;
@@ -1482,7 +1482,7 @@ static __forceinline void look_for_vehicle(Transport *transport)
 }
 
 // The vehicle off the map and among those it carries, if it still waits there
-static __forceinline void take_vehicle(Transport *transport)
+static inline void take_vehicle(Transport *transport)
 {
     if (has_vehicle(transport->position.tile_x(), transport->position.tile_y())) {
         CountedObject *found = transport->waiting_one();
@@ -1506,7 +1506,7 @@ static __forceinline void take_vehicle(Transport *transport)
 }
 
 // The command that came while it was busy with a vehicle
-static __forceinline void follow_kept_command(Transport *transport)
+static inline void follow_kept_command(Transport *transport)
 {
     if (transport->following_command) {
         transport->carry_out_command(transport->following_command);
@@ -1514,7 +1514,7 @@ static __forceinline void follow_kept_command(Transport *transport)
     }
 }
 
-static __forceinline void end_loading_one(Transport *transport)
+static inline void end_loading_one(Transport *transport)
 {
     transport->leave_tile();
     transport->set_frame(3, 0);
@@ -1532,7 +1532,7 @@ static __forceinline void end_loading_one(Transport *transport)
     follow_kept_command(transport);
 }
 
-static __forceinline void tick_loading(Transport *transport)
+static inline void tick_loading(Transport *transport)
 {
     switch (transport->loading_step) {
     case STEP_THIRD_ON:
@@ -1563,7 +1563,7 @@ static __forceinline void tick_loading(Transport *transport)
 }
 
 // The last vehicle it took hangs under it, once its tile is free
-static __forceinline void begin_lowering(Transport *transport)
+static inline void begin_lowering(Transport *transport)
 {
     int y = transport->position.tile_y();
     int x = transport->position.tile_x();
@@ -1588,7 +1588,7 @@ static __forceinline void begin_lowering(Transport *transport)
     }
 }
 
-static __forceinline void let_vehicle_go(Transport *transport)
+static inline void let_vehicle_go(Transport *transport)
 {
     int count = transport->carried_vehicles.count;
     if (count > 0) {
@@ -1600,7 +1600,7 @@ static __forceinline void let_vehicle_go(Transport *transport)
     transport->loading_step = STEP_DRAW_IN_EMPTY;
 }
 
-static __forceinline void end_unloading_one(Transport *transport)
+static inline void end_unloading_one(Transport *transport)
 {
     transport->set_frame(3, 0);
     if (transport->carried_vehicles.count == 0) {
@@ -1613,7 +1613,7 @@ static __forceinline void end_unloading_one(Transport *transport)
     follow_kept_command(transport);
 }
 
-static __forceinline void tick_unloading(Transport *transport)
+static inline void tick_unloading(Transport *transport)
 {
     switch (transport->loading_step) {
     case STEP_WAIT_FOR_ROOM:
@@ -1685,8 +1685,8 @@ int Transport::own_tick(int bits)
 
 // A text that goes with its scope
 struct LocalText : public WideText {
-    __forceinline LocalText() { init(); }
-    __forceinline ~LocalText() { destroy(); }
+    inline LocalText() { init(); }
+    inline ~LocalText() { destroy(); }
 };
 
 // command_to_level's statics
@@ -2035,7 +2035,7 @@ int Transport::take_heights(int height)
 
 // Whether a vehicle is down and still: it doesn't fly, or it has landed and
 // folded its wings
-static __forceinline int landed(Vehicle *vehicle)
+static inline int landed(Vehicle *vehicle)
 {
     return !vehicle->flies() ||
            (vehicle->is_down() &&
@@ -2064,7 +2064,7 @@ int Transport::find_waiting_vehicle(CountedObject **object)
 }
 
 // How far a tile is from another, about: the longer way and half the shorter
-static __forceinline int tiles_apart(const Position &to, int x, int y)
+static inline int tiles_apart(const Position &to, int x, int y)
 {
     int down = to.y - y;
     if (down < 0)
@@ -2075,7 +2075,7 @@ static __forceinline int tiles_apart(const Position &to, int x, int y)
     return across < down ? across / 2 + down : down / 2 + across;
 }
 
-static __forceinline UnitCommand *move_command(const Position &to)
+static inline UnitCommand *move_command(const Position &to)
 {
     UnitCommand *command = make_command(COMMAND_MOVE);
     command->parameters[0] = (BYTE)to.x;

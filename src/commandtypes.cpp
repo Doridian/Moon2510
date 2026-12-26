@@ -6,7 +6,7 @@
 #include "commandnumbers.h"
 
 extern "C" UnitCommandArray g_command_types;
-extern "C" void __stdcall add_command_type(UnitCommandArray *array, const CommandType *element);
+extern "C" void add_command_type(UnitCommandArray *array, const CommandType *element);
 extern "C" void fill_characters_by_key();  // the keys' codes by character
 extern "C" void fill_command_places();  // the places in the table of names by command
 

@@ -49,7 +49,7 @@ public:
     // goals' array's
     void set_size(int size, int grow, int release);
     ByteText *at_called(int index);             // an element
-    __forceinline ByteText &at(int index) { return elements[index]; }       // and inline
+    inline ByteText &at(int index) { return elements[index]; }              // and inline
 
     static const Vftable vftable;
 
@@ -92,7 +92,7 @@ public:
     // goals' array's
     void set_size(int size, int grow, int release);
     WideText *at_called(int index);             // an element
-    __forceinline WideText &at(int index) { return elements[index]; } // and inline
+    inline WideText &at(int index) { return elements[index]; }        // and inline
     // The text's parts between the separators put in at index; how many
     // (ByteTextArray's insert_parts)
     int insert_split(int index, const WCHAR *text, WCHAR separator);
@@ -101,7 +101,7 @@ public:
 
     WideTextArray *construct_empty();   // the constructors: empty, and of a text's parts
     WideTextArray *construct_split(WideText text, WCHAR separator);
-    __forceinline void destruct()       // the destructor, inline
+    inline void destruct()              // the destructor, inline
     {
         set_vftable(this, &WideTextArrayBase::vftable);
         if (elements) {
@@ -113,7 +113,7 @@ public:
     }
 
     // MFC's Add, of a string made of the text
-    __forceinline void add(const WCHAR *text)
+    inline void add(const WCHAR *text)
     {
         int index = count;
         set_size(index + 1, -1, 1);
@@ -121,7 +121,7 @@ public:
     }
 
     // MFC's InsertAt, of a string made of the text for each
-    __forceinline void insert_at(int index, const WCHAR *text, int count)
+    inline void insert_at(int index, const WCHAR *text, int count)
     {
         if (index >= this->count) {
             set_size(index + count, -1, 1);
@@ -158,7 +158,7 @@ public:
     void add_player_part(Player *player);       // a player made
     void remove_player_part(Player *player);    // and destroyed
     int release_reference();            // a reference given up: how many are left,
-    __forceinline void give_up()        // and inline (CountedObject's, src/counted.h)
+    inline void give_up()               // and inline (CountedObject's, src/counted.h)
     {
         if (--references == 0 && this)
             deleting_destructor(1);
@@ -246,13 +246,13 @@ extern "C" int g_mission_of_level[4];
 // An element with its constructor (TableEntry::construct) and destructor
 // (TableEntry::destruct)
 struct TableEntry : public MissionTableEntry {
-    __forceinline TableEntry()
+    inline TableEntry()
     {
         start(script_name);
         start(mission_name);
         start(text);
     }
-    __forceinline ~TableEntry()
+    inline ~TableEntry()
     {
         end(text);
         end(mission_name);
@@ -264,22 +264,22 @@ struct TableEntry : public MissionTableEntry {
     TableEntry *deleting_destructor(unsigned flags);  // the deleting destructor
     TableEntry *assign(const TableEntry *other);        // operator =
 
-    static __forceinline void start(WideText &string)
+    static inline void start(WideText &string)
     {
         string.buffer = 0;
         string.init();
     }
-    static __forceinline void end(WideText &string)
+    static inline void end(WideText &string)
     {
         string.release();
         string.buffer = 0;
     }
-    static __forceinline void start(ByteText &string)
+    static inline void start(ByteText &string)
     {
         string.buffer = 0;
         string.init();
     }
-    static __forceinline void end(ByteText &string)
+    static inline void end(ByteText &string)
     {
         string.release();
         string.buffer = 0;

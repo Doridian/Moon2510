@@ -114,13 +114,13 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline void construct()
+    inline void construct()
     {
         construct_array(this);
     }
 
     void set_size(int size, int grow, int release);
-    __forceinline void resize(int size)
+    inline void resize(int size)
     {
         set_size(size, -1, 1);
     }
@@ -142,13 +142,13 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline void construct()
+    inline void construct()
     {
         construct_array(this);
     }
 
     void set_size(int size, int grow, int release);
-    __forceinline void resize(int size)
+    inline void resize(int size)
     {
         set_size(size, -1, 1);
     }
@@ -170,13 +170,13 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline void construct()
+    inline void construct()
     {
         construct_array(this);
     }
 
     void set_size(int size, int grow, int release);
-    __forceinline void resize(int size)
+    inline void resize(int size)
     {
         set_size(size, -1, 1);
     }
@@ -198,13 +198,13 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline void construct()
+    inline void construct()
     {
         construct_array(this);
     }
 
     void set_size(int size, int grow, int release);
-    __forceinline void resize(int size)
+    inline void resize(int size)
     {
         set_size(size, -1, 1);
     }
@@ -226,13 +226,13 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline void construct()
+    inline void construct()
     {
         construct_array(this);
     }
 
     void set_size(int size, int grow, int release);
-    __forceinline void resize(int size)
+    inline void resize(int size)
     {
         set_size(size, -1, 1);
     }
@@ -254,13 +254,13 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline void construct()
+    inline void construct()
     {
         construct_array(this);
     }
 
     void set_size(int size, int grow, int release);
-    __forceinline void resize(int size)
+    inline void resize(int size)
     {
         set_size(size, -1, 1);
     }
@@ -353,7 +353,7 @@ public:
 
 // The references an array holds given up, as MFC's DestructElements
 template <class T>
-__forceinline void give_up_elements(T **elements, int count)
+inline void give_up_elements(T **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
@@ -389,7 +389,7 @@ struct HeldElement {
 
 // A held slot assigned another's object: read from the other slot twice, as
 // an inline operator = of the holders has it
-__forceinline void assign_held(CountedObject *&slot, CountedObject *const &other)
+inline void assign_held(CountedObject *&slot, CountedObject *const &other)
 {
     CountedObject *old = slot;
     slot = other;
@@ -407,7 +407,7 @@ struct OrderedBuilding {
         if (builder)
             builder->give_up();
     }
-    __forceinline OrderedBuilding &operator=(const OrderedBuilding &other)
+    inline OrderedBuilding &operator=(const OrderedBuilding &other)
     {
         assign_held(builder, other.builder);
         tile.x = other.tile.x;
@@ -439,7 +439,7 @@ struct OrderedProduct {
     }
     OrderedProduct *deleting_destructor(unsigned flags);
     OrderedProduct &assign_called(const OrderedProduct &other);  // operator =
-    __forceinline OrderedProduct &operator=(const OrderedProduct &other)
+    inline OrderedProduct &operator=(const OrderedProduct &other)
     {
         assign_held(maker, other.maker);
         role = other.role;
@@ -461,7 +461,7 @@ struct OrderedProduct {
 // Something to build, when it can be (PartAi::want_building, carry_out_plans)
 struct BuildingPlan {
     BuildingPlan() : field_c(0) {}
-    __forceinline BuildingPlan(const BuildingPlan &other)
+    inline BuildingPlan(const BuildingPlan &other)
         : plan_kind(other.plan_kind), building_kind(other.building_kind),
           building_number(other.building_number), field_c(other.field_c)
     {
@@ -480,7 +480,7 @@ struct BuildingPlan {
     }
     BuildingPlan *deleting_destructor(unsigned flags);
     BuildingPlan &assign_called(const BuildingPlan &other);     // operator =
-    __forceinline BuildingPlan &operator=(const BuildingPlan &other)
+    inline BuildingPlan &operator=(const BuildingPlan &other)
     {
         plan_kind = other.plan_kind;
         building_kind = other.building_kind;
@@ -519,7 +519,7 @@ struct ObjectPair {
         if (commanded)
             commanded->give_up();
     }
-    __forceinline ObjectPair &operator=(const ObjectPair &other)
+    inline ObjectPair &operator=(const ObjectPair &other)
     {
         assign_held(commanded, other.commanded);
         assign_held(command, other.command);
@@ -543,13 +543,13 @@ public:
     static const Vftable vftable;
 
 
-    __forceinline void construct()
+    inline void construct()
     {
         construct_array(this);
     }
 
     void set_size(int size, int grow, int release);
-    __forceinline void resize(int size)
+    inline void resize(int size)
     {
         set_size(size, -1, 1);
     }
@@ -571,13 +571,13 @@ public:
     static const Vftable vftable;
 
 
-    __forceinline void construct()
+    inline void construct()
     {
         construct_array(this);
     }
 
     void set_size(int size, int grow, int release);
-    __forceinline void resize(int size)
+    inline void resize(int size)
     {
         set_size(size, -1, 1);
     }
@@ -600,13 +600,13 @@ public:
 
     void destruct();
 
-    __forceinline void construct()
+    inline void construct()
     {
         construct_array(this);
     }
 
     void set_size(int size, int grow, int release);
-    __forceinline void resize(int size)
+    inline void resize(int size)
     {
         set_size(size, -1, 1);
     }
@@ -629,13 +629,13 @@ public:
 
     void destruct();
 
-    __forceinline void construct()
+    inline void construct()
     {
         construct_array(this);
     }
 
     void set_size(int size, int grow, int release);
-    __forceinline void resize(int size)
+    inline void resize(int size)
     {
         set_size(size, -1, 1);
     }
@@ -658,13 +658,13 @@ public:
 
     void destruct();
 
-    __forceinline void construct()
+    inline void construct()
     {
         construct_array(this);
     }
 
     void set_size(int size, int grow, int release);
-    __forceinline void resize(int size)
+    inline void resize(int size)
     {
         set_size(size, -1, 1);
     }
@@ -688,7 +688,7 @@ public:
 
     void destruct();
 
-    __forceinline void construct()
+    inline void construct()
     {
         construct_array(this);
     }
@@ -727,12 +727,12 @@ public:
     BlockLink *blocks;                  // the blocks they come from
     int block_entries;                  // how many a block has: 10
 
-    static __forceinline unsigned hash(const Counted *key)
+    static inline unsigned hash(const Counted *key)
     {
         return (unsigned)(size_t)key >> 4;
     }
 
-    __forceinline Entry *find(const Counted *key, unsigned &bucket)
+    inline Entry *find(const Counted *key, unsigned &bucket)
     {
         bucket = hash(key) % bucket_count;
         if (!buckets)
@@ -744,14 +744,14 @@ public:
     }
 
     // MFC's Lookup
-    __forceinline int lookup(const Counted *key)
+    inline int lookup(const Counted *key)
     {
         unsigned bucket;
         return find(key, bucket) != 0;
     }
 
     // MFC's InitHashTable
-    __forceinline void init_table(unsigned size)
+    inline void init_table(unsigned size)
     {
         buckets = (Entry **)allocate_cleared(size * sizeof(Entry *));
         memset(buckets, 0, size * sizeof(Entry *));
@@ -759,7 +759,7 @@ public:
     }
 
     // MFC's NewAssoc
-    __forceinline Entry *new_entry()
+    inline Entry *new_entry()
     {
         if (!free_entries) {
             // the entries start 8 bytes into a block
@@ -779,7 +779,7 @@ public:
     }
 
     // MFC's operator []
-    __forceinline int &at(Counted *key)
+    inline int &at(Counted *key)
     {
         unsigned bucket;
         Entry *entry = find(key, bucket);
@@ -796,7 +796,7 @@ public:
     }
 
     // MFC's RemoveAll, its elements' destructors empty
-    __forceinline void remove_all()
+    inline void remove_all()
     {
         if (buckets) {
             for (unsigned i = 0; i < bucket_count; i++)
@@ -812,7 +812,7 @@ public:
         blocks = 0;
     }
 
-    __forceinline void destruct()
+    inline void destruct()
     {
         set_vftable(this, &vftable);
         remove_all();
@@ -822,18 +822,18 @@ public:
 
 // The tiles to try, round and round
 struct TileQueue {
-    __forceinline void clear()
+    inline void clear()
     {
         write_at = 0;
         read_at = 0x800;
     }
-    __forceinline void put(int tile)
+    inline void put(int tile)
     {
         int at = write_at;
         write_at = (write_at + 1) % 0x801;
         tiles[at] = tile;
     }
-    __forceinline int take()
+    inline int take()
     {
         int at = read_at;
         read_at = (read_at + 1) % 0x801;
@@ -847,8 +847,8 @@ struct TileQueue {
 
 // A bit a tile: put there already
 struct TileBits {
-    __forceinline int has(int tile) { return words[tile >> 5] & 1 << (tile & 31); }
-    __forceinline void add(int tile) { words[tile >> 5] |= 1 << (tile & 31); }
+    inline int has(int tile) { return words[tile >> 5] & 1 << (tile & 31); }
+    inline void add(int tile) { words[tile >> 5] |= 1 << (tile & 31); }
 
     unsigned words[256 * 256 / 32];
 };
@@ -906,7 +906,7 @@ public:
     // object and that what comes there can be at (PlaceFor): 0 without
     // one. First only from tiles that can be come to, then any
     int find_place(Building *object, int x, int y, int *out_x, int *out_y,
-                   int (__stdcall *right)(Building *object, const int *x, const int *y),
+                   int (*right)(Building *object, const int *x, const int *y),
                    int place_for);
     int want_building(int kind, int number, int near_x, int near_y, int priority);  // a building to
                                         // be built, if the player may; whether it may

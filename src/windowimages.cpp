@@ -18,7 +18,7 @@ extern "C" float g_texture_edge_far;
 
 // One of a piece's sizes in a place that's smaller: where it starts, by the
 // flags' two bits: 1 its middle, 2 anywhere, 3 its end
-static __forceinline int piece_start(int start, int end, int size, int how)
+static inline int piece_start(int start, int end, int size, int how)
 {
     int whole = end - start;
     switch (how) {
@@ -105,17 +105,17 @@ int Window::add_piece(ScreenPictureArray *out, const RECT *rect, const RECT *pie
 
 // A line of a text as it's looked at: where its characters end, and its first and
 // last in the text; each looked up when it's asked for
-static __forceinline int line_at(const WindowLook *look, int line)
+static inline int line_at(const WindowLook *look, int line)
 {
     return look->line_lengths.elements[line];
 }
 
-static __forceinline int line_start(const WindowLook *look, int line)
+static inline int line_start(const WindowLook *look, int line)
 {
     return line_at(look, line) >> 10 & 0x3ff;
 }
 
-static __forceinline int line_end(const WindowLook *look, int line)
+static inline int line_end(const WindowLook *look, int line)
 {
     return line_at(look, line) >> 20 & 0x3ff;
 }

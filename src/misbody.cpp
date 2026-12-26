@@ -33,13 +33,13 @@ extern "C" BYTE g_terrain_kinds[256][256];      // the terrain's kinds, bits 0 t
 
 extern "C" const char g_default_tile_set_name[];  // the tile set there is without another: a file's name
 
-extern "C" void __stdcall show_loading_step(int step);
-extern "C" const GUID *__cdecl file_id_in_directory(unsigned id, const char *format, ...);
+extern "C" void show_loading_step(int step);
+extern "C" const GUID *file_id_in_directory(unsigned id, const char *format, ...);
 
 // An object's line read and written (src/objectfiles.cpp)
-extern "C" CountedObject *__stdcall read_object_line(const char *text, int scenery, int *link_x,
-                                                     int *link_y, int *linked);
-extern "C" int __stdcall write_object_line(CActive *object, int x, int y, ByteText *out);
+extern "C" CountedObject *read_object_line(const char *text, int scenery, int *link_x,
+                                           int *link_y, int *linked);
+extern "C" int write_object_line(CActive *object, int x, int y, ByteText *out);
 
 enum {
     NAME_TERRAIN = 0x1104,
@@ -85,7 +85,7 @@ extern "C" void destruct_unlinked_objects()
 
 // --- read ------------------------------------------------------------------------------
 
-static __forceinline void empty_links()
+static inline void empty_links()
 {
     if (g_unlinked_objects.count > 0) {
         CountedObject **object = (CountedObject **)g_unlinked_objects.elements;
@@ -99,7 +99,7 @@ static __forceinline void empty_links()
 }
 
 // An object taken out of its cell, and the cell's array with the last
-static __forceinline void take_out(CellArray **cell, int index)
+static inline void take_out(CellArray **cell, int index)
 {
     List<ByDeleting>::remove_at(*cell, index);
     if ((*cell)->count == 0)
@@ -107,7 +107,7 @@ static __forceinline void take_out(CellArray **cell, int index)
 }
 
 // A point set (MFC's operator [], its NewAssoc called)
-static __forceinline void set_point(PointTable &points, unsigned key, unsigned value)
+static inline void set_point(PointTable &points, unsigned key, unsigned value)
 {
     unsigned hash;
     PointTable::Entry *entry = points.find(key, hash);
@@ -278,7 +278,7 @@ int Level::ReadMisBody(Stream *stream, unsigned version)
 // --- written ---------------------------------------------------------------------------
 
 // A text written: its length, then its characters
-static __forceinline void write_name(Stream *stream, const char *text)
+static inline void write_name(Stream *stream, const char *text)
 {
     if (text) {
         int length = strlen(text);
@@ -426,7 +426,7 @@ int Level::WriteMisBody(Stream *stream, unsigned version)
 // --- the headers alone ------------------------------------------------------------------
 
 // A mission's header, and what its land and tile set say; 1 if it worked
-extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version)
+extern "C" int read_map_header(const GUID *id, FullMissionHeader *header, unsigned version)
 {
     ObjectStream stream;
     stream.construct_called();

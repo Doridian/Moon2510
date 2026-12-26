@@ -12,18 +12,18 @@
 
 static CountedObject *const g_null_object_player = 0;  // no object
 
-static __forceinline PlayerPart *part_of(CountedObject *object)
+static inline PlayerPart *part_of(CountedObject *object)
 {
     return ((MapObject *)object)->player_part();
 }
 
-static __forceinline int is_of(CountedObject *object, PlayerPart *part)
+static inline int is_of(CountedObject *object, PlayerPart *part)
 {
     return part_of(object) == part;
 }
 
 // Its alliances with the players of these bits ended, theirs with it too
-static __forceinline void end_alliances(Player *player, WORD bits)
+static inline void end_alliances(Player *player, WORD bits)
 {
     if (!(player->player_bit & bits)) {
         WORD allies = player->allies & bits;
@@ -36,7 +36,7 @@ static __forceinline void end_alliances(Player *player, WORD bits)
 }
 
 // The orders of the part taken out
-static __forceinline void remove_orders(OrderedVehicleArray *orders, PlayerPart *part)
+static inline void remove_orders(OrderedVehicleArray *orders, PlayerPart *part)
 {
     int count = orders->count;
     for (int k = 0; k < count; )
@@ -49,7 +49,7 @@ static __forceinline void remove_orders(OrderedVehicleArray *orders, PlayerPart 
 }
 
 // The part's objects taken out of an array
-static __forceinline void remove_objects(OrderArray &objects, PlayerPart *part)
+static inline void remove_objects(OrderArray &objects, PlayerPart *part)
 {
     int count = objects.count;
     for (int k = 0; k < count; )
@@ -62,7 +62,7 @@ static __forceinline void remove_objects(OrderArray &objects, PlayerPart *part)
 }
 
 // The elements of the part taken out, and the array once it's empty
-static __forceinline void remove_of_part(ObjectArray *&list, PlayerPart *part)
+static inline void remove_of_part(ObjectArray *&list, PlayerPart *part)
 {
     int i = -1;
     while (List<ByDestructor>::next_live(list, i))

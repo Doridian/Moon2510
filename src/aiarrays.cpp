@@ -11,14 +11,14 @@
 // --- the elements -------------------------------------------------------------
 
 template <class T>
-static __forceinline void destroy_elements(T *elements, int count)
+static inline void destroy_elements(T *elements, int count)
 {
     for (; count; count--, elements++)
         elements->~T();
 }
 
 // A slot's object read from a stream: the one it held let go of first
-static __forceinline void read_held(Stream *stream, CountedObject *&slot)
+static inline void read_held(Stream *stream, CountedObject *&slot)
 {
     if (slot)
         slot->give_up();
@@ -28,7 +28,7 @@ static __forceinline void read_held(Stream *stream, CountedObject *&slot)
 
 // One added at an array's end
 template <class A, class E>
-static __forceinline void add_element(A *array, const E &entry)
+static inline void add_element(A *array, const E &entry)
 {
     int index = array->count;
     array->resize(index + 1);
@@ -37,7 +37,7 @@ static __forceinline void add_element(A *array, const E &entry)
 
 // The deleting destructors, out of line
 template <class T>
-static __forceinline T *delete_element(T *element, unsigned flags)
+static inline T *delete_element(T *element, unsigned flags)
 {
     element->~T();
     if (flags & 1)
@@ -80,7 +80,7 @@ BuildingPlan &BuildingPlan::assign_called(const BuildingPlan &other)
 // --- the arrays' destructors ----------------------------------------------------
 
 template <class A, class Template>
-static __forceinline void destruct_held(A *array, const Template *)
+static inline void destruct_held(A *array, const Template *)
 {
     set_vftable(array, &Template::vftable);
     if (array->elements) {
@@ -102,7 +102,7 @@ void ObjectPairArray::destruct()
 }
 
 template <class A, class Template>
-static __forceinline void destruct_plain(A *array, const Template *)
+static inline void destruct_plain(A *array, const Template *)
 {
     set_vftable(array, &Template::vftable);
     if (array->elements) {
@@ -119,7 +119,7 @@ void WantedUnitArray::destruct()
 
 // The same for arrays of references
 template <class A, class Template>
-static __forceinline void destruct_references(A *array, const Template *)
+static inline void destruct_references(A *array, const Template *)
 {
     set_vftable(array, &Template::vftable);
     if (array->elements) {
@@ -147,7 +147,7 @@ void UnitListArray::destruct()
 
 // The array template's own deleting destructors, by its element
 template <class A>
-static __forceinline A *delete_if(A *array, unsigned flags)
+static inline A *delete_if(A *array, unsigned flags)
 {
     if (flags & 1)
         deallocate(array);
@@ -157,25 +157,25 @@ static __forceinline A *delete_if(A *array, unsigned flags)
 // --- the arrays' streams --------------------------------------------------------
 
 // An element destroyed by its deleting destructor, its flags 0
-static __forceinline void delete_out_of_line(ObjectPair *element)
+static inline void delete_out_of_line(ObjectPair *element)
 {
     element->deleting_destructor(0);
 }
-static __forceinline void delete_out_of_line(OrderedBuilding *element)
+static inline void delete_out_of_line(OrderedBuilding *element)
 {
     ((ArrayElement *)element)->deleting_destructor(0);
 }
-static __forceinline void delete_out_of_line(OrderedProduct *element)
+static inline void delete_out_of_line(OrderedProduct *element)
 {
     element->deleting_destructor(0);
 }
-static __forceinline void delete_out_of_line(BuildingPlan *element)
+static inline void delete_out_of_line(BuildingPlan *element)
 {
     element->deleting_destructor(0);
 }
 
 template <class T>
-static __forceinline void delete_elements(T *elements, int count)
+static inline void delete_elements(T *elements, int count)
 {
     for (; count; count--, elements++)
         delete_out_of_line(elements);
@@ -183,7 +183,7 @@ static __forceinline void delete_elements(T *elements, int count)
 
 // How many there are, and the step, read; what the array held is given back
 template <class A>
-static __forceinline void read_start(A *array, Stream *stream, int &count, int &grow)
+static inline void read_start(A *array, Stream *stream, int &count, int &grow)
 {
     count = 0;
     grow = 0;

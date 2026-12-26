@@ -13,7 +13,7 @@ extern "C" WORD g_ground_height[256][256];
 extern "C" WORD g_water_height[256][256];
 
 // How high a tile is, or the tunnels' middle under it
-static __forceinline int height(int x, int y, int layer)
+static inline int height(int x, int y, int layer)
 {
     if (layer)
         return 0x800;
@@ -22,7 +22,7 @@ static __forceinline int height(int x, int y, int layer)
 }
 
 // Where it fires from
-static __forceinline void muzzle(Weapon *weapon, Position *position, BYTE *facing)
+static inline void muzzle(Weapon *weapon, Position *position, BYTE *facing)
 {
     weapon->unit()->next_position(position, facing);
     position->z += weapon->field_66;
@@ -31,8 +31,8 @@ static __forceinline void muzzle(Weapon *weapon, Position *position, BYTE *facin
 }
 
 // How far something is as a kind of weapon has it: some over the ground alone
-static __forceinline int far_off(Weapon *weapon, const Position *from,
-                                 const Position *to)
+static inline int far_off(Weapon *weapon, const Position *from,
+                          const Position *to)
 {
     int kind = weapon->values()->firing_kind;
     if (kind == 11 || kind == 8 || kind == 17)
@@ -44,8 +44,8 @@ static __forceinline int far_off(Weapon *weapon, const Position *from,
 }
 
 // Whether a point is too far past the end of its turn, with its unit facing so
-static __forceinline int is_past_turn(Weapon *weapon, const Position *from,
-                                      const Position *to, BYTE facing)
+static inline int is_past_turn(Weapon *weapon, const Position *from,
+                               const Position *to, BYTE facing)
 {
     if (!weapon->turns_all_round && weapon->weapon_flags & 0x20) {
         signed char off = angle_of(to->x - from->x, to->y - from->y)
@@ -58,8 +58,8 @@ static __forceinline int is_past_turn(Weapon *weapon, const Position *from,
 }
 
 // And past those of its barrel's
-static __forceinline int is_past_barrel(Weapon *weapon, const Position *from,
-                                        const Position *to)
+static inline int is_past_barrel(Weapon *weapon, const Position *from,
+                                 const Position *to)
 {
     if (weapon->weapon_flags & 0x40)
         switch (weapon->values()->firing_kind) {
@@ -151,11 +151,11 @@ extern "C" float g_cosines[256];        // the cosines and the sines by 256ths o
 extern "C" float g_sines[256];
 
 // What's at a point: 3 something, given back, 4 the ground, by src/shot.cpp
-extern "C" int __stdcall what_is_at(const Position *position, CountedObject **object,
-                                    CountedObject *except, int a);
+extern "C" int what_is_at(const Position *position, CountedObject **object,
+                          CountedObject *except, int a);
 
 // How far two points are, in the same layer
-static __forceinline int between(const Position *a, const Position *b)
+static inline int between(const Position *a, const Position *b)
 {
     int z = magnitude((a->z & 0x1fff) - (b->z & 0x1fff));
     int y = magnitude(a->y - b->y);
@@ -164,7 +164,7 @@ static __forceinline int between(const Position *a, const Position *b)
 }
 
 // How much higher a step is, of a way so long
-static __forceinline int rise(const Position *from, const Position *to)
+static inline int rise(const Position *from, const Position *to)
 {
     int length = between(from, to);
     if (length > 0)
@@ -174,7 +174,7 @@ static __forceinline int rise(const Position *from, const Position *to)
 
 // The height of the middle of an arc that begins `off` steeper than its chord,
 // `flat` long
-static __forceinline void raise_middle(Position *middle, int off, int flat)
+static inline void raise_middle(Position *middle, int off, int flat)
 {
     off &= 0xff;
     middle->z = (WORD)((1.0f - g_cosines[off]) / g_sines[off] * flat * 0.5f

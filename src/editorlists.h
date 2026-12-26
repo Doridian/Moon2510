@@ -17,7 +17,7 @@ extern "C" const WCHAR g_marked_point_format[];  // %s: %d (%d,%d,%d)
 
 const int MARKERS = 0x400;              // a marker's number is less
 
-static __forceinline ListControl *entries(Dialog *page)
+static inline ListControl *entries(Dialog *page)
 {
     return (ListControl *)page->control(LIST_ENTRIES);
 }
@@ -25,14 +25,14 @@ static __forceinline ListControl *entries(Dialog *page)
 // The same, asked for each time it's used
 struct Page_entries {
     Page_entries(Dialog *page) : page(page) {}
-    __forceinline ListControl *operator->() const { return entries(page); }
+    inline ListControl *operator->() const { return entries(page); }
 
     Dialog *page;
 };
 
 // The players with a starting point listed, each after the text
 template <class LIST>
-static __forceinline void add_starts(LIST list, WideText &line, const WideText &text)
+static inline void add_starts(LIST list, WideText &line, const WideText &text)
 {
     for (int i = 0; i < 16; i++)
         if (starting_x(g_current_level, i) >= 0) {
@@ -43,7 +43,7 @@ static __forceinline void add_starts(LIST list, WideText &line, const WideText &
 
 // The list made of them, the line of one selected (none if it isn't there)
 template <class LIST>
-static __forceinline void list_starts(LIST list, WideText &line, const int &selected)
+static inline void list_starts(LIST list, WideText &line, const int &selected)
 {
     WideText text;
     list->clear();
@@ -56,8 +56,8 @@ static __forceinline void list_starts(LIST list, WideText &line, const int &sele
 
 // The markers added by their numbers, each after the text
 template <class LIST>
-static __forceinline void add_markers(LIST list, Level *level, WideText &line, const WideText &text,
-                                      WideTextArray &lines)
+static inline void add_markers(LIST list, Level *level, WideText &line, const WideText &text,
+                               WideTextArray &lines)
 {
     int line_of[MARKERS];
     lines.construct_empty();
@@ -80,7 +80,7 @@ static __forceinline void add_markers(LIST list, Level *level, WideText &line, c
 
 // The list made of them, the line of one selected (none if it isn't there)
 template <class LIST>
-static __forceinline void list_markers(LIST list, Level *level, WideText &line, const int &selected)
+static inline void list_markers(LIST list, Level *level, WideText &line, const int &selected)
 {
     WideText text;
     WideTextArray lines;
