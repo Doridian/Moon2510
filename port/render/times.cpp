@@ -14,7 +14,7 @@ namespace {
 
 using Clock = std::chrono::steady_clock;
 
-const char *const NAMES[FRAME_PARTS] = {"rest", "ground", "on ground", "mesh walk", "mesh corners", "mesh pointer",
+const char *const NAMES[FRAME_PARTS] = {"rest", "view", "minimap", "ground", "on ground", "mesh walk", "mesh corners", "mesh pointer",
                                   "mesh faces", "on the card", "kept faces", "giving", "waiting", "showing"};
 
 struct Sum {

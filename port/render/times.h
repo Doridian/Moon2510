@@ -12,7 +12,9 @@ namespace render {
 
 // What the time goes to. What's drawn is counted on the card by the same
 enum class Part : uint8_t {
-    Rest,                               // of the frame: the interface, effects, water, what sorts it all
+    Rest,                               // of the frame: the interface, mostly
+    View,                               // a view, but for its parts below: what's in sight, water, effects
+    Minimap,
     Ground,                             // the cells in sight
     OnGround,                           // textures laid on cells: shadows, tracks, light
     MeshWalk,                           // through a mesh's nodes: their matrices, what's mounted on them
