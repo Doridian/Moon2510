@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scripts of ours for the replay harness (docs/HOOK.md, "Scripts of ours"): a
+"""Scripts of ours for the replay harness (docs/REPLAY.md, "Scripts of ours"): a
 script the game has, with the calls a text file lists instead of its states, or
 before them.
 

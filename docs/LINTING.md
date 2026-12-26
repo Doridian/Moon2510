@@ -5,7 +5,7 @@ faults, not for taste: nothing here has an opinion on where a brace goes.
 
 | part | what | over | its settings |
 |---|---|---|---|
-| `tidy` | clang-tidy, with clang's analyzer and warnings | `src/`, `hook/`, `port/` | `.clang-tidy`, `port/.clang-tidy`, the warnings in `tools/lint.py` |
+| `tidy` | clang-tidy, with clang's analyzer and warnings | `src/`, `port/` | `.clang-tidy`, `port/.clang-tidy`, the warnings in `tools/lint.py` |
 | `gcc` | g++'s warnings, optimised: it sees what's used unset, and arrays left | the same | `tools/lint.py` |
 | `python` | ruff | `tools/` | `pyproject.toml` |
 | `go` | go vet, staticcheck | `port/net/hub` | |
@@ -50,7 +50,7 @@ What clang-tidy and g++ said of a file is kept with the objects
 (`~/.cache/moon2510`, tools/objcache.py) as long as nothing it's made of changes, so
 a second run takes seconds. A first one takes minutes of all the
 processors: clang's analyzer has most of it. `QUICK=1`, which CI uses, runs
-the analyzer over `port/`, `hook/` and those of `src/`'s files that differ from
+the analyzer over `port/` and those of `src/`'s files that differ from
 main; everything else runs over everything.
 
 CI keeps what it found on main, so that a pull request only has those files looked at
@@ -61,11 +61,10 @@ found. The check itself is always the whole one.
 
 ## What isn't looked at
 
-- `src/` is written to compile to the original's code. What it does everywhere for
+- `src/` was written to compile to the original's code. What it does everywhere for
   that is left out in `.clang-tidy`: signs mixed in bit operations, numbers cut to
   16 bits, `memset` over objects, pointers taken to be there that the original
   takes to be there too.
-- The files in `port/blocked.tsv`, which the port isn't built from; `hook/`'s own for
-  Windows; the C++ and C in `tools/`.
+- The files in `port/blocked.tsv`, which the port isn't built from; the C++ and C in `tools/`.
 - Formatting. There's no `clang-format`: a first run over `src/` would touch nearly
   every line, and many open branches with it.

@@ -23,7 +23,7 @@
 004b6c70	func	IsMoving_73	script native #73, reports no name: calls the unit's slot 116, in the vehicles the bit 0x1000 of +4 (0x4b6c90), which their movement code sets (in 0x4aa400, 0x4adf70 and 0x4af2b0) and their tick (0x4a8be0) keeps state 2 or 3 for while it's set, ending the move (state 0) once it isn't; named by its registration, as IsMoving_350
 004b6d30	func	GetHP_69	script native #69, reports no name: calls the unit's slot 50 (the hit points at +0x3c through 0x54b840, as GetHP does) without GetHP's report; named after it by its registration
 004b6d60	func	GetMaxHP_68	script native #68, reports no name: calls the unit's slot 51 (0x410140 in the units), the value RegenerateHP's 0x4157f0 raises the hit points (+0x3c) to; named by its registration
-004b6d90	func	GetPositionX_67	script native #67, reports no name: the high byte of the unit's first position word (+0x24; x in 256ths of a tile, docs/HOOK.md); named by its registration, as the other position natives
+004b6d90	func	GetPositionX_67	script native #67, reports no name: the high byte of the unit's first position word (+0x24; x in 256ths of a tile, docs/GAME.md); named by its registration, as the other position natives
 004b6db0	func	GetPositionY_66	script native #66, reports no name: the high byte of the unit's second position word (+0x26; y); named by its registration
 004b6dd0	func	GetPositionZ_65	script native #65, reports no name: the top three bits of the unit's third position word (+0x28; z, the layer); named by its registration
 004b8190	func	GetAmmo_132	script native #132, reports no name: calls the unit's slot 60 (the ammunition, 0x410240), as GetAmmo does, without its report; named by its registration
@@ -48,7 +48,7 @@
 00537cb0	func	GetUnitPlayerNumber	script native #124, reports no name: for a unit or building (slot 0's bits 0x101), its player's part's +0x1c (0x537cf0), the number GetNumber returns; -1 otherwise
 00537d00	func	IsBuilding	script native #123, reports no name: whether the object's kind (slot 0) has the bits 0x10101, Class_00747940's, the buildings GetNumberOfBuildings_539 counts (docs/FORMATS.md)
 00538000	func	GetBuildingKind	script native #89, reports no name: for a building (0x10101) its +0xfc (0x538030), the kind GetNumberOfBuildings_538 counts by (a building's value 31); 0 otherwise
-00538060	func	GetHeading	script native #92, reports no name: the unit's byte at +0x2a (0x538080), the heading (docs/HOOK.md, the replay's record: it turns as a vehicle does)
+00538060	func	GetHeading	script native #92, reports no name: the unit's byte at +0x2a (0x538080), the heading (docs/GAME.md, the replay's record: it turns as a vehicle does)
 0055efb0	func	Class_00757f38::ReadLnd	the .lnd's reader after its magic and size, called by LoadMisAndLnd and LoadLnd: the name, the tile set (by id at version 4, else by string resource 0x1104, %s.dat) given to LoadTerrainDat, then the grids SaveLnd writes
 0055f890	func	Class_00757f38::SaveLnd	opens a file by string resource 0x1301 (%s.lnd) with mode 0x6002 and adds it to the index with the value 0x0400444c; writes what ReadLnd reads
 00561980	func	Class_00757f38::ReadMisBody	called by LoadMisAndLnd after ReadLnd: the changes to the .lnd's grids, word pairs, then the object lines given to ParseMisObjectLine; WriteMisBody writes the same

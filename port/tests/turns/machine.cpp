@@ -473,7 +473,7 @@ Machine::Machine(Network *network, int number, int count)
 }
 
 // The state as the game's start leaves it (0x690ef0, 0x6ad4e0, 0x64c3a0),
-// as tools/queuecheck.py has it
+// as tools/original_turns.py has it
 void Machine::start(int count)
 {
     bool decides = number == 0;

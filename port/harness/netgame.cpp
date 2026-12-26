@@ -56,8 +56,8 @@
 #include "../../src/research.h"
 #include "../../src/state.h"
 #include "../../src/vehicle.h"
-#include "../../hook/trace.h"
-#include "../../hook/world.h"
+#include "play/trace.h"
+#include "play/world.h"
 
 extern "C" DWORD g_turn_flags;
 extern "C" PlayersArray g_session_players;

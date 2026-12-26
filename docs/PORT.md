@@ -223,7 +223,7 @@ MOON_USER=DIRECTORY build/lostsouls/port/g++/moon2510 --install orig-lostsouls
 It compiles `src/`, `port/runtime/` and `port/platform/`, links, reads what's
 undefined, writes that as assembly (`tools/port_link.py`) and links again
 until nothing is. Only what changed is compiled, and what another worktree has
-compiled already is taken from there (docs/HOOK.md, "What is compiled again").
+compiled already is taken from there ("What is compiled again" below).
 The objects name their sources from the repository's root (`./src/unit.cpp`), so
 start gdb there, or tell it `set substitute-path . DIRECTORY`.
 
@@ -731,29 +731,42 @@ A width is the outline's, rounded, not what the hinting makes of it. The game
 keeps widths in files (`FontsCache`); the port turns that off
 (`UseFontsCache`), since they'd be wrong once another font is found.
 
+## What is compiled again
+
+`tools/port.py` compiles a file only if something its object is
+made from changed: the file, a header it can include, the flags, the compiler
+(`tools/objcache.py`). Dates don't count, only contents. So a header has only its
+users compiled again.
+
+Objects are shared by all worktrees, in `~/.cache/moon2510/objects`
+(`$XDG_CACHE_HOME`; `MOON_CACHE=DIRECTORY` for another place). `MOON_CACHE=off`
+does without: to have everything compiled, set it and delete the objects'
+directory in `build/`. The cache keeps to 10 GB (`MOON_CACHE_GB`), the longest
+unused go first, and it can be deleted at any time. `MOON_JOBS` says how many
+files are compiled at once.
+
 ## The replay
 
-`make port-replay` plays the replay harness's games (docs/HOOK.md) with the
+`make port-replay` plays the recorded games (docs/REPLAY.md) with the
 native build and compares its traces with the original's, tick for tick:
 
 ```
-make port-originals                     # once, with Wine: the original's traces, by OpenGL
 make port-replay                        # all the games
 make port-replay GAME=skirmish ORIGINAL=DIR SHOT=scratch/end.png
 ```
 
-The original is played with its OpenGL renderer, which is the port's. What's
-under the mouse is the renderer's answer, and the original's Direct3D and
-OpenGL don't always give the same one. Both sides play at the same `--speed`,
-too: the pinned clock's step follows it, and seeds the shaking of the view.
+The original's traces are kept outside the repository and can't be made again
+(docs/REPLAY.md, "The original's traces"). They were played with its OpenGL
+renderer, which is the port's: what's under the mouse is the renderer's answer, and
+the original's Direct3D and OpenGL don't always give the same one. Both sides play at
+the same `--speed`, too: the pinned clock's step follows it, and seeds the shaking of the view.
 The speed of each trace is in a file beside it (`G.original.trace.speed`), and
 the native build plays at the original's. A trace without that file, or of
 another speed, is refused.
 
-The program is `tools/port.py link --harness`: the hook DLL's own
-trace and orders (`hook/`) linked in, with `port/harness/` for the rest of it.
-The linker sends the world tick's call to the probe. `E2150_TRACE`,
-`E2150_ORDERS_IN` and `E2150_SPEED` are the hook DLL's. `tools/port_replay.py`
+The program is `tools/port.py link --harness`: the port with `port/harness/`
+in it, whose `play/` has the trace and the orders.
+The linker sends the world tick's call to the probe. `tools/port_replay.py`
 drives the menus as `tools/replay.py` does, on a hidden display, with
 `MOON_GO_ON=1`: it names what the program went on without, which in the
 skirmish is one of the effects among the trees (`draw_smoke`), only drawn.
@@ -810,8 +823,8 @@ tables already had (each was a difference or a crash in one of these games):
 ### The pictures
 
 `tools/port_replay.py --game skirmish --speed 4 --ticks 1800 --frames TICKS DIR`
-records frames as `tools/frames.py capture` does, with the same code
-(`hook/frames.cpp`), and `tools/frames.py diff` compares the two: every OpenGL
+records frames (`port/harness/play/frames.cpp`), as the original's were with the same
+code, and `tools/frames.py diff` compares the two: every OpenGL
 call with its arguments, the vertices, colours and textures, and the picture.
 Five frames of the skirmish are the original's: all 6,400 to 6,900 records of
 each, and every pixel. The window has 8 samples a pixel for that
@@ -979,7 +992,7 @@ a frame with Vulkan and 4.2 ms with OpenGL.
 5. The scripts' runtime. First test: a level loaded and ticked, its hashes
    against the original's replays. *Done* for the skirmish ("The replay").
 6. The window, the input and the original's OpenGL backend. First pictures,
-   against `make frames-check`'s. *Begun*: the menus and a match are drawn.
+   against the original's frames. *Begun*: the menus and a match are drawn.
 7. 64 bits: the saves' blocks, the numbers. The same replays.
 8. Sound, films, the Vulkan renderer ("Vulkan"), settings, packages.
 

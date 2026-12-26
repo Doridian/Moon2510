@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tools/objcache.py: exactly what changed is compiled again, and nothing
 wrong comes from the cache. In made-up worktrees, with a compiler of the test's
-own; the last check is g++'s, where there is one. Needs neither VC6 nor the game."""
+own; the last check is g++'s, where there is one. Doesn't need the game."""
 from __future__ import annotations
 
 import os
@@ -46,16 +46,13 @@ class Tree:
     def obj(self, name: str) -> Path:
         return self.at / "build" / f"{name}.o"
 
-    def build(self, flags: tuple[str, ...] = (), identity: str = "one", finished: str = "", microsoft: bool = False,
+    def build(self, flags: tuple[str, ...] = (), identity: str = "one",
               while_: Callable[[], None] = lambda: None, read: tuple[str, ...] = (), good: bool = True,
               says: str = "") -> set[str]:
         """What was compiled. The object is the source and flags, so that a wrong one shows."""
         objcache.ROOT = self.at
-
-        def finish(obj: Path) -> None:
-            obj.write_bytes(obj.read_bytes() + finished.encode())
-        build = objcache.Build(finish, finished)
-        tool = objcache.Tool(identity, (), (str(self.at / "first"), str(self.at / "system")), microsoft=microsoft)
+        build = objcache.Build()
+        tool = objcache.Tool(identity, (), (str(self.at / "first"), str(self.at / "system")))
         (self.at / "build").mkdir(exist_ok=True)
         self.compiled = set()
         for source in sorted((self.at / "src").glob("*.cpp")):
@@ -100,28 +97,6 @@ def what_is_compiled(tree: Tree, other: Tree, cache: Path) -> None:
     assert tree.build() == ALL
     del os.environ["CPATH"]
     assert tree.build(flags=("-fprofile-use",)) == ALL and tree.build(flags=("-fprofile-use",)) == ALL
-
-
-def names_put_back(tree: Tree, other: Tree, cache: Path) -> None:
-    """Another table of names: done again, to the object as it was compiled."""
-    tree.build(finished="+one")
-    first = tree.obj("a").read_bytes()
-    assert tree.build(finished="+two") == set()
-    assert first.endswith(b"+one") and tree.obj("a").read_bytes() == first.removesuffix(b"+one") + b"+two"
-
-
-def of_microsofts(tree: Tree, other: Tree, cache: Path) -> None:
-    """VC6's: any case, and beside the source for what a header elsewhere includes."""
-    tree.write("src/a.cpp", '#include "../other\\\\Deep.H"\n'.replace("\\\\", "\\"))
-    tree.write("other/deep.h", '#include "FEW.h"\n')
-    tree.build(microsoft=True)
-    tree.write("src/few.h", "int changed;\n")
-    assert tree.build(microsoft=True) == {"a"}
-    tree.write("other/few.h", "")
-    assert tree.build(microsoft=True) == {"a"}
-    tree.write("src/b.cpp", "#include WHAT\n")          # can't be told
-    tree.build(microsoft=True)
-    assert tree.build(microsoft=True) == {"b"}
 
 
 def between_worktrees(tree: Tree, other: Tree, cache: Path) -> None:
@@ -272,7 +247,7 @@ def by_gnu(tree: Tree, other: Tree, cache: Path) -> None:
 
 def main() -> None:
     root = objcache.ROOT
-    for test in (what_is_compiled, names_put_back, of_microsofts, between_worktrees, damaged, not_kept, without_a_cache,
+    for test in (what_is_compiled, between_worktrees, damaged, not_kept, without_a_cache,
                  size_kept, at_once, by_gnu):
         if "--no-compiler" in sys.argv and test is by_gnu:
             continue

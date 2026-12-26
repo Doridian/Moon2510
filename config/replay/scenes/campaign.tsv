@@ -2,7 +2,7 @@
 # ticks: 6160,6260,6300,6520,6535,6545,6560,6580,6600,13620,13700
 #
 # The Lunar Corporation's base (tools/frames.py --scene campaign), by day and
-# by night. hook/scene.h: 0xfff7 the camera (the base is level 3), 0xfff5 a
+# by night. port/harness/play/scene.h: 0xfff7 the camera (the base is level 3), 0xfff5 a
 # setting (the fog of war off), 0xfff3 the clock put on.
 # Columns: tick	type	params (0x14 bytes, hex)	target	units
 6310	0xfff7	2500cd000e000000140000000300000000000000	-	

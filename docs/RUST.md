@@ -1,5 +1,9 @@
 # Rust?
 
+*Written while `src/` still had to compile with Visual C++ 6 and to match the original's code.
+That ended soon after (tag `vc6-last`): what stands here against Rust for that reason alone
+no longer does, and `equivcheck`, `frames-check` and the like are tools of then.*
+
 An evaluation from December 2026 (issue #180), in two rounds: what a port to Rust would give, what stands
 against it, what it would look like in this code, and three ways to go about it. Nothing of
 the game was changed for it, and no Rust is in the build.

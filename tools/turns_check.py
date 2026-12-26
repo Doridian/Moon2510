@@ -3,7 +3,7 @@
 several machines over a made-up network, natively (port/tests/turns/).
 
   turns_check.py [--runs N] [--first N] [-j N] [--cxx g++]
-        plays N games of tools/queuecheck.py's and N rougher ones, with the
+        plays N games of tools/original_turns.py's and N rougher ones, with the
         address and undefined-behaviour sanitizers: every machine left has to
         carry out the same orders in the same turns, each order once, in the
         order it was given, and in the rough games all of them. And N in which
@@ -19,13 +19,14 @@ several machines over a made-up network, natively (port/tests/turns/).
   turns_check.py --original N
         plays N games without any mend beside the original in the emulator:
         the same orders and the same messages (needs the game, see
-        tools/queuecheck.py)
+        tools/original_turns.py)
   turns_check.py --story N [--kind rough]
         one game, told
 """
 from __future__ import annotations
 
 import argparse
+import functools
 import os
 import re
 import subprocess
@@ -34,6 +35,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import exe  # noqa: E402
 import port  # noqa: E402
 
 TEST = port.PORT / "tests" / "turns"
@@ -171,11 +173,8 @@ def show_mends(args: argparse.Namespace, pool: ThreadPoolExecutor) -> int:
 
 
 def beside_original(program: Path, first: int, count: int, jobs: int, pool: ThreadPoolExecutor) -> int:
-    """The same games by the original, in tools/queuecheck.py's emulator."""
+    """The same games by the original, in tools/original_turns.py's emulator."""
     import multiprocessing
-    import queuecheck
-    queuecheck.ORIGINAL.append(queuecheck.equivcheck.Original())
-    setattr(queuecheck.indexcheck, "LIMIT", 5_000_000)
     ours = {}
     for line in play(program, first, count, "", pool, "--lines"):
         number, rest = line[5:].split(": ", 1)
@@ -198,8 +197,13 @@ def beside_original(program: Path, first: int, count: int, jobs: int, pool: Thre
     return same + orders + stopped != count
 
 
+@functools.cache
+def executable() -> exe.Exe:
+    return exe.Exe()
+
+
 def original_line(number: int) -> tuple[int, str, str]:
-    import queuecheck
+    import original_turns
 
     def total(parts: list[bytes]) -> int:
         so_far = 2166136261
@@ -209,7 +213,7 @@ def original_line(number: int) -> tuple[int, str, str]:
             so_far = (so_far ^ len(part)) * 16777619 & 0xffffffff
         return so_far
 
-    net = queuecheck.Network(queuecheck.ORIGINAL[0], False, number)
+    net = original_turns.Network(executable(), number)
     ended = net.play()
     line = ""
     for p in net.players:

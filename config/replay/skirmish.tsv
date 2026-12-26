@@ -1,4 +1,4 @@
-# The skirmish's orders (tools/replay.py check; docs/HOOK.md,
+# The skirmish's orders (tools/port_replay.py; docs/REPLAY.md,
 # "Orders"), in tick order. The command numbers and the params are what the
 # interface gave, recorded (replay.py record): our builder (Class_00748610)
 # told to build a power plant at tile 24,95, which it does (by about tick 7200;
