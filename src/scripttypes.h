@@ -139,7 +139,7 @@ struct NumberedName {
     int field_0;
     ByteText name;
 };
-struct Type_0075a9d0_50 {
+struct NamedNumber {
     ByteText field_0;
     int field_4;
 };
@@ -149,7 +149,7 @@ __forceinline void destruct_elements(NumberedName *elements, int count)
     for (; count; count--, elements++)
         elements->name.destroy();
 }
-__forceinline void destruct_elements(Type_0075a9d0_50 *elements, int count)
+__forceinline void destruct_elements(NamedNumber *elements, int count)
 {
     for (; count; count--, elements++)
         elements->field_0.destroy();
@@ -195,7 +195,7 @@ public:
     void set_size(int size, int grow, int release);      // MFC's SetSize
     void own_deleting(unsigned flags);     // slot 3: the deleting destructor
 };
-class LSClass_00770c20 : public NamedArray<Type_0075a9d0_50, LSClass_00770c20> {
+class LSClass_00770c20 : public NamedArray<NamedNumber, LSClass_00770c20> {
 public:
     static const Vftable vftable;
 

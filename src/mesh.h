@@ -259,7 +259,7 @@ public:
 
     static const Vftable vftable;
 
-    int FUN_004a7da0();                 // gives 0, and nobody asks
+    int after_text_read();              // gives 0, and nobody asks
     int release_reference();            // a reference given up: how many are left
     // A slot's point (its index in field_1e0), turned to a direction
     int point_of_slot(int slot, int direction, Position *point);

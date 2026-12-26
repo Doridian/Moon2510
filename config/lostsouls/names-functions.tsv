@@ -469,6 +469,7 @@ FUN_00460f60	make_timed_steps_pool	function	00462a70	static initialiser of the p
 FUN_00460f90	destruct_timed_steps_pool	function	00462aa0	run at the program's end
 FUN_00460ff0	allocate_timed_steps	function	00462b00	src/pool.cpp: the pool a TimedSteps comes from
 FUN_00461130	free_timed_steps	function	00462c10	src/steps.cpp: the pool's delete for a TimedSteps (src/pool.cpp)
+FUN_00461250	allocate_screen_picture	function	-	src/pool.cpp: the pool's of what free_screen_picture gives back, a ScreenPicture's 0x34 bytes; not in Lost Souls
 FUN_00461390	free_screen_picture	function	-	src/pool.cpp: a block of the pool of 0x34 bytes given back, a ScreenPicture's (src/looks.h)
 FUN_00461420	make_unit_command_pool	function	00462d30	static initialiser of the pool of the UnitCommand objects
 FUN_00461450	destruct_unit_command_pool	function	00462d60	run at the program's end

@@ -233,6 +233,7 @@ Type_004127b0::FUN_00544f30	y_called	function	005455c0	src/marks.cpp: y, out of 
 Type_004127b0::FUN_00544f40	height_in_layer	function	005455d0	src/marks.cpp: z without its layer
 Type_004127b0::FUN_006ff8e0	read	function	00715920	the three words from a stream
 Type_004127b0::FUN_006ff930	write	function	00715960	the three words to a stream
+Type_004127b0::FUN_006ff990	read_out_of_line	function	00715920	src/objects.cpp: read from a stream, the function called
 Type_0041dee0::FUN_0041dee0	construct	function	0041e2c0	building.h: its four edges set
 Type_00437b30::FUN_00431570	destruct	function	00431ba0	the destructor
 Type_00437b30::FUN_00437b30	construct_called	function	00439e30	construct() where it was called, not inline

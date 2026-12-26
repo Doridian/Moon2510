@@ -1292,6 +1292,7 @@ Class_0073ae84::FUN_005f0220	own_deleting_destructor	function	005fb310	src/meshe
 Class_0073ae84::FUN_005f02b0	free_entry_called	function	005fb3a0	src/meshes.cpp: MFC's FreeAssoc, out of line
 Class_0073ae94::FUN_00404120	read	function	00404450	src/mesh.h: slot 1: a stream read into it; the one there does nothing
 Class_0073ae94::FUN_00404120_s2	write	function	00404450	src/mesh.h: slot 2: written to a stream; the one there does nothing
+Class_0073ae94::FUN_004a7da0	after_text_read	function	00479fc0	src/meshes.cpp: called once a mesh's text is read, and does nothing
 Class_0073ae94::FUN_005ee8b0	construct	function	005f9a10	the constructor: stores the vtable or clears the fields
 Class_0073ae94::FUN_005ee9a0	deleting_destructor	function	005f9b00	the slot whose flag 1 gives the memory back
 Class_0073ae94::FUN_005ee9f0	destruct	function	005f9b50	the destructor

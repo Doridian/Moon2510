@@ -684,6 +684,7 @@ Type_00752078	ScreenState	class	00771050	src/views.h: The screen's state
 Type_00752a00	LibraryFunction	class	00771a94	src/libraries.cpp: A function of a library, and where it's kept; a list ends with no name
 Type_00759ea8	Options	class	0077acb0	the options as the options' window has them and as a player's file keeps them
 Type_0075a030	ObjectMaker	class	0077ae28	src/counted.h: what a stream makes a kind of object with: the kind, its size, the function
+Type_0075a9d0_50	NamedNumber	class	-	src/scripttypes.h: a name with a value, as NumberedName is a value with a name
 Type_0075e160	FoundUnit	class	0077ef4c	a unit found by a search, held, and what it's ordered by
 Type_0075eb70	CommandKey	class	0077fae8	src/keys.h: a command's keys as they are now
 Type_0075edd0	CommandVoice	class	-	src/unitsearch.cpp: which message a unit answers a type of command with

@@ -644,10 +644,10 @@ int BuildingBeam::own_read(Stream *stream)
     if (!result)
         return result;
     read_object(stream, from_object);
-    if (!from_place.FUN_006ff990(stream))
+    if (!from_place.read_out_of_line(stream))
         stream->status = STATUS_MISUSE;
     read_object(stream, to_object);
-    if (!to_place.FUN_006ff990(stream))
+    if (!to_place.read_out_of_line(stream))
         stream->status = STATUS_MISUSE;
     return 1;
 }

@@ -57,7 +57,7 @@ public:
 
     int read(Stream *stream);                   // read from a stream; 1
     int write(Stream *stream);                  // written to one; 1
-    int FUN_006ff990(Stream *stream);           // read, as read does
+    int read_out_of_line(Stream *stream);       // read, as read does
     // Left alone until its words are given; and what gives them out of line
     enum Unset { unset };
     __forceinline Position(Unset) {}
