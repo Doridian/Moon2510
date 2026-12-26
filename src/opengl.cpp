@@ -662,8 +662,7 @@ extern "C" void __stdcall opengl_draw_rectangle(float left, float right, float t
     g_triangles_asked += 2;
     g_triangles_drawn += 2;
 #ifdef PORT
-    render::mean_part(render::taken_original.width, left, right, &u_left, &u_right);
-    render::mean_part(render::taken_original.height, top, bottom, &v_top, &v_bottom);
+    render::find_part(left, right, top, bottom, &u_left, &u_right, &v_top, &v_bottom);
 #endif
     top = g_half_screen_height * 2 - top - ROWS_LOWER;
     bottom = g_half_screen_height * 2 - bottom - ROWS_LOWER;

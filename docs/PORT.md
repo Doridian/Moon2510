@@ -907,6 +907,16 @@ collections lie side by side: what's in none comes first, then the first of
 them by name. Links to directories aren't followed. `tools/tex.py info` says
 which images a texture has.
 
+What the game lays side by side needn't be the same again every 64 pixels:
+`dial64UCSs_003_32x4.png` is one picture for 32 of the image across and 4 down.
+A part that's as wide as its image runs on over all the 32, one that's as high over
+all the 4, wherever the game repeats it: grounds, frames' sides, bars, long
+buttons. Across, which of them comes first goes by the place on the screen, so that
+it stays put and windows beside each other don't begin alike; down, they begin
+at the window's top, so a ground can have an upper edge. Parts smaller than
+the image are taken from the first one, at the upper left. The picture's left
+and right edges should join, and its upper and lower ones.
+
 - Only what the renderer uploads is another (`port/render/larger.cpp`). The
   game's image keeps its size, pixels and texture coordinates, so nothing that's
   played can differ, and the file needn't be the same for all in a network game.

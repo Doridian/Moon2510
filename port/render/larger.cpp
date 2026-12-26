@@ -23,6 +23,7 @@ struct Found {
     std::string path;                   // the file
     uint64_t sum;                       // of the original's pixels as they were read
     bool wrong;                         // it can't be used, and the log has it
+    int across, down;                   // so many of the image are in it
 };
 
 // (the ticks' thread reads textures too)
@@ -77,21 +78,36 @@ static uint64_t sum_of(const TextureImage *image)
     return sum;
 }
 
-static const std::string *file_for(const std::string &texture, int index, int count)
+// The numbers after a name, as in "_32x4"; false: there are none, or the name goes on
+static bool read_repeats(const char *text, int *across, int *down)
+{
+    int length = 0;
+    return sscanf(text, "_%2dx%2d%n", across, down, &length) == 2 && !text[length] && *across > 0 && *down > 0;
+}
+
+static const std::string *file_for(const std::string &texture, int index, int count, int *across, int *down)
 {
     char number[16];
     snprintf(number, sizeof number, "_%03d", index);
     auto file = files.find(texture + number);
     if (file == files.end() && count == 1)
         file = files.find(texture);
-    return file == files.end() ? nullptr : &file->second;
+    *across = *down = 1;
+    if (file != files.end())
+        return &file->second;
+    std::string start = texture + number + "_";
+    for (file = files.lower_bound(start); file != files.end() && !file->first.compare(0, start.size(), start); ++file)
+        if (read_repeats(file->first.c_str() + start.size() - 1, across, down))
+            return &file->second;
+    return nullptr;
 }
 
-static void note(TextureImage *image, const std::string &name, const std::string &path)
+static void note(TextureImage *image, const std::string &name, const std::string &path,
+                 int across, int down)
 {
     int &number = numbers[name];
     if (!number) {
-        found.push_back({path, 0, false});
+        found.push_back({path, 0, false, across, down});
         number = (int)found.size();
     }
     found[number - 1].sum = sum_of(image);
@@ -116,9 +132,14 @@ static bool read_file(const std::string &path, std::vector<uint8_t> *data)
 
 Original taken_original;
 
+
 void note_taken(const TextureImage *image)
 {
-    taken_original = image->larger ? Original{image->width, image->height} : Original{0, 0};
+    int across, down;
+    moon_larger_repeats(image, &across, &down);
+    taken_original = {0, 0, 1, 1};
+    if (image->larger)
+        taken_original = {image->width, image->height, (unsigned)across, (unsigned)down};
 }
 
 bool read_larger(TextureImage *image, Larger *larger)
@@ -135,20 +156,44 @@ bool read_larger(TextureImage *image, Larger *larger)
     platform::Pixels picture;
     std::string why = "it can't be read";
     bool good = read_file(one->path, &data) && platform::read_png(data.data(), data.size(), &picture, &why);
-    if (good && (int64_t)picture.width * image->height != (int64_t)picture.height * image->width) {
+    if (good && (int64_t)picture.width * image->height * one->down != (int64_t)picture.height * image->width * one->across) {
         good = false;
         why = "it's " + std::to_string(picture.width) + " by " + std::to_string(picture.height)
-            + ", another shape than the original's " + std::to_string(image->width) + " by " + std::to_string(image->height);
+            + ", another shape than the original's " + std::to_string(image->width * one->across) + " by " + std::to_string(image->height * one->down);
     }
     if (!good) {
         image->larger = 0;
         return cannot_use(one, why.c_str());
     }
     *larger = {picture.width, picture.height, 1, std::move(picture.pixels)};
-    make_levels(larger, (int)image->width, (int)image->level_count);
+    make_levels(larger, (int)image->width * one->across, (int)image->level_count);
     return true;
 }
 
+void find_part(float left, float right, float top, float bottom,
+               float *u_left, float *u_right, float *v_top, float *v_bottom)
+{
+    if (!taken_original.width)
+        return;
+    mean_part(taken_original.width, left, right, u_left, u_right);
+    mean_part(taken_original.height, top, bottom, v_top, v_bottom);
+    *u_left /= (float)taken_original.across;
+    *u_right /= (float)taken_original.across;
+    *v_top /= (float)taken_original.down;
+    *v_bottom /= (float)taken_original.down;
+}
+
+}
+
+extern "C" void moon_larger_repeats(const TextureImage *image, int *across, int *down)
+{
+    using namespace render;
+    *across = *down = 1;
+    if (!image->larger)
+        return;
+    std::lock_guard<std::mutex> held(lock);
+    *across = found[image->larger - 1].across;
+    *down = found[image->larger - 1].down;
 }
 
 extern "C" void moon_find_larger(TextureImageArray *images, const char *name)
@@ -172,8 +217,9 @@ extern "C" void moon_find_larger(TextureImageArray *images, const char *name)
     for (int i = 0; i < images->count; i++) {
         TextureImage *image = &images->elements[i];
         image->larger = 0;
-        const std::string *path = file_for(texture, i, images->count);
+        int across, down;
+        const std::string *path = file_for(texture, i, images->count, &across, &down);
         if (path && image->pixels && image->file_format != 8)
-            note(image, texture + "_" + std::to_string(i), *path);
+            note(image, texture + "_" + std::to_string(i), *path, across, down);
     }
 }

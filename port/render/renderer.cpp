@@ -455,8 +455,7 @@ void __stdcall draw_rectangle(float left, float right, float top, float bottom, 
     g_triangles_asked += 2;
     g_triangles_drawn += 2;
     if (state.textured) {
-        mean_part(taken_original.width, left, right, &u_left, &u_right);
-        mean_part(taken_original.height, top, bottom, &v_top, &v_bottom);
+        find_part(left, right, top, bottom, &u_left, &u_right, &v_top, &v_bottom);
     }
     top = g_half_screen_height * 2 - top;
     bottom = g_half_screen_height * 2 - bottom;

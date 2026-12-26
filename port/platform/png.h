@@ -16,7 +16,7 @@ struct Pixels {
     std::vector<uint32_t> pixels;
 };
 
-constexpr int PNG_MOST = 4096;          // the longest side that's read
+constexpr int PNG_MOST = 8192;          // the longest side that's read
 
 // Any bytes may be given. False: it's no such file, or a broken one, and why
 bool read_png(const uint8_t *data, size_t size, Pixels *picture, std::string *why);
