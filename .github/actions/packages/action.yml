@@ -1,0 +1,40 @@
+name: packages
+description: Ubuntu packages, kept between runs, as the servers that they come from can take minutes
+inputs:
+  names:
+    description: What to install
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: For which image they're kept
+      id: image
+      shell: bash
+      run: echo "key=packages-$ImageOS-$ImageVersion-$(sha256sum <<< "$NAMES" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      env:
+        NAMES: ${{ inputs.names }}
+    - uses: actions/cache@v6
+      id: kept
+      with:
+        path: ~/packages
+        key: ${{ steps.image.outputs.key }}
+    - name: Install them
+      shell: bash
+      run: |
+        mkdir -p ~/packages
+        shopt -s nullglob
+        kept=(~/packages/*.deb)
+        if [ "$KEPT" = true ]; then
+          if [ ${#kept[@]} = 0 ] || sudo apt-get install -qy --no-install-recommends --no-download "${kept[@]}"; then exit 0; fi
+          echo "What was kept doesn't install: fetched again"
+        fi
+        fetch=(-o Acquire::http::Timeout=20 -o Acquire::Retries=3)
+        sudo apt-get update -q "${fetch[@]}"
+        # shellcheck disable=SC2086
+        sudo apt-get install -qy --no-install-recommends "${fetch[@]}" -o APT::Keep-Downloaded-Packages=true \
+          -o Dir::Cache::archives="$HOME/packages" $NAMES
+        sudo rm -rf ~/packages/lock ~/packages/partial
+        sudo chown -R "$(id -u)" ~/packages
+      env:
+        KEPT: ${{ steps.kept.outputs.cache-hit }}
+        NAMES: ${{ inputs.names }}
