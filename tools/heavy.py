@@ -41,7 +41,7 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parent.parent
 GAME = 2                # threads that a game keeps busy
 BUILD = 4               # a build: many at once where much has changed, but mostly one, which links
-LINT = 12               # and the linters
+LINT = 8                # and the linters
 LONG = ("lint",)        # what takes minutes, by a turn's first word
 LOOK = 0.5              # seconds between two looks at the queue
 HELD = "MOON_TURN"      # the environment's: the turn that the programs above have
@@ -76,7 +76,8 @@ def directory() -> Path:
 
 
 def room() -> int:
-    """For how many threads there are turns; 0: there's no queue."""
+    """For how many threads there are turns, just now: a desktop may keep some of the
+    machine's for the game that its owner plays. 0: there's no queue."""
     said = os.environ.get("MOON_QUEUE", "off" if "CI" in os.environ else "")
     if said == "off":
         return 0
@@ -166,10 +167,12 @@ def turn(what: str, threads: int = 1) -> Generator[None]:
         lock.flush()
     try:
         while True:
+            most = room()
             with gate():
                 running = turns("runs")
                 before = [t for t in turns("waits") if t.path.name < name and not held_back(t, running, most)]
-                if not before and not held_back(me, running, most) and sum(t.threads for t in running) + threads <= most:
+                if not before and not held_back(me, running, most) and (
+                        not running or sum(t.threads for t in running) + threads <= most):
                     waits.rename(runs)
                     break
             if not said:

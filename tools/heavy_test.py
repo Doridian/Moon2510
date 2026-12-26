@@ -103,6 +103,29 @@ def goes_by_the_one_above() -> None:
     assert heavy.HELD not in os.environ and state() == ([], [])
 
 
+def room_that_shrinks(log: Path) -> None:
+    """A turn that's larger than what's left of the machine by now goes alone; and one that
+    waited for room goes on when there's more."""
+    now = heavy.room
+    said = [4, 4, 1]
+    first = queued(log, 1, 1)
+    until("the first runs", lambda: state() == ([1], []))
+    try:
+        setattr(heavy, "room", lambda: said.pop(0) if len(said) > 1 else said[0])
+        with heavy.turn("wide", 4):
+            assert state() == ([4], [])
+        assert first.wait(30) == 0
+        first = queued(log, 2, 10)
+        until("the next runs", lambda: state() == ([2], []))
+        said[:] = [2, 2, 4]
+        with heavy.turn("waits for more", 2):
+            assert state() == ([2, 2], [])
+    finally:
+        setattr(heavy, "room", now)
+    first.kill()
+    first.wait()
+
+
 def threads_take_their_own() -> None:
     most, now = 0, 0
     lock = threading.Lock()
@@ -135,6 +158,7 @@ def main() -> int:
             log.touch()
             check(log)
         goes_by_the_one_above()
+        room_that_shrinks(Path(d) / "log0")
         threads_take_their_own()
         os.environ["MOON_QUEUE"] = "off"
         with heavy.turn("off", 100):
