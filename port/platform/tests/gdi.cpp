@@ -41,6 +41,8 @@ void test_font()
 
     std::unique_ptr<Font> line(make_font({"Arial", 30, 0, true, false}));
     CHECK(line && line->metrics().height >= 29 && line->metrics().height <= 31);
+    if (line)
+        printf("font      a line of 30: %d and %d of %s\n", line->metrics().ascent, line->metrics().descent, line->file().c_str());
     std::unique_ptr<Font> fixed(make_font({"FIXEDSYS", -16, -8, false, false}));
     CHECK(!fixed || (fixed->advance('i') == 8 && fixed->advance('W') == 8));
 }

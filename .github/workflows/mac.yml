@@ -90,6 +90,16 @@ jobs:
           mkdir -p build/platform/clang++
           cp build/mac/moltenvk/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib build/platform/clang++/
           python3 -I tools/vulkan_check.py --cxx clang++
+      - name: The platform layer's tests, many times
+        if: '!cancelled()'
+        timeout-minutes: 15
+        run: |
+          cd build/platform/clang++
+          for n in $(seq 1 40); do
+            ./tests . > many.txt 2>&1 &
+            for i in $(seq 1 60); do sleep 1; kill -0 $! 2>/dev/null || break; done
+            if kill -0 $! 2>/dev/null; then echo "round $n stands still"; tail -3 many.txt; sample $! 2 -mayDie | head -150; kill $!; exit 1; fi
+          done
       - name: The handles' and the setup messages' tests
         if: '!cancelled()'
         run: |

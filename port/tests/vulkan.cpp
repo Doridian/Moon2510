@@ -67,6 +67,10 @@ int main()
         return 2;
     }
     platform::show_window(true);
+    if (!platform::draw_natively(true)) {
+        printf("vulkan: no window to draw on by itself: %s\n", platform::last_error());
+        return 2;
+    }
     std::string why;
     std::unique_ptr<Device> device(open_vulkan(&why));
     if (!device) {
