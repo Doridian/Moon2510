@@ -13,6 +13,9 @@
 extern "C" const WCHAR *__stdcall kept_text(const char *key);       // a text by its key
 extern "C" const WCHAR g_nameless_script_title[];
 extern "C" void __stdcall set_script_state_stream(Stream *stream);  // the stream of the helpers
+#ifdef PORT
+extern "C" Stream *g_script_state_stream;
+#endif
 extern "C" RunningScript *__stdcall make_empty_script_copy(unsigned size);
 extern "C" int __stdcall write_held_object(Stream *stream, ScriptReference *script);
 extern "C" void __stdcall read_script_reference(Stream *stream, ScriptReference *script);
@@ -444,10 +447,15 @@ extern "C" int __stdcall read_running_script(Stream *stream, RunningScript **cop
     read_script_reference(stream, &(*copy)->script);
     stream->read_number((*copy)->wait_ticks);
     (*copy)->owner = owner;
+#ifdef PORT
+    // Only while it's read, as a script can ask for it at any time. What one holds can
+    // have a script of its own, which is read meanwhile
+    Stream *before = g_script_state_stream;
+#endif
     set_script_state_stream(stream);
     call_script_handler(*copy, 1);
 #ifdef PORT
-    set_script_state_stream(0);         // a script can ask for it at any time
+    set_script_state_stream(before);
 #endif
     return 1;
 }
@@ -459,10 +467,13 @@ extern "C" int __stdcall write_running_script(Stream *stream, RunningScript *cop
         stream->write_number(copy->script.get_script()->get_variables_size());
         write_held_object(stream, &copy->script);
         stream->write_number(copy->wait_ticks);
+#ifdef PORT
+        Stream *before = g_script_state_stream;
+#endif
         set_script_state_stream(stream);
         call_script_handler(copy, 1);
 #ifdef PORT
-        set_script_state_stream(0);
+        set_script_state_stream(before);
 #endif
     }
     return 1;

@@ -119,6 +119,10 @@ int check_helper(AnyFunction native, const ScriptCells &cells, const int *argume
 {
     if (native == (AnyFunction)ScriptHelper_Release)
         return gives_back(arguments[0]) ? -1 : 0;
+    if (native == (AnyFunction)(void (__stdcall *)(CActive *, PlayerPart *))ChangePlayer) {
+        CountedObject *unit = (CountedObject *)known_address(arguments[0]);
+        return unit && !IS_A(unit, OBJECT_ACTIVE) ? 0 : -1;
+    }
     if (native == (AnyFunction)ScriptHelper_Hold)
         hold_for_scripts(arguments[0]);
     bool counted = native == (AnyFunction)ScriptHelper_SerializeCounted;
@@ -139,10 +143,19 @@ int call_native(EcoMachine *machine, uint32_t index, const int32_t *arguments, u
                 int32_t *answer)
 {
     const std::vector<Native> &all = natives();
-    if (index >= all.size() || !all[index].call || (uint32_t)all[index].arguments > available)
+    enum { MOST_ARGUMENTS = 32 };
+    if (index >= all.size() || !all[index].call || (uint32_t)all[index].arguments > available
+        || all[index].arguments > MOST_ARGUMENTS)
         return -1;
     const Native &native = all[index];
     const ScriptCells &cells = *(const ScriptCells *)machine->user;
+    // An object that's gone is none: the game's own scripts hand on some that are
+    int32_t taken[MOST_ARGUMENTS];
+    for (int i = 0; i < native.arguments; i++) {
+        bool is_object = strchr("mpabcu", native.kinds[i]) != 0;
+        taken[i] = is_object && arguments[i] > 0xffff && !known_address(arguments[i]) ? 0 : arguments[i];
+    }
+    arguments = taken;
     int wrong = native.check(cells, arguments);
     if (wrong < 0)
         wrong = moon_wrong_number(native.function, arguments);
@@ -316,9 +329,11 @@ bool cell_is(CellKind kind, int cell)
     // (src/kinds.cpp: what isn't on a map has this bit)
     enum { NOT_ON_A_MAP = 4 };
     CountedObject *counted = (CountedObject *)object;
-    return kind == KIND_COUNTED
-        || (kind == KIND_MAP_OBJECT ? !(counted->class_bits() & NOT_ON_A_MAP)
-                                    : IS_A(counted, kind == KIND_ACTIVE ? OBJECT_ACTIVE : OBJECT_UNIT_LIST));
+    if (kind == KIND_UNIT_LIST)
+        return IS_A(counted, OBJECT_UNIT_LIST);
+    // Where a unit is taken any object on the map is: the game's own scripts ask whether a
+    // tree flies. The natives look for themselves (but one: check_helper)
+    return kind == KIND_COUNTED || !(counted->class_bits() & NOT_ON_A_MAP);
 }
 
 // Every such text a native takes is the script's own: none gives one

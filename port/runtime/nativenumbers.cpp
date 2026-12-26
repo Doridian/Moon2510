@@ -92,6 +92,8 @@ Rules made_rules()
     add(all, native_find_units_around, [](const int *a) {
         return quarters<7>(a) == NUMBERS_GOOD ? tile_and_layer<4>(a) : NUMBERS_NOWHERE;
     });
+    add(all, CreateArtefact, tile_and_layer<2>);
+    add(all, CreateArtefact2, [](const int *a) { return a[7] < -1 ? 7 : tile_and_layer<2>(a); });
     add(all, CreateDefaultUnit, new_unit);
     add(all, native_make_unit, [](const int *a) { return a[0] ? new_unit(a) : 0; });
     add(all, native_make_unit_with_shield, [](const int *a) { return a[0] ? new_unit(a) : 0; });
