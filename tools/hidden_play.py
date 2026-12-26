@@ -10,6 +10,7 @@
   hidden_play.py log [--name N]       the end of what it wrote
   hidden_play.py stop [--name N]      ends the game and its display
 
+The display is gamescope's, on the graphics card, and no screen shows it.
 Several can run side by side under different names. Places are the window's, which fills the display."""
 import argparse
 import os
@@ -19,6 +20,9 @@ import signal
 import subprocess
 import sys
 import time
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import port_replay  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STEP = 40           # the pointer goes in steps: the game reads how far it moved
@@ -35,7 +39,7 @@ class Session:
     def env(self) -> dict[str, str]:
         e = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "E2150_RUN")}
         return {**e, "DISPLAY": self.read("display"), "MOON_USER": str(self.at / "player"), "MOON_SOUND": "null",
-                "PULSE_SERVER": "unix:/nonexistent", "PIPEWIRE_REMOTE": "none"}
+                "PULSE_SERVER": "unix:/nonexistent", "PIPEWIRE_REMOTE": "none", "DISABLE_GAMESCOPE_WSI": "1"}
 
     def alive(self, what: str) -> bool:
         pid = self.read(what)
@@ -63,21 +67,13 @@ def start(s: Session, args: argparse.Namespace) -> int:
     if args.player:
         shutil.copytree(args.player, s.at / "player", ignore=shutil.ignore_patterns("*.log*"))
     (s.at / "player").mkdir(exist_ok=True)
-    r, w = os.pipe()
-    with (s.at / "display.log").open("w") as log:
-        display = subprocess.Popen(["Xvfb", "-displayfd", str(w), "-screen", "0", f"{args.size}x24", "-nolisten", "tcp"],
-                                   pass_fds=[w], stdout=log, stderr=log, start_new_session=True)
-    os.close(w)
-    number = os.read(r, 16).decode().strip()
-    (s.at / "display.pid").write_text(str(display.pid))
-    if not number:
-        print("hidden_play: Xvfb didn't start:", s.read("display.log")[-300:])
-        return 1
-    (s.at / "display").write_text(f":{number}")
+    env = s.env()
+    del env["DISPLAY"]                  # (it has none of ours)
     with (s.at / "out.log").open("w") as log:
-        game = subprocess.Popen([str(program), "--window", "--size", args.size, *args.options], cwd=ROOT, env=s.env(),
+        game = subprocess.Popen([*port_replay.on_the_card(*args.size.split("x")), str(program), "--window", "--size",
+                                 args.size, *args.options], cwd=ROOT, env=env,
                                 stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
-    (s.at / "game.pid").write_text(str(game.pid))
+    (s.at / "game.pid").write_text(str(game.pid))       # gamescope's, which ends with the game, and the game with it
     size = [int(n) for n in args.size.split("x")]
     for _ in range(120):
         if game.poll() is not None:
@@ -85,14 +81,16 @@ def start(s: Session, args: argparse.Namespace) -> int:
             show_log(s)
             stop(s)
             return 1
+        if not s.read("display"):
+            (s.at / "display").write_text(port_replay.display_of(game.pid, program) or "")
+            time.sleep(0.25)
+            continue
         for window in s.xdotool("search", "--onlyvisible", "--name", ".").split():
             said = dict(line.split("=") for line in s.xdotool("getwindowgeometry", "--shell", window).split("\n") if "=" in line)
             if [int(said.get("WIDTH", 0)), int(said.get("HEIGHT", 0))] == size:
-                s.xdotool("windowmove", window, 0, 0)
-                s.xdotool("windowfocus", window)
                 time.sleep(args.wait)
                 corner(s)
-                print(f"hidden_play: runs on :{number}, process {game.pid}")
+                print(f"hidden_play: runs on {s.read('display')}, process {game.pid}")
                 return 0
         time.sleep(0.25)
     print("hidden_play: no window after 30 s; stop it, or see its log")
@@ -132,7 +130,8 @@ def act(s: Session, actions: list[str]) -> int:
         if a.startswith("+"):
             time.sleep(int(a[1:]) / 1000)
         elif a.startswith("@"):
-            subprocess.run(["import", "-window", "root", a[1:]], env=s.env(), check=True)
+            if not port_replay.window_picture(s.read("display"), a[1:]):
+                print(f"hidden_play: no picture for {a[1:]}")
         elif kind == "key":
             s.xdotool("keydown", rest)
             time.sleep(0.1)
@@ -162,17 +161,16 @@ def show_log(s: Session) -> None:
 
 
 def stop(s: Session) -> int:
-    for what in ("game.pid", "display.pid"):
-        if s.alive(what):
-            pid = int(s.read(what))
-            os.kill(pid, signal.SIGTERM)
-            for _ in range(40):
-                if not s.alive(what):
-                    break
-                time.sleep(0.1)
-            else:
-                os.kill(pid, signal.SIGKILL)
-        (s.at / what).unlink(missing_ok=True)
+    if s.alive("game.pid"):
+        pid = int(s.read("game.pid"))
+        os.kill(pid, signal.SIGTERM)
+        for _ in range(40):
+            if not s.alive("game.pid"):
+                break
+            time.sleep(0.1)
+        else:
+            os.kill(pid, signal.SIGKILL)
+    (s.at / "game.pid").unlink(missing_ok=True)
     return 0
 
 

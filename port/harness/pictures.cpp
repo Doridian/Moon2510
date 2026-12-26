@@ -1,6 +1,4 @@
-// Pictures of chosen frames, whichever renderer draws them:
-// as the game itself reads its screen. (port/harness/play/frames.cpp has OpenGL's calls
-// too, but only of the original's renderer.)
+// Pictures of chosen frames, as the game itself reads its screen.
 //
 // MOON_PICTURES=N[,N...]: the world ticks whose frames to keep, each the first
 // drawn after it. MOON_PICTURES_DIR: where to, TICK.bmp, for tools/frames.py.

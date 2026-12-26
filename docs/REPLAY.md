@@ -22,12 +22,19 @@ driven and what it has found is in docs/PORT.md, "The replay".
 ## Fast, and what counts
 
 **What counts before a merge is the run without `FAST=1`.** It goes through the
-menus with the mouse and the keys, and draws as a player's game does. `FAST=1` (`tools/port_replay.py --fast`) is for a first answer while you work.
+menus with the mouse and the keys, and draws as a player's game does: on the
+graphics card, in a gamescope that no screen shows, with Vulkan's validation
+layers looking on. `FAST=1` (`tools/port_replay.py --fast`) is for a first
+answer while you work. It draws nothing (`MOON_DRAW_NOTHING`,
+`port/render/nothing.cpp`): the renderer does all its own work, and what it would
+give the card goes nowhere. What's under the mouse is found without a picture, by
+the corners that the renderer projects.
 Both compare the same ticks with the same trace, as strictly. What only the run that
 counts has:
 
+- anything drawn at all;
 - the menus' pages used as a player does, but in `goals` and `mouse`, which are
-  started with the mouse either way: the campaign's page of the Eurasian Dynasty
+  started with the mouse (and so drawn) either way: the campaign's page of the Eurasian Dynasty
   and a briefing closed by a key are in no other;
 - all the frames of the games without input (`skirmish`, `save`, `lc`, `savelc`,
   `tutorial`, `weather`), and what is drawn between two ticks where there's time: where drawing disturbs the game, or
@@ -401,7 +408,7 @@ mode, the selection and the camera, and the mouse, what's under it and the
 dialog open. `tools/port_replay.py` compares it with the original's line by line, as far as
 the shorter one goes (a game is stopped some ticks after those asked for), and
 says how many lines that was. It isn't what's drawn: a wrong picture, colour or
-mesh is in none of the lines ("Frames" is for those).
+mesh is in none of the lines ("Pictures" is for those).
 `tools/shown_test.py` (in `make selftest`) plants a difference in every part of
 a line and wants each found; with two real logs it does so in those.
 
@@ -490,33 +497,15 @@ What can make a recording bad: an order to a unit that has no place in the grid
 (one carried by another, say), which the log says as "has no place"; and another
 version of the trace.
 
-## Frames
+## Pictures
 
-`port/harness/play/frames.cpp` records what's drawn with OpenGL: for chosen
-frames, the GL calls and a picture. `tools/port_replay.py --frames TICKS DIR` has
-the skirmish do it, `--pictures DIR --scene NAMES` takes pictures alone, by
-Vulkan too, and `tools/frames.py` reads and compares both:
-
-```
-tools/frames.py show DIR/7900.gl # its state, its calls counted; -v: each
-tools/frames.py diff DIR1 DIR2   # their state, calls and pictures
-tools/frames.py pictures DIR1 DIR2   # how many pixels differ, by how much
-```
-
-LoadOpenGL (0x5cdce0) fills `g_OpenGLProcs` through the executable's
-`GetProcAddress`. The harness puts its own there, which gives a stub
-for each of the table's 355 entries: it records the call and goes on to the
-real one with the stack and registers as they were. A frame is named by the
-world tick it shows (`g_world_tick`) and runs from one `wglSwapBuffers` to the
-next. The renderer uses 32 GL calls, all in immediate mode, and a `.gl` file
-(`port/harness/play/frames.h`) holds the GL state at the start and each call with its
-arguments. A `glBegin` to its `glEnd` is one record: the number of vertices, the
-box around them, and hashes of their positions, colours, texture coordinates
-and of the bound texture's images. The picture is the back buffer as it's about
-to be shown. Both are the game's: they stay in `build/` or `scratch/`.
-
-The tick thread deletes textures too (`glDeleteTextures`), where no GL context
-is current, so nothing is deleted. The recorder leaves such calls out.
+`tools/port_replay.py --pictures DIR --scene NAMES` has the game's own way of
+reading its screen (`g_read_screen`) keep chosen frames
+(`port/harness/pictures.cpp`), and `tools/frames.py pictures DIR1 DIR2` says how
+many pixels of two such directories differ, by how much, and whether the games
+were the same. They're drawn by the graphics card: compare on the same one. A
+frame is named by the world tick it shows (`g_world_tick`). The pictures are the
+game's: they stay in `build/` or `scratch/`.
 
 What draws and what ticks exclude each other (the semaphore `g_tick_mutex`), so
 a frame always shows a whole tick. Two runs of the original still differed, in:
@@ -534,8 +523,7 @@ a frame always shows a whole tick. Two runs of the original still differed, in:
 
 `E2150_FRAMES_PIN=clock,pace` (what `tools/port_replay.py` sets) pins them. `clock` makes the game's
 clock (`game_clock`) stand still but for the world ticks, each moving it by a
-tick's time, from the same start in every run, and where it doesn't hold,
-nothing is recorded. `pace` draws one frame for every
+tick's time, from the same start in every run, `pace` draws one frame for every
 tick, through the game's own setting (`g_longest_frame_interval` at 0, which it uses while
 it saves its frames, 0x60a660), sets the frame counter by the tick, and starts
 the draw distance at the farthest allowed. The C
@@ -547,12 +535,12 @@ the frames. `E2150_CAMERA=X,Y,Z,A,B` puts the camera at the first tick
 While the game is paused no tick comes, and `pace` gives it its own pace back:
 the main loop would otherwise draw one frame and wait for the tick thread
 forever, and never see the key that closes a briefing. So how many frames a
-pause takes differs from run to run (`frames.py diff` says so); the frames
-after it don't.
+pause takes differs from run to run; the frames after it don't.
 
-Pinned, two runs of the original agreed in every call and every pixel of all the
-scenes' frames, and so did our functions in the original's place. The original's
-frames that are kept say whether the port still draws the same (docs/PORT.md).
+Until December 2026 the harness recorded OpenGL's calls as well
+(`port/harness/play/frames.cpp`, in the tag `vc6-last`). Pinned, two runs of the
+original agreed in every call and every pixel of all the scenes' frames, and the
+port's renderer by OpenGL drew what the original's did.
 
 The renderer lights the meshes with SSE functions when there's SSE, whose last
 bits are others (docs/RENDERER.md).
@@ -584,7 +572,3 @@ The game makes tracks (0x4b4390) only on ground of kinds 1 and 3 (sand gives
 1), which the skirmish's map hasn't, so `marks` makes them as it would. The
 parameters are the update's: `tools/par.py dump` of `Update001.wd`'s
 `EARTH2150.par` has the entries' numbers, the first archive's are others.
-
-Hashes say that two batches differ, not by how much. A renderer that isn't the
-original's, with vertices off in the last bit, will differ in most batches:
-compare its pictures, or the boxes, and record the values if that's not enough.

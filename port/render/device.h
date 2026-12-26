@@ -114,6 +114,8 @@ public:
 
 // By Vulkan, on the platform's window. 0: it can't be, and why
 Device *open_vulkan(std::string *why, bool only_card);     // only_card: none that is a program
+// One that draws nothing (nothing.cpp)
+Device *open_nothing();
 
 }
 

@@ -7,7 +7,6 @@ BLE001	tools/script_bindings.py	1
 BLE001	tools/subsystems.py	2
 ISC004	tools/classes.py	3
 ISC004	tools/eco_c.py	2
-ISC004	tools/frames.py	1
 ISC004	tools/lnd.py	1
 ISC004	tools/names.py	1
 ISC004	tools/subsystems.py	3
@@ -67,7 +66,7 @@ bugprone-implicit-widening-of-multiplication-result	port/harness/pictures.cpp	1
 bugprone-implicit-widening-of-multiplication-result	port/platform/font.cpp	2
 bugprone-implicit-widening-of-multiplication-result	port/platform/game_sound.cpp	1
 bugprone-implicit-widening-of-multiplication-result	port/platform/headless/sound.cpp	1
-bugprone-implicit-widening-of-multiplication-result	port/platform/mixer.cpp	5
+bugprone-implicit-widening-of-multiplication-result	port/platform/mixer.cpp	2
 bugprone-implicit-widening-of-multiplication-result	port/platform/tests/clock.cpp	1
 bugprone-implicit-widening-of-multiplication-result	port/platform/tests/mixer.cpp	2
 bugprone-implicit-widening-of-multiplication-result	port/platform/tests/track.cpp	5
@@ -147,7 +146,6 @@ clang-analyzer-core.UndefinedBinaryOperatorResult	src/regionways.cpp	1
 clang-analyzer-core.UndefinedBinaryOperatorResult	src/scenery.cpp	1
 clang-analyzer-core.UndefinedBinaryOperatorResult	src/textlayout.cpp	1
 clang-analyzer-core.UndefinedBinaryOperatorResult	src/vehicle.cpp	1
-clang-analyzer-core.uninitialized.Assign	port/harness/play/frames.cpp	1
 clang-analyzer-core.uninitialized.Assign	src/console.cpp	1
 clang-analyzer-core.uninitialized.Assign	src/groundtiles.cpp	1
 clang-analyzer-core.uninitialized.Assign	src/index.cpp	1
@@ -177,7 +175,6 @@ clang-analyzer-optin.cplusplus.VirtualCall	port/platform/tests/mixer.cpp	1
 clang-analyzer-optin.portability.UnixAPI	port/runtime/unwritten.cpp	1
 clang-analyzer-optin.taint.GenericTaint	port/render/vulkan/calls.cpp	1
 clang-analyzer-security.ArrayBound	port/harness/netgame.cpp	1
-clang-analyzer-security.ArrayBound	port/harness/play/frames.cpp	1
 clang-analyzer-security.ArrayBound	port/net/tests/hublink.cpp	1
 clang-analyzer-security.ArrayBound	port/runtime/main.cpp	1
 clang-analyzer-security.ArrayBound	port/tests/turns/machine.cpp	1
@@ -211,7 +208,6 @@ clang-analyzer-unix.StdCLibraryFunctions	port/harness/netgame.cpp	1
 clang-analyzer-unix.Stream	port/harness/files.cpp	2
 clang-analyzer-unix.Stream	port/platform/settings.cpp	2
 clang-analyzer-unix.cstring.UninitializedRead	src/string.h	2
-clang-diagnostic-array-bounds	port/harness/play/frames.cpp	1
 clang-diagnostic-array-bounds	src/levelstatics.cpp	1
 clang-diagnostic-conditional-uninitialized	port/platform/font.cpp	1
 clang-diagnostic-conditional-uninitialized	src/airways.cpp	3
@@ -300,7 +296,6 @@ gcc	port/tests/turns/machine.cpp	1
 gcc	src/building.h	1
 gcc	src/profiles.cpp	1
 gcc-Waddress	src/gamesetup.cpp	1
-gcc-Warray-bounds	port/harness/play/frames.cpp	1
 gcc-Warray-bounds	src/editornoise.cpp	1
 gcc-Warray-bounds	src/view.h	1
 gcc-Wcast-user-defined	src/scriptregister.cpp	1
@@ -330,20 +325,17 @@ gcc-Winvalid-offsetof	src/received.cpp	1
 gcc-Wlogical-not-parentheses	src/listmouse.cpp	1
 gcc-Wmaybe-uninitialized	src/index.cpp	1
 gcc-Wmaybe-uninitialized	src/regionways.cpp	4
-gcc-Wmaybe-uninitialized	src/scenery.cpp	1
 gcc-Wmaybe-uninitialized	src/tiles.cpp	2
 gcc-Wmaybe-uninitialized	src/unit.h	1
 gcc-Wmaybe-uninitialized	src/vehicle.h	2
 gcc-Wmaybe-uninitialized	src/vehicleroom.cpp	2
 gcc-Wmultichar	src/console.cpp	1
 gcc-Wnarrowing	port/harness/harness.cpp	2
-gcc-Wnarrowing	port/harness/play/frames.cpp	1
 gcc-Wnarrowing	port/harness/play/input.cpp	2
 gcc-Wsequence-point	src/scriptregister.cpp	2
 gcc-Wsign-compare	port/harness/device.cpp	2
 gcc-Wsign-compare	port/harness/netgame.cpp	1
 gcc-Wstringop-overflow	port/net/session.cpp	1
-gcc-Wstringop-overflow	src/aibuild.cpp	1
 gcc-Wstringop-overflow	src/array.h	2
 gcc-Wstringop-overflow	src/index.cpp	4
 gcc-Wstringop-overflow	src/texturekeep.cpp	1
@@ -352,9 +344,8 @@ gcc-Wtype-limits	src/console.cpp	1
 gcc-Wtype-limits	src/looks.cpp	1
 gcc-Wtype-limits	src/maps.cpp	1
 gcc-Wtype-limits	src/widgets.cpp	2
-gcc-Wuninitialized	src/level.h	10
+gcc-Wuninitialized	src/level.h	6
 gcc-Wuninitialized	src/scriptregister.cpp	2
-gcc-Wuninitialized	src/weather.cpp	1
 gcc-Wunused-but-set-parameter	src/pages.h	1
 gcc-Wunused-but-set-parameter	src/widgets.cpp	1
 gcc-Wunused-but-set-variable	src/array.h	1
@@ -365,7 +356,6 @@ gcc-Wunused-but-set-variable	src/research.h	1
 gcc-Wunused-but-set-variable	src/statistics.cpp	1
 gcc-Wunused-result	port/platform/tests/steam.cpp	1
 gcc-Wunused-result	port/tests/turns/main.cpp	1
-gcc-Wunused-result	src/opengl.cpp	1
 gcc-Wunused-variable	src/levelstatics.cpp	1
 gcc-Wunused-variable	src/mapobject.cpp	1
 gcc-Wunused-variable	src/pageitems.cpp	2

@@ -203,7 +203,7 @@ the plan and the decisions.
       and for whoever has no Vulkan. Any resolution, widescreen (an
       RTS camera mostly just shows more), and the UI scaled.
       Checked against the original's own frames, their GL calls and
-      pictures (`tools/frames.py`, docs/REPLAY.md, "Frames").
+      pictures (`tools/frames.py`, docs/REPLAY.md, "Pictures").
 - [ ] **Sound and music**: SDL3 audio with our own mixer for what
       DirectSound did. The MP2 music through minimp3 (Layer II included)
       in place of ACM.

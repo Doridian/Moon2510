@@ -23,7 +23,7 @@
 // E2150_INPUT_LIVE, set: where the file ends the game waits for more to be
 // added to it, and says so in the log.
 #include <windows.h>
-#include "frames.h"
+#include "pins.h"
 #include "input.h"
 #include "orders.h"
 #include "recording.h"
@@ -340,7 +340,7 @@ void input_after_tick()
         return;
     if (!g_active) {
         g_shortest_frame_interval = 0;
-        g_draw_distance = 1000.0f;      // as frames_before_tick has it
+        g_draw_distance = 1000.0f;      // as pins_before_tick has it
         g_mouse_position = 512 * 8;     // the middle of the screen, away from its edges
         g_mouse_position_y = 384 * 8;
         g_active = true;

@@ -23,6 +23,8 @@ void write_options(const Options &now, const Options &before);  // those that ar
 void use_options(const Options &options);
 // Vulkan only on a graphics card, not one that a program plays: OpenGL draws then
 void need_card(bool needed);
+// Nothing is drawn at all, for a test whose pictures nobody asks for: before the renderer starts
+void draw_nothing();
 // How many samples a pixel the picture has, if that's fewer than it was to have: 1 for
 // none at all. 0: as many, or Vulkan doesn't draw
 int most_samples();

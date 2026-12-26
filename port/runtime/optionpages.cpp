@@ -33,13 +33,14 @@ using platform::WindowSize;
 static void make_display_page(Template &page)
 {
     enum { WIDTH = 434, LEFT = 16, BOX = 190, BOX_WIDTH = 224, DROPS = 0x210003 };
-    enum { BOX_HEIGHT = 16, LINE = 11, LONG = 110 };
-    // A list that has no room below its box goes above it, under the boxes there: each is as high as its lines
+    enum { BOX_AND_FRAME = 21, LINE = 11, LONG = 110 };
+    // A list that has no room below its box goes above it, under the boxes there: each is as high as its
+    // lines and its frame. A pixel less, and it wants a scroll bar, which has no room in one of two lines
     static const struct { int id, top, height; const char *label; } choices[] = {
-        {TEXTURE_DETAIL, 191, BOX_HEIGHT + 2 * LINE, "Texture detail"},
-        {TEXTURE_FILTERING, 168, BOX_HEIGHT + 5 * LINE, "Texture filtering"},
-        {ANTI_ALIASING, 145, BOX_HEIGHT + 4 * LINE, "Anti-aliasing"},
-        {RENDERER, 122, BOX_HEIGHT + 2 * LINE, "translateDialogRenderer"},
+        {TEXTURE_DETAIL, 191, BOX_AND_FRAME + 2 * LINE, "Texture detail"},
+        {TEXTURE_FILTERING, 168, BOX_AND_FRAME + 5 * LINE, "Texture filtering"},
+        {ANTI_ALIASING, 145, BOX_AND_FRAME + 4 * LINE, "Anti-aliasing"},
+        {RENDERER, 122, BOX_AND_FRAME + 2 * LINE, "translateDialogRenderer"},
         {FRAME_LIMIT, 68, LONG, "Frame rate limit"},
         {RESOLUTION, 24, LONG, "Resolution"},
     };

@@ -6,9 +6,10 @@
 #include <string.h>
 #include <time.h>
 #include "../platform/clock.h"
+#include "../render/options.h"
 #include "states.h"
 #include "windows_more.h"
-#include "play/frames.h"
+#include "play/pins.h"
 #include "play/input.h"
 #include "play/orders.h"
 #include "play/recording.h"
@@ -137,7 +138,7 @@ static void install()
     const char *recording = recording_install();
     if (recording)
         say(recording);
-    frames_install();
+    pins_install();
     const char *input = input_install();
     if (input)
         say(input);
@@ -259,13 +260,16 @@ extern "C" int __wrap_tick_world(unsigned flags)
 
 // Before WinMain. E2150_SPEED: the game's time so many times as fast
 // (port/harness/play/), but not what it sleeps, which holds it to some 25 ticks a second;
-// MOON_CLOCK: the clock and the sleeps, too
+// MOON_CLOCK: the clock and the sleeps, too. MOON_DRAW_NOTHING=1: no pictures at all
+// (port/render/nothing.cpp)
 extern bool moon_mouse_counts;          // port/platform/game_input.cpp
 
 extern "C" void moon_harness_start()
 {
     if (const char *times = getenv("MOON_CLOCK"))
         platform::clock_speed(atoi(times));
+    if (getenv("MOON_DRAW_NOTHING"))
+        render::draw_nothing();
     install();
     moon_mouse_counts = true;           // tools/replay.py's motions are the original's
     log_file();                         // there from the start: tools/replay.py reads it

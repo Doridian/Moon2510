@@ -1,14 +1,7 @@
 #!/usr/bin/env python3
-"""Frames of the recorded games (docs/REPLAY.md, "Frames"): the OpenGL calls of
-chosen ones, and pictures of them. tools/port_replay.py --frames and --pictures
-make them; this reads and compares them.
+"""The scenes of the recorded games (docs/REPLAY.md, "Pictures"), and pictures
+of them compared. tools/port_replay.py --pictures makes them.
 
-  frames.py show FILE [-v]
-                    a frame's header and its calls counted; -v: each record
-  frames.py diff A B [-n N]
-                    two frames (.gl), or every frame in two directories:
-                    what differs in their state, their calls and batches in
-                    order, and their pictures. 1 if any does
   frames.py pictures A B [--near N]
                     two directories of port_replay.py --pictures: for each
                     scene's picture how many pixels differ, how many by more
@@ -17,12 +10,7 @@ make them; this reads and compares them.
                     trace isn't, a picture is missing, or a pixel differs by
                     more than N (default 0)
 
-A .gl file holds the state as the frame started, then its calls in order,
-with their arguments; a glBegin to its glEnd is one record, a batch, with
-hashes of its vertices and of its texture's images (port/harness/play/frames.h). Textures
-are named by those hashes, so two runs that number them differently agree.
-Nothing of a texture is in the file; the picture is the game's, though, so
-these files stay in build/ or scratch/.
+The pictures are the game's: they stay in build/ or scratch/.
 """
 from __future__ import annotations
 
@@ -31,142 +19,22 @@ import operator
 import struct
 import sys
 from collections import Counter
-from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import replay  # noqa: E402
 
-MAGIC = b"E2GL"
-VERSION = 1
-HEADER = struct.Struct("<4sIIIIIIIQ5fiII")      # port/harness/play/frames.h: FrameHeader
-BATCH = struct.Struct("<IIIIII3f3f")            # BatchRecord
-RECORD = struct.Struct("<HH")
-STATE_RECORD, BATCH_RECORD = 0xFFFE, 0xFFFF
-PINS = {1: "clock", 2: "pace", 4: "sse"}
-FIRST_TICK = 6145                               # the skirmish's first world tick
 TICKS = "6200,6600,7000,7400,7900"
-# over our base (port/harness/play/frames.cpp, E2150_CAMERA)
+FIRST_TICK = 6145                               # the skirmish's first world tick
+# over our base (port/harness/play/pins.cpp, E2150_CAMERA)
 CAMERA = "24,96,14,0,20"
-
-ENUMS = {
-    0x0B00: "CURRENT_COLOR", 0x0B44: "CULL_FACE", 0x0B50: "LIGHTING", 0x0B54: "SHADE_MODEL",
-    0x0B57: "COLOR_MATERIAL", 0x0B60: "FOG", 0x0B62: "FOG_DENSITY", 0x0B63: "FOG_START",
-    0x0B64: "FOG_END", 0x0B65: "FOG_MODE", 0x0B66: "FOG_COLOR", 0x0B71: "DEPTH_TEST",
-    0x0B72: "DEPTH_WRITEMASK", 0x0B73: "DEPTH_CLEAR_VALUE", 0x0B74: "DEPTH_FUNC",
-    0x0B90: "STENCIL_TEST", 0x0BA0: "MATRIX_MODE", 0x0BA2: "VIEWPORT",
-    0x0BA6: "MODELVIEW_MATRIX", 0x0BA7: "PROJECTION_MATRIX", 0x0BC0: "ALPHA_TEST",
-    0x0BD0: "DITHER", 0x0BE0: "BLEND_DST", 0x0BE1: "BLEND_SRC", 0x0BE2: "BLEND",
-    0x0C11: "SCISSOR_TEST", 0x0DE1: "TEXTURE_2D", 0x2200: "TEXTURE_ENV_MODE",
-    0x2300: "TEXTURE_ENV", 0x2800: "TEXTURE_MAG_FILTER", 0x2801: "TEXTURE_MIN_FILTER",
-    0x2802: "TEXTURE_WRAP_S", 0x2803: "TEXTURE_WRAP_T",
-}
-MODES = ("POINTS", "LINES", "LINE_LOOP", "LINE_STRIP", "TRIANGLES", "TRIANGLE_STRIP",
-         "TRIANGLE_FAN", "QUADS", "QUAD_STRIP", "POLYGON")
-# The calls whose arguments aren't all enums, integers or hashes
-FLOATS = {"glClearColor": 0, "glColor3f": 0, "glColor4f": 0, "glTexCoord2f": 0, "glVertex3f": 0,
-          "glTexEnvf": 2, "glTexParameterf": 2}     # from this argument on
-DOUBLES = {"glOrtho", "glClearDepth"}
-
-
-class Batch(NamedTuple):
-    """glBegin to glEnd (port/harness/play/frames.h, BatchRecord)."""
-    mode: int
-    vertices: int
-    texture: int        # the bound texture's images' hash, 0 for none known
-    positions: int      # hashes over its vertices'
-    colors: int
-    texcoords: int
-    low: tuple[float, float, float]     # the corners of the box around them, in pixels
-    high: tuple[float, float, float]    # (z the depth)
-
-    def __str__(self) -> str:
-        mode = MODES[self.mode] if self.mode < len(MODES) else f"{self.mode:#x}"
-        return (f"{mode} {self.vertices} vertices {self.positions:08x} colours {self.colors:08x}"
-                f" texcoords {self.texcoords:08x} texture {self.texture:08x} in"
-                f" {self.low[0]:.1f},{self.low[1]:.1f}-{self.high[0]:.1f},{self.high[1]:.1f}")
-
-
-class Call(NamedTuple):
-    name: str
-    words: tuple[int, ...]      # its arguments' DWORDs, a pointer's the hash of what's there
-
-    def __str__(self) -> str:
-        if self.name in DOUBLES:
-            d = struct.pack(f"<{len(self.words)}I", *self.words)
-            args = [f"{v:g}" for v in struct.unpack(f"<{len(self.words) // 2}d", d)]
-        else:
-            first = FLOATS.get(self.name, len(self.words))
-            args = [f"{as_float(w):g}" if i >= first else ENUMS.get(w, f"{w:#x}")
-                    for i, w in enumerate(self.words)]
-        return f"{self.name}({', '.join(args)})"
-
-
-Record = Batch | Call
-
-
-class Frame(NamedTuple):
-    path: Path
-    tick: int           # the world tick it shows
-    frame: int          # frames since the first world tick
-    ticks: int          # ticks since it
-    width: int
-    height: int
-    pins: int
-    clock: int          # the game's clock as it started
-    camera: tuple[float, ...]
-    level: int
-    state: dict[str, str]
-    records: list[Record]
-
-
-def as_float(word: int) -> float:
-    return struct.unpack("<f", struct.pack("<I", word))[0]
-
-
-def state_value(kind: int, words: tuple[int, ...]) -> str:
-    return " ".join(f"{as_float(w):g}" if kind == 2 else f"{w:#x}" for w in words)
-
-
-def load(path: Path) -> Frame:
-    d = path.read_bytes()
-    if len(d) < HEADER.size or d[:4] != MAGIC:
-        raise SystemExit(f"frames: {path}: not a frame")
-    h = HEADER.unpack_from(d)
-    if h[1] != VERSION:
-        raise SystemExit(f"frames: {path}: version {h[1]}, not {VERSION}")
-    at = HEADER.size + h[16]
-    names = [n.decode("ascii") for n in d[HEADER.size:at].split(b"\0")[:h[15]]]
-    state: dict[str, str] = {}
-    records: list[Record] = []
-    while at < len(d):
-        what, count = RECORD.unpack_from(d, at)
-        at += RECORD.size
-        words: tuple[int, ...] = struct.unpack_from(f"<{count}I", d, at)
-        if what == STATE_RECORD:
-            state[ENUMS.get(words[1], f"{words[1]:#x}")] = state_value(words[0], words[2:])
-        elif what == BATCH_RECORD:
-            b = BATCH.unpack_from(d, at)
-            records.append(Batch(*b[:6], b[6:9], b[9:12]))
-        else:
-            records.append(Call(names[what], words))
-        at += 4 * count
-    return Frame(path, *h[2:9], camera=h[9:14], level=h[14], state=state, records=records)
-
-
-def comparable(r: Record) -> Record:
-    """A record without what only names a thing in its own run: a texture's
-    number (what's in it is in the batches that use it)."""
-    if isinstance(r, Call) and r.name in ("glBindTexture", "glDeleteTextures"):
-        return Call(r.name, (r.words[0], int(r.words[1] != 0)))
-    return r
 
 
 # --- pictures -------------------------------------------------------------------
 
 def bmp_rows(path: Path) -> tuple[int, int, bytes]:
-    """A 24-bit .bmp as port/harness/play/frames.cpp writes it: width, height, pixels
+    """A 24-bit .bmp as port/harness/pictures.cpp writes it: width, height, pixels
     (blue, green, red; the bottom row first; no padding between rows)."""
     d = path.read_bytes()
     start, = struct.unpack_from("<I", d, 10)
@@ -178,35 +46,8 @@ def bmp_rows(path: Path) -> tuple[int, int, bytes]:
                                    for y in range(height))
 
 
-def diff_pictures(a: Path, b: Path) -> list[str]:
-    if not a.exists() or not b.exists():
-        return [f"picture: {(b if a.exists() else a).name} is missing in one"]
-    wa, ha, pa = bmp_rows(a)
-    wb, hb, pb = bmp_rows(b)
-    if (wa, ha) != (wb, hb):
-        return [f"picture: {wa}x{ha} / {wb}x{hb}"]
-    if pa == pb:
-        return []
-    worst = count = total = 0
-    x0, y0, x1, y1 = wa, ha, -1, -1
-    row = wa * 3
-    for y in range(ha):
-        ra, rb = pa[y * row:(y + 1) * row], pb[y * row:(y + 1) * row]
-        if ra == rb:
-            continue
-        for x in range(wa):
-            pxa, pxb = ra[x * 3:x * 3 + 3], rb[x * 3:x * 3 + 3]
-            if pxa != pxb:
-                d = max(abs(u - v) for u, v in zip(pxa, pxb))
-                worst, total, count = max(worst, d), total + d, count + 1
-                top = ha - 1 - y
-                x0, y0, x1, y1 = min(x0, x), min(y0, top), max(x1, x), max(y1, top)
-    return [f"picture: {count} of {wa * ha} pixels ({100 * count / (wa * ha):.3f}%) differ, by"
-            f" {total / count:.1f} of 255 on average and {worst} at most, in {x0},{y0}-{x1},{y1}"]
-
-
 def cmd_pictures(args: argparse.Namespace) -> int:
-    """What two renderers, or two builds, make of the same scenes."""
+    """What two builds make of the same scenes."""
     a, b = Path(args.a), Path(args.b)
     scenes = sorted({d.name for top in (a, b) for d in top.iterdir() if d.is_dir()})
     bad = False
@@ -241,108 +82,6 @@ def cmd_pictures(args: argparse.Namespace) -> int:
                   + " and ".join(f"{len(d) / 1e6:.1f}" for d in found) + " MB")
             bad |= not same
     return int(bad)
-
-
-# --- comparing ------------------------------------------------------------------
-
-def diff_frames(a: Frame, b: Frame, limit: int) -> tuple[list[str], list[str]]:
-    """What differs between two frames, and what about them is only worth
-    knowing (their place in the run)."""
-    out: list[str] = []
-    notes: list[str] = []
-    for f in ("frame", "ticks", "pins", "clock"):
-        if getattr(a, f) != getattr(b, f):
-            notes.append(f"{f}: {getattr(a, f)} / {getattr(b, f)}")
-    for f in ("tick", "width", "height", "camera", "level"):
-        if getattr(a, f) != getattr(b, f):
-            out.append(f"{f}: {getattr(a, f)} / {getattr(b, f)}")
-    out += [f"state {k}: {a.state.get(k)} / {b.state.get(k)}" for k in a.state | b.state
-            if a.state.get(k) != b.state.get(k)]
-    ra, rb = [comparable(r) for r in a.records], [comparable(r) for r in b.records]
-    if ra != rb:
-        first = next((i for i, (x, y) in enumerate(zip(ra, rb)) if x != y), min(len(ra), len(rb)))
-        ca, cb = Counter(ra), Counter(rb)
-        only_a, only_b = ca - cb, cb - ca
-        out.append(f"records: {len(ra)} / {len(rb)}, the first difference at {first};"
-                   f" in one only, wherever: {only_a.total()} / {only_b.total()}"
-                   + ("" if only_a or only_b else " (another order)"))
-        for side, only, records in (("<", only_a, ra), (">", only_b, rb)):
-            left = Counter(only)
-            shown = 0
-            for i, r in enumerate(records):
-                if left[r] > 0 and shown < limit:
-                    left[r] -= 1
-                    shown += 1
-                    out.append(f"  {side} {i}: {r}")
-        out += what_differs(only_a, only_b)
-    return out, notes
-
-
-def what_differs(only_a: Counter[Record], only_b: Counter[Record]) -> list[str]:
-    """Of the batches in one frame only, how many have the same vertices in
-    the other, and so differ in something else."""
-    a = [r for r in only_a.elements() if isinstance(r, Batch)]
-    b = [r for r in only_b.elements() if isinstance(r, Batch)]
-    out: list[str] = []
-    keys: tuple[tuple[str, Callable[[Batch], tuple[int, int]]], ...] = (
-        ("vertices", lambda r: (r.vertices, r.positions)),
-        ("colours", lambda r: (r.vertices, r.colors)),
-        ("texture and texture coordinates", lambda r: (r.texture, r.texcoords)))
-    for what, key in keys:
-        same = (Counter(key(r) for r in a) & Counter(key(r) for r in b)).total()
-        if a and b:
-            out.append(f"  of those batches ({len(a)} / {len(b)}), {same} have a batch with the"
-                       f" same {what} in the other")
-    return out
-
-
-def frames_in(path: Path) -> dict[int, Path]:
-    return {int(p.stem): p for p in path.glob("*.gl") if p.stem.isdigit()}
-
-
-def cmd_diff(args: argparse.Namespace) -> int:
-    a, b = Path(args.a), Path(args.b)
-    if a.is_dir() != b.is_dir():
-        raise SystemExit("frames: two frames, or two directories")
-    if a.is_dir():
-        fa, fb = frames_in(a), frames_in(b)
-        missing = sorted(set(fa) ^ set(fb))
-        if missing or not fa:
-            print(f"frames: in one only: {', '.join(map(str, missing)) or 'none in either'}")
-        pairs = [(fa[t], fb[t]) for t in sorted(set(fa) & set(fb))]
-        bad = bool(missing) or not fa
-    else:
-        pairs, bad = [(a, b)], False
-    for pa, pb in pairs:
-        x, y = load(pa), load(pb)
-        what, notes = diff_frames(x, y, args.n)
-        what += diff_pictures(pa.with_suffix(".bmp"), pb.with_suffix(".bmp"))
-        bad = bad or bool(what)
-        print(f"frames: tick {x.tick}: " + ("differ" if what else
-              f"the same {len(x.records)} records and picture"))
-        for line in what:
-            print(f"  {line}")
-        if notes:
-            print(f"  (its place in the run: {'; '.join(notes)})")
-    return int(bad)
-
-
-def cmd_show(args: argparse.Namespace) -> int:
-    f = load(Path(args.file))
-    pins = ",".join(n for bit, n in PINS.items() if f.pins & bit) or "none"
-    batches = [r for r in f.records if isinstance(r, Batch)]
-    print(f"{f.path}: world tick {f.tick}, frame {f.frame} of {f.ticks} ticks, {f.width}x{f.height},"
-          f" pinned: {pins}\ncamera {' '.join(f'{v:g}' for v in f.camera)} in level {f.level}\n"
-          f"{len(f.records)} records; {len(batches)} batches, {sum(b.vertices for b in batches)}"
-          f" vertices, {len({b.texture for b in batches})} textures")
-    for k, v in f.state.items():
-        print(f"  {k} {v}")
-    calls = Counter(r.name for r in f.records if isinstance(r, Call))
-    print("  " + ", ".join(f"{n} {c}" for n, c in calls.most_common()))
-    if args.v:
-        for i, r in enumerate(f.records):
-            print(f"{i}: {r}")
-    return 0
 
 
 # --- the scenes ------------------------------------------------------------------
@@ -380,19 +119,12 @@ def load_scene(name: str | None) -> Scene:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("show")
-    s.add_argument("file")
-    s.add_argument("-v", action="store_true")
-    s = sub.add_parser("diff")
-    s.add_argument("a")
-    s.add_argument("b")
-    s.add_argument("-n", type=int, default=4)
     s = sub.add_parser("pictures")
     s.add_argument("a")
     s.add_argument("b")
     s.add_argument("--near", type=int, default=0, metavar="N")
     args = ap.parse_args()
-    return {"pictures": cmd_pictures, "show": cmd_show, "diff": cmd_diff}[args.cmd](args)
+    return cmd_pictures(args)
 
 
 if __name__ == "__main__":
