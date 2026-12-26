@@ -183,6 +183,7 @@ void moon_show();                       // only by this
 void moon_tell_given_up();              // a save that failed
 void moon_net_frame();                  // port/net/: a network game's connection
 void moon_turns_frame();                // port/runtime/: what its thread leaves to be shown
+void moon_display_frame();              // port/runtime/: other settings of the display
 #endif
 
 // The frames drawn until the window's quit: not faster than the shortest
@@ -207,6 +208,7 @@ extern "C" void run_frames()
         moon_tell_given_up();
         moon_net_frame();
         moon_turns_frame();
+        moon_display_frame();
 #endif
         move_pushed_cameras();
 #ifdef PORT

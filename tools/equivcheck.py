@@ -1084,6 +1084,7 @@ class Loaded:
         self.code: list[tuple[int, bytes]] = []
         self.text: list[tuple[int, int]] = []
         self.items: list[int] = []              # where each thing in its data starts, and its data ends
+        self.away: list[int] = []               # places that say how far it is to something outside
         self.own: list[tuple[int, tuple[int, int], int]] = []   # (a place, what of its own it refers to, + this)
         next_at = first
         work = [found[0].sec]
@@ -1122,6 +1123,8 @@ class Loaded:
                     v = 0
                 else:
                     raise CantRun(f"no address for {s.name}")
+                if typ == REL32 and not OURS[0] <= v < OURS[1]:
+                    self.away.append(at + off)
                 old = struct.unpack_from("<I", data, off)[0]
                 v = v + old - (at + off + 4 if typ == REL32 else 0)
                 struct.pack_into("<I", data, off, v & M32)
