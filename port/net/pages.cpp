@@ -21,6 +21,7 @@
 #include "../../src/turns.h"
 #include "../platform/windows_objects.h"
 #include "../runtime/template.h"
+#include "../runtime/modspage.h"
 #include "../runtime/optionpages.h"
 
 extern "C" Dialog *g_main_menu_dialog;
@@ -145,21 +146,24 @@ static void make_host_page(Template &page, const WCHAR *original, unsigned size)
     page.words[OF_COUNT] += 3;
 }
 
-// The original's, with a button for the options, which it has only in a game. The
-// one that ends the game goes down for it
+// The original's, with a button for the mods and one for the options, which it has only
+// in a game. The one that ends the game goes down for them, and the page is a row longer
 static void make_main_menu(Template &page, const WCHAR *original, unsigned size)
 {
-    enum { END = 0x10a };
+    enum { END = 0x10a, ROW = 25 };
     page.words.assign(original, original + size / 2);
-    int bottom = page.words[OF_HEIGHT];
+    moon_menu_left = page.words[OF_TOP - 1];
+    moon_menu_top = page.words[OF_TOP];
     size_t place = place_in(page.words, END);
     if (!place)
         return;
+    int bottom = page.words[OF_HEIGHT] += ROW;
     int left = page.words[place], width = page.words[place + 2], height = page.words[place + 3];
     page.words[place + 1] = (WCHAR)(bottom - height);
-    page.add_control(BUTTON, REACHED_BY_KEYS, MENU_OPTIONS, left, bottom - height - 25, width, height,
+    page.add_control(BUTTON, REACHED_BY_KEYS, MENU_MODS, left, bottom - height - 2 * ROW, width, height, "M&ods");
+    page.add_control(BUTTON, REACHED_BY_KEYS, MENU_OPTIONS, left, bottom - height - ROW, width, height,
                      "translateMenuOptions");
-    page.words[OF_COUNT]++;
+    page.words[OF_COUNT] += 2;
 }
 
 const void *moon_page_template(const char *name, const void *original, unsigned size)
@@ -167,7 +171,7 @@ const void *moon_page_template(const char *name, const void *original, unsigned 
     static Template network, host, menu;
     const WCHAR *words = (const WCHAR *)original;
     if ((uintptr_t)name >> 16 == 0)         // (a number, as a briefing's page has)
-        return moon_option_template((int)(uintptr_t)name, original);
+        return moon_mods_template((int)(uintptr_t)name, moon_option_template((int)(uintptr_t)name, original));
     if (size < 2 * OF_REST || words[1] != 0xffff)
         return original;
     if (!strcasecmp(name, "DIALOG84") || !strcasecmp(name, "DIALOG85")) {

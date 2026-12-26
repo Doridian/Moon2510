@@ -833,6 +833,8 @@ extern "C" int make_delayed_object(int entry, int x, int y, int layer, int numbe
     return 1;
 }
 
+enum { ARTEFACT_KIND = 0x1020201 };     // src/artefact.h
+
 extern "C" int make_delayed_object_by_name(const char *name, int x, int y, int layer, int number,
                                      int message, int player)
 {
@@ -840,6 +842,10 @@ extern "C" int make_delayed_object_by_name(const char *name, int x, int y, int l
         return 0;
     int entry = g_parameters.find_entry(name);
     if (entry == -1)
+        return 0;
+    // Another kind has no room for what's set. The game's scripts name no other
+    if ((g_parameters.groups.elements[entry >> 16].entry((WORD)entry)->values[0].word & ARTEFACT_KIND)
+        != ARTEFACT_KIND)
         return 0;
     return make_delayed_object(entry, x, y, layer, number, message, player);
 }

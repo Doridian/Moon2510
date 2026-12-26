@@ -13,6 +13,7 @@
 extern "C" const WCHAR *kept_text(const char *key);                 // a text by its key
 extern "C" const WCHAR g_nameless_script_title[];
 extern "C" void set_script_state_stream(Stream *stream);            // the stream of the helpers
+extern "C" Stream *g_script_state_stream;
 extern "C" RunningScript *make_empty_script_copy(unsigned size);
 extern "C" int write_held_object(Stream *stream, ScriptReference *script);
 extern "C" void read_script_reference(Stream *stream, ScriptReference *script);
@@ -186,54 +187,72 @@ int LinkedScriptImage::read_file(const GUID &id)
     return read;
 }
 
+// The port takes only an image whose counts are possible and whose places are
+// in it (script_image_sound, port/runtime/scripts.cpp): a player's mod can
+// have an empty or a damaged one
+#define READ_COUNT(count) \
+    count = 0; \
+    stream->read(&count, 4); \
+    if ((unsigned)count > LARGEST_SCRIPT_BLOCK) \
+        return 0
+#define NOTHING_READ = 0
+// The game asks for a slot or an event without looking how many this kind of
+// script has: room for the most there are, empty
+enum { MOST_HANDLERS = 139, MOST_EVENTS = 22 };
+#define ROOM_FOR(array, most) array.set_size(most, -1, 1)
+
 // The next block's count, which the array gets as its size when there's any,
 // and its elements
 int LinkedScriptImage::read_image(Stream *stream)
 {
-    int magic;
+    int magic NOTHING_READ;
     stream->read(&magic, 4);
     if (magic != IMAGE_MAGIC)
         return 0;
-    int version;
+    int version NOTHING_READ;
     stream->read(&version, 4);
     if (version != IMAGE_VERSION)
         return 0;
     stream->read(&variables_size, 4);
     int count;
-    stream->read(&count, 4);
+    READ_COUNT(count);
     if (count) {
         array_set_size(&data, count);
         stream->read(data.elements, count);
     }
-    stream->read(&count, 4);
+    READ_COUNT(count);
     if (count) {
         array_set_size(&string_relocations, count);
         stream->read(string_relocations.elements, count * sizeof *string_relocations.elements);
     }
-    stream->read(&count, 4);
+    READ_COUNT(count);
     if (count) {
         native_calls.set_size(count, -1, 1);
         stream->read(native_calls.elements, count * sizeof *native_calls.elements);
     }
-    stream->read(&count, 4);
+    READ_COUNT(count);
     if (count) {
         states.set_size(count, -1, 1);
         stream->read(states.elements, count * sizeof *states.elements);
     }
-    stream->read(&count, 4);
+    READ_COUNT(count);
+    ROOM_FOR(handlers, MOST_HANDLERS);
     handlers.set_size(count, -1, 1);
     int i;
     for (i = 0; i < count; i++)
         stream->read(&handlers.elements[i], sizeof *handlers.elements);
-    stream->read(&count, 4);
+    READ_COUNT(count);
+    ROOM_FOR(events, MOST_EVENTS);
     events.set_size(count, -1, 1);
     for (i = 0; i < count; i++)
         stream->read(&events.elements[i], sizeof *events.elements);
-    stream->read(&count, 4);
+    READ_COUNT(count);
     if (count) {
         code.set_size(count, -1, 1);
         stream->read(code.elements, count);
     }
+    if (!script_image_sound(this))
+        return 0;
     return 1;
 }
 
@@ -413,8 +432,12 @@ extern "C" int read_running_script(Stream *stream, RunningScript **copy,
     read_script_reference(stream, &(*copy)->script);
     stream->read_number((*copy)->wait_ticks);
     (*copy)->owner = owner;
+    // Only while it's read, as a script can ask for it at any time. What one holds can
+    // have a script of its own, which is read meanwhile
+    Stream *before = g_script_state_stream;
     set_script_state_stream(stream);
     call_script_handler(*copy, 1);
+    set_script_state_stream(before);
     return 1;
 }
 
@@ -425,8 +448,10 @@ extern "C" int write_running_script(Stream *stream, RunningScript *copy)
         stream->write_number(copy->script.get_script()->get_variables_size());
         write_held_object(stream, &copy->script);
         stream->write_number(copy->wait_ticks);
+        Stream *before = g_script_state_stream;
         set_script_state_stream(stream);
         call_script_handler(copy, 1);
+        set_script_state_stream(before);
     }
     return 1;
 }

@@ -711,6 +711,10 @@ STATIC_TEXT(g_save_load_error_missing_file_message_text, destruct_save_load_erro
 STATIC_TEXT(g_save_load_error_version_message_in_savedialog_1_text,
             destruct_save_load_error_version_message_in_savedialog_1_text)
 
+// Whether a saved game was played with other mods than there are now
+// (port/runtime/modspage.cpp): 0 if not, 1 if it's said that it can't be loaded, 2 if it's asked
+int moon_ask_about_mods(const char *file, int is_wrong, int *answer);
+
 void FilesDialog::load_chosen()
 {
     if (is_loading != 1)
@@ -720,6 +724,17 @@ void FilesDialog::load_chosen()
         return;
     START_STATIC(g_missing_land_name, g_load_chosen_statics, 1, destruct_missing_land_name)
     BYTE wrong = check_saved_game(file_names.at(index).buffer->text, &g_missing_land_name);
+    if (int mods = moon_ask_about_mods(file_names.at(index).buffer->text, wrong, &g_save_question_answer)) {
+        if (mods == 2) {                // a yes loads it, as with another land
+            is_new_file = 1;
+            file_to_load.release();
+            file_to_load.buffer = file_names.at(index).buffer;
+            file_to_load.buffer->references++;
+            asked_entry = index;
+            question = 3;
+        }
+        return;
+    }
     if (!wrong) {
         is_new_file = 0;
         file_to_load.release();

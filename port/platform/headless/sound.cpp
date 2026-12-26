@@ -38,7 +38,7 @@ void update_sound()
         return;
     int64_t due = (clock_now() - sound_start) * sound_rate / CLOCK_RATE;
     sound_done = std::max(sound_done, due - sound_rate);
-    std::vector<int16_t> block(2 * 1024);
+    std::vector<float> block(2 * 1024);
     while (sound_done < due) {
         int frames = (int)std::min<int64_t>(due - sound_done, 1024);
         give_sound(give_argument, block.data(), frames);

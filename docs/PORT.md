@@ -151,7 +151,9 @@ says which).
   number, 20 to 240, 0 the monitor's again; 20 are the original's own frames. How
   it's done is below ("The frames between").
 - Sound goes to the default device, by SDL3 (`SDL_AUDIO_DRIVER` names another way
-  to it). Without a device the game is silent.
+  to it). Without a device the game is silent. WAV files in the directory
+  `Sounds` of the player's directory are heard in place of the game's ("Sounds of
+  the player's own").
 - What isn't there yet is said, and the game goes on: films are skipped, and a function that
   isn't written is a line of the log ("gone on without") and gives 0.
   `MOON_GO_ON=0` ends the program there instead, as the replay does.
@@ -161,7 +163,8 @@ says which).
 - For tests: `MOON_PACE=10` says the frames and ticks a second every ten
   seconds, `MOON_BETWEEN=2` draws as many frames between whatever the clock
   says, `MOON_FRAME_LOG=FILE` writes where the windows, the pointer, the camera,
-  vehicles and shots were drawn in each frame, `MOON_SOUND_COPY=FILE` keeps what the mixer gave the device.
+  vehicles and shots were drawn in each frame, `MOON_SOUND_COPY=FILE` keeps what the mixer gave the device (left and
+  right by turns, floats of 32 bits, 48000 of each a second).
 
 ## The frames between
 
@@ -204,6 +207,42 @@ port draws the others, and all of them, the counted ones too, show things on the
 - **What stays at 20 a second or less**: pictures that are few by themselves (the water has
   5 a second, animated buttons, the cursor), the shaking of the view, the globe before a
   mission, and what flashes or blinks.
+
+### Mods
+
+A mod is a `.wd` archive or a folder in the directory `mods` of the player's
+(`~/.local/share/moon2510-player/mods`). The page "Mods" of the main menu
+(`port/runtime/modspage.cpp`) switches them on and off and puts them into an
+order. The choice is in the settings, and counts from the next start on, as the
+game fills its index then.
+
+- A file of a mod takes the place of the game's of that name, and of those of
+  mods before it, whatever the dates are (`port/runtime/mods.cpp`,
+  `moon_stamp`). Within one mod the newer file wins, as in the original. Names
+  in a folder count from the folder: `mods/X/Scripts/...` is `Scripts\...`.
+- What the game's index couldn't take in is refused (`port/runtime/archivecheck.cpp`):
+  an archive that's damaged, empty or no archive, a name of more than 120
+  characters, a path of more than 240, a file that says another archive has it.
+  The mod is never on then, and the page and the log say why. An empty file in a
+  folder is passed over. The same goes for `CustomWDFiles`.
+- Two mods with parameters of the same name (`.par`: units, weapons, research) can't
+  be mixed: the last one's are used, and the page says so.
+- Only the game's kinds of file are taken from a folder. Programs, modules and
+  their settings do nothing.
+- A model that a mod names and nobody has is shown as the game's stand-in, a
+  black box with red edges. The original looks for the stand-in too, but reads it
+  as the wrong kind of file, and making such a unit ends it (`read_mesh_file`,
+  src/meshes.cpp). OperationX has 11 of them without the unofficial patch 2.2.
+- `CustomWDFiles` in the player's directory works as in the original: always
+  on, the newer file wins. The page shows what's there.
+- A mod with scripts, units, models or maps changes the game. The names of
+  those, with a sum over their files, are written after the end of a saved
+  game, where the original's code doesn't look. A game saved with a mod that isn't on isn't loaded, and it's
+  said which one is needed; with another version, or more mods than then, the
+  player is asked first.
+- In a network game the host tells its mods with the sums of the other data
+  (`port/runtime/samegame.cpp`), and who has others is told so and leaves. Mods
+  with only graphics, sounds or texts don't count.
 
 ## The AppImage
 
@@ -636,8 +675,8 @@ up the vehicle: no script of the game's does that.
 
 The scripts' i386 code is read and carried out one instruction at a time
 (`port/runtime/eco_machine.h`, called by `port/runtime/scripts.cpp`): 25
-instructions, whose memory operands are the script's variables and the
-function's frame only. No memory is made executable, and nothing of a script
+instructions, and four that only players' mods have (docs/FORMATS.md, "The code"),
+whose memory operands are the script's variables and the function's frame only. No memory is made executable, and nothing of a script
 is compiled into the port.
 
 A script's cell stays 32 bits. An object in one is a handle ("Addresses in
@@ -648,13 +687,43 @@ gives texts of its own. A function is a place in the code (`ScriptFunction`, the
 1), and every entry from the game goes through `run_script` (`src/script.h`).
 Each native is called by its C++ types: a template makes the call where it's
 registered (`port/runtime/natives.h`). Anything the scripts' compiler doesn't
-make, or that leaves the code, the stack or the variables, ends that call with
-a message that names the script and the place.
+make, or that leaves the code, the stack or the variables, ends that call: the
+log names the script and the place, and the player is told once for each script.
 
 `make eco-c-test` runs every script's every entry through it beside the
 original's code, with the same made-up natives: 190 scripts, 102,624 runs, 3.2
-million native calls, no difference; 79% of the blocks were reached. Scripts
-damaged on purpose haven't been tried.
+million native calls, no difference; 79% of the blocks were reached.
+`tools/eco_machine_test.py` (in `make selftest`) needs nothing of the game: the
+mods' four instructions beside the processor, code that tries to leave its
+stack, and code changed at random, under the compiler's checks.
+
+A script that a mod brings may be damaged or meant to do harm. Its image is
+only taken if its counts, texts, calls and descriptors are in it
+(`script_image_sound`), its code can't leave its own memory, and no native
+starts a program, or writes a file but through the platform's files, which
+change nothing outside the user's directory. Before a native
+is called, its arguments are looked at (`call_native`, `port/runtime/scripts.cpp`):
+
+- an object has to be there still and be of the kind the native's type says
+  (a mission, a player's part, a unit, a group, something on the map), a text
+  one of the script's or one a native gave, a variable the script's own;
+- a script can't give back an object more often than scripts took it, and what
+  keeps a script's variables in a saved game only works while one is saved or
+  loaded;
+- a number that a native uses without looking has to be one it has room for
+  (`port/runtime/nativenumbers.cpp`: a timer, a player, a goal, a text that has
+  to be there).
+
+A call that isn't good ends the script's call with the usual message, and the
+game goes on. A tile that's in no table isn't an error: nothing is done, and
+the script gets a 0. The game's own scripts give no fixed number that's refused.
+
+`MOON_TRY_NATIVES=TICK:RUNS[:NATIVE]` with the harness
+(`port/harness/natives.cpp`) calls every native with arguments by chance in
+copies of a running game, and says which of them ended a copy. What it found
+is where the numbers' rules come from. It isn't a proof: what a native writes a
+little beside its place doesn't always end a program, and what a series of good calls
+can do isn't tried. Mods are for players to trust, like any program.
 
 The natives' numbers are the order VC6 makes them in, the last argument first.
 C++17 makes the first first, so in the port `src/scriptregister.cpp` turns each
@@ -716,6 +785,8 @@ neither SDL nor Windows in them:
 | `settings.h` | the registry's keys and values, the player's in an .ini file |
 | `window.h` | the one window, what's pressed in it, OpenGL's context or the window as another renderer takes it, the clipboard, the choice of a folder |
 | `sound.h`, `track.h` | the device, the mixer of the game's 32 channels, our own reader of the music (MPEG-1 layer II) |
+| `rates.h` | one rate of samples made another |
+| `ownsounds.h` | WAV files read, and the player's own sounds found |
 | `error.h` | message boxes, the log |
 | `png.h` | PNG files read, for the player's own pictures |
 | `font.h` | characters as pictures of one bit a pixel, and their widths |
@@ -748,7 +819,8 @@ How the original behaves is kept, but for these:
 - The device asks for samples from its own thread. The original's own wrote
   some 280 ms ahead, so a sound is heard sooner here. A sound's memory is let
   go of only by the game's threads.
-- Sums too large for 16 bits are limited, not wrapped.
+- All is mixed at 48000 samples a second, as floats ("The sound's quality").
+  Sums that are too large are rounded off, not wrapped.
 - A track that can't be read is logged once, not tried again each time.
 - Closing the window quits, as the game's own way out does; the original
   ignores it. The window doesn't take the front back by force.
@@ -765,6 +837,66 @@ there, cut short everywhere and with each byte changed.
 `make platform-check` builds the layer with its tests (`port/platform/tests/`)
 and runs them, without the game. `game_sound.cpp` needs
 the game to link, so it's only compiled so far.
+
+### The sound's quality
+
+The game's sounds have 22050 samples a second, so nothing above 11 kHz is in
+them, and the original mixes all at that rate or, with files it doesn't come with,
+at 44100. Its music has 44100. Here (`mixer.cpp`, `rates.cpp`):
+
+- **Each sound is brought to 48000 by itself**, with a windowed sinc of 64 samples:
+  up to 10 kHz it's as it was, and images of it above 11.8 kHz are 70 dB down.
+  SDL's own filter, which did this before for the finished mix, lost 1 dB at 9 kHz
+  and 2.7 dB at 10 kHz, and its images at 12 kHz were only 11 dB down.
+- **The music goes from 44100 to 48000 directly.** It was brought down to 22050
+  first, which took away all above 11 kHz.
+- **A sound that's repeated** is read across its seam: what comes after its end is
+  its start, for the filter too.
+- What's quiet isn't rounded to 16 bits any more. The volumes at the game's first
+  start leave the music some 12 of them.
+- 32 sounds at once take 2 to 4 % of a processor.
+
+**How late a sound is heard**: the original writes about 280 ms ahead of what's
+heard. Here a sound begins with the next samples the device asks for: SDL asks for
+1024 at a time, 21 ms, and the system has some of its own besides. Before that come
+up to 50 ms until the tick whose sound it is has been played, as in the original.
+That's counted from the code, not measured at a loudspeaker.
+
+The simulation has no part in any of this: nothing in a tick asks what plays.
+
+### Sounds of the player's own
+
+A WAV file in the directory `Sounds` of the player's directory is heard in place of
+one of the game's. Its name is the sound's own, as the packs have it (`tools/wpk.py info`):
+
+    Sounds/Sht/dz_d.wav      for Sht\dz_d.wav
+
+Case is ignored. The same can be in a directory further down
+(`Sounds/Anything/Sht/...`), so that collections lie side by side: what's in none
+comes first, then the first of them by name. Speech is found like all others.
+
+- One channel (two are made one), 8, 16, 24 or 32 bits or floats of 32, at any usual
+  rate from 8000 to 192000: 48000 is what's put out.
+- It's played as loud as the game's would be, so it should be as loud as that one.
+- A sound that's repeated (engines, rain, wind) goes from its last sample to its
+  first: it has to run on there, and be as long as the game's if it's to keep its beat.
+- The game still reads its own sound and holds it; only the mixer takes its samples
+  from the other one. So nothing that's played can differ, and in a network game each
+  player may have others.
+- What can't be used is said once in `moon2510.log` with the reason, and the game's own
+  is played. `--own-sounds off` leaves them all, for that run.
+
+`port/platform/ownsounds.cpp` finds and reads them; its tests are in `make
+platform-check`. Sounds made from the game's own aren't ours to pass on: none are in
+the repository. A collection that somebody does hand out has to name what made it if
+that asks for it: UniverSR's weights are CC BY 4.0, so a text file beside the sounds says
+"made with UniverSR (woongzip1/universr-audio), CC BY 4.0, changed", with links to both.
+
+`tools/sound_review.py` is for choosing among several versions of a sound: a page in the
+browser, for this computer only. Versions are changed while they play, equally loud, and
+their names can be hidden. What's chosen is written to a file at once; `again` lists
+what is to be done again, `take --to DIR` copies what was taken. Its `--help` says how the
+list of sounds looks.
 
 ### The text
 
