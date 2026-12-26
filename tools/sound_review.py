@@ -3,7 +3,8 @@
 
   sound_review.py [DIR] [--port 2511] [--no-open]
                       a page in the browser, for this computer only. Each decision is
-                      written to DIR/decisions.json at once, so stop and go on whenever
+                      written to DIR/decisions.json at once, and what's written about a sound to
+                      DIR/feedback.json, so stop and go on whenever
   sound_review.py again [DIR]          what is to be done again, with the notes: a list for the next round
   sound_review.py take [DIR] --to DIR  the versions that were taken, copied to where the game
                       finds them: Sounds in the player's directory
@@ -33,7 +34,7 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = Path(__file__).with_name("sound_review.html")
-MOST = 1 << 16                          # bytes of a decision
+MOST = 1 << 16                          # bytes of a decision, or of what's written
 
 
 def main_checkout() -> Path:
@@ -50,12 +51,16 @@ class Review:
         self.at = directory.resolve()
         self.lock = threading.Lock()
         self.kept = self.at / "decisions.json"
+        self.written = self.at / "feedback.json"
 
     def listed(self) -> dict[str, Any]:
         return json.loads((self.at / "list.json").read_text())
 
     def decisions(self) -> dict[str, dict[str, Any]]:
         return json.loads(self.kept.read_text()) if self.kept.exists() else {}
+
+    def feedback(self) -> dict[str, dict[str, Any]]:
+        return json.loads(self.written.read_text()) if self.written.exists() else {}
 
     def file(self, name: str) -> Path | None:
         """A file the list names, and no other."""
@@ -89,14 +94,37 @@ class Review:
                     every[sound["id"]]["version"] = version
                 if what == "again" and version in sound["files"]:
                     every[sound["id"]]["heard"] = version
-            # whole, or as it was
-            new = self.kept.with_suffix(".new")
-            with new.open("w") as f:
-                json.dump(every, f, indent=1, sort_keys=True, ensure_ascii=False)
-                f.flush()
-                os.fsync(f.fileno())
-            new.replace(self.kept)
+            self.put(self.kept, every)
         return None
+
+    def write(self, asked: dict[str, Any]) -> str | None:
+        """What's written about a sound, kept beside the decision: none is needed for it. Empty takes it away."""
+        sound = next((s for s in self.listed()["sounds"] if s["id"] == asked.get("sound")), None)
+        text, letters = asked.get("text"), asked.get("letters")
+        if sound is None:
+            return "there is no such sound"
+        if not isinstance(text, str) or not (letters is None or isinstance(letters, list) and set(letters) <= set(sound["files"])):
+            return "that is no feedback"
+        with self.lock:
+            every = self.feedback()
+            if text.strip():
+                every[sound["id"]] = {"text": text.strip(), "when": time.strftime("%Y-%m-%d %H:%M:%S")}
+                if letters:             # the names were hidden: which version A, B and so on were
+                    every[sound["id"]]["letters"] = letters
+            else:
+                every.pop(sound["id"], None)
+            self.put(self.written, every)
+        return None
+
+    @staticmethod
+    def put(path: Path, every: dict[str, dict[str, Any]]) -> None:
+        """Whole, or as it was."""
+        new = path.with_suffix(".new")
+        with new.open("w") as f:
+            json.dump(every, f, indent=1, sort_keys=True, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        new.replace(path)
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -131,7 +159,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/":
             self.answer(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         elif path == "/list":
-            self.say(200, {**self.review.listed(), "decisions": self.review.decisions()})
+            self.say(200, {**self.review.listed(), "decisions": self.review.decisions(), "feedback": self.review.feedback()})
         elif path.startswith("/file/") and (file := self.review.file(path.removeprefix("/file/"))):
             self.answer(200, file.read_bytes(), "audio/wav")
         else:
@@ -147,8 +175,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             asked = json.loads(self.rfile.read(size))
         except ValueError:
             asked = None
-        wrong = self.review.decide(asked) if self.path == "/decide" and isinstance(asked, dict) else "that is no decision"
-        self.say(400 if wrong else 200, {"error": wrong} if wrong else {"decisions": self.review.decisions()})
+        keep = {"/decide": self.review.decide, "/feedback": self.review.write}.get(self.path)
+        wrong = keep(asked) if keep and isinstance(asked, dict) else "that is no decision"
+        self.say(400 if wrong else 200, {"error": wrong} if wrong else
+                 {"decisions": self.review.decisions(), "feedback": self.review.feedback()})
 
     def log_message(self, format: str, *args: object) -> None:
         pass
@@ -163,7 +193,7 @@ def serve(review: Review, port: int, show: bool) -> int:
     port = server.server_address[1]
     handler.hosts = (f"127.0.0.1:{port}", f"localhost:{port}")
     print(f"The sounds are at http://127.0.0.1:{port}/ (only from this computer). Control and C ends it.", flush=True)
-    print(f"What you choose is kept in {review.kept}", flush=True)
+    print(f"What you choose is kept in {review.kept}, what you write in {review.written.name} beside it", flush=True)
     if show:
         threading.Timer(0.3, webbrowser.open, (f"http://127.0.0.1:{port}/",)).start()
     try:
@@ -174,9 +204,11 @@ def serve(review: Review, port: int, show: bool) -> int:
 
 
 def again(review: Review) -> int:
+    written = review.feedback()
     for sound, one in review.decisions().items():
         if one["what"] == "again":
-            print(f"{sound}\t{one.get('heard', '')}\t{one['note']}")
+            note = " ".join((written[sound]["text"] if sound in written else one["note"]).split())
+            print(f"{sound}\t{one.get('heard', '')}\t{note}")
     return 0
 
 
