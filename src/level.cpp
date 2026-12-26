@@ -408,7 +408,7 @@ extern "C" int __stdcall take_from_grid(MapObject *object, int x, int y)
     for (y = top; y <= bottom; y++)
         for (x = left; x <= right; x++) {
 #ifdef PORT                                 // and 64 rows down, past the last cell
-            if (y * GRID_WIDTH + x >= GRID_WIDTH * GRID_WIDTH)
+            if ((unsigned)(y * GRID_WIDTH + x) >= (unsigned)(GRID_WIDTH * GRID_WIDTH))
                 break;
 #endif
             CellArray **cell = &g_cells[y * GRID_WIDTH + x];
