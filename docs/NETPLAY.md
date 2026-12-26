@@ -695,8 +695,8 @@ type that `src/` makes must be known to it (`make orders-check`). For the kinds 
 no game gives, the interface's own functions make each once, with what the
 game's player has.
 
-`tools/setup_check.py` tries the pages' checks with good messages and changed
-ones, `tools/netplay.py --garbage N` has program N give made-up orders in a real game of
+`tools/setup_check.py` tries the pages' checks, and the one of the turns' messages,
+with good messages and changed ones, `tools/netplay.py --garbage N` has program N give made-up orders in a real game of
 two programs, those that once ended a program first, and
 `tools/netplay.py --files N` sends files, whole and changed.
 
@@ -762,6 +762,7 @@ its own (port/runtime/samegame.cpp):
 | what | of | when it differs |
 |---|---|---|
 | the program | its sources: `src/`, `port/` without tests and harness (tools/port.py), so Windows and Linux count as the same | the guest leaves |
+| the rules | which of the original's faults are mended (docs/PORT.md, "Mended faults") | the guest leaves |
 | the parameters | the `.par` files loaded | the guest leaves |
 | the units' scripts | all in the index | the guest leaves |
 | the models | every `.msh`: a shot starts where its model's muzzle is | the guest leaves |

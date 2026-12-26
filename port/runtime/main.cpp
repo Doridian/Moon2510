@@ -15,6 +15,7 @@
 #include <vector>
 #include <windows.h>
 #include "findgame.h"
+#include "fixes.h"
 #include "runtime.h"
 
 extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR line, int show);
@@ -285,13 +286,14 @@ static bool read_invite(const char *given, char *invite, int size)
     if (!strcmp(given, "-") && isatty(STDIN_FILENO))
         fputs("The invite: ", stderr);
     FILE *file = strcmp(given, "-") ? fopen(given, "r") : stdin;
-    if (!file || !fgets(invite, size, file)) {
+    bool there = file && fgets(invite, size, file);
+    if (file && file != stdin)
+        fclose(file);
+    if (!there) {
         fputs("moon2510: --join takes a file with the invite in it, or - to read it from the standard input\n", stderr);
         return false;
     }
     invite[strcspn(invite, "\r\n")] = 0;
-    if (file != stdin)
-        fclose(file);
     return true;
 }
 
@@ -375,6 +377,8 @@ int main(int count, char **arguments)
     if (asked.host && !moon_harness_start)          // (the tests' connection has a socket's path there)
         asked.host = (listens = with_port(asked.host)).c_str();
     moon_session_ask(asked.host, asked.join, asked.name);
+    if (!moon_choose_mends(!moon_harness_start))
+        return 2;
     moon_start_fpu();
     moon_run_starts();
     if (moon_harness_start)
