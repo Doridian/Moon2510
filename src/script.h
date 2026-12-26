@@ -52,6 +52,11 @@ class ScriptByteArray;
 // takes for that text
 void script_text_linked(ScriptByteArray *code, unsigned place);
 int run_script(RunningScript *copy, ScriptFunction function, const int *arguments, int count);
+// A script's image as read: whether its places are all in it. A block of one
+// is no larger than this
+class LinkedScriptImage;
+bool script_image_sound(const LinkedScriptImage *image);
+#define LARGEST_SCRIPT_BLOCK 0x1000000
 // How many runs of a script's have ended before their return: where the
 // original's would have faulted. That run's answer is 0
 extern int g_scripts_stopped;

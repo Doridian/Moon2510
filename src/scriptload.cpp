@@ -186,54 +186,80 @@ int LinkedScriptImage::read_file(const GUID &id)
     return read;
 }
 
+// The port takes only an image whose counts are possible and whose places are
+// in it (script_image_sound, port/runtime/scripts.cpp): a player's mod can
+// have an empty or a damaged one
+#ifdef PORT
+#define READ_COUNT(count) \
+    count = 0; \
+    stream->read(&count, 4); \
+    if ((unsigned)count > LARGEST_SCRIPT_BLOCK) \
+        return 0
+#define NOTHING_READ = 0
+// The game asks for a slot or an event without looking how many this kind of
+// script has: room for the most there are, empty
+enum { MOST_HANDLERS = 139, MOST_EVENTS = 22 };
+#define ROOM_FOR(array, most) array.set_size(most, -1, 1)
+#else
+#define READ_COUNT(count) stream->read(&count, 4)
+#define NOTHING_READ
+#define ROOM_FOR(array, most)
+#endif
+
 // The next block's count, which the array gets as its size when there's any,
 // and its elements
 int LinkedScriptImage::read_image(Stream *stream)
 {
-    int magic;
+    int magic NOTHING_READ;
     stream->read(&magic, 4);
     if (magic != IMAGE_MAGIC)
         return 0;
-    int version;
+    int version NOTHING_READ;
     stream->read(&version, 4);
     if (version != IMAGE_VERSION)
         return 0;
     stream->read(&variables_size, 4);
     int count;
-    stream->read(&count, 4);
+    READ_COUNT(count);
     if (count) {
         array_set_size(&data, count);
         stream->read(data.elements, count);
     }
-    stream->read(&count, 4);
+    READ_COUNT(count);
     if (count) {
         array_set_size(&string_relocations, count);
         stream->read(string_relocations.elements, count * sizeof *string_relocations.elements);
     }
-    stream->read(&count, 4);
+    READ_COUNT(count);
     if (count) {
         native_calls.set_size(count, -1, 1);
         stream->read(native_calls.elements, count * sizeof *native_calls.elements);
     }
-    stream->read(&count, 4);
+    READ_COUNT(count);
     if (count) {
         states.set_size(count, -1, 1);
         stream->read(states.elements, count * sizeof *states.elements);
     }
-    stream->read(&count, 4);
+    READ_COUNT(count);
+    ROOM_FOR(handlers, MOST_HANDLERS);
     handlers.set_size(count, -1, 1);
     int i;
     for (i = 0; i < count; i++)
         stream->read(&handlers.elements[i], sizeof *handlers.elements);
-    stream->read(&count, 4);
+    READ_COUNT(count);
+    ROOM_FOR(events, MOST_EVENTS);
     events.set_size(count, -1, 1);
     for (i = 0; i < count; i++)
         stream->read(&events.elements[i], sizeof *events.elements);
-    stream->read(&count, 4);
+    READ_COUNT(count);
     if (count) {
         code.set_size(count, -1, 1);
         stream->read(code.elements, count);
     }
+#ifdef PORT
+    if (!script_image_sound(this))
+        return 0;
+#endif
     return 1;
 }
 

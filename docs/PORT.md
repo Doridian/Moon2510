@@ -582,8 +582,8 @@ up the vehicle: no script of the game's does that.
 
 The scripts' i386 code is read and carried out one instruction at a time
 (`port/runtime/eco_machine.h`, called by `port/runtime/scripts.cpp`): 25
-instructions, whose memory operands are the script's variables and the
-function's frame only. No memory is made executable, and nothing of a script
+instructions, and four that only players' mods have (docs/FORMATS.md, "The code"),
+whose memory operands are the script's variables and the function's frame only. No memory is made executable, and nothing of a script
 is compiled into the port.
 
 A script's cell stays 32 bits. An object in one is a handle ("Addresses in
@@ -594,13 +594,25 @@ gives texts of its own. A function is a place in the code (`ScriptFunction`, the
 1), and every entry from the game goes through `run_script` (`src/script.h`).
 Each native is called by its C++ types: a template makes the call where it's
 registered (`port/runtime/natives.h`). Anything the scripts' compiler doesn't
-make, or that leaves the code, the stack or the variables, ends that call with
-a message that names the script and the place.
+make, or that leaves the code, the stack or the variables, ends that call: the
+log names the script and the place, and the player is told once for each script.
 
 `make eco-c-test` runs every script's every entry through it beside the
 original's code, with the same made-up natives: 190 scripts, 102,624 runs, 3.2
-million native calls, no difference; 79% of the blocks were reached. Scripts
-damaged on purpose haven't been tried.
+million native calls, no difference; 79% of the blocks were reached.
+`tools/eco_machine_test.py` (in `make selftest`) needs nothing of the game: the
+mods' four instructions beside the processor, code that tries to leave its
+stack, and code changed at random, under the compiler's checks.
+
+A script that a mod brings may be damaged or meant to do harm. Its image is
+only taken if its counts, texts, calls and descriptors are in it
+(`script_image_sound`), its code can't leave its own memory, and no native
+starts a program, or writes a file but through the platform's files, which
+change nothing outside the user's directory. The natives themselves aren't
+proof against harm, though: most take their numbers as good (a player's, a
+technology's), and an object is only known to be one that's still there, not
+of which class. So a script made for it could still make the program do
+anything. Mods are for players to trust, like any program.
 
 The natives' numbers are the order VC6 makes them in, the last argument first.
 C++17 makes the first first, so in the port `src/scriptregister.cpp` turns each

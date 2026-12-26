@@ -11,18 +11,31 @@
 
 // --- the image ---------------------------------------------------------------
 
+// A script of a player's can be another kind than it's used as, with fewer of
+// them, and it sets its state itself: none there, in the port
+#ifdef PORT
+#define NONE_PAST(array, index) \
+    if ((unsigned)(index) >= (unsigned)(array).count) \
+        return 0
+#else
+#define NONE_PAST(array, index)
+#endif
+
 ScriptFunction LinkedScriptImage::handler_function(int slot)
 {
+    NONE_PAST(handlers, slot);
     return handlers.at(slot)->function;
 }
 
 ScriptFunction LinkedScriptImage::event_function(int event)
 {
+    NONE_PAST(events, event);
     return *events.at_called(event);
 }
 
 ScriptFunction LinkedScriptImage::state_function(int state)
 {
+    NONE_PAST(states, state);
     return *states.at_called(state);
 }
 
