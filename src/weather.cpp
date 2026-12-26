@@ -7,6 +7,9 @@
 #include "unit.h"
 #include "mission.h"
 #include "resize.h"
+#ifdef PORT
+#include "../port/platform/error.h"
+#endif
 
 // WeatherEffect::kind, as the levels' natives call them (Storm makes a rain
 // and a storm)
@@ -975,6 +978,61 @@ WeatherEffect *WeatherEffect::assign(const WeatherEffect &other)
     return this;
 }
 
+#ifdef PORT
+// The port once wrote saves without the effects: their count, and then at once the sixteen
+// numbers that Weather has after them. Five of those, from the second on, count the effects
+// by kind, so they add up to the count. In a whole save the first effect is there, a byte (its
+// kind) before its numbers: what lies in those five places is 256 times its place, its radius
+// and how long it grows and stays, whose sum is never a count from 1 to 255. So it's certain
+// which of the two a save is, and one without its effects goes on with its weather over.
+enum { EFFECT_BYTES = 2 + 20 * 4, NUMBERS_AFTER = 16 };
+
+static bool are_numbers_after(const int *numbers, int count)
+{
+    int kinds = 0;
+    for (int i = 1; i <= 5; i++) {
+        if (numbers[i] < 0 || numbers[i] > count)
+            return false;
+        kinds += numbers[i];
+    }
+    return count < 256 && kinds == count;
+}
+
+// The effects, or Weather's numbers in their place: whether it was those
+static bool read_effects(WeatherEffectArray *effects, Stream *stream, int *numbers)
+{
+    int count = 0;
+    int grow = 0;
+    read_size(effects, effects->elements, stream, count, grow);
+    if (count <= 0 || !stream->good())
+        return false;
+    unsigned char bytes[EFFECT_BYTES];
+    stream->read(bytes, NUMBERS_AFTER * 4);
+    memcpy(numbers, bytes, NUMBERS_AFTER * 4);
+    if (are_numbers_after(numbers, count))
+        return true;
+    stream->read(bytes + NUMBERS_AFTER * 4, EFFECT_BYTES - NUMBERS_AFTER * 4);
+    for (int i = 0; i < count && stream->good(); i++) {
+        WeatherEffect effect;
+        set_vftable(&effect, &g_weather_effect_vftable);
+        if (i == 0) {
+            unsigned char *data = bytes;
+            int size = EFFECT_BYTES;
+            BufferStream first;
+            first.construct();
+            first.open(&data, &size, MODE_READ, -1, 0);
+            effect.read(&first);
+            first.destruct();
+        } else
+            effect.read(stream);
+        effects->set_size(i + 1, -1, 1);
+        effects->elements[i].assign(effect);
+        set_vftable(&effect, &ArrayRoot::vftable);
+    }
+    return false;
+}
+#endif
+
 int WeatherEffectArray::read(Stream *stream)
 {
     int count = 0;
@@ -1109,8 +1167,32 @@ int Weather::own_read(Stream *stream)
     if (!SavedObject::read(stream))
         return 0;
     stream->read_object((CountedObject **)&level);
+#ifdef PORT
+    int numbers[NUMBERS_AFTER];
+    if (read_effects(&effects, stream, numbers)) {
+        platform::log_line("a saved game without its weather, which goes on without: %d rains, %d snows, "
+                           "%d storms, %d meteor rains, %d winds", numbers[1], numbers[2], numbers[3],
+                           numbers[4], numbers[5]);
+        // (the wind the effects made would blow for good)
+        if (numbers[5])
+            level->set_wind(0, 0);
+        next_number = numbers[0];
+        rain_count = snow_count = storm_count = meteor_rain_count = wind_count = 0;
+        has_overlaps = 0;
+        cells_to_be_made = 1;
+        cell_ticks_left = 0;
+        had_snow = numbers[9];
+        cell_check_ticks = numbers[10];
+        wind_ticks_left = numbers[11];
+        own_wind_x = numbers[12];
+        own_wind_y = numbers[13];
+        wind_change_ticks = numbers[14];
+        last_light_time = numbers[15];
+    } else {
+#else
     if (!(&effects)->read(stream))
         stream->status = STATUS_MISUSE;
+#endif
     read_value(stream, next_number);
     read_value(stream, rain_count);
     read_value(stream, snow_count);
@@ -1127,6 +1209,9 @@ int Weather::own_read(Stream *stream)
     read_value(stream, own_wind_y);
     read_value(stream, wind_change_ticks);
     read_value(stream, last_light_time);
+#ifdef PORT
+    }
+#endif
     lightning_entries = g_parameters.special_entry_id(0x11);
     lightning_entry_count = g_parameters.groups.elements[lightning_entries >> 16].entry_count;
     meteor_entries = g_parameters.special_entry_id(0x12);

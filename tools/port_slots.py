@@ -10,7 +10,7 @@ has. The first cuts the address: the original's had 32 bits.
         build/lostsouls/port/slots.tsv: file, class, slot, address, what's
         wrong, the declaration, the function. 1 if there are any.
 
-What counts: "count" (another number of arguments), "kind" (an address where
+What counts: "cut" (a slot that the table ends before), "count" (another number of arguments), "kind" (an address where
 the other has a number, or a structure), and "class" (the function's class
 isn't among the bases of the vtable's: a body the linker shared between
 classes, right only as long as their layouts agree), "points" (an object's
@@ -225,11 +225,15 @@ def check(cxx: str) -> tuple[list[Wrong], int]:
     read = {names.old(a) for kind_, _, _, a, _, _ in port_width.read(port_width.sources())[0] if kind_ == "result"}
     classes = port.layouts_of(cxx, {f.stem: [] for f in (port.ROOT / "src").glob("*.cpp") if f.name not in known}, {},
                               {owner(m) for found in ours.values() for m in found if "::" in m.split("(")[0]} | set(layouts))
+    tables = port_facts.tables()
     for name, layout in sorted(layouts.items()):
         address = original.place(f"{name}::vftable")
         if address is None:
             continue
-        for i, (function, declared) in enumerate(zip(original.table(address), layout.slots, strict=False)):
+        table = port_facts.whole_table(tables, address) or original.table(address)
+        if len(table) < len(layout.slots):
+            wrong.append(Wrong(home[name], name, len(table), 0, "cut", layout.slots[len(table)], "none: the table ends before it"))
+        for i, (function, declared) in enumerate(zip(table, layout.slots, strict=False)):
             members = [f for f in ours.get(function, []) if "::" in f.split("(")[0]]
             if not members:
                 continue            # a C function: its symbol has no types to look at
