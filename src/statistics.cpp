@@ -109,6 +109,7 @@ int BackgroundWindow::make_background(const RECT *where, int picture, int other,
                                    where,
                                    this, 0xffff);
     file.release();
+    moon_show_name(this, *where, picture);
     return 1;
 }
 

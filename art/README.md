@@ -16,5 +16,8 @@ the repository.
 | `Menu` | what the menus and all looks share |
 | `UCS`, `ED`, `LC` | the looks of the three sides, flat and solid |
 
+`Menu/GameTitle.png` is the game's name by itself: the first menu's background has it
+painted in, where a very wide screen doesn't show it.
+
 A picture that's changed is a new file in the history for good, so they
 come in when they're finished, not in between.

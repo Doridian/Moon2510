@@ -140,7 +140,9 @@ says which).
   the window goes to another one. The pictures behind the menus are made for 4:3:
   on a wider screen they're cut off above and below what matters in each, by a
   table of their rows, and the menus' pages move with the pole in them that they
-  hang on (`background.cpp`).
+  hang on (`background.cpp`). The first one has the game's name painted in: on a
+  screen wider than 2:1 or so that part is cut off, and the name is shown by itself
+  (`art/pictures/Menu/GameTitle.png`).
 - The keys page finds commands by a part of their name or by a key's name in
   its field, and by a key itself after "Press a key" (`keysearch.cpp`). A key
   that had another command says which one lost it.
