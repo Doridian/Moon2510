@@ -238,10 +238,21 @@ bool VulkanDevice::make_layouts()
         || !layout(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC,
                    VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, &common_layout))
         return false;
-    VkDescriptorSetLayout sets[] = {picture_layout, sampler_layout, common_layout};
+    VkDescriptorSetLayoutBinding of_models[3];
+    for (uint32_t i = 0; i < 3; i++)
+        of_models[i] = {i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_VERTEX_BIT, nullptr};
+    VkDescriptorSetLayoutCreateInfo three = {VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
+    three.bindingCount = 3;
+    three.pBindings = of_models;
+    if (vkCreateDescriptorSetLayout(device, &three, nullptr, &models_set_layout) != VK_SUCCESS)
+        return false;
+    VkDescriptorSetLayout sets[] = {picture_layout, sampler_layout, common_layout, models_set_layout};
     VkPipelineLayoutCreateInfo make = {VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
-    make.setLayoutCount = 3;
+    make.setLayoutCount = 4;
     make.pSetLayouts = sets;
+    if (vkCreatePipelineLayout(device, &make, nullptr, &models_layout) != VK_SUCCESS)
+        return false;
+    make.setLayoutCount = 3;
     if (vkCreatePipelineLayout(device, &make, nullptr, &scene_layout) != VK_SUCCESS)
         return false;
     make.setLayoutCount = 2;
@@ -250,10 +261,11 @@ bool VulkanDevice::make_layouts()
 
     VkDescriptorPoolSize sizes[] = {{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1},
                                     {VK_DESCRIPTOR_TYPE_SAMPLER, SAMPLINGS + 1},
-                                    {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, SUBMISSIONS}};
+                                    {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, SUBMISSIONS},
+                                    {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 3 * SUBMISSIONS}};
     VkDescriptorPoolCreateInfo about = {VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
-    about.maxSets = 1 + SAMPLINGS + 1 + SUBMISSIONS;
-    about.poolSizeCount = 3;
+    about.maxSets = 1 + SAMPLINGS + 1 + 2 * SUBMISSIONS;
+    about.poolSizeCount = 4;
     about.pPoolSizes = sizes;
     if (vkCreateDescriptorPool(device, &about, nullptr, &own_pool) != VK_SUCCESS)
         return false;
@@ -311,6 +323,14 @@ bool VulkanDevice::make_submissions()
         if (vkAllocateCommandBuffers(device, &take, &one.commands) != VK_SUCCESS
             || vkAllocateDescriptorSets(device, &set, &one.common_set) != VK_SUCCESS)
             return false;
+        set.pSetLayouts = &models_set_layout;
+        if (vkAllocateDescriptorSets(device, &set, &one.models_set) != VK_SUCCESS)
+            return false;
+        VkQueryPoolCreateInfo stamps = {VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
+        stamps.queryType = VK_QUERY_TYPE_TIMESTAMP;
+        stamps.queryCount = STAMPS;
+        if (times_asked && vkCreateQueryPool(device, &stamps, nullptr, &one.times) != VK_SUCCESS)
+            return false;
     }
     return true;
 }
@@ -323,9 +343,9 @@ VkShaderModule VulkanDevice::make_shader(const uint32_t *code, size_t size)
     return made;
 }
 
-// The scene's with a look, the window's without
+// The scene's and its models' with a look, the window's without
 VkPipeline VulkanDevice::make_pipeline(VkShaderModule vertex, VkShaderModule fragment, VkPipelineLayout layout,
-                                       const Look *look, VkFormat format, int samples_a_pixel)
+                                       const Look *look, VkFormat format, int samples_a_pixel, bool of_models)
 {
     VkPipelineShaderStageCreateInfo stages[2] = {{VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO},
                                                  {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO}};
@@ -342,12 +362,18 @@ VkPipeline VulkanDevice::make_pipeline(VkShaderModule vertex, VkShaderModule fra
         {2, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(Vertex, in_texture)},
         {3, 0, VK_FORMAT_R32_SFLOAT, offsetof(Vertex, not_fog)},
     };
+    static const VkVertexInputBindingDescription model_binding = {0, sizeof(ModelCorner), VK_VERTEX_INPUT_RATE_VERTEX};
+    static const VkVertexInputAttributeDescription model_parts[] = {
+        {0, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(ModelCorner, place)},
+        {1, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(ModelCorner, normal)},
+        {2, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(ModelCorner, in_texture)},
+    };
     VkPipelineVertexInputStateCreateInfo input = {VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
     if (look) {
         input.vertexBindingDescriptionCount = 1;
-        input.pVertexBindingDescriptions = &binding;
-        input.vertexAttributeDescriptionCount = 4;
-        input.pVertexAttributeDescriptions = parts;
+        input.pVertexBindingDescriptions = of_models ? &model_binding : &binding;
+        input.vertexAttributeDescriptionCount = of_models ? 3 : 4;
+        input.pVertexAttributeDescriptions = of_models ? model_parts : parts;
     }
     VkPipelineInputAssemblyStateCreateInfo assembly = {VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO};
     assembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
@@ -355,7 +381,10 @@ VkPipeline VulkanDevice::make_pipeline(VkShaderModule vertex, VkShaderModule fra
     view.viewportCount = view.scissorCount = 1;
     VkPipelineRasterizationStateCreateInfo raster = {VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO};
     raster.polygonMode = VK_POLYGON_MODE_FILL;
-    raster.cullMode = VK_CULL_MODE_NONE;        // the game leaves out what faces away itself
+    // Of its own triangles the game leaves out what faces away itself. A model's go the other
+    // way round than it looks, as the picture's first row is the lowest
+    raster.cullMode = of_models ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE;
+    raster.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
     raster.lineWidth = 1.0f;
     VkPipelineMultisampleStateCreateInfo samples = {VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO};
     samples.rasterizationSamples = (VkSampleCountFlagBits)samples_a_pixel;
@@ -408,15 +437,19 @@ VkPipeline VulkanDevice::make_pipeline(VkShaderModule vertex, VkShaderModule fra
 bool VulkanDevice::make_scene_pipelines()
 {
     VkShaderModule vertex = make_shader(scene_vert, sizeof scene_vert);
+    VkShaderModule of_model = make_shader(model_vert, sizeof model_vert);
     VkShaderModule fragment = make_shader(scene_frag, sizeof scene_frag);
-    bool all = vertex && fragment;
+    bool all = vertex && of_model && fragment;
     for (int i = 0; i < LOOKS && all; i++) {
         Look look = {(Blend)(i / 4), (i & 1) != 0, (i & 2) != 0, false, false};
         vkDestroyPipeline(device, looks[i], nullptr);
         looks[i] = make_pipeline(vertex, fragment, scene_layout, &look, PICTURE_FORMAT, has.samples);
-        all = looks[i] != VK_NULL_HANDLE;
+        vkDestroyPipeline(device, model_looks[i], nullptr);
+        model_looks[i] = make_pipeline(of_model, fragment, models_layout, &look, PICTURE_FORMAT, has.samples, true);
+        all = looks[i] != VK_NULL_HANDLE && model_looks[i] != VK_NULL_HANDLE;
     }
     vkDestroyShaderModule(device, vertex, nullptr);
+    vkDestroyShaderModule(device, of_model, nullptr);
     vkDestroyShaderModule(device, fragment, nullptr);
     return all;
 }
@@ -475,14 +508,20 @@ VulkanDevice::~VulkanDevice()
             finish(&one);
             drop_buffer(&one.vertices);
             drop_buffer(&one.common);
+            drop_buffer(&one.scenes);
+            drop_buffer(&one.places);
+            drop_buffer(&one.cells);
             vkDestroyCommandPool(device, one.pool, nullptr);
             vkDestroyFence(device, one.done, nullptr);
+            vkDestroyQueryPool(device, one.times, nullptr);
             vkDestroySemaphore(device, one.acquired, nullptr);
         }
         for (Buffer &buffer : waiting_buffers)
             drop_buffer(&buffer);
         for (uint32_t i = 1; i <= textures.size(); i++)
             drop_texture(i);
+        for (ModelBlock &block : model_blocks)
+            drop_buffer(&block.buffer);
         drop_buffer(&read_back);
         drop_image(&picture);
         drop_image(&depth);
@@ -492,11 +531,15 @@ VulkanDevice::~VulkanDevice()
         vkDestroyDescriptorPool(device, own_pool, nullptr);
         for (VkPipeline one : looks)
             vkDestroyPipeline(device, one, nullptr);
+        for (VkPipeline one : model_looks)
+            vkDestroyPipeline(device, one, nullptr);
         vkDestroyPipeline(device, shown, nullptr);
         for (VkSampler one : samplers)
             vkDestroySampler(device, one, nullptr);
         vkDestroyPipelineLayout(device, scene_layout, nullptr);
         vkDestroyPipelineLayout(device, shown_layout, nullptr);
+        vkDestroyPipelineLayout(device, models_layout, nullptr);
+        vkDestroyDescriptorSetLayout(device, models_set_layout, nullptr);
         vkDestroyDescriptorSetLayout(device, picture_layout, nullptr);
         vkDestroyDescriptorSetLayout(device, sampler_layout, nullptr);
         vkDestroyDescriptorSetLayout(device, common_layout, nullptr);

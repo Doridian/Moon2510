@@ -13,6 +13,7 @@
 #include "renderer.h"
 #include "terrain.h"
 #include "view.h"
+#include "../port/render/modeldata.h"
 
 extern "C" void opengl_set_depth_part(float near_z, float far_z)
 {
@@ -576,6 +577,63 @@ extern "C" int opengl_project_near_lights(const MeshNode *node)
     LIGHT
     return left <= g_mouse_screen_x && g_mouse_screen_x <= right && top <= g_mouse_screen_y
         && g_mouse_screen_y <= bottom;
+}
+
+// What opengl_project_near_lights reads, for the card to do the same (port/render/models.cpp):
+// what's the same for all nodes of a view
+void moon_model_scene(render::ModelScene *scene)
+{
+    *scene = {};
+    scene->tile_pixels = g_tile_pixels;
+    scene->middle[0] = g_screen_middle_x;
+    scene->middle[1] = g_screen_middle_y;
+    scene->light_share = g_node_light_share;
+    scene->depth_scale = g_depth_scale;
+    scene->depth_offset = g_depth_offset;
+    scene->unlit_brightness = g_unlit_brightness;
+    for (int i = 0; i < 3; i++) {
+        scene->sun[i] = g_sun_colour[i];
+        scene->sun_in_water[i] = g_underwater_sun_colour[i];
+        scene->ambient_in_water[i] = g_underwater_ambient_colour[i];
+    }
+    scene->cell_offset = g_corners_in_row * g_shown_corners_top + g_shown_corners_left;
+    scene->cells_in_row = g_corners_in_row;
+    scene->cell_count = g_near_cell_looks->count;
+}
+
+const render::ModelCell *moon_model_cells()
+{
+    static_assert(sizeof(render::ModelCell) == sizeof(CellLook), "the shaders read CellLook as it is");
+    return (const render::ModelCell *)g_near_cell_looks->elements;
+}
+
+// And what's this node's own. The way from its axes to the camera's is one step here, whose
+// numbers are small and so exact enough for the card's 32 bits
+void moon_model_place(const MeshNode *node, render::ModelPlace *place)
+{
+    const AxisMatrix &map = g_node_to_map, &camera = g_map_to_camera;
+    for (int i = 0; i < 4; i++) {
+        double x = map.rows[i][0], y = map.rows[i][1], z = map.rows[i][2], one = i == 3;
+        place->across[i] = x * camera.rows[0][0] + y * camera.rows[1][0] + one * camera.rows[3][0];
+        place->up[i] = x * camera.rows[0][1] + y * camera.rows[1][1] + z * camera.rows[2][1] + one * camera.rows[3][1];
+        double away = x * camera.rows[0][2] + y * camera.rows[1][2] + z * camera.rows[2][2] + one * camera.rows[3][2];
+        place->away[i] = rounded(away);
+        if (i == 3)
+            place->away_rest = away - rounded(away);
+        place->map_x[i] = x;
+        place->map_y[i] = y;
+        if (i < 3) {
+            place->sun_direction[i] = x * g_sun_vector.direction[0] + y * g_sun_vector.direction[1]
+                + z * g_sun_vector.direction[2];
+            place->ambient[i] = g_ambient_light[i];
+        }
+    }
+    place->water = g_camera_records.elements[g_drawn_view_list[g_view_index].camera_index].layer ? -100.0f
+        : (g_water_height[nearest(map.rows[3][1])][nearest(map.rows[3][0])] & 0x1fff) * 0.00390625f - map.rows[3][2];
+    DWORD flags = node->texture->texture_flags;
+    place->u_moved = flags & TEXTURE_MOVES_BY_QUARTERS ? (g_texture_clock >> 3 & 3) * g_texture_scale * 0.25f
+        : flags & TEXTURE_MOVES ? TEXTURE_STEPS * g_texture_scale * 0.015625f : 0;
+    place->is_unlit = (flags & TEXTURE_IS_UNLIT) != 0;
 }
 
 // The same for SSE, whatever the backend: two nodes' worths of code, by how

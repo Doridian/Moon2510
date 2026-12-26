@@ -22,6 +22,7 @@
 #include "options.h"
 #include "state.h"
 #include "wide.h"
+#include "../port/render/times.h"
 #include "../port/runtime/smooth.h"
 
 extern "C" int start_graphics_device(int device, HWND window);            // the backend started,
@@ -565,6 +566,7 @@ static inline float shaken(float place, float by)
 // A view of the game drawn; object: what's under the mouse
 static inline void draw_view(int view, int first, int current, MapObject **object)
 {
+    render::Timed timed(render::Part::View);
     g_kept_face_count = 0;
     g_frame_number++;
     set_day_light();
