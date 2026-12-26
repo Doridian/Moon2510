@@ -416,7 +416,7 @@ static int say(MessageSoundArray *voice, int message, int lot, int setting)
         return 0;
     if (!g_units_talk || !setting)
         return 1;
-    unsigned volume;
+    unsigned volume = 0;
     Sound *sound = one_of(voice, message, &volume, lot);
     volume = setting * volume / 200;
     return play_on_channel(0, sound, volume, volume, 0);

@@ -573,6 +573,10 @@ int SoundSamples::load_file()
         strcpy(path, "Wave44KH\\");
     else
         return 0;
+#ifdef PORT                                 // a text's mark may name any (Window::lay_out_text)
+    if (strlen(path) + strlen(file_name.chars()) >= sizeof path)
+        return 0;
+#endif
     strcat(path, file_name.chars());
     IndexedFile stream;
     stream.construct_called();

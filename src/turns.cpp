@@ -162,7 +162,7 @@ extern "C" int __stdcall pause_network_game(int pause)
         BYTE own;                           // which needn't wait for itself
         own_number(&own);
         for (i = g_turns.count - 1; i >= 0; i--)
-            if ((WORD)(g_turns.elements[i].reached | 1 << own) != 0xffff)
+            if ((WORD)(g_turns.elements[i].reached | (own < 16 ? 1 << own : 0)) != 0xffff)
                 break;
 #else
         for (i = g_turns.count - 1; i >= 0; i--)

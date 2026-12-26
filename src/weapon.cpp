@@ -1157,9 +1157,9 @@ void Weapon::look_at_target_again()
                 ticks_to_look = 10;
                 idle_ticks = 0;
                 if (is_turned_to_target)
-                state = 3;
-            else
-                state = 4;
+                    state = 3;
+                else
+                    state = 4;
                 return;
             }
             if (seeks_targets == 1)
