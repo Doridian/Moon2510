@@ -62,7 +62,7 @@ Counted from clang's errors, each place once, as the headers grew:
 | --- | --- | --- |
 | Windows' types, constants and functions | about 1000 places, 380 names | `port/include/` |
 | a function's address given as `const void *` | 1350 | all in the natives' registration: a template in `src/scripttypes.h` |
-| `__stdcall`, `__fastcall`, `__forceinline`, `__declspec`, `__int64` | 8000 uses | macros; the conventions mean nothing in the port |
+| `__stdcall`, `__fastcall`, `__forceinline`, `__declspec`, `__int64` | 8000 uses | macros, and later taken out but for the last: the conventions mean nothing in the port |
 | `typename` left out in templates | 15 | written |
 | a temporary's address, or a reference to one | 70 | `TEMPORARY()` in `src/port.h`; an overload |
 | a loop's variable used after it (VC6's `for` scope) | 13 | declared before the loop |
@@ -335,7 +335,7 @@ nothing needs Intel's exact pixels.
 Written wrong, these fail without a word:
 
 - a C function that fills a member's slot gets a small step before it that
-  drops the object; one declared `__fastcall` takes it as a member does.
+  drops the object; one marked `OBJECT_FIRST` (`port/include/msvc.h`) takes it as a member does.
 - 79 functions of classes stand in tables of data or among the start-up
   functions, or are called by a C name. A symbol doesn't tell a static member
   from one with an object, so these go in as they are, and `notes.txt` lists
