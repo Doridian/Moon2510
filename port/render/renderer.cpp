@@ -80,6 +80,7 @@ struct Picture {
     uint32_t texture;                   // the device's, 0: this place is free
     bool smooth, repeats;
     bool larger;                        // the player's own: always smooth, as it's drawn smaller than it is
+    bool see_through;                   // and with alpha where the game's image has none
 };
 std::vector<Picture> pictures;          // by TextureImage::gl_texture, less 1
 std::vector<uint32_t> free_pictures;
@@ -553,14 +554,15 @@ void take_texture(const TextureImage *image)
     state.textured = true;
     taken = image->gl_texture && image->gl_texture <= pictures.size() ? image->gl_texture : 0;
     note_taken(image);
-    if (Picture *picture = taken_picture())
+    Picture *picture = taken_picture();
+    if (picture)
         picture->smooth = g_filter_textures != 0 || picture->larger;
-    state.blend = has_alpha(image) ? Blend::Alpha : Blend::None;
+    state.blend = has_alpha(image) || (picture && picture->see_through) ? Blend::Alpha : Blend::None;
 }
 
-uint32_t name_picture(uint32_t texture, bool larger)
+uint32_t name_picture(uint32_t texture, bool larger, bool see_through)
 {
-    Picture picture = {texture, g_filter_textures != 0 || larger, true, larger};
+    Picture picture = {texture, g_filter_textures != 0 || larger, true, larger, see_through};
     if (free_pictures.empty()) {
         pictures.push_back(picture);
         return (uint32_t)pictures.size();
@@ -572,7 +574,7 @@ uint32_t name_picture(uint32_t texture, bool larger)
 }
 
 // From the level that's asked for on, a texture whose image has no alpha made
-// opaque: the game doesn't say what's in it then
+// opaque: the game doesn't say what's in it then. A player's picture says it itself
 int upload_texture(TextureImage *image)
 {
     unsigned width = image->width, height = image->height, levels = image->level_count;
@@ -586,7 +588,11 @@ int upload_texture(TextureImage *image)
     }
     // The player's picture in its place, always in full
     static Larger larger;
+    bool see_through = false;
     if (image->larger && read_larger(image, &larger)) {
+        see_through = !has_alpha(image)
+            && std::any_of(larger.pixels.begin(), larger.pixels.begin() + (ptrdiff_t)larger.width * larger.height,
+                           [](uint32_t pixel) { return pixel >> 24 != 0xff; });
         pixels = (const DWORD *)larger.pixels.data();
         width = larger.width;
         height = larger.height;
@@ -603,7 +609,7 @@ int upload_texture(TextureImage *image)
     uint32_t texture = 0;
     if (!lost) {
         static std::vector<uint32_t> opaque;
-        if (!has_alpha(image)) {
+        if (!has_alpha(image) && !see_through) {
             size_t size = 0;
             for (unsigned i = 0; i < count; i++)
                 size += (size_t)(width >> i) * (height >> i);
@@ -626,7 +632,7 @@ int upload_texture(TextureImage *image)
             return 0;
     }
     // (while the card is lost it's a name for nothing, forgotten with the others)
-    image->gl_texture = name_picture(texture, image->larger != 0);
+    image->gl_texture = name_picture(texture, image->larger != 0, see_through);
     image->uploaded_detail = detail;
     return 1;
 }

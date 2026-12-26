@@ -2979,6 +2979,11 @@ int BuilderPage::make_builder_page(TabControl *tabs, int index, int sort, int co
         share_text(name_short, g_tab_buildings_other_short_text);
         break;
     }
+    // Two letters for a narrow panel: the original's four single ones make a word in English
+    if (!original_pixels() && name_short.buffer->length == 1 && name.buffer->length > 2) {
+        name_short.release();
+        name.left(&name_short, 2);
+    }
     if (counted)
         count_commands();
     else

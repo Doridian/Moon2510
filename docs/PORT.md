@@ -1187,7 +1187,7 @@ What the original doesn't have is off until it's asked for, and kept then:
 
 | Option | What |
 | --- | --- |
-| `--anti-aliasing 4`, `8`, `off` | smooth edges: so many samples a pixel (`AntiAliasing`) |
+| `--anti-aliasing 2`, `4`, `8`, `off` | smooth edges: so many samples a pixel (`AntiAliasing`) |
 | `--texture-filtering 16`, `2`, `4`, `8`, `standard` | anisotropic: ground and walls seen at a slant are sharper (`TextureFiltering`) |
 | `--own-pictures on`, `off` | the player's own pictures in place of the game's (below), by either renderer; on at first (`NoOwnPictures`) |
 | `--texture-detail full`, `standard` | each texture is uploaded in its full detail, whatever the game asks for by the distance (`TextureDetail`) |
@@ -1232,8 +1232,8 @@ and right edges should join, and its upper and lower ones.
   best: it's then halved down to that size without mixing what is beside each other in
   the sheet (`make_levels`), as interface pictures are drawn smaller than they are.
 - Transparent pixels take the colour of their neighbours, so edges have no
-  fringe whatever a painting program left there. An image without alpha in the
-  original is opaque in its place too.
+  fringe whatever a painting program left there. A picture can be transparent where
+  the original's is opaque (Vulkan only).
 - It's always drawn smooth, and in its full detail.
 - A button that's longer than its look has its arrow again and again in the
   original, as the middle is repeated. With a picture of the player's it's there
