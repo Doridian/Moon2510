@@ -8,34 +8,27 @@ of Earth 2150. The game, its files and the decompilation keep Earth 2150's
 name (`e2150` in file names).
 
 This repository is self-contained: everything it needs is in it, fetched
-by its tools, or supplied by the player (the game, VC6). It's a PC game,
-so the method is per-function matching with VC6 and a hook DLL that keeps
-the game playable at every step (docs/ROADMAP.md). Third-party code that
+by its tools, or supplied by the player (the game). The game's functions were
+decompiled one by one, each compared with the original's code and played inside
+it. That's done, and what it was done with has left the tree (December 2026,
+tag `vc6-last`): `src/` is the port's source now, and the original's recorded
+games say whether it still plays the same (docs/REPLAY.md). Third-party code that
 comes in gets an entry in NOTICES.md.
 
 There is one game here, Lost Souls. The work began on another of the
 trilogy, Escape from the Blue Planet; the tag `e2150-baseline` has that
 state, and nothing in the tree goes by its addresses any more.
 
-docs/ROADMAP.md has the phases. Phase 0 is done: the install imports and
-checks, and the repository is guarded. Phase 1 is done: the Ghidra
-project is rebuilt from the executable and `config/` (`make analyze`),
-`.text` is cut into its regions (game, zlib, asm, imports, crt; checked
-against the call graph), the map is in `build/lostsouls/map/`, names travel through
-`config/symbols.tsv` with their evidence, and `tools/fcompare.py` compares
-compiled functions with the original's. The compiler is VC6 12.00.8168
-under Wine, proven on zlib (`/O2 /Ob2 /Oy- /Gz`; `make zlib-check`;
-docs/DECOMPILING.md). The game's own build, 12.00.9044, compiles some things
-differently, so equivalent code is fine there (docs/DECOMPILING.md, "How near
-ours comes").
-The game's own code is `/O2 /Oy-`, `__cdecl`, no `/GX`. The map's first
-pass is in: the script natives (docs/SCRIPTS.md), 413 classes
-(`config/classes.tsv`, docs/CLASSES.md), the subsystems and the DirectPlay
-seam (docs/SUBSYSTEMS.md). Phase 2 is under way: the game's functions
-decompiled into `src/` and played through the hook DLL (`make progress` says
-how far). What has no name yet is called by its address (`FUN_`, `DAT_`,
-`Class_`). The map keeps growing, which is work for many hands
-(docs/CONTRIBUTING.md).
+docs/ROADMAP.md has the phases: the port plays, and gets better from here. What
+the original does can still be read: the Ghidra project is rebuilt from the
+executable and `config/` (`make analyze`), the map is in
+`build/lostsouls/map/`, names travel through `config/symbols.tsv` with their
+evidence, and `tools/exe.py` shows a function's instructions with those names
+(docs/ANALYSIS.md, "Reading a function"). The map has the script natives
+(docs/SCRIPTS.md), 413 classes (`config/classes.tsv`, docs/CLASSES.md), the
+subsystems and the DirectPlay seam (docs/SUBSYSTEMS.md). What has no name yet is
+called by its address (`FUN_`, `DAT_`, `Class_`). Names and the map keep growing,
+which is work for many hands (docs/CONTRIBUTING.md).
 
 Other people, and their agents, work on this too: docs/CONTRIBUTING.md is
 what they read first, and pull requests are how their work comes in.
@@ -72,10 +65,6 @@ make regions-check  # no library region calls the game
 make symbols-check  # config/ well-formed, sorted, every name with evidence (CI)
 make names-check    # our own names, config/names.tsv, well-formed (CI; docs/NAMING.md)
 make export-names   # names given in the Ghidra GUI into config/symbols.tsv (evidence TODO)
-make compare OBJ=x.obj V=1   # our compiled functions against the original's
-tools/get_vc6.sh DISC.iso    # once: VC6 from your Visual C++ 6 disc into $VC6_DIR (outside the repo)
-tools/vc6.sh /c /O2 /Oy- /Gz x.cpp   # cl under Wine; `vc6.sh link ...` for the others
-make zlib-check     # the toolchain's test: zlib 1.1.3 built with VC6 matches the game's
 make wd-check       # every .wd archive rebuilt by tools/wd.py, byte for byte (docs/FORMATS.md)
 make wd-extract     # the archives' members into dump/lostsouls/wd/ (ignored), with a manifest each
 make eco-check      # every .eco script parsed, its relocations checked, written back byte for byte
@@ -97,17 +86,13 @@ make imports        # every import and the functions that use it, build/lostsoul
 make objects        # object-boundary candidates in build/; objects-check checks config/objects.tsv
 make selftest       # the checks CI runs
 make lint           # clang-tidy, g++, ruff, staticcheck, shellcheck; only new findings fail (docs/LINTING.md)
-tools/run.py start  # the original under Wine on a hidden display (docs/RUNNING.md); shot, key, move, click, stop
 make port-facts-check  # what the port's link knows of the layout (config/port-*.tsv) against the executable; port-facts writes it
-make hook           # src/ and the hook DLL with VC6: build/lostsouls/hook/ (docs/HOOK.md); hooks-check: config/hooks.tsv
+tools/exe.py FUNCTION  # a function of the original's: its instructions, with names (docs/ANALYSIS.md)
 tools/vtable.py CLASS ROOT  # C++ declarations of a class chain's vtable slots, from the executable
-tools/run.py start --hook   # the game with our functions in it (--hooks-off NAMES to bisect)
 make appimage       # the port as one file for others, its compiler in a container: build/appimage/ (docs/PORT.md)
 make release-check  # before a tag: the AppImage built where the game isn't, then compared with the game (docs/PORT.md)
-make progress       # how much of the game's code is decompiled, by functions and bytes
-make equivcheck     # our equiv functions run beside the original's in an emulator, compared (FN=NAME, OBJ=part; docs/HOOK.md)
-make tellcheck      # signedness, slots and strings that our instructions and the original's don't share, without a run
-tools/recording.py start  # play the original yourself, recorded into scratch/recordings/; `check` plays it again with ours and without (docs/HOOK.md)
+tools/recording.py show DIR  # what the player did in a recorded game, by tick; tools/port_replay.py --recording DIR plays it (docs/REPLAY.md)
+make port-replay    # the recorded games by the port, against the original's traces, tick for tick (GAME=skirmish; docs/REPLAY.md)
 make hub            # the network game's hub (port/net/hub, Go): the library beside the native program, moon2510-hub
 make hub-check      # its tests, and two programs in a session by port/net/link.h (docs/NETPLAY.md, "The hub")
 make net-check      # whole network games among native programs here, and the menu's pages for them (docs/NETPLAY.md)
@@ -115,8 +100,6 @@ make turns-check    # a network game's turns in the port, several machines nativ
 make setup-check    # the port's checks of what other machines send before a game, with changed messages
 make orders-check   # every order of played games goes through the check of what other machines send: none refused (RECORDINGS=dirs too)
 make same-check     # players with other maps, data or versions are told so and don't play; no file is sent (docs/NETPLAY.md)
-make replay-check   # seven games with our functions and without, two of them saved and loaded, traced tick for tick (~4 min)
-make frames-check   # the skirmish drawn twice by the original's OpenGL renderer, chosen frames' GL calls and pictures compared
 ```
 
 Scripts that read the project use `tools/genv.py`: `with genv.Program() as
@@ -126,7 +109,7 @@ prog:` (or `Program(write=True)`), and import `ghidra.*` only inside the
 output with a prefix. Close the Ghidra GUI before running anything: the
 project can't be open twice.
 
-Run long or heavy commands (Wine, Ghidra headless, builds) under
+Run long or heavy commands (Ghidra headless, builds) under
 `nice -n 10`, headless.
 
 Drafts worth keeping go in `scratch/<topic>/` of the main checkout, by
@@ -149,8 +132,7 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   build and its checks need, then `python3 -I tools/port.py link`. A tool
   that's missing there goes into flake.nix.
 - `.claude/skills/`: `prove-change` (which checks a change needs),
-  `play-hidden` (the game on a hidden display: `tools/hidden_play.py`),
-  `match-function` (the way to a matching function). What's learnt twice
+  `play-hidden` (the game on a hidden display: `tools/hidden_play.py`). What's learnt twice
   belongs in one of them, not in one session's notes.
 
 ## Rules
@@ -221,7 +203,7 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
 
 - docs/CONTRIBUTING.md: setup for newcomers, the open tasks, pull requests.
 - docs/ANALYSIS.md: the Ghidra project, `config/`, naming and evidence,
-  the comparer.
+  reading a function of the original's.
 - docs/NAMING.md: our own names, their table and their tool (`tools/names.py`:
   whose name an address is, renaming, the proof that no object changed).
 - docs/SCRIPTS.md, docs/CLASSES.md, docs/SUBSYSTEMS.md: the map's script
@@ -235,12 +217,12 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   (the streams, the `.wd` archives, the `.eco` scripts, the `.tex`
   textures, the `.par` parameters, the `.lan` language table, the `.wpk`
   sound packs, the `.msh` meshes), and their tools.
-- docs/RUNNING.md: the original under Wine and Xvfb with `tools/run.py`,
-  the registry values the game needs and the code that reads them.
-- docs/HOOK.md: the hook DLL and its loader, `src/`, `config/hooks.tsv`,
-  and how our code binds to the original's names and imports.
-- docs/DECOMPILING.md: VC6 (which disc, `get_vc6.sh`, `vc6.sh`), the
-  flags and how zlib proves them, how the comparer reads VC6's objects.
+- docs/REPLAY.md: the recorded games, their orders and input, the trace, and
+  the original's traces, which can't be made again.
+- docs/GAME.md: what the game's functions do, by area, from the decompiling.
+- docs/STYLE.md: how the code is written, and the proof for a change of form.
+- docs/RUNNING.md: the registry values the original needs and the code that
+  reads them, and what goes wrong with it today.
 - docs/LAYOUT.md: the install, the archives, the executable (sections,
   compiler, imports, renderers, scripts, `.text`'s regions).
 - docs/LINTING.md, docs/IMPROVING.md: the linters and their baseline; what in
