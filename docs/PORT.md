@@ -25,9 +25,9 @@ end give them again.
 
 ## The build
 
-`port/CMakeLists.txt` makes an object library of `src/`, for x86-64. **It hasn't been run yet**: the machine it was
-written on has no CMake. What was run is `tools/port.py compile`, which takes
-the same flags from the same file:
+`port/CMakeLists.txt` makes an object library of `src/`, for x86-64. **Nothing
+has been built with it yet**, only configured (`-DMOON_HEADLESS=ON`). What was run is
+`tools/port.py compile`, which takes the same flags from the same file:
 
 | File | What it is |
 | --- | --- |
