@@ -647,6 +647,7 @@ neither SDL nor Windows in them:
 | `window.h` | the one window, what's pressed in it, OpenGL's context or the window as another renderer takes it, the clipboard, the choice of a folder |
 | `sound.h`, `track.h` | the device, the mixer of the game's 32 channels, our own reader of the music (MPEG-1 layer II) |
 | `error.h` | message boxes, the log |
+| `png.h` | PNG files read, for the player's own pictures |
 | `font.h` | characters as pictures of one bit a pixel, and their widths |
 
 The program is built from `port/platform/*.cpp` and one of two directories
@@ -938,6 +939,7 @@ What the original doesn't have is off until it's asked for, and kept then:
 | --- | --- |
 | `--anti-aliasing 4`, `8`, `off` | smooth edges: so many samples a pixel (`AntiAliasing`) |
 | `--texture-filtering 16`, `2`, `4`, `8`, `standard` | anisotropic: ground and walls seen at a slant are sharper (`TextureFiltering`) |
+| `--own-pictures on`, `off` | the player's own pictures in place of the game's (below), by either renderer; on at first (`NoOwnPictures`) |
 | `--texture-detail full`, `standard` | each texture is uploaded in its full detail, whatever the game asks for by the distance (`TextureDetail`) |
 
 - With several samples a pixel, rectangles are put on whole pixels
@@ -947,6 +949,52 @@ What the original doesn't have is off until it's asked for, and kept then:
   blended, so nothing else is needed for them (no alpha to coverage).
 - A card that has fewer samples, or no room for them, takes what it can, and
   the log says so.
+
+### Pictures of the player's own
+
+A PNG file in the directory `Pictures` of the player's directory takes the
+place of one image of a texture, as large as it likes. Its name is the
+texture's path without its ending, and the image's number:
+
+    Pictures/Interface/dial32UCSs_009.png      for Interface\dial32UCSs.tex, its image 9
+
+A texture of one image does without the number too. Case is ignored. The same
+can be in a directory further down (`Pictures/Anything/Interface/...`), so that
+collections lie side by side: what's in none comes first, then the first of
+them by name. Links to directories aren't followed. `tools/tex.py info` says
+which images a texture has.
+
+What the game lays side by side needn't be the same again every 64 pixels:
+`dial64UCSs_003_32x4.png` is one picture for 32 of the image across and 4 down.
+A part that's as wide as its image runs on over all the 32, one that's as high over
+all the 4, wherever the game repeats it: grounds, frames' sides, bars, long
+buttons. Across, which of them comes first goes by the place on the screen, so that
+it stays put and windows beside each other don't begin alike; down, they begin
+at the window's top, so a ground can have an upper edge. Parts smaller than
+the image are taken from the first one, at the upper left. The picture's left
+and right edges should join, and its upper and lower ones.
+
+- Only what the renderer uploads is another (`port/render/larger.cpp`). The
+  game's image keeps its size, pixels and texture coordinates, so nothing that's
+  played can differ, and the file needn't be the same for all in a network game.
+- The picture must have the original's proportions: a sheet of 2 by 2 cursors
+  is one of 2 by 2, only larger. A power of two times the original's size is
+  best: it's then halved down to that size without mixing what is beside each other in
+  the sheet (`make_levels`), as interface pictures are drawn smaller than they are.
+- Transparent pixels take the colour of their neighbours, so edges have no
+  fringe whatever a painting program left there. An image without alpha in the
+  original is opaque in its place too.
+- It's always drawn smooth, and in its full detail.
+- A button that's longer than its look has its arrow again and again in the
+  original, as the middle is repeated. With a picture of the player's it's there
+  once, in the middle (`put_one_arrow`, src/windowframe.cpp).
+- What can't be used is said once in `moon2510.log` with the reason (another
+  shape, interlaced, damaged, over 8192 pixels), and the original's is drawn. So
+  it is where the game has drawn on an image since it was read.
+
+`port/platform/png.cpp` reads the files; its tests are in `make platform-check`.
+`tools/port_replay.py --own-pictures DIR` plays with such a directory. Pictures
+made from the game's own aren't ours to pass on: none are in the repository.
 
 For tests: `MOON_VULKAN_CHECK=1` has the validation layers look on, with their
 check of what's done at the same time; each thing they say is a line of the
