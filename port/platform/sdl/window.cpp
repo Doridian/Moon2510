@@ -302,8 +302,12 @@ static SDL_Window *make_window(const char *title, int width, int height)
         SDL_SetStringProperty(asked, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title);
         SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width);
         SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height);
+#ifdef __APPLE__
+        SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, (Sint64)(flags | SDL_WINDOW_METAL));
+#else
         SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, (Sint64)flags);
         SDL_SetBooleanProperty(asked, SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN, true);
+#endif
         SDL_Window *made = SDL_CreateWindowWithProperties(asked);
         SDL_DestroyProperties(asked);
         return made;
@@ -346,12 +350,26 @@ bool open_window(const char *title, int width, int height)
     return true;
 }
 
+#ifdef __APPLE__
+static SDL_MetalView metal;             // what Vulkan draws on, on the window
+
+static void destroy_window()
+{
+    if (metal)
+        SDL_Metal_DestroyView(metal);
+    metal = nullptr;
+    SDL_DestroyWindow(window);
+}
+#else
+static void destroy_window() { SDL_DestroyWindow(window); }
+#endif
+
 void close_window()
 {
     if (!window)
         return;
     end_context();
-    SDL_DestroyWindow(window);
+    destroy_window();
     window = nullptr;
     natively = full = held = let_go = false;
     memset(buttons, 0, sizeof buttons);
@@ -472,6 +490,12 @@ NativeWindow native_window()
 {
     if (!window)
         return {NativeWindow::Nothing, nullptr, 0};
+#ifdef __APPLE__
+    if (natively && !metal)
+        metal = SDL_Metal_CreateView(window);
+    return {metal ? NativeWindow::Metal : NativeWindow::Nothing, nullptr,
+            (uintptr_t)(metal ? SDL_Metal_GetLayer(metal) : nullptr)};
+#endif
     SDL_PropertiesID of = SDL_GetWindowProperties(window);
     if (void *surface = SDL_GetPointerProperty(of, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr))
         return {NativeWindow::Wayland, SDL_GetPointerProperty(of, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr),
@@ -496,7 +520,7 @@ bool draw_natively(bool on)
         natively = !on;
         return false;
     }
-    SDL_DestroyWindow(window);
+    destroy_window();
     window = made;
     tell_limits();
     SDL_StartTextInput(window);

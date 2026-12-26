@@ -122,11 +122,16 @@ bool files_start(const std::string &install, const std::string &user)
 
 std::string user_directory()
 {
+#ifdef __APPLE__
+    const char *home = getenv("HOME");
+    return home && home[0] == '/' ? std::string(home) + "/Library/Application Support/moon2510-player" : std::string();
+#else
     const char *base = getenv("XDG_DATA_HOME");
     if (base && base[0] == '/')
         return std::string(base) + "/moon2510-player";
     base = getenv("HOME");
     return base && base[0] == '/' ? std::string(base) + "/.local/share/moon2510-player" : std::string();
+#endif
 }
 
 // The name in a directory that is this one but for its case: itself if it's
@@ -185,6 +190,11 @@ static std::string own_path(const char *path)
     std::string found = native_path(path);
     return found == user_root ? std::string() : found;
 }
+
+#ifdef __APPLE__                        // the same fields by other names
+#define st_atim st_atimespec
+#define st_mtim st_mtimespec
+#endif
 
 static bool info_of(const std::string &path, FileInfo *info)
 {

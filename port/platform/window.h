@@ -78,10 +78,11 @@ void show_cursor(bool shown);
 void keep_awake(bool awake);            // no screen saver, no sleep
 
 // The window as the system has it, for a renderer that draws on it by itself
-// (port/render/): X's display and window, or Wayland's display and surface.
+// (port/render/): X's display and window, or Wayland's display and surface,
+// or a Mac's Metal layer (window).
 // Nothing: there is none
 struct NativeWindow {
-    enum System { Nothing, X11, Wayland } system;
+    enum System { Nothing, X11, Wayland, Metal } system;
     void *display;
     uintptr_t window;
 };

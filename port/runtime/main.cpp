@@ -3,6 +3,7 @@
 #include "../platform/error.h"
 #include "../platform/files.h"
 #include "../platform/font.h"
+#include "../platform/program.h"
 #include "../platform/settings.h"
 #include "../platform/window.h"
 #include "../net/link.h"
@@ -310,9 +311,7 @@ static std::string with_port(const std::string &address)
 // own Arial is still taken before them (port/platform/font.cpp)
 static std::string shipped_fonts()
 {
-    char path[PATH_MAX];
-    ssize_t length = readlink("/proc/self/exe", path, sizeof path);
-    std::string program(path, length > 0 ? length : 0);
+    std::string program = platform::program_path();
     return program.substr(0, program.rfind('/') + 1) + "../share/moon2510/fonts";
 }
 

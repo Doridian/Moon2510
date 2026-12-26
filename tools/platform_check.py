@@ -44,7 +44,7 @@ def build(cxx: str, sources: list[Path], extra: list[str], libraries: list[str],
         made = list(pool.map(one, sources))
     done = [obj for obj in made if obj is not None]
     return len(done) == len(made) and run(
-        [cxx, "-Wl,--gc-sections", *done, *libraries, "-pthread", "-o", out])
+        [cxx, port.DROP_UNUSED, *done, *libraries, "-pthread", "-o", out])
 
 
 def package(name: str) -> tuple[list[str], list[str]] | None:
@@ -53,7 +53,9 @@ def package(name: str) -> tuple[list[str], list[str]] | None:
         return None
     found = []
     for what in ("--cflags", "--libs"):
-        asked = subprocess.run(["pkg-config", what, name], capture_output=True, text=True, check=False)
+        # (on a Mac the libraries are built into the program)
+        words = [what, "--static"] if sys.platform == "darwin" else [what]
+        asked = subprocess.run(["pkg-config", *words, name], capture_output=True, text=True, check=False)
         if asked.returncode:
             return None
         found.append(asked.stdout.split())

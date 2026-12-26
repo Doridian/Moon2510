@@ -79,6 +79,13 @@ void search_all()
     for (size_t i = own_directories.size(); i--;)
         search(own_directories[i], 1);
     const char *home = getenv("HOME");
+#ifdef __APPLE__
+    if (home && *home)
+        search(std::string(home) + "/Library/Fonts", 4);
+    search("/Library/Fonts", 4);
+    search("/System/Library/Fonts/Supplemental", 0);            // Arial is there
+    return;
+#endif
     if (home && *home) {
         search(std::string(home) + "/.local/share/fonts", 4);
         search(std::string(home) + "/.fonts", 4);

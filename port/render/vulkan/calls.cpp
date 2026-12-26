@@ -16,8 +16,13 @@ bool find_library_calls()
     // (MOON_VULKAN_LIBRARY: another file, for a test of what happens without it)
     static void *library;
     const char *name = getenv("MOON_VULKAN_LIBRARY");
+#ifdef __APPLE__                        // MoltenVK, beside the program: Vulkan over Apple's Metal
+    static const char usual[] = "@executable_path/libMoltenVK.dylib";
+#else
+    static const char usual[] = "libvulkan.so.1";
+#endif
     if (!library)
-        library = dlopen(name ? name : "libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
+        library = dlopen(name ? name : usual, RTLD_NOW | RTLD_LOCAL);
     if (!library)
         return false;
     vkGetInstanceProcAddr = (PFN_vkGetInstanceProcAddr)dlsym(library, "vkGetInstanceProcAddr");

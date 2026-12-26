@@ -7,6 +7,7 @@
 // Each call into it leaves the caller's thread as it was: the control
 // words of the x87 and SSE too, by which the game's numbers are what they are.
 #include "link.h"
+#include "../platform/program.h"
 #include <atomic>
 #include <dlfcn.h>
 #include <limits.h>
@@ -17,7 +18,11 @@
 #include <string.h>
 #include <unistd.h>
 
+#ifdef __APPLE__
+#define LIBRARY "libmoon2510-net.dylib"
+#else
 #define LIBRARY "libmoon2510-net.so"
+#endif
 // As in port/net/hub/library/main.go
 static const int LIBRARY_VERSION = 2;
 
@@ -114,14 +119,11 @@ static int none(const char *why)
 // The library's path: beside the program, and looked for nowhere else
 static bool find_library(char *path, size_t size)
 {
-    ssize_t length = readlink("/proc/self/exe", path, size - 1);
-    if (length <= 0)
+    std::string program = platform::program_path();
+    size_t slash = program.rfind('/');
+    if (slash == std::string::npos || slash + 1 + sizeof LIBRARY > size)
         return false;
-    path[length] = 0;
-    char *name = strrchr(path, '/');
-    if (!name || name + 1 + sizeof LIBRARY > path + size)
-        return false;
-    strcpy(name + 1, LIBRARY);
+    strcpy(path, (program.substr(0, slash + 1) + LIBRARY).c_str());
     return true;
 }
 

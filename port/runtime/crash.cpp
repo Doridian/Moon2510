@@ -9,15 +9,27 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __APPLE__
+#include <pthread.h>
+#include <sys/ucontext.h>
+#else
 #include <sys/syscall.h>
 #include <sys/uio.h>
 #include <ucontext.h>
+#endif
 #include <unistd.h>
 #include "runtime.h"
 
-extern "C" const char __executable_start[], etext[];
-
-static uintptr_t in_stack[2048];
+static long thread_number()
+{
+#ifdef __APPLE__
+    uint64_t number = 0;
+    pthread_threadid_np(nullptr, &number);
+    return (long)number;
+#else
+    return syscall(SYS_gettid);
+#endif
+}
 
 static void say(int file, const char *text)
 {
@@ -25,6 +37,11 @@ static void say(int file, const char *text)
         // nobody left to tell
     }
 }
+
+#ifndef __APPLE__                       // (it needs a read that may fail, and the program's own bounds)
+extern "C" const char __executable_start[], etext[];
+
+static uintptr_t in_stack[2048];
 
 // Whether the instruction before a place can be a call
 static bool is_after_call(const unsigned char *at)
@@ -61,8 +78,9 @@ static void write_stack(int file, uintptr_t top)
         count++;
     }
 }
+#endif
 
-static void report(const char *what, uintptr_t stack)
+static void report(const char *what, [[maybe_unused]] uintptr_t stack)
 {
     // The way back last: where the stack is spoilt, looking for it is a fault
     // of its own, and the rest is written by then
@@ -74,8 +92,10 @@ static void report(const char *what, uintptr_t stack)
             say(file, "what came before it (seconds since the start):\n");
             platform::write_notes(file);
         }
+#ifndef __APPLE__
         if (stack)
             write_stack(file, stack);
+#endif
     }
     void *callers[48];
     int count = backtrace(callers, 48);
@@ -127,7 +147,11 @@ static const char *name_of(int number)
 static void say_fault(int number, siginfo_t *about, void *state)
 {
     const mcontext_t &at = ((ucontext_t *)state)->uc_mcontext;
-#if defined(__x86_64__)
+#if defined(__APPLE__) && defined(__aarch64__)
+    uintptr_t place = at->__ss.__pc, stack = at->__ss.__sp;
+#elif defined(__APPLE__)
+    uintptr_t place = at->__ss.__rip, stack = at->__ss.__rsp;
+#elif defined(__x86_64__)
     uintptr_t place = at.gregs[REG_RIP], stack = at.gregs[REG_RSP];
 #elif defined(__aarch64__)
     uintptr_t place = at.pc, stack = at.sp;
@@ -136,7 +160,7 @@ static void say_fault(int number, siginfo_t *about, void *state)
 #endif
     char what[200];
     snprintf(what, sizeof what, "moon2510: signal %d (%s) at address %p, code at %#lx, thread %ld of %d\n",
-             number, name_of(number), about->si_addr, (unsigned long)place, (long)syscall(SYS_gettid),
+             number, name_of(number), about->si_addr, (unsigned long)place, thread_number(),
              (int)getpid());
     report(what, stack);
     raise(number);
@@ -151,7 +175,7 @@ static void say_thread(int, siginfo_t *, void *)
     void *callers[48];
     int count = backtrace(callers, 48);
     char what[80];
-    snprintf(what, sizeof what, "thread %ld:\n", (long)syscall(SYS_gettid));
+    snprintf(what, sizeof what, "thread %ld:\n", thread_number());
     for (int file : {STDERR_FILENO, platform::log_file()})
         if (file >= 0) {
             say(file, what);
@@ -162,8 +186,9 @@ static void say_thread(int, siginfo_t *, void *)
 
 static void say_all(int, siginfo_t *, void *)
 {
-    static char entries[16384];
     report("moon2510: told to end (SIGQUIT); its threads:\n", 0);
+#ifndef __APPLE__                       // (there only the one that got it is written)
+    static char entries[16384];
     int tasks = open("/proc/self/task", O_RDONLY | O_DIRECTORY);
     long own = syscall(SYS_gettid), size;
     while (tasks >= 0 && (size = syscall(SYS_getdents64, tasks, entries, sizeof entries)) > 0)
@@ -177,6 +202,7 @@ static void say_all(int, siginfo_t *, void *)
             for (int i = 0; i < 20 && !written; i++)
                 usleep(5000);
         }
+#endif
     _exit(3);
 }
 

@@ -2,6 +2,7 @@
 // say it on a command's line, so it's looked for, and else asked for.
 #include "findgame.h"
 #include "../platform/error.h"
+#include "../platform/program.h"
 #include "../platform/steam.h"
 #include "../platform/window.h"
 #include <limits.h>
@@ -42,7 +43,7 @@ static std::string directory_of(const std::string &path)
 
 static std::string here()
 {
-    char *directory = get_current_dir_name();
+    char *directory = getcwd(nullptr, 0);
     std::string path = directory ? directory : "";
     free(directory);
     return path;
@@ -55,9 +56,8 @@ static std::string beside_program()
     const char *image = getenv("APPIMAGE");
     if (image && image[0] == '/')
         return directory_of(image);
-    char path[PATH_MAX];
-    ssize_t length = readlink("/proc/self/exe", path, sizeof path);
-    return length > 0 && length < (ssize_t)sizeof path ? directory_of(std::string(path, length)) : ".";
+    std::string program = platform::program_path();
+    return program.empty() ? "." : directory_of(program);
 }
 
 struct Look {

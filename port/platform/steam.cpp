@@ -12,7 +12,7 @@
 namespace platform {
 
 // Steam's own directory, from the player's: the usual one, the links to it,
-// Debian's and Ubuntu's package, the Flatpak and the snap
+// Debian's and Ubuntu's package, the Flatpak and the snap, and a Mac's
 static const char *const STEAMS[] = {
     ".local/share/Steam",
     ".steam/steam",
@@ -21,6 +21,7 @@ static const char *const STEAMS[] = {
     ".var/app/com.valvesoftware.Steam/.local/share/Steam",
     ".var/app/com.valvesoftware.Steam/data/Steam",
     "snap/steam/common/.local/share/Steam",
+    "Library/Application Support/Steam",        // macOS
 };
 
 struct Pair {

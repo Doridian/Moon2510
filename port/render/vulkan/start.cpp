@@ -115,14 +115,14 @@ bool VulkanDevice::make_surface(std::string *why)
 
 // --- the card ---------------------------------------------------------------------------
 
-static bool has_swapchains(VkPhysicalDevice card)
+static bool has_extension(VkPhysicalDevice card, const char *name)
 {
     uint32_t count = 0;
     vkEnumerateDeviceExtensionProperties(card, nullptr, &count, nullptr);
     std::vector<VkExtensionProperties> all(count);
     vkEnumerateDeviceExtensionProperties(card, nullptr, &count, all.data());
     for (const auto &one : all)
-        if (!strcmp(one.extensionName, VK_KHR_SWAPCHAIN_EXTENSION_NAME))
+        if (!strcmp(one.extensionName, name))
             return true;
     return false;
 }
@@ -139,7 +139,7 @@ bool VulkanDevice::choose_card(std::string *why)
     for (VkPhysicalDevice one : cards) {
         VkPhysicalDeviceProperties2 about = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
         vkGetPhysicalDeviceProperties2(one, &about);
-        if (about.properties.apiVersion < VK_API_VERSION_1_3 || !has_swapchains(one))
+        if (about.properties.apiVersion < VK_API_VERSION_1_3 || !has_extension(one, VK_KHR_SWAPCHAIN_EXTENSION_NAME))
             continue;
         VkPhysicalDeviceVulkan13Features newer = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
         VkPhysicalDeviceFeatures2 features = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &newer, {}};
@@ -190,7 +190,12 @@ bool VulkanDevice::choose_card(std::string *why)
 bool VulkanDevice::make_device()
 {
     static const float first = 1.0f;
-    static const char *const extensions[] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
+    std::vector<const char *> extensions = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
+    // A driver that lacks parts of Vulkan (MoltenVK) says so by this, and wants it asked for.
+    // Nothing that such a one may lack is used here
+    static const char part[] = "VK_KHR_portability_subset";
+    if (has_extension(card, part))
+        extensions.push_back(part);
     VkDeviceQueueCreateInfo queues = {VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};
     queues.queueFamilyIndex = family;
     queues.queueCount = 1;
@@ -208,8 +213,8 @@ bool VulkanDevice::make_device()
     make.pEnabledFeatures = &plain;
     make.queueCreateInfoCount = 1;
     make.pQueueCreateInfos = &queues;
-    make.enabledExtensionCount = 1;
-    make.ppEnabledExtensionNames = extensions;
+    make.enabledExtensionCount = (uint32_t)extensions.size();
+    make.ppEnabledExtensionNames = extensions.data();
     if (vkCreateDevice(card, &make, nullptr, &device) != VK_SUCCESS || !find_device_calls(device))
         return false;
     vkGetDeviceQueue(device, family, 0, &queue);
