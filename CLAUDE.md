@@ -139,6 +139,25 @@ Drafts worth keeping go in `scratch/<topic>/` of the main checkout, by
 absolute path even from a worktree. It's ignored by git and survives
 reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
 
+## Heavy work, and the skills
+
+- **Use other machines where there are any.** If the session has a compute
+  platform (an MCP server that lends machines, such as foxcompute), or its
+  owner named servers, heavy work that needs nothing of the game goes there
+  first: builds of the port, the checks that skill `prove-change` lists for
+  it, linters, fuzzing, cross builds. Claim what's needed, no more, give it back
+  when done, and copy results out before. The own machine isn't worth a claim:
+  run there directly.
+- **Nothing of the game leaves for them**, nor VC6, traces or recordings,
+  unless the owner of the files has said so for that machine. Sending what git
+  tracks (`git ls-files -co --exclude-standard`) sends none of it.
+- The port builds without the game: `nix develop` (flake.nix) has all it needs,
+  then `python3 -I tools/port.py link`; `J` in a claim's shell isn't `nproc`.
+- `.claude/skills/`: `prove-change` (which checks a change needs),
+  `play-hidden` (the game on a hidden display: `tools/hidden_play.py`),
+  `match-function` (the way to a matching function). What's learnt twice
+  belongs in one of them, not in one session's notes.
+
 ## Rules
 
 - **Per function, the original is the arbiter.** A decompiled function
