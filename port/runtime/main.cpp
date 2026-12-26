@@ -46,6 +46,20 @@ void moon_run_starts()
         (*start)();
 }
 
+// Something may end the program from the middle of a frame: Xlib does when the X
+// server goes, as at the end of a session, and platform::fail(). What the game has
+// is still in use then, so it isn't taken apart. (What was to be done at the end
+// and was said after this one is done before it)
+static bool running;
+
+static void end_at_once(int status, void *)
+{
+    if (!running)
+        return;
+    fflush(nullptr);
+    _exit(status);
+}
+
 // The arguments as WinMain gets them: one line
 static char *command_line(int count, char **arguments)
 {
@@ -311,11 +325,15 @@ int main(int count, char **arguments)
     moon_session_ask(asked.host, asked.join, asked.name);
     moon_start_fpu();
     moon_run_starts();
+    on_exit(end_at_once, nullptr);
     if (moon_harness_start)
         moon_harness_start();
     else {
         moon_limit_frames(display.frames);
         moon_go_on = true;
     }
-    return WinMain(0, 0, command_line(count - 1, arguments + 1), SW_SHOWNORMAL);
+    running = true;
+    int status = WinMain(0, 0, command_line(count - 1, arguments + 1), SW_SHOWNORMAL);
+    running = false;
+    return status;
 }
