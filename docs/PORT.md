@@ -136,8 +136,8 @@ says which).
   Without a size the picture is nine tenths of the monitor each way, in its
   shape, or all of it over the whole screen; the monitor is the one the window
   comes up on. The window can be made any size: the picture keeps its own, and
-  is drawn as large as fits. Without a frame rate it's the monitor's, in steps of 20
-  and at least 60, also when the window goes to another monitor. The pictures behind the menus are made for 4:3:
+  is drawn as large as fits. Without a frame rate it's the monitor's, also when
+  the window goes to another one. The pictures behind the menus are made for 4:3:
   on a wider screen their lower part is cut off (`background.cpp`).
 - The keys page finds commands by a part of their name or by a key's name in
   its field, and by a key itself after "Press a key" (`keysearch.cpp`). A key
