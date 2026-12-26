@@ -50,10 +50,16 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++ libgl-dev zlib1g-dev
       - name: What other machines send, good and changed (docs/NETPLAY.md, "What's checked")
         run: python3 tools/setup_check.py
+      # Which of these have passed, by all that they're made of
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/moon2510/passed
+          key: turns-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: turns-
       - name: Whole network games' turns, and each mend of the queue shown
         run: |
-          python3 tools/turns_check.py --runs 300 -j 4
-          python3 tools/turns_check.py --mends --runs 300 -j 4
+          python3 tools/turns_check.py --if-changed --runs 300 -j 4
+          python3 tools/turns_check.py --if-changed --mends --runs 300 -j 4
 
   # The linters' work is that of the C++ files that a change has looked at again. For
   # most changes the job `lint` does it alone, with what main's found before; for
@@ -118,7 +124,7 @@ jobs:
           UV_PROJECT_ENVIRONMENT=.env uv sync --locked --only-group dev
           mkdir -p ~/.cache/moon2510
           (cd ~/.cache/moon2510 && find . -type f) > ../before
-          .env/bin/python -I tools/lint.py share "$SHARE/6" --quick
+          .env/bin/python -I tools/lint.py share "$SHARE/6" ${{ github.event_name != 'push' && '--quick' || '' }}
           # Only what's new is handed on: the same file from two shares at once ends broken
           (cd ~/.cache/moon2510 && xargs -r rm -f) < ../before
         env:
@@ -169,7 +175,7 @@ jobs:
       - name: No new findings (docs/LINTING.md)
         run: |
           UV_PROJECT_ENVIRONMENT=.env uv sync --locked --only-group dev
-          make lint QUICK=1
+          make lint ${{ github.event_name == 'push' && 'WHOLE=1' || '' }}
         env:
           MOON_JOBS: '4'
           MOON_CACHE_GB: '0.2'
