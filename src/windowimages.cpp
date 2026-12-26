@@ -32,6 +32,39 @@ static __forceinline int piece_start(int start, int end, int size, int how)
     return start;
 }
 
+#ifdef PORT
+// port/render/larger.h
+extern "C" void moon_larger_repeats(const TextureImage *image, int *across, int *down);
+
+// How often a size goes into a distance, from the left of 0 on as well
+static int times_in(int distance, int size)
+{
+    return distance >= 0 ? distance / size : -((size - 1 - distance) / size);
+}
+
+// A piece as wide or as high as its image, of which the player's picture has
+// many: across, which of them goes by the place on the screen, so that those
+// put side by side run on and windows beside each other don't begin alike. Down,
+// it goes by the place in the window: a ground may have an upper edge
+static void run_on(const TextureImage &image, const RECT &window, const RECT &place, const RECT &piece,
+                   float *shown)
+{
+    int across, down;
+    moon_larger_repeats(&image, &across, &down);
+    int width = (int)image.width, height = (int)image.height;
+    if (across > 1 && piece.left == 0 && piece.right == width) {
+        int first = (times_in(place.left, width) % across + across) % across;
+        shown[0] += first;
+        shown[1] += first;
+    }
+    if (down > 1 && piece.top == 0 && piece.bottom == height) {
+        int first = (times_in(place.top - window.top, height) % down + down) % down;
+        shown[2] += first;
+        shown[3] += first;
+    }
+}
+#endif
+
 int Window::add_piece(ScreenPictureArray *out, const RECT *rect, const RECT *piece,
                       Texture *texture, int number, BYTE flags)
 {
@@ -62,6 +95,9 @@ int Window::add_piece(ScreenPictureArray *out, const RECT *rect, const RECT *pie
         / (int)texture->texture_images.elements[texture->image((unsigned)number >> 24 & 0xf,
                                                    (unsigned)number >> 12 & texture->second_mask,
                                                    texture->third_mask & number)].height;
+#ifdef PORT
+    run_on(texture->texture_images.elements[number], screen_place, *rect, *piece, shown);
+#endif
     ScreenPicture *made = new_rectangle(rect);
     if (!made)
         return 0;
