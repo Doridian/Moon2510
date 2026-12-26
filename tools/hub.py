@@ -105,6 +105,9 @@ def compiled(command: list[str | Path]) -> None:
     subprocess.run(command, check=True)
 
 
+WAITING = 12                            # tests at once: those that are allowed to mostly wait in real time
+
+
 def cmd_check(cxx: str) -> int:
     why = missing()
     if why:
@@ -112,7 +115,7 @@ def cmd_check(cxx: str) -> int:
         return 0
     if not known_holes():
         return 1
-    if not go(["vet", "./..."]) or not go(["test", "-race", "-count=1", "."]):
+    if not go(["vet", "./..."]) or not go(["test", "-race", "-count=1", f"-parallel={WAITING}", "."]):
         return 1
     tests = port.PORT / "net" / "tests"
     out = port.ROOT / "build" / "hub" / Path(cxx).name
