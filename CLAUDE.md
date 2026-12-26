@@ -102,6 +102,7 @@ make subsystems     # functions tagged by API family, build/map/subsystems.tsv
 make imports        # every import and the functions that use it, build/map/imports.tsv (docs/PLATFORM.md)
 make objects        # object-boundary candidates in build/; objects-check checks config/objects.tsv
 make selftest       # the checks CI runs
+make lint           # clang-tidy, g++, ruff, staticcheck, shellcheck; only new findings fail (docs/LINTING.md)
 tools/run.py start  # the original under Wine on a hidden display (docs/RUNNING.md); shot, key, move, click, stop
 make port-facts-check  # what the port's link knows of the layout (config/lostsouls/port-*.tsv) against the executable; port-facts writes it
 make hook           # src/ and the hook DLL with VC6: build/hook/ (docs/HOOK.md); hooks-check: config/hooks.tsv
@@ -251,4 +252,6 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   compiler, imports, renderers, scripts, `.text`'s regions).
 - docs/LOSTSOULS.md: Lost Souls' executable against the first game's, and
   what the tools do for it so far.
+- docs/LINTING.md, docs/IMPROVING.md: the linters and their baseline; what in
+  the code is worth improving, ranked.
 - docs/ROADMAP.md: phases 0-8, multiplayer.
