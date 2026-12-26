@@ -6,16 +6,16 @@
 #include "string.h"
 #include "array.h"
 
-extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
+extern "C" CommandType *command_type_of(int type);              // a command's type, or 0
 
-static __forceinline void share_text(WideText &to, const WideText &from)
+static inline void share_text(WideText &to, const WideText &from)
 {
     to.release();
     to.buffer = from.buffer;
     to.buffer->references++;
 }
 
-static __forceinline void copy(MenuCommand &to, const MenuCommand &from)
+static inline void copy(MenuCommand &to, const MenuCommand &from)
 {
     to.command_type = from.command_type;
     to.has_second_name = from.has_second_name;
@@ -31,7 +31,7 @@ static __forceinline void copy(MenuCommand &to, const MenuCommand &from)
 
 // A command of its own, made as the copy of another
 struct CommandCopy {
-    __forceinline CommandCopy(const MenuCommand &from)
+    inline CommandCopy(const MenuCommand &from)
     {
         raw.field_0 = from.command_type;
         raw.field_4 = from.has_second_name;
@@ -57,11 +57,11 @@ struct CommandCopy {
         struct { WideText::Buffer *field_0; } field_24;
     } raw;
 
-    __forceinline MenuCommand *command() { return (MenuCommand *)&raw; }
+    inline MenuCommand *command() { return (MenuCommand *)&raw; }
 };
 
 // MFC's SetSize, inline: a new element is the command 2 with no texts
-static __forceinline void construct_elements(MenuCommand *elements, int count)
+static inline void construct_elements(MenuCommand *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++) {
@@ -78,7 +78,7 @@ static __forceinline void construct_elements(MenuCommand *elements, int count)
     }
 }
 
-static __forceinline void destruct_elements(MenuCommand *elements, int count)
+static inline void destruct_elements(MenuCommand *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
@@ -118,7 +118,7 @@ void SelectionCommandArray::add(const MenuCommand &command)
     elements[index].assign(&command);
 }
 
-static __forceinline void sort(SelectionCommandArray *list, int first, int last, int called)
+static inline void sort(SelectionCommandArray *list, int first, int last, int called)
 {
     if (last == -1) {
         last = list->count - 1;

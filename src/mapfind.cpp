@@ -11,25 +11,25 @@
 #include "objectkind.h"
 
 // What stands on a tile's layer (PlacedObject::set_footprint_tiles's three bits; 4 a building),
-static __forceinline int standing(DWORD tile, int layer)
+static inline int standing(DWORD tile, int layer)
 {
     return tile >> (layer * 3 + 12) & 7;
 }
 
 // The kind of ground, on the surface
-static __forceinline int surface_ground(DWORD tile, int layer)
+static inline int surface_ground(DWORD tile, int layer)
 {
     return layer == 0 ? tile & 15 : 0;
 }
 
-static __forceinline bool is_at(const MapObject *object, int x, int y, int layer)
+static inline bool is_at(const MapObject *object, int x, int y, int layer)
 {
     Position position(object->position.x, object->position.y,
                       object->position.z);
     return position.tile_x() == x && position.tile_y() == y && position.layer() == layer;
 }
 
-static __forceinline bool is_at(const MapObject *object, int x, int y)
+static inline bool is_at(const MapObject *object, int x, int y)
 {
     Position position(object->position.x, object->position.y,
                       object->position.z);
@@ -37,7 +37,7 @@ static __forceinline bool is_at(const MapObject *object, int x, int y)
 }
 
 // A slot let go of and set to none
-static __forceinline void give_none(CountedObject **out)
+static inline void give_none(CountedObject **out)
 {
     CountedObject *none = g_null_object_unitbase;
     let_go(*out);
@@ -48,7 +48,7 @@ static __forceinline void give_none(CountedObject **out)
 // (is_wall) without is_flier_down.
 // With nothing standing on the tile, the first of the walls without
 // is_flier_down
-extern "C" void __stdcall find_object_at(int x, int y, int layer, CountedObject **out)
+extern "C" void find_object_at(int x, int y, int layer, CountedObject **out)
 {
     PlacedObject *object = 0, *old;
     Position position(0, 0, 0);
@@ -103,7 +103,7 @@ extern "C" void __stdcall find_object_at(int x, int y, int layer, CountedObject 
 }
 
 // The first of them, is_wall and is_flier_down as in find_object_at
-extern "C" void __stdcall hittable_object_at(int x, int y, int layer, CountedObject **out)
+extern "C" void hittable_object_at(int x, int y, int layer, CountedObject **out)
 {
     PlacedObject *object = 0, *old;
     DWORD tile = g_tiles[y][x];
@@ -136,7 +136,7 @@ extern "C" void __stdcall hittable_object_at(int x, int y, int layer, CountedObj
 }
 
 // The first object with slot 355 there
-extern "C" void __stdcall first_object_on(int x, int y, int layer, CountedObject **out)
+extern "C" void first_object_on(int x, int y, int layer, CountedObject **out)
 {
     PlacedObject *object = 0, *old;
     DWORD tile = g_tiles[y][x];
@@ -168,7 +168,7 @@ extern "C" void __stdcall first_object_on(int x, int y, int layer, CountedObject
 }
 
 // The building of kind 0x10 or 0x19 there, or 0
-extern "C" PlacedObject *__stdcall teleport_or_tunnel_at(int x, int y, int layer)
+extern "C" PlacedObject *teleport_or_tunnel_at(int x, int y, int layer)
 {
     PlacedObject *object = 0, *old;
     DWORD tile = g_tiles[y][x];
@@ -201,7 +201,7 @@ extern "C" PlacedObject *__stdcall teleport_or_tunnel_at(int x, int y, int layer
 }
 
 // The bridge's object there; what the slot had stays if there's none
-extern "C" void __stdcall bridge_part_at(int x, int y, int layer, CountedObject **out)
+extern "C" void bridge_part_at(int x, int y, int layer, CountedObject **out)
 {
     PlacedObject *object = 0, *old;
     if (surface_ground(g_tiles[y][x], layer) == 5) {
@@ -223,7 +223,7 @@ extern "C" void __stdcall bridge_part_at(int x, int y, int layer, CountedObject 
 }
 
 // The vehicle there
-extern "C" void __stdcall vehicle_on_tile(int x, int y, int layer, CountedObject **out)
+extern "C" void vehicle_on_tile(int x, int y, int layer, CountedObject **out)
 {
     PlacedObject *object = 0, *old;
     DWORD tile = g_tiles[y][x];
@@ -248,7 +248,7 @@ extern "C" void __stdcall vehicle_on_tile(int x, int y, int layer, CountedObject
 
 // The vehicle there that stands on it: of those of the kinds of chassis 3 to 5
 // (bits 3 to 5 of value 38), only the ones with bit 18 or 19 of their flags
-extern "C" void __stdcall standing_vehicle_on(int x, int y, int layer, CountedObject **out)
+extern "C" void standing_vehicle_on(int x, int y, int layer, CountedObject **out)
 {
     PlacedObject *object = 0, *old;
     DWORD tile = g_tiles[y][x];
@@ -277,7 +277,7 @@ extern "C" void __stdcall standing_vehicle_on(int x, int y, int layer, CountedOb
 // The vehicle that has one of the ways' bits of a tile (g_heights_taken's), on the
 // surface: it's on the tile, and that place of its route is taken up. The slot
 // is left as it was if there's none
-extern "C" void __stdcall object_at_height(int x, int y, int index, CountedObject **out)
+extern "C" void object_at_height(int x, int y, int index, CountedObject **out)
 {
     Vehicle *object = 0, *old;
     if (g_heights_taken[y][x] & 1 << index) {

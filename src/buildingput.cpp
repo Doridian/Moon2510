@@ -18,12 +18,12 @@ extern "C" WORD g_tunnel_heights[256][256];  // the tunnels' ground, 0x200 more 
 extern "C" BYTE g_tunnel_tile_looks[256][256];  // by tile the tunnels' look; 'A' where none
 
 // The ground's height, and the tunnels' floor
-static __forceinline int height_at(int x, int y, int layer)
+static inline int height_at(int x, int y, int layer)
 {
     return layer == 0 ? g_ground_height[y][x] : 0x800;
 }
 
-static __forceinline int is_wet(int x, int y, int layer)
+static inline int is_wet(int x, int y, int layer)
 {
     DWORD tile = g_tiles[y][x];
     BYTE ground = layer == 0 ? (BYTE)tile & 15 : tile >> ((BYTE)layer + 18) & 1 ? 0 : 15;
@@ -31,14 +31,14 @@ static __forceinline int is_wet(int x, int y, int layer)
 }
 
 // Whether it's a building of a kind
-static __forceinline int is_a(MapObject *object, int kind)
+static inline int is_a(MapObject *object, int kind)
 {
     return object && IS_A(object, OBJECT_BUILDING)
         && ((Building *)object)->values()->kind == kind;
 }
 
 // Its terrain painted as a building's
-static __forceinline void paint(const RECT &tiles)
+static inline void paint(const RECT &tiles)
 {
     for (int y = tiles.top; y <= tiles.bottom; y++)
         for (int x = tiles.left; x <= tiles.right; x++) {
@@ -49,7 +49,7 @@ static __forceinline void paint(const RECT &tiles)
 
 // The tunnels' floor dug under it and a tile further to the left and up,
 // where there's none: a look for the corners, and three in turn elsewhere
-static __forceinline void dig_under(const RECT &tiles, int look)
+static inline void dig_under(const RECT &tiles, int look)
 {
     int turn = 1;
     for (int y = tiles.top - 1; y <= tiles.bottom; y++)
@@ -72,8 +72,8 @@ static __forceinline void dig_under(const RECT &tiles, int look)
 
 // The water's height in front of a harbour's door, so many tiles from it, or
 // -1
-static __forceinline int water_before(unsigned cells, int left, int top, int column, int row, int side,
-                                      int away, int layer)
+static inline int water_before(unsigned cells, int left, int top, int column, int row, int side,
+                               int away, int layer)
 {
     int i;
     switch (side) {
@@ -200,7 +200,7 @@ int Building::own_put_at_tile(int x, int y, int layer, int direction, int flags)
 
 // A corner of the way out of a harbour dug under the water, unless it's deep
 // enough
-static __forceinline void sink(int x, int y, int water)
+static inline void sink(int x, int y, int water)
 {
     if (water - 0x20 >= g_ground_height[y][x] && (g_water_height[y][x] & 0x1fff) > g_ground_height[y][x])
         return;

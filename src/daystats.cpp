@@ -4,7 +4,7 @@
 #include "arrays.h"
 #include "daystats.h"
 
-static __forceinline void destruct_elements(PartStatistics *elements, int count)
+static inline void destruct_elements(PartStatistics *elements, int count)
 {
     for (; count; count--, elements++) {
         elements->player_name.release();

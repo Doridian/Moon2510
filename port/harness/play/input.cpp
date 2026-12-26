@@ -36,11 +36,11 @@
 #include "../../../src/view.h"
 #include "../../../src/window.h"
 
-extern "C" int __stdcall tick_input(int a);             // the devices read
-extern "C" void __stdcall mouse_button_event(InputEvent *event);  // an event of the mouse's
-extern "C" void __stdcall keyboard_event(InputEvent *event);    // and of the keyboard's
-extern "C" void __stdcall native_put_camera(int x, int y, int z, int a, int b, int c, int level);
-extern "C" void __stdcall take_mission_records(int won, int b);  // the players' results written down
+extern "C" int tick_input(int a);                       // the devices read
+extern "C" void mouse_button_event(InputEvent *event);            // an event of the mouse's
+extern "C" void keyboard_event(InputEvent *event);              // and of the keyboard's
+extern "C" void native_put_camera(int x, int y, int z, int a, int b, int c, int level);
+extern "C" void take_mission_records(int won, int b);            // the players' results written down
 extern "C" HANDLE g_tick_mutex;         // held by the thread that ticks or draws
 extern "C" HANDLE g_not_paused_event;   // set while the game isn't paused
 extern "C" HANDLE g_tick_thread_end;    // set for the tick thread to end
@@ -310,7 +310,7 @@ static bool running()
 }
 
 // 0x66888b: the main thread's call of tick_input, as a frame begins
-extern "C" int __stdcall probe_input(int a)
+extern "C" int probe_input(int a)
 {
     recording_frame();
     if (!g_active)

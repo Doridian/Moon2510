@@ -25,7 +25,7 @@
 
 extern "C" DWORD g_turn_flags;
 extern "C" unsigned g_world_tick;
-extern "C" int __stdcall queue_order(BYTE *message, int size);      // an order given here
+extern "C" int queue_order(BYTE *message, int size);                // an order given here
 
 static unsigned g_chance;
 static int chance(int count)

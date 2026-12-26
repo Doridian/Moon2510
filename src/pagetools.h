@@ -12,7 +12,7 @@
 #include "dialogtext.h"
 
 // A tip closed, let go of and its slot emptied, inline and by calls
-static __forceinline void close_tip(ControlTip *&tip)
+static inline void close_tip(ControlTip *&tip)
 {
     if (tip && tip->is_window_open())
         tip->close_tip();
@@ -20,7 +20,7 @@ static __forceinline void close_tip(ControlTip *&tip)
         tip->give_up();
     tip = 0;
 }
-static __forceinline void close_tip_called(ControlTip *&tip)
+static inline void close_tip_called(ControlTip *&tip)
 {
     if (tip && tip->is_window_open())
         tip->close_tip();
@@ -30,7 +30,7 @@ static __forceinline void close_tip_called(ControlTip *&tip)
 }
 
 // A tip let go of and its slot emptied: the slot is looked up once, before
-static __forceinline void let_go(ControlTip *&tip)
+static inline void let_go(ControlTip *&tip)
 {
     HeldReference &slot = (HeldReference &)tip;
     if (slot.held)
@@ -79,11 +79,11 @@ static __forceinline void let_go(ControlTip *&tip)
     }
 
 // MFC's Add of a tip, with its SetSize inline
-static __forceinline void construct_elements(ControlTip **tips, int count)
+static inline void construct_elements(ControlTip **tips, int count)
 {
     WindowArray<ControlTip>::make_elements((WindowSlot *)tips, count);
 }
-static __forceinline void destruct_elements(ControlTip **tips, int count)
+static inline void destruct_elements(ControlTip **tips, int count)
 {
     for (; count; count--, tips++)
         if (*tips)
@@ -96,23 +96,23 @@ static __forceinline void destruct_elements(ControlTip **tips, int count)
         assign_window(tips.elements[index], tip);                              \
     }
 
-static __forceinline ControlTip *new_tip()
+static inline ControlTip *new_tip()
 {
     ControlTip *tip = (ControlTip *)allocate_cleared(sizeof *tip);
     return tip ? tip->construct() : 0;
 }
 
-static __forceinline TextControl *new_label()
+static inline TextControl *new_label()
 {
     TextControl *label = (TextControl *)allocate_cleared(sizeof *label);
     return label ? label->construct() : 0;
 }
 
 // The keys of a command added to its tip's text
-extern "C" void __stdcall format_command_keys(int place, int key, int shift, WideText *out, int named);
+extern "C" void format_command_keys(int place, int key, int shift, WideText *out, int named);
 
 // A text shared with a new empty one
-static __forceinline void empty_text(WideText &text)
+static inline void empty_text(WideText &text)
 {
     WideText empty;
     empty.init();
@@ -122,7 +122,7 @@ static __forceinline void empty_text(WideText &text)
 }
 
 // An entry's name in the player's language, by its id, or an empty text
-static __forceinline void name_of(int id, WideText &name)
+static inline void name_of(int id, WideText &name)
 {
     if ((id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count) {
         ByteText key;
@@ -137,13 +137,13 @@ static __forceinline void name_of(int id, WideText &name)
 }
 
 // An entry's values, by its id
-static __forceinline ParameterValue *values_of(int id)
+static inline ParameterValue *values_of(int id)
 {
     return g_parameters.groups.elements[id >> 16].entry((WORD)id)->values;
 }
 
 // A text looked up unless it's there already
-static __forceinline void look_up_once(WideText &text, const char *key)
+static inline void look_up_once(WideText &text, const char *key)
 {
     if (!text.buffer->length)
         look_up_text(&text, key);
@@ -155,7 +155,7 @@ static __forceinline void look_up_once(WideText &text, const char *key)
     look_up_once(text, key);
 
 // Whether an object is the player's
-static __forceinline int own(MapObject *object)
+static inline int own(MapObject *object)
 {
     if (!object->player_part())
         return 0;

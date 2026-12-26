@@ -9,61 +9,61 @@
 #include "serial.h"
 
 // Its arrays, by the arrays' own functions
-static __forceinline void read_array(Stream *stream, PositionArray &array)
+static inline void read_array(Stream *stream, PositionArray &array)
 {
     PositionArray *saved = &array;
     if (!saved->read(stream))
         stream->status = STATUS_MISUSE;
 }
-static __forceinline void write_array(Stream *stream, PositionArray &array)
+static inline void write_array(Stream *stream, PositionArray &array)
 {
     PositionArray *saved = &array;
     if (!saved->write(stream))
         stream->status = STATUS_MISUSE;
 }
-static __forceinline void read_array(Stream *stream, ObjectArray &array)
+static inline void read_array(Stream *stream, ObjectArray &array)
 {
     ObjectArray *saved = &array;
     if (!saved->read(stream))
         stream->status = STATUS_MISUSE;
 }
-static __forceinline void write_array(Stream *stream, ObjectArray &array)
+static inline void write_array(Stream *stream, ObjectArray &array)
 {
     ObjectArray *saved = &array;
     if (!saved->write(stream))
         stream->status = STATUS_MISUSE;
 }
-static __forceinline void read_array(Stream *stream, NumberArray &array)
+static inline void read_array(Stream *stream, NumberArray &array)
 {
     NumberArray *saved = &array;
     if (!saved->read(stream))
         stream->status = STATUS_MISUSE;
 }
-static __forceinline void write_array(Stream *stream, NumberArray &array)
+static inline void write_array(Stream *stream, NumberArray &array)
 {
     NumberArray *saved = &array;
     if (!saved->write(stream))
         stream->status = STATUS_MISUSE;
 }
-static __forceinline void read_array(Stream *stream, ObjectWithOrdersArray &array)
+static inline void read_array(Stream *stream, ObjectWithOrdersArray &array)
 {
     ObjectWithOrdersArray *saved = &array;
     if (!saved->read(stream))
         stream->status = STATUS_MISUSE;
 }
-static __forceinline void write_array(Stream *stream, ObjectWithOrdersArray &array)
+static inline void write_array(Stream *stream, ObjectWithOrdersArray &array)
 {
     ObjectWithOrdersArray *saved = &array;
     if (!saved->write(stream))
         stream->status = STATUS_MISUSE;
 }
-static __forceinline void read_array(Stream *stream, HeldPairArray &array)
+static inline void read_array(Stream *stream, HeldPairArray &array)
 {
     HeldPairArray *saved = &array;
     if (!saved->read(stream))
         stream->status = STATUS_MISUSE;
 }
-static __forceinline void write_array(Stream *stream, HeldPairArray &array)
+static inline void write_array(Stream *stream, HeldPairArray &array)
 {
     HeldPairArray *saved = &array;
     if (!saved->write(stream))

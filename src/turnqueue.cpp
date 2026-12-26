@@ -34,7 +34,7 @@ extern "C" int g_network_up;            // how much shorter a tick gets, to catc
 extern "C" int g_network_up_1;          // and at most
 extern "C" int g_network_down;          // the same for longer ones
 extern "C" int g_network_down_1;
-extern "C" __int64 __stdcall adjust_tick_length(int change, int limit);
+extern "C" __int64 adjust_tick_length(int change, int limit);
 
 // The turns
 extern "C" int g_ticks_a_turn;          // a turn's length in ticks
@@ -52,7 +52,7 @@ extern "C" int g_next_order_numbers[16];
 extern "C" TurnOrdersArray g_orders_without_turn;  // the orders in no turn yet
 extern "C" TurnOrdersArray g_turns;          // the turns
 extern "C" int g_ticks_until_lobby_told;  // the ticks after which the lobby is told that it goes on
-extern "C" int __stdcall tell_lobby_of_game(int a);
+extern "C" int tell_lobby_of_game(int a);
 
 // The machines
 extern "C" SessionMachineArray g_session_players;
@@ -79,9 +79,9 @@ extern "C" unsigned __int64 g_first_turn_wait_limit;  // the first turn
 extern "C" unsigned __int64 g_wait_limit;   // and any other
 
 extern "C" WideText g_turn_end_text;        // the text shown at the turn's end
-extern "C" int __stdcall end_game_with_text(const WCHAR *text);  // a text that ends the game, 0 for none
-extern "C" int __stdcall show_lasting_text(const WCHAR *text, int lasting);
-extern "C" int __stdcall end_session(int a);
+extern "C" int end_game_with_text(const WCHAR *text);            // a text that ends the game, 0 for none
+extern "C" int show_lasting_text(const WCHAR *text, int lasting);
+extern "C" int end_session(int a);
 
 // Orders kept aside (src/turns.h has the queue), nothing put there any more
 struct IntArray {
@@ -98,7 +98,7 @@ struct UnusedOrders {
     int field_4;
     IntArray numbers;
 };
-__forceinline void construct_elements(UnusedOrders *elements, int count)
+inline void construct_elements(UnusedOrders *elements, int count)
 {
     memset(elements, 0, count * sizeof(UnusedOrders));
     for (; count; count--, elements++) {
@@ -112,7 +112,7 @@ __forceinline void construct_elements(UnusedOrders *elements, int count)
         elements->numbers.set_size(0, -1, 1);
     }
 }
-__forceinline void destruct_elements(UnusedOrders *elements, int count)
+inline void destruct_elements(UnusedOrders *elements, int count)
 {
     for (; count; count--, elements++) {
         set_vftable(&elements->numbers, &NumberArrayBase::vftable);
@@ -145,7 +145,7 @@ void UnusedOrdersArray::set_size(int size, int grow, int release)
 }
 
 template <class Array>
-static __forceinline Array *destroy_elements_array(Array *array, const Vftable *table, unsigned flags)
+static inline Array *destroy_elements_array(Array *array, const Vftable *table, unsigned flags)
 {
     set_vftable(array, table);
     if (array->elements) {
@@ -176,53 +176,53 @@ SessionMachineArray *SessionMachineArray::deleting_destructor(unsigned flags)
 extern "C" unsigned __int64 g_host_last_heard;  // when the data was last set
 extern "C" HANDLE g_lines_mutex;        // held by who uses the others' lines
 extern "C" WideTextArray g_others_lines;
-extern "C" void __stdcall FUN_004edea0(int machine, int value);  // does nothing
+extern "C" void FUN_004edea0(int machine, int value);            // does nothing
 
 // What a turn does, set by whether this machine decides
-extern "C" int (__stdcall *g_take_transport_message)(const Message *message, int size);  // DirectPlay's own messages
-extern "C" int (__stdcall *g_take_turn_message)(const BYTE *message, int size, DWORD from);
-extern "C" int (__stdcall *g_write_turn_message)(BYTE **message, int *size, int *room);
-extern "C" int (__stdcall *g_make_turn)();
-extern "C" int (__stdcall *g_carry_out_turn)();
-extern "C" int (__stdcall *g_check_turn_tick)();
-extern "C" int (__stdcall *g_check_lost_machines)(BYTE machine);
-extern "C" int __stdcall take_transport_message_as_decider(const Message *message, int size);
+extern "C" int (*g_take_transport_message)(const Message *message, int size);            // DirectPlay's own messages
+extern "C" int (*g_take_turn_message)(const BYTE *message, int size, DWORD from);
+extern "C" int (*g_write_turn_message)(BYTE **message, int *size, int *room);
+extern "C" int (*g_make_turn)();
+extern "C" int (*g_carry_out_turn)();
+extern "C" int (*g_check_turn_tick)();
+extern "C" int (*g_check_lost_machines)(BYTE machine);
+extern "C" int take_transport_message_as_decider(const Message *message, int size);
 
 // --- what all of it uses -----------------------------------------------------
 
-static __forceinline int read_int(const BYTE *from) { return *(const int *)from; }
-static __forceinline void write_int(BYTE *to, int value) { *(int *)to = value; }
+static inline int read_int(const BYTE *from) { return *(const int *)from; }
+static inline void write_int(BYTE *to, int value) { *(int *)to = value; }
 
 // A number is kept as -1 less it while the orders are to be sent
-static __forceinline int number_of(int number) { return number < 0 ? -1 - number : number; }
+static inline int number_of(int number) { return number < 0 ? -1 - number : number; }
 
 // How many ticks the game is behind
-static __forceinline int ticks_late()
+static inline int ticks_late()
 {
     if (game_clock() > g_next_tick_time)
         return (int)((game_clock() - g_next_tick_time) / g_tick_length);
     return 0;
 }
 
-static __forceinline BYTE machine_number(DWORD id)
+static inline BYTE machine_number(DWORD id)
 {
     for (int i = 0; i < g_session_players.count; i++)
         if (g_session_players.elements[i].number == id)
             return g_session_players.elements[i].machine_number;
     return 0xff;
 }
-static __forceinline BYTE own_number() { return machine_number(g_own_player); }
+static inline BYTE own_number() { return machine_number(g_own_player); }
 
 // The next message no later than so long after the last
 #define SEND_WITHIN(wait)                                       \
     if (g_last_message_time > time_now() - g_message_interval + (wait)) \
         g_last_message_time = time_now() - g_message_interval + (wait);
 
-static __forceinline void heard_now() { g_wait_start_time = g_others_heard_at = time_now(); }
+static inline void heard_now() { g_wait_start_time = g_others_heard_at = time_now(); }
 
-static __forceinline bool goes_on() { return WaitForSingleObject(g_not_paused_event.handle, 0)
-                                     == WAIT_OBJECT_0; }
-static __forceinline void go_on() { SetEvent(g_not_paused_event.handle); }
+static inline bool goes_on() { return WaitForSingleObject(g_not_paused_event.handle, 0)
+                              == WAIT_OBJECT_0; }
+static inline void go_on() { SetEvent(g_not_paused_event.handle); }
 
 #ifdef PORT                                 // mend: waited
 // The game stood in a pause, which is over, and stands on until the others have
@@ -238,14 +238,14 @@ extern "C" void wait_for_others()
 #endif
 
 // MFC's RemoveAt and InsertAt
-static __forceinline void remove_at(TurnOrdersArray *array, int index, int count)
+static inline void remove_at(TurnOrdersArray *array, int index, int count)
 {
     int moved = array->count - (index + count);
     if (moved)
         memcpy(&array->elements[index], &array->elements[index + count], moved * sizeof(TurnOrders));
     array->count -= count;
 }
-static __forceinline void insert_at(TurnOrdersArray *array, int index, const TurnOrders &one)
+static inline void insert_at(TurnOrdersArray *array, int index, const TurnOrders &one)
 {
     if (index < array->count) {
         int size = array->count;
@@ -258,18 +258,18 @@ static __forceinline void insert_at(TurnOrdersArray *array, int index, const Tur
     }
     array->elements[index] = one;
 }
-static __forceinline void make_sizes(NumberArray *sizes)
+static inline void make_sizes(NumberArray *sizes)
 {
     construct_array(sizes);
     set_vftable(sizes, &NumberArrayBase::vftable);
 }
-static __forceinline void free_sizes(NumberArray *sizes)
+static inline void free_sizes(NumberArray *sizes)
 {
     set_vftable(sizes, &NumberArrayBase::vftable);
     if (sizes->elements)
         deallocate(sizes->elements);
 }
-static __forceinline void remove_machine(int index)
+static inline void remove_machine(int index)
 {
     int moved = g_session_players.count - (index + 1);
     g_session_players.elements[index].name.destroy();
@@ -279,7 +279,7 @@ static __forceinline void remove_machine(int index)
     g_players_changed = 1;
 }
 
-static __forceinline BYTE *copy_of(const BYTE *data, int size)
+static inline BYTE *copy_of(const BYTE *data, int size)
 {
     BYTE *copy = (BYTE *)allocate_cleared(size);
     memcpy(copy, data, size);
@@ -287,7 +287,7 @@ static __forceinline BYTE *copy_of(const BYTE *data, int size)
 }
 
 // Which machines have a turn, for one who waits for the others
-static __forceinline WORD reached_by(const TurnOrders &turn)
+static inline WORD reached_by(const TurnOrders &turn)
 {
 #ifdef PORT                                 // mend: behind
     return turn.reached | 1 << own_number();    // itself it needn't wait for
@@ -297,7 +297,7 @@ static __forceinline WORD reached_by(const TurnOrders &turn)
 }
 
 // The last turn that not all machines have, or -1
-static __forceinline int last_missing()
+static inline int last_missing()
 {
     int i;
     for (i = g_turns.count - 1; i >= 0; i--)
@@ -308,7 +308,7 @@ static __forceinline int last_missing()
 
 // The next turn to be made: after those that were told to a new machine that
 // decides
-static __forceinline int next_made_turn()
+static inline int next_made_turn()
 {
 #ifdef PORT                                 // mend: behind
     if (g_turns.count && number_of(g_turns.elements[g_turns.count - 1].turn) >= g_turn_number)
@@ -318,7 +318,7 @@ static __forceinline int next_made_turn()
 }
 
 // The text at the turn's end shown
-static __forceinline void show_text()
+static inline void show_text()
 {
     if (g_turn_flags & TURNS_TEXT) {
         g_turn_flags &= ~TURNS_TEXT;
@@ -331,7 +331,7 @@ static __forceinline void show_text()
 }
 
 // Room for so many bytes more in a message; where they go
-static __forceinline int make_room(BYTE **message, int *size, int *room, int more)
+static inline int make_room(BYTE **message, int *size, int *room, int more)
 {
     if ((unsigned)*room < (unsigned)(*size + more)) {
         BYTE *larger = (BYTE *)allocate_cleared(*size + more);
@@ -354,8 +354,8 @@ static __forceinline int make_room(BYTE **message, int *size, int *room, int mor
 
 // Orders and turns are sent in groups with one number: their sizes, less 0
 // for those that were sent before
-static __forceinline void group_sizes(TurnOrdersArray *array, int each, NumberArray *sizes,
-                                      unsigned *total)
+static inline void group_sizes(TurnOrdersArray *array, int each, NumberArray *sizes,
+                               unsigned *total)
 {
     int size = 0;
     int number = INT_MAX;
@@ -378,7 +378,7 @@ static __forceinline void group_sizes(TurnOrdersArray *array, int each, NumberAr
 }
 
 // While a message is small, the last of them are sent again with it
-static __forceinline void send_again(TurnOrdersArray *array, NumberArray *sizes, unsigned *total)
+static inline void send_again(TurnOrdersArray *array, NumberArray *sizes, unsigned *total)
 {
     int group;
     if (*total > 8 && (int)*total < 0x200) {
@@ -401,7 +401,7 @@ static __forceinline void send_again(TurnOrdersArray *array, NumberArray *sizes,
 }
 
 // The state's message with a number sent to all or one, and sure to arrive
-static __forceinline void send_state(DWORD to, int state, int number)
+static inline void send_state(DWORD to, int state, int number)
 {
     int message[4];
     message[0] = sizeof(message);
@@ -412,7 +412,7 @@ static __forceinline void send_state(DWORD to, int state, int number)
 }
 
 // A part of a file, from a machine
-static __forceinline void take_file(const BYTE *part, int size, DWORD from)
+static inline void take_file(const BYTE *part, int size, DWORD from)
 {
     int i;
     for (i = g_transfers.count - 1; i >= 0; i--)
@@ -435,10 +435,10 @@ extern "C" const DWORD g_player_name_colours[16];  // the colours the players ar
 extern "C" const char g_host_migration_key[];  // the texts' keys
 extern "C" const char g_waiting_for_player_s_i_key[];
 extern "C" const char g_waiting_for_initialisation_i_key[];
-extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...);
+extern "C" void format_language_text(WideText *out, const char *key, ...);
 
 // The seconds left of a wait
-static __forceinline int seconds_left(const unsigned __int64 &since, const unsigned __int64 &wait)
+static inline int seconds_left(const unsigned __int64 &since, const unsigned __int64 &wait)
 {
     if (time_now() >= since + wait)
         return 0;
@@ -476,11 +476,11 @@ extern "C" void show_waiting_for()
 
 // --- a machine that follows ----------------------------------------------------
 
-extern "C" int __stdcall write_following_state(int turn);
-extern "C" int __stdcall start_deciding();
+extern "C" int write_following_state(int turn);
+extern "C" int start_deciding();
 
 // A message, or a part of one, received from a machine
-extern "C" int __stdcall take_message_as_follower(const BYTE *message, int size, DWORD from)
+extern "C" int take_message_as_follower(const BYTE *message, int size, DWORD from)
 {
     int code = read_int(message);
     message += 4;
@@ -604,7 +604,7 @@ extern "C" int __stdcall take_message_as_follower(const BYTE *message, int size,
 
 // The next message to the one that decides, put after what's in one; whether
 // it must arrive
-extern "C" int __stdcall write_message_as_follower(BYTE **message, int *size, int *room)
+extern "C" int write_message_as_follower(BYTE **message, int *size, int *room)
 {
     int sure = 0;
     unsigned more = 0;
@@ -729,7 +729,7 @@ extern "C" int __stdcall write_message_as_follower(BYTE **message, int *size, in
 }
 
 // The next turn's orders carried out
-extern "C" int __stdcall carry_out_turn_as_follower()
+extern "C" int carry_out_turn_as_follower()
 {
     if (g_turn_flags & TURNS_PAUSED) {
         if (g_interface)
@@ -771,7 +771,7 @@ extern "C" int __stdcall carry_out_turn_as_follower()
 }
 
 // A tick: the game stopped before a turn that hasn't come
-extern "C" int __stdcall check_tick_as_follower()
+extern "C" int check_tick_as_follower()
 {
     int turn = g_turn_number;
     int i;
@@ -806,7 +806,7 @@ extern "C" int __stdcall check_tick_as_follower()
 }
 
 // Whether the one that decides is still there: the game ends without it
-extern "C" int __stdcall check_decider_is_there(int a)
+extern "C" int check_decider_is_there(int a)
 {
     ByteText unused;
     unused.init();
@@ -832,7 +832,7 @@ extern "C" int __stdcall check_decider_is_there(int a)
 }
 
 // A line from another machine kept until the console takes it
-static __forceinline void take_line(const ChatMessage *message)
+static inline void take_line(const ChatMessage *message)
 {
     const WCHAR *text = message->chat->text;
     WaitForSingleObject(g_lines_mutex, INFINITE);
@@ -844,7 +844,7 @@ static __forceinline void take_line(const ChatMessage *message)
 }
 
 // A part of a file went: the next one is sent, or another file's
-static __forceinline void part_sent(const SentMessage *message)
+static inline void part_sent(const SentMessage *message)
 {
     int i;
     for (i = g_transfers.count - 1; i >= 0; i--)
@@ -880,7 +880,7 @@ static __forceinline void part_sent(const SentMessage *message)
 }
 
 // A machine's data, into 0x104 bytes; how many there are, or 0
-static __forceinline DWORD machine_data(DWORD id, BYTE *data)
+static inline DWORD machine_data(DWORD id, BYTE *data)
 {
     DWORD size = 0x104;
     LONG result = g_turn_transport->GetPlayerData(id, data, &size, 0);
@@ -889,7 +889,7 @@ static __forceinline DWORD machine_data(DWORD id, BYTE *data)
 }
 
 // The data read: two numbers, and after 0x80 a third
-static __forceinline BufferStream *memory_stream(BYTE *data, int size)
+static inline BufferStream *memory_stream(BYTE *data, int size)
 {
     BufferStream *memory = (BufferStream *)allocate_cleared(sizeof(BufferStream));
     if (memory)
@@ -898,7 +898,7 @@ static __forceinline BufferStream *memory_stream(BYTE *data, int size)
 }
 
 // One of DirectPlay's own messages, to a machine that follows
-extern "C" int __stdcall take_transport_message_as_follower(const Message *message, int size)
+extern "C" int take_transport_message_as_follower(const Message *message, int size)
 {
     ByteText unused;
     unused.init();
@@ -995,7 +995,7 @@ extern "C" int __stdcall take_transport_message_as_follower(const Message *messa
 // --- the machine that decides ---------------------------------------------------
 
 // The game goes on for all, once every machine has told what it has
-static __forceinline int all_heard()
+static inline int all_heard()
 {
     int i;
     for (i = 0; i < 16; i++)
@@ -1005,7 +1005,7 @@ static __forceinline int all_heard()
 }
 
 // A turn that all machines have thrown away; the game may go on after the last
-static __forceinline void turn_done(int index)
+static inline void turn_done(int index)
 {
     if (g_turns.elements[index].bytes)
         deallocate(g_turns.elements[index].bytes);
@@ -1035,7 +1035,7 @@ static int last_order_in_turns(BYTE machine)
 
 // What a machine that followed another tells this one, which decides now: the
 // turns it has, and its orders
-extern "C" int __stdcall take_state_of_follower(const BYTE *message, int size, BYTE machine)
+extern "C" int take_state_of_follower(const BYTE *message, int size, BYTE machine)
 {
     TurnOrders orders;
     int part = read_int(message);
@@ -1150,7 +1150,7 @@ extern "C" int __stdcall take_state_of_follower(const BYTE *message, int size, B
 }
 
 // A message, or a part of one, received from a machine
-extern "C" int __stdcall take_message_as_decider(const BYTE *message, int size, DWORD from)
+extern "C" int take_message_as_decider(const BYTE *message, int size, DWORD from)
 {
     TurnOrders orders;
     int code = read_int(message);
@@ -1286,7 +1286,7 @@ extern "C" int __stdcall take_message_as_decider(const BYTE *message, int size, 
 
 // The next message to all the others, put after what's in one; whether it
 // must arrive
-extern "C" int __stdcall write_message_as_decider(BYTE **message, int *size, int *room)
+extern "C" int write_message_as_decider(BYTE **message, int *size, int *room)
 {
     unsigned more = 0;
     NumberArray sizes;
@@ -1392,7 +1392,7 @@ extern "C" int __stdcall write_message_as_decider(BYTE **message, int *size, int
 }
 
 // The next turn made of the orders that have come
-extern "C" int __stdcall make_turn()
+extern "C" int make_turn()
 {
     int i;
     for (i = 0; i < g_turns.count; i++) {
@@ -1448,7 +1448,7 @@ extern "C" int __stdcall make_turn()
 }
 
 // The next turn's orders carried out
-extern "C" int __stdcall carry_out_turn_as_decider()
+extern "C" int carry_out_turn_as_decider()
 {
     if (g_waited_player != 0xff && !(g_turn_flags & TURNS_WAITING)) {
         g_waited_player = 0xff;
@@ -1486,7 +1486,7 @@ extern "C" int __stdcall carry_out_turn_as_decider()
 }
 
 // A tick: the game stopped while a machine is too far behind
-extern "C" int __stdcall check_tick_as_decider()
+extern "C" int check_tick_as_decider()
 {
     ByteText unused;
     unused.init();
@@ -1539,7 +1539,7 @@ extern "C" int __stdcall check_tick_as_decider()
 
 // A machine is gone, or with 0xff those that have been waited for too long;
 // whether none is
-extern "C" int __stdcall remove_lost_machines(BYTE machine)
+extern "C" int remove_lost_machines(BYTE machine)
 {
     int removed = 0;
     BYTE gone = 0xff;
@@ -1667,7 +1667,7 @@ extern "C" int __stdcall remove_lost_machines(BYTE machine)
 // --- another machine decides from now on ------------------------------------------
 
 // The first turn that hasn't been carried out, and its place
-static __forceinline void first_turn(int *turn, int *place)
+static inline void first_turn(int *turn, int *place)
 {
     if (g_ticks_left_in_turn <= 1 && goes_on()) {
         *turn = g_turn_number + 1;
@@ -1687,7 +1687,7 @@ static __forceinline void first_turn(int *turn, int *place)
 }
 
 // An order of its own taken back from a turn; its place among them
-static __forceinline int take_back(int turn)
+static inline int take_back(int turn)
 {
     TurnOrders orders;           // whose it is isn't set
 #ifdef PORT                                 // mend: owner
@@ -1711,7 +1711,7 @@ static __forceinline int take_back(int turn)
 }
 
 // This machine decides from now on
-extern "C" int __stdcall start_deciding()
+extern "C" int start_deciding()
 {
     g_take_transport_message = take_transport_message_as_decider;
     g_take_turn_message = take_message_as_decider;
@@ -1784,7 +1784,7 @@ extern "C" int __stdcall start_deciding()
 }
 
 // Another does: it's told the turns from one on that this one has, and its orders
-extern "C" int __stdcall write_following_state(int from)
+extern "C" int write_following_state(int from)
 {
     NumberArray sizes;
     make_sizes(&sizes);
@@ -1882,21 +1882,21 @@ extern "C" int __stdcall write_following_state(int from)
 
 // --- the machines -----------------------------------------------------------------
 
-static __forceinline void construct_elements(SessionMachine *elements, int count)
+static inline void construct_elements(SessionMachine *elements, int count)
 {
     memset(elements, 0, count * sizeof(SessionMachine));
     for (; count; count--, elements++)
         if (elements)
             elements->construct();
 }
-static __forceinline void destruct_elements(SessionMachine *elements, int count)
+static inline void destruct_elements(SessionMachine *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
 // One of DirectPlay's own messages, to the machine that decides
-extern "C" int __stdcall take_transport_message_as_decider(const Message *message, int size)
+extern "C" int take_transport_message_as_decider(const Message *message, int size)
 {
     ByteText unused;
     unused.init();

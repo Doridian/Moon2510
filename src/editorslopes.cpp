@@ -6,9 +6,9 @@
 #include "editor.h"
 #include "array.h"
 
-extern "C" int __stdcall keep_near(int *heights, int corner, int step);
-extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer);
-extern "C" void __stdcall find_water(int left, int top, int right, int bottom);
+extern "C" int keep_near(int *heights, int corner, int step);
+extern "C" int ground_changed_in(Level *level, RECT tiles, int layer);
+extern "C" void find_water(int left, int top, int right, int bottom);
 
 // A cell's two triangles, by bit: the one with its north side and the one with
 // its south side
@@ -45,13 +45,13 @@ class TriangleArray {
 public:
     static const Vftable vftable;
 
-    __forceinline void construct()
+    inline void construct()
     {
         set_vftable(this, &vftable);
         array_construct(this);
     }
 
-    __forceinline void add(const Triangle &triangle)
+    inline void add(const Triangle &triangle)
     {
         int index = count;
         SET_SIZE_BY(WordArray, this, index + 1, -1, 1);
@@ -75,19 +75,19 @@ struct Heights {
 };
 
 // Whether a cell is cut from its north-west to its south-east corner
-static __forceinline int is_turned(int x, int y)
+static inline int is_turned(int x, int y)
 {
     return g_terrain_kinds[y][x] >> 7;
 }
 
-static __forceinline int shape_of(const Triangle &triangle)
+static inline int shape_of(const Triangle &triangle)
 {
     int west = is_turned(triangle.x, triangle.y) ^ (triangle.half & 1);
     return (west ? BORDERS_WEST : BORDERS_EAST) | triangle.half;
 }
 
 // A corner of a triangle, in tiles from its cell's
-static __forceinline POINT corner_of(int shape, int corner)
+static inline POINT corner_of(int shape, int corner)
 {
     static const POINT north_west[3] = {{0, 0}, {1, 0}, {0, 1}};
     static const POINT south_west[3] = {{0, 0}, {1, 1}, {0, 1}};
@@ -102,7 +102,7 @@ static __forceinline POINT corner_of(int shape, int corner)
 }
 
 // The corner of a cell's other half that the first one doesn't have
-static __forceinline int far_corner(int shape)
+static inline int far_corner(int shape)
 {
     switch (shape) {
     case SOUTH_WEST: return 1;
@@ -118,13 +118,13 @@ struct Looked_at {
     BYTE *halves;
 
     // The halves of a cell that have been looked at
-    __forceinline BYTE &seen(BYTE x, BYTE y)
+    inline BYTE &seen(BYTE x, BYTE y)
     {
         return halves[(y - tiles.top) * wide - tiles.left + x];
     }
 
     // A triangle added to the ones to look at next
-    __forceinline void put(TriangleArray &next, BYTE x, BYTE y, int half, int corner)
+    inline void put(TriangleArray &next, BYTE x, BYTE y, int half, int corner)
     {
         Triangle triangle;
         triangle.x = x;
@@ -136,14 +136,14 @@ struct Looked_at {
     }
 
     // and unless it has been
-    __forceinline void add(TriangleArray &next, BYTE x, BYTE y, int half, int corner)
+    inline void add(TriangleArray &next, BYTE x, BYTE y, int half, int corner)
     {
         if (!(seen(x, y) & half))
             put(next, x, y, half, corner);
     }
 
     // The triangles beside one
-    __forceinline void add_neighbours(TriangleArray &next, int x, int y, int half, int shape)
+    inline void add_neighbours(TriangleArray &next, int x, int y, int half, int shape)
     {
         add(next, x, y, half & NORTH_HALF ? SOUTH_HALF : NORTH_HALF, far_corner(shape));
         if (shape & BORDERS_WEST && x > tiles.left)
@@ -158,7 +158,7 @@ struct Looked_at {
 };
 
 // Tiles kept within the level's edges
-static __forceinline void keep_inside(RECT &tiles)
+static inline void keep_inside(RECT &tiles)
 {
     const RECT &edges = g_current_level->edges;
     tiles.left = max(tiles.left, edges.left);

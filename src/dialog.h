@@ -33,17 +33,17 @@ public:
 extern "C" int commands_are_blocked();
 
 // Where a dialog of a size goes: the middle of the part of the screen the
-// panels leave (__stdcall)
-extern "C" void __stdcall middle_of_free_screen(int width, int height, POINT *out);
+// panels leave
+extern "C" void middle_of_free_screen(int width, int height, POINT *out);
 
-// What a dialog's procedure leaves to the library (__stdcall)
-extern "C" int __stdcall default_dialog_procedure(Dialog *dialog, unsigned message, int id, int param);
+// What a dialog's procedure leaves to the library
+extern "C" int default_dialog_procedure(Dialog *dialog, unsigned message, int id, int param);
 
-typedef int (__stdcall *DialogProcedure)(Dialog *dialog, unsigned message, int a, int b);
+typedef int (*DialogProcedure)(Dialog *dialog, unsigned message, int a, int b);
 
 // A dialog made from its resource, put in its place and shown
-static __forceinline void open_dialog(Dialog *dialog, int resource,
-                                      DialogProcedure procedure)
+static inline void open_dialog(Dialog *dialog, int resource,
+                               DialogProcedure procedure)
 {
     dialog->make_from_resource((const char *)(size_t)resource, 0);
     dialog->set_procedure(procedure, 0, 1, 0);
@@ -56,7 +56,7 @@ static __forceinline void open_dialog(Dialog *dialog, int resource,
 
 // An array as its constructor makes it: empty
 template <class A>
-static __forceinline void start_array(A &array)
+static inline void start_array(A &array)
 {
     array.elements = 0;
     array.grow_by = 0;
@@ -66,7 +66,7 @@ static __forceinline void start_array(A &array)
 }
 
 template <class A>
-static __forceinline void start_array(A &array, const Vftable *vftable)
+static inline void start_array(A &array, const Vftable *vftable)
 {
     array.elements = 0;
     array.grow_by = 0;
@@ -78,7 +78,7 @@ static __forceinline void start_array(A &array, const Vftable *vftable)
 // The same with the vtable stored first, as a class's constructor has it
 // for an array of its own
 template <class A>
-static __forceinline void start_empty(A &array, const Vftable *vftable)
+static inline void start_empty(A &array, const Vftable *vftable)
 {
     set_vftable(&array, vftable);
     array.elements = 0;
@@ -89,7 +89,7 @@ static __forceinline void start_empty(A &array, const Vftable *vftable)
 
 // And its destructor, for elements that need none
 template <class A>
-static __forceinline void destroy_array(A &array, const Vftable *vftable)
+static inline void destroy_array(A &array, const Vftable *vftable)
 {
     set_vftable(&array, vftable);
     if (array.elements) {
@@ -110,7 +110,7 @@ typedef PageArray<Button *, WordArray> Buttons;
 typedef PageArray<ProgressBar *, WordArray> Bars;
 
 // A word's place in an array, or -1
-static __forceinline int place_of(const NumberArray &array, int value)
+static inline int place_of(const NumberArray &array, int value)
 {
     for (int i = 0; i < array.count; i++) {
         if (array.elements[i] == value)
@@ -120,7 +120,7 @@ static __forceinline int place_of(const NumberArray &array, int value)
 }
 
 // An object's place in an array, or -1
-static __forceinline int place_of(const ObjectArray &array, CountedObject *object)
+static inline int place_of(const ObjectArray &array, CountedObject *object)
 {
     int count = array.count;
     for (int i = 0; i < count; i++) {
@@ -165,7 +165,7 @@ public:
                                         // special_tab_units added
     void object_removed(CountedObject *object);  // and removed
     void building_added(Building *building);        // a building added
-    __forceinline void added(Building *building)            // and inline
+    inline void added(Building *building)                   // and inline
     {
         if (is_for_buildings == 1)
             building_changed(building, 1);
@@ -204,7 +204,7 @@ public:
     void show_record(int id);           // a record shown
     void choose_record_in_pages(int id);  // and chosen in its page
     void start_empty_design();          // a design from nothing
-    __forceinline void start_design();  // and inline
+    inline void start_design();         // and inline
     void add_design_to_records();       // the design added to the records
     void show_page_of_record(ProductionRecord *record);  // the page a record is on shown
     void change_record_to_design();     // the record chosen changed to the design
@@ -245,7 +245,7 @@ public:
     int chosen_part_of_kind(int kind);  // the one chosen, by its place in the list
 
     // A button by its id, enabled or not, or hidden instead
-    __forceinline void set_button(int id, int on)
+    inline void set_button(int id, int on)
     {
         Control *button = (Control *)control(id);
         if (button) {
@@ -257,7 +257,7 @@ public:
     }
 
     // The page of the record chosen shown
-    __forceinline void show_chosen_page()
+    inline void show_chosen_page()
     {
         if (kind_tabs->page_index != -1 && kind_tabs->page_index != record_page) {
             ((ItemPage *)kind_tabs->current())->keep_tips_shown(1, 0);
@@ -268,16 +268,16 @@ public:
     }
 
     // Whether a model is one of those shown
-    __forceinline int model_shown(int model)
+    inline int model_shown(int model)
     {
         return model >= first_model && model < models_across + first_model;
     }
 
     // The ones of the same make as the model chosen shown pressed, or not
-    __forceinline void press_same(int pressed);
+    inline void press_same(int pressed);
 
     // The model chosen and those shown pressed
-    __forceinline void press_models()
+    inline void press_models()
     {
         if (chosen_model != -1 && model_shown(chosen_model))
             model_button_list.elements[chosen_model - first_model]->set_checked(1);
@@ -286,10 +286,10 @@ public:
 
     // The buttons that scroll the models, as what's shown has them (refresh_models_scrolling
     // inline)
-    __forceinline void model_buttons();
+    inline void model_buttons();
 
     // A tab's page shown: the one before it told, and it
-    __forceinline void show_page(int index)
+    inline void show_page(int index)
     {
         if (kind_tabs->page_index != -1 && kind_tabs->page_index != index) {
             ((ItemPage *)kind_tabs->current())->keep_tips_shown(1, 0);
@@ -301,7 +301,7 @@ public:
 
     // The button of a kind of parts pressed, the one before it not, and its
     // parts shown
-    __forceinline void choose_kind(int kind)
+    inline void choose_kind(int kind)
     {
         if (chosen_part_kind != -1) {
             kind_buttons.elements[chosen_part_kind]->set_checked(0);
@@ -316,7 +316,7 @@ public:
     }
 
     // A unit's state shown, or none
-    __forceinline void show_state(int shown, const WideText &text)
+    inline void show_state(int shown, const WideText &text)
     {
         Control *control = (Control *)this->control(0x6028);
         if (control) {
@@ -329,7 +329,7 @@ public:
     }
 
     // How many columns the parts take, two to each
-    __forceinline int columns()
+    inline int columns()
     {
         int count = parts.count / 2;
         if (parts.count % 2)
@@ -338,7 +338,7 @@ public:
     }
 
     // The button of the part chosen shown pressed
-    __forceinline void press_chosen()
+    inline void press_chosen()
     {
         if (chosen_part != -1) {
             int button = button_of_part(chosen_part);
@@ -423,7 +423,7 @@ public:
 extern "C" ObjectArray g_dialog_objects;
 extern "C" ObjectArray g_models_shown;
 
-__forceinline void ConstructionDialog::press_same(int pressed)
+inline void ConstructionDialog::press_same(int pressed)
 {
     for (int i = 0; i < g_dialog_objects.count; i++) {
         CountedObject *object = g_dialog_objects.elements[i];
@@ -433,7 +433,7 @@ __forceinline void ConstructionDialog::press_same(int pressed)
     }
 }
 
-__forceinline void ConstructionDialog::model_buttons()
+inline void ConstructionDialog::model_buttons()
 {
     if (g_models_shown.count <= models_across) {
         enable_models_back(0);
@@ -466,7 +466,7 @@ public:
     int record_at(int index);           // a record's id, or -1
 
     // An item's button pressed, or not
-    __forceinline void press_item(int item, int pressed)
+    inline void press_item(int item, int pressed)
     {
         if (item < pressed_marks.count) {
             pressed_marks.elements[item] = pressed;
@@ -476,7 +476,7 @@ public:
     }
 
     // Shown from an item on, but for the arrows
-    __forceinline void start_from(int first)
+    inline void start_from(int first)
     {
         if (item_count - first <= items_shown) {
             first_item = item_count - items_shown;
@@ -488,14 +488,14 @@ public:
             show_from_first();
     }
     // The arrows (ItemPage::refresh_arrows inline), each by a call
-    __forceinline void arrow_forward()
+    inline void arrow_forward()
     {
         if (item_count - first_item <= items_shown)
             enable_forward_called(0);
         else
             enable_forward_called(1);
     }
-    __forceinline void arrows()
+    inline void arrows()
     {
         if (item_count <= items_shown) {
             enable_back_called(0);
@@ -515,7 +515,7 @@ public:
 
 // A line of a lab's page (0x38 bytes): an item and what's done with it. One
 // on the stack gets the original's vtable, not a table of ours.
-class __declspec(novtable) LabLine {
+class LabLine {
 public:
     LabLine()
     {
@@ -564,7 +564,7 @@ public:
     void set_size(int size, int grow, int release);         // MFC's SetSize
 
     // MFC's Add, inline
-    __forceinline void add(const LabLine &line)
+    inline void add(const LabLine &line)
     {
         int index = count;
         set_size(index + 1, -1, 1);
@@ -577,8 +577,8 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// An item's entry in a queue, or -1 (__stdcall)
-extern "C" int __stdcall find_in_queue(int item, const ResearchQueue *queue);
+// An item's entry in a queue, or -1
+extern "C" int find_in_queue(int item, const ResearchQueue *queue);
 
 // A lab's page (0x128 bytes; kind 13)
 class LabPage : public InnerDialog {
@@ -611,7 +611,7 @@ public:
                                         // researched
     void queue_of_kind(ResearchQueue *out, int kind);    // and the queue's
     // An item's entry, or -1: find_in_queue, inline
-    __forceinline int find(int item, const ResearchQueue *queue)
+    inline int find(int item, const ResearchQueue *queue)
     {
         for (int i = 0; i < queue->count; i++) {
             if (item == queue->elements[i].item_index)
@@ -619,14 +619,14 @@ public:
         }
         return -1;
     }
-    __forceinline const ResearchQueueEntry *entry(int item, const ResearchQueue *queue)
+    inline const ResearchQueueEntry *entry(int item, const ResearchQueue *queue)
     {
         int at = find(item, queue);
         return at == -1 ? 0 : &queue->elements[at];
     }
 
     // set_tips_on, inline: its tips shown when the mouse is over them, or not
-    __forceinline void show_tips(int on)
+    inline void show_tips(int on)
     {
         tips_are_on = on;
         if (has_tips) {
@@ -640,14 +640,14 @@ public:
     }
 
     // A button that can't scroll is hidden or disabled
-    __forceinline void up(int on)
+    inline void up(int on)
     {
         if (hides_scroll_buttons)
             up_button->set_shown(on ? 5 : 0);
         else
             up_button->enable(on);
     }
-    __forceinline void down(int on)
+    inline void down(int on)
     {
         if (hides_scroll_buttons)
             down_button->set_shown(on ? 5 : 0);
@@ -655,7 +655,7 @@ public:
             down_button->enable(on);
     }
     // refresh_scroll_buttons, inline
-    __forceinline void set_buttons()
+    inline void set_buttons()
     {
         if (items.count <= rows_shown * 2) {
             up(0);
@@ -748,7 +748,7 @@ public:
     void destruct();                    // the destructor, the ones under it let go of too
 
     // As it's made
-    __forceinline void start()
+    inline void start()
     {
         start_empty(children, &ResearchNodeArray::vftable);
         is_done = 0;
@@ -784,7 +784,7 @@ public:
 // What the two maps below have inline, MFC's CMap's: their keys are words,
 // whose hash is the word / 16
 template <class M>
-static __forceinline typename M::Entry *map_find(M &map, unsigned key)
+static inline typename M::Entry *map_find(M &map, unsigned key)
 {
     if (map.buckets) {
         for (typename M::Entry *entry = map.buckets[(key >> 4) % map.bucket_count]; entry;
@@ -798,7 +798,7 @@ static __forceinline typename M::Entry *map_find(M &map, unsigned key)
 
 // NewAssoc, which the executable has at new_entry too
 template <class M>
-static __forceinline typename M::Entry *map_new(M &map)
+static inline typename M::Entry *map_new(M &map)
 {
     if (!map.free_entries) {
         BlockLink *block = add_pool_block(&map.blocks, map.block_size, sizeof(typename M::Entry));
@@ -819,7 +819,7 @@ static __forceinline typename M::Entry *map_new(M &map)
 // operator []: an entry made if there's none; the new one from new_entry, or
 // made inline
 template <class M>
-static __forceinline typename M::Entry *map_at(M &map, unsigned key, int called)
+static inline typename M::Entry *map_at(M &map, unsigned key, int called)
 {
     unsigned size = map.bucket_count;
     unsigned hash = (key >> 4) % size;
@@ -847,7 +847,7 @@ static __forceinline typename M::Entry *map_at(M &map, unsigned key, int called)
 
 // RemoveAll
 template <class M>
-static __forceinline void map_empty(M &map)
+static inline void map_empty(M &map)
 {
     if (map.buckets) {
         for (unsigned i = 0; i < map.bucket_count; i++) {
@@ -865,7 +865,7 @@ static __forceinline void map_empty(M &map)
 
 // RemoveKey
 template <class M>
-static __forceinline void map_remove(M &map, unsigned key)
+static inline void map_remove(M &map, unsigned key)
 {
     if (!map.buckets)
         return;
@@ -885,7 +885,7 @@ static __forceinline void map_remove(M &map, unsigned key)
 
 // The constructor
 template <class M>
-static __forceinline void start_map(M &map)
+static inline void start_map(M &map)
 {
     set_vftable(&map, &M::vftable);
     map.buckets = 0;
@@ -990,7 +990,7 @@ public:
     // 2 at its top, 4 at its bottom
     void draw_line(int left, int top, int right, int bottom, unsigned ends);
     void clear_tree();                  // emptied
-    __forceinline int last_row(ResearchNode *place);
+    inline int last_row(ResearchNode *place);
     int last_row_under(ResearchNode *place);    // the last row it or one under it is in
     void research_done(unsigned item);  // a research item done
     void lay_out_tree();                // laid out: every item's place made
@@ -1014,7 +1014,7 @@ public:
                       ResearchQueue *queue);
 
     // Emptied and filled again from a column and a row
-    __forceinline void scroll(int column, int row)
+    inline void scroll(int column, int row)
     {
         clear_tree();
         first_column = column;
@@ -1022,14 +1022,14 @@ public:
         put();
         refresh_scroll_buttons();
     }
-    __forceinline void put()
+    inline void put()
     {
         for (int i = 0; i < root_nodes.count; i++)
             place_node(root_nodes.elements[i], 0);
     }
 
     // A button, 0 past the end
-    __forceinline Button *button(int column, int row)
+    inline Button *button(int column, int row)
     {
         int index = row * columns_shown + column;
         return index < node_buttons.count ? node_buttons.elements[index] : 0;
@@ -1183,7 +1183,7 @@ class SortedStatistics : public PartStatisticsArrayBase {
 public:
     static const Vftable vftable;
 
-    typedef int (__stdcall *Compare)(const PartStatistics *a, const PartStatistics *b);
+    typedef int (*Compare)(const PartStatistics *a, const PartStatistics *b);
 
     SortedStatistics *construct(Compare compare);       // the constructor
     void sort_range(int first, int last);       // sorted, the last element with -1
@@ -1206,7 +1206,7 @@ struct GraphLine {
     NumberArray grown_numbers;          // how much of them is shown yet,
     NumberArray grown_shares;           // and how much of the bar, in hundredths
 
-    __forceinline void destruct();      // the destructor, inline
+    inline void destruct();             // the destructor, inline
     void release_called();              // and out of line
 };
 
@@ -1246,7 +1246,7 @@ public:
     void clear_numbers();               // and back to 0
 
     // The numbers from 0 again, growing or not
-    __forceinline void restart(int growing)
+    inline void restart(int growing)
     {
         is_growing = growing;
         growing_start = 0;
@@ -1265,16 +1265,16 @@ public:
     __int64 growing_start;              // the clock when they began to, 0 at first
 };
 
-// A player's picture shown in a window (__stdcall; src/statisticspages.cpp)
-extern "C" void __stdcall show_player_picture(const PartStatistics *part, Dialog *window,
-                                              const RECT *where);
+// A player's picture shown in a window (src/statisticspages.cpp)
+extern "C" void show_player_picture(const PartStatistics *part, Dialog *window,
+                                    const RECT *where);
 
 // The statistics (0xb0 bytes; kind 20)
 class StatisticsDialog : public Dialog {
 public:
     static const Vftable vftable;
 
-    __forceinline StatisticsDialog *construct();    // the constructor
+    inline StatisticsDialog *construct();           // the constructor
     StatisticsDialog *own_deleting_destructor(unsigned flags);  // the deleting destructor
     int own_class_bits();               // its kind
     void make_controls();               // its button, its tabs and its pages made
@@ -1346,6 +1346,6 @@ public:
 };
 
 // Opened over a window, if there's one, its place the middle if number is -1
-extern "C" FilesDialog *__stdcall open_files_dialog(int load, int number, Dialog *over);
+extern "C" FilesDialog *open_files_dialog(int load, int number, Dialog *over);
 
 #endif

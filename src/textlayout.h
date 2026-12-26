@@ -7,12 +7,12 @@
 
 // A string, as its class's constructor and destructor have it
 struct LocalText : public WideText {
-    __forceinline LocalText() { init(); }
-    __forceinline ~LocalText() { destroy(); }
+    inline LocalText() { init(); }
+    inline ~LocalText() { destroy(); }
 };
 
 struct LocalLines : public TextLineArray {
-    __forceinline LocalLines()
+    inline LocalLines()
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -20,7 +20,7 @@ struct LocalLines : public TextLineArray {
         room = 0;
         count = 0;
     }
-    __forceinline ~LocalLines()
+    inline ~LocalLines()
     {
         set_vftable(this, &vftable);
         if (elements)
@@ -41,14 +41,14 @@ inline void destruct_elements(LineCharactersArray *elements, int count)
 }
 
 // MFC's Add and RemoveAt of the characters' numbers
-__forceinline void add_number(LineCharacters &characters, int number)
+inline void add_number(LineCharacters &characters, int number)
 {
     int index = characters.count;
     characters.set_size(index + 1, -1, 1);
     characters.elements[index] = number;
 }
 
-__forceinline void remove_number(LineCharacters &characters, int index)
+inline void remove_number(LineCharacters &characters, int index)
 {
     int move = characters.count - (index + 1);
     if (move)
@@ -59,7 +59,7 @@ __forceinline void remove_number(LineCharacters &characters, int index)
 
 // And RemoveAt of what has numbers in it
 template <class A>
-__forceinline void remove_numbers(A &array, int index)
+inline void remove_numbers(A &array, int index)
 {
     int move = array.count - (index + 1);
     destruct_elements(&array.elements[index], 1);
@@ -71,14 +71,14 @@ __forceinline void remove_numbers(A &array, int index)
 
 // The lines of a paragraph: for each its words, for each word its characters'
 // numbers in the image's
-class __declspec(novtable) WordLineArrayBase {
+class WordLineArrayBase {
 public:
     virtual unsigned class_bits();
     virtual int read(int stream);
     virtual int write(int stream);
     virtual WordLineArrayBase *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    __forceinline WordLineArrayBase()
+    inline WordLineArrayBase()
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -86,7 +86,7 @@ public:
         room = 0;
         count = 0;
     }
-    __forceinline ~WordLineArrayBase()
+    inline ~WordLineArrayBase()
     {
         set_vftable(this, &vftable);
         if (elements) {
@@ -111,7 +111,7 @@ public:
 
 // The numbers of the characters after one tab
 struct TabCharacters : public LineCharacters {
-    __forceinline TabCharacters() { set_vftable(this, &WordArray::vftable); }
+    inline TabCharacters() { set_vftable(this, &WordArray::vftable); }
 };
 
 inline void destruct_elements(TabCharacters *elements, int count)
@@ -121,14 +121,14 @@ inline void destruct_elements(TabCharacters *elements, int count)
 }
 
 // Those of each tab, kept from one line to the next
-class __declspec(novtable) TabCharactersArray {
+class TabCharactersArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int stream);
     virtual int write(int stream);
     virtual TabCharactersArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    __forceinline TabCharactersArray()
+    inline TabCharactersArray()
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -136,7 +136,7 @@ public:
         room = 0;
         count = 0;
     }
-    __forceinline ~TabCharactersArray()
+    inline ~TabCharactersArray()
     {
         set_vftable(this, &vftable);
         if (elements) {
@@ -164,14 +164,14 @@ struct TextTab {
     WORD side;
 };
 
-class __declspec(novtable) TextTabArray {
+class TextTabArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int stream);
     virtual int write(int stream);
     virtual TextTabArray *deleting_destructor(unsigned flags);      // the deleting destructor
 
-    __forceinline TextTabArray()
+    inline TextTabArray()
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -179,7 +179,7 @@ public:
         room = 0;
         count = 0;
     }
-    __forceinline ~TextTabArray()
+    inline ~TextTabArray()
     {
         array_destruct(this);
     }
@@ -195,7 +195,7 @@ public:
 };
 
 // The lines that were broken by a mark, by their number: 1 (MFC's CMap)
-class __declspec(novtable) BrokenLineTable {
+class BrokenLineTable {
 public:
     struct Entry {
         Entry *next;                    // the next in its bucket, or free
@@ -210,8 +210,8 @@ public:
     virtual BrokenLineTable *deleting_destructor(unsigned flags);   // the deleting destructor
 
     BrokenLineTable *construct(int block);      // the constructor
-    __forceinline BrokenLineTable(int block) { construct(block); }
-    __forceinline ~BrokenLineTable()
+    inline BrokenLineTable(int block) { construct(block); }
+    inline ~BrokenLineTable()
     {
         set_vftable(this, &vftable);
         if (buckets) {
@@ -234,7 +234,7 @@ public:
     Entry *new_entry();                 // NewAssoc, the other maps' of numbers
 
     // MFC's operator []
-    __forceinline int &at(unsigned key)
+    inline int &at(unsigned key)
     {
         unsigned hash = (key >> 4) % bucket_count;
         Entry *entry = 0;
@@ -268,11 +268,11 @@ public:
 
 // A paragraph on its way into an image (0x6c bytes): its characters are put
 // where they come, then its lines moved to their side and apart when it ends
-class __declspec(novtable) ParagraphLayout {
+class ParagraphLayout {
 public:
     virtual ParagraphLayout *deleting_destructor(unsigned flags);   // the deleting destructor
 
-    __forceinline ParagraphLayout(Window *window, WindowLook *image) : broken_lines(10)
+    inline ParagraphLayout(Window *window, WindowLook *image) : broken_lines(10)
     {
         set_vftable(this, &vftable);
         characters = 0;
@@ -280,7 +280,7 @@ public:
         this->window = window;
         this->image = image;
     }
-    __forceinline ~ParagraphLayout()
+    inline ~ParagraphLayout()
     {
         set_vftable(this, &vftable);
         if (has_line_gap) {
@@ -298,24 +298,24 @@ public:
     void align_lines();                 // and to their side
 
     // Where a character of the image is
-    __forceinline RECT &place(int number) const { return characters->elements[number]->screen_rect; }
+    inline RECT &place(int number) const { return characters->elements[number]->screen_rect; }
     // All of a line's characters moved to the right
-    __forceinline void move(int line, int by)
+    inline void move(int line, int by)
     {
         for (int i = 0; i < lines.elements[line].count; i++)
             move_word(line, i, by);
     }
-    __forceinline void move_word(int line, int word, int by)
+    inline void move_word(int line, int word, int by)
     {
         for (int i = 0; i < lines.elements[line].elements[word].count; i++)
             OffsetRect(&place(lines.elements[line].elements[word].elements[i]), by, 0);
     }
     // Where a line starts
-    __forceinline int start(int line) const { return line == 0 ? first_left : left; }
+    inline int start(int line) const { return line == 0 ? first_left : left; }
 
     // The image's last character put in the line, in a word of its own after
     // a space
-    __forceinline void put(int number, WCHAR character)
+    inline void put(int number, WCHAR character)
     {
         if (iswspace(character))
             character = ' ';
@@ -328,7 +328,7 @@ public:
         last_character = character;
     }
     // On by a character's width; where the next goes
-    __forceinline int advance(int width)
+    inline int advance(int width)
     {
         next_x += width;
         if (next_x > right)
@@ -336,7 +336,7 @@ public:
         return next_x;
     }
     // A line ended by a mark; where the next starts
-    __forceinline int break_line()
+    inline int break_line()
     {
         next_x = left;
         if (lines.elements[line_index].count) {

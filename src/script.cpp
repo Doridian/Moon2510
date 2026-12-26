@@ -105,7 +105,7 @@ const unsigned COPY_HEAD = sizeof(RunningScript) - sizeof(ScriptVariables);
 
 static LoadedScript *const g_null_script = 0;      // a null script, static
 
-extern "C" RunningScript *__stdcall start_script_copy(LoadedScript *script, ScriptOwner owner)
+extern "C" RunningScript *start_script_copy(LoadedScript *script, ScriptOwner owner)
 {
     RunningScript *copy = (RunningScript *)allocate_cleared(script->get_variables_size() + COPY_HEAD);
     copy->script.loaded = 0;
@@ -118,7 +118,7 @@ extern "C" RunningScript *__stdcall start_script_copy(LoadedScript *script, Scri
 }
 
 // A running copy with no script yet, for its variables to be loaded into
-extern "C" RunningScript *__stdcall make_empty_script_copy(unsigned size)
+extern "C" RunningScript *make_empty_script_copy(unsigned size)
 {
     RunningScript *copy = (RunningScript *)allocate_cleared(size + COPY_HEAD);
     copy->script.loaded = 0;
@@ -141,7 +141,7 @@ void RunningScript::end()
     script.destruct();
 }
 
-extern "C" void __stdcall tick_script(RunningScript *copy)
+extern "C" void tick_script(RunningScript *copy)
 {
     if (copy->wait_ticks > 0) {
         copy->wait_ticks--;
@@ -154,7 +154,7 @@ extern "C" void __stdcall tick_script(RunningScript *copy)
 
 // --- the handler slots -----------------------------------------------------------
 
-extern "C" int __stdcall call_script_handler(RunningScript *copy, int slot)
+extern "C" int call_script_handler(RunningScript *copy, int slot)
 {
     ScriptFunction f = copy->script.get_script()->handler_function(slot);
     if (!f)
@@ -162,7 +162,7 @@ extern "C" int __stdcall call_script_handler(RunningScript *copy, int slot)
     return CALL_0(copy, f);
 }
 
-extern "C" int __stdcall call_script_handler_with(RunningScript *copy, int slot, int value)
+extern "C" int call_script_handler_with(RunningScript *copy, int slot, int value)
 {
     ScriptFunction f = copy->script.get_script()->handler_function(slot);
     if (!f)
@@ -170,9 +170,9 @@ extern "C" int __stdcall call_script_handler_with(RunningScript *copy, int slot,
     return CALL_1(copy, f, value);
 }
 
-extern "C" int __stdcall call_script_handler_with_three(RunningScript *copy, int slot, int value_1,
-                                                        int value_2,
-                                                        int value_3)
+extern "C" int call_script_handler_with_three(RunningScript *copy, int slot, int value_1,
+                                              int value_2,
+                                              int value_3)
 {
     ScriptFunction f = copy->script.get_script()->handler_function(slot);
     if (!f)
@@ -180,9 +180,9 @@ extern "C" int __stdcall call_script_handler_with_three(RunningScript *copy, int
     return CALL_3(copy, f, value_1, value_2, value_3);
 }
 
-extern "C" int __stdcall call_script_handler_with_five(RunningScript *copy, int slot, int value_1,
-                                                       int value_2,
-                                                       int value_3, int value_4, int value_5)
+extern "C" int call_script_handler_with_five(RunningScript *copy, int slot, int value_1,
+                                             int value_2,
+                                             int value_3, int value_4, int value_5)
 {
     ScriptFunction f = copy->script.get_script()->handler_function(slot);
     if (!f)
@@ -190,8 +190,8 @@ extern "C" int __stdcall call_script_handler_with_five(RunningScript *copy, int 
     return CALL_5(copy, f, value_1, value_2, value_3, value_4, value_5);
 }
 
-extern "C" int __stdcall call_script_handler_with_six(RunningScript *copy, int slot, int value_1, int value_2,
-                                                      int value_3, int value_4, int value_5, int value_6)
+extern "C" int call_script_handler_with_six(RunningScript *copy, int slot, int value_1, int value_2,
+                                            int value_3, int value_4, int value_5, int value_6)
 {
     ScriptFunction g = copy->script.get_script()->handler_function(slot);
     if (!g)
@@ -201,7 +201,7 @@ extern "C" int __stdcall call_script_handler_with_six(RunningScript *copy, int s
 
 // --- the events ------------------------------------------------------------------
 
-extern "C" int __stdcall call_script_event(RunningScript *copy, int event)
+extern "C" int call_script_event(RunningScript *copy, int event)
 {
     ScriptFunction f = copy->script.get_script()->event_function(event);
     if (!f)
@@ -209,7 +209,7 @@ extern "C" int __stdcall call_script_event(RunningScript *copy, int event)
     return CALL_0(copy, f);
 }
 
-extern "C" int __stdcall call_script_event_with(RunningScript *copy, int event, int value)
+extern "C" int call_script_event_with(RunningScript *copy, int event, int value)
 {
     ScriptFunction f = copy->script.get_script()->event_function(event);
     if (!f)
@@ -217,7 +217,7 @@ extern "C" int __stdcall call_script_event_with(RunningScript *copy, int event, 
     return CALL_1(copy, f, value);
 }
 
-extern "C" int __stdcall call_script_event_with_two(RunningScript *copy, int event, int value_1, int value_2)
+extern "C" int call_script_event_with_two(RunningScript *copy, int event, int value_1, int value_2)
 {
     ScriptFunction f = copy->script.get_script()->event_function(event);
     if (!f)
@@ -225,9 +225,9 @@ extern "C" int __stdcall call_script_event_with_two(RunningScript *copy, int eve
     return CALL_2(copy, f, value_1, value_2);
 }
 
-extern "C" int __stdcall call_script_event_with_three(RunningScript *copy, int event, int value_1,
-                                                      int value_2,
-                                                      int value_3)
+extern "C" int call_script_event_with_three(RunningScript *copy, int event, int value_1,
+                                            int value_2,
+                                            int value_3)
 {
     ScriptFunction f = copy->script.get_script()->event_function(event);
     if (!f)
@@ -235,8 +235,8 @@ extern "C" int __stdcall call_script_event_with_three(RunningScript *copy, int e
     return CALL_3(copy, f, value_1, value_2, value_3);
 }
 
-extern "C" int __stdcall call_script_event_with_four(RunningScript *copy, int event, int value_1, int value_2,
-                                                     int value_3, int value_4)
+extern "C" int call_script_event_with_four(RunningScript *copy, int event, int value_1, int value_2,
+                                           int value_3, int value_4)
 {
     ScriptFunction f = copy->script.get_script()->event_function(event);
     if (!f)
@@ -285,7 +285,7 @@ int Mission::call_artefact_event(int number, int player)
 }
 
 // The campaign's event 2, with that number first
-extern "C" void __stdcall tell_campaign(int first, int second)
+extern "C" void tell_campaign(int first, int second)
 {
     call_script_event_with_three(g_campaign_script, 3, g_first_level_mission, first, second);
 }
@@ -301,10 +301,10 @@ extern "C" int g_mission_end_asked_by_button;  // with g_mission_end_asked, from
 extern "C" int g_mission_end_asked;
 extern "C" int g_last_mission_result;   // EndMission's value, kept
 extern "C" int g_ended_player_count;
-extern "C" void __stdcall end_game_with_text(const WCHAR *text);
-extern "C" void __stdcall take_mission_records(int a, int b);
+extern "C" void end_game_with_text(const WCHAR *text);
+extern "C" void take_mission_records(int a, int b);
 
-extern "C" int __stdcall tick_campaign(int)
+extern "C" int tick_campaign(int)
 {
     if (g_campaign_script) {
         tick_script(g_campaign_script);

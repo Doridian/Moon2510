@@ -12,7 +12,7 @@
 // of its arrays (src/array.h has the other, inline): grow, unless -1, the
 // step it grows by; release: the elements given back when it's 0
 template <class A>
-__forceinline void array_set_size(A *array, int new_size, int grow_by, int release)
+inline void array_set_size(A *array, int new_size, int grow_by, int release)
 {
     typedef typename A::Element T;
     if (grow_by != -1)

@@ -14,14 +14,14 @@ extern "C" const Vftable DAT_007463d4;          // CObject's: a destructor's las
 // The grounds of each kind of region, a bit for each: words one after the
 // other in the original. The third are more of the first kind's.
 enum { GROUNDS = 3 };
-static __forceinline WORD grounds_of(int i)
+static inline WORD grounds_of(int i)
 {
     return i == 0 ? (WORD)g_ground_kinds_to_stand : i == 1
         ? (WORD)(g_ground_kinds_to_stand >> 16) : (WORD)g_water_kinds;
 }
 
-extern "C" void __stdcall link_sectors(int column, int row, int other_column, int other_row, int layer);
-extern "C" void __stdcall link_transports(int column, int row, int layer);
+extern "C" void link_sectors(int column, int row, int other_column, int other_row, int layer);
+extern "C" void link_transports(int column, int row, int layer);
 
 MapRegion *MapRegion::own_deleting_destructor(unsigned flags)
 {
@@ -74,7 +74,7 @@ int MapRegion::neighbour_index(const MapRegion *region)
 }
 
 // How far a tile is from its sector's middle, nearly
-static __forceinline int off_middle(int x, int y)
+static inline int off_middle(int x, int y)
 {
     int down = (y & 15) - 8;
     if (down < 0)
@@ -88,8 +88,8 @@ static __forceinline int off_middle(int x, int y)
 // A tile's neighbours in its sector that are of the region too, and theirs:
 // its number put in each, its edges widened; the tile kept is the nearest to
 // the sector's middle
-extern "C" void __stdcall number_region_tiles(unsigned x, unsigned y, int layer, int kind, WORD grounds,
-                                              BYTE number, int *middle_x, int *middle_y, RECT *edges)
+extern "C" void number_region_tiles(unsigned x, unsigned y, int layer, int kind, WORD grounds,
+                                    BYTE number, int *middle_x, int *middle_y, RECT *edges)
 {
     for (int way = 0; way < 8; way++) {
         unsigned next_x = g_way_steps_x[way] + x;
@@ -121,7 +121,7 @@ extern "C" void __stdcall number_region_tiles(unsigned x, unsigned y, int layer,
 }
 
 // A sector's regions made again, without those beside them
-extern "C" int __stdcall make_sector_regions(int column, int row, int layer)
+extern "C" int make_sector_regions(int column, int row, int layer)
 {
     int number = 0;
     RECT edges = {0, 0, 0, 0};

@@ -8,11 +8,11 @@
 // A name from two of the resource's strings: its directory (number with
 // the low byte 0) and its form, or format where that isn't empty, given
 // what follows
-extern "C" ByteText *__cdecl resource_name(ByteText *out, unsigned number,
-                                           const char *format, ...);
+extern "C" ByteText *resource_name(ByteText *out, unsigned number,
+                                   const char *format, ...);
 
 // A path's file name, without its directory and its extension
-static __forceinline void bare(ByteText *name)
+static inline void bare(ByteText *name)
 {
     int length = name->buffer->length;
     {
@@ -32,7 +32,7 @@ extern "C" const GUID g_null_id;
 
 // The id a file has in the index, or the null one. The game's inline
 // function; how deep the compiler went on inlining it differs by caller.
-static __forceinline const GUID &file_id(const char *name, bool deep)
+static inline const GUID &file_id(const char *name, bool deep)
 {
     IndexRecord entry;
     entry.construct();
@@ -53,7 +53,7 @@ static __forceinline const GUID &file_id(const char *name, bool deep)
 }
 
 // The same with the entry's destructor called
-static __forceinline const GUID *id_in_index(const char *name)
+static inline const GUID *id_in_index(const char *name)
 {
     IndexRecord entry;
     entry.construct();

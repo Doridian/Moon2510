@@ -20,7 +20,7 @@
 
 // The records like one of them are taken out, or one is put in: the ids of
 // its entries by their groups alone
-extern "C" void __stdcall switch_later_record(int index, const ProductionRecord *record)
+extern "C" void switch_later_record(int index, const ProductionRecord *record)
 {
     ProductionRecordArray *records = &g_kept_records[index];
     int count = records->count;
@@ -50,7 +50,7 @@ extern "C" void __stdcall switch_later_record(int index, const ProductionRecord 
     made.destruct_called();
 }
 
-static __forceinline void destruct_records(ProductionRecordArray *records)
+static inline void destruct_records(ProductionRecordArray *records)
 {
     set_vftable(records, &ProductionRecordArrayBase::vftable);
     if (records->elements) {
@@ -92,7 +92,7 @@ void LaterOrders::destruct()
 }
 
 // MFC's Copy
-static __forceinline void copy_records(ProductionRecordArray *to, const ProductionRecordArray *from)
+static inline void copy_records(ProductionRecordArray *to, const ProductionRecordArray *from)
 {
     array_set_size(to, from->count);
     ProductionRecord *next = to->elements;
@@ -132,9 +132,9 @@ void LaterOrders::take_records(int race, int is_on)
 
 // Bits of the kind of game; 2: one of several
 extern "C" int g_turn_flags;
-extern "C" void __stdcall list_script_ids(IdArray *ids);
-extern "C" int __stdcall index_of_id(const IdArray *ids, const GUID *id);
-extern "C" void __stdcall set_default_script(ProductionRecord *record);
+extern "C" void list_script_ids(IdArray *ids);
+extern "C" int index_of_id(const IdArray *ids, const GUID *id);
+extern "C" void set_default_script(ProductionRecord *record);
 
 // A record of the orders' own
 #define MADE_RECORD(name)                                                       \
@@ -143,7 +143,7 @@ extern "C" void __stdcall set_default_script(ProductionRecord *record);
     name.construct()
 
 // The record ordered, if the player can make it, and out of the array
-static __forceinline int order(PlayerResearch *research, ProductionRecordArray *records, int index)
+static inline int order(PlayerResearch *research, ProductionRecordArray *records, int index)
 {
     MADE_RECORD(made);
     int able = PlayerResearch::improve_record(research, &records->elements[index], &made);
@@ -190,7 +190,7 @@ void LaterOrders::order_possible()
 
 // Whether the research has every item the group's first entry needs, the
 // one now done among them
-static __forceinline int is_new(PlayerResearch *research, ParameterEntry *entry, int item)
+static inline int is_new(PlayerResearch *research, ParameterEntry *entry, int item)
 {
     int count = entry->needed_item_count, i;
     for (i = 0; i < count; i++)
@@ -238,13 +238,13 @@ void LaterOrders::research_done(int item)
     if (!(&part)->slot(stream))                                                 \
         stream->status = STATUS_MISUSE
 
-static __forceinline void read_many(Stream *stream, int *values, int count)
+static inline void read_many(Stream *stream, int *values, int count)
 {
     for (int i = 0; i < count; i++)
         read_value(stream, values[i]);
 }
 
-static __forceinline void write_many(Stream *stream, const int *values, int count)
+static inline void write_many(Stream *stream, const int *values, int count)
 {
     for (int i = 0; i < count; i++)
         write_value(stream, values[i]);
@@ -275,7 +275,7 @@ PartStatistics *PartStatistics::construct()
     return this;
 }
 
-extern "C" Stream *__stdcall read_part_statistics(Stream *stream, PartStatistics *record)
+extern "C" Stream *read_part_statistics(Stream *stream, PartStatistics *record)
 {
     read_many(stream, record->money_by_reason, 15);
     read_value(stream, record->buildings_made);
@@ -309,8 +309,8 @@ extern "C" Stream *__stdcall read_part_statistics(Stream *stream, PartStatistics
 }
 
 // And written, the same way round
-extern "C" Stream *__stdcall write_part_statistics(Stream *stream,
-                                                   const PartStatistics *record)
+extern "C" Stream *write_part_statistics(Stream *stream,
+                                         const PartStatistics *record)
 {
     write_many(stream, record->money_by_reason, 15);
     write_value(stream, record->buildings_made);
@@ -352,8 +352,8 @@ extern "C" Stream *__stdcall write_part_statistics(Stream *stream,
 
 // --- a player's research --------------------------------------------------------
 
-extern "C" void __stdcall read_sorted_ids(Stream *stream, SortedNumberArray *ids);
-extern "C" void __stdcall write_sorted_ids(Stream *stream, const SortedNumberArray *ids);
+extern "C" void read_sorted_ids(Stream *stream, SortedNumberArray *ids);
+extern "C" void write_sorted_ids(Stream *stream, const SortedNumberArray *ids);
 
 int PlayerResearch::own_read(Stream *stream)
 {
@@ -421,7 +421,7 @@ int PlayerResearch::own_write(Stream *stream)
     return 1;
 }
 
-static __forceinline void destruct_words(SortedNumberArray *words)
+static inline void destruct_words(SortedNumberArray *words)
 {
     set_vftable(words, &NumberArrayBase::vftable);
     if (words->elements) {
@@ -465,13 +465,13 @@ PlayerResearch *PlayerResearch::deleting_destructor(unsigned flags)
 // Whether an item can take its place in the research tree: each it needs is
 // the first of its own line (it needs itself alone) and is among those
 // placed (src/params.h)
-static __forceinline int is_placed_first(int need, SortedNumberArray *placed)
+static inline int is_placed_first(int need, SortedNumberArray *placed)
 {
     ResearchItem *item = &g_parameters.items.elements[need];
     return item->needed_item_count == 1 && item->needed_items[0] == need && placed->index_of(need) != -1;
 }
 
-extern "C" int __stdcall are_needs_placed(const ResearchItem *item, SortedNumberArray *placed)
+extern "C" int are_needs_placed(const ResearchItem *item, SortedNumberArray *placed)
 {
     if (!item->needed_item_count)
         return 1;
@@ -485,8 +485,8 @@ extern "C" int __stdcall are_needs_placed(const ResearchItem *item, SortedNumber
 }
 
 // The same, where one of the needs is the item given, which isn't asked for
-extern "C" int __stdcall are_other_needs_placed(const ResearchItem *item, int given,
-                                                SortedNumberArray *placed)
+extern "C" int are_other_needs_placed(const ResearchItem *item, int given,
+                                      SortedNumberArray *placed)
 {
     int i;
     for (i = 0; i < item->needed_item_count; i++)

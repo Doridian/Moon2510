@@ -18,12 +18,12 @@
 
 // Saved under a file name and a title, and loaded (a: 0, no copy kept as the
 // last game loaded); 1 if it worked
-extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, int a);
-extern "C" int __stdcall load_game_called(const char *file, int a);
+extern "C" int save_game_called(const char *file, const WCHAR *title, int a);
+extern "C" int load_game_called(const char *file, int a);
 extern "C" int save_quick_game();                   // a quick save
-extern "C" int __stdcall save_at_mission_end(int mission); // the save at a mission's end
-extern "C" int __stdcall read_save_time(const char *file, SYSTEMTIME *saved);   // when it was
-extern "C" int __stdcall set_game_paused(int paused);  // the ticks held, or let run (0)
+extern "C" int save_at_mission_end(int mission);           // the save at a mission's end
+extern "C" int read_save_time(const char *file, SYSTEMTIME *saved);             // when it was
+extern "C" int set_game_paused(int paused);            // the ticks held, or let run (0)
 
 // The save's file: written to the player's data directory, as every name the
 // index (NameIndex::find_file) doesn't have

@@ -26,11 +26,11 @@ extern "C" HINSTANCE g_instance;        // the game's module
 
 // What a saved game is written by: 0x47, 0x53, then the version, 80.0
 #define SAVED_VERSION 0x505347
-static __forceinline DWORD major(DWORD version)
+static inline DWORD major(DWORD version)
 {
     return LOBYTE(HIWORD(version));
 }
-static __forceinline DWORD minor(DWORD version)
+static inline DWORD minor(DWORD version)
 {
     return version & 0xff000000;
 }
@@ -38,14 +38,14 @@ static __forceinline DWORD minor(DWORD version)
 // --- the streams ------------------------------------------------------------
 
 // A file opened through the index for one, or 0 without the memory
-static __forceinline IndexedFile *open(const char *file, unsigned mode)
+static inline IndexedFile *open(const char *file, unsigned mode)
 {
     IndexedFile *stream = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
     return stream ? stream->construct_opened(file, mode) : 0;
 }
 
 // A text written, its length and its characters, as src/serial.h's writes
-static __forceinline void write_string(Stream *stream, const char *text)
+static inline void write_string(Stream *stream, const char *text)
 {
     if (text) {
         int length = strlen(text);
@@ -55,7 +55,7 @@ static __forceinline void write_string(Stream *stream, const char *text)
     } else
         write_word(stream, (int)0);
 }
-static __forceinline void write_string(Stream *stream, const WCHAR *text)
+static inline void write_string(Stream *stream, const WCHAR *text)
 {
     if (text) {
         int length = lstrlenW(text);
@@ -70,14 +70,14 @@ static __forceinline void write_string(Stream *stream, const WCHAR *text)
 
 extern "C" const GUID g_terrain_file_id;  // the id the terrain's file has in the index
 
-extern "C" int __stdcall LoadTerrainDat(const GUID *id);
+extern "C" int LoadTerrainDat(const GUID *id);
 
 // A name formatted (src/index.cpp)
-extern "C" ByteText *__stdcall join_path(ByteText *out, const char *directory,
-                                         const char *name, va_list arguments);
+extern "C" ByteText *join_path(ByteText *out, const char *directory,
+                               const char *name, va_list arguments);
 
 // A string resource, inline
-static __forceinline void load(ByteText *out, unsigned id, char *text)
+static inline void load(ByteText *out, unsigned id, char *text)
 {
     unsigned length = LoadStringA(g_instance, id, text, 255);
     out->make_buffer(length);
@@ -90,8 +90,8 @@ static __forceinline void load(ByteText *out, unsigned id, char *text)
 // A name in one of the game's directories, formatted: the resource with the
 // low byte cleared is the directory, and the name the format's, or the id's
 // own resource without one
-static __forceinline void in_directory(ByteText *out, unsigned id, const char *format,
-                                       va_list arguments)
+static inline void in_directory(ByteText *out, unsigned id, const char *format,
+                                va_list arguments)
 {
     char directory_text[256];
     char name_text[256];
@@ -110,8 +110,8 @@ static __forceinline void in_directory(ByteText *out, unsigned id, const char *f
 }
 
 // The same as it's returned by value (src/names.h)
-extern "C" ByteText *__cdecl resource_name(ByteText *out, unsigned id,
-                                           const char *format, ...)
+extern "C" ByteText *resource_name(ByteText *out, unsigned id,
+                                   const char *format, ...)
 {
     TAKE_ARGUMENTS(format)
     char text[256];
@@ -133,7 +133,7 @@ extern "C" ByteText *__cdecl resource_name(ByteText *out, unsigned id,
 
 // The id the index has for such a name, or the null one. The entry's
 // reference is given up while its id is still pointed at
-extern "C" const GUID *__cdecl file_id_in_directory(unsigned id, const char *format, ...)
+extern "C" const GUID *file_id_in_directory(unsigned id, const char *format, ...)
 {
     TAKE_ARGUMENTS(format)
     ByteText name;
@@ -162,7 +162,7 @@ extern "C" const GUID *__cdecl file_id_in_directory(unsigned id, const char *for
 }
 
 // What the index has for such a name (NameIndex::stamp_of), 0 when there's none
-extern "C" __int64 __cdecl find_file_stamp(unsigned id, const char *format, ...)
+extern "C" __int64 find_file_stamp(unsigned id, const char *format, ...)
 {
     TAKE_ARGUMENTS(format)
     ByteText name;
@@ -173,14 +173,14 @@ extern "C" __int64 __cdecl find_file_stamp(unsigned id, const char *format, ...)
 }
 
 // Whether the index has a value for a file
-static __forceinline bool is_in_index(const char *name)
+static inline bool is_in_index(const char *name)
 {
     return g_index.stamp_of(name) != 0;
 }
 
 // The terrain the game was saved with loaded, and its numbers read; 0
 // without the terrain
-extern "C" int __stdcall read_terrain_and_rates(Stream *stream)
+extern "C" int read_terrain_and_rates(Stream *stream)
 {
     int value;
     ByteText name;
@@ -210,7 +210,7 @@ extern "C" int __stdcall read_terrain_and_rates(Stream *stream)
 }
 
 // Both written
-extern "C" int __stdcall write_terrain_and_rates(Stream *stream)
+extern "C" int write_terrain_and_rates(Stream *stream)
 {
     ByteText name;
     g_index.name_of_id(&name, &g_terrain_file_id);
@@ -229,13 +229,13 @@ extern "C" int __stdcall write_terrain_and_rates(Stream *stream)
 
 // A parameter file's id and value in the index, by its name in
 // g_parameters's list; whether it has a value
-extern "C" bool __stdcall find_parameter_file(const ByteText *name, GUID *id, int *value);
+extern "C" bool find_parameter_file(const ByteText *name, GUID *id, int *value);
 
 // The header written: the version, the title, the time it was saved, its
 // level's name and time, the parameter files' names, ids and values, the
 // terrain's id, how many players there are, and the levels' names, ids and
 // edges
-extern "C" void __stdcall write_save_header(Stream *stream, const WCHAR *text)
+extern "C" void write_save_header(Stream *stream, const WCHAR *text)
 {
     SYSTEMTIME now;
     int time;
@@ -315,9 +315,9 @@ enum {
 
 // The header read: the title, the first level's name that's missing or another one, the
 // terrain's id, how many levels, their edges, and how many players
-extern "C" BYTE __stdcall read_save_header(Stream *stream, WideText *title,
-                                           ByteText *missing, GUID *id, int *levels,
-                                           SavedRectangleArray *edges, int *players)
+extern "C" BYTE read_save_header(Stream *stream, WideText *title,
+                                 ByteText *missing, GUID *id, int *levels,
+                                 SavedRectangleArray *edges, int *players)
 {
     EmptyRect edge;
     GUID level;
@@ -422,7 +422,7 @@ extern "C" BYTE __stdcall read_save_header(Stream *stream, WideText *title,
 
 // Whether a file can be loaded: what read_save_header finds; the file's own name
 // where it can't be opened
-extern "C" BYTE __stdcall check_saved_game(const char *file, ByteText *missing)
+extern "C" BYTE check_saved_game(const char *file, ByteText *missing)
 {
     ObjectStream stream;
     stream.construct_on(open(file, MODE_READ | 0x6000));
@@ -445,7 +445,7 @@ extern "C" BYTE __stdcall check_saved_game(const char *file, ByteText *missing)
 }
 
 // When a game was saved; 0 if its file can't be opened
-extern "C" int __stdcall read_save_time(const char *file, SYSTEMTIME *saved)
+extern "C" int read_save_time(const char *file, SYSTEMTIME *saved)
 {
     int version;
     ObjectStream stream;
@@ -466,7 +466,7 @@ extern "C" int __stdcall read_save_time(const char *file, SYSTEMTIME *saved)
 }
 
 // Its title too
-extern "C" int __stdcall read_save_time_and_title(const char *file, SYSTEMTIME *saved, WideText *title)
+extern "C" int read_save_time_and_title(const char *file, SYSTEMTIME *saved, WideText *title)
 {
     int version;
     ObjectStream stream;
@@ -490,32 +490,32 @@ extern "C" int g_all_due_next_tick;
 
 extern "C" void forget_object_under_mouse();
 extern "C" void FUN_00479fc0_twin();
-extern "C" int __stdcall write_campaign(Stream *stream);        // the scripts written, and
-extern "C" int __stdcall write_map_view(Stream *stream);        // others of the game's
-extern "C" int __stdcall write_views(Stream *stream);
+extern "C" int write_campaign(Stream *stream);                  // the scripts written, and
+extern "C" int write_map_view(Stream *stream);                  // others of the game's
+extern "C" int write_views(Stream *stream);
 
 // A file copied, and its name put into the index
-extern "C" int __stdcall copy_indexed_file(const char *to, const char *from);
+extern "C" int copy_indexed_file(const char *to, const char *from);
 
 // A path as text, made where it's handed over (saved_game_number lets it go)
 struct Path : public ByteText {
-    __forceinline Path(const char *text) { make(text); }
-    __forceinline Path(const Path &other) { copy(&other); }
+    inline Path(const char *text) { make(text); }
+    inline Path(const Path &other) { copy(&other); }
 };
 
 // A saved game's number from its path, or -1
-extern "C" int __stdcall saved_game_number(Path path);
+extern "C" int saved_game_number(Path path);
 
 // A level, a player or the game as the counted object it is
 template <class T>
-static __forceinline CountedObject *counted(T *object)
+static inline CountedObject *counted(T *object)
 {
     return (CountedObject *)object;
 }
 
 void moon_note_mods(const char *file);  // the player's mods, after the save's end (port/runtime/mods.h)
 
-extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, int keeps_copy)
+extern "C" int save_game_called(const char *file, const WCHAR *title, int keeps_copy)
 {
     if (!title || !file)
         return 0;
@@ -575,14 +575,14 @@ extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, 
 
 // --- loading ----------------------------------------------------------------
 
-extern "C" void __stdcall draw_screen(int still);
+extern "C" void draw_screen(int still);
 
-extern "C" int __stdcall read_campaign(Stream *stream);         // what save_game_called's
-extern "C" int __stdcall read_map_view(Stream *stream);         // three write, read
-extern "C" int __stdcall read_views(Stream *stream);
+extern "C" int read_campaign(Stream *stream);                   // what save_game_called's
+extern "C" int read_map_view(Stream *stream);                   // three write, read
+extern "C" int read_views(Stream *stream);
 
 // The value the index has for a file, or 0
-static __forceinline int value_of(const char *file)
+static inline int value_of(const char *file)
 {
     IndexRecord entry;
     entry.construct();
@@ -595,7 +595,7 @@ static __forceinline int value_of(const char *file)
     return value;
 }
 
-static __forceinline void step_progress()
+static inline void step_progress()
 {
     Dialog *window = g_progress_window;
     if (window) {
@@ -615,19 +615,19 @@ static __forceinline void step_progress()
 // for each: the terrain, then the levels' parts
 enum { PROGRESS_PARTS = 12 };
 
-static __forceinline int cells_wide(RECT level)
+static inline int cells_wide(RECT level)
 {
     return (level.right - level.left) >> 2;
 }
-static __forceinline int cells_high(RECT level)
+static inline int cells_high(RECT level)
 {
     return (level.bottom - level.top) >> 2;
 }
 
 // The shares made of the parts' weights, and none for a terrain that's there
 // already (FUN_0055efb0 does the same with its own weights)
-extern "C" void __stdcall share_progress(const GUID *terrain, int levels,
-                                         const SavedRectangleArray *edges, int players)
+extern "C" void share_progress(const GUID *terrain, int levels,
+                               const SavedRectangleArray *edges, int players)
 {
     float weights[PROGRESS_PARTS] = {
         1.0f, 1.5f, 0.7f, 1.0f, 1.8f, 0.4f, 1.0f, 0.8f, 1.0f, 0.7f, 0.5f, 0.9f
@@ -685,7 +685,7 @@ extern "C" void __stdcall share_progress(const GUID *terrain, int levels,
 // The same for a level from its .lnd: a whole mission's (number 0) goes with
 // two tunnels more, unless the scripts said how many levels there will be
 // (g_progress_level_count), and none is made again after the first
-extern "C" void __stdcall share_level_progress(const GUID *terrain, const RECT *, int number)
+extern "C" void share_level_progress(const GUID *terrain, const RECT *, int number)
 {
     int count = g_progress_level_count;
     float shares[PROGRESS_PARTS];
@@ -743,7 +743,7 @@ extern "C" void __stdcall share_level_progress(const GUID *terrain, const RECT *
 }
 
 // The progress window's title, unless it keeps its own, and a hundredth more
-static __forceinline void title_progress(const WCHAR *title)
+static inline void title_progress(const WCHAR *title)
 {
     Dialog *window = g_progress_window;
     if (window && !DAT_00788cb0) {
@@ -754,13 +754,13 @@ static __forceinline void title_progress(const WCHAR *title)
     draw_screen(0);
 }
 
-extern "C" void __stdcall set_progress_title(const WCHAR *title)
+extern "C" void set_progress_title(const WCHAR *title)
 {
     title_progress(title);
 }
 
 
-extern "C" int __stdcall load_game_called(const char *file, int takes_copy)
+extern "C" int load_game_called(const char *file, int takes_copy)
 {
     make_once(g_loaded_level_edges, g_load_game_statics, 1, destruct_loaded_level_edges);
     ByteText missing;
@@ -878,7 +878,7 @@ extern "C" int __stdcall load_game_called(const char *file, int takes_copy)
 // --- the saved games' names -------------------------------------------------
 
 // A string whose format is a key of the language table
-extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...);
+extern "C" void format_language_text(WideText *out, const char *key, ...);
 
 extern "C" const char g_number_format[];  // "%d"
 extern "C" const char g_saved_game_path_format[];  // a saved game's path: the directory, its number and the
@@ -888,7 +888,7 @@ extern "C" const char g_save_load_min_sec_format_key[];  // the time's keys: min
 extern "C" const char g_save_load_hour_min_sec_format_key[];  // and hours before them
 
 // The player whose part the interface shows
-static __forceinline Player *shown()
+static inline Player *shown()
 {
     return g_interface->get_part()->player;
 }
@@ -896,7 +896,7 @@ static __forceinline Player *shown()
 // The title for a saved game: the name of the level it's on (the first, or
 // the one the shown player has a base's part in), and the ticks in it, -1
 // unless it's the first
-extern "C" void __stdcall make_saved_game_title(WideText *out, int *time)
+extern "C" void make_saved_game_title(WideText *out, int *time)
 {
     int level;
     for (level = 0; level < 4; level++)
@@ -933,7 +933,7 @@ extern "C" void __stdcall make_saved_game_title(WideText *out, int *time)
 }
 
 // The same with the time after it, in hours, minutes and seconds
-extern "C" void __stdcall make_timed_game_title(WideText *out)
+extern "C" void make_timed_game_title(WideText *out)
 {
     int time;
     make_saved_game_title(out, &time);
@@ -956,7 +956,7 @@ extern "C" void __stdcall make_timed_game_title(WideText *out)
 }
 
 // A saved game's number from its path, or -1
-extern "C" int __stdcall saved_game_number(Path path)
+extern "C" int saved_game_number(Path path)
 {
     int at = path.find_last('\\', -1);
     if (at != -1) {
@@ -982,7 +982,7 @@ extern "C" int __stdcall saved_game_number(Path path)
 
 // A saved game deleted, with the copy of the last one loaded kept for it (its
 // number and 100000)
-static __forceinline int remove_saved(const char *file)
+static inline int remove_saved(const char *file)
 {
     int gone = delete_file_called(file);
     if (gone) {
@@ -998,7 +998,7 @@ static __forceinline int remove_saved(const char *file)
     return gone;
 }
 
-extern "C" int __stdcall remove_saved_game(const char *file)
+extern "C" int remove_saved_game(const char *file)
 {
     return remove_saved(file);
 }
@@ -1010,7 +1010,7 @@ extern "C" BYTE g_saved_game_path_statics;  // bit 0: g_saved_game_extension is 
 // Set to share another's buffer, the count read again once it's
 // stored, which volatile is for
 template <class Text>
-static __forceinline void share(Text &string, const Text *other)
+static inline void share(Text &string, const Text *other)
 {
     typename Text::Buffer *old = string.buffer;
     if (old) {
@@ -1022,7 +1022,7 @@ static __forceinline void share(Text &string, const Text *other)
 }
 
 // The extension, once: a string resource's, cut at its last dot
-static __forceinline void read_extension(ByteText &string, char *text)
+static inline void read_extension(ByteText &string, char *text)
 {
     if (string.buffer->length == 0) {
         unsigned length = LoadStringA(g_instance, 0x1b02, text, 255);
@@ -1037,7 +1037,7 @@ static __forceinline void read_extension(ByteText &string, char *text)
 }
 
 // A saved game's path by its number (999999: the last one played)
-extern "C" void __stdcall saved_game_path(ByteText *out, int number)
+extern "C" void saved_game_path(ByteText *out, int number)
 {
     char text[256];
     ByteText directory;
@@ -1067,11 +1067,11 @@ extern "C" const char g_autosave_message_key[];  // the message's key
 extern "C" const char g_autosave_name_key[];  // the first part's key
 extern "C" const WCHAR g_colon_text[];       // between the two
 
-extern "C" int __stdcall show_message(const WCHAR *text);    // a message shown
+extern "C" int show_message(const WCHAR *text);              // a message shown
 
 // A function's static string made the first time
-static __forceinline void make_once(ByteText &string, BYTE &made, BYTE bit,
-                                    void (__cdecl *destroyed)())
+static inline void make_once(ByteText &string, BYTE &made, BYTE bit,
+                             void (*destroyed)())
 {
     if (!(made & bit)) {
         made |= bit;
@@ -1079,8 +1079,8 @@ static __forceinline void make_once(ByteText &string, BYTE &made, BYTE bit,
         atexit(destroyed);
     }
 }
-static __forceinline void make_once(WideText &string, BYTE &made, BYTE bit,
-                                    void (__cdecl *destroyed)())
+static inline void make_once(WideText &string, BYTE &made, BYTE bit,
+                             void (*destroyed)())
 {
     if (!(made & bit)) {
         made |= bit;
@@ -1126,7 +1126,7 @@ extern "C" void destruct_end_mission_save_extension();
 extern "C" const char g_end_mission_name_prefix_key[];  // the title's first part's key
 
 // The game saved as a mission ends, by the mission's number and 40000
-extern "C" int __stdcall save_at_mission_end(int mission)
+extern "C" int save_at_mission_end(int mission)
 {
     char text[256];
     int time;
@@ -1162,7 +1162,7 @@ extern "C" const char g_quick_save_number_format[];  // a number's format
 extern "C" const char g_quick_save_name_prefix_key[];  // the title's first part's key
 
 // A quick save's path, by its slot
-static __forceinline void slot_path(ByteText *file, const ByteText *directory, int slot)
+static inline void slot_path(ByteText *file, const ByteText *directory, int slot)
 {
     format_bytes(file, g_quick_save_number_format, slot + 20000);
     ByteText joined;

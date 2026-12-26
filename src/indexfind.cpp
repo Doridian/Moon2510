@@ -30,7 +30,7 @@ inline void destruct_elements(Search *elements, int count)
 }
 
 // A search closed: once those after it are too, its place and theirs go
-static __forceinline int close(FileSearchArray *searches, int search)
+static inline int close(FileSearchArray *searches, int search)
 {
     if (search < 0 || search >= searches->count
         || searches->elements[search].position < FileSearchArray::FIRST)
@@ -107,7 +107,7 @@ int NameIndex::find_close(int search)
 }
 
 // Whether a string is before another, which is the callee's
-extern "C" int __stdcall is_name_before(const ByteText *a, ByteText b)
+extern "C" int is_name_before(const ByteText *a, ByteText b)
 {
     int order = strcmp(a->buffer->text, b.buffer->text);
     b.release();
@@ -119,7 +119,7 @@ class SortedNameArray : public ByteTextArray {
 public:
     static const Vftable vftable;
 
-    int (__stdcall *is_before)(const ByteText *a, ByteText b);              // whether a is before b
+    int (*is_before)(const ByteText *a, ByteText b);                        // whether a is before b
 };
 
 ByteText *NameIndex::next_numbered_name(ByteText *out, const char *pattern)
@@ -402,7 +402,7 @@ __int64 NameIndex::stamp_of(const char *name)
 
 // An array's elements and room given back, its vtable the arrays' root's
 template <class A>
-static __forceinline void destroy_array(A *array)
+static inline void destroy_array(A *array)
 {
     set_vftable(array, &A::vftable);
     if (array->elements) {
@@ -412,7 +412,7 @@ static __forceinline void destroy_array(A *array)
     }
     set_vftable(array, &ArrayRoot::vftable);
 }
-static __forceinline void destroy_array(UnusedNumberArray *array)
+static inline void destroy_array(UnusedNumberArray *array)
 {
     set_vftable(array, &UnusedNumberArray::vftable);
     if (array->elements) {
@@ -422,7 +422,7 @@ static __forceinline void destroy_array(UnusedNumberArray *array)
     set_vftable(array, &ArrayRoot::vftable);
 }
 template <class M>
-static __forceinline void destroy_map(M *map)
+static inline void destroy_map(M *map)
 {
     set_vftable(map, &M::vftable);
     map->remove_all();

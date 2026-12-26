@@ -23,15 +23,15 @@ extern "C" const char g_made_texture_name_format[];  // a made-up name's form
 extern "C" const char g_default_texture_name[];  // the texture for the ones that aren't there
 extern "C" const char g_teren_name[];   // the terrain's names start so
 extern "C" const char g_banner_texture_name[];  // the banner's name
-extern "C" int __stdcall read_texture_file(TextureImageArray *images, const char *name, int *sides,
-                                           int *second_count,
-                                           int *first_count);
+extern "C" int read_texture_file(TextureImageArray *images, const char *name, int *sides,
+                                 int *second_count,
+                                 int *first_count);
 
 class TextureTableBase { public: static const Vftable vftable; };   // the sorted array's base
 
 // --- the parts let go of -----------------------------------------------------
 
-static __forceinline void destruct_images(TextureImageArray *images)
+static inline void destruct_images(TextureImageArray *images)
 {
     set_vftable(images, &TextureImageArray::vftable);
     if (images->elements) {
@@ -108,7 +108,7 @@ Texture *Texture::deleting_destructor(unsigned flags)
 // --- all of them -------------------------------------------------------------
 
 // Whether a texture's name comes before another's
-extern "C" int __stdcall texture_comes_before(Texture **element, Texture *texture)
+extern "C" int texture_comes_before(Texture **element, Texture *texture)
 {
     return _stricmp((*element)->name(), texture->name()) < 0;
 }
@@ -119,7 +119,7 @@ int TextureTable::find_name(const char *name)
 }
 
 // One put in its place
-__forceinline void TextureTable::add(Texture *texture)
+inline void TextureTable::add(Texture *texture)
 {
     int low = 0;
     int high = count;
@@ -179,7 +179,7 @@ TextureTable *TextureTable::deleting_destructor(unsigned flags)
     return this;
 }
 
-extern "C" void __cdecl destruct_texture_table()
+extern "C" void destruct_texture_table()
 {
     if (g_ended_texture_table & 1)
         return;
@@ -208,7 +208,7 @@ int Texture::release_reference()
     return give_up(this);
 }
 
-__forceinline void Texture::construct()
+inline void Texture::construct()
 {
     set_vftable(this, &ArrayRoot::vftable);
     writers = 0;
@@ -226,7 +226,7 @@ __forceinline void Texture::construct()
     references = 1;
 }
 
-static __forceinline Texture *new_texture()
+static inline Texture *new_texture()
 {
     Texture *texture = (Texture *)allocate_cleared(sizeof(Texture));
     if (texture)
@@ -234,8 +234,8 @@ static __forceinline Texture *new_texture()
     return texture;
 }
 
-extern "C" Texture *__stdcall make_texture(int width, int height, int count, unsigned flags,
-                                           const char *name)
+extern "C" Texture *make_texture(int width, int height, int count, unsigned flags,
+                                 const char *name)
 {
     Texture *texture = new_texture();
     make_images(&texture->texture_images, count, width, height, flags == 0x80 ? 0x20 : 0);
@@ -251,7 +251,7 @@ extern "C" Texture *__stdcall make_texture(int width, int height, int count, uns
     return texture;
 }
 
-extern "C" Texture *__stdcall find_texture(const char *name)
+extern "C" Texture *find_texture(const char *name)
 {
     if (name) {
         int index = g_texture_table.find(name);
@@ -340,19 +340,19 @@ void Texture::set_image_counts(unsigned third_count, unsigned second_count, unsi
 
 // --- read again --------------------------------------------------------------
 
-static __forceinline void unload(Texture *texture)
+static inline void unload(Texture *texture)
 {
     for (int i = 0; i < texture->texture_images.count; i++)
         texture->texture_images.elements[i].forget_upload();
 }
 
 // Whether a texture was drawn by the game: its name starts and ends so
-static __forceinline int is_made(const char *name)
+static inline int is_made(const char *name)
 {
     return name[0] == '#' && name[strlen(name) - 1] == '#';
 }
 
-static __forceinline int read_again(int index)
+static inline int read_again(int index)
 {
     int a, b, c;
     if (!read_texture_file(&g_texture_table.elements[index]->texture_images,
@@ -363,7 +363,7 @@ static __forceinline int read_again(int index)
     return 1;
 }
 
-extern "C" int __stdcall graph_texture_reload_all_command()
+extern "C" int graph_texture_reload_all_command()
 {
     for (int i = 0; i < g_texture_table.count; i++) {
         unload(g_texture_table.elements[i]);
@@ -375,7 +375,7 @@ extern "C" int __stdcall graph_texture_reload_all_command()
     return 1;
 }
 
-extern "C" int __stdcall graph_texture_reload_objects_command()
+extern "C" int graph_texture_reload_objects_command()
 {
     for (int i = 0; i < g_texture_table.count; i++) {
         unload(g_texture_table.elements[i]);

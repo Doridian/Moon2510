@@ -62,7 +62,7 @@ public:
 
     // The mesh's third row of frames on from FRAME_LIFTING (56) to
     // FRAME_LIFTING_END (57; src/unitvalues.h)
-    __forceinline void lift()
+    inline void lift()
     {
         if (entry_values[56] < entry_values[57]) {
             frame_step = 1;

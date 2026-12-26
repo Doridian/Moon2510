@@ -30,10 +30,10 @@ extern "C" float g_animbutton_speed_beta;
 extern "C" float g_animbutton_speed_phi;
 
 // The buildings of the player's that make units (src/itempages.cpp)
-extern "C" void __stdcall find_unit_makers(ObjectArray *buildings);
-extern "C" unsigned __stdcall kind_of_record(const ProductionRecord *record, int *weapon, int *flies);
-extern "C" const MeshPose *__stdcall load_record_meshes(const ProductionRecord *record,
-                                                        Mesh **meshes, int page);
+extern "C" void find_unit_makers(ObjectArray *buildings);
+extern "C" unsigned kind_of_record(const ProductionRecord *record, int *weapon, int *flies);
+extern "C" const MeshPose *load_record_meshes(const ProductionRecord *record,
+                                              Mesh **meshes, int page);
 
 // A function's own static text, let go of beside the others (src/design.cpp)
 #define TEXT_ELSEWHERE(text, destroyed)                                         \
@@ -41,7 +41,7 @@ extern "C" const MeshPose *__stdcall load_record_meshes(const ProductionRecord *
     extern "C" void destroyed();
 
 // An array of counted objects emptied, inline
-static __forceinline void empty_objects(ObjectArray &array)
+static inline void empty_objects(ObjectArray &array)
 {
     if (array.count > 0) {
         CountedObject **element = array.elements;
@@ -110,7 +110,7 @@ void ConstructionDialog::refresh_model(MapObject *object)
 
 // The player's buildings that can make units, by their entries, and the
 // vehicles of a race
-extern "C" void __stdcall list_changeable_models(ObjectArray *models)
+extern "C" void list_changeable_models(ObjectArray *models)
 {
     find_unit_makers(models);
     if (g_interface->get_part()->player->research->best_entries[6].count <= 0)
@@ -266,13 +266,13 @@ void ConstructionDialog::show_models_from(int model)
 #define LOOK_BAR 69                     // and of hit points
 
 template <class T>
-static __forceinline T *made(T *memory, T *(T::*construct)())
+static inline T *made(T *memory, T *(T::*construct)())
 {
     return memory ? (memory->*construct)() : 0;
 }
 
 template <class T, class Array>
-static __forceinline void add_control(Array &controls, T *control)
+static inline void add_control(Array &controls, T *control)
 {
     int index = controls.count;
     SET_SIZE_BY(WordArray, &controls, index + 1, -1, 1);
@@ -280,14 +280,14 @@ static __forceinline void add_control(Array &controls, T *control)
 }
 
 // A text over a button
-static __forceinline TextControl *new_text()
+static inline TextControl *new_text()
 {
     TextControl *control = (TextControl *)allocate_cleared(sizeof(TextControl));
     return control ? control->construct() : 0;
 }
 
-static __forceinline TextControl *put_text(const WCHAR *text, unsigned flags, const RECT *place,
-                                           MeshButton *button, int id)
+static inline TextControl *put_text(const WCHAR *text, unsigned flags, const RECT *place,
+                                    MeshButton *button, int id)
 {
     TextControl *control = new_text();
     control->make_text(text, flags, place, button->mesh_window, id, g_looks[LOOK_NAME]);
@@ -295,8 +295,8 @@ static __forceinline TextControl *put_text(const WCHAR *text, unsigned flags, co
 }
 
 // A button's meshes as they're looked at, or as the player turned them
-static __forceinline void look_at(MeshButton *button, Mesh **meshes,
-                                  const MeshPose *look)
+static inline void look_at(MeshButton *button, Mesh **meshes,
+                           const MeshPose *look)
 {
     if (g_animbutton_useconsole)
         button->set_meshes(meshes, g_interface->get_part()->player->colour, g_animbutton_z,
@@ -312,7 +312,7 @@ static __forceinline void look_at(MeshButton *button, Mesh **meshes,
 }
 
 // What a look's first state says of a kind, or 0 without the state
-static __forceinline const int *values_or_none(Look *look, int kind)
+static inline const int *values_or_none(Look *look, int kind)
 {
     HeldReference found;
     found.held = 0;
@@ -542,7 +542,7 @@ TEXT_ELSEWHERE(g_constructor_empty_sub_slot_in_designparts_3_text,
 extern "C" BYTE g_design_changed_statics;
 
 // Whether something is in every place a design has
-static __forceinline int whole(const VehicleDesign &design)
+static inline int whole(const VehicleDesign &design)
 {
     if (design.chassis == -1)
         return 0;
@@ -765,9 +765,9 @@ TEXT_ELSEWHERE(g_building_state_upgrading_in_designparts_2_text,
 extern "C" BYTE g_show_model_statics;
 
 // How whole it is, as a bar: two of them, with a shield's bar over it, and alone
-static __forceinline void add_life_bars(ConstructionDialog *dialog, int index, int hp,
-                                        int shield, const RECT &place, MeshButton *button,
-                                        RECT &text, ProgressBar *&bar)
+static inline void add_life_bars(ConstructionDialog *dialog, int index, int hp,
+                                 int shield, const RECT &place, MeshButton *button,
+                                 RECT &text, ProgressBar *&bar)
 {
     bar = (ProgressBar *)allocate_cleared(sizeof(ProgressBar));
     bar = bar ? bar->construct() : 0;
@@ -805,8 +805,8 @@ static __forceinline void add_life_bars(ConstructionDialog *dialog, int index, i
 }
 
 // The number of the group it's in
-static __forceinline void add_number(ConstructionDialog *dialog, int index, int number, int base,
-                                     MeshButton *button, RECT &text)
+static inline void add_number(ConstructionDialog *dialog, int index, int number, int base,
+                              MeshButton *button, RECT &text)
 {
     if (number != -1 && g_shows_building_numbers) {
         if (base) {
@@ -1007,7 +1007,7 @@ extern "C" CommandArray g_design_commands; // the orders to change
 extern "C" void destruct_design_commands();
 extern "C" BYTE g_change_unit_to_design_statics;
 
-static __forceinline void empty_orders()
+static inline void empty_orders()
 {
     if (g_design_commands.count > 0) {
         CountedObject **element = (CountedObject **)g_design_commands.elements;
@@ -1020,8 +1020,8 @@ static __forceinline void empty_orders()
 // An order to change what's in a place: what it does is in bits, 1 the
 // equipment, 2 what's in the equipment's own place
 // What's put there is looked up once the command is made
-static __forceinline UnitCommand *change_place(int bits, int place, const int &equipment,
-                                               const int &upper, CountedObject *unit)
+static inline UnitCommand *change_place(int bits, int place, const int &equipment,
+                                        const int &upper, CountedObject *unit)
 {
     UnitCommand *command = make_command(0x157);
     command->parameters[0] = bits;
@@ -1090,7 +1090,7 @@ void ConstructionDialog::change_unit_to_design()
 }
 
 // What an entry costs in the place of another: half if they're of one group
-static __forceinline unsigned price(int id, int instead)
+static inline unsigned price(int id, int instead)
 {
     unsigned cost = values_of(id)[0x10 / 4].word;
     return (id ^ instead) & 0xffff0000 ? cost : cost >> 1;
@@ -1135,7 +1135,7 @@ int ConstructionDialog::change_cost()
 }
 
 // Numbers added at another array's end (MFC's Append)
-static __forceinline void append_words(NumberArray &to, const SortedNumberArray &from)
+static inline void append_words(NumberArray &to, const SortedNumberArray &from)
 {
     int index = to.count;
     to.set_size_called(index + from.count, -1, 1);
@@ -1344,7 +1344,7 @@ void ConstructionDialog::show_weapon_text(int shown, int damage, int range, int 
 
 // The tips of the panels' pages turned on, the page shown's only, or off and
 // closed: while a dialog is over them
-extern "C" void __stdcall show_panel_tips(int shown)
+extern "C" void show_panel_tips(int shown)
 {
     for (int panel = 0; panel < 2; panel++) {
         TabControl *tabs;

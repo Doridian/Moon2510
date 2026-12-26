@@ -8,13 +8,13 @@
 #include "counted.h"
 #include "stream.h"
 
-extern "C" void __stdcall ScriptHelper_Hold(CountedObject *object)
+extern "C" void ScriptHelper_Hold(CountedObject *object)
 {
     if (object)
         object->references++;
 }
 
-extern "C" void __stdcall ScriptHelper_Release(CountedObject *object)
+extern "C" void ScriptHelper_Release(CountedObject *object)
 {
     release(object);
 }
@@ -22,23 +22,23 @@ extern "C" void __stdcall ScriptHelper_Release(CountedObject *object)
 // The helper for the types that need none, which ignores its value; it's
 // also the default of 37 of the units' slots (src/unit.h), which have the
 // same code
-extern "C" void __stdcall FUN_006ccd70(int)
+extern "C" void FUN_006ccd70(int)
 {
 }
 
 // Their argument handed to print_console as text, which formats its arguments
 // into 256 bytes and walks the characters (other natives call it too): a
 // string with "%s" (00774050), an integer with "%d" (0075eacc)
-extern "C" void __cdecl print_console(const char *format, ...);
+extern "C" void print_console(const char *format, ...);
 extern "C" const char g_string_format[];
 extern "C" const char DAT_0075eacc[];
 
-extern "C" void __stdcall PrintString(const char *text)
+extern "C" void PrintString(const char *text)
 {
     print_console(g_string_format, text);
 }
 
-extern "C" void __stdcall PrintNumber(int value)
+extern "C" void PrintNumber(int value)
 {
     print_console(DAT_0075eacc, value);
 }
@@ -52,7 +52,7 @@ typedef ADDRESS_FIELD(CountedObject) ScriptObject;
 extern "C" Stream *g_script_state_stream;
 
 // An integer variable
-extern "C" void __stdcall ScriptHelper_SerializeInt(int *variable)
+extern "C" void ScriptHelper_SerializeInt(int *variable)
 {
     if (g_script_state_stream->mode & 1) {
         g_script_state_stream->read(variable, 4);
@@ -63,7 +63,7 @@ extern "C" void __stdcall ScriptHelper_SerializeInt(int *variable)
 }
 
 // A player variable: players aren't counted, so the one read replaces it
-extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
+extern "C" void ScriptHelper_SerializePlayer(ScriptObject *variable)
 {
     if (g_script_state_stream->mode & 1) {
         CountedObject *object;
@@ -75,7 +75,7 @@ extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
 
 // A variable of a counted type: the object it holds let go of before one is
 // read into it
-extern "C" void __stdcall ScriptHelper_SerializeCounted(ScriptObject *variable)
+extern "C" void ScriptHelper_SerializeCounted(ScriptObject *variable)
 {
     if (g_script_state_stream->mode & 1) {
         release(*variable);

@@ -21,8 +21,8 @@ extern "C" BYTE g_make_line_statics, g_refresh_line_statics, g_refresh_line_stat
 
 // The texts of a time and of what an entry of the queue is doing
 // (src/researchpages.cpp)
-extern "C" int __stdcall research_time_text(int time, int seconds, WideText *out);
-extern "C" void __stdcall queue_state_text(int state, WideText *out);
+extern "C" int research_time_text(int time, int seconds, WideText *out);
+extern "C" void queue_state_text(int state, WideText *out);
 
 STATIC_TEXT(g_research_cost_text, destruct_research_cost_text)
 STATIC_TEXT(g_researches_cost_in_researchlines_2_text, destruct_researches_cost_in_researchlines_2_text)
@@ -54,13 +54,13 @@ STATIC_TEXT(g_research_tip_resume_cancel_in_researchlines_3_text,
 STATIC_TEXT(g_research_tip_pause_cancel_in_researchlines_3_text,
             destruct_research_tip_pause_cancel_in_researchlines_3_text)
 
-static __forceinline Button *new_button()
+static inline Button *new_button()
 {
     Button *button = (Button *)allocate_cleared(sizeof *button);
     return button ? button->construct() : 0;
 }
 
-static __forceinline ProgressBar *new_bar()
+static inline ProgressBar *new_bar()
 {
     ProgressBar *bar = (ProgressBar *)allocate_cleared(sizeof *bar);
     return bar ? bar->construct() : 0;
@@ -252,7 +252,7 @@ ControlTip *LabLine::make_line(Dialog *window, const RECT *where, int tips,
     }
 
 // The place in the queue taken from the picture
-static __forceinline void remove_number(LabLine *line, Dialog *window, int numbers)
+static inline void remove_number(LabLine *line, Dialog *window, int numbers)
 {
     if (numbers) {
         MeshButton *button = (MeshButton *)window->control(line->line_number + 0x6580);

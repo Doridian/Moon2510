@@ -119,7 +119,7 @@ int check_helper(AnyFunction native, const ScriptCells &cells, const int *argume
 {
     if (native == (AnyFunction)ScriptHelper_Release)
         return gives_back(arguments[0]) ? -1 : 0;
-    if (native == (AnyFunction)(void (__stdcall *)(CActive *, PlayerPart *))ChangePlayer) {
+    if (native == (AnyFunction)(void (*)(CActive *, PlayerPart *))ChangePlayer) {
         CountedObject *unit = (CountedObject *)known_address(arguments[0]);
         return unit && !IS_A(unit, OBJECT_ACTIVE) ? 0 : -1;
     }

@@ -17,7 +17,7 @@ extern "C" int g_human_research_is_instant;
 
 // An entry out of the queue: the next one ready begun if it was the one
 // being researched, the ones after it renumbered
-static __forceinline void remove_entry(Player *player, int i)
+static inline void remove_entry(Player *player, int i)
 {
     player->research_queue.remove_at(i);
     int current = player->research_index;
@@ -34,7 +34,7 @@ static __forceinline void remove_entry(Player *player, int i)
 }
 
 // An item's entry in the queue, or -1
-static __forceinline int find_entry(Player *player, int item)
+static inline int find_entry(Player *player, int item)
 {
     for (int i = 0; i < player->research_queue.count; i++)
         if (player->research_queue.elements[i].item_index == item)
@@ -258,7 +258,7 @@ int Player::queued_item_count()
 // The entry being researched done: out of the queue, into the player's
 // research, each of its parts and its ResearchAi told, and the next one ready
 // begun
-static __forceinline void finish(Player *player)
+static inline void finish(Player *player)
 {
     int item = player->research_queue.elements[player->research_index].item_index;
     player->research_queue.remove_at(player->research_index);
@@ -324,9 +324,9 @@ void Player::tick_research()
 
 // One part's share of a round of a payment, by its labs: all its money if
 // that's less, with a message the first time (inline in Player::pay_for_research)
-static __forceinline void pay_share(Player *player, int level, int round,
-                                    int &amount, ResearchQueueEntry *entry,
-                                    int &short_of, int &paid_in_full)
+static inline void pay_share(Player *player, int level, int round,
+                             int &amount, ResearchQueueEntry *entry,
+                             int &short_of, int &paid_in_full)
 {
     if (player->labs_by_level[level] > 0 && player->parts[level]) {
         int share = player->labs_by_level[level] * round / player->lab_count;

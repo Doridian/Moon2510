@@ -9,14 +9,14 @@
 #include "string.h"
 
 // The text of a key, looked up unless the string has it already
-static __forceinline void look_up(WideText &string, const char *key)
+static inline void look_up(WideText &string, const char *key)
 {
     if (!string.buffer->length)
         look_up_text(&string, key);
 }
 
 // A string let go of, its count read again after it's written
-static __forceinline void drop_text(WideText &text)
+static inline void drop_text(WideText &text)
 {
     WideText::Buffer *buffer = text.buffer;
     if (buffer) {
@@ -27,7 +27,7 @@ static __forceinline void drop_text(WideText &text)
 }
 
 // A string shared with another
-static __forceinline void share_text(WideText &to, const WideText &from)
+static inline void share_text(WideText &to, const WideText &from)
 {
     drop_text(to);
     to.buffer = from.buffer;
@@ -36,7 +36,7 @@ static __forceinline void share_text(WideText &to, const WideText &from)
 
 // A text added at the end (WideText's append), its length kept by
 // its address
-static __forceinline void append_text(WideText &to, const WCHAR *text)
+static inline void append_text(WideText &to, const WCHAR *text)
 {
     unsigned length = lstrlenW(text);
     if (!to.buffer)
@@ -51,6 +51,6 @@ static __forceinline void append_text(WideText &to, const WCHAR *text)
 }
 
 // A length of the interface's, by its scale
-static __forceinline int scaled(float size) { return (int)(g_screen_scale * size); }
+static inline int scaled(float size) { return (int)(g_screen_scale * size); }
 
 #endif

@@ -10,13 +10,13 @@
 #include "setsize.h"
 #include "stream.h"
 
-extern "C" const WCHAR *__stdcall kept_text(const char *key);       // a text by its key
+extern "C" const WCHAR *kept_text(const char *key);                 // a text by its key
 extern "C" const WCHAR g_nameless_script_title[];
-extern "C" void __stdcall set_script_state_stream(Stream *stream);  // the stream of the helpers
+extern "C" void set_script_state_stream(Stream *stream);            // the stream of the helpers
 extern "C" Stream *g_script_state_stream;
-extern "C" RunningScript *__stdcall make_empty_script_copy(unsigned size);
-extern "C" int __stdcall write_held_object(Stream *stream, ScriptReference *script);
-extern "C" void __stdcall read_script_reference(Stream *stream, ScriptReference *script);
+extern "C" RunningScript *make_empty_script_copy(unsigned size);
+extern "C" int write_held_object(Stream *stream, ScriptReference *script);
+extern "C" void read_script_reference(Stream *stream, ScriptReference *script);
 
 // --- the arrays ---------------------------------------------------------------
 
@@ -38,14 +38,14 @@ void ScriptEventArray::set_size(int size, int step, int free)
 // --- an image made and let go of ----------------------------------------------
 
 template <class A>
-static __forceinline void start(A *array)
+static inline void start(A *array)
 {
     set_vftable(array, &A::vftable);
     array_construct(array);
 }
 
 // The room goes up 0x1000 at a time
-__forceinline void ScriptImage::construct()
+inline void ScriptImage::construct()
 {
     SavedObject::construct();
     start(&code);
@@ -54,7 +54,7 @@ __forceinline void ScriptImage::construct()
     set_vftable(this, &ScriptImage::vftable);
 }
 
-__forceinline void LinkedScriptImage::construct()
+inline void LinkedScriptImage::construct()
 {
     start(&data);
     start(&native_calls);
@@ -84,7 +84,7 @@ LinkedScriptImage *LinkedScriptImage::construct_called()
     return this;
 }
 
-static __forceinline void made(LinkedScriptImage *image)
+static inline void made(LinkedScriptImage *image)
 {
     image->ScriptImage::construct();
     image->code.set_size(0, 0x1000, 1);
@@ -110,7 +110,7 @@ inline void destruct_elements(NumberedObject *elements, int count)
             elements->object->release_reference();
 }
 
-__forceinline void ScriptImage::destruct()
+inline void ScriptImage::destruct()
 {
     set_vftable(&field_30, &NumberedObjectArray::vftable);
     if (field_30.elements) {
@@ -124,7 +124,7 @@ __forceinline void ScriptImage::destruct()
     set_vftable(this, &ArrayRoot::vftable);
 }
 
-__forceinline void LinkedScriptImage::destruct()
+inline void LinkedScriptImage::destruct()
 {
     array_destruct(&states);
     array_destruct(&events);
@@ -325,7 +325,7 @@ LinkedScriptImage *LinkedScriptImage::assign(const LinkedScriptImage *other)
 
 // --- the loaded scripts ----------------------------------------------------------
 
-__forceinline void LoadedScript::link()
+inline void LoadedScript::link()
 {
     unlinked_image.assign(this);
     link_natives((void *const *)g_natives.elements);
@@ -339,7 +339,7 @@ __forceinline void LoadedScript::link()
     }
 }
 
-static __forceinline LoadedScript *load(const GUID &id)
+static inline LoadedScript *load(const GUID &id)
 {
     unsigned hash;
     LoadedScriptEntry *entry = g_loaded_scripts.find(id, hash);
@@ -363,12 +363,12 @@ static __forceinline LoadedScript *load(const GUID &id)
     return script;
 }
 
-extern "C" LoadedScript *__stdcall load_script_by_path(const char *path)
+extern "C" LoadedScript *load_script_by_path(const char *path)
 {
     return load(file_id(path, true));
 }
 
-extern "C" LoadedScript *__stdcall load_script_by_id(const GUID &id)
+extern "C" LoadedScript *load_script_by_id(const GUID &id)
 {
     return load(id);
 }
@@ -417,8 +417,8 @@ NumberedObject *NumberedObject::deleting_destructor(unsigned flags)
     return this;
 }
 
-extern "C" int __stdcall read_running_script(Stream *stream, RunningScript **copy,
-                                             ScriptOwner owner)
+extern "C" int read_running_script(Stream *stream, RunningScript **copy,
+                                   ScriptOwner owner)
 {
     int there;
     stream->read_number(there);
@@ -441,7 +441,7 @@ extern "C" int __stdcall read_running_script(Stream *stream, RunningScript **cop
     return 1;
 }
 
-extern "C" int __stdcall write_running_script(Stream *stream, RunningScript *copy)
+extern "C" int write_running_script(Stream *stream, RunningScript *copy)
 {
     stream->write_number(SAVED_LINK(copy));    // only whether it's 0 is read back
     if (copy) {
@@ -457,14 +457,14 @@ extern "C" int __stdcall write_running_script(Stream *stream, RunningScript *cop
 }
 
 // A script held read, the one there let go of
-extern "C" void __stdcall read_script_reference(Stream *stream, ScriptReference *script)
+extern "C" void read_script_reference(Stream *stream, ScriptReference *script)
 {
     stream->read_object((CountedObject **)script->let_go());
 }
 
 // --- a handler slot's descriptor -----------------------------------------------
 
-__forceinline const WCHAR *LinkedScriptImage::text(unsigned key) const
+inline const WCHAR *LinkedScriptImage::text(unsigned key) const
 {
     return kept_text((const char *)data.elements + 4 + key);
 }

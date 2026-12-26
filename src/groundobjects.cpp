@@ -18,12 +18,12 @@
 static CountedObject *const g_null_object_shot_slots = 0;
 
 // The pools (src/pool.cpp)
-extern "C" void __stdcall free_mine(void *object);
-extern "C" void __stdcall free_shot(void *object);
+extern "C" void free_mine(void *object);
+extern "C" void free_shot(void *object);
 
 // A part read and written (src/mapobject.cpp)
-extern "C" int __stdcall read_player_part(Stream *stream, PlayerPart **part);
-extern "C" int __stdcall write_player_part(Stream *stream, PlayerPart *part);
+extern "C" int read_player_part(Stream *stream, PlayerPart **part);
+extern "C" int write_player_part(Stream *stream, PlayerPart *part);
 
 // By tile, a bit for each layer that has a mine: 8 and on
 extern "C" BYTE g_tiles_with_mines[256][256];
@@ -263,7 +263,7 @@ int Mine::own_nearest_exit_point(const Position *from, Position *out)
 
 // An object destroyed by a part, counted against its player: a vehicle, or a
 // building but for the kinds left out (as CActive::count_destroyed counts them)
-static __forceinline void count_destroyed(PlayerPart *part, PlacedObject *other)
+static inline void count_destroyed(PlayerPart *part, PlacedObject *other)
 {
     if (IS_A(other, OBJECT_VEHICLE)) {
         int player = other->player_part()->player_number;
@@ -282,7 +282,7 @@ static __forceinline void count_destroyed(PlayerPart *part, PlacedObject *other)
 }
 
 // Whether an object is at a tile: the one it's on, or one its footprint covers
-static __forceinline int is_on(PlacedObject *object, int x, int y, int layer)
+static inline int is_on(PlacedObject *object, int x, int y, int layer)
 {
     if (object->is_one_tile) {
         Position position(&object->position);
@@ -293,7 +293,7 @@ static __forceinline int is_on(PlacedObject *object, int x, int y, int layer)
 
 // It goes off: the object that's on it hit, and seen by those who see the one or
 // the other
-static __forceinline void go_off(Mine *mine, PlacedObject *object)
+static inline void go_off(Mine *mine, PlacedObject *object)
 {
     Position position(0, 0, 0);
     mine->set_seen_by((WORD)object->players_seeing() | mine->players_seeing());
@@ -373,7 +373,7 @@ void Mine::own_seen_by_more(WORD players)
 
 // --- the shots -------------------------------------------------------------------
 
-static __forceinline void destruct_elements(ObjectDistance *elements, int count)
+static inline void destruct_elements(ObjectDistance *elements, int count)
 {
     for (; count; count--, elements++)
         let_go(elements->object);

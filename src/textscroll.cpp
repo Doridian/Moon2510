@@ -5,7 +5,7 @@
 
 // The top of the first line with any characters, as its image has them: the
 // least of theirs; none: no line has any
-static __forceinline int first_top(const WindowLook *image, int &top)
+static inline int first_top(const WindowLook *image, int &top)
 {
     int line = 0;
     for (; line < image->glyphs.count; line++)
@@ -21,7 +21,7 @@ static __forceinline int first_top(const WindowLook *image, int &top)
 }
 
 // And the bottom of the last with any: the most of theirs
-static __forceinline int last_bottom(const WindowLook *image, int &bottom)
+static inline int last_bottom(const WindowLook *image, int &bottom)
 {
     int line = image->glyphs.count - 1;
     for (; line >= 0; line--)

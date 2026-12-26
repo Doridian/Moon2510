@@ -6,7 +6,7 @@
 #include "mesh.h"
 
 extern "C" char *g_mesh_line;           // the line read last, from its first character
-extern "C" int __stdcall read_mesh_line(Stream *stream);        // reads the next
+extern "C" int read_mesh_line(Stream *stream);                  // reads the next
 
 // A pair of texture coordinates, v up from the bottom
 struct TextCoordinates {
@@ -21,7 +21,7 @@ struct TextCoordinates {
     float numbers[2];
 };
 
-class __declspec(novtable) TextCoordinatesArray {
+class TextCoordinatesArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
@@ -53,7 +53,7 @@ struct TextFace {
     int texture_index;
 };
 
-class __declspec(novtable) TextFaceArray {
+class TextFaceArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
@@ -93,7 +93,7 @@ struct TextVertex {
     int number;
 };
 
-class __declspec(novtable) TextVertexArray {
+class TextVertexArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
@@ -115,7 +115,7 @@ public:
 
 // The heights of the levels above a node, while GeometryMesh::top_height looks for the
 // mesh's top
-class __declspec(novtable) HeightArray {
+class HeightArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
@@ -136,11 +136,11 @@ public:
 
 // A block of them, from its first line (the count) to its closing brace: 0
 // if it isn't as it should be. y is the other way round in the file.
-extern "C" int __stdcall read_positions(Stream *stream, MeshVectorArray *positions);
-extern "C" int __stdcall read_coordinates(Stream *stream, TextCoordinatesArray *coordinates);
-extern "C" int __stdcall read_normals(Stream *stream, MeshVectorArray *normals);
+extern "C" int read_positions(Stream *stream, MeshVectorArray *positions);
+extern "C" int read_coordinates(Stream *stream, TextCoordinatesArray *coordinates);
+extern "C" int read_normals(Stream *stream, MeshVectorArray *normals);
 
-extern "C" int __stdcall read_faces(Stream *stream, TextFaceArray *faces);
+extern "C" int read_faces(Stream *stream, TextFaceArray *faces);
 
 // A kind of slot, by the two letters a Line has for it
 struct SlotKind {
@@ -153,6 +153,6 @@ struct SlotKind {
 extern "C" const SlotKind g_slot_kinds[17];
 
 // Orders the faces by texture, for qsort
-extern "C" int __cdecl compare_faces(const TextFace *a, const TextFace *b);
+extern "C" int compare_faces(const TextFace *a, const TextFace *b);
 
 #endif

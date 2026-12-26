@@ -18,7 +18,7 @@
 #include "footprint.h"
 
 // What stands or flies on a tile at a height in tiles, into a slot
-extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
+extern "C" void object_at_height(int x, int y, int height, CountedObject **out);
 
 // The ground's height by tile, its low 12 bits in halves
 extern "C" WORD g_height_halves[256][256];
@@ -27,7 +27,7 @@ extern "C" WORD g_height_halves[256][256];
 static CountedObject *const g_null_object_building = 0;
 
 // How high the footprint's cell is, turned to a facing
-static __forceinline int cell_height(const Mesh *mesh, int facing, int along, int down)
+static inline int cell_height(const Mesh *mesh, int facing, int along, int down)
 {
     switch (facing) {
     case 0:
@@ -108,7 +108,7 @@ void Building::occupy_tiles(int what, int x, int y, int layer, int direction)
 }
 
 // What's on a tile at a height hit by it
-__forceinline void hit_at(int x, int y, int height, CountedObject *&found)
+inline void hit_at(int x, int y, int height, CountedObject *&found)
 {
     object_at_height(x, y, height, &found);
     if (found) {
@@ -119,8 +119,8 @@ __forceinline void hit_at(int x, int y, int height, CountedObject *&found)
 
 // Or told to fly away, five tiles on, unless it's on its way already, to a
 // tile that isn't the building's
-__forceinline void drive_off(Building *building, int x, int y, int height,
-                             CountedObject *&found)
+inline void drive_off(Building *building, int x, int y, int height,
+                      CountedObject *&found)
 {
     object_at_height(x, y, height, &found);
     if (found) {
@@ -219,7 +219,7 @@ void Building::hit_or_drive_off_fliers(int is_put, int by)
 
 // The tiles around where it stands shown again, by the footprint of it or of
 // another it has there
-static __forceinline void find_edges_around(Building *building, PlacedObject *print, RECT &edges)
+static inline void find_edges_around(Building *building, PlacedObject *print, RECT &edges)
 {
     unsigned cells = print->footprint_at(building->heading);
     unsigned __int64 rows;
@@ -236,7 +236,7 @@ static __forceinline void find_edges_around(Building *building, PlacedObject *pr
 
 // The bit a tile has while something can come out of a building there
 // cleared, and the tile shown again
-static __forceinline void close_tile(Building *building, int x, int y, int layer)
+static inline void close_tile(Building *building, int x, int y, int layer)
 {
     if (!(g_tiles[y][x] & 0x40000))
         return;
@@ -250,7 +250,7 @@ static __forceinline void close_tile(Building *building, int x, int y, int layer
 }
 
 // One of the two it's joined to forgotten, or both
-__forceinline void Building::forget(Building *other)
+inline void Building::forget(Building *other)
 {
     int i;
     if (other) {

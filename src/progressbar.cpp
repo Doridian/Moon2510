@@ -95,13 +95,13 @@ int ProgressThumb::make_progress_thumb(const RECT *rect, Look *look, Window *con
     return 1;
 }
 
-__forceinline ScreenPicture *copied_rectangle(const ScreenPictureArray *of, int index)
+inline ScreenPicture *copied_rectangle(const ScreenPictureArray *of, int index)
 {
     ScreenPicture *made = (ScreenPicture *)allocate_cleared(sizeof(ScreenPicture));
     return made ? made->construct_like(of->elements[index]) : 0;
 }
 
-__forceinline void append(ScreenPictureArray *rectangles, ScreenPicture *rectangle)
+inline void append(ScreenPictureArray *rectangles, ScreenPicture *rectangle)
 {
     int last = rectangles->count;
     rectangles->set_size(last + 1, -1, 1);
@@ -109,7 +109,7 @@ __forceinline void append(ScreenPictureArray *rectangles, ScreenPicture *rectang
 }
 
 // The texture of a state's middle piece, and which of its images
-__forceinline Texture *piece_texture(Look *look, WORD state)
+inline Texture *piece_texture(Look *look, WORD state)
 {
     HeldReference found;
     found.held = 0;
@@ -124,7 +124,7 @@ __forceinline Texture *piece_texture(Look *look, WORD state)
     return texture;
 }
 
-__forceinline int piece_image(Look *look, WORD state)
+inline int piece_image(Look *look, WORD state)
 {
     HeldReference found;
     found.held = 0;

@@ -18,7 +18,7 @@
 #include "modspage.h"
 #include "template.h"
 
-extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
 
 extern "C" Dialog *g_main_menu_dialog;
 
@@ -217,7 +217,7 @@ static void take(Dialog *window)
         show_message_box(moon_wide("Restart Moon2510 for the changes to take effect.").data(), 0, 0, 0, g_looks[58], 0, 0);
 }
 
-static int __stdcall mods_message(Dialog *window, unsigned message, int id, int param)
+static int mods_message(Dialog *window, unsigned message, int id, int param)
 {
     if (message == TOLD_OPENED) {
         g_shown = moon_mods();

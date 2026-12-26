@@ -40,21 +40,21 @@ extern "C" int g_restart_answer_action;  // while the question to start again is
                                         // be done as it closes
 extern "C" int g_research_tree_first;   // the research shown last: 1 as the tree, 0 as lists
 
-extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
-extern "C" int __stdcall find_building_entry(NumberArray *entries, int kind, int second);
+extern "C" CommandType *command_type_of(int type);              // a command's type, or 0
+extern "C" int find_building_entry(NumberArray *entries, int kind, int second);
 extern "C" int save_quick_game();       // the game saved quickly
 extern "C" int load_restart_game();     // the game begun again
-extern "C" void __stdcall follow_with_camera(int camera, CountedObject *object);
-extern "C" void __stdcall get_camera_values(float *x, float *y, float *distance, float *angle,
-                                            float *slope, int view);
-extern "C" int __stdcall is_camera_on_surface(int view);  // whether a view shows the surface
-extern "C" int __stdcall show_surface_in_view(int surface, int view, int again);
-extern "C" int __stdcall show_level_in_view(int level, int view, int again);
-extern "C" void __stdcall show_map(int shown);
-extern "C" void __stdcall show_selection_panel(int shown);
-extern "C" void __stdcall show_other_views(int shown);
+extern "C" void follow_with_camera(int camera, CountedObject *object);
+extern "C" void get_camera_values(float *x, float *y, float *distance, float *angle,
+                                  float *slope, int view);
+extern "C" int is_camera_on_surface(int view);            // whether a view shows the surface
+extern "C" int show_surface_in_view(int surface, int view, int again);
+extern "C" int show_level_in_view(int level, int view, int again);
+extern "C" void show_map(int shown);
+extern "C" void show_selection_panel(int shown);
+extern "C" void show_other_views(int shown);
 extern "C" void show_next_level();
-extern "C" int __stdcall open_level_bits();         // the levels there are, a bit each
+extern "C" int open_level_bits();                   // the levels there are, a bit each
 extern "C" void scroll_panel_back();
 extern "C" void scroll_panel_forward();
 extern "C" void scroll_panel_vertical_back();
@@ -65,7 +65,7 @@ const int LEVELS = 4;
 // --- the pieces -------------------------------------------------------------------
 
 template <class T>
-static __forceinline void let_go_shown(T *&slot)
+static inline void let_go_shown(T *&slot)
 {
     T *gone = slot;
     if (gone)
@@ -74,7 +74,7 @@ static __forceinline void let_go_shown(T *&slot)
 }
 
 // The tip closed and let go of
-static __forceinline void close_tip(GameInterface *game)
+static inline void close_tip(GameInterface *game)
 {
     if (game->building_tip_shown > 0) {
         game->building_tip_shown = 0;
@@ -86,35 +86,35 @@ static __forceinline void close_tip(GameInterface *game)
 }
 
 // Whether a dialog is open
-static __forceinline int dialog_open(GameInterface *game)
+static inline int dialog_open(GameInterface *game)
 {
     return game->dialog && game->dialog->is_window_open();
 }
 
 // A dialog of a class made
 template <class T>
-static __forceinline T *make(T *(T::*constructor)())
+static inline T *make(T *(T::*constructor)())
 {
     T *dialog = (T *)allocate_cleared(sizeof(T));
     return dialog ? (dialog->*constructor)() : 0;
 }
 
 // The dialog shown closed and let go of
-static __forceinline void close_dialog(GameInterface *game)
+static inline void close_dialog(GameInterface *game)
 {
     game->dialog->close(-1);
     let_go_shown(game->dialog);
 }
 
 // Set to a new one, whose reference it takes over
-static __forceinline void take_dialog(GameInterface *game, Dialog *dialog)
+static inline void take_dialog(GameInterface *game, Dialog *dialog)
 {
     if (game->dialog)
         game->dialog->give_up();
     game->dialog = dialog;
 }
 
-static __forceinline int levels_open()
+static inline int levels_open()
 {
     int open = 0;
     for (int i = 0; i < LEVELS; i++)
@@ -123,7 +123,7 @@ static __forceinline int levels_open()
     return open;
 }
 
-static __forceinline int other_levels()
+static inline int other_levels()
 {
     for (int i = 1; i < LEVELS; i++)
         if (g_levels[i])
@@ -132,7 +132,7 @@ static __forceinline int other_levels()
 }
 
 // Whether the current view shows the surface (0 without one)
-static __forceinline int view_surface()
+static inline int view_surface()
 {
     View *view = current_view();
     if (view)
@@ -141,13 +141,13 @@ static __forceinline int view_surface()
 }
 
 // Whether an object is of a kind
-static __forceinline int is_kind(CountedObject *object, unsigned kind)
+static inline int is_kind(CountedObject *object, unsigned kind)
 {
     return (object->class_bits() & kind) == kind;
 }
 
 // The view gone to a tile of its level, on the layer
-static __forceinline void show_tile(int x, int y, int layer)
+static inline void show_tile(int x, int y, int layer)
 {
     if (layer != !view_surface()) {
         int surface = view_surface();
@@ -160,7 +160,7 @@ static __forceinline void show_tile(int x, int y, int layer)
 }
 
 // And to an object, or the one that holds the unit
-static __forceinline void show_object(CountedObject *object)
+static inline void show_object(CountedObject *object)
 {
     if (!object)
         return;
@@ -173,7 +173,7 @@ static __forceinline void show_object(CountedObject *object)
 }
 
 // The one object selected, or 0
-static __forceinline CountedObject *only_selected(GameInterface *game)
+static inline CountedObject *only_selected(GameInterface *game)
 {
     game->selected[game->level_index].drop_dead();
     if (!game->selected[game->level_index].array)
@@ -187,7 +187,7 @@ static __forceinline CountedObject *only_selected(GameInterface *game)
 }
 
 // Whether an object is of the player shown
-static __forceinline int is_own(GameInterface *game, CountedObject *object)
+static inline int is_own(GameInterface *game, CountedObject *object)
 {
     return game->part->player->player_bit
         == ((MapObject *)object)->player_part()->player->player_bit;
@@ -195,7 +195,7 @@ static __forceinline int is_own(GameInterface *game, CountedObject *object)
 
 // --- a level forgotten ----------------------------------------------------------------
 
-static __forceinline void empty_text(WideText &to)
+static inline void empty_text(WideText &to)
 {
     WideText empty;
     empty.init();
@@ -203,7 +203,7 @@ static __forceinline void empty_text(WideText &to)
     empty.release();
 }
 
-static __forceinline void forget_selected(ListSlot *list)
+static inline void forget_selected(ListSlot *list)
 {
     if (list->array) {
         list->array->set_size(0, -1, 1);
@@ -410,7 +410,7 @@ void GameInterface::look_at_production_target()
 }
 
 // The one before in the three last places
-static __forceinline int before(int index)
+static inline int before(int index)
 {
     return index > 0 ? index - 1 : 2;
 }
@@ -485,7 +485,7 @@ void GameInterface::show_tile(int x, int y, int layer)
     ::show_tile(x, y, layer);
 }
 
-static __forceinline void construct_elements(KeptView *elements, int count)
+static inline void construct_elements(KeptView *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -581,7 +581,7 @@ void GameInterface::look_at_transport_target()
 
 // --- the groups ---------------------------------------------------------------------------
 
-static __forceinline void construct_elements(UnitGroup *elements, int count)
+static inline void construct_elements(UnitGroup *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -591,7 +591,7 @@ static __forceinline void construct_elements(UnitGroup *elements, int count)
         }
 }
 
-static __forceinline void destruct_elements(UnitGroup *elements, int count)
+static inline void destruct_elements(UnitGroup *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
@@ -731,10 +731,10 @@ void GameInterface::choose_building_of_kind(int kind, int second)
 // --- the question to start again
 // ------------------------------------------------------------------
 
-extern "C" int __stdcall message_box_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int message_box_procedure(Dialog *window, unsigned message, int id, int param);
 
 // Its procedure: as it closes after yes, the game begins again
-extern "C" int __stdcall restart_question_procedure(Dialog *window, unsigned message, int id, int param)
+extern "C" int restart_question_procedure(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
     case 0:
@@ -804,13 +804,13 @@ const int KEY_CONTROL_RIGHT = 0x9d;
 const int KEY_ALT = 0x38;
 const int KEY_ALT_RIGHT = 0xb8;
 
-static __forceinline int key_down(int key)
+static inline int key_down(int key)
 {
     return g_keyboard[key] & 0x80;
 }
 
 // How what's selected changes: 1 with control, 2 with alt, or 0
-static __forceinline BYTE keys_down()
+static inline BYTE keys_down()
 {
     if (key_down(KEY_CONTROL) || key_down(KEY_CONTROL_RIGHT))
         return 1;
@@ -819,7 +819,7 @@ static __forceinline BYTE keys_down()
     return 0;
 }
 
-static __forceinline void select_all(GameInterface *game, BYTE by)
+static inline void select_all(GameInterface *game, BYTE by)
 {
     BYTE how = keys_down();
     game->give_up_mouse_action(0);
@@ -828,7 +828,7 @@ static __forceinline void select_all(GameInterface *game, BYTE by)
 }
 
 // The first level whose part is of a kind, or as many as there's room for
-static __forceinline int level_of_kind(GameInterface *game, int kind)
+static inline int level_of_kind(GameInterface *game, int kind)
 {
     int i;
     for (i = 0; i < LEVELS; i++)
@@ -838,28 +838,28 @@ static __forceinline int level_of_kind(GameInterface *game, int kind)
     return i;
 }
 
-static __forceinline void show_level(int level)
+static inline void show_level(int level)
 {
     if (level < LEVELS && g_levels[level] && open_level_bits() & 1 << level)
         show_level_in_view(level, -1, 0);
 }
 
 // The dialog that's shown let go of, before another is made
-static __forceinline void drop_dialog(GameInterface *game)
+static inline void drop_dialog(GameInterface *game)
 {
     if (game->dialog)
         game->dialog->release_reference();
     game->dialog = 0;
 }
 
-static __forceinline void show_dialog(GameInterface *game, Dialog *dialog)
+static inline void show_dialog(GameInterface *game, Dialog *dialog)
 {
     if (game->dialog)
         game->dialog->release_reference();
     game->dialog = dialog;
 }
 
-static __forceinline void open_dialog_0x87(GameInterface *game)
+static inline void open_dialog_0x87(GameInterface *game)
 {
     if (!dialog_open(game) && game->has_painting_vehicle()) {
         game->close_building_tip();
@@ -870,7 +870,7 @@ static __forceinline void open_dialog_0x87(GameInterface *game)
     }
 }
 
-static __forceinline void open_units_script(GameInterface *game)
+static inline void open_units_script(GameInterface *game)
 {
     if ((!(g_turn_flags & TURNS_NETWORK) || game->sends_commands) && !dialog_open(game)
         && game->can_order_selected()) {
@@ -882,7 +882,7 @@ static __forceinline void open_units_script(GameInterface *game)
     }
 }
 
-static __forceinline void open_save_dialog(GameInterface *game, int loads)
+static inline void open_save_dialog(GameInterface *game, int loads)
 {
     if (!(g_turn_flags & TURNS_NETWORK) && !dialog_open(game)) {
         game->close_building_tip();
@@ -890,7 +890,7 @@ static __forceinline void open_save_dialog(GameInterface *game, int loads)
     }
 }
 
-static __forceinline void save_quickly()
+static inline void save_quickly()
 {
     if (!(g_turn_flags & TURNS_NETWORK) && save_quick_game()) {
         START_STATIC(g_console_quick_save_message_text, g_do_interface_command_statics, 1,
@@ -902,7 +902,7 @@ static __forceinline void save_quickly()
 }
 
 // The view to where the selected teleport leads
-static __forceinline void show_teleport_destination(GameInterface *game)
+static inline void show_teleport_destination(GameInterface *game)
 {
     Building *building = (Building *)game->single_selected_vehicle();
     if (building && is_kind(building, OBJECT_BUILDING)
@@ -923,7 +923,7 @@ static __forceinline void show_teleport_destination(GameInterface *game)
     }
 }
 
-static __forceinline void show_selected_unit(GameInterface *game)
+static inline void show_selected_unit(GameInterface *game)
 {
     int index = -1;
     if (game->selected[game->level_index].next(&index))
@@ -932,19 +932,19 @@ static __forceinline void show_selected_unit(GameInterface *game)
 
 // What's told to the units recorded, to be done again: whether it is, in
 // field_28c (1, or 2 while the quick one's key is held), and on the page
-static __forceinline void show_recording(GameInterface *game, int on)
+static inline void show_recording(GameInterface *game, int on)
 {
     if (game->selection_page)
         game->selection_page->check_record_button(on);
 }
 
-static __forceinline void show_quick_recording(GameInterface *game, int on)
+static inline void show_quick_recording(GameInterface *game, int on)
 {
     if (game->selection_page)
         game->selection_page->check_quick_record_button(on);
 }
 
-static __forceinline void show_no_recording(GameInterface *game)
+static inline void show_no_recording(GameInterface *game)
 {
     if (game->selection_page) {
         game->selection_page->check_quick_record_button(0);
@@ -952,7 +952,7 @@ static __forceinline void show_no_recording(GameInterface *game)
     }
 }
 
-static __forceinline void record(GameInterface *game)
+static inline void record(GameInterface *game)
 {
     if (game->recording_state) {
         game->give_record_end_command();
@@ -965,7 +965,7 @@ static __forceinline void record(GameInterface *game)
     }
 }
 
-static __forceinline void record_quickly(GameInterface *game, int pressed)
+static inline void record_quickly(GameInterface *game, int pressed)
 {
     if (!pressed) {
         if (game->recording_state) {
@@ -980,7 +980,7 @@ static __forceinline void record_quickly(GameInterface *game, int pressed)
     }
 }
 
-static __forceinline void repeat_recorded(GameInterface *game)
+static inline void repeat_recorded(GameInterface *game)
 {
     if (game->recording_state) {
         game->give_repeat_command();
@@ -989,7 +989,7 @@ static __forceinline void repeat_recorded(GameInterface *game)
     }
 }
 
-static __forceinline void carry_out_recorded(GameInterface *game)
+static inline void carry_out_recorded(GameInterface *game)
 {
     game->give_carry_out_command();
     show_no_recording(game);
@@ -997,7 +997,7 @@ static __forceinline void carry_out_recorded(GameInterface *game)
 }
 
 // The platoon of a number selected, and shown once it's asked for again
-static __forceinline void select_platoon(GameInterface *game, int index)
+static inline void select_platoon(GameInterface *game, int index)
 {
     if ((short)(game->chosen_group >> 16) == index)
         game->look_at_unit_list(index);
@@ -1006,7 +1006,7 @@ static __forceinline void select_platoon(GameInterface *game, int index)
     game->chosen_group = (index << 16) + 0xffff;
 }
 
-static __forceinline void show_second_base(GameInterface *game)
+static inline void show_second_base(GameInterface *game)
 {
     int found = 0;
     int i;

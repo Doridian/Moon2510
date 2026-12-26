@@ -13,7 +13,7 @@
 // A puff (0x14 bytes, from a pool of their own)
 struct Puff {
     // A mesh of its owner's, held
-    __forceinline void set_mesh(Mesh *mesh)
+    inline void set_mesh(Mesh *mesh)
     {
         Mesh *old = this->mesh;
         this->mesh = mesh;
@@ -64,7 +64,7 @@ public:
     void end_with_last_puff();          // to be over with its last puff
     void leave_ground_mark();           // the mark its entry names left on the ground
 
-    __forceinline void finish()
+    inline void finish()
     {
         source_state = 3;
         source_flags &= ~3;

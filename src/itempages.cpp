@@ -289,12 +289,12 @@ int ItemPage::page_message(unsigned message, unsigned id, unsigned position)
 }
 
 // A building put into the page's list before another
-static __forceinline void insert_before(ObjectArray *list, int index, CountedObject *object)
+static inline void insert_before(ObjectArray *list, int index, CountedObject *object)
 {
     insert_at(list, index, object);
 }
 
-extern "C" void __stdcall find_unit_makers(ObjectArray *buildings)
+extern "C" void find_unit_makers(ObjectArray *buildings)
 {
     ObjectArray *&own = *g_interface->get_part()->buildings_slot();
     Building *held = 0;
@@ -328,11 +328,11 @@ extern "C" void __stdcall find_unit_makers(ObjectArray *buildings)
 
 // --- the panel of what's made -----------------------------------------------
 
-extern "C" int __stdcall panel_message(Dialog *window, unsigned message, int id, int param);
+extern "C" int panel_message(Dialog *window, unsigned message, int id, int param);
 // The panel's messages (Windows' numbers): made (1), let go of (2), drawn
 // again as the options have changed (0x14), and its tabs' page chosen
 // (-0x228); the rest goes to the page shown
-extern "C" int __stdcall production_panel_message(ProductionPanel *panel, unsigned message, int id, int param)
+extern "C" int production_panel_message(ProductionPanel *panel, unsigned message, int id, int param)
 {
     if (panel_message(panel, message, id, param))
         return 1;
@@ -397,7 +397,7 @@ extern "C" int __stdcall production_panel_message(ProductionPanel *panel, unsign
 // each page shows
 extern "C" PageArray<PagePlace, PagePlaceArray> g_page_places;
 
-static __forceinline int place_of(CountedObject *object)
+static inline int place_of(CountedObject *object)
 {
     for (int i = 0, count = g_page_places.count; i < count; i++)
         if (g_page_places.elements[i].object == object)
@@ -405,7 +405,7 @@ static __forceinline int place_of(CountedObject *object)
     return -1;
 }
 
-static __forceinline void set_place(PagePlace &place, const PagePlace &from)
+static inline void set_place(PagePlace &place, const PagePlace &from)
 {
     CountedObject *old = place.object;
     place.object = from.object;
@@ -455,7 +455,7 @@ void ProductionPanel::keep_place(CountedObject *object)
     }
 }
 
-static __forceinline ProductionPage *new_page()
+static inline ProductionPage *new_page()
 {
     ProductionPage *page = (ProductionPage *)allocate_cleared(sizeof *page);
     return page ? page->construct() : 0;
@@ -665,7 +665,7 @@ void ProductionPage::set_group_number(int id, int index, int group)
 
 // Where something of a size goes to be in the middle of what the panels
 // leave of the screen
-extern "C" void __stdcall middle_of_free_screen(int width, int height, POINT *place)
+extern "C" void middle_of_free_screen(int width, int height, POINT *place)
 {
     OutOfLineRect screen;
     screen.construct(0, 0, g_screen_width, g_screen_height);

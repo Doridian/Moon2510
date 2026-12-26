@@ -55,35 +55,35 @@ extern HANDLE g_turn_thread_wake_event;  // wakes the receiving thread,
 extern HANDLE g_turn_thread;            // which is this,
 extern DWORD g_turn_thread_id;          // by this id
 
-int __stdcall make_host_player(int host);       // src/setupstart.cpp
-unsigned __stdcall receive_and_send_messages(void *);  // the receiving thread
+int make_host_player(int host);                 // src/setupstart.cpp
+unsigned receive_and_send_messages(void *);            // the receiving thread
 uintptr_t begin_thread(void *, unsigned, unsigned (*start)(void *), void *argument, unsigned,
                        unsigned *id);           // the C runtime's _beginthreadex
-int __stdcall show_menu_page(int page);
-int __stdcall end_game_with_text(const WCHAR *text);  // the game ended, with a text
+int show_menu_page(int page);
+int end_game_with_text(const WCHAR *text);            // the game ended, with a text
 
 // What a turn does, by whether this machine decides (src/turnqueue.cpp). They're
 // set by start_deciding too, for one that decides from then on
-extern int (__stdcall *g_take_transport_message)(const Message *message, int size);
-extern int (__stdcall *g_take_turn_message)(const BYTE *message, int size, DWORD from);
-extern int (__stdcall *g_write_turn_message)(BYTE **message, int *size, int *room);
-extern int (__stdcall *g_make_turn)();
-extern int (__stdcall *g_carry_out_turn)();
-extern int (__stdcall *g_check_turn_tick)();
-extern int (__stdcall *g_check_lost_machines)(BYTE machine);
-int __stdcall take_transport_message_as_decider(const Message *message, int size);
-int __stdcall take_message_as_decider(const BYTE *message, int size, DWORD from);
-int __stdcall write_message_as_decider(BYTE **message, int *size, int *room);
-int __stdcall make_turn();
-int __stdcall carry_out_turn_as_decider();
-int __stdcall check_tick_as_decider();
-int __stdcall remove_lost_machines(BYTE machine);
-int __stdcall take_transport_message_as_follower(const Message *message, int size);
-int __stdcall take_message_as_follower(const BYTE *message, int size, DWORD from);
-int __stdcall write_message_as_follower(BYTE **message, int *size, int *room);
-int __stdcall carry_out_turn_as_follower();
-int __stdcall check_tick_as_follower();
-int __stdcall check_decider_is_there(int a);
+extern int (*g_take_transport_message)(const Message *message, int size);
+extern int (*g_take_turn_message)(const BYTE *message, int size, DWORD from);
+extern int (*g_write_turn_message)(BYTE **message, int *size, int *room);
+extern int (*g_make_turn)();
+extern int (*g_carry_out_turn)();
+extern int (*g_check_turn_tick)();
+extern int (*g_check_lost_machines)(BYTE machine);
+int take_transport_message_as_decider(const Message *message, int size);
+int take_message_as_decider(const BYTE *message, int size, DWORD from);
+int write_message_as_decider(BYTE **message, int *size, int *room);
+int make_turn();
+int carry_out_turn_as_decider();
+int check_tick_as_decider();
+int remove_lost_machines(BYTE machine);
+int take_transport_message_as_follower(const Message *message, int size);
+int take_message_as_follower(const BYTE *message, int size, DWORD from);
+int write_message_as_follower(BYTE **message, int *size, int *room);
+int carry_out_turn_as_follower();
+int check_tick_as_follower();
+int check_decider_is_there(int a);
 }
 
 // The setup and the turns each have a name of their own for one array's players
@@ -553,10 +553,10 @@ void write_news(const News &news, BYTE *data)
 
 // The session as the game knows it. The slots nobody calls say so
 class LinkTransport final : public TurnTransport {
-#define UNUSED(slot) LONG __stdcall slot() override { return FAILED_CALL; }
-    LONG __stdcall QueryInterface(const GUID &, void **) override { return FAILED_CALL; }
-    DWORD __stdcall AddRef() override { return 1; }
-    DWORD __stdcall Release() override { return 1; }
+#define UNUSED(slot) LONG slot() override { return FAILED_CALL; }
+    LONG QueryInterface(const GUID &, void **) override { return FAILED_CALL; }
+    DWORD AddRef() override { return 1; }
+    DWORD Release() override { return 1; }
     UNUSED(slot_3) UNUSED(slot_4) UNUSED(slot_5) UNUSED(slot_6) UNUSED(slot_7) UNUSED(slot_8)
     UNUSED(slot_10) UNUSED(slot_11) UNUSED(slot_12) UNUSED(slot_13) UNUSED(slot_14) UNUSED(slot_15)
     UNUSED(slot_16) UNUSED(slot_17) UNUSED(slot_18) UNUSED(slot_19) UNUSED(slot_21) UNUSED(slot_22)
@@ -566,20 +566,20 @@ class LinkTransport final : public TurnTransport {
     UNUSED(slot_44) UNUSED(slot_45) UNUSED(slot_47) UNUSED(slot_48)
 #undef UNUSED
 
-    LONG __stdcall DestroyPlayer(DWORD id) override
+    LONG DestroyPlayer(DWORD id) override
     {
         platform::log_line("the network: player %u is put out by the game's turns", id);
         return link_put_out(link_number(id)) ? 0 : FAILED_CALL;
     }
 
     // Only two numbers are ever looked for in it, and nothing sets them (src/turnqueue.cpp)
-    LONG __stdcall GetPlayerData(DWORD, BYTE *, DWORD *size, DWORD) override
+    LONG GetPlayerData(DWORD, BYTE *, DWORD *size, DWORD) override
     {
         *size = 0;
         return FAILED_CALL;
     }
 
-    LONG __stdcall Receive(DWORD *from, DWORD *to, DWORD, BYTE *data, DWORD *size) override
+    LONG Receive(DWORD *from, DWORD *to, DWORD, BYTE *data, DWORD *size) override
     {
         std::lock_guard<std::mutex> lock(g_lock);
         if (g_news.empty())
@@ -606,17 +606,17 @@ class LinkTransport final : public TurnTransport {
         return 0;
     }
 
-    LONG __stdcall Send(DWORD, DWORD to, DWORD flags, const BYTE *data, DWORD size) override
+    LONG Send(DWORD, DWORD to, DWORD flags, const BYTE *data, DWORD size) override
     {
         return send(to, FOR_TURNS, data, (int)size, (flags & SEND_SURE) != 0) ? 0 : FAILED_CALL;
     }
 
-    LONG __stdcall SendChatMessage(DWORD, DWORD to, DWORD, ChatText *chat) override
+    LONG SendChatMessage(DWORD, DWORD to, DWORD, ChatText *chat) override
     {
         return link_chat(to ? link_number(to) : LINK_ALL, narrow(chat->text, LINK_CHAT_MOST).c_str()) ? 0 : FAILED_CALL;
     }
 
-    LONG __stdcall GetPlayerFlags(DWORD id, DWORD *flags) override
+    LONG GetPlayerFlags(DWORD id, DWORD *flags) override
     {
         std::lock_guard<std::mutex> lock(g_lock);
         if (id != own_number() && !g_there.count(id))
@@ -626,8 +626,8 @@ class LinkTransport final : public TurnTransport {
     }
 
     // One that's told of when it has gone is a file's part
-    LONG __stdcall SendEx(DWORD, DWORD to, DWORD flags, const BYTE *data, DWORD size, DWORD, DWORD,
-                          int *, int *number) override
+    LONG SendEx(DWORD, DWORD to, DWORD flags, const BYTE *data, DWORD size, DWORD, DWORD,
+                int *, int *number) override
     {
         std::lock_guard<std::mutex> lock(g_lock);
         int sent = send(to, FOR_TURNS, data, (int)size, (flags & SEND_SURE) != 0);
@@ -640,7 +640,7 @@ class LinkTransport final : public TurnTransport {
         return ON_ITS_WAY;
     }
 
-    LONG __stdcall GetMessageQueue(DWORD, DWORD, DWORD, int *count, DWORD *bytes) override
+    LONG GetMessageQueue(DWORD, DWORD, DWORD, int *count, DWORD *bytes) override
     {
         *count = link_waiting();
         if (bytes)
@@ -648,7 +648,7 @@ class LinkTransport final : public TurnTransport {
         return 0;
     }
 
-    LONG __stdcall CancelMessage(int number, DWORD) override
+    LONG CancelMessage(int number, DWORD) override
     {
         return link_cancel(number) ? 0 : FAILED_CALL;
     }
@@ -673,7 +673,7 @@ extern "C" {
 // The session left (0x691130): the receiving thread ended, unless it's that one
 // that asks. With the program's end the original gives up more, which the
 // system does here
-int __stdcall end_session(int)
+int end_session(int)
 {
     if (g_sender_end_event)
         SetEvent(g_sender_end_event);
@@ -707,14 +707,14 @@ int __stdcall end_session(int)
     return 1;
 }
 
-int __stdcall send_to_others(const void *data, int size)
+int send_to_others(const void *data, int size)
 {
     DWORD to = g_own_player == 1 ? 0 : 1;       // the host's to all, a guest's to the host
     return send(to, FOR_SETUP, data, size, true) != 0;
 }
 
 // The host's state, as often as it's asked for
-int __stdcall next_setup_message(void *buffer, int size)
+int next_setup_message(void *buffer, int size)
 {
     std::lock_guard<std::mutex> lock(g_lock);
     if ((int)g_state.size() <= size)
@@ -724,7 +724,7 @@ int __stdcall next_setup_message(void *buffer, int size)
 
 // What a player has sent, one at a time. The game asks once for each news of it,
 // but for several at once only once: so it's told again of the next
-int __stdcall next_setup_message_of(int player, void *buffer, int size)
+int next_setup_message_of(int player, void *buffer, int size)
 {
     DWORD id = g_session_players.elements[player].number;
     std::lock_guard<std::mutex> lock(g_lock);
@@ -744,7 +744,7 @@ int __stdcall next_setup_message_of(int player, void *buffer, int size)
     return has <= size ? has : 0;
 }
 
-int __stdcall put_player_out(int player)
+int put_player_out(int player)
 {
     int id = g_session_players.elements[player].number;
     if (id == g_own_player) {
@@ -770,7 +770,7 @@ int __stdcall put_player_out(int player)
 
 // The session's description. One that doesn't fit isn't copied, and none of the
 // callers looks: they get an empty one, of no kind of session
-int __stdcall read_session_description(BYTE *buffer, int size)
+int read_session_description(BYTE *buffer, int size)
 {
     int has = link_description(buffer, size);
     if (has <= size)
@@ -780,10 +780,10 @@ int __stdcall read_session_description(BYTE *buffer, int size)
     return 0;
 }
 
-int __stdcall set_session_description(const BYTE *buffer, int size) { return link_describe(buffer, size); }
+int set_session_description(const BYTE *buffer, int size) { return link_describe(buffer, size); }
 
 // What a session found says of itself is its description, as it is
-int __stdcall read_found_session_description(const char *text, BYTE *buffer, int size)
+int read_found_session_description(const char *text, BYTE *buffer, int size)
 {
     int length = (int)strlen(text);
     if (length > size)
@@ -793,9 +793,9 @@ int __stdcall read_found_session_description(const char *text, BYTE *buffer, int
 }
 
 // The matchmaker's: there's none
-void __stdcall send_lobby_line(const char *) {}
-void __stdcall tell_lobby_of_game(int) {}
-void __cdecl tell_matchmaker_left() {}
+void send_lobby_line(const char *) {}
+void tell_lobby_of_game(int) {}
+void tell_matchmaker_left() {}
 void take_connection_messages() {}
 
 }
@@ -920,9 +920,9 @@ const char *moon_session_error() { return g_error.c_str(); }
 extern "C" {
 extern int g_view_layout;               // the menu is shown from 4 on
 extern Dialog *g_main_menu_window;
-int __stdcall show_message(const WCHAR *text);                  // a line shown in the game
-int __stdcall load_profile(const WCHAR *name, int kind);        // a player's file read,
-int __stdcall create_profile(const WCHAR *name, int kind);      // and made (src/profiles.cpp)
+int show_message(const WCHAR *text);                            // a line shown in the game
+int load_profile(const WCHAR *name, int kind);                  // a player's file read,
+int create_profile(const WCHAR *name, int kind);                // and made (src/profiles.cpp)
 }
 
 enum { SKIRMISH_PLAYER = 3 };           // a player's kind: neither campaign's
@@ -1139,7 +1139,7 @@ void moon_net_frame()
 }
 
 // A line said, put at the end of the page's list (0x6a3880)
-extern "C" int __stdcall add_chat_line(ListControl *list, const WCHAR *text, int colour)
+extern "C" int add_chat_line(ListControl *list, const WCHAR *text, int colour)
 {
     list->append(text, colour);
     return 1;

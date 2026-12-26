@@ -7,7 +7,7 @@
 
 // --- the ids as text --------------------------------------------------------
 
-extern "C" ByteText *__stdcall guid_to_text(ByteText *out, const GUID *id)
+extern "C" ByteText *guid_to_text(ByteText *out, const GUID *id)
 {
     ByteText text;
     text.init();
@@ -20,7 +20,7 @@ extern "C" ByteText *__stdcall guid_to_text(ByteText *out, const GUID *id)
     return out;
 }
 
-extern "C" GUID __stdcall text_to_guid(const char *name)
+extern "C" GUID text_to_guid(const char *name)
 {
     DWORD data1;
     int data2, data3;
@@ -544,14 +544,14 @@ NameIndex *NameIndex::construct(const char *name, const char *title, const char 
 // --- the reader -------------------------------------------------------------
 
 // Whether two entries' ids are both there and differ
-static __forceinline bool other_ids(const IndexRecord *a, const IndexRecord *b)
+static inline bool other_ids(const IndexRecord *a, const IndexRecord *b)
 {
     return a->archive_id && b->archive_id && memcmp(&a->archive_id->id, &b->archive_id->id,
                                                     sizeof(GUID));
 }
 
 // ">" and the id as text, into out
-static __forceinline void alias(ByteText *out, const ArchiveId *id)
+static inline void alias(ByteText *out, const ArchiveId *id)
 {
     ByteText gt;
     gt.make(">");
@@ -564,7 +564,7 @@ static __forceinline void alias(ByteText *out, const ArchiveId *id)
 
 // A new id read from the stream, its reference the caller's (0 if there's
 // no memory)
-static __forceinline ArchiveId *read_id(FileStream *stream)
+static inline ArchiveId *read_id(FileStream *stream)
 {
     GUID id;
     stream->read(&id, sizeof id);
@@ -576,7 +576,7 @@ static __forceinline ArchiveId *read_id(FileStream *stream)
 
 // The name in front of an entry's field: a byte of length, then the text,
 // into text (length is the caller's: a failed read leaves the one before)
-static __forceinline void read_text(FileStream *stream, char *text, BYTE &length)
+static inline void read_text(FileStream *stream, char *text, BYTE &length)
 {
     stream->read(&length, 1);
     stream->read(text, length);
@@ -584,7 +584,7 @@ static __forceinline void read_text(FileStream *stream, char *text, BYTE &length
 }
 
 // A file's path (260 characters): its directory's, a backslash and its name
-static __forceinline void make_path(char *path, const char *directory, const char *name)
+static inline void make_path(char *path, const char *directory, const char *name)
 {
     strncpy(path, directory, 260);
     if (directory[strlen(directory) - 1] != '\\')
@@ -934,7 +934,7 @@ forget:
 
 // --- by name ----------------------------------------------------------------
 
-extern "C" ByteText *__stdcall find_file_path(ByteText *out, const char *name)
+extern "C" ByteText *find_file_path(ByteText *out, const char *name)
 {
     IndexRecord entry;
     entry.init();
@@ -956,7 +956,7 @@ extern "C" ByteText *__stdcall find_file_path(ByteText *out, const char *name)
     return out;
 }
 
-extern "C" int __stdcall delete_file_called(const char *name)
+extern "C" int delete_file_called(const char *name)
 {
     IndexRecord entry;
     entry.init();
@@ -976,7 +976,7 @@ extern "C" int __stdcall delete_file_called(const char *name)
 
 // The file a name is in, or its part of an archive, copied to another name in
 // the data directory, which goes into the index; whether it was
-extern "C" int __stdcall copy_indexed_file(const char *to, const char *from)
+extern "C" int copy_indexed_file(const char *to, const char *from)
 {
     IndexRecord entry;
     entry.init();
@@ -1115,8 +1115,8 @@ extern "C" int __stdcall copy_indexed_file(const char *to, const char *from)
     return 1;
 }
 
-extern "C" ByteText *__stdcall join_path(ByteText *out, const char *directory,
-                                         const char *name, va_list arguments)
+extern "C" ByteText *join_path(ByteText *out, const char *directory,
+                               const char *name, va_list arguments)
 {
     ByteText path;
     path.init();
@@ -1143,8 +1143,8 @@ extern "C" ByteText *__stdcall join_path(ByteText *out, const char *directory,
     return path.give(out);
 }
 
-extern "C" int __cdecl open_formatted_name(IndexedFile *stream, const char *directory,
-                                           const char *name, ...)
+extern "C" int open_formatted_name(IndexedFile *stream, const char *directory,
+                                   const char *name, ...)
 {
     va_list arguments;
     va_start(arguments, name);
