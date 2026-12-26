@@ -8,6 +8,9 @@
 #include "objectflags.h"
 #include "unitvalues.h"
 #include "vehiclebits.h"
+#ifdef PORT
+#include "../port/runtime/fixes.h"
+#endif
 
 extern "C" const signed char g_way_steps_x[8];  // the ways' steps in x,
 extern "C" const signed char g_way_steps_y[8];  // and in y
@@ -126,6 +129,16 @@ static int has_to_look(Vehicle *vehicle)
         for (i = vehicle->route_regions.count - 1; i >= 0; i--)
             if (vehicle->route_regions.elements[i].region == now)
                 break;
+#ifdef PORT
+        if (is_mended(MEND_SHORTER_WAY)) {
+            // What lies behind the new goal goes, so that it looks for its way there in time
+            if (i < 0)
+                ended = 1;
+            else
+                remove_from(vehicle->route_regions, i + 1, vehicle->route_regions.count - i - 1);
+        } else
+#endif
+        // The original's slip: all of them if the new goal isn't on the way, none if it is
         if (i < 0)
             remove_from(vehicle->route_regions, i + 1, vehicle->route_regions.count - i - 1);
         if (vehicle->route_regions.count < 4)
