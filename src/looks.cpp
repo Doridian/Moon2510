@@ -417,12 +417,8 @@ ScreenPicture *ScreenPicture::deleting_destructor(unsigned flags)
 extern "C" int g_nearer_is_smaller;
 extern "C" DWORD g_frame_count;         // the tick
 // Whether it's a frame that the pictures go on by: the port draws others between
-#ifdef PORT
 extern bool moon_is_between;
 #define IS_COUNTED !moon_is_between
-#else
-#define IS_COUNTED 1
-#endif
 extern "C" const float g_behind_all_depth;
 
 __forceinline void draw(float left, float right, float top, float bottom, float u_left, float u_right,

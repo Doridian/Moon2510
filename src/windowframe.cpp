@@ -425,7 +425,6 @@ static __forceinline void put_corners(Window *window, WindowLook *made, int stat
     }
 }
 
-#ifdef PORT
 // The arrow of a button that's longer than its look, once in its middle rather than
 // again and again along it; before and after it the ground, by its
 // first line of pixels. Only where the player's pictures are: the original's look as they did
@@ -468,7 +467,6 @@ static bool put_one_arrow(Window *window, WindowLook *made, int state, const REC
     }
     return true;
 }
-#endif
 
 int Window::make_frame_images(WindowLook *made, const WindowLook *of)
 {
@@ -503,13 +501,11 @@ int Window::make_frame_images(WindowLook *made, const WindowLook *of)
     Texture *texture = called_texture(look, state, MIDDLE);
     int number = called_image(look, state, MIDDLE);
     find_sides_with_middle(this, state, bits, left, top, right, bottom, texture, number);
-#ifdef PORT
     if (across && down && put_one_arrow(this, made, state, place, bits)) {
         // The sides beside it are drawn by themselves
         bits &= ~(WITH_LEFT | WITH_RIGHT | WITH_TOP | WITH_BOTTOM);
         bits |= (left ? 0 : WITH_LEFT) | (right ? 0 : WITH_RIGHT) | (top ? 0 : WITH_TOP) | (bottom ? 0 : WITH_BOTTOM);
     } else
-#endif
     if (across && down)
         put_middle(this, made, state, place, bits, down, left, top, right, bottom, texture, number);
     if (!(bits & WITH_LEFT))

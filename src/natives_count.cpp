@@ -1,4 +1,4 @@
-// The script natives counting a player's buildings and units (docs/HOOK.md,
+// The script natives counting a player's buildings and units (docs/GAME.md,
 // "The script natives"): the overloads that need nothing but their report.
 #include <windows.h>
 #include "player.h"

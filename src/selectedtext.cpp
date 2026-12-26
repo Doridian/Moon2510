@@ -367,11 +367,7 @@ void SelectionPage::refresh()
     if (shown_kind != 2) {
         if (g_picture_replaces_texts) {
             if (!is_unit_list) {
-#ifdef PORT
                 int hp = 0, most = 0, shield = 0, most_shield = 0;     // with nothing selected
-#else
-                int hp, most, shield, most_shield;
-#endif
                 if (g_selected_object) {
                     MapObject *object = (MapObject *)g_selected_object;
                     hp = object->GetHP();

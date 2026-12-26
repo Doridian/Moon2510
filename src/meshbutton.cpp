@@ -9,9 +9,7 @@
 #include "meshpicture.h"
 #include "names.h"
 #include "renderer.h"
-#ifdef PORT
 #include "../port/runtime/smooth.h"
-#endif
 
 extern "C" int g_nearer_is_smaller;
 extern "C" int g_view_index;           // the current view, below 0 for the interface's
@@ -380,16 +378,10 @@ void MeshButton::get_turn(float *about_x, float *about_y, float *about_z)
     *about_y = turn[1];
     *about_z = turn[2];
     if (control_flags & 0x100000) {
-#ifdef PORT
         double ticks = g_world_tick + (double)moon_tick_part();
         *about_x *= ticks;
         *about_y *= ticks;
         *about_z *= ticks;
-#else
-        *about_x *= g_world_tick;
-        *about_y *= g_world_tick;
-        *about_z *= g_world_tick;
-#endif
     }
 }
 

@@ -205,9 +205,8 @@ struct SessionPlayer {
     {
         name.buffer = 0;
         name.init();
-#ifdef PORT                                 // a guest has the host's players from here: not what the stack had
+        // a guest has the host's players from here: not what the stack had
         player_flags = 0;
-#endif
     }
     __forceinline ~SessionPlayer()
     {
@@ -221,16 +220,13 @@ struct SessionPlayer {
     int number;                         // its number
     ByteText name;                      // its name
     int data_changed;
-#ifdef PORT                                 // what VC6 leaves free for the __int64: the turns'
-                                            // files know
+    // what VC6 leaves free for the __int64: the turns'
+    // files know
     int field_c;                        // this as a SessionMachine, so g++ mustn't lay it out
                                         // otherwise
-#endif
     __int64 last_heard;                 // when it was last heard of
     BYTE player_flags;                  // 7: it's ready
-#ifdef PORT
     int field_1c;
-#endif
     __int64 field_20;
 };
 

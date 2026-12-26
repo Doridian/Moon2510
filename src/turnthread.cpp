@@ -9,10 +9,8 @@
 #include "player.h"
 #include "turnlink.h"
 #include "turnparts.h"
-#ifdef PORT
 #include "../port/runtime/received.h"
 #include "../port/runtime/worldsum.h"
-#endif
 
 extern "C" int g_waiting_messages_limit;  // how many may wait to go before one that needn't arrive isn't sent
 extern "C" DWORD g_unguaranteed_message_timeout;  // how long such a one may wait to go, in ms
@@ -225,12 +223,8 @@ extern "C" WideText *__stdcall format_said_line(WideText *out, const WCHAR *text
     if (!own) {
         format_wide(&made, g_said_format, name.buffer->text, line.buffer->text);
     } else {
-#ifdef PORT
         int number = own_number() & 15;     // (0xff when it isn't in the session)
         int colour = g_players[number] ? g_players[number]->colour : number;
-#else
-        int colour = g_players[own_number()] ? g_players[own_number()]->colour : own_number();
-#endif
         format_wide(&made, g_coloured_said_format, g_player_name_colours[colour], name.buffer->text,
                     line.buffer->text);
     }

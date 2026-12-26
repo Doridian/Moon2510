@@ -50,7 +50,6 @@ extern "C" Level *__stdcall map_tiles_at_point(int *x, int *y, int *last_x, int 
 extern "C" int __stdcall bring_camera_to_map_point(int x, int y, int keys);
 extern "C" int __stdcall update_map(int a);
 
-#ifdef PORT
 // The port shows a picture of its own instead, made for each frame
 // (port/runtime/minimap.cpp)
 bool moon_minimap_is_live();            // whether it's that one
@@ -60,9 +59,6 @@ void moon_draw_minimap();               // drawn, before the windows are
 bool moon_take_mark(unsigned kind, unsigned player, int x, int y);  // a mark it asked an object for
 Level *moon_minimap_tiles(int *x, int *y, int *last_x, int *last_y);  // map_tiles_at_point's
 #define TILES_AT_POINT (moon_minimap_is_live() ? moon_minimap_tiles : map_tiles_at_point)
-#else
-#define TILES_AT_POINT map_tiles_at_point
-#endif
 
 // All of it drawn again, for the player's bit and those whose sight the
 // level's bits 8 to 11 ask for: its own, its allies', neutrals', enemies'

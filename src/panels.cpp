@@ -14,9 +14,7 @@
 #include "gamestate.h"
 #include "windowmessages.h"
 #include "commandnumbers.h"
-#ifdef PORT
 #include "../port/runtime/samegame.h"
-#endif
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int g_greatest_frame_rate;   // ticks a second
@@ -218,19 +216,12 @@ static __forceinline void add_slide_texts(int page)
         if (!rest)
             break;
         int x, y;
-#ifdef PORT                                 // no longer than there's room for, and of chars, as the port's swscanf reads it
+        // no longer than there's room for, and of chars, as the port's swscanf reads it
         char look_text[16];
         if (swscanf(text.buffer->text, L"%d,%d,%15s\n", &x, &y, look_text) != 3)
             break;
         int look;
         if (look_text[0] == '*' || sscanf(look_text, "%d", &look) != 1 || look < 0
-#else
-        WCHAR look_text[16];     // the game's bug: a longer one goes past it
-        if (swscanf(text.buffer->text, L"%d,%d,%s\n", &x, &y, look_text) != 3)
-            break;
-        int look;
-        if (look_text[0] == '*' || swscanf(look_text, L"%d", &look) != 1 || look < 0
-#endif
             || look >= g_look_count || !g_looks[look])
             look = 2;
         WideText shown;
@@ -790,9 +781,7 @@ static __forceinline void show_version()
         }
         if (look_up_text_or_empty(&type, "translateVersionTypeInternal"))
             text.append(type.buffer->text);
-#ifdef PORT
         text.append(moon_version_shown(text.buffer->text));
-#endif
         SIZE size = measure_text(text.buffer->text, 0, g_looks[2]->found_font_called(0),
                                  -1, 0);
         RECT rect;
@@ -1022,9 +1011,7 @@ static __forceinline void take_bar_button(int id)
     }
 }
 
-#ifdef PORT
 int moon_menu_button(int id);           // a button of the port's in the main menu (port/runtime/optionpages.cpp)
-#endif
 
 // The procedure of the main menu's pages and of the game's bar. As a page
 // closes, param is the choice
@@ -1067,12 +1054,10 @@ extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, i
             if (!(page & ~0xe0))
                 warn_of_missing_files();
         } else if (message == TOLD_USED) {
-#ifdef PORT
             if (moon_menu_button(id)) {
                 LEAVE();
                 return 1;
             }
-#endif
             if (is_refused(id, lines)) {
                 LEAVE();
                 return 1;

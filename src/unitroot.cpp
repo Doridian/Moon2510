@@ -772,9 +772,7 @@ int PlacedObject::settle_on_ground(Position *position, BYTE *facing, int everywh
         way[3] = (int)(extent[3] * down - extent[0] * across);
         point.z = position->z;
         int heights[5];                 // the last isn't set, but read
-#ifdef PORT
         heights[4] = 0;
-#endif
         for (int i = 0; i < 2; i++) {
             int to_x = way[corners[i][0]];
             int to_y = way[corners[i][1]];

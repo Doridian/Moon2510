@@ -171,11 +171,7 @@ extern "C" int mouse_over_map()
             if (mouse_dragged(1, &x, &y)) {
                 if (!(g_mouse_tile_guard & 1)) {
                     g_mouse_tile_guard |= 1;
-#ifdef PORT
                     new (&g_mouse_tile) Position();
-#else
-                    g_mouse_tile.Position::Position();
-#endif
                     register_exit(end_mouse_tiles);
                 }
                 put_mouse_tile();

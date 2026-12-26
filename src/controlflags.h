@@ -6,7 +6,6 @@
 #ifndef E2150_CONTROLFLAGS_H
 #define E2150_CONTROLFLAGS_H
 
-#ifdef PORT
 // Windows' styles that port/include/windows.h hasn't got
 #define WS_DISABLED 0x08000000
 #define WS_VSCROLL 0x00200000
@@ -36,7 +35,6 @@
 #define CBS_OWNERDRAWVARIABLE 0x0020
 #define CBS_NOINTEGRALHEIGHT 0x0400
 #define SBS_VERT 0x0001
-#endif
 
 // Every control's
 enum {

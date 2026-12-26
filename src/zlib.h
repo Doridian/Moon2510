@@ -1,7 +1,5 @@
-// zlib 1.1.3's interface, as far as the streams use it: the game links
-// zlib 1.1.3, compiled /Gz, so its functions are __stdcall (make zlib-check;
-// docs/DECOMPILING.md). The names are zlib's own (zlib.h); the functions
-// stay the original's, bound by config/symbols.tsv.
+// zlib 1.1.3's interface, as far as the streams use it: the names are
+// zlib's own (zlib.h), and the system's zlib does the work (port/).
 #ifndef E2150_ZLIB_H
 #define E2150_ZLIB_H
 

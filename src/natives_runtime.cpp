@@ -63,7 +63,6 @@ extern "C" void __stdcall ScriptHelper_SerializeInt(int *variable)
 }
 
 // A player variable: players aren't counted, so the one read replaces it
-#ifdef PORT
 extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
 {
     if (g_script_state_stream->mode & 1) {
@@ -73,19 +72,9 @@ extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
     } else
         g_script_state_stream->write_object(*variable);
 }
-#else
-extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
-{
-    if (g_script_state_stream->mode & 1)
-        g_script_state_stream->read_object(variable);
-    else
-        g_script_state_stream->write_object(*variable);
-}
-#endif
 
 // A variable of a counted type: the object it holds let go of before one is
 // read into it
-#ifdef PORT
 extern "C" void __stdcall ScriptHelper_SerializeCounted(ScriptObject *variable)
 {
     if (g_script_state_stream->mode & 1) {
@@ -94,15 +83,3 @@ extern "C" void __stdcall ScriptHelper_SerializeCounted(ScriptObject *variable)
     }
     ScriptHelper_SerializePlayer(variable);
 }
-#else
-extern "C" void __stdcall ScriptHelper_SerializeCounted(ScriptObject *variable)
-{
-    if (g_script_state_stream->mode & 1) {
-        Stream *stream = g_script_state_stream;
-        let_go(*variable);
-        *variable = 0;
-        stream->read_object(variable);
-    } else
-        g_script_state_stream->write_object(*variable);
-}
-#endif

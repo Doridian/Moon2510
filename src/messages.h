@@ -5,8 +5,8 @@
 
 #include "widgets.h"
 
-// A line held by an argument by value. The constructor, which VC6 calls where
-// it's pushed, is construct, whose address its name gives to tools/hook.py
+// A line held by an argument by value. The original's constructor, which runs
+// where it's pushed, is construct
 struct MessageTextArgument {
     MessageTextArgument(MessageText *line);
     MessageTextArgument *construct(MessageText *line);
