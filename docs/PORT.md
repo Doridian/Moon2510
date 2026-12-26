@@ -619,6 +619,10 @@ replays and `make net-check` go on comparing with the original.
 | `second-weapon` | attack orders, the cursor and the range shown count a second weapon that reaches further |
 | `shorter-way` | a vehicle sent a little less far than before stops there |
 | `formation` | platoons told to keep their places do |
+| `builder-way` | the computer player plans no building where its builder can't come |
+| `hero-at-home` | it sees that a hero stands at its starting point, and sends no transporter for them ("capture the flag" games) |
+| `first-target` | a building it's told to attack comes before the kinds of building it's told to (no script of the game's gives it both) |
+| `shadow-units` | it makes the units that hide its groups |
 
 `MOON_MENDS` chooses others, in the harness and for players: `all`, `none`,
 `formation,held-research`, `all,-formation`. All players of a network game need the

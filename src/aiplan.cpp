@@ -29,6 +29,9 @@
 #include "race.h"
 #include "objectkindmore.h"
 #include "aifeatures.h"
+#ifdef PORT
+#include "../port/runtime/fixes.h"
+#endif
 
 // --- the console's commands -----------------------------------------------------
 
@@ -1518,11 +1521,49 @@ static __forceinline RECT inside(Level *level)
     return tiles;
 }
 
+#ifdef PORT
+// Whether the builder that would be sent, the first (find_free_builder), has a way to a tile
+// of the surface, by its own kind of movement. The regions it has none to are kept in
+// g_searched_regions, which is to be emptied before the first tile
+static bool builder_reaches(PartAi *ai, int x, int y)
+{
+    if (!ai->builders.count || !(ai->builders.elements[0]->flags & 2))
+        return false;
+    MapObject *builder = (MapObject *)ai->builders.elements[0];
+    Counted *from = region_of(builder);
+    int number = region_number_at(x, y, 0, movement_of(builder));
+    Counted *to = number ? g_sector_regions[y / 16][x / 16].elements[number - 1].region : 0;
+    if (!from || !to || g_searched_regions.lookup(to))
+        return false;
+    if (from == to || region_distance(from, to))
+        return true;
+    g_searched_regions.at(to) = 0;
+    return false;
+}
+#endif
+
+// Whether a builder may be sent to a tile that find_place wasn't asked about
+static __forceinline int may_send_builder(PartAi *ai, int x, int y)
+{
+#ifdef PORT
+    if (is_mended(MEND_BUILDER_WAY)) {
+        g_searched_regions.remove_all();
+        return builder_reaches(ai, x, y);
+    }
+#endif
+    return 1;
+}
+
 int PartAi::find_place(Building *object, int x, int y, int *out_x, int *out_y,
                        int (__stdcall *right)(Building *object, const int *x,
                                               const int *y),
-                       int reached)
+                       int place_for)
 {
+#ifdef PORT
+    const bool asks_builder = place_for == PLACE_FOR_BUILDER && is_mended(MEND_BUILDER_WAY);
+    if (asks_builder)
+        g_searched_regions.remove_all();
+#endif
     g_next_building_direction = 0;
     RECT tiles = inside(part->get_level());
     mark_tiles_near_buildings();
@@ -1539,10 +1580,16 @@ int PartAi::find_place(Building *object, int x, int y, int *out_x, int *out_y,
                 int comes = 0;
                 if (part->player->race == RACE_LC)
                     comes = 1;
+#ifdef PORT
+                if (asks_builder)
+                    comes = comes || builder_reaches(this, x, y);
+                else
+#endif
                 for (int i = 0; i < builders.count; i++) {
                     if (!(builders.elements[i]->flags & 2))
                         continue;
-                    // (the original's: both are the tile's own, not the builder's)
+                    // The original's slip: both are the tile's own, not the builder's, so any
+                    // tile in a region will do
                     Counted *own = region_at(x, y, 0);
                     if (!own)
                         continue;
@@ -1552,7 +1599,7 @@ int PartAi::find_place(Building *object, int x, int y, int *out_x, int *out_y,
                         break;
                     }
                 }
-                if (!reached || comes) {
+                if (!place_for || comes) {
                     *out_x = x;
                     *out_y = y;
                     return 1;
@@ -1662,11 +1709,23 @@ int PartAi::is_at_starting_point(MapObject *unit)
     Level *level = part->get_level();
     int x = start_x(level, part->player_number);
     int y = start_y(level, part->player_number);
-    // (the original's: the unit's place is made 256 times as large, not the tile's)
+#ifdef PORT
+    if (is_mended(MEND_HERO_AT_HOME)) {
+        if (unit->position.z >> 13)             // in the tunnels below
+            return 0;
+        x = high_byte(unit->position.x) - x;
+        y = high_byte(unit->position.y) - y;
+    } else {
+#endif
+    // The original's slip: the unit's place, in 256ths of a tile, is made 256 times as large
+    // instead of as small, so no unit is ever there
     x = unit->position.x * 256 - x;
+    y = unit->position.y * 256 - y;
+#ifdef PORT
+    }
+#endif
     if (x < 0)
         x = -x;
-    y = unit->position.y * 256 - y;
     if (y < 0)
         y = -y;
     int far_off = x < y ? x / 2 + y : y / 2 + x;
@@ -1863,7 +1922,7 @@ int PartAi::carry_out_plans()
             take_all(this, plan->building_number >> 16);
             int out_x, out_y;
             if (plans_to_skip[plan->building_kind] == 0
-                && find_place((Building *)&pair, x, y, &out_x, &out_y, (Right)can_carry_pair_at, 1)) {
+                && find_place((Building *)&pair, x, y, &out_x, &out_y, (Right)can_carry_pair_at, PLACE_FOR_PART)) {
                 order_building_part(plan->building_number, (WORD)out_x, (WORD)out_y);
                 release(made);
                 continue;
@@ -1900,7 +1959,7 @@ int PartAi::carry_out_plans()
                     point.x--;
                     point.z = 0;
                     g_next_building_direction = 0;
-                    if (can_stand(made, (Position *)&point, 0)) {
+                    if (can_stand(made, (Position *)&point, 0) && may_send_builder(this, point.x, point.y)) {
                         order_building(point.x, point.y, entry, plan->building_number);
                         release(made);
                         return 1;
@@ -1908,7 +1967,7 @@ int PartAi::carry_out_plans()
                     point.x = plan->near_x;
                     point.y = plan->near_y + 1;
                     g_next_building_direction = 1;
-                    if (can_stand(made, (Position *)&point, 1)) {
+                    if (can_stand(made, (Position *)&point, 1) && may_send_builder(this, point.x, point.y)) {
                         order_building(point.x, point.y, entry, plan->building_number);
                         release(made);
                         return 1;
@@ -1950,7 +2009,7 @@ int PartAi::carry_out_plans()
                 else
                     right = (Right)can_building_stand_turned;
                 int out_x, out_y;
-                if (find_place(made, point.x, point.y, &out_x, &out_y, right, 1)) {
+                if (find_place(made, point.x, point.y, &out_x, &out_y, right, PLACE_FOR_BUILDER)) {
                     order_building(out_x, out_y, entry, plan->building_number);
                     release(made);
                     return 1;
@@ -2240,8 +2299,12 @@ void PartAi::send_attack()
                 break;
             if (buildings_to_attack.count)
                 target = if_reached((Building *)buildings_to_attack.elements[0], region, pass);
-            // (the original's: with kinds to look for, that one isn't kept)
+            // The original's slip: with kinds to look for, that one isn't kept
             for (int i = 0; i < building_kinds_to_attack.count; i++) {
+#ifdef PORT
+                if (target && is_mended(MEND_FIRST_TARGET))
+                    break;
+#endif
                 target = if_reached(enemy_building(this, building_kinds_to_attack.elements[i]), region, pass);
                 if (target)
                     break;
@@ -2302,6 +2365,12 @@ void PartAi::send_attack()
                 && (fetched = send_transporters_for_heroes(i)) != 0)
                 break;
         }
+#ifdef PORT
+        // The original never comes here with a hero at home. The transporters have just been
+        // sent for an enemy's: they'd be sent for the first there is instead, an ally's too
+        if (is_mended(MEND_HERO_AT_HOME))
+            fetched = 0;
+#endif
         if (fetched)
             for (i = 0; i < 16; i++) {
                 Player *player = g_players[i];
@@ -2506,8 +2575,14 @@ void PartAi::tick_computer_player()
         int room = room_in(&air_attack_groups, air_attack_group_units);
         want_up_to(this, ROLE_ARMED_FLIER, room + room_in(&air_defence_groups, air_attack_group_units));
     }
-    // What goes with them (the original's: the first of these never has its turn)
-    if (its_turn(part, 10, 10) && features & FEATURE_SHADOWS
+    // What goes with them. The original's slip: the first of these never has its turn, as no
+    // tick divided by 10 leaves 10; the others have one in 20
+    unsigned shadows_every = 10;
+#ifdef PORT
+    if (is_mended(MEND_SHADOW_UNITS))
+        shadows_every = 20;
+#endif
+    if (its_turn(part, shadows_every, 10) && features & FEATURE_SHADOWS
         && may_make(this, ROLE_SHADOW, AI_PART_SHADOWS)) {
         LACKING(lacking, ROLE_SHADOW, hides_friends)
         want_up_to(this, ROLE_SHADOW, lacking);
@@ -2593,7 +2668,7 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
         add_held(&resource_vehicles, vehicle);
         int x, y;
         if (find_place(0, high_byte(vehicle->position.x),
-                       high_byte(vehicle->position.y), &x, &y, (Right)resources_at_tile, 0)) {
+                       high_byte(vehicle->position.y), &x, &y, (Right)resources_at_tile, PLACE_FOR_ANYBODY)) {
             UnitCommand *command = make_command(COMMAND_SET_HARVEST_POINT);
             command->parameters[0] = (BYTE)x;
             command->parameters[1] = (BYTE)y;
