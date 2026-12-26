@@ -34,6 +34,7 @@
 
 extern "C" unsigned g_world_tick;
 extern "C" int g_random_state;
+extern "C" int g_ai_enemies_are_computers;   // or else computer players only fight persons
 extern "C" WORD __stdcall region_distance(MapRegion *from, MapRegion *to);
 extern "C" void __stdcall SetAIScript(PlayerPart *player, const char *name);
 extern "C" void __stdcall native_add_building_to_attack(PlayerPart *player, CountedObject *object);
@@ -160,6 +161,27 @@ void set_target(PartAi *ai)
     say(line);
 }
 
+// $MOON_COMPUTER_MAP=TICK: the ground round each first builder then, a letter a tile: B itself, + what
+// it has a way to, - what it hasn't, and # where nothing goes
+void show_ground(PartAi *ai)
+{
+    static const char *const when = getenv("MOON_COMPUTER_MAP");
+    if (!when || ticks() != (unsigned)atoi(when) || !ai->builders.count || !(ai->builders.elements[0]->flags & 2))
+        return;
+    MapObject *const builder = (MapObject *)ai->builders.elements[0];
+    const int at_x = (builder->position.x >> 8) & 0xff, at_y = (builder->position.y >> 8) & 0xff;
+    const int kind = (int)(builder->entry_values[0x98 / 4] >> 3 & 1);
+    say(("computer: ground round the builder of place " + std::to_string(ai->part->player_number) + " at "
+         + std::to_string(at_x) + "," + std::to_string(at_y) + "\n").c_str());
+    for (int y = at_y - 24; y <= at_y + 24; y++) {
+        std::string line;
+        for (int x = at_x - 36; x <= at_x + 36; x++)
+            line += x < 0 || y < 0 || x > 255 || y > 255 ? ' ' : x == at_x && y == at_y ? 'B'
+                    : !region_at(x, y, 0, kind) ? '#' : has_way(builder, x, y) ? '+' : '-';
+        say((line + "\n").c_str());
+    }
+}
+
 void look(PartAi *ai)
 {
     PlayerPart *part = ai->part;
@@ -237,6 +259,7 @@ int computer_ticks(PartAi *ai, int unused)
         seed = 0;
     }
     if (ai->features & FEATURE_FIRST_TICK) {
+        g_ai_enemies_are_computers = 1;
         ai->part->player->control = 2;
         SetAIScript(ai->part, script());
     }
@@ -246,6 +269,7 @@ int computer_ticks(PartAi *ai, int unused)
     const int result = tick_goes_on(ai, unused);
     moon_mends = usual;
     look(ai);
+    show_ground(ai);
     set_target(ai);
     return result;
 }
