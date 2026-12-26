@@ -75,4 +75,8 @@ inline std::vector<WCHAR> moon_wide(const char *text)
 
 inline void put_text(Dialog *page, int id, const char *text) { page->set_text(id, moon_wide(text).data()); }
 
+// A text that tells the player of something: bright, as the game's messages are,
+// where a page's other texts are part of its picture. After src/looks.h
+#define SAYS_AS_MESSAGES(page, id) ((page)->control(id)->look = g_looks[50])
+
 #endif
