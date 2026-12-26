@@ -172,6 +172,10 @@ game fills its index then.
   be mixed: the last one's are used, and the page says so.
 - Only the game's kinds of file are taken from a folder. Programs, modules and
   their settings do nothing.
+- A model that a mod names and nobody has is shown as the game's stand-in, a
+  black box with red edges. The original looks for the stand-in too, but reads it
+  as the wrong kind of file, and making such a unit ends it (`read_mesh_file`,
+  src/meshes.cpp). OperationX has 11 of them without the unofficial patch 2.2.
 - `CustomWDFiles` in the player's directory works as in the original: always
   on, the newer file wins. The page shows what's there.
 - A mod with scripts, units, models or maps changes the game. The names of
