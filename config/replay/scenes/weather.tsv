@@ -3,7 +3,7 @@
 #
 # The skirmish's base in bad weather (tools/frames.py --scene weather): wind,
 # rain and snow over each other, then a meteor rain, then a storm, and what they
-# leave. hook/scene.h: 0xfff7 the camera, 0xfff6 the weather.
+# leave. port/harness/play/scene.h: 0xfff7 the camera, 0xfff6 the weather.
 # Columns: tick	type	params (0x14 bytes, hex)	target	units
 6190	0xfff7	180060000e000000140000000000000000000000	-	
 6195	0xfff6	05001e0084031e000a0001000000000000000000	-	

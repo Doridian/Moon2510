@@ -2682,7 +2682,7 @@ FUN_00683b00	init_direct_input	function	00683b00	makes DirectInput (version 0x70
 FUN_00683f60	close_direct_input	function	00683f60	DirectInput's devices and DirectInput itself let go of
 FUN_00684060	take_input	function	00684060	src/input.cpp: The devices taken, and what's down now read; or let go of
 FUN_00684270	tick_input	function	00684270	src/input.cpp: All that's come since the last time told, in the order it came; then what the events have missed, and the keys held. 1 and 2: the devices don't answer
-FUN_006845d0	mouse_button_event	function	006845d0	hook/input.cpp: an event of the mouse's
+FUN_006845d0	mouse_button_event	function	006845d0	port/harness/play/input.cpp: an event of the mouse's
 FUN_006848c0	keyboard_event	function	006848c0	src/input.cpp: A key pressed or let go of
 FUN_00684ce0	mouse_dragged	function	00684ce0	port/platform/game_input.cpp: Whether the mouse has moved since a button was pressed that's down yet, and where it was
 FUN_00684d70	characters_of_key	function	00684d70	the characters a key gives with the keys held

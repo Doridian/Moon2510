@@ -1,10 +1,9 @@
-"""Which objects a build has to compile (docs/HOOK.md, "What is compiled again").
+"""Which objects a build has to compile (docs/PORT.md, "What is compiled again").
 
 An object goes by a key: the sha256 of everything that decides it, which is
 the compiler (its programs and what they say of themselves), the command, the
 environment a compiler reads, and the name and contents of each file the source
-can include. tools/port.py (g++, clang) and tools/hook.py (VC6) both build with
-it. An object that is there with its key stays; one that another worktree or
+can include. tools/port.py builds with it. An object that is there with its key stays; one that another worktree or
 branch has compiled comes from the cache; the rest is compiled.
 
 What a source can include is found by reading, conditions left aside, so it's
@@ -38,15 +37,14 @@ from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import names  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FORMAT = b"moon2510 object 1"           # another number when what's in a key or a file changes
 HERE = "@ROOT@"                         # stands for the worktree in what's kept
 
-# What g++, clang and VC6's cl read from the environment (and Nix's wrappers of the first two)
+# What g++ and clang read from the environment, and Nix's wrappers of them
 ENVIRONMENT = re.compile(r"CPATH|C_INCLUDE_PATH|CPLUS_INCLUDE_PATH|GCC_\w+|COMPILER_PATH|SOURCE_DATE_EPOCH|CCC_\w+"
-                         r"|LANG|LANGUAGE|LC_ALL|LC_CTYPE|LC_MESSAGES|NIX_\w*(?:FLAGS|COMPILE|HARDENING)\w*|_?CL_?")
+                         r"|LANG|LANGUAGE|LC_ALL|LC_CTYPE|LC_MESSAGES|NIX_\w*(?:FLAGS|COMPILE|HARDENING)\w*")
 # Flags that have a compiler read or write files this module doesn't know of
 UNKNOWN = re.compile(r"@|-fprofile|-fauto-profile|-fbranch-prob|--coverage|-ftest-coverage|-save-temps|--save-temps|-fplugin"
                      r"|-specs|--specs|-gsplit-dwarf|-fdump|-M|-B|-wrapper|-imacros|-Xclang|-fmodule|-ivfsoverlay|-Wp,|-Wa,")
@@ -86,13 +84,11 @@ def sign(path: str) -> Sign | None:
 
 class Tool(NamedTuple):
     """A compiler with its flags: what tells it from others, and where it looks
-    for headers. microsoft: whatever a name's case, and also beside the source
-    for what a header includes by "..."."""
+    for headers."""
     identity: str
     quoted: tuple[str, ...]
     system: tuple[str, ...]
     always: tuple[str, ...] = ()
-    microsoft: bool = False
 
 
 class File(NamedTuple):
@@ -114,9 +110,8 @@ class Headers:
 
     def __init__(self) -> None:
         self.files: dict[str, File] = {}
-        self.found: dict[tuple[str, str, bool], str | None] = {}
-        self.listed: dict[str, dict[str, str]] = {}
-        self.nexts: dict[str, dict[tuple[str, Tool], tuple[str, ...]]] = {}
+        self.found: dict[tuple[str, str], str | None] = {}
+        self.nexts: dict[str, dict[Tool, tuple[str, ...]]] = {}
         self.there: dict[str, frozenset[str]] = {}
 
     def file(self, path: str) -> File:
@@ -148,41 +143,25 @@ class Headers:
         self.files.pop(real, None)
         self.nexts.pop(real, None)
 
-    def find(self, directory: str, name: str, microsoft: bool) -> str | None:
+    def find(self, directory: str, name: str) -> str | None:
         """The file a name is in a directory, by its real path."""
-        asked = directory, name, microsoft
+        asked = directory, name
         if asked not in self.found:
-            at: str | None = os.path.join(directory, name)
-            if microsoft:
-                at = directory
-                for part in name.replace("\\", "/").split("/"):
-                    at = os.path.join(at, part) if part in ("", ".", "..") else self.folded(at).get(part.lower())
-                    if at is None:
-                        break
-            self.found[asked] = os.path.realpath(at) if at is not None and os.path.isfile(at) else None
+            at = os.path.join(directory, name)
+            self.found[asked] = os.path.realpath(at) if os.path.isfile(at) else None
         return self.found[asked]
 
-    def folded(self, directory: str) -> dict[str, str]:
-        if directory not in self.listed:
-            try:
-                self.listed[directory] = {n.lower(): os.path.join(directory, n) for n in os.listdir(directory)}
-            except OSError:
-                self.listed[directory] = {}
-        return self.listed[directory]
-
-    def next(self, path: str, beside: str, tool: Tool) -> tuple[str, ...]:
+    def next(self, path: str, tool: Tool) -> tuple[str, ...]:
         """Every file that one's includes could be."""
         known = self.nexts.setdefault(path, {})
-        asked = beside, tool
-        if asked not in known:
-            own = dict.fromkeys([os.path.dirname(path), *([beside] if tool.microsoft else [])])
+        if tool not in known:
             out: dict[str, None] = {}
             for name, quoted in self.file(path).includes:
-                for directory in (*own, *tool.quoted, *tool.system) if quoted else tool.system:
-                    if at := self.find(directory, name, tool.microsoft):
+                for directory in (os.path.dirname(path), *tool.quoted, *tool.system) if quoted else tool.system:
+                    if at := self.find(directory, name):
                         out[at] = None
-            known[asked] = tuple(out)
-        return known[asked]
+            known[tool] = tuple(out)
+        return known[tool]
 
     def closure(self, source: Path, tool: Tool, forced: Sequence[str] = ()) -> dict[str, File]:
         """The source and every file it can include. forced: -include's names."""
@@ -192,16 +171,16 @@ class Headers:
         for name in forced:
             for directory in (os.getcwd(), beside, *tool.quoted, *tool.system):
                 for one in (name, name + ".gch", name + ".pch"):
-                    if at := self.find(directory, one, tool.microsoft):
+                    if at := self.find(directory, one):
                         todo.append(at)
         for name in tool.always:
-            todo += [at for d in tool.system if (at := self.find(d, name, tool.microsoft))]
+            todo += [at for d in tool.system if (at := self.find(d, name))]
         seen: dict[str, File] = {}
         while todo:
             path = todo.pop()
             if path not in seen:
                 seen[path] = self.file(path)
-                todo += self.next(path, beside, tool)
+                todo += self.next(path, tool)
         for directory in {os.path.dirname(p) for p in seen if p.startswith(f"{ROOT}/")}:
             if directory not in self.there:
                 self.there[directory] = headers_in(directory)
@@ -210,9 +189,7 @@ class Headers:
     def inputs(self, source: Path, tool: Tool, command: Sequence[str], forced: Sequence[str] = ()) -> Inputs:
         """command: with nothing in it of where the object goes."""
         files = self.closure(source, tool, forced)
-        # What includes by a macro that names nothing here can't be told for VC6, which doesn't say what it read
-        unknown = {m for f in files.values() for m in f.unknown} - {m for f in files.values() for m in f.naming}
-        if any(UNKNOWN.match(word) for word in command) or (tool.microsoft and unknown):
+        if any(UNKNOWN.match(word) for word in command):
             return Inputs(None, files)
         environment = sorted((k, v) for k, v in os.environ.items() if ENVIRONMENT.fullmatch(k))
         said = [tool.identity, list(command), os.getcwd(), environment, sorted((p, f.sha) for p, f in files.items())]
@@ -269,19 +246,6 @@ def gnu(cxx: str, flags: tuple[str, ...]) -> Tool:
         return Tool(said + image, tuple(filter(ours, quoted)), tuple(filter(ours, system)), ("stdc-predef.h",))
     parted = [shutil.which(ask(f"-print-prog-name={p}").strip()) for p in ("cc1plus", "as")]
     return Tool(said + programs([shutil.which(cxx), *parted]), quoted, system, ("stdc-predef.h",))
-
-
-@functools.cache
-def vc6() -> Tool:
-    """VC6's cl under Wine, as tools/vc6.sh runs it: its programs by their
-    contents, and Wine's by its version and the C library its programs use."""
-    at = names.vc6()
-    wine = shutil.which("wine")
-    said = subprocess.run([wine, "--version"], capture_output=True, text=True, check=False).stdout if wine else ""
-    files = [f for f in sorted((at / "bin").glob("*")) if f.suffix.lower() in (".exe", ".dll")]
-    files += [ROOT / "tools" / "vc6.sh", *sorted((at.parent / "prefix/drive_c/windows").glob("sys*/msvcrt.dll"))]
-    identity = [said, programs([wine]), [(f.name, sha(f.read_bytes())) for f in files]]
-    return Tool(json.dumps(identity), (), tuple(str(at / d / "include") for d in (".", "atl", "mfc")), microsoft=True)
 
 
 # --- the cache ------------------------------------------------------------------
@@ -391,13 +355,11 @@ class Got(NamedTuple):
 
 
 class Build:
-    """One run's objects. finish does more to each object after it was compiled
-    or taken from the cache, and finished says by what: another, and it's done again."""
+    """One run's objects."""
 
-    def __init__(self, finish: Callable[[Path], None] = lambda obj: None, finished: str = "") -> None:
+    def __init__(self) -> None:
         self.headers = Headers()
         self.cache = shared()
-        self.finish, self.finished = finish, finished
         self.count: Counter[str] = Counter()
         self.stored = False
 
@@ -413,7 +375,7 @@ class Build:
         if key:
             with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
                 made = json.loads(beside.read_text())
-                if (made["key"], made["finished"]) == (key, self.finished) and made["object"] == sha(obj.read_bytes()):
+                if made["key"] == key and made["object"] == sha(obj.read_bytes()):
                     return Got(True, made["log"].replace(HERE, str(ROOT)), "there")
         obj.unlink(missing_ok=True)
         beside.unlink(missing_ok=True)
@@ -435,13 +397,12 @@ class Build:
                 return Got(False, kept.log.replace(HERE, str(ROOT)), how)
             if how == "cache":
                 part.write_bytes(kept.obj)
-            self.finish(part)
             done = sha(part.read_bytes())
             os.replace(part, obj)
         finally:
             part.unlink(missing_ok=True)
         if key:
-            write_whole(beside, json.dumps({"key": key, "finished": self.finished, "object": done, "log": kept.log}).encode())
+            write_whole(beside, json.dumps({"key": key, "object": done, "log": kept.log}).encode())
         return Got(True, kept.log.replace(HERE, str(ROOT)), how)
 
     def end(self) -> str:

@@ -4,7 +4,7 @@ What the machines of a network game tell each other, how they stay
 together, and where the port's own connector goes (docs/ROADMAP.md,
 "Multiplayer"). DirectPlay itself isn't decompiled; this is the game's side,
 read from the code and played by `make queue-check` with two to four
-emulated machines (docs/HOOK.md). No game between real machines has been
+emulated machines (`tools/turns_check.py --original`). No game between real machines has been
 played for it.
 
 The code is in `src/turnqueue.cpp` and
@@ -242,7 +242,7 @@ and can do nothing.
 The files sent beside the turns (`src/transfers.cpp`), the thread
 (`src/turnthread.cpp`) and the chat are ours, over `TurnTransport` in
 `src/turnlink.h`. With the queue they need nine things of the connection; the
-first six are answered in Python by `tools/queuecheck.py`, the example to
+first six are answered in Python by `tools/original_turns.py`, the example to
 follow:
 
 - a message sent to one or to all, surely or not;
@@ -563,7 +563,7 @@ after the first such order.
 
 ## What the port does otherwise
 
-Our C++ does what the original does, faults included, when VC6 compiles it.
+The original's faults are mended in the port, each under a mark of its own.
 The port's is mended where the source says `#ifdef PORT // mend: NAME`
 (`src/turnqueue.cpp`, `src/turns.cpp`, `src/turnthread.cpp`); the comments
 there say what the original does. `make turns-check` plays the port's queue
@@ -571,7 +571,7 @@ natively, several machines in one program over a made-up network, under the
 address and undefined-behaviour sanitizers (`tools/turns_check.py`,
 `port/tests/turns/`):
 
-- the games of `tools/queuecheck.py` by the same seeds; `--original N`
+- the games of `tools/original_turns.py` by the same seeds; `--original N`
   compares them, with all mends out, with the original's in the emulator;
 - rougher ones: up to eight machines, hosts leaving one after another, and
   every order given has to be carried out in the end;

@@ -25,8 +25,8 @@ time.sleep(float(sys.argv[3]))
 os.write(log, f"-{sys.argv[2]}\\n".encode())"""
 
 
-def queued(log: Path, threads: int, seconds: float) -> subprocess.Popen[bytes]:
-    return subprocess.Popen([sys.executable, "-I", str(HEAVY), "run", "--threads", str(threads), "--",
+def queued(log: Path, threads: int, seconds: float, name: str = "work") -> subprocess.Popen[bytes]:
+    return subprocess.Popen([sys.executable, "-I", str(HEAVY), "run", "--threads", str(threads), "--name", name, "--",
                              sys.executable, "-I", "-c", WORK, str(log), str(threads), str(seconds)],
                             stderr=subprocess.DEVNULL)
 
@@ -79,6 +79,20 @@ def killed(log: Path) -> None:
     assert third.wait(30) == 0 and state() == ([], [])
 
 
+def long_ones(log: Path) -> None:
+    """Linters have half of the room, and one that waits for that lets others by; but
+    a large one goes alone, too."""
+    works = [queued(log, 2, 10, "lint")]
+    until("the first linter runs", lambda: state() == ([2], []))
+    works.append(queued(log, 1, 0, "lint"))
+    until("the second waits", lambda: state()[1] == [1])
+    game = queued(log, 2, 0, "game")
+    assert game.wait(8) == 0 and state() == ([2], [1])
+    works.append(queued(log, 4, 0, "lint"))
+    assert [w.wait(60) for w in works] == [0, 0, 0]
+    assert log.read_text().split() == ["+2", "+2", "-2", "-2", "+1", "-1", "+4", "-4"]
+
+
 def goes_by_the_one_above() -> None:
     nested = [sys.executable, "-I", str(HEAVY), "run", "--threads", "4", "--"]
     done = subprocess.run([*nested, *nested, "true"], timeout=30, check=False)
@@ -87,6 +101,29 @@ def goes_by_the_one_above() -> None:
         assert state() == ([4], [])
         assert subprocess.run([*nested, "true"], timeout=30, check=False).returncode == 0
     assert heavy.HELD not in os.environ and state() == ([], [])
+
+
+def room_that_shrinks(log: Path) -> None:
+    """A turn that's larger than what's left of the machine by now goes alone; and one that
+    waited for room goes on when there's more."""
+    now = heavy.room
+    said = [4, 4, 1]
+    first = queued(log, 1, 1)
+    until("the first runs", lambda: state() == ([1], []))
+    try:
+        setattr(heavy, "room", lambda: said.pop(0) if len(said) > 1 else said[0])
+        with heavy.turn("wide", 4):
+            assert state() == ([4], [])
+        assert first.wait(30) == 0
+        first = queued(log, 2, 10)
+        until("the next runs", lambda: state() == ([2], []))
+        said[:] = [2, 2, 4]
+        with heavy.turn("waits for more", 2):
+            assert state() == ([2, 2], [])
+    finally:
+        setattr(heavy, "room", now)
+    first.kill()
+    first.wait()
 
 
 def threads_take_their_own() -> None:
@@ -116,16 +153,17 @@ def main() -> int:
         os.environ.pop(name, None)
     with tempfile.TemporaryDirectory() as d:
         os.environ |= {"MOON_QUEUE": "4", "MOON_QUEUE_DIR": f"{d}/queue"}
-        for i, check in enumerate((never_too_many, in_order, killed)):
+        for i, check in enumerate((never_too_many, in_order, killed, long_ones)):
             log = Path(d) / f"log{i}"
             log.touch()
             check(log)
         goes_by_the_one_above()
+        room_that_shrinks(Path(d) / "log0")
         threads_take_their_own()
         os.environ["MOON_QUEUE"] = "off"
         with heavy.turn("off", 100):
             assert state() == ([], [])
-    print("heavy_test: the queue holds, in order; the killed and the nested don't stop it")
+    print("heavy_test: the queue holds, in order; long jobs leave room; the killed and the nested don't stop it")
     return 0
 
 

@@ -9,23 +9,22 @@
                           the table; those that can't be are listed, with why
   names.py rename X NAME  another name for what has one, in the table (what it
                           rests on may follow) and in the code
-  names.py apply          the table's names into src/, hook/, port/ and docs/;
+  names.py apply          the table's names into src/, port/ and docs/;
                           run it again after merging code with address names;
                           --renames FILE: other names for what src/ has a name
                           for already, in the same step (lines as for take)
   names.py proof OLD NEW  whether two directories of objects are the same but
-                          for the names (build/lostsouls/hook/obj/src before
-                          and after, or the native build's)
+                          for the names (build/lostsouls/port/g++ before
+                          and after)
 
 The table is the one place that ties a name of ours to an address. Its first
 column is the address name (FUN_x, Class_x::field_4), which stays the key: the
 tables in config/, the tools and their output go by it, before and after a
-renaming, so none of them changes when a name does. Two doors lead there:
-tools/hook.py puts the address names back into each object VC6 has compiled
-(restore), and game.named() takes either name.
+renaming, so none of them changes when a name does: game.named() takes either
+name.
 
 apply goes by clang's reading of the code for members (tools/names_refs.cpp,
-which it builds: clang's development files and VC6's headers are needed), so
+which it builds: clang's development files are needed), so
 field_4 is renamed in one class and not in another. Afterwards it reads the
 code again: every name has to stand for the same thing as before.
 """
@@ -218,7 +217,7 @@ class Names:
                       lambda m: self.old(m[0]), text)
 
     def old_symbol(self, symbol: str) -> str:
-        """A symbol of VC6's with address names, as if src/ had them."""
+        """A symbol of Microsoft's with address names, as if src/ had them."""
         if not self.any or symbol.startswith(("??_C", "__real@", "$", ".")):
             return symbol
         # a static of a function's, and the bit that says it's made: ?x@?1? and
@@ -289,69 +288,18 @@ def shown(name: str) -> str:
     return names().shown(name)
 
 
-def old_list(text: str) -> str:
-    """--hooks-off's NAMES with address names: with commas or spaces between,
-    a ! before some."""
-    return ",".join("!" * word.startswith("!") + old(word.removeprefix("!")) for word in re.split(r"[,\s]+", text))
-
-
 def source(path: Path) -> str:
     """A file of src/ with address names, for what looks things up in its text."""
     return names().old_text(path.read_text(encoding="utf-8"))
 
 
-def restore(path: Path) -> None:
-    """Puts the address names back into the symbols of an object that VC6 has
-    compiled, so that whatever reads or links it goes by those."""
-    d = path.read_bytes()
-    symoff, nsym = struct.unpack_from("<II", d, 8)
-    strtab = symoff + 18 * nsym
-    table = bytearray(d[symoff:strtab])
-    strings = bytearray(d[strtab:])
-    known = names()
-    changed = False
-    i = 0
-    while i < nsym:
-        o = 18 * i
-        if table[o:o + 4] == bytes(4):
-            at = struct.unpack_from("<I", table, o + 4)[0]
-            name = bytes(strings[at:strings.index(0, at)]).decode("latin-1")
-        else:
-            name = bytes(table[o:o + 8]).rstrip(b"\0").decode("latin-1")
-        was = known.old_symbol(name)
-        if was != name:
-            changed = True
-            raw = was.encode("latin-1")
-            if len(raw) <= 8:
-                table[o:o + 8] = raw.ljust(8, b"\0")
-            else:
-                struct.pack_into("<II", table, o, 0, len(strings))
-                strings += raw + b"\0"
-        i += 1 + table[o + 17]
-    if changed:
-        struct.pack_into("<I", strings, 0, len(strings))
-        path.write_bytes(d[:symoff] + bytes(table) + bytes(strings))
-
-
 # --- the check ------------------------------------------------------------------
-
-def vc6() -> Path:
-    given = os.environ.get("VC6_DIR")
-    share = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
-    return (Path(given) if given else share / "moon2510" / "vc6") / "vc98"
-
 
 @functools.cache
 def taken() -> frozenset[str]:
-    """What Windows' and the C library's headers name: port/include's always,
-    VC6's where they are."""
+    """What Windows' and the C library's headers name, as port/include has them."""
     found = set(WORDS)
     paths = [*(ROOT / "port" / "include").rglob("*.h")]
-    if (include := vc6() / "include").exists():
-        paths += [include / f for f in ("windef.h", "winbase.h", "wingdi.h", "winuser.h", "winnt.h", "winreg.h",
-                                        "mmsystem.h", "winsock.h", "objbase.h", "stdlib.h", "stdio.h", "string.h",
-                                        "math.h", "ddraw.h", "dsound.h", "dinput.h", "basetsd.h", "shellapi.h", "winerror.h",
-                                        "commdlg.h", "ole2.h", "unknwn.h", "objidl.h", "winnls.h", "time.h", "io.h")]
     for path in paths:
         if path.exists():
             text = re.sub(r"//[^\n]*|/\*.*?\*/", " ", path.read_text("latin-1"), flags=re.S)
@@ -455,7 +403,7 @@ class Ref(NamedTuple):
     kind: str           # field, method, function, global, local, type, constant, none
     owner: str
     what: str           # declared, used, based, pasted
-    at: str             # a field's offset, by VC6's rules where it compiles the file; "virtual"
+    at: str             # a field's offset, in 32 bits where src/ has it; "virtual"
 
 
 def helper() -> Path:
@@ -475,31 +423,28 @@ def helper() -> Path:
 
 
 def readings() -> list[tuple[list[str], list[str]]]:
-    """(files, flags) of the two programs src/ is part of: VC6's, with its own
-    headers, and the port's."""
+    """(files, flags) for clang: the port's program, and src/ once more in 32 bits,
+    for the fields' places in the original (a few differ: the original's compiler
+    lays some classes out otherwise)."""
     import port
-    if not (vc6() / "include").exists():
-        raise NamesError(f"VC6's headers aren't in {vc6()} (tools/get_vc6.sh)")
     resource = ["-resource-dir", subprocess.run(["clang++", "-print-resource-dir"], capture_output=True, text=True,
                                                 check=True).stdout.strip(), "-w", "-ferror-limit=0"]
-    ours = [str(p.relative_to(ROOT)) for d in ("src", "hook") for p in sorted((ROOT / d).glob("*.cpp"))]
-    original = ["--target=i686-pc-windows-msvc", "-fms-extensions", "-fms-compatibility",
-                "-fms-compatibility-version=12.00", "-std=c++98", "-isystem", str(vc6() / "include")]
-    native = [str(p.relative_to(ROOT)) for p in sorted((ROOT / "src").glob("*.cpp"))]
-    native += [str(p.relative_to(ROOT)) for p in sorted((ROOT / "port").rglob("*.cpp"))]
-    freetype = port.own_flags(ROOT / "port" / "platform" / "x.cpp")
-    return [(ours, original + resource),
-            (native, port.flags("clang++") + freetype + resource)]
+    src = [str(p.relative_to(ROOT)) for p in sorted((ROOT / "src").glob("*.cpp"))]
+    native = src + [str(p.relative_to(ROOT)) for p in sorted((ROOT / "port").rglob("*.cpp"))]
+    # (more than src/'s own files take: FreeType's headers, and the harness's more of Windows)
+    more = port.own_flags(ROOT / "port" / "harness" / "play" / "x.cpp")
+    return [(src, port.flags("clang++") + ["-m32"] + resource),
+            (native, port.flags("clang++") + more + resource)]
 
 
 def sources() -> list[Path]:
     """What's renamed in and read by clang."""
-    return [p for d in ("src", "hook", "port") for p in sorted((ROOT / d).rglob("*"))
+    return [p for d in ("src", "port") for p in sorted((ROOT / d).rglob("*"))
             if p.suffix in (".cpp", ".h")]
 
 
 def references() -> set[Ref]:
-    """Every use and declaration of something declared in src/, hook/ or port/
+    """Every use and declaration of something declared in src/ or port/
     (about a minute; kept in build/names/ for the same files)."""
     h = hashlib.sha256(HELPER.read_bytes() + repr(readings()).encode())
     for p in sources():
@@ -1000,7 +945,7 @@ def renaming(known: Names, code: Code, refs: set[Ref], others: dict[tuple[str, s
         name, text = str(path.relative_to(ROOT)), path.read_text(encoding="utf-8")
         if name in ("docs/NAMING.md", "port/include/windows.h"):
             continue
-        # a text of the program's is no name: the hook's table goes by address names
+        # a text of the program's is no name: the tables go by address names
         strings_ = [m.span() for m in STRINGS.finditer(text) if m[1]] if path.suffix in (".cpp", ".h") else []
         for m in TOKEN.finditer(text):
             if any(a <= m.start() < b for a, b in strings_):
@@ -1051,7 +996,7 @@ def renaming(known: Names, code: Code, refs: set[Ref], others: dict[tuple[str, s
     comments = Comments(known, code, refs)
     for p in sources():
         file = str(p.relative_to(ROOT))
-        if p.parent.name in ("src", "hook") and (more := comments.edits(file, _text(file))):
+        if p.parent.name == "src" and (more := comments.edits(file, _text(file))):
             have = {(e.start, e.end) for e in edits[file]}
             edits[file] |= {e for e in more if (e.start, e.end) not in have}
     for file, e in edits.items():
@@ -1176,7 +1121,7 @@ FOR = re.compile(r"\bfor\s*\(\s*(?:const\s+)?[A-Za-z_][\w:]*(?:\s+|\s*[*&]+\s*)(
 
 def outlived(refs: set[Ref], edits: dict[str, list[Edit]]) -> dict[str, dict[int, str]]:
     """What has to say this-> or :: because a for's variable has its new name:
-    VC6's lives on to the end of the block around the for, clang's doesn't."""
+    the original's compiler's lives on to the end of the block around the for, clang's doesn't."""
     out: dict[str, dict[int, str]] = defaultdict(dict)
     used = {(r.file, r.offset): r for r in refs if r.what == "used" and r.kind in ("field", "method", "global", "function")}
     for file, all_ in edits.items():
@@ -1360,21 +1305,6 @@ class Piece(NamedTuple):
     relocations: tuple[tuple[int, int, str], ...]
 
 
-def coff_pieces(path: Path, known: Names) -> list[Piece]:
-    import fcompare
-    c = fcompare.Coff(path)
-    # VC6 counts its labels, strings and guards through the file: by their order here
-    count = re.compile(r"(?<=\$[LSET])\d+|(?<=\$SG)\d+")
-    turn = {n: str(i) for i, n in enumerate(sorted({n for s in c.symbols.values() for n in count.findall(s.name)}, key=int))}
-    label = {i: known.old_symbol(count.sub(lambda m: turn[m[0]], s.name)) for i, s in c.symbols.items()}
-    return [Piece(sec.name, b"" if sec.name == ".bss" else sec.data,
-                  # it orders a function's statics by their names
-                  tuple(sorted((0 if sec.name == ".bss" else s.value, label[i])
-                               for i, s in c.symbols.items() if s.sec == n)),
-                  tuple((o, typ, label[si]) for o, (si, typ) in sorted(sec.relocs.items())))
-            for n, sec in enumerate(c.sections, 1)]
-
-
 def elf_pieces(path: Path, known: Names) -> list[Piece]:
     d = path.read_bytes()
     wide = d[4] == 2
@@ -1421,11 +1351,10 @@ def proof(before: Path, after: Path) -> list[str]:
     nothing, known = Names([]), names()
     pieces: dict[str, list[list[Piece]]] = {}
     for d in (before, after):
-        for f in sorted([*d.rglob("*.obj"), *d.rglob("*.o")]):
+        for f in sorted(d.rglob("*.o")):
             if f.name.endswith((".sizes.o", ".types.o")):    # port.py's questions
                 continue
-            read_ = coff_pieces if f.suffix == ".obj" else elf_pieces
-            pieces.setdefault(str(f.relative_to(d)), []).append(read_(f, known if d is after else nothing))
+            pieces.setdefault(str(f.relative_to(d)), []).append(elf_pieces(f, known if d is after else nothing))
     out: list[str] = []
     for name, both in sorted(pieces.items()):
         if len(both) != 2:

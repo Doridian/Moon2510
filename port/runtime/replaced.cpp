@@ -12,6 +12,13 @@ extern "C" int original_pixels()
     return asked;
 }
 
+// The landscapes' look with the original's slips in it (src/port.h)
+extern "C" int original_look()
+{
+    static const int asked = getenv("MOON_ORIGINAL_LOOK") != nullptr;
+    return asked || original_pixels();
+}
+
 // Tells Windows what to call at a crash, which writes the original's
 // addresses into a file. The system's own dump says more.
 struct CrashHandler {

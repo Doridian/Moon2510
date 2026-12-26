@@ -4,6 +4,9 @@
 //
 // The replay check runs under Direct3D and calls none of it: tools/frames.py
 // plays it, and compares its frames with the original's.
+#ifdef PORT
+#include "../port/render/larger.h"
+#endif
 #include <windows.h>
 #include <math.h>
 #include <stdio.h>
@@ -243,7 +246,12 @@ extern "C" void __stdcall opengl_take_texture(const TextureImage *texture)
 {
     g_glEnable(GL_TEXTURE_2D);
     g_glBindTexture(GL_TEXTURE_2D, texture->gl_texture);
+#ifdef PORT
+    render::note_taken(texture);
+    if (texture->larger || g_filter_textures)
+#else
     if (g_filter_textures)
+#endif
         set_filter(GL_LINEAR, GL_LINEAR);
     else
         set_filter(GL_NEAREST, GL_NEAREST);
@@ -281,6 +289,17 @@ extern "C" int __stdcall opengl_upload_texture(TextureImage *texture)
         height >>= 1;
         levels--;
     }
+#ifdef PORT
+    // The player's picture in its place, always in full
+    render::Larger larger;
+    if (texture->larger && render::read_larger(texture, &larger)) {
+        pixels = (const DWORD *)larger.pixels.data();
+        width = larger.width;
+        height = larger.height;
+        levels = larger.levels;
+        texture->detail_to_upload = 0x1000;
+    }
+#endif
     int components = 0;
     if (!(texture->image_flags & IMAGE_HAS_ALPHA))
         components = GL_RGB;
@@ -641,6 +660,9 @@ extern "C" void __stdcall opengl_draw_rectangle(float left, float right, float t
 {
     g_triangles_asked += 2;
     g_triangles_drawn += 2;
+#ifdef PORT
+    render::find_part(left, right, top, bottom, &u_left, &u_right, &v_top, &v_bottom);
+#endif
     top = g_half_screen_height * 2 - top - ROWS_LOWER;
     bottom = g_half_screen_height * 2 - bottom - ROWS_LOWER;
     FOG(NO_FOG);
@@ -1347,6 +1369,12 @@ extern "C" float g_tile_pixels;                 // pixels at depth 1
 extern "C" float g_screen_middle_x;             // the middle of the screen
 extern "C" float g_screen_middle_y;
 extern "C" int g_texture_clock;                 // the clock the textures move by
+#ifdef PORT
+extern float moon_texture_part;                 // and how far it's behind (port/runtime/)
+#define TEXTURE_STEPS ((g_texture_clock & 0x3f) + moon_texture_part)
+#else
+#define TEXTURE_STEPS (g_texture_clock & 0x3f)
+#endif
 
 // The sun's colour (its direction is g_sun_vector), and the light where it
 // doesn't reach
@@ -1417,7 +1445,7 @@ extern "C" int g_shown_corners_top;
 // A texture whose image moves: by a quarter each 8 ticks, and by a 64th
 #define MOVE_U \
     KeptFloat quarters = (g_texture_clock >> 3 & 3) * g_texture_scale * 0.25f; \
-    KeptFloat steps = (g_texture_clock & 0x3f) * g_texture_scale * 0.015625f
+    KeptFloat steps = TEXTURE_STEPS * g_texture_scale * 0.015625f
 
 #define TEXTURE(v) \
     { \
@@ -1636,7 +1664,7 @@ __forceinline void clamp(float *red, float *green, Blue *blue)
             v->texture_coordinates[0] = node->elements[i >> 2].u[i & 3] + moved; \
         } \
     } else if (flags & TEXTURE_MOVES) { \
-        float moved = (g_texture_clock & 0x3f) * g_texture_scale * 0.015625f; \
+        float moved = TEXTURE_STEPS * g_texture_scale * 0.015625f; \
         for (i = 0; i < count; i++) { \
             ScreenVertex *v = &g_drawn_vertices.elements[i]; \
             v->texture_coordinates[1] = node->elements[i >> 2].texture_v[i & 3]; \
@@ -1866,7 +1894,11 @@ static __forceinline void place_and_sun(const MeshNode *node, int count, int fla
     if (flags & TEXTURE_MOVES_BY_QUARTERS)
         moved = (double)(g_texture_scale * 0.25f) * (int)(g_texture_clock >> 3 & 3);
     else if (flags & TEXTURE_MOVES)
+#ifdef PORT
+        moved = (double)(g_texture_scale * 0.015625f) * TEXTURE_STEPS;
+#else
         moved = (double)(g_texture_scale * 0.015625f) * (int)(g_texture_clock & 0x3f);
+#endif
     for (i = 0; i < count; i++) {
         ScreenVertex *v = &g_drawn_vertices.elements[i];
         const FourVertices &four = node->elements[i >> 2];
