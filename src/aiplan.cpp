@@ -29,6 +29,7 @@
 #include "race.h"
 #include "objectkindmore.h"
 #include "aifeatures.h"
+#include "../port/runtime/fixes.h"
 
 // --- the console's commands -----------------------------------------------------
 
@@ -1514,11 +1515,53 @@ static inline RECT inside(Level *level)
     return tiles;
 }
 
+// Whether one of its free builders has a way to a tile of the surface, by its own kind of
+// movement. That one becomes the first, which is the one that's sent (find_free_builder): the
+// others may have built themselves in. The regions that none has a way to are kept in
+// g_searched_regions, which is to be emptied before the first tile
+static bool find_builder_for(PartAi *ai, int x, int y)
+{
+    Counted *without_way[2] = {0, 0};           // by the kind of movement
+    for (int i = 0; i < ai->builders.count; i++) {
+        ScriptedUnit *builder = (ScriptedUnit *)ai->builders.elements[i];
+        if (!(builder->flags & 2) || builder->command_in_hand.object || builder->command)
+            continue;
+        const unsigned kind = movement_of(builder);
+        const int number = region_number_at(x, y, 0, kind);
+        Counted *to = number ? g_sector_regions[y / 16][x / 16].elements[number - 1].region : 0;
+        Counted *from = region_of(builder);
+        if (!from || !to || g_searched_regions.lookup(to))
+            continue;
+        if (from == to || region_distance(from, to)) {
+            if (i > 0)
+                swap_held(ai->builders.elements[0], ai->builders.elements[i]);
+            return true;
+        }
+        without_way[kind & 1] = to;
+    }
+    for (int i = 0; i < 2; i++)
+        if (without_way[i])
+            g_searched_regions.at(without_way[i]) = 0;
+    return false;
+}
+
+// Whether a builder may be sent to a tile that find_place wasn't asked about
+static inline bool may_send_builder(PartAi *ai, int x, int y)
+{
+    if (!is_mended(MEND_BUILDER_WAY))
+        return true;
+    g_searched_regions.remove_all();
+    return find_builder_for(ai, x, y);
+}
+
 int PartAi::find_place(Building *object, int x, int y, int *out_x, int *out_y,
                        int (*right)(Building *object, const int *x,
                                     const int *y),
-                       int reached)
+                       int place_for)
 {
+    const bool asks_builder = place_for == PLACE_FOR_BUILDER && is_mended(MEND_BUILDER_WAY);
+    if (asks_builder)
+        g_searched_regions.remove_all();
     g_next_building_direction = 0;
     RECT tiles = inside(part->get_level());
     mark_tiles_near_buildings();
@@ -1535,10 +1578,13 @@ int PartAi::find_place(Building *object, int x, int y, int *out_x, int *out_y,
                 int comes = 0;
                 if (part->player->race == RACE_LC)
                     comes = 1;
-                for (int i = 0; i < builders.count; i++) {
+                else if (asks_builder)
+                    comes = find_builder_for(this, x, y);
+                // The original's slip: both regions are the tile's own, not the builder's, so
+                // any tile in a region will do
+                for (int i = 0; !asks_builder && i < builders.count; i++) {
                     if (!(builders.elements[i]->flags & 2))
                         continue;
-                    // (the original's: both are the tile's own, not the builder's)
                     Counted *own = region_at(x, y, 0);
                     if (!own)
                         continue;
@@ -1548,7 +1594,7 @@ int PartAi::find_place(Building *object, int x, int y, int *out_x, int *out_y,
                         break;
                     }
                 }
-                if (!reached || comes) {
+                if (!place_for || comes) {
                     *out_x = x;
                     *out_y = y;
                     return 1;
@@ -1859,7 +1905,7 @@ int PartAi::carry_out_plans()
             take_all(this, plan->building_number >> 16);
             int out_x, out_y;
             if (plans_to_skip[plan->building_kind] == 0
-                && find_place((Building *)&pair, x, y, &out_x, &out_y, (Right)can_carry_pair_at, 1)) {
+                && find_place((Building *)&pair, x, y, &out_x, &out_y, (Right)can_carry_pair_at, PLACE_FOR_PART)) {
                 order_building_part(plan->building_number, (WORD)out_x, (WORD)out_y);
                 release(made);
                 continue;
@@ -1896,7 +1942,7 @@ int PartAi::carry_out_plans()
                     point.x--;
                     point.z = 0;
                     g_next_building_direction = 0;
-                    if (can_stand(made, (Position *)&point, 0)) {
+                    if (can_stand(made, (Position *)&point, 0) && may_send_builder(this, point.x, point.y)) {
                         order_building(point.x, point.y, entry, plan->building_number);
                         release(made);
                         return 1;
@@ -1904,7 +1950,7 @@ int PartAi::carry_out_plans()
                     point.x = plan->near_x;
                     point.y = plan->near_y + 1;
                     g_next_building_direction = 1;
-                    if (can_stand(made, (Position *)&point, 1)) {
+                    if (can_stand(made, (Position *)&point, 1) && may_send_builder(this, point.x, point.y)) {
                         order_building(point.x, point.y, entry, plan->building_number);
                         release(made);
                         return 1;
@@ -1946,7 +1992,7 @@ int PartAi::carry_out_plans()
                 else
                     right = (Right)can_building_stand_turned;
                 int out_x, out_y;
-                if (find_place(made, point.x, point.y, &out_x, &out_y, right, 1)) {
+                if (find_place(made, point.x, point.y, &out_x, &out_y, right, PLACE_FOR_BUILDER)) {
                     order_building(out_x, out_y, entry, plan->building_number);
                     release(made);
                     return 1;
@@ -2236,8 +2282,10 @@ void PartAi::send_attack()
                 break;
             if (buildings_to_attack.count)
                 target = if_reached((Building *)buildings_to_attack.elements[0], region, pass);
-            // (the original's: with kinds to look for, that one isn't kept)
+            // The original's slip: with kinds to look for, that one isn't kept
             for (int i = 0; i < building_kinds_to_attack.count; i++) {
+                if (target && is_mended(MEND_FIRST_TARGET))
+                    break;
                 target = if_reached(enemy_building(this, building_kinds_to_attack.elements[i]), region, pass);
                 if (target)
                     break;
@@ -2589,7 +2637,7 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
         add_held(&resource_vehicles, vehicle);
         int x, y;
         if (find_place(0, high_byte(vehicle->position.x),
-                       high_byte(vehicle->position.y), &x, &y, (Right)resources_at_tile, 0)) {
+                       high_byte(vehicle->position.y), &x, &y, (Right)resources_at_tile, PLACE_FOR_ANYBODY)) {
             UnitCommand *command = make_command(COMMAND_SET_HARVEST_POINT);
             command->parameters[0] = (BYTE)x;
             command->parameters[1] = (BYTE)y;

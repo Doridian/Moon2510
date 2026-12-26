@@ -14,6 +14,7 @@
 #include "race.h"
 #include "aifeatures.h"
 #include "buildingkind.h"
+#include "../port/runtime/fixes.h"
 
 // The simulation's generator, inline wherever it's used
 static inline int next_random()
@@ -212,6 +213,8 @@ void PartAi::fire_superweapons()
         if (buildings_to_attack.count)
             target = (Building *)buildings_to_attack.elements[0];
         for (int i = 0; i < building_kinds_to_attack.count; i++) {
+            if (target && is_mended(MEND_FIRST_TARGET))     // (as in send_attack, src/aiplan.cpp)
+                break;
             target = enemy_building(this, building_kinds_to_attack.elements[i]);
             if (target)
                 break;
