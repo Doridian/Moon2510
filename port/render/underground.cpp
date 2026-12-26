@@ -98,6 +98,19 @@ std::vector<Shape> shapes;
 Pixels *row_of(const Shape &shape, int row) { return &shape_pixels[shape.at + (size_t)row * (size_t)shape.words]; }
 
 struct Point { float x, y; };
+
+// The whole number at or above, at or below (the library's are calls, which showed)
+int up(float value)
+{
+    int whole = (int)value;
+    return whole + ((float)whole < value);
+}
+int down(float value)
+{
+    int whole = (int)value;
+    return whole - ((float)whole > value);
+}
+
 struct Triangle { Point corners[3]; };  // the highest first
 std::vector<Triangle> triangles;        // of the vehicle that's being taken
 
@@ -134,15 +147,15 @@ float slope(Point from, Point to) { return to.y > from.y ? (to.x - from.x) / (to
 void fill(const Shape &shape, const Triangle &triangle)
 {
     Point a = triangle.corners[0], b = triangle.corners[1], c = triangle.corners[2];
-    int from = std::max((int)std::ceil(a.y), 0), to = std::min((int)std::floor(c.y), view.height - 1);
+    int from = std::max(up(a.y), 0), to = std::min(down(c.y), view.height - 1);
     if (from > to)
         return;
     float long_side = slope(a, c), upper = slope(a, b), lower = slope(b, c);
     for (int y = from; y <= to; y++) {
         float one = a.x + ((float)y - a.y) * long_side;
         float other = (float)y < b.y ? a.x + ((float)y - a.y) * upper : b.x + ((float)y - b.y) * lower;
-        int first = std::max((int)std::ceil(std::min(one, other)), 0);
-        int last = std::min((int)std::floor(std::max(one, other)), view.width - 1);
+        int first = std::max(up(std::min(one, other)), 0);
+        int last = std::min(down(std::max(one, other)), view.width - 1);
         if (first <= last)
             set_pixels(row_of(shape, y - shape.top) - shape.word, first, last);
     }
@@ -160,8 +173,8 @@ void end_shape(int margin)
         top = std::min(top, triangle.corners[0].y);
         bottom = std::max(bottom, triangle.corners[2].y);
     }
-    int first = std::max((int)std::ceil(left), 0), last = std::min((int)std::floor(right), view.width - 1);
-    int first_row = std::max((int)std::ceil(top), 0), last_row = std::min((int)std::floor(bottom), view.height - 1);
+    int first = std::max(up(left), 0), last = std::min(down(right), view.width - 1);
+    int first_row = std::max(up(top), 0), last_row = std::min(down(bottom), view.height - 1);
     Shape shape = {};
     if (!triangles.empty() && first <= last && first_row <= last_row) {
         shape.word = first / IN_WORD - 1;
