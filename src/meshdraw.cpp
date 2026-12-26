@@ -207,8 +207,12 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                             turn_to(third);
                             g_barrel_tilt = third->tilt;
                             from_the_last();
+#ifdef PORT
+                            third_mesh->animation_places = frames_of(third);
+#else
                             // (the second's mesh again, not the third's)
                             second_mesh->animation_places = frames_of(third);
+#endif
                             if (third_mesh->draw(third))
                                 under_mouse = 1;
                             g_matrix_stack_size--;
