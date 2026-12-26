@@ -298,9 +298,8 @@ static int __stdcall menu_options_message(Dialog *window, unsigned message, int 
         ((TabControl *)window->control(OPTIONS_TABS))->show_page(0);
     } else {
         display_message(window, message, id);
-        if (message == TOLD_USED && (id == IDOK || id == IDCANCEL))
-            window->close(-1);
-        else if (message == WM_KEYUP && (BYTE)param == VK_ESCAPE)
+        if ((message == TOLD_USED && (id == IDOK || id == IDCANCEL))
+            || (message == WM_KEYUP && (BYTE)param == VK_ESCAPE))
             window->close(-1);
     }
     return default_dialog_procedure(window, message, id, param);

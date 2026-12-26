@@ -89,7 +89,7 @@ static Letters searchable(const WCHAR *text)
 static bool holds(const Letters &text, const Letters &part)
 {
     for (size_t at = 0; at + part.size() <= text.size(); at++) {
-        if (!std::equal(part.begin(), part.end(), text.begin() + at))
+        if (!std::equal(part.begin(), part.end(), text.data() + at))
             continue;
         // One letter alone would be nearly everywhere: only at a word's start
         if (part.size() > 1 || !at || text[at - 1] == ' ')
