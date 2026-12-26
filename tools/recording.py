@@ -45,6 +45,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
+import heavy  # noqa: E402
 import replay  # noqa: E402
 import run  # noqa: E402
 import trace  # noqa: E402
@@ -368,6 +369,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         raise replay.ReplayError(old)
     recorded = read_trace(recording / "trace.gz")
     if args.detail:
+        heavy.take(f"recording {recording.name}", heavy.GAME)
         near = [t for t in recorded if abs(t.world - args.detail) <= NEAR]
         if not near:
             raise replay.ReplayError(f"no tick {args.detail} in it")
@@ -378,6 +380,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         return 0 if same(ours, original, "ours / original") is None else 1
     if args.ticks:
         recorded = recorded[:args.ticks]
+    heavy.take(f"recording {recording.name}", heavy.GAME)
     original = play(recording, False, len(recorded), "short")[:len(recorded)]
     if same(recorded, original, "recorded / original") is not None:
         print("recording: a bad recording: the original doesn't play it as it was played."

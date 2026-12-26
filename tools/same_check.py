@@ -39,6 +39,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import heavy  # noqa: E402
 import mis  # noqa: E402
 import netplay  # noqa: E402
 import wd  # noqa: E402
@@ -240,6 +241,7 @@ def main() -> int:
     args = ap.parse_args()
     netplay.PLACE = args.place
     netplay.OUT.mkdir(parents=True, exist_ok=True)
+    heavy.take("same-check", 2 * heavy.GAME)
     files, bad = Files(), 0
     for name in args.only.split(","):
         with tempfile.TemporaryDirectory(prefix="same") as directory:
