@@ -43,7 +43,7 @@ public:
     signed char bridge_kind;            // and its kind (Scenery::put_bridge_part)
     BYTE unknown_99[3];
 
-    __forceinline int take(int amount);
+    inline int take(int amount);
 };
 
 #endif

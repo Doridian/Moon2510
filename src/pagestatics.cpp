@@ -28,7 +28,7 @@ extern "C" const Vftable DAT_00750200;
 extern "C" const Vftable DAT_00750210;
 
 template <class A>
-static __forceinline void make_empty(A *array, const Vftable *table)
+static inline void make_empty(A *array, const Vftable *table)
 {
     array->elements = 0;
     array->grow_by = 0;
@@ -38,7 +38,7 @@ static __forceinline void make_empty(A *array, const Vftable *table)
 }
 
 template <class T>
-static __forceinline void destruct_held(T **objects, int count)
+static inline void destruct_held(T **objects, int count)
 {
     for (; count; count--, objects++)
         if (*objects)
@@ -46,7 +46,7 @@ static __forceinline void destruct_held(T **objects, int count)
 }
 
 template <class A>
-static __forceinline void end_list(A *list, const Vftable *table)
+static inline void end_list(A *list, const Vftable *table)
 {
     set_vftable(list, table);
     if (list->elements) {
@@ -113,7 +113,7 @@ extern "C" void construct_vehicles_by_sort()
 
 // --- the panel of what's made's ---------------------------------------------
 
-static __forceinline void destruct_places(PagePlace *places, int count)
+static inline void destruct_places(PagePlace *places, int count)
 {
     for (; count; count--, places++) {
         set_vftable(&places->first_items, &NumberArrayBase::vftable);

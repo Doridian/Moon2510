@@ -17,10 +17,10 @@ extern "C" int g_most_flat_tile_rise;   // or not by all;
 extern "C" int g_deep_water_depth;      // and from which depth on water is deep
 extern "C" DWORD g_way_back_steps[0x19cc];    // the way a search has come, ten steps in each
 
-extern "C" int __stdcall corners_kind(const int *corners);
-extern "C" int __stdcall make_tunnel_walls(int left, int top, int right, int bottom);
-extern "C" int __stdcall leave_ways_in_area(const RECT *area, int layer);
-extern "C" int __stdcall settle_all_in(const RECT *area, int layer);
+extern "C" int corners_kind(const int *corners);
+extern "C" int make_tunnel_walls(int left, int top, int right, int bottom);
+extern "C" int leave_ways_in_area(const RECT *area, int layer);
+extern "C" int settle_all_in(const RECT *area, int layer);
 
 // What a cell is, in the low bits of its word (g_tiles). GROUND_WIDE,
 // ROUGH_WIDE and DEEP_WIDE have none but their own around them.
@@ -32,16 +32,16 @@ enum {
 // What the map view is told has changed
 enum { CHANGED_CELL = 1, CHANGED_WATER = 2, CHANGED_KIND = 8 };
 
-static __forceinline int cell_is(DWORD cell) { return cell & 0xf; }
+static inline int cell_is(DWORD cell) { return cell & 0xf; }
 
-static __forceinline void set_cell(int x, int y, int what)
+static inline void set_cell(int x, int y, int what)
 {
     g_tiles[y][x] = g_tiles[y][x] & ~0xf | what;
     tell_map(CHANGED_CELL, x, y, 0);
 }
 
 // The kinds of a cell's four corners, around it
-static __forceinline void kinds_around(int x, int y, int *kinds)
+static inline void kinds_around(int x, int y, int *kinds)
 {
     kinds[0] = kind_at(x, y);
     kinds[1] = kind_at(x + 1, y);
@@ -49,21 +49,21 @@ static __forceinline void kinds_around(int x, int y, int *kinds)
     kinds[3] = kind_at(x, y + 1);
 }
 
-static __forceinline int lower(int a, int b) { return a < b ? a : b; }
-static __forceinline int higher(int a, int b) { return a >= b ? a : b; }
+static inline int lower(int a, int b) { return a < b ? a : b; }
+static inline int higher(int a, int b) { return a >= b ? a : b; }
 
-static __forceinline void at_least(LONG &value, int least)
+static inline void at_least(LONG &value, int least)
 {
     if (value <= least)
         value = least;
 }
-static __forceinline void at_most(LONG &value, int most)
+static inline void at_most(LONG &value, int most)
 {
     if (value >= most)
         value = most;
 }
 
-static __forceinline int magnitude(int value) { return value < 0 ? -value : value; }
+static inline int magnitude(int value) { return value < 0 ? -value : value; }
 
 // --- a corner painted -----------------------------------------------------------------
 
@@ -109,7 +109,7 @@ void Painting::next(int corner)
 }
 
 // One of so many tiles, by chance
-static __forceinline WORD any_of(const WORD *tiles, int count)
+static inline WORD any_of(const WORD *tiles, int count)
 {
     return tiles[-(int)((land_random() - 1) * count * (-1.0f / 0x7fff))];
 }
@@ -117,7 +117,7 @@ static __forceinline WORD any_of(const WORD *tiles, int count)
 // A corner of another kind (-1: the one it has, and another tile for its
 // cell), and the corners around it with it where there'd be no tiles
 // otherwise. 0 if it can't be.
-extern "C" int __stdcall lay_corner_kind(int kind, int second, int x, int y)
+extern "C" int lay_corner_kind(int kind, int second, int x, int y)
 {
     Level *level = g_current_level;
     const RECT &edges = level->edges;
@@ -266,19 +266,19 @@ enum { NORTH = 0x10, WEST = 0x20, NORTH_WEST = 0x40, NORTH_EAST = 0x80 };
 
 // Whether the ground goes on over an edge much as it came: not a bend of
 // more than so much
-static __forceinline int goes_on(int before, int edge, int after, int most)
+static inline int goes_on(int before, int edge, int after, int most)
 {
     return edge - before >= after - edge - most && edge - before <= after - edge + most;
 }
 
-static __forceinline int can_leave(DWORD cell)
+static inline int can_leave(DWORD cell)
 {
     return cell_is(cell) != BLOCKED && cell_is(cell) != BLOCKED_12;
 }
 
 // The ways from each cell of some (the last row and column with them) to the
 // ones around it. 1 if there are any.
-extern "C" int __stdcall mark_steep_cells(RECT tiles)
+extern "C" int mark_steep_cells(RECT tiles)
 {
     Level *level = g_current_level;
     const RECT &edges = level->edges;
@@ -391,7 +391,7 @@ inline int Trail::take()
     return way;
 }
 
-static __forceinline void close_off(int x, int y)
+static inline void close_off(int x, int y)
 {
     int what = cell_is(g_tiles[y][x]);
     set_cell(x, y, what >= SHALLOW && what <= DEEP_WIDE ? BLOCKED_WATER : OUTSIDE);
@@ -400,7 +400,7 @@ static __forceinline void close_off(int x, int y)
 // The ground one can go over from among some cells (the last row and column
 // with them) and that's too small to be of use made ground one can't. 1 if
 // there was any.
-extern "C" int __stdcall block_small_ground(RECT tiles)
+extern "C" int block_small_ground(RECT tiles)
 {
     Level *level = g_current_level;
     const RECT &edges = level->edges;
@@ -485,7 +485,7 @@ extern "C" int __stdcall block_small_ground(RECT tiles)
 // them in a square of so many. The original keeps the square's cells as bits
 // from one cell to the next, going back and forth; here they're looked at
 // again for each, in the same order.
-extern "C" void __stdcall mark_roomy_cells(RECT tiles, int size)
+extern "C" void mark_roomy_cells(RECT tiles, int size)
 {
     Level *level = g_current_level;
     const RECT &edges = level->edges;
@@ -549,13 +549,13 @@ extern "C" void __stdcall mark_roomy_cells(RECT tiles, int size)
 
 // --- the water ------------------------------------------------------------------------
 
-static __forceinline int is_dry(int x, int y)
+static inline int is_dry(int x, int y)
 {
     return (g_water_height[y][x] & 0x1fff) < g_ground_height[y][x];
 }
 
 // The water taken from under ground that's dry all around
-extern "C" void __stdcall remove_water_under_dry_ground(RECT tiles)
+extern "C" void remove_water_under_dry_ground(RECT tiles)
 {
     Level *level = g_current_level;
     const RECT &edges = level->edges;
@@ -589,7 +589,7 @@ extern "C" void __stdcall remove_water_under_dry_ground(RECT tiles)
 // --- all of it ------------------------------------------------------------------------
 
 // A tile among those there are, in their order
-static __forceinline int is_among(const WORD *tiles, int count, WORD tile)
+static inline int is_among(const WORD *tiles, int count, WORD tile)
 {
     int first = 0, last = count - 1;
     if (last < 0 || tile < tiles[0] || tile > tiles[last])
@@ -606,20 +606,20 @@ static __forceinline int is_among(const WORD *tiles, int count, WORD tile)
     return 0;
 }
 
-static __forceinline int alike(const int *kinds, int kind)
+static inline int alike(const int *kinds, int kind)
 {
     return kinds[0] == kind && kinds[1] == kind && kinds[2] == kind && kinds[3] == kind;
 }
 
 // The ground of a cell that's too steep for some: rough ground stays what it is
-static __forceinline int slope(const int *kinds)
+static inline int slope(const int *kinds)
 {
     int what = corners_kind(kinds);
     return what == ROUGH || what == BLOCKED ? what : SLOPE;
 }
 
 // A cell's four corners painted
-static __forceinline void paint(int kind, int x, int y)
+static inline void paint(int kind, int x, int y)
 {
     lay_corner_kind(kind, 0, x, y);
     lay_corner_kind(kind, 0, x + 1, y);
@@ -627,19 +627,19 @@ static __forceinline void paint(int kind, int x, int y)
     lay_corner_kind(kind, 0, x, y + 1);
 }
 
-static __forceinline void clear_kind(int x, int y)
+static inline void clear_kind(int x, int y)
 {
     g_terrain_kinds[y][x] &= 0xf8;
     tell_map(CHANGED_KIND, x, y, 0);
 }
 
-static __forceinline int is_blocked(int x, int y) { return cell_is(g_tiles[y][x]) == BLOCKED; }
+static inline int is_blocked(int x, int y) { return cell_is(g_tiles[y][x]) == BLOCKED; }
 
-static __forceinline int is_over(int x, int y, int height) { return g_ground_height[y][x] > height; }
+static inline int is_over(int x, int y, int height) { return g_ground_height[y][x] > height; }
 
 // Whether a cell is under a slope one can't go over: one next to it, with a
 // corner of theirs over all of the cell's
-static __forceinline int is_under(const RECT &edges, int x, int y, int height)
+static inline int is_under(const RECT &edges, int x, int y, int height)
 {
     int before = x > edges.left, after = x + 1 < edges.right;
     int up = y > edges.top, down = y + 1 < edges.bottom;
@@ -654,13 +654,13 @@ static __forceinline int is_under(const RECT &edges, int x, int y, int height)
 }
 
 // How deep the ground is under water at a corner: below 0
-static __forceinline int over_water(int x, int y)
+static inline int over_water(int x, int y)
 {
     return g_ground_height[y][x] - (g_water_height[y][x] & 0x1fff);
 }
 
 // A way from a cell under water, if the one it leads to can be gone over
-static __forceinline void set_way(DWORD *cell, int to, DWORD way, int bare)
+static inline void set_way(DWORD *cell, int to, DWORD way, int bare)
 {
     if (cell_is(cell[to]) != BLOCKED && cell_is(cell[to]) != BUILT && bare)
         *cell |= way;
@@ -669,7 +669,7 @@ static __forceinline void set_way(DWORD *cell, int to, DWORD way, int bare)
 }
 
 // A cell's way on the surface closed; its bit is where is_open looks for it
-static __forceinline void close_way(int x, int y, int way)
+static inline void close_way(int x, int y, int way)
 {
     if (way == 1 || way == 6)
         x++;
@@ -686,7 +686,7 @@ struct Cell_heights {
     int highest;
     int lowest;
 
-    __forceinline void take(int x, int y)
+    inline void take(int x, int y)
     {
         int i;
         const WORD *ground = &g_ground_height[y][x];
@@ -707,8 +707,8 @@ struct Cell_heights {
 
 // The tiles there are for a cell's corners: how many. Without any its corners
 // are painted, one of them if that helps
-static __forceinline int find_candidates(int x, int y, int *kinds, const Cell_heights &corners, int second,
-                                         WORD *candidates)
+static inline int find_candidates(int x, int y, int *kinds, const Cell_heights &corners, int second,
+                                  WORD *candidates)
 {
     int direction = 0;
     if (alike(kinds, 1)) {
@@ -738,7 +738,7 @@ static __forceinline int find_candidates(int x, int y, int *kinds, const Cell_he
 
 // One of the tiles by chance (at the edges the original takes one more than
 // there are)
-static __forceinline int candidate_by_chance(int count)
+static inline int candidate_by_chance(int count)
 {
     int random = land_random();
     int step = 0x7fff / count;
@@ -750,7 +750,7 @@ static __forceinline int candidate_by_chance(int count)
 
 // A cell cut between the corners that are high and those that are low, by how
 // the one before it is
-static __forceinline void turn_cut(int &turn, const Cell_heights &corners)
+static inline void turn_cut(int &turn, const Cell_heights &corners)
 {
     int low = corners.height[corners.lowest], high = corners.height[corners.highest];
     int lows = 0;
@@ -784,7 +784,7 @@ static __forceinline void turn_cut(int &turn, const Cell_heights &corners)
 }
 
 // A cell shown with a tile, cut one way or the other
-static __forceinline void show_tile(int x, int y, WORD tile, int turn)
+static inline void show_tile(int x, int y, WORD tile, int turn)
 {
     if (turn & 2) {
         g_cell_tiles[y][x] = tile | 0x8000;
@@ -796,8 +796,8 @@ static __forceinline void show_tile(int x, int y, WORD tile, int turn)
 }
 
 // Whether one can go over a cell, by its slope and its corners' kinds
-static __forceinline void set_passable(const Level *level, int x, int y, int *kinds, int low, int high,
-                                       int some, int most)
+static inline void set_passable(const Level *level, int x, int y, int *kinds, int low, int high,
+                                int some, int most)
 {
     const RECT &edges = level->edges;
     if (high - low > some)
@@ -822,7 +822,7 @@ static __forceinline void set_passable(const Level *level, int x, int y, int *ki
 
 // What the ground of some tiles is, on a layer: the tunnels' only their
 // walls. Whether anything has changed that others need to know.
-extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer)
+extern "C" int ground_changed_in(Level *level, RECT tiles, int layer)
 {
     const RECT &edges = level->edges;
     // All of it: then each cell gets another tile
@@ -933,8 +933,8 @@ extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer)
 
 // The tiles a cell shows for its corners' kinds, another one if there's none
 // of them now: by chance, but the one the fewest next to it have
-static __forceinline WORD choose_tile(const RECT &edges, int x, int y, const WORD *candidates, int count,
-                                      int &turn)
+static inline WORD choose_tile(const RECT &edges, int x, int y, const WORD *candidates, int count,
+                               int &turn)
 {
     const DWORD *shown = &g_cell_tiles[y][x];
     WORD tile = (WORD)*shown & 0x7fff;
@@ -969,7 +969,7 @@ static __forceinline WORD choose_tile(const RECT &edges, int x, int y, const WOR
 
 // What the water over a cell makes of it, and which ways from it are under
 // water too
-static __forceinline void set_water_cell(const RECT &tiles, int x, int y, int bare)
+static inline void set_water_cell(const RECT &tiles, int x, int y, int bare)
 {
     DWORD *cell = &g_tiles[y][x];
     if (cell_is(*cell) == BUILT)

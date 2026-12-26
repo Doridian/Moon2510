@@ -11,13 +11,13 @@
 // The null window the slots are cleared with
 static Window *const g_null_window = 0;
 
-__forceinline void let_go_window(Window *&slot)
+inline void let_go_window(Window *&slot)
 {
     if (slot)
         slot->give_up();
 }
 
-__forceinline void clear_slot(Window *&slot)
+inline void clear_slot(Window *&slot)
 {
     Window *none = g_null_window;
     let_go_window(slot);
@@ -25,7 +25,7 @@ __forceinline void clear_slot(Window *&slot)
 }
 
 // The same with it let go of by a call
-__forceinline void clear_slot_called(Window *&slot)
+inline void clear_slot_called(Window *&slot)
 {
     Window *none = g_null_window;
     if (slot)
@@ -36,14 +36,14 @@ __forceinline void clear_slot_called(Window *&slot)
 // A window held by a local, as HeldWindow (src/window.h) with what's held read
 // back from it
 struct KeptWindow {
-    __forceinline KeptWindow() : window(0) {}
-    __forceinline KeptWindow(Window *window)
+    inline KeptWindow() : window(0) {}
+    inline KeptWindow(Window *window)
     {
         this->window = window;
         if (this->window)
             ++this->window->references;
     }
-    __forceinline Window *set(Window *window)
+    inline Window *set(Window *window)
     {
         Window *old = this->window;
         this->window = window;
@@ -53,26 +53,26 @@ struct KeptWindow {
             old->give_up();
         return window;
     }
-    __forceinline ~KeptWindow() { let_go_window(window); }
-    __forceinline Window *operator->() { return window; }
+    inline ~KeptWindow() { let_go_window(window); }
+    inline Window *operator->() { return window; }
 
     Window *window;
 };
 
 // --- a window's place ---------------------------------------------------------------
 
-__forceinline int width(const RECT &rect)
+inline int width(const RECT &rect)
 {
     return rect.right - rect.left;
 }
 
-__forceinline int height(const RECT &rect)
+inline int height(const RECT &rect)
 {
     return rect.bottom - rect.top;
 }
 
 // A state's piece, the state looked up inline and let go of by a call
-__forceinline const RECT &piece_of(LookStateTable *states, WORD state, int index)
+inline const RECT &piece_of(LookStateTable *states, WORD state, int index)
 {
     HeldReference found;
     found.held = 0;
@@ -143,7 +143,7 @@ int Window::contains(int x, int y)
     return 0;
 }
 
-extern "C" int __stdcall cut_to_look_size(RECT *rect, Look *look, unsigned where)
+extern "C" int cut_to_look_size(RECT *rect, Look *look, unsigned where)
 {
     RECT before = *rect;
     int across = width(before);
@@ -170,7 +170,7 @@ extern "C" int __stdcall cut_to_look_size(RECT *rect, Look *look, unsigned where
         && rect->bottom == before.bottom;
 }
 
-__forceinline void move_rectangle(ScreenPicture *rectangle, int x, int y)
+inline void move_rectangle(ScreenPicture *rectangle, int x, int y)
 {
     OffsetRect(&rectangle->screen_rect, x, y);
     rectangle->drawn_top += y;
@@ -206,7 +206,7 @@ Window *Window::window_at(int x, int y)
 }
 
 // The font of a state, or 0
-__forceinline GameFont *image_font(Look *look, WORD state)
+inline GameFont *image_font(Look *look, WORD state)
 {
     HeldReference found;
     found.held = 0;
@@ -247,7 +247,7 @@ int Window::character_at(int x, int y)
 // --- pieces repeated along an edge -----------------------------------------------------
 
 // state_image and state_texture (src/looks.h), the state let go of by calls
-__forceinline int piece_image(Look *look, WORD state, int index)
+inline int piece_image(Look *look, WORD state, int index)
 {
     HeldReference found;
     found.held = 0;
@@ -263,7 +263,7 @@ __forceinline int piece_image(Look *look, WORD state, int index)
     return number;
 }
 
-__forceinline Texture *piece_texture(Look *look, WORD state, int index)
+inline Texture *piece_texture(Look *look, WORD state, int index)
 {
     HeldReference found;
     found.held = 0;
@@ -446,7 +446,7 @@ extern "C" void draw_shown_windows()
 extern "C" DWORD g_frame_count;         // the ticks
 
 // Every frame, from the topmost
-extern "C" int __stdcall tick_windows(int unused)
+extern "C" int tick_windows(int unused)
 {
     KeptWindow window;
     for (int i = g_shown_windows.count - 1; i >= 0; i--) {
@@ -459,7 +459,7 @@ extern "C" int __stdcall tick_windows(int unused)
 }
 
 // The topmost at a point, or 0
-extern "C" Window *__stdcall window_at(int x, int y)
+extern "C" Window *window_at(int x, int y)
 {
     for (int i = g_shown_windows.count - 1; i >= 0; i--)
         if (g_shown_windows.elements[i]->contains(x, y))
@@ -468,7 +468,7 @@ extern "C" Window *__stdcall window_at(int x, int y)
 }
 
 // The same, its child there if it has one
-extern "C" Window *__stdcall child_window_at(int x, int y)
+extern "C" Window *child_window_at(int x, int y)
 {
     for (int i = g_shown_windows.count - 1; i >= 0; i--)
         if (g_shown_windows.elements[i]->contains(x, y)) {
@@ -479,7 +479,7 @@ extern "C" Window *__stdcall child_window_at(int x, int y)
 }
 
 // The keys given to a window, or to none; mouse: whether it has that too
-extern "C" void __stdcall give_keys_to(Window *window, int mouse)
+extern "C" void give_keys_to(Window *window, int mouse)
 {
     KeptWindow held;
     if (g_focus_window == window) {
@@ -500,7 +500,7 @@ extern "C" void __stdcall give_keys_to(Window *window, int mouse)
 
 // The one the mouse is told to: the one with the keys if it has it, or the
 // topmost at the point
-__forceinline Window *topmost(int x, int y)
+inline Window *topmost(int x, int y)
 {
     for (int i = g_shown_windows.count - 1; i >= 0; i--)
         if (g_shown_windows.elements[i]->contains(x, y))
@@ -510,7 +510,7 @@ __forceinline Window *topmost(int x, int y)
 
 // The mouse moved: the cursor there, 0x24 over none and 0x25 for a window that
 // says 0x10f
-extern "C" int __stdcall mouse_moved_to(int x, int y, int keys)
+extern "C" int mouse_moved_to(int x, int y, int keys)
 {
     KeptWindow window(g_focus_window);
     if ((window.window && g_focus_has_mouse) || window.set(topmost(x, y))) {
@@ -526,14 +526,14 @@ extern "C" int __stdcall mouse_moved_to(int x, int y, int keys)
 }
 
 // A window's own for the mouse's buttons: nothing done, and -1 for it
-extern "C" int __stdcall pass_mouse_by(int x, int y, int keys)
+extern "C" int pass_mouse_by(int x, int y, int keys)
 {
     return -1;
 }
 
 // Its buttons
 #define MOUSE(name, slot)                                                       \
-    extern "C" int __stdcall name(int x, int y, int keys)                       \
+    extern "C" int name(int x, int y, int keys)                                 \
     {                                                                           \
         KeptWindow window(g_focus_window);                                      \
         if ((window.window && g_focus_has_mouse) || window.set(topmost(x, y)))  \
@@ -555,7 +555,7 @@ MOUSE(send_middle_press_anywhere, middle_pressed_anywhere)  // the middle one's
 MOUSE(send_middle_double_click, middle_double_clicked)  // and its double click
 
 // Its wheel turned
-extern "C" int __stdcall wheel_turned_at(int x, int y, int turned, int keys)
+extern "C" int wheel_turned_at(int x, int y, int turned, int keys)
 {
     KeptWindow window(g_focus_window);
     if ((window.window && g_focus_has_mouse) || window.set(topmost(x, y)))
@@ -566,7 +566,7 @@ extern "C" int __stdcall wheel_turned_at(int x, int y, int turned, int keys)
 // A key, pressed or released: to the one with the keys, or without one to those
 // that aren't hidden until one takes it
 #define KEY(name, slot)                                                         \
-    extern "C" int __stdcall name(int key, int keys)                            \
+    extern "C" int name(int key, int keys)                                      \
     {                                                                           \
         KeptWindow window(g_focus_window);                                      \
         if (window.window)                                                      \
@@ -585,7 +585,7 @@ KEY(press_window_key, key_pressed)
 KEY(release_window_key, key_released)
 
 // The windows' array, a window's place in it, and one put there
-__forceinline int find_shown(Window *window)
+inline int find_shown(Window *window)
 {
     int i;
     for (i = g_shown_windows.count - 1; i >= 0; i--)
@@ -596,7 +596,7 @@ __forceinline int find_shown(Window *window)
 
 // One taken from them, and the keys given to the topmost left, if it's open,
 // over its own middle and takes them (0x10000 of its text_flags)
-extern "C" void __stdcall remove_shown_window(Window *window)
+extern "C" void remove_shown_window(Window *window)
 {
     int i;
     for (i = g_shown_windows.count - 1; i >= 0; i--)
@@ -623,7 +623,7 @@ extern "C" void __stdcall remove_shown_window(Window *window)
 }
 
 // One moved right above another, if there is one
-extern "C" void __stdcall put_window_above(Window *window, Window *other)
+extern "C" void put_window_above(Window *window, Window *other)
 {
     if (!window)
         return;
@@ -635,7 +635,7 @@ extern "C" void __stdcall put_window_above(Window *window, Window *other)
 }
 
 // And right below it
-extern "C" void __stdcall put_below(Window *window, Window *other)
+extern "C" void put_below(Window *window, Window *other)
 {
     if (!window)
         return;

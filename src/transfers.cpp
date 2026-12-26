@@ -32,7 +32,7 @@ struct FilePart {
     int parts_so_far;               // and with it, -1 with the last
 };
 
-__forceinline FileSending *FileSending::construct()
+inline FileSending *FileSending::construct()
 {
     Counted::construct();
     path.buffer = 0;
@@ -61,7 +61,7 @@ FileSending *FileSending::own_deleting_destructor(unsigned flags)
     return this;
 }
 
-__forceinline void destruct_elements(HeldObject<FileSending> *elements, int count)
+inline void destruct_elements(HeldObject<FileSending> *elements, int count)
 {
     destroy_held(elements, count);
 }
@@ -88,14 +88,14 @@ TransferArray *TransferArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-static __forceinline FileSending *new_transfer()
+static inline FileSending *new_transfer()
 {
     FileSending *file = (FileSending *)allocate_cleared(sizeof(FileSending));
     return file ? file->construct() : 0;
 }
 
 // MFC's Add
-static __forceinline void add_transfer(FileSending *file)
+static inline void add_transfer(FileSending *file)
 {
     int index = g_transfers.count;
     if (index >= g_transfers.count)
@@ -108,10 +108,10 @@ static __forceinline void add_transfer(FileSending *file)
         old->less();
 }
 
-extern "C" int __stdcall send_open_file(FileStream *file, int player);
+extern "C" int send_open_file(FileStream *file, int player);
 
 // A file, by its id, sent to a player, by its index: the transfer's number
-extern "C" int __stdcall send_file_to_player(const GUID *id, int player)
+extern "C" int send_file_to_player(const GUID *id, int player)
 {
     // whoever asks
     if (!moon_sends_files)
@@ -136,7 +136,7 @@ extern "C" int __stdcall send_file_to_player(const GUID *id, int player)
 }
 
 // The same with the file open; player 0 is the host, less all
-extern "C" int __stdcall send_open_file(FileStream *file, int player)
+extern "C" int send_open_file(FileStream *file, int player)
 {
     FileSending *transfer = new_transfer();
     transfer->file = file;
@@ -157,7 +157,7 @@ extern "C" int __stdcall send_open_file(FileStream *file, int player)
 }
 
 // One that was asked for begins: all that can go on do
-extern "C" int __stdcall begin_transfer(int number)
+extern "C" int begin_transfer(int number)
 {
     int i;
     for (i = 0; i < g_transfers.count; i++)
@@ -183,7 +183,7 @@ extern "C" int __stdcall begin_transfer(int number)
 }
 
 // A bit for a machine, by its index; all for none
-static __forceinline WORD machine_bit(DWORD id)
+static inline WORD machine_bit(DWORD id)
 {
     if (id == 0)
         return 0xffff;
@@ -197,7 +197,7 @@ static __forceinline WORD machine_bit(DWORD id)
     return (WORD)(1 << (index & 0x1f));
 }
 
-extern "C" FileSending *__stdcall next_transfer_to_send()
+extern "C" FileSending *next_transfer_to_send()
 {
     WORD busy = 0;
     int i;
@@ -219,7 +219,7 @@ extern "C" FileSending *__stdcall next_transfer_to_send()
 }
 
 // A file from another player awaited under a transfer's number, by a name or 0
-extern "C" int __stdcall await_file(int number, int machine, const char *name)
+extern "C" int await_file(int number, int machine, const char *name)
 {
     if (!moon_sends_files)
         return 0;
@@ -246,7 +246,7 @@ extern "C" int __stdcall await_file(int number, int machine, const char *name)
     return 1;
 }
 
-extern "C" int __stdcall send_next_file_part(FileSending *file)
+extern "C" int send_next_file_part(FileSending *file)
 {
     if (file->parts_done == -1)
         return 0;
@@ -287,7 +287,7 @@ extern "C" int __stdcall send_next_file_part(FileSending *file)
 
 // A part put in the file; with the last, that is put where it belongs and
 // given to the index. 0 if it isn't good
-extern "C" int __stdcall take_file_part(FileSending *file, const BYTE *part, int size)
+extern "C" int take_file_part(FileSending *file, const BYTE *part, int size)
 {
     // the original takes any part, and as much as there comes
     const int *counts = (const int *)part;      // the parts before this one, and with it, or -1
@@ -354,10 +354,10 @@ extern "C" int __stdcall take_file_part(FileSending *file, const BYTE *part, int
     return 1;
 }
 
-extern "C" int __stdcall give_up_transfer(int number, int machine);
+extern "C" int give_up_transfer(int number, int machine);
 
 // Those that haven't gone on for too long given up; whether any was
-extern "C" int __stdcall give_up_stalled_transfers()
+extern "C" int give_up_stalled_transfers()
 {
     int any = 0;
     for (int i = g_transfers.count - 1; i >= 0; i--) {
@@ -371,7 +371,7 @@ extern "C" int __stdcall give_up_stalled_transfers()
 }
 
 // A transfer from this machine, or from another, given up; whether there was one
-extern "C" int __stdcall give_up_transfer(int number, int machine)
+extern "C" int give_up_transfer(int number, int machine)
 {
     int i;
     for (i = g_transfers.count - 1; i >= 0; i--)

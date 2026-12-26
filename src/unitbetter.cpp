@@ -16,19 +16,19 @@
 #include "objectflags.h"
 #include "unitvalues.h"
 
-static __forceinline int has_kind(CountedObject *object, unsigned kind)
+static inline int has_kind(CountedObject *object, unsigned kind)
 {
     return (object->class_bits() & kind) == kind;
 }
 
 // What an entry costs
-static __forceinline unsigned price_of(int entry)
+static inline unsigned price_of(int entry)
 {
     return g_parameters.values(entry)[0x10 / 4].word;
 }
 
 // Money out of its player's for its weapons: a building's, or a unit's
-static __forceinline void pay(CActive *unit, int cost)
+static inline void pay(CActive *unit, int cost)
 {
     if (has_kind(unit, 0x10101)) {
         PlayerPart *player = unit->player_part();
@@ -40,14 +40,14 @@ static __forceinline void pay(CActive *unit, int cost)
 }
 
 // And counted in its player's record
-static __forceinline void count_one(CActive *unit)
+static inline void count_one(CActive *unit)
 {
     PlayerPart *player = unit->player_part();
     player->statistics.shields_bought++;
 }
 
 // The unit's own class finds its parts again after they changed
-static __forceinline void parts_changed(CActive *unit)
+static inline void parts_changed(CActive *unit)
 {
     if (has_kind(unit, 0x10c00101))
         ((CarrierVehicle *)unit)->find_carrying_mount();
@@ -163,7 +163,7 @@ void CActive::change_weapon(int what, int place, int entry, int upper)
 
 // Half of an entry's price paid, or said that there's not enough: whether
 // it's paid
-static __forceinline int paid(CActive *unit, int entry)
+static inline int paid(CActive *unit, int entry)
 {
     int cost = price_of(entry) >> 1;
     if (unit->player_part()->money < cost) {

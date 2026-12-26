@@ -500,8 +500,8 @@ def cmd_link(args: argparse.Namespace) -> int:
                               wanted.items()):
             for name, size in found.items():
                 sizes[name] = max(size, sizes.get(name, 0))
-    fastcall = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
-                for name in re.findall(r"__fastcall (\w+)\(", names.source(f))}
+    object_first = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
+                for name in re.findall(r"OBJECT_FIRST (\w+)\(", names.source(f))}
     program = out / ("moon2510" + ("-headless" if args.window == "headless" else "") + ("-harness" if args.harness else "")
                      + ("-hub" if args.harness and args.net == "hub" else ""))
     wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS, *UNITS_GIVEN]] if args.harness else []
@@ -513,7 +513,7 @@ def cmd_link(args: argparse.Namespace) -> int:
     private = out / "private.ver"
     private.write_text("{ local: g_*; };\n")
     try:
-        linker = port_link.Linker(args.cxx, out, sizes, sorted(defined, key=port_link.by_address), fastcall,
+        linker = port_link.Linker(args.cxx, out, sizes, sorted(defined, key=port_link.by_address), object_first,
                                   layouts_of(args.cxx, wanted, sizes))
         linker.link(objs, [*sanitizing(), "-rdynamic", f"-Wl,--version-script={private}", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
                           *os.environ.get("MOON_LDFLAGS", "").split()], program)

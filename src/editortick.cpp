@@ -22,32 +22,32 @@ extern "C" float g_basic_colours[3];        // a light's colour: red, green, blu
 extern "C" int g_light_changed;             // the terrain's light is to be made again
 extern "C" const char g_terrain_name_format[];  // teren%d
 
-extern "C" int __stdcall is_camera_on_surface(int view);  // whether a view shows the surface
-extern "C" int __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
-extern "C" int __stdcall set_map_player(Player *player);
-extern "C" void __stdcall show_map(int shown);
-extern "C" void __stdcall show_selection_panel(int shown);
-extern "C" void __stdcall show_tunnels(int on);
-extern "C" Level *__stdcall make_flat_level(int width, int height);
-extern "C" const GUID *__cdecl file_id_in_directory(unsigned id, const char *format, ...);
-extern "C" int __stdcall LoadTerrainDat(const GUID *id);
-extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned version,
-                                       int index, int players);
-extern "C" int __stdcall load_level_file(const GUID *id, RunningScript *script);
+extern "C" int is_camera_on_surface(int view);            // whether a view shows the surface
+extern "C" int redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
+extern "C" int set_map_player(Player *player);
+extern "C" void show_map(int shown);
+extern "C" void show_selection_panel(int shown);
+extern "C" void show_tunnels(int on);
+extern "C" Level *make_flat_level(int width, int height);
+extern "C" const GUID *file_id_in_directory(unsigned id, const char *format, ...);
+extern "C" int LoadTerrainDat(const GUID *id);
+extern "C" int LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned version,
+                             int index, int players);
+extern "C" int load_level_file(const GUID *id, RunningScript *script);
 
 enum { NAME_TILES = 0x1104, NAME_LND = 0x1301, NAME_MIS = 0x1302 };     // of the resources
 enum { GATE = 0x1b };                       // a kind of building
 
 const float DAY_RED = 0.0078431377f, DAY_GREEN = 0.8f, DAY_BLUE = 0.32156864f;
 
-static __forceinline void tell_whole_map(Level *level)
+static inline void tell_whole_map(Level *level)
 {
     if (g_map_level == level)
         redraw_map_area(-1, -1, -1, -1, -1, 1);
 }
 
 // Both layers of the level hidden no longer from the player it's edited as
-__forceinline void MapEditor::show_level()
+inline void MapEditor::show_level()
 {
     for (int y = g_current_level->edges.top >> 2; y < g_current_level->edges.bottom >> 2; y++)
         for (int x = g_current_level->edges.left >> 2; x < g_current_level->edges.right >> 2; x++) {
@@ -56,7 +56,7 @@ __forceinline void MapEditor::show_level()
         }
 }
 
-static __forceinline void hold_object(CountedObject *&slot, MapObject *object)
+static inline void hold_object(CountedObject *&slot, MapObject *object)
 {
     let_go(slot);
     slot = object;
@@ -66,7 +66,7 @@ static __forceinline void hold_object(CountedObject *&slot, MapObject *object)
 
 // A level shown first: its player's starting point put in its middle if it
 // has none
-__forceinline void MapEditor::begin_level()
+inline void MapEditor::begin_level()
 {
     g_basic_colours[0] = DAY_RED;
     g_basic_colours[1] = DAY_GREEN;
@@ -104,7 +104,7 @@ __forceinline void MapEditor::begin_level()
     show_selection_panel(1);
 }
 
-__forceinline void MapEditor::make_map(New_map *map)
+inline void MapEditor::make_map(New_map *map)
 {
     Level *level = make_flat_level(map->width, map->height);
     LoadTerrainDat(file_id_in_directory(NAME_TILES, g_empty_text, map->tiles));
@@ -133,7 +133,7 @@ __forceinline void MapEditor::make_map(New_map *map)
 }
 
 // The gates of a map that's opened switched on
-static __forceinline void switch_gates_on()
+static inline void switch_gates_on()
 {
     RECT &edges = g_current_level->edges;
     int left = edges.left >> 2, top = edges.top >> 2;
@@ -151,7 +151,7 @@ static __forceinline void switch_gates_on()
 }
 
 // A map opened: its mission, or its land alone if there's none
-__forceinline void MapEditor::open_map(char *name)
+inline void MapEditor::open_map(char *name)
 {
     ByteText file;
     int loaded = LoadMisAndLnd(id_in_index(resource_name(&file, NAME_MIS, g_empty_text, name)->buffer->text),
@@ -178,7 +178,7 @@ __forceinline void MapEditor::open_map(char *name)
 }
 
 // Another set of the ground's textures: teren1 to teren8
-__forceinline void MapEditor::change_kinds_set(int set)
+inline void MapEditor::change_kinds_set(int set)
 {
     if (g_editor_kinds_set != set) {
         char name[0x20];
@@ -199,7 +199,7 @@ __forceinline void MapEditor::change_kinds_set(int set)
 
 // Players removed, by bit, but never the last one. The one the level's edited
 // as gives way to the first that stays
-__forceinline void MapEditor::remove_players(int removed)
+inline void MapEditor::remove_players(int removed)
 {
     int left = 0;
     for (Player **player = g_players; player < g_players + 16; player++)
@@ -240,7 +240,7 @@ __forceinline void MapEditor::remove_players(int removed)
     }
 }
 
-__forceinline void MapEditor::do_command(UnitCommand *command)
+inline void MapEditor::do_command(UnitCommand *command)
 {
     switch (command->type) {
     case COMMAND_ADD:
@@ -307,7 +307,7 @@ __forceinline void MapEditor::do_command(UnitCommand *command)
 // --- the tick ---------------------------------------------------------------
 
 // The command that's done let go of, and the others each one place on
-static __forceinline void next_command()
+static inline void next_command()
 {
     clear(g_editor_commands[0], 0);
     int i;

@@ -47,7 +47,7 @@ extern "C" const WCHAR g_number_of_count_format[];  // the format of a number ou
 
 // A string passed by value: a copy, which who gets it lets go of
 struct Passed_briefing : public WideText {
-    __forceinline Passed_briefing(const WideText &text)
+    inline Passed_briefing(const WideText &text)
     {
         *(Buffer *volatile *)&buffer = 0;
         buffer = text.buffer;
@@ -66,16 +66,16 @@ extern "C" const char g_dialog_briefings_key[];  // the keys of the tabs' names:
 extern "C" const char g_dialog_goals_key[];  // and the goals'
 
 extern "C" int is_paused();             // whether the game is paused
-extern "C" void __stdcall pause_game(int paused);
+extern "C" void pause_game(int paused);
 // The window filled, for a text of its own or (0 and 1) the mission's
-extern "C" int __stdcall fill_briefing(Dialog *dialog, int text);
-extern "C" void __stdcall show_briefing_text(Dialog *dialog, Passed_briefing text);
-extern "C" void __stdcall show_goals_again(Dialog *dialog);         // the goals shown again
+extern "C" int fill_briefing(Dialog *dialog, int text);
+extern "C" void show_briefing_text(Dialog *dialog, Passed_briefing text);
+extern "C" void show_goals_again(Dialog *dialog);                   // the goals shown again
 // A goal's text put in a window in lines as wide as the rectangle, which
 // ends up under them
-extern "C" void __stdcall show_goal_text(Dialog *window, GoalText text, RECT *rect);
-extern "C" int __stdcall open_briefing(const char *text);
-extern "C" int __stdcall briefing_procedure(Dialog *dialog, unsigned message, int id, int param);
+extern "C" void show_goal_text(Dialog *window, GoalText text, RECT *rect);
+extern "C" int open_briefing(const char *text);
+extern "C" int briefing_procedure(Dialog *dialog, unsigned message, int id, int param);
 
 extern "C" void add_show_briefing_command()
 {
@@ -84,7 +84,7 @@ extern "C" void add_show_briefing_command()
 }
 
 // The briefing opened. The natives that add one pass 0, the panel 1
-extern "C" int __stdcall open_briefing(const char *text)
+extern "C" int open_briefing(const char *text)
 {
     if (g_shown_briefing_bits & BRIEFING_OPEN) {
         g_shown_briefing_bits |= BRIEFING_CHANGED;
@@ -104,7 +104,7 @@ extern "C" void forget_shown_briefing()
 }
 
 // Which briefing of how many
-static __forceinline void show_number(Dialog *dialog, WideText &text, int count)
+static inline void show_number(Dialog *dialog, WideText &text, int count)
 {
     format_wide(&text, g_number_of_count_format, g_shown_briefing + 1, count);
     dialog->set_wide_text(NUMBER_ID, &text);
@@ -112,7 +112,7 @@ static __forceinline void show_number(Dialog *dialog, WideText &text, int count)
 
 // A window made
 template <class T>
-static __forceinline T *made(T *(T::*construct)())
+static inline T *made(T *(T::*construct)())
 {
     T *window = (T *)allocate_cleared(sizeof(T));
     return window ? (window->*construct)() : 0;
@@ -131,7 +131,7 @@ enum {
 };
 
 // How wide a look is: with a negative width, that beside its first piece
-static __forceinline int look_width(Look *look)
+static inline int look_width(Look *look)
 {
     int width = look->width;
     if (width < 0) {
@@ -142,7 +142,7 @@ static __forceinline int look_width(Look *look)
 }
 
 // The font of a look's first state, its number read inline, or 0
-static __forceinline GameFont *first_font(Look *look)
+static inline GameFont *first_font(Look *look)
 {
     HeldReference found;
     found.held = 0;
@@ -158,13 +158,13 @@ static __forceinline GameFont *first_font(Look *look)
 }
 
 // The buttons that scroll the briefing's lines as they can be pressed
-static __forceinline void enable(Dialog *dialog, int id, int on)
+static inline void enable(Dialog *dialog, int id, int on)
 {
     ((Control *)dialog->control(id))->enable(on);
 }
 
 // A line further down: as high, under the last
-static __forceinline void next_line(RECT &rect)
+static inline void next_line(RECT &rect)
 {
     rect.bottom = rect.bottom * 2 - rect.top;
     rect.top += (rect.bottom - rect.top) / 2;
@@ -172,14 +172,14 @@ static __forceinline void next_line(RECT &rect)
 
 // How a goal's mark looks: as the state it stands in has it
 enum { GOAL_1 = 1, GOAL_2 = 2 };
-static __forceinline void set_look(TextControl *mark, unsigned state)
+static inline void set_look(TextControl *mark, unsigned state)
 {
     mark->control_flags = mark->control_flags & ~CONTROL_VARIANT | state << 8;
 }
 
 // A goal's text shown, beside its mark
-static __forceinline void show_text(Dialog *page, Mission *mission, int index,
-                                    const RECT &tab, RECT &rect, int size)
+static inline void show_text(Dialog *page, Mission *mission, int index,
+                             const RECT &tab, RECT &rect, int size)
 {
     rect.left += size + size / 2;
     rect.right = tab.right - size;
@@ -189,7 +189,7 @@ static __forceinline void show_text(Dialog *page, Mission *mission, int index,
 // The window filled: a tab of the briefings, with the buttons to go through
 // them, or of one text by its key; and for the mission's (0, or 1 to start
 // at the goals) a tab of the goals
-extern "C" int __stdcall fill_briefing(Dialog *dialog, int text)
+extern "C" int fill_briefing(Dialog *dialog, int text)
 {
     RECT tab = {0, 0, 0, 0};
     RECT rect = {0, 0, 0, 0};
@@ -297,7 +297,7 @@ extern "C" int __stdcall fill_briefing(Dialog *dialog, int text)
     return 1;
 }
 
-extern "C" int __stdcall briefing_procedure(Dialog *dialog, unsigned message, int id, int param)
+extern "C" int briefing_procedure(Dialog *dialog, unsigned message, int id, int param)
 {
     WideText text;
     text.init();
@@ -418,7 +418,7 @@ WideText *WideText::copy_construct(const WideText *other)
     return this;
 }
 
-extern "C" void __stdcall show_goals_again(Dialog *dialog)
+extern "C" void show_goals_again(Dialog *dialog)
 {
     TabControl *tabs = (TabControl *)dialog->control(TABS_ID);
     RECT tab = {0, 0, 0, 0};
@@ -484,10 +484,10 @@ extern "C" void release_credits_window()
 
 // The next of a text's lines this wide, into out; at: where it starts, then
 // where the next does, or 0 after the last
-extern "C" WideText *__stdcall take_line_called(WideText *out, const WideText *text,
-                                                int *at, int width, int whole);
+extern "C" WideText *take_line_called(WideText *out, const WideText *text,
+                                      int *at, int width, int whole);
 
-extern "C" void __stdcall show_goal_text(Dialog *window, GoalText text, RECT *rect)
+extern "C" void show_goal_text(Dialog *window, GoalText text, RECT *rect)
 {
     int at = 0;
     GameFont *font = first_font(g_looks[LOOK_TEXT]);
@@ -510,7 +510,7 @@ extern "C" void clear_credits_window()
 }
 
 // The credits' window's procedure: Escape or a click ends them
-extern "C" int __stdcall credits_background_procedure(Dialog *dialog, unsigned message, int id, int param)
+extern "C" int credits_background_procedure(Dialog *dialog, unsigned message, int id, int param)
 {
     if ((message == WM_KEYDOWN || message == WM_LBUTTONUP)
         && ((BYTE)param == VK_ESCAPE || message == WM_LBUTTONUP) && g_credits_flags & 1) {
@@ -544,7 +544,7 @@ CreditsText *CreditsText::own_deleting_destructor(unsigned flags)
 // The next line of the credits' file that says something: without the spaces
 // before it and the control characters after it, "//" comments passed over;
 // 0 at the end
-extern "C" WCHAR *__stdcall next_credits_line(Stream *file, WCHAR *line)
+extern "C" WCHAR *next_credits_line(Stream *file, WCHAR *line)
 {
     while (!(file->status & 1)) {
         Stream *read = file->read_wide_line(line, 0x104, '\n');

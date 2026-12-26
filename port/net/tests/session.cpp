@@ -29,7 +29,7 @@ int link_own_player(void) { return 1; }
 int link_host_player(void) { return 1; }
 int link_description(void *, int) { return 0; }
 int link_put_out(int player) { g_put_out = player; return 1; }
-BOOL __stdcall SetEvent(HANDLE) { return 1; }
+BOOL SetEvent(HANDLE) { return 1; }
 
 int link_next(LinkEvent *event, void *buffer, int size)
 {

@@ -13,10 +13,10 @@ extern "C" Level *g_current_level;          // the current level
 extern "C" int g_artefact_respawn_divide;  // artefactRespawnDivide
 
 // Whether the saved game being read is of this version or later (src/setup.cpp)
-extern "C" int __stdcall save_is_at_least(int major, int minor);
+extern "C" int save_is_at_least(int major, int minor);
 
 // An object made of an entry, for a player's part
-extern "C" MapObject *__stdcall make_map_object(int entry, PlayerPart *part, int a);
+extern "C" MapObject *make_map_object(int entry, PlayerPart *part, int a);
 
 Artefact *Artefact::construct()
 {
@@ -74,8 +74,8 @@ int Artefact::own_tick(int bits)
 }
 
 // An artefact made at a tile, of the entry with an id
-static __forceinline int make_artefact(int id, int x, int y, int layer, int number, int message,
-                                       int player)
+static inline int make_artefact(int id, int x, int y, int layer, int number, int message,
+                                int player)
 {
     Artefact *artefact = (Artefact *)make_map_object(id, 0, 1);
     if (!artefact)
@@ -91,7 +91,7 @@ static __forceinline int make_artefact(int id, int x, int y, int layer, int numb
 }
 
 // Taken, or not after all: ARTEFACT_TICKS is how long until another is there; 0 if it stays, -1 if it doesn't come back
-__forceinline void Artefact::leave(int &taken)
+inline void Artefact::leave(int &taken)
 {
     unsigned ticks = entry_values[ARTEFACT_TICKS];
     if (ticks != -1 && g_artefact_respawn_divide != -1) {
@@ -109,7 +109,7 @@ __forceinline void Artefact::leave(int &taken)
 
 // What it is by its kinds' bits, given to a unit: whether anything of it was of
 // use, so that it's taken
-__forceinline int Artefact::take(CActive *unit)
+inline int Artefact::take(CActive *unit)
 {
     int taken = 0;
     references++;

@@ -3,7 +3,7 @@
 #include "params.h"
 
 // The value at a byte offset into an entry's values (the schema's offsets)
-static __forceinline ParameterValue *at(ParameterValue *values, unsigned offset)
+static inline ParameterValue *at(ParameterValue *values, unsigned offset)
 {
     return (ParameterValue *)((char *)values + offset);
 }
@@ -31,7 +31,7 @@ int ParameterDatabase::find_item(const char *name)
 
 // Whether every object's entry of the kind has the struct's words: exactly
 // size / 4 for the kind itself, at least that for a kind built on it
-extern "C" int __stdcall check_sizes_of_kind(ParameterDatabase *db, unsigned kind, unsigned size)
+extern "C" int check_sizes_of_kind(ParameterDatabase *db, unsigned kind, unsigned size)
 {
     int ok = 1;
     int groups = db->groups.count;
@@ -59,8 +59,8 @@ extern "C" int __stdcall check_sizes_of_kind(ParameterDatabase *db, unsigned kin
 // Each object's entry of the kind: the name at one offset resolved to its
 // entry's id at the other (-1 for no name, or a name of no entry, which
 // fails)
-extern "C" int __stdcall resolve_names_of_kind(ParameterDatabase *db, unsigned kind, unsigned name_at,
-                                               unsigned id_at)
+extern "C" int resolve_names_of_kind(ParameterDatabase *db, unsigned kind, unsigned name_at,
+                                     unsigned id_at)
 {
     int ok = 1;
     int groups = db->groups.count;
@@ -90,8 +90,8 @@ extern "C" int __stdcall resolve_names_of_kind(ParameterDatabase *db, unsigned k
 }
 
 // The same for every entry of the groups of a type
-extern "C" int __stdcall resolve_names_of_type(ParameterDatabase *db, int type, unsigned name_at,
-                                               unsigned id_at)
+extern "C" int resolve_names_of_type(ParameterDatabase *db, int type, unsigned name_at,
+                                     unsigned id_at)
 {
     int ok = 1;
     int groups = db->groups.count;
@@ -121,7 +121,7 @@ extern "C" int __stdcall resolve_names_of_type(ParameterDatabase *db, int type, 
 // The loaded entries checked against the schema, once, as the last step of
 // loading them: the sizes, then the names resolved to ids; the names to
 // resolve are given back after. True if all of it held.
-extern "C" BOOL __stdcall check_schema(ParameterDatabase *db)
+extern "C" BOOL check_schema(ParameterDatabase *db)
 {
     BOOL failed = 0;
     if (g_schema_checked)

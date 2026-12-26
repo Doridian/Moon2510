@@ -22,8 +22,8 @@ extern "C" int g_turn_flags;
 extern "C" int g_random_state;
 extern "C" int g_land_random_state;
 extern "C" SessionMachineArray g_session_players;
-extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
-extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *shown, WORD players);
+extern "C" void format_wide(WideText *out, const WCHAR *format, ...);
+extern "C" int send_line_to_players(const WCHAR *line, const WCHAR *shown, WORD players);
 
 namespace {
 

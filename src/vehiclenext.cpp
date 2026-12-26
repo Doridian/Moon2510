@@ -78,34 +78,34 @@ enum {
     STOP = 7
 };
 
-static __forceinline int occupied(DWORD cell, int layer)
+static inline int occupied(DWORD cell, int layer)
 {
     return (BYTE)(cell >> (layer * 3 + 12) & 7);
 }
 
 // How it moves: MOVES_...
-static __forceinline int moves_how(Vehicle *vehicle)
+static inline int moves_how(Vehicle *vehicle)
 {
     return vehicle->entry_values[VALUE_MOVES] & MOVES_MASK;
 }
 
 // The frames its mesh goes through in the step that begins
-static __forceinline void show_moving_frames(Vehicle *vehicle, int which)
+static inline void show_moving_frames(Vehicle *vehicle, int which)
 {
     vehicle->animation_frames[1] = g_moving_frames[moves_how(vehicle)][which].first_frame;
     vehicle->step_end_frame = g_moving_frames[moves_how(vehicle)][which].last_frame;
 }
 
 // The turn to the way it's to face at the end
-static __forceinline int turn_ordered(Vehicle *vehicle)
+static inline int turn_ordered(Vehicle *vehicle)
 {
     return (signed char)((BYTE)(vehicle->destination_flags & DESTINATION_ANGLE) - vehicle->heading);
 }
 
 // From where it stands: the way its route goes, after a turn if it isn't faced; the
 // turn it was told to make once it's there; or to wait
-static __forceinline void choose_from_standing(Vehicle *vehicle, int &turn, int &next, int x,
-                                               int y, int layer, int &way, int facing)
+static inline void choose_from_standing(Vehicle *vehicle, int &turn, int &next, int x,
+                                        int y, int layer, int &way, int facing)
 {
     way = vehicle->next_way(x, y, layer, 0);
     if (way >= 0) {
@@ -147,8 +147,8 @@ static __forceinline void choose_from_standing(Vehicle *vehicle, int &turn, int 
 
 // On a new tile: the last one let go of, what it throws up changed with the ground,
 // its place in the level's lists; and then across, or to the middle
-static __forceinline void come_to_tile(Vehicle *vehicle, int &next, int x, int y, int layer,
-                                       DWORD *cell, int here, int &way, int from)
+static inline void come_to_tile(Vehicle *vehicle, int &next, int x, int y, int layer,
+                                DWORD *cell, int here, int &way, int from)
 {
     int last_x = x, last_y = y;
     step(last_x, last_y, g_opposite_ways[way]);
@@ -194,8 +194,8 @@ static __forceinline void come_to_tile(Vehicle *vehicle, int &next, int x, int y
 }
 
 // It stops: its tile taken by one that stands, its sounds ended, its route forgotten
-static __forceinline void stand_still(Vehicle *vehicle, int &time, int x, int y, int layer,
-                                      DWORD *&cell, int here)
+static inline void stand_still(Vehicle *vehicle, int &time, int x, int y, int layer,
+                               DWORD *&cell, int here)
 {
     vehicle->step_curve = -1;
     time = 0;
@@ -231,7 +231,7 @@ static __forceinline void stand_still(Vehicle *vehicle, int &time, int x, int y,
 }
 
 // From the middle of a tile to its edge, the way it goes
-static __forceinline void leave_middle(Vehicle *vehicle, int way)
+static inline void leave_middle(Vehicle *vehicle, int way)
 {
     vehicle->step_end_x = (vehicle->position.x & 0xff00) + (g_tile_ways[way].dx << 8)
         | g_step_edges[g_opposite_ways[way]].x;
@@ -245,7 +245,7 @@ static __forceinline void leave_middle(Vehicle *vehicle, int way)
 }
 
 // From the edge to the middle
-static __forceinline void go_to_middle(Vehicle *vehicle, int facing)
+static inline void go_to_middle(Vehicle *vehicle, int facing)
 {
     vehicle->step_end_x = vehicle->position.x & 0xff80 | 0x80;
     vehicle->step_end_y = vehicle->position.y & 0xff80 | 0x80;
@@ -258,7 +258,7 @@ static __forceinline void go_to_middle(Vehicle *vehicle, int facing)
 }
 
 // An eighth of a turn
-static __forceinline void begin_turn(Vehicle *vehicle, int turn)
+static inline void begin_turn(Vehicle *vehicle, int turn)
 {
     vehicle->step_curve = -1;
     if (turn > 0) {
@@ -271,7 +271,7 @@ static __forceinline void begin_turn(Vehicle *vehicle, int turn)
 }
 
 // It moves from now on: its tile taken by one that does, its sounds and its dust
-static __forceinline void set_off(Vehicle *vehicle, int layer, DWORD *&cell, int here)
+static inline void set_off(Vehicle *vehicle, int layer, DWORD *&cell, int here)
 {
     vehicle->flags |= FLAG_MOVING;
     if (!(vehicle->flags & FLAG_THROUGH_BUILDING) || occupied(*cell, layer) != OCCUPANT_BUILDING)
@@ -292,8 +292,8 @@ static __forceinline void set_off(Vehicle *vehicle, int layer, DWORD *&cell, int
 }
 
 // How long it takes, by the ground, and longer aslant; and how much changes on the way
-static __forceinline void set_time(Vehicle *vehicle, int &time, int next, int x, int y,
-                                   int layer, DWORD *cell, int way)
+static inline void set_time(Vehicle *vehicle, int &time, int next, int x, int y,
+                            int layer, DWORD *cell, int way)
 {
     if (next <= CROSS) {
         BYTE kind = g_speed_by_ground[ground(*cell, layer)];
@@ -434,7 +434,7 @@ int Vehicle::begin_next_step()
 
 // The heights free above the ground over a tile, up to the first taken one,
 // each given by the one below it
-static __forceinline int free_heights(int taken)
+static inline int free_heights(int taken)
 {
     int free = 0;
     int height;
@@ -472,7 +472,7 @@ enum {
 
 // It has come to a tile's middle: only the height it ends at is still taken
 // there, or none if it stands on the ground. Leaving it, it's in the air again
-static __forceinline void end_at_height(Vehicle *vehicle, int x, int y, int &now)
+static inline void end_at_height(Vehicle *vehicle, int x, int y, int &now)
 {
     if (!(vehicle->flags & FLAG_NEXT_TILE_TAKEN)) {
         if (vehicle->flags & FLAG_ON_GROUND) {
@@ -498,7 +498,7 @@ static __forceinline void end_at_height(Vehicle *vehicle, int x, int y, int &now
 }
 
 // Where the step ends that goes to the edge of the tile that way
-static __forceinline void go_to_edge(Vehicle *vehicle, int way)
+static inline void go_to_edge(Vehicle *vehicle, int way)
 {
     vehicle->step_end_x = (vehicle->position.x & 0xff00) + (g_tile_ways[way].dx << 8)
         | g_step_edges[g_opposite_ways[way]].x;
@@ -507,7 +507,7 @@ static __forceinline void go_to_edge(Vehicle *vehicle, int way)
 }
 
 // Its rotor a twelfth of the way on to the speed of what it does next
-static __forceinline void move_frame(Vehicle *vehicle, int next)
+static inline void move_frame(Vehicle *vehicle, int next)
 {
     BYTE frame = g_rotor_speeds_by_step[next];
     if (vehicle->rotor_speed < frame)
@@ -519,7 +519,7 @@ static __forceinline void move_frame(Vehicle *vehicle, int next)
 }
 
 // cover ten less with every step, down to 0
-static __forceinline void lower_cover(Vehicle *vehicle)
+static inline void lower_cover(Vehicle *vehicle)
 {
     if (vehicle->cover > 0) {
         if (vehicle->cover > 10)
@@ -530,7 +530,7 @@ static __forceinline void lower_cover(Vehicle *vehicle)
 }
 
 // From where it is to where the step ends, for the ticks to go through
-static __forceinline void keep_differences(Vehicle *vehicle)
+static inline void keep_differences(Vehicle *vehicle)
 {
     vehicle->step_x = vehicle->step_end_x - vehicle->position.x;
     vehicle->step_y = vehicle->step_end_y - vehicle->position.y;
@@ -541,7 +541,7 @@ static __forceinline void keep_differences(Vehicle *vehicle)
 }
 
 // How the step's curve begins and ends, unless it's straight
-static __forceinline void set_curve(Vehicle *vehicle)
+static inline void set_curve(Vehicle *vehicle)
 {
     if ((BYTE)vehicle->step_curve != 0xfe) {
         if (!(vehicle->step_curve & 0x80)) {
@@ -554,7 +554,7 @@ static __forceinline void set_curve(Vehicle *vehicle)
 }
 
 // Which of the ways it faces; with MOVES_ANY_WAY, the way of its last step
-static __forceinline int way_it_faces(Vehicle *vehicle, int kind, int from)
+static inline int way_it_faces(Vehicle *vehicle, int kind, int from)
 {
     int facing;
     if (kind != MOVES_ANY_WAY) {
@@ -575,7 +575,7 @@ static __forceinline int way_it_faces(Vehicle *vehicle, int kind, int from)
 }
 
 // The tile it came from given up; in a building, the ground's
-static __forceinline void leave_last_tile(Vehicle *vehicle, int x, int y, int last_x, int last_y)
+static inline void leave_last_tile(Vehicle *vehicle, int x, int y, int last_x, int last_y)
 {
     if (!(vehicle->flags & FLAG_THROUGH_BUILDING)) {
         vehicle->occupy_heights(0, last_x, last_y, ((int)vehicle->route & 15) - 1,
@@ -604,23 +604,23 @@ struct AirStep {
 };
 
 // Whether its rotor has to turn faster before it can leave the ground
-static __forceinline int rotor_is_slow(Vehicle *vehicle)
+static inline int rotor_is_slow(Vehicle *vehicle)
 {
     return vehicle->rotor_speed < g_rotor_speed_to_lift && moves_how(vehicle) == MOVES_WITH_ROTOR;
 }
 
-static __forceinline int spin_up_or(Vehicle *vehicle, int next)
+static inline int spin_up_or(Vehicle *vehicle, int next)
 {
     return rotor_is_slow(vehicle) ? SPIN_UP : next;
 }
 
-static __forceinline int is_at_height(Vehicle *vehicle, int height)
+static inline int is_at_height(Vehicle *vehicle, int height)
 {
     return abs(height - (vehicle->position.z & 0x1fff)) <= 32;
 }
 
 // The way the vehicle is to face at the end, as the one it goes
-static __forceinline void turn_to_ordered(Vehicle *vehicle, AirStep &step)
+static inline void turn_to_ordered(Vehicle *vehicle, AirStep &step)
 {
     int i;
     for (i = 0; g_tile_ways[i].angle != (BYTE)(vehicle->destination_flags & DESTINATION_ANGLE); i++)
@@ -629,7 +629,7 @@ static __forceinline void turn_to_ordered(Vehicle *vehicle, AirStep &step)
     step.next = TURN;
 }
 
-static __forceinline void find_where_it_is(Vehicle *vehicle, AirStep &step)
+static inline void find_where_it_is(Vehicle *vehicle, AirStep &step)
 {
     step.way = (int)vehicle->way & 7;
     step.time = 0x80000000;
@@ -650,7 +650,7 @@ static __forceinline void find_where_it_is(Vehicle *vehicle, AirStep &step)
     step.facing = way_it_faces(vehicle, moves_how(vehicle), step.from);
 }
 
-static __forceinline int what_it_did(Vehicle *vehicle, int from)
+static inline int what_it_did(Vehicle *vehicle, int from)
 {
     if ((unsigned __int64)vehicle->route > 0 && (unsigned __int64)vehicle->route <= 15)
         return HOVERING;
@@ -665,7 +665,7 @@ static __forceinline int what_it_did(Vehicle *vehicle, int from)
 }
 
 // There's a way: it turns to it, goes to its height, or sets out
-static __forceinline void follow_way(Vehicle *vehicle, AirStep &step)
+static inline void follow_way(Vehicle *vehicle, AirStep &step)
 {
     step.turn = (signed char)(g_tile_ways[step.way].angle - vehicle->heading);
     if (((step.turn && step.now == TURN)
@@ -680,7 +680,7 @@ static __forceinline void follow_way(Vehicle *vehicle, AirStep &step)
 }
 
 // What waited_way asks for: 9 to 11 up, 8 down
-static __forceinline void do_asked(Vehicle *vehicle, AirStep &step)
+static inline void do_asked(Vehicle *vehicle, AirStep &step)
 {
     BYTE asked = vehicle->waited_way & 15;
     if (asked >= 9 && asked <= 11) {
@@ -702,7 +702,7 @@ static __forceinline void do_asked(Vehicle *vehicle, AirStep &step)
 }
 
 // Off the ground, if the lowest height over it is free
-static __forceinline void rise_from_ground(Vehicle *vehicle, AirStep &step)
+static inline void rise_from_ground(Vehicle *vehicle, AirStep &step)
 {
     int top = top_half(step.x, step.y);
     if (!(free_heights((WORD)((1 << top) - 1 | g_heights_taken[step.y][step.x] & 0x7fff)) & 1)) {
@@ -718,7 +718,7 @@ static __forceinline void rise_from_ground(Vehicle *vehicle, AirStep &step)
     }
 }
 
-static __forceinline void look_for_landing(Vehicle *vehicle, AirStep &step)
+static inline void look_for_landing(Vehicle *vehicle, AirStep &step)
 {
     if (step.now == LANDING) {
         step.next = LAND;
@@ -739,7 +739,7 @@ static __forceinline void look_for_landing(Vehicle *vehicle, AirStep &step)
 
 // It's where it was to go: up or down as it's asked, the turn it's to end
 // with, off the ground or down on it as destination_flags says, or its rest
-static __forceinline void end_the_way(Vehicle *vehicle, AirStep &step)
+static inline void end_the_way(Vehicle *vehicle, AirStep &step)
 {
     int fixed;
     if (vehicle->flags & FLAG_MAKES_ROOM) {
@@ -769,7 +769,7 @@ static __forceinline void end_the_way(Vehicle *vehicle, AirStep &step)
 }
 
 // In the middle of a tile, everything is open to it
-static __forceinline void choose_in_middle(Vehicle *vehicle, AirStep &step)
+static inline void choose_in_middle(Vehicle *vehicle, AirStep &step)
 {
     end_at_height(vehicle, step.x, step.y, step.now);
     step.way = vehicle->next_way_in_air(step.x, step.y, &step.height, &step.height_after, 0);
@@ -796,7 +796,7 @@ static __forceinline void choose_in_middle(Vehicle *vehicle, AirStep &step)
     }
 }
 
-static __forceinline void choose_while_landing(Vehicle *vehicle, AirStep &step)
+static inline void choose_while_landing(Vehicle *vehicle, AirStep &step)
 {
     step.height = step.ground_height + 0x40;
     if (!(vehicle->destination_flags & DESTINATION_NO_ANGLE)
@@ -811,7 +811,7 @@ static __forceinline void choose_while_landing(Vehicle *vehicle, AirStep &step)
 
 // It has crossed an edge: the tile behind it given up, the grid and the counts
 // of who's where kept, and on through this one or to its middle
-static __forceinline void choose_at_edge(Vehicle *vehicle, AirStep &step)
+static inline void choose_at_edge(Vehicle *vehicle, AirStep &step)
 {
     int x = step.x, y = step.y;
     int last_x = x, last_y = y;
@@ -838,7 +838,7 @@ static __forceinline void choose_at_edge(Vehicle *vehicle, AirStep &step)
             ? FLY_THROUGH : FLY_IN;
 }
 
-static __forceinline void choose_while_hovering(Vehicle *vehicle, AirStep &step)
+static inline void choose_while_hovering(Vehicle *vehicle, AirStep &step)
 {
     step.way = vehicle->next_way_in_air(step.x, step.y, &step.height, &step.height_after, 0);
     if (step.way == IS_THERE)
@@ -851,7 +851,7 @@ static __forceinline void choose_while_hovering(Vehicle *vehicle, AirStep &step)
 
 // At rest: once, it no longer counts as moving; on the ground it's settled and
 // its tile marked as taken by one that stands
-static __forceinline void begin_rest(Vehicle *vehicle, AirStep &step)
+static inline void begin_rest(Vehicle *vehicle, AirStep &step)
 {
     vehicle->step_curve = -1;
     step.time = 0;
@@ -877,7 +877,7 @@ static __forceinline void begin_rest(Vehicle *vehicle, AirStep &step)
     vehicle->curve_points = 0;
 }
 
-static __forceinline void begin_hold(Vehicle *vehicle, AirStep &step)
+static inline void begin_hold(Vehicle *vehicle, AirStep &step)
 {
     vehicle->step_curve = -1;
     vehicle->step_end_tilt = vehicle->tilt;
@@ -887,7 +887,7 @@ static __forceinline void begin_hold(Vehicle *vehicle, AirStep &step)
     step.time = -step.way;
 }
 
-static __forceinline void begin_through(Vehicle *vehicle, AirStep &step)
+static inline void begin_through(Vehicle *vehicle, AirStep &step)
 {
     set_curve(vehicle);
     go_to_edge(vehicle, step.way);
@@ -897,7 +897,7 @@ static __forceinline void begin_through(Vehicle *vehicle, AirStep &step)
     vehicle->step_end_tilt = moves_how(vehicle) == MOVES_ANY_WAY ? 0 : 0xf0;
 }
 
-static __forceinline void begin_out(Vehicle *vehicle, AirStep &step)
+static inline void begin_out(Vehicle *vehicle, AirStep &step)
 {
     go_to_edge(vehicle, step.way);
     vehicle->step_end_z = (step.height + step.height_after) / 2;
@@ -908,7 +908,7 @@ static __forceinline void begin_out(Vehicle *vehicle, AirStep &step)
     vehicle->curve_end_point = vehicle->curve_points = 0x30;
 }
 
-static __forceinline void begin_in(Vehicle *vehicle, AirStep &step)
+static inline void begin_in(Vehicle *vehicle, AirStep &step)
 {
     vehicle->step_end_x = vehicle->position.x & 0xff00 | 0x80;
     vehicle->step_end_y = vehicle->position.y & 0xff00 | 0x80;
@@ -922,7 +922,7 @@ static __forceinline void begin_in(Vehicle *vehicle, AirStep &step)
     vehicle->curve_points = 0xd0;
 }
 
-static __forceinline void begin_climb(Vehicle *vehicle, AirStep &step)
+static inline void begin_climb(Vehicle *vehicle, AirStep &step)
 {
     if (step.now == ON_GROUND)
         vehicle->flags |= FLAG_TAKES_OFF;
@@ -935,7 +935,7 @@ static __forceinline void begin_climb(Vehicle *vehicle, AirStep &step)
     vehicle->flags &= ~FLAG_NEXT_TILE_TAKEN;
 }
 
-static __forceinline void begin_landing(Vehicle *vehicle, AirStep &step)
+static inline void begin_landing(Vehicle *vehicle, AirStep &step)
 {
     BYTE tilt[3];
     tilt[0] = vehicle->heading;
@@ -948,7 +948,7 @@ static __forceinline void begin_landing(Vehicle *vehicle, AirStep &step)
     vehicle->flags = vehicle->flags & ~FLAG_TAKES_OFF | FLAG_ON_GROUND;
 }
 
-static __forceinline void begin_lift(Vehicle *vehicle, AirStep &step)
+static inline void begin_lift(Vehicle *vehicle, AirStep &step)
 {
     vehicle->flags = vehicle->flags & ~FLAG_ON_GROUND | FLAG_MOVING | FLAG_JUST_ABOVE_GROUND;
     vehicle->step_end_tilt = 0;
@@ -959,7 +959,7 @@ static __forceinline void begin_lift(Vehicle *vehicle, AirStep &step)
 }
 
 // An eighth of a turn; with none left it lands
-static __forceinline void begin_turn(Vehicle *vehicle, AirStep &step)
+static inline void begin_turn(Vehicle *vehicle, AirStep &step)
 {
     vehicle->step_curve = -1;
     if (step.turn > 0) {
@@ -974,7 +974,7 @@ static __forceinline void begin_turn(Vehicle *vehicle, AirStep &step)
     vehicle->step_end_z = step.height;
 }
 
-static __forceinline void begin_spinning_up(Vehicle *vehicle, AirStep &step)
+static inline void begin_spinning_up(Vehicle *vehicle, AirStep &step)
 {
     vehicle->step_end_frame = g_rotor_speed_to_lift;
     vehicle->step_roll = 0;
@@ -985,7 +985,7 @@ static __forceinline void begin_spinning_up(Vehicle *vehicle, AirStep &step)
 
 // How long the step takes, in 64ths of a tick: by what it is, the terrain's
 // speed, how long its way through the tile is and how far it goes up or down
-static __forceinline int time_of(Vehicle *vehicle, AirStep &step)
+static inline int time_of(Vehicle *vehicle, AirStep &step)
 {
     int time;
     if (step.next < HOLD) {
@@ -1122,8 +1122,8 @@ int Vehicle::hover_over_tile(int x, int y, int *height)
 }
 
 // How long the step would take: by the ground, and longer aslant
-static __forceinline void time_ahead(Vehicle *vehicle, int &time, int curve, int next, int x,
-                                     int y, int way)
+static inline void time_ahead(Vehicle *vehicle, int &time, int curve, int next, int x,
+                              int y, int way)
 {
     if (next <= CROSS) {
         BYTE kind = g_speed_by_ground[g_tiles[y][x] & 15];
@@ -1145,8 +1145,8 @@ static __forceinline void time_ahead(Vehicle *vehicle, int &time, int curve, int
 }
 
 // To the edge of the next tile, the way it goes
-static __forceinline void over_edge_ahead(Vehicle *vehicle, BYTE &angle, WORD &to_x, WORD &to_y,
-                                          int way)
+static inline void over_edge_ahead(Vehicle *vehicle, BYTE &angle, WORD &to_x, WORD &to_y,
+                                   int way)
 {
     to_x = (vehicle->position.x & 0xff00) + (g_tile_ways[way].dx << 8)
         | g_step_edges[g_opposite_ways[way]].x;
@@ -1156,8 +1156,8 @@ static __forceinline void over_edge_ahead(Vehicle *vehicle, BYTE &angle, WORD &t
 }
 
 // An eighth of a turn
-static __forceinline void turn_ahead(Vehicle *vehicle, int turn, int &curve, BYTE &angle,
-                                     BYTE &frame)
+static inline void turn_ahead(Vehicle *vehicle, int turn, int &curve, BYTE &angle,
+                              BYTE &frame)
 {
     curve = 0xff;
     if (turn > 0) {
@@ -1170,7 +1170,7 @@ static __forceinline void turn_ahead(Vehicle *vehicle, int turn, int &curve, BYT
 }
 
 // Where on the tile it would be: 8 the middle, else the edge it came over
-static __forceinline int from_ahead(WORD to_x, WORD to_y)
+static inline int from_ahead(WORD to_x, WORD to_y)
 {
     int from;
     for (from = 0; from < 9; from++)
@@ -1181,7 +1181,7 @@ static __forceinline int from_ahead(WORD to_x, WORD to_y)
 }
 
 // The way it would face; 8 if none
-static __forceinline int facing_ahead(BYTE angle)
+static inline int facing_ahead(BYTE angle)
 {
     int facing;
     for (facing = 0; facing < 8; facing++)

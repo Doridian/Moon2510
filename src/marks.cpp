@@ -45,9 +45,9 @@ extern "C" DWORD g_water_base_possible[0x800];
 extern "C" DWORD g_marked_tiles[2 * 0x800];
 
 // Whether a work can be done at a point (src/builder.cpp)
-extern "C" int __stdcall can_do_work_at(int work, int x, int y, int layer,
-                                        const Position *position, const RECT *edges, int own,
-                                        int any);
+extern "C" int can_do_work_at(int work, int x, int y, int layer,
+                              const Position *position, const RECT *edges, int own,
+                              int any);
 
 // By row, what the camera shows of a dragged rectangle
 extern "C" Span g_drag_rows[256];
@@ -66,34 +66,34 @@ extern "C" BYTE g_terrain_kinds[256][256];
 class Class_00752bd0 { public: static const Vftable vftable; };
 
 // The mark of a tile
-static __forceinline void set_mark(int x, int y, int layer, int mark)
+static inline void set_mark(int x, int y, int layer, int mark)
 {
     g_tiles[y][x] = g_tiles[y][x] & ~(0x1f << (layer * 5 + 22)) | mark << (layer * 5 + 22);
 }
 
-static __forceinline void destruct_elements(OrderedUnitMarks *elements, int count)
+static inline void destruct_elements(OrderedUnitMarks *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
-static __forceinline void destruct_elements(OrderMark *elements, int count)
+static inline void destruct_elements(OrderMark *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
-static __forceinline void destruct_elements(BuildingReach *, int)
+static inline void destruct_elements(BuildingReach *, int)
 {
 }
 
-static __forceinline void destruct_elements(Position *, int)
+static inline void destruct_elements(Position *, int)
 {
 }
 
 // An array destroyed: its base's destructor, then the arrays' root's
 template <class A>
-static __forceinline void destroy_array(A *array, const Vftable *base)
+static inline void destroy_array(A *array, const Vftable *base)
 {
     set_vftable(array, base);
     if (array->elements) {
@@ -105,7 +105,7 @@ static __forceinline void destroy_array(A *array, const Vftable *base)
 }
 
 // MFC's RemoveAt with a count of one, inline
-__forceinline void OrderedUnitMarksArray::remove_at(int index)
+inline void OrderedUnitMarksArray::remove_at(int index)
 {
     int move = count - (index + 1);
     destruct_elements(&elements[index], 1);
@@ -114,7 +114,7 @@ __forceinline void OrderedUnitMarksArray::remove_at(int index)
     count--;
 }
 
-__forceinline void OrderMarkArray::remove_at(int index)
+inline void OrderMarkArray::remove_at(int index)
 {
     int move = count - (index + 1);
     destruct_elements(&elements[index], 1);
@@ -123,7 +123,7 @@ __forceinline void OrderMarkArray::remove_at(int index)
     count--;
 }
 
-__forceinline void OrderMark::construct()
+inline void OrderMark::construct()
 {
     command = 0;
     building = 0;
@@ -136,7 +136,7 @@ __forceinline void OrderMark::construct()
     set_vftable(this, &vftable);
 }
 
-__forceinline void OrderMark::destroy()
+inline void OrderMark::destroy()
 {
     set_vftable(this, &vftable);
     let_go(target);
@@ -163,7 +163,7 @@ extern "C" void add_water_base_places_variable()
 }
 
 // A unit's marks set or taken away
-__forceinline void mark_one(OrderMarks *marks, OrderedUnitMarks *orders, int on)
+inline void mark_one(OrderMarks *marks, OrderedUnitMarks *orders, int on)
 {
     int count = orders->marks.count;
     for (int i = 0; i < count; i++)
@@ -171,7 +171,7 @@ __forceinline void mark_one(OrderMarks *marks, OrderedUnitMarks *orders, int on)
 }
 
 // Every unit's
-__forceinline void OrderMarks::mark_orders(int on)
+inline void OrderMarks::mark_orders(int on)
 {
     int count = units.count;
     for (int i = 0; i < count; i++)
@@ -179,7 +179,7 @@ __forceinline void OrderMarks::mark_orders(int on)
 }
 
 // All that's shown, marked
-__forceinline void OrderMarks::mark_all(int on)
+inline void OrderMarks::mark_all(int on)
 {
     if (reaches_shown)
         mark_reaches(on);
@@ -190,7 +190,7 @@ __forceinline void OrderMarks::mark_all(int on)
 }
 
 // The same with the orders' out of line
-__forceinline void OrderMarks::show()
+inline void OrderMarks::show()
 {
     if (reaches_shown)
         mark_reaches(1);
@@ -201,7 +201,7 @@ __forceinline void OrderMarks::show()
 }
 
 // The building held marked where it is
-__forceinline void OrderMarks::mark_building(int on)
+inline void OrderMarks::mark_building(int on)
 {
     MapObject *building = object;
     const RECT *edges = &marked_part->get_level()->edges;
@@ -209,7 +209,7 @@ __forceinline void OrderMarks::mark_building(int on)
 }
 
 // PLACE_RECTANGLE's place, from one tile to another
-__forceinline void OrderMarks::mark_between(int on)
+inline void OrderMarks::mark_between(int on)
 {
     int border = marked_part->get_level()->border;
     const RECT *edges = &marked_part->get_level()->edges;
@@ -217,13 +217,13 @@ __forceinline void OrderMarks::mark_between(int on)
               marked_tile.z, is_area, ground_kinds, mark_impossible, mark_possible, on);
 }
 
-static __forceinline int same(const RECT &a, const RECT &b)
+static inline int same(const RECT &a, const RECT &b)
 {
     return a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom;
 }
 
 // Whether an order's layers have one
-static __forceinline int fits(int layers, int layer)
+static inline int fits(int layers, int layer)
 {
     if (layers == 3)
         return 1;
@@ -238,7 +238,7 @@ static __forceinline int fits(int layers, int layer)
 }
 
 // Whether a bridge's first tile is still to be given
-__forceinline int OrderMarks::waits() const
+inline int OrderMarks::waits() const
 {
     return place_kind == PLACE_WIDE_BRIDGE && order_step == STEP_WIDE_BRIDGE_START
         || place_kind == PLACE_NARROW_BRIDGE && order_step == STEP_NARROW_BRIDGE_START;
@@ -250,14 +250,14 @@ __forceinline int OrderMarks::waits() const
      ((BuildingValues *)object->entry_values)->kind == BUILDING_WATER_BASE)
 
 // The places found forgotten
-__forceinline void OrderMarks::clear_found()
+inline void OrderMarks::clear_found()
 {
     if (DRAWS_WATER)
         memset(g_water_base_checked, 0, sizeof g_water_base_checked);
 }
 
 // Whether the current view shows the surface (0 without one)
-static __forceinline int view_surface()
+static inline int view_surface()
 {
     View *view = current_view();
     if (view)
@@ -266,7 +266,7 @@ static __forceinline int view_surface()
 }
 
 // The same, the view and its camera got by their functions
-static __forceinline int camera_surface()
+static inline int camera_surface()
 {
     if (current_view())
         return g_camera_records.elements[get_view(-1)->get_camera(-1)->record_index].layer == 0;
@@ -274,7 +274,7 @@ static __forceinline int camera_surface()
 }
 
 // And the view alone
-static __forceinline int shown_surface()
+static inline int shown_surface()
 {
     if (current_view()) {
         View *view = get_view(-1);
@@ -486,7 +486,7 @@ void OrderMarks::begin_builder_building(MapObject *builder, BYTE layers)
 }
 
 // The kinds of ground a unit goes on: 1 land, 2 water, 3 both
-static __forceinline int ground_kinds(MapObject *unit)
+static inline int ground_kinds(MapObject *unit)
 {
     switch (unit->entry_values[38] >> 3 & 7) {
     case 1:
@@ -702,7 +702,7 @@ void OrderMarks::get_ends(Position *from, Position *to)
 // (bits: 1 land, 2 water, 4 the ground of kind 5 as well, 8 anything but
 // water with nothing on it, 16 not the ground of kind 6); any for one
 // without
-static __forceinline int can_be(int x, int y, int layer, int asks, int kinds)
+static inline int can_be(int x, int y, int layer, int asks, int kinds)
 {
     int can = 0;
     if (!asks)
@@ -729,7 +729,7 @@ static __forceinline int can_be(int x, int y, int layer, int asks, int kinds)
 }
 
 // A level's edges less its border and a tile
-static __forceinline void shrink(RECT &edges, int border)
+static inline void shrink(RECT &edges, int border)
 {
     edges.left += border + 1;
     edges.right += -1 - border;
@@ -897,7 +897,7 @@ void OrderMarks::mark_tiles(PositionArray *tiles, int layer, int on)
 }
 
 // The mark by what Building::can_carry_at says of a building on a tile
-static __forceinline int gather_mark(int how)
+static inline int gather_mark(int how)
 {
     if (how == 0)
         return 6;
@@ -939,7 +939,7 @@ void OrderMarks::mark_target(MapObject *object, Position *tile, int mark, int on
 
 void OrderMarks::mark_bridge_starts(int on)
 {
-    int (__stdcall *can)(int, int, int) = can_begin_wide_bridge;
+    int (*can)(int, int, int) = can_begin_wide_bridge;
     if (place_kind != PLACE_WIDE_BRIDGE)
         can = can_begin_narrow_bridge;
     if (on) {
@@ -1068,7 +1068,7 @@ void OrderMarks::draw_drag_rectangle(int drawn, const Position *from, const Posi
 }
 
 // A dragged rectangle's mark, by the keys held
-static __forceinline int drag_mark(int drawn, BYTE keys)
+static inline int drag_mark(int drawn, BYTE keys)
 {
     int mark;
     if (drawn) {
@@ -1346,22 +1346,22 @@ void OrderMarks::show_changes(BYTE what)
 }
 
 // A tile's bit in the tables above; the second layer's follow the first's
-static __forceinline int bit_of(int x, int y, int layer)
+static inline int bit_of(int x, int y, int layer)
 {
     return ((layer * 256 + y) << 8) + x;
 }
 
-static __forceinline DWORD bit_test(const DWORD *bits, int at)
+static inline DWORD bit_test(const DWORD *bits, int at)
 {
     return bits[at >> 5] & 1 << (at & 31);
 }
 
-static __forceinline void bit_set(DWORD *bits, int at)
+static inline void bit_set(DWORD *bits, int at)
 {
     bits[at >> 5] |= 1 << (at & 31);
 }
 
-static __forceinline void bit_clear(DWORD *bits, int at)
+static inline void bit_clear(DWORD *bits, int at)
 {
     bits[at >> 5] &= ~(1 << (at & 31));
 }
@@ -1456,7 +1456,7 @@ void OrderMarks::follow_camera(int with_building)
 
 // Where a building sends its vehicles (the game asks the same whatever its
 // kind)
-static __forceinline void gather_point(CActive *&unit, Position *point)
+static inline void gather_point(CActive *&unit, Position *point)
 {
     if (((Building *)unit)->get_makes_units())
         ((Building *)unit)->get_exit_target(point);
@@ -1607,7 +1607,7 @@ int OrderMarks::drop_done_layer_points(MineLayer *layer, OrderMark *mark, BYTE *
 }
 
 // Whether a mark's target is there, and in the level of the part shown
-static __forceinline int is_in_level(MapObject *const &target, PlayerPart *const &shown)
+static inline int is_in_level(MapObject *const &target, PlayerPart *const &shown)
 {
     if (!target || !(target->flags & 2) || !(target->flags & 4))
         return 0;
@@ -1884,7 +1884,7 @@ OrderMark *OrderMark::deleting_destructor(unsigned flags)
 }
 
 // MFC's ConstructElements
-static __forceinline void construct_elements(OrderMark *elements, int count)
+static inline void construct_elements(OrderMark *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -1894,13 +1894,13 @@ static __forceinline void construct_elements(OrderMark *elements, int count)
 
 // MFC's CopyElements
 template <class T>
-static __forceinline void copy_elements(T *to, const T *from, int count)
+static inline void copy_elements(T *to, const T *from, int count)
 {
     while (count--)
         *to++ = *from++;
 }
 
-static __forceinline void copy_elements(OrderMark *to, const OrderMark *from, int count)
+static inline void copy_elements(OrderMark *to, const OrderMark *from, int count)
 {
     while (count--)
         (to++)->assign(from++);
@@ -2007,7 +2007,7 @@ OrderMarks *OrderMarks::deleting_destructor(unsigned flags)
     if (!(&part)->slot(stream))                                                 \
         stream->status = STATUS_MISUSE
 
-extern "C" Stream *__stdcall write_order_mark(Stream *stream, OrderMark *mark)
+extern "C" Stream *write_order_mark(Stream *stream, OrderMark *mark)
 {
     write_value(stream, mark->mark_kind);
     write_value(stream, mark->place_owner);
@@ -2032,7 +2032,7 @@ extern "C" Stream *__stdcall write_order_mark(Stream *stream, OrderMark *mark)
     return stream;
 }
 
-extern "C" Stream *__stdcall read_order_mark(Stream *stream, OrderMark *mark)
+extern "C" Stream *read_order_mark(Stream *stream, OrderMark *mark)
 {
     read_value(stream, mark->mark_kind);
     read_value(stream, mark->place_owner);
@@ -2057,7 +2057,7 @@ extern "C" Stream *__stdcall read_order_mark(Stream *stream, OrderMark *mark)
     return stream;
 }
 
-extern "C" Stream *__stdcall write_order_marks(Stream *stream, OrderMarks *marks)
+extern "C" Stream *write_order_marks(Stream *stream, OrderMarks *marks)
 {
     write_value(stream, marks->calls_to_refresh);
     write_value(stream, marks->place_kind);
@@ -2089,7 +2089,7 @@ extern "C" Stream *__stdcall write_order_marks(Stream *stream, OrderMarks *marks
     return stream;
 }
 
-extern "C" Stream *__stdcall read_order_marks(Stream *stream, OrderMarks *marks)
+extern "C" Stream *read_order_marks(Stream *stream, OrderMarks *marks)
 {
     read_value(stream, marks->calls_to_refresh);
     read_value(stream, marks->place_kind);
@@ -2139,7 +2139,7 @@ WORD Position::height_in_layer()
 }
 
 // Whether an object is of a part in the level
-static __forceinline int is_in(MapObject *object, Level *level)
+static inline int is_in(MapObject *object, Level *level)
 {
     return object->player_part()->get_level() == level;
 }
@@ -2197,7 +2197,7 @@ void OrderMarks::let_go_of_level(Level *level)
 // --- the footprint of a building --------------------------------------------
 
 // The mark of a building's tiles, by how it can stand there
-static __forceinline int footprint_mark(int how)
+static inline int footprint_mark(int how)
 {
     if (how == 0)
         return 6;
@@ -2209,7 +2209,7 @@ static __forceinline int footprint_mark(int how)
 }
 
 // A tile further from a building's front
-static __forceinline void step_ahead(int direction, int &x, int &y)
+static inline void step_ahead(int direction, int &x, int &y)
 {
     switch (direction) {
     case 0:
@@ -2229,8 +2229,8 @@ static __forceinline void step_ahead(int direction, int &x, int &y)
 
 // The tile before the middle of a footprint's front, in it, and the mark of an
 // arrow that way
-static __forceinline void find_front(int cells, int direction, int left, int right, int top, int bottom,
-                                     int &mark, int &x, int &y)
+static inline void find_front(int cells, int direction, int left, int right, int top, int bottom,
+                              int &mark, int &x, int &y)
 {
     int row, column;
     int any = 0;
@@ -2484,14 +2484,14 @@ void OrderMarks::resize_marked_area(RECT edges, int border, const Position *from
 // --- an order's place, tile by tile -----------------------------------------
 
 // A tile put in one of its fields
-static __forceinline void put_tile(Position &tile, int x, int y, int layer)
+static inline void put_tile(Position &tile, int x, int y, int layer)
 {
     tile.x = x;
     tile.y = y;
     tile.z = layer;
 }
 
-static __forceinline int is_tile(const Position &tile, int x, int y, int layer)
+static inline int is_tile(const Position &tile, int x, int y, int layer)
 {
     return x == tile.x && y == tile.y && layer == tile.z;
 }
@@ -2873,7 +2873,7 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int always, i
 
 // --- how far the buildings reach, found -------------------------------------
 
-static __forceinline void put_reach(BuildingReach &to, MapObject *building)
+static inline void put_reach(BuildingReach &to, MapObject *building)
 {
     const BuildingValues *values = (const BuildingValues *)building->entry_values;
     Position at(&building->position);
@@ -2885,14 +2885,14 @@ static __forceinline void put_reach(BuildingReach &to, MapObject *building)
 }
 
 // Its fields alone: what lies between them stays as it was
-static __forceinline void copy_reach(BuildingReach &to, const BuildingReach &from)
+static inline void copy_reach(BuildingReach &to, const BuildingReach &from)
 {
     to.tile.copy(from.tile);
     to.first_reach = from.first_reach;
     to.second_reach = from.second_reach;
 }
 
-static __forceinline void construct_elements(BuildingReach *elements, int count)
+static inline void construct_elements(BuildingReach *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -2927,7 +2927,7 @@ void OrderMarks::find_reaches()
 
 // --- the orders found -------------------------------------------------------
 
-static __forceinline void construct_elements(OrderedUnitMarks *elements, int count)
+static inline void construct_elements(OrderedUnitMarks *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -2936,7 +2936,7 @@ static __forceinline void construct_elements(OrderedUnitMarks *elements, int cou
 }
 
 // MFC's RemoveAll
-static __forceinline void remove_all(OrderMarkArray *marks)
+static inline void remove_all(OrderMarkArray *marks)
 {
     if (marks->count > 0) {
         destruct_elements(marks->elements, marks->count);
@@ -2944,7 +2944,7 @@ static __forceinline void remove_all(OrderMarkArray *marks)
     }
 }
 
-static __forceinline void remove_all(OrderedVehicleArray *ordered)
+static inline void remove_all(OrderedVehicleArray *ordered)
 {
     if (ordered->count > 0) {
         OrderedVehicle *gone = ordered->elements;
@@ -2955,21 +2955,21 @@ static __forceinline void remove_all(OrderedVehicleArray *ordered)
 }
 
 // One added at the end, and one put first
-static __forceinline void add(OrderMarkArray *marks, const OrderMark *mark)
+static inline void add(OrderMarkArray *marks, const OrderMark *mark)
 {
     int index = marks->count;
     marks->set_size(index + 1, -1, 1);
     marks->elements[index].assign(mark);
 }
 
-static __forceinline void add(OrderedUnitMarksArray *orders, const OrderedUnitMarks *one)
+static inline void add(OrderedUnitMarksArray *orders, const OrderedUnitMarks *one)
 {
     int index = orders->count;
     orders->set_size(index + 1, -1, 1);
     orders->elements[index].assign(one);
 }
 
-static __forceinline void put_first(OrderedUnitMarksArray *orders, const OrderedUnitMarks *one)
+static inline void put_first(OrderedUnitMarksArray *orders, const OrderedUnitMarks *one)
 {
     int size = orders->count;
     if (size <= 0)
@@ -2991,14 +2991,14 @@ static __forceinline void put_first(OrderedUnitMarksArray *orders, const Ordered
     construct_array(&name.marks);                                                           \
     set_vftable(&name, &OrderedUnitMarks::vftable);                                         \
     name.current_count = 0
-static __forceinline void destroy(OrderedUnitMarks &orders)
+static inline void destroy(OrderedUnitMarks &orders)
 {
     set_vftable(&orders, &OrderedUnitMarks::vftable);
     orders.marks.destruct();
     let_go(orders.unit);
 }
 
-static __forceinline int is_of_kind(CountedObject *object, unsigned kind)
+static inline int is_of_kind(CountedObject *object, unsigned kind)
 {
     return (object->class_bits() & kind) == kind;
 }
@@ -3073,7 +3073,7 @@ void OrderMarks::selection_changed()
 extern "C" OrderedVehicleArray g_ordered_buildings;
 extern "C" BYTE g_ordered_buildings_made;  // bit 0 once it's made
 
-extern "C" void __cdecl destruct_ordered_buildings()
+extern "C" void destruct_ordered_buildings()
 {
     set_vftable(&g_ordered_buildings, &OrderedVehicleArrayBase::vftable);
     if (g_ordered_buildings.elements) {
@@ -3086,7 +3086,7 @@ extern "C" void __cdecl destruct_ordered_buildings()
     set_vftable(&g_ordered_buildings, &ArrayRoot::vftable);
 }
 
-static __forceinline void copy_ordered(OrderedVehicle *to, const OrderedVehicle *from, int count)
+static inline void copy_ordered(OrderedVehicle *to, const OrderedVehicle *from, int count)
 {
     while (count--)
         (to++)->assign(from++);
@@ -3170,7 +3170,7 @@ void OrderMarks::mark_unit_orders(CActive *unit, OrderedUnitMarks *orders)
 // --- the orders found, brought up to date --------------------------------
 
 // One put first
-static __forceinline void put_first(OrderMarkArray *marks, const OrderMark *mark)
+static inline void put_first(OrderMarkArray *marks, const OrderMark *mark)
 {
     int size = marks->count;
     if (size <= 0)
@@ -3188,7 +3188,7 @@ static __forceinline void put_first(OrderMarkArray *marks, const OrderMark *mark
 extern "C" OrderedVehicleArray g_own_ordered_vehicles;
 extern "C" BYTE g_own_ordered_vehicles_made;  // bit 0 once it's made
 
-extern "C" void __cdecl destruct_own_ordered_vehicles()
+extern "C" void destruct_own_ordered_vehicles()
 {
     set_vftable(&g_own_ordered_vehicles, &OrderedVehicleArrayBase::vftable);
     if (g_own_ordered_vehicles.elements) {
@@ -3203,7 +3203,7 @@ extern "C" void __cdecl destruct_own_ordered_vehicles()
 
 // Whether a mark is of what a command orders: the building, its tile and its
 // direction
-static __forceinline int is_ordered(const OrderMark *mark, const UnitCommand *command)
+static inline int is_ordered(const OrderMark *mark, const UnitCommand *command)
 {
     return command->entry == (int)mark->building->entry_id
         && command->parameters[0] == mark->tile_x && command->parameters[1] == mark->tile_y
@@ -3520,10 +3520,10 @@ void OrderMarks::refresh_own_work(OrderedUnitMarks *orders, BYTE *found)
 
 // --- what a unit's orders mark ------------------------------------------------------------
 
-extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
+extern "C" CommandType *command_type_of(int type);              // a command's type, or 0
 
 // A command's marks begun: carried out now or waiting
-static __forceinline void begin(OrderMark *mark, int what, UnitCommand *command, int now)
+static inline void begin(OrderMark *mark, int what, UnitCommand *command, int now)
 {
     mark->mark_kind = what;
     mark->place_owner = now ? 1 : 2;
@@ -3558,7 +3558,7 @@ static __forceinline void begin(OrderMark *mark, int what, UnitCommand *command,
 
 // Whether what a unit is after can be shown: it's on the map, in the level
 // shown if it's a player's
-static __forceinline int can_be_shown(CountedObject *target, const OrderMarks *marks)
+static inline int can_be_shown(CountedObject *target, const OrderMarks *marks)
 {
     if (!target || !(target->flags & 2) || !(target->flags & 4))
         return 0;

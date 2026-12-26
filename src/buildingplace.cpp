@@ -20,14 +20,14 @@ extern "C" WORD g_ground_height[256][256];  // the ground's height, by tile
 extern "C" WORD g_heights_taken[256][256];  // by tile, bit 15 where a wall stands
 
 // Whether two tiles are beside each other, on one of the four sides
-static __forceinline int beside(int x, int y, int other_x, int other_y)
+static inline int beside(int x, int y, int other_x, int other_y)
 {
     return size_of(x - other_x) == 0 && size_of(y - other_y) == 1
         || size_of(x - other_x) == 1 && size_of(y - other_y) == 0;
 }
 
 struct Edges : public RECT {
-    __forceinline Edges(int left_, int top_, int right_, int bottom_)
+    inline Edges(int left_, int top_, int right_, int bottom_)
     {
         left = left_;
         top = top_;
@@ -311,7 +311,7 @@ void Building::door_tile(int facing, int *x, int *y, unsigned *side)
 }
 
 // Where a wall is cut in two: after which of its tiles
-static __forceinline int cut(int first, int last, int side, int later)
+static inline int cut(int first, int last, int side, int later)
 {
     int before = side == 3 || side == 0 ? later == 0 : later != 0;
     if (last == first)
@@ -426,7 +426,7 @@ void Building::add_carried_building(int x, int y, int direction)
 }
 
 // The way it faces on a tile beside another
-static __forceinline int facing_from(int x, int y, int other_x, int other_y, int first)
+static inline int facing_from(int x, int y, int other_x, int other_y, int first)
 {
     if (size_of(x - other_x) == 0) {
         if (y - other_y == 1)

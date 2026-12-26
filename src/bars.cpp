@@ -19,7 +19,7 @@ extern "C" MapObject **g_drawn_objects;     // the objects in the view,
 extern "C" int g_drawn_object_count;        // and how many
 extern "C" int g_nearer_is_smaller;         // depth is compared by the smaller
 extern "C" unsigned g_world_tick;           // the world's tick
-extern "C" void __stdcall camera_place(float *x, float *y, float *z);   // where the camera is
+extern "C" void camera_place(float *x, float *y, float *z);             // where the camera is
 
 // More settings than src/options.h has
 extern "C" int g_marks_other_leaders;       // the mark on others' objects too
@@ -33,12 +33,12 @@ extern "C" Texture *g_mark_texture;         // the mark's
 #define PIXEL (1 / 64.0f)                   // of the bars' picture
 
 // As near as can be, but over what's this near already
-static __forceinline float bar_depth()
+static inline float bar_depth()
 {
     return g_nearer_is_smaller ? 0.0015f : 0.5005f;
 }
 
-static __forceinline void put_corner(ScreenPoint &corner, float x, float y)
+static inline void put_corner(ScreenPoint &corner, float x, float y)
 {
     corner.parts[2] = bar_depth();
     corner.parts[0] = x;
@@ -47,9 +47,9 @@ static __forceinline void put_corner(ScreenPoint &corner, float x, float y)
 
 // A bar around a point: as much of it as part, with a piece of the picture;
 // empty: and the rest, with the empty bar's
-static __forceinline void draw_bar(float x, float y, float half_width, float half_height, float u_left,
-                                   double u_right, float v_top, float v_bottom, double part,
-                                   const Colour *color, int empty)
+static inline void draw_bar(float x, float y, float half_width, float half_height, float u_left,
+                            double u_right, float v_top, float v_bottom, double part,
+                            const Colour *color, int empty)
 {
     ScreenPoint left_top, left_bottom, right_top, right_bottom, part_top, part_bottom;
     double at = (part + part - 1.0f) * half_width + x;
@@ -82,20 +82,20 @@ static __forceinline void draw_bar(float x, float y, float half_width, float hal
     }
 }
 
-extern "C" void __stdcall draw_bar_picture(float x, float y, float half_width, float half_height, float u_left,
+extern "C" void draw_bar_picture(float x, float y, float half_width, float half_height, float u_left,
                                    float u_right, float v_top, float v_bottom, float part,
                                    const Colour *color, int empty)
 {
     draw_bar(x, y, half_width, half_height, u_left, u_right, v_top, v_bottom, part, color, empty);
 }
 
-static __forceinline double positive(double value)
+static inline double positive(double value)
 {
     return value < 0.0f ? -value : value;
 }
 
 // About how long a way is, by its parts along the axes
-static __forceinline double length_of(double a, double b, double c)
+static inline double length_of(double a, double b, double c)
 {
     if (a > c) {
         if (a > b) {
@@ -115,7 +115,7 @@ static __forceinline double length_of(double a, double b, double c)
 
 // An object's bars. selected: they shine; hidden: it's nobody's of ours or our
 // friends', and has fewer; marked: with the mark
-extern "C" void __stdcall draw_object_bars(MapObject *object, int selected, int hidden, int marked)
+extern "C" void draw_object_bars(MapObject *object, int selected, int hidden, int marked)
 {
     g_set_texture_filter(1, 0);
     float alpha;
@@ -258,7 +258,7 @@ extern "C" void __stdcall draw_object_bars(MapObject *object, int selected, int 
 #define IN_PLATOON 0xc00101                 // the kind of what can be in one
 
 // Whether it's the first of its platoon
-static __forceinline int is_first(MapObject *object)
+static inline int is_first(MapObject *object)
 {
     if ((object->class_bits() & IN_PLATOON) != IN_PLATOON)
         return 0;
@@ -267,7 +267,7 @@ static __forceinline int is_first(MapObject *object)
 }
 
 // The bars of the view's objects; under_mouse: the one under it
-extern "C" void __stdcall draw_bars(MapObject *under_mouse)
+extern "C" void draw_bars(MapObject *under_mouse)
 {
     for (int i = 0; i < g_drawn_object_count; i++) {
         CActive *object = static_cast<CActive *>(g_drawn_objects[i]);
@@ -292,7 +292,7 @@ extern "C" void __stdcall draw_bars(MapObject *under_mouse)
 
 // A picture of white dots, every other one across and down, drawn between these
 // pixels; part, rest: how much of it, and beyond its edges
-static __forceinline void draw_dots(int size, float left, float right, float top, float bottom,
+static inline void draw_dots(int size, float left, float right, float top, float bottom,
                                      float part, float rest)
 {
     Texture *texture = make_texture(size, size, 1, 0, 0);

@@ -15,7 +15,7 @@
 #include "unitactions.h"
 #include "vehiclebits.h"
 
-extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
+extern "C" void object_at_height(int x, int y, int height, CountedObject **out);
 extern "C" WORD next_room_search_number();  // a new number for a search
 extern "C" WORD g_room_search_number;   // the last one
 extern "C" const signed char g_way_steps_x[8];  // the ways' steps in x,
@@ -177,7 +177,7 @@ int Vehicle::ticks_to_make_room(int steps, unsigned __int64 route, int up)
 }
 
 // A region put after the others the vehicle's way goes through
-static __forceinline void add_region(RegionArray &regions, MapRegion *region)
+static inline void add_region(RegionArray &regions, MapRegion *region)
 {
     int index = regions.count;
     regions.set_size(index + 1, -1, 1);
@@ -187,8 +187,8 @@ static __forceinline void add_region(RegionArray &regions, MapRegion *region)
 // The way put at its start, one step: on from there to where it was going
 // (at its own destination it comes back, unless DESTINATION_CAN_CHANGE
 // makes the next tile its destination)
-static __forceinline void set_step(Vehicle *vehicle, int way, int x, int y, int to_x,
-                                   int to_y, int on, unsigned bits)
+static inline void set_step(Vehicle *vehicle, int way, int x, int y, int to_x,
+                            int to_y, int on, unsigned bits)
 {
     if (vehicle->destination_x == x && vehicle->destination_y == y
         && (vehicle->destination_flags & DESTINATION_LAYER) >> 1 == on) {
@@ -297,8 +297,8 @@ int Vehicle::make_room(int ticks, int from)
 }
 
 // One of a pair of effects made at a place of the vehicle's mesh (NO_PLACE: at its middle)
-static __forceinline void put_effect(Vehicle *vehicle, CountedObject *&slot, int entry,
-                                     int place, const Position &point, int puffs_go_along,
+static inline void put_effect(Vehicle *vehicle, CountedObject *&slot, int entry,
+                              int place, const Position &point, int puffs_go_along,
                                          int turns)
 {
     PuffSource *place_for_it = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
@@ -354,7 +354,7 @@ void Vehicle::replace_effects(CountedObject **slots, int entry, int first, int s
 extern "C" const BYTE g_bit_counts[256];    // how many bits a byte has
 
 // Something held where another was, and that let go of
-static __forceinline void hold_found(Vehicle *&slot, Vehicle *object)
+static inline void hold_found(Vehicle *&slot, Vehicle *object)
 {
     Vehicle *old = slot;
     slot = object;

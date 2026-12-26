@@ -26,20 +26,20 @@ extern "C" DWORD g_tiles[256][256];
 extern "C" BYTE g_tunnel_tile_looks[256][256];
 
 // Whether a building is near a tile, in a rectangle
-extern "C" int __stdcall is_access_tile_of_any(int x, int y, int layer, const RECT *edges);
+extern "C" int is_access_tile_of_any(int x, int y, int layer, const RECT *edges);
 // Room for an effect, from its pool
-extern "C" void *__stdcall allocate_puff_source(unsigned size);
+extern "C" void *allocate_puff_source(unsigned size);
 
 // Whether a point is one a work can be done at, and the points of a list
-extern "C" int __stdcall can_do_work_at(int work, int x, int y, int layer,
-                                        const Position *position, const RECT *edges, int own,
-                                        int any);
-extern "C" int __stdcall drop_bad_points(int work, PositionArray *list, const Position *last,
-                                         const Position *position, const RECT *edges, int own,
-                                         int any);
-extern "C" void __stdcall plan_work_line(int work, PositionArray *list, PositionArgument from,
-                                         PositionArgument to, const Position *position,
-                                         const RECT *edges, int own);
+extern "C" int can_do_work_at(int work, int x, int y, int layer,
+                              const Position *position, const RECT *edges, int own,
+                              int any);
+extern "C" int drop_bad_points(int work, PositionArray *list, const Position *last,
+                               const Position *position, const RECT *edges, int own,
+                               int any);
+extern "C" void plan_work_line(int work, PositionArray *list, PositionArgument from,
+                               PositionArgument to, const Position *position,
+                               const RECT *edges, int own);
 
 // --- the parts of its functions they have inline ----------------------------
 
@@ -50,19 +50,19 @@ extern "C" void __stdcall plan_work_line(int work, PositionArray *list, Position
 #define ON_TILES (work == BUILDS_WIDE_BRIDGE || work == BUILDS_NARROW_BRIDGE)
 #define IN_TUNNELS (work == BUILDS_WIDE_TUNNEL || work == BUILDS_NARROW_TUNNEL)
 
-static __forceinline ParameterValue *values_of(int entry)
+static inline ParameterValue *values_of(int entry)
 {
     return g_parameters.groups.elements[entry >> 16].entry((WORD)entry)->values;
 }
 
-static __forceinline void end_effect(PuffSource *&slot)
+static inline void end_effect(PuffSource *&slot)
 {
     if (slot)
         slot->end_with_last_puff();
     clear(slot, g_null_object_builder);
 }
 
-static __forceinline void end_effects(BuilderVehicle *builder)
+static inline void end_effects(BuilderVehicle *builder)
 {
     end_effect(builder->work_effects[0]);
     end_effect(builder->work_effects[1]);
@@ -76,7 +76,7 @@ static inline void set_frame(MapObject *object, int animation, int frame)
 }
 
 // MFC's RemoveAt for the first of the points
-static __forceinline void remove_first(PositionArray *list)
+static inline void remove_first(PositionArray *list)
 {
     int move = list->count - 1;
     if (move)
@@ -85,7 +85,7 @@ static __forceinline void remove_first(PositionArray *list)
 }
 
 // MFC's Add
-static __forceinline void add(PositionArray *list, const Position &point)
+static inline void add(PositionArray *list, const Position &point)
 {
     int index = list->count;
     list->set_size_called(index + 1, -1, 1);
@@ -93,7 +93,7 @@ static __forceinline void add(PositionArray *list, const Position &point)
 }
 
 // Whether it's in the state of the actions 0x19 and 0x1a
-static __forceinline int is_working(const BuilderVehicle *builder)
+static inline int is_working(const BuilderVehicle *builder)
 {
     return builder->action_state == BUILDER_BEGINS || builder->action_state == BUILDER_WAITS
         || builder->action_state == BUILDER_WORKS
@@ -207,8 +207,8 @@ void BuilderVehicle::own_release_all()
     Vehicle::own_release_all();
 }
 
-static __forceinline void leave(BuilderVehicle *builder, MapObject *&slot,
-                                Level *level)
+static inline void leave(BuilderVehicle *builder, MapObject *&slot,
+                         Level *level)
 {
     if (slot && slot->player_part() && slot->player_part()->get_level() == level) {
         clear(slot, g_null_object_builder);
@@ -621,7 +621,7 @@ void BuilderVehicle::end_work()
 }
 
 // Whether a tile is right beside a point, and not across a corner
-static __forceinline int is_beside(int x, int y, const Position *point)
+static inline int is_beside(int x, int y, const Position *point)
 {
     return absolute(x - point->x) == 0 && absolute(y - point->y) == 1
         || absolute(x - point->x) == 1 && absolute(y - point->y) == 0;
@@ -759,8 +759,8 @@ static inline int distance(const Position *a, const Position *b)
 
 // The points at a list's start that are no good any more taken off it; the
 // first good one is, unless it's the only one, 4 tiles or more from the last
-int __stdcall drop_bad_points(int work, PositionArray *list, const Position *last,
-                              const Position *position, const RECT *edges, int own, int any)
+int drop_bad_points(int work, PositionArray *list, const Position *last,
+                    const Position *position, const RECT *edges, int own, int any)
 {
     int layer = own ? position->z >> 13 : 0;
     while (list->count) {
@@ -775,8 +775,8 @@ int __stdcall drop_bad_points(int work, PositionArray *list, const Position *las
     return 0;
 }
 
-void __stdcall plan_work_line(int work, PositionArray *list, PositionArgument from, PositionArgument to,
-                              const Position *position, const RECT *edges, int own)
+void plan_work_line(int work, PositionArray *list, PositionArgument from, PositionArgument to,
+                    const Position *position, const RECT *edges, int own)
 {
     int layer = own ? position->z >> 13 : 0;
     line_tiles(from, to, work == BUILDS_GROUND_4 ? 2 : 1, list);
@@ -793,8 +793,8 @@ static inline int kind(DWORD cell)
     return cell & 15;
 }
 
-int __stdcall can_do_work_at(int work, int x, int y, int layer, const Position *position,
-                             const RECT *edges, int own, int any)
+int can_do_work_at(int work, int x, int y, int layer, const Position *position,
+                   const RECT *edges, int own, int any)
 {
     DWORD cell;
     if (!(any && work == BUILDS_DITCH
@@ -814,13 +814,13 @@ int __stdcall can_do_work_at(int work, int x, int y, int layer, const Position *
     return 0;
 }
 
-static __forceinline void lower(LONG &least, int value)
+static inline void lower(LONG &least, int value)
 {
     if (value < least)
         least = value;
 }
 
-static __forceinline void raise(LONG &most, int value)
+static inline void raise(LONG &most, int value)
 {
     if (value > most)
         most = value;
@@ -898,13 +898,13 @@ int BuilderVehicle::get_work_point(Position *out)
     return 1;
 }
 
-static __forceinline PuffSource *effect_of(PuffSource *&slot)
+static inline PuffSource *effect_of(PuffSource *&slot)
 {
     return slot;
 }
 
-static __forceinline void make_effect(BuilderVehicle *builder, PuffSource *&slot, int number,
-                                      Position &position, Position &point, BYTE *angles)
+static inline void make_effect(BuilderVehicle *builder, PuffSource *&slot, int number,
+                               Position &position, Position &point, BYTE *angles)
 {
     if (builder->mesh->position_of_slot(number, builder->heading, &point)) {
         if (slot)
@@ -1033,14 +1033,14 @@ POINTS(g_wide_tunnel_points, destruct_builder_wide_tunnel_points)
 POINTS(g_line_points, destruct_builder_line_points)
 
 // MFC's CopyElements
-static __forceinline void copy_elements(Position *to, const Position *from, int count)
+static inline void copy_elements(Position *to, const Position *from, int count)
 {
     for (; count; count--)
         (to++)->copy(*from++);
 }
 
 // MFC's Append
-static __forceinline void append(PositionArray *list, PositionArray &points)
+static inline void append(PositionArray *list, PositionArray &points)
 {
     int count = list->count;
     list->set_size_called(count + points.count, -1, 1);

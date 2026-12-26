@@ -23,12 +23,12 @@ class GroundPointArrayBase { public: static const Vftable vftable; };
 extern "C" BYTE g_terrain_kinds[256][256];
 extern "C" WORD g_water_height[256][256];
 
-extern "C" int __stdcall can_do_work_at(int work, int x, int y, int layer,
-                                        const Position *position, const RECT *edges, int own,
-                                        int any);
-extern "C" int __stdcall can_be_levelled(RECT tiles, const RECT *edges, int *height, float *volume);
-extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
-extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
+extern "C" int can_do_work_at(int work, int x, int y, int layer,
+                              const Position *position, const RECT *edges, int own,
+                              int any);
+extern "C" int can_be_levelled(RECT tiles, const RECT *edges, int *height, float *volume);
+extern "C" void turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
+extern "C" void edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
 
 // The works by the points they take (src/builder.cpp's)
 #define ON_SURFACE (work == BUILDS_WALL || work == BUILDS_DITCH || work == BUILDS_FLAT_GROUND || work == BUILDS_GROUND_4)
@@ -38,7 +38,7 @@ extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, REC
 #define DIGS                                                                                      \
     (work != BUILDS_BUILDING && work != BUILDS_WALL && (!ON_TILES || levels_bridge_start || levels_bridge_end))
 
-static __forceinline int kind(DWORD cell)
+static inline int kind(DWORD cell)
 {
     return cell & 15;
 }
@@ -46,7 +46,7 @@ static __forceinline int kind(DWORD cell)
 // --- made, let go of ----------------------------------------------------------
 
 template <class A>
-static __forceinline void make_empty_array(A *array, const Vftable *table)
+static inline void make_empty_array(A *array, const Vftable *table)
 {
     array->elements = 0;
     array->grow_by = 0;
@@ -55,7 +55,7 @@ static __forceinline void make_empty_array(A *array, const Vftable *table)
     set_vftable(array, table);
 }
 
-static __forceinline void set_zero(Position &position)
+static inline void set_zero(Position &position)
 {
     position.x = 0;
     position.y = 0;
@@ -276,18 +276,18 @@ int BuilderVehicle::own_carry_out_action()
 
 // --- its work begun -----------------------------------------------------------
 
-static __forceinline int ground(int layer, int x, int y)
+static inline int ground(int layer, int x, int y)
 {
     return layer == 0 ? g_ground_height[y][x] : 0x800;
 }
 
-static __forceinline int standing(int layer, int x, int y)
+static inline int standing(int layer, int x, int y)
 {
     return g_tiles[y][x] >> (layer * 3 + 12) & 7;
 }
 
 // The kind of ground of a cell, rock in the tunnels where they aren't dug
-static __forceinline int ground_kind(DWORD cell, int layer)
+static inline int ground_kind(DWORD cell, int layer)
 {
     return layer == 0 ? cell & 15 : cell >> (layer + 18) & 1 ? 0 : 15;
 }

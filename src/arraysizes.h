@@ -7,7 +7,7 @@
 
 // The array's size and the step it grows by
 template <class A>
-static __forceinline void write_sizes(Stream *stream, A *array)
+static inline void write_sizes(Stream *stream, A *array)
 {
     int size = array->count;
     stream->write(&size, sizeof size);

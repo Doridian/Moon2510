@@ -11,10 +11,10 @@
 
 
 // What stands on a tile, held; and a flying one, by the height it's at
-extern "C" void __stdcall standing_vehicle_on(int x, int y, int layer, CountedObject **out);
-extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
+extern "C" void standing_vehicle_on(int x, int y, int layer, CountedObject **out);
+extern "C" void object_at_height(int x, int y, int height, CountedObject **out);
 
-static __forceinline int occupied(DWORD cell, int layer)
+static inline int occupied(DWORD cell, int layer)
 {
     return (BYTE)(cell >> (layer * 3 + 12) & 7);
 }
@@ -25,7 +25,7 @@ static __forceinline int occupied(DWORD cell, int layer)
 #define IN_AIR(x, y, height) object_at_height(x, y, height, (CountedObject **)&waiting)
 
 // Its tile, or its place in the air, nobody's
-static __forceinline void free_tiles(Vehicle *vehicle, int x, int y, int layer)
+static inline void free_tiles(Vehicle *vehicle, int x, int y, int layer)
 {
     if (!(vehicle->flags & FLAG_THROUGH_BUILDING
         && occupied(g_tiles[y][x], layer) == OCCUPANT_BUILDING)

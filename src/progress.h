@@ -18,25 +18,25 @@ extern "C" int g_keeps_progress;
 extern "C" int g_hides_progress_after_level;
 extern "C" int g_keeps_briefing_picture;  // 1: the briefing's picture is kept for the dialog that follows
                                         // (src/statistics.cpp)
-extern "C" int __stdcall keeps_briefing_picture();  // g_keeps_briefing_picture
+extern "C" int keeps_briefing_picture();            // g_keeps_briefing_picture
 extern "C" void close_briefing_progress();  // the briefing's window gone
 
-extern "C" void __stdcall show_only_interface(int shown, Dialog *window);
+extern "C" void show_only_interface(int shown, Dialog *window);
 
-static __forceinline ProgressBar *bar(Dialog *window)
+static inline ProgressBar *bar(Dialog *window)
 {
     return (ProgressBar *)window->control(0x56c);
 }
 
 // The progress window another, or none
-static __forceinline void set_progress(Dialog *window)
+static inline void set_progress(Dialog *window)
 {
     if (g_progress_window)
         g_progress_window->release_reference();
     g_progress_window = window;
 }
 
-static __forceinline void show_progress(const WCHAR *title, int a)
+static inline void show_progress(const WCHAR *title, int a)
 {
     Dialog *window = (Dialog *)allocate_cleared(sizeof(Dialog));
     set_progress(window ? window->construct_from_resource(MAKEINTRESOURCE(0x3cab), 0) : 0);
@@ -50,13 +50,13 @@ static __forceinline void show_progress(const WCHAR *title, int a)
 }
 
 // The same by a title still of bytes in ours (src/saved.cpp): UTF-16 there
-static __forceinline void show_progress(const char *title, int a)
+static inline void show_progress(const char *title, int a)
 {
     show_progress((const WCHAR *)title, a);
 }
 
 // None of the scripts' has a say in it
-static __forceinline void reset_progress()
+static inline void reset_progress()
 {
     g_progress_level_count = -1;
     g_keeps_progress = 0;
@@ -65,7 +65,7 @@ static __forceinline void reset_progress()
 
 // Hidden, and let go of, if there's one: by Counted::release_reference's code inline, or by a
 // call of it
-static __forceinline void hide_progress()
+static inline void hide_progress()
 {
     if (g_progress_window) {
         show_only_interface(0, 0);
@@ -82,7 +82,7 @@ static __forceinline void hide_progress()
         }
     }
 }
-static __forceinline void hide_progress_called()
+static inline void hide_progress_called()
 {
     if (g_progress_window) {
         show_only_interface(0, 0);

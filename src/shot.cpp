@@ -40,23 +40,23 @@ extern "C" int g_second_random_state;           // the marks' random generator
 extern "C" Level *g_current_level;              // the current level
 
 // Room for what they leave behind, from their pools
-extern "C" void *__stdcall allocate_held_ground_mark(unsigned size);
-extern "C" void *__stdcall allocate_timed_steps(unsigned size);
+extern "C" void *allocate_held_ground_mark(unsigned size);
+extern "C" void *allocate_timed_steps(unsigned size);
 
 // --- what's at a point -------------------------------------------------------
 
-static __forceinline int has_water(int kind)
+static inline int has_water(int kind)
 {
     return g_water_kinds & 1 << kind || kind == 14;
 }
 
-static __forceinline int higher(int a, int b)
+static inline int higher(int a, int b)
 {
     return a < b ? b : a;
 }
 
 // How high it is at a tile, with what's on it and the water
-static __forceinline int top_of(int x, int y, int layer)
+static inline int top_of(int x, int y, int layer)
 {
     if (has_water(ground(g_tiles[y][x], layer))) {
         int top = g_heights_reached[layer][y][x];
@@ -66,7 +66,7 @@ static __forceinline int top_of(int x, int y, int layer)
     return g_heights_reached[layer][y][x];
 }
 
-extern "C" int __stdcall top_at_tile(int x, int y, int layer)
+extern "C" int top_at_tile(int x, int y, int layer)
 {
     if (has_water(ground(g_tiles[y][x], layer))) {
         int top = g_heights_reached[layer][y][x];
@@ -78,9 +78,9 @@ extern "C" int __stdcall top_at_tile(int x, int y, int layer)
 
 // Whether a point is under what's at its tile; there also whether something
 // stands on it, a building does, and with a, whether the point's close above
-extern "C" int __stdcall is_below_top_at(int x, int y, int layer, int height, int tells_close,
+extern "C" int is_below_top_at(int x, int y, int layer, int height, int tells_close,
     int *occupied,
-                                         int *building, int *close)
+                               int *building, int *close)
 {
     height &= 0x1fff;
     *occupied = (g_tiles[y][x] >> (layer * 3 + 12) & 7) != 0;
@@ -100,7 +100,7 @@ extern "C" int __stdcall is_below_top_at(int x, int y, int layer, int height, in
 
 // src/command.h's hold, inline however long the function is
 template <class T>
-static __forceinline void take(T *&slot, CountedObject *object)
+static inline void take(T *&slot, CountedObject *object)
 {
     CountedObject *old = slot;
     slot = (T *)object;
@@ -117,7 +117,7 @@ static __forceinline void take(T *&slot, CountedObject *object)
 extern "C" WORD g_heights_taken[256][256];
 
 // Whether anything's on a tile's layer, or something stands on the tile
-static __forceinline int is_taken(int x, int y, int layer)
+static inline int is_taken(int x, int y, int layer)
 {
     return (g_tiles[y][x] >> (layer * 3 + 12) & 7) != 0
         || (layer == 0 && (g_tiles[y][x] & 0xf) == 5) || g_heights_taken[y][x] != 0;
@@ -135,8 +135,8 @@ static __forceinline int is_taken(int x, int y, int layer)
 // object held in out if it's one, 1 or 2 when it's close to something (2 with
 // a, by a tile that has something on it or beside it), 0 nothing. Aimed, its
 // target is met whatever it is, and what stands on the tile isn't asked
-static __forceinline int meet(const Position *position, CountedObject **out, int aimed,
-                              CountedObject *target, CountedObject *by, int a)
+static inline int meet(const Position *position, CountedObject **out, int aimed,
+                       CountedObject *target, CountedObject *by, int a)
 {
     PlacedObject *object = 0;
     Position at(0, 0, 0);
@@ -227,22 +227,22 @@ static __forceinline int meet(const Position *position, CountedObject **out, int
     return 0;
 }
 
-extern "C" int __stdcall what_is_at(const Position *position, CountedObject **out,
-                                    CountedObject *by, int tells_close)
+extern "C" int what_is_at(const Position *position, CountedObject **out,
+                          CountedObject *by, int tells_close)
 {
     clear(*out, g_null_object_shot_slots);
     return meet(position, out, 0, 0, by, tells_close);
 }
 
 // The same for one that follows its target
-extern "C" int __stdcall what_is_at_but_target(const Position *position, CountedObject **out,
-                                               CountedObject *target, CountedObject *by, int tells_close)
+extern "C" int what_is_at_but_target(const Position *position, CountedObject **out,
+                                     CountedObject *target, CountedObject *by, int tells_close)
 {
     return meet(position, out, 1, target, by, tells_close);
 }
 
 // What a vehicle laid on a tile, held, or none
-extern "C" int __stdcall mine_at(int x, int y, int layer, Mine **out)
+extern "C" int mine_at(int x, int y, int layer, Mine **out)
 {
     if (!(g_tiles_with_mines[y][x] & 8 << layer)) {
         clear(*out, g_null_object_shot);
@@ -266,7 +266,7 @@ extern "C" int __stdcall mine_at(int x, int y, int layer, Mine **out)
 }
 
 // The same, one of these players'
-extern "C" int __stdcall mine_of_players_at(int x, int y, int layer, WORD players, Mine **out)
+extern "C" int mine_of_players_at(int x, int y, int layer, WORD players, Mine **out)
 {
     if (!(g_tiles_with_mines[y][x] & 8 << layer)) {
         clear(*out, g_null_object_shot);
@@ -292,24 +292,24 @@ extern "C" int __stdcall mine_of_players_at(int x, int y, int layer, WORD player
 
 // --- what they do where they hit -------------------------------------------------
 
-static __forceinline MapObject *on_map(CountedObject *object)
+static inline MapObject *on_map(CountedObject *object)
 {
     return (MapObject *)object;
 }
 
-static __forceinline CActive *shooter(Shot *shot)
+static inline CActive *shooter(Shot *shot)
 {
     return (CActive *)shot->shooter;
 }
 
-static __forceinline int way_between(const Position &a, const Position &b)
+static inline int way_between(const Position &a, const Position &b)
 {
     return length_of(magnitude(a.x - b.x), magnitude(a.y - b.y),
                      magnitude(a.z - b.z));
 }
 
 // Seen by the players that see the shot, too
-static __forceinline void seen_with(PlacedObject *object, Shot *shot)
+static inline void seen_with(PlacedObject *object, Shot *shot)
 {
     object->set_seen_by(object->players_seeing() | shot->players_seeing());
 }
@@ -561,14 +561,14 @@ void Shot::tick_as_beam()
 // --- what it leaves --------------------------------------------------------------
 
 // The game's random numbers for the marks, 15 bits
-static __forceinline int mark_random()
+static inline int mark_random()
 {
     g_second_random_state = g_second_random_state * 0x343fd + 0x269ec3;
     return g_second_random_state >> 16 & 0x7fff;
 }
 
 // How high the ground or the water is under a point; its tunnels' is one height
-static __forceinline int ground_at(const PositionArgument &position)
+static inline int ground_at(const PositionArgument &position)
 {
     if (position.z & 0xe000)
         return 0x800;
@@ -578,7 +578,7 @@ static __forceinline int ground_at(const PositionArgument &position)
 }
 
 // The level its shooter's player is in, or none
-static __forceinline Level *level_of(Shot *shot)
+static inline Level *level_of(Shot *shot)
 {
     return shot->shooter ? on_map(shot->shooter)->player_part()->get_level() : 0;
 }
@@ -740,14 +740,14 @@ void Shot::spread_blast()
 }
 
 // Whether it's one of those down, which a shot of the kinds 8 and 11 leaves alone
-static __forceinline int is_away(MapObject *object)
+static inline int is_away(MapObject *object)
 {
     return object->is_wall() && !object->is_flier_down();
 }
 
 // A slot set to share an object, the old one let go of after
 template <class T>
-static __forceinline void share_object(T *&slot, CountedObject *object)
+static inline void share_object(T *&slot, CountedObject *object)
 {
     T *old = slot;
     slot = (T *)object;
@@ -757,7 +757,7 @@ static __forceinline void share_object(T *&slot, CountedObject *object)
 }
 
 // An object put at the array's end, with how far it is
-static __forceinline void add_with_distance(ObjectDistanceArray *array, CountedObject *object, int distance)
+static inline void add_with_distance(ObjectDistanceArray *array, CountedObject *object, int distance)
 {
     int index = array->count;
     array->set_size(index + 1, -1, 1);
@@ -767,7 +767,7 @@ static __forceinline void add_with_distance(ObjectDistanceArray *array, CountedO
 }
 
 // The farthest first: ObjectDistanceArray::sort, inline
-static __forceinline void sort_all(ObjectDistanceArray *array)
+static inline void sort_all(ObjectDistanceArray *array)
 {
     int to = array->count - 1;
     if (array->count != 0) {
@@ -865,7 +865,7 @@ void Shot::make_trail_effect()
 }
 
 // How far it is to the point it's shot at, the layers left out
-static __forceinline int way_of(Shot *shot)
+static inline int way_of(Shot *shot)
 {
     return length_of(magnitude(shot->position.x - shot->target_position.x),
                      magnitude(shot->position.y - shot->target_position.y),
@@ -908,7 +908,7 @@ void Shot::begin_kind_16()
 }
 
 // Which way it turns to a heading: the shorter
-static __forceinline void turn_way(Shot *shot, int heading)
+static inline void turn_way(Shot *shot, int heading)
 {
     heading = (heading & 0xff) << 16;
     if (shot->flight_heading < heading) {
@@ -1007,7 +1007,7 @@ void Shot::begin_thrown()
 }
 
 // How far along it is to go up so much on a slope
-static __forceinline void along_for(int up, BYTE slope, int *at)
+static inline void along_for(int up, BYTE slope, int *at)
 {
     nearest(up / g_tangents[slope], at);
 }
@@ -1147,7 +1147,7 @@ int Shot::own_read(Stream *stream)
     return 1;
 }
 
-static __forceinline void write_object(Stream *stream, CountedObject *object)
+static inline void write_object(Stream *stream, CountedObject *object)
 {
     stream->write_object(object);
 }
@@ -1230,7 +1230,7 @@ int Shot::own_write(Stream *stream)
     (((to.x ^ x_) & ~0x7f) || ((to.y ^ y_) & ~0x7f) || ((to.z ^ z_) & ~0x7f))
 
 // Whether two are of one player's part
-static __forceinline int in_one_part(CountedObject *a, CountedObject *b)
+static inline int in_one_part(CountedObject *a, CountedObject *b)
 {
     PlayerPart *part = on_map(a)->player_part();
     return on_map(b)->player_part() == part;
@@ -1310,7 +1310,7 @@ void Shot::tick_straight()
 }
 
 // Falling on the way it goes along the ground: what it goes up by its slope
-static __forceinline void dive(Shot *shot, BYTE slope, BYTE *angles)
+static inline void dive(Shot *shot, BYTE slope, BYTE *angles)
 {
     shot->exact_x += shot->speed_x;
     shot->exact_y += shot->speed_y;
@@ -1380,7 +1380,7 @@ void Shot::tick_thrown()
     FLY(to, angles, x, y, z, AT_POINT, shooter, met)
 }
 
-static __forceinline int part_of(float part, int distance)
+static inline int part_of(float part, int distance)
 {
     int whole;
     part_of(part, distance, &whole);
@@ -1389,7 +1389,7 @@ static __forceinline int part_of(float part, int distance)
 
 // How far it is from its heading to another, either way, less than it turns
 // in a tick
-static __forceinline int is_near(Shot *shot, int heading)
+static inline int is_near(Shot *shot, int heading)
 {
     unsigned left = heading - shot->flight_heading;
     if (left & 0x800000)
@@ -1398,7 +1398,7 @@ static __forceinline int is_near(Shot *shot, int heading)
 }
 
 // Turned to a heading by a tick's share, the shorter way
-static __forceinline void turn_to(Shot *shot, int heading)
+static inline void turn_to(Shot *shot, int heading)
 {
     turn_way(shot, heading);
     heading = (heading & 0xff) << 16;
@@ -1409,7 +1409,7 @@ static __forceinline void turn_to(Shot *shot, int heading)
 }
 
 // Moved by a tick on its heading and its slope
-static __forceinline void go_ahead(Shot *shot, BYTE *angles)
+static inline void go_ahead(Shot *shot, BYTE *angles)
 {
     BYTE heading = (BYTE)(shot->flight_heading >> 16);
     shot->flight_slope -= shot->slope_change;

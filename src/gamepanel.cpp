@@ -33,11 +33,11 @@ extern "C" unsigned g_panels_shown;     // bits: the panels shown
 
 extern "C" int is_paused();             // whether the game is paused
 extern "C" void restart_game();         // whether to start again asked
-extern "C" int __stdcall production_panel_message(ProductionPanel *panel, unsigned message, int id,
-                                                  int param);
-extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
-extern "C" int __stdcall is_camera_on_surface(int view);  // whether a view shows the surface
-extern "C" int __stdcall show_surface_in_view(int surface, int view, int again);
+extern "C" int production_panel_message(ProductionPanel *panel, unsigned message, int id,
+                                        int param);
+extern "C" CommandType *command_type_of(int type);              // a command's type, or 0
+extern "C" int is_camera_on_surface(int view);            // whether a view shows the surface
+extern "C" int show_surface_in_view(int surface, int view, int again);
 
 extern "C" void destruct_top_bar_number_text();
 extern "C" WideText g_top_bar_number_text;
@@ -66,35 +66,35 @@ const int INCOME = 0x2111;
 const int PAGE_SELECTED = 1;
 
 template <class T>
-static __forceinline Window *child(T *window, int id)
+static inline Window *child(T *window, int id)
 {
     return window ? window->control(id) : 0;
 }
 
-static __forceinline TabControl *tabs()
+static inline TabControl *tabs()
 {
     return (TabControl *)child(g_selection_panel, TABS);
 }
 
-static __forceinline int is_open(Window *window)
+static inline int is_open(Window *window)
 {
     return window && window->is_window_open();
 }
 
-static __forceinline int is_kind(CountedObject *object, unsigned kind)
+static inline int is_kind(CountedObject *object, unsigned kind)
 {
     return (object->class_bits() & kind) == kind;
 }
 
 template <class T>
-static __forceinline T *make(T *(T::*constructor)())
+static inline T *make(T *(T::*constructor)())
 {
     T *page = (T *)allocate_cleared(sizeof(T));
     return page ? (page->*constructor)() : 0;
 }
 
 template <class T, class U>
-static __forceinline void take_page(T *&slot, U *page)
+static inline void take_page(T *&slot, U *page)
 {
     if (slot)
         slot->release_reference();
@@ -102,7 +102,7 @@ static __forceinline void take_page(T *&slot, U *page)
 }
 
 // Whether the current view shows the surface (0 without one)
-static __forceinline int view_surface()
+static inline int view_surface()
 {
     View *view = current_view();
     if (view)
@@ -111,7 +111,7 @@ static __forceinline int view_surface()
 }
 
 // The view gone to a tile of its level, on the layer
-static __forceinline void show_tile(int x, int y, int layer)
+static inline void show_tile(int x, int y, int layer)
 {
     if (layer != !view_surface()) {
         int surface = view_surface();
@@ -124,14 +124,14 @@ static __forceinline void show_tile(int x, int y, int layer)
 }
 
 // The object, or the one that holds the unit
-static __forceinline CountedObject *outermost(CountedObject *object)
+static inline CountedObject *outermost(CountedObject *object)
 {
     if (is_kind(object, OBJECT_UNIT_LIST))
         return ((UnitList *)object)->get_given_unit();
     return object;
 }
 
-static __forceinline void show_object(CountedObject *object)
+static inline void show_object(CountedObject *object)
 {
     if (!object)
         return;
@@ -144,7 +144,7 @@ static __forceinline void show_object(CountedObject *object)
 
 // A live element by its place among them, or 0
 template <class A>
-static __forceinline CountedObject *live_at(A *&list, int place)
+static inline CountedObject *live_at(A *&list, int place)
 {
     int seen = 0;
     int index = -1;
@@ -157,7 +157,7 @@ static __forceinline CountedObject *live_at(A *&list, int place)
 }
 
 // The one object selected, or 0
-static __forceinline CountedObject *only_selected(GameInterface *game)
+static inline CountedObject *only_selected(GameInterface *game)
 {
     game->selected[game->level_index].drop_dead();
     if (!game->selected[game->level_index].array)
@@ -395,7 +395,7 @@ void GameInterface::look_at_first_selected()
 }
 
 // Whether an object is all that's selected
-__forceinline int GameInterface::is_alone(CountedObject *object)
+inline int GameInterface::is_alone(CountedObject *object)
 {
     int index = -1;
     if (!List<ByDestructor>::next_live(selected[level_index].array, index))
@@ -407,7 +407,7 @@ __forceinline int GameInterface::is_alone(CountedObject *object)
     return !List<ByDestructor>::next_live(selected->array, index);
 }
 
-static __forceinline void look_at(CountedObject *object)
+static inline void look_at(CountedObject *object)
 {
     object = outermost(object);
     if (!object)
@@ -455,7 +455,7 @@ void GameInterface::look_at_unit_list(int place)
 // --- a command begun ----------------------------------------------------------------------
 
 // What a drag or an order's place was, no longer shown
-__forceinline void GameInterface::leave_order()
+inline void GameInterface::leave_order()
 {
     is_putting_building = 0;
     has_building_to_order = 0;

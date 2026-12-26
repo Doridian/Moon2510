@@ -53,12 +53,12 @@ struct ConsoleLimit {
 // giving the result's, with the object before the argument if there is one
 union ConsoleTarget {
     ConsoleValue *variable;
-    void (__stdcall *run)(ConsoleValue argument);
-    int (__stdcall *run_int)(ConsoleValue argument);
-    float (__stdcall *run_float)(ConsoleValue argument);
-    int (__stdcall *run_object_int)(void *object, ConsoleValue argument);
-    float (__stdcall *run_object_float)(void *object, ConsoleValue argument);
-    int (__stdcall *text)(const char *argument);
+    void (*run)(ConsoleValue argument);
+    int (*run_int)(ConsoleValue argument);
+    float (*run_float)(ConsoleValue argument);
+    int (*run_object_int)(void *object, ConsoleValue argument);
+    float (*run_object_float)(void *object, ConsoleValue argument);
+    int (*text)(const char *argument);
 };
 
 // The kinds' limits when a command gives none: the lowest and the highest, by
@@ -76,22 +76,22 @@ public:
     // The constructors. The name is a format (printf's), but the first
     // three take its arguments from after the variable itself, not from the
     // stack: a va_start of a reference.
-    ConsoleEntry *__cdecl add_int(const char *name, int &variable, ...);
-    ConsoleEntry *__cdecl set_variable(const char *name, unsigned &variable, ...);
-    ConsoleEntry *__cdecl add_float(const char *name, float &variable, ...);
+    ConsoleEntry *add_int(const char *name, int &variable, ...);
+    ConsoleEntry *set_variable(const char *name, unsigned &variable, ...);
+    ConsoleEntry *add_float(const char *name, float &variable, ...);
     // Of a function giving nothing: of no argument, an int, an unsigned, a text
-    ConsoleEntry *__cdecl set_function(const char *name, void (__stdcall *function)(), ...);
-    ConsoleEntry *__cdecl set_int_function(const char *name, void (__stdcall *function)(int), ...);
-    ConsoleEntry *__cdecl set_unsigned_function(const char *name, void (__stdcall *function)(unsigned), ...);
-    ConsoleEntry *__cdecl set_text_function(const char *name, void (__stdcall *function)(const char *), ...);
+    ConsoleEntry *set_function(const char *name, void (*function)(), ...);
+    ConsoleEntry *set_int_function(const char *name, void (*function)(int), ...);
+    ConsoleEntry *set_unsigned_function(const char *name, void (*function)(unsigned), ...);
+    ConsoleEntry *set_text_function(const char *name, void (*function)(const char *), ...);
     // Of a function giving an int: of no argument, an int, a text
-    ConsoleEntry *__cdecl add_int_function(const char *name, int (__stdcall *function)(), ...);
-    ConsoleEntry *__cdecl set_int_int_function(const char *name, int (__stdcall *function)(int), ...);
-    ConsoleEntry *__cdecl set_int_text_function(const char *name, int (__stdcall *function)(const char *),
-                                                ...);
+    ConsoleEntry *add_int_function(const char *name, int (*function)(), ...);
+    ConsoleEntry *set_int_int_function(const char *name, int (*function)(int), ...);
+    ConsoleEntry *set_int_text_function(const char *name, int (*function)(const char *),
+                                        ...);
     // The same of a text, called with an object: the first argument after
     // the function, which the name's format starts at too
-    ConsoleEntry *__cdecl add_text_function(const char *name, int (__stdcall *function)(ConsoleValue), ...);
+    ConsoleEntry *add_text_function(const char *name, int (*function)(ConsoleValue), ...);
 
     // Set while it's made, each giving itself: the limits, the bits (its
     // values 0 and 1), what stands for a missing argument
@@ -114,21 +114,21 @@ public:
     int tell_result(const ConsoleValue *result, const ConsoleValue *argument);
     void tell_use();                    // its kinds, name, limits and help shown
 
-    __forceinline void construct()
+    inline void construct()
     {
         name.buffer = 0;
         name.init();
         help.buffer = 0;
         help.init();
     }
-    __forceinline void destruct()
+    inline void destruct()
     {
         help.release();
         help.buffer = 0;
         name.release();
         name.buffer = 0;
     }
-    __forceinline void copy(const ConsoleEntry *other)
+    inline void copy(const ConsoleEntry *other)
     {
         name.ref(&other->name);
         help.ref(&other->help);
@@ -155,7 +155,7 @@ public:
 // A command that is only made to be added: a temporary, which one of the
 // constructors fills in
 struct Command : public ConsoleEntry {
-    __forceinline ~Command() { destruct(); }
+    inline ~Command() { destruct(); }
 };
 
 // A line waiting for its time (0x1c bytes; made inline, Console::run_later)
@@ -187,7 +187,7 @@ public:
 
     // Elements first to first + count let go of and the rest moved down
     // (MFC's RemoveAt)
-    __forceinline void remove_at(int index, int count)
+    inline void remove_at(int index, int count)
     {
         int move = this->count - (index + count);
         let_go(&elements[index], count);
@@ -197,7 +197,7 @@ public:
     }
 
     // MFC's InsertAt, with a count of 1
-    __forceinline void insert_at(int index, WaitingLine *item, int count)
+    inline void insert_at(int index, WaitingLine *item, int count)
     {
         if (index >= this->count) {
             set_size(index + count, -1, 1);
@@ -219,7 +219,7 @@ public:
     }
 
     // The item put after the last it goes after
-    __forceinline void add_sorted(WaitingLine *item)
+    inline void add_sorted(WaitingLine *item)
     {
         int from = 0, to = count;
         while (from < to) {
@@ -238,13 +238,13 @@ public:
         WaitingLine *object;
     };
 
-    static __forceinline void let_go(WaitingLine **elements, int count)
+    static inline void let_go(WaitingLine **elements, int count)
     {
         for (; count; count--, elements++)
             ::let_go(*elements);
     }
 
-    __forceinline void destruct()
+    inline void destruct()
     {
         set_vftable(this, &vftable);
         if (elements) {
@@ -260,7 +260,7 @@ public:
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
     // Whether the item goes after the element
-    int (__stdcall *comes_after)(WaitingLine *const *element, const WaitingLine *item);
+    int (*comes_after)(WaitingLine *const *element, const WaitingLine *item);
 };
 
 // The vtable a WaitingLineArray has while it lives (the constructor's), the
@@ -284,7 +284,7 @@ public:
     Console *construct();               // the constructor
     void destruct_called();             // the destructor
     // Where it writes, and a line to run first (or 0); 0 without the first
-    int start(void (__stdcall *write)(const WCHAR *text), const char *line);
+    int start(void (*write)(const WCHAR *text), const char *line);
     // A line run: a command with its argument, "@" and a file of lines, or
     // "[+[+]]time[,period[,count]]:" and a line to run then
     int run_line(const char *line);
@@ -297,12 +297,12 @@ public:
     int add_entry(ConsoleEntry *command);       // added, unless the name is taken
     int find_entry(const char *name); // the name's place, or -1
 
-    // A text written, formatted (__cdecl: a member with ...); 0 with nowhere to write
-    int __cdecl write(const char *format, ...);
+    // A text written, formatted (a member with ...); 0 with nowhere to write
+    int write(const char *format, ...);
 
     void set_size(int size, int grow, int release);         // the size (src/array.h's NumberArray)
 
-    __forceinline void destruct()
+    inline void destruct()
     {
         set_vftable(this, &vftable);
         if (elements) {
@@ -313,7 +313,7 @@ public:
     }
 
     // find_entry inline
-    __forceinline int find(const char *name)
+    inline int find(const char *name)
     {
         int i;
         for (i = count - 1; i >= 0; i--) {
@@ -325,7 +325,7 @@ public:
     }
 
     // add_entry inline, where SetSize isn't
-    __forceinline int add(ConsoleEntry *command)
+    inline int add(ConsoleEntry *command)
     {
         for (int i = count - 1; i >= 0; i--) {
             const char *name = command->name.buffer->text;
@@ -348,22 +348,22 @@ public:
     WaitingLineArray waiting_lines;     // by their time
     unsigned current_time;              // what run_due_lines was called with last
     unsigned last_time;                 // the time of the last line made to wait
-    void (__stdcall *write_function)(const WCHAR *text);  // where it writes
+    void (*write_function)(const WCHAR *text);            // where it writes
 };
 
 extern "C" Console g_console;
 
 // The console's commands about itself: the commands a pattern fits (all,
 // without one) shown, the waiting lines of the times shown, or dropped
-extern "C" void __stdcall show_commands_command(const char *pattern);
-extern "C" int __stdcall show_waiting_lines_command(const char *times);
-extern "C" int __stdcall drop_waiting_lines_command(const char *times);
+extern "C" void show_commands_command(const char *pattern);
+extern "C" int show_waiting_lines_command(const char *times);
+extern "C" int drop_waiting_lines_command(const char *times);
 
 // 0 if a text fits a pattern of "?" and "*", case blind
-extern "C" int __stdcall differs_from_pattern(const char *pattern, const char *text);
+extern "C" int differs_from_pattern(const char *pattern, const char *text);
 
 // Up to count numbers with commas between them read into numbers; where it
 // stopped (at the 0, if the text is only that)
-extern "C" const char *__stdcall read_numbers_called(const char *text, int count, int *numbers);
+extern "C" const char *read_numbers_called(const char *text, int count, int *numbers);
 
 #endif

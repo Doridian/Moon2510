@@ -9,8 +9,8 @@
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const g_null_object_unit_part = 0;
 
-extern "C" int __stdcall read_position_in_level(Stream *stream, Position *position);
-extern "C" int __stdcall write_position_in_level(Stream *stream, const Position *position);
+extern "C" int read_position_in_level(Stream *stream, Position *position);
+extern "C" int write_position_in_level(Stream *stream, const Position *position);
 
 UnitPart *UnitPart::construct()
 {

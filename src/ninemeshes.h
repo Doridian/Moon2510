@@ -5,7 +5,7 @@
 #include "mesh.h"
 
 // Nine meshes, held while a picture is given them
-static __forceinline void drop_meshes(Mesh **end)
+static inline void drop_meshes(Mesh **end)
 {
     for (int i = 9; i; i--)
         if (*--end)

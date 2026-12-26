@@ -55,7 +55,7 @@ typedef std::vector<unsigned> List;
 
 }
 
-extern "C" int __stdcall mouse_message(unsigned message, const InputMessage *event, BYTE keys)
+extern "C" int mouse_message(unsigned message, const InputMessage *event, BYTE keys)
 {
     all_told.push_back({message, *event, keys});
     return 1;

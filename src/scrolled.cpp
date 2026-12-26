@@ -5,12 +5,12 @@
 #include "renderer.h"
 
 // A window's image, and one of its lines
-__forceinline const WindowLook *image(const Window *window)
+inline const WindowLook *image(const Window *window)
 {
     return window->images.elements[0];
 }
 
-__forceinline ScreenPicture *character(const WindowLook *image, int line, int index)
+inline ScreenPicture *character(const WindowLook *image, int line, int index)
 {
     return image->characters.elements[image->glyphs.elements[line].elements[index]];
 }
@@ -87,7 +87,7 @@ int Window::scroll_down_to(ScreenPicture *character)
 }
 
 // How much of a texture's part is cut off with this much of its place
-__forceinline float cut(const ScreenPicture *character, int off)
+inline float cut(const ScreenPicture *character, int off)
 {
     float part = (float)off / (character->screen_rect.bottom - character->screen_rect.top);
     if (part != 0.0f && part < 1.0f)

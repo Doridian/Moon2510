@@ -105,7 +105,7 @@ def static_members() -> set[str]:
 
 class Linker:
     def __init__(self, cxx: str, objects: Path, sizes: dict[str, int], defined: list[str],
-                 fastcall: set[str], layouts: dict[str, port_layout.Layout]) -> None:
+                 object_first: set[str], layouts: dict[str, port_layout.Layout]) -> None:
         self.cxx, self.objects = cxx, objects
         self.out = objects / "tables"
         self.out.mkdir(exist_ok=True)
@@ -119,7 +119,7 @@ class Linker:
         # by their addresses
         self.tables = {names.old(name) for f in (game.ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
                        for name in re.findall(r'^extern "C" const Vftable (\w+);', f.read_text(), re.M)}
-        self.fastcall = fastcall        # C names whose first argument is an object, as a member's is
+        self.object_first = object_first   # C names whose first argument is an object, as a member's is
         self.sizes = sizes              # as the original has them, with addresses of 4 bytes
         self.layouts = layouts          # and their parts, with where those go in the port
         self.notes: dict[str, list[str]] = {}
@@ -158,7 +158,7 @@ class Linker:
     def takes_object(self, symbol: str) -> bool:
         """Whether a function's first argument is the object it's called on."""
         name = bare(self.plain.get(symbol, symbol))
-        return name in self.fastcall or self.member(symbol) and name not in self.statics
+        return name in self.object_first or self.member(symbol) and name not in self.statics
 
     def function(self, address: int, member: bool, say: str | None = None) -> str:
         """Our function at an address, for a caller that gives an object

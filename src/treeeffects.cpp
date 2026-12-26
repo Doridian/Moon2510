@@ -13,7 +13,7 @@
 extern "C" int g_takes_no_images;       // 1: no image is taken for what's drawn
 
 // What a colour is as the backend has them, with an alpha of 1
-static __forceinline void take_color(Colour &color, const float *from)
+static inline void take_color(Colour &color, const float *from)
 {
     color.parts[0] = from[0];
     color.parts[1] = from[1];
@@ -22,13 +22,13 @@ static __forceinline void take_color(Colour &color, const float *from)
 }
 
 // An effect that's over before it began is nothing
-static __forceinline int is_over(const MapObject *object)
+static inline int is_over(const MapObject *object)
 {
     return (((MapObject *)object)->class_bits() & 0x401) == 0x401
         && ((const TimedEffect *)object)->ticks_left > ((const TimedEffect *)object)->all_ticks;
 }
 
-unsigned __stdcall TreeMesh::draw_effect(MapObject *object)
+unsigned TreeMesh::draw_effect(MapObject *object)
 {
     if (object && is_over(object))
         return 0;
