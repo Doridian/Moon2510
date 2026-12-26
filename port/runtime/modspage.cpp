@@ -20,7 +20,6 @@
 
 extern "C" int default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
 
-extern "C" Dialog *g_main_menu_dialog;
 
 int moon_menu_left, moon_menu_top;
 
@@ -200,13 +199,6 @@ static void move_chosen(Dialog *window, int by)
     fill_list(window, other);
 }
 
-// The menu's buttons would show through this page
-static void show_menu(int shown)
-{
-    if (g_main_menu_dialog)
-        g_main_menu_dialog->show_window(shown);
-}
-
 static void take(Dialog *window)
 {
     std::vector<std::string> on = names_on();
@@ -229,7 +221,7 @@ static int mods_message(Dialog *window, unsigned message, int id, int param)
         return 1;
     }
     if (message == TOLD_CLOSED)
-        show_menu(1);
+        moon_show_menu_again();
     else if (message == TOLD_USED) {
         if (id == MODS_SWITCH)
             switch_chosen(window);
@@ -249,17 +241,12 @@ static int mods_message(Dialog *window, unsigned message, int id, int param)
     return default_dialog_procedure(window, message, id, param);
 }
 
-// The main menu's button for them: 1 if it was this one
-int moon_mods_button(int id)
+void moon_open_mods()
 {
-    if (id != MENU_MODS)
-        return 0;
     Dialog *window = (Dialog *)allocate_cleared(sizeof(Dialog));
     window = window->construct_from_resource(MAKEINTRESOURCE(MODS_WINDOW), 0);
-    show_menu(0);
     window->set_procedure(mods_message, 0, 1, 0);
     window->give_up();
-    return 1;
 }
 
 // --- a saved game -----------------------------------------------------------------------------------

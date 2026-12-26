@@ -135,7 +135,7 @@ static void write_first_settings()
 
 static const char usage[] =
     "moon2510 [--install DIR] [--size WxH|fit] [--window|--fullscreen] [--frames N]\n"
-    "         [--renderer opengl|vulkan] [--anti-aliasing off|4|8]\n"
+    "         [--renderer opengl|vulkan] [--anti-aliasing off|2|4|8]\n"
     "         [--texture-filtering standard|2|4|8|16] [--texture-detail standard|full]\n"
     "         [--own-pictures on|off] [--own-sounds on|off]\n"
     "  --install     where Lost Souls is (it's only read); else $MOON_INSTALL, or this\n"
