@@ -206,7 +206,7 @@ def target(ins: Ins) -> int:
 
 
 JCC = {"je": "==", "jne": "!=", "jl": "<", "jle": "<=", "jg": ">", "jge": ">="}
-FLAGS = {"cmp", "and", "or", "xor", "add", "sub", "neg", "imul", "mul", "idiv", "div"}
+FLAGS = {"cmp", "and", "or", "xor", "add", "sub", "neg", "inc", "dec", "imul", "mul", "idiv", "div"}
 
 
 @dataclass
@@ -314,7 +314,7 @@ class Translator:
             if m != "cmp":
                 writes(ops[0])
             return depth
-        if m == "neg":
+        if m in ("neg", "inc", "dec"):
             reads(ops[0])
             return depth
         if m == "cdq":
@@ -432,7 +432,7 @@ class Translator:
         a = self.operand_c(flags.ops[0], flags) if flags.ops else "eax"
         if m == "cmp":
             return f"{a} {rel} {self.operand_c(flags.ops[1], flags)}"
-        if m in ("and", "or", "xor", "add", "sub", "neg") and rel in ("==", "!="):
+        if m in ("and", "or", "xor", "add", "sub", "neg", "inc", "dec") and rel in ("==", "!="):
             return f"{a} {rel} 0"
         if m in ("and", "or", "xor") and rel in ("<", ">=", "<=", ">"):
             return f"{a} {rel} 0"      # no overflow: the sign alone
@@ -477,6 +477,8 @@ class Translator:
             return [self.store(ops[0], f"ECO_I32({a} {c_op[m]} {b})", ins)]
         if m == "neg":
             return [self.store(ops[0], f"ECO_I32(-ECO_U32({v(ops[0])}))", ins)]
+        if m in ("inc", "dec"):
+            return [self.store(ops[0], f"ECO_I32({v(ops[0])} {'+' if m == 'inc' else '-'} 1)", ins)]
         if m == "cdq":
             return ["edx = eax < 0 ? -1 : 0;"]
         if m == "imul":

@@ -3,6 +3,8 @@
    A script is i386 code of a small compiler's: 25 instructions, whose memory
    operands are the variables ([esi + n]) and the function's frame
    ([ebp + n]) only (docs/SCRIPTS.md, "Entering a script"; tools/eco_c.py).
+   Players' mods have scripts of a later build of it, which makes four more:
+   inc and dec of eax, and `and` and `or` of a register with a place.
    This reads them one by one. A cell is 32 bits, whatever the machine's
    addresses are: a text is its offset in the script's strings, a
    variable's address its offset from variables_at, a place on the stack its
@@ -18,9 +20,11 @@
 
 enum {
     ECO_STACK_BYTES = 8192,
-    ECO_OWNER = -12,                    /* [esi - 12]: what the script belongs to */
-    ECO_LONGEST = 100000000             /* instructions: each loop counts itself out long before */
+    ECO_OWNER = -12                     /* [esi - 12]: what the script belongs to */
 };
+#ifndef ECO_LONGEST
+#define ECO_LONGEST 100000000           /* instructions: each loop counts itself out long before */
+#endif
 
 /* A native call: where its rel32 is in the code, and its number */
 typedef struct EcoLink {
@@ -108,7 +112,7 @@ static int32_t eco_run(EcoMachine *machine, uint32_t entry, const int32_t *argum
 
         /* the operand of a ModRM byte: a register, a variable or the frame's */
         if (op == 0x03 || op == 0x2b || op == 0x3b || op == 0x21 || op == 0x31 || op == 0x83
-            || op == 0x89 || op == 0x8b || op == 0x8d || op == 0xf7) {
+            || op == 0x89 || op == 0x8b || op == 0x8d || op == 0xf7 || op == 0x0b || op == 0x23) {
             uint32_t modrm, mod, rm;
             ECO_NEED(1);
             modrm = code[pc++];
@@ -122,6 +126,8 @@ static int32_t eco_run(EcoMachine *machine, uint32_t entry, const int32_t *argum
                     ECO_FAIL("the address of a register");
             } else {
                 uint32_t offset = 0;
+                if (op == 0x8d && field == SP)
+                    ECO_FAIL("the stack moved");
                 if (rm != SI && rm != BP)
                     ECO_FAIL("memory other than a variable or the frame");
                 if (mod == 1) {
@@ -173,7 +179,8 @@ static int32_t eco_run(EcoMachine *machine, uint32_t entry, const int32_t *argum
             reg[op & 7] = value;
             break;
         case 0x8b:
-            if (field == SP && !(to_register && place == (int32_t *)&reg[BP]))
+            if (field == SP && !(to_register && place == (int32_t *)&reg[BP] && !(value & 3)
+                                 && value <= ECO_STACK_BYTES && value >= reg[SP]))
                 ECO_FAIL("the stack moved");
             reg[field] = value;
             break;
@@ -187,7 +194,7 @@ static int32_t eco_run(EcoMachine *machine, uint32_t entry, const int32_t *argum
 
         /* the arithmetic: the operand's, or a constant with eax */
         case 0x05: case 0x0d: case 0x25: case 0x2d: case 0x35: case 0x3d:
-        case 0x03: case 0x2b: case 0x3b: case 0x21: case 0x31: case 0x83: {
+        case 0x03: case 0x0b: case 0x23: case 0x2b: case 0x3b: case 0x21: case 0x31: case 0x83: {
             uint32_t *result;
             uint32_t a, b, which;
             if (op == 0x83) {
@@ -247,6 +254,15 @@ static int32_t eco_run(EcoMachine *machine, uint32_t entry, const int32_t *argum
                 less = (int32_t)*result < 0;
                 equal = *result == 0;
             }
+            break;
+        }
+
+        /* ++ and --: the carry that these leave alone is read by no jump here */
+        case 0x40: case 0x48: {
+            int32_t by = op == 0x40 ? 1 : -1;
+            less = (int64_t)(int32_t)reg[AX] + by < 0;
+            reg[AX] += (uint32_t)by;
+            equal = reg[AX] == 0;
             break;
         }
 
