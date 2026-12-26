@@ -42,7 +42,7 @@ static Bytes made(uint32_t width, uint32_t height, int bits, int kind, const Byt
     compress(packed.data(), &size, rows.data(), (uLong)rows.size());
     packed.resize(size);
     // in two pieces, as programs that write large files have it
-    size_t half = packed.size() / 2;
+    std::ptrdiff_t half = (std::ptrdiff_t)(packed.size() / 2);
     piece(&file, "IDAT", Bytes(packed.begin(), packed.begin() + half));
     piece(&file, "IDAT", Bytes(packed.begin() + half, packed.end()));
     piece(&file, "IEND", {});

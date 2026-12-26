@@ -22,7 +22,7 @@
 #include <stdint.h>
 #include <vector>
 
-struct TextureImageArray;
+class TextureImageArray;
 struct TextureImage;
 
 // What there is for a texture's images, noted in them as its file has been read

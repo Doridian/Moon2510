@@ -5,7 +5,7 @@
 
 namespace render {
 
-static int part(uint32_t pixel, int which) { return pixel >> which * 8 & 0xff; }
+static int part(uint32_t pixel, int which) { return (int)(pixel >> which * 8 & 0xff); }
 
 // Four pixels made one. A colour counts by how opaque it is: what's behind a
 // transparent pixel doesn't come out at an edge
@@ -48,7 +48,7 @@ void make_levels(Larger *larger, int original_width, int original_levels)
         uint32_t *to = &larger->pixels[next];
         for (int y = 0; y < height / 2; y++)
             for (int x = 0; x < width / 2; x++) {
-                const uint32_t *at = above + (size_t)y * 2 * width + x * 2;
+                const uint32_t *at = above + (size_t)y * 2 * width + (size_t)x * 2;
                 uint32_t four[4] = {at[0], at[1], at[width], at[width + 1]};
                 *to++ = between(four);
             }
@@ -65,7 +65,8 @@ void make_levels(Larger *larger, int original_width, int original_levels)
 void mean_part(unsigned size, float from, float to, float *in_texture_from, float *in_texture_to)
 {
     float step = (*in_texture_to - *in_texture_from) / (to - from), at = *in_texture_from * (float)size;
-    if (!size || !(to > from) || !(step > 0) || fabsf(at - floorf(at) - 0.5f) > 0.01f)
+    float middle = at - floorf(at) - 0.5f;          // 0: in the middle of a pixel
+    if (!size || !(to > from) || !(step > 0) || middle > 0.01f || middle < -0.01f)
         return;
     float back = 0.5f / (float)size - step / 2;
     *in_texture_from -= back;

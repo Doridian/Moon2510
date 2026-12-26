@@ -248,11 +248,10 @@ extern "C" void __stdcall opengl_take_texture(const TextureImage *texture)
     g_glBindTexture(GL_TEXTURE_2D, texture->gl_texture);
 #ifdef PORT
     render::note_taken(texture);
-    if (texture->larger)
-        set_filter(GL_LINEAR, GL_LINEAR);
-    else
-#endif
+    if (texture->larger || g_filter_textures)
+#else
     if (g_filter_textures)
+#endif
         set_filter(GL_LINEAR, GL_LINEAR);
     else
         set_filter(GL_NEAREST, GL_NEAREST);

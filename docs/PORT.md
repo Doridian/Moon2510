@@ -958,7 +958,7 @@ and right edges should join, and its upper and lower ones.
   original, as the middle is repeated. With a picture of the player's it's there
   once, in the middle (`put_one_arrow`, src/windowframe.cpp).
 - What can't be used is said once in `moon2510.log` with the reason (another
-  shape, interlaced, damaged, over 4096 pixels), and the original's is drawn. So
+  shape, interlaced, damaged, over 8192 pixels), and the original's is drawn. So
   it is where the game has drawn on an image since it was read.
 
 `port/platform/png.cpp` reads the files; its tests are in `make platform-check`.

@@ -64,8 +64,8 @@ static const char *read_palette(const uint8_t *at, uint32_t length, Png *png)
     if (!length || length % 3 || length > 256 * 3)
         return "its palette is broken";
     png->palette_count = (int)length / 3;
-    for (int i = 0; i < png->palette_count; i++)
-        png->palette[i] = 0xff000000u | at[i * 3 + 2] << 16 | at[i * 3 + 1] << 8 | at[i * 3];
+    for (int i = 0; i < png->palette_count; i++, at += 3)
+        png->palette[i] = 0xff000000u | at[2] << 16 | at[1] << 8 | at[0];
     return nullptr;
 }
 
@@ -80,8 +80,8 @@ static const char *read_transparency(const uint8_t *at, uint32_t length, Png *pn
         int count = samples_of(png->kind);
         if (length != (uint32_t)count * 2)
             return "its transparency is broken";
-        for (int i = 0; i < count; i++)
-            png->clear[i] = at[i * 2] << 8 | at[i * 2 + 1];
+        for (int i = 0; i < count; i++, at += 2)
+            png->clear[i] = at[0] << 8 | at[1];
         png->has_clear = true;
     }
     return nullptr;
@@ -167,8 +167,10 @@ static bool unfilter(int filter, uint8_t *row, const uint8_t *above, size_t leng
 
 static int sample(const Png &png, const uint8_t *row, int index)
 {
-    if (png.bits == 16)
-        return row[index * 2] << 8 | row[index * 2 + 1];
+    if (png.bits == 16) {
+        row += (size_t)index * 2;
+        return row[0] << 8 | row[1];
+    }
     if (png.bits == 8)
         return row[index];
     int per_byte = 8 / png.bits;
