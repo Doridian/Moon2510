@@ -124,6 +124,7 @@ func TestWhatAddressesCountAs(t *testing.T) {
 // One that reads, but far too slowly: 3 KB a second. It's put out, and what the others are
 // sent goes on. Where nothing more than that is sent to it, it stays.
 func TestGuestThatReadsSlowly(t *testing.T) {
+	t.Parallel()
 	s, a := hosted(t)
 	b := joined(t, s.Invite(), "b")
 	c := raw(t, s)
@@ -158,6 +159,7 @@ func TestGuestThatReadsSlowly(t *testing.T) {
 
 // A line that takes 40 KB a second is slow, and good enough: what waits for it goes on.
 func TestSlowLineIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	s, a := hosted(t)
 	c := raw(t, s)
 	go func() {
@@ -185,6 +187,7 @@ func TestSlowLineIsLeftAlone(t *testing.T) {
 
 // A break in the network is no slowness: the player has its connection's own time.
 func TestBreakInTheNetwork(t *testing.T) {
+	t.Parallel()
 	s, a := hosted(t)
 	n := newBadNetwork(t, addressOf(s), 1, 0, time.Millisecond, 0)
 	b := joined(t, strings.Replace(s.Invite(), addressOf(s), n.address(), 1), "b")

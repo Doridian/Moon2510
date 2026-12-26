@@ -51,6 +51,7 @@ import blocks  # noqa: E402
 import equivcheck  # noqa: E402
 import fcompare  # noqa: E402
 import game  # noqa: E402
+import heavy  # noqa: E402
 import hook  # noqa: E402
 import hooktable  # noqa: E402
 import x86dead  # noqa: E402
@@ -1173,6 +1174,8 @@ def main() -> int:
         return cmd_check()
     commit = git("rev-parse", args.base + "^{commit}").decode().strip() if args.was is None else str(args.was)
     todo = list(jobs_for(commit, args.function, args.runs, args.minutes, args.was))
+    if len(todo) > 1:
+        heavy.take(f"samecheck of {len(todo)}", min(args.jobs, len(todo)))
     if args.plant:
         return plant(todo, args.plant, args.jobs)
     if not todo:

@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""tools/heavy.py's queue, by programs of its own in a queue of its own: never more
+threads than there's room for, first come first served, nothing waits for itself,
+and a program that's killed gives its turn back."""
+from __future__ import annotations
+
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+HEAVY = Path(__file__).resolve().parent / "heavy.py"
+sys.path.insert(0, str(HEAVY.parent))
+import heavy  # noqa: E402
+
+# Writes "+N" to the log, waits, and writes "-N"
+WORK = """import sys, time, os
+log = os.open(sys.argv[1], os.O_WRONLY | os.O_APPEND)
+os.write(log, f"+{sys.argv[2]}\\n".encode())
+time.sleep(float(sys.argv[3]))
+os.write(log, f"-{sys.argv[2]}\\n".encode())"""
+
+
+def queued(log: Path, threads: int, seconds: float) -> subprocess.Popen[bytes]:
+    return subprocess.Popen([sys.executable, "-I", str(HEAVY), "run", "--threads", str(threads), "--",
+                             sys.executable, "-I", "-c", WORK, str(log), str(threads), str(seconds)],
+                            stderr=subprocess.DEVNULL)
+
+
+def until(what: str, done: object, seconds: float = 30) -> None:
+    assert callable(done)
+    end = time.monotonic() + seconds
+    while not done():
+        assert time.monotonic() < end, what
+        time.sleep(0.05)
+
+
+def state() -> tuple[list[int], list[int]]:
+    with heavy.gate():
+        return [t.threads for t in heavy.turns("runs")], [t.threads for t in heavy.turns("waits")]
+
+
+def never_too_many(log: Path) -> None:
+    works = [queued(log, 1 + i % 3, 0.2) for i in range(12)]
+    assert [w.wait(120) for w in works] == [0] * len(works)
+    lines = [int(line) for line in log.read_text().split()]
+    assert len(lines) == 24 and sum(lines) == 0
+    now = 0
+    for line in lines:
+        now += line
+        assert now <= 4, lines
+
+
+def in_order(log: Path) -> None:
+    """A large one isn't passed by a small one that came after it and would fit."""
+    works = [queued(log, 3, 3)]
+    until("the first runs", lambda: state() == ([3], []))
+    works.append(queued(log, 4, 0))
+    until("the second waits", lambda: state()[1] == [4])
+    works.append(queued(log, 1, 0))
+    assert [w.wait(60) for w in works] == [0, 0, 0]
+    assert log.read_text().split() == ["+3", "-3", "+4", "-4", "+1", "-1"]
+
+
+def killed(log: Path) -> None:
+    first = queued(log, 4, 10)
+    until("the first runs", lambda: state() == ([4], []))
+    waits = queued(log, 4, 0)
+    until("the second waits", lambda: state()[1] == [4])
+    third = queued(log, 2, 0)
+    until("the third waits", lambda: state()[1] == [4, 2])
+    for program in waits, first:
+        program.send_signal(signal.SIGKILL)
+        program.wait()
+    assert third.wait(30) == 0 and state() == ([], [])
+
+
+def goes_by_the_one_above() -> None:
+    nested = [sys.executable, "-I", str(HEAVY), "run", "--threads", "4", "--"]
+    done = subprocess.run([*nested, *nested, "true"], timeout=30, check=False)
+    assert done.returncode == 0
+    with heavy.turn("a", 4), heavy.turn("b", 4):
+        assert state() == ([4], [])
+        assert subprocess.run([*nested, "true"], timeout=30, check=False).returncode == 0
+    assert heavy.HELD not in os.environ and state() == ([], [])
+
+
+def threads_take_their_own() -> None:
+    most, now = 0, 0
+    lock = threading.Lock()
+
+    def one() -> None:
+        nonlocal most, now
+        with heavy.turn("thread", 2):
+            with lock:
+                now += 1
+                most = max(most, now)
+            time.sleep(0.2)
+            with lock:
+                now -= 1
+
+    threads = [threading.Thread(target=one) for _ in range(5)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(60)
+    assert (most, now) == (2, 0), (most, now)
+
+
+def main() -> int:
+    for name in (heavy.HELD, "CI"):
+        os.environ.pop(name, None)
+    with tempfile.TemporaryDirectory() as d:
+        os.environ |= {"MOON_QUEUE": "4", "MOON_QUEUE_DIR": f"{d}/queue"}
+        for i, check in enumerate((never_too_many, in_order, killed)):
+            log = Path(d) / f"log{i}"
+            log.touch()
+            check(log)
+        goes_by_the_one_above()
+        threads_take_their_own()
+        os.environ["MOON_QUEUE"] = "off"
+        with heavy.turn("off", 100):
+            assert state() == ([], [])
+    print("heavy_test: the queue holds, in order; the killed and the nested don't stop it")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
