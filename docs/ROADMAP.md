@@ -198,9 +198,8 @@ the plan and the decisions.
       config directory.
 - [ ] **Renderer**: one modern backend in place of the four: Vulkan, behind a
       small interface of our own that WebGPU could fill too, for a browser,
-      should anybody want that (docs/PORT.md, "Vulkan"). *Begun*: it draws
-      what the original's OpenGL renderer does, which stays, as the reference
-      and for whoever has no Vulkan. Any resolution, widescreen (an
+      should anybody want that (docs/PORT.md, "Vulkan"). It draws
+      what the original's OpenGL renderer did. Any resolution, widescreen (an
       RTS camera mostly just shows more), and the UI scaled.
       Checked against the original's own frames, their GL calls and
       pictures (`tools/frames.py`, docs/REPLAY.md, "Pictures").

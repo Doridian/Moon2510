@@ -59,7 +59,7 @@ Lights keyboard_lights();               // the locks, as the system has them
 struct WindowSize { int width, height; };
 
 // False: there can't be one (last_error says why). It's hidden until
-// show_window, and it can have an OpenGL context
+// show_window
 bool open_window(const char *title, int width, int height);
 void close_window();
 bool window_open();
@@ -84,26 +84,16 @@ void hold_mouse(bool held);
 void show_cursor(bool shown);
 void keep_awake(bool awake);            // no screen saver, no sleep
 
-// The window as the system has it, for a renderer that draws on it by itself
+// The window as the system has it, for the renderer, which draws on it by itself
 // (port/render/): X's display and window, or Wayland's display and surface.
-// Nothing: there is none
+// Nothing: there is none. Unseen: headless/'s, on which nothing is to be drawn
 struct NativeWindow {
-    enum System { Nothing, X11, Wayland } system;
+    enum System { Nothing, Unseen, X11, Wayland } system;
     void *display;
     uintptr_t window;
 };
 NativeWindow native_window();
-// Such a renderer draws on the window, and it's shown without a context; false:
-// it's for OpenGL again. It may be another window after that, of the same size
-bool draw_natively(bool on);
 WindowSize window_inside();             // how large the window is now, whatever the picture's size
-
-// OpenGL's compatibility context, for the original's renderer: made current
-bool make_context(int depth_bits, int stencil_bits);
-void end_context();
-void show_frame();                      // the buffers swapped
-void swap_interval(int frames);         // 0: at once
-void *gl_function(const char *name);
 
 std::string clipboard_text();
 bool set_clipboard_text(const std::string &text);

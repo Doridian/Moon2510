@@ -38,6 +38,7 @@
 005e56e0	009fcf38	an empty array
 005e5760	009fcf10	an empty array
 005e57e0	-	Glide's console commands: the port has no Glide
+005fb440	-	the console's command OpenGL.ShowInfo: the port has no OpenGL
 0062ead0	00a5dac0 00a5dad4	two empty lists
 0068ccd0	-	stores zeros
 0068fad0	-	stores zeros

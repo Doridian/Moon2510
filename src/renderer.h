@@ -1,8 +1,8 @@
 // The renderer's interface (docs/RENDERER.md, slot by slot). It isn't a class:
-// it's a table of function pointers, globals side by side, which each backend's
-// start (OpenGL's is start_opengl) fills with its own functions and the rest of
-// the game calls. What each does is told by the three
-// backends' versions of it and its callers.
+// it's a table of function pointers, globals side by side, which a backend's
+// start fills with its own functions and the rest of the game calls. The original
+// had three backends, OpenGL's, Glide's and Direct3D's; the port has one of its own
+// (port/render/renderer.cpp).
 //
 // With it what goes through it: a texture's images, the vertices, the faces
 // kept for the end of the frame; and the devices and modes there are.
@@ -10,7 +10,6 @@
 #define E2150_RENDERER_H
 
 #include <windows.h>
-#include <gl/gl.h>
 #include "mesh.h"
 
 // What of Direct3D's an image holds, let go of with it
@@ -54,7 +53,7 @@ struct TextureImage {
     int pixel_count;                    // the pixels, all levels
     DWORD *pixels;                      // the pixels: red in the low byte, alpha in the high; each
                                         // level after the one twice its size
-    GLuint gl_texture;                  // OpenGL's name for it, or 0
+    unsigned gl_texture;                // the renderer's name for it, or 0
     BYTE unknown_34[0x50 - 0x34];       // Glide's from +0x38 and +0x4c
     unsigned wanted_detail;             // the most detail asked for in that frame
     unsigned detail_to_upload;          // the detail to upload: 0x1000 all, one less for each level
@@ -79,23 +78,6 @@ static inline void let_go_pixels(Texture *texture)
     if (--texture->writers == 0)
         image(texture, 0, 0, 0)->forget_upload();
 }
-
-// A texture's image, held while its pixels are used
-struct HeldPixels {
-    inline HeldPixels(Texture *texture)
-    {
-        held = texture;
-        texture->writers++;
-        pixels = image(texture, 0, 0, 0)->pixels;
-    }
-    inline ~HeldPixels()
-    {
-        let_go_pixels(held);
-    }
-
-    Texture *held;
-    DWORD *pixels;
-};
 
 // The images a backend holds
 class HeldImageArray {
@@ -161,7 +143,7 @@ struct Colour {
 struct ScreenVertex {
     ScreenPoint screen_point;
     Colour colour;
-    float fog;                          // 255 none, 0 nothing else (src/opengl.cpp)
+    float fog;                          // 255 none, 0 nothing else (src/projection.h)
     float texture_coordinates[2];       // u, v, up to g_texture_scale
     int is_off_screen;                  // 1: off the screen, or out of depth: its faces aren't drawn
     float map_light[3];                 // the map's lights where it stands: red, green, blue
@@ -261,22 +243,11 @@ public:
     GraphicsDevice *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
 
     ByteText name;                      // its name
-    int backend;                        // the backend: 1 OpenGL, 2 Glide, 3 Direct3D
+    int backend;                        // the backend: 2, the port's own in Glide's place
     GraphicsMode *modes;                // its modes, the first
     GraphicsMode *mode;                 // the mode it's to draw in
     int is_whole_screen;                // the whole screen, not a window
     int monitor;                        // the monitor's, as ScreenMonitor's, or 0
-};
-
-// OpenGL's (0x30 bytes, made in add_opengl_devices)
-class OpenGlDevice : public GraphicsDevice {
-public:
-    static const Vftable vftable;
-
-    OpenGlDevice *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
-
-    int pixel_formats[3];               // the pixel format for 16, 24 and 32 bits
-    ByteText library_name;              // the library's name
 };
 
 // A monitor (0x48 bytes)
@@ -336,13 +307,13 @@ extern "C" int g_first_frame_record;    // and the first
 
 // The state the backends share
 extern "C" int g_renderer_running;      // a backend is running
-extern "C" int g_can_set_gamma;         // g_set_gamma works (0 under OpenGL)
+extern "C" int g_can_set_gamma;         // g_set_gamma works (0 here)
 extern "C" unsigned g_device_width;     // the screen's width
 extern "C" unsigned g_device_height;    // and height
 extern "C" float g_screen_width_float;  // the same as floats
 extern "C" float g_screen_height_float;
 extern "C" float g_half_screen_width;   // half the width
-extern "C" float g_projection_scale_y;  // the same under OpenGL, negated under the others
+extern "C" float g_projection_scale_y;  // the same here, negated under Glide and Direct3D
 extern "C" float DAT_009fe1f0;          // half the width too; nothing of ours reads it
 extern "C" float g_half_screen_height;  // half the height
 extern "C" float g_colour_scale;        // a colour's largest value: 1, or 255 under Glide

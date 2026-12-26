@@ -73,16 +73,17 @@ good, times are rough.
 
 At 50 ticks a second a tick may take 20 ms. **The simulation is fast on average; only
 single ticks are long.** In the battle the game's thread and the drawing one together keep less
-than half a core busy, and close to half of the drawing one's time is OpenGL's driver's.
+than half a core busy. (Close to half of the drawing one's time was the driver's of OpenGL,
+which drew then.)
 
 ### Only drawing: the result may differ by what can't be seen
 
 1. **Corners projected and lit by the graphics card.** `opengl_project_near_lights` does each corner
-   of each object on the processor, for each picture: 14 % of the drawing thread with OpenGL, 25 %
-   with Vulkan. In Vulkan's shader it costs next to nothing. *Effort*: large. The processor's result
-   also tells what is under the mouse, so that needs its own way. Not worth doing for OpenGL.
+   of each object on the processor, for each picture: 25 % of the drawing thread. In a shader it
+   costs next to nothing. *Effort*: large. The processor's result
+   also tells what is under the mouse, so that needs its own way.
 2. **Corners filled with zeros before they're written**, in `next_triangle` (`port/render/renderer.cpp`):
-   7 % of the drawing thread with Vulkan. *Effort*: a few lines.
+   7 % of the drawing thread. *Effort*: a few lines.
 3. **Pictures between two ticks made from scratch.** Two thirds of the drawing are such pictures.
    What only a tick changes (the lights gathered, the seen cells' look: up to 18 %) could be
    kept as long as the view stands still. *Effort*: medium.

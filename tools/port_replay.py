@@ -197,7 +197,7 @@ class Native:
             shutil.copyfile(self.recorded / "events.bin", user / "events.bin")
             e |= {"E2150_PLAY_DIR": "U:", "E2150_TRACE_TICKS": "short"}
         command = ["nice", "-n", "10", *os.environ.get("MOON_UNDER", "").split(), str(self.path), "--install", str(which.ORIG),
-                   "--size", self.size, "--window", "--renderer", "vulkan", *self.options]
+                   "--size", self.size, "--window", *self.options]
         if self.card:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours
                 e.pop(screen)

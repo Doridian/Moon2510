@@ -20,6 +20,7 @@ const char *surface_extension()
     case NativeWindow::Wayland:
         return VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME;
     case NativeWindow::Nothing:
+    case NativeWindow::Unseen:
         break;
     }
     return nullptr;

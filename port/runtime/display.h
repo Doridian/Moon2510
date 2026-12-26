@@ -13,8 +13,6 @@ struct DisplaySettings {
     platform::WindowSize size;          // the picture's; 0 by 0: by the monitor's
     bool whole_screen;
     int frames;                         // so many a second at most; 0: by the monitor's
-    bool vulkan;                        // it draws, not OpenGL,
-    bool only_with_card;                // but only on a graphics card: nobody has chosen it
     render::Options picture;
 };
 
@@ -36,8 +34,8 @@ DisplaySettings moon_display();
 void moon_limit_frames(int frames);
 // How many a second those are, by the monitor too
 int moon_frame_limit(int frames);
-// Chosen in the game: in force before the next frame, and saved. Another size,
-// renderer, or window or whole screen only once the player says so: else they go back
+// Chosen in the game: in force before the next frame, and saved. Another size, or
+// window or whole screen only once the player says so: else they go back
 void moon_choose_display(const DisplaySettings &settings);
 // Each frame, on the main thread, before anything of it is drawn
 void moon_display_frame();
