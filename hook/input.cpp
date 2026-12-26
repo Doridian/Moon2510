@@ -101,7 +101,7 @@ static void tell_window(const Window *window, const WCHAR *text, int state, int 
     char line[160];
     DWORD n;
     int length = text ? lstrlenW(text) : 0;
-    wsprintfA(line, "%d %08lx %ld,%ld-%ld,%ld %08x %d images %d text %d %08lx\r\n", depth,
+    wsprintfA(line, "%d %08x %d,%d-%d,%d %08x %d images %d text %d %08x\r\n", depth,
               class_of(window), window->screen_place.left, window->screen_place.top, window->screen_place.right,
               window->screen_place.bottom, window->window_flags, state, window->images.count, length,
               fnv(FNV, text, length * sizeof *text));
@@ -217,8 +217,8 @@ static void see()
         at = g_object_under_mouse->position;
     char line[320];
     DWORD n;
-    wsprintfA(line, "%lu tick %lu windows %d %08lx game %08lx selected %d %08lx camera %08lx"
-                    " mouse %d,%d %02x over %08lx at %d,%d,%d tile %d,%d doing %d command %d dialog %d\r\n",
+    wsprintfA(line, "%u tick %u windows %d %08x game %08x selected %d %08x camera %08x"
+                    " mouse %d,%d %02x over %08x at %d,%d,%d tile %d,%d doing %d command %d dialog %d\r\n",
               g_frame, g_world_tick, s.count, s.windows, s.game, s.selection, s.selected,
               s.camera, g_mouse_position / 8, g_mouse_position_y / 8, g_mouse_buttons,
               g_object_under_mouse ? class_of(g_object_under_mouse) : 0, at.x, at.y, at.z,
@@ -237,7 +237,7 @@ static void note(const char *what)
     DWORD n;
     if (g_log == INVALID_HANDLE_VALUE)
         return;
-    wsprintfA(line, "%lu %s\r\n", g_frame, what);
+    wsprintfA(line, "%u %s\r\n", g_frame, what);
     WriteFile(g_log, line, lstrlenA(line), &n, NULL);
 }
 
