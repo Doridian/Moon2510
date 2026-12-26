@@ -245,7 +245,9 @@ What the link has to know of the original comes from three places:
 - **`config/port-*.tsv`**, for what neither can say
   (`tools/port_facts.py`): addresses, offsets and sizes only, as in
   `classes.tsv`. `make port-facts` writes them where the game is, `make
-  port-facts-check` compares, and `make selftest` sees that they're whole.
+  port-facts-check` compares, and sees that no vtable the executable's code stores is
+  missing, cut or run together. `make selftest` sees that they're whole and have every
+  slot that `src/`'s classes declare.
 
 | Table | Rows | Why not from `src/` |
 | --- | --- | --- |

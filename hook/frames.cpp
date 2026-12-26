@@ -263,7 +263,7 @@ static void frame_begin(DWORD tick)
         say("hook: frames: the clock isn't pinned, nothing recorded\r\n");
         return;
     }
-    wsprintfA(path, "%s\\%lu.part", g_dir, tick);
+    wsprintfA(path, "%s\\%u.part", g_dir, tick);
     g_file = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
                          FILE_ATTRIBUTE_NORMAL, NULL);
     if (g_file == INVALID_HANDLE_VALUE)
@@ -321,7 +321,7 @@ static void picture()
     BITMAPFILEHEADER f = { 0x4d42, sizeof f + sizeof(BITMAPINFOHEADER) + size, 0, 0,
                            sizeof f + sizeof(BITMAPINFOHEADER) };
     BITMAPINFOHEADER b = { sizeof b, viewport[2], viewport[3], 1, 24, BI_RGB, size };
-    wsprintfA(path, "%s\\%lu.bmp", g_dir, g_tick);
+    wsprintfA(path, "%s\\%u.bmp", g_dir, g_tick);
     HANDLE out = CreateFileA(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL,
                              NULL);
     if (out != INVALID_HANDLE_VALUE) {
@@ -341,8 +341,8 @@ static void frame_end()
     CloseHandle(g_file);
     g_file = INVALID_HANDLE_VALUE;
     // under its own name once it's whole
-    wsprintfA(part, "%s\\%lu.part", g_dir, g_tick);
-    wsprintfA(path, "%s\\%lu.gl", g_dir, g_tick);
+    wsprintfA(part, "%s\\%u.part", g_dir, g_tick);
+    wsprintfA(path, "%s\\%u.gl", g_dir, g_tick);
     MoveFileExA(part, path, MOVEFILE_REPLACE_EXISTING);
 }
 
@@ -442,7 +442,7 @@ static void *__cdecl gl_call(DWORD index, const DWORD *a)
         if (g_inBatch && g_record == g_told && s) {
             char line[96];
             for (DWORD k = 0; k < (DWORD)(s->pointer ? s->pointed : s->words); k++) {
-                wsprintfA(line, "%s%08lx", k ? " " : "", values[k]);
+                wsprintfA(line, "%s%08x", k ? " " : "", values[k]);
                 say(line);
             }
             wsprintfA(line, " %s\r\n", s->name);
@@ -764,7 +764,7 @@ void frames_install()
         p = text;
         number(p, g_told);
     }
-    wsprintfA(line, "hook: %d frames to record, pins %lu%s\r\n", g_wantedCount, g_pins,
+    wsprintfA(line, "hook: %d frames to record, pins %u%s\r\n", g_wantedCount, g_pins,
               g_cameraSet ? ", the camera put" : "");
     say(line);
 }

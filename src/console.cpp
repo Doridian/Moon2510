@@ -508,6 +508,10 @@ static __forceinline int ends_name(char c)
 {
     // The original compares with a constant of two characters here, a slash
     // and a t: never true
+#ifdef PORT
+    if (c == '\t')
+        return 1;
+#endif
     return c == ' ' || c == '/t' || c == '\n' || c == '(' || c == '=' || c == '\0';
 }
 

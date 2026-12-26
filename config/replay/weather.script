@@ -1,0 +1,25 @@
+# The game `weather` (tools/replay.py; tools/scriptmake.py has the words): rain,
+# snow, two storms, a meteor rain and wind at once, over both sides' units, all
+# of them there when the game is saved and when that save is loaded
+# (weather.tsv).
+# x, y, radius, growing, staying, fading, strength, then each one's own.
+over Scripts\GameTypes\Single\_UncleSamMP.ecomp
+@me = mission.GetPlayer#1110(0)
+@foe = mission.GetPlayer#1110(1)
+x = @me.GetStartingPointX#533()
+y = @me.GetStartingPointY#532()
+fx = @foe.GetStartingPointX#533()
+fy = @foe.GetStartingPointY#532()
+LookAt#416(x, y, 20, 0, 0, 0, 0)
+@me.CreateDefaultUnit#495(x, y, 0)
+@foe.CreateDefaultUnit#495(fx, fy, 0)
+wait 20
+mission.Rain#1106(x, y, 8, 60, 500, 100, 5)
+mission.Rain#1106(30, 96, 8, 40, 700, 40, 5)
+mission.Snow#1105(fx, fy, 8, 100, 600, 100, 6)
+mission.Snow#1105(50, 96, 8, 40, 300, 400, 5)
+wait 20
+mission.Storm#1104(40, 80, 6, 20, 600, 20, 5, 4, 3)
+mission.Storm#1104(fx, fy, 8, 200, 400, 100, 5, 8, 6)
+mission.MeteorRain#1103(70, 90, 6, 20, 600, 20, 5, 4)
+mission.Wind#1102(40, 700, 40, 5, 64)
