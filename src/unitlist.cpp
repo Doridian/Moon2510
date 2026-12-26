@@ -21,6 +21,9 @@
 #include "objectflags.h"
 #include "unitvalues.h"
 #include "vehiclebits.h"
+#ifdef PORT
+#include "../port/runtime/fixes.h"
+#endif
 
 // The null object the lists store in a slot they clear: 0, in .rdata
 static CountedObject *const g_null_object_unit_list = 0;
@@ -1208,6 +1211,13 @@ void UnitList::set_places_kept(int on)
     for (int i = 0; i < units.size(); ++i) {
         if (on) {
             units[i].state_bits |= 1;
+#ifdef PORT
+            if (is_mended(MEND_FORMATION)) {
+                units[i].place_offset.x = (units[i].listed_unit->position.x >> 8) - (units[0].listed_unit->position.x >> 8);
+                units[i].place_offset.y = (units[i].listed_unit->position.y >> 8) - (units[0].listed_unit->position.y >> 8);
+                continue;
+            }
+#endif
             // The game takes the unit's place from itself, so always 0
             units[i].place_offset.x = (units[i].listed_unit->position.x
                                        - units[i].listed_unit->position.x) >> 8;

@@ -10,6 +10,9 @@
 #include "objectflags.h"
 #include "unitvalues.h"
 #include "vehiclebits.h"
+#ifdef PORT
+#include "../port/runtime/fixes.h"
+#endif
 
 extern "C" WORD __stdcall search_air_way(int to_x, int to_y, int x, int y);
 extern "C" unsigned __int64 __stdcall pack_air_route(int x, int y, int layer);
@@ -388,6 +391,13 @@ static __forceinline int needs_new_route(Vehicle *vehicle)
     for (i = vehicle->route_regions.count - 1; i >= 0; i--)
         if (vehicle->route_regions.elements[i].region == now)
             break;
+#ifdef PORT
+    if (is_mended(MEND_SHORTER_WAY)) {      // (as has_to_look, src/vehicleway.cpp)
+        if (i < 0)
+            return 1;
+        remove_from(vehicle->route_regions, i + 1, vehicle->route_regions.count - i - 1);
+    } else
+#endif
     if (i < 0)
         remove_from(vehicle->route_regions, i + 1, vehicle->route_regions.count - i - 1);
     return vehicle->route_regions.count < 4 || before && before->find(now) < 0;
