@@ -24,12 +24,10 @@ proof (docs/STYLE.md, "The check").
    `strcpy`, `strcat` and `sprintf`; two could be written past their end by a text's mark and
    are mended. One small builder that stops at its end, for the port.
    *Gain*: high once mods bring their own files. *Effort*: small. *Risk*: low.
-   *Match*: kept, it's `#ifdef PORT`.
 4. **The linters' list worked down** (`config/lint-baseline.tsv`, 738). First what can be a fault
    on another system: 40 of `printf`'s formats, the variables that may be used unset (some 80),
    then the 45 array bounds.
-   *Gain*: medium, most are harmless. *Effort*: small pieces. *Risk*: low. *Match*: in `src/`
-   only what `#ifdef PORT` can hold.
+   *Gain*: medium, most are harmless. *Effort*: small pieces. *Risk*: low.
 5. **The port's part of the network game in one place.** `src/turnqueue.cpp` has 115 lines of the
    port's own in 35 places, `src/setupnetwork.cpp` 70 in 24. Checks and mends as functions in
    `port/net/`, one call at each place.
