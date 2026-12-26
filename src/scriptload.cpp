@@ -13,9 +13,7 @@
 extern "C" const WCHAR *__stdcall kept_text(const char *key);       // a text by its key
 extern "C" const WCHAR g_nameless_script_title[];
 extern "C" void __stdcall set_script_state_stream(Stream *stream);  // the stream of the helpers
-#ifdef PORT
 extern "C" Stream *g_script_state_stream;
-#endif
 extern "C" RunningScript *__stdcall make_empty_script_copy(unsigned size);
 extern "C" int __stdcall write_held_object(Stream *stream, ScriptReference *script);
 extern "C" void __stdcall read_script_reference(Stream *stream, ScriptReference *script);
@@ -192,7 +190,6 @@ int LinkedScriptImage::read_file(const GUID &id)
 // The port takes only an image whose counts are possible and whose places are
 // in it (script_image_sound, port/runtime/scripts.cpp): a player's mod can
 // have an empty or a damaged one
-#ifdef PORT
 #define READ_COUNT(count) \
     count = 0; \
     stream->read(&count, 4); \
@@ -203,11 +200,6 @@ int LinkedScriptImage::read_file(const GUID &id)
 // script has: room for the most there are, empty
 enum { MOST_HANDLERS = 139, MOST_EVENTS = 22 };
 #define ROOM_FOR(array, most) array.set_size(most, -1, 1)
-#else
-#define READ_COUNT(count) stream->read(&count, 4)
-#define NOTHING_READ
-#define ROOM_FOR(array, most)
-#endif
 
 // The next block's count, which the array gets as its size when there's any,
 // and its elements
@@ -259,10 +251,8 @@ int LinkedScriptImage::read_image(Stream *stream)
         code.set_size(count, -1, 1);
         stream->read(code.elements, count);
     }
-#ifdef PORT
     if (!script_image_sound(this))
         return 0;
-#endif
     return 1;
 }
 
@@ -340,13 +330,8 @@ __forceinline void LoadedScript::link()
     unlinked_image.assign(this);
     link_natives((void *const *)g_natives.elements);
     int i;
-#ifdef PORT
     for (i = 0; i < string_relocations.count; i++)
         script_text_linked(&code, string_relocations.elements[i]);
-#else
-    for (i = 0; i < string_relocations.count; i++)
-        *(BYTE **)&code.elements[string_relocations.elements[i]] += (unsigned)data.elements;
-#endif
     for (i = 0; i < handlers.count; i++) {
         ScriptHandler *slot = &handlers.elements[i];
         if (slot->function)
@@ -447,16 +432,12 @@ extern "C" int __stdcall read_running_script(Stream *stream, RunningScript **cop
     read_script_reference(stream, &(*copy)->script);
     stream->read_number((*copy)->wait_ticks);
     (*copy)->owner = owner;
-#ifdef PORT
     // Only while it's read, as a script can ask for it at any time. What one holds can
     // have a script of its own, which is read meanwhile
     Stream *before = g_script_state_stream;
-#endif
     set_script_state_stream(stream);
     call_script_handler(*copy, 1);
-#ifdef PORT
     set_script_state_stream(before);
-#endif
     return 1;
 }
 
@@ -467,14 +448,10 @@ extern "C" int __stdcall write_running_script(Stream *stream, RunningScript *cop
         stream->write_number(copy->script.get_script()->get_variables_size());
         write_held_object(stream, &copy->script);
         stream->write_number(copy->wait_ticks);
-#ifdef PORT
         Stream *before = g_script_state_stream;
-#endif
         set_script_state_stream(stream);
         call_script_handler(copy, 1);
-#ifdef PORT
         set_script_state_stream(before);
-#endif
     }
     return 1;
 }

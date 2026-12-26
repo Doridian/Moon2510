@@ -78,12 +78,8 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
 {
     unsigned under_mouse = 0;
     MeshNode *node = &first_node;
-#ifdef PORT
     MoonMotion motion(this);            // (the frames are shown on their way to these)
 #define SHOWN(all, animation, frame) motion.between(all, animation, frame)
-#else
-#define SHOWN(all, animation, frame) all.elements[frame]
-#endif
     if (first_node.translations.count) {
         const MeshVector &moved = SHOWN(first_node.translations, 1, ((BYTE *)&animation_places)[3 - 1]);
         g_node_to_map.rows[3][0] += moved.numbers[0];
@@ -92,9 +88,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
         g_node_to_map.rows[3][3] += 1.0f;
     }
     g_texture_clock = frame_of(this, first_node.animation);
-#ifdef PORT
     motion.clock(first_node.animation, g_texture_clock);
-#endif
     do {
         for (int closed = node->node_flags & NODE_LEVELS_CLOSED; closed; closed--)
             pop_matrix();
@@ -143,9 +137,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                 g_node_to_map.rows[2][2] *= z;
             }
             g_texture_clock = frame_of(this, node->animation);
-#ifdef PORT
             motion.clock(node->animation, g_texture_clock);
-#endif
         }
 
         if (g_project_vertices(node))
@@ -195,9 +187,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                     turn_to(part);
                     g_barrel_tilt = part->tilt;
                     g_view_turn = part->rotor_angle_drawn();
-#ifdef PORT
                     g_view_turn = moon_rotor(part, g_view_turn);
-#endif
                     from_the_last();
                     mesh->animation_places = frames_of(part);
                     if (mesh->draw(0))
@@ -223,12 +213,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                             turn_to(third);
                             g_barrel_tilt = third->tilt;
                             from_the_last();
-#ifdef PORT
                             third_mesh->animation_places = frames_of(third);
-#else
-                            // (the second's mesh again, not the third's)
-                            second_mesh->animation_places = frames_of(third);
-#endif
                             if (third_mesh->draw(third))
                                 under_mouse = 1;
                             g_matrix_stack_size--;

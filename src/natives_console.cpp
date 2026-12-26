@@ -1,4 +1,4 @@
-// The SetConsoleText2 and SetConsoleTextCol2 overloads (docs/HOOK.md, "The
+// The SetConsoleText2 and SetConsoleTextCol2 overloads (docs/GAME.md, "The
 // formatted texts"): the format and up to six more arguments, strings as
 // they are and integers in decimal (int_to_text), to translate; then the text,
 // and SetConsoleTextCol2's colour, to the console in the mission's level.

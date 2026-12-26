@@ -13,15 +13,7 @@ extern "C" const int g_arc_tangents[257];
 // The nearest whole number, by the FPU
 static __forceinline void nearest(float value, int *at)
 {
-#ifdef PORT
     *at = moon_fistp(value);
-#else
-    __asm {
-        fld value
-        mov eax, at
-        fistp dword ptr [eax]
-    }
-#endif
 }
 
 // A part of a distance, by a direction's sine or cosine, the nearest whole

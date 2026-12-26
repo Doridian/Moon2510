@@ -811,10 +811,9 @@ extern "C" int __stdcall make_delayed_object(int entry, int x, int y, int layer,
     artefact->only_seen_by = player;
     if (player != -1 && (player >= 16 || !g_players[player]))
         artefact->only_seen_by = -1;
-#ifdef PORT                                 // the original looks past the 16 players for a script's 16 or more
+    // the original looks past the 16 players for a script's 16 or more
     if (player >= 16)
         player = -1;
-#endif
     WORD players = 0;
     CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
     int i = -1;
@@ -834,9 +833,7 @@ extern "C" int __stdcall make_delayed_object(int entry, int x, int y, int layer,
     return 1;
 }
 
-#ifdef PORT
 enum { ARTEFACT_KIND = 0x1020201 };     // src/artefact.h
-#endif
 
 extern "C" int __stdcall make_delayed_object_by_name(const char *name, int x, int y, int layer, int number,
                                      int message, int player)
@@ -846,12 +843,10 @@ extern "C" int __stdcall make_delayed_object_by_name(const char *name, int x, in
     int entry = g_parameters.find_entry(name);
     if (entry == -1)
         return 0;
-#ifdef PORT
     // Another kind has no room for what's set. The game's scripts name no other
     if ((g_parameters.groups.elements[entry >> 16].entry((WORD)entry)->values[0].word & ARTEFACT_KIND)
         != ARTEFACT_KIND)
         return 0;
-#endif
     return make_delayed_object(entry, x, y, layer, number, message, player);
 }
 

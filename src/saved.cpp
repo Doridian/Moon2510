@@ -513,9 +513,7 @@ static __forceinline CountedObject *counted(T *object)
     return (CountedObject *)object;
 }
 
-#ifdef PORT
 void moon_note_mods(const char *file);  // the player's mods, after the save's end (port/runtime/mods.h)
-#endif
 
 extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, int keeps_copy)
 {
@@ -571,9 +569,7 @@ extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, 
         }
     }
     stream.destruct_called();
-#ifdef PORT
     moon_note_mods(file);
-#endif
     return 1;
 }
 

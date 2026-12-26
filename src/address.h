@@ -7,7 +7,6 @@
 #ifndef E2150_ADDRESS_H
 #define E2150_ADDRESS_H
 
-#ifdef PORT
 #include <stdint.h>
 
 extern "C" int word_of_address(const void *address);
@@ -46,31 +45,16 @@ struct AddressWord<const T> {
 };
 #define ADDRESS_FIELD(type) AddressWord<type>
 
-#else
-
-#define ADDRESS_WORD(address) ((int)(address))
-#define WORD_ADDRESS(type, word) ((type)(word))
-#define ADDRESS_FIELD(type) type *
-
-#endif
 
 // A list's link written to a save, where only whether there's one is read
-#ifdef PORT
 #define SAVED_LINK(link) ((link) != 0 ? 1 : 0)
-#else
-#define SAVED_LINK(link) ((int)(link))
-#endif
 
 // The room of an object that's allocated by a number: the port's classes can
 // be larger, by their addresses and their pointers to member functions
-#ifdef PORT
 template <class T, unsigned SIZE>
 struct RoomOf {
     enum { size = sizeof(T) > SIZE ? sizeof(T) : SIZE };
 };
 #define ROOM_OF(T, size_) (RoomOf<T, size_>::size)
-#else
-#define ROOM_OF(T, size_) size_
-#endif
 
 #endif

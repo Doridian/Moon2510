@@ -702,11 +702,7 @@ int ScrollControl::set_range_upright(int low, int high)
                 take_called(bar_across, (ScrollBar *)new_bar());
                 Look *look = g_looks[this->look->freed_values(0, 2)[0]];
                 ScrollControlBar *across = (ScrollControlBar *)bar_across;
-#ifdef PORT
                 across->make(WS_POPUP | WS_VISIBLE, rect, window, this, look);
-#else
-                across->make(WS_POPUP | WS_VISIBLE | SBS_VERT, rect, window, this, look);
-#endif
                 bar_across->set_range(first, last, 1);
                 bar_across->set_called(value);
             }
@@ -1534,11 +1530,7 @@ int ListControl::set_line_selected(int line, int select)
     if (line < 0) {
         for (int i = 0; i < texts.count; i++) {
             selected_marks.elements[i] = select;
-#ifdef PORT
             show_selected(i, select);
-#else
-            show_selected((BYTE)select, select);
-#endif
         }
     } else if (selected_marks.elements[line] != select) {
         selected_marks.elements[line] = select;
@@ -2085,7 +2077,6 @@ int EditControl::own_key_pressed(int key, int keys)
         }
         if (key == VK_INSERT && keys & MK_SHIFT && this->caret >= 0)
             paste();
-#ifdef PORT
         // What's usual today, beside the original's Shift and Insert
         if (key == 'V' && keys & MK_CONTROL && this->caret >= 0)
             paste();
@@ -2095,7 +2086,6 @@ int EditControl::own_key_pressed(int key, int keys)
             selection_start = 0;
             selection_end = this->caret = this->text.buffer->length;
         }
-#endif
         if (key == VK_BACK && this->caret > 0) {
             if (selection_start < selection_end) {  // what's selected goes, else one before the caret
                 delete_selection();

@@ -113,12 +113,10 @@ int NameIndex::matches(const char *name, const char *pattern)
     return name[i] == 0;
 }
 
-#ifdef PORT
 // The player's mods (port/runtime/mods.h)
 void moon_add_mods(NameIndex *index);
 bool moon_is_left_out(const char *directory, const char *below, const char *name);
 uint64_t moon_stamp(uint64_t stamp);
-#endif
 
 void NameIndex::add_matching_files(const char *directory, const char *pattern)
 {
@@ -191,10 +189,8 @@ void NameIndex::add_matching_in_directory(const char *directory, const char *pre
                 *c = 'x';
         if (strcmp(found.cFileName, ".") && strcmp(found.cFileName, "..")
             && matches(found.cFileName, name)) {
-#ifdef PORT
             if (moon_is_left_out(directory, prefix, found.cFileName))
                 continue;
-#endif
             strcpy(next, prefix);
             strncat(next, found.cFileName, 260);
             strncat(next, rest, 260);
@@ -453,9 +449,7 @@ NameIndex *NameIndex::construct(const char *name, const char *title, const char 
         data_directory.append("\\");
     if (data)
         deallocate(data);
-#ifdef PORT
     data = 0;                           // the original frees it again below where there's no search list
-#endif
     // the search list: "directory/pattern" items, ";" between them
     DWORD length = 0;
     if (RegQueryValueExA(user, search_value, 0, &type, 0, &length))
@@ -497,9 +491,7 @@ NameIndex *NameIndex::construct(const char *name, const char *title, const char 
         } while (item);
     }
     deallocate(data);
-#ifdef PORT
     moon_add_mods(this);
-#endif
     // the program's own entry, held by the executable
     entry.entry_name.assign(title);
     entry.value = value;
@@ -739,9 +731,7 @@ void NameIndex::add_file(const char *directory, const char *name)
 add_file:
             file.stamp = (unsigned __int64)found.ftLastWriteTime.dwHighDateTime << 32
                            | found.ftLastWriteTime.dwLowDateTime;
-#ifdef PORT
             file.stamp = moon_stamp(file.stamp);
-#endif
             NameFile copy = file;
             copy.path.buffer->references++;
             NameFile added_file;
@@ -831,9 +821,7 @@ add_file:
         int archive = header.file_index;
         unsigned __int64 stamp;
         stream.read(&stamp, 8);
-#ifdef PORT
         stamp = moon_stamp(stamp);
-#endif
         files.elements[archive].stamp = stamp;
         WORD count;
         stream.read(&count, 2);
@@ -1084,10 +1072,8 @@ extern "C" int __stdcall copy_indexed_file(const char *to, const char *from)
         char c;
         if (in.can_read())
             c = in.buffer[in.buffer_position++];
-#ifdef PORT
         else
             c = 0;                      // an empty file
-#endif
         while (in.good() && out.good()) {
             if (out.can_write()) {
                 out.buffer[out.buffer_position++] = c;

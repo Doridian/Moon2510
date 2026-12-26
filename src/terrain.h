@@ -66,18 +66,9 @@ union StoredFloat {
     float value;
     DWORD bits;
 };
-#ifdef PORT                             // (a union's copy is only a conversion to gcc, and one from a
-                                        // float's expression to double and back is none)
+// (a union's copy is only a conversion to gcc, and one from a
+// float's expression to double and back is none)
 __forceinline float rounded(double value) { return in_memory((float)value); }
-#else
-__forceinline float rounded(double value)
-{
-    StoredFloat stored, copy;
-    stored.value = (float)value;
-    copy.bits = stored.bits;
-    return copy.value;
-}
-#endif
 
 // Three added in this order, which the last bit shows: a statement each, or VC6
 // adds them in its own

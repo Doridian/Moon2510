@@ -43,7 +43,6 @@ struct ScriptVariables {
 // offset in the code + 1. FUNCTION_AT makes either of a file's offset, and
 // CALL_n calls one with a running copy's variables and n arguments, words
 // (an object goes in as ADDRESS_WORD, src/address.h).
-#ifdef PORT
 class RunningScript;
 typedef DWORD ScriptFunction;
 #define FUNCTION_AT(code, offset) ((offset) + 1)
@@ -73,26 +72,6 @@ inline int call_script(RunningScript *copy, ScriptFunction function, Words... wo
 #define CALL_4(copy, f, a, b, c, d) call_script(copy, f, a, b, c, d)
 #define CALL_5(copy, f, a, b, c, d, e) call_script(copy, f, a, b, c, d, e)
 #define CALL_6(copy, f, a, b, c, d, e, g) call_script(copy, f, a, b, c, d, e, g)
-#else
-typedef int (__stdcall *ScriptFunction)(ScriptVariables *variables);
-typedef int (__stdcall *Type_006e4c20_f1)(ScriptVariables *variables, int a);
-typedef int (__stdcall *Type_006e4c20_f2)(ScriptVariables *variables, int a, int b);
-typedef int (__stdcall *Type_006e4c20_f3)(ScriptVariables *variables, int a, int b, int c);
-typedef int (__stdcall *Type_006e4c20_f4)(ScriptVariables *variables, int a, int b, int c,
-                                          int d);
-typedef int (__stdcall *Type_006e4c20_f5)(ScriptVariables *variables, int a, int b, int c,
-                                          int d, int e);
-typedef int (__stdcall *Type_006e4c20_f6)(ScriptVariables *variables, int a, int b, int c,
-                                          int d, int e, int f);
-#define FUNCTION_AT(code, offset) ((ScriptFunction)((code) + (unsigned)(offset)))
-#define CALL_0(copy, f) f(&copy->script_variables)
-#define CALL_1(copy, f, a) ((Type_006e4c20_f1)f)(&copy->script_variables, a)
-#define CALL_2(copy, f, a, b) ((Type_006e4c20_f2)f)(&copy->script_variables, a, b)
-#define CALL_3(copy, f, a, b, c) ((Type_006e4c20_f3)f)(&copy->script_variables, a, b, c)
-#define CALL_4(copy, f, a, b, c, d) ((Type_006e4c20_f4)f)(&copy->script_variables, a, b, c, d)
-#define CALL_5(copy, f, a, b, c, d, e) ((Type_006e4c20_f5)f)(&copy->script_variables, a, b, c, d, e)
-#define CALL_6(copy, f, a, b, c, d, e, g) ((Type_006e4c20_f6)f)(&copy->script_variables, a, b, c, d, e, g)
-#endif
 
 // A handler slot (20 bytes; the .eco's handlers block)
 struct ScriptHandler {

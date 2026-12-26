@@ -371,21 +371,17 @@ static __forceinline void say(Dialog *page)
     send_line_to_players(line.buffer->text, 0, 0xffff);
 }
 
-#ifdef PORT
 int moon_host_page_chosen(int id);      // a button of the port's on the host's page (port/net/pages.cpp)
-#endif
 
 extern "C" int __stdcall network_setup_procedure(Dialog *page, unsigned message, unsigned id, int param)
 {
     GameSetup &setup = g_game_setup;
-#ifdef PORT
     if (message == TOLD_USED && moon_host_page_chosen(id))
         return 0;
     if (message == WM_KEYUP && (BYTE)param == VK_ESCAPE) {
         page->message(TOLD_USED, 0x85, 0);  // back, as its button does
         return 0;
     }
-#endif
     switch (message) {
     case TOLD_USED:
         switch (id) {

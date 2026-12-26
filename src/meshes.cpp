@@ -525,12 +525,10 @@ extern "C" Mesh *__stdcall read_mesh_file(const char *name)
             file.own_finish();
             open_mesh(file, 0x1202, g_default_mesh_name, 0x41);
         }
-#ifdef PORT
         // The original reads the default mesh as a text source, as that was
         // tried last, so it has none, and what a mod has no mesh for ends it
         else
             is_text = 0;
-#endif
     }
     if (is_text) {
         read_line(&file);

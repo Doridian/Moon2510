@@ -10,7 +10,7 @@
 #include "string.h"
 #include "player.h"
 #include "mission.h"
-#ifdef PORT                             // for the classes' sizes
+// for the classes' sizes
 #include "ai.h"
 #include "artefact.h"
 #include "building.h"
@@ -32,7 +32,6 @@
 #include "vehicle.h"
 #include "harvester.h"
 #include "weapon.h"
-#endif
 
 // Where the objects' room comes from: the heap (allocate_cleared), or a pool
 // (src/pool.cpp)

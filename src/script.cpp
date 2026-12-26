@@ -13,13 +13,9 @@
 
 // A script of a player's can be another kind than it's used as, with fewer of
 // them, and it sets its state itself: none there, in the port
-#ifdef PORT
 #define NONE_PAST(array, index) \
     if ((unsigned)(index) >= (unsigned)(array).count) \
         return 0
-#else
-#define NONE_PAST(array, index)
-#endif
 
 ScriptFunction LinkedScriptImage::handler_function(int slot)
 {
@@ -62,13 +58,6 @@ int LoadedScript::add_reference()
 // Each native call's rel32 pointed at the native, by its registration index
 void LinkedScriptImage::link_natives(void *const *natives)
 {
-#ifndef PORT
-    for (int i = 0; i < native_calls.count; i++) {
-        unsigned offset = native_calls.elements[i].code_offset;
-        BYTE *site = code.elements + offset;
-        *(int *)site = (BYTE *)natives[native_calls.elements[i].native_index] - site - 4;
-    }
-#endif
 }
 
 // The events' offsets made addresses, the empty ones left 0

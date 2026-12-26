@@ -46,9 +46,8 @@ struct Passed_text : public ByteText {
         buffer = text.buffer;
         buffer->references++;
     }
-#ifdef PORT                             // as the one it's given to has it (src/saved.cpp)
+    // as the one it's given to has it (src/saved.cpp)
     Passed_text(const Passed_text &other) { copy(&other); }
-#endif
 };
 extern "C" int __stdcall saved_game_number(Passed_text file);
 
@@ -712,11 +711,9 @@ STATIC_TEXT(g_save_load_error_missing_file_message_text, destruct_save_load_erro
 STATIC_TEXT(g_save_load_error_version_message_in_savedialog_1_text,
             destruct_save_load_error_version_message_in_savedialog_1_text)
 
-#ifdef PORT
 // Whether a saved game was played with other mods than there are now
 // (port/runtime/modspage.cpp): 0 if not, 1 if it's said that it can't be loaded, 2 if it's asked
 int moon_ask_about_mods(const char *file, int is_wrong, int *answer);
-#endif
 
 void FilesDialog::load_chosen()
 {
@@ -727,7 +724,6 @@ void FilesDialog::load_chosen()
         return;
     START_STATIC(g_missing_land_name, g_load_chosen_statics, 1, destruct_missing_land_name)
     BYTE wrong = check_saved_game(file_names.at(index).buffer->text, &g_missing_land_name);
-#ifdef PORT
     if (int mods = moon_ask_about_mods(file_names.at(index).buffer->text, wrong, &g_save_question_answer)) {
         if (mods == 2) {                // a yes loads it, as with another land
             is_new_file = 1;
@@ -739,7 +735,6 @@ void FilesDialog::load_chosen()
         }
         return;
     }
-#endif
     if (!wrong) {
         is_new_file = 0;
         file_to_load.release();
