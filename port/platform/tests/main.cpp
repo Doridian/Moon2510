@@ -32,7 +32,7 @@ int main(int count, char **arguments)
     static const struct { const char *name; void (*test)(); } tests[] = {
         {"clock", test_clock}, {"threads", test_threads}, {"files", test_files},
         {"settings", test_settings}, {"window", test_window}, {"mixer", test_mixer},
-        {"track", test_track}, {"windows", test_windows}, {"input", test_game_input},
+        {"track", test_track}, {"ownsounds", test_ownsounds}, {"windows", test_windows}, {"input", test_game_input},
         {"resources", test_resources}, {"font", test_font}, {"gdi", test_gdi}, {"steam", test_steam},
         {"png", test_png},
     };

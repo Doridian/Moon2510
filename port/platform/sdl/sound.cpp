@@ -1,6 +1,6 @@
 // The sound's device by SDL3.
 // MOON_SOUND_COPY: a file that what's played is also written to, as it is
-// (two channels of 16 bits), to compare with what comes out.
+// (two channels at 48000 a second, floats of 32 bits), to compare with what comes out.
 #include "../error.h"
 #include "../sound.h"
 #include <SDL3/SDL.h>
@@ -23,13 +23,14 @@ static void close_copy()
 
 static void SDLCALL give_more(void *, SDL_AudioStream *to, int wanted, int)
 {
-    int16_t block[2 * 1024];
-    for (int frames = (wanted + 3) / 4; frames > 0;) {
+    float block[2 * 1024];
+    const int size = 2 * (int)sizeof *block;    // a frame's
+    for (int frames = (wanted + size - 1) / size; frames > 0;) {
         int piece = frames < 1024 ? frames : 1024;
         give_sound(give_argument, block, piece);
         if (copy)
-            fwrite(block, 4, (size_t)piece, copy);
-        if (!SDL_PutAudioStreamData(to, block, piece * 4))
+            fwrite(block, (size_t)size, (size_t)piece, copy);
+        if (!SDL_PutAudioStreamData(to, block, piece * size))
             return;
         frames -= piece;
     }
@@ -46,7 +47,7 @@ bool open_sound(int rate, GiveSound give, void *argument)
     give_argument = argument;
     const char *name = getenv("MOON_SOUND_COPY");
     copy = name ? fopen(name, "ab") : nullptr;
-    SDL_AudioSpec form = {SDL_AUDIO_S16, 2, rate};
+    SDL_AudioSpec form = {SDL_AUDIO_F32, 2, rate};
     stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &form, give_more, nullptr);
     if (!stream || !SDL_ResumeAudioStreamDevice(stream)) {
         set_last_error(SDL_GetError());

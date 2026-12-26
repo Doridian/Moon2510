@@ -294,6 +294,7 @@ be a file of its own, not an archive's member. `src/music.cpp` chooses it.
 For the tracks, `own_load_file` (opened) and `own_loop_position` (the next piece)
 are all that a decoder has to replace. minimp3 reads Layer II and III.
 The kind with one buffer for each sound (`refill_track_buffer`) isn't needed.
+What the port does is in docs/PORT.md ("The sound's quality").
 
 As good: the volumes, the sides and the order of taking a channel. Free: the
 rest. Nothing in a tick asks whether a sound plays, but `play_frame_sounds` and
