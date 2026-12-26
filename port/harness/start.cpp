@@ -3,13 +3,13 @@
 // menu's own, one after the other, each told what a click on its button tells it: a new
 // player "replay", and for a skirmish the first map with its own starting conditions.
 // A briefing that pauses the game is closed as Return does it, unless the game has input
-// by frame, which does that itself (hook/input.cpp).
+// by frame, which does that itself (play/input.cpp).
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <windows.h>
-#include "../../hook/trace.h"
+#include "play/trace.h"
 #include "../../src/dialogflags.h"
 #include "../../src/window.h"
 #include "../../src/widgets.h"

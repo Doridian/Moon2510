@@ -23,6 +23,7 @@
 #include "state.h"
 #ifdef PORT
 #include "wide.h"
+#include "../port/runtime/smooth.h"
 #endif
 
 extern "C" int __stdcall start_graphics_device(int device, HWND window);  // the backend started,
@@ -789,6 +790,9 @@ extern "C" void __stdcall draw_screen(int still)
             g_blend_off();
             use_view(current);
         }
+#ifdef PORT
+        moon_views_drawn();
+#endif
         for (int i = 0; i < g_textures_a_frame; i++) {
             Texture *texture = make_texture(64, 64, 1, 0, 0);
             texture->use(0, 0x1000);

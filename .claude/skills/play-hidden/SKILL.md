@@ -24,4 +24,3 @@ $P stop --name mine
 - Pictures show the game: they stay out of the repository, issues and pull requests.
 - Wayland, a window manager, real sound and the display's true frame rate aren't covered: say so.
 - A game that has to be the same to the tick is proven by a replay, not by looking: skill `prove-change`.
-- The original itself: `tools/run.py` (docs/RUNNING.md).

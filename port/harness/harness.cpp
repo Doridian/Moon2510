@@ -1,17 +1,17 @@
-// The replay harness in the native build (tools/port.py link --harness): the
-// hook DLL's trace and orders (hook/), with what stands here for the rest of
-// it. The world tick's caller is sent to the probe by the linker's --wrap.
+// The replay harness (tools/port.py link --harness): it gives the orders and
+// writes the trace (play/), with its start, its log and its timer here. The
+// world tick's caller is sent to the probe by the linker's --wrap.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include "../platform/clock.h"
 #include "windows_more.h"
-#include "../../hook/frames.h"
-#include "../../hook/input.h"
-#include "../../hook/orders.h"
-#include "../../hook/recording.h"
-#include "../../hook/trace.h"
+#include "play/frames.h"
+#include "play/input.h"
+#include "play/orders.h"
+#include "play/recording.h"
+#include "play/trace.h"
 #include "../runtime/worldsum.h"
 #include "../../src/unit.h"
 
@@ -52,7 +52,7 @@ void trace_write(const void *data, DWORD size)
     }
 }
 
-// Into the file E2150_HOOK_LOG names, as the hook DLL's hook.log
+// Into the file E2150_HOOK_LOG names (hook.log, by tools/port_replay.py)
 static FILE *log_file()
 {
     static FILE *log = getenv("E2150_HOOK_LOG") ? fopen(getenv("E2150_HOOK_LOG"), "wb") : 0;
@@ -73,7 +73,7 @@ static struct {
     HWND window;
     UINT id;
     TIMERPROC call;
-} g_timer;                              // the only one: hook/saves.cpp's
+} g_timer;                              // the only one: port/harness/play/saves.cpp's
 static volatile bool g_timed;
 
 UINT SetTimer(HWND window, UINT id, UINT, TIMERPROC call)
@@ -91,7 +91,6 @@ BOOL KillTimer(HWND, UINT)
     g_timed = false;
     return TRUE;
 }
-void calls_tick() {}
 
 extern "C" {
 
@@ -255,7 +254,7 @@ extern "C" int __wrap_tick_world(unsigned flags)
 }
 
 // Before WinMain. E2150_SPEED: the game's time so many times as fast
-// (hook/hook.cpp), but not what it sleeps, which holds it to some 25 ticks a second;
+// (port/harness/play/), but not what it sleeps, which holds it to some 25 ticks a second;
 // MOON_CLOCK: the clock and the sleeps, too
 extern bool moon_mouse_counts;          // port/platform/game_input.cpp
 

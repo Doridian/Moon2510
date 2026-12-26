@@ -1,5 +1,5 @@
 // Python's random numbers (random.Random, as documented), so that a seed is
-// the same game here as in tools/queuecheck.py.
+// the same game here as in tools/original_turns.py.
 #ifndef MOON_TURNS_RANDOM_H
 #define MOON_TURNS_RANDOM_H
 

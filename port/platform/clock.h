@@ -26,6 +26,7 @@ int64_t clock_now();                    // since the program started, never back
 uint32_t clock_milliseconds();
 void clock_step(int64_t counts);        // nothing if the clock is Real
 void clock_sleep(uint32_t milliseconds);        // 0: the other threads' turn
+void clock_sleep_until(int64_t end);    // as clock_now() has it
 
 // A date, as the calendar has it
 struct Date {

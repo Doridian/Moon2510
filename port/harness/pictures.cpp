@@ -1,5 +1,5 @@
 // Pictures of chosen frames, whichever renderer draws them:
-// as the game itself reads its screen. (hook/frames.cpp has OpenGL's calls
+// as the game itself reads its screen. (port/harness/play/frames.cpp has OpenGL's calls
 // too, but only of the original's renderer.)
 //
 // MOON_PICTURES=N[,N...]: the world ticks whose frames to keep, each the first
@@ -12,7 +12,7 @@
 #include <vector>
 #include "windows_more.h"
 #include "../../src/renderer.h"
-#include "../../hook/trace.h"
+#include "play/trace.h"
 
 extern "C" DWORD g_world_tick;
 

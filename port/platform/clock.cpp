@@ -80,6 +80,13 @@ void clock_sleep(uint32_t milliseconds)
     wait_until(all, held, end, [] { return false; });
 }
 
+void clock_sleep_until(int64_t end)
+{
+    Waiting &all = waiting();
+    std::unique_lock<std::mutex> held(all.lock);
+    wait_until(all, held, end, [] { return false; });
+}
+
 int64_t date_now()
 {
     Waiting &all = waiting();
