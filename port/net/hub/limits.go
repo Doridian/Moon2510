@@ -37,7 +37,7 @@ const (
 	slowBytesPerSecond = 8 << 10
 	watchEvery         = 500 * time.Millisecond
 	// Longer than this without a word is a break in the network, after which a
-	// player has its time anew. (Longer than from one sign of life to the next)
+	// player has as long again, and then its time anew. (Longer than from one sign of life to the next)
 	breakTime = 5 * time.Second
 )
 
