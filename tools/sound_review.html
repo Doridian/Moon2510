@@ -46,9 +46,10 @@ h1 { font-size: 1.5rem; font-weight: 600; margin: 0; }
 #decide button.main { border-color: var(--chosen); }
 #said, .help { color: var(--soft); } .help { max-width: 60rem; font-size: .88em; }
 button:disabled { opacity: .45; cursor: default; }
-#noted { display: none; gap: .6rem; align-items: start; }
-#noted.open { display: flex; }
-textarea { flex: 1; max-width: 40rem; min-height: 4rem; background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: .5rem; }
+#noted { max-width: 48rem; margin: 1.2rem 0; }
+#noted label { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .35rem; }
+#kept { color: var(--soft); font-size: .88em; }
+textarea { display: block; width: 100%; min-height: 6rem; resize: vertical; background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: .5rem; }
 #wrong { color: var(--again); min-height: 1.4em; }
 @media (max-width: 800px) { body { grid-template-columns: 1fr; grid-template-rows: 14rem 1fr; } nav { border-right: 0; border-bottom: 1px solid var(--line); } }
 </style>
@@ -80,13 +81,14 @@ textarea { flex: 1; max-width: 40rem; min-height: 4rem; background: var(--raised
         <button id="open" disabled>Clear the choice<kbd>C</kbd></button>
         <span id="said"></span>
     </div>
-    <div class="row" id="noted">
-        <textarea id="note" placeholder="What should be different?" aria-label="Note"></textarea>
-        <button id="keep">Save<kbd>Ctrl+Enter</kbd></button>
+    <div id="noted">
+        <label for="note"><span>Your feedback<kbd>F</kbd></span><span id="kept" role="status"></span></label>
+        <textarea id="note" maxlength="10000" placeholder="For example: take 2 is the closest, but too bright"></textarea>
     </div>
     <p id="wrong" role="alert"></p>
     <p class="help">Arrows left and right, or the numbers, change the version while it plays. Up and down change the sound.
         A choice can be changed at any time, or cleared.
+        Feedback is saved as you write, with or without a choice. Escape leaves the text field.
         All versions are played equally loud. The pictures show the high tones at the top; the game's own sounds end at 11 kHz.</p>
 </main>
 <script>
@@ -274,6 +276,37 @@ function state_of(sound) {
     return one.what === "take" ? label(one.version) : one.what === "original" ? "Original" : "Again";
 }
 
+// --- what's written about a sound: saved a moment after the last key, and before anything else is shown
+
+let waiting = null;                     // what's still to be saved, and when
+
+function wrote() {
+    if (waiting) clearTimeout(waiting.timer);
+    waiting = { sound: now, text: $("note").value, letters: blind ? shown : null, timer: setTimeout(save, 600) };
+    $("kept").textContent = "";
+}
+
+async function save() {
+    if (!waiting) return;
+    const { sound, text, letters, timer } = waiting;
+    clearTimeout(timer);
+    waiting = null;
+    const before = data.feedback[sound.id];
+    if (text.trim()) data.feedback[sound.id] = { text, letters }; else delete data.feedback[sound.id];
+    let wrong = "";
+    try {
+        const answer = await fetch("/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sound: sound.id, text, letters }), keepalive: true });
+        wrong = (await answer.json()).error ?? "";
+    } catch { wrong = "The program behind this page has ended. Your feedback was not saved."; }
+    if (wrong) {                        // the text stays where it is, to be sent again
+        $("wrong").textContent = wrong;
+        return;
+    }
+    if (!before !== !text.trim()) fill_list();
+    if (sound === now && !waiting) $("kept").textContent = text.trim() ? "Saved" : "";
+}
+
 // Those still open first, then by kind, faction and name
 function sorted() {
     const kind = $("kind").value, faction = $("faction").value;
@@ -301,7 +334,7 @@ function fill_list() {
         }
         const line = document.createElement("li"), button = document.createElement("button"), state = document.createElement("span");
         button.append(sound.id.split("/").pop());
-        state.className = "state " + (decided(sound)?.what ?? ""); state.textContent = state_of(sound);
+        state.className = "state " + (decided(sound)?.what ?? ""); state.textContent = [data.feedback[sound.id] ? "Feedback" : "", state_of(sound)].filter(Boolean).join(", ");
         button.append(state);
         button.setAttribute("aria-current", sound === now);
         button.onclick = () => { choose(sound); button.blur(); };
@@ -330,20 +363,21 @@ function say_decision() {
     const one = decided(now);
     $("open").disabled = !one;
     $("said").textContent = !one ? "" : one.what === "take" ? "Taken: " + label(one.version)
-        : one.what === "original" ? "The original is kept." : "To be done again" + (one.note ? ": " + one.note : ".");
+        : one.what === "original" ? "The original is kept." : "To be done again.";
 }
 
 async function choose(sound, keep_version) {
     const heard = shown[version], was_playing = playing && now !== sound;
     stop();
+    save();
     now = sound;
     following = null;
     shown = versions_of(sound);
     version = keep_version ? Math.max(shown.indexOf(heard), 0) : 0;
     $("name").textContent = sound.id.split("/").pop();
     $("about").textContent = [sound.about, sound.loop ? "Repeated in the game." : ""].filter(Boolean).join(" ");
-    $("noted").classList.remove("open");
-    $("note").value = decided(sound)?.note ?? "";
+    $("note").value = data.feedback[sound.id]?.text ?? decided(sound)?.note ?? "";
+    $("kept").textContent = "";
     $("wrong").textContent = "";
     $("repeat").disabled = sound.loop;          // it's repeated anyway
     say_decision();
@@ -404,24 +438,23 @@ function step(by) {
     if (next && next !== now) choose(next);
 }
 
-async function decide(what, note) {
+async function decide(what) {
+    save();
     const sound = now, picked = shown[version], list = sorted(), at = list.indexOf(sound);
     let wrong = "";
     try {
         const answer = await fetch("/decide", { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ sound: sound.id, what, version: picked, note: note ?? "", blind }) });
+            body: JSON.stringify({ sound: sound.id, what, version: picked, note: what === "again" ? $("note").value : "", blind }) });
         const said = await answer.json();
         if (said.decisions) data.decisions = said.decisions;
         wrong = said.error ?? "";
     } catch { wrong = "The program behind this page has ended. Nothing was saved."; }
     if (wrong) { $("wrong").textContent = wrong; return; }
-    $("noted").classList.remove("open");
     // In blind mode it's told now; else on to the next one that's open
     const next = [...list.slice(at + 1), ...list.slice(0, at)].find(s => !decided(s));
     if (what === "open" || blind || !next) {
         say_decision(); fill_list();
-        if (what === "open") $("note").value = "";
-        else if (blind) {
+        if (what !== "open" && blind) {
             $("said").textContent = "It was: " + label(picked) + "." + (next ? " Arrow down goes on." : "");
             order.delete(sound.id);
             following = next;
@@ -429,11 +462,6 @@ async function decide(what, note) {
     } else {
         choose(next);
     }
-}
-
-function ask_note() {
-    $("noted").classList.add("open");
-    $("note").focus();
 }
 
 function toggle_repeat() {
@@ -456,22 +484,24 @@ async function from_the_end() {
 
 const toggle_play = () => playing ? stop() : play(0);
 const buttons = { play: toggle_play, repeat: toggle_repeat, seam: from_the_end, blind: toggle_blind, take: () => decide("take"),
-                  original: () => decide("original"), again: ask_note, open: () => decide("open"), keep: () => decide("again", $("note").value) };
-for (const id in buttons) $(id).onclick = event => { buttons[id](); if (id !== "again") event.currentTarget.blur(); };
+                  original: () => decide("original"), again: () => decide("again"), open: () => decide("open") };
+for (const id in buttons) $(id).onclick = event => { buttons[id](); event.currentTarget.blur(); };
+$("note").oninput = wrote;
+$("note").onblur = save;
+addEventListener("pagehide", save);
 $("volume").oninput = () => master.gain.setTargetAtTime($("volume").value ** 2, context.currentTime, 0.01);
 $("kind").onchange = $("faction").onchange = event => { event.target.blur(); fill_list(); const list = sorted(); if (!list.includes(now) && list[0]) choose(list[0]); };
 
 document.addEventListener("keydown", event => {
     if (event.target === $("note")) {
-        if (event.key === "Enter" && event.ctrlKey) { event.preventDefault(); buttons.keep(); }
-        if (event.key === "Escape") { $("noted").classList.remove("open"); $("note").blur(); }
+        if (event.key === "Escape") $("note").blur();
         return;
     }
     if (event.ctrlKey || event.altKey || event.metaKey || event.target.tagName === "SELECT") return;
     if (event.target.tagName === "BUTTON" && (event.key === "Enter" || event.key === " ")) return;     // reached by Tab
     const keys = { " ": toggle_play, Enter: buttons.take, ArrowLeft: () => hear(version - 1), ArrowRight: () => hear(version + 1),
                    ArrowUp: () => step(-1), ArrowDown: () => step(1), r: toggle_repeat, s: from_the_end, b: toggle_blind,
-                   o: buttons.original, a: ask_note, c: () => { if (decided(now)) buttons.open(); } };
+                   o: buttons.original, a: buttons.again, f: () => $("note").focus(), c: () => { if (decided(now)) buttons.open(); } };
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (/^[1-9]$/.test(key)) hear(+key - 1);
     else if (keys[key] && !(event.repeat && !key.startsWith("Arrow"))) keys[key]();

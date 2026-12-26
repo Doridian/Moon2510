@@ -899,7 +899,8 @@ that asks for it: UniverSR's weights are CC BY 4.0, so a text file beside the so
 
 `tools/sound_review.py` is for choosing among several versions of a sound: a page in the
 browser, for this computer only. Versions are changed while they play, equally loud, and
-their names can be hidden. What's chosen is written to a file at once; `again` lists
+their names can be hidden. What's chosen, and any feedback written there, is saved at once in
+two files (`decisions.json`, `feedback.json`); `again` lists
 what is to be done again, `take --to DIR` copies what was taken. Its `--help` says how the
 list of sounds looks.
 
