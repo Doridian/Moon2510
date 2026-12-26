@@ -108,7 +108,9 @@ class Ours(NamedTuple):
 def compared(obj: Path) -> list[tuple[int, str, bool]]:
     """fcompare's lines for an object: (address, name, whether it matches)."""
     r = subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "fcompare.py"), str(obj)],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, check=False)     # (1: something isn't a match)
+    if "Traceback" in r.stderr:
+        raise RuntimeError(f"fcompare.py {obj}: {r.stderr.strip()[-1000:]}")
     out: list[tuple[int, str, bool]] = []
     for line in r.stdout.splitlines():
         if m := re.match(r"\s*(match|reloc|\d+%)\s+([0-9a-f]{8})\s+(\S+)", line):

@@ -686,7 +686,7 @@ class Turner:
         return [(side, way) for _, side, way in sorted(out)]
 
     def go(self) -> Forced:
-        case, s = self.case, self.s
+        s = self.s
         if not self.open_ways():
             return self.out
         inputs = list({id(i): i for i in [*s.corpus, *(i for _, i in s.deepest.values()),
