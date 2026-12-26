@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-originals port-play appimage release-check platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check lint lint-baseline
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-originals port-play appimage release-check platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check mends-check lint lint-baseline
 
 all: check
 
@@ -303,6 +303,11 @@ setup-check:
 # after tools/port.py link --harness
 same-check:
 	$(PY) tools/same_check.py
+
+# the faults that a switch mends, each shown without it and gone with it (docs/PORT.md, "Mended faults");
+# after tools/port.py link --harness
+mends-check:
+	$(PY) tools/mends_check.py
 
 # the orders of played games and recordings through the port's check of orders: none refused (docs/NETPLAY.md)
 orders-check:

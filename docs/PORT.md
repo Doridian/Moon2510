@@ -615,10 +615,10 @@ replays and `make net-check` go on comparing with the original.
 
 | Name | What's mended |
 |---|---|
-| `held-research` | what a mission holds back stays so when a script hands one player's research to another |
+| `held-research` | what a mission holds back stays so when a script hands one player's research to another. The game's missions only hand it to computer players |
 | `second-weapon` | attack orders, the cursor and the range shown count a second weapon that reaches further |
-| `shorter-way` | a vehicle sent a little less far than before stops there |
-| `formation` | platoons told to keep their places do |
+| `shorter-way` | a vehicle sent to a place that it was going to pass looks for its way there at once, not a few map regions later |
+| `formation` | a platoon told by its script to keep its places keeps those that its units have. No script of the game's asks for it: it's for mods |
 
 `MOON_MENDS` chooses others, in the harness and for players: `all`, `none`,
 `formation,held-research`, `all,-formation`. All players of a network game need the
@@ -627,8 +627,9 @@ A saved game doesn't say which were on: it goes on with those of the program tha
 loads it.
 
 A new one: its name in `fixes.h` and `fixes.cpp`, then `is_mended(MEND_...)` in `src/`,
-under `#ifdef PORT` with the original's way beside it, and a test that shows the fault
-without it and none with it.
+under `#ifdef PORT` with the original's way beside it, and in
+`config/replay/mends.script` a scene that shows the fault without it and none with it:
+`make mends-check` plays it both ways (`tools/mends_check.py`).
 
 ### Behind the two seams
 

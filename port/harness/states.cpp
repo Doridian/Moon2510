@@ -2,6 +2,7 @@
 // each player's research into the file MOON_STATES_FILE, for tools/mends_check.py.
 #include <stdio.h>
 #include <stdlib.h>
+#include <vector>
 #include <windows.h>
 #include "states.h"
 #include "../../src/building.h"
@@ -15,7 +16,8 @@ static unsigned tick;
 
 static void say(const char *line)
 {
-    static FILE *file = fopen(getenv("MOON_STATES_FILE") ? getenv("MOON_STATES_FILE") : "/dev/stderr", "w");
+    static const char *const name = getenv("MOON_STATES_FILE");
+    static FILE *const file = name ? fopen(name, "w") : nullptr;
     if (file) {
         fputs(line, file);
         fflush(file);
@@ -34,21 +36,39 @@ static void say_items(const char *what, int player, const NumberArray &items)
     say("\n");
 }
 
+// In the order they're first met, which is the same in each run
+static size_t number_of(const CActive *unit)
+{
+    static std::vector<const CActive *> met;
+    for (size_t i = 0; i < met.size(); i++)
+        if (met[i] == unit)
+            return i;
+    met.push_back(unit);
+    return met.size() - 1;
+}
+
 static void say_unit(CActive *unit)
 {
-    CActive *leader = unit->leader;
+    int place_x = 0, place_y = 0;
+    if (unit->leader)
+        for (int i = 0; i < unit->leader->units.count; i++)
+            if (unit->leader->units.elements[i].listed_unit == unit) {
+                place_x = unit->leader->units.elements[i].place_offset.x;
+                place_y = unit->leader->units.elements[i].place_offset.y;
+            }
     char line[240];
-    snprintf(line, sizeof line, "%u unit %u entry %x player %d at %d %d %d moving %d range %d group %d hp %d\n", tick,
-             unit->object_number, unit->entry_id, unit->player_part() ? unit->player_part()->player_number : -1,
+    snprintf(line, sizeof line, "%u unit %zu entry %x player %d at %d %d %d moving %d range %d group %d place %d %d hp %d\n", tick,
+             number_of(unit), unit->entry_id, unit->player_part() ? unit->player_part()->player_number : -1,
              unit->position.x >> 8, unit->position.y >> 8, unit->position.z >> 13, unit->IsMoving(),
-             unit->longest_weapon_range(), leader ? 1 : 0, unit->GetHP());
+             unit->longest_weapon_range(), unit->leader ? 1 : 0, place_x, place_y, unit->GetHP());
     say(line);
 }
 
 void moon_say_states()
 {
     static unsigned from, to, step;
-    static const bool is_asked = getenv("MOON_STATES") && sscanf(getenv("MOON_STATES"), "%u-%u/%u", &from, &to, &step) == 3 && step;
+    static const char *const asked = getenv("MOON_STATES");
+    static const bool is_asked = asked && sscanf(asked, "%u-%u/%u", &from, &to, &step) == 3 && step;
     // Counted from the game's first, as a level's own begin with its time of day
     static const unsigned first = g_world_tick;
     tick = g_world_tick - first;
