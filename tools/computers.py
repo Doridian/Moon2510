@@ -54,7 +54,7 @@ def play(args: argparse.Namespace) -> int:
     given = {"MOON_COMPUTERS": args.script, "MOON_MENDS": args.mends, "MOON_COMPUTER_MENDS": args.of,
              "MOON_COMPUTER_SEED": args.seed, "MOON_NET_MAP_FILE": args.map, "MOON_NET_KIND": args.kind,
              "MOON_NET_BOXES": args.boxes, "MOON_COMPUTER_TARGET": args.target, "MOON_CLOCK": port_replay.CLOCK, "MOON_DRAWN": port_replay.DRAWN,
-             "MOON_BETWEEN": "0", "LP_NUM_THREADS": "1"}
+             "MOON_BETWEEN": "0"}
     os.environ.update({name: value for name, value in given.items() if value})
     heavy.take(f"computer players on {args.map or 'a map'}", heavy.GAME)
     native = port_replay.Native()
