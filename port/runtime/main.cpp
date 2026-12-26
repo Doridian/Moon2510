@@ -152,8 +152,8 @@ static const char usage[] =
     "  --anti-aliasing      smooth edges, by so many samples a pixel\n"
     "  --texture-filtering  sharper ground into the distance, 16 the most\n"
     "  --texture-detail     full: every texture at its largest at once\n"
-    "  --own-pictures       off: the pictures you put into the directory Pictures\n"
-    "                in place of the game's aren't used\n"
+    "  --own-pictures       off: the original's pictures, not the port's redrawn ones\n"
+    "                or those you put into the directory Pictures\n"
     "  --own-sounds         off: nor the sounds in the directory Sounds\n"
     "From --size on these are for this run only. The game's options have them, too,\n"
     "under Video, and keep them, but for --own-pictures and --own-sounds.\n"
@@ -268,14 +268,14 @@ static std::string with_port(const std::string &address)
     return has_port ? address : address + ":2510";
 }
 
-// The fonts that come with a package, beside the program's directory. A player's
-// own Arial is still taken before them (port/platform/font.cpp)
-static std::string shipped_fonts()
+// What comes with the program, beside its directory: fonts, though a player's own
+// Arial is still taken before them (port/platform/font.cpp), and pictures
+static std::string shipped()
 {
     char path[PATH_MAX];
     ssize_t length = readlink("/proc/self/exe", path, sizeof path);
     std::string program(path, length > 0 ? length : 0);
-    return program.substr(0, program.rfind('/') + 1) + "../share/moon2510/fonts";
+    return program.substr(0, program.rfind('/') + 1) + "../share/moon2510";
 }
 
 static int cannot_use(const std::string &user)
@@ -298,7 +298,9 @@ int main(int count, char **arguments)
         return 2;
     }
     moon_watch_faults();
-    platform::add_font_directory(shipped_fonts());
+    platform::add_font_directory(shipped() + "/fonts");
+    if (!moon_harness_start)            // what it compares is the game's own
+        platform::files_of_port(shipped());
     const char *own = getenv("MOON_USER");
     std::string user = own ? own : platform::user_directory();
     if (!platform::settings_start(user + "/moon2510.ini"))

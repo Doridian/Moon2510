@@ -28,6 +28,14 @@ void test_files()
     put(install + "/Data/a.txt", "a");
     CHECK(files_start(install + "/", user));
 
+    // What comes with the port: read, never written, and nowhere if it isn't there
+    CHECK(native_path("P:\\Sub").empty());
+    files_of_port(install + "/Data/");
+    CHECK(native_path("p:\\ONE.txt") == install + "/Data/One.txt");
+    CHECK(!make_directory("P:\\New") && !delete_file("P:\\One.txt"));
+    files_of_port(install + "/none");
+    CHECK(native_path("P:\\One.txt").empty());
+
     CHECK(native_path("g:\\DATA/one.TXT") == install + "/Data/One.txt");
     CHECK(native_path("G:\\data\\..\\x").empty());
     CHECK(native_path("C:\\x").empty() && native_path("x").empty() && native_path("").empty());

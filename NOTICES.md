@@ -5,6 +5,11 @@ License, version 3 or later: see [LICENSE](LICENSE).
 
 Nothing of the game's code or data is in the repository or in a built
 port: the player gives the port their own install (docs/LAYOUT.md).
+
+The pictures in `art/pictures/` are the exception to the licence above. They were redrawn
+from the artwork of the game's interface, whose rights are its rights
+holder's, and nobody here can give a licence for them (art/README.md). They're
+in the AppImage, too.
 Nothing of Microsoft's, Intel's or 3dfx's is here either: `ijl10.dll`, Glide
 and the C runtime stay on the player's machine.
 
