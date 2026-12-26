@@ -23,6 +23,8 @@
 //                      same are the programs of one run
 //   MOON_NET_DRAWN=MS  a level's picture is drawn once in so many milliseconds only:
 //                      without a graphics card it's what takes the time
+//   MOON_NET_FRAMES=N  so many frames a second, with those between the original's
+//                      20 and input in each, as in the player's program
 //   MOON_NET_LEAVE=TICKS  the game is left after so many ticks, as with a yes to the
 //                      question whether to
 //   MOON_NET_GIVE_UP=TICKS  after so many ticks each of the player's buildings is
@@ -46,6 +48,7 @@
 #include "../net/link.h"
 #include "../platform/windows_objects.h"
 #include "../net/session.h"
+#include "../runtime/smooth.h"
 #include "../../src/setuppage.h"
 #include "../../src/network.h"
 #include "../../src/turnflags.h"
@@ -57,8 +60,8 @@
 #include "../../src/research.h"
 #include "../../src/state.h"
 #include "../../src/vehicle.h"
-#include "../../hook/trace.h"
-#include "../../hook/world.h"
+#include "play/trace.h"
+#include "play/world.h"
 
 extern "C" DWORD g_turn_flags;
 extern "C" PlayersArray g_session_players;
@@ -678,6 +681,7 @@ static void write_invite(const char *invite)
         close(file);
 }
 
+static const bool g_frames_asked = getenv("MOON_NET_FRAMES") && (moon_frames = number("MOON_NET_FRAMES", 20), true);
 static const bool g_invite_written = getenv("MOON_NET_INVITE") && (moon_invite_to = write_invite);
 
 // The choices that this kind of game has, for MOON_NET_BOXES

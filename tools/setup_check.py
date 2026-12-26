@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import heavy  # noqa: E402
 import port  # noqa: E402
 from turns_check import SANITIZE  # noqa: E402
 
@@ -23,6 +24,7 @@ def main() -> int:
     ap.add_argument("--first", type=int, default=0)
     ap.add_argument("--cxx", default="g++")
     args = ap.parse_args()
+    heavy.take("setup-check", 1)
     bad = 0
     for test, checked, runs in (("main", "setupcheck", args.runs), ("turnparts", "turncheck", 4 * args.runs)):
         program = port.ROOT / "build" / "turns" / f"{checked}-{Path(args.cxx).name}"

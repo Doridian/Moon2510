@@ -1,8 +1,8 @@
-// The input by frame (hook/input.cpp) in the native build: the two functions
+// The input by frame (port/harness/play/input.cpp) in the native build: the two functions
 // it hands DirectInput's events to, and the call of the devices' reading.
 #include "../platform/window.h"
 #include "windows_more.h"
-#include "../../hook/input.h"
+#include "play/input.h"
 
 void tell_event(const platform::Event &event);  // port/platform/game_input.cpp
 extern "C" int probe_input(int a);

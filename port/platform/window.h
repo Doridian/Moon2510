@@ -43,8 +43,6 @@ inline bool is_input(const Event &event) { return event.kind >= Event::Key; }
 // apart, as the game does, and neither loses the other's
 bool next_window_event(Event *event);
 bool next_input_event(Event *event);
-// How far the mouse has gone by the input's events that haven't been read
-void unread_motion(int *x, int *y);
 void push_event(const Event &event);    // as if it had come (headless: a replay's, a test's)
 void drop_input();                      // what has come of the input's, unread
 
@@ -69,8 +67,17 @@ void show_window(bool shown);
 void size_window(int width, int height);        // inside, in pixels
 void move_window(int x, int y);
 void fill_screen(bool filled);          // over the whole screen, without a frame
+void hold_window(bool held);            // held, the window stays as it is, and has the last size after
+                                        // that: a renderer's start sets several, and goes to the whole
+                                        // screen and back, and the desktop would lose the window's place
+bool fills_screen();                    // also after Alt+Enter, or by the desktop
 WindowSize window_size();               // the game's picture, in pixels
-WindowSize screen_size();               // the monitor's; without a window, the first one's
+WindowSize screen_size();               // the monitor's; without a window, the one with the pointer
+                                        // where that's known, else the first
+std::vector<WindowSize> screen_sizes(); // those it can be set to, some of them maybe twice
+float screen_rate();                    // how many frames a second that shows, 0: not known
+bool window_placed();                   // the desktop has put it on a monitor: screen_size() is that one's
+WindowSize largest_screen_size();       // the largest monitor's; 0 by 0 without a display
 bool window_focused();
 // The mouse the window's own: hidden, kept in it, told by its motion only
 void hold_mouse(bool held);

@@ -1,3 +1,0 @@
-# Functions of ours kept out of config/hooks.tsv for now (tools/hooktable.py).
-# Columns: name	why
-FUN_0070b260	the crash report's texts, which the port has its own of: left out for that, not for a difference (0x70b260; the nine others of src/crash.cpp and src/processor.cpp have rows)

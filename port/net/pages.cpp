@@ -22,6 +22,7 @@
 #include "../platform/windows_objects.h"
 #include "../runtime/template.h"
 #include "../runtime/modspage.h"
+#include "../runtime/optionpages.h"
 
 extern "C" Dialog *g_main_menu_dialog;
 extern "C" int g_view_layout;               // the menu is shown from 4 on
@@ -145,7 +146,8 @@ static void make_host_page(Template &page, const WCHAR *original, unsigned size)
     page.words[OF_COUNT] += 3;
 }
 
-// The original's, with a button for the mods. The one that ends the game goes down for it
+// The original's, with a button for the mods and one for the options, which it has only
+// in a game. The one that ends the game goes down for them
 static void make_main_menu(Template &page, const WCHAR *original, unsigned size)
 {
     enum { END = 0x10a };
@@ -158,8 +160,10 @@ static void make_main_menu(Template &page, const WCHAR *original, unsigned size)
         return;
     int left = page.words[place], width = page.words[place + 2], height = page.words[place + 3];
     page.words[place + 1] = (WCHAR)(bottom - height);
-    page.add_control(BUTTON, REACHED_BY_KEYS, MENU_MODS, left, bottom - height - 25, width, height, "M&ods");
-    page.words[OF_COUNT]++;
+    page.add_control(BUTTON, REACHED_BY_KEYS, MENU_MODS, left, bottom - height - 50, width, height, "M&ods");
+    page.add_control(BUTTON, REACHED_BY_KEYS, MENU_OPTIONS, left, bottom - height - 25, width, height,
+                     "translateMenuOptions");
+    page.words[OF_COUNT] += 2;
 }
 
 const void *moon_page_template(const char *name, const void *original, unsigned size)
@@ -167,7 +171,7 @@ const void *moon_page_template(const char *name, const void *original, unsigned 
     static Template network, host, menu;
     const WCHAR *words = (const WCHAR *)original;
     if ((uintptr_t)name >> 16 == 0)         // (a number, as a briefing's page has)
-        return moon_mods_template((int)(uintptr_t)name, original);
+        return moon_mods_template((int)(uintptr_t)name, moon_option_template((int)(uintptr_t)name, original));
     if (size < 2 * OF_REST || words[1] != 0xffff)
         return original;
     if (!strcasecmp(name, "DIALOG84") || !strcasecmp(name, "DIALOG85")) {
@@ -175,7 +179,7 @@ const void *moon_page_template(const char *name, const void *original, unsigned 
             make_network_page(network, words);
         return network.words.data();
     }
-    if (!strcasecmp(name, "DIALOG00")) {
+    if (!strcasecmp(name, "DIALOG00") && !original_pixels()) {
         if (menu.words.empty())
             make_main_menu(menu, words, size);
         return menu.words.data();

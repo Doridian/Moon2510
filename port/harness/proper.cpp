@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
-#include "../../hook/trace.h"
+#include "play/trace.h"
 #include "../runtime/received.h"
 #include "../../src/building.h"
 #include "../../src/command.h"

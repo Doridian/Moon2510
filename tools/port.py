@@ -15,8 +15,8 @@
         to assume). --again: only what changed is compiled. --window
         headless: there's none, and no picture, moon2510-headless then;
         else SDL3 makes it. --harness: the replay harness's
-        probes in it (docs/HOOK.md), moon2510-harness: E2150_TRACE,
-        E2150_ORDERS_IN and E2150_SPEED as the hook DLL has them. --sanitize: with the
+        probes in it (docs/REPLAY.md), moon2510-harness: E2150_TRACE,
+        E2150_ORDERS_IN and E2150_SPEED as port/harness/play/ has them. --sanitize: with the
         compiler's checks, in a directory of its own.
   port.py slots
         the vtables' slots as src/ declares them against the functions there
@@ -50,6 +50,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
+import heavy  # noqa: E402
 import names  # noqa: E402
 import objcache  # noqa: E402
 import port_layout  # noqa: E402
@@ -95,13 +96,13 @@ def flags(cxx: str, original: bool = False) -> list[str]:
 
 def own_flags(source: Path) -> list[str]:
     """What a file outside src/ takes more: where FreeType's headers are, or
-    Vulkan's, and for the hook DLL's the rest of Windows' that it uses."""
+    Vulkan's, and for the played games' (port/harness/play/) the rest of Windows' that they use."""
     if source.parent == ROOT / "src":
         return []
     if source.parent.name == "vulkan":
         return [f"-isystem{vulkan()}"]
     asked = subprocess.run(["pkg-config", "--cflags", "freetype2"], capture_output=True, text=True, check=False)
-    more = ["-include", str(PORT / "harness" / "windows_more.h")] if source.parent.name == "hook" else []
+    more = ["-include", str(PORT / "harness" / "windows_more.h")] if source.parent.name == "play" else []
     return [*asked.stdout.split(), *more]
 
 
@@ -141,10 +142,10 @@ SIDES = {
 QUIET = ["headless/ask.cpp", "headless/sound.cpp"]
 
 
-# The replay harness in the native build (link --harness): the hook DLL's own
-# files, and what stands for the rest of it. What the linker sends to a probe
-HARNESS = ["port/harness/*.cpp", *(f"hook/{f}.cpp" for f in ("trace", "world", "orders", "records",
-                                                             "saves", "scene", "recording", "input", "frames"))]
+# The replay harness in the native build (link --harness): what stands around the
+# game, and play/, which gives orders and input and writes traces. What the linker
+# sends to a probe
+HARNESS = ["port/harness/*.cpp", "port/harness/play/*.cpp"]
 PROBED = ["FUN_0046ae20", "FUN_00668880", "FUN_005e2760", "FUN_00684270", "FUN_0070aa60", "GetProcAddress"]
 # Commands that units get, which port/harness/proper.cpp sees (MOON_CHECK_ORDERS)
 UNITS_GIVEN = [f"_ZN{len(owner)}{owner}16own_give_commandEP11UnitCommand"
@@ -335,7 +336,7 @@ def text_size(data: bytes) -> int | None:
 
 
 def cmd_missing(args: argparse.Namespace) -> int:
-    import hook
+    import exe as executable
     import port_facts
     done = compile_all(args.cxx)
     out = objects(args.cxx)
@@ -352,23 +353,23 @@ def cmd_missing(args: argparse.Namespace) -> int:
                 defined.add(name)
     undefined = sorted(set(users) - defined)
     plain = demangled(undefined)
-    _, imports, named = hook.original_addresses()
+    named = executable.addresses()
     # functions and data, told apart by how the objects use them: by the
     # name, and by where the address is in the executable
     original = port_facts.Original()
     exe, base = original.exe, original.base
     ours = {address for name in demangled(sorted(defined)).values()
-            if (address := hook.resolve("_" + name.split("(")[0], {}, named)) is not None}
+            if (address := executable.resolve(name.split("(")[0], named)) is not None}
     left_out = {address for file in blocked()
                 for name in re.findall(r"^\S[^;{}]*?([\w:]+)\([^;{}]*\)\n\{", names.source(ROOT / "src" / file), re.M)
-                if (address := hook.resolve("_" + name, {}, named)) is not None}
-    windows = {re.sub(r"^_imp__", "", n) for n in imports}
+                if (address := executable.resolve(name, named)) is not None}
+    windows = set(original.exe.imports)
     kinds: dict[str, list[str]] = {}
     addresses: dict[str, int] = {}
     for symbol in undefined:
         name = plain[symbol]
         bare = name.split("(")[0]
-        address = hook.resolve("_" + bare, {}, named) if re.fullmatch(r"[\w:]+", bare) else None
+        address = executable.resolve(bare, named) if re.fullmatch(r"[\w:]+", bare) else None
         if bare.endswith("::vftable"):
             kind = "vtable"
         elif bare in windows or bare.removeprefix("moon_") in windows:
@@ -587,6 +588,7 @@ def main() -> int:
             sub.add_argument("--harness", action="store_true")
             sub.add_argument("--net", choices=NETS, default="", help="what's behind port/net/link.h (NETS)")
     args = parser.parse_args()
+    heavy.take(f"port.py {args.command}", heavy.BUILD)
     return {"compile": cmd_compile, "missing": cmd_missing, "link": cmd_link, "slots": cmd_slots, "types": cmd_types}[args.command](args)
 
 

@@ -49,8 +49,8 @@ make import     # copies your Steam install and checks it (or GAME=/path/to/it)
 make port-play  # builds the game and starts it
 ```
 
-`make port-play ARGS="--renderer vulkan --anti-aliasing 8"` draws with Vulkan,
-`ARGS=--help` lists the rest. Settings and saved games are in
+`make port-play ARGS="--renderer vulkan --anti-aliasing 8"` draws with smooth edges,
+`ARGS=--help` lists the rest. Vulkan draws where the graphics card has it, else OpenGL. Settings and saved games are in
 `~/.local/share/moon2510-player`. More: [docs/PORT.md](docs/PORT.md).
 
 ## Working on it
@@ -63,11 +63,11 @@ people and for AI agents.
 | `src/` | the game, decompiled |
 | `port/` | what's new: window, sound, files, the Vulkan renderer (`port/render`), multiplayer (`port/net`) |
 | `config/` | our names for functions, classes and data, with evidence |
-| `hook/` | a DLL that puts our functions into the original program, to compare them |
-| `tools/` | analysis, comparing, replays, the game's file formats |
-| `docs/` | [the port](docs/PORT.md), [multiplayer](docs/NETPLAY.md), [file formats](docs/FORMATS.md), [decompiling](docs/DECOMPILING.md), [the plan](docs/ROADMAP.md) |
+| `tools/` | analysis, the port's build, replays, the game's file formats |
+| `docs/` | [the port](docs/PORT.md), [multiplayer](docs/NETPLAY.md), [file formats](docs/FORMATS.md), [the recorded games](docs/REPLAY.md), [the plan](docs/ROADMAP.md) |
 
-The work began on another game of the trilogy, *Escape from the Blue Planet*; the
+Until the tag `vc6-last` each function was also compiled with the original's compiler,
+compared with its code and played inside it. The work began on another game of the trilogy, *Escape from the Blue Planet*; the
 tag `e2150-baseline` has that state.
 
 ## Licence and credits

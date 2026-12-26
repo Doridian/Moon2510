@@ -41,6 +41,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import heavy  # noqa: E402
 import mis  # noqa: E402
 import netplay  # noqa: E402
 import wd  # noqa: E402
@@ -113,7 +114,7 @@ class Session:
 
     def add(self, files: dict[str, bytes], extra: dict[str, str]) -> netplay.Program:
         i = len(self.programs)
-        there = self.hub.given              # (one that isn't the same may leave before it's looked for)
+        came = self.came()
         netplay.trace_of(i).unlink(missing_ok=True)
         extra = {"MOON_NET_LINES": "1", "E2150_TRACE": os.devnull, **extra}
         program = netplay.Program(i, 1,
@@ -121,8 +122,13 @@ class Session:
                                   extra, [], True, files)
         self.programs.append(program)
         # One after the other, so that each has its number
-        netplay.wait(self.programs, f"program {i} at the hub", lambda: self.hub.ready() and self.hub.given > there, 60)
+        netplay.wait(self.programs, f"program {i} at the hub", lambda: self.hub.ready() and self.came() > came, 60)
         return program
+
+    def came(self) -> int:
+        """How many have come so far. One with another game leaves within a tenth of a second, so who's there
+        at the moment doesn't tell."""
+        return len(self.hub.members) + len(self.hub.left)
 
     def log(self, i: int) -> str:
         return "".join((self.programs[i].directory / file).read_text(errors="replace")
@@ -244,6 +250,7 @@ def main() -> int:
     args = ap.parse_args()
     netplay.PLACE = args.place
     netplay.OUT.mkdir(parents=True, exist_ok=True)
+    heavy.take("same-check", 2 * heavy.GAME)
     files, bad = Files(), 0
     for name in args.only.split(","):
         with tempfile.TemporaryDirectory(prefix="same") as directory:

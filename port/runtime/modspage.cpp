@@ -249,8 +249,8 @@ static int __stdcall mods_message(Dialog *window, unsigned message, int id, int 
     return default_dialog_procedure(window, message, id, param);
 }
 
-// A button of the port's in the main menu: 1 if it was one
-int moon_menu_button(int id)
+// The main menu's button for them: 1 if it was this one
+int moon_mods_button(int id)
 {
     if (id != MENU_MODS)
         return 0;

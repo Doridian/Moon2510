@@ -119,10 +119,10 @@ Most ids read as version-1 GUIDs, some as version 4 or 2. One of
 ### Compression
 
 Members, headers and directories are zlib streams (`78 9c`) made by zlib
-1.1.3 at level 6, the copy linked into the game (`make zlib-check`). zlib
+1.1.3 at level 6, the copy linked into the game. zlib
 1.1.3's `compress2` at level 6 gives every one of them back byte for byte.
 Modern zlib gives back only a few of them, so `tools/wd.py` builds 1.1.3
-from its pinned source (the one `tools/zlib_check.py` fetches) with the
+from its pinned source with the
 system's C compiler.
 
 One archive (`Update001.wd`) holds three paths twice, with the same data
@@ -852,7 +852,7 @@ What the archives hold of them:
 | `Levels.wd` | 74 `.lnd`, 74 `.mis` |
 | `update002.wd` | 73 `.lnd`, 73 `.mis`, among its other members |
 | `Update001.wd`, `Update21.wd` | 1 `.lnd` and 1 `.mis` each |
-| `Terrains.wd` | 8 `.dat` (the tile sets below), 1 `.atd` |
+| `Terrains.wd` | 8 `.dat` (the tile sets below), 1 `.atd`, 2 `.lgh` |
 | `TerrainsEx.wd` | 10 `.tex`: textures, which `make tex-check` covers |
 
 `Interface.wd`'s `.dat` files are the interface's, of another kind, and
@@ -958,6 +958,35 @@ neighbour has no tunnel, raises three of the corner's vertex floats to at
 least each light's last three numbers (a colour, as it looks). What the
 points' numbers do in the tunnels' shape isn't traced yet.
 `make lnd-check` reads it as 0x618010 does and checks every line is used.
+
+### The landscapes' light (`Terrains\*.lgh`)
+
+Text beside a tile set's texture, under the texture's name (`load_terrain_look`,
+0x5d95f0, `src/terrainlight.cpp`): `terrain`, `{`, the settings, `}`. Without one a
+landscape has the values built into the game. The settings are `FogType` (`any`, or
+`black`: the fog of war is black there, whatever the options say, and there's no haze),
+`SunLightAngle` (256 to a turn), and tables with an entry for each of the six parts of a
+day, written as a name, `6`, `{`, six lines, `}`:
+
+| table | each line | what |
+| --- | --- | --- |
+| `Diffuses`, `Ambients` | red, green, blue | the light everywhere; the sun's (named the other way round) |
+| `RainDropColors`, `RainDropEndColors` | red, green, blue, alpha | a drop's one end and its other |
+| `SnowflakeColors`, `SnowflakeEndColors` | red, green, blue, alpha | a flake's first corner; its others |
+| `FogColors` | red, green, blue | the haze's, and the "Environmental" fog of war's |
+| `FogParameters` | a, b, c | the haze at a distance: a × distance^b + c, from 0 (none) to 255 |
+
+**The original reads a file only up to its first table of four numbers.** It reads three
+of the four (0x5d93c0's format has three, and it wants four back), gives that table up in
+its first line, goes on line by line, and takes the table's `}` for the file's. In the
+order the files have, the rain, the snow and the fog never count. The port reads all of
+it (docs/PORT.md, "The landscapes' light").
+
+The game has two of these files. One is an example, by a name that no tile set has, with
+the built-in values. The other is the eighth landscape's, the moon's: black fog of war,
+so that its fog's colours and numbers aren't seen in a game either, and snow and rain as
+built in but for rounding. It also gives a `SunAngle`, a name the game doesn't know. So
+the mend shows in landscapes that others make.
 
 ### `.mis`
 

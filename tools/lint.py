@@ -3,7 +3,7 @@
 are counted in config/lint-baseline.tsv, which may only shrink.
 
   lint.py [check] [PART...]   all parts, or these:
-        tidy     clang-tidy over src/, hook/ and port/ (.clang-tidy,
+        tidy     clang-tidy over src/ and port/ (.clang-tidy,
                  port/.clang-tidy) with clang's own warnings
         gcc      g++'s warnings, optimised, for what only that finds
         python   ruff over tools/ (pyproject.toml)
@@ -28,8 +28,9 @@ are counted in config/lint-baseline.tsv, which may only shrink.
 
 The Python linters, shellcheck and clang-tidy are pinned in uv.lock and run from
 .env/ (make setup), staticcheck by its version here. What clang-tidy and g++ said
-of a file is kept as long as nothing it's made of changes (tools/objcache.py;
-MOON_CACHE=off: not). MOON_JOBS: how many at once.
+of a file is kept, for every worktree, as long as nothing it's made of changes
+(tools/objcache.py; MOON_CACHE=off: not). MOON_JOBS: how many at once. Only what has to
+be looked at anew waits for its turn (tools/heavy.py).
 """
 from __future__ import annotations
 
@@ -51,6 +52,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
+import heavy  # noqa: E402
 import objcache  # noqa: E402
 import port  # noqa: E402
 
@@ -108,7 +110,7 @@ def sources() -> list[Path]:
 
 
 def tree(source: Path) -> str:
-    """src, hook or port."""
+    """src or port."""
     return source.relative_to(ROOT).parts[0]
 
 
@@ -144,10 +146,12 @@ def headers() -> objcache.Headers:
 
 
 LOOKED: list[Path] = []                 # at which a compiler looked anew
+Run = Callable[[], list[Finding]]
 
 
-def remembered(source: Path, command: Sequence[str], identity: str, run: Callable[[], list[Finding]]) -> list[Finding]:
-    """run's findings for a source, or those from before if it's made of the same."""
+def remembered(source: Path, command: Sequence[str], identity: str, run: Run | None) -> list[Finding] | None:
+    """The findings for a source from before if it's made of the same, else run's; without
+    run, None. command: with nothing of the worktree's in it but its path, as it is."""
     cache = objcache.shared()
     flags = [w for w in port.flags("g++") if w not in ("-include", "msvc.h")]
     with objcache.ASKING:
@@ -155,11 +159,15 @@ def remembered(source: Path, command: Sequence[str], identity: str, run: Callabl
     forced = [b for a, b in zip(command, command[1:]) if a == "-include"]
     inputs = headers().inputs(source, looks, [*command, identity], forced)
     if cache is None or inputs.key is None:
+        if run is None:
+            return None
         LOOKED.append(source)
         return run()
     key = objcache.sha(b"moon2510 lint 1" + inputs.key.encode())
     if kept := cache.get(key):
         return [Finding(*row) for row in json.loads(kept.log)]
+    if run is None:
+        return None
     LOOKED.append(source)
     found = run()
     if headers().unchanged(inputs):
@@ -171,10 +179,18 @@ Share = tuple[int, int]                 # which, of how many
 ALL: Share = (1, 1)
 
 
-def together(one: Callable[[Path], list[Finding]], share: Share) -> list[Finding]:
-    """The files' findings; one in a header counts once, however many include it."""
-    with ThreadPoolExecutor(game.JOBS) as pool:
-        return list(dict.fromkeys(f for found in pool.map(one, sources()[share[0] - 1::share[1]]) for f in found))
+def together(one: Callable[[Path, bool], list[Finding] | None], share: Share) -> list[Finding]:
+    """The files' findings; one in a header counts once, however many include it.
+    one: a file's, and whether it may be looked at anew, else None if it has to be."""
+    files = sources()[share[0] - 1::share[1]]
+    with ThreadPoolExecutor(4) as pool:
+        found = dict(zip(files, pool.map(lambda f: one(f, False), files)))
+    if missing := [f for f in files if found[f] is None]:
+        print(f"lint: {len(missing)} of {len(files)} files to look at anew", file=sys.stderr, flush=True)
+        # (another worktree's linters may have looked at some of them until it's our turn)
+        with heavy.turn("lint", heavy.LINT), ThreadPoolExecutor(min(game.JOBS, heavy.LINT) if heavy.room() else game.JOBS) as pool:
+            found |= zip(missing, pool.map(lambda f: one(f, True), missing))
+    return list(dict.fromkeys(f for its in found.values() for f in its or ()))
 
 
 def tidy(quick: bool = False, share: Share = ALL) -> list[Finding]:
@@ -186,22 +202,27 @@ def tidy(quick: bool = False, share: Share = ALL) -> list[Finding]:
 
     touched = changed_lines() if quick else {}
 
-    def one(source: Path) -> list[Finding]:
+    def one(source: Path, anew: bool) -> list[Finding] | None:
         less = ["--checks=-clang-analyzer-*"] if quick and tree(source) == "src" and str(source.relative_to(ROOT)) not in touched else []
-        command = [program, "--quiet", *less, f"--header-filter=^{re.escape(str(ROOT / tree(source)))}/", str(source), "--", *words("clang++", source)]
+
+        headers_at = str(ROOT / tree(source))
+
+        def command(at: str) -> list[str]:
+            return [program, "--quiet", *less, f"--header-filter=^{at}/", str(source), "--", *words("clang++", source)]
 
         def run() -> list[Finding]:
-            done = subprocess.run(["nice", "-n", "10", *command], capture_output=True, text=True, check=False)
+            done = subprocess.run(["nice", "-n", "10", *command(re.escape(headers_at))], capture_output=True, text=True, check=False)
             found = read(done.stdout, source)
             if done.returncode and not found:
                 raise Failed(f"clang-tidy, {source.relative_to(ROOT)}: {done.stderr[-1000:]}")
             return found
-        return remembered(source, command, configs, run)
+        # (kept by the path as it is: escaped, it isn't known for the worktree's, and no other finds it)
+        return remembered(source, command(headers_at), configs, run if anew else None)
     return together(one, share)
 
 
 def gcc(share: Share = ALL) -> list[Finding]:
-    def one(source: Path) -> list[Finding]:
+    def one(source: Path, anew: bool) -> list[Finding] | None:
         command = ["g++", *words("g++", source), "-S", "-o", "/dev/null", str(source)]
 
         def run() -> list[Finding]:
@@ -211,7 +232,7 @@ def gcc(share: Share = ALL) -> list[Finding]:
             if done.returncode:
                 raise Failed(f"g++, {source.relative_to(ROOT)}: {done.stderr[-1000:]}")
             return [f._replace(check="gcc" + f.check.removeprefix("warning")) for f in found]
-        return remembered(source, command, "gcc", run)
+        return remembered(source, command, "gcc", run if anew else None)
     return together(one, share)
 
 

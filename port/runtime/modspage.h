@@ -20,4 +20,7 @@ extern int moon_menu_left, moon_menu_top;
 // A dialog's template by its number: this page's, or the one given
 const void *moon_mods_template(int number, const void *original);
 
+// The main menu's button for it used: 1 if it was this one (optionpages.cpp asks)
+int moon_mods_button(int id);
+
 #endif

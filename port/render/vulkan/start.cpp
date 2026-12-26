@@ -128,7 +128,7 @@ static bool has_swapchains(VkPhysicalDevice card)
 }
 
 // The best kind of card there is that can do all that's needed, its first queue that can
-bool VulkanDevice::choose_card(std::string *why)
+bool VulkanDevice::choose_card(std::string *why, bool only_card)
 {
     uint32_t count = 0;
     vkEnumeratePhysicalDevices(instance, &count, nullptr);
@@ -150,6 +150,8 @@ bool VulkanDevice::choose_card(std::string *why)
         int rank = type == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? 3
             : type == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU ? 2
             : type == VK_PHYSICAL_DEVICE_TYPE_CPU ? 0 : 1;
+        if (!rank && only_card)
+            continue;
         uint32_t families = 0;
         vkGetPhysicalDeviceQueueFamilyProperties(one, &families, nullptr);
         std::vector<VkQueueFamilyProperties> queues(families);
@@ -444,9 +446,9 @@ bool VulkanDevice::make_shown_pipeline(VkFormat format)
     return shown != VK_NULL_HANDLE;
 }
 
-bool VulkanDevice::open(std::string *why)
+bool VulkanDevice::open(std::string *why, bool only_card)
 {
-    if (!make_instance(why) || !make_surface(why) || !choose_card(why))
+    if (!make_instance(why) || !make_surface(why) || !choose_card(why, only_card))
         return false;
     static const uint32_t one_white = 0xffffffff;
     if (!make_device() || !make_layouts() || !make_submissions() || !make_scene_pipelines()
@@ -512,10 +514,10 @@ VulkanDevice::~VulkanDevice()
     }
 }
 
-Device *open_vulkan(std::string *why)
+Device *open_vulkan(std::string *why, bool only_card)
 {
     VulkanDevice *device = new VulkanDevice;
-    if (device->open(why))
+    if (device->open(why, only_card))
         return device;
     delete device;
     return nullptr;

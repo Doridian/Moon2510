@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""The player's input by frame, for the replay harness (docs/HOOK.md, "Input").
+"""The player's input by frame, for the replay harness (docs/REPLAY.md, "Input").
 
   inputs.py check TSV      the file read, its lines counted
-  inputs.py write TSV BIN  written as hook/input.cpp reads it
+  inputs.py write TSV BIN  written as port/harness/play/input.cpp reads it
 
 A line: the frame (from the first world tick; a tick is a frame, and a paused
 game goes on counting), what to do, and to where, separated by tabs. Places are
-pixels of the 1024x768 screen run.py sets up.
+pixels of the 1024x768 screen that tools/port_replay.py sets up.
 
   move    X,Y             the cursor put there
   click   X,Y [BUTTON]    and a button (left, right, middle) pressed a frame
@@ -23,7 +23,7 @@ pixels of the 1024x768 screen run.py sets up.
   down    NAME            a key or a button pressed, and
   up      NAME            let go of
   wheel   NOTCHES         the mouse's wheel turned: up above 0, down below
-  camera  X,Y,Z,A,B       the camera put, as run.py's --camera
+  camera  X,Y,Z,A,B       the camera put, as by E2150_CAMERA
   statistics              the statistics opened over the level, as the end of a
                           campaign's mission does: no key does
 """
@@ -37,7 +37,7 @@ from typing import NamedTuple
 
 MAGIC = b"E2IN"
 VERSION = 1
-RECORD = struct.Struct("<II5i")     # hook/input.h: InputRecord
+RECORD = struct.Struct("<II5i")     # port/harness/play/input.h: InputRecord
 NOTHING, MOVE, BUTTON, KEY, CAMERA, STATISTICS, WHEEL = range(7)
 BUTTONS = {"left": 0, "right": 1, "middle": 2}
 # DirectInput's codes
