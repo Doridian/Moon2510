@@ -264,6 +264,26 @@ int moon_menu_button(int id)
 
 // --- a saved game -----------------------------------------------------------------------------------
 
+// A message box is as wide as its longest line, however long that is
+static std::string in_lines(const std::string &text)
+{
+    const size_t WIDEST = 60;
+    std::string made;
+    size_t start = 0;                   // of the line
+    for (char c : text) {
+        size_t blank = made.rfind(' ');
+        if (made.size() - start >= WIDEST && c != ' ') {
+            if (blank != std::string::npos && blank >= start)
+                made[start = blank] = '\n';
+            else
+                made += '\n', start = made.size() - 1;
+            start++;
+        }
+        made += c;
+    }
+    return made;
+}
+
 int moon_ask_about_mods(const char *file, int is_wrong, int *answer)
 {
     std::string said;
@@ -272,7 +292,7 @@ int moon_ask_about_mods(const char *file, int is_wrong, int *answer)
     if (mods == MODS_SAME || (is_wrong && mods != MODS_MISSING))
         return 0;
     bool is_question = mods != MODS_MISSING;
-    show_message_box(moon_wide(said.c_str()).data(), is_question ? MB_YESNO : MB_OK, 0, is_question ? answer : 0,
+    show_message_box(moon_wide(in_lines(said).c_str()).data(), is_question ? MB_YESNO : MB_OK, 0, is_question ? answer : 0,
                      g_game_state == GAME_NONE ? g_looks[58] : 0, 0, 0);
     return is_question ? 2 : 1;
 }
