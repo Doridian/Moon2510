@@ -17,6 +17,7 @@
 #include "../../src/console.h"
 #include "../../src/index.h"
 #include "../../src/lists.h"
+#include "../../src/params.h"
 #include "../../src/player.h"
 #include "../../src/sound.h"
 #include "../../src/string.h"
@@ -65,11 +66,13 @@ int64_t faded;                          // the clock as the track was last made 
 // game's threads: the counts are its own. Its samples stay when it has played,
 // until nobody holds it: the original lets go of them and reads the file again
 // for the next time, which was a third of the game's thread among many units.
-// If the player has another in its place, it's that one's samples that are heard
+// If the player has another in its place, it's that one's samples that are heard,
+// from its start to its end: chosen here, once
 class PlayedSound : public platform::Source {
 public:
-    explicit PlayedSound(Sound *sound)
-        : sound(sound), own(own_sounds ? own_sounds->find(sound->file_name.chars()) : nullptr)
+    // object: the parameters' name of what makes it, or ""
+    PlayedSound(Sound *sound, const char *object)
+        : sound(sound), own(own_sounds ? own_sounds->choose(sound->file_name.chars(), object) : nullptr)
     {
         sound->references++;
         sound->playing_count++;
@@ -208,14 +211,20 @@ NOTHING(construct_third_unused_sound_object)
 
 // --- played ----------------------------------------------------------------------------------
 
-// A sound on a channel that's free, or in the place of a quieter one: 1 if it is
-extern "C" int play_on_channel(uintptr_t owner, Sound *sound, int left, int right, int again)
+// A sound on a channel that's free, or in the place of a quieter one: 1 if it is.
+// object: the parameters' name of what makes it, for the player's own sounds, or ""
+static int play_as_made_by(const char *object, uintptr_t owner, Sound *sound, int left, int right, int again)
 {
     if (!sound || !mixer)
         return 0;
     if (!sound->is_loaded && !sound->load_file())
         return 0;
-    return mixer->play(new PlayedSound(sound), owner, left, right, again == 1);
+    return mixer->play(new PlayedSound(sound, object), owner, left, right, again == 1);
+}
+
+extern "C" int play_on_channel(uintptr_t owner, Sound *sound, int left, int right, int again)
+{
+    return play_as_made_by("", owner, sound, left, right, again);
 }
 
 // A sound played again and again; if it plays already, only how loud
@@ -235,8 +244,18 @@ static inline Sound *one_of(const MessageSoundArray *sounds, int which, unsigned
     return pack ? pack->choose_sound(volume, lot) : 0;
 }
 
+// What the parameters call an object, "" for one that's none of theirs
+static const char *name_of(const MapObject *object)
+{
+    if (object->entry_id >= 0x80000000)
+        return "";
+    const char *name = g_parameters.entry_by_id((int)object->entry_id)->name;
+    return name ? name : "";
+}
+
 // What an object does heard, by its bits: the first four once each, the
-// others for as long as they're set
+// others for as long as they're set. Those play once for all objects that have
+// the same, so they're nobody's in particular
 extern "C" void play_object_sounds(MapObject *object, BYTE does, int left, int right)
 {
     if (!g_unit_sounds_heard)
@@ -252,7 +271,7 @@ extern "C" void play_object_sounds(MapObject *object, BYTE does, int left, int r
         int left_volume = g_unit_volume * volume * left / 51200;
         int right_volume = g_unit_volume * volume * right / 51200;
         if (which < 4)
-            play_on_channel(0, sound, left_volume, right_volume, 0);
+            play_as_made_by(name_of(object), 0, sound, left_volume, right_volume, 0);
         else
             play_repeated((uintptr_t)object, sound, left_volume, right_volume);
     }
