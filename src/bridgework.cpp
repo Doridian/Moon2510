@@ -25,16 +25,16 @@ extern "C" BYTE g_terrain_kinds[256][256];      // the terrain's kinds, bits 0 t
 
 // A tile or a corner of the map view drawn again
 // The bridge's part on a tile, held; what was in the slot is let go of
-extern "C" void __stdcall bridge_part_at(int x, int y, int layer, Scenery **part);
+extern "C" void bridge_part_at(int x, int y, int layer, Scenery **part);
 // The piece and the angle of a wall for a tile, with the tile that's next, and
 // of a bridge (src/scenery.cpp, src/bridge.cpp)
-extern "C" void __stdcall find_wall_piece(int entry, int x, int y, int next_x, int next_y,
-                                          int *piece, int *facing);
-extern "C" void __stdcall bridge_piece_at(PositionArray *places, int index, int way,
-                                          unsigned height, int *piece, int *facing);
-extern "C" int __stdcall can_do_work_at(int work, int x, int y, int layer,
-                                        const Position *position, const RECT *edges, int own,
-                                        int any);
+extern "C" void find_wall_piece(int entry, int x, int y, int next_x, int next_y,
+                                int *piece, int *facing);
+extern "C" void bridge_piece_at(PositionArray *places, int index, int way,
+                                unsigned height, int *piece, int *facing);
+extern "C" int can_do_work_at(int work, int x, int y, int layer,
+                              const Position *position, const RECT *edges, int own,
+                              int any);
 
 #define GROUND g_ground_height
 const DWORD BRIDGE = 5;                 // the ground's kind under one
@@ -42,33 +42,33 @@ const DWORD TAKEN = 0x7000;             // what stands on a tile on the surface
 const DWORD TUNNEL = 0x80000;
 const int TUNNELS_GROUND = 0x800;
 
-static __forceinline void show(int what, int x, int y, int layer)
+static inline void show(int what, int x, int y, int layer)
 {
     if (g_map_level == g_current_level)
         redraw_map_tile(what, x, y, layer);
 }
 
 // An object made, by its constructor
-static __forceinline ConstructionSite *make_site()
+static inline ConstructionSite *make_site()
 {
     ConstructionSite *site = (ConstructionSite *)allocate_cleared(sizeof(ConstructionSite));
     return site ? site->construct() : 0;
 }
 
-static __forceinline Scenery *make_part()
+static inline Scenery *make_part()
 {
     Scenery *part = (Scenery *)allocate_cleared(sizeof(Scenery));
     return part ? part->construct() : 0;
 }
 
 // A corner's terrain made the kind 3
-static __forceinline void pave(int x, int y)
+static inline void pave(int x, int y)
 {
     g_terrain_kinds[y][x] = g_terrain_kinds[y][x] & ~7 | 3;
     show(8, x, y, 0);
 }
 
-static __forceinline void set_edges(RECT &edges, int left, int top, int right, int bottom)
+static inline void set_edges(RECT &edges, int left, int top, int right, int bottom)
 {
     edges.left = left;
     edges.top = top;
@@ -77,20 +77,20 @@ static __forceinline void set_edges(RECT &edges, int left, int top, int right, i
 }
 
 // What stands on a tile, in a layer; 4 is a building
-static __forceinline int standing(int x, int y, int layer)
+static inline int standing(int x, int y, int layer)
 {
     return g_tiles[y][x] >> (BYTE)(layer * 3 + 12) & 7;
 }
 
 // Whether there's a building on one of the four tiles about a corner
-static __forceinline int by_building(int x, int y, int layer)
+static inline int by_building(int x, int y, int layer)
 {
     return standing(x, y, layer) == 4 || standing(x - 1, y, layer) == 4
            || standing(x, y - 1, layer) == 4 || standing(x - 1, y - 1, layer) == 4;
 }
 
 // A corner's height, and with it that of what stands there, if nothing does
-static __forceinline void set_height(int x, int y, int layer, int height)
+static inline void set_height(int x, int y, int layer, int height)
 {
     GROUND[y][x] = (WORD)height;
     show(2, x, y, 0);
@@ -100,7 +100,7 @@ static __forceinline void set_height(int x, int y, int layer, int height)
 }
 
 // How much a step changes a corner by: a hundredth of the way, at least 1
-static __forceinline void set_step(CornerHeight *corner)
+static inline void set_step(CornerHeight *corner)
 {
     corner->step = (BYTE)(corner->to_rise / 100);
     if (corner->step == 0) {
@@ -112,7 +112,7 @@ static __forceinline void set_step(CornerHeight *corner)
 }
 
 // The tiles about one, in the level's edges
-static __forceinline void tiles_about(const RECT &area, int x, int y, RECT *around)
+static inline void tiles_about(const RECT &area, int x, int y, RECT *around)
 {
     around->left = x < area.left ? area.left : x;
     around->right = x + 1 >= area.right ? area.right - 1 : x + 1;
@@ -129,7 +129,7 @@ static __forceinline void tiles_about(const RECT &area, int x, int y, RECT *arou
 
 // Each begins one kind of work: 2 if it's begun, 1 if the player can't pay for it
 // yet, 0 if it can't be done. A building put down, on its site if it has one
-static __forceinline BYTE begin_building(BuilderVehicle *vehicle)
+static inline BYTE begin_building(BuilderVehicle *vehicle)
 {
     if (!vehicle->building_made)
         return 1;
@@ -161,7 +161,7 @@ static __forceinline BYTE begin_building(BuilderVehicle *vehicle)
 }
 
 // A piece of a wall, or an end of a laser wall (walls_are_buildings), at its first point
-static __forceinline BYTE begin_wall(BuilderVehicle *vehicle)
+static inline BYTE begin_wall(BuilderVehicle *vehicle)
 {
     int piece;
     int facing;
@@ -250,7 +250,7 @@ static __forceinline BYTE begin_wall(BuilderVehicle *vehicle)
 }
 
 // The corners whose ground is dug away, paved first
-static __forceinline BYTE begin_ditch(BuilderVehicle *vehicle)
+static inline BYTE begin_ditch(BuilderVehicle *vehicle)
 {
     if (vehicle->points.count <= 0)
         return 0;
@@ -273,7 +273,7 @@ static __forceinline BYTE begin_ditch(BuilderVehicle *vehicle)
 }
 
 // The corners about its first point that corners_left has a bit for
-static __forceinline BYTE begin_flattening(BuilderVehicle *vehicle)
+static inline BYTE begin_flattening(BuilderVehicle *vehicle)
 {
     if (vehicle->points.count <= 0)
         return 0;
@@ -294,7 +294,7 @@ static __forceinline BYTE begin_flattening(BuilderVehicle *vehicle)
 
 // A bridge's ground made ready (levels_bridge_start or levels_bridge_end), or its part at the point
 // it's at
-static __forceinline BYTE begin_bridge(BuilderVehicle *vehicle)
+static inline BYTE begin_bridge(BuilderVehicle *vehicle)
 {
     int piece;
     int facing;
@@ -407,7 +407,7 @@ static __forceinline BYTE begin_bridge(BuilderVehicle *vehicle)
 }
 
 // What the command 0x24 asks for: a tile's ground made the kind 4
-static __forceinline BYTE begin_ground_4(BuilderVehicle *vehicle)
+static inline BYTE begin_ground_4(BuilderVehicle *vehicle)
 {
     if (vehicle->points.count <= 0)
         return 0;
@@ -464,7 +464,7 @@ BYTE BuilderVehicle::begin_work()
 // --- a tick of it ---------------------------------------------------------------
 
 // MFC's RemoveAt of one corner, inline
-static __forceinline void remove_corner(GroundPointArray *corners, int index)
+static inline void remove_corner(GroundPointArray *corners, int index)
 {
     int move = corners->count - index - 1;
     if (move)
@@ -474,7 +474,7 @@ static __forceinline void remove_corner(GroundPointArray *corners, int index)
 }
 
 // The way a bridge's end goes written in its part
-static __forceinline void tell_end(Position *end)
+static inline void tell_end(Position *end)
 {
     if ((short)end->z != -1) {
         Scenery *part = 0;
@@ -487,13 +487,13 @@ static __forceinline void tell_end(Position *end)
 }
 
 // As high as the ground at a corner of its second array
-static __forceinline int ground_at(const CornerHeight *corner, int layer)
+static inline int ground_at(const CornerHeight *corner, int layer)
 {
     return layer ? TUNNELS_GROUND : GROUND[corner->y][corner->x];
 }
 
 // Each goes on with one kind of work for a tick: 1 as long as there's more to do
-static __forceinline int go_on_building(BuilderVehicle *vehicle)
+static inline int go_on_building(BuilderVehicle *vehicle)
 {
     if (!vehicle->building_or_site)
         return 0;
@@ -513,7 +513,7 @@ static __forceinline int go_on_building(BuilderVehicle *vehicle)
 
 // The corners about its first point brought to one height by steps, and at the
 // end, whatever they lack, at once
-static __forceinline int go_on_flattening(BuilderVehicle *vehicle)
+static inline int go_on_flattening(BuilderVehicle *vehicle)
 {
     if (vehicle->work_ticks > 0) {
         vehicle->work_ticks--;
@@ -570,7 +570,7 @@ static __forceinline int go_on_flattening(BuilderVehicle *vehicle)
     return 0;
 }
 
-static __forceinline int go_on_ground_4(BuilderVehicle *vehicle)
+static inline int go_on_ground_4(BuilderVehicle *vehicle)
 {
     if (vehicle->work_ticks > 0) {
         vehicle->work_ticks--;
@@ -582,7 +582,7 @@ static __forceinline int go_on_ground_4(BuilderVehicle *vehicle)
 }
 
 // A laser wall's end, once it stands, is led on to from the one before
-static __forceinline int go_on_wall(BuilderVehicle *vehicle)
+static inline int go_on_wall(BuilderVehicle *vehicle)
 {
     if (!vehicle->building_or_site)
         return 0;
@@ -602,7 +602,7 @@ static __forceinline int go_on_wall(BuilderVehicle *vehicle)
 }
 
 // The ground dug away by steps; at the end what each corner lacks at once
-static __forceinline int go_on_ditch(BuilderVehicle *vehicle)
+static inline int go_on_ditch(BuilderVehicle *vehicle)
 {
     if (vehicle->work_ticks > 0) {
         vehicle->work_ticks--;
@@ -655,7 +655,7 @@ static __forceinline int go_on_ditch(BuilderVehicle *vehicle)
 
 // The part of a bridge that's going up; or the ground at its ends brought to its
 // height as a ditch's is
-static __forceinline int go_on_bridge(BuilderVehicle *vehicle)
+static inline int go_on_bridge(BuilderVehicle *vehicle)
 {
     if (!vehicle->levels_bridge_start && !vehicle->levels_bridge_end) {
         if (!vehicle->building_or_site)
@@ -711,7 +711,7 @@ static __forceinline int go_on_bridge(BuilderVehicle *vehicle)
 }
 
 // A tile of a tunnel opened when its time is up
-static __forceinline int go_on_tunnel(BuilderVehicle *vehicle)
+static inline int go_on_tunnel(BuilderVehicle *vehicle)
 {
     if (vehicle->work_ticks > 0) {
         vehicle->work_ticks--;
@@ -769,8 +769,8 @@ int BuilderVehicle::go_on_with_work()
 // --- a bridge's points ----------------------------------------------------------
 
 // MFC's Add for a corner to be so high
-static __forceinline void add_corner(GroundPointArray *corners, const Corner &at, int kind,
-                                     int height)
+static inline void add_corner(GroundPointArray *corners, const Corner &at, int kind,
+                              int height)
 {
     CornerHeight corner((BYTE)at.x, (BYTE)at.y, (BYTE)kind);
     corner.to_rise = height - GROUND[at.y][at.x];
@@ -782,16 +782,16 @@ static __forceinline void add_corner(GroundPointArray *corners, const Corner &at
 
 // One at a bridge's end, and the one under it, if that's too high: under a
 // level found once for all of them, or under the end's own
-static __forceinline void add_end(GroundPointArray *corners, const Corner &end,
-                                  const Corner &under, int height, int under_height)
+static inline void add_end(GroundPointArray *corners, const Corner &end,
+                           const Corner &under, int height, int under_height)
 {
     add_corner(corners, end, 1, height);
     if (GROUND[under.y][under.x] > under_height)
         add_corner(corners, under, 2, under_height);
 }
 
-static __forceinline void add_end(GroundPointArray *corners, const Corner &end,
-                                  const Corner &under, int height)
+static inline void add_end(GroundPointArray *corners, const Corner &end,
+                           const Corner &under, int height)
 {
     add_corner(corners, end, 1, height);
     if (GROUND[under.y][under.x] > height - 0x20)
@@ -799,7 +799,7 @@ static __forceinline void add_end(GroundPointArray *corners, const Corner &end,
 }
 
 // The points from the first of no use on taken out
-static __forceinline void drop_points(PositionArray *points)
+static inline void drop_points(PositionArray *points)
 {
     for (int i = 0; i < points->count; i++)
         if (points->elements[i].z == 0) {
@@ -814,7 +814,7 @@ static __forceinline void drop_points(PositionArray *points)
 }
 
 // What its heading is off by as it works, by the work
-static __forceinline BYTE heading_off(const BuilderValues *values, int work)
+static inline BYTE heading_off(const BuilderValues *values, int work)
 {
     switch (work) {
     case 1:
@@ -835,7 +835,7 @@ static __forceinline BYTE heading_off(const BuilderValues *values, int work)
 
 // Which way it goes from two tiles beside each other: 0 or 1 down or up, 2 or
 // 3 right or left
-static __forceinline int way_of(const Position &a, const Position &b, int dx, int dy)
+static inline int way_of(const Position &a, const Position &b, int dx, int dy)
 {
     if (absolute(a.y - b.y) == 0)
         return dy > 0 ? 0 : 1;
@@ -844,7 +844,7 @@ static __forceinline int way_of(const Position &a, const Position &b, int dx, in
     return -1;
 }
 
-static __forceinline int way_of(int dx, int dy)
+static inline int way_of(int dx, int dy)
 {
     if (absolute(dx) > absolute(dy))
         return dx > 0 ? 2 : 3;

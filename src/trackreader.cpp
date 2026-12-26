@@ -61,7 +61,7 @@ IUnknown *HeldInterface::ask_for(const IID &wanted)
     return found;
 }
 
-extern "C" void __stdcall clear_track_state(Type_006861d0 *cleared)
+extern "C" void clear_track_state(Type_006861d0 *cleared)
 {
     memset(cleared, 0, sizeof *cleared);
 }

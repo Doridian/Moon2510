@@ -91,7 +91,7 @@ int MissionHeader::ReadMisHeader(Stream *stream, unsigned version)
 }
 
 // A text written: its length, then its characters
-static __forceinline void write_name(Stream *stream, const char *text)
+static inline void write_name(Stream *stream, const char *text)
 {
     if (text) {
         int length = strlen(text);

@@ -2,10 +2,10 @@
 #include <windows.h>
 #include "editor.h"
 
-extern "C" int __stdcall corners_kind(const int *corners);
+extern "C" int corners_kind(const int *corners);
 
 // The four corners of a cell, as tiles_for_corners takes them: round it, from its first
-static __forceinline void corners_of(int *corners, int x, int y)
+static inline void corners_of(int *corners, int x, int y)
 {
     corners[0] = kind_at(x, y);
     corners[1] = kind_at(x + 1, y);
@@ -15,7 +15,7 @@ static __forceinline void corners_of(int *corners, int x, int y)
 
 // The kinds of some cells' corners that are to be painted over made another;
 // tiles_for_corners says what each becomes, where no tile has them
-static __forceinline void paint(int left, int top, int right, int bottom, int kind)
+static inline void paint(int left, int top, int right, int bottom, int kind)
 {
     for (int y = top; y < bottom; y++)
         for (int x = left; x < right; x++) {
@@ -35,7 +35,7 @@ static __forceinline void paint(int left, int top, int right, int bottom, int ki
 
 // A corner of what was painted made its old kind again, if no tile has the
 // four kinds of the cell beyond it
-static __forceinline void mend(int cell_x, int cell_y, int x, int y, int before)
+static inline void mend(int cell_x, int cell_y, int x, int y, int before)
 {
     int corners[4];
     WORD tiles[16];
@@ -45,7 +45,7 @@ static __forceinline void mend(int cell_x, int cell_y, int x, int y, int before)
 }
 
 // A tile within the brush, at random
-static __forceinline int within(int size)
+static inline int within(int size)
 {
     return (int)((float)(size + 1) * land_random() * 3.0518509e-05f);
 }

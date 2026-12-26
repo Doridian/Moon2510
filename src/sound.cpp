@@ -48,14 +48,14 @@ extern "C" MMRESULT WINAPI acm_stream_unprepare_header(HACMSTREAM stream, LPACMS
 // compiler doesn't inline them: in a function that catches exceptions
 template <class T>
 struct ComHolder {
-    __forceinline ComHolder() : object(0) {}
-    __forceinline ~ComHolder()
+    inline ComHolder() : object(0) {}
+    inline ~ComHolder()
     {
         if (object)
             object->Release();
     }
     // Another's object held in the place of its own
-    __forceinline ComHolder &operator=(const ComHolder &other)
+    inline ComHolder &operator=(const ComHolder &other)
     {
         T *held = other.object;
         T *old = object;
@@ -66,13 +66,13 @@ struct ComHolder {
             old->Release();
         return *this;
     }
-    __forceinline void clear()
+    inline void clear()
     {
         if (object)
             object->Release();
         object = 0;
     }
-    __forceinline T **out()
+    inline T **out()
     {
         clear();
         return &object;
@@ -88,7 +88,7 @@ struct ComHolder {
 };
 
 struct BufferHolder : public ComHolder<IDirectSoundBuffer> {
-    __forceinline BufferHolder() {}
+    inline BufferHolder() {}
     BufferHolder(const BufferHolder &other) { copy_construct(&other); }
 
     BufferHolder *copy_construct(const BufferHolder *other);  // the copy constructor
@@ -96,19 +96,19 @@ struct BufferHolder : public ComHolder<IDirectSoundBuffer> {
 };
 
 struct SoundHolder {
-    __forceinline ~SoundHolder()
+    inline ~SoundHolder()
     {
         if (object)
             object->release_reference();
     }
-    __forceinline SoundHolder(const SoundHolder &other) : object(other.object)
+    inline SoundHolder(const SoundHolder &other) : object(other.object)
     {
         if (object)
             object->references++;
     }
-    __forceinline SoundHolder() : object(0) {}
-    __forceinline SoundHolder &operator=(const SoundHolder &other) { return *this = other.object; }
-    __forceinline SoundHolder &operator=(Sound *sound)
+    inline SoundHolder() : object(0) {}
+    inline SoundHolder &operator=(const SoundHolder &other) { return *this = other.object; }
+    inline SoundHolder &operator=(Sound *sound)
     {
         Sound *old = object;
         object = sound;
@@ -118,7 +118,7 @@ struct SoundHolder {
             old->release_reference();
         return *this;
     }
-    __forceinline void clear()
+    inline void clear()
     {
         if (object)
             object->release_reference();
@@ -142,13 +142,13 @@ enum { OWNER_NOBODY = 0, OWNER_RAIN = 1, OWNER_WIND = 2 };
 
 // A sound playing (0x3c bytes)
 struct Channel {
-    __forceinline Channel() {}
+    inline Channel() {}
     Channel *copy_construct(const Channel *other);  // the copy constructor
     Channel *assign(const Channel *other);          // operator =
     void destruct();                    // the destructor
 
     // Where it's done, or goes on from its start
-    __forceinline unsigned end() const
+    inline unsigned end() const
     {
         return sample.object->sample_count - (is_repeated == 1 ? sample.object->loop_margin : 0);
     }
@@ -174,7 +174,7 @@ struct Channel {
 const int CHANNELS = 32;
 
 // A track (0xb0 bytes; vtable 0x75a648): a sound read as it's played
-class __declspec(novtable) StreamedTrack : public SoundSamples {
+class StreamedTrack : public SoundSamples {
 public:
     static const Vftable vftable;
 
@@ -217,7 +217,7 @@ extern "C" Volume g_mixed_right_volumes[CHANNELS];  // and their volumes, right
 extern "C" Volume g_mixed_left_volumes[CHANNELS];  // and left
 
 // The mixers: by how many sounds, 33 more with a track
-extern "C" void (__cdecl *g_mixers[66])();
+extern "C" void (*g_mixers[66])();
 
 extern "C" LPUNKNOWN g_third_unused_sound_object;  // nothing puts an object into these two
 extern "C" LPUNKNOWN g_second_unused_sound_object;
@@ -279,41 +279,41 @@ extern "C" int g_game_state;            // src/gamestate.h: from GAME_NONE on no
 extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];  // the clouds: how thick it falls
 
 // The C runtime's _beginthreadex
-extern "C" unsigned long __cdecl begin_thread(void *, unsigned, unsigned (__stdcall *start)(void *),
-                                              void *argument, unsigned, unsigned *id);
+extern "C" unsigned long begin_thread(void *, unsigned, unsigned (*start)(void *),
+                                      void *argument, unsigned, unsigned *id);
 extern "C" void mix_without_mmx();
 extern "C" int fill_mixed_buffer();
-extern "C" void __stdcall mix_called(DWORD *out, unsigned count);
+extern "C" void mix_called(DWORD *out, unsigned count);
 extern "C" int refill_track_buffer();
-extern "C" int __cdecl compare_samples_left(const Channel *a, const Channel *b);
+extern "C" int compare_samples_left(const Channel *a, const Channel *b);
 extern "C" void drop_silent_channels();
-extern "C" void __stdcall set_volume(int volume);
-extern "C" void __stdcall drop_ended_channels(int played);
-extern "C" int __stdcall play_on_channel(int owner, Sound *sound, int left, int right, int again);
-extern "C" int __stdcall play_repeated(int owner, Sound *sound, int left, int right);
-extern "C" void __stdcall set_mixed_format(WAVEFORMATEX *format);
+extern "C" void set_volume(int volume);
+extern "C" void drop_ended_channels(int played);
+extern "C" int play_on_channel(int owner, Sound *sound, int left, int right, int again);
+extern "C" int play_repeated(int owner, Sound *sound, int left, int right);
+extern "C" void set_mixed_format(WAVEFORMATEX *format);
 extern "C" void tick_track();
-extern "C" unsigned __stdcall run_sound(void *);
-extern "C" int __stdcall sound_test_command(const char *name);
-extern "C" StreamedTrack *__stdcall make_track(const char *file);
-extern "C" void __stdcall loudness_in_ears(float x, float y, float z, float *left, float *right);
+extern "C" unsigned run_sound(void *);
+extern "C" int sound_test_command(const char *name);
+extern "C" StreamedTrack *make_track(const char *file);
+extern "C" void loudness_in_ears(float x, float y, float z, float *left, float *right);
 extern "C" int create_direct_sound();
 extern "C" void release_sound();
 extern "C" int has_mmx();
 extern "C" int has_3dnow();
 extern "C" HWND game_window();
 
-static __forceinline int magnitude(int value)
+static inline int magnitude(int value)
 {
     return value < 0 ? -value : value;
 }
 
-static __forceinline void lock_channels()
+static inline void lock_channels()
 {
     WaitForSingleObject(g_channels_semaphore.handle, INFINITE);
 }
 
-static __forceinline void unlock_channels()
+static inline void unlock_channels()
 {
     ReleaseSemaphore(g_channels_semaphore.handle, 1, 0);
 }
@@ -324,7 +324,7 @@ static __forceinline void unlock_channels()
     if (!command->add())                                                        \
         return 0;
 
-static __forceinline int add_settings()
+static inline int add_settings()
 {
     ADDED(Command().set_int_text_function("Sound.Track.Play", play_track_next))
     ADDED(Command().add_int_function("Sound.Track.Stop", stop_track_at_once))
@@ -533,7 +533,7 @@ AMD_MIXERS(DECLARE)
 // Which are used: MIXERS_PLAIN for any processor, those for MMX or for AMD's 3DNow!
 enum { MIXERS_PLAIN = 0, MIXERS_MMX = 1, MIXERS_3DNOW = 2 };
 
-extern "C" void __stdcall choose_mixers(int kind)
+extern "C" void choose_mixers(int kind)
 {
     int i;
     switch (kind) {
@@ -632,7 +632,7 @@ void Channel::destruct()
 }
 
 // A channel's place given to the last one, which no longer counts
-static __forceinline void take_out(unsigned index)
+static inline void take_out(unsigned index)
 {
     if (index < g_playing_channel_count - 1) {
         Channel &last = g_channels[g_playing_channel_count - 1];
@@ -644,7 +644,7 @@ static __forceinline void take_out(unsigned index)
 }
 
 // The first bytes of two pieces of a buffer's, silent
-static __forceinline void silence(void *piece, DWORD size)
+static inline void silence(void *piece, DWORD size)
 {
     if (piece && size)
         memset(piece, 0, size);
@@ -653,7 +653,7 @@ static __forceinline void silence(void *piece, DWORD size)
 // A sound played again and again for an owner. If it plays already it isn't
 // started twice: its volumes are set, and are the loudest of those of all who
 // play it in this frame
-extern "C" int __stdcall play_repeated(int owner, Sound *sound, int left, int right)
+extern "C" int play_repeated(int owner, Sound *sound, int left, int right)
 {
     lock_channels();
     for (int i = 0; i < (int)g_playing_channel_count; i++)
@@ -683,7 +683,7 @@ extern "C" int __stdcall play_repeated(int owner, Sound *sound, int left, int ri
 
 // Two channels' samples into two pieces of a buffer, from one or from two
 // (where it's put is left past the end: it's what the buffers' Unlock gets then)
-static __forceinline const short *put_mono(const short *from, short *&to, DWORD size)
+static inline const short *put_mono(const short *from, short *&to, DWORD size)
 {
     for (unsigned i = 0; i < size / 4; i++) {
         to[0] = *from;
@@ -693,7 +693,7 @@ static __forceinline const short *put_mono(const short *from, short *&to, DWORD 
     return from;
 }
 
-static __forceinline const short *put_stereo(const short *from, short *&to, DWORD size)
+static inline const short *put_stereo(const short *from, short *&to, DWORD size)
 {
     for (unsigned i = 0; i < size / 4; i++) {
         to[0] = from[0];
@@ -707,7 +707,7 @@ static __forceinline const short *put_stereo(const short *from, short *&to, DWOR
 // A sound played, once or again and again (again is 1): on a channel that's free,
 // or in the place of one that's quieter. 1 if it is. Where the hardware mixes, the
 // samples are put into a buffer of its own
-extern "C" int __stdcall play_on_channel(int owner, Sound *sound, int left, int right, int again)
+extern "C" int play_on_channel(int owner, Sound *sound, int left, int right, int again)
 {
     if (!sound)
         return 0;
@@ -811,7 +811,7 @@ extern "C" int __stdcall play_on_channel(int owner, Sound *sound, int left, int 
 
 // --- mixing them -------------------------------------------------------------------
 
-static __forceinline DWORD twice(int volume)
+static inline DWORD twice(int volume)
 {
     return volume << 16 | volume & 0xffff;
 }
@@ -819,12 +819,12 @@ static __forceinline DWORD twice(int volume)
 // So many samples of all that plays mixed, piece by piece: each up to where the
 // next sound ends, which is the last of those still playing as the channels are
 // sorted
-static __forceinline void mix(DWORD *out, unsigned count)
+static inline void mix(DWORD *out, unsigned count)
 {
     unsigned done = 0;
     g_mixed_track_samples = 0;
     qsort(g_channels, g_playing_channel_count, sizeof *g_channels,
-          (int (__cdecl *)(const void *, const void *))compare_samples_left);
+          (int (*)(const void *, const void *))compare_samples_left);
     for (int last = g_playing_channel_count - 1; last >= 0; last--) {
         unsigned end = g_channels[last].end();
         if ((unsigned)g_channels[last].sample_place < end) {
@@ -873,7 +873,7 @@ static __forceinline void mix(DWORD *out, unsigned count)
             if (done >= count)
                 break;
             qsort(g_channels, g_playing_channel_count, sizeof *g_channels,
-                  (int (__cdecl *)(const void *, const void *))compare_samples_left);
+                  (int (*)(const void *, const void *))compare_samples_left);
         }
     }
     g_mixed_samples = out;
@@ -886,7 +886,7 @@ static __forceinline void mix(DWORD *out, unsigned count)
 }
 
 // A size up to a whole number of 16 bytes, as the mixers write
-static __forceinline unsigned whole(unsigned size)
+static inline unsigned whole(unsigned size)
 {
     return size & 15 ? size + 15 & ~15 : size;
 }
@@ -939,7 +939,7 @@ extern "C" int fill_mixed_buffer()
     return 1;
 }
 
-extern "C" void __stdcall mix_called(DWORD *out, unsigned count)
+extern "C" void mix_called(DWORD *out, unsigned count)
 {
     mix(out, count);
 }
@@ -992,7 +992,7 @@ extern "C" int refill_track_buffer()
 }
 
 // By how much is left of them, the most first
-extern "C" int __cdecl compare_samples_left(const Channel *a, const Channel *b)
+extern "C" int compare_samples_left(const Channel *a, const Channel *b)
 {
     if (!a->sample.object)
         return b->sample.object != 0;
@@ -1028,7 +1028,7 @@ extern "C" void drop_silent_channels()
 }
 
 // A volume or a balance as DirectSound counts them, hundredths of decibels
-static __forceinline int hundredths(double share, int highest)
+static inline int hundredths(double share, int highest)
 {
     int value = (int)(log10(share) * 2000.0f);
     return value < -10000 ? -10000 : value > highest ? highest : value;
@@ -1036,7 +1036,7 @@ static __forceinline int hundredths(double share, int highest)
 
 // How loud each channel is now, for the mixer or its buffer: its own volume times
 // this one, of 255
-extern "C" void __stdcall set_volume(int volume)
+extern "C" void set_volume(int volume)
 {
     for (unsigned i = 0; i < g_playing_channel_count; i++) {
         Channel &channel = g_channels[i];
@@ -1065,7 +1065,7 @@ extern "C" void __stdcall set_volume(int volume)
 }
 
 // Those let go whose last samples, so many, have been heard
-extern "C" void __stdcall drop_ended_channels(int played)
+extern "C" void drop_ended_channels(int played)
 {
     for (unsigned i = 0; i < g_playing_channel_count; i++) {
         Channel &channel = g_channels[i];
@@ -1084,8 +1084,8 @@ extern "C" void __stdcall drop_ended_channels(int played)
 
 // --- what's heard of the level ---------------------------------------------------------
 
-static __forceinline Sound *one_of(const MessageSoundArray *sounds, int which, unsigned *volume,
-                                   int lot)
+static inline Sound *one_of(const MessageSoundArray *sounds, int which, unsigned *volume,
+                            int lot)
 {
     SoundPack *pack = sounds->elements[which].pack;
     return pack ? pack->choose_sound(volume, lot) : 0;
@@ -1093,7 +1093,7 @@ static __forceinline Sound *one_of(const MessageSoundArray *sounds, int which, u
 
 // What an object does heard, by its bits (MapObject's take_sounds): the first
 // four once each, the others for as long as they're set. left and right: of 127
-extern "C" void __stdcall play_object_sounds(MapObject *object, BYTE does, int left, int right)
+extern "C" void play_object_sounds(MapObject *object, BYTE does, int left, int right)
 {
     if (!g_unit_sounds_heard)
         return;
@@ -1128,7 +1128,7 @@ extern "C" void __stdcall play_object_sounds(MapObject *object, BYTE does, int l
 // A frame's sounds: what's near where the current view looks, the rain and the
 // wind. What's repeated and wasn't asked for again in this frame ends. With
 // start all of those are let end, and the frame's own are put anew
-extern "C" void __stdcall play_frame_sounds(int start)
+extern "C" void play_frame_sounds(int start)
 {
     if (!g_has_sound)
         return;
@@ -1229,7 +1229,7 @@ extern "C" void __stdcall play_frame_sounds(int start)
 
 // A track to be played next, by its file's name, once the one that plays has
 // faded: 0 if there's no such file
-extern "C" int __stdcall play_track_next(const char *file)
+extern "C" int play_track_next(const char *file)
 {
     if (!g_has_sound)
         return 0;
@@ -1254,7 +1254,7 @@ extern "C" int __stdcall play_track_next(const char *file)
 }
 
 // The format of the mixed buffer
-extern "C" void __stdcall set_mixed_format(WAVEFORMATEX *format)
+extern "C" void set_mixed_format(WAVEFORMATEX *format)
 {
     format->wFormatTag = WAVE_FORMAT_PCM;
     format->nChannels = 2;
@@ -1307,7 +1307,7 @@ extern "C" void tick_track()
 }
 
 // A track of a file, which is opened as it starts to play
-extern "C" StreamedTrack *__stdcall make_track(const char *file)
+extern "C" StreamedTrack *make_track(const char *file)
 {
     if (!g_tracks_can_play)
         return 0;
@@ -1344,7 +1344,7 @@ short *StreamedTrack::own_samples_from(int position)
 }
 
 // SoundSamples' destructor
-static __forceinline void end_sound(Sound *sound)
+static inline void end_sound(Sound *sound)
 {
     set_vftable(sound, &SoundSamples::vftable);
     if (sound->samples)
@@ -1481,7 +1481,7 @@ extern "C" void release_sound()
 // Sound started, and the thread: so many samples a second (22050 or 44100); kind
 // 0 to have the hardware mix if it can, 1 us, 2 only the hardware; how many
 // sounds at once the hardware plays, and how many we do. 1 if there's sound
-extern "C" int __stdcall start_sound(int speed, int kind, unsigned hardware, unsigned ours)
+extern "C" int start_sound(int speed, int kind, unsigned hardware, unsigned ours)
 {
     if (speed != 44100 && speed != 22050) {
         g_sample_rate = 0;
@@ -1585,7 +1585,7 @@ failed:
 
 // DirectSound opened by the thread, and the buffer that's mixed into playing,
 // silent yet: whether that worked
-static __forceinline int start_buffers()
+static inline int start_buffers()
 {
     if (!create_direct_sound()) {
         return 0;
@@ -1644,7 +1644,7 @@ static __forceinline int start_buffers()
 
 // The thread: DirectSound opened, the mixers chosen by the settings and the
 // processor, then all that plays kept going until the game ends it
-extern "C" unsigned __stdcall run_sound(void *)
+extern "C" unsigned run_sound(void *)
 {
     CoInitialize(0);
     __try {
@@ -1733,7 +1733,7 @@ extern "C" void shut_down_sound()
 // --- what the rest of the game calls ---------------------------------------------------------
 
 // What a unit says (lot: which of the pack's three lots), and what a part does
-extern "C" int __stdcall say_unit_message(int, MessageSoundArray *voice, int message, int lot)
+extern "C" int say_unit_message(int, MessageSoundArray *voice, int message, int lot)
 {
     if (!g_has_sound)
         return 0;
@@ -1745,7 +1745,7 @@ extern "C" int __stdcall say_unit_message(int, MessageSoundArray *voice, int mes
     return play_on_channel(OWNER_NOBODY, sound, volume, volume, 0);
 }
 
-extern "C" int __stdcall say_part_message(MessageSoundArray *voice, int message)
+extern "C" int say_part_message(MessageSoundArray *voice, int message)
 {
     if (!g_has_sound)
         return 0;
@@ -1758,7 +1758,7 @@ extern "C" int __stdcall say_part_message(MessageSoundArray *voice, int message)
 }
 
 // A file played again and again, for a test
-extern "C" int __stdcall sound_test_command(const char *name)
+extern "C" int sound_test_command(const char *name)
 {
     if (!g_has_sound)
         return 0;
@@ -1771,7 +1771,7 @@ extern "C" int __stdcall sound_test_command(const char *name)
 }
 
 // The track ended at once
-extern "C" int __stdcall stop_track_at_once()
+extern "C" int stop_track_at_once()
 {
     g_track_to_stop = 1;
     g_track_to_stop_at_once = 1;
@@ -1780,7 +1780,7 @@ extern "C" int __stdcall stop_track_at_once()
 }
 
 // A sound of the interface's
-extern "C" int __stdcall play_sound(Sound *sound)
+extern "C" int play_sound(Sound *sound)
 {
     if (!g_has_sound)
         return 0;
@@ -1798,7 +1798,7 @@ enum {
 };
 
 // A sound played once, as loud as those of a kind are (VOLUME_*)
-extern "C" void __stdcall play_sound_of_kind(Sound *sound, int kind)
+extern "C" void play_sound_of_kind(Sound *sound, int kind)
 {
     int volume = 0;
     switch (kind) {

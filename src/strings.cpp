@@ -13,7 +13,7 @@
 
 // A buffer for length characters, one reference, inline. The room is counted
 // in characters of UTF-16, twice what these bytes need
-static __forceinline ByteText::Buffer *new_buffer(unsigned room, unsigned length)
+static inline ByteText::Buffer *new_buffer(unsigned room, unsigned length)
 {
     ByteText::Buffer *buffer =
         (ByteText::Buffer *)allocate_cleared(room * sizeof(WCHAR)
@@ -78,7 +78,7 @@ void ByteText::reserve(unsigned room)
 }
 
 // An empty buffer with this room in place of the one there, inline
-static __forceinline void new_room(ByteText *string, unsigned room)
+static inline void new_room(ByteText *string, unsigned room)
 {
     if (string->buffer) {
         ByteText::Buffer *buffer = new_buffer(room, 0);
@@ -117,13 +117,13 @@ void ByteText::release_buffer(int length)
 
 // --- the texts by key -------------------------------------------------------
 
-extern "C" void __stdcall set_look_up_function(int (__stdcall *function)(ByteText *out, const char *key))
+extern "C" void set_look_up_function(int (*function)(ByteText *out, const char *key))
 {
     g_look_up_function = function;
 }
 
 // The assignment (ByteText::assign) with the buffers' code inline too
-static __forceinline void assign_inline(ByteText *string, const char *text)
+static inline void assign_inline(ByteText *string, const char *text)
 {
     unsigned length = strlen(text);
     if (!string->buffer) {
@@ -145,7 +145,7 @@ static __forceinline void assign_inline(ByteText *string, const char *text)
     buffer->text[length] = 0;
 }
 
-extern "C" int __stdcall widen_text(WideText *out, const char *key)
+extern "C" int widen_text(WideText *out, const char *key)
 {
     ByteText bytes;
     unsigned length = strlen(key);
@@ -311,7 +311,7 @@ void ByteText::format_list(const char *format, va_list arguments)
 // --- in a stream ------------------------------------------------------------
 
 // A string read: its length, then its characters. The stream, for the next.
-extern "C" Stream *__stdcall read_string(Stream *stream, ByteText *string)
+extern "C" Stream *read_string(Stream *stream, ByteText *string)
 {
     int length = 0;
     read_value(stream, length);
@@ -356,7 +356,7 @@ void ByteText::trim_left()
 }
 
 // ByteText::left inline: the first count characters
-static __forceinline void left(ByteText *out, const ByteText *string, int count)
+static inline void left(ByteText *out, const ByteText *string, int count)
 {
     if (count < 0)
         count = 0;
@@ -396,7 +396,7 @@ ByteText *ByteText::from(ByteText *out, int start)
 }
 
 // A new string of length characters, make_buffer's code inline
-static __forceinline void make_inline(ByteText *string, const char *text, int length)
+static inline void make_inline(ByteText *string, const char *text, int length)
 {
     string->buffer = (ByteText::Buffer *)allocate_cleared(length * sizeof(WCHAR)
                                                       + sizeof(ByteText::Buffer));
@@ -465,7 +465,7 @@ int ByteText::find_last(char character, int start)
 
 // --- joined -----------------------------------------------------------------
 
-extern "C" ByteText *__stdcall join_strings(ByteText *out, const ByteText *first, const ByteText *second)
+extern "C" ByteText *join_strings(ByteText *out, const ByteText *first, const ByteText *second)
 {
     ByteText joined;
     joined.init();
@@ -474,7 +474,7 @@ extern "C" ByteText *__stdcall join_strings(ByteText *out, const ByteText *first
     return joined.give(out);
 }
 
-extern "C" ByteText *__stdcall join_byte_texts(ByteText *out, const ByteText *first, const char *second)
+extern "C" ByteText *join_byte_texts(ByteText *out, const ByteText *first, const char *second)
 {
     ByteText joined;
     joined.init();
@@ -488,8 +488,7 @@ extern "C" ByteText *__stdcall join_byte_texts(ByteText *out, const ByteText *fi
 // A key's hash in the game's table of strings by key (DAT_00a89d4c: the
 // language table's texts, load_language_table, and the strings kept_text keeps), case
 // blind: each character, lowercased, added to 33 times the hash so far.
-// __stdcall: the original returns with ret 4.
-extern "C" unsigned int __stdcall hash_ignoring_case(const char *key)
+extern "C" unsigned int hash_ignoring_case(const char *key)
 {
     unsigned int hash = 0;
     while (*key)
@@ -498,7 +497,7 @@ extern "C" unsigned int __stdcall hash_ignoring_case(const char *key)
 }
 
 // And with its arguments one by one (MFC's Format)
-extern "C" void __cdecl format_bytes(ByteText *out, const char *format, ...)
+extern "C" void format_bytes(ByteText *out, const char *format, ...)
 {
     va_list arguments;
     va_start(arguments, format);

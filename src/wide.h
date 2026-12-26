@@ -13,7 +13,7 @@
 #ifndef WIDE_H
 #define WIDE_H
 
-__forceinline float interface_width(float width, float height)
+inline float interface_width(float width, float height)
 {
     float most = height * 4.0f / 3.0f;
     return width > most ? most : width;

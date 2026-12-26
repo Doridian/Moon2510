@@ -26,9 +26,9 @@ extern "C" unsigned g_ticks_a_second;   // the ticks a second
 extern "C" int g_interface_show_set_speed_text_in_single;  // whether a change of speed is told
 
 extern "C" int is_paused();             // whether the game is paused
-extern "C" void __stdcall pause_game(int paused);
-extern "C" void __stdcall pause_network_game(int pause);
-extern "C" void __stdcall queue_order(BYTE *message, int size);     // a message sent
+extern "C" void pause_game(int paused);
+extern "C" void pause_network_game(int pause);
+extern "C" void queue_order(BYTE *message, int size);               // a message sent
 extern "C" void speed_own_game_up();    // the speed, up, down and as at first
 extern "C" void slow_own_game_down();
 extern "C" void set_own_first_speed();

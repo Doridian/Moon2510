@@ -228,7 +228,7 @@ class SchemeNameList : public ByteTextList {
 public:
     static const Vftable vftable;
 
-    __forceinline void construct()
+    inline void construct()
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -236,7 +236,7 @@ public:
         room = 0;
         count = 0;
     }
-    __forceinline void destruct()
+    inline void destruct()
     {
         set_vftable(this, &vftable);
         if (elements) {
@@ -247,7 +247,7 @@ public:
         set_vftable(this, &ArrayRoot::vftable);
     }
     SchemeNameList *own_deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
-    __forceinline void add(const ByteText &text)        // MFC's Add, of one given by value
+    inline void add(const ByteText &text)               // MFC's Add, of one given by value
     {
         ByteText given;
         given.copy(&text);
@@ -271,25 +271,25 @@ SchemeNameList *SchemeNameList::own_deleting_destructor(unsigned flags)
 // window where
 class SaveIntervalSlider : public ScrollBar {
 public:
-    __forceinline SaveIntervalSlider() { construct(); }
-    __forceinline void construct();
+    inline SaveIntervalSlider() { construct(); }
+    inline void construct();
     SaveIntervalSlider *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
     int own_left_released(int x, int y, int keys);  // slot 23: a press
 
     static const Vftable vftable;
 };
 
-extern "C" void __stdcall take_options(Options *options);
-extern "C" void __stdcall apply_options(Options *options);
-extern "C" int __stdcall options_message(Dialog *window, unsigned message, int id, int param);
-extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...);
-extern "C" void __stdcall fill_scheme_box(Dialog *page, SchemeNameList *schemes);
-extern "C" void __stdcall fill_key_lists(Dialog *window, Options *options);
-extern "C" void __stdcall restore_default_keys(Dialog *window, Options *options);
-extern "C" void __stdcall assign_pressed_key(Dialog *window, Options *options, int key);
-extern "C" void __stdcall wait_for_key_of_line(ListControl *names, ListControl *keys, int line);
-extern "C" void __stdcall write_keys_line(ListControl *names, ListControl *keys,
-                                          Options *options, int place, int line);
+extern "C" void take_options(Options *options);
+extern "C" void apply_options(Options *options);
+extern "C" int options_message(Dialog *window, unsigned message, int id, int param);
+extern "C" void format_language_text(WideText *out, const char *key, ...);
+extern "C" void fill_scheme_box(Dialog *page, SchemeNameList *schemes);
+extern "C" void fill_key_lists(Dialog *window, Options *options);
+extern "C" void restore_default_keys(Dialog *window, Options *options);
+extern "C" void assign_pressed_key(Dialog *window, Options *options, int key);
+extern "C" void wait_for_key_of_line(ListControl *names, ListControl *keys, int line);
+extern "C" void write_keys_line(ListControl *names, ListControl *keys,
+                                Options *options, int place, int line);
 
 // --- the settings -----------------------------------------------------------
 
@@ -336,35 +336,35 @@ extern "C" const char g_interface_name[];  // the schemes' names: the old one,
 extern "C" const char g_interface_ucs_name[];  // and what takes its place
 extern "C" HINSTANCE g_instance;        // the texts' module
 
-extern "C" void __stdcall set_drag_follows_camera(int value);
+extern "C" void set_drag_follows_camera(int value);
 extern "C" int drag_follows_camera();
-extern "C" void __stdcall show_temperature(int value);
+extern "C" void show_temperature(int value);
 extern "C" int get_shows_temperature();
-extern "C" void __stdcall show_time(int value);
+extern "C" void show_time(int value);
 extern "C" int get_shows_time();
-extern "C" void __stdcall set_pauses_in_construction(int value);
+extern "C" void set_pauses_in_construction(int value);
 extern "C" int get_pauses_in_construction();
-extern "C" void __stdcall set_pauses_in_research(int value);
+extern "C" void set_pauses_in_research(int value);
 extern "C" int get_pauses_in_research();
-extern "C" void __stdcall set_pauses_in_building_upgrade(int value);
+extern "C" void set_pauses_in_building_upgrade(int value);
 extern "C" int get_pauses_in_building_upgrade();
-extern "C" void __stdcall set_building_tips_shown(int value);
+extern "C" void set_building_tips_shown(int value);
 extern "C" int get_building_tips_shown();
-extern "C" void __stdcall play_music_command(int value);  // the music's
-extern "C" int __stdcall are_speakers_straight(int setting);  // a renderer's setting: whether it's on,
-extern "C" void __stdcall set_speakers_straight(int setting);  // on
-extern "C" void __stdcall set_speakers_swapped(int setting);  // and off
-extern "C" void __stdcall set_panel_places(int bar_below, DWORD panel_place, int items_left);
-extern "C" int __stdcall make_game_screen(int width, int height, const char *scheme, int keep);
-extern "C" int __stdcall set_speed_unless_network(int rate);
-extern "C" void __stdcall set_ticks_a_turn(int ticks);      // the command 0xac's
+extern "C" void play_music_command(int value);            // the music's
+extern "C" int are_speakers_straight(int setting);            // a renderer's setting: whether it's on,
+extern "C" void set_speakers_straight(int setting);            // on
+extern "C" void set_speakers_swapped(int setting);            // and off
+extern "C" void set_panel_places(int bar_below, DWORD panel_place, int items_left);
+extern "C" int make_game_screen(int width, int height, const char *scheme, int keep);
+extern "C" int set_speed_unless_network(int rate);
+extern "C" void set_ticks_a_turn(int ticks);                // the command 0xac's
 extern "C" int make_top_bar_again();
-extern "C" void __stdcall move_mission_button(int first, int level);
+extern "C" void move_mission_button(int first, int level);
 extern "C" int is_paused();             // whether the game is paused
-extern "C" void __stdcall pause_game(int paused);
+extern "C" void pause_game(int paused);
 
 // What the settings are, taken
-extern "C" void __stdcall take_options(Options *options)
+extern "C" void take_options(Options *options)
 {
     memset(options, 0, sizeof *options);
     options->graphics_bits = 0;
@@ -498,7 +498,7 @@ extern "C" void __stdcall take_options(Options *options)
 }
 
 // A setting of the terrain on or off
-static __forceinline void set_terrain(int setting, unsigned on)
+static inline void set_terrain(int setting, unsigned on)
 {
     if (on)
         switch_graph_on(setting);
@@ -507,7 +507,7 @@ static __forceinline void set_terrain(int setting, unsigned on)
 }
 
 // The gamma set, and given to the renderer if it takes one
-static __forceinline void set_gamma(float red, float green, float blue)
+static inline void set_gamma(float red, float green, float blue)
 {
     g_gamma_blue = blue;
     g_gamma_green = green;
@@ -516,27 +516,27 @@ static __forceinline void set_gamma(float red, float green, float blue)
         g_set_gamma(g_gamma_red, g_gamma_green, g_gamma_blue);
 }
 
-static __forceinline void set_options_gamma(Options *options)
+static inline void set_options_gamma(Options *options)
 {
     if (options->gamma_red >= 0.1f && options->gamma_green >= 0.1f && options->gamma_blue >= 0.1f)
         set_gamma(options->gamma_red, options->gamma_green, options->gamma_blue);
 }
 
-static __forceinline void set_tunnels(float light)
+static inline void set_tunnels(float light)
 {
     g_tunnel_ambient.parts[0] = light;
     g_tunnel_ambient.parts[1] = light;
     g_tunnel_ambient.parts[2] = light;
 }
 
-static __forceinline void set_music(int volume)
+static inline void set_music(int volume)
 {
     g_track_volume = volume;
     g_playing_track_volume = g_track_volume / 4;
 }
 
 // Options put into force
-extern "C" void __stdcall apply_options(Options *options)
+extern "C" void apply_options(Options *options)
 {
     if (options->graphics_bits & OPTION_BLACK_FOG_OF_WAR)
         set_fog_mode(1);
@@ -669,7 +669,7 @@ extern "C" void __stdcall apply_options(Options *options)
 
 // Read with a player, and put into force: the panels are placed anew and the
 // scheme is loaded
-extern "C" void __stdcall read_player_options(Stream *stream)
+extern "C" void read_player_options(Stream *stream)
 {
     Options options;
     stream->read(&options, sizeof options);
@@ -682,7 +682,7 @@ extern "C" void __stdcall read_player_options(Stream *stream)
 }
 
 // Written with one
-extern "C" void __stdcall write_options(Stream *stream)
+extern "C" void write_options(Stream *stream)
 {
     Options options;
     take_options(&options);
@@ -727,7 +727,7 @@ Window *Window::outermost_called()
 }
 
 // A text of the language table formatted (printf's)
-extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...)
+extern "C" void format_language_text(WideText *out, const char *key, ...)
 {
     TAKE_ARGUMENTS(key)
     WideText format;
@@ -737,12 +737,12 @@ extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...
     format.destroy();
 }
 
-extern "C" void __cdecl destruct_scheme_names()
+extern "C" void destruct_scheme_names()
 {
     g_scheme_names.destruct();
 }
 
-__forceinline void SaveIntervalSlider::construct()
+inline void SaveIntervalSlider::construct()
 {
     ScrollBar::construct();
     set_vftable(this, &vftable);
@@ -779,17 +779,17 @@ extern "C" void open_options_window()
 #define button(page, id) ((Button *)(page)->control(id))
 #define slider(page, id) ((Slider *)(page)->control(id))
 
-static __forceinline ListControl *list(Dialog *page, int id)
+static inline ListControl *list(Dialog *page, int id)
 {
     return (ListControl *)page->control(id);
 }
 
-static __forceinline void hide(Dialog *page, int id)
+static inline void hide(Dialog *page, int id)
 {
     ((Control *)page->control(id))->set_shown(0);
 }
 
-static __forceinline InnerDialog *new_page(int resource)
+static inline InnerDialog *new_page(int resource)
 {
     InnerDialog *page = (InnerDialog *)allocate_cleared(sizeof(InnerDialog));
     if (page)
@@ -798,7 +798,7 @@ static __forceinline InnerDialog *new_page(int resource)
 }
 
 // Between 5 and 100
-static __forceinline void limit(int &value)
+static inline void limit(int &value)
 {
     if (value < 5)
         value = 5;
@@ -819,7 +819,7 @@ static __forceinline void limit(int &value)
     moved = param;                                                              \
     g_gamma_moved = 1;
 
-static __forceinline void stop_waiting()
+static inline void stop_waiting()
 {
     g_waiting_for_key = 0;
     g_key_command_place = -1;
@@ -827,8 +827,8 @@ static __forceinline void stop_waiting()
 }
 
 // A key that's waited for given up: its line as it was
-static __forceinline void give_up_key(ListControl *names, ListControl *keys,
-                                      Options *options)
+static inline void give_up_key(ListControl *names, ListControl *keys,
+                               Options *options)
 {
     if (g_waiting_for_key) {
         write_keys_line(names, keys, options, g_key_command_place, g_key_command_line);
@@ -840,7 +840,7 @@ static __forceinline void give_up_key(ListControl *names, ListControl *keys,
 #pragma inline_depth(255)
 // The pages' controls as the options are, and further down the options as the
 // controls are
-static __forceinline void fill_graphics_page(Dialog *page)
+static inline void fill_graphics_page(Dialog *page)
 {
     button(page, RAIN_BOX)->set_checked(g_options->graphics_bits & OPTION_RAIN);
     button(page, SNOW_BOX)->set_checked(g_options->graphics_bits & OPTION_SNOW);
@@ -864,7 +864,7 @@ static __forceinline void fill_graphics_page(Dialog *page)
 }
 
 // The gamma's three sliders, tied to begin with; hidden if the renderer has none
-static __forceinline void fill_gamma(Dialog *window, Dialog *page)
+static inline void fill_gamma(Dialog *window, Dialog *page)
 {
     if (g_can_set_gamma) {
         button(window, GAMMA_TIED_BOX)->set_checked(1);
@@ -887,7 +887,7 @@ static __forceinline void fill_gamma(Dialog *window, Dialog *page)
     }
 }
 
-static __forceinline void fill_interface_page(Dialog *page)
+static inline void fill_interface_page(Dialog *page)
 {
     if (g_options->interface_bits & OPTION_BAR_ABOVE)
         button(page, BAR_ABOVE_BUTTON)->set_checked(1);
@@ -923,7 +923,7 @@ static __forceinline void fill_interface_page(Dialog *page)
     slider(page, MESSAGE_TICKS_SLIDER)->set_value(g_options->message_ticks);
 }
 
-static __forceinline void fill_game_page(Dialog *page)
+static inline void fill_game_page(Dialog *page)
 {
     button(page, HIT_POINTS_BOX)->set_checked(g_options->shown_in_game & SHOWN_HIT_POINTS);
     button(page, SHIELD_BOX)->set_checked(g_options->shown_in_game & SHOWN_SHIELD);
@@ -960,7 +960,7 @@ static __forceinline void fill_game_page(Dialog *page)
         button(page, PAUSE_IN_UPGRADE_BOX)->set_checked(1);
 }
 
-static __forceinline void fill_controls_page(Dialog *page)
+static inline void fill_controls_page(Dialog *page)
 {
     slider(page, GAME_RATE_SLIDER)->set_range(5, 50, 0);
     slider(page, GAME_RATE_SLIDER)->set_value(g_options->game_rate);
@@ -975,7 +975,7 @@ static __forceinline void fill_controls_page(Dialog *page)
     button(page, MOUSE_REVERSED_BOX)->set_checked(g_options->interface_bits & OPTION_MOUSE_REVERSED);
 }
 
-static __forceinline void fill_sound_page(Dialog *page)
+static inline void fill_sound_page(Dialog *page)
 {
     slider(page, MUSIC_SLIDER)->set_range(0, 255, 0);
     slider(page, MUSIC_SLIDER)->set_value(g_options->music_volume);
@@ -996,7 +996,7 @@ static __forceinline void fill_sound_page(Dialog *page)
     button(page, TALKS_WITH_TEXT_BOX)->set_checked(g_options->talk_bits & TALKS_WITH_TEXT);
 }
 
-static __forceinline void take_graphics_page(Dialog *window, Dialog *page)
+static inline void take_graphics_page(Dialog *window, Dialog *page)
 {
     g_options->graphics_bits = 0;
     if (button(page, RAIN_BOX)->is_checked())
@@ -1028,7 +1028,7 @@ static __forceinline void take_graphics_page(Dialog *window, Dialog *page)
     g_options->tunnel_light = slider(window, TUNNEL_LIGHT_SLIDER)->slider_value * 0.01f;
 }
 
-static __forceinline void take_controls_page(Dialog *page)
+static inline void take_controls_page(Dialog *page)
 {
     g_options->game_rate = slider(page, GAME_RATE_SLIDER)->slider_value;
     g_options->edge_scroll_speed = slider(page, EDGE_SCROLL_SLIDER)->slider_value * 0.01f;
@@ -1039,7 +1039,7 @@ static __forceinline void take_controls_page(Dialog *page)
 }
 
 // The options in force; what was shown with the old ones made anew
-static __forceinline void put_into_force()
+static inline void put_into_force()
 {
     apply_options(g_options);
     if (g_keys_changed && !(g_options->interface_bits & OPTION_PANELS_MOVED)
@@ -1052,7 +1052,7 @@ static __forceinline void put_into_force()
     move_mission_button(view_by_index(-1) == g_views[0], level);
 }
 
-static __forceinline void set_first_gamma(Dialog *window)
+static inline void set_first_gamma(Dialog *window)
 {
     g_red_slider = g_green_slider = g_blue_slider = 25;
     slider(window, RED_SLIDER)->set_value(g_red_slider);
@@ -1062,7 +1062,7 @@ static __forceinline void set_first_gamma(Dialog *window)
 }
 
 // The interface's scheme chosen
-static __forceinline void take_scheme(Dialog *page)
+static inline void take_scheme(Dialog *page)
 {
     int line = ((ComboBox *)page->control(SCHEMES_BOX))->list->selection();
     if (line != -1 && line < g_scheme_names.count) {
@@ -1073,7 +1073,7 @@ static __forceinline void take_scheme(Dialog *page)
 }
 
 // Cancelled: what was set while the window was open as it was
-static __forceinline void put_back()
+static inline void put_back()
 {
     set_options_gamma(g_options);
     g_wheel_zoom_speed = g_options->wheel_zoom_speed;
@@ -1082,7 +1082,7 @@ static __forceinline void put_back()
 }
 
 // A line selected in one of the keys' lists: the same in the other
-static __forceinline void select_same_line(Dialog *window, int id)
+static inline void select_same_line(Dialog *window, int id)
 {
     if (id == KEYS_LIST) {
         Options *options = g_options;
@@ -1100,7 +1100,7 @@ static __forceinline void select_same_line(Dialog *window, int id)
 }
 
 // The sliders' gamma, once in a while
-static __forceinline void apply_moved_gamma()
+static inline void apply_moved_gamma()
 {
     if (g_gamma_moved) {
         set_gamma(g_red_slider * 0.04f, g_green_slider * 0.04f, g_blue_slider * 0.04f);
@@ -1109,7 +1109,7 @@ static __forceinline void apply_moved_gamma()
 }
 
 // The message for a camera set further away than 16, once
-static __forceinline void warn_of_camera()
+static inline void warn_of_camera()
 {
     if (!DAT_0075eae0) {
         DAT_0075eae0 = -1;
@@ -1120,7 +1120,7 @@ static __forceinline void warn_of_camera()
 }
 
 // A command's line: the next key pressed is given to it
-static __forceinline void wait_for_key(Dialog *window, int id)
+static inline void wait_for_key(Dialog *window, int id)
 {
     if (id == KEY_NAMES_LIST || id == KEYS_LIST) {
         ListControl *names = list(window, KEY_NAMES_LIST);
@@ -1132,7 +1132,7 @@ static __forceinline void wait_for_key(Dialog *window, int id)
 }
 
 // What was set kept and made to count: the options of each page read
-static __forceinline void take_over_options(Dialog *window)
+static inline void take_over_options(Dialog *window)
 {
     g_options_accepted = 1;
     TabControl *tabs = (TabControl *)window->control(OPTIONS_TABS);
@@ -1261,7 +1261,7 @@ static __forceinline void take_over_options(Dialog *window)
 }
 
 // The minutes' slider pressed: its halves are a minute less and one more
-static __forceinline void press_minutes(Dialog *window, int param)
+static inline void press_minutes(Dialog *window, int param)
 {
     if (g_game_state == GAME_EDITOR)
         return;
@@ -1293,7 +1293,7 @@ static __forceinline void press_minutes(Dialog *window, int param)
 }
 
 // A slider moved: what it changes at once
-static __forceinline void move_slider(Dialog *window, int id, int param)
+static inline void move_slider(Dialog *window, int id, int param)
 {
     switch (id) {
     case TUNNEL_LIGHT_SLIDER:
@@ -1318,7 +1318,7 @@ static __forceinline void move_slider(Dialog *window, int id, int param)
 }
 
 // Closed: the options let go of
-static __forceinline void close_options()
+static inline void close_options()
 {
     if (g_options_accepted) {
         put_into_force();
@@ -1337,7 +1337,7 @@ static __forceinline void close_options()
 
 // The dialog made: a page for each kind of options, the game's own only outside
 // the editor. 0 if a page can't be put in
-static __forceinline int open_options(Dialog *window, int param)
+static inline int open_options(Dialog *window, int param)
 {
     DAT_0075eae0 = -1;
     g_options_accepted = 0;
@@ -1451,7 +1451,7 @@ static __forceinline int open_options(Dialog *window, int param)
 int moon_options_message(Dialog *window, unsigned message, int id, int param);
 void moon_options_opened(Dialog *window);
 
-extern "C" int __stdcall options_message(Dialog *window, unsigned message, int id, int param)
+extern "C" int options_message(Dialog *window, unsigned message, int id, int param)
 {
     if (moon_options_message(window, message, id, param))
         return default_dialog_procedure(window, message, id, param);
@@ -1544,7 +1544,7 @@ extern "C" int __stdcall options_message(Dialog *window, unsigned message, int i
 }
 
 // The name the index has for a file, or 0 without one
-static __forceinline const char *title_of(const char *name)
+static inline const char *title_of(const char *name)
 {
     IndexRecord entry;
     entry.construct();
@@ -1560,7 +1560,7 @@ static __forceinline const char *title_of(const char *name)
 
 // The box of the interface's schemes filled, by the files there are; the one
 // in use selected
-extern "C" void __stdcall fill_scheme_box(Dialog *page, SchemeNameList *schemes)
+extern "C" void fill_scheme_box(Dialog *page, SchemeNameList *schemes)
 {
     char text[256];
     ByteText file;

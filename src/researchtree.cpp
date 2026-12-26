@@ -14,19 +14,19 @@ extern "C" int g_hide_unusable_arrows;  // 1: buttons that can't scroll are hidd
 extern "C" int g_research_tree_tips_shown;  // whether the tree has tips
 extern "C" BYTE g_make_node_tip_statics;
 
-// A tip's text, made from a place (__stdcall)
-extern "C" void __stdcall research_node_tip(ResearchNode *place, WideText *out);
+// A tip's text, made from a place
+extern "C" void research_node_tip(ResearchNode *place, WideText *out);
 
 // Whether an item needs another and all it needs are had, or are that one
-extern "C" int __stdcall are_other_needs_placed(const ResearchItem *item, int given,
-                                                SortedNumberArray *placed);
+extern "C" int are_other_needs_placed(const ResearchItem *item, int given,
+                                      SortedNumberArray *placed);
 
 // Whether an item can be at the top of the tree: all it needs are items that
 // are had and need nothing but themselves (src/laterorders.cpp)
-extern "C" int __stdcall are_needs_placed(const ResearchItem *item, SortedNumberArray *items);
+extern "C" int are_needs_placed(const ResearchItem *item, SortedNumberArray *items);
 
 // A string let go of, its count written once
-static __forceinline void let_go(WideText &text)
+static inline void let_go(WideText &text)
 {
     WideText::Buffer *buffer = text.buffer;
     if (buffer && --buffer->references == 0)
@@ -34,13 +34,13 @@ static __forceinline void let_go(WideText &text)
 }
 
 // A distance, near enough: the longer side and half the shorter
-static __forceinline int distance(int x, int y)
+static inline int distance(int x, int y)
 {
     return x < y ? x / 2 + y : y / 2 + x;
 }
 
 // The queue's entry of an item, or -1
-static __forceinline int in_queue(const ResearchQueue *queue, int item)
+static inline int in_queue(const ResearchQueue *queue, int item)
 {
     for (int i = 0; i < queue->count; i++) {
         if (item == queue->elements[i].item_index)
@@ -285,13 +285,13 @@ void ResearchTree::clear_tree()
 // --- laid out ------------------------------------------------------------------
 
 // What a place is known by while they're moved
-static __forceinline unsigned where(ResearchNode *place)
+static inline unsigned where(ResearchNode *place)
 {
     return (place->row << 16) + place->column;
 }
 
 // last_row_under, inline
-__forceinline int ResearchTree::last_row(ResearchNode *place)
+inline int ResearchTree::last_row(ResearchNode *place)
 {
     if (!place)
         return 0;
@@ -632,7 +632,7 @@ STATIC_TEXT(g_research_tree_time_format_min_sec_text, destruct_research_tree_tim
 STATIC_TEXT(g_research_tree_time_format_min_text, destruct_research_tree_time_format_min_text)
 
 // A time, in minutes and seconds; it returns the seconds
-extern "C" int __stdcall research_tree_time_text(int time, WideText *out)
+extern "C" int research_tree_time_text(int time, WideText *out)
 {
     time /= g_ticks_a_second;
     if (time < 60) {

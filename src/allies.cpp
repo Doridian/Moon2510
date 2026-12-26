@@ -27,12 +27,12 @@ extern "C" unsigned g_player_text_colours[16];
 extern "C" int g_gift_amounts[4];
 extern "C" int g_chosen_gift;
 
-extern "C" void __stdcall name_by_race(WideText *name, int race);
-extern "C" void __stdcall colour_text_called(WideText *text, int colour);
+extern "C" void name_by_race(WideText *name, int race);
+extern "C" void colour_text_called(WideText *text, int colour);
 
 // What another player is to the one shown: 0 offered an alliance, 1 an
 // ally, 2 neutral, 3 an enemy
-static __forceinline int standing(int number)
+static inline int standing(int number)
 {
     Player *player = g_interface->get_part()->player;
     int bit = 1 << number;
@@ -69,7 +69,7 @@ PlayerChoiceDialog *PlayerChoiceDialog::own_deleting_destructor(unsigned flags)
     return this;
 }
 
-extern "C" int __stdcall player_choice_procedure(Dialog *window, unsigned message, int a, int b);
+extern "C" int player_choice_procedure(Dialog *window, unsigned message, int a, int b);
 
 int PlayerChoiceDialog::open_player_choice()
 {
@@ -82,7 +82,7 @@ int PlayerChoiceDialog::own_class_bits()
     return 15;
 }
 
-extern "C" int __stdcall player_choice_procedure(Dialog *window, unsigned message, int a, int b)
+extern "C" int player_choice_procedure(Dialog *window, unsigned message, int a, int b)
 {
     switch (message) {
     case 1:
@@ -228,7 +228,7 @@ void AlliancesDialog::scroll_with_states()
 }
 
 // The first button that does nothing yet
-__forceinline void AlliancesDialog::give(const WideText *text, int what)
+inline void AlliancesDialog::give(const WideText *text, int what)
 {
     int i;
     for (i = 0; i < 4; i++)
@@ -262,7 +262,7 @@ void AlliancesDialog::make_enemy()
         g_interface->make_enemy(listed_players.elements[index]);
 }
 
-extern "C" int __stdcall alliances_procedure(Dialog *window, unsigned message, int a, int b);
+extern "C" int alliances_procedure(Dialog *window, unsigned message, int a, int b);
 
 int AlliancesDialog::open_alliances()
 {
@@ -276,7 +276,7 @@ int AlliancesDialog::own_class_bits()
 }
 
 // AlliancesDialog::offer_alliance, inline: VC6 has it so for the second button alone
-static __forceinline void offer(AlliancesDialog *dialog)
+static inline void offer(AlliancesDialog *dialog)
 {
     int index = dialog->name_list->chosen_line();
     if (index != -1)
@@ -284,7 +284,7 @@ static __forceinline void offer(AlliancesDialog *dialog)
 }
 
 // What a button does, while the player's commands are taken
-static __forceinline void press(AlliancesDialog *dialog, int button)
+static inline void press(AlliancesDialog *dialog, int button)
 {
     switch (dialog->button_actions[button]) {
     case 1:
@@ -309,7 +309,7 @@ static __forceinline void press(AlliancesDialog *dialog, int button)
     }
 }
 
-extern "C" int __stdcall alliances_procedure(Dialog *window, unsigned message, int a, int b)
+extern "C" int alliances_procedure(Dialog *window, unsigned message, int a, int b)
 {
     AlliancesDialog *dialog = (AlliancesDialog *)window;
     switch (message) {
@@ -467,14 +467,14 @@ STATIC_TEXT(g_player_name_lc_text, destruct_player_name_lc_text)
 STATIC_TEXT(g_player_name_ed_in_allies_2_text, destruct_player_name_ed_in_allies_2_text)
 
 // A string shared with a static one, the count read once
-static __forceinline void share_name(WideText *to, WideText &from)
+static inline void share_name(WideText *to, WideText &from)
 {
     to->release();
     to->buffer = from.buffer;
     from.buffer->references++;
 }
 
-extern "C" void __stdcall name_by_race(WideText *name, int race)
+extern "C" void name_by_race(WideText *name, int race)
 {
     if (name->buffer->length)
         return;
@@ -512,7 +512,7 @@ STATIC_TEXT(g_colour_tag, destruct_colour_tag)
 
 // A text in a player's colour: the tags the library's texts have around it.
 // It goes through the code page's bytes, where the closing tag is added
-extern "C" void __stdcall colour_text_called(WideText *text, int colour)
+extern "C" void colour_text_called(WideText *text, int colour)
 {
     START_STATIC(g_colour_tag, g_colour_text_called_statics, 1, destruct_colour_tag)
     format_wide(&g_colour_tag, L"<0x%X>", g_player_text_colours[colour]);
@@ -603,7 +603,7 @@ AllianceOfferDialog *AllianceOfferDialog::own_deleting_destructor(unsigned flags
     return this;
 }
 
-extern "C" int __stdcall alliance_offer_procedure(Dialog *window, unsigned message, int a, int b);
+extern "C" int alliance_offer_procedure(Dialog *window, unsigned message, int a, int b);
 
 int AllianceOfferDialog::open_offer(int player)
 {
@@ -617,7 +617,7 @@ int AllianceOfferDialog::own_class_bits()
     return 17;
 }
 
-extern "C" int __stdcall alliance_offer_procedure(Dialog *window, unsigned message, int a, int b)
+extern "C" int alliance_offer_procedure(Dialog *window, unsigned message, int a, int b)
 {
     switch (message) {
     case 1:
@@ -707,7 +707,7 @@ extern "C" void forget_gift_amount()
     g_chosen_gift = 0;
 }
 
-extern "C" int __stdcall gift_dialog_message(Dialog *window, unsigned message, int a, int b);
+extern "C" int gift_dialog_message(Dialog *window, unsigned message, int a, int b);
 
 int GiftDialog::open_gift(int money)
 {
@@ -723,7 +723,7 @@ int GiftDialog::own_class_bits()
 
 STATIC_TEXT(g_next_gift_text, destruct_next_gift_text)
 
-extern "C" int __stdcall gift_dialog_message(Dialog *window, unsigned message, int a, int b)
+extern "C" int gift_dialog_message(Dialog *window, unsigned message, int a, int b)
 {
     GiftDialog *dialog = (GiftDialog *)window;
     switch (message) {
@@ -1007,7 +1007,7 @@ ScriptChoiceDialog *ScriptChoiceDialog::own_deleting_destructor(unsigned flags)
     return this;
 }
 
-extern "C" int __stdcall script_choice_procedure(Dialog *window, unsigned message, int a, int b);
+extern "C" int script_choice_procedure(Dialog *window, unsigned message, int a, int b);
 
 int ScriptChoiceDialog::open_script_choice()
 {
@@ -1020,7 +1020,7 @@ int ScriptChoiceDialog::own_class_bits()
     return 23;
 }
 
-extern "C" int __stdcall script_choice_procedure(Dialog *window, unsigned message, int a, int b)
+extern "C" int script_choice_procedure(Dialog *window, unsigned message, int a, int b)
 {
     switch (message) {
     case 1:
@@ -1071,13 +1071,13 @@ extern "C" NumberArray g_unit_scripts_listed;  // and whether each is in the lis
 STATIC_TEXT(g_change_script_select_script_multiple_text, destruct_change_script_select_script_multiple_text)
 STATIC_TEXT(g_change_script_select_script_single_text, destruct_change_script_select_script_single_text)
 
-extern "C" void __cdecl destruct_unit_script_ids() { destroy_array(g_unit_script_ids,
-                                                                   &HeldArrayBase::vftable); }
-extern "C" void __cdecl destruct_unit_script_names() { g_unit_script_names.destruct(); }
-extern "C" void __cdecl destruct_unit_script_unit_kinds() { destroy_array(g_unit_script_unit_kinds,
-                                                                          &NumberArrayBase::vftable); }
-extern "C" void __cdecl destruct_unit_scripts_listed() { destroy_array(g_unit_scripts_listed,
-                                                                       &NumberArrayBase::vftable); }
+extern "C" void destruct_unit_script_ids() { destroy_array(g_unit_script_ids,
+                                                           &HeldArrayBase::vftable); }
+extern "C" void destruct_unit_script_names() { g_unit_script_names.destruct(); }
+extern "C" void destruct_unit_script_unit_kinds() { destroy_array(g_unit_script_unit_kinds,
+                                                                  &NumberArrayBase::vftable); }
+extern "C" void destruct_unit_scripts_listed() { destroy_array(g_unit_scripts_listed,
+                                                               &NumberArrayBase::vftable); }
 
 #define START_ARRAY(array, bit, destroyed)                                     \
     if (!(g_fill_script_list_statics & bit)) {                                 \
@@ -1086,7 +1086,7 @@ extern "C" void __cdecl destruct_unit_scripts_listed() { destroy_array(g_unit_sc
         atexit(destroyed);                                                     \
     }
 
-static __forceinline void empty_scripts()
+static inline void empty_scripts()
 {
     if (g_unit_script_ids.count > 0)
         g_unit_script_ids.count = 0;
@@ -1100,12 +1100,12 @@ static __forceinline void empty_scripts()
         g_unit_scripts_listed.count = 0;
 }
 
-extern "C" void __stdcall list_scripts(IdArray *ids, WideTextArray *titles,
-                                       NumberArray *sorts);
-extern "C" int __stdcall is_object_of_sort(MapObject *object, int sort);
+extern "C" void list_scripts(IdArray *ids, WideTextArray *titles,
+                             NumberArray *sorts);
+extern "C" int is_object_of_sort(MapObject *object, int sort);
 
 // Whether an object is of the part the interface shows
-static __forceinline int is_in_part(GameInterface *shown, MapObject *object)
+static inline int is_in_part(GameInterface *shown, MapObject *object)
 {
     PlayerPart *part = object->player_part();
     return part == shown->get_part();

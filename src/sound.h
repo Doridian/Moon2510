@@ -10,7 +10,7 @@
 
 // A sound (0x2c bytes; vtable 0x75a65c): 16 bits, one channel, at the speed
 // they're all played at
-class __declspec(novtable) SoundSamples {
+class SoundSamples {
 public:
     virtual SoundSamples *deleting_destructor(unsigned flags);    // the deleting destructor
     virtual int load_file();            // its file read: 1 if it was
@@ -47,7 +47,7 @@ struct PackSound {
 };
 
 // A pack's sounds (0x14 bytes; vtable 0x75a704, MFC's CArray)
-class __declspec(novtable) PackSoundArray {
+class PackSoundArray {
 public:
     typedef PackSound Element;
 
@@ -88,7 +88,7 @@ struct HeldSoundPack {
 
 // What a part's messages are said with (0x1c bytes; vtable 0x75a6c4, the
 // array's it is): a pack for each message, by its entry of the parameters
-class __declspec(novtable) MessageSoundArray {
+class MessageSoundArray {
 public:
     typedef HeldSoundPack Element;
 
@@ -110,14 +110,14 @@ public:
     int entry;                          // the parameters' entry
 };
 
-extern "C" MessageSoundArray *__stdcall load_message_sounds(int entry);
-extern "C" SoundPack *__stdcall load_sound_pack(const char *name);   // a pack, a reference held
-extern "C" Sound *__stdcall load_sound(const char *name);       // a sound, a reference held
+extern "C" MessageSoundArray *load_message_sounds(int entry);
+extern "C" SoundPack *load_sound_pack(const char *name);             // a pack, a reference held
+extern "C" Sound *load_sound(const char *name);                 // a sound, a reference held
 
 // The message said by a unit's voice (lot: which of its pack's lots of sounds), as
 // loud as speech is, and by a part's, as loud as the effects are
-extern "C" int __stdcall say_unit_message(int, MessageSoundArray *voice, int message, int lot);
-extern "C" int __stdcall say_part_message(MessageSoundArray *voice, int message);
+extern "C" int say_unit_message(int, MessageSoundArray *voice, int message, int lot);
+extern "C" int say_part_message(MessageSoundArray *voice, int message);
 
 extern "C" int g_sample_rate;           // samples a second: 22050 or 44100
 

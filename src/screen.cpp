@@ -61,7 +61,7 @@ extern "C" void clear_console()
 extern "C" int g_console_shown;         // Display.Show
 
 // A dot of Windows' picture of the characters, 128 by 256
-static __forceinline DWORD dot(const char *bits, int x, int y)
+static inline DWORD dot(const char *bits, int x, int y)
 {
     return 1 << (7 - x % 8) & bits[y * 16 + x / 8] ? 0xffffffff : 0;
 }
@@ -112,7 +112,7 @@ extern "C" int make_console_textures()
 }
 
 // A character drawn at its place; c is less than 128
-static __forceinline void draw_character(int column, int row, BYTE character)
+static inline void draw_character(int column, int row, BYTE character)
 {
     float x = (float)(column * 8);
     float y = (float)(row * 16);

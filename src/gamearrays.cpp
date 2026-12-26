@@ -21,7 +21,7 @@
 #pragma inline_depth(255)
 
 // The arrays' bases, by their vtables, which their destructors store
-class __declspec(novtable) UnitGroupArrayBase {
+class UnitGroupArrayBase {
 public:
     virtual unsigned class_bits();
     virtual int read(int stream);
@@ -35,7 +35,7 @@ public:
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
-class __declspec(novtable) BuildingGroupsArrayBase {
+class BuildingGroupsArrayBase {
 public:
     virtual unsigned class_bits();
     virtual int read(int stream);
@@ -53,7 +53,7 @@ class SelectionCommandArrayBase { public: static const Vftable vftable; };
 class SortedSelectionCommandArray { public: static const Vftable vftable; };
 
 template <class A, class T>
-static __forceinline A *delete_array(A *array, const Vftable *base, T *elements, unsigned flags)
+static inline A *delete_array(A *array, const Vftable *base, T *elements, unsigned flags)
 {
     destruct_array(array, base, elements);
     if (flags & 1)
@@ -70,33 +70,33 @@ struct Destructed {
     CountedObject *field_0;
 };
 
-static __forceinline void destruct_elements(ReleasedOutside *elements, int count)
+static inline void destruct_elements(ReleasedOutside *elements, int count)
 {
     for (; count; count--, elements++)
         if (elements->field_0)
             elements->field_0->release_reference();
 }
 
-static __forceinline void destruct_elements(Destructed *elements, int count)
+static inline void destruct_elements(Destructed *elements, int count)
 {
     for (; count; count--, elements++)
         FUN_004048d0(&elements->field_0);
 }
 
 // What the elements are let go of by
-static __forceinline void destruct_elements(UnitGroup *elements, int count)
+static inline void destruct_elements(UnitGroup *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
-static __forceinline void destruct_elements(BuildingGroups *elements, int count)
+static inline void destruct_elements(BuildingGroups *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
-static __forceinline void destruct_elements(MenuCommand *elements, int count)
+static inline void destruct_elements(MenuCommand *elements, int count)
 {
     for (; count; count--, elements++)
         elements->~MenuCommand();
@@ -108,7 +108,7 @@ struct InlineEntry : BuildingGroups {
 
 // And with the array's destructor alone out of line
 struct OutsideEntry : BuildingGroups {
-    __forceinline void destroy()
+    inline void destroy()
     {
         group_buttons.destruct();
         if (building)
@@ -116,20 +116,20 @@ struct OutsideEntry : BuildingGroups {
     }
 };
 
-static __forceinline void destruct_elements(OutsideEntry *elements, int count)
+static inline void destruct_elements(OutsideEntry *elements, int count)
 {
     for (; count; count--, elements++)
         elements->destroy();
 }
 
-static __forceinline void destruct_elements(InlineEntry *elements, int count)
+static inline void destruct_elements(InlineEntry *elements, int count)
 {
     for (; count; count--, elements++)
         elements->destroy();
 }
 
 // An element added as MFC's CArray::Add does
-static __forceinline void add(GroupButtonArray *array, GroupButton pair)
+static inline void add(GroupButtonArray *array, GroupButton pair)
 {
     int index = array->count;
     array->set_size(index + 1, -1, 1);
@@ -137,14 +137,14 @@ static __forceinline void add(GroupButtonArray *array, GroupButton pair)
 }
 
 // An array read by its slot; where it can't be, the stream's status says so
-static __forceinline void read_array(Stream *stream, GroupButtonArray &array)
+static inline void read_array(Stream *stream, GroupButtonArray &array)
 {
     GroupButtonArray *slots = &array;
     if (!slots->read(stream))
         stream->status = STATUS_MISUSE;
 }
 
-static __forceinline void read_array(Stream *stream, OrderArray &array)
+static inline void read_array(Stream *stream, OrderArray &array)
 {
     OrderArray *slots = &array;
     if (!slots->read(stream))
@@ -152,7 +152,7 @@ static __forceinline void read_array(Stream *stream, OrderArray &array)
 }
 
 // An object held in place of another, asked for again once it's stored
-static __forceinline void hold_from(CountedObject *&slot, CountedObject *const &object)
+static inline void hold_from(CountedObject *&slot, CountedObject *const &object)
 {
     CountedObject *old = slot;
     slot = object;
@@ -162,26 +162,26 @@ static __forceinline void hold_from(CountedObject *&slot, CountedObject *const &
 }
 
 // MFC's CopyElements, and the same of objects, which are held
-static __forceinline void copy_elements(GroupButton *to, const GroupButton *from, int count)
+static inline void copy_elements(GroupButton *to, const GroupButton *from, int count)
 {
     for (; count; count--, to++, from++)
         *to = *from;
 }
 
-static __forceinline void hold_elements(CountedObject **to, CountedObject **from, int count)
+static inline void hold_elements(CountedObject **to, CountedObject **from, int count)
 {
     for (; count; count--)
         hold(*to++, *from++);
 }
 
 // An array set to another's elements
-static __forceinline void copy_array(GroupButtonArray *to, const GroupButtonArray *from)
+static inline void copy_array(GroupButtonArray *to, const GroupButtonArray *from)
 {
     to->set_size(from->count, -1, 1);
     copy_elements(to->elements, from->elements, from->count);
 }
 
-static __forceinline void copy_array(OrderArray *to, const OrderArray *from)
+static inline void copy_array(OrderArray *to, const OrderArray *from)
 {
     to->set_size(from->count, -1, 1);
     hold_elements(to->elements, from->elements, from->count);
@@ -317,37 +317,37 @@ UnitGroup *UnitGroup::deleting_destructor(unsigned flags)
 // A group let go of, its objects by their holders' deleting destructor, by
 // the release out of line, and by the holders' destructor
 struct GroupByDeleting : UnitGroup {
-    __forceinline void destroy()
+    inline void destroy()
     {
         destruct_array(&objects, &OrderArrayBase::vftable, (ArrayElement *)0);
     }
 };
 struct GroupByRelease : UnitGroup {
-    __forceinline void destroy()
+    inline void destroy()
     {
         destruct_array(&objects, &OrderArrayBase::vftable, (ReleasedOutside *)0);
     }
 };
 struct GroupByDestructor : UnitGroup {
-    __forceinline void destroy()
+    inline void destroy()
     {
         destruct_array(&objects, &OrderArrayBase::vftable, (Destructed *)0);
     }
 };
 
-static __forceinline void destruct_elements(GroupByDeleting *elements, int count)
+static inline void destruct_elements(GroupByDeleting *elements, int count)
 {
     for (; count; count--, elements++)
         elements->destroy();
 }
 
-static __forceinline void destruct_elements(GroupByRelease *elements, int count)
+static inline void destruct_elements(GroupByRelease *elements, int count)
 {
     for (; count; count--, elements++)
         elements->destroy();
 }
 
-static __forceinline void destruct_elements(GroupByDestructor *elements, int count)
+static inline void destruct_elements(GroupByDestructor *elements, int count)
 {
     for (; count; count--, elements++)
         elements->destroy();
@@ -415,20 +415,20 @@ int UnitGroupArray::write(Stream *stream)
 }
 
 // Whether an object is of a kind
-static __forceinline int is_kind(CountedObject *object, unsigned kind)
+static inline int is_kind(CountedObject *object, unsigned kind)
 {
     return (object->class_bits() & kind) == kind;
 }
 
 // The level a vehicle's part is in
-static __forceinline int level_of(CActive *vehicle)
+static inline int level_of(CActive *vehicle)
 {
     return vehicle->player_part()->get_level_index();
 }
 
 // A group emptied: its objects let go of, its room kept
 template <class Release>
-static __forceinline void forget(OrderArray *objects, Release *)
+static inline void forget(OrderArray *objects, Release *)
 {
     if (objects->count > 0) {
         CountedObject **gone = (CountedObject **)objects->elements;
@@ -440,7 +440,7 @@ static __forceinline void forget(OrderArray *objects, Release *)
 
 // A group as this function has it made and let go of: by calls
 struct GroupByCalls {
-    __forceinline GroupByCalls()
+    inline GroupByCalls()
     {
         field_4.construct_called();
         field_0 = -1;
@@ -450,7 +450,7 @@ struct GroupByCalls {
     OrderArray field_4;
 };
 
-static __forceinline void destruct_elements(GroupByCalls *elements, int count)
+static inline void destruct_elements(GroupByCalls *elements, int count)
 {
     for (; count; count--, elements++)
         ((UnitGroup *)elements)->deleting_destructor(0);
@@ -609,7 +609,7 @@ int SelectionCommandArray::write_commands(Stream *stream)
     return 1;
 }
 
-extern "C" int __stdcall is_command_before(const MenuCommand *a, const MenuCommand *b)
+extern "C" int is_command_before(const MenuCommand *a, const MenuCommand *b)
 {
     if (a->command_type == b->command_type && a->key == b->key)
         return a->parameter < b->parameter;
@@ -621,7 +621,7 @@ extern "C" int __stdcall is_command_before(const MenuCommand *a, const MenuComma
 struct VoiceInline : WaitingVoice {
 };
 
-static __forceinline void destruct_elements(VoiceInline *elements, int count)
+static inline void destruct_elements(VoiceInline *elements, int count)
 {
     for (; count; count--, elements++)
         if (elements->voice)
@@ -652,7 +652,7 @@ void VoiceArray::set_size(int size, int grow, int release)
 // Let go of: the array's destructor out of line, and its objects by their
 // holders' deleting destructor, their destructor or inline
 struct SentOutside : QueuedCommand {
-    __forceinline void destroy()
+    inline void destroy()
     {
         objects.destruct();
         if (command)
@@ -660,7 +660,7 @@ struct SentOutside : QueuedCommand {
     }
 };
 struct SentByDeleting : QueuedCommand {
-    __forceinline void destroy()
+    inline void destroy()
     {
         destruct_array(&objects, &HeldObjectArrayBase::vftable, (ArrayElement *)0);
         if (command)
@@ -668,7 +668,7 @@ struct SentByDeleting : QueuedCommand {
     }
 };
 struct SentByDestructor : QueuedCommand {
-    __forceinline void destroy()
+    inline void destroy()
     {
         destruct_array(&objects, &HeldObjectArrayBase::vftable, (Destructed *)0);
         if (command)
@@ -676,19 +676,19 @@ struct SentByDestructor : QueuedCommand {
     }
 };
 
-static __forceinline void destruct_elements(SentOutside *elements, int count)
+static inline void destruct_elements(SentOutside *elements, int count)
 {
     for (; count; count--, elements++)
         elements->destroy();
 }
 
-static __forceinline void destruct_elements(SentByDeleting *elements, int count)
+static inline void destruct_elements(SentByDeleting *elements, int count)
 {
     for (; count; count--, elements++)
         elements->destroy();
 }
 
-static __forceinline void destruct_elements(SentByDestructor *elements, int count)
+static inline void destruct_elements(SentByDestructor *elements, int count)
 {
     for (; count; count--, elements++)
         elements->destroy();
@@ -792,7 +792,7 @@ int ListSlot::write(Stream *stream)
 
 // --- a held object ----------------------------------------------------------------
 
-extern "C" void __fastcall FUN_004048d0(CountedObject **element)
+extern "C" void OBJECT_FIRST FUN_004048d0(CountedObject **element)
 {
     let_go(*element);
 }
@@ -821,7 +821,7 @@ int LookStateTable::find_state(WORD state, LookState **out)
 }
 
 // A command as the array has it made: of the type 2, without a key
-static __forceinline void construct_elements(MenuCommand *elements, int count)
+static inline void construct_elements(MenuCommand *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)

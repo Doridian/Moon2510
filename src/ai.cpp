@@ -23,7 +23,7 @@
 #include "researchlists.h"
 
 // Whether two masks match: the same bit 0, and another bit in both
-extern "C" int __stdcall masks_match(unsigned a, unsigned b);
+extern "C" int masks_match(unsigned a, unsigned b);
 
 // The format of a line about an entry of a group of type 3, which ResearchAi::add_ammunition
 // makes and drops
@@ -31,7 +31,7 @@ extern "C" const char g_ammunition_line_format[];
 
 // One added at an array's end
 template <class A, class E>
-static __forceinline void add(A *array, const E &entry)
+static inline void add(A *array, const E &entry)
 {
     int index = array->count;
     array->resize(index + 1);
@@ -42,7 +42,7 @@ static __forceinline void add(A *array, const E &entry)
 
 // The deleting destructors: the template's part, then the root's
 template <class A, class Template>
-static __forceinline A *delete_array(A *array, unsigned flags)
+static inline A *delete_array(A *array, unsigned flags)
 {
     set_vftable(array, &Template::vftable);
     if (array->elements) {
@@ -103,7 +103,7 @@ void ChassisResearchArray::set_size(int size, int grow, int release)
 // How many there are, and the step, before the elements, read; what the
 // array held is given back
 template <class A>
-static __forceinline void read_start(A *array, Stream *stream, int &count, int &grow)
+static inline void read_start(A *array, Stream *stream, int &count, int &grow)
 {
     count = 0;
     grow = 0;
@@ -114,7 +114,7 @@ static __forceinline void read_start(A *array, Stream *stream, int &count, int &
     array_remove_all(array);
 }
 template <class A>
-static __forceinline void read_start(A *array, Stream *stream, int &count)
+static inline void read_start(A *array, Stream *stream, int &count)
 {
     int grow;
     read_start(array, stream, count, grow);
@@ -309,16 +309,16 @@ int WantedUnitArray::read(Stream *stream)
 // --- what the player's knows -------------------------------------------------
 
 // An entry's values, by its id
-static __forceinline ParameterValue *values_of(unsigned id)
+static inline ParameterValue *values_of(unsigned id)
 {
     return g_parameters.groups.elements[(int)id >> 16].entry((WORD)id)->values;
 }
-static __forceinline unsigned value_of(unsigned id, int index)
+static inline unsigned value_of(unsigned id, int index)
 {
     ParameterEntry *entry = g_parameters.groups.elements[(int)id >> 16].entry((WORD)id);
     return ((ParameterValue *)entry->values)[index].word;
 }
-static __forceinline unsigned value(ParameterValue *values, int index)
+static inline unsigned value(ParameterValue *values, int index)
 {
     return values[index].word;
 }
@@ -359,7 +359,7 @@ ResearchAi *ResearchAi::construct_to_read()
 
 // An array's destructor, inline: the template's part, then the root's
 template <class A, class Template>
-static __forceinline void destroy_array(A *array, const Template *)
+static inline void destroy_array(A *array, const Template *)
 {
     set_vftable(array, &Template::vftable);
     if (array->elements) {
@@ -405,7 +405,7 @@ int ResearchAi::tick(int unused)
 }
 
 // ResearchAi::best_ammunition_damage's, inline in ResearchAi::choose_weapon_to_research
-static __forceinline unsigned best_of(const ResearchAi *ai, unsigned ammunition_kind, unsigned id)
+static inline unsigned best_of(const ResearchAi *ai, unsigned ammunition_kind, unsigned id)
 {
     unsigned best = 0;
     int count = ai->ammunition_to_research.count;
@@ -424,7 +424,7 @@ unsigned ResearchAi::best_ammunition_damage(unsigned ammunition_kind, unsigned i
 }
 
 // Whether one that needs no research goes with the mask
-static __forceinline int has_mask(const ResearchAi *ai, unsigned mask)
+static inline int has_mask(const ResearchAi *ai, unsigned mask)
 {
     for (int i = 0; i < ai->chassis_to_research.count; i++) {
         if (ai->chassis_to_research.elements[i].research_time != 0)
@@ -461,7 +461,7 @@ int ResearchAi::choose_weapon_to_research()
 }
 
 // Whether a weapon that needs no research shoots a kind of ammunition
-static __forceinline int shoots_already(const ResearchAi *ai, unsigned ammunition_kind)
+static inline int shoots_already(const ResearchAi *ai, unsigned ammunition_kind)
 {
     int count = ai->weapons_to_research.count;
     for (int i = 0; i < count; i++)
@@ -509,7 +509,7 @@ int ResearchAi::quickest_weapon_for_mask(unsigned mask)
 }
 
 // Whether there's one for the mask that needs no research
-static __forceinline int has_one(const ResearchAi *ai, unsigned mask)
+static inline int has_one(const ResearchAi *ai, unsigned mask)
 {
     for (int i = 0; i < ai->weapons_to_research.count; i++)
         if (ai->weapons_to_research.elements[i].research_time == 0
@@ -534,7 +534,7 @@ int ResearchAi::quickest_weapon_needed()
 }
 
 // What the entry needs first, queued
-static __forceinline void research(ResearchAi *ai, unsigned id)
+static inline void research(ResearchAi *ai, unsigned id)
 {
     int item = ai->first_item_for_entry(id);
     if (item < 0)
@@ -772,7 +772,7 @@ int ResearchAi::first_item_for_item(int item)
 }
 
 // ResearchAi::first_item_for_item's, inline in ResearchAi::first_item_for_entry
-static __forceinline int first_needed(ResearchAi *ai, int item)
+static inline int first_needed(ResearchAi *ai, int item)
 {
     ResearchItem *entry = &g_parameters.items.elements[item];
     if (ai->player->get_research()->researched_items.index_of(item) != -1)
@@ -808,7 +808,7 @@ int ResearchAi::first_item_for_entry(unsigned id)
 
 // The same with SetSize inline
 template <class A, class E>
-static __forceinline void add_inline(A *array, const E &entry)
+static inline void add_inline(A *array, const E &entry)
 {
     int index = array->count;
     array_set_size_step(array, index + 1, -1, 1);
@@ -900,7 +900,7 @@ void ResearchAi::add_chassis(ParameterGroup *group, unsigned id)
 }
 
 // The simulation's generator, inline wherever it's used
-static __forceinline int next_random()
+static inline int next_random()
 {
     g_random_state = g_random_state * 214013 + 2531011;
     return (g_random_state >> 16) & 0x7fff;
@@ -908,7 +908,7 @@ static __forceinline int next_random()
 
 // A weapon entry's fire_rate, burst_time and lasting_fire_rate (WeaponResearch), by how
 // many shots go at a time
-static __forceinline unsigned rate_of(ParameterValue *values)
+static inline unsigned rate_of(ParameterValue *values)
 {
     switch (value(values, 30)) {
     case 0:
@@ -920,7 +920,7 @@ static __forceinline unsigned rate_of(ParameterValue *values)
     }
     return 0;
 }
-static __forceinline unsigned lasts_of(ParameterValue *values)
+static inline unsigned lasts_of(ParameterValue *values)
 {
     switch (value(values, 30)) {
     case 0:
@@ -932,7 +932,7 @@ static __forceinline unsigned lasts_of(ParameterValue *values)
     }
     return 0;
 }
-static __forceinline unsigned slower(ParameterValue *values)
+static inline unsigned slower(ParameterValue *values)
 {
     unsigned most = value(values, 33);
     unsigned least = value(values, 31) + 1;
@@ -940,7 +940,7 @@ static __forceinline unsigned slower(ParameterValue *values)
         most = least;
     return most;
 }
-static __forceinline unsigned kept_rate_of(ParameterValue *values)
+static inline unsigned kept_rate_of(ParameterValue *values)
 {
     if (value(values, 32) == 0) {
         switch (value(values, 30)) {
@@ -974,7 +974,7 @@ void ResearchAi::add_weapon(ParameterGroup *group, unsigned id)
 }
 
 // format_bytes for a string of bytes
-extern "C" void __cdecl format_bytes(ByteText *out, const char *format, ...);
+extern "C" void format_bytes(ByteText *out, const char *format, ...);
 
 void ResearchAi::add_ammunition(ParameterGroup *group, unsigned id)
 {
@@ -1215,7 +1215,7 @@ int ResearchAi::choose_supply_vehicle_record(int id)
 }
 
 // The first entry there is of a kind, and its values
-static __forceinline unsigned first_of(SortedNumberArray *parts, unsigned kind, ParameterValue *&values)
+static inline unsigned first_of(SortedNumberArray *parts, unsigned kind, ParameterValue *&values)
 {
     int count = parts->count;
     for (int i = 0; i < count; i++) {
@@ -1255,7 +1255,7 @@ int ResearchAi::choose_carrier_record(int id)
 }
 
 // What a repairer's part is worth in a role, by the bits of its value 19
-static __forceinline int worth_in_role(unsigned bits, int role)
+static inline int worth_in_role(unsigned bits, int role)
 {
     int worth = 0;
     if ((bits & 1) && role == ROLE_REPAIRER)
@@ -1276,8 +1276,8 @@ static __forceinline int worth_in_role(unsigned bits, int role)
         worth += 100;
     return worth;
 }
-static __forceinline unsigned first_for_role(SortedNumberArray *parts, int role,
-                                             ParameterValue *&values)
+static inline unsigned first_for_role(SortedNumberArray *parts, int role,
+                                      ParameterValue *&values)
 {
     int count = parts->count;
     for (int i = 0; i < count; i++) {
@@ -1475,7 +1475,7 @@ int ResearchAi::role_record_flies(int role)
 // An array of references' element let go of and the rest moved down (MFC's
 // RemoveAt with a count of one), FUN_004048d0's body inline
 template <class A>
-static __forceinline void remove_deleting(A *array, int index)
+static inline void remove_deleting(A *array, int index)
 {
     int move = array->count - (index + 1);
     give_up_elements(&array->elements[index], 1);
@@ -1486,7 +1486,7 @@ static __forceinline void remove_deleting(A *array, int index)
 
 // A list's next live element (src/lists.h has the forms of others), with the elements let go of inline too, as
 // the game has it in PartAi::building_by_number and others
-static __forceinline bool next_live_deleting(ObjectArray **slot, int &index)
+static inline bool next_live_deleting(ObjectArray **slot, int &index)
 {
     if (!*slot)
         return false;
@@ -1500,7 +1500,7 @@ static __forceinline bool next_live_deleting(ObjectArray **slot, int &index)
     }
     return false;
 }
-static __forceinline Building *building_at(ObjectArray **slot, int index)
+static inline Building *building_at(ObjectArray **slot, int index)
 {
     return (Building *)(*slot)->elements[index];
 }
@@ -1508,13 +1508,13 @@ static __forceinline Building *building_at(ObjectArray **slot, int index)
 // One element of an array let go of and the rest moved down (MFC's RemoveAt
 // with a count of one)
 template <class T>
-static __forceinline void destroy_elements(T *elements, int count)
+static inline void destroy_elements(T *elements, int count)
 {
     for (; count; count--, elements++)
         elements->~T();
 }
 template <class A>
-static __forceinline void remove_at(A *array, int index)
+static inline void remove_at(A *array, int index)
 {
     int move = array->count - (index + 1);
     destroy_elements(&array->elements[index], 1);
@@ -1525,7 +1525,7 @@ static __forceinline void remove_at(A *array, int index)
 
 // The deleting destructors of the arrays whose elements hold references
 template <class A, class Template>
-static __forceinline A *delete_held(A *array, unsigned flags, const Template *)
+static inline A *delete_held(A *array, unsigned flags, const Template *)
 {
     set_vftable(array, &Template::vftable);
     if (array->elements) {
@@ -1580,7 +1580,7 @@ CountedObjectArray *CountedObjectArray::deleting_destructor(unsigned flags)
 
 // The arrays' SetSize, their elements let go of where it shrinks
 template <class A, class T>
-static __forceinline void set_size_held(A *array, T *, int size, int grow, int release)
+static inline void set_size_held(A *array, T *, int size, int grow, int release)
 {
     if (grow != -1)
         array->grow_by = grow;
@@ -1638,13 +1638,13 @@ void ObjectPairArray::set_size(int size, int grow, int release)
     set_size_held(this, elements, size, grow, release);
 }
 
-static __forceinline void clear_position(Position *position)
+static inline void clear_position(Position *position)
 {
     position->x = 0;
     position->y = 0;
     position->z = 0;
 }
-static __forceinline void set_position(Position *position, int x, int y, int z)
+static inline void set_position(Position *position, int x, int y, int z)
 {
     short *words = (short *)position;
     words[2] = z;
@@ -1653,7 +1653,7 @@ static __forceinline void set_position(Position *position, int x, int y, int z)
 }
 
 // The members' constructors, inline in both
-static __forceinline void construct_members(PartAi *ai)
+static inline void construct_members(PartAi *ai)
 {
     ai->ordered_buildings.construct();
     ai->asked_buildings.construct();
@@ -1870,7 +1870,7 @@ int PartAi::count_of_kind(unsigned kind)
 // A bit a tile, by y * 256 + x: PartAi::mark_tiles_near_buildings sets those near some buildings
 extern "C" unsigned g_tiles_near_buildings[256 * 256 / 32];
 
-static __forceinline void set_near(int tile)
+static inline void set_near(int tile)
 {
     unsigned *word = &g_tiles_near_buildings[tile >> 5];
     *word = *word | 1 << (tile & 31);
@@ -1999,8 +1999,8 @@ void PartAi::order_building(int x, int y, int entry, int number)
 }
 
 // One with nobody, or with the unit held, added at an array's end
-static __forceinline void add_order(OrderedBuildingArray *array, CountedObject *unit, WORD x, WORD y,
-                                    int number)
+static inline void add_order(OrderedBuildingArray *array, CountedObject *unit, WORD x, WORD y,
+                             int number)
 {
     int index = array->count;
     array->resize(index + 1);
@@ -2013,7 +2013,7 @@ static __forceinline void add_order(OrderedBuildingArray *array, CountedObject *
 }
 
 // PartAi::building_by_number's, with the list's next out of line
-static __forceinline Building *numbered(PlayerPart *part, int number)
+static inline Building *numbered(PlayerPart *part, int number)
 {
     ListSlot *list = (ListSlot *)part->buildings_slot();
     int i = -1;
@@ -2042,13 +2042,13 @@ void PartAi::order_building_part(int number, WORD x, WORD y)
 }
 
 // Whether a building can be asked for a unit
-static __forceinline int is_free(Building *building)
+static inline int is_free(Building *building)
 {
     return building->state == 0 && building->is_on != 0 && !(building->flags & 8);
 }
 
 // The next that can after the index, of one kind or of two; 0 at the end
-static __forceinline Building *free_building(ListSlot *list, int &i, int kind)
+static inline Building *free_building(ListSlot *list, int &i, int kind)
 {
     while (list->next(&i)) {
         Building *building = building_at(&list->array, i);
@@ -2057,8 +2057,8 @@ static __forceinline Building *free_building(ListSlot *list, int &i, int kind)
     }
     return 0;
 }
-static __forceinline Building *free_building(ListSlot *list, int &i, int kind,
-                                             int other)
+static inline Building *free_building(ListSlot *list, int &i, int kind,
+                                      int other)
 {
     while (list->next(&i)) {
         Building *building = building_at(&list->array, i);
@@ -2067,13 +2067,13 @@ static __forceinline Building *free_building(ListSlot *list, int &i, int kind,
     }
     return 0;
 }
-static __forceinline ListSlot *buildings_of(PlayerPart *part)
+static inline ListSlot *buildings_of(PlayerPart *part)
 {
     return (ListSlot *)part->buildings_slot();
 }
 
 // An array's Add for elements that are assigned out of line
-static __forceinline void add_unit(OrderedProductArray *array, const OrderedProduct &order)
+static inline void add_unit(OrderedProductArray *array, const OrderedProduct &order)
 {
     int index = array->count;
     array->resize(index + 1);
@@ -2177,7 +2177,7 @@ void PartAi::building_added(Building *building)
 }
 
 // PartAi::building_by_number's, inline
-static __forceinline void remove_by_call(ObjectArray *array, int index)
+static inline void remove_by_call(ObjectArray *array, int index)
 {
     int move = array->count - (index + 1);
     CountedObject **gone = &array->elements[index];
@@ -2187,7 +2187,7 @@ static __forceinline void remove_by_call(ObjectArray *array, int index)
         memcpy(&array->elements[index], &array->elements[index + 1], move * sizeof *array->elements);
     array->count--;
 }
-static __forceinline bool next_live_call(ObjectArray **slot, int &index)
+static inline bool next_live_call(ObjectArray **slot, int &index)
 {
     if (!*slot)
         return false;
@@ -2201,7 +2201,7 @@ static __forceinline bool next_live_call(ObjectArray **slot, int &index)
     }
     return false;
 }
-static __forceinline Building *find_numbered(PlayerPart *part, int number)
+static inline Building *find_numbered(PlayerPart *part, int number)
 {
     ObjectArray **list = part->buildings_slot();
     int i = -1;
@@ -2337,7 +2337,7 @@ void PartAi::vehicle_removed(CActive *vehicle)
 // --- its units -----------------------------------------------------------------
 
 // The resources in a tile (PartAi::assign_made_unit hands the function on)
-extern "C" int __stdcall resources_at_tile(int unused, const int *x, const int *y)
+extern "C" int resources_at_tile(int unused, const int *x, const int *y)
 {
     return g_resources[*y][*x];
 }
@@ -2361,7 +2361,7 @@ PlayerPart *PartAi::enemy_part()
 // An element let go of by its deleting destructor (its flags 0),
 // and the rest moved down
 template <class A>
-static __forceinline void remove_by_deleting(A *array, int index)
+static inline void remove_by_deleting(A *array, int index)
 {
     int move = array->count - (index + 1);
     ArrayElement *gone = (ArrayElement *)&array->elements[index];
@@ -2372,17 +2372,17 @@ static __forceinline void remove_by_deleting(A *array, int index)
     array->count--;
 }
 
-static __forceinline ScriptedUnit *patroller(PartAi *ai, int index)
+static inline ScriptedUnit *patroller(PartAi *ai, int index)
 {
     return (ScriptedUnit *)ai->mine_layers.elements[index];
 }
 
-static __forceinline int clamped(int value, int least, int most)
+static inline int clamped(int value, int least, int most)
 {
     return value < least ? least : value > most ? most : value;
 }
 
-static __forceinline void add_wanted(WantedUnitArray *array, const WantedUnit &wanted)
+static inline void add_wanted(WantedUnitArray *array, const WantedUnit &wanted)
 {
     int index = array->count;
     array->resize(index + 1);
@@ -2442,8 +2442,8 @@ void PartAi::plan_mine_layers()
 extern "C" int g_ai_enemies_are_computers;
 
 // The two natives' own code (src/natives_player.cpp), inline here
-static __forceinline void make_diplomacy(WORD type, const char *name, PlayerPart *player,
-                                         PlayerPart *other)
+static inline void make_diplomacy(WORD type, const char *name, PlayerPart *player,
+                                  PlayerPart *other)
 {
     if (player && other) {
         UnitCommand *command = make_command(type);
@@ -2456,7 +2456,7 @@ static __forceinline void make_diplomacy(WORD type, const char *name, PlayerPart
     ReportScriptError_X(name, player, SHOWN_ADDRESS(other));
 }
 
-static __forceinline int may_be_enemy(PlayerPart *part)
+static inline int may_be_enemy(PlayerPart *part)
 {
     if (g_ai_enemies_are_computers)
         return part && part->player->control == 2;

@@ -14,22 +14,22 @@
 class ProductionRecord;
 
 // A string read from a stream, into a buffer of its own
-extern "C" Stream *__stdcall read_string(Stream *stream, ByteText *out);
-extern "C" Stream *__stdcall read_wide_string(Stream *stream, WideText *out);
+extern "C" Stream *read_string(Stream *stream, ByteText *out);
+extern "C" Stream *read_wide_string(Stream *stream, WideText *out);
 
 // (src/paramfile.cpp reads with them too)
 // A field read and written as its bytes, a text with its length ahead (0
 // for none, or an empty one)
 template <class T>
-static __forceinline void read(Stream *stream, T &field)
+static inline void read(Stream *stream, T &field)
 {
     stream->read(&field, sizeof field);
 }
-__forceinline void write(Stream *stream, int value)
+inline void write(Stream *stream, int value)
 {
     stream->write(&value, sizeof value);
 }
-__forceinline void write_text(Stream *stream, const char *text)
+inline void write_text(Stream *stream, const char *text)
 {
     if (text) {
         int length = strlen(text);
@@ -40,7 +40,7 @@ __forceinline void write_text(Stream *stream, const char *text)
         write(stream, 0);
 }
 
-__forceinline void write_text(Stream *stream, const WCHAR *text)
+inline void write_text(Stream *stream, const WCHAR *text)
 {
     if (text) {
         int length = wcslen(text);
@@ -52,7 +52,7 @@ __forceinline void write_text(Stream *stream, const WCHAR *text)
 }
 
 // A string set to another, sharing its buffer: its operator =, inline
-__forceinline void share(ByteText &to, const ByteText &from)
+inline void share(ByteText &to, const ByteText &from)
 {
     to.release();
     to.buffer = from.buffer;
@@ -60,7 +60,7 @@ __forceinline void share(ByteText &to, const ByteText &from)
 }
 
 // Whether it's the same as a text
-static __forceinline int same(const ByteText &a, const char *text)
+static inline int same(const ByteText &a, const char *text)
 {
     if (strlen(text) != a.buffer->length)
         return 0;
@@ -79,13 +79,13 @@ struct VehicleDesign {
         int entry_in_equipment;         // the entry in that, or -1
     };
 
-    __forceinline void init_name()
+    inline void init_name()
     {
         design_name.buffer = 0;
         design_name.init();
     }
     // Every place empty
-    __forceinline void clear_places()
+    inline void clear_places()
     {
         for (int i = 0; i < 4; i++) {
             places[i].place_flags = 0;
@@ -99,7 +99,7 @@ struct VehicleDesign {
     VehicleDesign *construct();         // the constructor: empty
     VehicleDesign *construct_from_record(const ProductionRecord *record);  // from a record
     VehicleDesign *assign(const VehicleDesign *other);          // operator =, out of line
-    __forceinline void operator=(const VehicleDesign &other)
+    inline void operator=(const VehicleDesign &other)
     {
         chassis = other.chassis;
         shield = other.shield;
@@ -120,7 +120,7 @@ struct VehicleDesign {
 
 // A record (0x50 bytes). One on the stack is made with
 // construct and given back with destruct_called, called, or destruct().
-class __declspec(novtable) ProductionRecord {
+class ProductionRecord {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read from a stream
@@ -129,7 +129,7 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline void operator=(const ProductionRecord &other)
+    inline void operator=(const ProductionRecord &other)
     {
         record_id = other.record_id;
         product = other.product;
@@ -144,7 +144,7 @@ public:
     }
 
     // The copy constructor, inline
-    __forceinline void copy_construct(const ProductionRecord &other)
+    inline void copy_construct(const ProductionRecord &other)
     {
         record_id = other.record_id;
         product = other.product;
@@ -169,7 +169,7 @@ public:
 
     // The destructor, inline. The game's stores the vtable before it reads
     // anything, as the compiler's own does.
-    __forceinline void destruct()
+    inline void destruct()
     {
         *(const Vftable *volatile *)this = &vftable;
         record_name.release();
@@ -178,7 +178,7 @@ public:
     }
 
     // What the constructors start with, inline
-    __forceinline void init_name()
+    inline void init_name()
     {
         set_vftable(this, &ArrayRoot::vftable);
         record_name.buffer = 0;
@@ -203,11 +203,11 @@ public:
 
 // A name put together of a record's entries' (name_of_record) or a design's
 // (name_of_design), through the language table (not decompiled)
-extern "C" WideText *__stdcall name_of_record(WideText *out, const ProductionRecord *record);
-extern "C" WideText *__stdcall name_of_design(WideText *out, const VehicleDesign *design);
+extern "C" WideText *name_of_record(WideText *out, const ProductionRecord *record);
+extern "C" WideText *name_of_design(WideText *out, const VehicleDesign *design);
 
 // Whether a record makes a design, its script and its name with it
-static __forceinline int makes(ProductionRecord *record, const VehicleDesign &design)
+static inline int makes(ProductionRecord *record, const VehicleDesign &design)
 {
     return record->makes_design(&design) && record->script_id == design.script_id
         && record->record_name.is(design.design_name.chars());

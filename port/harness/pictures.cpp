@@ -18,8 +18,8 @@ extern "C" DWORD g_world_tick;
 
 static std::vector<DWORD> g_wanted;     // the ticks still to come
 static long g_tick = -1;                // the one the frame that's being drawn is of
-static int (__stdcall *g_real_begin)(const Colour *, int);
-static int (__stdcall *g_real_end)(int);
+static int (*g_real_begin)(const Colour *, int);
+static int (*g_real_end)(int);
 
 static void put(std::vector<uint8_t> *to, uint32_t value, int bytes)
 {
@@ -62,7 +62,7 @@ static bool write_picture(const char *path, const DWORD *pixels, unsigned width,
     return fclose(out) == 0 && good;
 }
 
-static int __stdcall begin_frame(const Colour *colour, int clear)
+static int begin_frame(const Colour *colour, int clear)
 {
     for (size_t i = 0; i < g_wanted.size(); i++)
         if (g_wanted[i] == g_world_tick) {
@@ -73,7 +73,7 @@ static int __stdcall begin_frame(const Colour *colour, int clear)
     return g_real_begin(colour, clear);
 }
 
-static int __stdcall end_frame(int show)
+static int end_frame(int show)
 {
     if (g_tick >= 0 && show) {
         std::vector<DWORD> pixels(g_device_width * g_device_height);

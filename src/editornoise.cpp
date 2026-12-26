@@ -17,14 +17,14 @@ struct Complex {
     float imaginary;
 };
 
-extern "C" int __stdcall add_fractal_ground(const char *text, int flat);
-extern "C" void __stdcall fourier_transform(Complex *data, const int *sizes, int dimensions, int inverse);
-extern "C" void __stdcall find_water(int left, int top, int right, int bottom);
+extern "C" int add_fractal_ground(const char *text, int flat);
+extern "C" void fourier_transform(Complex *data, const int *sizes, int dimensions, int inverse);
+extern "C" void find_water(int left, int top, int right, int bottom);
 
 const int DRAWS = 4;                    // the numbers added up for one of about a normal spread
 
 // A number at random whose spread is about normal
-static __forceinline double normal_random()
+static inline double normal_random()
 {
     double sum = 0;
     for (int i = 0; i < DRAWS; i++)
@@ -34,7 +34,7 @@ static __forceinline double normal_random()
 }
 
 // One wave of the spectrum, by its number across and down
-static __forceinline void random_wave(Complex &wave, int across, int down, float power)
+static inline void random_wave(Complex &wave, int across, int down, float power)
 {
     float phase = (float)(land_random() * (6.283185005187988 / 32767.0));
     double size;
@@ -48,7 +48,7 @@ static __forceinline void random_wave(Complex &wave, int across, int down, float
 
 // A field at random over a level, as wide and as high as a power of 2: how
 // smooth it is, 1 a little and 3 much
-static __forceinline Complex *random_field(const Level *level, float smooth, int &wide, int &high)
+static inline Complex *random_field(const Level *level, float smooth, int &wide, int &high)
 {
     wide = level->edges.right - level->edges.left > 0x40 ? 0x100 : 0x40;
     high = level->edges.bottom - level->edges.top > 0x40 ? 0x100 : 0x40;
@@ -86,7 +86,7 @@ static __forceinline Complex *random_field(const Level *level, float smooth, int
 
 // The level's ground made at random. The text has two numbers: how smooth it
 // is, and how high. It's added to the ground there is, or without it if flat
-extern "C" int __stdcall add_fractal_ground(const char *text, int flat)
+extern "C" int add_fractal_ground(const char *text, int flat)
 {
     Level *level = g_current_level;
     float smooth, factor;
@@ -136,7 +136,7 @@ extern "C" int __stdcall add_fractal_ground(const char *text, int flat)
 
 // The Fourier transform of a field of any number of dimensions, in its place.
 // Both arrays count from 1; the sizes are powers of 2
-extern "C" void __stdcall fourier_transform(Complex *data, const int *sizes, int dimensions, int inverse)
+extern "C" void fourier_transform(Complex *data, const int *sizes, int dimensions, int inverse)
 {
     int total = 1;
     int sign = (inverse == 0) * 2 - 1;
@@ -250,7 +250,7 @@ enum {
 // How much of a tile's ground is the random one's: all of it at the level's
 // edge, none so many tiles from it. The original's north-east corner takes the
 // level's height for its width
-static __forceinline float edge_share(const RECT &edges, int sides, int x, int y, int deep)
+static inline float edge_share(const RECT &edges, int sides, int x, int y, int deep)
 {
     float share;
     switch (sides) {
@@ -294,7 +294,7 @@ static __forceinline float edge_share(const RECT &edges, int sides, int x, int y
 
 // The tiles near the level's edges made as the nearest ones further in: the
 // kind and the height
-static __forceinline void copy_outwards(const Level *level, const int &border)
+static inline void copy_outwards(const Level *level, const int &border)
 {
     for (int y = level->edges.top; y < level->edges.bottom; y++)
         for (int x = level->edges.left; x < level->edges.right; x++) {
@@ -356,7 +356,7 @@ const float TOP_HEIGHT = 12800.0f;      // and the highest there can be
 // inside it. The text has its width in tiles and, if the ground is to be made
 // rough there, how smooth and how high: then random ground is mixed in, twice
 // as far from the edges
-extern "C" void __stdcall editor_create_margins_command(const char *text)
+extern "C" void editor_create_margins_command(const char *text)
 {
     int border = 2;
     float smooth = -1.0f, factor = -1.0f;

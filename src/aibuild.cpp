@@ -22,7 +22,7 @@
 #include "objectkind.h"
 
 // The simulation's generator, inline wherever it's used
-static __forceinline int next_random()
+static inline int next_random()
 {
     g_random_state = g_random_state * 214013 + 2531011;
     return (g_random_state >> 16) & 0x7fff;
@@ -34,7 +34,7 @@ static UnitList *const g_null_unit_list = 0;          // 0: what a slot let go o
 
 // A slot let go of by its deleting destructor
 struct DeletingSlot {
-    __forceinline DeletingSlot() : field_0(0) {}
+    inline DeletingSlot() : field_0(0) {}
 
     CountedObject *field_0;
 };
@@ -55,13 +55,13 @@ struct DeletingArray {
     int grow_by;
 };
 
-static __forceinline UnitList *make_group()
+static inline UnitList *make_group()
 {
     UnitList *group = (UnitList *)allocate_cleared(sizeof(UnitList));
     return group ? group->construct() : 0;
 }
 
-static __forceinline void clear_slot(UnitList *&slot)
+static inline void clear_slot(UnitList *&slot)
 {
     UnitList *none = g_null_unit_list;
     if (slot)
@@ -95,21 +95,21 @@ void PartAi::set_group_count(UnitListArray *groups, int count)
 
 // --- an object made from its names --------------------------------------------------------
 
-extern "C" CountedObject *__stdcall make_from_record(const ProductionRecord *record,
-                                                     PlayerPart *part);
+extern "C" CountedObject *make_from_record(const ProductionRecord *record,
+                                           PlayerPart *part);
 
 // A production record, let go of at the end
 struct Record {
-    __forceinline Record() { field_0.construct(); }
-    __forceinline ~Record() { field_0.destruct_called(); }
+    inline Record() { field_0.construct(); }
+    inline ~Record() { field_0.destruct_called(); }
 
     ProductionRecord field_0;
 };
 
 // What the index holds for a name, let go of at the end
 struct IndexEntry : public IndexRecord {
-    __forceinline IndexEntry() { construct(); }
-    __forceinline ~IndexEntry()
+    inline IndexEntry() { construct(); }
+    inline ~IndexEntry()
     {
         ((HeldReference *)&archive_id)->let_go_called();
         entry_name.release();
@@ -117,7 +117,7 @@ struct IndexEntry : public IndexRecord {
 };
 
 // A file's id in the index, or the null one
-static __forceinline const GUID &id_of(const char *name)
+static inline const GUID &id_of(const char *name)
 {
     IndexEntry entry;
     if (!g_index.find_file(name, &entry))
@@ -127,17 +127,17 @@ static __forceinline const GUID &id_of(const char *name)
 }
 
 // An entry's values, by its id
-static __forceinline DWORD *values_of(int id)
+static inline DWORD *values_of(int id)
 {
     return (DWORD *)g_parameters.groups.elements[id >> 16].entry((WORD)id)->values;
 }
 
 // A unit made for a player's part: its script's and its entry's names, those
 // of what goes on its first two places and on those, and its shield
-extern "C" CountedObject *__stdcall make_unit_by_names(PlayerPart *part, const char *script,
-                                                       const char *name, const char *first,
-                                                       const char *second, const char *on_first,
-                                                       const char *on_second, int shield)
+extern "C" CountedObject *make_unit_by_names(PlayerPart *part, const char *script,
+                                             const char *name, const char *first,
+                                             const char *second, const char *on_first,
+                                             const char *on_second, int shield)
 {
     if (!name)
         return 0;
@@ -280,7 +280,7 @@ int PartAi::put_on_map_near(CountedObject *object, int layer, int x, int y, int 
 // One element of an array let go of by its deleting destructor, and the rest
 // moved down (MFC's RemoveAt with a count of one)
 template <class A>
-static __forceinline void remove_at(A *array, int index)
+static inline void remove_at(A *array, int index)
 {
     int move = array->count - (index + 1);
     ArrayElement *gone = (ArrayElement *)&array->elements[index];
@@ -292,7 +292,7 @@ static __forceinline void remove_at(A *array, int index)
 }
 
 // A counted slot set, as hold is, all of it inline
-static __forceinline void set_held(CountedObject *&slot, CountedObject *object)
+static inline void set_held(CountedObject *&slot, CountedObject *object)
 {
     CountedObject *old = slot;
     slot = object;
@@ -306,8 +306,8 @@ static __forceinline void set_held(CountedObject *&slot, CountedObject *object)
 }
 
 // A command kept for a building or a player to be given (PartAi::give_waiting_commands)
-static __forceinline void add_command(PartAi *ai, CountedObject *building,
-                                      UnitCommand *command)
+static inline void add_command(PartAi *ai, CountedObject *building,
+                               UnitCommand *command)
 {
     int index = ai->waiting_commands.count;
     ai->waiting_commands.resize(index + 1);
@@ -316,8 +316,8 @@ static __forceinline void add_command(PartAi *ai, CountedObject *building,
 }
 
 // The point, and the entry of what's to be built there
-static __forceinline void fill(UnitCommand *command, unsigned x, unsigned y, int layer,
-                               int direction, int entry)
+static inline void fill(UnitCommand *command, unsigned x, unsigned y, int layer,
+                        int direction, int entry)
 {
     command->parameters[0] = (BYTE)x;
     command->parameters[1] = (BYTE)y;

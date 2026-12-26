@@ -23,9 +23,9 @@
 // The null object the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const g_null_object_building = 0;
 
-extern "C" void *__stdcall allocate_shot(unsigned size);
-extern "C" CountedObject *__stdcall make_from_record(const ProductionRecord *record,
-                                                     PlayerPart *part);
+extern "C" void *allocate_shot(unsigned size);
+extern "C" CountedObject *make_from_record(const ProductionRecord *record,
+                                           PlayerPart *part);
 
 // --- by its kind -------------------------------------------------------------
 
@@ -212,7 +212,7 @@ void Building::reset_by_kind()
 
 // The weapons its entry names, or what its player's research has made of
 // them, put in their places
-__forceinline void Building::mount(Held<CActive> &weapon, int entry, int place)
+inline void Building::mount(Held<CActive> &weapon, int entry, int place)
 {
     if (entry == -1)
         return;
@@ -300,7 +300,7 @@ void Building::own_leave_ways()
 // --- mines, and what is made of what they mine -------------------------------
 
 // A load taken off its tile and out of the level's
-static __forceinline void take_load(const Position *tile)
+static inline void take_load(const Position *tile)
 {
     unsigned x = tile->x;
     unsigned y = tile->y;
@@ -314,7 +314,7 @@ static __forceinline void take_load(const Position *tile)
 }
 
 // The next of a load's money
-__forceinline void Building::start_money()
+inline void Building::start_money()
 {
     load_ticks_left = values()->load_sale_ticks;
     money_so_far = 0;
@@ -322,7 +322,7 @@ __forceinline void Building::start_money()
 }
 
 // The money for its loads, a part in each tick; whether the last is paid
-__forceinline int Building::sell()
+inline int Building::sell()
 {
     if (is_processing_loads) {
         if (load_ticks_left-- > 0) {
@@ -343,7 +343,7 @@ __forceinline int Building::sell()
     return 0;
 }
 
-__forceinline void Building::add_load()
+inline void Building::add_load()
 {
     resources_brought++;
     if (!is_processing_loads) {
@@ -353,7 +353,7 @@ __forceinline void Building::add_load()
 }
 
 // A load's money kept, and sent once there's enough
-__forceinline void Building::keep()
+inline void Building::keep()
 {
     if (!money_to_go)
         set_changed();
@@ -362,7 +362,7 @@ __forceinline void Building::keep()
     player_part()->statistics.money_by_reason[0] += amount;
 }
 
-__forceinline void Building::send_kept()
+inline void Building::send_kept()
 {
     if (money_to_go + money >= values()->money_per_transport && player_part()->can_send_money)
         player_part()->send_money_from(this);
@@ -413,7 +413,7 @@ int Building::tick_mine()
 
 // One of the LC's mines takes a load and begins the next, or is mined out if there's
 // nothing left near it
-static __forceinline void mine_load(Building *mine)
+static inline void mine_load(Building *mine)
 {
     take_load(&mine->mined_tile);
     if (g_resources[mine->mined_tile.y][mine->mined_tile.x] == 0
@@ -450,7 +450,7 @@ int Building::tick_mine_lc()
 }
 
 // The door goes up, or down, a frame; it's idle at the end
-__forceinline void Building::move_door()
+inline void Building::move_door()
 {
     int frame = animation_frames[1];
     if (vehicle_at_door == 1) {
@@ -537,7 +537,7 @@ int Building::tick_mine_transport_lc()
 // --- units made --------------------------------------------------------------
 
 // What something costs, to go in pieces every 20 ticks of its time
-__forceinline void Building::set_money(int money)
+inline void Building::set_money(int money)
 {
     ticks_to_payment = 0;
     money_in_all = money;
@@ -549,7 +549,7 @@ __forceinline void Building::set_money(int money)
 }
 
 // A piece of it paid: whether its player had it all
-__forceinline int Building::pay(int amount, int reason)
+inline int Building::pay(int amount, int reason)
 {
     if (player_part()->money < amount) {
         int money = player_part()->money;
@@ -566,7 +566,7 @@ __forceinline int Building::pay(int amount, int reason)
 }
 
 // The next record begun
-__forceinline void Building::make_next(int index)
+inline void Building::make_next(int index)
 {
     state = STATE_WORKING;
     int id = production_queue.elements[index];
@@ -701,13 +701,13 @@ int Building::tick_factory()
 
 // --- effects as it shoots or lets something out ------------------------------
 
-static __forceinline GroundMark *new_effect()
+static inline GroundMark *new_effect()
 {
     GroundMark *made = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
     return made ? made->construct() : 0;
 }
 
-static __forceinline GroundMark *make_effect(int entry)
+static inline GroundMark *make_effect(int entry)
 {
     GroundMark *made = new_effect();
     made->make_from_entry(entry);
@@ -715,7 +715,7 @@ static __forceinline GroundMark *make_effect(int entry)
 }
 
 // A point of its mesh's slots, on the map
-__forceinline void Building::point_at(int slot, Position *position)
+inline void Building::point_at(int slot, Position *position)
 {
     Position point(0, 0, 0);
     mesh->point_of_slot(slot, heading, &point);
@@ -725,13 +725,13 @@ __forceinline void Building::point_at(int slot, Position *position)
 }
 
 // A shot of its kind, to go to its point
-__forceinline Shot *Building::make_rocket()
+inline Shot *Building::make_rocket()
 {
     Shot *made = (Shot *)allocate_shot(sizeof(Shot));
     return made ? made->construct() : 0;
 }
 
-__forceinline void Building::aim(Shot *shot)
+inline void Building::aim(Shot *shot)
 {
     int harm = shot->values()->damage_by_rank;
     int distance = rank_value(5) + values()->range_bonus;
@@ -858,7 +858,7 @@ int Building::tick_plasma_cannon()
 }
 
 // An animation's frame of another, unless it's past the last
-static __forceinline void show_frame(MapObject *object, int animation, int frame)
+static inline void show_frame(MapObject *object, int animation, int frame)
 {
     if (frame < object->mesh->frames(animation))
         object->animation_frames[animation] = frame;
@@ -916,7 +916,7 @@ int Building::tick_passage()
 
 // An effect at its door as a vehicle goes through, unless it has a door that
 // moves. An entry's that isn't there: the one it's a variant of
-__forceinline void Building::flash_door(int index)
+inline void Building::flash_door(int index)
 {
     int entry = (values()->effect_entry & 0xffff0000) + index;
     if (!g_parameters.values(entry))
@@ -1036,7 +1036,7 @@ int Building::let_vehicles_through()
 // --- one being put up or taken down ------------------------------------------
 
 // What it's worth now, by its hit points
-static __forceinline unsigned by_hit_points(CActive *const &held, unsigned money)
+static inline unsigned by_hit_points(CActive *const &held, unsigned money)
 {
     if (held->max_hp() > 0) {
         CActive *unit = held;
@@ -1045,21 +1045,21 @@ static __forceinline unsigned by_hit_points(CActive *const &held, unsigned money
     return money / 100;
 }
 
-static __forceinline unsigned worth_now(CActive *const &held, const DWORD *cost)
+static inline unsigned worth_now(CActive *const &held, const DWORD *cost)
 {
     unsigned money = held->get_recycle_percent() * *cost;
     return by_hit_points(held, money);
 }
 
 // A vehicle's, whose cost is added up from its parts after the share is asked
-static __forceinline unsigned worth_now(CActive *const &held)
+static inline unsigned worth_now(CActive *const &held)
 {
     CActive *vehicle = held;
     unsigned share = vehicle->get_recycle_percent();
     return by_hit_points(held, share * unit_cost(vehicle));
 }
 
-__forceinline void Building::take_off_map()
+inline void Building::take_off_map()
 {
     if (raised_building && raised_building->flags & 4) {
         raised_building->be_destroyed();
@@ -1067,7 +1067,7 @@ __forceinline void Building::take_off_map()
     }
 }
 
-__forceinline void Building::turn_work()
+inline void Building::turn_work()
 {
     if (++animation_frames[3] >= mesh->frames(3))
         animation_frames[3] = 0;
@@ -1117,12 +1117,12 @@ void Building::own_set_planned(CountedObject *object, const Position *position,
 }
 
 // The ground under it a step nearer its height
-static __forceinline int ground(int layer, int x, int y)
+static inline int ground(int layer, int x, int y)
 {
     return layer == 0 ? g_ground_height[y][x] : 0x800;
 }
 
-static __forceinline void set_ground(int layer, int x, int y, int height)
+static inline void set_ground(int layer, int x, int y, int height)
 {
     g_ground_height[y][x] = height;
     tell_map(2, x, y, 0);
@@ -1131,12 +1131,12 @@ static __forceinline void set_ground(int layer, int x, int y, int height)
         g_heights_reached[layer][y][x] = height;
 }
 
-static __forceinline int ground_kind(DWORD cell, int layer)
+static inline int ground_kind(DWORD cell, int layer)
 {
     return layer == 0 ? cell & 15 : cell >> (layer + 18) & 1 ? 0 : 15;
 }
 
-__forceinline void Building::level_ground()
+inline void Building::level_ground()
 {
     player_part()->get_level();
     int layer = position.layer();
@@ -1415,7 +1415,7 @@ int Building::tick_space_station()
 
 // Whether an object is a vehicle that flies, has come down and is to be
 // recycled
-static __forceinline int is_to_recycle(CountedObject *object)
+static inline int is_to_recycle(CountedObject *object)
 {
     if (!object || !IS_A(object, OBJECT_VEHICLE))
         return 0;

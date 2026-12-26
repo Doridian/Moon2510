@@ -18,11 +18,11 @@ extern "C" int g_screen_width;
 extern "C" int g_screen_height;
 
 // The windows shown, the last the topmost
-extern "C" Window *__stdcall child_window_at(int x, int y);         // the topmost at a point, or 0
+extern "C" Window *child_window_at(int x, int y);                   // the topmost at a point, or 0
 
 // Placed for its control, and drawn
-__forceinline int ScrollThumb::put(Window *control, int left, int top, int right,
-                                   int bottom, Look *look)
+inline int ScrollThumb::put(Window *control, int left, int top, int right,
+                            int bottom, Look *look)
 {
     this->control = control;
     RECT rect;
@@ -479,7 +479,7 @@ ScrollControl *ScrollControl::construct()
     return this;
 }
 
-__forceinline void ScrollControl::destroy()
+inline void ScrollControl::destroy()
 {
     set_vftable(this, &vftable);
     let_go_window(focus);
@@ -509,7 +509,7 @@ int ScrollControl::make_scroll_control(unsigned flags, const RECT *rect, Look *l
 }
 
 template <class T>
-__forceinline void clear_slot_called(T *&slot)
+inline void clear_slot_called(T *&slot)
 {
     Window *none = 0;
     if (slot)
@@ -517,7 +517,7 @@ __forceinline void clear_slot_called(T *&slot)
     slot = (T *)none;
 }
 
-__forceinline ScrollControlBar *new_bar()
+inline ScrollControlBar *new_bar()
 {
     ScrollControlBar *bar = (ScrollControlBar *)allocate_cleared(sizeof *bar);
     if (bar) {
@@ -531,8 +531,8 @@ __forceinline ScrollControlBar *new_bar()
 
 // Made for a control, which has the only reference to it: its window's list
 // lets go of it
-__forceinline int ScrollControlBar::make(unsigned flags, RECT rect, Window *window,
-                                         ScrollControl *control, Look *look)
+inline int ScrollControlBar::make(unsigned flags, RECT rect, Window *window,
+                                  ScrollControl *control, Look *look)
 {
     scroll_control = control;
     if (!make_scroll_bar(flags, &rect, window, -1, look))
@@ -543,7 +543,7 @@ __forceinline int ScrollControlBar::make(unsigned flags, RECT rect, Window *wind
 }
 
 // The corner put between two bars
-__forceinline int ScrollCorner::make(RECT rect, Window *control, Look *look)
+inline int ScrollCorner::make(RECT rect, Window *control, Look *look)
 {
     if (!look)
         look = g_looks[12];
@@ -841,7 +841,7 @@ int ListLine::own_state()
 
 // --- lists ----------------------------------------------------------------------
 
-__forceinline ScrollControl *construct_scrolled(ScrollControl *control)
+inline ScrollControl *construct_scrolled(ScrollControl *control)
 {
     construct_control(control);
     control->bar_across = 0;
@@ -919,7 +919,7 @@ unsigned ListControl::own_enable(int enable)
     return was;
 }
 
-__forceinline void ScrollControl::focus_on(Window *child)
+inline void ScrollControl::focus_on(Window *child)
 {
     if (child)
         assign_window(focus, child);
@@ -960,7 +960,7 @@ Window *ListControl::own_child_window(int index)
 }
 
 // The same with the look-up a call too
-__forceinline GameFont *Look::called_font(WORD state)
+inline GameFont *Look::called_font(WORD state)
 {
     HeldReference found;
     found.held = 0;
@@ -978,14 +978,14 @@ __forceinline GameFont *Look::called_font(WORD state)
 // The same with the font's index asked for by a call
 // MFC's DestructElements of plain elements: nothing done to each
 template <class T>
-__forceinline void pass_elements(T *elements, int count)
+inline void pass_elements(T *elements, int count)
 {
     for (; count--; elements++)
         ;
 }
 
 // MFC's InsertAt for the lines' bytes, inline
-__forceinline void insert_at(ScriptByteArray &bytes, int index, BYTE value, int count)
+inline void insert_at(ScriptByteArray &bytes, int index, BYTE value, int count)
 {
     if (index >= bytes.count) {
         bytes.set_size(index + count, -1, 1);
@@ -1000,7 +1000,7 @@ __forceinline void insert_at(ScriptByteArray &bytes, int index, BYTE value, int 
         bytes.elements[index++] = value;
 }
 
-__forceinline void remove_at(ScriptByteArray &bytes, int index)
+inline void remove_at(ScriptByteArray &bytes, int index)
 {
     int move = bytes.count - (index + 1);
     pass_elements(&bytes.elements[index], 1);
@@ -1010,7 +1010,7 @@ __forceinline void remove_at(ScriptByteArray &bytes, int index)
 }
 
 // A new line, with the empty text
-__forceinline ListLine *new_line()
+inline ListLine *new_line()
 {
     ListLine *line = (ListLine *)allocate_cleared(sizeof *line);
     if (line) {
@@ -1025,7 +1025,7 @@ __forceinline ListLine *new_line()
 
 // What it shows, its colour's index and how it's drawn (the list's LIST_MARKS
 // and LIST_RIGHT), and where
-__forceinline void ListLine::show(const RECT *rect, Look *look, const WCHAR *text,
+inline void ListLine::show(const RECT *rect, Look *look, const WCHAR *text,
                                        int hidden, BYTE data, unsigned marks, unsigned right,
                                        int across)
 {
@@ -1036,7 +1036,7 @@ __forceinline void ListLine::show(const RECT *rect, Look *look, const WCHAR *tex
 }
 
 // The array of a list's strings: MFC's InsertAt with a count of one, inline
-__forceinline void insert_at(ListTextArray &texts, int index, WideText &text)
+inline void insert_at(ListTextArray &texts, int index, WideText &text)
 {
     int size = texts.count;
     if (index >= size) {
@@ -1052,7 +1052,7 @@ __forceinline void insert_at(ListTextArray &texts, int index, WideText &text)
 }
 
 // And of the room each of them takes
-__forceinline void insert_at(TextSizeArray &sizes, int index, const SIZE &size)
+inline void insert_at(TextSizeArray &sizes, int index, const SIZE &size)
 {
     int count = sizes.count;
     if (index >= count) {
@@ -1087,7 +1087,7 @@ int ListControl::count_fitting_lines(int *room)
 
 // The bar at its side made when a line doesn't fit, or let go of when they all
 // do: whether either was
-__forceinline int ListControl::bar_changed()
+inline int ListControl::bar_changed()
 {
     int lines = count_fitting_lines(0);
     if (!(control_flags & SCROLL_BAR_UPRIGHT) && !bar_upright && lines < texts.size()) {
@@ -1104,8 +1104,8 @@ __forceinline int ListControl::bar_changed()
 }
 
 // A line of those on the screen as its text is, not selected
-__forceinline void ListControl::show_line(int index, const RECT *client, Look *look,
-                                          BYTE data)
+inline void ListControl::show_line(int index, const RECT *client, Look *look,
+                                   BYTE data)
 {
     shown_lines.at(index)->show(client, look, texts.at(first_line + index).chars(), 0, data,
                                 control_flags & LIST_MARKS, control_flags & LIST_RIGHT,
@@ -1512,7 +1512,7 @@ int ListControl::select_line(int line)
 }
 
 // A line on the screen drawn as selected or not
-__forceinline void ListControl::show_selected(int line, int select)
+inline void ListControl::show_selected(int line, int select)
 {
     if (is_shown(line)) {
         ListLine *shown = shown_lines.elements[line - first_line];
@@ -1541,12 +1541,12 @@ int ListControl::set_line_selected(int line, int select)
 
 // A string held by a local: the game's copy of one
 struct HeldText {
-    __forceinline HeldText(const WideText &text)
+    inline HeldText(const WideText &text)
     {
         buffer = text.buffer;
         ++text.buffer->references;
     }
-    __forceinline ~HeldText()
+    inline ~HeldText()
     {
         if (buffer) {
             int left = buffer->references - 1;
@@ -1616,7 +1616,7 @@ int ListControl::find_beginning(int after, const WCHAR *text)
     return -1;
 }
 
-__forceinline int ListControl::find(int after, const WCHAR *text)
+inline int ListControl::find(int after, const WCHAR *text)
 {
     if (after < -1 || after >= texts.count - 1)
         return -1;
@@ -1817,7 +1817,7 @@ int EditControl::own_pressed_anywhere(int x, int y, int keys)
 }
 
 // A look's font: its first state's, or 0, that state held by found
-__forceinline GameFont *Look::font(HeldReference &found)
+inline GameFont *Look::font(HeldReference &found)
 {
     found.held = 0;
     states.find(0, found);
@@ -1833,7 +1833,7 @@ __forceinline GameFont *Look::font(HeldReference &found)
 }
 
 // The same with the state let go by a call
-__forceinline GameFont *Look::font_called(HeldReference &found)
+inline GameFont *Look::font_called(HeldReference &found)
 {
     found.held = 0;
     states.find(0, found);
@@ -1864,7 +1864,7 @@ GameFont *Look::state_font(WORD state)
 }
 
 // The same inline, the state let go by the call that's inline elsewhere
-__forceinline GameFont *Look::called_font_freed(WORD state)
+inline GameFont *Look::called_font_freed(WORD state)
 {
     HeldReference found;
     found.held = 0;
@@ -1885,7 +1885,7 @@ __forceinline GameFont *Look::called_font_freed(WORD state)
 // characters it makes in the second and third bytes. The window is told
 // first, and can refuse it
 // The caret in the line above, as far from its start, or at its end
-static __forceinline void line_up(EditControl *edit, int &previous)
+static inline void line_up(EditControl *edit, int &previous)
 {
     int i = 0;
     if (edit->caret > 0) {
@@ -1907,7 +1907,7 @@ static __forceinline void line_up(EditControl *edit, int &previous)
 }
 
 // The same in the line below
-static __forceinline void line_down(EditControl *edit, int &previous)
+static inline void line_down(EditControl *edit, int &previous)
 {
     int i = 0;
     if (edit->caret >= 0) {
@@ -1931,7 +1931,7 @@ static __forceinline void line_down(EditControl *edit, int &previous)
 }
 
 // The caret at the start of its line
-static __forceinline void line_start(EditControl *edit)
+static inline void line_start(EditControl *edit)
 {
     if (edit->caret > 0) {
         int line = 0;
@@ -1944,7 +1944,7 @@ static __forceinline void line_start(EditControl *edit)
 }
 
 // The caret at the end of its line
-static __forceinline void line_end(EditControl *edit)
+static inline void line_end(EditControl *edit)
 {
     if (edit->caret >= 0) {
         for (int i = edit->caret; i < (int)edit->text.buffer->length + 1; i++) {
@@ -1958,7 +1958,7 @@ static __forceinline void line_end(EditControl *edit)
 }
 
 // The caret moved: with Shift down what is selected goes along with it, else nothing is
-static __forceinline void select_to_caret(EditControl *edit, int keys, int caret)
+static inline void select_to_caret(EditControl *edit, int keys, int caret)
 {
     if (keys & MK_SHIFT) {
         if (edit->selection_start > edit->selection_end) {
@@ -1990,7 +1990,7 @@ static __forceinline void select_to_caret(EditControl *edit, int keys, int caret
 }
 
 // The character after the caret deleted
-static __forceinline void delete_after(EditControl *edit, WideText &text)
+static inline void delete_after(EditControl *edit, WideText &text)
 {
     WideText part;
     text.ref(edit->text.right(&part, edit->text.buffer->length - edit->caret - 1));
@@ -2002,7 +2002,7 @@ static __forceinline void delete_after(EditControl *edit, WideText &text)
 }
 
 // And the one before it
-static __forceinline void delete_before(EditControl *edit, WideText &text)
+static inline void delete_before(EditControl *edit, WideText &text)
 {
     WideText part;
     edit->caret--;
@@ -2408,7 +2408,7 @@ ComboBox *ComboBox::own_deleting_destructor(unsigned flags)
 }
 
 // A new text, list or button of a combo box
-__forceinline ComboText *new_box_text()
+inline ComboText *new_box_text()
 {
     ComboText *text = (ComboText *)allocate_cleared(sizeof *text);
     if (text) {
@@ -2419,7 +2419,7 @@ __forceinline ComboText *new_box_text()
     return 0;
 }
 
-__forceinline ComboList *new_box_list()
+inline ComboList *new_box_list()
 {
     ComboList *list = (ComboList *)allocate_cleared(sizeof *list);
     if (list) {
@@ -2430,7 +2430,7 @@ __forceinline ComboList *new_box_list()
     return 0;
 }
 
-__forceinline ComboButton *new_box_button()
+inline ComboButton *new_box_button()
 {
     ComboButton *button = (ComboButton *)allocate_cleared(sizeof *button);
     if (button) {
@@ -2443,8 +2443,8 @@ __forceinline ComboButton *new_box_button()
 
 // They're made in pixels, shown, and held by the box alone: the window lets
 // go of them
-__forceinline int ComboButton::make(const RECT *rect, Window *window, ComboBox *box,
-                                    int disabled, Look *look)
+inline int ComboButton::make(const RECT *rect, Window *window, ComboBox *box,
+                             int disabled, Look *look)
 {
     combo_box = box;
     if (!look)
@@ -2456,8 +2456,8 @@ __forceinline int ComboButton::make(const RECT *rect, Window *window, ComboBox *
     return 1;
 }
 
-__forceinline int ComboText::make(const RECT *rect, Window *window, ComboBox *box,
-                                  unsigned style, int disabled, int takes_marks, Look *look)
+inline int ComboText::make(const RECT *rect, Window *window, ComboBox *box,
+                           unsigned style, int disabled, int takes_marks, Look *look)
 {
     combo_box = box;
     if (!look)
@@ -2730,7 +2730,7 @@ int ComboBox::own_set_shown_text(const WCHAR *text)
 }
 
 // A line's text
-__forceinline const WCHAR *ListControl::text(int line)
+inline const WCHAR *ListControl::text(int line)
 {
     WideText::Buffer *held = texts.elements[line].buffer;
     held->references++;
@@ -2996,7 +2996,7 @@ TabLabel *TabLabel::own_deleting_destructor(unsigned flags)
 
 // --- windows in windows ------------------------------------------------------------------
 
-__forceinline void InnerDialog::construct()
+inline void InnerDialog::construct()
 {
     Dialog::construct();
     outer_window = 0;
@@ -3296,14 +3296,14 @@ void ComboButton::own_tell_parent(int message, int param)
 
 // The same with the elements let go inline
 template <class Window>
-__forceinline void let_go_windows(Window **element, int count)
+inline void let_go_windows(Window **element, int count)
 {
     for (; count; count--, element++)
         let_go_window(*element);
 }
 
 template <class A>
-__forceinline void destroy_windows_inline(A *array)
+inline void destroy_windows_inline(A *array)
 {
     set_vftable(array, &A::vftable);
     if (array->elements) {

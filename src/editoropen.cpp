@@ -17,7 +17,7 @@ extern "C" UnitCommand *g_open_map_command;  // the command the dialog gives as 
 extern "C" BYTE g_map_lists_made;           // which of the two lists are constructed, by bit
 extern "C" void end_map_titles();
 extern "C" void end_map_files();
-extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
+extern "C" int read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
 
 enum {
     BUTTON_OPEN = 1,
@@ -35,7 +35,7 @@ enum { NO_MAPS, NO_OTHER_MAPS, MAPS_LISTED };
 
 const int NAME_LENGTH = 0x40;               // a command's name of a map
 
-static __forceinline void construct_lists()
+static inline void construct_lists()
 {
     if (!(g_map_lists_made & 1)) {
         g_map_lists_made |= 1;
@@ -49,7 +49,7 @@ static __forceinline void construct_lists()
     }
 }
 
-static __forceinline void destruct_header(FullMissionHeader &header)
+static inline void destruct_header(FullMissionHeader &header)
 {
     header.tile_set_file.destroy();
     header.land_name.destroy();
@@ -57,14 +57,14 @@ static __forceinline void destruct_header(FullMissionHeader &header)
 }
 
 // What a file is called without its path and its extension, in the text's place
-static __forceinline void cut_name(ByteText &path, int start)
+static inline void cut_name(ByteText &path, int start)
 {
     ByteText name;
     path.ref(path.middle(&name, start, path.find('.', -1) - start));
     name.release();
 }
 
-static __forceinline int is_listed(const char *file)
+static inline int is_listed(const char *file)
 {
     int i;
     for (i = 0; i < g_map_files.count; i++)
@@ -75,8 +75,8 @@ static __forceinline int is_listed(const char *file)
 
 // A map listed by its file, if its header can be read: its title, and what
 // the file is called
-static __forceinline void list_map(ByteText &path, int start, FullMissionHeader &header,
-                                   ByteText &key, WideText &title)
+static inline void list_map(ByteText &path, int start, FullMissionHeader &header,
+                            ByteText &key, WideText &title)
 {
     GUID id = *id_in_index(path.buffer->text);
     if (!read_map_header(&id, &header, 0))
@@ -91,7 +91,7 @@ static __forceinline void list_map(ByteText &path, int start, FullMissionHeader 
     g_map_files.add(path.buffer->text);
 }
 
-static __forceinline void read_pattern(int resource, ByteText &pattern)
+static inline void read_pattern(int resource, ByteText &pattern)
 {
     char text[256];
     unsigned length = LoadStringA(g_instance, resource, text, 255);
@@ -100,8 +100,8 @@ static __forceinline void read_pattern(int resource, ByteText &pattern)
 
 // Both lists made: every map there is, but those whose names begin with ! only
 // if the console's variable asks for them. Whether there's any
-static __forceinline int list_maps(ByteText &path, ByteText &pattern, WideText &title,
-                                   FullMissionHeader &header, ByteText &key, ByteText &other_key)
+static inline int list_maps(ByteText &path, ByteText &pattern, WideText &title,
+                            FullMissionHeader &header, ByteText &key, ByteText &other_key)
 {
     read_pattern(PATTERN_MAPS, pattern);
     int start = pattern.find('\\', -1) + 1;
@@ -129,36 +129,36 @@ static __forceinline int list_maps(ByteText &path, ByteText &pattern, WideText &
     return MAPS_LISTED;
 }
 
-static __forceinline void convert(ByteText &to, const WideText &from)
+static inline void convert(ByteText &to, const WideText &from)
 {
     ByteText bytes;
     to.ref(from.to_bytes(&bytes));
     bytes.release();
 }
 
-static __forceinline void convert(WideText &to, const ByteText &from)
+static inline void convert(WideText &to, const ByteText &from)
 {
     WideText wide;
     to.ref(from.to_wide(&wide));
     wide.release();
 }
 
-static __forceinline void show_texts(ListControl *list, ByteTextArray *texts)
+static inline void show_texts(ListControl *list, ByteTextArray *texts)
 {
     list->add_byte_lines((FileNameArray *)texts);
 }
 
-static __forceinline void show_texts(ListControl *list, WideTextArray *texts)
+static inline void show_texts(ListControl *list, WideTextArray *texts)
 {
     list->add_lines((ListTextArray *)texts);
 }
 
-static __forceinline int is_before(const ByteText &first, const ByteText &second)
+static inline int is_before(const ByteText &first, const ByteText &second)
 {
     return strcmp(first.buffer->text, second.buffer->text) < 0;
 }
 
-static __forceinline int is_before(const WideText &first, const WideText &second)
+static inline int is_before(const WideText &first, const WideText &second)
 {
     return wcscmp(first.buffer->text, second.buffer->text) < 0;
 }
@@ -166,7 +166,7 @@ static __forceinline int is_before(const WideText &first, const WideText &second
 // Two lines of the list exchanged: in the texts it's sorted by, and in the
 // others, held as the first kind meanwhile
 template <class TEXTS, class OTHERS, class TEXT>
-static __forceinline void exchange(TEXTS &texts, OTHERS &others, TEXT &held, int one, int other)
+static inline void exchange(TEXTS &texts, OTHERS &others, TEXT &held, int one, int other)
 {
     held.ref(&texts.elements[one]);
     texts.elements[one].ref(&texts.elements[other]);
@@ -179,8 +179,8 @@ static __forceinline void exchange(TEXTS &texts, OTHERS &others, TEXT &held, int
 // The maps sorted by one of the two arrays, which the list then shows; the
 // one selected stays so
 template <class TEXTS, class OTHERS, class TEXT>
-static __forceinline void sort_maps(ListControl *list, TEXTS &texts, OTHERS &others, TEXT &least,
-                                    TEXT &other)
+static inline void sort_maps(ListControl *list, TEXTS &texts, OTHERS &others, TEXT &least,
+                             TEXT &other)
 {
     least.init();
     other.init();
@@ -213,7 +213,7 @@ static __forceinline void sort_maps(ListControl *list, TEXTS &texts, OTHERS &oth
 
 // The map chosen opened at the next tick, the dialog and the window beside the
 // panel closed
-static __forceinline void open_chosen(Dialog *dialog)
+static inline void open_chosen(Dialog *dialog)
 {
     char *name = (char *)allocate_cleared(NAME_LENGTH);
     int line = ((ListControl *)dialog->control(LIST_MAPS))->selection();
@@ -230,7 +230,7 @@ static __forceinline void open_chosen(Dialog *dialog)
     }
 }
 
-extern "C" int __stdcall open_map_dialog(Dialog *dialog, unsigned message, int id, int param)
+extern "C" int open_map_dialog(Dialog *dialog, unsigned message, int id, int param)
 {
     construct_lists();
     ByteText path, key, pattern, other_key;

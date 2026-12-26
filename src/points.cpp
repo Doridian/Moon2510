@@ -5,7 +5,7 @@
 #include "points.h"
 
 // MFC's Add
-static __forceinline void add(PositionArray *list, WORD x, WORD y)
+static inline void add(PositionArray *list, WORD x, WORD y)
 {
     int index = list->count;
     list->set_size_called(index + 1, -1, 1);
@@ -16,7 +16,7 @@ static __forceinline void add(PositionArray *list, WORD x, WORD y)
 }
 
 // A tile on from another, along the way's longer side or its shorter one
-static __forceinline void on(WORD &at, int step)
+static inline void on(WORD &at, int step)
 {
     if (step > 0)
         at++;
@@ -26,8 +26,8 @@ static __forceinline void on(WORD &at, int step)
 
 // From one tile to another in steps of about half a tile, each tile once and
 // no two that touch at a corner alone. For a width of 2, one more beside each
-extern "C" void __stdcall line_tiles(PositionArgument from, PositionArgument to, int width,
-                                     PositionArray *list)
+extern "C" void line_tiles(PositionArgument from, PositionArgument to, int width,
+                           PositionArray *list)
 {
     int first = 1;
     if (list->count > 0)

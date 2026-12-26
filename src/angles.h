@@ -11,24 +11,24 @@
 extern "C" const int g_arc_tangents[257];
 
 // The nearest whole number, by the FPU
-static __forceinline void nearest(float value, int *at)
+static inline void nearest(float value, int *at)
 {
     *at = moon_fistp(value);
 }
 
 // A part of a distance, by a direction's sine or cosine, the nearest whole
-static __forceinline void part_of(float part, int distance, int *at)
+static inline void part_of(float part, int distance, int *at)
 {
     nearest(part * distance, at);
 }
 
-static __forceinline int magnitude(int value)
+static inline int magnitude(int value)
 {
     return value < 0 ? -value : value;
 }
 
 // About how long a way is: the longer of its two and half the other
-static __forceinline int length_of(int x, int y)
+static inline int length_of(int x, int y)
 {
     if (x < y)
         return x / 2 + y;
@@ -36,7 +36,7 @@ static __forceinline int length_of(int x, int y)
 }
 
 // And of three: the longest, half the next and a quarter of the last
-static __forceinline int length_of(int x, int y, int z)
+static inline int length_of(int x, int y, int z)
 {
     if (x > z) {
         if (x > y) {
@@ -55,7 +55,7 @@ static __forceinline int length_of(int x, int y, int z)
 }
 
 // The angle of a way: 0 up, 0x40 right
-static __forceinline int angle_of(int x, int y)
+static inline int angle_of(int x, int y)
 {
     if (!y)
         return x < 0 ? 0xc0 : 0x40;
@@ -112,7 +112,7 @@ static inline int angle_to(int from_x, int from_y, int to_x, int to_y)
 }
 
 // The angle up a slope: how much higher, and how far
-static __forceinline int slope_of(int up, int far_off)
+static inline int slope_of(int up, int far_off)
 {
     if (!up)
         return 0;

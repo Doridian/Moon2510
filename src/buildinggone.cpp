@@ -20,7 +20,7 @@ static CountedObject *const g_null_object_building = 0;
 extern "C" int g_random_state;          // a random number's seed
 
 // Random's step: 0 to 0x7fff
-static __forceinline int next_random()
+static inline int next_random()
 {
     g_random_state = g_random_state * 0x343fd + 0x269ec3;
     return (g_random_state >> 16) & 0x7fff;
@@ -65,13 +65,13 @@ void Building::own_release_all()
 }
 
 // Whether an object's player's part is of the level
-static __forceinline int is_of(CountedObject *object, Level *level)
+static inline int is_of(CountedObject *object, Level *level)
 {
     return object && ((CActive *)object)->player_part()->get_level() == level;
 }
 
 // MFC's RemoveAt, the element let go of out of line
-static __forceinline void drop_at(ObjectWithOrdersArray &waiting, int index)
+static inline void drop_at(ObjectWithOrdersArray &waiting, int index)
 {
     int move = waiting.count - (index + 1);
     ObjectWithOrders *gone = &waiting.elements[index];
@@ -84,7 +84,7 @@ static __forceinline void drop_at(ObjectWithOrdersArray &waiting, int index)
 }
 
 // And inline
-static __forceinline void remove_at(ObjectWithOrdersArray &waiting, int index)
+static inline void remove_at(ObjectWithOrdersArray &waiting, int index)
 {
     int move = waiting.count - (index + 1);
     ObjectWithOrders *gone = &waiting.elements[index];
@@ -159,7 +159,7 @@ void Building::own_leave_level(Level *level)
 
 // The one it goes with forgotten, and it goes too: with the flags of the one
 // that's destroyed as if hit, and at once if that isn't enough
-__forceinline void Building::go_with(int flags)
+inline void Building::go_with(int flags)
 {
     clear(linked_building, g_null_object_building);
     if (this->flags & 4) {
@@ -173,7 +173,7 @@ __forceinline void Building::go_with(int flags)
 }
 
 // The same of a building and of the one it goes with
-__forceinline void Building::both_go(Building *next)
+inline void Building::both_go(Building *next)
 {
     Held<Building> last(next->linked_building);
     next->go_with(building_flags);
@@ -261,18 +261,18 @@ void Building::own_be_destroyed()
 // --- its tick --------------------------------------------------------------------
 
 // The height of the ground at a position
-static __forceinline int ground_height(const Position &position)
+static inline int ground_height(const Position &position)
 {
     return (position.z & 0xe000)
            + (position.layer() ? 0x800 : g_ground_height[position.tile_y()][position.tile_x()]);
 }
 
 // Whether it's in the middle of its tile
-static __forceinline int is_centred(const Position &position)
+static inline int is_centred(const Position &position)
 {
     return !(position.x & 0x7f) && !(position.y & 0x7f);
 }
-static __forceinline void centre(Position &position)
+static inline void centre(Position &position)
 {
     position.x = (position.x & 0xff00) + 0x80;
     position.y = (position.y & 0xff00) + 0x80;

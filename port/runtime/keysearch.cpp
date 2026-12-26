@@ -29,11 +29,11 @@ extern "C" Options *g_options;              // the options the window has
 extern "C" int g_waiting_for_key;           // a line's key is waited for,
 extern "C" int g_key_command_place;         // for this command
 extern "C" BYTE g_window_key;               // the key pressed or released
-extern "C" const char *__stdcall key_name(int code);
-extern "C" int __stdcall is_key_without_command(int code);
-extern "C" void __stdcall fill_key_lists(Dialog *window, Options *options);
-extern "C" void __stdcall assign_pressed_key(Dialog *window, Options *options, int key);
-extern "C" void __stdcall format_command_keys(int place, int key, int shift, WideText *out, int named);
+extern "C" const char *key_name(int code);
+extern "C" int is_key_without_command(int code);
+extern "C" void fill_key_lists(Dialog *window, Options *options);
+extern "C" void assign_pressed_key(Dialog *window, Options *options, int key);
+extern "C" void format_command_keys(int place, int key, int shift, WideText *out, int named);
 
 typedef std::vector<WCHAR> Letters;
 

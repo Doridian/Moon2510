@@ -73,8 +73,8 @@ public:
 
     UnitCommandArray *construct();      // the constructors, each calling the one below it
     UnitCommandArray *construct_sorted_by_type();
-    UnitCommandArray *construct_sorted(int (__stdcall *less)(const CommandType *a,
-                                                             const CommandType *b));
+    UnitCommandArray *construct_sorted(int (*less)(const CommandType *a,
+                                                   const CommandType *b));
     UnitCommandArray *construct_typed();
     UnitCommandArray *construct_empty();
     UnitCommandArray *construct_root();
@@ -103,7 +103,7 @@ public:
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
-    int (__stdcall *is_before)(const CommandType *a, const CommandType *b);     // whether a
+    int (*is_before)(const CommandType *a, const CommandType *b);               // whether a
                                         // is before b
 };
 
@@ -131,7 +131,7 @@ public:
     UnitCommand **at_called(int index);         // an element
 
     // The constructor and the destructor, inline
-    __forceinline void construct()
+    inline void construct()
     {
         elements = 0;
         grow_by = 0;
@@ -139,7 +139,7 @@ public:
         count = 0;
         set_vftable(this, &vftable);
     }
-    __forceinline void destruct()
+    inline void destruct()
     {
         set_vftable(this, &CommandArrayBase::vftable);
         if (elements) {
@@ -149,14 +149,14 @@ public:
         }
         set_vftable(this, &ArrayRoot::vftable);
     }
-    static __forceinline void destruct_elements(UnitCommand **elements, int count)
+    static inline void destruct_elements(UnitCommand **elements, int count)
     {
         for (; count; count--, elements++)
             ((ArrayElement *)elements)->deleting_destructor(0);
     }
 
     // MFC's RemoveAll and RemoveAt, inline
-    __forceinline void remove_all()
+    inline void remove_all()
     {
         if (elements) {
             let_go(elements, count);
@@ -165,7 +165,7 @@ public:
         }
         count = room = 0;
     }
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         let_go(&elements[index], 1);
@@ -173,7 +173,7 @@ public:
             memcpy(&elements[index], &elements[index + 1], move * sizeof *elements);
         count--;
     }
-    static __forceinline void let_go(UnitCommand **elements, int count)
+    static inline void let_go(UnitCommand **elements, int count)
     {
         for (; count; count--, elements++)
             if (*elements)
@@ -208,8 +208,8 @@ inline void hold(T *&slot, T *object)
     release(old);
 }
 
-// A block from the commands' pool (allocate_command; __stdcall, ret 4)
-extern "C" void *__stdcall allocate_command(unsigned size);
+// A block from the commands' pool (allocate_command)
+extern "C" void *allocate_command(unsigned size);
 
 // A new command of the type, as the game makes one inline
 inline UnitCommand *make_command(int type)
@@ -236,14 +236,14 @@ struct MenuCommand {
 
     void destruct();                    // the destructor
     MenuCommand *assign(const MenuCommand *other);              // its operator =
-    __forceinline MenuCommand()         // its texts empty, the rest not set
+    inline MenuCommand()                // its texts empty, the rest not set
     {
         command_name.init();
         second_name.init();
         description.init();
     }
-    __forceinline MenuCommand(int command, const char *name, const char *description,
-                              int parameter)
+    inline MenuCommand(int command, const char *name, const char *description,
+                       int parameter)
     {
         command_name.init();
         second_name.init();
@@ -260,8 +260,8 @@ struct MenuCommand {
             look_up_text(&this->description, description);
     }
     // One by its texts, construct_with's code inline
-    __forceinline MenuCommand(int command, int parameter, int key, const WCHAR *name,
-                              const WCHAR *second, const WCHAR *description, int c, int d)
+    inline MenuCommand(int command, int parameter, int key, const WCHAR *name,
+                       const WCHAR *second, const WCHAR *description, int c, int d)
     {
         command_name.init();
         second_name.init();
@@ -273,8 +273,8 @@ struct MenuCommand {
                                 const WCHAR *second, const WCHAR *description, int hidden,
                                   int by_key);
     // The same inline
-    __forceinline MenuCommand *set(int command, int parameter, int key, const WCHAR *name,
-                                   const WCHAR *second, const WCHAR *description, int c, int d)
+    inline MenuCommand *set(int command, int parameter, int key, const WCHAR *name,
+                            const WCHAR *second, const WCHAR *description, int c, int d)
     {
         command_type = command;
         if (second)
@@ -295,7 +295,7 @@ struct MenuCommand {
         return this;
     }
     MenuCommand *deleting_destructor(unsigned flags);  // the deleting destructor
-    __forceinline ~MenuCommand()
+    inline ~MenuCommand()
     {
         description.destroy();
         second_name.destroy();

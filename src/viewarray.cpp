@@ -13,7 +13,7 @@ struct ViewSlot : public DrawnView {
         clear(room);
     }
 
-    __forceinline static void clear(RECT &place)
+    inline static void clear(RECT &place)
     {
         place.left = 0;
         place.top = 0;
@@ -22,7 +22,7 @@ struct ViewSlot : public DrawnView {
     }
 };
 
-__forceinline void construct_elements(DrawnView *elements, int count)
+inline void construct_elements(DrawnView *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof(DrawnView));
     for (; count; count--, elements++)
@@ -30,7 +30,7 @@ __forceinline void construct_elements(DrawnView *elements, int count)
 }
 
 // (nothing to let go of)
-__forceinline void destruct_elements(DrawnView *, int) {}
+inline void destruct_elements(DrawnView *, int) {}
 
 void DrawnViewArray::set_size(int size, int grow, int release)
 {

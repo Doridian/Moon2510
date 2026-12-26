@@ -59,23 +59,23 @@ extern "C" const char g_every_file_pattern[];  // every file of a directory
 extern "C" const char g_parent_directory_name[];  // the two that aren't
 extern "C" const char g_this_directory_name[];
 
-extern "C" void __stdcall write_options(Stream *stream);            // the settings written,
-extern "C" void __stdcall read_player_options(Stream *stream);      // and read
-extern "C" __int64 __cdecl find_file_stamp(int kind, const char *directory, const char *name);
+extern "C" void write_options(Stream *stream);                      // the settings written,
+extern "C" void read_player_options(Stream *stream);                // and read
+extern "C" __int64 find_file_stamp(int kind, const char *directory, const char *name);
 
-extern "C" ByteText *__stdcall find_profile_file(ByteText *out, const WCHAR *name, int kind);
-extern "C" int __stdcall list_players(ListControl *list, int kind);
-extern "C" int __stdcall load_profile(const WCHAR *name, int kind);
-extern "C" int __stdcall create_profile(const WCHAR *name, int kind);
-extern "C" int __stdcall delete_player_directory(const char *file);
+extern "C" ByteText *find_profile_file(ByteText *out, const WCHAR *name, int kind);
+extern "C" int list_players(ListControl *list, int kind);
+extern "C" int load_profile(const WCHAR *name, int kind);
+extern "C" int create_profile(const WCHAR *name, int kind);
+extern "C" int delete_player_directory(const char *file);
 extern "C" int write_player_file();
 
 // A string that lets go of itself, for the ones a function returns
 struct Text : public ByteText {
-    __forceinline ~Text() { destroy(); }
+    inline ~Text() { destroy(); }
 };
 
-static __forceinline Text *text(ByteText *string)
+static inline Text *text(ByteText *string)
 {
     return (Text *)string;
 }
@@ -83,20 +83,20 @@ static __forceinline Text *text(ByteText *string)
 // --- the statics -------------------------------------------------------------------
 
 #define STATIC_STRING(string, gone, bit, make, destroy_it)                      \
-    extern "C" void __cdecl destroy_it()                                        \
+    extern "C" void destroy_it()                                                \
     {                                                                           \
         if (!(gone & bit)) {                                                    \
             gone |= bit;                                                        \
             string.destroy();                                                   \
         }                                                                       \
     }                                                                           \
-    extern "C" void __cdecl make()                                              \
+    extern "C" void make()                                                      \
     {                                                                           \
         string.init();                                                          \
         register_exit(destroy_it);                                              \
     }
 
-extern "C" int __cdecl register_exit(void (__cdecl *function)());   // the CRT's atexit
+extern "C" int register_exit(void (*function)());                   // the CRT's atexit
 
 STATIC_STRING(g_player_name, g_ended_profile_statics, 1, make_default_computer_name,
               destruct_default_computer_name)
@@ -108,8 +108,8 @@ STATIC_STRING(g_player_name_bytes, g_ended_profile_statics, 8, make_player_name_
 STATIC_STRING(g_player_saved_text, g_ended_profile_statics, 0x10, make_player_saved_text,
               destruct_player_saved_text)
 
-static __forceinline void destroy_strings(void *array, const Vftable *table,
-                                          ByteText *&elements, int count)
+static inline void destroy_strings(void *array, const Vftable *table,
+                                   ByteText *&elements, int count)
 {
     set_vftable(array, table);
     if (elements) {
@@ -121,14 +121,14 @@ static __forceinline void destroy_strings(void *array, const Vftable *table,
 }
 
 #define STATIC_LIST(list, gone, bit, make, destroy_it)                          \
-    extern "C" void __cdecl destroy_it()                                        \
+    extern "C" void destroy_it()                                                \
     {                                                                           \
         if (!(gone & bit)) {                                                    \
             gone |= bit;                                                        \
             destroy_strings(&list, &ByteTextList::vftable, list.elements, list.count);    \
         }                                                                       \
     }                                                                           \
-    extern "C" void __cdecl make()                                              \
+    extern "C" void make()                                                      \
     {                                                                           \
         list.construct_called();                                                \
         register_exit(destroy_it);                                              \
@@ -140,7 +140,7 @@ STATIC_LIST(g_recent_saves, g_ended_profile_statics_2, 1, make_recent_saves, des
 STATIC_STRING(g_skirmish_saved_text, g_ended_profile_statics_2, 2, make_skirmish_saved_text,
               destruct_skirmish_saved_text)
 
-extern "C" void __cdecl destruct_race_production_records()
+extern "C" void destruct_race_production_records()
 {
     if (!(g_ended_profile_statics_2 & 4)) {
         g_ended_profile_statics_2 |= 4;
@@ -160,7 +160,7 @@ extern "C" void __cdecl destruct_race_production_records()
     }
 }
 
-extern "C" void __cdecl make_race_production_records()
+extern "C" void make_race_production_records()
 {
     for (int i = 0; i < 3; i++) {
         g_race_production_records[i].elements = 0;
@@ -172,7 +172,7 @@ extern "C" void __cdecl make_race_production_records()
     register_exit(destruct_race_production_records);
 }
 
-extern "C" void __cdecl destruct_film_names()
+extern "C" void destruct_film_names()
 {
     if (!(g_film_names_gone & 1)) {
         g_film_names_gone |= 1;
@@ -181,7 +181,7 @@ extern "C" void __cdecl destruct_film_names()
     }
 }
 
-extern "C" void __cdecl make_film_names()
+extern "C" void make_film_names()
 {
     g_film_names.elements = 0;
     g_film_names.grow_by = 0;
@@ -201,23 +201,23 @@ enum {
 
 // The kind of the players a page is for: the race's of the one shown, or 4
 // for the skirmish
-static __forceinline int kind_of(int race)
+static inline int kind_of(int race)
 {
     return race == 4 ? KIND_SKIRMISH : race;
 }
 
 // The page that follows for it
-static __forceinline int page_of(int race)
+static inline int page_of(int race)
 {
     return race == 3 ? 4 : (race == 4) + 2;
 }
 
-static __forceinline ListControl *players_of(Dialog *window)
+static inline ListControl *players_of(Dialog *window)
 {
     return (ListControl *)window->control(CONTROL_PLAYERS);
 }
 
-static __forceinline void read_chosen(Dialog *window, WideText &name)
+static inline void read_chosen(Dialog *window, WideText &name)
 {
     int line = players_of(window)->selection();
     players_of(window)->line_text(line, &name);
@@ -232,7 +232,7 @@ static __forceinline void read_chosen(Dialog *window, WideText &name)
     }
 
 // The dialog that asks for a player's name: one of those there chosen or deleted, or a new one
-extern "C" int __stdcall choose_player_message(Dialog *window, unsigned message, int id, int param)
+extern "C" int choose_player_message(Dialog *window, unsigned message, int id, int param)
 {
     WideText name;
     name.init();
@@ -336,7 +336,7 @@ extern "C" int __stdcall choose_player_message(Dialog *window, unsigned message,
 // --- the files ---------------------------------------------------------------------
 
 // A string resource, for a new string
-static __forceinline void load(ByteText &string, unsigned id)
+static inline void load(ByteText &string, unsigned id)
 {
     char text[256];
     unsigned length = LoadStringA(g_instance, id, text, 255);
@@ -345,7 +345,7 @@ static __forceinline void load(ByteText &string, unsigned id)
 
 // The players of a kind added to a list, by the files there are: 0 if there
 // are none
-extern "C" int __stdcall list_players(ListControl *list, int kind)
+extern "C" int list_players(ListControl *list, int kind)
 {
     ByteText file;
     file.init();
@@ -383,7 +383,7 @@ extern "C" int __stdcall list_players(ListControl *list, int kind)
 }
 
 // A player's file, or the empty text
-extern "C" ByteText *__stdcall find_profile_file(ByteText *out, const WCHAR *name, int kind)
+extern "C" ByteText *find_profile_file(ByteText *out, const WCHAR *name, int kind)
 {
     ByteText file;
     file.init();
@@ -425,7 +425,7 @@ extern "C" ByteText *__stdcall find_profile_file(ByteText *out, const WCHAR *nam
 }
 
 // A string resource formatted
-extern "C" void __cdecl format_resource(ByteText *out, unsigned id, ...)
+extern "C" void format_resource(ByteText *out, unsigned id, ...)
 {
     TAKE_ARGUMENTS(id)
     char text[256];
@@ -438,7 +438,7 @@ extern "C" void __cdecl format_resource(ByteText *out, unsigned id, ...)
 }
 
 // A character a file's name can't have
-static __forceinline int is_forbidden(ByteText &string, int i)
+static inline int is_forbidden(ByteText &string, int i)
 {
     return string.own_char(i) == '\\' || string.own_char(i) == '/' || string.own_char(i) == ':' ||
         string.own_char(i) == '*' || string.own_char(i) == '?' || string.own_char(i) == '"' ||
@@ -447,7 +447,7 @@ static __forceinline int is_forbidden(ByteText &string, int i)
 
 // A new player's file: the name as far as it can be one, the kind's
 // extension, and a number if there's such a file already
-extern "C" ByteText *__stdcall new_player_file_name(ByteText *out, const WCHAR *name, int kind)
+extern "C" ByteText *new_player_file_name(ByteText *out, const WCHAR *name, int kind)
 {
     ByteText path;
     path.init();
@@ -522,32 +522,32 @@ done:
     return out;
 }
 
-static __forceinline void check(Stream *stream, int done)
+static inline void check(Stream *stream, int done)
 {
     if (!done)
         stream->status = 2;
 }
 
 // The arrays, by their vtables
-static __forceinline void write(Stream *stream, ByteTextArrayInUse *list)
+static inline void write(Stream *stream, ByteTextArrayInUse *list)
 {
     check(stream, list->write(stream));
 }
-static __forceinline void load(Stream *stream, ByteTextArrayInUse *list)
+static inline void load(Stream *stream, ByteTextArrayInUse *list)
 {
     check(stream, list->read(stream));
 }
-static __forceinline void load(Stream *stream, ByteTextArray *list)
+static inline void load(Stream *stream, ByteTextArray *list)
 {
     check(stream, list->read(stream));
 }
-static __forceinline void write(Stream *stream, ByteTextArray *list)
+static inline void write(Stream *stream, ByteTextArray *list)
 {
     check(stream, list->write(stream));
 }
 
 // A text nobody has set yet
-static __forceinline void write_empty(Stream *stream)
+static inline void write_empty(Stream *stream)
 {
     ByteText empty;
     empty.init();
@@ -555,7 +555,7 @@ static __forceinline void write_empty(Stream *stream)
     empty.release();
 }
 
-static __forceinline void remove_all(ByteTextArrayInUse &list)
+static inline void remove_all(ByteTextArrayInUse &list)
 {
     if (list.count > 0) {
         destruct_strings(list.elements, list.count);
@@ -564,7 +564,7 @@ static __forceinline void remove_all(ByteTextArrayInUse &list)
 }
 
 // MFC's Add, of a string
-static __forceinline void add(ByteTextArrayInUse &list, const ByteText &string)
+static inline void add(ByteTextArrayInUse &list, const ByteText &string)
 {
     int index = list.count;
     if (index >= list.count)
@@ -574,7 +574,7 @@ static __forceinline void add(ByteTextArrayInUse &list, const ByteText &string)
 
 // A new player's file written, with what a game starts with: 1, or 0 if
 // there's one of the name, or it can't be
-extern "C" int __stdcall create_profile(const WCHAR *name, int kind)
+extern "C" int create_profile(const WCHAR *name, int kind)
 {
     ByteText pattern;
     load(pattern, 0x1b01);
@@ -652,7 +652,7 @@ extern "C" int __stdcall create_profile(const WCHAR *name, int kind)
 }
 
 // A player's file read, who then is the one playing: 1, or 0
-extern "C" int __stdcall load_profile(const WCHAR *name, int kind)
+extern "C" int load_profile(const WCHAR *name, int kind)
 {
     ByteText file;
     int empty;
@@ -734,7 +734,7 @@ extern "C" int __stdcall load_profile(const WCHAR *name, int kind)
 }
 
 // The index's data directory, given by value
-static __forceinline ByteText *data_directory(ByteText *out)
+static inline ByteText *data_directory(ByteText *out)
 {
     out->buffer = g_data_directory.buffer;
     out->buffer->references++;
@@ -742,7 +742,7 @@ static __forceinline ByteText *data_directory(ByteText *out)
 }
 
 // A player's directory deleted, with all that's in it: 0 if there's none
-extern "C" int __stdcall delete_player_directory(const char *file)
+extern "C" int delete_player_directory(const char *file)
 {
     ByteText directory;
     {
@@ -853,7 +853,7 @@ extern "C" int write_player_file()
 
 // A text put first in a list, and the last of the others that isn't the same
 // taken out: whether there was one
-static __forceinline int put_first(ByteTextArray &list, const char *text)
+static inline int put_first(ByteTextArray &list, const char *text)
 {
     list.insert_at(0, text, 1);
     int i;
@@ -871,19 +871,19 @@ static __forceinline int put_first(ByteTextArray &list, const char *text)
     return i > 0;
 }
 
-extern "C" int __stdcall add_skirmish_choice(const char *text)
+extern "C" int add_skirmish_choice(const char *text)
 {
     return put_first(g_last_skirmish_choices, text);
 }
 
-extern "C" int __stdcall add_recent_save(const char *text)
+extern "C" int add_recent_save(const char *text)
 {
     return put_first(g_recent_saves, text);
 }
 
 // A video's place among those seen, one not seen yet put last and the
 // player's file written
-extern "C" int __stdcall add_seen_film(const ByteText *name)
+extern "C" int add_seen_film(const ByteText *name)
 {
     int count = g_film_names.count;
     for (int i = 0; i < count; i++)

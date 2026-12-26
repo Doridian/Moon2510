@@ -25,7 +25,7 @@ extern "C" ScreenState g_panels_shown;
 extern "C" int g_mouse_position, g_mouse_position_y;    // the pointer, in eighths
 extern "C" WindowArrayInUse g_shown_windows;
 extern "C" int g_shown_briefing_bits;   // 1: a briefing is open (src/briefing.cpp)
-extern "C" int __stdcall briefing_procedure(Dialog *dialog, unsigned message, int id, int param);
+extern "C" int briefing_procedure(Dialog *dialog, unsigned message, int id, int param);
 
 // The menu's pages, by the low bits of their number; the others say whose they are
 enum { PAGE_FIRST = 0, PAGE_PLAYERS = 1, PAGE_CAMPAIGN = 2, PAGE_SKIRMISH = 3 };

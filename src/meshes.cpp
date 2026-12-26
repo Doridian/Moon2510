@@ -22,10 +22,10 @@ class MeshTable : public NameMap<MeshTable, Mesh> {
 public:
     MeshTable *own_deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
     void free_entry_called(Entry *entry);  // MFC's FreeAssoc
-    __forceinline Entry *new_entry() { return make_entry(); }
+    inline Entry *new_entry() { return make_entry(); }
 
     // MFC's FreeAssoc, inline
-    __forceinline void free_entry(Entry *entry)
+    inline void free_entry(Entry *entry)
     {
         destruct_strings(&entry->name, 1);
         entry->next = free_entries;
@@ -34,7 +34,7 @@ public:
             remove_all();
     }
     // MFC's RemoveKey
-    __forceinline void remove(const char *name)
+    inline void remove(const char *name)
     {
         if (!buckets)
             return;
@@ -85,11 +85,11 @@ extern "C" const char g_default_mesh_name[];  // the mesh for those that aren't 
 extern "C" const char g_open_gl_show_info_name[];
 extern "C" const char g_dynamic_name[];  // a tree's first line
 extern "C" int g_opengl_command_added;  // whether the command below was added
-extern "C" void __stdcall show_opengl_info_command();
+extern "C" void show_opengl_info_command();
 
 // The console's commands, destroyed by a call
 struct Registered : public ConsoleEntry {
-    __forceinline ~Registered() { destruct_called(); }
+    inline ~Registered() { destruct_called(); }
 };
 
 // --- a rotation turned -------------------------------------------------------
@@ -97,7 +97,7 @@ struct Registered : public ConsoleEntry {
 // The sine is rounded to a float, the cosine isn't; nor, in two of them, is
 // the sine in the first product
 template <class First>
-static __forceinline void turn(float &a, float &b, double c, First &first, volatile float &s)
+static inline void turn(float &a, float &b, double c, First &first, volatile float &s)
 {
     double turned = c * a - s * b;
     b = first * a + c * b;
@@ -141,7 +141,7 @@ void Matrix::multiply(const Matrix *other)
 // --- the statics -------------------------------------------------------------
 
 #define TEXTURE_SLOT(made, destroyed, slot, bit)                                            \
-    extern "C" void __cdecl destroyed()                                                     \
+    extern "C" void destroyed()                                                             \
     {                                                                                       \
         if (g_ended_mesh_statics & bit)                                                     \
             return;                                                                         \
@@ -180,7 +180,7 @@ extern "C" void add_mesh_variables()
             ->limits(0, 1)->add();
 }
 
-extern "C" void __cdecl destruct_mesh_table()
+extern "C" void destruct_mesh_table()
 {
     if (g_ended_mesh_statics & 0x20)
         return;
@@ -203,7 +203,7 @@ extern "C" void construct_mesh_table()
 }
 
 // A reference given up: with the last, the name's taken out of the table
-static __forceinline int give_up(Mesh *mesh)
+static inline int give_up(Mesh *mesh)
 {
     int left = --mesh->references;
     if (left == 0) {
@@ -214,7 +214,7 @@ static __forceinline int give_up(Mesh *mesh)
     return left;
 }
 
-extern "C" void __cdecl destruct_level_meshes()
+extern "C" void destruct_level_meshes()
 {
     if (g_ended_mesh_statics & 0x40)
         return;
@@ -389,7 +389,7 @@ int Mesh::point_of_slot(int slot, int direction, Position *point)
 
 // --- a text source's lines ----------------------------------------------------
 
-static __forceinline void read_line(Stream *stream)
+static inline void read_line(Stream *stream)
 {
     memset(g_mesh_text_line, 0, sizeof g_mesh_text_line);
     stream->read_line(g_mesh_text_line, sizeof g_mesh_text_line, '\n');
@@ -400,14 +400,14 @@ static __forceinline void read_line(Stream *stream)
         g_mesh_text_line[i - 1] = 0;
 }
 
-extern "C" int __stdcall read_mesh_line(Stream *stream)
+extern "C" int read_mesh_line(Stream *stream)
 {
     read_line(stream);
     return 1;
 }
 
 // DestructElements for an array of words: there's nothing to do
-extern "C" void __stdcall destruct_words_called(int *words, int count)
+extern "C" void destruct_words_called(int *words, int count)
 {
 }
 
@@ -443,13 +443,13 @@ extern "C" void free_level_meshes()
     g_level_meshes.count = g_level_meshes.room = 0;
 }
 
-static __forceinline void destruct_elements(Mesh **meshes, int count)
+static inline void destruct_elements(Mesh **meshes, int count)
 {
     destruct_meshes(meshes, count);
 }
 
 // Held till the level ends, if they're to be
-static __forceinline void keep(Mesh *mesh, bool grow_inline)
+static inline void keep(Mesh *mesh, bool grow_inline)
 {
     if (!g_graph_mesh_cache)
         return;
@@ -467,21 +467,21 @@ static __forceinline void keep(Mesh *mesh, bool grow_inline)
         give_up(old);
 }
 
-static __forceinline GeometryMesh *new_geometry()
+static inline GeometryMesh *new_geometry()
 {
     GeometryMesh *made = (GeometryMesh *)allocate_cleared(ROOM_OF(GeometryMesh, 0x670));
     return made ? made->construct() : 0;
 }
 
-static __forceinline TreeMesh *new_tree()
+static inline TreeMesh *new_tree()
 {
     TreeMesh *made = (TreeMesh *)allocate_cleared(sizeof(TreeMesh));
     return made ? made->construct() : 0;
 }
 
 // A name's file opened: the mesh, or its text source
-static __forceinline int open_mesh(IndexedFile &file, unsigned number, const char *name,
-                                   unsigned mode)
+static inline int open_mesh(IndexedFile &file, unsigned number, const char *name,
+                            unsigned mode)
 {
     ByteText path;
     int opened = file.open(resource_name(&path, number, 0, name)->buffer->text, mode);
@@ -490,7 +490,7 @@ static __forceinline int open_mesh(IndexedFile &file, unsigned number, const cha
 }
 
 // The kind the index has for a mesh: 0 geometry, else a tree
-static __forceinline int kind_of(const char *name)
+static inline int kind_of(const char *name)
 {
     ByteText path;
     resource_name(&path, 0x1201, 0, name);
@@ -509,7 +509,7 @@ static __forceinline int kind_of(const char *name)
     return kind;
 }
 
-extern "C" Mesh *__stdcall read_mesh_file(const char *name)
+extern "C" Mesh *read_mesh_file(const char *name)
 {
     int is_text = 0;
     IndexedFile file;
@@ -579,7 +579,7 @@ extern "C" Mesh *__stdcall read_mesh_file(const char *name)
     return mesh;
 }
 
-extern "C" Mesh *__stdcall load_mesh(const char *name)
+extern "C" Mesh *load_mesh(const char *name)
 {
     MeshTable::Entry *found = g_mesh_table.entry(name, hash_ignoring_case(name) % g_mesh_table.bucket_count);
     if (found) {

@@ -104,14 +104,14 @@ public:
     void end_work(int done);            // what it does ended
 
     // Whether it's in a state all four are in
-    __forceinline int is_working()
+    inline int is_working()
     {
         return action_state == 42 || action_state == 43 || action_state == 44 || action_state == 45
             || action_state == 46;
     }
-    __forceinline int is_ending() { return action_state == 51 || action_state == 52; }
+    inline int is_ending() { return action_state == 51 || action_state == 52; }
     // Whether its part is out: the states 46 to 52
-    __forceinline int is_out()
+    inline int is_out()
     {
         return action_state == 46 || action_state == 47 || action_state == 48 || action_state == 49
             || action_state == 50 || action_state == 51 || action_state == 52;

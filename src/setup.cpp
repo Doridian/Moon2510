@@ -54,7 +54,7 @@ STRING(g_quick_save_extension, destruct_quick_save_extension)
     public:                                                                     \
         static const Vftable vftable;                                           \
                                                                                 \
-        __forceinline void destruct()                                           \
+        inline void destruct()                                                  \
         {                                                                       \
             set_vftable(this, &vftable);                                        \
             if (elements) {                                                     \
@@ -85,7 +85,7 @@ ARRAY(RectangleArray, own_deleting_destructor)
 ARRAY(HeldArrayBase, own_deleting_destructor)
 
 // The one WinMain has of its own, destroyed out of line
-extern "C" void __fastcall destruct_word_array_called(WinMainArray *array)
+extern "C" void OBJECT_FIRST destruct_word_array_called(WinMainArray *array)
 {
     array->destruct();
 }
@@ -167,7 +167,7 @@ void OwnedHandle::set_event(int set)
 
 extern "C" void measure_clock_rate();   // measures it (src/clock.cpp)
 
-__forceinline unsigned __int64 counts(unsigned milliseconds)
+inline unsigned __int64 counts(unsigned milliseconds)
 {
     if (g_clock_rate == 0)
         measure_clock_rate();
@@ -276,7 +276,7 @@ extern "C" HKEY g_kept_registry_root;   // set back to none only: the two roots 
 extern "C" HKEY g_kept_registry_read_root;
 extern "C" HINSTANCE g_instance;        // the texts' module
 
-static __forceinline void make_from(ByteText &string, unsigned id, char *text)
+static inline void make_from(ByteText &string, unsigned id, char *text)
 {
     unsigned length = LoadStringA(g_instance, id, text, 255);
     string.make(text, length);
@@ -437,7 +437,7 @@ extern "C" BYTE g_ended_progress_window;
 // An object of that root, given up by its own function: the last reference
 // deletes it, after a test of `this`
 struct Released : public Counted {
-    __forceinline void give_up()
+    inline void give_up()
     {
         if (--references == 0) {
             if (this)
@@ -472,7 +472,7 @@ extern "C" void clear_all_level_edges()
 
 // Whether the version a game was saved by (the high word of g_loaded_game_version: the
 // major in its low byte, the minor in its high) is this one or later
-extern "C" int __stdcall save_is_at_least(int major, int minor)
+extern "C" int save_is_at_least(int major, int minor)
 {
     DWORD version = g_loaded_game_version;
     int saved = LOBYTE(HIWORD(version));
@@ -488,7 +488,7 @@ extern "C" int __stdcall save_is_at_least(int major, int minor)
 
 extern "C" const char g_two_words_format[];
 
-extern "C" int __stdcall save_game_command(const char *text)
+extern "C" int save_game_command(const char *text)
 {
     char file[256];
     char title[256];
@@ -510,15 +510,15 @@ extern "C" int __stdcall save_game_command(const char *text)
     return saved;
 }
 
-extern "C" void __stdcall EnableEndMissionButton_1088(Mission *mission, int enable);
+extern "C" void EnableEndMissionButton_1088(Mission *mission, int enable);
 
-extern "C" void __stdcall end_mission_command(int enable)
+extern "C" void end_mission_command(int enable)
 {
     if (g_current_level && g_current_level->mission)
         EnableEndMissionButton_1088(g_current_level->mission, enable);
 }
 
-extern "C" int __stdcall load_game_command(const char *file)
+extern "C" int load_game_command(const char *file)
 {
     return load_game_called(file, 1);
 }
@@ -528,7 +528,7 @@ extern "C" int g_minutes_between_saves;  // after how many minutes
 extern "C" int g_saving_commands_added;  // whether the commands were registered
 
 struct Registered : public ConsoleEntry {
-    __forceinline ~Registered() { destruct_called(); }
+    inline ~Registered() { destruct_called(); }
 };
 
 extern "C" void add_saving_commands()
@@ -550,7 +550,7 @@ extern "C" int save_restart_game()
 }
 
 extern "C" int is_paused();
-extern "C" void __stdcall pause_game(int pause);
+extern "C" void pause_game(int pause);
 
 extern "C" int load_restart_game()
 {

@@ -14,7 +14,7 @@
 // An array's destructor: both src/resize.h and src/arrays.h have it as
 // destruct_array, and the headers above need both
 template <class A, class T>
-static __forceinline void end_array(A *array, const Vftable *base, T *)
+static inline void end_array(A *array, const Vftable *base, T *)
 {
     set_vftable(array, base);
     if (array->elements) {
@@ -25,23 +25,23 @@ static __forceinline void end_array(A *array, const Vftable *base, T *)
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-static __forceinline void destruct_elements(Mesh **elements, int count)
+static inline void destruct_elements(Mesh **elements, int count)
 {
     destruct_meshes(elements, count);
 }
 
-static __forceinline void destruct_elements(ControlTip **elements, int count)
+static inline void destruct_elements(ControlTip **elements, int count)
 {
     destruct_elements((Counted **)elements, count);
 }
 
-static __forceinline void destruct_elements(LabLine *elements, int count)
+static inline void destruct_elements(LabLine *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
-static __forceinline void destruct_elements(PagePlace *elements, int count)
+static inline void destruct_elements(PagePlace *elements, int count)
 {
     for (; count; count--, elements++) {
         end_array(&elements->first_items, &NumberArrayBase::vftable, elements->first_items.elements);
@@ -49,12 +49,12 @@ static __forceinline void destruct_elements(PagePlace *elements, int count)
     }
 }
 
-static __forceinline void destruct_numbers(NumberArray &numbers)
+static inline void destruct_numbers(NumberArray &numbers)
 {
     end_array(&numbers, &NumberArrayBase::vftable, numbers.elements);
 }
 
-static __forceinline void destruct_elements(GraphLine *elements, int count)
+static inline void destruct_elements(GraphLine *elements, int count)
 {
     for (; count; count--, elements++) {
         destruct_numbers(elements->grown_shares);
@@ -65,12 +65,12 @@ static __forceinline void destruct_elements(GraphLine *elements, int count)
 }
 
 // Strings of either kind: destruct_strings lets go of both
-static __forceinline void destruct_elements(ByteText *elements, int count)
+static inline void destruct_elements(ByteText *elements, int count)
 {
     destruct_strings(elements, count);
 }
 
-static __forceinline void destruct_elements(WideText *elements, int count)
+static inline void destruct_elements(WideText *elements, int count)
 {
     destruct_strings((ByteText *)elements, count);
 }
@@ -123,8 +123,8 @@ void WideTextArrayBase::destruct()
 
 // The maps, whose entries hold nothing
 
-static __forceinline void let_go_of(ItemPlaceTable::Entry *) {}
-static __forceinline void let_go_of(PlaceTable::Entry *) {}
+static inline void let_go_of(ItemPlaceTable::Entry *) {}
+static inline void let_go_of(PlaceTable::Entry *) {}
 
 ItemPlaceTable *ItemPlaceTable::deleting_destructor(unsigned flags)
 {
@@ -144,7 +144,7 @@ PlaceTable *PlaceTable::deleting_destructor(unsigned flags)
 
 // --- resized ------------------------------------------------------------------
 
-static __forceinline void construct_elements(PagePlace *elements, int count)
+static inline void construct_elements(PagePlace *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -155,14 +155,14 @@ static __forceinline void construct_elements(PagePlace *elements, int count)
         }
 }
 
-static __forceinline void construct_numbers(NumberArray &numbers)
+static inline void construct_numbers(NumberArray &numbers)
 {
     set_vftable(&numbers, &NumberArrayBase::vftable);
     numbers.elements = 0;
     numbers.count = numbers.room = numbers.grow_by = 0;
 }
 
-static __forceinline void construct_elements(GraphLine *elements, int count)
+static inline void construct_elements(GraphLine *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -194,7 +194,7 @@ ARRAY_RESIZED(LabLineArray, set_size)
 ARRAY_RESIZED(GraphLineArray, set_size)
 
 // A goal made: 0s, and no text
-static __forceinline void construct_elements(GoalArray::Element *elements, int count)
+static inline void construct_elements(GoalArray::Element *elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -204,7 +204,7 @@ static __forceinline void construct_elements(GoalArray::Element *elements, int c
         }
 }
 
-static __forceinline void destruct_elements(GoalArray::Element *elements, int count)
+static inline void destruct_elements(GoalArray::Element *elements, int count)
 {
     for (; count; count--, elements++)
         elements->goal_text.destroy();
@@ -387,7 +387,7 @@ int PagePlaceArray::write(Stream *stream)
 // --- the players' records, sorted -----------------------------------------------
 
 // The order of the statistics: the higher score first
-extern "C" int __stdcall has_higher_score(const PartStatistics *a, const PartStatistics *b)
+extern "C" int has_higher_score(const PartStatistics *a, const PartStatistics *b)
 {
     return a->score > b->score;
 }
@@ -403,11 +403,11 @@ SortedStatistics *SortedStatistics::construct(Compare compare)
 
 // A record of the function's own, which holds the name too
 struct Record_004c9a90 : public PartStatistics {
-    __forceinline Record_004c9a90(const PartStatistics &from) : PartStatistics(from)
+    inline Record_004c9a90(const PartStatistics &from) : PartStatistics(from)
     {
         player_name.buffer->references++;
     }
-    __forceinline ~Record_004c9a90() { player_name.release(); }
+    inline ~Record_004c9a90() { player_name.release(); }
 };
 
 // Quicksort about the one in the middle

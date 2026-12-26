@@ -13,7 +13,7 @@
 #include "params.h"
 
 // A command's room given back to its pool (src/pool.cpp)
-extern "C" void __stdcall free_command(void *object);
+extern "C" void free_command(void *object);
 
 // The null reference, in .rdata
 static CountedObject *const g_null_object_command = 0;
@@ -142,14 +142,14 @@ extern "C" UnitCommandArray g_command_types;
 extern "C" BYTE g_command_types_gone;   // bit 0: it's been destroyed
 
 
-extern "C" void __stdcall destruct_words_called(CommandType *elements, int count); // DestructElements:
+extern "C" void destruct_words_called(CommandType *elements, int count);           // DestructElements:
                                                                             // nothing
-extern "C" void __stdcall read_command_type_into(Stream *stream, UnitCommandArray *array);
-extern "C" Stream *__stdcall read_command_type(Stream *stream, CommandType *element);
-extern "C" void __stdcall write_command_type_at(Stream *stream, UnitCommandArray *array, int index);
-extern "C" Stream *__stdcall write_command_type(Stream *stream,
-                                                const CommandType *element);
-extern "C" int __stdcall is_type_before(const CommandType *a, const CommandType *b);
+extern "C" void read_command_type_into(Stream *stream, UnitCommandArray *array);
+extern "C" Stream *read_command_type(Stream *stream, CommandType *element);
+extern "C" void write_command_type_at(Stream *stream, UnitCommandArray *array, int index);
+extern "C" Stream *write_command_type(Stream *stream,
+                                      const CommandType *element);
+extern "C" int is_type_before(const CommandType *a, const CommandType *b);
 
 struct CommandTypeArrayByType { static const Vftable vftable; };
 struct CommandTypeArraySorted { static const Vftable vftable; };
@@ -172,7 +172,7 @@ int UnitCommandArray::index_of_type(int type)
     return type < at(low)->type ? -1 : low;
 }
 
-extern "C" void __stdcall add_command_type(UnitCommandArray *array, const CommandType *element)
+extern "C" void add_command_type(UnitCommandArray *array, const CommandType *element)
 {
     array->insert_in_order(element);
 }
@@ -255,7 +255,7 @@ void CommandType::clear()
 }
 
 // What's known of a type, or 0
-extern "C" CommandType *__stdcall command_type_of(int type)
+extern "C" CommandType *command_type_of(int type)
 {
     int index = g_command_types.index_of_type(type);
     if (index == -1)
@@ -309,13 +309,13 @@ UnitCommandArray *UnitCommandArray::delete_sorted_by_type(unsigned flags)
     return this;
 }
 
-extern "C" int __stdcall is_type_before(const CommandType *a, const CommandType *b)
+extern "C" int is_type_before(const CommandType *a, const CommandType *b)
 {
     return a->is_before(b);
 }
 
-UnitCommandArray *UnitCommandArray::construct_sorted(int (__stdcall *less)(const CommandType *a,
-                                                                           const CommandType *b))
+UnitCommandArray *UnitCommandArray::construct_sorted(int (*less)(const CommandType *a,
+                                                                 const CommandType *b))
 {
     construct_typed();
     set_vftable(this, &CommandTypeArraySorted::vftable);
@@ -364,12 +364,12 @@ UnitCommandArray *UnitCommandArray::construct_root()
 }
 
 // The elements' construction (MFC's ConstructElements)
-extern "C" CommandType *__stdcall command_type_place(unsigned size, CommandType *place)
+extern "C" CommandType *command_type_place(unsigned size, CommandType *place)
 {
     return place;
 }
 
-extern "C" void __stdcall construct_command_types_at(CommandType *elements, int count)
+extern "C" void construct_command_types_at(CommandType *elements, int count)
 {
     memset(elements, 0, count * sizeof(CommandType));
     for (; count; count--, elements++) {
@@ -453,7 +453,7 @@ int UnitCommandArray::insert_in_order(const CommandType *element)
     return low;
 }
 
-extern "C" void __stdcall read_command_type_into(Stream *stream, UnitCommandArray *array)
+extern "C" void read_command_type_into(Stream *stream, UnitCommandArray *array)
 {
     CommandType element;
     element.construct();
@@ -461,7 +461,7 @@ extern "C" void __stdcall read_command_type_into(Stream *stream, UnitCommandArra
     array->add(&element);
 }
 
-extern "C" Stream *__stdcall read_command_type(Stream *stream, CommandType *element)
+extern "C" Stream *read_command_type(Stream *stream, CommandType *element)
 {
     read_value(stream, element->type);
     read_value(stream, element->click_kind);
@@ -472,13 +472,13 @@ extern "C" Stream *__stdcall read_command_type(Stream *stream, CommandType *elem
     return stream;
 }
 
-extern "C" void __stdcall write_command_type_at(Stream *stream, UnitCommandArray *array, int index)
+extern "C" void write_command_type_at(Stream *stream, UnitCommandArray *array, int index)
 {
     write_command_type(stream, array->at(index));
 }
 
-extern "C" Stream *__stdcall write_command_type(Stream *stream,
-                                                const CommandType *element)
+extern "C" Stream *write_command_type(Stream *stream,
+                                      const CommandType *element)
 {
     write_value(stream, element->type);
     write_value(stream, element->click_kind);
@@ -555,7 +555,7 @@ extern "C" void fill_command_places()
 // Whether a code is one of the 14 of g_reserved_keys
 extern "C" const int g_reserved_keys[14];
 
-extern "C" int __stdcall is_key_without_command(int code)
+extern "C" int is_key_without_command(int code)
 {
     for (const int *key = g_reserved_keys; key < &g_reserved_keys[14]; key++)
         if (*key == code)
@@ -582,7 +582,7 @@ struct KeyName {
 };
 extern "C" const KeyName g_key_names[120];
 
-extern "C" const char *__stdcall key_name(int code)
+extern "C" const char *key_name(int code)
 {
     int low = 0;
     int high = 120;

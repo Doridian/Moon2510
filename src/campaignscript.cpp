@@ -30,12 +30,12 @@ extern "C" const char g_ai_level_name[];
 extern "C" const char g_ai_all_missions_name[];
 
 extern "C" void forget_shown_briefing();
-extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned version,
-                                       int index, int number);
+extern "C" int LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned version,
+                             int index, int number);
 
 // --- the console's variables ----------------------------------------------------
 
-static __forceinline int add_others()
+static inline int add_others()
 {
     int added = Command().set_variable(g_ai_available_worlds_name, (unsigned &)g_levels_taking_part)
                     ->limits(0, 15)->add();
@@ -62,7 +62,7 @@ extern "C" void add_mission_commands()
 // --- the script -------------------------------------------------------------------
 
 // A new string, set to the campaigns' directory
-static __forceinline void start_path(ByteText &path)
+static inline void start_path(ByteText &path)
 {
     path.init();
     unsigned length = strlen(g_campaigns_directory);
@@ -75,7 +75,7 @@ static __forceinline void start_path(ByteText &path)
 }
 
 // The campaign's script started: 1
-extern "C" int __stdcall start_campaign(const char *name)
+extern "C" int start_campaign(const char *name)
 {
     g_can_choose_mission = 0;
     g_levels_taking_part = 0;
@@ -109,7 +109,7 @@ extern "C" int __stdcall start_campaign(const char *name)
 
 // The title the index has for a file, or 0. The entry's reference to it is
 // given up: the index holds another
-static __forceinline const char *title_of(const char *file)
+static inline const char *title_of(const char *file)
 {
     IndexRecord entry;
     entry.construct();
@@ -137,7 +137,7 @@ const char *MissionTableEntry::script_title()
 }
 
 // The table emptied: MFC's RemoveAll
-static __forceinline void forget_script()
+static inline void forget_script()
 {
     g_mission_table.set_size(0, -1, 1);
     RunningScript *script = g_campaign_script;
@@ -148,19 +148,19 @@ static __forceinline void forget_script()
     }
 }
 
-static __forceinline MissionTableBase *missions()
+static inline MissionTableBase *missions()
 {
     return &g_mission_table;
 }
 
-static __forceinline void read_values(Stream *stream, int *values, int count)
+static inline void read_values(Stream *stream, int *values, int count)
 {
     for (; count; count--, values++)
         read_value(stream, *values);
 }
 
 // All of it read with a game: whether the script could be
-extern "C" int __stdcall read_campaign(Stream *stream)
+extern "C" int read_campaign(Stream *stream)
 {
     forget_script();
     g_levels_taking_part = 0xf;
@@ -193,7 +193,7 @@ extern "C" int __stdcall read_campaign(Stream *stream)
 }
 
 // And written
-extern "C" int __stdcall write_campaign(Stream *stream)
+extern "C" int write_campaign(Stream *stream)
 {
     write_value(stream, g_first_level_mission);
     write_value(stream, g_can_choose_mission);
@@ -234,7 +234,7 @@ MissionTable *MissionTable::own_deleting_destructor(unsigned flags)
 }
 
 // The entries made and destroyed where the compiler didn't go on inlining
-static __forceinline void make_entries(TableEntry *entries, int count)
+static inline void make_entries(TableEntry *entries, int count)
 {
     memset((void *)entries, 0, count * sizeof(TableEntry));
     for (; count; count--, entries++)
@@ -242,14 +242,14 @@ static __forceinline void make_entries(TableEntry *entries, int count)
             entries->construct();
 }
 
-static __forceinline void destroy_entries(TableEntry *entries, int count)
+static inline void destroy_entries(TableEntry *entries, int count)
 {
     for (; count; count--, entries++)
         entries->deleting_destructor(0);
 }
 
 // MFC's SetSize, inline (src/setsize.h)
-static __forceinline void set_table_size(int size)
+static inline void set_table_size(int size)
 {
     MissionTableBase &table = g_mission_table;
     if (size == 0) {
@@ -287,7 +287,7 @@ static __forceinline void set_table_size(int size)
 }
 
 // Grown to have the index: the last one cleared, once for each that's new
-extern "C" void __stdcall grow_mission_table(int index)
+extern "C" void grow_mission_table(int index)
 {
     int before = g_mission_table.count;
     set_table_size(index + 1 >= before ? index + 1 : before);
@@ -339,7 +339,7 @@ int MissionTable::own_read(Stream *stream)
 }
 
 // A text of bytes, its length first
-static __forceinline void write_length_text(Stream *stream, const char *text)
+static inline void write_length_text(Stream *stream, const char *text)
 {
     if (text) {
         int length = strlen(text);
@@ -377,7 +377,7 @@ int MissionTable::own_write(Stream *stream)
 
 // The entry's mission loaded as the level of a number, with the script it
 // names, for the player number, or -1
-extern "C" void __stdcall load_mission_as_level(int level, int index, int number)
+extern "C" void load_mission_as_level(int level, int index, int number)
 {
     if (g_mission_entries[index].script_name.is_empty())
         return;
@@ -408,7 +408,7 @@ extern "C" void __stdcall load_mission_as_level(int level, int index, int number
 
 extern "C" BYTE g_ended_mission_table;  // bit 0 once it's destroyed
 
-extern "C" void __cdecl destruct_mission_table()
+extern "C" void destruct_mission_table()
 {
     if (!(g_ended_mission_table & 1)) {
         g_ended_mission_table |= 1;
@@ -422,7 +422,7 @@ extern "C" void __cdecl destruct_mission_table()
     }
 }
 
-extern "C" void __cdecl construct_mission_table()
+extern "C" void construct_mission_table()
 {
     construct_array((MissionTable *)&g_mission_table);
     atexit(destruct_mission_table);

@@ -30,24 +30,24 @@ public:
     int own_set_focus(int focus);       // slot 37: without it, the menus are closed
 
     // An item as its constructor makes it: of no menu, without a text
-    __forceinline void construct_item()
+    inline void construct_item()
     {
         construct();
         item_text.buffer = 0;
         item_text.init();
         set_vftable(this, &MenuItem::vftable);
     }
-    __forceinline void set_up(MenuWindow *menu, DWORD bits, int id, const WCHAR *key,
-                              DWORD more = 0);
-    __forceinline SIZE size(Look *look);
-    __forceinline MenuWindow *root();           // the outermost menu it's in
+    inline void set_up(MenuWindow *menu, DWORD bits, int id, const WCHAR *key,
+                       DWORD more = 0);
+    inline SIZE size(Look *look);
+    inline MenuWindow *root();                  // the outermost menu it's in
 
-    __forceinline DWORD is_open() const { return item_flags & 0x8000; }
-    __forceinline bool is_line() const { return (item_flags & 0x20000) != 0; }
-    __forceinline bool is_shown() const { return !(item_flags & 0x4000); }
+    inline DWORD is_open() const { return item_flags & 0x8000; }
+    inline bool is_line() const { return (item_flags & 0x20000) != 0; }
+    inline bool is_shown() const { return !(item_flags & 0x4000); }
 
     // Bits of its set or cleared, and drawn again if that's a change
-    __forceinline void set_bits(DWORD bits)
+    inline void set_bits(DWORD bits)
     {
         DWORD now = item_flags;
         DWORD then = now | bits;
@@ -56,7 +56,7 @@ public:
             update();
         }
     }
-    __forceinline void clear_bits(DWORD bits)
+    inline void clear_bits(DWORD bits)
     {
         DWORD now = item_flags;
         DWORD then = now & ~bits;
@@ -65,7 +65,7 @@ public:
             update();
         }
     }
-    __forceinline void turn(int on)     // turned on or off
+    inline void turn(int on)            // turned on or off
     {
         DWORD now = item_flags;
         DWORD then = on ? now | 8 : now & ~8;
@@ -112,8 +112,8 @@ public:
     // height there is, or -1 when they don't fit
     int choose_place(unsigned *where, int *width);
     // Shown: its place, set to what it takes, and who's told of what's chosen
-    int show_menu(RECT *rect, int (__stdcall *procedure)(Dialog *window,
-                                                         unsigned message, int id, int param),
+    int show_menu(RECT *rect, int (*procedure)(Dialog *window,
+                                               unsigned message, int id, int param),
                   unsigned flags, int a);
     // An item's place, below the one before it or above the one after: its height
     int item_place(int index, int first, int last, unsigned *where, RECT *rect);
@@ -126,20 +126,20 @@ public:
     void own_item_chosen(MenuItem *item);       // slot 46
     void own_close_from_item(MenuItem *item);   // slot 47
 
-    __forceinline void show_items();
-    __forceinline void close_items();
-    __forceinline void construct_items();
-    __forceinline MenuWindow *construct_menu(HMENU menu);
+    inline void show_items();
+    inline void close_items();
+    inline void construct_items();
+    inline MenuWindow *construct_menu(HMENU menu);
 
     static const Vftable vftable;
 
     MenuItemArray items;                // its items
-    int (__stdcall *menu_procedure)(Dialog *window, unsigned message, int id, int param);
+    int (*menu_procedure)(Dialog *window, unsigned message, int id, int param);
     int field_80;
     MenuItem *chosen_item;              // the item chosen, or 0
 };
 
-__forceinline MenuWindow *MenuItem::root()
+inline MenuWindow *MenuItem::root()
 {
     return menu ? menu->outermost_menu() : (MenuWindow *)this;
 }

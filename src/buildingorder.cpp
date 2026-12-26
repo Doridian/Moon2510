@@ -14,21 +14,21 @@
 #include "objectkind.h"
 
 // The slot's own, for what no class of units knows: 0
-extern "C" int __stdcall FUN_00478fe0(UnitCommand *command);
+extern "C" int FUN_00478fe0(UnitCommand *command);
 
-static __forceinline int has_kind(CountedObject *object, unsigned kind)
+static inline int has_kind(CountedObject *object, unsigned kind)
 {
     return (object->class_bits() & kind) == kind;
 }
 
 // Its player's level
-static __forceinline Level *level_of(Building *building)
+static inline Level *level_of(Building *building)
 {
     return building->player_part()->get_level();
 }
 
 // The weather it makes sent to a tile: which of them, 0 to 5
-static __forceinline void send_weather(Building *building, BYTE x, BYTE y, int which)
+static inline void send_weather(Building *building, BYTE x, BYTE y, int which)
 {
     building->weather_order[0] = x;
     building->weather_order[1] = y;
@@ -41,7 +41,7 @@ static __forceinline void send_weather(Building *building, BYTE x, BYTE y, int w
 }
 
 // Its lights: the next way, or the one given
-static __forceinline void set_lights(Building *building, UnitCommand *command)
+static inline void set_lights(Building *building, UnitCommand *command)
 {
     if (command->parameters[0] == 0xff)
         building->set_light_mode((building->light_mode + 1) % 3);
@@ -53,7 +53,7 @@ static __forceinline void set_lights(Building *building, UnitCommand *command)
 }
 
 // What only some kinds have: rockets and plasma, at a point
-static __forceinline void super_attack(Building *building, UnitCommand *command)
+static inline void super_attack(Building *building, UnitCommand *command)
 {
     if (building->building_kind == BUILDING_BALLISTIC_CONTROL
         || building->building_kind == BUILDING_PLASMA_CONTROL
@@ -64,7 +64,7 @@ static __forceinline void super_attack(Building *building, UnitCommand *command)
 }
 
 // Where what it makes goes, or what's let out
-static __forceinline void set_assembly_point(Building *building, UnitCommand *command)
+static inline void set_assembly_point(Building *building, UnitCommand *command)
 {
     if (building->building_kind == BUILDING_FACTORY
         || building->building_kind == BUILDING_FACTORY_LC
@@ -82,7 +82,7 @@ static __forceinline void set_assembly_point(Building *building, UnitCommand *co
     }
 }
 
-static __forceinline void set_suppliers_response(Building *building, UnitCommand *command)
+static inline void set_suppliers_response(Building *building, UnitCommand *command)
 {
     if (building->building_kind == BUILDING_SUPPLY_CENTER) {
         if (command->parameters[0] == 0xff)
@@ -93,7 +93,7 @@ static __forceinline void set_suppliers_response(Building *building, UnitCommand
     building->set_changed();
 }
 
-static __forceinline void switch_transport_centre(Building *building)
+static inline void switch_transport_centre(Building *building)
 {
     if (building->building_kind == BUILDING_TRANSPORT_CENTER
         && building->player_part()->choose_transport_centre(building, building->is_transport_centre_active
@@ -103,7 +103,7 @@ static __forceinline void switch_transport_centre(Building *building)
 }
 
 // 0 off, 1 on, 0xff the other of the two
-static __forceinline void turn_on_or_off(Building *building, UnitCommand *command)
+static inline void turn_on_or_off(Building *building, UnitCommand *command)
 {
     if (command->parameters[0] == 0xff) {
         if (building->is_to_be_on)
@@ -120,7 +120,7 @@ static __forceinline void turn_on_or_off(Building *building, UnitCommand *comman
     building->set_changed();
 }
 
-static __forceinline void set_repeat_production(Building *building, UnitCommand *command)
+static inline void set_repeat_production(Building *building, UnitCommand *command)
 {
     if (building->building_kind == BUILDING_FACTORY
         || building->building_kind == BUILDING_FACTORY_LC
@@ -134,7 +134,7 @@ static __forceinline void set_repeat_production(Building *building, UnitCommand 
     building->set_changed();
 }
 
-static __forceinline void remove_cloud(Building *building, UnitCommand *command)
+static inline void remove_cloud(Building *building, UnitCommand *command)
 {
     if (building->building_kind != BUILDING_WEATHER_CONTROL)
         return;
@@ -151,7 +151,7 @@ static __forceinline void remove_cloud(Building *building, UnitCommand *command)
     send_weather(building, x, y, 5);
 }
 
-static __forceinline void call_transporter(Building *building)
+static inline void call_transporter(Building *building)
 {
     if (building->building_kind != BUILDING_TRANSPORT_CENTER)
         return;
@@ -161,7 +161,7 @@ static __forceinline void call_transporter(Building *building)
     building->set_changed();
 }
 
-static __forceinline void call_resource_transporter(Building *building)
+static inline void call_resource_transporter(Building *building)
 {
     if (building->building_kind != BUILDING_RESOURCE_TRANSPORT_BASE
         && building->building_kind != BUILDING_MINE_TRANSPORT_LC)
@@ -171,7 +171,7 @@ static __forceinline void call_resource_transporter(Building *building)
     building->set_changed();
 }
 
-static __forceinline void stop_headquarters_ai(Building *building)
+static inline void stop_headquarters_ai(Building *building)
 {
     if (building->building_kind != BUILDING_HEADQUARTERS)
         return;
@@ -183,7 +183,7 @@ static __forceinline void stop_headquarters_ai(Building *building)
 }
 
 // Each of its weapons, and what stands on them, at an object
-static __forceinline void attack(Building *building, UnitCommand *command)
+static inline void attack(Building *building, UnitCommand *command)
 {
     for (int i = 0; i < 4; i++) {
         MapObject *part = building->child(i);
@@ -198,7 +198,7 @@ static __forceinline void attack(Building *building, UnitCommand *command)
 }
 
 // The same at a point
-static __forceinline void attack_point(Building *building, UnitCommand *command)
+static inline void attack_point(Building *building, UnitCommand *command)
 {
     for (int i = 0; i < 4; i++) {
         MapObject *part = building->child(i);
@@ -215,7 +215,7 @@ static __forceinline void attack_point(Building *building, UnitCommand *command)
 }
 
 // Where what enters it comes out: another teleport
-static __forceinline void set_teleport_destination(Building *building, UnitCommand *command)
+static inline void set_teleport_destination(Building *building, UnitCommand *command)
 {
     if (building->building_kind != BUILDING_TELEPORT)
         return;
@@ -234,7 +234,7 @@ static __forceinline void set_teleport_destination(Building *building, UnitComma
 }
 
 // Money put by to be sent to the base, and sent if it's a load
-static __forceinline void put_money_by(Building *building)
+static inline void put_money_by(Building *building)
 {
     if (building->building_kind != BUILDING_RESOURCE_TRANSPORT_BASE
         && building->building_kind != BUILDING_MINE_TRANSPORT_LC)
@@ -260,7 +260,7 @@ static __forceinline void put_money_by(Building *building)
 }
 
 // The player's money paid into the space station, 5,000 at most at a time
-static __forceinline void pay_space_station(Building *building)
+static inline void pay_space_station(Building *building)
 {
     if (building->building_kind != BUILDING_SPACE_STATION)
         return;
@@ -277,7 +277,7 @@ static __forceinline void pay_space_station(Building *building)
 }
 
 // And taken out again
-static __forceinline void take_from_space_station(Building *building)
+static inline void take_from_space_station(Building *building)
 {
     if (building->building_kind != BUILDING_SPACE_STATION)
         return;
@@ -291,7 +291,7 @@ static __forceinline void take_from_space_station(Building *building)
 }
 
 // Blowing itself up in 5 seconds, begun or stopped
-static __forceinline void blow_up_or_stop(Building *building)
+static inline void blow_up_or_stop(Building *building)
 {
     if (building->building_flags & BUILDING_COLLAPSES)
         return;
@@ -307,7 +307,7 @@ static __forceinline void blow_up_or_stop(Building *building)
 }
 
 // Being sold in 5 seconds, begun or stopped
-static __forceinline void sell_or_stop(Building *building)
+static inline void sell_or_stop(Building *building)
 {
     if (building->building_flags & BUILDING_COLLAPSES)
         return;
@@ -324,7 +324,7 @@ static __forceinline void sell_or_stop(Building *building)
 
 // What a weather control can do, each once it has waited long enough
 // (STATE_WEATHER_CHARGES) or is ready (STATE_WEATHER_READY)
-static __forceinline void make_rain(Building *building, UnitCommand *command)
+static inline void make_rain(Building *building, UnitCommand *command)
 {
     if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->can_rain())
         return;
@@ -335,7 +335,7 @@ static __forceinline void make_rain(Building *building, UnitCommand *command)
     send_weather(building, command->parameters[0], command->parameters[1], 0);
 }
 
-static __forceinline void make_snow(Building *building, UnitCommand *command)
+static inline void make_snow(Building *building, UnitCommand *command)
 {
     if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->can_snow())
         return;
@@ -346,7 +346,7 @@ static __forceinline void make_snow(Building *building, UnitCommand *command)
     send_weather(building, command->parameters[0], command->parameters[1], 1);
 }
 
-static __forceinline void make_storm(Building *building, UnitCommand *command)
+static inline void make_storm(Building *building, UnitCommand *command)
 {
     if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->can_rain())
         return;
@@ -357,7 +357,7 @@ static __forceinline void make_storm(Building *building, UnitCommand *command)
     send_weather(building, command->parameters[0], command->parameters[1], 2);
 }
 
-static __forceinline void make_meteors(Building *building, UnitCommand *command)
+static inline void make_meteors(Building *building, UnitCommand *command)
 {
     if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->can_rain_meteors())
         return;
@@ -366,7 +366,7 @@ static __forceinline void make_meteors(Building *building, UnitCommand *command)
     send_weather(building, command->parameters[0], command->parameters[1], 3);
 }
 
-static __forceinline void make_wind(Building *building, UnitCommand *command)
+static inline void make_wind(Building *building, UnitCommand *command)
 {
     if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->can_have_wind())
         return;
@@ -378,7 +378,7 @@ static __forceinline void make_wind(Building *building, UnitCommand *command)
 }
 
 // A laser wall led on to another
-static __forceinline void join_laser_wall(Building *building, UnitCommand *command)
+static inline void join_laser_wall(Building *building, UnitCommand *command)
 {
     if (building->building_kind != BUILDING_LASER_WALL)
         return;

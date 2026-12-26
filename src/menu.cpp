@@ -9,9 +9,9 @@ static MenuItem *const g_null_menu_item = 0;
 
 extern "C" int g_screen_width, g_screen_height;  // the screen's size
 
-extern "C" void __stdcall give_keys_to(Window *window, int mouse);
+extern "C" void give_keys_to(Window *window, int mouse);
 
-__forceinline void assign_item(MenuItem *&slot, MenuItem *item)
+inline void assign_item(MenuItem *&slot, MenuItem *item)
 {
     MenuItem *old = slot;
     slot = item;
@@ -22,7 +22,7 @@ __forceinline void assign_item(MenuItem *&slot, MenuItem *item)
 }
 
 // The same with the old one let go of by a call
-__forceinline void assign_item_called(MenuItem *&slot, MenuItem *item)
+inline void assign_item_called(MenuItem *&slot, MenuItem *item)
 {
     MenuItem *old = slot;
     slot = item;
@@ -32,14 +32,14 @@ __forceinline void assign_item_called(MenuItem *&slot, MenuItem *item)
         old->release_reference();
 }
 
-__forceinline void destroy_elements(MenuItem **elements, int count)
+inline void destroy_elements(MenuItem **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
             (*elements)->give_up();
 }
 
-__forceinline void clear_item(MenuItem *&slot)
+inline void clear_item(MenuItem *&slot)
 {
     MenuItem *none = g_null_menu_item;
     if (slot)
@@ -58,7 +58,7 @@ MenuItem *MenuItem::own_deleting_destructor(unsigned flags)
     return this;
 }
 
-__forceinline void MenuItem::set_up(MenuWindow *menu, DWORD bits, int id, const WCHAR *key,
+inline void MenuItem::set_up(MenuWindow *menu, DWORD bits, int id, const WCHAR *key,
                                             DWORD more)
 {
     this->menu = menu;
@@ -256,7 +256,7 @@ MenuWindow *MenuWindow::own_deleting_destructor(unsigned flags)
     return this;
 }
 
-__forceinline void MenuWindow::construct_items()
+inline void MenuWindow::construct_items()
 {
     set_vftable(&items, &MenuItemArray::vftable);
     items.elements = 0;
@@ -276,7 +276,7 @@ MenuWindow *MenuWindow::construct(HMENU menu)
     return this;
 }
 
-__forceinline void MenuWindow::close_items()
+inline void MenuWindow::close_items()
 {
     for (int i = items.count - 1; i >= 0; i--) {
         items.elements[i]->close_menu();
@@ -285,7 +285,7 @@ __forceinline void MenuWindow::close_items()
 }
 
 // Made of one of Windows' menus
-__forceinline MenuWindow *MenuWindow::construct_menu(HMENU menu)
+inline MenuWindow *MenuWindow::construct_menu(HMENU menu)
 {
     construct_item();
     make_item(0, 0, 0, 0);
@@ -377,7 +377,7 @@ int MenuWindow::own_close_menu()
             assign_item(items->elements[at++], item);                                       \
     }
 
-__forceinline void let_go_called(MenuItem **items, int count)
+inline void let_go_called(MenuItem **items, int count)
 {
     for (HeldReference *gone = (HeldReference *)items; count; count--, gone++)
         gone->let_go_called();
@@ -489,7 +489,7 @@ int MenuWindow::items_in_column(int index, unsigned where, int height)
 }
 
 // Its text's size in a look, without the look's own width
-__forceinline SIZE MenuItem::size(Look *look)
+inline SIZE MenuItem::size(Look *look)
 {
     SIZE size = measure_text(item_text.chars(), 5, look->called_font_first(0), -1, 0);
     size.cx -= look->width;
@@ -557,41 +557,41 @@ int MenuWindow::choose_place(unsigned *where, int *width)
 // An item of the array held while it's looked at (an MFC GetAt that returns
 // a counted pointer)
 struct HeldItem {
-    __forceinline HeldItem(MenuItem *item) : item(item)
+    inline HeldItem(MenuItem *item) : item(item)
     {
         if (this->item)
             ++this->item->references;
     }
-    __forceinline ~HeldItem()
+    inline ~HeldItem()
     {
         if (item)
             item->give_up();
     }
-    __forceinline MenuItem *operator->() const { return item; }
-    __forceinline MenuWindow *menu() const { return (MenuWindow *)item; }
+    inline MenuItem *operator->() const { return item; }
+    inline MenuWindow *menu() const { return (MenuWindow *)item; }
 
     MenuItem *item;
 };
 
 // The same let go of by a call
 struct HeldItemCalled {
-    __forceinline HeldItemCalled(MenuItem *item) : item(item)
+    inline HeldItemCalled(MenuItem *item) : item(item)
     {
         if (this->item)
             ++this->item->references;
     }
-    __forceinline ~HeldItemCalled()
+    inline ~HeldItemCalled()
     {
         if (item)
             item->release_reference();
     }
-    __forceinline MenuItem *operator->() const { return item; }
+    inline MenuItem *operator->() const { return item; }
 
     MenuItem *item;
 };
 
 // Held and let go of at once
-__forceinline MenuItem *held_once(MenuItem *item)
+inline MenuItem *held_once(MenuItem *item)
 {
     if (item) {
         ++item->references;
@@ -627,14 +627,14 @@ MenuItemArray *MenuItemArray::own_deleting_destructor(unsigned flags)
     return this;
 }
 
-extern "C" int __stdcall empty_menu_procedure(Dialog *window, unsigned message, int id, int param)
+extern "C" int empty_menu_procedure(Dialog *window, unsigned message, int id, int param)
 {
     return 1;
 }
 
-int MenuWindow::show_menu(RECT *rect, int (__stdcall *procedure)(Dialog *window,
-                                                                 unsigned message, int id,
-                                                                 int param),
+int MenuWindow::show_menu(RECT *rect, int (*procedure)(Dialog *window,
+                                                       unsigned message, int id,
+                                                       int param),
                           unsigned flags, int a)
 {
     if (menu)
@@ -702,7 +702,7 @@ RECT MenuWindow::column_place(unsigned char where, int width, int column)
     return rect;
 }
 
-__forceinline void MenuWindow::show_items()
+inline void MenuWindow::show_items()
 {
     for (int i = items.count - 1; i >= 0; i--)
         items.elements[i]->clear_bits(0x4000);

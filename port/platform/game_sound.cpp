@@ -45,10 +45,10 @@ extern "C" int g_weather_volume;        // and the weather
 extern "C" int g_game_state;            // the game's state: 4 and up, no level is shown
 extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];  // the clouds: how thick it falls
 
-extern "C" void __stdcall loudness_in_ears(float x, float y, float z, float *left, float *right);
-extern "C" int __stdcall play_track_next(const char *file);
-extern "C" int __stdcall sound_test_command(const char *name);
-extern "C" int __stdcall stop_track_at_once();
+extern "C" void loudness_in_ears(float x, float y, float z, float *left, float *right);
+extern "C" int play_track_next(const char *file);
+extern "C" int sound_test_command(const char *name);
+extern "C" int stop_track_at_once();
 
 namespace {
 
@@ -141,7 +141,7 @@ SoundSamples *SoundSamples::deleting_destructor(unsigned flags)
     if (!command->add())                                                        \
         return 0;
 
-static __forceinline int add_settings()
+static inline int add_settings()
 {
     ADDED(Command().set_int_text_function("Sound.Track.Play", play_track_next))
     ADDED(Command().add_int_function("Sound.Track.Stop", stop_track_at_once))
@@ -177,7 +177,7 @@ NOTHING(construct_third_unused_sound_object)
 // --- played ----------------------------------------------------------------------------------
 
 // A sound on a channel that's free, or in the place of a quieter one: 1 if it is
-extern "C" int __stdcall play_on_channel(uintptr_t owner, Sound *sound, int left, int right, int again)
+extern "C" int play_on_channel(uintptr_t owner, Sound *sound, int left, int right, int again)
 {
     if (!sound || !mixer)
         return 0;
@@ -187,7 +187,7 @@ extern "C" int __stdcall play_on_channel(uintptr_t owner, Sound *sound, int left
 }
 
 // A sound played again and again; if it plays already, only how loud
-extern "C" int __stdcall play_repeated(uintptr_t owner, Sound *sound, int left, int right)
+extern "C" int play_repeated(uintptr_t owner, Sound *sound, int left, int right)
 {
     if (sound && mixer && mixer->keep(sound, owner, left, right))
         return 1;
@@ -196,8 +196,8 @@ extern "C" int __stdcall play_repeated(uintptr_t owner, Sound *sound, int left, 
 
 // --- what's heard of the level ---------------------------------------------------------
 
-static __forceinline Sound *one_of(const MessageSoundArray *sounds, int which, unsigned *volume,
-                                   int lot)
+static inline Sound *one_of(const MessageSoundArray *sounds, int which, unsigned *volume,
+                            int lot)
 {
     SoundPack *pack = sounds->elements[which].pack;
     return pack ? pack->choose_sound(volume, lot) : 0;
@@ -205,7 +205,7 @@ static __forceinline Sound *one_of(const MessageSoundArray *sounds, int which, u
 
 // What an object does heard, by its bits: the first four once each, the
 // others for as long as they're set
-extern "C" void __stdcall play_object_sounds(MapObject *object, BYTE does, int left, int right)
+extern "C" void play_object_sounds(MapObject *object, BYTE does, int left, int right)
 {
     if (!g_unit_sounds_heard)
         return;
@@ -336,7 +336,7 @@ static void play_level()
 }
 
 // A frame's sounds: the level's, if one is shown, and the track
-extern "C" void __stdcall play_frame_sounds(int start)
+extern "C" void play_frame_sounds(int start)
 {
     if (!g_has_sound)
         return;
@@ -350,7 +350,7 @@ extern "C" void __stdcall play_frame_sounds(int start)
 }
 
 // A track to be played next, by its file's name: 0 if there's none such
-extern "C" int __stdcall play_track_next(const char *file)
+extern "C" int play_track_next(const char *file)
 {
     if (!g_has_sound)
         return 0;
@@ -372,7 +372,7 @@ extern "C" int __stdcall play_track_next(const char *file)
 
 // So many samples a second; how many sounds at once our mixer plays. The
 // original's kinds and what the hardware can do are DirectSound's
-extern "C" int __stdcall start_sound(int speed, int, unsigned, unsigned ours)
+extern "C" int start_sound(int speed, int, unsigned, unsigned ours)
 {
     if (speed != 44100 && speed != 22050) {
         g_sample_rate = 0;
@@ -423,18 +423,18 @@ static int say(MessageSoundArray *voice, int message, int lot, int setting)
     return play_on_channel(0, sound, volume, volume, 0);
 }
 
-extern "C" int __stdcall say_unit_message(int, MessageSoundArray *voice, int message, int lot)
+extern "C" int say_unit_message(int, MessageSoundArray *voice, int message, int lot)
 {
     return say(voice, message, lot, g_speech_volume);
 }
 
-extern "C" int __stdcall say_part_message(MessageSoundArray *voice, int message)
+extern "C" int say_part_message(MessageSoundArray *voice, int message)
 {
     return say(voice, message, 0, g_effects_volume);
 }
 
 // A file played again and again, for a test
-extern "C" int __stdcall sound_test_command(const char *name)
+extern "C" int sound_test_command(const char *name)
 {
     if (!g_has_sound)
         return 0;
@@ -447,7 +447,7 @@ extern "C" int __stdcall sound_test_command(const char *name)
 }
 
 // The track ended at once
-extern "C" int __stdcall stop_track_at_once()
+extern "C" int stop_track_at_once()
 {
     g_track_to_stop = 1;
     g_track_to_stop_at_once = 1;
@@ -456,7 +456,7 @@ extern "C" int __stdcall stop_track_at_once()
 }
 
 // A sound of the interface's
-extern "C" int __stdcall play_sound(Sound *sound)
+extern "C" int play_sound(Sound *sound)
 {
     if (!g_has_sound)
         return 0;
@@ -464,7 +464,7 @@ extern "C" int __stdcall play_sound(Sound *sound)
 }
 
 // A sound at one of the six volumes the player has set
-extern "C" void __stdcall play_sound_of_kind(Sound *sound, int kind)
+extern "C" void play_sound_of_kind(Sound *sound, int kind)
 {
     int volume = 0;
     switch (kind) {

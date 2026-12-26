@@ -46,14 +46,14 @@ enum {
 
 // --- the units and what they're brought ---------------------------------------
 
-static __forceinline void construct(SupplyRequest *element)
+static inline void construct(SupplyRequest *element)
 {
     element->supplied_unit = 0;
     array_construct(&element->ammunition);
     set_vftable(&element->ammunition, &AmmunitionLoadArray::vftable);
 }
 
-static __forceinline void destruct(AmmunitionLoadArray *array)
+static inline void destruct(AmmunitionLoadArray *array)
 {
     set_vftable(array, &AmmunitionLoadArrayBase::vftable);
     if (array->elements) {
@@ -63,19 +63,19 @@ static __forceinline void destruct(AmmunitionLoadArray *array)
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-static __forceinline void destruct(SupplyRequest *element)
+static inline void destruct(SupplyRequest *element)
 {
     destruct(&element->ammunition);
     let_go(element->supplied_unit);
 }
 
-static __forceinline void destruct_out_of_line(SupplyRequest *element)
+static inline void destruct_out_of_line(SupplyRequest *element)
 {
     element->ammunition.destruct();
     FUN_004048d0((CountedObject **)&element->supplied_unit);
 }
 
-static __forceinline void construct_elements(SupplyRequest *elements, int count)
+static inline void construct_elements(SupplyRequest *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -83,13 +83,13 @@ static __forceinline void construct_elements(SupplyRequest *elements, int count)
             construct(elements);
 }
 
-static __forceinline void destruct_elements(SupplyRequest *elements, int count)
+static inline void destruct_elements(SupplyRequest *elements, int count)
 {
     for (; count; count--, elements++)
         destruct(elements);
 }
 
-static __forceinline void assign(AmmunitionLoadArray *array, const AmmunitionLoadArray *from)
+static inline void assign(AmmunitionLoadArray *array, const AmmunitionLoadArray *from)
 {
     array->set_size(from->count, -1, 1);
     AmmunitionLoad *to = array->elements;
@@ -98,7 +98,7 @@ static __forceinline void assign(AmmunitionLoadArray *array, const AmmunitionLoa
         *to = *element;
 }
 
-static __forceinline void assign(SupplyRequest *element, const SupplyRequest *from)
+static inline void assign(SupplyRequest *element, const SupplyRequest *from)
 {
     hold(element->supplied_unit, from->supplied_unit);
     element->urgency = from->urgency;
@@ -400,7 +400,7 @@ void SupplyVehicle::own_change_player(PlayerPart *part, int b)
 // --- its action ---------------------------------------------------------------
 
 // The unit it's going to, with what it brings it; 0 if there's none
-__forceinline SupplyRequest *SupplyVehicle::current()
+inline SupplyRequest *SupplyVehicle::current()
 {
     if (next_unit >= 0 && next_unit < units_to_supply.count) {
         SupplyRequest *element = &units_to_supply.elements[next_unit];
@@ -411,7 +411,7 @@ __forceinline SupplyRequest *SupplyVehicle::current()
 }
 
 // The mesh's third animation back to where it's when it moves
-__forceinline void SupplyVehicle::lower()
+inline void SupplyVehicle::lower()
 {
     DWORD frame = entry_values[0xd4 / 4];
     if (frame > entry_values[0xd0 / 4]) {
@@ -423,7 +423,7 @@ __forceinline void SupplyVehicle::lower()
     }
 }
 
-static __forceinline void show_frame(SupplyVehicle *unit, int frame)
+static inline void show_frame(SupplyVehicle *unit, int frame)
 {
     if (frame < unit->mesh->frames(2))
         unit->animation_frames[2] = (BYTE)frame;
@@ -701,7 +701,7 @@ void SupplyVehicle::own_stop_action()
 
 // The units it still has given back to the building that gave them, or to its
 // part once that's gone
-__forceinline void SupplyVehicle::give_back()
+inline void SupplyVehicle::give_back()
 {
     int count = units_to_supply.count;
     for (int i = 0; i < count; i++) {
@@ -838,7 +838,7 @@ void SupplyVehicle::begin_supplying()
 }
 
 // About how far: the longer way and half the other
-static __forceinline int distance_between(WORD x, WORD y, const Position &to)
+static inline int distance_between(WORD x, WORD y, const Position &to)
 {
     int down = to.y - y;
     if (down < 0)
@@ -894,7 +894,7 @@ void SupplyVehicle::sort_units_to_supply()
 }
 
 // An item it has brought no longer to bring
-static __forceinline void remove_at(AmmunitionLoadArray *array, int index)
+static inline void remove_at(AmmunitionLoadArray *array, int index)
 {
     int move = array->count - (index + 1);
     if (move)

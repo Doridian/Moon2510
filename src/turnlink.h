@@ -21,7 +21,7 @@ public:
     static const Vftable vftable;
 
     FileSending *own_deleting_destructor(unsigned flags);  // slot 0, the deleting destructor
-    __forceinline FileSending *construct();
+    inline FileSending *construct();
 
     ByteText path;                  // where it's to go, when it's received,
     ByteText temporary_path;        // and where it's written until it's all there
@@ -49,13 +49,13 @@ extern "C" TransferArray g_transfers;
 
 // The next file to go on with, or 0; its next part sent: 0 nothing more, 1 sent, less
 // when it failed (all src/transfers.cpp)
-extern "C" FileSending *__stdcall next_transfer_to_send();
-extern "C" int __stdcall send_next_file_part(FileSending *file);
+extern "C" FileSending *next_transfer_to_send();
+extern "C" int send_next_file_part(FileSending *file);
 // A part of one received; and one told of as over, whether it's all there
-extern "C" int __stdcall take_file_part(FileSending *file, const BYTE *part, int size);
-extern "C" int __stdcall tell_transfer_progress(int number, DWORD machine, int done);
+extern "C" int take_file_part(FileSending *file, const BYTE *part, int size);
+extern "C" int tell_transfer_progress(int number, DWORD machine, int done);
 
-static __forceinline unsigned __int64 time_now()
+static inline unsigned __int64 time_now()
 {
     SYSTEMTIME time;
     unsigned __int64 now;
@@ -64,7 +64,7 @@ static __forceinline unsigned __int64 time_now()
     return now;
 }
 
-static __forceinline void remove_file(int index)
+static inline void remove_file(int index)
 {
     int moved = g_transfers.count - (index + 1);
     if (g_transfers.elements[index])

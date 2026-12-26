@@ -34,9 +34,9 @@ extern "C" OwnedHandle g_not_paused_event;  // the ticks go on
 extern "C" OwnedHandle g_tick_thread_end;   // there are none
 extern "C" volatile __int64 g_next_tick_time;   // when the next is due, by the clock (clock_now),
 extern "C" volatile __int64 g_tick_length;      // and how long one lasts
-extern "C" void __stdcall tick_view_controls(int ticks);
+extern "C" void tick_view_controls(int ticks);
 extern "C" void move_pushed_cameras();  // the cameras, for a frame
-extern "C" void __stdcall draw_screen(int still);
+extern "C" void draw_screen(int still);
 void moon_show_later(bool later);       // port/platform/windows_programs.cpp
 void moon_show();
 

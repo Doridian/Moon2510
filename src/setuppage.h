@@ -19,46 +19,46 @@ enum {
     EVENT_RACES = 9                     // the script's event: whether they're the players' to choose
 };
 
-static __forceinline ComboBox *box(Dialog *page, int id)
+static inline ComboBox *box(Dialog *page, int id)
 {
     return (ComboBox *)page->control(id);
 }
 
-static __forceinline int has_slot(RunningScript *copy, int slot)
+static inline int has_slot(RunningScript *copy, int slot)
 {
     return copy->script.loaded->handlers.elements[slot].function != 0;
 }
 
 // A choice's text, title and states from the script, where it has the slot
-static __forceinline const WCHAR *choice_text(RunningScript *copy, int slot)
+static inline const WCHAR *choice_text(RunningScript *copy, int slot)
 {
     if (has_slot(copy, slot))
         return copy->script.loaded->present_state_text(slot, copy->variables());
     return g_empty_wide_text;
 }
 
-static __forceinline const WCHAR *choice_title(RunningScript *copy, int slot)
+static inline const WCHAR *choice_title(RunningScript *copy, int slot)
 {
     if (has_slot(copy, slot))
         return copy->script.loaded->handler_second_name(slot);
     return g_empty_wide_text;
 }
 
-static __forceinline const WCHAR *choice_state(RunningScript *copy, int slot, int state)
+static inline const WCHAR *choice_state(RunningScript *copy, int slot, int state)
 {
     if (has_slot(copy, slot))
         return copy->script.loaded->state_text(slot, state);
     return 0;
 }
 
-static __forceinline int choice(RunningScript *copy, int slot)
+static inline int choice(RunningScript *copy, int slot)
 {
     if (has_slot(copy, slot))
         return copy->script.loaded->state_number(slot, copy->variables());
     return -1;
 }
 
-static __forceinline int has_choice(RunningScript *copy, int slot)
+static inline int has_choice(RunningScript *copy, int slot)
 {
     return has_slot(copy, slot)
            && copy->script.loaded->state_number(slot, copy->variables()) >= 0;
@@ -66,8 +66,8 @@ static __forceinline int has_choice(RunningScript *copy, int slot)
 
 // A choice shown in the page's box: its title, its states, and the one
 // that's set
-static __forceinline void show_choice(Dialog *page, RunningScript *copy, int slot,
-                                      int shown)
+static inline void show_choice(Dialog *page, RunningScript *copy, int slot,
+                               int shown)
 {
     page->set_text(CHOICE_TITLES_ID + shown, choice_title(copy, slot));
     int state = 0;

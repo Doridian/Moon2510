@@ -13,7 +13,7 @@
 extern "C" const char g_editor_line_format[];  // %s # %s %s %s %s
 
 // A mesh put in a place that holds one
-static __forceinline Mesh *hold_mesh(Mesh *&place, const char *name)
+static inline Mesh *hold_mesh(Mesh *&place, const char *name)
 {
     Mesh *mesh = load_mesh(name);
     if (place)
@@ -23,7 +23,7 @@ static __forceinline Mesh *hold_mesh(Mesh *&place, const char *name)
 }
 
 // Nothing shown there
-static __forceinline void show_nothing(MeshButton *view)
+static inline void show_nothing(MeshButton *view)
 {
     NineMeshes meshes;
     for (int i = 0; i < 5; i++)
@@ -33,7 +33,7 @@ static __forceinline void show_nothing(MeshButton *view)
 }
 
 // How long the first word of a list's line is: 0 if there's no such line
-static __forceinline int first_word(const ByteTextArray *lines, const int &line, int &length)
+static inline int first_word(const ByteTextArray *lines, const int &line, int &length)
 {
     if (line >= lines->count)
         return 0;
@@ -53,7 +53,7 @@ static __forceinline int first_word(const ByteTextArray *lines, const int &line,
 }
 
 // How an entry is shown: the values of the one its value 3 says, five numbers
-static __forceinline const float *shown_look(const ParameterValue *values)
+static inline const float *shown_look(const ParameterValue *values)
 {
     return (const float *)g_parameters.values_by_id((g_parameters.special_entry_id(3) & 0xffff0000)
                                                    + values[3].word);
@@ -61,7 +61,7 @@ static __forceinline const float *shown_look(const ParameterValue *values)
 
 // An entry's mesh added, with the one it carries: "name@part". Without an
 // entry of either name there's nothing added
-static __forceinline void add_named_mesh(NineMeshes &meshes, int &count, char *name)
+static inline void add_named_mesh(NineMeshes &meshes, int &count, char *name)
 {
     char *part = strchr(name, '@');
     if (part) {

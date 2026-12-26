@@ -20,7 +20,7 @@ extern "C" float g_gamma_blue;          // the gamma: blue,
 extern "C" float g_gamma_green;         // green,
 extern "C" float g_gamma_red;           // red
 
-extern "C" void __stdcall set_frame_limit_off(int a);
+extern "C" void set_frame_limit_off(int a);
 
 // All the textures' images let go of by the renderer
 extern "C" void forget_texture_uploads()
@@ -31,7 +31,7 @@ extern "C" void forget_texture_uploads()
 
 // How the nodes' vertices are lit from now on: with SSE if there's any, never,
 // always, or by the sun alone
-extern "C" void __stdcall choose_vertex_lighting(int how)
+extern "C" void choose_vertex_lighting(int how)
 {
     switch (how) {
     case 0:
@@ -52,7 +52,7 @@ extern "C" void __stdcall choose_vertex_lighting(int how)
 }
 
 // Graph.Ambient, Graph.Diffuse
-extern "C" int __stdcall graph_ambient_command(const char *text)
+extern "C" int graph_ambient_command(const char *text)
 {
     float red, green, blue;
     if (sscanf(text, "%f,%f,%f", &red, &green, &blue) == 3) {
@@ -64,7 +64,7 @@ extern "C" int __stdcall graph_ambient_command(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall graph_diffuse_command(const char *text)
+extern "C" int graph_diffuse_command(const char *text)
 {
     float red, green, blue;
     if (sscanf(text, "%f,%f,%f", &red, &green, &blue) == 3) {
@@ -79,7 +79,7 @@ extern "C" int __stdcall graph_diffuse_command(const char *text)
 }
 
 // Graph.SetGamma
-extern "C" void __stdcall graph_set_gamma_command(const char *text)
+extern "C" void graph_set_gamma_command(const char *text)
 {
     float red, green, blue;
     sscanf(text, "%f,%f,%f", &red, &green, &blue);
@@ -93,7 +93,7 @@ extern "C" void __stdcall graph_set_gamma_command(const char *text)
 // --- pictures ---------------------------------------------------------------------------
 
 // The screen into a .bmp file, 24 bits a pixel. 0 if it can't be made
-extern "C" int __stdcall save_screen_as(const char *name)
+extern "C" int save_screen_as(const char *name)
 {
     IndexedFile file;
     file.construct_opened(name, 2);
