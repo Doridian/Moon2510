@@ -13,8 +13,8 @@ extern "C" int g_turn_flags;            // bits: 20 the player's name is of byte
 extern "C" ByteText g_player_name_bytes;  // that name, of bytes
 extern "C" WideText g_player_name;            // and of UTF-16
 extern "C" const char g_script_name_pattern[];  // the pattern of any name
-extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
-extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...);
+extern "C" int read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
+extern "C" void format_language_text(WideText *out, const char *key, ...);
 
 // The resources' names of what's looked for
 enum {
@@ -29,7 +29,7 @@ enum { VALUE_KIND = 14 };               // the value the index has for a kind's 
 
 // MFC's InsertAt, of one string and of one id
 template <class T, class S>
-static __forceinline void insert_text(T &array, int index, const S &text)
+static inline void insert_text(T &array, int index, const S &text)
 {
     int size = array.count;
     if (index >= size) {
@@ -44,7 +44,7 @@ static __forceinline void insert_text(T &array, int index, const S &text)
     array.elements[index].ref(&text);
 }
 
-static __forceinline void insert_line(WideTextArray &array, int index, const WCHAR *text)
+static inline void insert_line(WideTextArray &array, int index, const WCHAR *text)
 {
     int size = array.count;
     if (index >= size) {
@@ -59,7 +59,7 @@ static __forceinline void insert_line(WideTextArray &array, int index, const WCH
     array.elements[index].assign(text);
 }
 
-static __forceinline void insert_id(IdArray &array, int index, const GUID &id)
+static inline void insert_id(IdArray &array, int index, const GUID &id)
 {
     int size = array.count;
     if (index >= size) {
@@ -74,7 +74,7 @@ static __forceinline void insert_id(IdArray &array, int index, const GUID &id)
 }
 
 // A line at the end
-static __forceinline void add_line(WideTextArray &lines, const WCHAR *text)
+static inline void add_line(WideTextArray &lines, const WCHAR *text)
 {
     int index = lines.count;
     lines.set_size(index + 1, -1, 1);
@@ -82,7 +82,7 @@ static __forceinline void add_line(WideTextArray &lines, const WCHAR *text)
 }
 
 // The player's name, at the end
-static __forceinline void add_player(WideTextArray &lines)
+static inline void add_player(WideTextArray &lines)
 {
     WideText name;
     if (g_turn_flags & TURNS_LOBBY) {
@@ -104,7 +104,7 @@ static __forceinline void add_player(WideTextArray &lines)
 }
 
 // The name the index has for a file, or 0
-static __forceinline const char *title_of(const char *name)
+static inline const char *title_of(const char *name)
 {
     IndexRecord entry;
     entry.construct();
@@ -119,7 +119,7 @@ static __forceinline const char *title_of(const char *name)
 
 // A path's file name without its extension, as a text; the name itself, with
 // it, in name
-static __forceinline void take_name(const ByteText &path, int slash, ByteText *name, WideText *text)
+static inline void take_name(const ByteText &path, int slash, ByteText *name, WideText *text)
 {
     ByteText part;
     name->ref(((ByteText &)path).right(&part, path.buffer->length - slash - 1));
@@ -136,7 +136,7 @@ static __forceinline void take_name(const ByteText &path, int slash, ByteText *n
 
 // The paths' array, which is resized as a string array
 struct PathArray : public ByteTextArrayBase {
-    __forceinline void set_size(int size, int grow, int release)
+    inline void set_size(int size, int grow, int release)
     {
         ((ByteTextArrayInUse *)this)->set_size(size, grow, release);
     }
@@ -144,7 +144,7 @@ struct PathArray : public ByteTextArrayBase {
 
 // Where a path goes among the sorted ones
 template <class T>
-static __forceinline int sorted_place(const T &paths, const ByteText &path)
+static inline int sorted_place(const T &paths, const ByteText &path)
 {
     int i;
     for (i = 0; i < paths.count; i++)
@@ -155,7 +155,7 @@ static __forceinline int sorted_place(const T &paths, const ByteText &path)
 
 // The maps by their names in the player's code page, the least of what's left put
 // first again and again; and shown
-static __forceinline void show_sorted_maps(GameSetup *setup, Dialog *page, WideTextArray &maps)
+static inline void show_sorted_maps(GameSetup *setup, Dialog *page, WideTextArray &maps)
 {
     ByteText least;
     least.init();
@@ -203,9 +203,9 @@ static __forceinline void show_sorted_maps(GameSetup *setup, Dialog *page, WideT
 }
 
 // The maps for two players or more
-static __forceinline void list_maps(GameSetup *setup, ByteText &path, ByteText &name,
-                                    WideText &text, int search, WideTextArray &maps,
-                                    FullMissionHeader &header)
+static inline void list_maps(GameSetup *setup, ByteText &path, ByteText &name,
+                             WideText &text, int search, WideTextArray &maps,
+                             FullMissionHeader &header)
 {
     do {
         if (path.find('!', -1) >= 0)
@@ -227,9 +227,9 @@ static __forceinline void list_maps(GameSetup *setup, ByteText &path, ByteText &
 }
 
 // The kinds of games, those of a player's own marked as such
-static __forceinline void list_kinds(GameSetup *setup, PathArray &paths,
-                                     WideTextArrayInUse &titles, ByteText &path, ByteText &name,
-                                     WideText &text, int search)
+static inline void list_kinds(GameSetup *setup, PathArray &paths,
+                              WideTextArrayInUse &titles, ByteText &path, ByteText &name,
+                              WideText &text, int search)
 {
     do {
         if (value_of(path.buffer->text) != VALUE_KIND)
@@ -258,8 +258,8 @@ static __forceinline void list_kinds(GameSetup *setup, PathArray &paths,
 }
 
 // The computer's players, by their scripts' files
-static __forceinline void list_computers(GameSetup *setup, PathArray &paths, ByteText &path,
-                                         ByteText &name, WideText &text, int first, int search)
+static inline void list_computers(GameSetup *setup, PathArray &paths, ByteText &path,
+                                  ByteText &name, WideText &text, int first, int search)
 {
     do {
         name.assign(title_of(path.buffer->text));
@@ -278,7 +278,7 @@ static __forceinline void list_computers(GameSetup *setup, PathArray &paths, Byt
 }
 
 // The lines above them: none, or a place that's closed, and the player's own
-static __forceinline void list_first_lines(GameSetup *setup, int session, WideText &text)
+static inline void list_first_lines(GameSetup *setup, int session, WideText &text)
 {
     look_up_text(&text, "translateInterfacePlayerNone");
     add_line(setup->player_box_lines, text.buffer->text);
@@ -290,7 +290,7 @@ static __forceinline void list_first_lines(GameSetup *setup, int session, WideTe
 }
 
 // The first kind's script begun, and the choices it has shown
-static __forceinline void show_first_script(GameSetup *setup, Dialog *page)
+static inline void show_first_script(GameSetup *setup, Dialog *page)
 {
     ScriptOwner nobody;
     nobody.player = 0;

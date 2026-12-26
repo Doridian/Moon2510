@@ -17,13 +17,13 @@
 extern "C" const BYTE g_rotor_picture_speeds[3];  // how fast a rotor turns for each of its pictures
 extern "C" const BYTE g_rotor_speed_made_flying;  // and at once
 
-extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
+extern "C" int register_exit(void (*function)());                  // the C runtime's atexit
 // The buildings own_send_on_from_building looks through, kept between its calls
 extern "C" ObjectArray g_landing_buildings;
 extern "C" BYTE g_landing_buildings_statics;  // bit 0 once it's made
 
 // What's in the air over a tile at a height, in 64ths of a level's
-extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
+extern "C" void object_at_height(int x, int y, int height, CountedObject **out);
 
 int Vehicle::is_in_step()
 {
@@ -180,7 +180,7 @@ void Vehicle::start_turn_to(BYTE angle)
     }
 }
 
-void __cdecl destruct_landing_buildings()
+void destruct_landing_buildings()
 {
     set_vftable(&g_landing_buildings, &HeldObjectArrayBase::vftable);
     if (g_landing_buildings.elements) {
@@ -194,7 +194,7 @@ void __cdecl destruct_landing_buildings()
 }
 
 // Whether a vehicle was sent to a position's tile
-static __forceinline int sent_to(Vehicle *vehicle, const Position &position)
+static inline int sent_to(Vehicle *vehicle, const Position &position)
 {
     return position.x >> 8 == vehicle->destination_x
         && position.y >> 8 == vehicle->destination_y

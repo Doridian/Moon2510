@@ -22,9 +22,9 @@ public:
 
     MissionHeader *construct_called();  // the constructor
     MissionHeader *copy_construct(const MissionHeader *other);  // the copy constructor
-    __forceinline void construct();     // the same, inline in what holds one
+    inline void construct();            // the same, inline in what holds one
     // The assignment
-    __forceinline void copy(const MissionHeader *other)
+    inline void copy(const MissionHeader *other)
     {
         mission_name.ref(&other->mission_name);
         land_id = other->land_id;
@@ -58,7 +58,7 @@ public:
 extern "C" const char g_empty_text[];   // no text
 extern "C" const GUID g_no_guid;        // no id
 
-__forceinline void MissionHeader::construct()
+inline void MissionHeader::construct()
 {
     mission_name.buffer = 0;
     mission_name.init();

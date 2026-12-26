@@ -16,7 +16,7 @@
 #pragma inline_depth(255)
 
 extern "C" unsigned g_forbidden_commands;  // the panels a mission does without, by the natives
-extern "C" void __stdcall name_by_race(WideText *name, int race);
+extern "C" void name_by_race(WideText *name, int race);
 extern "C" WORD g_characters_by_key[0x168];  // the commands' keys
 
 // The texts with how far it is with selling itself or blowing itself up, and
@@ -58,13 +58,13 @@ DESTROYED(g_building_autodestruction_progress_text, destruct_building_autodestru
 
 // A text of the function's own
 struct Text : WideText {
-    __forceinline Text() { init(); }
-    __forceinline ~Text() { release(); }
+    inline Text() { init(); }
+    inline ~Text() { release(); }
 };
 
 // One with its texts made already
 struct ShownCommand : MenuCommand {
-    __forceinline ShownCommand(int command, const WCHAR *name, const WCHAR *description, int key)
+    inline ShownCommand(int command, const WCHAR *name, const WCHAR *description, int key)
     {
         command_type = command;
         has_second_name = 0;
@@ -80,15 +80,15 @@ struct ShownCommand : MenuCommand {
     }
 };
 
-static __forceinline void add_shown(SelectionCommandArray *commands, int command,
-                                    const WCHAR *name, const WCHAR *description)
+static inline void add_shown(SelectionCommandArray *commands, int command,
+                             const WCHAR *name, const WCHAR *description)
 {
     commands->add(ShownCommand(command, name, description, g_characters_by_key[command]));
 }
 
 // The seconds left until it blows itself up, to be stopped
-static __forceinline void list_self_destruction_progress(Building *building,
-                                                         SelectionCommandArray *commands)
+static inline void list_self_destruction_progress(Building *building,
+                                                  SelectionCommandArray *commands)
 {
     int done = building->ticks_to_destruction / g_ticks_a_second;
     NEED_TEXT(g_building_autodestruction_progress_text, 1, destruct_building_autodestruction_progress_text)
@@ -106,7 +106,7 @@ static __forceinline void list_self_destruction_progress(Building *building,
 }
 
 // The seconds left until it is sold, to be stopped
-static __forceinline void list_sale_progress(Building *building, SelectionCommandArray *commands)
+static inline void list_sale_progress(Building *building, SelectionCommandArray *commands)
 {
     int done = building->ticks_to_destruction / g_ticks_a_second;
     NEED_TEXT(g_command_sold_building_progress_text, 4, destruct_command_sold_building_progress_text)
@@ -124,7 +124,7 @@ static __forceinline void list_sale_progress(Building *building, SelectionComman
 }
 
 // Being sold, or the seconds left until it is, to be stopped
-static __forceinline void list_sale(Building *building, SelectionCommandArray *commands)
+static inline void list_sale(Building *building, SelectionCommandArray *commands)
 {
     if (building->get_recycle_percent() > 0 && (building->entry_values[0xac / 4] != -1
         || building->player_part()->player->race == RACE_LC
@@ -139,7 +139,7 @@ static __forceinline void list_sale(Building *building, SelectionCommandArray *c
 }
 
 // What its lights do now
-static __forceinline void list_lights(Building *building, SelectionCommandArray *commands)
+static inline void list_lights(Building *building, SelectionCommandArray *commands)
 {
     const char *name;
     const char *description;
@@ -162,7 +162,7 @@ static __forceinline void list_lights(Building *building, SelectionCommandArray 
 }
 
 // Another weapon, for one that has a place for it
-static __forceinline void list_weapon_change(Building *building, SelectionCommandArray *commands)
+static inline void list_weapon_change(Building *building, SelectionCommandArray *commands)
 {
     if (building->building_kind != BUILDING_COPULA && building->building_kind != BUILDING_WALL) {
         int armed = 0;
@@ -179,7 +179,7 @@ static __forceinline void list_weapon_change(Building *building, SelectionComman
     }
 }
 
-static __forceinline void list_research(Building *building, SelectionCommandArray *commands)
+static inline void list_research(Building *building, SelectionCommandArray *commands)
 {
     if (!(g_forbidden_commands & 2))
         ADD(commands, COMMAND_CONSTRUCTION, "translateCommandConstruction",
@@ -189,7 +189,7 @@ static __forceinline void list_research(Building *building, SelectionCommandArra
             "translateCommandResearchDescription", 0)
 }
 
-static __forceinline void list_production(Building *building, SelectionCommandArray *commands)
+static inline void list_production(Building *building, SelectionCommandArray *commands)
 {
     const char *name;
     const char *description;
@@ -212,7 +212,7 @@ static __forceinline void list_production(Building *building, SelectionCommandAr
 }
 
 // One more of the parts that stand about it
-static __forceinline void list_part(Building *building, SelectionCommandArray *commands)
+static inline void list_part(Building *building, SelectionCommandArray *commands)
 {
     switch (building->building_kind) {
     case BUILDING_POWER_PLANT:
@@ -234,7 +234,7 @@ static __forceinline void list_part(Building *building, SelectionCommandArray *c
     }
 }
 
-static __forceinline void list_teleport(Building *building, SelectionCommandArray *commands)
+static inline void list_teleport(Building *building, SelectionCommandArray *commands)
 {
     ADD(commands, COMMAND_SET_TELEPORT_DESTINATION, "translateCommandSetTeleportDestination",
         "translateCommandSetTeleportDestinationDescription", 0)
@@ -247,7 +247,7 @@ static __forceinline void list_teleport(Building *building, SelectionCommandArra
         "translateCommandShowDestinationDescription", 0)
 }
 
-static __forceinline void list_suppliers(Building *building, SelectionCommandArray *commands)
+static inline void list_suppliers(Building *building, SelectionCommandArray *commands)
 {
     const char *name;
     const char *description;
@@ -273,7 +273,7 @@ static __forceinline void list_suppliers(Building *building, SelectionCommandArr
     ADD(commands, COMMAND_SET_SUPPLIERS_RESPONSE, name, description, 0)
 }
 
-static __forceinline void list_transport_centre(Building *building, SelectionCommandArray *commands)
+static inline void list_transport_centre(Building *building, SelectionCommandArray *commands)
 {
     if (building->player_part()->count_transport_centres() > 1) {
         if (building->is_transport_centre_active)
@@ -295,7 +295,7 @@ static __forceinline void list_transport_centre(Building *building, SelectionCom
 }
 
 // Money for another player, where there is only one level
-static __forceinline void list_refinery(Building *building, SelectionCommandArray *commands)
+static inline void list_refinery(Building *building, SelectionCommandArray *commands)
 {
     if (building->player_part()->has_ally_with_ai()) {
         int levels = 0;
@@ -308,14 +308,14 @@ static __forceinline void list_refinery(Building *building, SelectionCommandArra
     }
 }
 
-static __forceinline PlayerPart *part_beside(Building *building, int player)
+static inline PlayerPart *part_beside(Building *building, int player)
 {
     Player *other = g_players[player];
     return other->part_in(building->player_part()->get_level_index());
 }
 
 // What it can leave to the computer, and whose view it can have
-static __forceinline void list_headquarters(Building *building, SelectionCommandArray *commands)
+static inline void list_headquarters(Building *building, SelectionCommandArray *commands)
 {
     if (building->headquarters_ai == -1) {
         // What it can leave to the computer, and whose view it can have
@@ -360,13 +360,13 @@ static __forceinline void list_headquarters(Building *building, SelectionCommand
     }
 }
 
-static __forceinline Level *level_of(Building *building)
+static inline Level *level_of(Building *building)
 {
     return building->player_part()->get_level();
 }
 
 // What it can make once it is ready (STATE_WEATHER_READY), or has waited long enough
-static __forceinline void list_weather(Building *building, SelectionCommandArray *commands)
+static inline void list_weather(Building *building, SelectionCommandArray *commands)
 {
     if (building->state == STATE_WEATHER_READY) {
         if (level_of(building)->can_rain() && level_of(building)->can_rain())

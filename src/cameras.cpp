@@ -19,11 +19,11 @@ extern "C" ScreenState g_panels_shown;
 // The null camera the slots are cleared with
 static Camera *const g_null_object_interface = 0;
 
-extern "C" void __stdcall draw_compass(int left, int top, int right, int bottom, int direction,
-                                       Texture *texture);
+extern "C" void draw_compass(int left, int top, int right, int bottom, int direction,
+                             Texture *texture);
 extern "C" void draw_shown_windows();
 
-__forceinline void clear_camera(Camera *&slot)
+inline void clear_camera(Camera *&slot)
 {
     Camera *none = g_null_object_interface;
     if (slot)
@@ -31,7 +31,7 @@ __forceinline void clear_camera(Camera *&slot)
     slot = none;
 }
 
-__forceinline void assign_camera(Camera *&slot, Camera *camera)
+inline void assign_camera(Camera *&slot, Camera *camera)
 {
     Camera *old = slot;
     slot = camera;
@@ -51,7 +51,7 @@ extern "C" void draw_interface()
 // The last mark in a text, a number in hexadecimal or a star between angle
 // brackets (a doubled bracket isn't one): 0 without one. What it is goes to
 // out, a star as the empty text
-extern "C" int __stdcall find_last_mark(WideText *text, WideText *out)
+extern "C" int find_last_mark(WideText *text, WideText *out)
 {
     int end = -1;
     for (int i = text->buffer->length - 1; i >= 0; i--) {
@@ -97,17 +97,17 @@ extern "C" Position g_mouse_tile;
 extern "C" BYTE g_mouse_tile_guard;
 extern "C" Position g_last_mouse_tile;
 extern "C" BYTE g_last_mouse_tile_guard;
-extern "C" void __cdecl end_mouse_tiles();
-extern "C" void __cdecl destruct_last_mouse_tile();
-extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
+extern "C" void end_mouse_tiles();
+extern "C" void destruct_last_mouse_tile();
+extern "C" int register_exit(void (*function)());                  // the C runtime's atexit
 
-extern "C" Window *__stdcall window_at(int x, int y);
-extern "C" int __stdcall mouse_moved_to(int x, int y, BYTE keys);
+extern "C" Window *window_at(int x, int y);
+extern "C" int mouse_moved_to(int x, int y, BYTE keys);
 // Whether the mouse has moved since a button was pressed, and where that was
-extern "C" int __stdcall mouse_dragged(unsigned button, int *x, int *y);
+extern "C" int mouse_dragged(unsigned button, int *x, int *y);
 
 // The tile the mouse is over, z 0xffff without one
-static __forceinline void put_mouse_tile()
+static inline void put_mouse_tile()
 {
     if (g_tile_under_mouse_x == -1) {
         g_mouse_tile.z = 0xffff;
@@ -119,7 +119,7 @@ static __forceinline void put_mouse_tile()
 }
 
 // The view at a point with no window over it, or -1
-static __forceinline int view_at(int x, int y)
+static inline int view_at(int x, int y)
 {
     int i;
     for (i = 2; i >= 0; i--) {
@@ -190,7 +190,7 @@ extern "C" int mouse_over_map()
 // A view's current camera, and the level that looks at
 // The cursor over an object, or over a tile: 0x19 for neither in the current
 // view's level
-extern "C" int __stdcall cursor_over_map(MapObject *object, int x, int y)
+extern "C" int cursor_over_map(MapObject *object, int x, int y)
 {
     __try {
         if (object && get_view(-1) && get_view(-1)->get_camera(-1)) {
@@ -320,7 +320,7 @@ void View::set_camera(Camera *camera, int current, int slot)
     }
 }
 
-__forceinline void record_gone(Camera *camera, int record)
+inline void record_gone(Camera *camera, int record)
 {
     int mine = camera->record_index;
     if (mine > record)
@@ -344,7 +344,7 @@ void View::forget_camera_record(int record)
 
 // --- the arrays ------------------------------------------------------------------------
 
-__forceinline void destroy_elements(Camera **elements, int count)
+inline void destroy_elements(Camera **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
@@ -360,10 +360,10 @@ CameraArray *CameraArray::deleting_destructor(unsigned flags)
 }
 
 // What ends the two places above: there's nothing to end
-extern "C" void __cdecl end_mouse_tiles()
+extern "C" void end_mouse_tiles()
 {
 }
 
-extern "C" void __cdecl destruct_last_mouse_tile()
+extern "C" void destruct_last_mouse_tile()
 {
 }

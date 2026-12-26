@@ -24,20 +24,20 @@ const unsigned RADIO = 9;               // a button of which only one in its gro
 const int BUTTON_RACE = 0x51b;          // three a player, for those there are
 const int BUTTON_REMOVE = 0x560;        // one a player, by its number
 
-static __forceinline SIZE measure_named(WideText &text, const char *key, int look)
+static inline SIZE measure_named(WideText &text, const char *key, int look)
 {
     look_up_text(&text, key);
     return measure(text, look);
 }
 
 // A place moved to the right of itself
-static __forceinline void step_right(RECT &place, int width)
+static inline void step_right(RECT &place, int width)
 {
     place.left = place.right;
     place.right += width;
 }
 
-static __forceinline void make_named_label(WideText &text, const char *key, const RECT &place, Window *window)
+static inline void make_named_label(WideText &text, const char *key, const RECT &place, Window *window)
 {
     look_up_text(&text, key);
     make_label(text.buffer->text, VISIBLE, place, window);
@@ -45,7 +45,7 @@ static __forceinline void make_named_label(WideText &text, const char *key, cons
 
 // The window's controls: a line a player, in two columns if there are many,
 // and the two buttons under them
-static __forceinline void make_controls(Dialog *window, unsigned players)
+static inline void make_controls(Dialog *window, unsigned players)
 {
     RECT place = {0, 0, 0, 0};
     RECT client = window->shown_place_called();
@@ -125,7 +125,7 @@ static __forceinline void make_controls(Dialog *window, unsigned players)
 }
 
 // The players' races set, and the ones to remove given as a command
-static __forceinline void take_choices(Dialog *window)
+static inline void take_choices(Dialog *window)
 {
     int removed = 0;
     int button = BUTTON_RACE;
@@ -146,7 +146,7 @@ static __forceinline void take_choices(Dialog *window)
     g_players_command->parameter = removed;
 }
 
-extern "C" int __stdcall players_window_procedure(Dialog *window, unsigned message, int id, int param)
+extern "C" int players_window_procedure(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
     case TOLD_USED:                     // a button

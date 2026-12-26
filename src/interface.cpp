@@ -31,12 +31,12 @@ extern "C" int g_frame_count;           // the tick
 extern "C" unsigned g_panels_shown;     // bits: the panels shown
 
 extern "C" int is_paused();             // whether the game is paused
-extern "C" int __stdcall show_lasting_text(const WCHAR *text, int lasting);  // the console's text shown
-extern "C" int __stdcall show_message(const WCHAR *text);
-extern "C" void __stdcall colour_text_called(WideText *text, int colour);     // in a colour,
-extern "C" void __stdcall name_by_race(WideText *text, int race);             // or a race's
-extern "C" Dialog *__stdcall open_statistics(int paused);   // a dialog made
-extern "C" void __stdcall switch_later_record(int index, const ProductionRecord *record);
+extern "C" int show_lasting_text(const WCHAR *text, int lasting);            // the console's text shown
+extern "C" int show_message(const WCHAR *text);
+extern "C" void colour_text_called(WideText *text, int colour);               // in a colour,
+extern "C" void name_by_race(WideText *text, int race);                       // or a race's
+extern "C" Dialog *open_statistics(int paused);             // a dialog made
+extern "C" void switch_later_record(int index, const ProductionRecord *record);
 
 static inline int player_number(const PlayerPart *part)
 {
@@ -46,7 +46,7 @@ static inline int player_number(const PlayerPart *part)
 // A string set to another (src/production.h's share) for a function's own
 // static string, whose count is read again
 // after it's written
-static __forceinline void share_static(WideText &to, const WideText &from)
+static inline void share_static(WideText &to, const WideText &from)
 {
     WideText::Buffer *buffer = to.buffer;
     if (buffer) {
@@ -59,7 +59,7 @@ static __forceinline void share_static(WideText &to, const WideText &from)
 }
 
 // And to a text, or emptied without one
-static __forceinline void set_text(WideText &to, const WCHAR *text)
+static inline void set_text(WideText &to, const WCHAR *text)
 {
     if (text)
         to.assign(text);
@@ -161,7 +161,7 @@ extern "C" int g_pauses_in_research;
 extern "C" int g_pauses_in_building_upgrade;
 extern "C" int g_building_tips_shown;
 
-extern "C" void __stdcall set_drag_follows_camera(int value)
+extern "C" void set_drag_follows_camera(int value)
 {
     g_drag_follows_camera = value;
 }
@@ -172,7 +172,7 @@ extern "C" int drag_follows_camera()
 }
 
 // What the panel shows of the weather, the time and the console, unknown
-static __forceinline void show_again()
+static inline void show_again()
 {
     if (g_game_state < GAME_NONE && g_interface) {
         g_interface->shown_temperature = 0x80000000;
@@ -186,7 +186,7 @@ static __forceinline void show_again()
     }
 }
 
-extern "C" void __stdcall show_temperature(int value)
+extern "C" void show_temperature(int value)
 {
     g_shows_temperature = value;
     if (value)
@@ -199,7 +199,7 @@ extern "C" int get_shows_temperature()
     return g_shows_temperature;
 }
 
-extern "C" void __stdcall show_time(int value)
+extern "C" void show_time(int value)
 {
     g_shows_time = value;
     if (value)
@@ -212,7 +212,7 @@ extern "C" int get_shows_time()
     return g_shows_time;
 }
 
-extern "C" void __stdcall set_pauses_in_construction(int value)
+extern "C" void set_pauses_in_construction(int value)
 {
     g_pauses_in_construction = value;
 }
@@ -222,7 +222,7 @@ extern "C" int get_pauses_in_construction()
     return g_pauses_in_construction;
 }
 
-extern "C" void __stdcall set_pauses_in_research(int value)
+extern "C" void set_pauses_in_research(int value)
 {
     g_pauses_in_research = value;
 }
@@ -232,7 +232,7 @@ extern "C" int get_pauses_in_research()
     return g_pauses_in_research;
 }
 
-extern "C" void __stdcall set_pauses_in_building_upgrade(int value)
+extern "C" void set_pauses_in_building_upgrade(int value)
 {
     g_pauses_in_building_upgrade = value;
 }
@@ -242,7 +242,7 @@ extern "C" int get_pauses_in_building_upgrade()
     return g_pauses_in_building_upgrade;
 }
 
-extern "C" void __stdcall set_building_tips_shown(int value)
+extern "C" void set_building_tips_shown(int value)
 {
     g_building_tips_shown = value;
 }
@@ -253,7 +253,7 @@ extern "C" int get_building_tips_shown()
 }
 
 // Whether a game of several machines is paused
-static __forceinline int stopped()
+static inline int stopped()
 {
     if (is_paused() && g_turn_flags & TURNS_NETWORK)
         return 1;
@@ -340,13 +340,13 @@ void GameInterface::vehicle_removed(CActive *vehicle)
 }
 
 // A file of the kind 0x1701 found by a name: its number, or 0
-extern "C" __int64 __cdecl find_file_stamp(int kind, const char *directory, const char *name);
-extern "C" int __stdcall add_seen_film(const ByteText *name);
+extern "C" __int64 find_file_stamp(int kind, const char *directory, const char *name);
+extern "C" int add_seen_film(const ByteText *name);
 class FilmNameQueue;
 extern "C" FilmNameQueue g_film_names;
-extern "C" void __stdcall show_films(FilmNameQueue *queue, int film);
+extern "C" void show_films(FilmNameQueue *queue, int film);
 
-static __forceinline void tell(const ByteText &name)
+static inline void tell(const ByteText &name)
 {
     if (find_file_stamp(0x1701, g_empty_text, name.buffer->text))
         show_films(&g_film_names, add_seen_film(&name));
@@ -431,7 +431,7 @@ void GameInterface::building_enabled(int entry, int enabled)
 // --- the console's text -----------------------------------------------------
 
 // The building's tip closed and the building let go of, inline
-__forceinline void GameInterface::close_window()
+inline void GameInterface::close_window()
 {
     if (building_tip_shown > 0) {
         building_tip_shown = 0;
@@ -457,7 +457,7 @@ void GameInterface::show_mission_end()
 }
 
 // Its text is UTF-16: the cast goes when the players' names are too
-static __forceinline void colour_text(WideText *text, int colour)
+static inline void colour_text(WideText *text, int colour)
 {
     colour_text_called((WideText *)text, colour);
 }
@@ -656,7 +656,7 @@ int GameInterface::select_only(CountedObject *object, int told)
 // --- the panel's tabs -------------------------------------------------------
 
 // The tabs of the panel's pages, or 0 without the panel
-static __forceinline TabControl *tabs()
+static inline TabControl *tabs()
 {
     return (TabControl *)child(g_selection_panel, 0x210d);
 }
@@ -681,7 +681,7 @@ void GameInterface::show_next_production_tab()
 
 // The items of the page shown by the panel (its bit of g_panels_shown 0x10) or
 // by the window (0x20) moved
-static __forceinline SelectionPage *shown_page()
+static inline SelectionPage *shown_page()
 {
     return (SelectionPage *)tabs()->current();
 }
@@ -753,7 +753,7 @@ void GameInterface::show_tab(int tab)
 
 // --- the part shown ---------------------------------------------------------
 
-static __forceinline PlayerPart *part_in(Player *player, int level)
+static inline PlayerPart *part_in(Player *player, int level)
 {
     return player->part_in(level);
 }
@@ -825,7 +825,7 @@ void GameInterface::show_part(PlayerPart *part)
 }
 
 // Whether a list has a live element; if not, it's given back
-static __forceinline int any(ListSlot *slot)
+static inline int any(ListSlot *slot)
 {
     int i = -1;
     if (!slot->array)
@@ -876,13 +876,13 @@ void GameInterface::building_removed(Building *building)
 
 // Whether the key a command's key is held with is down: with none, that no
 // such key is
-static __forceinline int held(int key)
+static inline int held(int key)
 {
     return key ? g_keyboard[key] & 0x80 : !dialog_command_key();
 }
 
 // Whether there's more than the one level
-static __forceinline int several_levels()
+static inline int several_levels()
 {
     int levels = 0;
     int i;
@@ -899,14 +899,14 @@ static __forceinline int several_levels()
 
 // Whether a key is a command's, by its place: one that's for games with one
 // level or for those with more (bits 5 and 4)
-static __forceinline int gives(int place, int key, int more)
+static inline int gives(int place, int key, int more)
 {
     return g_command_keys[place].key == key
            && g_command_table[place].command_bits & (more ? 0x10 : 0x20)
            && (g_command_table[place].command_bits & 8 || held(g_command_keys[place].held_key));
 }
 
-extern "C" int __stdcall key_gives_command(int place, int key)
+extern "C" int key_gives_command(int place, int key)
 {
     int more = several_levels();
     if (gives(place, key, more))
@@ -915,7 +915,7 @@ extern "C" int __stdcall key_gives_command(int place, int key)
 }
 
 // Whether a command's key is down, by its number
-extern "C" BYTE __stdcall is_command_key_down(int number)
+extern "C" BYTE is_command_key_down(int number)
 {
     if (!g_focus_window && g_game_state < GAME_NONE && g_command_places[number] != -1
         && g_command_keys[g_command_places[number]].key)
@@ -1033,7 +1033,7 @@ int GameInterface::right_released_on_map(const Position *position, int keys)
 }
 
 // Whether the current view shows the surface
-static __forceinline int view_surface()
+static inline int view_surface()
 {
     View *view = current_view();
     if (view)
@@ -1108,7 +1108,7 @@ void GameInterface::get_shown_cells(RECT *out)
 
 // 256 points of a shape, -1 for none, by fours: each four's least x and
 // greatest y, in the grid's cells
-extern "C" void __stdcall cell_spans_of(const Span *points, Span *out)
+extern "C" void cell_spans_of(const Span *points, Span *out)
 {
     memset(out, 0xff, 64 * sizeof *out);
     for (int i = 0; i < 256; i++)
@@ -1128,13 +1128,13 @@ extern "C" void __stdcall cell_spans_of(const Span *points, Span *out)
         }
 }
 
-extern "C" int __stdcall cell_corner_bits(int x, int y)
+extern "C" int cell_corner_bits(int x, int y)
 {
     return corners(x, y);
 }
 
 // Whether any tile of a cell has them
-extern "C" int __stdcall cell_has_corners(int x, int y)
+extern "C" int cell_has_corners(int x, int y)
 {
     int left = x * 4;
     int right = left + 3;
@@ -1169,7 +1169,7 @@ extern "C" BYTE g_diplomacy_changed_statics_2;
         look_up_text(&string, key);
 
 // Whether a player's part in level 0 has an AI that isn't on (feature 0)
-static __forceinline int idle(int number)
+static inline int idle(int number)
 {
     return g_players[number]->part_in(0)
         && g_players[number]->part_in(0)->get_ai()
@@ -1310,7 +1310,7 @@ STATIC_TEXT(g_end_mission_question_resources_not_secure_text,
 extern "C" BYTE g_get_end_question_statics;
 
 // The same as share, the count reached through the string shared
-static __forceinline void share_from(WideText &to, const WideText &from)
+static inline void share_from(WideText &to, const WideText &from)
 {
     to.release();
     to.buffer = from.buffer;
@@ -1351,7 +1351,7 @@ void GameInterface::get_end_question(WideText *out)
 // --- shown again ------------------------------------------------------------
 
 // A text added at the end, its length read again for each use
-static __forceinline void append_again(WideText &to, const WCHAR *text)
+static inline void append_again(WideText &to, const WCHAR *text)
 {
     unsigned length = lstrlenW(text);
     if (!to.buffer)
@@ -1409,7 +1409,7 @@ extern "C" void destruct_voices_found()
 }
 
 // Whether an entry is for an item no one can research: it needs itself
-static __forceinline int never(const ParameterEntry *entry)
+static inline int never(const ParameterEntry *entry)
 {
     if (!entry->needed_item_count)
         return 0;

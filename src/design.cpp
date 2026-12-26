@@ -21,11 +21,11 @@ static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
 // What it changes, kept while it's open
 extern "C" MapObject *g_designed_object;
 
-extern "C" const MeshPose *__stdcall load_record_meshes(const ProductionRecord *record,
-                                                        Mesh **meshes, int page);
+extern "C" const MeshPose *load_record_meshes(const ProductionRecord *record,
+                                              Mesh **meshes, int page);
 // The scripts of a kind of unit: their ids and their names
-extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int flies, IdArray *ids,
-                                       WideTextArrayInUse *names);
+extern "C" void sort_scripts(unsigned kind, int weapon, int flies, IdArray *ids,
+                             WideTextArrayInUse *names);
 
 // A mesh held: let go of
 struct HeldModelMesh {
@@ -35,14 +35,14 @@ struct HeldModelMesh {
 };
 
 // An array's elements made, and unmade (the compiler's helpers)
-extern "C" void __stdcall call_for_elements(void *elements, unsigned size, int count,
-                                            void (HeldCounted::*make)());
-extern "C" void __stdcall destruct_elements_by(void *elements, unsigned size, int count,
-                                               void (HeldModelMesh::*unmake)());
+extern "C" void call_for_elements(void *elements, unsigned size, int count,
+                                  void (HeldCounted::*make)());
+extern "C" void destruct_elements_by(void *elements, unsigned size, int count,
+                                     void (HeldModelMesh::*unmake)());
 
 // The second, from the last down
-extern "C" void __stdcall destruct_elements_by(void *elements, unsigned size, int count,
-                                               void (HeldModelMesh::*unmake)())
+extern "C" void destruct_elements_by(void *elements, unsigned size, int count,
+                                     void (HeldModelMesh::*unmake)())
 {
     BYTE *element = (BYTE *)elements + size * count;
     while (--count >= 0) {
@@ -60,7 +60,7 @@ void HeldModelMesh::let_go()
 // The guards of the functions' own static strings, and arrays
 extern "C" BYTE g_list_scripts_statics, g_refresh_change_buttons_statics, g_show_time_statics;
 
-static __forceinline const ParameterValue *values_of(int id)
+static inline const ParameterValue *values_of(int id)
 {
     return g_parameters.values(id);
 }
@@ -411,7 +411,7 @@ void ConstructionDialog::show_page_of_record(ProductionRecord *record)
 struct IdWords {
     DWORD field_0, field_4, field_8, field_c;
 
-    __forceinline IdWords &operator=(const IdWords &other)
+    inline IdWords &operator=(const IdWords &other)
     {
         field_0 = other.field_0;
         field_4 = other.field_4;
@@ -730,7 +730,7 @@ extern "C" void destruct_design_command_names()
     g_design_command_names.destruct();
 }
 
-static __forceinline void empty_names()
+static inline void empty_names()
 {
     if (g_design_command_names.count > 0) {
         destruct_strings(g_design_command_names.elements, g_design_command_names.count);

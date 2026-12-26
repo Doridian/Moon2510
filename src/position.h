@@ -8,7 +8,7 @@ class Stream;
 
 // A word's high byte, read as a byte: the original's compiler does that to any
 // `>> 8` of a word in memory, ours only when told
-static __forceinline int high_byte(const WORD &word)
+static inline int high_byte(const WORD &word)
 {
     return ((const BYTE *)&word)[1];
 }
@@ -19,20 +19,20 @@ class Position {
 public:
     Position();
     // Cleared or set inline
-    __forceinline Position(WORD x, WORD y, WORD z) : x(x), y(y), z(z) {}
+    inline Position(WORD x, WORD y, WORD z) : x(x), y(y), z(z) {}
 
     // Copied and added to, out of line where the game calls these and inline
     // elsewhere (copy, add)
     Position *assign_called(const Position *other);
     void add_called(const Position *other);
     void assign(const Position *other);                 // copied too, nothing returned
-    __forceinline void copy(const Position &other)
+    inline void copy(const Position &other)
     {
         x = other.x;
         y = other.y;
         z = other.z;
     }
-    __forceinline void add(const Position &other)
+    inline void add(const Position &other)
     {
         x += other.x;
         y += other.y;
@@ -60,9 +60,9 @@ public:
     int read_out_of_line(Stream *stream);       // read, as read does
     // Left alone until its words are given; and what gives them out of line
     enum Unset { unset };
-    __forceinline Position(Unset) {}
+    inline Position(Unset) {}
     // From another, word by word
-    __forceinline Position(const Position *other)
+    inline Position(const Position *other)
         : x(other->x), y(other->y), z(other->z) {}
     Position *set(WORD x, WORD y, WORD z);
 
@@ -79,7 +79,7 @@ public:
     SavedPosition() : x(0), y(0), z(0) {}
 
     int read_out_of_line(Stream *stream);       // read from a stream; 1
-    __forceinline void copy(const SavedPosition &other)
+    inline void copy(const SavedPosition &other)
     {
         x = other.x;
         y = other.y;

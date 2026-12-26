@@ -29,7 +29,7 @@ public:
     void set_size(int size, int grow, int release);         // MFC's SetSize
 
     // MFC's Add
-    __forceinline void add(MapObject *object)
+    inline void add(MapObject *object)
     {
         int index = count;
         if (index >= count)
@@ -56,13 +56,13 @@ extern "C" int nearer_first(const void *a, const void *b);
 extern "C" void set_day_light();        // the light by the day's time
 // The objects in sight gathered: all, or what the player sees; the surface's
 // (0) or a tunnel's
-extern "C" void __stdcall gather_objects(int all, int layer);
+extern "C" void gather_objects(int all, int layer);
 // The meshes drawn. object: what's under the mouse, held
-extern "C" void __stdcall draw_objects(MapObject **object);
+extern "C" void draw_objects(MapObject **object);
 extern "C" void draw_shadows();
 extern "C" void draw_lamp_beams();
 extern "C" void draw_effects();
-extern "C" void __stdcall draw_bars(MapObject *object);
+extern "C" void draw_bars(MapObject *object);
 extern "C" void draw_test_pictures();
 
 // --- the light ---------------------------------------------------------------------------
@@ -99,13 +99,13 @@ extern "C" int g_tests_shadows;         // the shadows are of a picture for test
 // An image of a texture, by its number (Texture::image), held while
 // its pixels are used
 struct HeldImage {
-    __forceinline HeldImage(Texture *texture, unsigned number)
+    inline HeldImage(Texture *texture, unsigned number)
         : held(texture), index(texture->image(number))
     {
         held->writers++;
         pixels = held->texture_images.elements[index].pixels;
     }
-    __forceinline ~HeldImage()
+    inline ~HeldImage()
     {
         if (--held->writers == 0)
             held->texture_images.elements[index].forget_upload();
@@ -124,7 +124,7 @@ extern "C" int g_mouse_in_drawn_view;   // the mouse is in the view that's drawn
 extern "C" int g_looks_under_mouse;     // what's under it is looked for
 
 // The record of the current view's camera
-__forceinline CameraRecord &view_camera()
+inline CameraRecord &view_camera()
 {
     return g_camera_records.elements[g_drawn_view_list[g_view_index].camera_index];
 }
@@ -148,12 +148,12 @@ extern "C" int g_camera_direction;      // the camera's direction,
 extern "C" int g_camera_tilt;           // how far it looks down, 256 a turn both,
 extern "C" float g_depth_step;          // and how near depths can be to each other
 
-static __forceinline void push_matrix()
+static inline void push_matrix()
 {
     g_matrix_stack[g_matrix_stack_size++] = g_node_to_map;
 }
 
-static __forceinline void pop_matrix()
+static inline void pop_matrix()
 {
     g_node_to_map = g_matrix_stack[--g_matrix_stack_size];
 }
@@ -161,9 +161,9 @@ static __forceinline void pop_matrix()
 // A rotation from three angles' sines and cosines: how far it's tilted,
 // where it faces, and how far it's rolled. down and along are -(tilt_sine *
 // cosine) and tilt_sine * sine, rounded or not as the caller has them.
-static __forceinline void rotation(Matrix &matrix, double tilt_sine, float tilt_cosine,
-                                   float sine, float cosine, float roll_sine, float roll_cosine,
-                                   double down, double along)
+static inline void rotation(Matrix &matrix, double tilt_sine, float tilt_cosine,
+                            float sine, float cosine, float roll_sine, float roll_cosine,
+                            double down, double along)
 {
     matrix.rows[0][2] = (float)-tilt_sine;
     matrix.rows[0][1] = -(tilt_cosine * cosine);
@@ -176,7 +176,7 @@ static __forceinline void rotation(Matrix &matrix, double tilt_sine, float tilt_
     matrix.rows[1][0] = (float)((double)roll_cosine * cosine - roll_sine * along);
 }
 
-static __forceinline void no_translation(Matrix &matrix)
+static inline void no_translation(Matrix &matrix)
 {
     matrix.rows[3][0] = 0.0f;
     matrix.rows[3][1] = 0.0f;
@@ -186,7 +186,7 @@ static __forceinline void no_translation(Matrix &matrix)
 #define PI 3.14159f
 
 // The node turned to face the camera
-static __forceinline void face_camera()
+static inline void face_camera()
 {
     double direction = (g_camera_direction - g_node_direction) * (PI / 128) - PI / 2;
     double tilt = -(PI / 2 - g_camera_tilt * (PI / 128));
@@ -202,7 +202,7 @@ static __forceinline void face_camera()
 }
 
 // The animations' frames an object is at
-static __forceinline DWORD frames_of(const MapObject *object)
+static inline DWORD frames_of(const MapObject *object)
 {
     moon_frames_of(object);             // (and those in the tick before)
     return ((((((DWORD)object->animation_frames[0] << 8) + object->animation_frames[1]) << 8) + object->animation_frames[2]) << 8)
@@ -211,7 +211,7 @@ static __forceinline DWORD frames_of(const MapObject *object)
 
 // The node made a part's: put at a place in the one kept last, and turned as
 // the part is
-static __forceinline void turn_to(const MapObject *part)
+static inline void turn_to(const MapObject *part)
 {
     g_node_direction = (BYTE)(part->heading + 0x40);
     g_barrel_tilt = 0;
@@ -221,14 +221,14 @@ static __forceinline void turn_to(const MapObject *part)
              g_cosines[0], -((double)g_sines[0] * cosine), (double)g_sines[0] * sine);
 }
 
-static __forceinline void from_the_last()
+static inline void from_the_last()
 {
     Matrix matrix = g_matrix_stack[g_matrix_stack_size - 1];
     matrix.multiply(&g_node_to_map);
     g_node_to_map = matrix;
 }
 
-static __forceinline void put_at(const float *place)
+static inline void put_at(const float *place)
 {
     g_node_to_map.rows[3][0] = place[0];
     g_node_to_map.rows[3][1] = place[1];
@@ -237,7 +237,7 @@ static __forceinline void put_at(const float *place)
 }
 
 // Where the node is on the map, in tiles
-static __forceinline void put_node(float x, float y, float z)
+static inline void put_node(float x, float y, float z)
 {
     g_node_to_map.rows[3][0] = x;
     g_node_to_map.rows[3][1] = y;
@@ -246,7 +246,7 @@ static __forceinline void put_node(float x, float y, float z)
 }
 
 // The node turned: where it faces, how far it's tilted and rolled
-static __forceinline void turn_node(int direction, int tilt, int roll)
+static inline void turn_node(int direction, int tilt, int roll)
 {
     g_node_direction = direction;
     g_barrel_tilt = 0;
@@ -258,7 +258,7 @@ static __forceinline void turn_node(int direction, int tilt, int roll)
 }
 
 // The node made an object's, its height given
-static __forceinline void place_object(const MapObject *object, int height)
+static inline void place_object(const MapObject *object, int height)
 {
     float z = height * (1 / 256.0f);
     float y = object->position.y * (1 / 256.0f);
@@ -268,7 +268,7 @@ static __forceinline void place_object(const MapObject *object, int height)
 }
 
 // Its height, without the layer it's in
-static __forceinline int height_of(const MapObject *object)
+static inline int height_of(const MapObject *object)
 {
     return object->position.z & 0x1fff;
 }

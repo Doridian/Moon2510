@@ -199,7 +199,7 @@ public:
     int own_write(Stream *stream);
     void own_put_from_save();           // slot 322
     int own_tick(int bits);             // slot 42: a tick
-    __forceinline int end();
+    inline int end();
 
     int animation_frame;
 };
@@ -305,8 +305,8 @@ public:
 };
 
 // The pools' room for one of its size (src/pool.cpp)
-extern "C" void *__stdcall allocate_mine(unsigned size);
-extern "C" void *__stdcall allocate_ground_mark(unsigned size);
-extern "C" void *__stdcall allocate_puff_source(unsigned size);
+extern "C" void *allocate_mine(unsigned size);
+extern "C" void *allocate_ground_mark(unsigned size);
+extern "C" void *allocate_puff_source(unsigned size);
 
 #endif

@@ -59,7 +59,7 @@ extern "C" void (APIENTRY *g_glOrtho)(GLdouble left, GLdouble right, GLdouble bo
 extern "C" const GLubyte *(APIENTRY *g_glGetString)(GLenum name);
 
 // opengl32.dll loaded and the slots filled; UnloadOpenGL frees it
-extern "C" int __stdcall LoadOpenGL(const char *name);
+extern "C" int LoadOpenGL(const char *name);
 extern "C" void UnloadOpenGL();
 
 #endif

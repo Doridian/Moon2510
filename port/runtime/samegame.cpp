@@ -18,9 +18,9 @@
 #undef min
 #undef max
 
-extern "C" void __stdcall list_script_ids(IdArray *ids);        // the units' scripts
-extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *shown, WORD players);
-extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
+extern "C" void list_script_ids(IdArray *ids);                  // the units' scripts
+extern "C" int send_line_to_players(const WCHAR *line, const WCHAR *shown, WORD players);
+extern "C" int read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
 extern "C" ParameterDatabase g_parameters;
 extern "C" HINSTANCE g_instance;
 

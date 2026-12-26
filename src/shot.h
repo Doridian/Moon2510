@@ -37,14 +37,14 @@ struct ObjectDistance {
             object->references++;
         distance = other.distance;
     }
-    __forceinline ObjectDistance &operator=(const ObjectDistance &other)
+    inline ObjectDistance &operator=(const ObjectDistance &other)
     {
         set(other.object);
         distance = other.distance;
         return *this;
     }
     // Its object set, the one before let go of
-    __forceinline void set(CountedObject *object)
+    inline void set(CountedObject *object)
     {
         CountedObject *old = this->object;
         this->object = object;
@@ -63,7 +63,7 @@ struct ObjectDistance {
 };
 
 // Objects held by how far they are, the farthest first (0x18 bytes)
-class __declspec(novtable) ObjectDistanceArray {
+class ObjectDistanceArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read, and
@@ -81,7 +81,7 @@ public:
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
-    int (__stdcall *is_before)(const ObjectDistance *a, const ObjectDistance *b);  // whether a
+    int (*is_before)(const ObjectDistance *a, const ObjectDistance *b);            // whether a
                                         // is before b
 };
 // The vtable its destructors store
@@ -89,7 +89,7 @@ class ObjectDistanceArrayDestroyed {
 public:
     static const Vftable vftable;
 };
-extern "C" int __stdcall is_farther(const ObjectDistance *a, const ObjectDistance *b);
+extern "C" int is_farther(const ObjectDistance *a, const ObjectDistance *b);
 
 // A shot (0x13c bytes): the kind 0x10401
 class Shot : public TimedEffect {

@@ -14,11 +14,11 @@ extern "C" ByteText g_terrain_file_name;        // its name, in the file or the 
 extern "C" DWORD g_terrain_type;                // the tile set, in the low byte
 
 
-extern "C" int __stdcall turn_corners_lowest(WORD *corners);
-extern "C" int __stdcall redraw_level(Level *level, int a);
-extern "C" int __stdcall load_terrain_look(const char *file);
-extern "C" void __stdcall destroy_objects(CountedObject **objects, int count);  // level.cpp
-extern "C" void __stdcall show_loading_step(int step);
+extern "C" int turn_corners_lowest(WORD *corners);
+extern "C" int redraw_level(Level *level, int a);
+extern "C" int load_terrain_look(const char *file);
+extern "C" void destroy_objects(CountedObject **objects, int count);            // level.cpp
+extern "C" void show_loading_step(int step);
 
 enum {
     MAGIC_TERRAIN_4 = 0x04004454,
@@ -29,7 +29,7 @@ enum {
 };
 
 // MFC's RemoveAll and InitHashTable
-static __forceinline void empty_tiles()
+static inline void empty_tiles()
 {
     if (g_tile_table.buckets) {
         for (unsigned i = 0; i < g_tile_table.bucket_count; i++)
@@ -55,7 +55,7 @@ static __forceinline void empty_tiles()
 }
 
 // MFC's operator []
-static __forceinline ShortArray *&tiles_of(WORD key)
+static inline ShortArray *&tiles_of(WORD key)
 {
     unsigned hash = (key >> 4) % g_tile_table.bucket_count;
     TileTable::Entry *entry = 0;
@@ -80,7 +80,7 @@ static __forceinline ShortArray *&tiles_of(WORD key)
 }
 
 // Its first number, from the index or the file, and its name with it
-static __forceinline bool open_terrain(ObjectStream &stream, const GUID *id)
+static inline bool open_terrain(ObjectStream &stream, const GUID *id)
 {
     unsigned magic = value_of(id);
     if (magic == MAGIC_TERRAIN_5) {
@@ -107,7 +107,7 @@ static __forceinline bool open_terrain(ObjectStream &stream, const GUID *id)
     return true;
 }
 
-extern "C" int __stdcall LoadTerrainDat(const GUID *id)
+extern "C" int LoadTerrainDat(const GUID *id)
 {
     ByteText textures;
     textures.init();

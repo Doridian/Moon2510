@@ -11,20 +11,20 @@
 #include "serial.h"
 
 // What the elements are let go of by
-static __forceinline void let_go_elements(CountedObject **element, int count)
+static inline void let_go_elements(CountedObject **element, int count)
 {
     for (; count; count--, element++)
         let_go(*element);
 }
 
-static __forceinline void let_go_elements(FoundUnit *element, int count)
+static inline void let_go_elements(FoundUnit *element, int count)
 {
     for (; count; count--, element++)
         let_go(element->unit);
 }
 
 template <class A, class T>
-static __forceinline A *delete_array(A *array, const Vftable *table, T *elements, unsigned flags)
+static inline A *delete_array(A *array, const Vftable *table, T *elements, unsigned flags)
 {
     set_vftable(array, table);
     if (array->elements) {
@@ -55,7 +55,7 @@ ObjectArray *ObjectArray::deleting_destructor(unsigned flags)
 
 // --- the array of units found -------------------------------------------------
 
-static __forceinline void destroy(SortedFoundUnitArray *array)
+static inline void destroy(SortedFoundUnitArray *array)
 {
     set_vftable(array, &FoundUnitArray::vftable);
     if (array->elements) {
@@ -77,7 +77,7 @@ SortedFoundUnitArray *SortedFoundUnitArray::own_deleting_destructor(unsigned fla
     return this;
 }
 
-extern "C" int __stdcall is_nearer(const FoundUnit *a, const FoundUnit *b)
+extern "C" int is_nearer(const FoundUnit *a, const FoundUnit *b)
 {
     return a->distance < b->distance;
 }
@@ -111,7 +111,7 @@ extern "C" void construct_found_units()
 extern "C" ObjectArray g_found_buildings;
 extern "C" BYTE g_found_buildings_statics;  // bit 0: it's made
 
-static __forceinline void destroy(ObjectArray *array)
+static inline void destroy(ObjectArray *array)
 {
     set_vftable(array, &HeldObjectArrayBase::vftable);
     if (array->elements) {
@@ -132,20 +132,20 @@ extern "C" void destruct_found_buildings()
 }
 
 // MFC's RemoveAll: the elements given back out of line, one by one
-static __forceinline void destruct(FoundUnit *element, int count)
+static inline void destruct(FoundUnit *element, int count)
 {
     for (; count; count--, element++)
         ((ArrayElement *)element)->deleting_destructor(0);
 }
 
-static __forceinline void destruct(UnitCommand **element, int count)
+static inline void destruct(UnitCommand **element, int count)
 {
     for (; count; count--, element++)
         ((ArrayElement *)element)->deleting_destructor(0);
 }
 
 template <class A>
-static __forceinline void remove_all(A *array)
+static inline void remove_all(A *array)
 {
     if (array->elements) {
         destruct(array->elements, array->count);
@@ -156,7 +156,7 @@ static __forceinline void remove_all(A *array)
 }
 
 // An element's object set to one just read
-static __forceinline void set(CountedObject *&slot, CountedObject *const &object)
+static inline void set(CountedObject *&slot, CountedObject *const &object)
 {
     CountedObject *old = slot;
     slot = object;
@@ -261,7 +261,7 @@ void FoundUnitArray::set_size(int size, int grow, int release)
 
 // Quicksort, about the middle one; last -1: the whole array.
 // In place in one of the searches
-__forceinline void SortedFoundUnitArray::sort(int first, int last)
+inline void SortedFoundUnitArray::sort(int first, int last)
 {
     if (last == -1) {
         last = count - 1;
@@ -297,7 +297,7 @@ extern "C" void sort_found_units()
     g_found_units.sort(0, -1);
 }
 
-static __forceinline void add(ObjectArray &array, Building *building)
+static inline void add(ObjectArray &array, Building *building)
 {
     int index = array.count;
     array.set_size(index + 1, -1, 1);

@@ -23,7 +23,7 @@ ObjectKey *ObjectKey::construct()
 }
 
 // The order: by the number, unsigned
-extern "C" int __stdcall is_number_lower(const ObjectKey *a, const ObjectKey *b)
+extern "C" int is_number_lower(const ObjectKey *a, const ObjectKey *b)
 {
     return a->object_number < b->object_number;
 }
@@ -49,7 +49,7 @@ void ReadObjectArray::set_size(int size, int step, int free)
 // The first element that isn't before the key, and the one that is the key:
 // -1 without
 template <class A, class K>
-static __forceinline int lower_bound(A *array, K key)
+static inline int lower_bound(A *array, K key)
 {
     int low = 0;
     int high = array->count;
@@ -80,7 +80,7 @@ int ReadObjectArray::add_in_order(const ObjectKey *entry)
 }
 
 // Every element destroyed, the room given back
-static __forceinline void remove_all(ReadObjectArray *array)
+static inline void remove_all(ReadObjectArray *array)
 {
     if (array->elements) {
         destruct_elements(array->elements, array->count);
@@ -89,7 +89,7 @@ static __forceinline void remove_all(ReadObjectArray *array)
     }
 }
 
-static __forceinline void destruct(ReadObjectArray *array)
+static inline void destruct(ReadObjectArray *array)
 {
     set_vftable(array, &ReadObjectArrayBase::vftable);
     remove_all(array);
@@ -138,7 +138,7 @@ int ReadObjectArray::write(ObjectStream *stream)
 
 // --- the objects written -----------------------------------------------------------
 
-static __forceinline void destruct(StreamObjectArray *array)
+static inline void destruct(StreamObjectArray *array)
 {
     set_vftable(array, &StreamObjectArrayBase::vftable);
     if (array->elements) {
@@ -181,7 +181,7 @@ int StreamObjectArray::read(ObjectStream *stream)
 }
 
 // Where the object is among those written, or -1; added in its place
-static __forceinline int find(StreamObjectArray *array, CountedObject *object)
+static inline int find(StreamObjectArray *array, CountedObject *object)
 {
     int at = lower_bound(array, object);
     if (at < array->count && !array->comes_before(&object, array->elements[at]))
@@ -189,7 +189,7 @@ static __forceinline int find(StreamObjectArray *array, CountedObject *object)
     return -1;
 }
 
-static __forceinline void add(StreamObjectArray *array, CountedObject *object)
+static inline void add(StreamObjectArray *array, CountedObject *object)
 {
     int at = lower_bound(array, object);
     int old = array->count;
@@ -204,7 +204,7 @@ static __forceinline void add(StreamObjectArray *array, CountedObject *object)
 }
 
 // An object written: its number, and the first time its class's and itself
-static __forceinline void write_object(ObjectStream *stream, CountedObject *object)
+static inline void write_object(ObjectStream *stream, CountedObject *object)
 {
     if (!object) {
         write_value(stream, 0);
@@ -235,7 +235,7 @@ Stream *Stream::write_object(CountedObject *object)
 
 // --- an object read ----------------------------------------------------------------
 
-static __forceinline int find(ReadObjectArray *array, const ObjectKey &key)
+static inline int find(ReadObjectArray *array, const ObjectKey &key)
 {
     int at = lower_bound(array, &key);
     if (at < array->count) {
@@ -290,7 +290,7 @@ read:
 
 // --- the stream ----------------------------------------------------------------------
 
-__forceinline void ObjectStream::construct()
+inline void ObjectStream::construct()
 {
     Stream::construct_called();
     written_objects.elements = 0;
@@ -309,7 +309,7 @@ __forceinline void ObjectStream::construct()
 }
 
 // Over a stream that is open: at its length and place
-__forceinline int ObjectStream::open(Stream *stream)
+inline int ObjectStream::open(Stream *stream)
 {
     this->stream = stream;
     if (!start(stream->mode, stream->data_start, stream->length))
@@ -321,7 +321,7 @@ __forceinline int ObjectStream::open(Stream *stream)
 
 // What's buffered written, the stream under it closed (its compression is
 // this one's: it does none) and deleted
-__forceinline void ObjectStream::end()
+inline void ObjectStream::end()
 {
     // What failed here only: the file under it isn't whole either
     if (!Stream::own_finish() && stream && stream->mode & MODE_WRITE && stream->good())
@@ -336,7 +336,7 @@ __forceinline void ObjectStream::end()
     }
 }
 
-__forceinline void ObjectStream::destruct()
+inline void ObjectStream::destruct()
 {
     set_vftable(this, &vftable);
     end();

@@ -27,28 +27,28 @@ extern "C" unsigned g_ticks_a_second;   // the ticks a second
 extern "C" int g_ticks_between_messages;  // what the command 0xad sets
 
 extern "C" int is_paused();             // whether the game is paused
-extern "C" void __stdcall pause_game(int paused);
-extern "C" void __stdcall pause_and_show(int pause);  // the same as a command does it
+extern "C" void pause_game(int paused);
+extern "C" void pause_and_show(int pause);            // the same as a command does it
 extern "C" int speed_up_called();       // the speed up, down and as it was at first, in the
 extern "C" int slow_down_called();      // same way
 extern "C" int set_first_speed();
-extern "C" void __stdcall set_ticks_a_turn(int a);  // the command 0xac's
-extern "C" void __stdcall queue_order(BYTE *message, int size);     // a message sent
-extern "C" int __stdcall show_message(const WCHAR *text);    // a text told
-extern "C" void __stdcall colour_text_called(WideText *text, int colour);     // in a colour,
-extern "C" void __stdcall name_by_race(WideText *text, int race);             // or a race's
-extern "C" void __stdcall clear_player_from_level(int player);  // a player's things destroyed
-extern "C" void __stdcall load_banner(ByteText *name, int colour);          // the file of a player's colour
+extern "C" void set_ticks_a_turn(int a);            // the command 0xac's
+extern "C" void queue_order(BYTE *message, int size);               // a message sent
+extern "C" int show_message(const WCHAR *text);              // a text told
+extern "C" void colour_text_called(WideText *text, int colour);               // in a colour,
+extern "C" void name_by_race(WideText *text, int race);                       // or a race's
+extern "C" void clear_player_from_level(int player);            // a player's things destroyed
+extern "C" void load_banner(ByteText *name, int colour);                    // the file of a player's colour
                                         // read, by its name
-extern "C" CommandType *__stdcall command_type_of(int type);    // what's known of a type
-extern "C" CountedObject *__stdcall object_by_number(unsigned number);  // an object by its number
+extern "C" CommandType *command_type_of(int type);              // what's known of a type
+extern "C" CountedObject *object_by_number(unsigned number);            // an object by its number
 
-extern "C" void __stdcall list_script_ids(IdArray *ids);        // the ids of the files it needs
-extern "C" int __stdcall find_banner_file(ByteText *name);  // a player's two files' names
-extern "C" int __stdcall find_picture_file(ByteText *name);     // (src/update.cpp)
+extern "C" void list_script_ids(IdArray *ids);                  // the ids of the files it needs
+extern "C" int find_banner_file(ByteText *name);            // a player's two files' names
+extern "C" int find_picture_file(ByteText *name);               // (src/update.cpp)
 // A record's kind of vehicle, as sort_out_vehicle finds an object's, and its id
-extern "C" unsigned __stdcall kind_of_record(const ProductionRecord *record, int *weapon, int *b);
-extern "C" void __stdcall vehicle_script_id(unsigned kind, int weapon, int b, GUID *id, int first);
+extern "C" unsigned kind_of_record(const ProductionRecord *record, int *weapon, int *b);
+extern "C" void vehicle_script_id(unsigned kind, int weapon, int b, GUID *id, int first);
 
 // What the entries' slots are set to
 static CountedObject *const g_null_object_game = 0;
@@ -60,7 +60,7 @@ static inline int player_number(const PlayerPart *part)
 }
 
 // Whether an id is an entry's (as in src/production.cpp), or none
-static __forceinline int is_entry(int id)
+static inline int is_entry(int id)
 {
     return id == -1 || (id >> 16) < g_parameters.groups.count &&
         (id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count;
@@ -72,14 +72,14 @@ static __forceinline int is_entry(int id)
 // Their elements let go of, the objects by their holders' deleting destructor
 // or their destructor
 struct DroppedByDeleting {};
-static __forceinline void drop_objects(CountedObject **elements, int count, DroppedByDeleting *)
+static inline void drop_objects(CountedObject **elements, int count, DroppedByDeleting *)
 {
     for (; count; count--, elements++)
         ((ArrayElement *)elements)->deleting_destructor(0);
 }
 
 struct Dropped {};
-static __forceinline void drop_objects(CountedObject **elements, int count, Dropped *)
+static inline void drop_objects(CountedObject **elements, int count, Dropped *)
 {
     for (; count; count--, elements++)
         FUN_004048d0(elements);
@@ -88,7 +88,7 @@ static __forceinline void drop_objects(CountedObject **elements, int count, Drop
 // The command found from its objects' array, which is how the original's
 // code reaches it
 template <class How>
-static __forceinline void drop_command(ObjectArray *objects, How *how)
+static inline void drop_command(ObjectArray *objects, How *how)
 {
     set_vftable(objects, &HeldObjectArrayBase::vftable);
     if (objects->elements) {
@@ -103,7 +103,7 @@ static __forceinline void drop_command(ObjectArray *objects, How *how)
 }
 
 template <class How>
-static __forceinline void drop_commands(QueuedCommand *elements, int count, How *how)
+static inline void drop_commands(QueuedCommand *elements, int count, How *how)
 {
     for (; count; count--, elements++)
         drop_command(&elements->objects, how);
@@ -126,7 +126,7 @@ extern "C" void destruct_queued_commands()
 }
 
 // An object added to an array
-static __forceinline void add_object(ObjectArray *array, CountedObject *object)
+static inline void add_object(ObjectArray *array, CountedObject *object)
 {
     int index = array->count;
     array->set_size(index + 1, -1, 1);
@@ -135,7 +135,7 @@ static __forceinline void add_object(ObjectArray *array, CountedObject *object)
 
 // An object held in place of another, asked for again once it's stored
 template <class T>
-static __forceinline void hold_from(T *&slot, T *const &object)
+static inline void hold_from(T *&slot, T *const &object)
 {
     T *old = slot;
     slot = object;
@@ -144,7 +144,7 @@ static __forceinline void hold_from(T *&slot, T *const &object)
     release(old);
 }
 
-static __forceinline void hold_elements(CountedObject **to, CountedObject **from, int count)
+static inline void hold_elements(CountedObject **to, CountedObject **from, int count)
 {
     for (; count; count--) {
         CountedObject *const &other = *from++;
@@ -154,13 +154,13 @@ static __forceinline void hold_elements(CountedObject **to, CountedObject **from
     }
 }
 
-static __forceinline void copy_array(ObjectArray *to, const ObjectArray *from)
+static inline void copy_array(ObjectArray *to, const ObjectArray *from)
 {
     to->set_size(from->count, -1, 1);
     hold_elements(to->elements, from->elements, from->count);
 }
 
-static __forceinline void add_command(QueuedCommandArray *array, const QueuedCommand &command)
+static inline void add_command(QueuedCommandArray *array, const QueuedCommand &command)
 {
     int index = array->count;
     array->set_size(index + 1, -1, 1);
@@ -169,7 +169,7 @@ static __forceinline void add_command(QueuedCommandArray *array, const QueuedCom
     copy_array(&to->objects, &command.objects);
 }
 
-__forceinline int HeldCommand::same_command(CommandArgument given)
+inline int HeldCommand::same_command(CommandArgument given)
 {
     UnitCommand *const &command = given.command;
     if (this->command) {
@@ -407,14 +407,14 @@ void GameInterface::message_received(const BYTE *bytes, int size, int player)
 }
 
 // Whether an object is a unit
-static __forceinline int is_unit(CountedObject *object)
+static inline int is_unit(CountedObject *object)
 {
     return IS_A(object, OBJECT_ACTIVE);
 }
 
 // A list emptied, its array kept
 template <class Release>
-static __forceinline void remove_all_of(ListSlot &slot, Release *)
+static inline void remove_all_of(ListSlot &slot, Release *)
 {
     ObjectArray *array = slot.array;
     if (array && array->count > 0) {
@@ -426,13 +426,13 @@ static __forceinline void remove_all_of(ListSlot &slot, Release *)
 }
 
 struct ByDeletingToo {
-    static __forceinline void let_go(CountedObject **element)
+    static inline void let_go(CountedObject **element)
     {
         ((ArrayElement *)element)->deleting_destructor(0);
     }
 };
 
-static __forceinline OrderArray *make_called()
+static inline OrderArray *make_called()
 {
     OrderArray *array = (OrderArray *)allocate_cleared(sizeof(OrderArray));
     return array ? array->construct_called() : 0;
@@ -665,7 +665,7 @@ void GameInterface::carry_out_command(PlayerPart *part, UnitCommand *command,
 // --- a player's files -------------------------------------------------------
 
 // Whether the index has an id's file
-static __forceinline int has_file(const GUID *id)
+static inline int has_file(const GUID *id)
 {
     ByteText name;
     __int64 found = g_index.stamp_of(
@@ -674,12 +674,12 @@ static __forceinline int has_file(const GUID *id)
     return found != 0;
 }
 
-static __forceinline int is_none(const GUID *id)
+static inline int is_none(const GUID *id)
 {
     return memcmp(id, &g_no_guid, sizeof *id) == 0;
 }
 
-static __forceinline void add_id(IdArray *ids, const GUID &id)
+static inline void add_id(IdArray *ids, const GUID &id)
 {
     int index = ids->count;
     ids->set_size(index + 1, -1, 1);
@@ -687,7 +687,7 @@ static __forceinline void add_id(IdArray *ids, const GUID &id)
 }
 
 // A player given its files (as in src/update.cpp)
-static __forceinline void give_first(int player, const GUID *id)
+static inline void give_first(int player, const GUID *id)
 {
     Player *whose = g_players[player];
     if (whose && !is_none(id)) {
@@ -697,7 +697,7 @@ static __forceinline void give_first(int player, const GUID *id)
     }
 }
 
-static __forceinline void give_second(int player, const GUID *id)
+static inline void give_second(int player, const GUID *id)
 {
     Player *whose = g_players[player];
     if (whose && !is_none(id))
@@ -740,7 +740,7 @@ void GameInterface::ignore_script_names(IdArray *ids, WideTextArrayInUse *names)
 }
 
 // The ids of all the files a player sends: what list_object_ids finds, and its two
-extern "C" void __stdcall find_sent_file_ids(IdArray *ids)
+extern "C" void find_sent_file_ids(IdArray *ids)
 {
     ByteText name;
     name.init();
@@ -761,7 +761,7 @@ extern "C" void __stdcall find_sent_file_ids(IdArray *ids)
 }
 
 // An id's place among some, or -1
-extern "C" int __stdcall index_of_id(const IdArray *ids, const GUID *id)
+extern "C" int index_of_id(const IdArray *ids, const GUID *id)
 {
     int count = ids->count;
     for (int i = 0; i < count; i++)
@@ -771,7 +771,7 @@ extern "C" int __stdcall index_of_id(const IdArray *ids, const GUID *id)
 }
 
 // A record given the id its kind of vehicle has
-extern "C" void __stdcall set_default_script(ProductionRecord *record)
+extern "C" void set_default_script(ProductionRecord *record)
 {
     GUID *id = &record->script_id;
     *id = g_no_guid;

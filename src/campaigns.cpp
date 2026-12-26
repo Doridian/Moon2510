@@ -15,7 +15,7 @@ extern "C" void destruct_campaign_values();
 
 
 // A text of the language's, by its key: whether there is one
-extern "C" int __stdcall look_up_text_or_empty(WideText *out, const char *key);
+extern "C" int look_up_text_or_empty(WideText *out, const char *key);
 
 extern "C" const char g_campaigns_directory[19]; // the scripts' directory
 extern "C" const char g_description_name[12]; // what a description's key ends in
@@ -23,7 +23,7 @@ extern "C" const char g_scripts_pattern[];  // the scripts' names
 
 // The title the index has for a file, or 0. The entry's reference to it is
 // given up: the index holds another
-static __forceinline const char *title_of(const char *file)
+static inline const char *title_of(const char *file)
 {
     IndexRecord entry;
     entry.construct();
@@ -38,14 +38,14 @@ static __forceinline const char *title_of(const char *file)
 }
 
 // What the index has for a file
-static __forceinline __int64 value_of(const char *file)
+static inline __int64 value_of(const char *file)
 {
     return g_index.stamp_of(file);
 }
 
 // An element set to a string
 template <class S>
-static __forceinline void set(S &element, const S &string)
+static inline void set(S &element, const S &string)
 {
     typename S::Buffer *old = element.buffer;
     if (old) {
@@ -57,7 +57,7 @@ static __forceinline void set(S &element, const S &string)
     string.buffer->references++;
 }
 
-static __forceinline void empty_array(WideTextArray &array)
+static inline void empty_array(WideTextArray &array)
 {
     if (array.count > 0) {
         destruct_strings((ByteText *)array.elements, array.count);
@@ -67,7 +67,7 @@ static __forceinline void empty_array(WideTextArray &array)
 
 // MFC's InsertAt
 template <class A, class S>
-static __forceinline void insert_at(A *array, int index, const S &string, int count)
+static inline void insert_at(A *array, int index, const S &string, int count)
 {
     if (index >= array->count) {
         array->set_size(index + count, -1, 1);
@@ -82,8 +82,8 @@ static __forceinline void insert_at(A *array, int index, const S &string, int co
     for (; count; count--)
         set(array->elements[index++], string);
 }
-static __forceinline void insert_at(FileValueArray &array, int index, const __int64 &value,
-                                    int count)
+static inline void insert_at(FileValueArray &array, int index, const __int64 &value,
+                             int count)
 {
     if (index >= array.count) {
         array.set_size(index + count, -1, 1);
@@ -102,9 +102,9 @@ static __forceinline void insert_at(FileValueArray &array, int index, const __in
 // without the directory and the extension, their titles in the game's
 // language, and their descriptions. With a name, those whose own start with
 // it are left out, unless it's the directory's.
-extern "C" void __stdcall list_campaign_scripts(const char *directory, const char *name,
-                                                ByteTextArrayInUse *names, WideTextArray *titles,
-                                                WideTextArray *descriptions)
+extern "C" void list_campaign_scripts(const char *directory, const char *name,
+                                      ByteTextArrayInUse *names, WideTextArray *titles,
+                                      WideTextArray *descriptions)
 {
     ByteText path;
     path.init();

@@ -16,7 +16,7 @@
 #include "../../src/player.h"
 #include "../../src/research.h"
 
-extern "C" CommandType *__stdcall command_type_of(int type);
+extern "C" CommandType *command_type_of(int type);
 
 namespace {
 

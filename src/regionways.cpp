@@ -33,20 +33,20 @@ struct QueuedTile {
 };
 extern "C" QueuedTile g_way_queue[0x1000];
 
-extern "C" MapRegion *__stdcall nearest_searched_region(int x, int y, const RegionArray *regions);
-extern "C" void __stdcall move_into_region(int *x, int *y, const MapRegion *region);
+extern "C" MapRegion *nearest_searched_region(int x, int y, const RegionArray *regions);
+extern "C" void move_into_region(int *x, int *y, const MapRegion *region);
 
 const DWORD STOP = 0x40000;             // a tile with a building's transport
 
 
-static __forceinline int magnitude(int value)
+static inline int magnitude(int value)
 {
     return value < 0 ? -value : value;
 }
 
 // --- the tiles still to look from -----------------------------------------------
 
-static __forceinline void first_tile(int x, int y)
+static inline void first_tile(int x, int y)
 {
     g_way_queue[0].x = (BYTE)x;
     g_way_queue[0].y = (BYTE)y;
@@ -54,7 +54,7 @@ static __forceinline void first_tile(int x, int y)
 }
 
 // The first taken out, count being how many are left
-static __forceinline void take_first(int count)
+static inline void take_first(int count)
 {
     WORD last = g_way_queue[count].distance;
     int at = 0;
@@ -72,7 +72,7 @@ static __forceinline void take_first(int count)
     g_way_queue[at] = g_way_queue[count];
 }
 
-static __forceinline void add_tile(int at, int x, int y, WORD distance)
+static inline void add_tile(int at, int x, int y, WORD distance)
 {
     while (at > 0) {
         int above = (at - 1) / 2;
@@ -91,8 +91,8 @@ static __forceinline void add_tile(int at, int x, int y, WORD distance)
 // From a tile to another through no regions but theirs, by the regions'
 // numbers in their sectors: 0 if there's no way. The distances are cleared
 // before (prepare_region_search).
-extern "C" WORD __stdcall distance_within_two_regions(int to_x, int to_y, int x, int y, int layer, int kind,
-                                                      int to_number, int number)
+extern "C" WORD distance_within_two_regions(int to_x, int to_y, int x, int y, int layer, int kind,
+                                            int to_number, int number)
 {
     first_tile(x, y);
     g_searched_tiles.distances[y][x] = 0;
@@ -135,7 +135,7 @@ struct Edges {
     int bottom;
 
     // One tile more than a region on each side, but none the level doesn't have
-    __forceinline void around(const MapRegion *region)
+    inline void around(const MapRegion *region)
     {
         left = region->edges.left - 1;
         if (left < g_current_level->edges.left)
@@ -150,7 +150,7 @@ struct Edges {
         if (bottom >= g_current_level->edges.bottom)
             bottom--;
     }
-    __forceinline void of(const MapRegion *region)
+    inline void of(const MapRegion *region)
     {
         left = region->edges.left;
         right = region->edges.right;
@@ -158,7 +158,7 @@ struct Edges {
         bottom = region->edges.bottom;
     }
     // Both made to hold the two
-    __forceinline void join(Edges &other)
+    inline void join(Edges &other)
     {
         if (left <= other.left)
             other.left = left;
@@ -178,7 +178,7 @@ struct Edges {
             other.bottom = bottom;
     }
 
-    __forceinline void close() const    // its edge not to be gone to
+    inline void close() const           // its edge not to be gone to
     {
         memset(&g_searched_tiles.distances[top][left], 0xfe, (right - left) * sizeof(WORD));
         memset(&g_searched_tiles.distances[bottom][left], 0xfe, (right - left) * sizeof(WORD));
@@ -187,7 +187,7 @@ struct Edges {
             g_searched_tiles.distances[y][left] = 0xfefe;
         }
     }
-    __forceinline void clear() const    // and what's in it not seen yet
+    inline void clear() const           // and what's in it not seen yet
     {
         for (int y = top; y < bottom; y++)
             memset(&g_searched_tiles.distances[y][left], 0xff, (right - left) * sizeof(WORD));
@@ -197,8 +197,8 @@ struct Edges {
 // The distances cleared for a search through one to three regions: the
 // third's number in its sector, and its sector's row and column in bits 12
 // and 8, or -1 without one
-extern "C" unsigned __stdcall prepare_region_search(const MapRegion *first, const MapRegion *second,
-                                                    const MapRegion *third)
+extern "C" unsigned prepare_region_search(const MapRegion *first, const MapRegion *second,
+                                          const MapRegion *third)
 {
     Edges one, two;
     one.around(first);
@@ -239,7 +239,7 @@ extern "C" unsigned __stdcall prepare_region_search(const MapRegion *first, cons
 // --- arrays of regions --------------------------------------------------------------
 
 // MFC's RemoveAt
-static __forceinline void remove_from(RegionArray *regions, int index, int count)
+static inline void remove_from(RegionArray *regions, int index, int count)
 {
     int move = regions->count - (index + count);
     HeldRegion *gone = &regions->elements[index];
@@ -253,7 +253,7 @@ static __forceinline void remove_from(RegionArray *regions, int index, int count
 }
 
 // One made in a function let go of
-static __forceinline void end_regions(RegionArray &regions)
+static inline void end_regions(RegionArray &regions)
 {
     set_vftable(&regions, &RegionArray::vftable);
     if (regions.elements) {
@@ -265,7 +265,7 @@ static __forceinline void end_regions(RegionArray &regions)
 // --- which regions are beside each other ---------------------------------------------
 
 // Those of a sector and of one beside it
-extern "C" void __stdcall link_sectors(int column, int row, int other_column, int other_row, int layer)
+extern "C" void link_sectors(int column, int row, int other_column, int other_row, int layer)
 {
     RegionArray &regions = g_sector_regions[row + layer * 16][column];
     RegionArray &others = g_sector_regions[other_row + layer * 16][other_column];
@@ -293,7 +293,7 @@ extern "C" void __stdcall link_sectors(int column, int row, int other_column, in
 extern "C" BYTE g_transport_buildings_statics;  // bit 0: g_transport_buildings is made
 extern "C" void destruct_transport_buildings();  // and it's unmade
 
-static __forceinline void forget_found()
+static inline void forget_found()
 {
     if (g_transport_buildings.count > 0) {
         CountedObject **object = (CountedObject **)g_transport_buildings.elements;
@@ -304,7 +304,7 @@ static __forceinline void forget_found()
     }
 }
 
-extern "C" WORD __stdcall transport_destination(int number, int *x, int *y, int *layer)
+extern "C" WORD transport_destination(int number, int *x, int *y, int *layer)
 {
     make_once(g_transport_buildings, g_transport_buildings_statics, 1, destruct_transport_buildings);
     Position position(0, 0, 0);
@@ -340,7 +340,7 @@ extern "C" WORD __stdcall transport_destination(int number, int *x, int *y, int 
 }
 
 // A sector's regions beside those its transports lead to
-extern "C" void __stdcall link_transports(int column, int row, int layer)
+extern "C" void link_transports(int column, int row, int layer)
 {
     for (int y = row * 16; y < (row + 1) * 16; y++)
         for (int x = column * 16; x < (column + 1) * 16; x++) {
@@ -386,8 +386,8 @@ extern "C" void __stdcall link_transports(int column, int row, int layer)
 }
 
 // A tile of a region with a transport that leads to another: whether there is one
-extern "C" int __stdcall find_transport_to(int *x, int *y, const MapRegion *region,
-                                           const MapRegion *other)
+extern "C" int find_transport_to(int *x, int *y, const MapRegion *region,
+                                 const MapRegion *other)
 {
     int layer = region->ground_kind & 1;
     BYTE (*numbers)[256] = g_region_numbers[layer][region->ground_kind >> 1 & 1];
@@ -415,7 +415,7 @@ extern "C" int __stdcall find_transport_to(int *x, int *y, const MapRegion *regi
 // --- the regions a route goes through ------------------------------------------------
 
 // Where a region of a distance goes among those still to look from
-static __forceinline int place_of(WORD distance, int count)
+static inline int place_of(WORD distance, int count)
 {
     int low = 0;
     int high = count;
@@ -429,7 +429,7 @@ static __forceinline int place_of(WORD distance, int count)
     return low;
 }
 
-static __forceinline int place_of(const MapRegion *region, int count)
+static inline int place_of(const MapRegion *region, int count)
 {
     WORD distance = region->way_distance;
     int at = place_of(distance, count);
@@ -447,7 +447,7 @@ static __forceinline int place_of(const MapRegion *region, int count)
 
 // How far it is from a region to another, 0 if there's no way; those seen
 // have the search's number and how far they are
-extern "C" WORD __stdcall region_distance(MapRegion *from, MapRegion *to)
+extern "C" WORD region_distance(MapRegion *from, MapRegion *to)
 {
     WORD best = 0xffff;
     if (++g_region_search_number == 0) {
@@ -505,7 +505,7 @@ extern "C" WORD __stdcall region_distance(MapRegion *from, MapRegion *to)
 }
 
 // MFC's InsertAt
-static __forceinline void insert_first(RegionArray *regions, MapRegion *region)
+static inline void insert_first(RegionArray *regions, MapRegion *region)
 {
     int size = regions->count;
     if (size <= 0)
@@ -528,8 +528,8 @@ static __forceinline void insert_first(RegionArray *regions, MapRegion *region)
 // The regions of the way just found, from its last back to its first, put
 // before the others; stops: a bit for each step, the first's the lowest, set
 // where it's by a building's transport
-extern "C" void __stdcall list_regions_of_way(MapRegion *from, MapRegion *to,
-                                              RegionArray *regions, unsigned *stops)
+extern "C" void list_regions_of_way(MapRegion *from, MapRegion *to,
+                                    RegionArray *regions, unsigned *stops)
 {
     int distance = to->way_distance;
     int before = 0xffff;
@@ -557,7 +557,7 @@ extern "C" void __stdcall list_regions_of_way(MapRegion *from, MapRegion *to,
 
 // Of the regions seen that are in the sectors from a tile's to another's, the
 // first one: the nearest to the tile in its sector
-extern "C" MapRegion *__stdcall nearest_reached_region(int x, int y, int to_x, int to_y, int layer)
+extern "C" MapRegion *nearest_reached_region(int x, int y, int to_x, int to_y, int layer)
 {
     int to_column = to_x / 16;
     int to_row = to_y / 16;
@@ -607,8 +607,8 @@ extern "C" MapRegion *__stdcall nearest_reached_region(int x, int y, int to_x, i
 // How far it is from a tile to another for a unit, by its speeds on each
 // ground and what more it takes by what stands on a tile (0xffff: it can't);
 // 0 if there's no way. It's left in the distances, for steps_down_distances.
-extern "C" WORD __stdcall find_tile_distances(int to_x, int to_y, int x, int y, int layer,
-                                              const RouteSpeeds *speeds, const WORD *limits)
+extern "C" WORD find_tile_distances(int to_x, int to_y, int x, int y, int layer,
+                                    const RouteSpeeds *speeds, const WORD *limits)
 {
     first_tile(x, y);
     g_searched_tiles.distances[y][x] = 0;
@@ -651,8 +651,8 @@ extern "C" WORD __stdcall find_tile_distances(int to_x, int to_y, int x, int y, 
 // The steps from a tile down the distances, up to 19, to the end or into the
 // region with the number given: a region entered that isn't the next one is
 // put in its place, and the route says so
-extern "C" unsigned __int64 __stdcall steps_down_distances(int x, int y, int layer, int kind, unsigned number,
-                                                           RegionArray *regions)
+extern "C" unsigned __int64 steps_down_distances(int x, int y, int layer, int kind, unsigned number,
+                                                 RegionArray *regions)
 {
     int region_kind = regions->elements[0].region->ground_kind >> 1 & 1;
     WORD distance = g_searched_tiles.distances[y][x];
@@ -706,7 +706,7 @@ extern "C" unsigned __int64 __stdcall steps_down_distances(int x, int y, int lay
 }
 
 // Which of a region's neighbours is by a building's transport from it
-static __forceinline int has_stop(const MapRegion *region, const MapRegion *next)
+static inline int has_stop(const MapRegion *region, const MapRegion *next)
 {
     int found = 0;
     for (int i = 0; i < region->neighbours.count; i++)
@@ -717,7 +717,7 @@ static __forceinline int has_stop(const MapRegion *region, const MapRegion *next
 
 // Of the regions the search has seen that are at a tile or beside it, the
 // nearest to where it began
-static __forceinline MapRegion *nearest_seen(int x, int y, int layer, int kind)
+static inline MapRegion *nearest_seen(int x, int y, int layer, int kind)
 {
     WORD least = 0xffff;
     MapRegion *nearest;
@@ -732,10 +732,10 @@ static __forceinline MapRegion *nearest_seen(int x, int y, int layer, int kind)
     return least != 0xffff ? nearest : 0;
 }
 
-extern "C" unsigned __int64 __stdcall find_route(int x, int y, int layer, int to_x, int to_y,
-                                                 int to_layer, int kind,
-                                                 const RouteSpeeds *speeds, const WORD *limits,
-                                                 RegionArray *regions)
+extern "C" unsigned __int64 find_route(int x, int y, int layer, int to_x, int to_y,
+                                       int to_layer, int kind,
+                                       const RouteSpeeds *speeds, const WORD *limits,
+                                       RegionArray *regions)
 {
     if (x == to_x && y == to_y && layer == to_layer) {
         regions->set_size(0, -1, 1);
@@ -828,8 +828,8 @@ extern "C" unsigned __int64 __stdcall find_route(int x, int y, int layer, int to
 // How far it is from a tile to another by the regions, or -1. What's asked
 // for by the high bits of kind: 0x80, only right to it; 0x40, only whether,
 // 0. Else the nearest the search can reach is put into the tile.
-extern "C" int __stdcall distance_by_regions(int x, int y, int layer, int *to_x, int *to_y, int *to_layer,
-                                             unsigned kind)
+extern "C" int distance_by_regions(int x, int y, int layer, int *to_x, int *to_y, int *to_layer,
+                                   unsigned kind)
 {
     RegionArray regions;
     regions.start();
@@ -890,8 +890,8 @@ extern "C" int __stdcall distance_by_regions(int x, int y, int layer, int *to_x,
 
 // The steps in a line from a tile to another, up to 19; it ends before one
 // that can't be flown over
-extern "C" unsigned __int64 __stdcall route_in_air(int x, int y, int to_x, int to_y,
-                                                   int layer)
+extern "C" unsigned __int64 route_in_air(int x, int y, int to_x, int to_y,
+                                         int layer)
 {
     unsigned __int64 route = 0;
     int steps = 0;
@@ -964,7 +964,7 @@ extern "C" unsigned __int64 __stdcall route_in_air(int x, int y, int to_x, int t
 }
 
 // A route's steps after another's
-extern "C" unsigned __int64 __stdcall join_routes(unsigned __int64 first, unsigned __int64 second)
+extern "C" unsigned __int64 join_routes(unsigned __int64 first, unsigned __int64 second)
 {
     int steps = (int)(first >> 59);
     if (steps == 0)

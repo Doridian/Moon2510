@@ -35,11 +35,11 @@ extern "C" int g_messages_of_hidden_parts[24];
 // The resources of a tile in money
 extern "C" int g_resource_load;         // what ResourcesLeftInMoney divides by, and
 extern "C" int g_money_per_load;        // multiplies by
-extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
+extern "C" int register_exit(void (*function)());                  // the C runtime's atexit
 
 // --- the lists --------------------------------------------------------------
 
-static __forceinline Building *building_at(ObjectArray *list, int index)
+static inline Building *building_at(ObjectArray *list, int index)
 {
     return static_cast<Building *>(list->elements[index]);
 }
@@ -52,7 +52,7 @@ void PlayerPart::set_message_time()
 }
 
 // The number of the lowest bit set, or 0
-static __forceinline int bit_number(WORD bits)
+static inline int bit_number(WORD bits)
 {
     for (int i = 0; i < 16; i++)
         if (bits & (1 << i))
@@ -60,12 +60,12 @@ static __forceinline int bit_number(WORD bits)
     return 0;
 }
 
-extern "C" int __stdcall lowest_bit(WORD bits)
+extern "C" int lowest_bit(WORD bits)
 {
     return bit_number(bits);
 }
 
-static __forceinline void set_voice(MessageSoundArray *&slot, MessageSoundArray *voice)
+static inline void set_voice(MessageSoundArray *&slot, MessageSoundArray *voice)
 {
     if (slot)
         slot->release_reference();
@@ -237,14 +237,14 @@ void PlayerPart::refund(int amount, int reason)
 }
 
 // Money paid out, by reason
-static __forceinline void pay(PlayerPart *part, int amount, int reason)
+static inline void pay(PlayerPart *part, int amount, int reason)
 {
     part->money -= amount;
     part->statistics.money_by_reason[reason] += amount;
     part->statistics.money_by_reason[4] += amount;
 }
 
-static __forceinline void gain(PlayerPart *part, int amount)
+static inline void gain(PlayerPart *part, int amount)
 {
     part->money += amount;
     part->statistics.money_by_reason[2] += amount;
@@ -313,7 +313,7 @@ int PlayerPart::score()
     return score;
 }
 
-int __stdcall PlayerPart::light_of_day(int time)
+int PlayerPart::light_of_day(int time)
 {
     if (time > 0x46 && time <= 0x5f)
         return (time - 0x46) * 100 / 25;
@@ -654,19 +654,19 @@ int PlayerPart::count_working_transport_bases()
     return count;
 }
 
-static __forceinline bool works(const Building *building)
+static inline bool works(const Building *building)
 {
     return building->is_to_be_on && building->is_on;
 }
 
-static __forceinline bool is_refinery(const Building *building)
+static inline bool is_refinery(const Building *building)
 {
     return (building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
         || building->building_kind == BUILDING_MINE_TRANSPORT_LC) && works(building);
 }
 
 // How many of its buildings are refineries that work
-static __forceinline int refineries(PlayerPart *part)
+static inline int refineries(PlayerPart *part)
 {
     int count = 0;
     int i = -1;
@@ -676,7 +676,7 @@ static __forceinline int refineries(PlayerPart *part)
     return count;
 }
 
-static __forceinline int mines(PlayerPart *part)
+static inline int mines(PlayerPart *part)
 {
     int count = 0;
     int i = -1;
@@ -690,7 +690,7 @@ static __forceinline int mines(PlayerPart *part)
     return count;
 }
 
-static __forceinline int harvesters(PlayerPart *part)
+static inline int harvesters(PlayerPart *part)
 {
     int count = 0;
     int i = -1;
@@ -702,7 +702,7 @@ static __forceinline int harvesters(PlayerPart *part)
 }
 
 // Whether it has what mining takes, by its player's race
-static __forceinline int can_mine(PlayerPart *part)
+static inline int can_mine(PlayerPart *part)
 {
     switch (part->player->race) {
     case 3:
@@ -720,7 +720,7 @@ static __forceinline int can_mine(PlayerPart *part)
 }
 
 // What its refineries hold
-static __forceinline int held(PlayerPart *part)
+static inline int held(PlayerPart *part)
 {
     int sum = 0;
     int i = -1;
@@ -732,7 +732,7 @@ static __forceinline int held(PlayerPart *part)
     return sum;
 }
 
-static __forceinline int worth(PlayerPart *part)
+static inline int worth(PlayerPart *part)
 {
     int resources, count;
     switch (part->player->race) {
@@ -838,7 +838,7 @@ int PlayerPart::time_between_parts(PlayerPart *from, PlayerPart *to)
 
 // A unit's cost, less what it lacks of its shield, and those of what it
 // carries: of a unit with a weapon, and of a minelayer
-extern "C" int __stdcall unit_cost(CActive *unit)
+extern "C" int unit_cost(CActive *unit)
 {
     int cost = unit->entry_values[VALUE_COST];
     int shield = unit->entry_values[VALUE_SHIELD_GROUP];
@@ -861,14 +861,14 @@ extern "C" int __stdcall unit_cost(CActive *unit)
 }
 
 // The same for a unit that counts as military, 0 for another
-static __forceinline int military_cost(CActive *unit)
+static inline int military_cost(CActive *unit)
 {
     if ((unit->weapon_kinds() & 1)
         || IS_A(unit, OBJECT_MINELAYER))
         return unit_cost(unit);
     return 0;
 }
-extern "C" int __stdcall counted_unit_cost(CActive *unit)
+extern "C" int counted_unit_cost(CActive *unit)
 {
     return military_cost(unit);
 }
@@ -1196,7 +1196,7 @@ void PlayerPart::make_transport(Building *building)
 }
 
 // The AI's features a bit of field_128 stands for
-static __forceinline int ai_bits(BYTE bit)
+static inline int ai_bits(BYTE bit)
 {
     switch (bit) {
     case 1:
@@ -1261,7 +1261,7 @@ extern "C" BYTE g_mineable_tiles_made;      // bit 0 once it's made
 extern "C" BYTE g_searched_tiles[256][256];  // room the searches share (src/airways.cpp): here the tiles
                                             // counted already
 
-void __cdecl destruct_mineable_tiles()
+void destruct_mineable_tiles()
 {
     destruct_array(&g_mineable_tiles, &RectangleArray::vftable, g_mineable_tiles.elements);
 }
@@ -1595,7 +1595,7 @@ PlayerPart *PlayerPart::deleting_destructor(unsigned flags)
 
 // A list's array given back, if it has one
 template <class A>
-static __forceinline void drop_list(A *&list)
+static inline void drop_list(A *&list)
 {
     if (list) {
         delete_array(list);
@@ -1603,7 +1603,7 @@ static __forceinline void drop_list(A *&list)
     }
 }
 
-static __forceinline void delete_words(SortedValues *words)
+static inline void delete_words(SortedValues *words)
 {
     if (words) {
         words->values.destruct();
@@ -1645,8 +1645,8 @@ void PlayerPart::destruct()
 
 // Kept waiting until there's such a building, once
 template <class Release>
-static __forceinline void keep_waiting(PlayerPart *part, CountedObject *object,
-                                       Release *how)
+static inline void keep_waiting(PlayerPart *part, CountedObject *object,
+                                Release *how)
 {
     for (int i = 0; i < part->objects_to_supply.count; i++)
         if (part->objects_to_supply.elements[i] == object)
@@ -1677,13 +1677,13 @@ void PlayerPart::send_to_supply_building(CountedObject *object, int a)
     keep_waiting(this, object, (ByDestructor *)0);
 }
 
-static __forceinline int magnitude(int a)
+static inline int magnitude(int a)
 {
     return a < 0 ? -a : a;
 }
 
 // The longer side and half the shorter
-static __forceinline int distance(const Position &a, const Position &b)
+static inline int distance(const Position &a, const Position &b)
 {
     int y = magnitude(b.y - a.y);
     int x = magnitude(b.x - a.x);
@@ -1691,7 +1691,7 @@ static __forceinline int distance(const Position &a, const Position &b)
 }
 
 // What a distance weighs: more by the cell the further it is
-static __forceinline int distance_weight(int distance)
+static inline int distance_weight(int distance)
 {
     if (distance <= 0x1000)
         return (distance >> 8) * 5;
@@ -1702,8 +1702,8 @@ static __forceinline int distance_weight(int distance)
     return ((distance - 0x6400) >> 8) * 25 + 1680;
 }
 
-static __forceinline int weight(const Position &a, const Position &b,
-                                Building *building, int all, int idle)
+static inline int weight(const Position &a, const Position &b,
+                         Building *building, int all, int idle)
 {
     int away = distance(a, b);
     int waiting = building->waiting_orders.count;
@@ -1766,15 +1766,15 @@ Building *PlayerPart::best_supply_building(CountedObject *object, Building *but)
 struct OrderCopy {
     int words[sizeof(ObjectWithOrders) / 4];    // constructed by the copy alone
 
-    __forceinline ObjectWithOrders *order()
+    inline ObjectWithOrders *order()
     {
         return (ObjectWithOrders *)words;
     }
-    __forceinline OrderCopy(const ObjectWithOrders *from)
+    inline OrderCopy(const ObjectWithOrders *from)
     {
         order()->construct_copy(from);
     }
-    __forceinline ~OrderCopy()
+    inline ~OrderCopy()
     {
         order()->weapons_supplied.destruct();
         let_go(order()->object);
@@ -1812,7 +1812,7 @@ void PlayerPart::supply_unit(Building *, CountedObject *object, int tick)
 // --- numbers and places for its buildings ----------------------------------
 
 // Numbers for a group, none yet, as the game makes them inline
-static __forceinline SortedValues *construct_numbers(SortedValues *numbers)
+static inline SortedValues *construct_numbers(SortedValues *numbers)
 {
     construct_array(&numbers->values);
     numbers->values.is_before = is_less;
@@ -1820,7 +1820,7 @@ static __forceinline SortedValues *construct_numbers(SortedValues *numbers)
     return numbers;
 }
 
-static __forceinline SortedValues *new_numbers()
+static inline SortedValues *new_numbers()
 {
     SortedValues *numbers = (SortedValues *)allocate_cleared(sizeof(SortedValues));
     return numbers ? construct_numbers(numbers) : 0;
@@ -1868,7 +1868,7 @@ int PlayerPart::take_building_number(Building *building)
 }
 
 // Whether the building can stand at a place, and put there if so
-static __forceinline BYTE can_stand(Building *building, int x, int y)
+static inline BYTE can_stand(Building *building, int x, int y)
 {
     Position position(x, y, 0);
     return building->can_stand_at(&position, 0, 0);
@@ -1927,7 +1927,7 @@ Building *PlayerPart::get_or_make_transport_centre()
 // --- when its messages were last said ------------------------------------------
 
 // The values of an entry given by its number among the sounds' entries
-static __forceinline int *said_values(int number)
+static inline int *said_values(int number)
 {
     int id = g_parameters.special_entry_id(number);
     return (int *)g_parameters.values(id);

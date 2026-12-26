@@ -50,7 +50,7 @@ extern "C" WeatherCellArray g_weather_flakes[3];
 extern "C" CellLightArray g_lava_lights;
 
 template <class A>
-static __forceinline void make_empty(A *array, const Vftable *table)
+static inline void make_empty(A *array, const Vftable *table)
 {
     set_vftable(array, table);
     array->elements = 0;
@@ -59,20 +59,20 @@ static __forceinline void make_empty(A *array, const Vftable *table)
     array->count = 0;
 }
 
-static __forceinline void destruct_elements(CameraRecord *elements, int count)
+static inline void destruct_elements(CameraRecord *elements, int count)
 {
     for (; count; count--, elements++)
         let_go(elements->followed);
 }
 
-static __forceinline void destruct_elements(Counted **elements, int count)
+static inline void destruct_elements(Counted **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
             (*elements)->less();
 }
 
-static __forceinline void destruct_elements(KeptLook *elements, int count)
+static inline void destruct_elements(KeptLook *elements, int count)
 {
     for (; count; count--, elements++)
         if (elements->texture)
@@ -81,7 +81,7 @@ static __forceinline void destruct_elements(KeptLook *elements, int count)
 
 // An array whose elements have nothing to let go of
 template <class A>
-static __forceinline void end_plain(A *array, const Vftable *table)
+static inline void end_plain(A *array, const Vftable *table)
 {
     set_vftable(array, table);
     if (array->elements) {

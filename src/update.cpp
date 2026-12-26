@@ -25,16 +25,16 @@ extern "C" int g_interface_show_panel_at_start;
 extern "C" HINSTANCE g_instance;
 
 extern "C" int is_paused();             // whether the game is paused
-extern "C" void __stdcall show_production_panel(int show);
-extern "C" void __stdcall show_map(int shown);
-extern "C" void __stdcall show_selection_panel(int shown);
-extern "C" void __stdcall pause_game(int paused);
-extern "C" int __stdcall show_lasting_text(const WCHAR *text, int lasting);  // the console's text shown
-extern "C" void __stdcall queue_order(BYTE *message, int size);     // a message sent
-extern "C" void __stdcall list_script_ids(IdArray *ids);
+extern "C" void show_production_panel(int show);
+extern "C" void show_map(int shown);
+extern "C" void show_selection_panel(int shown);
+extern "C" void pause_game(int paused);
+extern "C" int show_lasting_text(const WCHAR *text, int lasting);            // the console's text shown
+extern "C" void queue_order(BYTE *message, int size);               // a message sent
+extern "C" void list_script_ids(IdArray *ids);
 extern "C" int g_shows_temperature;     // whether the temperature's shown,
 extern "C" int g_shows_time;            // and the time
-extern "C" void __stdcall load_banner(ByteText *name, int colour);          // the file
+extern "C" void load_banner(ByteText *name, int colour);                    // the file
                                         // of a player's colour read, by its name
 
 // --- the player's files -----------------------------------------------------
@@ -45,7 +45,7 @@ extern "C" void __stdcall load_banner(ByteText *name, int colour);          // t
     STATIC_STRING(directory, directory_end) \
     STATIC_STRING(name, name_end) \
     extern "C" BYTE guard; \
-    extern "C" int __stdcall function(ByteText *out)      \
+    extern "C" int function(ByteText *out)                \
     { \
         START_STATIC(directory, guard, 1, directory_end) \
         START_STATIC(name, guard, 2, name_end) \
@@ -75,14 +75,14 @@ PLAYERS_FILE(find_picture_file, 0x1b06, g_picture_directory, destruct_picture_di
              g_find_picture_file_statics)
 
 // A held id let go of, out of line, and the entry's name
-static __forceinline void drop(IndexRecord &entry)
+static inline void drop(IndexRecord &entry)
 {
     ((HeldReference *)&entry.archive_id)->let_go_called();
     entry.entry_name.release();
     entry.entry_name.buffer = 0;
 }
 
-static __forceinline void drop_id(IndexRecord &entry)
+static inline void drop_id(IndexRecord &entry)
 {
     if (entry.archive_id)
         entry.archive_id->release_reference();
@@ -90,20 +90,20 @@ static __forceinline void drop_id(IndexRecord &entry)
     entry.entry_name.buffer = 0;
 }
 
-static __forceinline void drop_all(IndexRecord &entry)
+static inline void drop_all(IndexRecord &entry)
 {
     entry.destruct();
 }
 
 // The id an entry holds, or none
-static __forceinline const GUID *id_of(const IndexRecord &entry)
+static inline const GUID *id_of(const IndexRecord &entry)
 {
     return entry.archive_id ? &entry.archive_id->id : &g_null_id;
 }
 
 // The id the index holds for a name; done: how the entry is let go of
 #define ID_OF(name, done) \
-static __forceinline const GUID *name(const char *file) \
+static inline const GUID *name(const char *file)        \
 { \
     IndexRecord entry;   \
     entry.construct();    \
@@ -120,7 +120,7 @@ ID_OF(file_id_again, drop_id)
 ID_OF(file_id_update, drop_all)
 
 // A player given its files: the first read by its name, the second's id kept
-static __forceinline void give_first(int player, const GUID *id)
+static inline void give_first(int player, const GUID *id)
 {
     if (g_players[player] && memcmp(id, &g_no_guid, sizeof *id) != 0) {
         int colour = g_players[player]->colour;
@@ -131,7 +131,7 @@ static __forceinline void give_first(int player, const GUID *id)
     }
 }
 
-static __forceinline void give_second(int player, const GUID *id)
+static inline void give_second(int player, const GUID *id)
 {
     if (g_players[player] && memcmp(id, &g_no_guid, sizeof *id) != 0)
         g_players[player]->set_picture((const PlayerPictureId *)id);
@@ -216,12 +216,12 @@ STATIC_TEXT(g_temperature_format_text, destruct_temperature_format_text)
 extern "C" BYTE g_refresh_status_line_statics;
 
 // One of the panel's texts set, and to nothing
-static __forceinline void show(int id, WideText &text)
+static inline void show(int id, WideText &text)
 {
     ((Control *)child(g_text_panel, id))->set_text(&text);
 }
 
-static __forceinline void show_none(int id)
+static inline void show_none(int id)
 {
     WideText empty;
     empty.init();
@@ -230,7 +230,7 @@ static __forceinline void show_none(int id)
 }
 
 // A minute, the last ten's
-static __forceinline int tens(int minute)
+static inline int tens(int minute)
 {
     if (minute % 10)
         minute = minute / 10 * 10;
@@ -365,20 +365,20 @@ void GameInterface::format_wind(int strength, int x, int y, WideText *out)
 }
 
 // Whether an object is of a kind
-static __forceinline int is_kind(CountedObject *object, unsigned kind)
+static inline int is_kind(CountedObject *object, unsigned kind)
 {
     return (object->class_bits() & kind) == kind;
 }
 
 // A slot's list given an object, made if there's none
-static __forceinline void add_to(ListSlot *slot, CountedObject *object)
+static inline void add_to(ListSlot *slot, CountedObject *object)
 {
     if (!slot->array)
         slot->array = (ObjectArray *)new_array((OrderArray *)0);
     add(slot->array, object);
 }
 
-static __forceinline CActive *at(const ListSlot *slot, int i)
+static inline CActive *at(const ListSlot *slot, int i)
 {
     return (CActive *)slot->array->elements[i];
 }
@@ -442,7 +442,7 @@ void GameInterface::drop_gone_selected()
 }
 
 // An element let go of, and the list once it's empty
-static __forceinline void drop_at(ListSlot *slot, int i)
+static inline void drop_at(ListSlot *slot, int i)
 {
     List<ByDeleting>::remove_at(slot->array, i);
     if (slot->array->count == 0)
@@ -499,7 +499,7 @@ void GameInterface::refresh_levels()
 // --- each tick --------------------------------------------------------------
 
 // The tip over a building closed and the building let go of, inline
-__forceinline void GameInterface::close_window()
+inline void GameInterface::close_window()
 {
     if (building_tip_shown > 0) {
         building_tip_shown = 0;
@@ -511,7 +511,7 @@ __forceinline void GameInterface::close_window()
 }
 
 // The buildings no longer live (their object's bit 1) taken out
-static __forceinline void tidy(BuildingGroupsArray *array)
+static inline void tidy(BuildingGroupsArray *array)
 {
     int count = array->count;
     for (int i = 0; i < count;) {

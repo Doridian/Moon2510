@@ -19,13 +19,13 @@ extern "C" int measure_clock_rate();    // its rate measured
 
 #define KEEP (-1.0f)                    // leaves a value as it is
 
-__forceinline __int64 now()
+inline __int64 now()
 {
     return game_clock();
 }
 
 // A time in seconds
-__forceinline KeptFloat seconds(__int64 time)
+inline KeptFloat seconds(__int64 time)
 {
     if (!g_clock_rate)
         measure_clock_rate();
@@ -35,14 +35,14 @@ __forceinline KeptFloat seconds(__int64 time)
 // --- saved -------------------------------------------------------------------------------
 
 template <class T>
-__forceinline void write(Stream *stream, T value)
+inline void write(Stream *stream, T value)
 {
     stream->write(&value, 4);
 }
 
 // The records written: each with its level and how many of that level's came
 // before it, to find it by
-extern "C" int __stdcall write_camera_records(Stream *stream)
+extern "C" int write_camera_records(Stream *stream)
 {
     int counts[4] = { 0, 0, 0, 0 };
     int count = g_camera_records.count;
@@ -62,7 +62,7 @@ extern "C" int __stdcall write_camera_records(Stream *stream)
     return 1;
 }
 
-extern "C" int __stdcall read_camera_records(Stream *stream)
+extern "C" int read_camera_records(Stream *stream)
 {
     CountedObject *followed = 0;
     int count;

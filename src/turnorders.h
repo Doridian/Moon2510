@@ -25,7 +25,7 @@ struct TurnOrdersArray {
     void set_size(int size, int grow, int release);         // SetSize
 
     // SetAtGrow at the end, inline
-    __forceinline void add(const TurnOrders &orders)
+    inline void add(const TurnOrders &orders)
     {
         int index = count;
         if (index >= count)

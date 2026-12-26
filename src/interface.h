@@ -22,7 +22,7 @@ class MapObject;
 
 // A group (0x18 bytes): a level's objects
 struct UnitGroup {
-    __forceinline UnitGroup()
+    inline UnitGroup()
     {
         objects.construct();
         level_index = -1;
@@ -57,7 +57,7 @@ public:
 // What a building's button of a kind of vehicle has: the kind (group), and the group those
 // made of it are put in, -1 for none
 struct GroupButton {
-    __forceinline GroupButton() : vehicle_kind(-1), group_number(-1) {}
+    inline GroupButton() : vehicle_kind(-1), group_number(-1) {}
 
     int vehicle_kind;
     int group_number;
@@ -70,7 +70,7 @@ public:
 };
 
 // A building's (0x14 bytes)
-class __declspec(novtable) GroupButtonArray {
+class GroupButtonArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);
@@ -85,7 +85,7 @@ public:
     void destruct();                    // the destructor
     void set_size(int size, int grow, int release);         // MFC's SetSize
 
-    __forceinline void destroy()        // its destructor, CArray's and then its base's
+    inline void destroy()               // its destructor, CArray's and then its base's
     {
         set_vftable(this, &GroupButtonArrayBase::vftable);
         if (elements) {
@@ -105,7 +105,7 @@ public:
 
 // A building and the groups its vehicles go to (0x18 bytes)
 struct BuildingGroups {
-    __forceinline BuildingGroups()
+    inline BuildingGroups()
     {
         building = 0;
         construct_array(&group_buttons);
@@ -117,7 +117,7 @@ struct BuildingGroups {
     void destruct();                    // the destructor
     BuildingGroups *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    __forceinline void destroy()        // and inline
+    inline void destroy()               // and inline
     {
         group_buttons.destroy();
         if (building)
@@ -210,7 +210,7 @@ public:
     static const Vftable vftable;
 
     typedef MenuCommand Element;
-    typedef int (__stdcall *Order)(const MenuCommand *a, const MenuCommand *b);
+    typedef int (*Order)(const MenuCommand *a, const MenuCommand *b);
 
     SelectionCommandArray *construct(Order order);  // the constructor
     void destruct();                    // the destructor
@@ -230,11 +230,11 @@ public:
 };
 
 // The order the interface keeps them in: by key, then parameter
-extern "C" int __stdcall is_command_before(const MenuCommand *first, const MenuCommand *second);
+extern "C" int is_command_before(const MenuCommand *first, const MenuCommand *second);
 
 // A voice held
 struct WaitingVoice {
-    __forceinline WaitingVoice() : voice(0) {}
+    inline WaitingVoice() : voice(0) {}
 
     WaitingVoice *deleting_destructor(unsigned flags);   // the deleting destructor
 
@@ -262,7 +262,7 @@ public:
 // A command and the objects it's for (0x18 bytes): commands that differ by
 // their targets alone are put together before they're sent (GameInterface::give_commands)
 struct QueuedCommand {
-    __forceinline QueuedCommand()
+    inline QueuedCommand()
     {
         command = 0;
         objects.construct();
@@ -337,7 +337,7 @@ public:
     void add_called(int number);        // one added (add(), out of line)
 
     int count() const { return number_count; }
-    __forceinline void add(int number)
+    inline void add(int number)
     {
         if (number_count < room) {
             numbers[number_count] = number;
@@ -394,17 +394,17 @@ class UnitCommand;
 
 // A command handed over by value, held while it lasts
 struct CommandArgument {
-    __forceinline CommandArgument(UnitCommand *command) : command(command)
+    inline CommandArgument(UnitCommand *command) : command(command)
     {
         if (this->command)
             ++this->command->references;
     }
-    __forceinline CommandArgument(const CommandArgument &other) : command(other.command)
+    inline CommandArgument(const CommandArgument &other) : command(other.command)
     {
         if (command)
             ++command->references;
     }
-    __forceinline ~CommandArgument() { release(command); }
+    inline ~CommandArgument() { release(command); }
 
     UnitCommand *command;
 };

@@ -18,7 +18,7 @@
 #include "../port/runtime/received.h"
 #include "../port/runtime/samegame.h"
 
-extern "C" int __stdcall end_session(int a);    // the session left (port/net/session.cpp)
+extern "C" int end_session(int a);              // the session left (port/net/session.cpp)
 void moon_left_because(const char *why);
 void moon_host_has_left();              // the page for sessions says so (port/net/pages.cpp)
 extern "C" int g_turn_flags;            // bits: 0-3 what the machine is, 4 the host, 5 a guest
@@ -34,11 +34,11 @@ extern "C" GUID g_program_id;           // the host's program's id
 extern "C" int g_ticks_a_second;        // the ticks a second,
 extern "C" int g_ticks_between_messages;  // and what the commands 0xad
 extern "C" int g_ticks_a_turn;          // and 0xac set
-extern "C" void __stdcall set_ticks_a_turn(int ticks);  // the latter's
-extern "C" void __stdcall set_tick_rate(int rate);
-extern "C" int __stdcall start_network_game(GameStart *start, int host);   // the game started
-extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
-extern "C" int __cdecl _wcsnicmp(const WCHAR *a, const WCHAR *b, size_t count);
+extern "C" void set_ticks_a_turn(int ticks);            // the latter's
+extern "C" void set_tick_rate(int rate);
+extern "C" int start_network_game(GameStart *start, int host);             // the game started
+extern "C" int send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
+extern "C" int _wcsnicmp(const WCHAR *a, const WCHAR *b, size_t count);
 extern "C" const WCHAR g_wide_integer_format[];  // a number as it's written
 extern "C" const WCHAR DAT_00770ee4[];    // how a line of another colour begins,
 extern "C" const WCHAR g_waiting_player_colour[];  // and one of that
@@ -58,7 +58,7 @@ extern "C" const char g_file_number_format[];  // what a file's name gets if the
 extern "C" GUID g_session_id;           // the session's id,
 extern "C" ByteText g_session_player_name;  // its name
 extern "C" ByteText g_session_room_name;  // and the room's
-extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, int what);
+extern "C" ByteText *coded_text(ByteText *out, const char *text, int what);
                                         // a text as the matchmaker's lines have it
 extern "C" int g_frame_count;           // the time
 extern "C" SessionsArray g_sessions;    // the sessions found
@@ -83,9 +83,9 @@ SessionsArray *SessionsArray::deleting_destructor(unsigned flags)
 }
 
 extern "C" const char g_chat_sound_name[];  // the sound of a line come
-extern "C" void __stdcall find_sent_file_ids(IdArray *ids);     // the ids of the game's files
-extern "C" void __stdcall take_other_lines(WideTextArray *out);  // the lines come from others
-extern "C" int __stdcall add_chat_line(ListControl *list, const WCHAR *text, int colour);
+extern "C" void find_sent_file_ids(IdArray *ids);               // the ids of the game's files
+extern "C" void take_other_lines(WideTextArray *out);            // the lines come from others
+extern "C" int add_chat_line(ListControl *list, const WCHAR *text, int colour);
 
 
 enum {
@@ -124,7 +124,7 @@ enum {
     SAY_FILES = 5                       // its files are asked for
 };
 
-static __forceinline unsigned __int64 now()
+static inline unsigned __int64 now()
 {
     SYSTEMTIME system;
     union {
@@ -136,12 +136,12 @@ static __forceinline unsigned __int64 now()
     return time.value;
 }
 
-static __forceinline ComboBox *box(Dialog *page, int id)
+static inline ComboBox *box(Dialog *page, int id)
 {
     return (ComboBox *)page->control(id);
 }
 
-static __forceinline void construct_ids(IdArray *ids)
+static inline void construct_ids(IdArray *ids)
 {
     set_vftable(ids, &IdArray::vftable);
     ids->elements = 0;
@@ -151,7 +151,7 @@ static __forceinline void construct_ids(IdArray *ids)
 }
 
 // Whose the transfers' number is: the machine it comes to
-static __forceinline int taker(const FileTransfer *transfer)
+static inline int taker(const FileTransfer *transfer)
 {
     return transfer->transfer_flags & 0x100 ? g_own_player : transfer->other_player;
 }
@@ -287,7 +287,7 @@ BYTE GameSetup::host_tick(Dialog *page)
 }
 
 // The transfers of a kind given up, and the bits that say one is sent
-static __forceinline void give_up(GameSetup *setup, DWORD kinds)
+static inline void give_up(GameSetup *setup, DWORD kinds)
 {
     FileTransferArray &transfers = setup->transfers;
     for (int i = transfers.count - 1; i >= 0; i--) {
@@ -557,7 +557,7 @@ int GameSetup::send_to_others(int message, Dialog *page, const void *data)
 
 // What the connection says of a transfer (called back by it): the host's
 // page or a guest's is told
-extern "C" int __stdcall tell_transfer_progress(int transfer, int player, int over)
+extern "C" int tell_transfer_progress(int transfer, int player, int over)
 {
     switch (g_turn_flags & 0xf) {
     case 4:
@@ -580,7 +580,7 @@ enum {
 };
 
 // A file's id is the index's name for it
-static __forceinline void remove_file(const GUID *id)
+static inline void remove_file(const GUID *id)
 {
     ByteText path;
     delete_file_called(g_index.name_of_id(&path, id)->buffer->text);
@@ -588,7 +588,7 @@ static __forceinline void remove_file(const GUID *id)
 }
 
 // The title the index has for a file, or 0. The index holds it too
-static __forceinline const char *title_of(const GUID *id)
+static inline const char *title_of(const GUID *id)
 {
     ByteText path;
     const char *file = g_index.name_of_id(&path, id)->buffer->text;
@@ -607,8 +607,8 @@ static __forceinline const char *title_of(const GUID *id)
 }
 
 // A file as it's shown: its title in the player's language, or its name
-static __forceinline void show_name(WideText *out, ByteText *key, const GUID *id,
-                                    const ByteText *path)
+static inline void show_name(WideText *out, ByteText *key, const GUID *id,
+                             const ByteText *path)
 {
     key->assign(title_of(id));
     if (key->buffer->length == 0) {
@@ -818,7 +818,7 @@ void GameSetup::show_file_coming(Dialog *page)
 }
 
 // A control's text that doesn't fit gets a tip that shows all of it
-extern "C" void __stdcall add_tip_for_cut_text(TextControl *control, const WideText *text)
+extern "C" void add_tip_for_cut_text(TextControl *control, const WideText *text)
 {
     RECT rect = { 0, 0, 0, 0 };
     if (control->tip)
@@ -930,7 +930,7 @@ void GameSetup::show_places(Dialog *page, int missing)
 
 // The first line but the two of a place's box: the player's own name. The line
 // is put in out of line, or not (called)
-static __forceinline void show_own(ComboBox *who, int called)
+static inline void show_own(ComboBox *who, int called)
 {
     ByteText bytes;
     ByteText made;
@@ -1053,7 +1053,7 @@ void ListControl::insert_called(int index, const WCHAR *text, int colour)
 
 // What's sent, as a record on the stack
 struct SessionGame : public SessionSettings {
-    __forceinline SessionGame()
+    inline SessionGame()
     {
         construct_ids(&file_ids);
         choices = 0;
@@ -1063,7 +1063,7 @@ struct SessionGame : public SessionSettings {
         memset(chosen_races, 0, sizeof chosen_races);
         file_ids.set_size(0, -1, 1);
     }
-    __forceinline ~SessionGame()
+    inline ~SessionGame()
     {
         if (choices) {
             deallocate(choices);
@@ -1075,26 +1075,26 @@ struct SessionGame : public SessionSettings {
 };
 
 // A stream over bytes in memory: read from them, or written to bytes of its own
-struct __declspec(novtable) MemoryStream : public ObjectStream {
-    __forceinline MemoryStream(unsigned char **bytes, int *size, unsigned mode)
+struct MemoryStream : public ObjectStream {
+    inline MemoryStream(unsigned char **bytes, int *size, unsigned mode)
     {
         BufferStream *memory = (BufferStream *)allocate_cleared(sizeof(BufferStream));
         if (memory)
             memory = memory->construct_opened(bytes, size, mode, -1, 0);
         construct_on(memory);
     }
-    __forceinline ~MemoryStream() { destruct_called(); }
+    inline ~MemoryStream() { destruct_called(); }
 };
 
 enum { READ_BYTES = 0x6001, WRITE_BYTES = 0x6002 };
 
 // A name, empty at first and let go of at the end
 struct EmptyName : public ByteText {
-    __forceinline EmptyName() { copy(&g_shared_empty_text); }
-    __forceinline ~EmptyName() { release(); }
+    inline EmptyName() { copy(&g_shared_empty_text); }
+    inline ~EmptyName() { release(); }
 };
 
-static __forceinline void add_text(WideTextArrayInUse *texts, const WideText *text)
+static inline void add_text(WideTextArrayInUse *texts, const WideText *text)
 {
     WideText held;
     held.copy(text);
@@ -1104,19 +1104,19 @@ static __forceinline void add_text(WideTextArrayInUse *texts, const WideText *te
     held.release();
 }
 
-static __forceinline void add_id(IdArray *ids, const GUID &id)
+static inline void add_id(IdArray *ids, const GUID &id)
 {
     int index = ids->count;
     ids->set_size(index + 1, -1, 1);
     ids->elements[index] = id;
 }
 
-static __forceinline void write_number(ObjectStream *stream, int value)
+static inline void write_number(ObjectStream *stream, int value)
 {
     stream->write(&value, 4);
 }
 
-static __forceinline void write_text(ObjectStream *stream, const char *text)
+static inline void write_text(ObjectStream *stream, const char *text)
 {
     int length = text ? strlen(text) : 0;
     write_number(stream, length);
@@ -1125,7 +1125,7 @@ static __forceinline void write_text(ObjectStream *stream, const char *text)
 }
 
 // A file's name, without its directory and what follows a point
-static __forceinline void write_name(ObjectStream *stream, ByteText *name, const GUID *id)
+static inline void write_name(ObjectStream *stream, ByteText *name, const GUID *id)
 {
     ByteText path;
     g_index.name_of_id(&path, id);
@@ -1140,7 +1140,7 @@ static __forceinline void write_name(ObjectStream *stream, ByteText *name, const
     write_text(stream, name->buffer->text);
 }
 
-__forceinline int GameSetup::receive()
+inline int GameSetup::receive()
 {
     int size;
     while ((size = next_setup_message(message_buffer, message_size)) != 0) {
@@ -1159,7 +1159,7 @@ __forceinline int GameSetup::receive()
 }
 
 // Where a player is among them, or how many there are
-static __forceinline int player_index(int player)
+static inline int player_index(int player)
 {
     int i = 0;
     while (i < g_session_players.count && g_session_players.elements[i].number != player)
@@ -1231,7 +1231,7 @@ enum {
 };
 
 // What's said of each transfer: a file that comes, one that's to be sent or stopped
-static __forceinline void say_transfers(GameSetup *setup, MemoryStream &stream, ByteText &name)
+static inline void say_transfers(GameSetup *setup, MemoryStream &stream, ByteText &name)
 {
     int i;
     for (i = 0; i < setup->transfers.count; i++) {
@@ -1270,7 +1270,7 @@ static __forceinline void say_transfers(GameSetup *setup, MemoryStream &stream, 
 }
 
 // The transfers with those that left given up
-static __forceinline void give_up_transfers(GameSetup *setup)
+static inline void give_up_transfers(GameSetup *setup)
 {
     int i;
     for (i = setup->transfers.count - 1; i >= 0; i--) {
@@ -1283,7 +1283,7 @@ static __forceinline void give_up_transfers(GameSetup *setup)
 }
 
 // The files of those that left dropped
-static __forceinline void drop_files_of_gone(GameSetup *setup)
+static inline void drop_files_of_gone(GameSetup *setup)
 {
     int i;
     for (i = setup->player_files.count - 1; i >= 0; i--) {
@@ -1299,7 +1299,7 @@ static __forceinline void drop_files_of_gone(GameSetup *setup)
 }
 
 // Those not heard of for 45 seconds
-static __forceinline void drop_silent(GameSetup *setup)
+static inline void drop_silent(GameSetup *setup)
 {
     int i, j;
     for (i = 1; i < g_session_players.count; i++) {
@@ -1317,7 +1317,7 @@ static __forceinline void drop_silent(GameSetup *setup)
 }
 
 // Each player is in one place, and none but those there are
-static __forceinline void match_places(GameSetup *setup, Dialog *page, DWORD what)
+static inline void match_places(GameSetup *setup, Dialog *page, DWORD what)
 {
     int i, j;
     for (i = 0; i < g_session_players.count; i++) {
@@ -1364,7 +1364,7 @@ static __forceinline void match_places(GameSetup *setup, Dialog *page, DWORD wha
 
 // The places as the others are told them: a player's by where its name comes in the list
 // that follows, what else there is by its number
-static __forceinline void number_places(GameSetup *setup, SessionGame &game)
+static inline void number_places(GameSetup *setup, SessionGame &game)
 {
     int i, j;
     int order[GameSetup::PLACES + 1];
@@ -1401,7 +1401,7 @@ static __forceinline void number_places(GameSetup *setup, SessionGame &game)
 }
 
 // The players' numbers and names, by the places
-static __forceinline void write_names(GameSetup *setup, MemoryStream &stream)
+static inline void write_names(GameSetup *setup, MemoryStream &stream)
 {
     int i, j;
     for (i = 0; i < g_session_players.count; i++) {
@@ -1476,7 +1476,7 @@ int GameSetup::send_state(Dialog *page, DWORD what, int more)
 // --- what the host reads --------------------------------------------------------
 
 // A player marked as ready or not: it lacks nothing, nor does the host of what it has
-static __forceinline void mark_ready(GameSetup *setup, int i, int missing)
+static inline void mark_ready(GameSetup *setup, int i, int missing)
 {
     int player = g_session_players.elements[i].number;
     int ready = missing == 0;
@@ -2326,7 +2326,7 @@ BYTE GameSetup::show_joined_session(Dialog *page)
 }
 
 // The matchmaker told of the session: its program, its name and its id
-static __forceinline void tell_session(const char *format)
+static inline void tell_session(const char *format)
 {
     ByteText line;
     line.copy(&g_shared_empty_text);
@@ -2583,14 +2583,14 @@ BYTE GameSetup::leave_session(Dialog *page)
 
 // What a session says of itself, in bytes
 struct SessionText {
-    __forceinline SessionText(const SessionEntry::Session *its)
+    inline SessionText(const SessionEntry::Session *its)
     {
         wide.buffer = 0;
         wide.make(its->name);
         wide.to_bytes(&made);
         text.copy(&made);
     }
-    __forceinline ~SessionText()
+    inline ~SessionText()
     {
         text.release();
         made.release();
@@ -2602,7 +2602,7 @@ struct SessionText {
     ByteText text;
 };
 
-static __forceinline void add_session(ListControl *list, const char *text)
+static inline void add_session(ListControl *list, const char *text)
 {
     ByteText name;
     name.buffer = 0;
@@ -2618,7 +2618,7 @@ static __forceinline void add_session(ListControl *list, const char *text)
 }
 
 // Whether that's what the one in the list says
-static __forceinline int renamed(int index, const SessionEntry::Session *its)
+static inline int renamed(int index, const SessionEntry::Session *its)
 {
     SessionText said(its);
     return !same(g_sessions.elements[index].shown_text, said.text.buffer->text);
@@ -2626,8 +2626,8 @@ static __forceinline int renamed(int index, const SessionEntry::Session *its)
 
 // A session the connection found, put in the list, or what it says of itself
 // now. Its description's first character: '1' it's open, '3' or 8 it's over
-extern "C" int __stdcall list_found_session(const SessionEntry::Session *its, DWORD *timeout,
-                                            DWORD flags, ListControl *list)
+extern "C" int list_found_session(const SessionEntry::Session *its, DWORD *timeout,
+                                  DWORD flags, ListControl *list)
 {
     BYTE shown[0x104];
     ByteText text;
@@ -2694,14 +2694,14 @@ extern "C" int __stdcall list_found_session(const SessionEntry::Session *its, DW
 // --- a file that comes ---------------------------------------------------------
 
 // A new string is never 0, so letting go of it asks nothing
-static __forceinline void let_go(ByteText &text)
+static inline void let_go(ByteText &text)
 {
     ByteText::Buffer *buffer = text.buffer;
     if (--buffer->references == 0)
         deallocate(buffer);
 }
 
-static __forceinline void set_made(ByteText &to, const ByteText *made)
+static inline void set_made(ByteText &to, const ByteText *made)
 {
     let_go(to);
     to.copy(made);
@@ -2709,14 +2709,14 @@ static __forceinline void set_made(ByteText &to, const ByteText *made)
 
 // A string a function has made, let go of once it's been handed on
 struct Made : public ByteText {
-    __forceinline ~Made() { destroy(); }
-    __forceinline ByteText *to() { return this; }
+    inline ~Made() { destroy(); }
+    inline ByteText *to() { return this; }
 };
 
 // A path no file has yet: a map's or its .lnd's name, with a number if there's
 // one already
-extern "C" ByteText *__stdcall unused_map_path(ByteText *out, const ByteText *name,
-                                               int land)
+extern "C" ByteText *unused_map_path(ByteText *out, const ByteText *name,
+                                     int land)
 {
     int i = 1;
     ByteText path;

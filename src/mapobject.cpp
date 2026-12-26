@@ -25,14 +25,14 @@ static void *const g_null_object_map = 0;
 extern "C" int g_map_object_count;
 
 // Slots 14 and 18 set as the game has it inline: what was there let go of
-static __forceinline void set_mesh(Mesh *&slot, Mesh *mesh)
+static inline void set_mesh(Mesh *&slot, Mesh *mesh)
 {
     if (slot)
         slot->release_reference();
     slot = mesh;
 }
 
-static __forceinline void set_18(MessageSoundArray *&slot, MessageSoundArray *made)
+static inline void set_18(MessageSoundArray *&slot, MessageSoundArray *made)
 {
     if (slot)
         slot->release_reference();
@@ -183,7 +183,7 @@ int MapObject::set_player_part(PlayerPart *part)
 }
 
 // How many frames a mesh has, at least 1
-static __forceinline unsigned frame_count(Mesh *mesh)
+static inline unsigned frame_count(Mesh *mesh)
 {
     unsigned count = ((const BYTE *)&mesh->animation_lengths)[3];
     return count ? count : 1;
@@ -345,7 +345,7 @@ int MapObject::lay_in_rows(int a, int b, int c, int d, int e, int f)
 }
 
 // An object of the entry's kind made and given the entry, or 0
-extern "C" MapObject *__stdcall make_from_entry_id(unsigned id)
+extern "C" MapObject *make_from_entry_id(unsigned id)
 {
     MapObject *object = (MapObject *)make_by_kind(
         g_parameters.values_by_id(id)->word);
@@ -359,7 +359,7 @@ extern "C" MapObject *__stdcall make_from_entry_id(unsigned id)
 }
 
 // An object of what an entry makes
-static __forceinline MapObject *make_object(unsigned id)
+static inline MapObject *make_object(unsigned id)
 {
     MapObject *object =
         (MapObject *)make_by_kind(g_parameters.values_by_id(id)->word);
@@ -372,7 +372,7 @@ static __forceinline MapObject *make_object(unsigned id)
     return object;
 }
 
-static __forceinline void hold_again(MapObject *object)
+static inline void hold_again(MapObject *object)
 {
     if (object)
         ++object->references;
@@ -380,7 +380,7 @@ static __forceinline void hold_again(MapObject *object)
 
 // The same, in a reference of its own; its player's part given, set up if a
 // is set, and told that it is made. 0 if any refuses.
-extern "C" MapObject *__stdcall make_map_object(int id, PlayerPart *part, int sets_up)
+extern "C" MapObject *make_map_object(int id, PlayerPart *part, int sets_up)
 {
     MapObject *object = (MapObject *)g_null_object_map;
     MapObject *made = make_object(id);
@@ -404,7 +404,7 @@ extern "C" MapObject *__stdcall make_map_object(int id, PlayerPart *part, int se
 }
 
 // Whether it's a weapon of another kind than 2 and 9
-static __forceinline bool is_weapon(MapObject *part)
+static inline bool is_weapon(MapObject *part)
 {
     return IS_A(part, OBJECT_WEAPON)
         && part->entry_values[26] != 2 && part->entry_values[26] != 9;
@@ -413,7 +413,7 @@ static __forceinline bool is_weapon(MapObject *part)
 // Whether the parts of a vehicle include a weapon other than kinds 2 and
 // 9 (*weapon), and whether its value 38 (bits 3 to 5) is 3 to 5 (*b): its
 // kind returned
-extern "C" unsigned __stdcall sort_out_vehicle(MapObject *object, int *weapon, int *flies)
+extern "C" unsigned sort_out_vehicle(MapObject *object, int *weapon, int *flies)
 {
     *weapon = 0;
     *flies = 0;
@@ -444,7 +444,7 @@ extern "C" unsigned __stdcall sort_out_vehicle(MapObject *object, int *weapon, i
 // two sets of ten, alike but for their 14th byte
 extern "C" const GUID g_vehicle_script_ids[2][11];
 
-extern "C" void __stdcall vehicle_script_id(unsigned kind, int weapon, int flies, GUID *id, int first)
+extern "C" void vehicle_script_id(unsigned kind, int weapon, int flies, GUID *id, int first)
 {
     switch (kind) {
     case 0x4c00101:
@@ -491,9 +491,9 @@ extern "C" void __stdcall vehicle_script_id(unsigned kind, int weapon, int flies
 
 // Whether an object is of a sort, by number: 2 armed, 9 armed with *b
 // above, 10 unarmed; the others kinds of vehicle, and 11 kind 0x20101
-extern "C" int __stdcall is_of_sort(unsigned kind, int sort, int weapon, int b);
+extern "C" int is_of_sort(unsigned kind, int sort, int weapon, int b);
 
-extern "C" int __stdcall is_object_of_sort(MapObject *object, int sort)
+extern "C" int is_object_of_sort(MapObject *object, int sort)
 {
     if (!object)
         return 0;
@@ -503,7 +503,7 @@ extern "C" int __stdcall is_object_of_sort(MapObject *object, int sort)
 }
 
 // The same by the object's kind, and whether it has a weapon
-extern "C" int __stdcall is_of_sort(unsigned kind, int sort, int weapon, int flies)
+extern "C" int is_of_sort(unsigned kind, int sort, int weapon, int flies)
 {
     switch (kind) {
     case OBJECT_VEHICLE:
@@ -536,7 +536,7 @@ extern "C" int __stdcall is_of_sort(unsigned kind, int sort, int weapon, int fli
 // --- saved and loaded -------------------------------------------------------
 
 // An entry's id read as its name's length and name, -1 for none
-extern "C" void __stdcall read_entry_id(Stream *stream, int *id)
+extern "C" void read_entry_id(Stream *stream, int *id)
 {
     int length = 0;
     read_value(stream, length);
@@ -555,7 +555,7 @@ extern "C" void __stdcall read_entry_id(Stream *stream, int *id)
 }
 
 // An entry's name by its id: the group's first if there's no such entry
-static __forceinline const char *entry_name(int id)
+static inline const char *entry_name(int id)
 {
     if ((id >> 16) < g_parameters.groups.count
         && (id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count)
@@ -568,7 +568,7 @@ static __forceinline const char *entry_name(int id)
 }
 
 // And written
-extern "C" void __stdcall write_entry_id(Stream *stream, int id)
+extern "C" void write_entry_id(Stream *stream, int id)
 {
     const char *name;
     if (id != -1 && (name = entry_name(id)) != 0) {
@@ -582,7 +582,7 @@ extern "C" void __stdcall write_entry_id(Stream *stream, int id)
 
 // A player's part read: by the player's number while a level goes alone,
 // else as an object
-extern "C" int __stdcall read_player_part(Stream *stream, PlayerPart **part)
+extern "C" int read_player_part(Stream *stream, PlayerPart **part)
 {
     if (is_one_level_file()) {
         int number;
@@ -601,7 +601,7 @@ extern "C" int __stdcall read_player_part(Stream *stream, PlayerPart **part)
 }
 
 // And written
-extern "C" int __stdcall write_player_part(Stream *stream, PlayerPart *part)
+extern "C" int write_player_part(Stream *stream, PlayerPart *part)
 {
     if (is_one_level_file()) {
         if (part) {
@@ -616,7 +616,7 @@ extern "C" int __stdcall write_player_part(Stream *stream, PlayerPart *part)
 }
 
 // A position read: from the level's edges while a level goes alone
-extern "C" int __stdcall read_position_in_level(Stream *stream, Position *position)
+extern "C" int read_position_in_level(Stream *stream, Position *position)
 {
     if (is_one_level_file()) {
         Level *level = g_levels[one_level_index()];
@@ -636,7 +636,7 @@ extern "C" int __stdcall read_position_in_level(Stream *stream, Position *positi
 }
 
 // And written
-extern "C" int __stdcall write_position_in_level(Stream *stream, const Position *position)
+extern "C" int write_position_in_level(Stream *stream, const Position *position)
 {
     if (is_one_level_file()) {
         Position from(position->x, position->y, position->z);

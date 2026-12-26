@@ -19,7 +19,7 @@ enum { LIST_POINTS = 0, LIST_NOBODYS = 1, LIST_ARTEFACTS = 2, LIST_MARKERS = 3 }
 const int PARTS = 5;                    // of a line: the entry's name, and what it has
 const int PART_LENGTH = 0x20;
 
-static __forceinline void join(WideText &line, const WCHAR *separator, const WideText &part)
+static inline void join(WideText &line, const WCHAR *separator, const WideText &part)
 {
     WideText between, begun, whole;
     between.make(separator);
@@ -31,7 +31,7 @@ static __forceinline void join(WideText &line, const WCHAR *separator, const Wid
 
 // A line's entries by their names, the first a building or a unit and the
 // others what it has: whether there's a first
-static __forceinline int describe(const ByteText &names, WideText &line, WideText &part)
+static inline int describe(const ByteText &names, WideText &line, WideText &part)
 {
     char name[PARTS][PART_LENGTH];
     ByteText text;

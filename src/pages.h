@@ -124,20 +124,20 @@ public:
     void destruct_controls();           // of controls
     void destruct_tips();               // of tips
 
-    __forceinline void construct()
+    inline void construct()
     {
         set_vftable(this, &Table::vftable);
         elements = 0;
         count = room = grow_by = 0;
     }
     // Plain elements' destructors: nothing, but the count is still taken
-    static __forceinline void destruct(T *elements, int count)
+    static inline void destruct(T *elements, int count)
     {
         for (; count--; elements++)
             ;
     }
     // Its destructor, for plain elements
-    __forceinline void destroy()
+    inline void destroy()
     {
         set_vftable(this, &Table::vftable);
         if (elements) {
@@ -147,50 +147,50 @@ public:
         set_vftable(this, &ArrayRoot::vftable);
     }
     // MFC's ElementAt
-    __forceinline T &at(int index) { return elements[index]; }
+    inline T &at(int index) { return elements[index]; }
     // An element, or 0 past the end
-    __forceinline T get(int index) { return index < count ? elements[index] : 0; }
+    inline T get(int index) { return index < count ? elements[index] : 0; }
     // One put in its place, if there's one
-    __forceinline void set(int index, T element)
+    inline void set(int index, T element)
     {
         if (index < count)
             elements[index] = element;
     }
     // SetSize(0) for plain elements, keeping the room
-    __forceinline void clear()
+    inline void clear()
     {
         if (count > 0) {
             destruct(elements, count);
             count = 0;
         }
     }
-    __forceinline void set_at_grow(int index, T element)
+    inline void set_at_grow(int index, T element)
     {
         if (index >= count)
             set_size_called(index + 1, -1, 1);
         elements[index] = element;
     }
     // MFC's Add, and its RemoveAt with a count of one, inline
-    __forceinline int index_of(T element) const
+    inline int index_of(T element) const
     {
         for (int i = 0; i < count; i++)
             if (element == elements[i])
                 return i;
         return -1;
     }
-    __forceinline void add(T element)
+    inline void add(T element)
     {
         set_at_grow(count, element);
     }
     // MFC's Add for a counted window, which it holds
-    __forceinline void add_window(T window)
+    inline void add_window(T window)
     {
         int index = count;
         set_window_count(index + 1, -1, 1);
         T &slot = elements[index];
         assign_window(slot, window);
     }
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         destruct(&elements[index], 1);
@@ -200,20 +200,20 @@ public:
     }
     // MFC's SetSize, inline
     typedef T Element;
-    __forceinline void set_size(int size) { array_set_size(this, size); }
+    inline void set_size(int size) { array_set_size(this, size); }
     // MFC's Copy, of another's words
-    __forceinline void copy(const NumberArray *other)
+    inline void copy(const NumberArray *other)
     {
         set_size_called(other->count, -1, 1);
         copy_elements(elements, other->elements, other->count);
     }
-    static __forceinline void copy_elements(T *to, const T *from, int count)
+    static inline void copy_elements(T *to, const T *from, int count)
     {
         for (; count; count--)
             *to++ = *from++;
     }
     // The same for strings
-    __forceinline void empty()
+    inline void empty()
     {
         if (count > 0) {
             ::destruct_strings(elements, count);
@@ -222,7 +222,7 @@ public:
     }
 
     // Every control closed
-    __forceinline void close_all()
+    inline void close_all()
     {
         for (int i = 0, count = this->count; i < count; i++)
             elements[i]->close();
@@ -254,13 +254,13 @@ extern "C" const float g_building_list_turning_speed;
 extern "C" const float g_buildable_turning_speed;
 
 // The meshes of an object (src/pages.cpp), and those a parameter entry gives
-extern "C" const MeshPose *__stdcall object_meshes(MapObject *object,
-                                                   Mesh **meshes, int page);
-extern "C" const MeshPose *__stdcall entry_meshes(int id, Mesh **meshes, int page);
-extern "C" const MeshPose *__stdcall icon_meshes(int id, Mesh **meshes, int page);
+extern "C" const MeshPose *object_meshes(MapObject *object,
+                                         Mesh **meshes, int page);
+extern "C" const MeshPose *entry_meshes(int id, Mesh **meshes, int page);
+extern "C" const MeshPose *icon_meshes(int id, Mesh **meshes, int page);
 
 // An object's name, as the pages show it
-extern "C" void __stdcall name_of_object(CountedObject *object, WideText *name);
+extern "C" void name_of_object(CountedObject *object, WideText *name);
 
 // Options of the interface's look, and what the pages keep of them
 extern "C" int g_hide_unusable_arrows;  // an arrow that can't be used is hidden, not greyed
@@ -346,21 +346,21 @@ public:
     void refresh_arrows();              // both, by where it is
 
     // The arrows, as they are enabled: with g_hide_unusable_arrows set, hidden instead
-    __forceinline void enable_back(int on)
+    inline void enable_back(int on)
     {
         if (g_hide_unusable_arrows)
             back_button->set_shown(on ? 5 : 0);
         else
             back_button->enable(on);
     }
-    __forceinline void enable_forward(int on)
+    inline void enable_forward(int on)
     {
         if (g_hide_unusable_arrows)
             forward_button->set_shown(on ? 5 : 0);
         else
             forward_button->enable(on);
     }
-    __forceinline void enable_arrows()
+    inline void enable_arrows()
     {
         if (first_command == 0)
             enable_back(0);
@@ -372,25 +372,25 @@ public:
             enable_forward(1);
     }
     // Its tips, on or off
-    __forceinline void turn_tips(int on)
+    inline void turn_tips(int on)
     {
         for (int i = 0, count = command_tips.count; i < count; i++)
             if (command_tips.elements[i])
                 command_tips.elements[i]->set_on(on);
     }
-    __forceinline void turn_picture_tip(int on)
+    inline void turn_picture_tip(int on)
     {
         if (picture_tip)
             picture_tip->set_on(on);
     }
-    __forceinline void turn_bars_tips(int on)
+    inline void turn_bars_tips(int on)
     {
         for (int i = 0; i < 4; i++)
             if (other_tips[i])
                 other_tips[i]->set_on(on);
     }
 
-    __forceinline void turn_all_tips(int on)
+    inline void turn_all_tips(int on)
     {
         turn_tips(on);
         turn_picture_tip_called(on);
@@ -472,7 +472,7 @@ public:
     int shown_values[10];               // the same of a building or a transporter: show_building
 };
 
-static __forceinline void destruct_meshes(Mesh **meshes, int count)
+static inline void destruct_meshes(Mesh **meshes, int count)
 {
     for (; count; count--, meshes++)
         if (*meshes)
@@ -482,10 +482,10 @@ static __forceinline void destruct_meshes(Mesh **meshes, int count)
 // A string made and let go of by the compiler: an argument of a call (empty,
 // for an item without that text), or a function's
 struct Text : public WideText {
-    __forceinline Text() { init(); }
-    __forceinline Text(const WCHAR *text) { make(text); }
-    __forceinline Text(const WideText &text) { copy(&text); }
-    __forceinline ~Text()
+    inline Text() { init(); }
+    inline Text(const WCHAR *text) { make(text); }
+    inline Text(const WideText &text) { copy(&text); }
+    inline ~Text()
     {
         release();
         buffer = 0;
@@ -567,21 +567,21 @@ public:
     void set_second_bar(int index, int value);  // and its second
 
     // The arrows, as SelectionPage's
-    __forceinline void enable_back(int on)
+    inline void enable_back(int on)
     {
         if (g_hide_unusable_arrows)
             back_button->set_shown(on ? 5 : 0);
         else
             back_button->enable(on);
     }
-    __forceinline void enable_forward(int on)
+    inline void enable_forward(int on)
     {
         if (g_hide_unusable_arrows)
             forward_button->set_shown(on ? 5 : 0);
         else
             forward_button->enable(on);
     }
-    __forceinline void enable_arrows()
+    inline void enable_arrows()
     {
         if (item_count <= items_shown) {
             enable_back(0);
@@ -598,7 +598,7 @@ public:
         }
     }
     // Moved back by an item, or by all it shows
-    __forceinline void back(int page)
+    inline void back(int page)
     {
         if (first_item) {
             if (page) {
@@ -613,19 +613,19 @@ public:
         enable_arrows();
     }
     // The tips, on or off
-    __forceinline void turn_tips(int on)
+    inline void turn_tips(int on)
     {
         for (int i = 0, count = item_tips.count; i < count; i++)
             if (item_tips.elements[i])
                 item_tips.elements[i]->set_on(on);
     }
     // Whether an item is one of those it shows
-    __forceinline int shown(int index)
+    inline int shown(int index)
     {
         return index >= first_item && index < items_shown + first_item;
     }
     // The arrows shown or enabled again, g_hide_unusable_arrows having changed
-    __forceinline void redraw_arrows()
+    inline void redraw_arrows()
     {
         back_button->enable(1);
         forward_button->enable(1);
@@ -648,7 +648,7 @@ public:
         }
     }
     // Shown from an item on, as far as there are items to show
-    __forceinline void show_from(int first)
+    inline void show_from(int first)
     {
         if (item_count - first <= items_shown) {
             first_item = item_count - items_shown;
@@ -661,7 +661,7 @@ public:
         refresh_arrows();
     }
     // The meshes let go of, and their array
-    __forceinline void forget_meshes()
+    inline void forget_meshes()
     {
         if (item_meshes.elements) {
             destruct_meshes(item_meshes.elements, item_meshes.count);
@@ -671,7 +671,7 @@ public:
         item_meshes.count = item_meshes.room = 0;
     }
     // An item's button pressed, or not
-    __forceinline void press(int index, int pressed)
+    inline void press(int index, int pressed)
     {
         int count = pressed_marks.count;
         if (pressed != (index < count ? pressed_marks.elements[index] : 0) && index < count) {
@@ -682,7 +682,7 @@ public:
     }
 
     // An item just added shown pressed
-    __forceinline void press_item(int index)
+    inline void press_item(int index)
     {
         if (index < pressed_marks.count) {
             pressed_marks.elements[index] = 1;
@@ -749,7 +749,7 @@ public:
     void refresh_counts();              // and the counts of what's being built
 
     // Its slots
-    static void __stdcall own_get_tip_line(WideText *text, WideText *line);             // 44
+    static void own_get_tip_line(WideText *text, WideText *line);                       // 44
     int own_item_pressed(int index, int twice);  // 52: that building chosen, to be placed
     int own_item_right_pressed(int index);  // 53: one being built given up
     float own_turning_speed(int item);       // 54
@@ -887,13 +887,13 @@ public:
     void count_text(WideText &text, int next, int all);           // inline (src/pages.cpp)
 
     // The constructor, inline
-    static __forceinline void construct_words(PageArray<int, NumberArray> &words)
+    static inline void construct_words(PageArray<int, NumberArray> &words)
     {
         set_vftable(&words, &NumberArrayBase::vftable);
         words.elements = 0;
         words.count = words.room = words.grow_by = 0;
     }
-    __forceinline ProductionPage *construct()
+    inline ProductionPage *construct()
     {
         ItemPage::construct();
         construct_words(record_ids);
@@ -938,7 +938,7 @@ public:
     const MeshPose *own_get_item_meshes(int index, Mesh **meshes);          // 55
 
     // The constructor, inline
-    __forceinline BuilderPage *construct()
+    inline BuilderPage *construct()
     {
         ItemPage::construct();
         building_ids.elements = 0;
@@ -983,7 +983,7 @@ struct PagePlace {
     PagePlace *deleting_destructor(unsigned flags);      // the deleting destructor
     void destruct();                    // and the destructor
 
-    __forceinline void destroy()
+    inline void destroy()
     {
         first_items.destruct_words();
         if (object)

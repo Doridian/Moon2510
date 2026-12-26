@@ -28,12 +28,12 @@ extern "C" float g_shadow_picture_bottom;  // bottom
 #define NODE(row, axis, by) ((double)g_node_to_map.rows[row][axis] * (by))
 #define PLACE(axis) g_node_to_map.rows[3][axis]
 
-static __forceinline float least(float a, float b) { return b > a ? a : b; }
-static __forceinline float most(float a, float b) { return b > a ? b : a; }
+static inline float least(float a, float b) { return b > a ? a : b; }
+static inline float most(float a, float b) { return b > a ? b : a; }
 
 // The corners of a rectangle on the ground, by the node
 struct Corners {
-    __forceinline void put(float left, float right, float top, float bottom)
+    inline void put(float left, float right, float top, float bottom)
     {
         double right_x = NODE(0, 0, right), bottom_x = NODE(1, 0, bottom);
         float right_y = rounded(NODE(0, 1, right));
@@ -50,11 +50,11 @@ struct Corners {
         x[3] = rounded(added(top_x, left_x, PLACE(0)));
         y[3] = rounded(added(top_y, left_y, PLACE(1)));
     }
-    __forceinline float first(const float *of) const
+    inline float first(const float *of) const
     {
         return least(least(of[0], of[1]), least(of[2], of[3]));
     }
-    __forceinline float last(const float *of) const
+    inline float last(const float *of) const
     {
         return most(most(of[0], of[1]), most(of[2], of[3]));
     }
@@ -64,7 +64,7 @@ struct Corners {
 };
 
 // A mesh's shadow by the sun, facing one of the four directions
-extern "C" void __stdcall draw_sun_shadow(int direction, GeometryMesh *mesh)
+extern "C" void draw_sun_shadow(int direction, GeometryMesh *mesh)
 {
     float left, right, top, bottom;
     Texture *texture =
@@ -109,7 +109,7 @@ extern "C" void __stdcall draw_sun_shadow(int direction, GeometryMesh *mesh)
 }
 
 // One of the pictures from above, always turned the same way
-extern "C" void __stdcall draw_shadow_picture(int image)
+extern "C" void draw_shadow_picture(int image)
 {
     if (g_tests_shadows) {
         Texture *test = find_texture(g_test_shadow_texture_name);
@@ -142,7 +142,7 @@ extern "C" void __stdcall draw_shadow_picture(int image)
 #define EXTENT(which) (mesh->top_extent[which] * (double)(1 / 256.0f))
 
 // The shadow from above, held
-static __forceinline Texture *shadow_of(GeometryMesh *mesh)
+static inline Texture *shadow_of(GeometryMesh *mesh)
 {
     if (!mesh->shadow_from_above)
         mesh->make_shadow_from_above();
@@ -165,7 +165,7 @@ enum { WITH_SIDES = 1, LAID = 2 };
 // A mesh's shadow by its shape from above, which is how high over the ground:
 // laid on it, or with it the box's sides from the ground to where the sun puts
 // it
-extern "C" void __stdcall draw_shape_shadow(int how, float height, int direction, GeometryMesh *mesh)
+extern "C" void draw_shape_shadow(int how, float height, int direction, GeometryMesh *mesh)
 {
     if (!g_moving_shadows_on)
         return;

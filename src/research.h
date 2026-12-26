@@ -31,21 +31,20 @@ static inline void destruct_elements(ProductionRecord *elements, int count)
 // the order its binary searches use
 class SortedNumberArray : public NumberArray {
 public:
-    // True while element < value; __stdcall, as its callers don't pop
-    // the arguments (is_less, the items', ends ret 8)
-    int (__stdcall *is_before)(const int *element, int value);
+    // True while element < value (is_less, the items')
+    int (*is_before)(const int *element, int value);
 
     static const Vftable vftable;
 
     // The constructor, given its order; and with is_less's (SortedNumberArray::construct_ascending)
-    SortedNumberArray *construct(int (__stdcall *order)(const int *element, int value));
+    SortedNumberArray *construct(int (*order)(const int *element, int value));
     SortedNumberArray *construct_ascending();
     void destruct();
     int insert_called(int value);       // the value added in its place: its index
     int index_of_called(int value);     // index_of, out of line
 
     // The first element not less than the value: its index, inline
-    __forceinline int place_of(int value)
+    inline int place_of(int value)
     {
         int low = 0, high = count;
         while (low < high) {
@@ -59,7 +58,7 @@ public:
     }
 
     // A value added in its place, inline: MFC's InsertAt with a count of one
-    __forceinline void insert(int value)
+    inline void insert(int value)
     {
         int index = place_of(value);
         int count = 1;
@@ -77,7 +76,7 @@ public:
 
     // insert, where the game has SetSize inline for one added at the end:
     // its index
-    __forceinline int insert_grown(int value)
+    inline int insert_grown(int value)
     {
         int index = place_of(value);
         int count = 1;
@@ -96,12 +95,12 @@ public:
     }
 
     // MFC's Copy, inline
-    __forceinline void copy(const SortedNumberArray &from)
+    inline void copy(const SortedNumberArray &from)
     {
         set_size_called(from.count, -1, 1);
         copy_elements(elements, from.elements, from.count);
     }
-    static __forceinline void copy_elements(int *to, const int *from, int count)
+    static inline void copy_elements(int *to, const int *from, int count)
     {
         for (; count; count--)
             *to++ = *from++;
@@ -109,7 +108,7 @@ public:
 
     // Every element out, inline: a RemoveAt of them all, which gives
     // nothing back
-    __forceinline void empty()
+    inline void empty()
     {
         if (count > 0) {
             int count = this->count;
@@ -121,7 +120,7 @@ public:
 
     // The value's index, or -1: a binary search (inline in Player::research_item and
     // PlayerResearch::has_needed_items)
-    __forceinline int index_of(int value)
+    inline int index_of(int value)
     {
         int low = 0, high = count;
         while (low < high) {
@@ -139,12 +138,12 @@ public:
 
 // Whether two masks of what fits go together: the same bit 0, and another
 // bit in common
-extern "C" int __stdcall masks_match(unsigned mask, unsigned other);
+extern "C" int masks_match(unsigned mask, unsigned other);
 
 // The entry of the id's group that one of the sorted arrays has, or -1: an
 // entry's id orders by its group (its high word), and a player has at most
 // one entry of each. The array's order isn't called.
-__forceinline int find_in_group(const SortedNumberArray &array, int id)
+inline int find_in_group(const SortedNumberArray &array, int id)
 {
     int low = 0, high = array.count;
     int group = id & 0xffff0000;
@@ -168,7 +167,7 @@ public:
 };
 
 // The records (the shape of MFC's CArray)
-class __declspec(novtable) ProductionRecordArray {
+class ProductionRecordArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);
@@ -183,7 +182,7 @@ public:
     void destruct_called();
 
     // A record's index by its id, or -1
-    __forceinline int index_of(int id)
+    inline int index_of(int id)
     {
         for (int i = 0; i < count; i++)
             if (elements[i].record_id == id)
@@ -191,7 +190,7 @@ public:
         return -1;
     }
     // The record by its id, or 0
-    __forceinline ProductionRecord *find(int id)
+    inline ProductionRecord *find(int id)
     {
         int i = index_of(id);
         if (i != -1)
@@ -199,19 +198,19 @@ public:
         return 0;
     }
     // MFC's Add and RemoveAt with a count of one, inline
-    __forceinline void add(const ProductionRecord &record)
+    inline void add(const ProductionRecord &record)
     {
         int n = count;
         set_size(n + 1, -1, 1);
         elements[n] = record;
     }
-    __forceinline void add_called(const ProductionRecord &record)  // operator= called
+    inline void add_called(const ProductionRecord &record)         // operator= called
     {
         int n = count;
         set_size(n + 1, -1, 1);
         elements[n].assign_called(&record);
     }
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         destruct_elements(&elements[index], 1);
@@ -220,14 +219,14 @@ public:
         count--;
     }
     // MFC's InsertAt, inline
-    __forceinline void insert_at(int index, const ProductionRecord &record)
+    inline void insert_at(int index, const ProductionRecord &record)
     {
         int count = 1;
         make_room(index, count);
         for (; count; count--)
             elements[index++] = record;
     }
-    __forceinline void insert_at_grown(int index, const ProductionRecord &record)
+    inline void insert_at_grown(int index, const ProductionRecord &record)
     {
         int count = 1;                  // the same, SetSize inline at the end
         if (index >= this->count)
@@ -237,14 +236,14 @@ public:
         for (; count; count--)
             elements[index++] = record;
     }
-    __forceinline void insert_at_called(int index, const ProductionRecord &record)
+    inline void insert_at_called(int index, const ProductionRecord &record)
     {
         int count = 1;                  // the same, operator= called
         make_room(index, count);
         for (; count; count--)
             elements[index++].assign_called(&record);
     }
-    __forceinline void make_room(int index, int count)
+    inline void make_room(int index, int count)
     {
         if (index >= this->count)
             set_size(index + count, -1, 1);
@@ -258,7 +257,7 @@ public:
         }
     }
     // Every record given back, and the elements
-    __forceinline void remove_all()
+    inline void remove_all()
     {
         if (elements) {
             destruct_elements(elements, count);
@@ -268,7 +267,7 @@ public:
         count = room = 0;
     }
     // The constructor and the destructor, inline
-    __forceinline void construct()
+    inline void construct()
     {
         elements = 0;
         grow_by = 0;
@@ -276,7 +275,7 @@ public:
         count = 0;
         set_vftable(this, &vftable);
     }
-    __forceinline void destruct();
+    inline void destruct();
 
     ProductionRecord *elements;
     int count;
@@ -302,7 +301,7 @@ public:
     void open_group_entries(int item);  // and what it makes possible
     // An entry into one of the best_entries: the first of its group is
     // added, a later one takes the place of the one before it
-    static void __stdcall replace_by_next_level(SortedNumberArray *array, unsigned id);
+    static void replace_by_next_level(SortedNumberArray *array, unsigned id);
     // What a record's weapons are good for, -1 for nothing: the harm they do, how far
     // they shoot, whether they can hit what flies, and the ammunition they hold; and
     // the mines it carries
@@ -310,11 +309,11 @@ public:
                                   int *ammunition, int *mines);
     // A record as a player can make it, with its own entries of the same
     // groups: 0 if it lacks one
-    static int __stdcall improve_record(PlayerResearch *player, const ProductionRecord *from,
-                                        ProductionRecord *to);
-    static void __stdcall make_design_name(VehicleDesign *design);  // its name, from its entries
-    static void __stdcall add_up_costs(ProductionRecord *record);   // its cost and build_ticks
-    static unsigned __stdcall list_flags_of_record(const ProductionRecord *record);  // its
+    static int improve_record(PlayerResearch *player, const ProductionRecord *from,
+                              ProductionRecord *to);
+    static void make_design_name(VehicleDesign *design);            // its name, from its entries
+    static void add_up_costs(ProductionRecord *record);             // its cost and build_ticks
+    static unsigned list_flags_of_record(const ProductionRecord *record);            // its
                                         // kind_flags
     // The player's best entry of the id's group, or -1: of the ammunition, the shields,
     // the weapons and equipment, and what units are built on
@@ -343,10 +342,10 @@ public:
     void take_over_research(Player *other);     // the other player's too
     // The four by what a unit has: a shield's and ammunition's by its own
     // and its weapon's values, a part's, a kind's
-    __forceinline int better_shield(DWORD *values) { return best_shield(values[0x64 / 4]); }
-    __forceinline int better_ammunition(DWORD *values) { return best_entry_of_group(values[0x64 / 4]); }
-    __forceinline int better_part(unsigned id) { return best_part(id); }
-    __forceinline int better_kind(unsigned id) { return best_chassis(id); }
+    inline int better_shield(DWORD *values) { return best_shield(values[0x64 / 4]); }
+    inline int better_ammunition(DWORD *values) { return best_entry_of_group(values[0x64 / 4]); }
+    inline int better_part(unsigned id) { return best_part(id); }
+    inline int better_kind(unsigned id) { return best_chassis(id); }
     int add_or_find_record(ProductionRecord *record);  // a production record added: its id, or
                                         // the id of the one like it there is
     int change_record(ProductionRecord *record);  // one changed
@@ -427,14 +426,14 @@ public:
     void destruct();
     void set_size(int size, int grow, int release);
     // MFC's Add, inline
-    __forceinline void add(const ResearchQueueEntry &entry)
+    inline void add(const ResearchQueueEntry &entry)
     {
         int n = count;
         set_size(n + 1, -1, 1);
         elements[n] = entry;
     }
     // MFC's Copy, inline
-    __forceinline void copy(const ResearchQueue *other)
+    inline void copy(const ResearchQueue *other)
     {
         set_size(other->count, -1, 1);
         ResearchQueueEntry *to = elements;
@@ -443,7 +442,7 @@ public:
             *to++ = *from++;
     }
     // The same with its SetSize inline too, as LabPage::list_items has it
-    __forceinline void copy_inline(const ResearchQueue *other)
+    inline void copy_inline(const ResearchQueue *other)
     {
         array_set_size(this, other->count);
         ResearchQueueEntry *to = elements;
@@ -454,7 +453,7 @@ public:
     // MFC's RemoveAt with a count of one, inline; its DestructElements
     // loop does nothing for these elements, but VC6 still takes the
     // element's address before the copy, as the original does
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         ResearchQueueEntry *gone = &elements[index];
@@ -479,8 +478,8 @@ extern "C" ProductionRecordArray g_kept_records[4];
 // name; whether one of g_kept_records's is like the record; and whether an
 // entry's id is in the record, by the group type: its own entry, one in a
 // place, or its shield's
-extern "C" int __stdcall are_records_alike(const ProductionRecord *a, const ProductionRecord *b);
-extern "C" int __stdcall is_record_kept(int index, const ProductionRecord *record);
-extern "C" int __stdcall record_uses_entry(int id, int type, const ProductionRecord *record);
+extern "C" int are_records_alike(const ProductionRecord *a, const ProductionRecord *b);
+extern "C" int is_record_kept(int index, const ProductionRecord *record);
+extern "C" int record_uses_entry(int id, int type, const ProductionRecord *record);
 
 #endif

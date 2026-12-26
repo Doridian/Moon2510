@@ -17,12 +17,12 @@ extern "C" unsigned g_panels_shown;     // which panels are shown and where, by 
 extern "C" int g_interface_wide_vert_panel;
 extern "C" int g_interface_wheel_zoom_factor;  // how far a turn of the wheel takes the view
 
-extern "C" int __stdcall create_game_screen(const char *scheme);
-extern "C" int __stdcall set_panel_layout(int bits);
-extern "C" void __stdcall show_surface(int surface);
-extern "C" void __stdcall show_selection_panel(int shown);
-extern "C" void __stdcall show_map(int shown);
-extern "C" void __stdcall show_production_panel(int show);
+extern "C" int create_game_screen(const char *scheme);
+extern "C" int set_panel_layout(int bits);
+extern "C" void show_surface(int surface);
+extern "C" void show_selection_panel(int shown);
+extern "C" void show_map(int shown);
+extern "C" void show_production_panel(int show);
 
 extern "C" void add_interface_commands()
 {

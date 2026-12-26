@@ -11,9 +11,9 @@ extern "C" HWND g_game_window;          // the game's window
 extern "C" const GUID g_direct_draw_2_id;  // IID_IDirectDraw2
 
 // DirectDrawCreate, by the executable's own thunk
-extern "C" HRESULT __stdcall direct_draw_create(GUID *device, IDirectDraw **object, IUnknown *outer);
+extern "C" HRESULT direct_draw_create(GUID *device, IDirectDraw **object, IUnknown *outer);
 
-extern "C" int __stdcall set_display_mode(int width, int height, int bits, int cooperation)
+extern "C" int set_display_mode(int width, int height, int bits, int cooperation)
 {
     if (!g_direct3d_draw) {
         if (!g_direct_draw_2) {

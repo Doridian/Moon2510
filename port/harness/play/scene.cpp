@@ -9,7 +9,7 @@
 #include "../../../src/unit.h"
 #include "../../../src/shot.h"
 
-extern "C" void __stdcall native_put_camera(int x, int y, int height, int a, int b, int tunnels, int level);
+extern "C" void native_put_camera(int x, int y, int height, int a, int b, int tunnels, int level);
 
 extern "C" unsigned g_world_tick;    // the world tick counter
 
@@ -28,8 +28,8 @@ static void mark(int entry, int x, int y, BYTE turn)
     made->give_up();
 }
 
-extern "C" void *__stdcall allocate_building_beam(unsigned size);  // the beams' pool
-extern "C" void *__stdcall allocate_shot(unsigned size);   // the shots'
+extern "C" void *allocate_building_beam(unsigned size);            // the beams' pool
+extern "C" void *allocate_shot(unsigned size);             // the shots'
 
 static void join(int entry, MapObject *from, MapObject *to)
 {

@@ -22,7 +22,7 @@ inline T *address_of_temporary(T &&value) { return &value; }
 // A file written that failed is given up before it's closed: the layer keeps
 // the one there was before (port/platform/files.h). The original writes in
 // place, and deletes what failed.
-extern "C" void __stdcall moon_give_up_file(void *file);
+extern "C" void moon_give_up_file(void *file);
 #define GIVE_UP_FILE(file) moon_give_up_file(file)
 
 // An object's address as a number that is only shown (the scripts' error

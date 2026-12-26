@@ -62,7 +62,7 @@ int GeometryMesh::own_read_mesh_header(Stream *stream)
 }
 
 // The vertex count and the blocks (inline in read)
-__forceinline bool MeshNode::read_vertices(Stream *stream)
+inline bool MeshNode::read_vertices(Stream *stream)
 {
     if (!stream->read(&vertices, 4)->good())
         return false;

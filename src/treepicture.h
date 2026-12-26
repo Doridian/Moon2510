@@ -13,15 +13,15 @@
 extern "C" DWORD g_world_tick;          // the time of day
 
 // The ticks what it's drawn for has, and has left
-static __forceinline int ticks(const Puff *puff) { return puff->ticks; }
-static __forceinline int ticks_left(const Puff *puff) { return puff->ticks_left; }
-static __forceinline int ticks(const TimedEffect *effect) { return effect->all_ticks; }
-static __forceinline int ticks_left(const TimedEffect *effect) { return effect->ticks_left; }
+static inline int ticks(const Puff *puff) { return puff->ticks; }
+static inline int ticks_left(const Puff *puff) { return puff->ticks_left; }
+static inline int ticks(const TimedEffect *effect) { return effect->all_ticks; }
+static inline int ticks_left(const TimedEffect *effect) { return effect->ticks_left; }
 
 // Which picture it shows, and how far through them it is: by those ticks, or
 // by the clock, when there may be nothing it's drawn for
 template <class T>
-static __forceinline int frame_of(const TreeMesh *tree, const T *drawn_for, float &part)
+static inline int frame_of(const TreeMesh *tree, const T *drawn_for, float &part)
 {
     if (!tree->ticks_per_frame) {
         int whole = ticks(drawn_for);
@@ -38,7 +38,7 @@ static __forceinline int frame_of(const TreeMesh *tree, const T *drawn_for, floa
 }
 
 // How foggy it is where the node is
-static __forceinline float node_fog()
+static inline float node_fog()
 {
     int y = (int)g_node_to_map.rows[3][1];
     int x = (int)g_node_to_map.rows[3][0];
@@ -62,7 +62,7 @@ static __forceinline float node_fog()
 #define PLACE(axis) g_node_to_map.rows[3][axis]
 
 // The corners brought nearer
-static __forceinline void bring_nearer(const TreeMesh *tree, ScreenPoint *corners)
+static inline void bring_nearer(const TreeMesh *tree, ScreenPoint *corners)
 {
     double nearer = -((double)g_depth_step * tree->size_extra);
     corners[0].parts[2] = (float)(corners[0].parts[2] + nearer);
@@ -72,9 +72,9 @@ static __forceinline void bring_nearer(const TreeMesh *tree, ScreenPoint *corner
 }
 
 // The rectangle's two triangles
-static __forceinline void draw_corners(const TreeMesh *tree, ScreenPoint *corners,
-                                       const Colour *color, float left, float top,
-                                       float right, float bottom, float fog)
+static inline void draw_corners(const TreeMesh *tree, ScreenPoint *corners,
+                                const Colour *color, float left, float top,
+                                float right, float bottom, float fog)
 {
     g_write_depth(0);
     g_draw_coloured_triangle(&corners[0], color, left, bottom, fog, &corners[2], color, right, bottom, fog,

@@ -14,9 +14,8 @@
 #include "string.h"
 #include "angles.h"
 
-// Through the game's import table (docs/GAME.md)
-extern "C" __declspec(dllimport) HRESULT WINAPI DirectInputCreateA(HINSTANCE instance, DWORD version,
-                                                                   LPDIRECTINPUTA *made, LPUNKNOWN);
+extern "C" HRESULT WINAPI DirectInputCreateA(HINSTANCE instance, DWORD version,
+                                             LPDIRECTINPUTA *made, LPUNKNOWN);
 
 extern "C" HINSTANCE g_instance;        // the program
 extern "C" HINSTANCE g_program_instance;
@@ -30,7 +29,7 @@ struct InputMessage {
     int repeat_time_or_wheel;           // a key held: when it's told again
 };
 
-extern "C" int __stdcall mouse_message(unsigned message, const InputMessage *event, BYTE keys);
+extern "C" int mouse_message(unsigned message, const InputMessage *event, BYTE keys);
 
 // The keys held down, by their numbers (0x18 bytes)
 class HeldKeyArray {
@@ -40,7 +39,7 @@ public:
     void set_size_called(int size, int grow, int release);  // MFC's SetSize
 
     // Where one goes: before the first it isn't after
-    __forceinline int place_of(InputMessage key) const
+    inline int place_of(InputMessage key) const
     {
         int from = 0, to = count;
         while (from < to) {
@@ -53,7 +52,7 @@ public:
         return from;
     }
 
-    __forceinline int find(InputMessage key) const
+    inline int find(InputMessage key) const
     {
         int place = place_of(key);
         if (place < count && !comes_first(&key, elements[place]))
@@ -61,7 +60,7 @@ public:
         return -1;
     }
 
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         if (move)
@@ -69,14 +68,14 @@ public:
         count--;
     }
 
-    __forceinline void remove(InputMessage key)
+    inline void remove(InputMessage key)
     {
         int place = find(key);
         if (place >= 0)
             remove_at(place);
     }
 
-    __forceinline void insert_at(int index, InputMessage key)
+    inline void insert_at(int index, InputMessage key)
     {
         int size = count;
         if (index >= size) {
@@ -89,9 +88,9 @@ public:
         elements[index] = key;
     }
 
-    __forceinline void add(InputMessage key) { insert_at(place_of(key), key); }
+    inline void add(InputMessage key) { insert_at(place_of(key), key); }
 
-    __forceinline void clear()
+    inline void clear()
     {
         if (elements) {
             deallocate(elements);
@@ -106,7 +105,7 @@ public:
     int count;                          // how many
     int room;                           // room for how many
     int field_10;                       // the step it grows by
-    int (__stdcall *comes_first)(const InputMessage *a, InputMessage b);     // whether a comes first
+    int (*comes_first)(const InputMessage *a, InputMessage b);               // whether a comes first
 };
 
 // The vtable it has as it ends
@@ -171,22 +170,22 @@ extern "C" const DIDATAFORMAT DAT_0075b9c0;
 
 extern "C" int init_direct_input();
 extern "C" int close_direct_input();
-extern "C" int __stdcall take_input(int active);
-extern "C" void __stdcall mouse_button_event(const DIDEVICEOBJECTDATA *event);
-extern "C" void __stdcall keyboard_event(const DIDEVICEOBJECTDATA *event);
-extern "C" int __stdcall characters_of_key(int key, BYTE pressed, int again);
-extern "C" int __stdcall is_key_before(const InputMessage *a, InputMessage b);
+extern "C" int take_input(int active);
+extern "C" void mouse_button_event(const DIDEVICEOBJECTDATA *event);
+extern "C" void keyboard_event(const DIDEVICEOBJECTDATA *event);
+extern "C" int characters_of_key(int key, BYTE pressed, int again);
+extern "C" int is_key_before(const InputMessage *a, InputMessage b);
 extern "C" void destruct_held_keys();
 
 class ResourceText : public ByteText {
 public:
-    __forceinline ResourceText(unsigned id)
+    inline ResourceText(unsigned id)
     {
         char text[256];
         unsigned length = LoadStringA(g_instance, id, text, 255);
         make(text, length);
     }
-    __forceinline ~ResourceText() { release(); }
+    inline ~ResourceText() { release(); }
 };
 
 // A bit set or not
@@ -226,7 +225,7 @@ extern "C" void destruct_held_keys()
     if (!command->add())                                                        \
         return 0;
 
-static __forceinline int add_settings()
+static inline int add_settings()
 {
     ADDED(Command().add_int("interface.ReverseMouse", g_mouse_reversed))
     ADDED(Command().add_int("interface.UseWheel", g_wheel_counts))
@@ -257,8 +256,8 @@ extern "C" void FUN_00683af0()
     close_direct_input();
 }
 
-static __forceinline void set_property(LPDIRECTINPUTDEVICEA device, REFGUID property,
-                                       DIPROPDWORD &value, DWORD data)
+static inline void set_property(LPDIRECTINPUTDEVICEA device, REFGUID property,
+                                DIPROPDWORD &value, DWORD data)
 {
     value.diph.dwSize = sizeof(DIPROPDWORD);
     value.diph.dwHeaderSize = sizeof(DIPROPHEADER);
@@ -341,13 +340,13 @@ extern "C" int close_direct_input()
     return 1;
 }
 
-static __forceinline BYTE locked(BYTE state, int on)
+static inline BYTE locked(BYTE state, int on)
 {
     return on ? state | 1 : state & ~1;
 }
 
 // The devices taken, and what's down now read; or let go of
-extern "C" int __stdcall take_input(int active)
+extern "C" int take_input(int active)
 {
     SET(g_key_locks.active, active)
     if (!g_mouse_device || !g_keyboard_device)
@@ -395,7 +394,7 @@ extern "C" int __stdcall take_input(int active)
 
 // --- what they tell ------------------------------------------------------------
 
-static __forceinline void tell_button(BYTE now, int bit, int offset)
+static inline void tell_button(BYTE now, int bit, int offset)
 {
     if (now ? !(g_mouse_buttons & bit) : g_mouse_buttons & bit) {
         DIDEVICEOBJECTDATA event;
@@ -408,7 +407,7 @@ static __forceinline void tell_button(BYTE now, int bit, int offset)
 
 // All that's come since the last time told, in the order it came; then what
 // the events have missed, and the keys held. 1 and 2: the devices don't answer
-extern "C" int __stdcall tick_input(int)
+extern "C" int tick_input(int)
 {
     DWORD mouse_count = 256;
     DWORD key_count = 256;
@@ -486,7 +485,7 @@ extern "C" int __stdcall tick_input(int)
 }
 
 // Whether the mouse has hardly moved since
-static __forceinline int is_near(const MousePosition &from, int least, int turned)
+static inline int is_near(const MousePosition &from, int least, int turned)
 {
     return magnitude(g_mouse_position.x - from.x) < least
         && magnitude(g_mouse_position.y - from.y) < least
@@ -496,7 +495,7 @@ static __forceinline int is_near(const MousePosition &from, int least, int turne
 // The mouse moved, or a button's pressed or let go of: a click if it's let go
 // of soon and where it was pressed, two in one place a double click
 // How far the mouse moved, by its speed: in this order, which the last bit shows
-static __forceinline int by_speed(DWORD moved)
+static inline int by_speed(DWORD moved)
 {
     double far_by = (int)moved;
     far_by *= g_wheel_zoom_speed;
@@ -506,7 +505,7 @@ static __forceinline int by_speed(DWORD moved)
 
 // One change that DirectInput tells of the mouse: moved, which is only kept, or the wheel turned or
 // a button pressed or released, which is told on
-extern "C" void __stdcall mouse_button_event(const DIDEVICEOBJECTDATA *event)
+extern "C" void mouse_button_event(const DIDEVICEOBJECTDATA *event)
 {
     int button;
     switch (event->dwOfs) {
@@ -575,7 +574,7 @@ extern "C" void __stdcall mouse_button_event(const DIDEVICEOBJECTDATA *event)
 }
 
 // A key pressed or let go of
-extern "C" void __stdcall keyboard_event(const DIDEVICEOBJECTDATA *event)
+extern "C" void keyboard_event(const DIDEVICEOBJECTDATA *event)
 {
     g_keyboard[event->dwOfs] = g_keyboard[event->dwOfs] & 0x7f | (BYTE)event->dwData & 0x80;
     InputMessage told;
@@ -622,7 +621,7 @@ extern "C" void __stdcall keyboard_event(const DIDEVICEOBJECTDATA *event)
 
 // Whether the mouse has moved since a button was pressed that's down yet, and
 // where it was
-extern "C" int __stdcall mouse_dragged(int bit, int *x, int *y)
+extern "C" int mouse_dragged(int bit, int *x, int *y)
 {
     if (!(g_mouse_buttons & (BYTE)bit))
         return 0;
@@ -637,7 +636,7 @@ extern "C" int __stdcall mouse_dragged(int bit, int *x, int *y)
 
 // Windows' number for a key, and the characters it gives above it: 0x1000000
 // with alt, 0x2000000 for a character of the system's
-extern "C" int __stdcall characters_of_key(int key, BYTE pressed, int again)
+extern "C" int characters_of_key(int key, BYTE pressed, int again)
 {
     int result = 0;
     unsigned code = (key & 0x80) << 1 | key & 0x7f;
@@ -686,7 +685,7 @@ found:
     return result;
 }
 
-extern "C" int __stdcall is_key_before(const InputMessage *a, InputMessage b)
+extern "C" int is_key_before(const InputMessage *a, InputMessage b)
 {
     return (a->key_or_x & 0xff) < (b.key_or_x & 0xff);
 }
