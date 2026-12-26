@@ -13,7 +13,7 @@ the repository.
 
 | Directory | Of |
 | --- | --- |
-| `Menu` | what the menus and all looks share |
+| `Menu` | what the menus and all looks share; `bkgNN` are the pictures behind the menus, six images each |
 | `UCS`, `ED`, `LC` | the looks of the three sides, flat and solid |
 
 A picture that's changed is a new file in the history for good, so they
