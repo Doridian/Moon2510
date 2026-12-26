@@ -477,7 +477,9 @@ int Dialog::make_from_resource(const char *resource, Look *look)
             to_text(at + 3, text);
             at += wcslen(at + 3) + 4;
         }
+        int left = place.left;
         place = screen_rect(&place, look, style);
+        moon_hang_on_pole(left, &place);
         if (!Window::open_window(&place, look)) {
             style = 0;
             return 0;
@@ -529,7 +531,9 @@ int Dialog::make_from_resource(const char *resource, Look *look)
             to_text(at, text);
             at += wcslen(at + 1) + 2;
         }
+        int left = place.left;
         place = screen_rect(&place, look, style);
+        moon_hang_on_pole(left, &place);
         if (!Window::open_window(&place, look)) {
             style = 0;
             return 0;

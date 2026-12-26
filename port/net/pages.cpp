@@ -171,7 +171,7 @@ const void *moon_page_template(const char *name, const void *original, unsigned 
     static Template network, host, menu;
     const WCHAR *words = (const WCHAR *)original;
     if ((uintptr_t)name >> 16 == 0)         // (a number, as a briefing's page has)
-        return moon_mods_template((int)(uintptr_t)name, moon_option_template((int)(uintptr_t)name, original));
+        return moon_mods_template((int)(uintptr_t)name, moon_option_template((int)(uintptr_t)name, original, size));
     if (size < 2 * OF_REST || words[1] != 0xffff)
         return original;
     if (!strcasecmp(name, "DIALOG84") || !strcasecmp(name, "DIALOG85")) {
