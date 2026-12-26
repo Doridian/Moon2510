@@ -56,6 +56,16 @@ def main() -> int:
         kept = json.loads((at / "decisions.json").read_text())
         assert {name: one["what"] for name, one in kept.items()} == {"Sht/one": "take", "Sht/two": "again", "Sht/three": "original"}
         assert kept["Sht/two"]["note"] == "less hiss"
+        def write(name: str, text: object, **more: object) -> int:
+            return ask("/feedback", {"sound": f"Sht/{name}", "text": text, **more})[0]
+
+        assert write("one", " too bright\nat the end ") == 200 and write("two", "B is best", letters=["new", "now"]) == 200
+        assert write("four", "none") == 400 and write("one", 5) == 400 and write("one", "x", letters=["none"]) == 400
+        assert ask("/feedback", {"sound": "Sht/one", "text": "x"}, Origin="http://elsewhere.example")[0] == 403
+        said = json.loads(ask("/list")[1])["feedback"]
+        assert said["Sht/one"]["text"] == "too bright\nat the end" and said["Sht/two"]["letters"] == ["new", "now"]
+        assert write("one", " ") == 200 and list(review.feedback()) == ["Sht/two"]
+        assert set(review.decisions()) == {"Sht/one", "Sht/two", "Sht/three"}, "feedback changed a decision"
         assert sound_review.take(review, Path(made) / "Sounds") == 0
         assert [f.name for f in (Path(made) / "Sounds").rglob("*.wav")] == ["one.wav"]
         assert decide("one", "open") == 200 and "Sht/one" not in review.decisions()
