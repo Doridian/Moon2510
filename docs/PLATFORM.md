@@ -401,6 +401,26 @@ The names under `FileSystem`, `Interface` and `Network` are string resources
 The options' page isn't here: what the player sets in the game is in the
 player's file (`Options`, `src/keys.h`).
 
+**The setup program** (`Setup.exe`) has three pages, and writes these. The port
+has no use for it: what still matters is among the game's options ("Video",
+"Sound").
+
+| On its pages | Value | In the port |
+| --- | --- | --- |
+| Renderer | `Graphics\Default\RendererType`, `Renderer` | on the page "Video": Vulkan or OpenGL. Direct3D, Glide and the software renderer aren't there |
+| Video mode | `Width`, `Height` | on the page "Video" |
+| its colours | `BitDepth` | not needed: always 32 bits |
+| Full screen | `FullScreen` | on the page "Video" |
+| Sound: detected, hardware, software, none | `Sound\SoundType` | not needed: the port mixes by itself. Without a sound device it goes on silently, and the volumes are on the page "Sound" |
+| Play the intro | `Intro\ShowOnStart` | nothing to choose yet: the port shows no films. With them it needs a place |
+| Start from the disc by itself | `NotStartAutorun` | not needed: Windows' and the disc's |
+
+What it writes besides is found out or a default, not chosen: its own buttons
+(`Graphics\Setup`, `Sound\Setup`, `Intro\Setup`), which renderers there are
+(`Graphics\Enumeration`), old cards' ways (`Graphics\Glide`,
+`Graphics\Direct3D`), `Processor\Katmai`, `Graphics\GammaCorrection` and
+`Graphics\Textures`. The game writes the last three itself where they're missing.
+
 **The seam** is `SettingsKey`: five small functions (`read`, `read_or`,
 `has`, a text's `read`, the keys' names) over a file. 0x70e3d0, 0x40b8a0 and
 0x718a60 call the registry themselves. Free, but for `DataPath`, which says
