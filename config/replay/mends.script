@@ -25,30 +25,9 @@ wait 5
 &one = @me.#497(20, 116, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
 &two = @me.#497(23, 116, 0, "Tank", "UCSUHL3", "UCSWBHC1", 0, "UCSWSSR1", 0)
 &four = @me.#497(26, 116, 0, "Tank", "EDUBT2", "EDWHL3", "EDWHC2", "EDWSR3", "EDWMR3")
-# shorter-way: far away
-&w1 = @me.#497(28, 100, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
-&w2 = @me.#497(30, 100, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
-&w3 = @me.#497(28, 102, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
-&w4 = @me.#497(30, 102, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
-&w5 = @me.#497(28, 104, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
-&w6 = @me.#497(30, 104, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
-wait 2
-&w1.CommandMove#1212(fx, fy, 0)
-&w2.CommandMove#1212(fx, fy, 0)
-&w3.CommandMove#1212(fx, fy, 0)
-&w4.CommandMove#1212(fx, fy, 0)
-&w5.CommandMove#1212(fx, fy, 0)
-&w6.CommandMove#1212(fx, fy, 0)
 # formation: the computer's own, whose platoon gets its places from mends.platoon.script
 &f1 = @foe.#497(120, 80, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
 &f2 = @foe.#497(123, 80, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
 &f3 = @foe.#497(120, 83, 0, "Tank", "UCSUSL3", "UCSWTCH1", 0, 0, 0)
 wait 300
-# then to places that they come by
-&w2.CommandMove#1212(127, 68, 0)
-&w3.CommandMove#1212(118, 68, 0)
-&w4.CommandMove#1212(110, 72, 0)
-&w5.CommandMove#1212(106, 76, 0)
-&w6.CommandMove#1212(92, 87, 0)
-wait 1700
 show @me

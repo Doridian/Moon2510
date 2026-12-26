@@ -26,7 +26,7 @@ import game as which  # noqa: E402
 import par  # noqa: E402
 import wd  # noqa: E402
 
-STATES = "20-2200/10"
+STATES = "20-420/10"
 FOUR_WEAPONS = "b0001"          # the scene's chassis with four, as the harness names it
 
 

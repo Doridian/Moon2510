@@ -182,7 +182,7 @@ SKIRMISHES = ("skirmish", "save", "ui", "ui2", "battle", "battle2", "battle3", "
 TUTORIALS = ("tutorial", "goals")
 GAMES = tuple(game for game in SETUP if game != "mends")       # (tools/mends_check.py's: the port's alone)
 LONGER = {"ui": 7300, "ui2": 5000, "battle": 5000, "battle2": 3900, "battle3": 4400, "mission": 2800, "goals": 200, "natives": 900, "keys": 1180, "ed": 3350,
-          "mouse": 660, "weapons": 900, "weather": 1400, "mends": 2300}  # ticks a check plays a game for, if more than TICKS: its input goes on
+          "mouse": 660, "weapons": 900, "weather": 1400, "mends": 500}  # ticks a check plays a game for, if more than TICKS: its input goes on
 AFTER = ("keys", "menus")       # played on after the end, by input: the statistics, the menus, the editor
 PLAYED = {"ui": 2, "ui2": 3, "battle": 2, "battle2": 2, "battle3": 2, "mission": 2}   # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
 CAMPAIGN_KEYS = {"ed": "e", "ucs": "u"}       # the main menu's, of the other sides than the Lunar Corporation

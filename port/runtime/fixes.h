@@ -16,7 +16,6 @@
 enum Mend {
     MEND_HELD_RESEARCH,                 // what a mission holds back stays so when research is handed on
     MEND_SECOND_WEAPON,                 // the range is the further-reaching weapon's
-    MEND_SHORTER_WAY,                   // vehicles sent a little less far don't drive past
     MEND_FORMATION,                     // platoons told to keep their places do
     MENDS
 };
