@@ -28,8 +28,7 @@ known ones too.
 - **If the code is right**, say so where it is, with the check's name and the
   reason: `// NOLINT(bugprone-integer-division): whole pixels`, `# noqa: BLE001`
   and a word why. In `src/`, first see what the original does: a fault of the
-  original's in the simulation stays, as replays rest on it, and the port's own way
-  is `#ifdef PORT`.
+  original's in the simulation stays, as replays rest on it.
 - **After mending old ones**, `make lint-baseline` writes the smaller numbers. It
   never makes them larger. g++'s are only lowered for files that differ from main:
   CI's g++ is older than many a machine's and has findings that a newer one doesn't,
