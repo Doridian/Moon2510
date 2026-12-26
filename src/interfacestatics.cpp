@@ -21,12 +21,12 @@ extern "C" ByteText g_scheme_name;          // the scheme's name
 extern "C" Counted *g_map_window;
 extern "C" Counted *g_first_view_line;      // the lines between the views
 extern "C" Counted *g_second_view_line;
-extern "C" Counted *DAT_00a3d20c;           // a window of its own
+extern "C" Counted *DAT_00a5e3e4;           // a window of its own
 extern "C" Counted *g_main_menu_window;     // the main menu's page
 extern "C" Counted *g_main_menu_dialog;     // the dialog on it
 extern "C" WideText g_last_message;         // the last message
 extern "C" Position g_left_pressed_tile;    // where the mouse's buttons were pressed: the left
-extern "C" Position DAT_00a3d1d2;           // the middle
+extern "C" Position DAT_00a5e3ac;           // the middle
 extern "C" Position g_right_pressed_tile;   // and the right
 extern "C" HANDLE g_messages_semaphore;
 extern "C" RECT g_compass_place;            // the compass' place
@@ -71,7 +71,7 @@ WINDOW(g_production_panel, g_ended_windows, 0x10, clear_production_panel, releas
 WINDOW(g_first_view_line, g_ended_windows, 0x20, clear_first_view_line, release_first_view_line)
 WINDOW(g_second_view_line, g_ended_windows, 0x40, clear_second_view_line, release_second_view_line)
 WINDOW(g_text_panel, g_ended_windows, 0x80, clear_text_panel, release_text_panel)
-WINDOW(DAT_00a3d20c, g_ended_window_statics, 1, clear_unused_window, release_unused_window)
+WINDOW(DAT_00a5e3e4, g_ended_window_statics, 1, clear_unused_window, release_unused_window)
 WINDOW(g_main_menu_window, g_ended_window_statics, 2, clear_main_menu_window, release_main_menu_window)
 WINDOW(g_main_menu_dialog, g_ended_window_statics, 4, clear_main_menu_dialog, release_main_menu_dialog)
 
@@ -119,7 +119,7 @@ extern "C" void construct_last_message()
     }
 
 POSITION(g_left_pressed_tile, clear_left_pressed_tile)
-POSITION(DAT_00a3d1d2, clear_middle_pressed_tile)
+POSITION(DAT_00a5e3ac, clear_middle_pressed_tile)
 POSITION(g_right_pressed_tile, clear_right_pressed_tile)
 
 extern "C" void close_messages_semaphore()

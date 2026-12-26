@@ -346,7 +346,7 @@ extern "C" float g_screen_width_float;  // the same as floats
 extern "C" float g_screen_height_float;
 extern "C" float g_half_screen_width;   // half the width
 extern "C" float g_projection_scale_y;  // the same under OpenGL, negated under the others
-extern "C" float DAT_009dd040;          // half the width too; nothing of ours reads it
+extern "C" float DAT_009fe1f0;          // half the width too; nothing of ours reads it
 extern "C" float g_half_screen_height;  // half the height
 extern "C" float g_colour_scale;        // a colour's largest value: 1, or 255 under Glide
 extern "C" int g_is_glide;              // 1 under Glide
@@ -515,9 +515,9 @@ extern "C" void (__stdcall *g_draw_lit_ground_rectangle)(int x1, int y1, int x2,
                                                          float alpha, int fogged);
 
 // Only Glide's start fills these three; OpenGL and Direct3D leave them
-extern "C" void (__stdcall *DAT_009dd058)(int a, int b);  // does nothing in Glide either
-extern "C" void (*DAT_009dd10c)();                        // a blend, which nothing calls
-extern "C" void (__stdcall *DAT_009dd190)(int on);        // a state, which nothing sets
+extern "C" void (__stdcall *DAT_009fe204)(int a, int b);  // does nothing in Glide either
+extern "C" void (*DAT_009fe2b8)();                        // a blend, which nothing calls
+extern "C" void (__stdcall *DAT_009fe33c)(int on);        // a state, which nothing sets
 
 // The screen's pixels from (left, top) to (right, bottom), red in the low
 // byte, a line at a time from the top

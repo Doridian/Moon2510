@@ -1473,7 +1473,7 @@ int ResearchAi::role_record_flies(int role)
 // --- a player's part's computer player -----------------------------------------
 
 // An array of references' element let go of and the rest moved down (MFC's
-// RemoveAt with a count of one), FUN_00497010's body inline
+// RemoveAt with a count of one), FUN_004048d0's body inline
 template <class A>
 static __forceinline void remove_deleting(A *array, int index)
 {
@@ -2182,7 +2182,7 @@ static __forceinline void remove_by_call(ObjectArray *array, int index)
     int move = array->count - (index + 1);
     CountedObject **gone = &array->elements[index];
     for (int count = 1; count; count--, gone++)
-        FUN_00497010(gone);
+        FUN_004048d0(gone);
     if (move)
         memcpy(&array->elements[index], &array->elements[index + 1], move * sizeof *array->elements);
     array->count--;

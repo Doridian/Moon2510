@@ -39,8 +39,8 @@ public:
     virtual int read(Stream *stream);                   // read from a stream: field_4
     virtual int write(Stream *stream);                  // written to one
     virtual SavedObject *deleting_destructor(unsigned flags);  // the deleting destructor
-    virtual void FUN_006ffb70();
-    virtual void FUN_006ffb80();
+    virtual void FUN_00715b20();
+    virtual void FUN_00715b30();
 
     static const Vftable vftable;
 
@@ -84,7 +84,7 @@ public:
     int playing_kind;                   // the kind playing, or 0
 };
 
-// The slots are written by tools/vtable.py (00730f90 0073d138)
+// The slots are written by tools/vtable.py (0074c8c0 0075abf0)
 class GameInterface : public SavedObject {
 public:
     virtual void begin_game();          // a game begins
@@ -170,7 +170,7 @@ public:
     void object_changed(CActive *unit, int a);
     void labs_changed();                            // the player's labs changed
     void building_enabled(int entry, int enabled);  // a building enabled or not
-    void FUN_005e4480(int item, int enabled);       // a research item: it does nothing
+    void FUN_004edea0(int item, int enabled);       // a research item: it does nothing
     void show_part(PlayerPart *part);               // another part shown, or none with 0
 
     // What's selected
@@ -179,7 +179,7 @@ public:
     int select(CActive *object, int told, int level);                  // an object selected
     int select_only(CountedObject *object, int a);
     int has_painting_vehicle();         // whether one is the player's, of the kind 0x20c00000,
-                                        // with its slot 232 set
+                                        // that can paint (can_paint)
     int select_like(BYTE by, BYTE how, MapObject *like);          // the objects a click
                                         // or a drag finds selected
     int has_mixed_vehicles();           // whether there's one of a kind 0x20000 after the
@@ -322,10 +322,9 @@ public:
     // The ids two dialogs show and what they're called: in a game of several
     // machines something was to be done with them, and nothing is
     void ignore_script_names(IdArray *ids, class WideTextArrayInUse *names);
-    void list_script_files(IdArray *ids, class ByteTextArrayInUse *names, class NumberArray *kinds);
-    // The second in Lost Souls, whose linker made one of all the empty
+    // The second: the original's linker made one of all the empty
     // functions of three arguments
-    void FUN_004c62b0(IdArray *ids, class WideTextArrayInUse *names, class NumberArray *kinds);
+    void FUN_00479fe0(IdArray *ids, class WideTextArrayInUse *names, class NumberArray *kinds);
     void split_numbers(int split, int *numbers, int count);    // the numbers' low words put
                                         // before their high ones, or back
     // Those an order or a click makes, by the command's type

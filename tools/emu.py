@@ -36,7 +36,7 @@ CELL, RET, MADE, REG = range(4)
 Kind = tuple[int, int]          # a cell by path: (shape, offset)
 HIGH = 15                       # what a call returns in edx, the upper half of 64 bits (Layout.target_shape's what)
 
-IMAGE = (game.THIS.image[0], game.THIS.image[1] + 0xFFFF & ~0xFFFF)
+IMAGE = (game.IMAGE[0], game.IMAGE[1] + 0xFFFF & ~0xFFFF)
 HEAP = (0x21000000, 0x2D000000)
 OURS = (0x2D300000, 0x2D500000)
 STUBS = (0x2E500000, 0x2E700000)

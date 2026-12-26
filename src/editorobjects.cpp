@@ -80,7 +80,7 @@ void MapEditor::remove_building(Building *building)
     if (gone->count > 0) {
         CountedObject **slot = (CountedObject **)gone->elements;
         for (int count = gone->count; count; count--, slot++)
-            FUN_00497010(slot);
+            FUN_004048d0(slot);
         gone->count = 0;
     }
     gone->set_size(building->carried.count, -1, 1);
@@ -350,7 +350,7 @@ void MapEditor::show_points()
                      race);
 }
 
-// The tiles in +0x1128 marked before a view changes, where tunnels are and
+// The tiles in marked_tiles marked before a view changes, where tunnels are and
 // it shows the surface; else their marks taken away
 void MapEditor::view_changes()
 {

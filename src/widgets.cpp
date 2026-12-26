@@ -49,11 +49,6 @@ int ScrollThumb::own_state()
     return control->state();
 }
 
-Window *ScrollThumb::own_parent()
-{
-    return control;
-}
-
 ProgressThumb *ProgressThumb::own_deleting_destructor(unsigned flags)
 {
     destruct();
@@ -3083,12 +3078,6 @@ int InnerDialog::own_set_shown(int show)
 int InnerDialog::own_message(int message, int id, int param)
 {
     return outer_window->outermost()->message(message, id, param);
-}
-
-// The same, for a window in none
-int MeshWindow::own_set_shown(int show)
-{
-    return show_window(show);
 }
 
 // Its children drawn

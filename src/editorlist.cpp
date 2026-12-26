@@ -9,8 +9,8 @@
 extern "C" const char g_editor_line_format[];  // %s # %s %s %s %s
 extern "C" const char g_translate_prefix[];  // "translate"
 extern "C" const char g_translate_short_prefix[];  // "translateShort"
-extern "C" const WCHAR LSDAT_00773958[];    // +
-extern "C" const WCHAR LSDAT_00763e24[];    // a space
+extern "C" const WCHAR DAT_00773958[];    // +
+extern "C" const WCHAR DAT_00763e24[];    // a space
 
 // What to list: a race's, or without one
 enum { LIST_BUILDINGS = 0, LIST_UNITS = 1 };
@@ -52,10 +52,10 @@ static __forceinline int describe(const ByteText &names, WideText &line, WideTex
             continue;
         if (is_building) {
             entry_name(part, entry, g_translate_prefix, 0);
-            join(line, LSDAT_00773958, part);
+            join(line, DAT_00773958, part);
         } else {
             entry_name(part, entry, g_translate_short_prefix, 1);
-            join(line, LSDAT_00763e24, part);
+            join(line, DAT_00763e24, part);
         }
         if (!carried)
             continue;
@@ -65,7 +65,7 @@ static __forceinline int describe(const ByteText &names, WideText &line, WideTex
         entry_name(part, entry, g_translate_short_prefix, 1);
         if (part.buffer->length == 0)
             entry_name(part, entry, g_translate_prefix, 0);
-        join(line, LSDAT_00773958, part);
+        join(line, DAT_00773958, part);
     }
     return 1;
 }

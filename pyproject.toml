@@ -15,6 +15,10 @@ tools = [
 ]
 dev = [
     "ty==1.5.0",
+    # make lint (docs/LINTING.md)
+    "clang-tidy==23.1.8",
+    "ruff==0.17.8",
+    "shellcheck-py==0.12.0.1",
 ]
 
 [tool.uv]
@@ -31,3 +35,22 @@ allowed-unresolved-imports = ["ghidra.**", "java.**", "jpype.**"]
 
 [tool.ty.src]
 include = ["tools"]
+
+# make lint (docs/LINTING.md): checks that find faults, not ones of taste
+[tool.ruff]
+include = ["tools/**/*.py"]
+line-length = 160
+
+[tool.ruff.lint]
+select = ["F", "E4", "E7", "E9", "W605", "B", "PLE", "PLW", "BLE", "ISC", "PIE", "LOG", "ASYNC", "PERF1", "PERF4", "S1", "S3", "S5", "S6", "RUF"]
+ignore = [
+    "E701", "E702", "E731", "E741",     # how tools/ is written
+    "B904", "B905", "B007", "B009", "B010",
+    "B019",                             # the caches live as long as the tool
+    "ISC003",
+    "PIE790", "PIE810",
+    "PLW0603", "PLW2901",
+    "PERF401", "PERF403",
+    "S101", "S103", "S105", "S106", "S108", "S311", "S324", "S603", "S607",
+    "RUF001", "RUF002", "RUF003", "RUF005", "RUF007", "RUF012", "RUF021", "RUF023", "RUF059", "RUF100",
+]

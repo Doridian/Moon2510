@@ -10,7 +10,7 @@ passing their own name.
 
 This tool reads both, from the addresses config/symbols.tsv names:
 
-  build/map/script_bindings.tsv   one row per registration, in order: index,
+  build/lostsouls/map/script_bindings.tsv   one row per registration, in order: index,
                                   the call's address, the native, the flag,
                                   the type objects, the names it reports
   --propose                       symbols.tsv lines for natives whose
@@ -18,7 +18,7 @@ This tool reads both, from the addresses config/symbols.tsv names:
                                   by no other native, and the only name
                                   they report), not yet in symbols.tsv; a
                                   function that isn't a native and reports
-                                  the name too (0x5783a0 does
+                                  the name too (0x57a3c0 does
                                   AIEnableFeatures' work from a string of
                                   three numbers) is cited in the evidence.
                                   Natives that report the same name are

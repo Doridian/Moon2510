@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Names given in Ghidra, back into config/symbols.tsv (make export-names).
 
-Name functions, labels and vtables in the Ghidra GUI (ghidra/e2150, close it
+Name functions, labels and vtables in the Ghidra GUI (ghidra-lostsouls/lostsouls, close it
 first: the project can't be open twice), then run this. Every user-defined
 name in the project that config/symbols.tsv doesn't have yet is added with
 the evidence `TODO`, and every one that was renamed is updated. `make

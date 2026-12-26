@@ -23,20 +23,6 @@ extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runt
         return delete_array(this, &name::vftable, elements, flags);         \
     }
 
-// An element that lets go of itself by its first slot
-class OrderedVehicleElement {
-public:
-    virtual OrderedVehicleElement *deleting_destructor(unsigned flags);
-
-    int field_4[0xc];
-};
-
-static __forceinline void destruct_elements(OrderedVehicleElement *elements, int count)
-{
-    for (; count; count--, elements++)
-        elements->deleting_destructor(0);
-}
-
 static __forceinline void destruct_elements(ByteText *elements, int count)
 {
     destruct_strings(elements, count);
@@ -52,14 +38,7 @@ ByteTextArrayBase *ByteTextArrayBase::base_deleting_destructor(unsigned flags)
     return delete_array(this, &vftable, elements, flags);
 }
 
-ARRAY_BASE_DELETED(MessageTimeArrayBase, deleting_destructor)
-ARRAY_BASE_DELETED(MoneyTransferArrayBase, deleting_destructor)
-ARRAY_BASE_DELETED(OrderedVehicleArrayBase, deleting_destructor)
-ARRAY_BASE_DELETED(WaitingVehicleArrayBase, deleting_destructor)
 ARRAY_BASE_DELETED(TransportArrayBase, deleting_destructor)
-ARRAY_BASE_DELETED(UnitListArrayBase, deleting_destructor)
-ARRAY_BASE_DELETED(CellArrayBase, deleting_destructor)
-ARRAY_BASE_DELETED(MessageTimesBase, deleting_destructor)
 
 RectangleArray *RectangleArray::deleting_destructor(unsigned flags)
 {

@@ -49,7 +49,7 @@ struct BuildingValues {
     int base_entry;                     // the entry of what a building it carries stands on
     int tunnel_look;                    // the look of the tunnel dug under it, or -1
     BYTE unknown_b4[0xb8 - 0xb4];
-    int field_b8;                       // Building::FUN_0042f840 gives this one for bit 0x10,
+    int field_b8;                       // Building::FUN_0042ff30 gives this one for bit 0x10,
     BYTE unknown_bc[0xc0 - 0xbc];
     int field_c0;                       // and this one for the others: not known what for
     int field_c4;                       // an id: how many supply vehicles it has room for is
@@ -136,7 +136,7 @@ struct HeldPair {
     {
         if (supply_vehicle)
             supply_vehicle->give_up();
-        FUN_00497010(&unit);
+        FUN_004048d0(&unit);
     }
 
     void deleting_destructor(unsigned flags);
@@ -223,7 +223,7 @@ struct Room {
 class BuildingArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004159c0(Stream *stream);           // read
+    virtual int FUN_004d2650(Stream *stream);           // read
     virtual int write(Stream *stream);                  // written
     virtual BuildingArray *deleting_destructor(unsigned flags);
 
@@ -242,7 +242,7 @@ public:
 class UnitArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004159c0(Stream *stream);           // read
+    virtual int FUN_004d2650(Stream *stream);           // read
     virtual int write(Stream *stream);                  // written
     virtual UnitArray *deleting_destructor(unsigned flags);
 
@@ -293,7 +293,7 @@ public:
 
 // An array of words whose destructor leaves AmmunitionLoadArray's base's vtable
 // (locals of Building::load_supply_vehicle and SupplyVehicle::own_deleting_destructor)
-struct Type_00438a80 {
+struct Type_0043b2e0 {
     void destruct();
 
     const Vftable *vftable;
@@ -567,7 +567,7 @@ public:
     void own_vehicle_has_entered(CActive *vehicle);       // 333
     int own_harm_in_20_ticks();         // 351
     int own_longest_weapon_range();     // 352
-    int FUN_0042f840(int bits);         // 353: not known what for: one of two
+    int FUN_0042ff30(int bits);         // 353: not known what for: one of two
                                         // values of its kind, field_b8 for bit 0x10
     int own_tell_ammunition_low(CountedObject *weapon);  // 338
     void own_destroy(int amount, int kinds);  // 62
@@ -582,7 +582,7 @@ public:
                                         // hung from a transport, to stand at the height
     void fall_to(int height);
     void set_down_at(int x, int y, int direction);       // set down there
-    int FUN_00419e10(int x, int y, int layer, int direction);   // 321: put at a tile without
+    int FUN_0041a060(int x, int y, int layer, int direction);   // 321: put at a tile without
                                         // asking whether it can stand there; the ground levelled
     void mark_footprint(int x, int y, int layer, int direction);  // a mark on each of its tiles
     void make_side_panel(int x, int y, int layer, int side, int entry);  // and at a tile's side
@@ -865,7 +865,7 @@ public:
     __forceinline void tile_at(int slot, Position *point, int *direction);
     __forceinline int nearest(int first, const Position *from, Position *point);
     __forceinline void count_sent(int amount);      // money sent to base
-    int FUN_00434710();
+    int FUN_00434a40();
     int is_weather_ready();
     int get_state();
     int weather_charge_percent();
@@ -883,7 +883,7 @@ public:
     // (src/buildingloads.cpp)
     BYTE find_lacking_ammunition(ObjectWithOrders *waiting, int room, int money, SupplyRequest *what,
                                  int *weight, int *cost);
-    // Only in Lost Souls (src/buildinglater.cpp)
+    // src/buildinglater.cpp
     int own_let_vehicle_in(ScriptedUnit *vehicle);  // 366: whether a vehicle can come in
     int step_through(CActive *vehicle, int from_x, int from_y);  // its next step, or what to do
     int own_recycle_percent();          // its recycle percent
@@ -897,11 +897,11 @@ public:
     int own_has_command(int command);   // whether it can be given a command
 
     // CActive's own (src/unit.h), called past the slots
-    void FUN_00410520(int players);           // 309
+    void FUN_004104b0(int players);           // 309
     void mark_seen_by(int players);           // 310
     void set_changed();                 // to be shown again
-    int FUN_0040c020(int id);           // 6
-    MapObject *FUN_0040d780(int amount, int kinds);          // 64
+    int FUN_0040c340(int id);           // 6
+    MapObject *FUN_0040d900(int amount, int kinds);          // 64
     int rank_value(int column);
     int find_better_shield();
     int has_better_weapon();

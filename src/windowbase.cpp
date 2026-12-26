@@ -1,4 +1,4 @@
-// What the window library's parts share in Lost Souls: the looks and what they
+// What the window library's parts share: the looks and what they
 // name let go of and read again, a window put below the others, a text's size.
 #include <windows.h>
 #include "index.h"
@@ -11,8 +11,8 @@ extern "C" int __stdcall read_looks_file(const char *file);  // the looks read
 // Rooms that are kept and only grow: one for a text's characters, one more
 extern "C" WCHAR *g_text_characters_room;
 extern "C" int g_text_room_length;
-extern "C" void *LSDAT_00a60184;
-extern "C" int LSDAT_00a60188;
+extern "C" void *DAT_00a60184;
+extern "C" int DAT_00a60188;
 
 // The looks, the sounds, the textures and the fonts let go of
 extern "C" void release_looks()
@@ -60,11 +60,11 @@ extern "C" int __stdcall open_looks_file(const char *file)
     g_look_sounds.set_size(0, -1, 1);
     g_look_textures.set_size(0, -1, 1);
     g_fonts.set_size(0, -1, 1);
-    if (LSDAT_00a60184) {
-        deallocate(LSDAT_00a60184);
-        LSDAT_00a60188 = 0;
+    if (DAT_00a60184) {
+        deallocate(DAT_00a60184);
+        DAT_00a60188 = 0;
     }
-    LSDAT_00a60184 = 0;
+    DAT_00a60184 = 0;
     if (g_text_characters_room) {
         deallocate(g_text_characters_room);
         g_text_room_length = 0;

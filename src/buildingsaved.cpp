@@ -155,7 +155,7 @@ int Building::own_read(Stream *stream)
         if (there) {
             BuildingArray *array = (BuildingArray *)allocate_cleared(sizeof *array);
             joined_objects[i] = array ? array->construct() : 0;
-            joined_objects[i]->FUN_004159c0(stream);
+            joined_objects[i]->FUN_004d2650(stream);
         }
         stream->read_object((CountedObject **)&joined_buildings[i]);
         read_value(stream, joins_on[i]);
@@ -173,7 +173,7 @@ int Building::own_read(Stream *stream)
     if (there) {
         UnitArray *array = (UnitArray *)allocate_cleared(sizeof *array);
         supply_units = array ? array->construct() : 0;
-        supply_units->FUN_004159c0(stream);
+        supply_units->FUN_004d2650(stream);
     }
     read_value(stream, supply_unit_room);
     read_array(stream, waiting_orders);

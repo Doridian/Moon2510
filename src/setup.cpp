@@ -348,7 +348,7 @@ extern "C" void construct_empty_wide_text_kept()
 // The index of the files
 extern "C" const char g_lost_souls_exe_name[]; // the program's name,
 extern "C" const char g_game_name[]; // its title
-extern "C" const char LSDAT_0075eda8[]; // and its id
+extern "C" const char DAT_0075eda8[]; // and its id
 extern "C" void destruct_index()
 {
     g_index.destruct();
@@ -365,7 +365,7 @@ extern "C" void construct_index()
     make_from(search, 0x1f10, search_text);
     ByteText key;
     make_from(key, 0x1f03, key_text);
-    g_index.construct(g_lost_souls_exe_name, g_game_name, LSDAT_0075eda8, 0x4745, key.chars(),
+    g_index.construct(g_lost_souls_exe_name, g_game_name, DAT_0075eda8, 0x4745, key.chars(),
                       search.chars(), data.chars());
     key.destroy();
     search.destroy();
@@ -510,12 +510,12 @@ extern "C" int __stdcall save_game_command(const char *text)
     return saved;
 }
 
-extern "C" void __stdcall EnableEndMissionButton_873(Mission *mission, int enable);
+extern "C" void __stdcall EnableEndMissionButton_1088(Mission *mission, int enable);
 
 extern "C" void __stdcall end_mission_command(int enable)
 {
     if (g_current_level && g_current_level->mission)
-        EnableEndMissionButton_873(g_current_level->mission, enable);
+        EnableEndMissionButton_1088(g_current_level->mission, enable);
 }
 
 extern "C" int __stdcall load_game_command(const char *file)
@@ -616,7 +616,7 @@ void GameProgram::destruct()
         g_interface = 0;
     }
     forget_campaign();
-    FUN_00414210();
+    FUN_004142a0();
     end_terrain();
     CampaignState().clear();
     CampaignState().clear_choices();

@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <string.h>
 #include <stdlib.h>
+#include "angles.h"
 #include "game.h"
 #include "index.h"
 #include "lists.h"
@@ -294,33 +295,6 @@ void GameInterface::refresh_status_line()
 
 // --- the wind ---------------------------------------------------------------
 
-// The angle from a point to another: 0 up, 0x40 right (as in src/effects.cpp)
-static __forceinline int angle_to(int x, int y)
-{
-    if (!y)
-        return x < 0 ? 0xc0 : 0x40;
-    if (!x)
-        return -(y >= 0) & 0x80;
-    if (x > 0) {
-        if (y > 0) {
-            if (x > y)
-                return g_arc_tangents[y * 256 / x] + 0x40;
-            return 0x80 - g_arc_tangents[x * 256 / y];
-        }
-        if (x > -y)
-            return 0x40 - g_arc_tangents[-(y * 256 / x)] & 0xff;
-        return g_arc_tangents[-(x * 256 / y)] + 0x100;
-    }
-    if (y > 0) {
-        if (-x > y)
-            return 0xc0 - g_arc_tangents[-(y * 256 / x)];
-        return g_arc_tangents[-(x * 256 / y)] + 0x80;
-    }
-    if (x < y)
-        return g_arc_tangents[y * 256 / x] + 0xc0;
-    return 0x100 - g_arc_tangents[x * 256 / y];
-}
-
 STATIC_TEXT(g_wind_direction_se_text, destruct_wind_direction_se_text)
 STATIC_TEXT(g_wind_direction_e_text, destruct_wind_direction_e_text)
 STATIC_TEXT(g_wind_direction_ne_text, destruct_wind_direction_ne_text)
@@ -345,7 +319,7 @@ void GameInterface::format_wind(int strength, int x, int y, WideText *out)
 {
     STATIC_LOOKED_UP(g_wind_format_text, g_format_wind_statics, 1, destruct_wind_format_text,
                      "translateWindFormat")
-    BYTE angle = (BYTE)angle_to(x, y);
+    BYTE angle = (BYTE)angle_of(x, y);
     format_wide(out, g_wind_format_text.buffer->text, strength);
     WideText from;
     from.init();

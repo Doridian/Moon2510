@@ -80,7 +80,7 @@ public:
     UnitCommandArray *construct_root();
     void destruct();                    // the destructor
     void destruct_array();
-    void FUN_00431d00();                // the root's
+    void FUN_00432270();                // the root's
     UnitCommandArray *delete_sorted_by_type(unsigned flags);  // the deleting destructors of those
     UnitCommandArray *delete_sorted(unsigned flags);  // between
     UnitCommandArray *delete_typed(unsigned flags);

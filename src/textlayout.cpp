@@ -1,6 +1,6 @@
 // A window's text made into its image: its lines (src/text.cpp breaks them),
 // and in each its characters, the pictures and the marks between '<' and '>'
-// (src/textlayout.h). Only in Lost Souls: the first game has less of it.
+// (src/textlayout.h).
 //
 // The marks here, besides src/text.cpp's: "<r", "<g" and "<b", a number and
 // ">" a part of the colour, "<0x" and eight digits the whole of it, "<*>" the
@@ -459,7 +459,12 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                         break;
                     char name[260];
                     int length = 0;
+#ifdef PORT                                 // no more than there's room for (the original writes on), and one without
+                    memset(name, 1, sizeof name);   // its end is none (there, what the stack had decides)
+                    while (*rest && *rest != '>' && length < (int)sizeof name - 1) {
+#else
                     while (*rest && *rest != '>') {
+#endif
                         name[length] = (char)*rest;
                         if (name[length] == '\'') {
                             name[length] = 0;

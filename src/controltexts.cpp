@@ -1,4 +1,4 @@
-// The controls' texts from strings of bytes and into them, for what Lost Souls
+// The controls' texts from strings of bytes and into them, for what the game
 // doesn't keep in UTF-16: each as its sibling in src/windows.cpp,
 // src/controls.cpp or src/widgets.cpp, with the conversion.
 #include <windows.h>

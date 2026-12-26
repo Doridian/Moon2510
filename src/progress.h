@@ -6,7 +6,7 @@
 #include "widgets.h"
 
 extern "C" Dialog *g_progress_window;
-extern "C" int DAT_00767b38;
+extern "C" int DAT_00788cb0;
 extern "C" float g_progress_done;       // how far it is, in hundredths: a float, as
 extern "C" float g_progress_shares[12];   // each step adds its share of them
 
@@ -41,7 +41,7 @@ static __forceinline void show_progress(const WCHAR *title, int a)
     Dialog *window = (Dialog *)allocate_cleared(sizeof(Dialog));
     set_progress(window ? window->construct_from_resource(MAKEINTRESOURCE(0x3cab), 0) : 0);
     if (g_progress_window) {
-        DAT_00767b38 = a;
+        DAT_00788cb0 = a;
         ((ProgressBar *)g_progress_window->control(0x56c))->set_range(0, 100);
         g_progress_window->set_text(0x56b, title);
         show_only_interface(1, g_progress_window);
@@ -73,7 +73,7 @@ static __forceinline void hide_progress()
         if (g_progress_window)
             g_progress_window->give_up();
         g_progress_window = 0;
-        DAT_00767b38 = 0;
+        DAT_00788cb0 = 0;
         g_progress_done = 0;
         reset_progress();
         if (g_keeps_briefing_picture) {
@@ -90,7 +90,7 @@ static __forceinline void hide_progress_called()
         if (g_progress_window)
             g_progress_window->release_reference();
         g_progress_window = 0;
-        DAT_00767b38 = 0;
+        DAT_00788cb0 = 0;
         g_progress_done = 0;
         reset_progress();
         if (g_keeps_briefing_picture) {

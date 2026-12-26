@@ -32,6 +32,7 @@ extern "C" SavedRect g_shown_tiles;         // the tiles the view shows, drawn l
 enum { SHADES = 128, SHADE_FLAT_WATER = 117, SHADE_WATER = 119, SHADE_GROUND = 120 };
 extern "C" int g_map_shades[8][SHADES];
 extern "C" DWORD g_map_mark_colours[32][4];  // the players' colours, by the kind of mark
+extern "C" const BYTE g_map_colour_by_kind[9];  // which of a player's colours a kind of object has
 
 extern "C" int __stdcall set_map_scale(int scale);
 extern "C" int whole_map_scale();           // the scale that shows all of the level
@@ -48,6 +49,20 @@ extern "C" int __stdcall map_surface_of_tile(int *x, int *y, int *last_x, int *l
 extern "C" Level *__stdcall map_tiles_at_point(int *x, int *y, int *last_x, int *last_y);
 extern "C" int __stdcall bring_camera_to_map_point(int x, int y, int keys);
 extern "C" int __stdcall update_map(int a);
+
+#ifdef PORT
+// The port shows a picture of its own instead, made for each frame
+// (port/runtime/minimap.cpp)
+bool moon_minimap_is_live();            // whether it's that one
+Texture *moon_minimap_texture(int size);  // its picture, so many points across and down,
+void moon_forget_minimap();             // and that let go of
+void moon_draw_minimap();               // drawn, before the windows are
+bool moon_take_mark(unsigned kind, unsigned player, int x, int y);  // a mark it asked an object for
+Level *moon_minimap_tiles(int *x, int *y, int *last_x, int *last_y);  // map_tiles_at_point's
+#define TILES_AT_POINT (moon_minimap_is_live() ? moon_minimap_tiles : map_tiles_at_point)
+#else
+#define TILES_AT_POINT map_tiles_at_point
+#endif
 
 // All of it drawn again, for the player's bit and those whose sight the
 // level's bits 8 to 11 ask for: its own, its allies', neutrals', enemies'

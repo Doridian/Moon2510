@@ -13,7 +13,7 @@ our functions and without, tick for tick.
                     every function of config/hooks.tsv ours, once with all
                     but the fixes the original's; the two traces must agree
                     (tools/trace.py diff). The run with ours counts the calls
-                    to ours (build/replay/<game>.calls.tsv): how many the
+                    to ours (build/lostsouls/replay/<game>.calls.tsv): how many the
                     game ran. The runs play side by side, N at a time
                     (default all), each a run.py instance of its own
                     (E2150_RUN, tools/run.py). --window: drawn by the graphics
@@ -42,9 +42,9 @@ The games:
   tutorial  the Lunar Corporation's tutorial, a mission of its own (its map,
             three units, a script that briefs and waits on the player), with
             no orders; its briefings closed the same way
-  mission   the campaign's base, then its mission 0, chosen at a tick by
+  mission   the campaign's base, then its mission 1, chosen at a tick by
             config/replay/mission.tsv's order (docs/HOOK.md, "Orders"); the
-            trace holds both levels. Lost Souls': its mission 1 instead, won
+            trace holds both levels. The mission is won
             by input and ended, then the next, chosen on the globe, saved and
             loaded
   save      the skirmish again, saved at a tick and that save loaded at a
@@ -56,32 +56,32 @@ The games:
             keyboard of config/replay/ui.input.tsv, given by the hook DLL
             frame by frame (tools/inputs.py; docs/HOOK.md, "Input"), with a
             frame to each tick. What the interface shows is in the ticks'
-            hashes, and in build/replay/ui-ours.input.log as it changes:
+            hashes, and in build/lostsouls/replay/ui-ours.input.log as it changes:
             check compares the two logs of every game played by input, line by
             line to the shorter one's end. They hold what the windows contain
             (places, states, texts), the camera, the selection and the mouse,
             not what's drawn: a wrong pixel is in none of them
-  battle    Lost Souls' (and ui2 with it): the skirmish by input again, two
+  battle    the skirmish by input again, two
             armies of every race made by the console out of battle.*.con, set
             on each other, and saved and loaded in the fight
-  goals     Lost Souls' tutorial map under a script of ours (config/replay/
+  goals     the tutorial map under a script of ours (config/replay/
             goals.script, made by tools/scriptmake.py): every RegisterGoal the
             shipped scripts leave out, and the goals' page opened
-  natives   Lost Souls': the skirmish under scripts of ours (natives.script and
+  natives   the skirmish under scripts of ours (natives.script and
             the units' natives.*.script), which call the natives of players,
             units, buildings, weather and views that the shipped ones don't
-  keys      Lost Souls': the skirmish with an ally, its commands given by keys,
+  keys      the skirmish with an ally, its commands given by keys,
             and its end, the statistics
-  mouse     Lost Souls': the skirmish, with what the other games never do with
+  mouse     the skirmish, with what the other games never do with
             the mouse: the middle button, double clicks, drags, the wheel
-  weapons   Lost Souls': the skirmish under a script of ours: superweapons, and
+  weapons   the skirmish under a script of ours: superweapons, and
             launchers built by the buildings that carry them
-  ed, ucs   Lost Souls': the Eurasian Dynasty's and the UCS' campaign, each its
+  ed, ucs   the Eurasian Dynasty's and the UCS' campaign, each its
             base and its first mission, chosen on the globe; in ed the transport
             between the two
 
 For save and savelc `check` compares the traces before and after the load, and
-the saved games: the harness's and the game's own, kept in build/replay/.
+the saved games: the harness's and the game's own, kept in build/lostsouls/replay/.
 Their bytes differ from run to run (compare_saves), so the original's run of
 the check before is the baseline: ours may only differ where that does.
 
@@ -133,7 +133,7 @@ import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RUN_PY = ROOT / "tools" / "run.py"
-OUT = which.THIS.build / "replay"
+OUT = which.BUILD / "replay"
 HOOKS = which.CONFIG / "hooks.tsv"
 ORDERS = which.CONFIG / "replay"     # <game>.tsv: a game's orders, if it has any
 TICKS = 2400            # two minutes of game time
@@ -146,64 +146,45 @@ CHECK_SPEED = 4
 START_ARGS: list[str] = []
 
 # (dx, dy) from the top left corner, for the 1024x768 screen run.py sets up
-NEW_PLAYER = (186, 209)         # the players screen: the new player's name
-STARTING = (359, 209)           # skirmish setup: the button opening the starting conditions
-MAP_DEFAULT = (-72, 13)         # from it: the list's first, the map's own
-START = (330, 312)              # the button starting the game
-
-LOSTSOULS = which.NAME == "lostsouls"
-if LOSTSOULS:                   # its menus are laid out a little lower
-    NEW_PLAYER = (186, 222)
-    STARTING = (370, 222)
-    MAP_DEFAULT = (-60, 14)
-    START = (323, 343)
+NEW_PLAYER = (186, 222)         # the players screen: the new player's name
+STARTING = (370, 222)           # skirmish setup: the button opening the starting conditions
+MAP_DEFAULT = (-60, 14)         # from it: the list's first, the map's own
+START = (323, 343)              # the button starting the game
 
 # In the game, from where the cursor is when the map comes up (the corner
 # would scroll the map): the vehicle, then the ground to send it to.
-VEHICLE = (31, -67)
-GROUND = (-112, -61)
-if LOSTSOULS:                   # our builder, and the ground right of it
-    VEHICLE = (20, -110)
-    GROUND = (100, 40)
+VEHICLE = (20, -110)            # our builder,
+GROUND = (100, 40)              # and the ground right of it
 HOLD = "0.25"                   # DirectInput misses a quicker click
 
 # The setup the menus are driven to, as a run's first tick shows it. The
-# skirmish: the first map's races (player 0 ED, player 1 UCS), cells and
-# objects; the menu's own starting conditions draw the races, which can come
-# out the same, and leave out the bases (61 objects). The campaign: its
-# base's three players, cells and objects
+# skirmish: Duel, a builder a side, both UCS; players, cells and objects. The
+# menu's own starting conditions draw the races, which can come out the same.
+# The campaign: its base's three players, cells and objects
 SETUP = {
-    "skirmish": "players=0:2,1:1 cells=0,0-24,24 objects=116:21f642b5",
-    "lc": "players=1:1,2:2,3:3 cells=0,40-16,60 objects=286:b7fd1fd2",
-    "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:96aef8fc",
-    "mission": "players=1:1,2:2,3:3 cells=0,40-16,60 objects=286:b7fd1fd2",
+    "skirmish": "players=0:1,1:1 cells=0,0-40,40 objects=2624:ba64f220",
+    "lc": "players=1:1,2:2,3:3 cells=0,40-16,60 objects=414:0de2a2f0",
+    "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:866200c3",
 }
 SETUP["save"] = SETUP["skirmish"]
 SETUP["savelc"] = SETUP["lc"]
-SETUP["ui"] = SETUP["skirmish"]
-if LOSTSOULS:                   # Duel: a builder a side, both UCS
-    SETUP = {"skirmish": "players=0:1,1:1 cells=0,0-40,40 objects=2624:ba64f220",
-             "lc": "players=1:1,2:2,3:3 cells=0,40-16,60 objects=414:0de2a2f0",
-             "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:866200c3"}
-    SETUP["save"] = SETUP["skirmish"]
-    SETUP["savelc"] = SETUP["lc"]
-    SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["battle2"] = SETUP["battle3"] = SETUP["natives"] = SETUP["skirmish"]
-    SETUP["mouse"] = SETUP["weapons"] = SETUP["skirmish"]
-    SETUP["keys"] = "players=0:1,1:1 cells=0,0-40,40 objects=2625:7abb103d"
-    SETUP["mission"] = SETUP["lc"]
-    SETUP["ed"] = "players=1:1,2:2,3:3 cells=0,20-16,40 objects=904:e71524ae"
-    SETUP["goals"] = SETUP["tutorial"]
+SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["battle2"] = SETUP["battle3"] = SETUP["natives"] = SETUP["skirmish"]
+SETUP["mouse"] = SETUP["weapons"] = SETUP["skirmish"]
+SETUP["keys"] = "players=0:1,1:1 cells=0,0-40,40 objects=2625:7abb103d"
+SETUP["mission"] = SETUP["lc"]
+SETUP["ed"] = "players=1:1,2:2,3:3 cells=0,20-16,40 objects=904:e71524ae"
+SETUP["goals"] = SETUP["tutorial"]
 SKIRMISHES = ("skirmish", "save", "ui", "ui2", "battle", "battle2", "battle3", "natives", "keys",
               "mouse", "weapons")       # the games on the skirmish's menus: no briefings
 TUTORIALS = ("tutorial", "goals")
 GAMES = tuple(SETUP)
 LONGER = {"ui": 7300, "ui2": 5000, "battle": 5000, "battle2": 3900, "battle3": 4400, "mission": 2800, "goals": 200, "natives": 900, "keys": 1180, "ed": 3350,
-          "mouse": 660, "weapons": 900} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
+          "mouse": 660, "weapons": 900}   # ticks a check plays a game for, if more than TICKS: its input goes on
 AFTER = ("keys", "menus")       # played on after the end, by input: the statistics, the menus, the editor
-PLAYED = {"ui": 2, "ui2": 3, "battle": 2, "battle2": 2, "battle3": 2, "mission": 2} if LOSTSOULS else {}   # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
+PLAYED = {"ui": 2, "ui2": 3, "battle": 2, "battle2": 2, "battle3": 2, "mission": 2}   # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
 CAMPAIGN_KEYS = {"ed": "e", "ucs": "u"}       # the main menu's, of the other sides than the Lunar Corporation
 START_NEW = (187, 59)           # a campaign's menu: Start new game
-TUTORIAL = (187, 125 if LOSTSOULS else 117)     # and Tutorial
+TUTORIAL = (187, 125)     # and Tutorial
 PAUSED = 8                      # seconds without a tick: a briefing is up
 MENU_SETTLE = 15                # seconds from the menu showing until it takes input reliably
 ATTEMPTS = 3
@@ -212,13 +193,9 @@ RECORDING = "record"           # the instance of tools/recording.py start
 # Parts of the screen, as magick's crop takes them: what a key or a click
 # changes. Nothing in them moves but the cursor, some 160 pixels of it
 PANEL = "340x470+120+75"        # every menu's left part
-NAME = "100x16+152+324"         # the players screen: where the new player's name starts
-CONDITIONS = "148x15+413+327"   # skirmish setup: the starting conditions chosen,
-CONDITIONS_LIST = "160x100+412+350"     # and their list, open
-if LOSTSOULS:
-    NAME = "100x16+156+348"
-    CONDITIONS = "148x15+445+347"
-    CONDITIONS_LIST = "160x100+442+370"
+NAME = "100x16+156+348"         # the players screen: where the new player's name starts
+CONDITIONS = "148x15+445+347"   # skirmish setup: the starting conditions chosen,
+CONDITIONS_LIST = "160x100+442+370"     # and their list, open
 CURSOR = 400                    # pixels: a change that's more than the cursor's
 SHOWN = 30                      # seconds to wait for a change before trying again
 
@@ -331,13 +308,13 @@ def instance() -> str:
 
 
 def scratch(name: str) -> Path:
-    """A file of this thread's run in build/replay/ (screenshots, orders)."""
+    """A file of this thread's run in build/lostsouls/replay/ (screenshots, orders)."""
     return OUT / (f"{instance()}.{name}" if instance() else name)
 
 
 def run_dir() -> Path:
     """run.py's directory for this thread's instance."""
-    return which.THIS.build / (f"run-{instance()}" if instance() else "run")
+    return which.BUILD / (f"run-{instance()}" if instance() else "run")
 
 
 def saved_game() -> Path:
@@ -616,7 +593,7 @@ class Shown(NamedTuple):
 
 
 def shown(log: Path) -> list[Shown]:
-    """What the interface showed in a game played by input (build/replay/
+    """What the interface showed in a game played by input (build/lostsouls/replay/
     INSTANCE.input.log), a line for each frame where it changed: the tick; how
     many windows there are and a hash of their classes, places, states and
     texts; hashes of the game's mode and of what's selected; the camera's; the
@@ -893,7 +870,7 @@ HEAP = range(0x00200000, 0x10000000)     # where the game's objects are allocate
 
 def inflated(path: Path) -> bytes:
     """A saved game's contents: the header's zlib stream, then the game's
-    (0x6f5d30, 0x4655d0; docs/FORMATS.md)."""
+    (0x70d810, 0x466ed0; docs/FORMATS.md)."""
     data = path.read_bytes()
     parts: list[bytes] = []
     while data:
@@ -924,7 +901,7 @@ def differing(a: bytes, b: bytes) -> tuple[int, set[int]]:
 def never_set(a: bytes, b: bytes) -> set[int]:
     """Where two saved games hold what the original never sets: a rain's or a
     snow's fields for storms and meteors (+0x28 to +0x30 of src/level.h's
-    Class_0073a9f0), which its makers (0x56e270, 0x56e3f0) copy from their
+    Class_00757fe8), which its makers (0x5702c0, 0x570430) copy from their
     stack as it was. Found in both by the kind, the strength, and the sums
     that they make of the effect's times."""
     def effect(data: bytes, at: int) -> bool:

@@ -1,6 +1,5 @@
-// The progress bar as Lost Souls has it: across or upright, by its place, and
-// its full part's piece cut with its value instead of drawn in a smaller place
-// (it was in src/widgets.cpp).
+// The progress bar: across or upright, by its place, and
+// its full part's piece cut with its value.
 #include <windows.h>
 #include "controls.h"
 #include "looks.h"
