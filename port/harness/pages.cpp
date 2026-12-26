@@ -5,7 +5,7 @@
 //   page            the page's number, or - without one
 //   text ID         a control's text, or - if it isn't there
 //   place ID        the middle of a control on the screen, or - if it can't be seen
-//   box ID          the same of the topmost window, such as a question's box or the options
+//   box ID          the same of the topmost dialog, such as a question's box or the options
 //   box text ID     a control's text there
 //   box tab I       the middle of a tab's label there
 //   box line ID I   a list's line, or that of a box's list, scrolled to where it shows: its middle
@@ -15,6 +15,7 @@
 //   box lines ID    how many lines there are
 //   display         the picture's size, the window's, whether it's over the whole screen, and what draws
 //   options         the options of a game opened, as its bar's button does
+//   ticks           the world's ticks so far, and whether it's paused, 1 or 0
 //   mouse           where the game's own pointer is
 //   clipboard       what's in the clipboard
 //   copy TEXT       the clipboard filled
@@ -39,6 +40,7 @@
 #include <windows.h>
 #include "../../src/window.h"
 #include "../../src/widgets.h"
+#include "../../src/dialog.h"
 #include "../../src/network.h"
 #include "../../src/gamesetup.h"
 #include "../../src/looks.h"
@@ -54,6 +56,8 @@ extern "C" ScreenState g_panels_shown;
 extern "C" int g_screen_width, g_screen_height;
 extern "C" int g_renderer_backend;
 extern "C" void open_options_window();
+extern "C" unsigned g_world_tick;
+extern "C" int is_paused();
 
 enum { OPTIONS_TABS = 0x4ee };
 
@@ -80,9 +84,15 @@ static std::string middle_of(Window *control)
 }
 
 
+// (over a game's dialogs there can be windows that are none, such as a building's tip)
 static Dialog *topmost()
 {
-    return g_shown_windows.count ? (Dialog *)g_shown_windows.elements[g_shown_windows.count - 1] : 0;
+    for (int i = g_shown_windows.count - 1; i >= 0; i--) {
+        const Vftable *kind = *(const Vftable **)g_shown_windows.elements[i];
+        if (kind == &Dialog::vftable || kind == &FilesDialog::vftable)
+            return (Dialog *)g_shown_windows.elements[i];
+    }
+    return 0;
 }
 
 static ComboBox *dynamic_box(Window *control)
@@ -189,6 +199,8 @@ static std::string answer(const std::string &asked)
         open_options_window();
         return "opened";
     }
+    if (what == "ticks")
+        return std::to_string(g_world_tick) + (is_paused() ? " 1" : " 0");
     if (what == "mouse")
         return std::to_string(g_mouse_position / 8) + " " + std::to_string(g_mouse_position_y / 8);
     if (what == "player")

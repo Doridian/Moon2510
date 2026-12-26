@@ -1,8 +1,8 @@
 """The options for the display, used as a player uses them.
 
-  option_pages.py [--bits 64] [--size WxH,...] [--shots DIR] [--card] [--only PART,...]
+  option_pages.py [--size WxH,...] [--shots DIR] [--card] [--only PART,...]
 
-The native harness program (tools/port.py link --bits 64 --window sdl --harness) on a
+The native harness program (tools/port.py link --harness) on a
 hidden display of each size, without sound, with a player's directory of its own. The
 controls are clicked with the display's mouse and typed into with its keys; what a page
 has is asked of the harness (port/harness/pages.cpp). The parts:
@@ -37,10 +37,11 @@ import port_replay  # noqa: E402
 import game as which  # noqa: E402
 
 (OPTIONS, RESOLUTION, WHOLE_SCREEN, FRAME_LIMIT, RENDERER, ANTI_ALIASING, TEXTURE_FILTERING, TEXTURE_DETAIL,
- DISPLAY_SAID, KEY_SEARCH, KEYS_SAID) = range(0x5d0, 0x5db)
+ DISPLAY_SAID, KEY_SEARCH, KEYS_SAID, KEY_BY_PRESSING) = range(0x5d0, 0x5dc)
 OK, CANCEL, YES, NO = 1, 2, 6, 7
-NAMES, KEYS = 0x537, 0x51b
+NAMES, KEYS, FIRST_KEYS = 0x537, 0x51b, 0x538
 KEYS_TAB = 3
+SAVED_GAMES = 0x559
 BACK_AFTER = 15                                 # seconds
 OUT = which.THIS.build / "option_pages"
 Bad = net_pages.Bad
@@ -49,12 +50,12 @@ Bad = net_pages.Bad
 class Alone:
     """The program by itself, as a player starts it."""
 
-    def __init__(self, size: str, bits: int, card: bool, pipe: Path, arguments: list[str], user: Path) -> None:
+    def __init__(self, size: str, card: bool, pipe: Path, arguments: list[str], user: Path) -> None:
         self.size, self.card, self.log = size, card, user.parent / "log.txt"
         self.screen: subprocess.Popen[bytes] | None = None
-        path = which.THIS.build / "port" / f"g++-{bits}" / "moon2510-harness"
+        path = which.THIS.build / "port" / "g++" / "moon2510-harness"
         if not path.exists():
-            raise Bad(f"no {path}: tools/port.py link --bits {bits} --window sdl --harness")
+            raise Bad(f"no {path}: tools/port.py link --harness")
         self.display = "" if card else self.start_screen()
         e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": str(user),
              "MOON_GO_ON": "1", "MOON_PAGES": str(pipe), "MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1",
@@ -113,8 +114,8 @@ class Alone:
 class Player(net_pages.Menu):
     """A player with the options, on a display of this size."""
 
-    def __init__(self, size: str, bits: int, card: bool, shots: Path | None) -> None:
-        self.size, self.bits, self.card, self.shots = size, bits, card, shots
+    def __init__(self, size: str, card: bool, shots: Path | None) -> None:
+        self.size, self.card, self.shots = size, card, shots
         self.name, self.speed = size, 0.0
         self.program: Alone | None = None
         self.directory = OUT / size
@@ -129,7 +130,7 @@ class Player(net_pages.Menu):
 
     def start(self, *arguments: str) -> None:
         self.speed = 0.0
-        self.program = Alone(self.size, self.bits, self.card, self.pipe, list(arguments), self.user)
+        self.program = Alone(self.size, self.card, self.pipe, list(arguments), self.user)
         self.wait("the menu", lambda: self.ask("page") != "-", 180)
         time.sleep(3)                   # (it slides in)
 
@@ -360,19 +361,256 @@ def part_nonsense(player: Player) -> None:
     said(f"{player.size}: settings that can't be are as if they weren't there")
 
 
-PARTS = {"menu": part_menu, "back": part_back, "line": part_line, "nonsense": part_nonsense}
+# --- in a game ---------------------------------------------------------------------------------
+
+
+NEW_PLAYER, SKIRMISH_START, CAMPAIGN_NEW = 0x4d9, 0x109, 0x102
+
+
+def start_game(player: Player, key: str, button: int) -> None:
+    """From the main menu to a game, as a new player."""
+    player.input("key", key)
+    time.sleep(3)
+    player.click(NEW_PLAYER)
+    player.input("type", "--delay", "120", "Tester")
+    player.input("key", "Return")
+    time.sleep(3)
+    player.shot("before-game")
+    player.click(button)
+    player.wait("the game", lambda: player.ask("page") == "-" and int(player.ask("ticks").split()[0]) > 20, 180)
+    player.speed = 0.0
+
+
+def goes_on(player: Player) -> None:
+    """The world goes on after the options, which have it wait."""
+    before = int(player.ask("ticks").split()[0])
+    player.wait("the game to go on", lambda: int(player.ask("ticks").split()[0]) > before + 20, 20)
+
+
+def open_tab(player: Player, tab: int, control: int) -> None:
+    """The options of the game, at one of their pages."""
+    player.ask("options")
+    player.wait("the options", lambda: player.ask("box tab 0") != "-", 10)
+    time.sleep(1)
+    player.click(tab, "box tab")
+    player.wait("the page", lambda: player.ask(f"box {control}") != "-", 5)
+
+
+def part_game(player: Player) -> None:
+    """The page in a skirmish: each setting changed, kept, gone back, saved and loaded."""
+    player.start()
+    start_game(player, "s", SKIRMISH_START)
+    in_game(player, "skirmish")
+    player.stop()
+
+
+def in_game(player: Player, name: str) -> None:
+    began = player.display()
+    player.shot(f"{name}")
+    video = 6
+    steps: list[tuple[int, str]] = [(FRAME_LIMIT, "120")]
+    if player.card:
+        steps += [(RENDERER, "Vulkan"), (ANTI_ALIASING, "4x"), (TEXTURE_FILTERING, "16x"), (TEXTURE_DETAIL, "High"),
+                  (ANTI_ALIASING, "8x"), (ANTI_ALIASING, "Off"), (RENDERER, "OpenGL"), (RENDERER, "Vulkan")]
+    for control, text in steps:
+        open_tab(player, video, RESOLUTION)
+        player.shot(f"{name}-video")
+        player.choose_text(control, text)
+        player.click(OK, "box")
+        time.sleep(1.5)
+        if question(player):
+            player.shot(f"{name}-question")
+            player.click(YES, "box")
+        goes_on(player)
+        player.shot(f"{name}-{control:x}-{text}")
+        open_tab(player, video, RESOLUTION)
+        expect(player, "the page again", player.chosen(control).startswith(text), True)
+        player.click(CANCEL, "box")
+        goes_on(player)
+    before = player.display()
+    # Another size, over the whole screen, and back by itself
+    open_tab(player, video, RESOLUTION)
+    player.choose_text(RESOLUTION, "1024 x 768" if not before.startswith("1024x768 ") else "800 x 600")
+    player.click(WHOLE_SCREEN, "box")
+    player.click(OK, "box")
+    player.changed("the new display", lambda now: now != before)
+    time.sleep(3)
+    player.shot(f"{name}-counting")
+    player.changed("the display before", lambda now: now == before, 30)
+    goes_on(player)
+    player.shot(f"{name}-back")
+    # Kept
+    open_tab(player, video, RESOLUTION)
+    player.choose_text(RESOLUTION, "1024 x 768" if not before.startswith("1024x768 ") else "800 x 600")
+    player.click(OK, "box")
+    player.changed("the new display", lambda now: now != before)
+    player.click(YES, "box")
+    goes_on(player)
+    kept = player.display()
+    player.shot(f"{name}-kept")
+    # Saved and loaded in it
+    press(player, "F1", "Alt_L")
+    time.sleep(2)
+    saved = int(player.ask("ticks").split()[0])
+    goes_on(player)
+    press(player, "F3", "Alt_L")
+    player.wait("the saved games", lambda: player.ask(f"box {SAVED_GAMES}") != "-", 10)
+    time.sleep(1)
+    player.shot(f"{name}-saves")
+    player.click(0, f"box line {SAVED_GAMES}")
+    player.input("key", "Return")
+    player.wait("the saved game", lambda: int(player.ask("ticks").split()[0]) <= saved, 60)
+    goes_on(player)
+    expect(player, "the display after loading", player.display(), kept)
+    player.shot(f"{name}-loaded")
+    said(f"{player.size}: {name}: every setting changed in the game, {began} to {kept}, back by itself, saved and loaded")
+
+
+def keys_shown(player: Player) -> dict[str, str]:
+    """The commands in the lists, and their keys."""
+    return {player.ask(f"box line text {NAMES} {n}"): player.ask(f"box line text {KEYS} {n}")
+            for n in range(player.lines(NAMES))}
+
+
+def text_in(player: Player, control: int) -> str:
+    text = player.ask(f"box text {control}")
+    return "" if text == "-" else text
+
+
+def search(player: Player, text: str) -> dict[str, str]:
+    """What's found by a text typed into the emptied field."""
+    player.click(KEY_SEARCH, "box")
+    player.input("key", "End")
+    for _ in range(len(text_in(player, KEY_SEARCH))):
+        player.input("key", "BackSpace")
+        time.sleep(0.06)
+    if text:
+        player.input("type", "--delay", "120", text)
+    time.sleep(0.5)
+    expect(player, "the field", text_in(player, KEY_SEARCH), text)
+    return keys_shown(player)
+
+
+def press(player: Player, key: str, held: str = "") -> None:
+    if held:
+        player.input("keydown", held)
+        time.sleep(0.15)
+    player.input("keydown", key)
+    time.sleep(0.15)
+    player.input("keyup", key)
+    time.sleep(0.15)
+    if held:
+        player.input("keyup", held)
+    time.sleep(0.5)
+
+
+def pressed(player: Player, key: str, held: str = "") -> dict[str, str]:
+    """What's found by the button and a key pressed."""
+    player.click(KEY_BY_PRESSING, "box")
+    press(player, key, held)
+    return keys_shown(player)
+
+
+def told_of_key(player: Player, *parts: str) -> None:
+    """What the page says of the key given has these in it, or it's nothing."""
+    told = text_in(player, KEYS_SAID)
+    if not all(part in told for part in parts) or not parts and told:
+        player.shot("stuck")
+        raise Bad(f"the page says {told!r}, not {parts}")
+
+
+def part_keys(player: Player) -> None:
+    player.start()
+    start_game(player, "s", SKIRMISH_START)
+    open_tab(player, KEYS_TAB, KEY_SEARCH)
+    player.shot("keys")
+    first = keys_shown(player)
+    if len(first) < 100:
+        raise Bad(f"only {len(first)} commands")
+
+    def name_of(key: str) -> str:
+        return next(name for name, given in first.items() if given == key)
+
+    # By names, whatever the size of the letters, and by keys
+    word = name_of("F1").split()[-2]
+    expect(player, f"found by {word}", search(player, word.upper()),
+           {n: k for n, k in first.items() if word.lower() in n.lower()})
+    player.shot("keys-name")
+    expect(player, "found by F1", search(player, "f1"), {n: k for n, k in first.items() if k.split(" + ")[-1] == "F1"})
+    player.shot("keys-key")
+    expect(player, "found by zzz", search(player, "zzz"), {})
+    told_of_key(player, "No commands found")
+    player.shot("keys-none")
+    expect(player, "without a search", search(player, ""), first)
+    # By pressing them
+    player.click(KEY_BY_PRESSING, "box")
+    player.shot("keys-press")
+    press(player, "Escape")
+    expect(player, "after Escape", keys_shown(player), first)
+    for key, held, name in (("F5", "", "F5"), ("F1", "Alt_L", "Left Alt + F1"), ("a", "", "A"),
+                            ("space", "", "Space")):
+        found = pressed(player, key, held)
+        expect(player, f"found by pressing {name}", found, {n: k for n, k in first.items() if k == name
+                                                            or not held and k.endswith(f"+ {name}")})
+        said(f"{player.size}: {player.ask(f'box text {KEY_SEARCH}')} pressed finds {len(found)}")
+    player.shot("keys-pressed")
+    # A key given by the keyboard alone: Return goes to the first found, and again has it wait for one
+    one, other = name_of("Left Alt + F1"), name_of("F5")
+    search(player, one)
+    player.input("key", "Return")
+    time.sleep(0.5)
+    expect(player, "after Return", keys_shown(player), {one: "Left Alt + F1"})
+    press(player, "Return")
+    player.shot("keys-waits")
+    press(player, "F7")
+    expect(player, "after F7", keys_shown(player), {one: "F7"})
+    expect(player, "the field", player.ask(f"box text {KEY_SEARCH}"), one)
+    told_of_key(player)
+    # One that another command has, which the search doesn't show
+    press(player, "Return")
+    press(player, "F5")
+    player.shot("keys-taken")
+    told_of_key(player, "F5", other)
+    said(f"{player.size}: it says: {player.ask(f'box text {KEYS_SAID}')}")
+    after = search(player, "")
+    said(f"{player.size}: changed: " + str({n: k for n, k in after.items() if first[n] != k}))
+    # One that several have
+    line = list(first).index(one)
+    player.click(line, f"box line {NAMES}")
+    press(player, "Return")
+    press(player, "u")
+    said(f"{player.size}: it says: {player.ask(f'box text {KEYS_SAID}')}")
+    player.shot("keys-several")
+    # Kept by OK, and all as at first by the button
+    player.click(OK, "box")
+    goes_on(player)
+    open_tab(player, KEYS_TAB, KEY_SEARCH)
+    kept = keys_shown(player)
+    said(f"{player.size}: kept: " + str({n: k for n, k in kept.items() if first[n] != k}))
+    if kept == first:
+        raise Bad("the key given isn't kept")
+    player.click(FIRST_KEYS, "box")
+    time.sleep(0.5)
+    expect(player, "the keys as at first", keys_shown(player), first)
+    player.click(OK, "box")
+    goes_on(player)
+    player.stop()
+    said(f"{player.size}: the keys are found by name and by pressing them, given, kept and as at first again")
+
+
+PARTS = {"menu": part_menu, "back": part_back, "line": part_line, "nonsense": part_nonsense,
+         "game": part_game, "keys": part_keys}
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--bits", type=int, default=64)
     ap.add_argument("--size", default="1024x768,1920x1200,3440x1440")
     ap.add_argument("--shots", type=Path)
     ap.add_argument("--card", action="store_true")
     ap.add_argument("--only", default=",".join(PARTS))
     args = ap.parse_args()
     for size in args.size.split(","):
-        player = Player(size, args.bits, args.card, args.shots)
+        player = Player(size, args.card, args.shots)
         try:
             for part in args.only.split(","):
                 PARTS[part](player)

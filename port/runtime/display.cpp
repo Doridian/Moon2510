@@ -20,13 +20,14 @@
 #include "../../src/dialog.h"
 #include "../../src/looks.h"
 #include "../../src/terrain.h"
+#include "../../src/gamestate.h"
 #include "runtime.h"
 
 extern "C" HWND g_hMainWindow;
 extern "C" int g_renderer_backend;      // what draws: 1 OpenGL, 2 the port's own, in Glide's place
 extern "C" int g_screen_width, g_screen_height;
 extern "C" int g_mouse_position, g_mouse_position_y;     // the pointer, in eighths
-extern "C" int g_view_layout;               // the menu is shown from 4 on
+extern "C" int g_game_state;
 extern "C" ByteText g_scheme_name;          // the scheme that the looks were read for
 extern "C" LightColour g_sun_colour, g_ambient_light, g_scene_ambient_light;
 extern "C" int device_in_settings();
@@ -274,10 +275,13 @@ static std::vector<WCHAR> question(int seconds)
     return std::vector<WCHAR>(text.c_str(), text.c_str() + text.size() + 1);
 }
 
+// (a game's scheme has no look for the menu's boxes: the usual one is meant by none)
+static Look *look_of_box() { return g_game_state == GAME_NONE ? g_looks[58] : 0; }
+
 static void tell(const char *text)
 {
     std::vector<WCHAR> wide(text, text + strlen(text) + 1);
-    show_message_box(wide.data(), MB_OK | PAUSES, 0, 0, g_looks[58], 0, 0);
+    show_message_box(wide.data(), MB_OK | PAUSES, 0, 0, look_of_box(), 0, 0);
 }
 
 static bool is_shown(const Dialog *window)
@@ -302,7 +306,7 @@ static void ask_whether_to_keep()
     g_asked_at = platform::clock_milliseconds();
     // The second button is the one that Return presses
     g_box = show_message_box(question(SECONDS_TO_ANSWER).data(), MB_YESNO | MB_DEFBUTTON2 | PAUSES, 0, &g_answer,
-                             g_looks[58], 0, 0);
+                             look_of_box(), 0, 0);
 }
 
 static void go_back()

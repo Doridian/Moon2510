@@ -12,6 +12,7 @@
 #include "../../src/window.h"
 #include "../../src/widgets.h"
 #include "../../src/windowmessages.h"
+#include "../../src/looks.h"
 #include "optionpages.h"
 #include "template.h"
 
@@ -69,7 +70,8 @@ static std::vector<int> g_frame_limits;
 static const int SAMPLES[] = {0, 4, 8};
 static const int FILTERING[] = {0, 2, 4, 8, 16};
 
-static DisplaySettings g_shown;             // as the page was opened
+static DisplaySettings g_shown;             // as the page was opened,
+static DisplaySettings g_taken;             // and as OK has taken them
 
 static std::string text_of(WindowSize size)
 {
@@ -163,6 +165,7 @@ static void follow_renderer(Dialog *window)
     else if (most && chosen.picture.anti_aliasing > most)
         said = most > 1 ? "Your graphics card supports " + std::to_string(most) + "x anti-aliasing at most."
                         : "Your graphics card does not support anti-aliasing.";
+    SAYS_AS_MESSAGES(window, DISPLAY_SAID);
     put_text(window, DISPLAY_SAID, said.c_str());
 }
 
@@ -181,7 +184,7 @@ static void show_automatic_size(Dialog *window)
 
 static void fill_display_page(Dialog *window)
 {
-    g_shown = moon_display();
+    g_shown = g_taken = moon_display();
     find_sizes(g_shown);
     find_frame_limits(g_shown);
     int line = 0;
@@ -227,12 +230,14 @@ static bool add_display_page(Dialog *window, int index)
     return added;
 }
 
-// Only what the player has changed since the page was opened
-static void take_display_page(Dialog *window)
+// Only what the player has changed since the page was opened. It's for once the
+// window is closed, which a game waits for
+static void take_display_page(Dialog *window) { g_taken = chosen_on(window); }
+
+static void give_display_page()
 {
-    DisplaySettings chosen = chosen_on(window);
-    if (!(chosen == g_shown))
-        moon_choose_display(chosen);
+    if (!(g_taken == g_shown))
+        moon_choose_display(g_taken);
 }
 
 static void display_message(Dialog *window, unsigned message, int id)
@@ -241,6 +246,8 @@ static void display_message(Dialog *window, unsigned message, int id)
         show_automatic_size(window);
     else if (message == TOLD_USED && id == IDOK)
         take_display_page(window);
+    else if (message == TOLD_CLOSED)
+        give_display_page();
     else if (message == TOLD_COMBO_CHOSEN && (id == RENDERER || id == ANTI_ALIASING))
         follow_renderer(window);
 }
