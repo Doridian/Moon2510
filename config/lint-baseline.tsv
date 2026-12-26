@@ -378,6 +378,7 @@ gcc-Wlogical-not-parentheses	src/listmouse.cpp	1
 gcc-Wmaybe-uninitialized	src/editorpaint.cpp	4
 gcc-Wmaybe-uninitialized	src/index.cpp	2
 gcc-Wmaybe-uninitialized	src/regionways.cpp	4
+gcc-Wmaybe-uninitialized	src/scenery.cpp	1
 gcc-Wmaybe-uninitialized	src/selectedtext.cpp	4
 gcc-Wmaybe-uninitialized	src/tiles.cpp	2
 gcc-Wmaybe-uninitialized	src/unit.h	1
@@ -392,6 +393,7 @@ gcc-Wsequence-point	src/scriptregister.cpp	2
 gcc-Wsign-compare	port/harness/device.cpp	2
 gcc-Wsign-compare	port/harness/netgame.cpp	1
 gcc-Wstringop-overflow	port/net/session.cpp	1
+gcc-Wstringop-overflow	src/aibuild.cpp	1
 gcc-Wstringop-overflow	src/array.h	2
 gcc-Wstringop-overflow	src/index.cpp	4
 gcc-Wstringop-overflow	src/texturekeep.cpp	1
@@ -400,8 +402,9 @@ gcc-Wtype-limits	src/console.cpp	1
 gcc-Wtype-limits	src/looks.cpp	1
 gcc-Wtype-limits	src/maps.cpp	1
 gcc-Wtype-limits	src/widgets.cpp	2
-gcc-Wuninitialized	src/level.h	6
+gcc-Wuninitialized	src/level.h	10
 gcc-Wuninitialized	src/scriptregister.cpp	2
+gcc-Wuninitialized	src/weather.cpp	1
 gcc-Wunused-but-set-parameter	src/pages.h	1
 gcc-Wunused-but-set-parameter	src/widgets.cpp	1
 gcc-Wunused-but-set-variable	src/array.h	1
@@ -410,6 +413,9 @@ gcc-Wunused-but-set-variable	src/credits.cpp	1
 gcc-Wunused-but-set-variable	src/part.h	2
 gcc-Wunused-but-set-variable	src/research.h	1
 gcc-Wunused-but-set-variable	src/statistics.cpp	1
+gcc-Wunused-result	port/platform/tests/steam.cpp	1
+gcc-Wunused-result	port/tests/turns/main.cpp	1
+gcc-Wunused-result	src/opengl.cpp	1
 gcc-Wunused-variable	src/levelstatics.cpp	1
 gcc-Wunused-variable	src/mapobject.cpp	1
 gcc-Wunused-variable	src/pageitems.cpp	2
