@@ -24,7 +24,7 @@
 #include "../../src/player.h"
 #include "../../src/script.h"
 #include "../../src/unit.h"
-#include "../../hook/trace.h"
+#include "play/trace.h"
 
 namespace {
 
