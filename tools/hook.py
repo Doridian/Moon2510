@@ -623,9 +623,8 @@ def check_compared(rows: list[tuple[int, str, str]], exe: fcompare.Exe) -> None:
 
 
 def check(rows: list[tuple[int, str, str]], ours: dict[str, str]) -> None:
-    """Every function in src/ is in the table, and every one there is in src/."""
+    """Every function in the table is in src/, and has room for a jump."""
     exe = fcompare.Exe()
-    listed = {name for _, name, _ in rows}
     for addr, name, _ in rows:
         if name not in ours:
             raise HookError(f"{TABLE.name}: {name} isn't defined in src/")

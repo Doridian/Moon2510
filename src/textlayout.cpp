@@ -459,7 +459,12 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                         break;
                     char name[260];
                     int length = 0;
+#ifdef PORT                                 // no more than there's room for (the original writes on), and one without
+                    memset(name, 1, sizeof name);   // its end is none (there, what the stack had decides)
+                    while (*rest && *rest != '>' && length < (int)sizeof name - 1) {
+#else
                     while (*rest && *rest != '>') {
+#endif
                         name[length] = (char)*rest;
                         if (name[length] == '\'') {
                             name[length] = 0;

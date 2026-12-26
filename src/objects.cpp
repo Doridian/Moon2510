@@ -672,38 +672,6 @@ int BuildingBeam::own_is_seen_by(WORD players)
         && ((PlacedObject *)to_object)->is_seen_by(players);
 }
 
-// The angles whose tangent is 0 to 256 256ths
-extern "C" const int g_arc_tangents[257];
-
-// The angle from a point to another: 0 up, 0x40 right
-static inline int angle_to(int from_x, int from_y, int to_x, int to_y)
-{
-    int x = to_x - from_x;
-    int y = to_y - from_y;
-    if (!y)
-        return x < 0 ? 0xc0 : 0x40;
-    if (!x)
-        return -(y >= 0) & 0x80;
-    if (x > 0) {
-        if (y > 0) {
-            if (x > y)
-                return g_arc_tangents[y * 256 / x] + 0x40;
-            return 0x80 - g_arc_tangents[x * 256 / y];
-        }
-        if (x > -y)
-            return 0x40 - g_arc_tangents[-(y * 256 / x)] & 0xff;
-        return g_arc_tangents[-(x * 256 / y)] + 0x100;
-    }
-    if (y > 0) {
-        if (-x > y)
-            return 0xc0 - g_arc_tangents[-(y * 256 / x)];
-        return g_arc_tangents[-(x * 256 / y)] + 0x80;
-    }
-    if (x < y)
-        return g_arc_tangents[y * 256 / x] + 0xc0;
-    return 0x100 - g_arc_tangents[x * 256 / y];
-}
-
 // From one object to another: where on each its mesh's slot 0x2d is, turned
 // as the object is, or its own place if the mesh has none; and turned from
 // the one to the other

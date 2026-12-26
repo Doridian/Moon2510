@@ -96,6 +96,7 @@ make subsystems     # functions tagged by API family, build/lostsouls/map/subsys
 make imports        # every import and the functions that use it, build/lostsouls/map/imports.tsv (docs/PLATFORM.md)
 make objects        # object-boundary candidates in build/; objects-check checks config/objects.tsv
 make selftest       # the checks CI runs
+make lint           # clang-tidy, g++, ruff, staticcheck, shellcheck; only new findings fail (docs/LINTING.md)
 tools/run.py start  # the original under Wine on a hidden display (docs/RUNNING.md); shot, key, move, click, stop
 make port-facts-check  # what the port's link knows of the layout (config/port-*.tsv) against the executable; port-facts writes it
 make hook           # src/ and the hook DLL with VC6: build/lostsouls/hook/ (docs/HOOK.md); hooks-check: config/hooks.tsv
@@ -242,4 +243,6 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   flags and how zlib proves them, how the comparer reads VC6's objects.
 - docs/LAYOUT.md: the install, the archives, the executable (sections,
   compiler, imports, renderers, scripts, `.text`'s regions).
+- docs/LINTING.md, docs/IMPROVING.md: the linters and their baseline; what in
+  the code is worth improving, ranked.
 - docs/ROADMAP.md: phases 0-8, multiplayer.

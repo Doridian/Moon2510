@@ -116,15 +116,6 @@ static __forceinline void add_order(OrderedVehicleArray *orders, const OrderedVe
     to->vehicle_count = from->vehicle_count;
 }
 
-// The player's part in the base, or 0
-static __forceinline PlayerPart *base_part(Player *player)
-{
-    for (int i = 0; i < 4; i++)
-        if (player->parts[i] && player->parts[i]->is_base == 1)
-            return player->parts[i];
-    return 0;
-}
-
 // A string set to share another's buffer, through a copy of it
 static __forceinline void share_copy(WideText &string, const WideText &other)
 {
@@ -1108,13 +1099,6 @@ void Player::destruct()
     name_text.release();
     name_text.buffer = 0;
     set_vftable(this, &ArrayRoot::vftable);
-}
-
-// Parts, which aren't held: nothing to let go of
-static __forceinline void destruct_elements(PlayerPart **elements, int count)
-{
-    for (; count--; elements++)
-        ;
 }
 
 // --- its parts and the times between levels --------------------------------------

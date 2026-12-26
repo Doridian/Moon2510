@@ -27,7 +27,6 @@ from typing import TYPE_CHECKING
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emu  # noqa: E402
 import equivcheck  # noqa: E402
-import fcompare  # noqa: E402
 import game  # noqa: E402
 import hook  # noqa: E402
 

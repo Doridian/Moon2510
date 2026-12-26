@@ -115,7 +115,6 @@ def analyse(prog: Program) -> tuple[list[Row], Info]:
     lst = prog.getListing()
     fm = prog.getFunctionManager()
     rm = prog.getReferenceManager()
-    mem = prog.getMemory()
     sp = prog.getAddressFactory().getDefaultAddressSpace()
     regions = symbols.load_regions()
 

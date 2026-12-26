@@ -159,7 +159,9 @@ class Native:
         if given_input := given.get("--input"):
             shutil.copyfile(given_input, user / "input.bin")
             e |= {"E2150_INPUT_IN": "U:\\input.bin", "E2150_INPUT_LOG": "U:\\input.log",
-                  "E2150_FRAMES_PIN": given["--pin"]}
+                  "E2150_FRAMES_PIN": given["--pin"],
+                  # it clicks where the original's minimap is, and the windows' places are compared
+                  "MOON_ORIGINAL_MINIMAP": "1"}
             if not self.pictures:
                 # What the windows show is hashed: without what the port adds there, its version in the
                 # main menu and the fog that its renderers have, on the options' page

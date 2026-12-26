@@ -527,7 +527,7 @@ def has(item: str, s: Side) -> bool:
     kind, _, what = item.partition(":")
     if kind == "field":
         at = int(what[1:], 16)
-        return any(at == by or f"field:+{at - by & ~3:x}" in s.items or at - by in range(0, SMALL + 4) for by in s.moves if by)
+        return any(at == by or f"field:+{at - by & ~3:x}" in s.items or at - by in range(SMALL + 4) for by in s.moves if by)
     if kind in ("bits", "weak"):
         place, _, m = what.partition("&")
         mask = int(m, 16)

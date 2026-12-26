@@ -199,6 +199,14 @@ class Original(Places):
             count += 1
         return self.words(address, count)
 
+    def is_taken(self, address: int) -> bool:
+        """Whether the code takes an address, as what makes an object does its vtable's. A
+        class of ours can also be named by a slot within another's vtable: such an address is
+        only called through (call [address])."""
+        text = self.pe.sections[0].get_data()
+        return any(text[m.start() - 2:m.start()] != b"\xff\x15"
+                   for m in re.finditer(re.escape(struct.pack("<I", address)), text))
+
     def field_given(self, address: int) -> Field | None:
         """Of a function that only gives a field of its object back: which."""
         code = self.read(address, 12)
@@ -240,7 +248,7 @@ def vtables_of_ours(original: Original) -> set[int]:
     ours += re.findall(r'^extern "C" const Vftable (\w+);', text, re.M)
     ours += [f"{name}::vftable" for name in set(re.findall(r"\bClass_[0-9a-f]{8}\b", text))]     # (a macro's)
     found = {a for name in ours if (a := original.place(name)) is not None and a >= original.code_end}
-    return found - original.known.keys()
+    return {a for a in found - original.known.keys() if original.is_taken(a)}
 
 
 def pointed_functions(original: Original) -> list[int]:

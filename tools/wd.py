@@ -438,7 +438,7 @@ def cmd_check(args: argparse.Namespace) -> None:
         data = Path(p).read_bytes()
         arc = parse(data, p)
         contents = [arc.member(e) for e in arc.entries]
-        again = build(arc.header, arc.stamp, [Entry(**{**e.__dict__}) for e in arc.entries], contents, deflate)
+        again = build(arc.header, arc.stamp, [Entry(**e.__dict__) for e in arc.entries], contents, deflate)
         same = again == data
         bad += not same
         print(f"{'ok  ' if same else 'DIFF'} {Path(p).name:20} {len(arc.entries):5} entries  "

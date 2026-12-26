@@ -25,10 +25,6 @@
 // The null object the vehicles store in a slot they clear: 0, in .rdata
 static CountedObject *const g_null_object_vehicle = 0;
 
-// The angle of a slope, in 256ths of a turn: by 256 times the slope, -256 to
-// 256
-extern "C" const int g_arc_tangents[257];
-
 // What own_next_tile_x found: the angle, the layer, y and x. The three after it
 // return the rest
 extern "C" int g_next_tile_angle;
@@ -76,35 +72,6 @@ static inline int way_of(BYTE angle)
         ++way;
     }
     return way;
-}
-
-// The angle from a point to another: 0 up, 0x40 right
-static inline int angle_to(int from_x, int from_y, int to_x, int to_y)
-{
-    int x = to_x - from_x;
-    int y = to_y - from_y;
-    if (!y)
-        return x < 0 ? 0xc0 : 0x40;
-    if (!x)
-        return -(y >= 0) & 0x80;
-    if (x > 0) {
-        if (y > 0) {
-            if (x > y)
-                return g_arc_tangents[y * 256 / x] + 0x40;
-            return 0x80 - g_arc_tangents[x * 256 / y];
-        }
-        if (x > -y)
-            return 0x40 - g_arc_tangents[-(y * 256 / x)] & 0xff;
-        return g_arc_tangents[-(x * 256 / y)] + 0x100;
-    }
-    if (y > 0) {
-        if (-x > y)
-            return 0xc0 - g_arc_tangents[-(y * 256 / x)];
-        return g_arc_tangents[-(x * 256 / y)] + 0x80;
-    }
-    if (x < y)
-        return g_arc_tangents[y * 256 / x] + 0xc0;
-    return 0x100 - g_arc_tangents[x * 256 / y];
 }
 
 // An angle by its high three bits, up from the last of the low ones
