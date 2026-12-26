@@ -202,7 +202,7 @@ static void fill_display_page(Dialog *window)
     box(window, RESOLUTION)->select_line(line);
     ((Button *)window->control(WHOLE_SCREEN))->set_checked(g_shown.whole_screen);
     for (int frames : g_frame_limits)
-        add_line(window, FRAME_LIMIT, ((frames ? "" : "Automatic (") + std::to_string(moon_frame_limit(frames))
+        add_line(window, FRAME_LIMIT, ((frames ? "" : "Same as the display (") + std::to_string(moon_frame_limit(frames))
                                        + (frames ? " fps" : " fps)")).c_str());
     box(window, FRAME_LIMIT)->select_line(place_of(g_frame_limits, g_shown.frames));
     add_line(window, RENDERER, "Vulkan");

@@ -239,7 +239,7 @@ def part_menu(player: Player) -> None:
         player.stop()
         player.start("--renderer", "opengl")
     player.open()
-    if not player.chosen(FRAME_LIMIT).startswith("Automatic ("):
+    if not player.chosen(FRAME_LIMIT).startswith("Same as the display ("):
         raise Bad(f"a new player has the frame rate {player.chosen(FRAME_LIMIT)}")
     player.shot("display")
     player.click(RESOLUTION, "box")
