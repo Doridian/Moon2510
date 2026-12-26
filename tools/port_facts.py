@@ -18,7 +18,7 @@ built where the game isn't.
   port-fields.tsv   the functions that only give a field of their object back
 
 Each is of addresses, offsets and sizes, as config/classes.tsv and
-hooks.tsv are. Nothing in them is a value, a text or code of the game's:
+functions.tsv are. Nothing in them is a value, a text or code of the game's:
 those the port reads from the player's executable as it starts
 (port/runtime/places.cpp). Before a row of another kind goes in, read
 CLAUDE.md, "Nothing of the game".
@@ -222,8 +222,8 @@ class Original(Places):
 
     def __init__(self) -> None:
         super().__init__()
-        import fcompare
-        self.exe = fcompare.Exe()
+        import exe
+        self.exe = exe.Exe()
         self.pe = self.exe.pe
         self.known = classes()
         self.sections = [(self.base + (s.VirtualAddress or 0), max(s.Misc_VirtualSize or 0, s.SizeOfRawData or 0),
@@ -354,7 +354,7 @@ def odd_tables(original: Original) -> list[str]:
     """Where the tables aren't those the code stores: one of our functions stores one that
     isn't there, or one ends before the functions do or runs on into the next."""
     found, stored = tables(), original.stored_tables()
-    ours = sorted(int(line.split("\t")[0], 16) for line in (game.CONFIG / "hooks.tsv").read_text().splitlines()
+    ours = sorted(int(line.split("\t")[0], 16) for line in (game.CONFIG / "functions.tsv").read_text().splitlines()
                   if ADDRESS.match(line))
     inside = {f: f + original.exe.sizes.get(f, 0) for f in ours}
     wrong = []

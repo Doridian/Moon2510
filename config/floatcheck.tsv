@@ -1,2 +1,0 @@
-# Lines of tools/floatcheck.py read and found right: address	*	why
-0060e1f0	*	a face steeper than 60 degrees: the original adds its other two axes times 0, which ours leaves out; for an empty face both are no number

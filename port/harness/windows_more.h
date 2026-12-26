@@ -1,4 +1,4 @@
-// What the hook DLL's files take from Windows that src/ doesn't
+// What the files in play/ take from Windows that src/ doesn't
 // (tools/port.py puts it before each of them).
 #ifndef MOON_WINDOWS_MORE_H
 #define MOON_WINDOWS_MORE_H

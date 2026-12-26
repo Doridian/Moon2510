@@ -1,14 +1,9 @@
 # What our code should look like
 
 Somebody who has never seen a file of `src/` should be able to change it. Names
-are docs/NAMING.md's; this is about structure. The limit is what's proven: a
-function that matches must go on matching, and an equivalent's proof is tied to
-a hash of its compiled code (docs/HOOK.md). So the first choice is always a form
-that VC6 compiles to the same bytes, and there are more of those than one would
-think: of the five functions tried first (381, 573, 415, 540 and 487 lines) the
-first three have 112, 371 and 345 now, the fourth 497, and none of the 8,369
-functions' hashes changed. The last (`SelectionPage::refresh_building_text`) took no cut
-worth having: such functions exist too.
+are docs/NAMING.md's; this is about structure. The limit is what plays: the game has to
+go on as the original does, to the tick, so what's done and in which order stays as it is,
+and only how it's written changes.
 
 ## A function
 
@@ -23,81 +18,34 @@ worth having: such functions exist too.
 - Variables are declared where they get their value, one meaning each. A
   function that needs the same five locals as its neighbour wants to be a class.
 
-## What keeps the compiled code
-
-| device | what VC6 does with it |
-| --- | --- |
-| `static __forceinline` function outside the class, the object its first parameter (`Vehicle *vehicle`) | always inlined, whatever its size and however often it's called. **The one to use.** |
-| the same, as a member defined outside its class | inlined up to a budget only (60 plain statements went in, 80 didn't; less in a large caller), then called. Not for this |
-| parameters by reference for what the piece changes (`int &now`), or a returned value | the same as without the function |
-| comments, blank lines, a local's name | nothing |
-| `enum` constants | the numbers. But see "Declarations" |
-| a statement or a declaration moved, `if`/`else` turned round, a condition put in a variable, an early `return` for a nested `if` | often other code: try it |
-| a condition made a function (`is_power_plant(building)`), a macro made a function | other code more often than not in large functions; try it |
-
-What's cut out can be a run of statements that ends in the normal way. A
-`return`, `break` or `goto` out of its middle can't, unless every way through it
-returns. In functions that are full of arithmetic on locals about half of the
-cuts give two locals each other's place in the frame, which is another hash; in
-those that mostly call others nearly none does. A cut that changes the code may
-be kept out and the next one still work, so they're tried one at a time.
-
-**Budget.** Where a caller inlines much, one more piece can push an old
-`__forceinline` member (`HeldReference::let_go`) out of line. The hashes show it
-as a new function. Take the larger pieces first, and stop there.
-
-**Declarations.** VC6's code for a few large functions depends on how much was
-declared before them, even if nothing uses it: two new enums in src/command.h
-changed 9 functions of 8,369, none of them a match: from one instruction moved
-to 13 more of them (0x6674c0).
-So a header of constants is included by the `.cpp` files that use it, not by
-other headers, and the hashes of all functions are looked at, not only those of
-the file that was changed.
-
-New helpers count as declarations too: in src/statisticspages.cpp seven cuts of
-one function kept its code and each changed another's, further down.
-
 ## The check
 
-    make hook-objects, then every function's hash (tools/hooktable.py, hashes())
-    against the one before
+A change of form only (names, a function cut up, a declaration moved) is shown by the
+port's objects before and after: `tools/names.py proof` for names, and where the compiler
+orders the pieces otherwise, the recorded games (docs/REPLAY.md). A commit that only
+restructures says so and has nothing else in it. One that changes what the code does is a
+commit of its own and names the functions.
 
-Nothing changed: nothing to prove, neither for matches nor for equivalents. A
-commit that only restructures says so ("the compiled code the same") and has
-nothing else in it. One that has to change code is a commit of its own and
-names the functions.
-
-## When other code is worth it
-
-Never for a function that matches. For an equivalent, only if it can't be read
-otherwise (over 150 lines, no cut that keeps the code) and you do all of this
-in the same branch: `make equivcheck FN=` until it's clean, the blocks no run
-reached read again beside the original (`make blocks FN=`), `make tellcheck`,
-`make calls-check`, the replay, and its rows in `hooks-read.tsv`,
-`blocks-read.tsv` and `proven.tsv` renewed by who read it. Collect the changes one wants there and make them at once.
-
-If the version before had all that, comparing the two versions of ours is
-enough: `make samecheck BASE=COMMIT FN=NAME`, the blocks it lists read, and the
-row kept with `--keep` (docs/HOOK.md, "Two versions of ours").
+**What the order decides.** Three things in the simulation can change without a line
+looking wrong: the order in which random numbers are drawn, the order in which a sum of
+floats is made and where it's rounded (`rounded` and `added` in `src/terrain.h`), and the
+order in which objects are walked over. Keep all three.
 
 ## Macros
 
 A macro is right for what a function can't do: a `case` label (`TEN`), a string
 literal put together, a static with its guard (`START_STATIC`), tables. One
-that stands for an expression or for statements becomes an inlined function if
-the code stays; if it doesn't, it stays a macro and its comment says so. It's
+that stands for an expression or for statements becomes an inlined function. It's
 defined just above its only user, takes all it uses as arguments (none that
 quietly needs a local called `changed` in new code), and is in UPPER_CASE.
 
-## Forms only the old compiler needs
+## Forms that only the old compiler needed
 
-`/* fake: why */` (CLAUDE.md) marks what nobody would have written: a variable
-with two uses, an assignment to itself, a `volatile`, a `goto` in place of a
-loop. The mark says what it's for ("keeps the count in edi"), so that it can go
-once the match isn't needed or a natural form is found. `__forceinline` and the
-order of declarations aren't marked. A comment that explains assembly rather than
-the game ("the original pushes it first") belongs into such a mark or into the
-row of hooks.tsv, not into the running text.
+`src/` was written so that Visual C++ 6 made the original's bytes of it, which is no
+longer asked for. `/* fake: why */` marks what nobody would have written: a variable with
+two uses, an assignment to itself, a `volatile`, a `goto` in place of a loop. Such a form
+may go when its function is touched, with the check above. So may a `__forceinline` that
+only stood for the compiler's budget. Comments that explain the old assembly go with them.
 
 ## Comments
 

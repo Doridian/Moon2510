@@ -5,7 +5,7 @@
 # it builds, here between vehicles and from one to a building, and the flashes
 # of an electrical cannon's shots, short and long, as they go through their
 # pictures; then from nearer.
-# hook/scene.h: 0xfff7 the camera, 0xfff5 a setting, 0xffee a beam between two
+# port/harness/play/scene.h: 0xfff7 the camera, 0xfff5 a setting, 0xffee a beam between two
 # units by its entry, 0xffed a shot by its entry.
 # Columns: tick	type	params (0x14 bytes, hex)	target	units
 6200	0xfff7	2300d6000e001400030000000000000000000000	-	

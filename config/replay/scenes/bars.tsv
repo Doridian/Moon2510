@@ -4,7 +4,7 @@
 # The bars over the units (tools/frames.py --scene bars): the Lunar
 # Corporation's vehicles chosen, damaged, with shields and ranks, then four of
 # them a platoon; then buildings hit lately and chosen, from nearer.
-# hook/scene.h: 0xfff7 the camera, 0xfff5 a setting, 0xfff2 which bars there
+# port/harness/play/scene.h: 0xfff7 the camera, 0xfff5 a setting, 0xfff2 which bars there
 # are, 0xfff1 the units chosen, 0xfff0 a platoon of them, 0xffef a value set.
 # Columns: tick	type	params (0x14 bytes, hex)	target	units
 6200	0xfff7	2300d6000e000000140000000300000000000000	-	

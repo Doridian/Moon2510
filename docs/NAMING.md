@@ -16,15 +16,14 @@ files because the guard takes none over 512 KB: `names.tsv` (classes, globals),
 
 **The address name stays the key.** The tables in `config/`, the tools'
 output and old notes go by it, before and after a renaming, so a better name
-later changes `src/` and one line here. `tools/hook.py` puts the address
-names back into every object it compiles; `game.named()` and every tool's
-command line take either name (`make equivcheck FN=Player::part_in`).
+later changes `src/` and one line here. `game.named()` and every tool's
+command line take either name (`tools/exe.py Player::part_in`).
 
 | | |
 | --- | --- |
 | `tools/names.py find X` | what's named so: a name, `0x46f700`, `FUN_0046f700` |
 | `tools/names.py take FILE` | lines `present name`, `new name`, `what it rests on`, with tabs between, into the table; it says which it refused and why |
-| `tools/names.py apply` | the table's names into `src/`, `hook/`, `port/` and `docs/` |
+| `tools/names.py apply` | the table's names into `src/`, `port/` and `docs/` |
 | `tools/names.py apply --renames FILE` | the same, and better names for what has one, lines as for `take` |
 | `tools/names.py rename OLD NEW WHY` | a better name for one that has one, in the table and in the code |
 | `tools/names.py proof OLD NEW` | whether two directories of objects are the same but for the names |
@@ -36,8 +35,8 @@ with the address name it would have had.
 `apply` knows by clang whose `field_4` each one is, and reads the code again
 afterwards: every name has to stand for what it did, or nothing is changed.
 Where a parameter or a local has the same name it writes `this->`, also for
-what stands after a `for (int count = ...)`: VC6's `count` lives on to the
-block's end, clang's doesn't. The proof found that; run it every time.
+what stands after a `for (int count = ...)`: the original compiler's `count` lived
+on to the block's end, clang's doesn't. The proof found that; run it every time.
 
 The port is linked and plays a game after a renaming too (`tools/port.py link`,
 docs/PORT.md): compiling it doesn't show a tool that still goes by a name. The

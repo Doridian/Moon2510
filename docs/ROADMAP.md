@@ -8,21 +8,15 @@ DirectPlay.
 
 The decompilation is how we get there. This is a PC game: a 3.5 MB
 MSVC 6 C++ executable that runs under Wine and on Windows today. So the
-method is the one PC decompilations use (LEGO Island's isledecomp and
-isle-portable, re3/reVC, OpenRCT2):
+method was the one PC decompilations use (LEGO Island's isledecomp and
+isle-portable, re3/reVC, OpenRCT2): each function compiled by the original's compiler,
+compared with its code, and played inside the original program. That part is done and has
+left the repository (December 2026, tag `vc6-last`). What's left is the port:
 
-- **The arbiter is per function.** Each function we write is compiled by
-  the original compiler (VC6) and compared with the original's code
-  (reccmp's accuracy, or our own comparer). Matching code is the target.
-  An equivalent function that doesn't match is allowed, marked, and
-  counted, so we can move on.
-- **The game stays playable at every step.** Our functions are built into
-  a DLL that the original executable loads, and they replace the
-  original's functions at their entry points (hooks). Every function
-  replaced gets played, under Wine on Linux and on Windows.
-- **Then the port.** Once the game's own code is all ours, the same C++
-  is built a second way: 64-bit, with a modern compiler, on a platform
-  layer (SDL3) in place of DirectX, Glide, the registry and Win32.
+- **The original's recorded games are the arbiter.** The port plays them tick for tick
+  (docs/REPLAY.md). Nothing in the simulation changes without that being meant and said.
+- **The same C++, 64 bits**, with a modern compiler, on a platform layer (SDL3) in place
+  of DirectX, Glide, the registry and Win32.
 
 The game is Steam's 2.1.0.1 (docs/LAYOUT.md), the last and most updated of the
 trilogy. The Moon Project comes after (phase 8).
@@ -42,20 +36,9 @@ trilogy. The Moon Project comes after (phase 8).
 
 ## Phase 1: the toolchain and the map of the executable (done)
 
-- [x] **The compiler** (docs/DECOMPILING.md): VC6 12.00.8168 from the
-      player's own Visual C++ 6 disc (`tools/get_vc6.sh`, into `$VC6_DIR`
-      outside the repository), run under Wine (`tools/vc6.sh`). The flags
-      come from zlib, which the game built with its own settings: `/O2
-      /Ob2 /Oy- /Gz`. `make zlib-check` fetches zlib 1.1.3 and compares
-      its 39 functions, which are named in `config/symbols.tsv`.
-- Not needed: **12.00.9044**, the exact build (no longer distributed). Exact
-  matches aren't the goal: where 9044 lays a function out differently, an
-  equivalent function is enough (marked as such; docs/DECOMPILING.md, "How
-  near ours comes").
-- [x] **The game's own flags** (docs/DECOMPILING.md): `/O2 /Oy-` with the
-      default `__cdecl`, no `/GX` (no C++ exceptions; 32 SEH frames). Two
-      small game functions written in C++ match byte for byte with them.
-      All 39 of zlib's functions are named: 25 byte for byte, 14 equivalents.
+- [x] **The compiler and its flags**: Visual C++ 6, `/O2 /Oy-` with the default
+      `__cdecl`, no `/GX` (no C++ exceptions; 32 SEH frames). It was shown with
+      zlib 1.1.3, whose 39 functions the game has too (docs/ANALYSIS.md, "Reading a function").
 - [x] **The analysis project** (docs/ANALYSIS.md): `make analyze` imports
       the executable into Ghidra headless (`ghidra-lostsouls/`, ignored), makes
       functions at every pointer into `.text`, drops Function ID's false
@@ -64,17 +47,15 @@ trilogy. The Moon Project comes after (phase 8).
       its JDK, and opens the project from Python (pyghidra).
 - [x] **The libraries set aside** (docs/LAYOUT.md, ".text"):
       `config/regions.tsv` cuts `.text` into game (8411 functions), zlib
-      1.1.3 (39, built with the game's compiler, so matchable), the
+      1.1.3 (39), the
       hand-written MMX asm (134), import thunks (12) and the CRT (311, 38
       named by Function ID). `make regions-check` proves that no library
       calls the game.
 - [x] **Names, shared**: `config/symbols.tsv`, one line per address with
       its evidence, checked in CI (`make symbols-check`); `make
       export-names` brings names given in the Ghidra GUI back into it.
-- [x] **The comparer**: `tools/fcompare.py` (`make compare`), our COFF
-      objects against the original, addresses compared by what they name.
-      Tested with clang's i686 MSVC target. reccmp (isledecomp) can
-      replace it if it gets too limited.
+- [x] **The comparer**: our objects against the original, addresses compared by what
+      they name. It went with the old build; `config/functions.tsv` has what it found.
 - [x] **Ready for contributors**: docs/CONTRIBUTING.md (setup, the open
       tasks, pull requests), CI on every pull request.
 - [x] **The map's first pass**, all of it reproducible from the project:
@@ -116,10 +97,10 @@ What everything else stands on, in an order that lets us see and test it:
             `wd.py overrides`).
       - [x] The stream classes decompiled, with the opener (0x70d460)
             and the close that adds a written file to the index (0x70d6e0):
-            docs/HOOK.md, "The streams".
+            docs/GAME.md, "The streams".
       - [x] The index (0x70e3d0), its search, its lookup (0x70f120)
             and the archive reader (0x70ff60, which builds it):
-            docs/HOOK.md, "The index".
+            docs/GAME.md, "The index".
 - [ ] **The formats**: textures (`.tex`), meshes (`.msh`), terrains and
       levels, parameters (the units' and research's tables), language
       tables, sounds, each from the code that reads it. Viewers and
@@ -177,42 +158,19 @@ What everything else stands on, in an order that lets us see and test it:
             translation run beside the original's code and compared
             (`make eco-c-test`; docs/SCRIPTS.md, "Translated to C"). The
             runtime they call, the natives by index, is the port's.
-- [x] **The original, running**: under Wine on a hidden display, driven
-      by keys and the mouse, with screenshots (`tools/run.py`,
-      docs/RUNNING.md). The registry values come from the code that reads
-      them.
-- [x] **The hook DLL**: a loader that starts `LostSouls.exe` with our
-      DLL, which patches each replaced function's entry with a jump to
-      ours. A function is enabled by a line in a table, so a regression
-      can be bisected function by function. `make hook`,
-      `config/hooks.tsv`, `tools/run.py start --hook` (docs/HOOK.md); the
-      first two functions match and play.
-- [x] **A replay harness**: the game run headless(ish) under Wine with
-      scripted input and a fixed seed, its simulation state hashed every
-      tick. The same run with and without our functions has to give the
-      same hashes. This is the regression test for the rest of the
-      project. A probe on the world tick writes a trace of the
-      tick counters, the random generators' states, the players' money
-      and each object in the level's grid (position, heading, hit points
-      and the Get natives' other values, its commands), and
-      `make replay-check` plays a skirmish that fights, builds, produces
-      and researches, with orders by tick (targets too) to units and
-      players, a campaign's base, its tutorial and a mission chosen in
-      the base, with our functions and without, and compares them,
-      naming the first object and field that differ (docs/HOOK.md,
-      "Probes"); every level's objects and the players' research, its
-      queue, production and diplomacy are in the hash.
+- [x] **The original, running** under Wine on a hidden display, a **hook DLL** that put
+      our functions in the place of its own, and a **replay harness** that traced both
+      and compared them. The DLL has left; the harness plays the port, against the
+      traces the original left (docs/REPLAY.md).
 
-## Phase 3: decompilation
+## Phase 3: decompilation (done)
 
-All of the game's own code as C++, in `src/`, one source file at a time,
-leaves first. Each file is compiled by VC6, compared, and its functions
-switched on in the hook DLL and played.
+All of the game's own code as C++, in `src/`.
 
 Rules for the C++ from the start, so it ports (CLAUDE.md, "Rules"):
 
-- **No addresses** in the C++. The original's globals are `extern`s
-  bound by the hook DLL's symbol table, not casts of numbers.
+- **No addresses** in the C++. The original's globals are `extern`s,
+  not casts of numbers.
 - **Everything typed.** Classes with their real fields, vtables as
   virtual functions, no `*(int *)(this + 0x1C)`. Each type defined once.
 - **Sizes and layout are explicit where the disk depends on them.** Save
@@ -222,7 +180,6 @@ Rules for the C++ from the start, so it ports (CLAUDE.md, "Rules"):
   64-bit port possible.
 - **Names from evidence**: debug strings, script function names, the
   classes' own strings. Everything else is `FUN_`/`DAT_` by address.
-- **Port-only code is `#ifdef PORT`**, and the VC6 build keeps matching.
 - **The multiplayer code is not decompiled** beyond what's needed to cut
   it off cleanly (see below).
 
@@ -246,7 +203,7 @@ the plan and the decisions.
       and for whoever has no Vulkan. Any resolution, widescreen (an
       RTS camera mostly just shows more), and the UI scaled.
       Checked against the original's own frames, their GL calls and
-      pictures (`tools/frames.py`, docs/HOOK.md, "Frames").
+      pictures (`tools/frames.py`, docs/REPLAY.md, "Frames").
 - [ ] **Sound and music**: SDL3 audio with our own mixer for what
       DirectSound did. The MP2 music through minimp3 (Layer II included)
       in place of ACM.

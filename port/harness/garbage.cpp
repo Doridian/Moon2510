@@ -20,8 +20,8 @@
 #include "../../src/params.h"
 #include "../../src/research.h"
 #include "../../src/state.h"
-#include "../../hook/trace.h"
-#include "../../hook/world.h"
+#include "play/trace.h"
+#include "play/world.h"
 
 extern "C" DWORD g_turn_flags;
 extern "C" unsigned g_world_tick;
