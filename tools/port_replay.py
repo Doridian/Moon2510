@@ -29,6 +29,13 @@
                     --frames: the frames of these ticks into DIR, TICK.gl and
                     TICK.bmp, pinned and with the camera as tools/frames.py
                     has them, whose diff compares them
+                    --by-mouse: every game's menus gone through with the mouse and
+                    the keys, and played at the pace that it has then. Else the
+                    program does that by itself (port/harness/start.cpp), by the same
+                    pages, but in BY_MOUSE's games; and where nothing but the traces
+                    is asked for, its clock runs CLOCK times as fast, and a game
+                    without input draws a picture a second. --from-inside: BY_MOUSE's
+                    games, too
                     --renderer: what draws (docs/PORT.md, "Vulkan"). Vulkan is
                     always checked by its validation layers, and what they say
                     fails the game. --card: on the graphics card, OpenGL too,
@@ -158,9 +165,11 @@ class Native:
             # what that needs, which the validation layers would hold against us)
             e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"}
         if start := given.get("--start"):
-            e |= {"MOON_START": start, "MOON_CLOCK": CLOCK}
-            if DRAWN and "--input" not in given and not (self.frames or self.pictures or self.shot):
-                e |= {"MOON_DRAWN": DRAWN, "MOON_BETWEEN": "0"}      # and no pictures between two frames
+            e["MOON_START"] = start
+            if self.only_plays():
+                e["MOON_CLOCK"] = CLOCK
+                if "--input" not in given:
+                    e |= {"MOON_DRAWN": DRAWN, "MOON_BETWEEN": "0"}      # and no pictures between two frames
         if orders := given.get("--orders"):
             shutil.copyfile(orders, user / "orders.bin")
             e["E2150_ORDERS_IN"] = "U:\\orders.bin"
@@ -201,6 +210,12 @@ class Native:
             self.program = subprocess.Popen(command, env=e, stdout=log, stderr=log, start_new_session=True)
         if self.card:
             self.display = self.display_made()
+
+    def only_plays(self) -> bool:
+        """Whether nobody asks for what's drawn: the ticks can go as fast as they
+        like then. A build of its own (--program) may be there to find faults in the drawing."""
+        return not (self.frames or self.pictures or self.shot or self.card or self.options
+                    or self.renderer != "opengl" or self.path != PROGRAM.resolve())
 
     def start_screen(self) -> None:
         r, w = os.pipe()
@@ -391,6 +406,17 @@ def original_speed(game: str, original: Path, asked: int | None) -> int | None:
     return speed
 
 
+def all_there_is(game: str, original: Path) -> int:
+    """The ticks to play for: all that the original's trace has, and as far as its
+    windows were written down, so that how much is compared isn't the clock's to say."""
+    log = original / f"{game}.original.input.log"
+    if replay.plays_input(game) and log.exists():
+        replay.SHOWN_TO[game] = replay.shown(log)[-1].frame
+    theirs = original / f"{game}.original.trace"
+    count = sum(map(len, trace.games(trace.load(theirs)))) if theirs.exists() else 0
+    return max(count, replay.LONGER.get(game, replay.TICKS))
+
+
 def played(x: list[trace.Tick], y: list[trace.Tick]) -> str:
     """How far two games whose hash alone differs have the same objects, players and random numbers."""
     for n, (a, b) in enumerate(zip(x, y), 1):
@@ -544,7 +570,7 @@ def main() -> int:
         return play_recording(native, args.recording.resolve(), args.ticks)
     bad = 0
     for name in args.game.split(","):
-        ticks = args.ticks or replay.LONGER.get(name, replay.TICKS)
+        ticks = args.ticks or all_there_is(name, args.original)
         speed = original_speed(name, args.original, args.speed)
         if speed is None:
             bad += 1

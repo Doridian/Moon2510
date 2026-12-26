@@ -147,6 +147,7 @@ SPEED = [1]
 CHECK_SPEED = 4
 # the games whose menus the program goes through by itself (port/harness/start.cpp), and
 # how often they're looked at then, in seconds
+SHOWN_TO: dict[str, int] = {}   # tools/port_replay.py's: up to which frame a game's windows are to be compared
 START_ITSELF: list[str] = []
 LOOK = 0.1
 # more of run.py start's arguments (tools/frames.py's)
@@ -633,16 +634,24 @@ def input_log() -> Path:
     return scratch("input.log")
 
 
+def last_frame(game: str) -> int:
+    """Up to which frame a game's windows are written down: its input's last after the
+    game's end, and the last that they're to be compared for."""
+    of_input = inputs.read_tsv(ORDERS / f"{game}.input.tsv")[-1].frame if game in AFTER else 0
+    return max(of_input, SHOWN_TO.get(game, 0))
+
+
 def play_on(game: str) -> None:
-    """The game is over: the rest of its input, played to its last frame."""
-    last = inputs.read_tsv(ORDERS / f"{game}.input.tsv")[-1].frame
+    """The ticks are all there: on to the last frame that's asked for."""
+    last = last_frame(game)
     deadline = time.monotonic() + 600
     while not (log := shown(input_log())) or log[-1].frame < last:
         if time.monotonic() > deadline:
             brightness(scratch("shot.png"))
             raise ReplayError(f"{game}: frame {log[-1].frame if log else 0} of {last} after its end"
                               f" ({scratch('shot.png')})")
-        time.sleep(1)
+        records(scratch("none"))        # (whether it still runs)
+        time.sleep(LOOK if game in START_ITSELF else 1)
 
 
 def compare_shown(game: str, ours: Path, original: Path) -> int:
@@ -690,6 +699,23 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
         play_now(game, path, ticks, hooks_off, orders, record, calls, save)
 
 
+def through_the_menus(game: str, shot: Path) -> float:
+    """With the mouse and the keys; when the menu was there."""
+    for _ in range(90):                 # the screen stops being black
+        if brightness(shot) > 0:
+            break
+        time.sleep(2)
+    else:
+        raise ReplayError(f"no menu after three minutes ({shot})")
+    there = time.monotonic()
+    time.sleep(MENU_SETTLE)
+    if game in SKIRMISHES:
+        skirmish_menus()
+    else:
+        campaign_menus(CAMPAIGN_KEYS.get(game, "l"), TUTORIAL if game in TUTORIALS else START_NEW)
+    return there
+
+
 def play_now(game: str, path: Path, ticks: int, hooks_off: str | None, orders: list[Order] | None,
              record: Path | None, calls: Path | None, save: Path | None) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
@@ -722,23 +748,8 @@ def play_now(game: str, path: Path, ticks: int, hooks_off: str | None, orders: l
     run(*start)
     try:
         check_hook_log(hooks_off)
-        # the main menu: the screen stops being black
-        for _ in range(0 if itself else 90):
-            if brightness(shot) > 0:
-                break
-            time.sleep(2)
-        else:
-            if not itself:
-                raise ReplayError(f"no menu after three minutes ({shot})")
-        times.append(time.monotonic())
         if not itself:
-            time.sleep(MENU_SETTLE)
-        if itself:
-            pass
-        elif game in SKIRMISHES:
-            skirmish_menus()
-        else:
-            campaign_menus(CAMPAIGN_KEYS.get(game, "l"), TUTORIAL if game in TUTORIALS else START_NEW)
+            times.append(through_the_menus(game, shot))
         deadline = time.monotonic() + 180
         while records(path) < 1:            # the map is up
             if time.monotonic() > deadline:
@@ -746,7 +757,7 @@ def play_now(game: str, path: Path, ticks: int, hooks_off: str | None, orders: l
                 # a click missed: the menus are still up
                 raise SetupError(f"no game after three minutes ({shot}, {scratch('setup.png')})")
             time.sleep(LOOK if itself else 1)
-        times.append(time.monotonic())
+        times += [time.monotonic()] * (3 - len(times))
         got = first_setup(path)
         if got != SETUP[game]:
             raise SetupError(f"set up {got}, not {SETUP[game]} ({scratch('setup.png')})")
@@ -776,7 +787,7 @@ def play_now(game: str, path: Path, ticks: int, hooks_off: str | None, orders: l
                 raise ReplayError(f"{n} of {ticks} ticks traced ({shot}, {scratch('setup.png')})")
             time.sleep(LOOK if itself else 2)
         check_saves(orders or [])
-        if game in AFTER:
+        if last_frame(game):
             play_on(game)
     finally:
         run("stop")
