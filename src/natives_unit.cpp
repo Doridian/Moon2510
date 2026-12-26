@@ -667,7 +667,7 @@ extern "C" int __stdcall native_weapon_waits_for_ammunition(MapObject *unit, int
 extern "C" int __stdcall FUN_004b7800(MapObject *unit, int weapon)
 {
     if (unit)
-        return unit->FUN_00478fe0_s130(weapon);
+        return unit->FUN_00478fe0_s138(weapon);
     return 0;
 }
 
@@ -1527,7 +1527,7 @@ extern "C" void __stdcall ChangePlayer(CActive *unit, PlayerPart *player)
     ReportScriptError_X(g_change_player_name, unit, SHOWN_ADDRESS(player));
 }
 
-// Slot 76 with its argument and what slot 39 returns
+// What find_target finds of these kinds, as far as the unit sees
 extern "C" CountedObject *__stdcall native_find_target(MapObject *unit, int kinds)
 {
     if (unit)
@@ -1535,7 +1535,7 @@ extern "C" CountedObject *__stdcall native_find_target(MapObject *unit, int kind
     return 0;
 }
 
-// A unit's position words: from slot 330 when MapObject::is_teleport or
+// A unit's position words: from place_and_facing when MapObject::is_teleport or
 // MapObject::is_tunnel_entrance says so, else its own (MapObject::copy_position). The
 // three natives (registered without the script's object) each return one part.
 #define POSITION_NATIVE(name, part)                                         \
@@ -1730,7 +1730,7 @@ extern "C" void __stdcall native_send_to_places(UnitList *unit, int x, int y, in
         unit->send_to_places(x, y, layer);
 }
 
-// Slot 68 with three arguments and what slot 39 gives
+// find_units_around_it with these, as far as the unit sees
 extern "C" void __stdcall native_find_units_around_it(MapObject *unit, int kinds, int players, int layers)
 {
     if (unit)
@@ -1745,7 +1745,7 @@ extern "C" int __stdcall native_add_work_line(MapObject *unit, int x, int y, int
     return 0;
 }
 
-// Slot 74 of what slot 39 gives
+// The nearest enemy, as far as the unit sees
 extern "C" CActive *__stdcall native_find_nearest_enemy(MapObject *unit)
 {
     if (unit)
@@ -1797,7 +1797,7 @@ extern "C" void __stdcall native_list_set_weapon_seeks_targets(UnitList *unit, i
     }
 }
 
-// Slot 67 of a unit in the list, with what slot 39 of the first gives
+// find_unit_in_sight of a unit in the list, as far as the first one sees
 extern "C" CActive *__stdcall native_find_unit_in_sight_of(UnitList *unit, int index, int kinds, int players,
                                                            int measure, int layers)
 {
@@ -1898,7 +1898,7 @@ extern "C" void __stdcall native_let_go_of_unit(UnitList *unit, CountedObject *o
         unit->let_go_of_unit(object, 0, 0, 0);
 }
 
-// Whether slot 78 of any unit in the list says so (a unit of the kind
+// Whether any unit in the list waits (IsWaiting) (a unit of the kind
 // 0x20101 only)
 extern "C" int __stdcall native_is_any_unit_waiting(UnitList *unit)
 {
@@ -1967,8 +1967,8 @@ extern "C" CountedObject *__stdcall native_list_last_shooter(UnitList *unit, int
 }
 
 // A unit of the kind 0xc00101 and of the same player handed to the game
-// with the unit with a list (GameInterface::unit_list_changed), if the unit takes it (slot 344),
-// the holder says slot 295, and the game shows that player
+// with the unit with a list (GameInterface::unit_list_changed), if the unit takes it (set_leader),
+// the list is selected, and the game shows that player
 extern "C" void __stdcall native_take_unit(UnitList *unit, CountedObject *object)
 {
     if (unit && object && IS_A(object, OBJECT_VEHICLE)) {
@@ -2112,7 +2112,7 @@ extern "C" int __stdcall native_list_player_number(UnitList *unit)
     return 0;
 }
 
-// Slot 75 of the unit, with slot 39's answer
+// The nearest enemy of these kinds, as far as the unit sees
 extern "C" CActive *__stdcall native_find_nearest_enemy_of_kinds(MapObject *unit, int kinds)
 {
     if (unit)
@@ -2172,8 +2172,8 @@ extern "C" void __stdcall native_all_fire_at_object(UnitList *unit, CountedObjec
             unit->units.elements[i].listed_unit->fire_weapon_at_object(-1, object, -1);
 }
 
-// Slots 74, 75 and 68 of a unit in the list, given slot 39 of the list's
-// first unit; 0 (or nothing) if there's none at the index
+// The same three (find_nearest_enemy, find_nearest_enemy_of_kinds, find_units_around_it)
+// of a unit in the list, as far as the list's first unit sees; 0 (or nothing) if there's none at the index
 extern "C" CActive *__stdcall native_find_nearest_enemy_of(UnitList *unit, int index)
 {
     if (unit && index < unit->units.count && index >= 0)
@@ -2261,7 +2261,7 @@ extern "C" void __stdcall SwapListUnits(UnitList *unit, int one, int other)
     }
 }
 
-// --- Lost Souls' own --------------------------------------------------------
+// --- the later ones ---------------------------------------------------------
 
 extern "C" int __stdcall native_is_on_ground(MapObject *unit)
 {
@@ -2285,7 +2285,7 @@ extern "C" int __stdcall native_can_weapon_hit_ground(MapObject *unit, int weapo
     return 0;
 }
 
-// Slot 70, as slot 69 with a position: the middle of a tile. The last is in
+// find_units_around: as find_units_around_it with a position, the middle of a tile. The last is in
 // quarters, rounded up.
 extern "C" void __stdcall native_find_units_around(MapObject *unit, int kinds, int players,
                                                    int layers, int x, int y, int layer,
@@ -2299,12 +2299,12 @@ extern "C" void __stdcall native_find_units_around(MapObject *unit, int kinds, i
     }
 }
 
-// The tile found by the last call of the two below, which slots 155 to 157 give
+// The tile found by the last call of the two below, which found_object_x and the two after it give
 extern "C" int g_found_object_x;        // x
 extern "C" int g_found_object_y;        // y
 extern "C" int g_found_object_layer;    // the layer
 
-// The tile of the object slot 80 finds within some quarters of a tile: 1. With
+// The tile of the object find_nearest_artefact finds within some quarters of a tile: 1. With
 // none, the unit's own tile, and 0.
 extern "C" int __stdcall native_find_nearest_artefact(MapObject *unit, int kinds, int quarters)
 {
@@ -2323,7 +2323,7 @@ extern "C" int __stdcall native_find_nearest_artefact(MapObject *unit, int kinds
     return 0;
 }
 
-// The same, as far as it sees (slot 40)
+// The same, as far as it sees (sight_range)
 extern "C" int __stdcall native_find_artefact_in_sight(MapObject *unit, int kinds)
 {
     if (unit)
@@ -2366,7 +2366,7 @@ extern "C" int __stdcall native_list_weapon_waits_for_ammunition(UnitList *unit,
 extern "C" int __stdcall FUN_004c69c0(UnitList *unit, int index, int weapon)
 {
     if (unit && index < unit->units.count && index >= 0)
-        return unit->units.elements[index].listed_unit->FUN_00478fe0_s130(weapon);
+        return unit->units.elements[index].listed_unit->FUN_00478fe0_s138(weapon);
     return 0;
 }
 
@@ -2425,7 +2425,7 @@ extern "C" const WCHAR *__stdcall native_script_name(MapObject *unit)
     return 0;
 }
 
-// Slots 304 to 320, the kind of object only Lost Souls has
+// Slots 304 to 320, the building transporters'
 
 extern "C" void __stdcall native_take_unit_at(MapObject *unit, int x, int y, int layer)
 {

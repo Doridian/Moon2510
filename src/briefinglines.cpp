@@ -1,5 +1,5 @@
-// The briefings' and the goals' texts cut into lines as wide as their window,
-// as Lost Souls does it: each line filled up with spaces between its words,
+// The briefings' and the goals' texts cut into lines as wide as their window:
+// each line filled up with spaces between its words,
 // and what's in <> not counted (it's a mark, drawn as a picture or a colour).
 #include <windows.h>
 #include "dialog.h"

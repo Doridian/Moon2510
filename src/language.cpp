@@ -1,6 +1,6 @@
 // The texts by key (docs/FORMATS.md, "The language table"): the files that
 // hold them read into one map at the start, in the order of their names, a
-// key without a text given itself. Lost Souls' texts are UTF-16; the files
+// key without a text given itself. The texts are UTF-16; the files
 // hold them so too, from version 2 on.
 #include <stdlib.h>
 #include <windows.h>

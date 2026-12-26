@@ -2669,7 +2669,7 @@ void Shot::end_soon()
     }
 }
 
-// --- only in Lost Souls ---------------------------------------------------------
+// --- the rest -------------------------------------------------------------------
 
 // Done with a target: its unit told, and it turns back
 static __forceinline void done_with(Weapon *weapon, int how)

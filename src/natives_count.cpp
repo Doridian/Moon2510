@@ -101,7 +101,7 @@ extern "C" int __stdcall GetNumberOfUnits_542(PlayerPart *player)
 }
 
 // Every unit (kind bits 0xc00101) or building (0x10101) of the player's,
-// within its level, given to the other player (slot 360, ChangePlayer's),
+// within its level, given to the other player (CActive::ChangePlayer),
 // in the same walk as GetNumberOfUnits_542's
 #define GIVE_ALL_NATIVE(name, string, kind)                                             \
     extern "C" const char string[];                                                     \

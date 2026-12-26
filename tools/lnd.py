@@ -231,7 +231,7 @@ def parse_dat(data: bytes, value: int | None = None, what: str = "tile set") -> 
 
 
 def is_tile_set(path: bytes) -> bool:
-    """Lost Souls' Terrains.dat isn't one: a list of names in text, which its
+    """Terrains.dat isn't one: a list of names in text, which the
     executable never names."""
     p = path.lower()
     return p.startswith(b"terrains\\") and p.endswith(b".dat") and p != b"terrains\\terrains.dat"

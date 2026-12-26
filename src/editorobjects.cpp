@@ -350,7 +350,7 @@ void MapEditor::show_points()
                      race);
 }
 
-// The tiles in +0x1128 marked before a view changes, where tunnels are and
+// The tiles in marked_tiles marked before a view changes, where tunnels are and
 // it shows the surface; else their marks taken away
 void MapEditor::view_changes()
 {

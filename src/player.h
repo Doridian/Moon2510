@@ -550,7 +550,7 @@ public:
     ObjectArray **get_sources();
     void add_power_source(Building *building);      // added to the sources
     void remove_power_source(Building *building);   // and removed
-    void put_groups_from_save();        // slot 291 of each unit with a list
+    void put_groups_from_save();        // put_from_save of each unit with a list
     int has_ally_with_ai();             // whether an ally's part here has the AI's bit 0
     void receive_money(int amount, int reason);  // money in, summed by reason
     void take_money(int amount);        // money out, not summed
@@ -717,7 +717,7 @@ public:
                                         // to them
     ObjectArray *copulas;               // more objects (PlayerPart::add_copula)
     UnitListArray *unit_lists;          // the units with lists (add_group), sorted by their
-                                        // +0x158
+                                        // list_number
     int field_3c;                       // 0 at first
     VehicleArray *vehicles;             // the vehicles (add_vehicle)
     SortedValues *sorted_values;        // sorted words by a parameter group, linked

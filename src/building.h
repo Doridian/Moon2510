@@ -883,7 +883,7 @@ public:
     // (src/buildingloads.cpp)
     BYTE find_lacking_ammunition(ObjectWithOrders *waiting, int room, int money, SupplyRequest *what,
                                  int *weight, int *cost);
-    // Only in Lost Souls (src/buildinglater.cpp)
+    // src/buildinglater.cpp
     int own_let_vehicle_in(ScriptedUnit *vehicle);  // 366: whether a vehicle can come in
     int step_through(CActive *vehicle, int from_x, int from_y);  // its next step, or what to do
     int own_recycle_percent();          // its recycle percent

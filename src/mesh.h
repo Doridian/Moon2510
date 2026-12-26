@@ -292,7 +292,7 @@ public:
     BYTE unknown_1bc[4];
     TurnedCellFlags turned_cell_flags[4];  // the cells' flags turned likewise, four bits a cell, the
                                         // first cell's on top; 0xf outside the footprint
-    MeshSlot mesh_slots[49];            // the slots, 1 to 49 (the game's +0x1d8 + 8n)
+    MeshSlot mesh_slots[49];            // the slots, 1 to 49
     WORD top_extent[4];                 // the top level's extent, in 1/256 (GeometryMesh::find_top_extent)
 };
 

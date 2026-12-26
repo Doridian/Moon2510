@@ -1597,7 +1597,7 @@ int Vehicle::own_write(Stream *stream)
     return 1;
 }
 
-// --- only in Lost Souls ----------------------------------------------------------
+// --- the rest --------------------------------------------------------------------
 
 // Where native_find_nearest_artefact found what it looked for (src/natives_unit.cpp)
 extern "C" int g_found_object_x;        // x

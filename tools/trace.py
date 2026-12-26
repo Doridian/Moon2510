@@ -62,9 +62,9 @@ class Object(NamedTuple):
     x: int              # +0x28, in 256ths of a tile
     y: int
     z: int              # the top 3 bits the layer
-    field_2e: int
-    field_2f: int
-    field_30: int
+    heading: int
+    tilt: int
+    roll: int
     unit: int           # 1: a unit or a building; the fields below are theirs
     hp: int
     shield: int
@@ -250,7 +250,7 @@ def cmd_show(args: argparse.Namespace) -> int:
                   f" at {p.current} ({p.research:08x})")
         for o in t.objects:
             print(f"  {o.key()}: at {o.x:#06x},{o.y:#06x},{o.z:#06x}"
-                  f" {o.field_2e:02x}{o.field_2f:02x}{o.field_30:02x} hp {o.hp}"
+                  f" {o.heading:02x}{o.tilt:02x}{o.roll:02x} hp {o.hp}"
                   + (f" shield {o.shield} temperature {o.temperature} electronics"
                      f" {o.electronics} ammo {o.ammo} command {o.command:#x}"
                      f" ({o.commands} in turn, at {o.command_at}, bits {o.command_bits:#x})"

@@ -28,7 +28,7 @@ extern "C" void __stdcall FUN_006ccd70(int)
 
 // Their argument handed to print_console as text, which formats its arguments
 // into 256 bytes and walks the characters (other natives call it too): a
-// string with "%s" (00774050), an integer with "%d" (Lost Souls' 0075eacc)
+// string with "%s" (00774050), an integer with "%d" (0075eacc)
 extern "C" void __cdecl print_console(const char *format, ...);
 extern "C" const char g_string_format[];
 extern "C" const char DAT_0075eacc[];

@@ -4,8 +4,7 @@ Our decompiled functions run inside the original game: the hook DLL
 points each one's original at ours, so the game keeps working while
 it's replaced function by function (docs/ROADMAP.md, phases 2 and 3).
 
-Slots' numbers and fields' offsets below are still the first game's, but in
-"The table's rows" and "The games played".
+Slots' numbers count from 0, and a field's offset is given as `+0x24`.
 
 ```
 make hook                       # build/lostsouls/hook/e2150hook.dll and e2150load.exe (VC6 under Wine)
@@ -205,15 +204,15 @@ game's classes (`src/player.h`):
   (`name_characters`: +0x18's text, from +0xc) and `SetName` sets it
   (`set_name`) to the string table's copy of the script's text
   (0x7054b0, which adds a text it doesn't hold yet).
-- `PlayerPart` is a player's part in one level (0x288 bytes), the
+- `PlayerPart` is a player's part in one level (0x2cc bytes), the
   object the player natives get. `set_player` gives it its player (+8)
   and the player's number (+0x1c, `GetNumber`'s); `AddMoney`'s method
   (0x4c9920) sits among its constructor and vtable slots.
   `set_level` gives it its level (+0xc) and that level's index
   (+0x10).
-- `Level` is a level (0x1c0 bytes; 0x46a400 makes one with
+- `Level` is a level (0x1c4 bytes; 0x46a400 makes one with
   `construct` and 0x46a820 puts it in `g_levels`). Its +8 and +0xc
-  are its left and top edges, and from +0x68 the players' 16 starting
+  are its left and top edges, and from +0x6c the players' 16 starting
   points, 8 bytes each (`GetStartingPointX` and `Y`).
 - `PartAi` is what the part's constructor makes at +0x12c (0x2cc
   bytes, `construct`). `ChooseEnemy` sets its +0xec to a player's
@@ -262,7 +261,7 @@ first building (0x4cc4d0). A walk over it lets go of the elements that are
 no longer live as it meets them: `next_live`, and inside it `remove_at`
 (MFC's `RemoveAt` with a count of one: each element released by
 0x4048d0, out of line, then the rest moved down). The buildings are
-`Building` (`src/building.h`, 0x2f0 bytes, deriving from the units'
+`Building` (`src/building.h`, 0x2f4 bytes, deriving from the units'
 `CActive`): their kind at +0xfc, the buildings they carry in an
 array of their own at +0x158.
 
@@ -270,7 +269,7 @@ array of their own at +0x158.
 the cells the player's level covers, skips the ones where the player's
 byte in `g_object_counts_by_cell` (by cell, 16 players) is 0, and walks each
 remaining cell's array (`g_cells`, 64 by 64). It counts the objects
-whose kind (slot 0) has the bits 0xc00101 and whose slot 37
+whose kind (slot 0) has the bits 0xc00101 and whose slot 38
 (`player_part`) gives the player's part; the original tests the kind
 again after the owner. The cells' arrays are `CellArray`, the same
 template as the buildings' with another element type, and their users
@@ -282,7 +281,7 @@ matches. The walks are `src/lists.h`'s.
 template in four forms. Each checks that the object it's given is a unit
 (the counted base's slot 0 gives an object's kind, and a unit's has the
 bits 0x101), makes a command of its type, puts its parameters in, gives it
-to the unit through slot 346 and releases it. The forms:
+to the unit through slot 377 and releases it. The forms:
 - no parameters (`CommandStop`, the `CommandUserNoParam`s);
 - a point, its x, y and z as the command's first three bytes
   (`CommandMove`, the `CommandUserPoint`s);
@@ -293,7 +292,7 @@ to the unit through slot 346 and releases it. The forms:
 
 They're the first code on the units:
 - `src/unit.h` declares the chain from the counted base to
-  `CActive`, the class that adds slot 346, with
+  `CActive`, the class that adds slot 377, with
   `tools/vtable.py`. Only `CActive` and the classes deriving from
   it have that slot.
 - The command's layout is from its constructor (0x457550) and destructor
@@ -324,30 +323,28 @@ binding, by a script kept outside the repository. Five needed a variant:
 - `MoveToObject` also tests its object argument.
 
 Five more of the unit's natives read its own fields: bits of `field_4`,
-and three 16-bit words the constructor (0x478200) clears, at +0x28. The
+and three 16-bit words the constructor (0x478200) clears, at +0x24. The
 words are one object, `Position`, after its constructor, which clears
 them:
 - 0x537a00 copies a unit's into one.
 - Three natives (`GetPositionX_4`, `GetPositionY_3`, `GetPositionZ_2`)
-  get them from slot 330 for some units, otherwise from 0x537a00, and
+  get them from slot 361 for some units, otherwise from 0x537a00, and
   return one part each, as the first three (`GetPositionX_67`, `_Y_52`,
   `_Z_51`) do.
 
-That puts the unit's first fields in `MapObject`, to +0x2e. The constructor's stores go on to +0x40, but where the class's
-own fields end and its derived classes' begin isn't known yet, so the
-building's padding starts after +0x44.
+The position is in `MapObject` (0x3c bytes), the root of all that's on the map.
 
 Nine small natives elsewhere read or set one field or global:
-- `GetMoneySentToOrbit_521`: the player's +0x84.
-- `GetMissionTime` and `ResourcesLeftInMoney`: the mission's level's +0x3c,
-  and its +0x5c scaled by two globals.
+- `GetMoneySentToOrbit_521`: the player's +0x88.
+- `GetMissionTime` and `ResourcesLeftInMoney`: the mission's level's +0x40,
+  and its +0x60 scaled by two globals.
 - Three of the player's: its +0x130, and its AI's +0x140 and +0x1c4.
 - Three registered without the script's object (flag 1): one returns a
   global, two set one.
 
 Four more named ones, each with what it settles:
 - `SetAlly`: the diplomacy command as `SetEnemy`'s, with type 0x11f.
-- `ChangePlayer`: slot 360 of `CActive` takes the new player's
+- `ChangePlayer`: slot 394 of `CActive` takes the new player's
   part (and 1).
 - `IsInWorld`: compares the unit's level's index with its argument.
   `level_index`, the inline loop over the levels, moves to `src/player.h`.
@@ -371,10 +368,10 @@ Four more named ones, each with what it settles:
 - 0x58a8b0: acts only for the player's part that `g_interface` gives
   (0x47ef60), and hands its arguments and its level's index to 0x5745f0.
 - `GetUnitPlayerNumber` and 0x537fc0: a unit's player's number (from the
-  part, 0x537cf0) and whether its +0x74 is set.
+  part, 0x537cf0) and whether it's in a unit with a list (+0x6c).
 - `Distance`: between two points, as 0x538270 counts it: the larger
   difference and half the smaller, each through 0x538250, taken by
-  reference. `DistanceTo` calls a unit's slot 95, the same measure from
+  reference. `DistanceTo` calls a unit's slot 99, the same measure from
   its position (0x537910; a unit with a list's, 0x4c5560, from its first
   unit's).
 - 0x5903d0, 0x590450, 0x590410, 0x590490, 0x590510 and 0x5904d0: each
@@ -385,7 +382,7 @@ Four more named ones, each with what it settles:
   global.
 - `Defeat`: works once per player, through the AI's bit 0 at +0x1c4. For
   the part the game object gives, it clears its mission's +0x78 (the
-  level's +0x1c is its mission, made by 0x5931d0) and shows a text from the
+  level's +0x20 is its mission, made by 0x5931d0) and shows a text from the
   language table (the function pointer `g_look_up_function`). For other players
   it shows a text with the player's name. Each branch has its own string;
   VC6 merges their releases, as in the original.
@@ -415,8 +412,8 @@ Four more named ones, each with what it settles:
 
 Five unnamed ones pass their arguments on: four registered without the
 script's object (0x573830 with the last three or four fixed at -1, 0x46ad10
-and 0x573ee0 behind range checks), and one of the unit's that calls slot 76
-with its argument and slot 39's value.
+and 0x573ee0 behind range checks), and one of the unit's that calls slot 79
+with its argument and slot 40's value.
 
 - The goals are an array class of the game's, `GoalArray`, embedded
   at +0x50: its elements (+4), their count (+8), the room for them (+0xc)
@@ -574,7 +571,7 @@ slots. All 19 match. Three return the first unit's position (its
 `Position`). With an empty list they return the class's own +0x138,
 +0x13c or +0x140, and they read it even when they have no object.
 
-The rest of its natives (slots 68 to 75, 81, 116 to 128 and 135 of a unit
+The rest of its natives (slots 70 to 78, 85, 122 to 136 and 144 of a unit
 in the list, by index or for all of it) followed. Those that take an
 index or -1 for all of them test both inline, and VC6 8168 repeats the
 return where the original jumps into the loop, so they're equivalents.
@@ -639,9 +636,9 @@ readers (0x6e5f60 to 0x6e6130) are still the original's.
 `src/unit.cpp`: the action a unit with a script is asked for
 (`ScriptedUnit`, docs/SCRIPTS.md, "The units' slots"), 12 functions,
 all matching: the four setters (0x5368c0, 0x5368f0, 0x5369a0, 0x5369f0),
-the one that has slot 365 take the action up while the unit is idle
+the one that has slot 400 take the action up while the unit is idle
 (0x536860), the state's and the action's getters and setter, and the
-class's slots 77, 78 and 80 (`Wait`'s, `IsWaiting`'s, and whether no
+class's slots 81, 82 and 84 (`Wait`'s, `IsWaiting`'s, and whether no
 action is asked for). The replays call 0x5368c0, 0x5369a0 and the
 getters; the rest match but no replay reaches them. The +0x110 object
 is a `HeldCounted`, whose assignment (0x5381c0) is still the original's.
@@ -713,7 +710,7 @@ releases its buffer twice when the search list is empty.
 
 ### The research queue
 
-`src/research.cpp`: a player's research queue (`Player` +0x114,
+`src/research.cpp`: a player's research queue (`Player` +0x12c,
 the shape of MFC's `CArray`, its entries `ResearchQueueEntry`), and its
 research of a tick: 14 functions, 12 matching and two equivalent. The player's commands 0x116 to 0x118
 (`carry_out_player_command`) queue an item after what it needs (0x470090), take one
@@ -722,19 +719,19 @@ queued items that need it after it (0x470370, 0x470710), and hold one or
 let it go on (0x470530); `AddResearch` takes the item researched out
 (0x46fa10). An entry waits, is held, or is being researched (+4); the
 queue numbers the ones not held from 1 (+0x28). The entry being
-researched (the player's +0x128) is begun by 0x470a00, which spreads
+researched (the player's +0x140) is begun by 0x470a00, which spreads
 what's left to pay over the twentieths of its time; a change in the
-number of labs (+0x130) changes the rate times are taken at (0x470800,
+number of labs (+0x148) changes the rate times are taken at (0x470800,
 a table of four by the labs).
 
 Each tick (0x470b20, from the player's tick 0x46f740) the entry being
 researched pays every 20 ticks and its time goes down by one; once the
 time is out and it's paid for, it's done, and the next one ready begins.
 A payment (0x470f00) comes from the player's parts in shares by their
-labs on each level (+0x134), in rounds while some part pays its share in
-full, from the last level down or the first up by turns (+0x154). A part
+labs on each level (+0x14c), in rounds while some part pays its share in
+full, from the last level down or the first up by turns (+0x16c). A part
 short of money pays what it has, with a message, and the entry waits
-for the next payment (+0x14c). Two of the console's cheats (`NobelPrize` and
+for the next payment (+0x164). Two of the console's cheats (`NobelPrize` and
 `MyBrainIsFaster`) have research done at once instead.
 
 The game has the pieces inline in each of them: the search for an
@@ -755,17 +752,17 @@ comparison, `__stdcall` (0x43ae10, `ret 8`).
 `src/diplomacy.cpp`: the players' commands 0x11d to 0x120
 (`carry_out_player_command` carries them out) and what they change, 8 functions, five
 matching and three equivalent. A player (`Player`) keeps the
-others by their bits (+0x30): its allies (+0x3c), its friends (+0x3e,
-itself and its allies, copied into each of its parts at +0x24), the rest
-(+0x40), its neutrals (+0x42) and its enemies (+0x44). 0x4715e0, 0x471640
+others by their bits (+0x30): its allies (+0x3c), its friends (+0x42,
+itself and its allies, copied into each of its parts at +0x20), the rest
+(+0x44), its neutrals (+0x46) and its enemies (+0x48). 0x4715e0, 0x471640
 and 0x4716a0 move players into the allies, the neutrals and the enemies.
 
 `SetEnemy`'s command (0x471700) and `SetNeutral`'s (0x471800) take back
 an offer of an alliance between the two, and if they were allies change
 the other's side too. `SetAlly`'s (0x471900) is an offer: a player whose
-+0x48 is 2 (the computer's, in the skirmish) answers at once, any other
-has it waiting (+0x6c the players it has made offers to, +0x6e and the
-array at +0x70 those who have made it one, 0x471b90) until 0x120
++0x4c is 2 (the computer's, in the skirmish) answers at once, any other
+has it waiting (+0x70 the players it has made offers to, +0x72 and the
+array at +0x74 those who have made it one, 0x471b90) until 0x120
 (0x471a20) accepts or refuses it. The interface is told of each change
 (0x491610).
 
@@ -778,11 +775,11 @@ the other player's pointer in another register than the original.
 0x475170), 31 matching and four equivalent: its name, the production
 records' changes passed on to each of its parts (0x471160 to 0x471240),
 the map's cells it sees (`g_unseen_cells`, by its bit), the military units
-limit and how much of it is used (+0x64, +0x68), and the scripts' units
-(`GetScriptUnit_548` and `_468`, +0x1d4). A part's +0x26 says whether it
+limit and how much of it is used (+0x68, +0x6c), and the scripts' units
+(`GetScriptUnit_548` and `_468`, +0x1ec). A part's +0x24 says whether it
 is the base's (1) or the mission's (0): the transport's own code
 (0x55c7b0) names its two commands so. The transport (`Transport`,
-`src/transport.h`) is the player's +0x158; 0x474b20 calls it to a level
+`src/transport.h`) is the player's +0x170; 0x474b20 calls it to a level
 with the command 0x112, whose first byte is the level.
 
 A slot holding a counted object and cleared to the null object
@@ -804,7 +801,7 @@ equivalent:
 - Switching it on and off (0x41d9b0, 0x41d8d0, 0x41beb0), and finding a
   source that reaches it (0x41f260, 0x4205b0, 0x420760) among the part's.
 - A mine's tile and the loads left within 3 tiles of it (0x4236f0,
-  0x4237b0), and its money: what's to go (+0x214), what it holds (+0x218)
+  0x4237b0), and its money: what's to go (+0x218), what it holds (+0x21c)
   and what's sent to base (0x423e20).
 - Its production's queue (0x42f480 to 0x42f540, 0x42f330) and units
   (0x4317f0, 0x4333b0).
@@ -909,7 +906,7 @@ Its strings (0x75eeb4, 0x75eee0, 0x75ef2c) call the unit's class `CActive`,
 and two of its functions `Hit` (0x40dd90) and `HitByLaserWall` (0x40de70).
 
 What they do:
-- **Weapons**: four at +0x78 and four more objects at +0x88, put in place,
+- **Weapons**: four at +0x70 and four more objects at +0x80, put in place,
   let go of and found by index or by object. A weapon can hold one itself
   (its slot 27), so 0x40d520 numbers them by twice the place, one more for
   the inner one. Taking one out by object with index -1 finds its place and
@@ -997,11 +994,11 @@ by an inline member that keeps the second test of the pointer (`less`,
 `src/scriptunit.cpp`: 89 functions of the units with a script
 (`ScriptedUnit`, src/unit.h; 0x535d00 to 0x538340) and of the holders
 they use, 82 matching. The unit is made, let go of, read and written; the
-action it's asked for is taken up (slot 365) and given up (366); a command
+action it's asked for is taken up (slot 400) and given up (401); a command
 of the types 5 to 0x7c calls the script's handler of that type with the
 command's parameters, and is done at once if there is none; the script is
 changed (its handler 4 called on the old one, 3 on the new) and told of
-the unit's end. The base's slots 82 to 95 are here too: whose side an
+the unit's end. The base's slots 86 to 99 are here too: whose side an
 object is on, and the level's edges inside its border.
 
 `src/vehicle.cpp`: 97 functions of the vehicles (`Vehicle`,
@@ -1038,7 +1035,7 @@ the queue, so those three hold whatever the stack did.
 101 functions of the computer player's two classes (`src/ai.h`,
 `src/ai.cpp`), 87 matching and 14 equivalents.
 
-- `ResearchAi`, a player's (+0x58) for the whole game, 0x575080 to
+- `ResearchAi`, a player's (+0x5c) for the whole game, 0x575080 to
   0x579700. It keeps seven arrays of what its player could research: an
   entry's id, how long it would take, and the values it's compared by. `list_entries_to_research`
   fills them again, and `research_the_best`, while the research queue is
@@ -1208,12 +1205,12 @@ production records' messages (0x493e60, 0x493ab0, 0x493b40), which need
 `src/effects.h`:
 - `PuffSource` leaves puffs behind it, or behind what it follows: each
   one of three meshes its entry names, for so many ticks, taken by the wind
-  unless bit 4 of +0x7c keeps them where they are. It goes through three
+  unless bit 4 of +0x74 keeps them where they are. It goes through three
   states with times in its entry, then waits for its last puff to be gone.
   A save has the puffs' links as addresses, which only say whether another
   puff follows.
 - `WatchingScenery` looks every 11 ticks for an object on its tile, or one
-  within 0xc0 of it if that has a footprint of one tile, tells its slot 327
+  within 0xc0 of it if that has a footprint of one tile, tells its slot 358
   and is destroyed. Its base `Scenery` (0x4be600) isn't decompiled.
 - `WeaponChange` stands in for a weapon while it's changed into another.
   Its tick (0x553c60) runs the change and hands the new weapon over.
@@ -1258,7 +1255,7 @@ The hierarchy, from the constructors and the vtables:
 ```
 Counted                  counted, its references at +4
   Window                the root: a rectangle at +0x20
-    Dialog              a window with children; slot 34 gives its kind
+    Dialog              a window with children; slot 45 gives its kind
       InnerDialog            a page of tabs; slot 6 its tabs
         SelectionPage          1, what's selected: picture, bars, commands, orders
         ItemPage          the base of the pages of items (66 slots)
@@ -1278,8 +1275,8 @@ Counted                  counted, its references at +4
 
 A page of items keeps its items as parallel arrays (names, texts, the two
 bars' values, nine meshes each) and makes controls only for those shown.
-What an item is comes from the virtual slots 40 to 65: 52 is it pressed,
-53 pressed with the right button, 55 its meshes, 56 its colour, 58 and 59
+What an item is comes from the virtual slots 52 to 77: 64 is it pressed,
+65 pressed with the right button, 67 its meshes, 68 its colour, 70 and 71
 whether the bars are shown.
 
 Each page fills itself again in the same way: its arrays emptied, the
@@ -1326,9 +1323,9 @@ look.
 
 - **Windows** (`src/window.h`): `Window` is the root of all of them.
   +0x1c is its look, +0x20 its place, and its slots are Windows' messages:
-  the mouse (16 to 22), keys (23, 24), focus (26 to 29), every frame (27).
+  the mouse (20 to 33), keys (34, 35), focus (37 to 40), every frame (38).
   `Dialog` is one with children, `Control` a control in one.
-  A control tells the outermost window it's in (slot 37) with the message's
+  A control tells the outermost window it's in (slot 48) with the message's
   number of Windows: 0x201 to 0x206 the mouse, 0x210 a press elsewhere,
   0x114 and 0x115 a bar moved, 5 and 0x11 a combo box's list.
 - **Looks** (`Look`): states by number, each with a font, a
@@ -1473,7 +1470,7 @@ own (0x537290) inside its size in the map.
 
 - Put on the map (0x41bb10: its two objects at +0x124, its tile if it mines,
   whether it's on, what carries it; 0x41d300 from a saved game), taken over
-  by another player (0x42e750, slot 360), and removed (0x42ff60).
+  by another player (0x42e750, slot 394), and removed (0x42ff60).
 - Switched on and off (0x41dae0), a source looked for (0x41fd20), and what
   the sources give shared among those they supply (0x41f410, 0x420030,
   0x420220, 0x422530, 0x422860); the carried ones (0x41ef80, 0x42f8f0).
@@ -1487,7 +1484,7 @@ own (0x537290) inside its size in the map.
   transport for its money (0x4241b0).
 - Ammunition: a building of kind 8 fills its own weapons (0x4304f0,
   0x430260) and a unit's (0x433ab0) with the best its player knows, as far
-  as the money goes; those that ask wait at +0x2a8 (0x431a00, 0x433270,
+  as the money goes; those that ask wait at +0x2ac (0x431a00, 0x433270,
   0x431d30), and 0x426090 sends an idle unit once it's worth it.
 
 Repeated code factored into inline members changes what VC6 keeps in
@@ -1552,7 +1549,7 @@ the vehicles that build (`src/builder.h`, `src/builder.cpp`), 73 matching and
 30 equivalents. Both lie in 0x43ca00 to 0x457990.
 
 - `Weapon`, a weapon (kind 0x102), on a unit's mount or a building.
-  Its state (+0x70) is 0 at rest, 1 out of ammunition, 2 looking for a target,
+  Its state (+0x68) is 0 at rest, 1 out of ammunition, 2 looking for a target,
   3 and 4 turning to it, 5 firing, 6 and 7 done with it. In so far: made,
   read and written, put on its unit, loaded; its target given, checked and let
   go of; the turn and the raise of its barrel in a tick (0x44fab0, 0x450080),
@@ -1673,7 +1670,7 @@ blocks and the C runtime's exception handler modelled.
 
 0x4f7d00 to 0x525740 is the game's own dialogs, over the library's windows
 (`src/window.h`, `src/widgets.h`): their classes derive from
-`Dialog`, each says its kind in slot 34, and their texts' keys name
+`Dialog`, each says its kind in slot 45, and their texts' keys name
 them (`translateConstructor*`, `translateResearches*`,
 `translateSaveLoad*`). `src/dialog.h` has them:
 
@@ -1964,7 +1961,7 @@ bits of +0x15a are none of 8 to 11; ours has what's in their slots then.
 13 functions, 9 matching:
 
 - `src/misheader.cpp`: the `.mis` header (`src/misheader.h`; a level's
-  +0x44): read in both versions, written, its starting points set and
+  +0x48): read in both versions, written, its starting points set and
   counted.
 - `src/levelsave.cpp`: a level read (0x5602a0) and written (0x560cc0): its
   edges, the header, the `.lnd` by name, the grid's cells and the rest; and
@@ -2091,10 +2088,10 @@ save's tick as another part, and the check compares every part.
 A saved game is never the same bytes twice, with our functions or without.
 The header has an id made for the file and the time. An object is written
 with its address, which names it to those that point to it, and with
-MapObject's +0x54 and +0x58: the numbers of the frame (0x9fe274, counted
+PlacedObject's +0x4c and +0x50: the numbers of the frame (0x9fe274, counted
 by the drawing, 0x5e2760) and of the main loop's round (0xa60f8c, counted by
 0x688fa0) in which it was last seen. How many frames there have been by a
-tick depends on the machine. So does GameInterface's +0x1cc, written by
+tick depends on the machine. So does GameInterface's +0x1fc, written by
 0x47da80: the main loop's rounds since the program started (0x77ad2c, counted
 by 0x40ab60) when the game was made, less 10000.
 So the check compares each saved game with ours to the original's, and the
@@ -2115,7 +2112,7 @@ the one that makes it at start and the one that takes it down at exit. The
 file is only the objects' definitions, and VC6 makes the functions.
 `src/paramfile.cpp` has the rest of the database: the `.par` files loaded,
 the first and those after it (0x4baa50, 0x4ba780), and a file's value and id
-in the index (0x4baca0). `src/music.cpp` is the music (the game's +0x288),
+in the index (0x4baca0). `src/music.cpp` is the music (the game's +0x2dc),
 its tracks and what a saved game keeps of them.
 
 `src/scenery.cpp` is Scenery, what stands on the map without being a
@@ -2210,18 +2207,18 @@ DirectPlay after it (from 0x68f000).
 
 | Range | What it does | Evidence |
 |---|---|---|
-| 0x668ef0-0x6589cf | a frame's views and windows drawn (0x668ef0); what's under the mouse, a view or a window, and the cursor for it (0x668f50, 0x669240) | calls 0x5e4e20 and 0x67b2e0; callers 0x5e2760, 0x5e3f60 |
-| 0x669400-0x6595af | a level given its cameras and views, and taken from them (0x669400, 0x669640); the screen's state set (0x669850) | `g_views`, `g_levels`; callers in `src/levels.cpp` |
-| 0x669e70-0x65a85f | a message wrapped into lines and shown as labels in the panel `g_text_panel` (0x669e70, 0x669fa0, 0x66a240), the marks in its text found (0x66af80) | the labels' constructor 0x638730 |
-| 0x66b090-0x65ad50 | the game's speed, the window with the level's map (`MapScroller`) | `src/views.cpp` |
-| 0x66b610-0x65b96f | cameras (`Camera`), views (`View`), and their arrays | vtables, `src/view.h` |
-| 0x66d710-0x65cf80 | the statics of the looks, fonts, sounds, textures and windows; a look read (0x66dc90) and the file of them (0x66e190) | the arrays from 0xa5e444 to 0xa60168 |
-| 0x66e9a0-0x65edf0 | fonts: their files found and kept by name (0x66e9a0 to 0x66ebe0), one read or drawn by GDI (0x66f400), a character's rectangle | CreateFontA, DrawTextA, GetDIBits, the registry |
-| 0x670c40-0x66763f | a window's images (`WindowLook`): the look's pieces (0x671830, 14,964 bytes), the text laid out (0x674fb0 to 0x678e70), the caret, a picture | vtables; slot 4 of the windows' root |
-| 0x67a8b0-0x668e7f | the root window's own slots, and the stack of windows: drawn, ticked, given the mouse and the keys, removed, reordered | `Window`'s vtable, `g_shown_windows` |
-| 0x64ad40-0x66998f | those arrays' and maps' SetSize and destructors | vtables |
-| 0x67ee20-0x66b6ef | menus from the program's resources (`MenuItem` an item, `MenuWindow` a menu) | GetMenuItemCount, GetMenuItemInfoA |
-| 0x680ba0-0x66dfff | the window a mission is chosen in, with the turning globe | the ids of its meshes, from `MissionDialog\EarthZ` on, and of its texts, `translateChooseMission` and others |
+| 0x668ef0-0x6693df | a frame's views and windows drawn (0x668ef0); what's under the mouse, a view or a window, and the cursor for it (0x668f50, 0x669240) | calls 0x5e4e20 and 0x67b2e0; callers 0x5e2760, 0x5e3f60 |
+| 0x669400-0x669e5f | a level given its cameras and views, and taken from them (0x669400, 0x669640); the screen's state set (0x669850) | `g_views`, `g_levels`; callers in `src/levels.cpp` |
+| 0x669e70-0x66b08f | a message wrapped into lines and shown as labels in the panel `g_text_panel` (0x669e70, 0x669fa0, 0x66a240), the marks in its text found (0x66af80) | the labels' constructor 0x638730 |
+| 0x66b090-0x66b60f | the game's speed, the window with the level's map (`MapScroller`) | `src/views.cpp` |
+| 0x66b610-0x66d6ff | cameras (`Camera`), views (`View`), and their arrays | vtables, `src/view.h` |
+| 0x66d710-0x66e99f | the statics of the looks, fonts, sounds, textures and windows; a look read (0x66dc90) and the file of them (0x66e190) | the arrays from 0xa5e444 to 0xa60168 |
+| 0x66e9a0-0x670c3f | fonts: their files found and kept by name (0x66e9a0 to 0x66ebe0), one read or drawn by GDI (0x66f400), a character's rectangle | CreateFontA, DrawTextA, GetDIBits, the registry |
+| 0x670c40-0x67a8af | a window's images (`WindowLook`): the look's pieces (0x671830, 14,964 bytes), the text laid out (0x674fb0 to 0x678e70), the caret, a picture | vtables; slot 4 of the windows' root |
+| 0x67a8b0-0x67dd6f | the root window's own slots, and the stack of windows: drawn, ticked, given the mouse and the keys, removed, reordered | `Window`'s vtable, `g_shown_windows` |
+| 0x67dd70-0x67ee1f | those arrays' and maps' SetSize and destructors | vtables |
+| 0x67ee20-0x680b9f | menus from the program's resources (`MenuItem` an item, `MenuWindow` a menu) | GetMenuItemCount, GetMenuItemInfoA |
+| 0x680ba0-0x6839ff | the window a mission is chosen in, with the turning globe | the ids of its meshes, from `MissionDialog\EarthZ` on, and of its texts, `translateChooseMission` and others |
 
 Four files have the small and the middling functions of it:
 
@@ -2295,7 +2292,7 @@ to. A function that `equivcheck` agrees on can still be listed here, and be
 wrong. The usual cause is one type (`field_10[]` is DWORD: compared with an
 int it's unsigned), so look at the field's or parameter's type first.
 
-What was read and is right goes into `config/tellcheck.tsv` (Lost Souls':
+What was read and is right goes into `config/tellcheck.tsv` (
 `config/tellcheck.tsv`) with why, and isn't listed again.
 
 `make consts-check` (`tools/constcheck.py`) does the same for the constants:
@@ -2344,7 +2341,7 @@ on one side, the C library's own. What's left is `missing` (ours never makes the
 call), `extra` (the original never does) or `count`, with `not run` where no run
 of `equivcheck` got to it.
 
-What was read and is right goes into `config/callcheck.tsv` (Lost Souls':
+What was read and is right goes into `config/callcheck.tsv` (
 `config/callcheck.tsv`): address, callee, why. What comes up after
 that is new: read it first.
 
@@ -2489,7 +2486,7 @@ which was loaded again after a call. Otherwise it's a `disagrees`.
 So is what's passed before both stop at the same place.
 
 Two compilers can take a value that is no number (a NaN) different ways at one
-comparison: 12.00.8168's `<` holds for it and Lost Souls' compiler's doesn't.
+comparison: 12.00.8168's `<` holds for it and the game's compiler's doesn't.
 `--numbers` makes up no such value (nor -1, whose bits are one). A function that
 disagrees and agrees with `--numbers` differs only there, or for a -1: read which.
 
@@ -2577,7 +2574,7 @@ bytes of ours were broken, up to seven ways each, one at a time:
 | all, in code it reached | 1593 | 96.2% | 9 | 52 |
 | all, in code it didn't | 41 | 17.1% | 1 | 33 |
 
-Again in December 2026, on 129 of Lost Souls' functions (up to five breaks
+Again in December 2026, on 129 functions (up to five breaks
 each, the ones both versions had), before the checker learned to try values
 together, to leave unread outputs out and to guess less, and after it: of the
 breaks in code it reached, 96.9% of 524 were noticed before and 97.3% of 526
@@ -2855,16 +2852,16 @@ is a map object (`MapObject`, `src/unit.h`), and an object's record
 holds:
 
 - its class (its vtable) and cell;
-- its position, the three words at +0x28 (x and y in 256ths of a tile,
+- its position, the three words at +0x24 (x and y in 256ths of a tile,
   z's top three bits the layer: the position natives read their high
-  bytes, `src/natives_unit.cpp`), and the bytes at +0x2e to +0x30. The
-  byte at +0x2e is the heading: in the skirmish's trace it turns as a
+  bytes, `src/natives_unit.cpp`), and the bytes at +0x2a to +0x2c. The
+  byte at +0x2a is the heading: in the skirmish's trace it turns as a
   vehicle does, 0 going up the map (y falling), 224 up and to the left;
 - what the Get natives return, through the slots they call: hit points
-  (slot 48), shield (50), temperature (54), electronics (56) and
-  ammunition (58). In all 39 classes on the map object these read fields
+  (slot 50), shield (52), temperature (56), electronics (58) and
+  ammunition (60). In all 39 classes on the map object these read fields
   and nothing else, but ammunition, which in the units is the sum of the
-  slot 58s of the four objects at +0x78 (0x410240; in 0x751ef0 plus
+  slot 60s of the four objects at +0x70 (0x410240; in 0x751ef0 plus
   +0x198): their classes haven't been checked one by one, but in the 39
   that slot reads too;
 - for a unit or a building (slot 0's bits 0x101; all 16 such classes are
@@ -2872,21 +2869,21 @@ holds:
   how many it has in turn (the array at +0xdc), the bits at +0xd8 and the
   index at +0xf0 that 0x40e620 steps through them with; and for a
   building of the kinds that hold money (+0xfc 0xb or 0x1f), the money it
-  holds (+0x218), which `GetMoney`'s 0x4c9980 adds to the player's.
+  holds (+0x21c), which `GetMoney`'s 0x4c9980 adds to the player's.
 
 A player's record is its part's money fields (`PlayerPart`: +0x48,
 +0x134, +0x13c, +0x16c), read directly: `GetMoney`'s 0x4c9980 drops the
 dead buildings from the part's list as it counts, so calling it would
 change the game. Then its player's research and production
-(`PlayerResearch`, the player's +0x54, `src/research.h`): how many
+(`PlayerResearch`, the player's +0x58, `src/research.h`): how many
 research items it has (the sorted array at +0xc, which `AddResearch`'s
 0x52aac0 adds to), how many production records, and a hash over all 24
 sorted arrays' words and each record's id, entry and bits (a record's
 other fields include pointers), with the player's research queue folded
-into it: the array at +0x114 (`ResearchQueue`, entries of 0x2c bytes,
+into it: the array at +0x12c (`ResearchQueue`, entries of 0x2c bytes,
 each an item's index, its state and its progress) and the entry being
-researched (+0x128), whose counts the record also carries. The player's
-diplomacy ("Diplomacy" above) and the part's copy of its friends (+0x24)
+researched (+0x140), whose counts the record also carries. The player's
+diplomacy ("Diplomacy" above) and the part's copy of its friends (+0x20)
 are in the same hash.
 A record is in it whole: what it makes, its costs, its places and its name.
 `E2150_RESEARCH_DUMP=N` writes each player's records, queue and research
@@ -2895,18 +2892,18 @@ items at world tick N to `research.dump`.
 The objects' slots are virtual calls, but every one reads and returns;
 slot 0 returns a constant in every class.
 
-A move given to a unit doesn't show at +0xd4: the units' slot 346 hands
+A move given to a unit doesn't show at +0xd4: the units' slot 377 hands
 it to the unit's own script (0x5363f0, 0x5364a0, by the command's kind of
 parameters), and +0xd4 is the command from the unit's list. What a
 unit's script holds isn't traced: its variables include objects'
 addresses, which needn't be the same from run to run.
 
-An object's +0x6c, -1 from `PlacedObject`'s constructor, is what the
+An object's +0x64, -1 from `PlacedObject`'s constructor, is what the
 multiplayer encoder (0x493bd0) sends to name a unit. The earlier probe
 read it from every object, and one of class 0x7573b8 held a value that
-differed from run to run: that class is the map object alone, 0x44
-bytes, so +0x6c was past its end. `E2150_GRID_DUMP=N` writes the objects
-at world tick N to `grid.dump` (cell, a unit's +0x6c, vtable). The world
+differed from run to run: that class is the map object alone, 0x3c
+bytes, so +0x64 was past its end. `E2150_GRID_DUMP=N` writes the objects
+at world tick N to `grid.dump` (cell, a unit's +0x64, vtable). The world
 tick runs only in a game, 20 times a second.
 
 `tools/trace.py show [-v]` lists a trace's games and records (with `-v`,
@@ -3022,12 +3019,12 @@ order to the selection as soon as it's given (0x493430 calls
 `FUN_004caa10`), from its own thread, at no particular point of a tick. In
 a multiplayer game it encodes the order (0x493bd0) and the tick thread
 decodes and applies it before a world tick (0x4941d0, 0x494330), but the
-encoding names units by an ID (+0x6c) that's -1 in a single-player game.
+encoding names units by an ID (+0x64) that's -1 in a single-player game.
 
 So the harness gives orders its own way (`hook/orders.cpp`), at a tick
 boundary, on the tick thread, as a script native does (`CommandMove`,
 0x58be70): a new command (`allocate_command`'s pool, `construct(type)`)
-for each unit, given through the unit's slot 346 (`src/unit.h`), then
+for each unit, given through the unit's slot 377 (`src/unit.h`), then
 released.
 Units are named by their place in the grid at that boundary, their cell
 and their rank among the cell's live objects, which is the same from run

@@ -274,7 +274,7 @@ public:
     __forceinline SaveIntervalSlider() { construct(); }
     __forceinline void construct();
     SaveIntervalSlider *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
-    int own_left_released(int x, int y, int keys);  // slot 21: a press
+    int own_left_released(int x, int y, int keys);  // slot 23: a press
 
     static const Vftable vftable;
 };

@@ -2908,7 +2908,7 @@ void Building::own_show_on_tiles(int shown)
     }
 }
 
-// The players that see the cells around its own, with slot 44's
+// The players that see the cells around its own, with players_seeing's
 WORD Building::players_who_see(Position position)
 {
     WORD players = players_seeing();

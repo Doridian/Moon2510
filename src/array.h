@@ -115,7 +115,7 @@ public:
     virtual int write(Stream *stream);
     virtual TransportArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    TransportArray *construct();        // the constructor, inline in the first game
+    TransportArray *construct();        // the constructor
 
     static const Vftable vftable;
 

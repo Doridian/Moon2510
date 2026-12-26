@@ -738,7 +738,7 @@ void GameInterface::player_files_received(const BYTE *bytes, int size, int playe
     sends_commands = 1;
 }
 
-// Nothing: the first game read the size and put it nowhere
+// Nothing
 void GameInterface::ignore_script_names(IdArray *ids, WideTextArrayInUse *names)
 {
 }

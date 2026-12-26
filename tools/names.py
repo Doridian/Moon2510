@@ -3,8 +3,7 @@
 
   names.py check          the table (config/names*.tsv) well-formed, its
                           names free and in the style of their kind (CI)
-  names.py find X..       what's named so: a name, an address of either game's
-                          (0x46f700), an address name (FUN_0046f700) or a part
+  names.py find X..       what's named so: a name, an address (0x46f700), an address name (FUN_0046f700) or a part
                           of one of those, with where src/ has it
   names.py take FILE..    lines "present name, new name, what it rests on" into
                           the table; those that can't be are listed, with why
@@ -93,7 +92,7 @@ class Row(NamedTuple):
     old: str            # the address name, with its class's for one class's member
     name: str           # ours
     kind: str
-    where: str          # Lost Souls' address, or +offset of a field
+    where: str          # the address, or +offset of a field
     basis: str          # what in the code it rests on
     line: int = 0
     file: str = ""
@@ -1064,7 +1063,7 @@ def renaming(known: Names, code: Code, refs: set[Ref], others: dict[tuple[str, s
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'", re.S)
 CODE_ADDRESS = re.compile(r"(?<![\w.+])0x([4-9a][0-9a-f]{5})(?![\w.])")
 # an address that's told, not gone to: what's made or destroyed there, a range
-TOLD = re.compile(r"(?:vtables?|constructors?|destructors?|slots?|Lost Souls'(?: own)?|\bto|through|size|bits?|---)[\s(,:]*$")
+TOLD = re.compile(r"(?:vtables?|constructors?|destructors?|slots?|\bto|through|size|bits?|---)[\s(,:]*$")
 
 
 class Comments:

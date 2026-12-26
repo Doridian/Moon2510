@@ -1,9 +1,9 @@
 # Earth 2150 decompilation
 
-A decompilation of Earth 2150: Escape from the Blue Planet (Windows, 2000,
-MSVC 6 C++, i386), aimed at a native port, **Moon2510**, for Linux and
+A decompilation of Earth 2150: Lost Souls (Windows, 2004, MSVC 6 C++, i386;
+Steam's 2.1.0.1), aimed at a native port, **Moon2510**, for Linux and
 Windows, x86-64 first. The port's own names (executable, window,
-packages, docs/PORT.md once it exists) say Moon2510, introduced as a port
+packages, docs/PORT.md) say Moon2510, introduced as a port
 of Earth 2150. The game, its files and the decompilation keep Earth 2150's
 name (`e2150` in file names).
 
@@ -13,13 +13,9 @@ so the method is per-function matching with VC6 and a hook DLL that keeps
 the game playable at every step (docs/ROADMAP.md). Third-party code that
 comes in gets an entry in NOTICES.md.
 
-**The main target is Lost Souls** (since 22 December 2026): the same
-source tree four years on, from its own import, project, map and config
-(the tools' default, tools/game.py, docs/LOSTSOULS.md). Escape from the
-Blue Planet, which everything below was done on, is the baseline: `src/`
-is Lost Souls' now, the first game's last version is the tag
-`e2150-baseline`, buildable and testable there, and no new functions are
-written for it.
+There is one game here, Lost Souls. The work began on another of the
+trilogy, Escape from the Blue Planet; the tag `e2150-baseline` has that
+state, and nothing in the tree goes by its addresses any more.
 
 docs/ROADMAP.md has the phases. Phase 0 is done: the install imports and
 checks, and the repository is guarded. Phase 1 is done: the Ghidra
@@ -28,19 +24,17 @@ project is rebuilt from the executable and `config/` (`make analyze`),
 against the call graph), the map is in `build/lostsouls/map/`, names travel through
 `config/symbols.tsv` with their evidence, and `tools/fcompare.py` compares
 compiled functions with the original's. The compiler is VC6 12.00.8168
-under Wine, proven on zlib (`/O2 /Ob2 /Oy- /Gz`; `make zlib-check`, all 39
-functions byte for byte; docs/DECOMPILING.md). The exact build
-(12.00.8447) isn't needed: nothing shows it compiling anything differently.
-Lost Souls' compiler (12.00.9044) does: equivalent code is fine there
-(docs/LOSTSOULS.md, "The compiler").
+under Wine, proven on zlib (`/O2 /Ob2 /Oy- /Gz`; `make zlib-check`;
+docs/DECOMPILING.md). The game's own build, 12.00.9044, compiles some things
+differently, so equivalent code is fine there (docs/DECOMPILING.md, "How near
+ours comes").
 The game's own code is `/O2 /Oy-`, `__cdecl`, no `/GX`. The map's first
-pass is in: the script natives (docs/SCRIPTS.md), 401 classes
+pass is in: the script natives (docs/SCRIPTS.md), 413 classes
 (`config/classes.tsv`, docs/CLASSES.md), the subsystems and the DirectPlay
 seam (docs/SUBSYSTEMS.md). Phase 2 is under way: the game's functions
 decompiled into `src/` and played through the hook DLL (`make progress` says
-how far). Names in `src/` carry the first game's addresses (`FUN_`, `DAT_`,
-`Class_`), and Lost Souls' own where only it has the thing (`LS_`, `LSDAT_`,
-`LSClass_`); `config/pairs*.tsv` say which is which. The map keeps growing, which is work for many hands
+how far). What has no name yet is called by its address (`FUN_`, `DAT_`,
+`Class_`). The map keeps growing, which is work for many hands
 (docs/CONTRIBUTING.md).
 
 Other people, and their agents, work on this too: docs/CONTRIBUTING.md is
@@ -54,7 +48,7 @@ The repository is public. Only our own work goes in it.
   259300 or any directory), checked against `lostsouls.sha1`. Never copy them,
   or anything extracted or converted from them, anywhere else in the tree.
 - Derived output goes in ignored directories: `dump/` (extracted
-  archives), `ghidra/` (the analysis database), `build/`, `scratch/`.
+  archives), `ghidra-lostsouls/` (the analysis database), `build/`, `scratch/`.
 - No disassembly, decompiler output pasted wholesale, extracted assets,
   text from the game or its readme, or Microsoft/Intel/3dfx binaries
   (VC6, the CRT's objects, `ijl10.dll`, Glide) in the repository. VC6
@@ -71,8 +65,8 @@ The repository is public. Only our own work goes in it.
 make setup          # once: the pre-commit hook, the venv (.env/), finds Ghidra and its JDK
 make typecheck      # ty over tools/ (CI); every function annotated
 make import         # orig-lostsouls/ from the Steam install, sha1-checked
-make check          # orig/ still matches
-make analyze        # ghidra/e2150 from orig/ + config/, then build/lostsouls/map/ (FRESH=1: re-import, ~3 min)
+make check          # orig-lostsouls/ still matches
+make analyze        # ghidra-lostsouls/ from orig-lostsouls/ + config/, then build/lostsouls/map/ (FRESH=1: re-import, ~3 min)
 make map            # build/lostsouls/map/ again from the project
 make regions-check  # no library region calls the game
 make symbols-check  # config/ well-formed, sorted, every name with evidence (CI)
@@ -83,13 +77,13 @@ tools/get_vc6.sh DISC.iso    # once: VC6 from your Visual C++ 6 disc into $VC6_D
 tools/vc6.sh /c /O2 /Oy- /Gz x.cpp   # cl under Wine; `vc6.sh link ...` for the others
 make zlib-check     # the toolchain's test: zlib 1.1.3 built with VC6 matches the game's
 make wd-check       # every .wd archive rebuilt by tools/wd.py, byte for byte (docs/FORMATS.md)
-make wd-extract     # the archives' members into dump/wd/ (ignored), with a manifest each
+make wd-extract     # the archives' members into dump/lostsouls/wd/ (ignored), with a manifest each
 make eco-check      # every .eco script parsed, its relocations checked, written back byte for byte
 make script-usage   # natives' call sites across all scripts, build/lostsouls/map/script_usage.tsv
 make eco-c          # the scripts translated to C for the port, build/lostsouls/eco/, each compiled (tools/eco_c.py)
 make eco-c-test     # each translation run beside the script's original code and compared (cc -m32)
 make tex-check      # every .tex parsed and written back byte for byte (tools/tex.py png: PNGs to dump/)
-make par-check      # both .par parsed and written back byte for byte (tools/par.py dump: JSON to dump/)
+make par-check      # every .par parsed and written back byte for byte (tools/par.py dump: JSON to dump/)
 make lan-check      # the .lan parsed and written back byte for byte (tools/lan.py dump: JSON to dump/)
 make wpk-check      # every .wpk sound pack parsed and written back byte for byte
 make msh-check      # every .msh mesh parsed and written back byte for byte (tools/msh.py info)
@@ -211,7 +205,7 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
 - **In a git worktree**, Ghidra refuses project paths under `.claude/`:
   copy the project outside it and point `E2150_GHIDRA_DIR` at the copy.
 - **Configs are shared, projects aren't.** `config/` is the source of
-  truth for names, regions and (later) types. `ghidra/` and `build/` are
+  truth for names, regions and (later) types. `ghidra-lostsouls/` and `build/` are
   rebuilt from it. A name that only exists in someone's Ghidra project
   doesn't exist: `make export-names` it, write its evidence, commit it.
 - **Quote identifiers, not the game's text.** Evidence can cite the name
@@ -248,6 +242,4 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   flags and how zlib proves them, how the comparer reads VC6's objects.
 - docs/LAYOUT.md: the install, the archives, the executable (sections,
   compiler, imports, renderers, scripts, `.text`'s regions).
-- docs/LOSTSOULS.md: Lost Souls' executable against the first game's, and
-  what the tools do for it so far.
 - docs/ROADMAP.md: phases 0-8, multiplayer.

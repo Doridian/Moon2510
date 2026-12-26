@@ -1,5 +1,5 @@
-// What a player (Player, src/player.h) can do in Lost Souls and
-// couldn't in the first game: units kept in a tab of their own, and another
+// What a player (Player, src/player.h) can do besides
+// src/player.cpp's: units kept in a tab of their own, and another
 // player's sight bought for a while.
 #include <windows.h>
 #include <string.h>

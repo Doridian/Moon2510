@@ -63,7 +63,7 @@ __forceinline void MessageTextArray::size(int size)
     }
 }
 
-// MFC's InsertAt: in line in Lost Souls
+// MFC's InsertAt
 __forceinline void MessageTextArray::insert(int index, const MessageTextArgument &line, int count)
 {
     if (index >= this->count) {
@@ -77,12 +77,6 @@ __forceinline void MessageTextArray::insert(int index, const MessageTextArgument
     }
     for (; count; count--)
         assign_window(elements[index++], line.text);
-}
-
-// The first game's own: Lost Souls has none
-void MessageTextArray::insert_at(int index, MessageTextArgument line, int count)
-{
-    insert(index, line, count);
 }
 
 MessageTextArray *MessageTextArray::deleting_destructor(unsigned flags)

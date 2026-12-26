@@ -182,7 +182,7 @@ public:
     virtual int set_weapon_seeks_targets(int weapon, int on);
     virtual int clear_weapon_target(int weapon);
     virtual int weapon_waits_for_ammunition(int weapon);
-    virtual int FUN_00478fe0_s130(int a);
+    virtual int FUN_00478fe0_s138(int a);
     virtual int can_weapon_hit_ground(int weapon);
     virtual int raises_ranks();
     virtual int has_radar();
@@ -198,7 +198,7 @@ public:
     virtual int weapon_direction_to_tile(int weapon, int x, int y, int z);
     virtual int weapon_turns_all_round(int a);
     virtual int lacks_ammunition();
-    virtual int FUN_00557310_s145();
+    virtual int FUN_00557310_s154();
     virtual int found_object_x();
     virtual int found_object_y();
     virtual int found_object_layer();
@@ -498,7 +498,7 @@ public:
     void set_hp(WORD hp);               // the hit points set
     virtual int move_to_tile(int x, int y, int layer, int facing);
     virtual void put_from_save();
-    virtual int FUN_00478fe0_s292(int a);
+    virtual int FUN_00478fe0_s323(int a);
     virtual int weapon_kinds();
     virtual int is_selected();
     virtual int has_bars();
@@ -533,13 +533,13 @@ public:
     virtual int set_planned(CountedObject *object, const Position *position,
                             int direction, int d, int e);           // what's to stand here, for a site
     virtual int is_copula();
-    virtual int FUN_00557310_s324();
+    virtual int FUN_00557310_s355();
     virtual int daylight_changed(int daylight);
     // What stands on its footprint's tiles set; -1 where it stands, or as it
     // faces
     virtual void set_footprint_tiles(int what, int x, int y, int layer, int facing);
 
-    BYTE own_answer_shot(CountedObject *object);  // Lost Souls' own
+    BYTE own_answer_shot(CountedObject *object);  // slot 17
     void set_position(const Position *position);        // its position set, nothing else
     int height_on_tile(int x, int y, int layer);  // the height of the ground at a tile
     int get_object_number();           // its object_number

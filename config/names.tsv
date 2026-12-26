@@ -33,7 +33,7 @@ Class_00747fa8	PositionArrayBase	class	00747fa8	src/array.h: The positions' arra
 Class_00747fb8	ObjectWithOrdersArrayBase	class	00747fb8	the vtable the waiting orders' array's destructor leaves
 Class_00747fc8	HeldPairArrayBase	class	00747fc8	the vtable the held pairs' array's destructor leaves
 Class_00747fd8	BuildingArray	class	00747fd8	src/building.h: Another array of buildings (0x42c760 makes one; 0x14 bytes; vtable 0x747fd8): ObjectArray's shape, another element type
-Class_00747fe8	UnitArray	class	00747fe8	src/building.h: The same of units (0x14 bytes; vtable 0x747fe8): the building's +0x2a0
+Class_00747fe8	UnitArray	class	00747fe8	src/building.h: The same of units (0x14 bytes; vtable 0x747fe8): the building's +0x2a4
 Class_00747ff8	SortedNumberArray	class	00747ff8	a NumberArray with a function to compare two, kept sorted
 Class_00748008	AmmunitionLoadArrayBase	class	00748008	the vtable the ammunition loads' array's destructor leaves (buildingloads.cpp, supply.cpp)
 Class_00748018	SelectionCommandArrayBase	class	00748018	the vtable the selection's commands' array's destructor leaves
@@ -88,19 +88,19 @@ Class_0074c2b4	ByteTextArrayBase	class	0074c2b4	src/array.h: An array of strings
 Class_0074c2cc	OrbitOrderVtable	class	0074c2cc	part.h: the vtable of an order from the orbit
 Class_0074c2d0	Player	class	0074c2d0	a player for the whole game: number, colour, race, name, and its part in each level
 Class_0074c2fc	ResearchQueue	class	0074c2fc	the items a player researches next
-Class_0074c30c	MoneyTransferArray	class	0074c30c	src/part.h: The money on its way (vtable 0x74c30c; the player's +0xc0)
-Class_0074c31c	OrderedVehicleArray	class	0074c31c	src/part.h: Its orders (vtable 0x74c31c; the player's +0xd4 and +0xe8)
+Class_0074c30c	MoneyTransferArray	class	0074c30c	src/part.h: The money on its way (vtable 0x74c30c; the player's +0xc4)
+Class_0074c31c	OrderedVehicleArray	class	0074c31c	src/part.h: Its orders (vtable 0x74c31c; the player's +0xd8 and +0xec)
 Class_0074c32c	MoneyTransferArrayBase	class	0074c32c	the vtable the money transfers' array's destructor leaves
 Class_0074c33c	OrderedVehicleArrayBase	class	0074c33c	src/marks.cpp: the vtable the destructor of the ordered buildings' array leaves
 Class_0074c34c	ResearchQueueBase	class	0074c34c	the vtable the research queue's destructor leaves
-Class_0074c35c	WaitingVehicleArray	class	0074c35c	src/arrays.h: The array of the vehicles waiting (0x14 bytes; a player's +0xb8)
+Class_0074c35c	WaitingVehicleArray	class	0074c35c	src/arrays.h: The array of the vehicles waiting (0x14 bytes; a player's +0xbc)
 Class_0074c36c	TransportArray	class	0074c36c	src/array.h: The player's transports' array (Class_0074c36c, 0x14 bytes; no constructor of its own, 0x474760 and 0x46d750 store the vtable inline): the same template with another elem
 Class_0074c37c	WaitingVehicleArrayBase	class	0074c37c	the vtable the waiting vehicles' array's destructor leaves
 Class_0074c38c	TransportArrayBase	class	0074c38c	the base of TransportArray: both have one deleting destructor, 0x476290
 Class_0074c3a0	MapObject	class	0074c3a0	the base of all that stands on the map: position, parameter entry, mesh, what it's on
 Class_0074c8a8	ParameterGroup	class	0074c8a8	entries of one kind
 Class_0074c8c0	GameInterface	class	0074c8c0	what's selected, the groups, the dialog shown, the panels, the console's text: DAT_00788bd8's
-Class_0074c944	VoiceArray	class	0074c944	src/interface.h: An array of them (vtable 0x74c944; the game's +0x344)
+Class_0074c944	VoiceArray	class	0074c944	src/interface.h: An array of them (vtable 0x74c944; the game's +0x398)
 Class_0074c954	KeptViewArray	class	0074c954	src/interface.h: class Class_0074c954 {; src/game.h: Class_0074c954 field_258;
 Class_0074c964	BuildingGroupsArray	class	0074c964	src/interface.h: Them all (vtable 0x74c964; the game's +0xe8)
 Class_0074c974	UnitGroupArray	class	0074c974	src/interface.h: The groups, by number (vtable 0x74c974; the game's +0x24)
@@ -110,7 +110,7 @@ Class_0074c9a4	BuildingGroupsArrayBase	class	0074c9a4	the vtable the building gr
 Class_0074c9c4	WordArray	class	0074c9c4	MFC's CArray of words
 Class_0074c9c4_twin	TabCharacters	class	0074c9c4	src/textlayout.h: The numbers of the characters after one tab
 Class_0074c9d4	FoundObjectArray	class	0074c9d4	src/found.h: the array of the objects found, the vtable of Found
-Class_0074c9e8	BuildingTip	class	0074c9e8	src/window.h: The tip of a building the mouse stays on (0x8c bytes; vtable 0x74c9e8, made by the game's slot 10): the interface has one at +0x334
+Class_0074c9e8	BuildingTip	class	0074c9e8	src/window.h: The tip of a building the mouse stays on (0x8c bytes; vtable 0x74c9e8, made by the game's slot 10): the interface has one at +0x388
 Class_0074caa4	GroupButtonArray	class	0074caa4	an array of two words of a group's button
 Class_0074cab4	QueuedCommandArray	class	0074cab4	src/interface.h: An array of them (vtable 0x74cab4)
 Class_0074cac4	SortedSelectionCommandArray	class	0074cac4	the vtable of a SelectionCommandArray made with an order
@@ -124,8 +124,8 @@ Class_0074e1b8	ObjectDistanceArrayDestroyed	class	0074e1b8	src/shotarrays.cpp: t
 Class_0074e1cc	ObjectDistanceArrayBase	class	0074e1cc	its base's vtable, which its destructor stores
 Class_0074e1e0	Vehicle	class	0074e1e0	a scripted unit with a route, a destination and weapons
 Class_0074e838	RegionArray	class	0074e838	an array of map regions: a vehicle's route
-Class_0074e868	TimedSteps	class	0074e868	src/level.h: What the level's array at +0x1a4 holds (0x2c bytes; constructor 0x4b8cb0): steps at a place, each with its own time, from one of the parameters' entries (0x4b8d10 sets it
-Class_0074e884	LevelMusic	class	0074e884	src/game.h: The music of a level (0x44 bytes; vtable 0x74e884; the game's +0x288; src/music.cpp): the race's tracks, played one after another by what goes on
+Class_0074e868	TimedSteps	class	0074e868	src/level.h: What the level's array at +0x1a8 holds (0x2c bytes; constructor 0x4b8cb0): steps at a place, each with its own time, from one of the parameters' entries (0x4b8d10 sets it
+Class_0074e884	LevelMusic	class	0074e884	src/game.h: The music of a level (0x44 bytes; vtable 0x74e884; the game's +0x2dc; src/music.cpp): the race's tracks, played one after another by what goes on
 Class_0074e8a0	ProductionRecord	class	0074e8a0	what a building can make: a parameter entry's id, its equipment, shield, script and name
 Class_0074e8b4	ParameterDatabase	class	0074e8b4	src/params.h: The parameter database, the global at 0x788c38 (constructor 0x4ba6e0, a static's; 0x4baa50 loads it, through slot 1, from the .par file)
 Class_0074e8c4	ParameterNameTable	class	0074e8c4	the hash table from an entry's name to its id
@@ -197,7 +197,7 @@ Class_00751168_twin	FileNameList	class	00751168	src/language.cpp: The files' nam
 Class_00751178	ScriptChoiceDialog	class	00751178	src/dialog.h: A script chosen for what's selected (0xa8 bytes; kind 23; resource 0x9f)
 Class_00751240	CampaignsDialog	class	00751240	src/dialog.h: The campaigns of a kind to choose from (0xd8 bytes; kind 24; resources 0xa5 and 0x3cae with descriptions)
 Class_00751308	PartStatisticsArrayRoot	class	00751308	src/arraykinds.cpp: the vtable SortedStatistics is made with before its own
-Class_0075131c	LaterOrders	class	0075131c	src/interface.h: The orders kept for later (0x28 bytes; vtable 0x75131c; constructor 0x528370; the game's +0x250)
+Class_0075131c	LaterOrders	class	0075131c	src/interface.h: The orders kept for later (0x28 bytes; vtable 0x75131c; constructor 0x528370; the game's +0x2a4)
 Class_0075132c	ProductionRecordArray	class	0075132c	an array of those
 Class_0075133c	ProductionRecordArrayBase	class	0075133c	the vtable the production records' array's destructor leaves
 Class_00751350	PlayerResearch	class	00751350	a player's research and its production records
@@ -238,7 +238,7 @@ Class_00757f08	TileTable	class	00757f08	MFC's CMap of the terrain's tiles by the
 Class_00757f18	PixelPointerArray	class	00757f18	src/level.h: Pointers to pixels (0x14 bytes; vtable 0x757f18): the map view's surfaces', 0x7ab238
 Class_00757f28	SortedTileArray	class	00757f28	src/levelstatics.cpp: Numbers kept in order by a function (0x18 bytes; vtable 0x757f28): the tiles the map view is to draw again (0x56e790)
 Class_00757f38	Level	class	00757f38	made for each .lnd and .mis loaded: edges, header, mission, weather
-Class_00757f50	LevelObjectArray	class	00757f50	src/level.h: Objects held (0x14 bytes): the level's at +0x1a4, each asked every tick by 0x4b8f10 whether it's still needed
+Class_00757f50	LevelObjectArray	class	00757f50	src/level.h: Objects held (0x14 bytes): the level's at +0x1a8, each asked every tick by 0x4b8f10 whether it's still needed
 Class_00757f60	DelayedObjectArray	class	00757f60	src/grid.cpp: the array of the objects that are to do something later
 Class_00757f70	PointTable	class	00757f70	src/level.h: A level's points by number (0x1c bytes; vtable 0x757f80, then the level's own 0x757f70): the shape of MFC's CMap. A point is its x and y from the level's edges in the low
 Class_00757f80	PointTableBase	class	00757f80	src/level.h: the base's table of PointTable
@@ -341,7 +341,7 @@ Class_00759248	EditControl	class	00759248	a control with a text to edit: caret, 
 Class_00759330	Control	class	00759330	a window of a dialog's with a text and an id: the buttons', lists' and texts' base
 Class_00759408	ButtonPart	class	00759408	src/widgets.h: A button's part (0x38 bytes): its state is the button's
 Class_007594b8	ControlTable	class	007594b8	src/widgets.h: Those by their number: an MFC CMap (vtable 0x7594b8)
-Class_007594c8	MeshWindow	class	007594c8	src/widgets.h: The window a button opens (0x6c bytes; 0x63b660 makes it, and the button keeps it at +0x60); only two of its slots are here
+Class_007594c8	MeshWindow	class	007594c8	src/widgets.h: The window a button opens (0x6c bytes; 0x63b660 makes it, and the button keeps it at +0x84); only two of its slots are here
 Class_007595ac	ButtonMesh	class	007595ac	src/widgets.h: A mesh drawn with a button's (0x28 bytes)
 Class_007595b0	ComboButton	class	007595b0	src/widgets.h: A combo box's button (0x88 bytes)
 Class_00759688	RangeControl	class	00759688	src/widgets.h: The base of sliders and scroll bars (0x7c bytes; its constructor only inline). field_64's bit 16: upright; 17: its end isn't at its start
@@ -478,7 +478,7 @@ Type_0042d320	PositionArgument	class	0042d320	src/position.h: A position handed 
 Type_004334b0	WaitingUnit	class	004334b0	building.h: the first words of an ObjectWithOrders, what a supply building's queue looks at
 Type_00439bf0	HeldPlayerName	class	00439bf0	src/statistics.cpp: PartStatistics::player_name with a release out of line
 Type_00439e30	ObjectWithOrders	class	00439e30	an object and what goes with it, as a building's waiting ones
-Type_0043a3c0	HeldPair	class	0043a3c0	src/building.h: Pairs of counted objects held (vtable 0x747f78): the building's +0x2d0
+Type_0043a3c0	HeldPair	class	0043a3c0	src/building.h: Pairs of counted objects held (vtable 0x747f78): the building's +0x2d4
 Type_0043b6d0	ObjectPair	class	0043b6d0	two objects, held
 Type_0043be20	MenuCommand	class	0043be20	a command as the menus show it
 Type_0043e6e0	BuilderValues	class	0043e6e0	a builder's entry's values, what its commands read of them (command.h)
@@ -492,7 +492,7 @@ Type_0046bbc0	GameStart	class	0046bbc0	each place's player, race, script and nam
 Type_0046cc60	OrderedVehicle	class	0046cc60	a vehicle a player has ordered from the orbit, with the command that did
 Type_0046f6a0	PlayerPictureId	class	0046f6a0	src/player.h: a file's id copied whole; the file is the one of statisticspages.cpp's g_player_picture_name
 Type_00470090	ResearchQueueEntry	class	00470090	one of them
-Type_004751f0	MoneyTransfer	class	004751f0	money on its way: an entry of the player's array at +0xc0
+Type_004751f0	MoneyTransfer	class	004751f0	money on its way: an entry of the player's array at +0xc4
 Type_00476a10	WaitingVehicleSlot	class	00476a10	a slot that holds the array of waiting vehicles, as its read is called
 Type_00482000	Span	class	00482000	src/spans.h: struct Type_00482000 {; src/gamespans.cpp: int camera, Type_00482000 *rows)
 Type_00488a20	KeptView	class	00488a20	src/interface.h: What the game's +0x258 keeps by number (0x48a540 adds one)
@@ -503,10 +503,10 @@ Type_004930e0	NumberBlock	class	004930e0	a block of the numbers of objects, that
 Type_00493bd0	CommandMessage	class	00493bd0	src/interface.h: struct Type_00493bd0 {; src/orders.cpp: Type_00493bd0 *message = (Type_00493bd0 *)field_3d8;
 Type_00493e60	RecordMessage	class	00493e60	src/interface.h: A production record added (1) or changed (2) as it's sent (0x58 bytes and its name's characters after them)
 Type_00495560	PlayerFilesMessage	class	00495560	src/interface.h: The message with them: the same, all of it of a fixed width
-Type_004958f0	FilesOfPlayer	class	004958f0	src/interface.h: By player, at the game's +0x458 (0x3c bytes): its files' ids, as its machine sends them (0x495560) and the others read them (0x4958f0)
+Type_004958f0	FilesOfPlayer	class	004958f0	src/interface.h: By player, at the game's +0x4ac (0x3c bytes): its files' ids, as its machine sends them (0x495560) and the others read them (0x4958f0)
 Type_00496e10	ListSlot	class	00496e10	a list's slot, as the functions out of line take it
 Type_00496ee0	UnitGroup	class	00496ee0	src/interface.h: A group (0x18 bytes): a level's objects
-Type_00498b00	WaitingVoice	class	00498b00	the voice of something on the map, waiting (the game's +0x344)
+Type_00498b00	WaitingVoice	class	00498b00	the voice of something on the map, waiting (the game's +0x398)
 Type_00498b30	QueuedCommand	class	00498b30	src/interface.h: A command and the objects it's for (0x18 bytes): commands that differ by their targets alone are put together before they're sent (0x4934d0)
 Type_0049d260	AmmunitionValues	class	0049d260	an ammunition entry's values, what a shot reads of them (shot.h)
 Type_004a6180	ObjectDistance	class	004a6180	an object held, and how far it is

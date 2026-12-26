@@ -1,5 +1,5 @@
 // The menu's word, as it's first drawn, that two of the game's directories
-// have no files, and its setting not to say it again. Lost Souls' own.
+// have no files, and its setting not to say it again.
 #include <windows.h>
 #include <string.h>
 #include "dialog.h"

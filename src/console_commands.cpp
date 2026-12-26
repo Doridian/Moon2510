@@ -3,8 +3,8 @@
 //
 // Each is added by a function of its own as the program starts (REGISTER):
 // that puts its name and the function that does it into the console's table,
-// and notes whether that worked. Lost Souls has other names for the cheats,
-// which aren't to be read in its file (add_cheat_commands).
+// and notes whether that worked. The cheats' names aren't to be read in
+// the game's file (add_cheat_commands).
 //
 // Most do nothing until the cheats are allowed, which is a command too, and
 // never while g_game_state is 2: see allowed(). Commands that take one number

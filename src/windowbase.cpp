@@ -1,4 +1,4 @@
-// What the window library's parts share in Lost Souls: the looks and what they
+// What the window library's parts share: the looks and what they
 // name let go of and read again, a window put below the others, a text's size.
 #include <windows.h>
 #include "index.h"

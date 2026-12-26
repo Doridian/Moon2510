@@ -14,7 +14,7 @@ chosen frames of the replay's skirmish, and a picture of each.
                     called in GAME.calls.tsv. --pin: clock, pace (default both; "none");
                     --camera: the point it looks from, in tiles and height, and
                     two angles in 128ths of pi (default CAMERA; "" the game's).
-                    --sse: Lost Souls' SSE functions light the meshes, not
+                    --sse: the SSE functions light the meshes, not
                     the plain ones, whatever processor it is: the game takes
                     them on Intel's only (docs/RENDERER.md).
                     --scene: another game, or more orders, than the base's:

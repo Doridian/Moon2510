@@ -925,7 +925,7 @@ extern "C" void __stdcall SetConsoleTextCol(Mission *mission, int colour, const 
         ReportScriptError_V(g_set_console_text_col_name, 0);
 }
 
-// --- Lost Souls' own --------------------------------------------------------
+// --- the later ones ---------------------------------------------------------
 
 extern "C" void __stdcall keep_progress_for_levels(int a);
 extern "C" void __stdcall hide_progress_after_level();

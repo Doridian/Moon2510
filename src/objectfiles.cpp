@@ -240,7 +240,7 @@ void MapObject::leave_track()
 extern "C" MapObject *__stdcall make_from_entry_id(unsigned id);
 
 // make_map_object's with a set: an object made of an entry, held, its part given and
-// slots 7 and 8 called; 0 if any refuses
+// set_up and after_set_up called; 0 if any refuses
 static __forceinline MapObject *make_for(unsigned id, PlayerPart *part)
 {
     MapObject *object = 0;

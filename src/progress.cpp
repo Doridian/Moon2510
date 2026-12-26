@@ -1,4 +1,4 @@
-// The progress window (src/progress.h) as Lost Souls' scripts have it: kept
+// The progress window (src/progress.h) as the scripts have it: kept
 // open by them, and closed
 #include <windows.h>
 #include "progress.h"

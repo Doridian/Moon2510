@@ -8,7 +8,7 @@ of ours, in `config/names*.tsv`, or keeps its address name
 ## The table
 
 `names*.tsv` has a line for each name: the address name, ours, its kind,
-Lost Souls' address or the field's offset, and what in the code it rests on.
+the address or the field's offset, and what in the code it rests on.
 It is the one place that ties a name of ours to an address. It's in several
 files because the guard takes none over 512 KB: `names.tsv` (classes, globals),
 `names-functions.tsv`, and `names-members-1.tsv` to `-3` by whose member it is;
@@ -22,7 +22,7 @@ command line take either name (`make equivcheck FN=Player::part_in`).
 
 | | |
 | --- | --- |
-| `tools/names.py find X` | what's named so: a name, `0x46f700` (either game's address), `FUN_0046f700` |
+| `tools/names.py find X` | what's named so: a name, `0x46f700`, `FUN_0046f700` |
 | `tools/names.py take FILE` | lines `present name`, `new name`, `what it rests on`, with tabs between, into the table; it says which it refused and why |
 | `tools/names.py apply` | the table's names into `src/`, `hook/`, `port/` and `docs/` |
 | `tools/names.py apply --renames FILE` | the same, and better names for what has one, lines as for `take` |

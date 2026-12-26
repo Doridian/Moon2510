@@ -1,6 +1,6 @@
 # The platform's interface
 
-What Lost Souls' own code asks of Windows, by subject, and where the port
+What the game's own code asks of Windows, by subject, and where the port
 cuts it, so that phase 4 (docs/ROADMAP.md) can put SDL3 behind it. The
 drawing has its own page, docs/RENDERER.md; DirectPlay and Winsock are cut
 off as a whole (docs/SUBSYSTEMS.md, "The DirectPlay seam").
@@ -475,7 +475,7 @@ The clipboard is text only, `CF_UNICODETEXT`, in two functions:
 
 `SDL_SetClipboardText` and `SDL_GetClipboardText` with UTF-8 do it.
 
-**The input method** (IMM) is Lost Souls' own addition, for Chinese, Japanese
+**The input method** (IMM) is for Chinese, Japanese
 and Korean. 0x66be60 puts 0x66ce70 in front of `WindowProc`, and the block
 from there back to 0x66be60 (0x66be60 to 0x66d670, 12 `Imm..` functions, not
 written) keeps an input context, asks for the text being composed and the

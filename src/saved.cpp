@@ -24,8 +24,7 @@
 
 extern "C" HINSTANCE g_instance;        // the game's module
 
-// What a saved game is written by: 0x47, 0x53, then the version, 80.0 (the
-// first game's was 0.17, and neither reads the other's)
+// What a saved game is written by: 0x47, 0x53, then the version, 80.0
 #define SAVED_VERSION 0x505347
 static __forceinline DWORD major(DWORD version)
 {
@@ -665,7 +664,7 @@ extern "C" void __stdcall share_progress(const GUID *terrain, int levels,
     if (memcmp(&g_terrain_file_id, terrain, sizeof *terrain))
         g_progress_shares[1] = shares[1];
     g_progress_done = 0;
-    // (Lost Souls multiplies by the reciprocals, all but the players')
+    // (the original multiplies by the reciprocals, all but the players')
     KeptFloat a_level = 1.0f / levels;
     g_progress_shares[2] = shares[2] * a_level;
     g_progress_shares[3] = shares[3] * a_level;

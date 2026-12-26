@@ -1,5 +1,4 @@
-# The harness's probes in Lost Souls, as config/probes.tsv: one line per call site,
-# sorted. The callees and the probes keep the first game's names.
+# The harness's probes (docs/HOOK.md): one line per call site, sorted.
 # Columns: address	callee	probe	note
 0040abf1	FUN_005e2760	probe_draw	the main thread drawing a frame
 0040ae53	FUN_0046ae20	probe_world_tick	the tick thread (0x40ad30) running the world tick

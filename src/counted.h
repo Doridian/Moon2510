@@ -39,7 +39,7 @@ public:
     int add_reference();                // a reference taken: how many there are
     // A reference given up: how many are left; and release_reference, its copy out of
     // line. The game's holders call it as `if (slot) slot->give_up();`. The
-    // second null test, which `delete this` makes, isn't in Lost Souls' code:
+    // second null test, which `delete this` makes, isn't in the original's code:
     // its compiler knows the answer.
     __forceinline int give_up()
     {

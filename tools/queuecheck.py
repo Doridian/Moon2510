@@ -40,7 +40,7 @@ TURNS = ["FUN_006aec40", "FUN_006b0f80", "FUN_006b11f0", "FUN_006b12e0", "FUN_00
          "FUN_006b6610", "FUN_006b66d0"]
 THREAD = ["FUN_006aee30", "FUN_006af190"]       # that receives, and what sends
 
-# Lost Souls' addresses
+# addresses
 RECEIVE = 0x6AEE30              # the thread
 STATE, TRANSPORT, OWN, DECIDER, ABSENT = 0xA61A38, 0xA61A28, 0xA61A3C, 0xA61A40, 0xA61A44
 MACHINES, ORDERS, TURNS_KEPT = 0xA61A10, 0xA618BC, 0xA618D0

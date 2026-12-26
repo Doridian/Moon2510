@@ -6,7 +6,7 @@
 
 class Stream;
 
-// A word's high byte, read as a byte: Lost Souls' compiler does that to any
+// A word's high byte, read as a byte: the original's compiler does that to any
 // `>> 8` of a word in memory, ours only when told
 static __forceinline int high_byte(const WORD &word)
 {

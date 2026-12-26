@@ -2,8 +2,7 @@
 
 What it takes to build `src/` for Linux and Windows without VC6, how far that
 is, and in what order the rest goes (docs/ROADMAP.md, phases 4 and 5). The
-numbers are Lost Souls', on the branch this page came with; the tools at the
-end give them again.
+tools at the end give its numbers again.
 
 ## In short
 
@@ -268,7 +267,7 @@ error if `src/` comes to use some of that, or if one is neither ours nor listed.
 
 The game has no JPEG pictures to read. A `.tex` can hold them (format
 0x20000888, `TextureImage::read_jpeg`, by Intel's library), but none of
-the 6090 images in Lost Souls' `.tex` files and none of the first game's 5655
+the 6090 images in the game's `.tex` files
 does: all are 0x8888. Nothing else in `src/` uses the library. So `load_image_library`
 keeps saying it isn't there, and the port needs no JPEG library unless it's to
 read other people's `.tex` files. For that, `stb_image` or libjpeg-turbo does:
@@ -307,7 +306,6 @@ From `tools/port.py missing`:
 | --- | --- | --- |
 | functions nobody has written | 156 | 124 addresses |
 | written under another name | 555 | 151 addresses: a stub that fills many slots has a name in each |
-| names with no Lost Souls address | 63 | the first game's, still named in shared code |
 | vtables | 442 | generated |
 | the original's data | 2730 | generated |
 
@@ -571,7 +569,7 @@ port's own bugs, and jumping out of it isn't defined.
 A script that goes wrong is one such fault. The original runs off into the
 script's variables and faults there; the port's machine stops that run, says
 so and counts it (`g_scripts_stopped`, `src/script.h`). `unitlist`'s tick
-(Lost Souls' 0x4c4b50, its handler at 0x4c50ca) asks the count after its
+(0x4c4b50, its handler at 0x4c50ca) asks the count after its
 script and gives up its platoon as the original does: a platoon's script that
 called native 356 as it's registered (docs/SCRIPTS.md) ended so in both, and
 the 957 ticks were the same. Elsewhere the port goes on where the original's
@@ -929,8 +927,7 @@ a frame with Vulkan and 4.2 ms with OpenGL.
    `tools/port.py` ("Built on GitHub").
 2. The generators: data definitions with their aliases and the loader's list,
    then vtables with the type check. *Done.*
-3. The unwritten functions that no seam replaces, and the names without a
-   Lost Souls address.
+3. The unwritten functions that no seam replaces.
 4. `port/runtime`: the C runtime's part, files, clock, threads. First run:
    without window or sound, loading the archives and the
    parameters. *Done.*

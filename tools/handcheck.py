@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Functions that make-believe callees can't take far (tools/equivcheck.py),
 run whole by ours and by the original's code instead, with the game's own
-functions under them, and compared (Lost Souls').
+functions under them, and compared.
 
     handcheck.py [NAME...] [--runs N]   coded: texts with the characters that mean something in them
                                         written otherwise, and back (src/coded.cpp)
@@ -82,7 +82,7 @@ KINDS = {"coded": {BYTES: "coded", WIDE: "coded"}, "said": {SAID: "turnthread"},
                     "Class_0075a3c8::FUN_0067c7d0": "textlayout", "Class_0075a3c8::FUN_0067d110": "textlayout",
                     "Class_0075a3c8::FUN_0067d3a0": "textlayout", "FUN_006788a0": "text", "FUN_00678e70": "text",
                     "Type_0066f400::FUN_00670980": "text"}}
-# Lost Souls' addresses
+# addresses
 EMPTY_WIDE = 0x77ADE0
 STATE, OWN, MACHINES, PLAYERS = 0xA61A38, 0xA61A3C, 0xA61A14, 0x788BE0
 NAME_BYTES, NAME_WIDE = 0x7AAF84, 0x7AAF90

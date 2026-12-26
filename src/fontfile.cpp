@@ -1,4 +1,4 @@
-// A font made as a file with fonts has it (GameFont::load), rewritten in Lost Souls
+// A font made as a file with fonts has it (GameFont::load),
 // for characters of UTF-16: Windows says how wide each is and, for that takes
 // long, the widths are kept in files of the data directory's FontsCache.
 #include <windows.h>

@@ -7,7 +7,7 @@ read from the code and played by `make queue-check` with two to four
 emulated machines (docs/HOOK.md). No game between real machines has been
 played for it.
 
-Addresses are Lost Souls'. The code is in `src/turnqueue.cpp` and
+The code is in `src/turnqueue.cpp` and
 `src/turns.cpp` (the turns), `src/setupnetwork.cpp` and `src/setupstart.cpp`
 (before a game), `src/orders.cpp` and `src/received.cpp` (the orders).
 All numbers are little-endian; an int is 32 bits.

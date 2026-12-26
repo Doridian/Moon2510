@@ -1,4 +1,4 @@
-# The save game's orders in Lost Souls: the skirmish's builder at work, saved
+# The save game's orders: the skirmish's builder at work, saved
 # (type 0xfff9, the harness's own; docs/HOOK.md, "Orders") while it builds, and
 # that save loaded (0xfff8) 200 ticks later.
 # Columns: tick	type	params (0x14 bytes, hex)	target	units

@@ -6,7 +6,7 @@
 // carry it either: it names units by an ID they only have in a multiplayer
 // game. The harness gives orders its own way, at a tick boundary, on the
 // tick thread, as a script native does: a command for each unit, through
-// the unit's vtable +0x568.
+// the unit's vtable +0x5e4 (CActive::give_command).
 //
 // - E2150_ORDERS_OUT=FILE: the probe on GameInterface::give_command's call of PlayerPart::order_command takes
 //   the order (its type, its parameters, and the units, each held) instead

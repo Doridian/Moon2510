@@ -67,8 +67,7 @@ static void dump_line(HANDLE f, int cell, const GridObject *o)
     WriteFile(f, line, lstrlenA(line), &n, NULL);
 }
 
-// The second kind of building that holds money: a kind was added before it
-// in Lost Souls
+// The second kind of building that holds money
 const int KIND_1F = 0x20;
 
 // What the harness compares of an object: its fields, and the slots the Get
@@ -83,9 +82,9 @@ static void read_object(ObjectRecord &r, int cell, const GridObject *object)
     r.position[0] = o->position.x;
     r.position[1] = o->position.y;
     r.position[2] = o->position.z;
-    r.field_2e = o->heading;
-    r.field_2f = o->tilt;
-    r.field_30 = o->roll;
+    r.heading = o->heading;
+    r.tilt = o->tilt;
+    r.roll = o->roll;
     r.hp = o->GetHP();
     r.shield = o->GetShield();
     r.temperature = o->GetTemperature();

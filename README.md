@@ -67,8 +67,8 @@ people and for AI agents.
 | `tools/` | analysis, comparing, replays, the game's file formats |
 | `docs/` | [the port](docs/PORT.md), [multiplayer](docs/NETPLAY.md), [file formats](docs/FORMATS.md), [decompiling](docs/DECOMPILING.md), [the plan](docs/ROADMAP.md) |
 
-The work began on *Escape from the Blue Planet*, the first game; the tag
-`e2150-baseline` has that state.
+The work began on another game of the trilogy, *Escape from the Blue Planet*; the
+tag `e2150-baseline` has that state.
 
 ## Licence and credits
 

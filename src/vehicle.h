@@ -208,8 +208,7 @@ public:
     void own_fill_weapon(MapObject *weapon);
     void own_set_cursors(class CursorTable *cursors); // what a click on each kind of thing does
     void own_disable();
-    int own_tick_fall();                // a tick of its fall, 1 if it isn't falling; the
-                                        // first game's is empty
+    int own_tick_fall();                // a tick of its fall, 1 if it isn't falling
     void own_change_player(PlayerPart *part, int given);  // ChangePlayer
     void own_take_up_action();          // the action asked for taken up
     void own_stop_action();             // stopped, as its script is

@@ -246,7 +246,7 @@ extern "C" int __fastcall probe_console(Console *console, int, const char *line)
     return console->run_line(line);
 }
 
-// Lost Souls: a movie opened. Its films are AVIs, and Wine's quartz reads
+// A movie opened. The films are AVIs, and Wine's quartz reads
 // through a null pointer as it looks for what decodes one (11.23): not opened
 // at all they're passed over, as when there's no DirectShow.
 extern "C" int __fastcall probe_film(MoviePlayer *player, int, const char *file)

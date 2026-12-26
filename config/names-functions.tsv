@@ -557,7 +557,7 @@ FUN_0046bd10	clear_game_state	function	0046bd10	src/results.cpp: the game's stat
 FUN_0046cf10	write_ordered_vehicle	function	0046cf10	an ordered vehicle written to a stream (OrderedVehicleArray's write)
 FUN_0046d020	read_ordered_vehicle	function	0046d020	an ordered vehicle read from a stream (OrderedVehicleArray's read)
 FUN_0046d190	constructor_of_player	function	0046d190	the constructor of Player, as kinds.cpp gives it
-FUN_00471350	redraw_map_cell	function	00471350	src/player.cpp: The 16 tiles of a cell drawn again, and slot 318 of the vehicles its objects are
+FUN_00471350	redraw_map_cell	function	00471350	src/player.cpp: The 16 tiles of a cell drawn again, and show_on_tiles of the vehicles its objects are
 FUN_00471700	make_enemy	function	00471700	src/diplomacy.cpp: two players, by number, made enemies
 FUN_00471800	make_neutral	function	00471800	src/diplomacy.cpp: two players made neutral to each other
 FUN_00471900	offer_alliance	function	00471900	src/diplomacy.cpp: an alliance offered to another
@@ -1802,9 +1802,9 @@ FUN_00546a00	set_visit_counters	function	00546a00	src/unitroot.cpp: sets which c
 FUN_00546a20	constructor_of_placed_object	function	00546a20	the constructor of PlacedObject, as kinds.cpp gives it
 FUN_00548120	ground_height_at	function	00548120	levelground.cpp: the ground's height
 FUN_005487e0	put_on_ground_or_water	function	005487e0	src/unitroot.cpp: a point's height made the ground's, or the water's less the wading depth, the higher one
-FUN_00548c10	find_object_at	function	00548c10	the first object at a tile that a shot can hit (unitroot.cpp: slot 302)
+FUN_00548c10	find_object_at	function	00548c10	the first object at a tile that a shot can hit (unitroot.cpp: can_be_hit)
 FUN_00549050	hittable_object_at	function	00549050	what a shot at a tile hits: the object there that can be hit, or 0
-FUN_005492c0	first_object_on	function	005492c0	src/mapfind.cpp: The first object with slot 324 there
+FUN_005492c0	first_object_on	function	005492c0	src/mapfind.cpp: The first object with slot 355 there
 FUN_00549510	teleport_or_tunnel_at	function	00549510	the teleport or tunnel entrance (building kinds 0x10 and 0x19) at a tile, or 0
 FUN_00549760	bridge_part_at	function	00549760	puts the bridge's part on a tile into its slot, held
 FUN_00549980	vehicle_on_tile	function	00549980	the vehicle at a tile, or 0
@@ -1813,7 +1813,7 @@ FUN_00549df0	object_at_height	function	00549df0	puts what stands or flies on a t
 FUN_0054a400	spread_footprint	function	0054a400	src/unitroot.cpp: for each bit of a footprint its value of the table at 0x767a98 joined
 FUN_0054a450	turned_footprint_rows	function	0054a450	src/scenery.cpp: The cells of a footprint, turned, and the rectangle around them, of a place (src/unitroot.cpp)
 FUN_0054a4a0	edges_of_bits	function	0054a4a0	gives the rectangle around the bits set in eight rows of eight
-FUN_0054b8d0	leave_ways_in_area	function	0054b8d0	src/unitroot.cpp: leave_ways called of what stands in an area with slot 324 (groundtiles.cpp)
+FUN_0054b8d0	leave_ways_in_area	function	0054b8d0	src/unitroot.cpp: leave_ways called of what stands in an area with slot 355 (groundtiles.cpp)
 FUN_0054bb90	settle_all_in	function	0054bb90	src/unitroot.cpp: settle_unless_flying called of all that stands in an area, as its ground has changed (groundtiles.cpp)
 FUN_0054c090	restart_object_numbers	function	0054c090	objectmap.cpp: the next object gets number 0 again
 FUN_0054c0b0	forget_objects_by_number	function	0054c0b0	objectmap.cpp: g_objects_by_number emptied

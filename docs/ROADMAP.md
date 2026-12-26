@@ -1,7 +1,7 @@
 # Roadmap
 
-The goal is **Moon2510**: a modern native port of Earth 2150: Escape from
-the Blue Planet, built from a decompilation of its executable. It runs on
+The goal is **Moon2510**: a modern native port of Earth 2150: Lost
+Souls, built from a decompilation of its executable. It runs on
 **Linux and Windows, x86-64 first** (other targets later), plays the whole
 game from the player's own install, and has modern multiplayer in place of
 DirectPlay.
@@ -24,18 +24,17 @@ isle-portable, re3/reVC, OpenRCT2):
   is built a second way: 64-bit, with a modern compiler, on a platform
   layer (SDL3) in place of DirectX, Glide, the registry and Win32.
 
-The game is **Lost Souls** (Steam's 2.1.0.1, docs/LAYOUT.md), the last and most
-updated of the trilogy. Phases 1 and 2 below were first done on another of the
-three (README.md). The Moon Project comes after (phase 8).
+The game is Steam's 2.1.0.1 (docs/LAYOUT.md), the last and most updated of the
+trilogy. The Moon Project comes after (phase 8).
 
 ## Phase 0: scaffolding (done)
 
 - [x] Repo, AGPL-3.0, docs, CI.
-- [x] `tools/import.sh` (`make import`): the Steam install (app 253880,
+- [x] `tools/import.sh` (`make import`): the Steam install (app 259300,
       found through Steam's library list) or any directory, copied into
-      `orig/` and checked against `e2150.sha1` (113 files).
+      `orig-lostsouls/` and checked against `lostsouls.sha1`.
 - [x] `tools/guard.py`: nothing of the game can be committed. Its sha1s,
-      its file types, `orig/` and the other derived directories, and
+      its file types, `orig-lostsouls/` and the other derived directories, and
       anything over 512 KB are refused by the pre-commit hook
       (`make setup`) and by CI (`make selftest`).
 - [x] docs/LAYOUT.md: the install and the executable as far as the
@@ -47,21 +46,18 @@ three (README.md). The Moon Project comes after (phase 8).
       player's own Visual C++ 6 disc (`tools/get_vc6.sh`, into `$VC6_DIR`
       outside the repository), run under Wine (`tools/vc6.sh`). The flags
       come from zlib, which the game built with its own settings: `/O2
-      /Ob2 /Oy- /Gz`. `make zlib-check` fetches zlib 1.1.3 and matches all
-      39 of its functions byte for byte, and they're named in
-      `config/symbols.tsv`. The Rich header says 12.00.8447, a service
-      pack's build: for zlib the two give the same code.
-- Not needed: **12.00.8447**, the exact build (a Visual Studio 6 service
-  pack, no longer distributed). Exact matches aren't the goal: 8168 matches
-  most code, and where 8447 laid a function out differently, an
-  equivalent function is enough (marked as such). A copy would only turn
-  more of those into exact matches.
+      /Ob2 /Oy- /Gz`. `make zlib-check` fetches zlib 1.1.3 and compares
+      its 39 functions, which are named in `config/symbols.tsv`.
+- Not needed: **12.00.9044**, the exact build (no longer distributed). Exact
+  matches aren't the goal: where 9044 lays a function out differently, an
+  equivalent function is enough (marked as such; docs/DECOMPILING.md, "How
+  near ours comes").
 - [x] **The game's own flags** (docs/DECOMPILING.md): `/O2 /Oy-` with the
       default `__cdecl`, no `/GX` (no C++ exceptions; 32 SEH frames). Two
       small game functions written in C++ match byte for byte with them.
       All 39 of zlib's functions are named: 25 byte for byte, 14 equivalents.
 - [x] **The analysis project** (docs/ANALYSIS.md): `make analyze` imports
-      the executable into Ghidra headless (`ghidra/`, ignored), makes
+      the executable into Ghidra headless (`ghidra-lostsouls/`, ignored), makes
       functions at every pointer into `.text`, drops Function ID's false
       positives in the game's code, applies `config/symbols.tsv`, and
       writes the map to `build/lostsouls/map/`. `tools/genv.py` finds Ghidra and
@@ -185,7 +181,7 @@ What everything else stands on, in an order that lets us see and test it:
       by keys and the mouse, with screenshots (`tools/run.py`,
       docs/RUNNING.md). The registry values come from the code that reads
       them.
-- [x] **The hook DLL**: a loader that starts `Earth2150.exe` with our
+- [x] **The hook DLL**: a loader that starts `LostSouls.exe` with our
       DLL, which patches each replaced function's entry with a jump to
       ours. A function is enabled by a line in a table, so a regression
       can be bisected function by function. `make hook`,
@@ -285,7 +281,7 @@ of its time did), when, and how it checks that the players agree.
 
 - [ ] Phase 3: find the seam. The game's network messages, the
       command stream, and the sync check, decompiled and documented
-      (docs/NETPLAY.md: done from Lost Souls, whose original turns out to
+      (docs/NETPLAY.md: done; the original turns out to
       have no sync check). DirectPlay's side stubbed.
 - [ ] Phase 6: **a modern connector** behind that seam. Deterministic
       lockstep over a hub that every program talks to by WebTransport, in the

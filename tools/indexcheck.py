@@ -45,7 +45,7 @@ DIRECTORY = "C:\\Game\\"
 SEARCH, DATA, KEY, USER, MACHINE = b"Search\0", b"Data\0", b"Key\0", 0x101, 0x102
 OURS = {"FUN_0070e3d0": "index", "FUN_0070ff60": "index", "FUN_00713b80": "indexfind"}
 CLASS = "Type_0070e3d0::"
-MALLOC, CALLOC, FREE = 0x738039, 0x738CEE, 0x738E2B     # Lost Souls'
+MALLOC, CALLOC, FREE = 0x738039, 0x738CEE, 0x738E2B
 LIMIT = 60_000_000                      # instructions: a run that goes on is cut off
 
 

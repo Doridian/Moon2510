@@ -648,7 +648,7 @@ void Player::remove_lab(Building *lab)
         }
 }
 
-// The 16 tiles of a cell drawn again, and slot 318 of the vehicles its
+// The 16 tiles of a cell drawn again, and show_on_tiles of the vehicles its
 // objects are
 extern "C" void __stdcall redraw_map_cell(int x, int y, int layer)
 {
@@ -748,7 +748,7 @@ void Player::send_orbit_transport_for(Building *)
     send_orbit_transport();
 }
 
-// The first of those waiting whose slot 40 returns 1 sent to the building of
+// The first of those waiting whose tick returns 1 sent to the building of
 // kind 0x1c, one at a time
 void Player::tick_money_transports()
 {

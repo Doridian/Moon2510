@@ -38,7 +38,7 @@ proves little, and hand-check or equivcheck to the last bit is the proof.
 Read the `only` lines too (they need --all): most are a value one side has under
 another name or in a function it calls, but a rounding that's really missing can
 end up there, when its terms aren't known to be the same (the camera's angle in
-Lost Souls' 0x6057c0, which only `equivcheck.py --exact` showed).
+0x6057c0, which only `equivcheck.py --exact` showed).
 
 What was read and is right goes into config/floatcheck.tsv: address, `*`, why.
 """

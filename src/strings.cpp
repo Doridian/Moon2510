@@ -54,7 +54,7 @@ void ByteText::make_buffer(unsigned length)
     buffer->references = 1;
 }
 
-// Lost Souls made its class of bytes from the one of UTF-16: room for twice
+// The original's class of bytes is made from the one of UTF-16: room for twice
 // the characters, and as much copied
 void ByteText::reserve(unsigned room)
 {

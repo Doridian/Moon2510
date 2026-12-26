@@ -54,18 +54,18 @@ struct PlayerRecord {
     int collected;      // +0x134: GetMoneyCollectedByNow's
     int field_13c;      // +0x13c: AddMoney and SetMoney add to it
     int sentToBase;     // +0x16c: GetMoneySentToBase's
-    // and its player's research and production (Player +0x54,
-    // src/research.h), and its research queue (+0x114), the same in each
+    // and its player's research and production (Player +0x58,
+    // src/research.h), and its research queue (+0x12c), the same in each
     // of the player's parts
     WORD researched;    // the research items it has (field_c's count)
     WORD records;       // its production records, in all four arrays
     WORD queued;        // the items in its research queue
-    short current;      // the queue's entry being researched (+0x128), or -1
+    short current;      // the queue's entry being researched (+0x140), or -1
     DWORD research;     // FNV-1a over the queue and its current entry, every
                         // sorted array's words and each record's id, entry
                         // and bits (records hold pointers); then the player's
-                        // diplomacy (+0x3c to +0x44, its offers +0x6c to +0x84,
-                        // src/diplomacy.cpp) and this part's copy (+0x24)
+                        // diplomacy (+0x3c to +0x48, its offers +0x70 to +0x88,
+                        // src/diplomacy.cpp) and this part's copy (+0x20)
 };
 
 // An object in the grid (MapObject, src/unit.h). The fields after
@@ -73,22 +73,22 @@ struct PlayerRecord {
 struct ObjectRecord {
     DWORD vtable;       // its class
     WORD cell;          // y * 64 + x
-    WORD position[3];   // +0x28: x and y in 256ths of a tile, z's top 3 bits the layer
-    BYTE field_2e;      // +0x2e to +0x30
-    BYTE field_2f;
-    BYTE field_30;
+    WORD position[3];   // +0x24: x and y in 256ths of a tile, z's top 3 bits the layer
+    BYTE heading;       // +0x2a to +0x2c
+    BYTE tilt;
+    BYTE roll;
     BYTE unit;          // 1: a unit or a building (slot 0's bits 0x101)
-    WORD hp;            // slot 48: GetHP's
-    WORD shield;        // slot 50: GetShield's
-    WORD temperature;   // slot 54: GetTemperature's
-    WORD electronics;   // slot 56: GetElectronics'
-    WORD ammo;          // slot 58: GetAmmo's
+    WORD hp;            // slot 50: GetHP's
+    WORD shield;        // slot 52: GetShield's
+    WORD temperature;   // slot 56: GetTemperature's
+    WORD electronics;   // slot 58: GetElectronics'
+    WORD ammo;          // slot 60: GetAmmo's
     WORD command;       // the type of the command it's carrying out (+0xd4), 0xFFFF none
     WORD commands;      // the commands it has in turn (+0xdc's count)
     WORD unused;
     DWORD commandBits;  // +0xd8
     int commandAt;      // +0xf0: the one of them it's carrying out
-    int money;          // a building's +0x218, in the kinds that hold money (0xb, 0x1f)
+    int money;          // a building's +0x21c, in the kinds that hold money (0xb, 0x1f)
 };
 
 #define TRACE_VERSION 8

@@ -1,4 +1,4 @@
-# Lost Souls' game "mission" (tools/replay.py; tools/inputs.py has the words): a mission of the Lunar
+# The game "mission" (tools/replay.py; tools/inputs.py has the words): a mission of the Lunar
 # Corporation's campaign played to its end. mission.tsv sends the player there. The console's cheats
 # take the enemy's base away, a view at a time; the script sees its goals reached. Then the next mission,
 # chosen on the globe, saved and loaded there.

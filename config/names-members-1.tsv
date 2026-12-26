@@ -82,7 +82,7 @@ Class_00746770::FUN_0040e7c0	switch_lights_by_time	function	0040e7c0	src/unitbas
 Class_00746770::FUN_0040e8e0	own_tick	function	0040e8e0	its own function in slot 42 of its vtable, MapObject's tick
 Class_00746770::FUN_0040eb60	tick_working_building	function	0040eb60	src/unitbase.cpp: a tick as own_tick's but without its script and what it's hit by: buildinggone.cpp and the artefacts' carrier call it
 Class_00746770::FUN_0040ed30	own_sight_range	function	0040ed30	its own function in slot 40 of its vtable, MapObject's sight_range
-Class_00746770::FUN_0040ed90	look_around	function	0040ed90	slot 353: what's around it uncovered for its player, enemies found (unitsearch.cpp)
+Class_00746770::FUN_0040ed90	look_around	function	0040ed90	slot 387: what's around it uncovered for its player, enemies found (unitsearch.cpp)
 Class_00746770::FUN_0040ede0	uncover_around	function	0040ede0	uncovers the map around the unit and reports whom it sees
 Class_00746770::FUN_0040f5e0	uncover_around_in_tunnel	function	0040f5e0	src/unitsearch.cpp: look_around for one in a tunnel
 Class_00746770::FUN_0040fb50	is_dug_between	function	0040fb50	src/unitsearch.cpp: whether all tiles between it and another are dug, in a tunnel
@@ -117,8 +117,8 @@ Class_00746770::FUN_00410570	own_speed_up_repair	function	00410570	its own funct
 Class_00746770::FUN_004105b0	own_speed_up_shield	function	004105b0	its own function in the slot speed_up_shield
 Class_00746770::FUN_004105e0	set_told	function	004105e0	slot 393: its own code and those that call it
 Class_00746770::FUN_00410620	own_is_selected	function	00410620	its own function in the slot is_selected: the selected flag
-Class_00746770::FUN_00410630	say_voice	function	00410630	slot 358: a message in the unit's own voice, by how many hit points it has left
-Class_00746770::FUN_004106c0	say_voice_at	function	004106c0	slot 357: the same at a position
+Class_00746770::FUN_00410630	say_voice	function	00410630	slot 392: a message in the unit's own voice, by how many hit points it has left
+Class_00746770::FUN_004106c0	say_voice_at	function	004106c0	slot 391: the same at a position
 Class_00746770::FUN_00410750	say_message	function	00410750	src/unit.h: its part's message (0x4cbcc0)
 Class_00746770::FUN_00410770	say_message_at	function	00410770	its player's part's say_at(message, position)
 Class_00746770::FUN_004107a0	say_short_of_money	function	004107a0	src/unitbase.cpp: the message said as something costs more than there is (as buy_shield's)
@@ -128,7 +128,7 @@ Class_00746770::FUN_00410930	count_destroyed	function	00410930	src/unitbase.cpp:
 Class_00746770::FUN_00410aa0	forget_weapon_target	function	00410aa0	src/unitbase.cpp: forget_target passed to the weapon of a number (shot.cpp)
 Class_00746770::FUN_00410b00	rank_value	function	00410b00	src/unit.h: a value of its rank's (0x77ef68)
 Class_00746770::FUN_00410b30	own_set_lights	function	00410b30	its own function in slot 20 of its vtable, MapObject's set_lights
-Class_00746770::FUN_00410b70	set_light_mode	function	00410b70	src/unit.h: its +0xce set (0x4c6440's)
+Class_00746770::FUN_00410b70	set_light_mode	function	00410b70	src/unit.h: its +0xc6 set (0x4c6440's)
 Class_00746770::FUN_00410bb0	get_light_mode	function	00410bb0	src/unitbase.cpp: returns light_mode
 Class_00746770::FUN_00410bc0	place_and_facing	function	00410bc0	src/unitbase.cpp: its position, and the angle given rounded to an eighth of a turn; buildings ask it where their way in is
 Class_00746770::FUN_00410c10	find_better_shield	function	00410c10	the id of the shield its player has researched that's better than its own, or 0
@@ -143,8 +143,8 @@ Class_00746770::FUN_00411a70	buy_better_shield	function	00411a70	src/unit.h: the
 Class_00746770::FUN_00411a90	buy_shield	function	00411a90	src/unitbase.cpp: a shield bought and fitted, or taken off with -1; short of money, a message
 Class_00746770::FUN_00411c40	become_better_kind	function	00411c40	src/unitbase.cpp: made the better one of its kind its player has
 Class_00746770::FUN_00411d80	own_mounted_on_changed	function	00411d80	its own function in the slot mounted_on_changed: passed on to its weapons
-Class_00746770::FUN_00411db0	disable	function	00411db0	slot 355: the disabled flag set as its electronics are over what it takes; its high timed flags kept for later
-Class_00746770::FUN_00411dd0	end_disabling	function	00411dd0	slot 356: the disabled flag cleared, its timed flags back, its lights on again
+Class_00746770::FUN_00411db0	disable	function	00411db0	slot 389: the disabled flag set as its electronics are over what it takes; its high timed flags kept for later
+Class_00746770::FUN_00411dd0	end_disabling	function	00411dd0	slot 390: the disabled flag cleared, its timed flags back, its lights on again
 Class_00746770::FUN_004126e0	own_find_unit_in_sight	function	004126e0	its own function in slot 69 of its vtable, MapObject's find_unit_in_sight
 Class_00746770::FUN_00412f50	nearest_building_of_kind	function	00412f50	src/unit.h: Its own functions in the base's slots (src/unitbase.cpp) The nearest of its player's buildings of a kind (their +0xfc), one whose +0x114 is set sooner than one whose isn'
 Class_00746770::FUN_004131f0	next_building_of_kind	function	004131f0	src/unitarrays.cpp: the nearest building of a kind that the last searches haven't given
@@ -184,29 +184,29 @@ Class_00746770::FUN_00415ca0	give_shield	function	00415ca0	src/unitbase.cpp: a s
 Class_00746770::FUN_00415d00	set_changed	function	00415d00	flags' bit 8: it's to be shown again
 Class_00746770::FUN_00415d10	set_recycle_percent	function	00415d10	src/unitsearch.cpp: what part of its cost recycling gives, for the script native (natives_unit.cpp)
 Class_00746770::FUN_00415d20	get_recycle_percent	function	00415d20	slot 383: Building: its recycle percent; ScriptedUnit: slot 383: its +0xc8, its part's if that's none
-Class_00746770::FUN_00478fe0_s335	let_vehicle_in	function	00478fe0	unit.h slot 335: a building's: whether a vehicle may go in: 1, -1 it's to wait, 0 (buildinglater.cpp)
-Class_00746770::FUN_00478fe0_s338	tell_ammunition_low	function	00478fe0	src/weapon.cpp, set_ammunition: a weapon has at most half of its ammunition; a building asks a supply building for some (another area's file has ask_for_ammunition for it)
-Class_00746770::FUN_00478fe0_s339	tell_ammunition_short	function	00478fe0	src/weapon.cpp, set_ammunition: a weapon has less than it needs to fire
-Class_00746770::FUN_00478fe0_s342	tell_served	function	00478fe0	src/repair.cpp, src/supply.cpp, src/transporter.cpp: another begins to repair, supply or take it, which lasts so many ticks (another area's file has tell_script_5 for it)
-Class_00746770::FUN_00478fe0_s346	give_command	function	00478fe0	slot 346: what the Command* natives call
+Class_00746770::FUN_00478fe0_s366	let_vehicle_in	function	00478fe0	unit.h slot 366: a building's: whether a vehicle may go in: 1, -1 it's to wait, 0 (buildinglater.cpp)
+Class_00746770::FUN_00478fe0_s369	tell_ammunition_low	function	00478fe0	src/weapon.cpp, set_ammunition: a weapon has at most half of its ammunition; a building asks a supply building for some (another area's file has ask_for_ammunition for it)
+Class_00746770::FUN_00478fe0_s370	tell_ammunition_short	function	00478fe0	src/weapon.cpp, set_ammunition: a weapon has less than it needs to fire
+Class_00746770::FUN_00478fe0_s373	tell_served	function	00478fe0	src/repair.cpp, src/supply.cpp, src/transporter.cpp: another begins to repair, supply or take it, which lasts so many ticks (another area's file has tell_script_5 for it)
+Class_00746770::FUN_00478fe0_s377	give_command	function	00478fe0	slot 377: what the Command* natives call
 Class_00746770::FUN_00478fe0_s396	has_command	function	00478fe0	slot 396: Building: Whether a command is one it can be given; Class_0074d5a0: Whether its script has a name for a command, 6 only while it flies
-Class_00746770::FUN_00479f90_s340	tell_enemy_found	function	00479f90	src/weapon.cpp: a weapon is about to take an enemy as its target; 1 if the script keeps it from that
-Class_00746770::FUN_00479f90_s341	tell_target_gone	function	00479f90	src/weapon.cpp: a weapon has let go of its target
-Class_00746770::FUN_00479f90_s362	command_state_text	function	00479f90	src/unitlist.cpp: the text the script has for the state of a command, into out; whether there's one
-Class_00746770::FUN_00479fc0_s354	find_mines_around	function	00479fc0	slot 354: a minelayer shows what's laid around it, others do nothing
-Class_00746770::FUN_00479fe0_s327	put_at_door	function	00479fe0	src/buildingticks.cpp: a vehicle made or let through put at the building's door
-Class_00746770::FUN_004edea0_s328	send_on_from_building	function	004edea0	slot 328: a vehicle made: sent on to a position if it was sent to that building, or to one of those with it
-Class_00746770::FUN_004edea0_s329	has_left_building	function	004edea0	src/building.cpp: a vehicle told that it's out of a building, 1 of the one that made it
-Class_00746770::FUN_004edea0_s331	place_outside_door	function	004edea0	slot 331: for a building the tile outside its door and the direction there (its mesh's slot 0x2f); nothing about a weapon
+Class_00746770::FUN_00479f90_s371	tell_enemy_found	function	00479f90	src/weapon.cpp: a weapon is about to take an enemy as its target; 1 if the script keeps it from that
+Class_00746770::FUN_00479f90_s372	tell_target_gone	function	00479f90	src/weapon.cpp: a weapon has let go of its target
+Class_00746770::FUN_00479f90_s397	command_state_text	function	00479f90	src/unitlist.cpp: the text the script has for the state of a command, into out; whether there's one
+Class_00746770::FUN_00479fc0_s388	find_mines_around	function	00479fc0	slot 388: a minelayer shows what's laid around it, others do nothing
+Class_00746770::FUN_00479fe0_s358	put_at_door	function	00479fe0	src/buildingticks.cpp: a vehicle made or let through put at the building's door
+Class_00746770::FUN_004edea0_s359	send_on_from_building	function	004edea0	slot 359: a vehicle made: sent on to a position if it was sent to that building, or to one of those with it
+Class_00746770::FUN_004edea0_s360	has_left_building	function	004edea0	src/building.cpp: a vehicle told that it's out of a building, 1 of the one that made it
+Class_00746770::FUN_004edea0_s362	place_outside_door	function	004edea0	slot 362: for a building the tile outside its door and the direction there (its mesh's slot 0x2f); nothing about a weapon
 Class_00746770::FUN_00536a50	change_script	function	00536a50	src/scriptunit.cpp: another script by its file's id, the old one told and let go of
 Class_00746770::FUN_00537d90	flies_called	function	00537d90	src/scriptunit.cpp: flies, out of line
-Class_00746770::FUN_00557310_s337	tell_attacked	function	00557310	src/unitbase.cpp: an enemy's shot has hit it; a vehicle's script gets its event 0
-Class_00746770::FUN_00557310_s347	has_command_in_hand	function	00557310	slot 347: ScriptedUnit's own (FUN_00536430) says whether it carries a command out
-Class_00746770::FUN_006ccd70_s332	vehicle_has_left	function	006ccd70	unit.h slot 332: a building's: the vehicle is on the tile outside its door (buildinglater.cpp)
-Class_00746770::FUN_006ccd70_s333	vehicle_has_entered	function	006ccd70	unit.h slot 333: a building's: the vehicle is on the tile inside its door (buildinglater.cpp)
-Class_00746770::FUN_006ccd70_s334	forget_leaving_vehicle	function	006ccd70	unit.h slot 334: a building's: the vehicle at its door is gone (vehiclegone.cpp)
-Class_00746770::FUN_006ccd70_s350	set_cursors	function	006ccd70	slot 381: the cursors it has here
-Class_00746770::FUN_006ccd70_s361	add_script_commands	function	006ccd70	slot 395: the commands it can be given added
+Class_00746770::FUN_00557310_s368	tell_attacked	function	00557310	src/unitbase.cpp: an enemy's shot has hit it; a vehicle's script gets its event 0
+Class_00746770::FUN_00557310_s378	has_command_in_hand	function	00557310	slot 378: ScriptedUnit's own (FUN_00536430) says whether it carries a command out
+Class_00746770::FUN_006ccd70_s363	vehicle_has_left	function	006ccd70	unit.h slot 363: a building's: the vehicle is on the tile outside its door (buildinglater.cpp)
+Class_00746770::FUN_006ccd70_s364	vehicle_has_entered	function	006ccd70	unit.h slot 364: a building's: the vehicle is on the tile inside its door (buildinglater.cpp)
+Class_00746770::FUN_006ccd70_s365	forget_leaving_vehicle	function	006ccd70	unit.h slot 365: a building's: the vehicle at its door is gone (vehiclegone.cpp)
+Class_00746770::FUN_006ccd70_s381	set_cursors	function	006ccd70	slot 381: the cursors it has here
+Class_00746770::FUN_006ccd70_s395	add_script_commands	function	006ccd70	slot 395: the commands it can be given added
 Class_00746da8::FUN_0040c160	deleting_destructor	function	0040c160	the deleting destructor: its flag 1 gives the memory back
 Class_00746da8::FUN_00415f20	set_size	function	00415f20	a template or macro uses it as Class_00746dd4's
 Class_00746da8::FUN_00476320	write	function	00476320	slot 2: the array written to a stream
@@ -284,7 +284,7 @@ Class_00747940::FUN_0041d540	own_get_position	function	0041d540	its own function
 Class_00747940::FUN_0041d5d0	own_get_target_point	function	0041d5d0	its own function in slot 22 of its vtable, MapObject's get_target_point
 Class_00747940::FUN_0041d630	own_get_top_height	function	0041d630	building.cpp: its own function in the slot get_top_height
 Class_00747940::FUN_0041d660	own_nearest_target_point	function	0041d660	its own function in slot 23 of its vtable, MapObject's nearest_target_point
-Class_00747940::FUN_0041d760	own_exit_point	function	0041d760	building.cpp: its own function in the slot exit_point: a place of its mesh, from slot 0x1c on
+Class_00747940::FUN_0041d760	own_exit_point	function	0041d760	building.cpp: its own function in the slot exit_point: a place of its mesh, from slot 328x1c on
 Class_00747940::FUN_0041d7d0	own_nearest_exit_point	function	0041d7d0	its own function in slot 24 of its vtable, MapObject's nearest_exit_point
 Class_00747940::FUN_0041d8d0	switch_off	function	0041d8d0	the comment and its caller FUN_0041dae0(0): the building switched off
 Class_00747940::FUN_0041d9b0	switch_on	function	0041d9b0	building.cpp: on if it's wanted on and has its power
@@ -437,15 +437,15 @@ Class_00747940::FUN_0042ff60	own_disable	function	0042ff60	building.cpp: its own
 Class_00747940::FUN_00430170	own_end_disabling	function	00430170	building.cpp: its own function in the slot end_disabling: it goes on
 Class_00747940::FUN_00430260	own_ask_for_supply	function	00430260	its own function in slot 125 of its vtable, MapObject's ask_for_supply
 Class_00747940::FUN_004304f0	own_fill_weapon	function	004304f0	its own function in slot 374 of its vtable, CActive's fill_weapon
-Class_00747940::FUN_00430610	link_to	function	00430610	src/building.h: its +0x290 set, held
-Class_00747940::FUN_00430660	own_place_and_facing	function	00430660	building.cpp: its own function in the slot place_and_facing: inside its door: the tile and direction from its mesh's slot 0x2e
+Class_00747940::FUN_00430610	link_to	function	00430610	src/building.h: its +0x294 set, held
+Class_00747940::FUN_00430660	own_place_and_facing	function	00430660	building.cpp: its own function in the slot place_and_facing: inside its door: the tile and direction from its mesh's slot 361x2e
 Class_00747940::FUN_00430720	own_place_outside_door	function	00430720	its own function in that slot
 Class_00747940::FUN_004307e0	own_vehicle_has_left	function	004307e0	building.cpp: its own function in the slot vehicle_has_left
 Class_00747940::FUN_00430a20	own_vehicle_has_entered	function	00430a20	building.cpp: its own function in the slot vehicle_has_entered
 Class_00747940::FUN_00430a80	own_forget_leaving_vehicle	function	00430a80	building.cpp: its own function in the slot forget_leaving_vehicle
 Class_00747940::FUN_00430bf0	own_let_vehicle_in	function	00430bf0	buildinglater.cpp: its own function in the slot let_vehicle_in
 Class_00747940::FUN_00430e10	mark_exit_tiles	function	00430e10	src/buildingdoors.cpp: The tiles of its footprint from its mesh's slot 0x2e on, the way slot 0x2f is from it, marked as what comes out of it goes over them
-Class_00747940::FUN_00431260	link_and_mark_tile	function	00431260	src/building.h: its +0x290 set, held, and its tile's bit 18 (g_tiles) with it
+Class_00747940::FUN_00431260	link_and_mark_tile	function	00431260	src/building.h: its +0x294 set, held, and its tile's bit 18 (g_tiles) with it
 Class_00747940::FUN_004313b0	get_linked_building	function	004313b0	returns +0x294
 Class_00747940::FUN_004313c0	find_linked_exits	function	004313c0	buildingdoors.cpp: the passages a vehicle can come out of
 Class_00747940::FUN_00431730	get_landing_tile	function	00431730	building.cpp: the tile a transporter lands at
@@ -548,7 +548,7 @@ Class_00748070::FUN_0043c200	own_put_at_tile	function	0043c200	its own function 
 Class_00748070::FUN_0043c2a0	own_set_footprint_tiles	function	0043c2a0	its own function in slot 357 of its vtable, PlacedObject's set_footprint_tiles
 Class_00748070::FUN_0043c5c0	own_tick	function	0043c5c0	its own function in slot 42 of its vtable, MapObject's tick
 Class_00748070::FUN_0043c710	tick_building	function	0043c710	a tick of building: 1 once it's done (site.h)
-Class_00748070::FUN_0043c980	own_set_planned	function	0043c980	its own function in slot 322, set_planned
+Class_00748070::FUN_0043c980	own_set_planned	function	0043c980	its own function in slot 353, set_planned
 Class_00748070::FUN_0043ca50	set_paying_part	function	0043ca50	the part that pays, and a bridge's height and kind (site.cpp)
 Class_00748070::FUN_0043ca60	set_bridge	function	0043ca60	bridge_height and bridge_kind set
 Class_00748610::FUN_0043ca80	construct	function	0043ca80	the constructor: stores the vtable or clears the fields
@@ -783,13 +783,13 @@ Class_0074a080::FUN_0045e1e0	own_read	function	0045e1e0	its own function in slot
 Class_0074a080::FUN_0045e220	own_write	function	0045e220	its own function in slot 2 of its vtable, CountedObject's write
 Class_0074a080::FUN_0045e270	own_tick	function	0045e270	its own function in slot 42 of its vtable, MapObject's tick
 Class_0074a080::FUN_0045e2a0	set_ticks	function	0045e2a0	slot 358: its own code and those that call it
-Class_0074a080::FUN_00557310_s328	get_shaking	function	00557310	objectsdraw.cpp: how much it shakes the view
+Class_0074a080::FUN_00557310_s359	get_shaking	function	00557310	objectsdraw.cpp: how much it shakes the view
 Class_0074a620::FUN_0045e2c0	construct	function	0045e2c0	the constructor: stores the vtable or clears the fields
 Class_0074a620::FUN_0045e2f0	own_deleting_destructor	function	0045e2f0	its own function in slot 3 of its vtable
 Class_0074a620::FUN_0045e320	destruct	function	0045e320	the destructor
 Class_0074a620::FUN_0045e330	own_read	function	0045e330	its own function in slot 1 of its vtable, CountedObject's read
 Class_0074a620::FUN_0045e370	own_write	function	0045e370	its own function in slot 2 of its vtable, CountedObject's write
-Class_0074a620::FUN_0045e3b0	own_other_end	function	0045e3b0	src/objects.cpp: slot 321: its second position
+Class_0074a620::FUN_0045e3b0	own_other_end	function	0045e3b0	src/objects.cpp: slot 352: its second position
 Class_0074abc8::FUN_0045fa00	construct	function	0045fa00	the constructor: stores the vtable or clears the fields
 Class_0074abc8::FUN_0045fa40	own_deleting_destructor	function	0045fa40	its own function in slot 3 of its vtable
 Class_0074abc8::FUN_0045fae0	destruct	function	0045fae0	the destructor
@@ -1052,36 +1052,36 @@ Class_0074c3a0::FUN_00478ef0	vehicle	function	00478ef0	the vehicle it is or is p
 Class_0074c3a0::FUN_00478f00	visit_once	function	00478f00	slot 26: itself the first time a pass comes to it, by the pass's stamp, 0 after (unitroot.cpp)
 Class_0074c3a0::FUN_00478f20	position_on_map	function	00478f20	src/unit.h: its position on the map, with those of what it's a part of
 Class_0074c3a0::FUN_00478fa0	whole_heading	function	00478fa0	src/mapobject.cpp: its heading with those of what it's a part of
-Class_0074c3a0::FUN_00478fd0	get_shadow_kind	function	00478fd0	unit.h slot 47: which shadow shadows.cpp draws for it
+Class_0074c3a0::FUN_00478fd0	get_shadow_kind	function	00478fd0	unit.h slot 49: which shadow shadows.cpp draws for it
 Class_0074c3a0::FUN_00478fe0	child	function	00478fe0	one of what it holds, by its place, or 0
-Class_0074c3a0::FUN_00478fe0_s120	firing_kind_of_weapon	function	00478fe0	slot 128: one of its weapons' firing_kind, by number (vehicle.cpp)
-Class_0074c3a0::FUN_00478fe0_s121	range_of_weapon	function	00478fe0	slot 129: one of its weapons' range in tiles, by number (vehicle.cpp)
-Class_0074c3a0::FUN_00478fe0_s122	range_with_rank_of_weapon	function	00478fe0	src/vehicle.cpp: Weapon::range_with_rank of one of its weapons, times 4
-Class_0074c3a0::FUN_00478fe0_s129	weapon_waits_for_ammunition	function	00478fe0	slot 137: the bit 0 of one weapon's flags, or of any with -1
-Class_0074c3a0::FUN_00478fe0_s139	direction_to_object	function	00478fe0	slot 148: the eighth an object is in from it
+Class_0074c3a0::FUN_00478fe0_s128	firing_kind_of_weapon	function	00478fe0	slot 128: one of its weapons' firing_kind, by number (vehicle.cpp)
+Class_0074c3a0::FUN_00478fe0_s129	range_of_weapon	function	00478fe0	slot 129: one of its weapons' range in tiles, by number (vehicle.cpp)
+Class_0074c3a0::FUN_00478fe0_s130	range_with_rank_of_weapon	function	00478fe0	src/vehicle.cpp: Weapon::range_with_rank of one of its weapons, times 4
+Class_0074c3a0::FUN_00478fe0_s137	weapon_waits_for_ammunition	function	00478fe0	slot 137: the bit 0 of one weapon's flags, or of any with -1
 Class_0074c3a0::FUN_00478fe0_s139_twin	can_weapon_hit_ground	function	00478fe0	src/weapon.cpp: slot 139: weapon_flags' 0x100, which fire_at_tile needs and can_hit asks for what isn't in the air; -1: any of its weapons
-Class_0074c3a0::FUN_00478fe0_s143	weapon_turns_all_round	function	00478fe0	slot 143: a weapon's turns_all_round, by its number (Vehicle's own)
-Class_0074c3a0::FUN_00478fe0_s182	set_harvest_building	function	00478fe0	slot 194: the building the harvester brings to, or none
-Class_0074c3a0::FUN_00478fe0_s203	set_source_building	function	00478fe0	slot 215: the building the carrier takes from, or none
-Class_0074c3a0::FUN_00478fe0_s208	set_receiving_building	function	00478fe0	slot 220: the building the carrier gives to, or none
-Class_0074c3a0::FUN_00478fe0_s234	can_repair_object	function	00478fe0	slot 248: whether it could repair an object: a friend's, hurt or disabled
-Class_0074c3a0::FUN_00478fe0_s235	can_capture_object	function	00478fe0	slot 249: whether it could capture an object: an enemy's or a neutral's
-Class_0074c3a0::FUN_00478fe0_s236	can_paint_object	function	00478fe0	slot 250: whether it could paint an object: a friend's
-Class_0074c3a0::FUN_00478fe0_s237	can_improve_object	function	00478fe0	slot 251: whether it could better an object: its player's own, with something to better
-Class_0074c3a0::FUN_00478fe0_s238	reaches_object	function	00478fe0	slot 252: whether it can work on an object from where it is
-Class_0074c3a0::FUN_00478fe0_s240	repair_place_x	function	00478fe0	slot 254: where it could stand to work on an object: finds it, returns x
-Class_0074c3a0::FUN_00478fe0_s241	repair_place_y	function	00478fe0	slot 255: the y of that
-Class_0074c3a0::FUN_00478fe0_s242	repair_place_layer	function	00478fe0	slot 256: the layer of that
-Class_0074c3a0::FUN_00478fe0_s243	set_paint_number	function	00478fe0	slot 257: the player's number to paint with
-Class_0074c3a0::FUN_00478fe0_s252	set_loading_building	function	00478fe0	slot 266: the building it loads at
+Class_0074c3a0::FUN_00478fe0_s148	direction_to_object	function	00478fe0	slot 148: the eighth an object is in from it
+Class_0074c3a0::FUN_00478fe0_s152	weapon_turns_all_round	function	00478fe0	slot 152: a weapon's turns_all_round, by its number (Vehicle's own)
+Class_0074c3a0::FUN_00478fe0_s194	set_harvest_building	function	00478fe0	slot 194: the building the harvester brings to, or none
+Class_0074c3a0::FUN_00478fe0_s215	set_source_building	function	00478fe0	slot 215: the building the carrier takes from, or none
+Class_0074c3a0::FUN_00478fe0_s220	set_receiving_building	function	00478fe0	slot 220: the building the carrier gives to, or none
+Class_0074c3a0::FUN_00478fe0_s248	can_repair_object	function	00478fe0	slot 248: whether it could repair an object: a friend's, hurt or disabled
+Class_0074c3a0::FUN_00478fe0_s249	can_capture_object	function	00478fe0	slot 249: whether it could capture an object: an enemy's or a neutral's
+Class_0074c3a0::FUN_00478fe0_s250	can_paint_object	function	00478fe0	slot 250: whether it could paint an object: a friend's
+Class_0074c3a0::FUN_00478fe0_s251	can_improve_object	function	00478fe0	slot 251: whether it could better an object: its player's own, with something to better
+Class_0074c3a0::FUN_00478fe0_s252	reaches_object	function	00478fe0	slot 252: whether it can work on an object from where it is
+Class_0074c3a0::FUN_00478fe0_s254	repair_place_x	function	00478fe0	slot 254: where it could stand to work on an object: finds it, returns x
+Class_0074c3a0::FUN_00478fe0_s255	repair_place_y	function	00478fe0	slot 255: the y of that
+Class_0074c3a0::FUN_00478fe0_s256	repair_place_layer	function	00478fe0	slot 256: the layer of that
+Class_0074c3a0::FUN_00478fe0_s257	set_paint_number	function	00478fe0	slot 257: the player's number to paint with
+Class_0074c3a0::FUN_00478fe0_s266	set_loading_building	function	00478fe0	slot 266: the building it loads at
 Class_0074c3a0::FUN_00478fe0_s29	remove_ammunition_object	function	00478fe0	slot 29: one of the objects it holds by index let go of, or all with -1 (unitbase.cpp, mounts.cpp)
 Class_0074c3a0::FUN_00478fe0_s33	mounted_object	function	00478fe0	slot 33: another's, taken off it by s35 and put there by s34 (0x4238d0)
 Class_0074c3a0::FUN_00478fe0_s35	unmount_object	function	00478fe0	slot 35: Class_0074abc8: slot 35: the same by its place, all with -1
-Class_0074c3a0::FUN_00478fe0_s74	find_nearest_enemy	function	00478fe0	slot 77: find_unit_in_sight of all kinds and layers, players 1: its enemies
-Class_0074c3a0::FUN_00478fe0_s87	is_object_enemy	function	00478fe0	slot 91: whether an object's player is one of its player's enemies
-Class_0074c3a0::FUN_00478fe0_s88	is_object_neutral	function	00478fe0	slot 92: whether an object's player is one of its player's neutrals
-Class_0074c3a0::FUN_00478fe0_s89	is_object_friend	function	00478fe0	slot 93: whether an object's player is one of its player's friends
-Class_0074c3a0::FUN_00478fe0_s90	is_object_seen	function	00478fe0	slot 94: whether its player sees an object (seen_by)
+Class_0074c3a0::FUN_00478fe0_s77	find_nearest_enemy	function	00478fe0	slot 77: find_unit_in_sight of all kinds and layers, players 1: its enemies
+Class_0074c3a0::FUN_00478fe0_s91	is_object_enemy	function	00478fe0	slot 91: whether an object's player is one of its player's enemies
+Class_0074c3a0::FUN_00478fe0_s92	is_object_neutral	function	00478fe0	slot 92: whether an object's player is one of its player's neutrals
+Class_0074c3a0::FUN_00478fe0_s93	is_object_friend	function	00478fe0	slot 93: whether an object's player is one of its player's friends
+Class_0074c3a0::FUN_00478fe0_s94	is_object_seen	function	00478fe0	slot 94: whether its player sees an object (seen_by)
 Class_0074c3a0::FUN_00478ff0	player_part	function	00478ff0	its player's part in the level, by its parent's if it has one
 Class_0074c3a0::FUN_00479010	set_player_part	function	00479010	slot: its player's part set
 Class_0074c3a0::FUN_00479030	tick	function	00479030	slot 42: Slot 40, its tick: the next frame of its mesh
@@ -1096,10 +1096,10 @@ Class_0074c3a0::FUN_00479180	tell_and_destroy	function	00479180	mapobject.cpp: b
 Class_0074c3a0::FUN_004791b0	destroy	function	004791b0	slot 64: its track, remains and be_destroyed after leave_map (mapobject.cpp)
 Class_0074c3a0::FUN_00479210	leave_track	function	00479210	slot 65: its own code and those that call it
 Class_0074c3a0::FUN_00479430	leave_remains	function	00479430	slot 66: gone: what it leaves
-Class_0074c3a0::FUN_00479680_s104	move_steps_towards	function	00479680	slot 110: action 8: towards a tile for so many steps
-Class_0074c3a0::FUN_00479680_s68	find_units_around_it	function	00479680	slot 71: find_units_around its own position
-Class_0074c3a0::FUN_00479690	set_lights	function	00479690	slot 20: its +0x40 set
-Class_0074c3a0::FUN_004796a0	players_seeing	function	004796a0	slot 46: PlacedObject: 44: +0x60
+Class_0074c3a0::FUN_00479680_s110	move_steps_towards	function	00479680	slot 110: action 8: towards a tile for so many steps
+Class_0074c3a0::FUN_00479680_s71	find_units_around_it	function	00479680	slot 71: find_units_around its own position
+Class_0074c3a0::FUN_00479690	set_lights	function	00479690	slot 20: its +0x38 set
+Class_0074c3a0::FUN_004796a0	players_seeing	function	004796a0	slot 46: PlacedObject: +0x58
 Class_0074c3a0::FUN_004796b0	x_of_position	function	004796b0	slot 67: its position's x and y
 Class_0074c3a0::FUN_004796c0	y_of_position	function	004796c0	slot 68: its own code and those that call it
 Class_0074c3a0::FUN_00479f40	next_tile_x	function	00479f40	slot 118: finds the tile it goes to next and the angle there, and returns x (vehicle.cpp: 0x4b31c0)
@@ -1107,89 +1107,89 @@ Class_0074c3a0::FUN_00479f50	next_tile_y	function	00479f50	slot 119: the y next_
 Class_0074c3a0::FUN_00479f60	next_tile_layer	function	00479f60	slot 120: the layer next_tile_x found
 Class_0074c3a0::FUN_00479f70	next_tile_angle	function	00479f70	slot 121: the angle next_tile_x found
 Class_0074c3a0::FUN_00479f80	fire_weapon_at_tile	function	00479f80	slot 132: one of its weapons, or all with -1, to fire so many times at a tile
-Class_0074c3a0::FUN_00479f80_s273	set_building_to_put	function	00479f80	slot 287: a building for it to put at a tile
+Class_0074c3a0::FUN_00479f80_s287	set_building_to_put	function	00479f80	slot 287: a building for it to put at a tile
 Class_0074c3a0::FUN_00479f80_twin	find_units_around	function	00479f80	slot 70: all that its player sees within so many cells of a position, of the kinds, players and layers asked for, kept as a list (unitarrays.cpp)
-Class_0074c3a0::FUN_00479f90	remove_child	function	00479f90	slot 30: a part of it (its +0x38) goes: b -1
-Class_0074c3a0::FUN_00479f90_s125	check_shot_at_object	function	00479f90	slot 133: what's in the way of one weapon's shot at an object: PATH_CLEAR or the reason (weapon.cpp)
-Class_0074c3a0::FUN_00479f90_s141	weapon_direction_to_object	function	00479f90	slot 150: the eighth an object is in from where one weapon points
+Class_0074c3a0::FUN_00479f90	remove_child	function	00479f90	slot 30: a part of it (its +0x30) goes: b -1
+Class_0074c3a0::FUN_00479f90_s133	check_shot_at_object	function	00479f90	slot 133: what's in the way of one weapon's shot at an object: PATH_CLEAR or the reason (weapon.cpp)
+Class_0074c3a0::FUN_00479f90_s150	weapon_direction_to_object	function	00479f90	slot 150: the eighth an object is in from where one weapon points
 Class_0074c3a0::FUN_00479f90_s34	mount_object	function	00479f90	slot 34: and put there by s34 (0x4238d0)
 Class_0074c3a0::FUN_00479f90_s36	remove_mounted	function	00479f90	slot 36: a mounted object taken off by itself or its place (CActive's own, unitbase.cpp)
-Class_0074c3a0::FUN_00479f90_s75	find_nearest_enemy_of_kinds	function	00479f90	slot 78: find_unit_in_sight of the kinds given, players 1: its enemies
-Class_0074c3a0::FUN_00479f90_s76	find_target	function	00479f90	slot 79: what to fire at within so many cells: enemies first a vehicle, a building last (unitarrays.cpp)
+Class_0074c3a0::FUN_00479f90_s78	find_nearest_enemy_of_kinds	function	00479f90	slot 78: find_unit_in_sight of the kinds given, players 1: its enemies
+Class_0074c3a0::FUN_00479f90_s79	find_target	function	00479f90	slot 79: what to fire at within so many cells: enemies first a vehicle, a building last (unitarrays.cpp)
 Class_0074c3a0::FUN_00479f90_s80	find_nearest_artefact	function	00479f90	slot 80: the nearest artefact of the kinds within a radius (unitarrays.cpp)
 Class_0074c3a0::FUN_00479fa0	check_shot_at_tile	function	00479fa0	slot 134: what's in the way of one weapon's shot at a tile (weaponpath.cpp)
-Class_0074c3a0::FUN_00479fa0_s142	weapon_direction_to_tile	function	00479fa0	slot 151: the eighth a tile is in from where one weapon points
-Class_0074c3a0::FUN_00479fa0_s239	reaches_object_from	function	00479fa0	slot 253: whether it could work on an object from a tile
+Class_0074c3a0::FUN_00479fa0_s151	weapon_direction_to_tile	function	00479fa0	slot 151: the eighth a tile is in from where one weapon points
+Class_0074c3a0::FUN_00479fa0_s253	reaches_object_from	function	00479fa0	slot 253: whether it could work on an object from a tile
 Class_0074c3a0::FUN_00479fa0_s313	find_tile_to_put	function	00479fa0	slot 313: the tile nearest where it can put it, kept
 Class_0074c3a0::FUN_00479fb0	lay_in_rows	function	00479fb0	slot 162: a minelayer told to lay over an area, tile by tile (way 1)
-Class_0074c3a0::FUN_00479fb0_s163	lay_every_other	function	00479fb0	slot 163: the same, every other tile (way 2)
-Class_0074c3a0::FUN_00479fb0_s164	lay_by_chance	function	00479fb0	slot 164: the same, by chance (way 3)
-Class_0074c3a0::FUN_00479fb0_s165	lay_along_line	function	00479fb0	slot 177: the tiles of a line added to those to lay
-Class_0074c3a0::FUN_00479fb0_s281	add_work_line	function	00479fb0	slot 295: the points of a line added to its work's
-Class_0074c3a0::FUN_00479fc0_s109	enter_supply_building	function	00479fc0	slot 115: action 12: one that flies over a supply building's place down into it (vehicle.cpp)
-Class_0074c3a0::FUN_00479fc0_s118	ask_for_supply	function	00479fc0	slot 125: sent to the supply building's list if it's short of ammunition; such a building fills what it has itself (vehicle.cpp, building.cpp)
-Class_0074c3a0::FUN_00479fc0_s136	forget_last_shooter	function	00479fc0	slot 145: who shot at it last let go of
+Class_0074c3a0::FUN_00479fb0_s175	lay_every_other	function	00479fb0	slot 175: the same, every other tile (way 2)
+Class_0074c3a0::FUN_00479fb0_s176	lay_by_chance	function	00479fb0	slot 176: the same, by chance (way 3)
+Class_0074c3a0::FUN_00479fb0_s177	lay_along_line	function	00479fb0	slot 177: the tiles of a line added to those to lay
+Class_0074c3a0::FUN_00479fb0_s295	add_work_line	function	00479fb0	slot 295: the points of a line added to its work's
+Class_0074c3a0::FUN_00479fc0_s100	mark_changed	function	00479fc0	slot 100: the bit 0x100 of its flags set: to be shown again (unitbase.cpp)
+Class_0074c3a0::FUN_00479fc0_s115	enter_supply_building	function	00479fc0	slot 115: action 12: one that flies over a supply building's place down into it (vehicle.cpp)
+Class_0074c3a0::FUN_00479fc0_s125	ask_for_supply	function	00479fc0	slot 125: sent to the supply building's list if it's short of ammunition; such a building fills what it has itself (vehicle.cpp, building.cpp)
 Class_0074c3a0::FUN_00479fc0_s14	release_all	function	00479fc0	slot 14: Building: Slot 14: everything let go of; Transporter: 14 and 15: let go of by a level
-Class_0074c3a0::FUN_00479fc0_s157	start_laying	function	00479fc0	slot 169: action 13: the mine layer lays
-Class_0074c3a0::FUN_00479fc0_s167	clear_tiles_to_lay	function	00479fc0	slot 179: nothing left to lay
-Class_0074c3a0::FUN_00479fc0_s178	start_loading	function	00479fc0	slot 178: a harvester told to load
-Class_0074c3a0::FUN_00479fc0_s179	start_unloading	function	00479fc0	slot 179: a harvester told to unload
-Class_0074c3a0::FUN_00479fc0_s185	clear_harvest_tile	function	00479fc0	slot 197: no such tile
+Class_0074c3a0::FUN_00479fc0_s145	forget_last_shooter	function	00479fc0	slot 145: who shot at it last let go of
+Class_0074c3a0::FUN_00479fc0_s169	start_laying	function	00479fc0	slot 169: action 13: the mine layer lays
+Class_0074c3a0::FUN_00479fc0_s179	clear_tiles_to_lay	function	00479fc0	slot 179: nothing left to lay
 Class_0074c3a0::FUN_00479fc0_s19	mounted_on_changed	function	00479fc0	slot 19: told as the mesh or the values under it have changed, by become_better_kind; objects.cpp calls it too
-Class_0074c3a0::FUN_00479fc0_s197	take_load	function	00479fc0	slot 209: action 0x10: the carrier takes a load from its building
-Class_0074c3a0::FUN_00479fc0_s198	deliver_load	function	00479fc0	slot 210: action 0x11: the carrier brings its load to the building that receives it
-Class_0074c3a0::FUN_00479fc0_s247	load_supplies	function	00479fc0	slot 261: action 0x17: to its building to load
-Class_0074c3a0::FUN_00479fc0_s248	bring_supplies	function	00479fc0	slot 262: action 0x18: to the unit it's to supply
-Class_0074c3a0::FUN_00479fc0_s268	hold_unit_to_supply	function	00479fc0	slot 282: that one made to wait for it
-Class_0074c3a0::FUN_00479fc0_s270	put_building_down	function	00479fc0	slot 284: action 0x19: the builder makes its building
-Class_0074c3a0::FUN_00479fc0_s271	start_ground_work	function	00479fc0	slot 285: action 0x1a: the builder's work 2 to 9
-Class_0074c3a0::FUN_00479fc0_s284	clear_work_points	function	00479fc0	slot 298: its work without its points
+Class_0074c3a0::FUN_00479fc0_s190	start_loading	function	00479fc0	slot 190: a harvester told to load
+Class_0074c3a0::FUN_00479fc0_s191	start_unloading	function	00479fc0	slot 191: a harvester told to unload
+Class_0074c3a0::FUN_00479fc0_s197	clear_harvest_tile	function	00479fc0	slot 197: no such tile
+Class_0074c3a0::FUN_00479fc0_s209	take_load	function	00479fc0	slot 209: action 0x10: the carrier takes a load from its building
+Class_0074c3a0::FUN_00479fc0_s210	deliver_load	function	00479fc0	slot 210: action 0x11: the carrier brings its load to the building that receives it
+Class_0074c3a0::FUN_00479fc0_s261	load_supplies	function	00479fc0	slot 261: action 0x17: to its building to load
+Class_0074c3a0::FUN_00479fc0_s262	bring_supplies	function	00479fc0	slot 262: action 0x18: to the unit it's to supply
+Class_0074c3a0::FUN_00479fc0_s282	hold_unit_to_supply	function	00479fc0	slot 282: that one made to wait for it
+Class_0074c3a0::FUN_00479fc0_s284	put_building_down	function	00479fc0	slot 284: action 0x19: the builder makes its building
+Class_0074c3a0::FUN_00479fc0_s285	start_ground_work	function	00479fc0	slot 285: action 0x1a: the builder's work 2 to 9
+Class_0074c3a0::FUN_00479fc0_s298	clear_work_points	function	00479fc0	slot 298: its work without its points
 Class_0074c3a0::FUN_00479fc0_s318	clear_taking_tile	function	00479fc0	slot 318: none;
 Class_0074c3a0::FUN_00479fc0_s320	clear_putting_tile	function	00479fc0	slot 320: none;
-Class_0074c3a0::FUN_00479fc0_s61	be_destroyed	function	00479fc0	slot 63: taken off the map as it's destroyed: what it carries let fall, its mounts told (building.cpp, unitbase.cpp)
-Class_0074c3a0::FUN_00479fc0_s69	after_finding_units	function	00479fc0	slot 69: does nothing here; the scripts call it between find_units_around_it and found_unit_count
-Class_0074c3a0::FUN_00479fc0_s73	clear_found_units	function	00479fc0	slot 76: those found let go of
-Class_0074c3a0::FUN_00479fc0_s96	mark_changed	function	00479fc0	slot 100: the bit 0x100 of its flags set: to be shown again (unitbase.cpp)
+Class_0074c3a0::FUN_00479fc0_s63	be_destroyed	function	00479fc0	slot 63: taken off the map as it's destroyed: what it carries let fall, its mounts told (building.cpp, unitbase.cpp)
+Class_0074c3a0::FUN_00479fc0_s72	after_finding_units	function	00479fc0	slot 72: does nothing here; the scripts call it between find_units_around_it and found_unit_count
+Class_0074c3a0::FUN_00479fc0_s76	clear_found_units	function	00479fc0	slot 76: those found let go of
 Class_0074c3a0::FUN_00479fc0_twin	after_set_up	function	00479fc0	slot 8: called by make_map_object once the object's set up; the units start their script there
 Class_0074c3a0::FUN_00479fd0	put_child	function	00479fd0	slot 28: one put in its place
-Class_0074c3a0::FUN_00479fd0_s117	can_stand_on_tile	function	00479fd0	slot 123: whether it can stand on a tile (vehicle.cpp)
-Class_0074c3a0::FUN_00479fd0_s140	direction_to_tile	function	00479fd0	slot 149: the eighth a tile is in from it
-Class_0074c3a0::FUN_00479fd0_s156	is_supply_building_at	function	00479fd0	slot 168: whether a supply building that's on is at a tile
-Class_0074c3a0::FUN_00479fd0_s161	can_lay_mine_at	function	00479fd0	slot 173: whether it can lay a mine at a tile
-Class_0074c3a0::FUN_00479fd0_s166	add_tile_to_lay	function	00479fd0	slot 178: one more tile to lay
-Class_0074c3a0::FUN_00479fd0_s213	load_place_x	function	00479fd0	slot 225: where the carrier stands to take the load on a tile: finds it, returns x
-Class_0074c3a0::FUN_00479fd0_s214	load_place_y	function	00479fd0	slot 226: the y of that
-Class_0074c3a0::FUN_00479fd0_s215	load_place_layer	function	00479fd0	slot 227: the layer of that
-Class_0074c3a0::FUN_00479fd0_s277	can_work_from	function	00479fd0	slot 291: whether it can do its work from a tile
-Class_0074c3a0::FUN_00479fd0_s282	add_work_point	function	00479fd0	slot 296: a point added to its work's
-Class_0074c3a0::FUN_00479fd0_s283	can_work_at_point	function	00479fd0	slot 297: whether a point is one its work can be done at
+Class_0074c3a0::FUN_00479fd0_s123	can_stand_on_tile	function	00479fd0	slot 123: whether it can stand on a tile (vehicle.cpp)
+Class_0074c3a0::FUN_00479fd0_s149	direction_to_tile	function	00479fd0	slot 149: the eighth a tile is in from it
+Class_0074c3a0::FUN_00479fd0_s168	is_supply_building_at	function	00479fd0	slot 168: whether a supply building that's on is at a tile
+Class_0074c3a0::FUN_00479fd0_s173	can_lay_mine_at	function	00479fd0	slot 173: whether it can lay a mine at a tile
+Class_0074c3a0::FUN_00479fd0_s178	add_tile_to_lay	function	00479fd0	slot 178: one more tile to lay
+Class_0074c3a0::FUN_00479fd0_s225	load_place_x	function	00479fd0	slot 225: where the carrier stands to take the load on a tile: finds it, returns x
+Class_0074c3a0::FUN_00479fd0_s226	load_place_y	function	00479fd0	slot 226: the y of that
+Class_0074c3a0::FUN_00479fd0_s227	load_place_layer	function	00479fd0	slot 227: the layer of that
+Class_0074c3a0::FUN_00479fd0_s291	can_work_from	function	00479fd0	slot 291: whether it can do its work from a tile
+Class_0074c3a0::FUN_00479fd0_s296	add_work_point	function	00479fd0	slot 296: a point added to its work's
+Class_0074c3a0::FUN_00479fd0_s297	can_work_at_point	function	00479fd0	slot 297: whether a point is one its work can be done at
 Class_0074c3a0::FUN_00479fd0_s311	can_put_unit_at	function	00479fd0	slot 311: whether it can put it on a tile
 Class_0074c3a0::FUN_00479fd0_s312	can_take_unit_at	function	00479fd0	slot 312: whether it can take one from a tile
-Class_0074c3a0::FUN_00479fd0_s83	is_tile_unexplored	function	00479fd0	slot 87: whether its player's bit is still set for the tile's cell in 0x789108 (scriptunit.cpp)
-Class_0074c3a0::FUN_00479fd0_s84	has_resources_at	function	00479fd0	slot 84: whether there are resources in a tile its player has seen (scriptunit.cpp)
-Class_0074c3a0::FUN_00479fd0_s85	resources_seen_at	function	00479fd0	slot 85: how many (scriptunit.cpp)
-Class_0074c3a0::FUN_00479fd0_s86	has_load_at	function	00479fd0	slot 86: whether a thing a carrier can take lies in a tile, and its player sees it (scriptunit.cpp)
+Class_0074c3a0::FUN_00479fd0_s87	is_tile_unexplored	function	00479fd0	slot 87: whether its player's bit is still set for the tile's cell in 0x789108 (scriptunit.cpp)
+Class_0074c3a0::FUN_00479fd0_s88	has_resources_at	function	00479fd0	slot 88: whether there are resources in a tile its player has seen (scriptunit.cpp)
+Class_0074c3a0::FUN_00479fd0_s89	resources_seen_at	function	00479fd0	slot 89: how many (scriptunit.cpp)
+Class_0074c3a0::FUN_00479fd0_s90	has_load_at	function	00479fd0	slot 90: whether a thing a carrier can take lies in a tile, and its player sees it (scriptunit.cpp)
 Class_0074c3a0::FUN_00479fe0	place_of_part	function	00479fe0	slot 32: its own code and those that call it
-Class_0074c3a0::FUN_00479fe0_s100	land_at_exact_point	function	00479fe0	slot 106: action 5: the same, and no tile near it
-Class_0074c3a0::FUN_00479fe0_s101	fly_to_point	function	00479fe0	slot 107: action 6: to a tile, one that flies staying up
-Class_0074c3a0::FUN_00479fe0_s102	fly_to_exact_point	function	00479fe0	slot 108: action 7: the same, and no tile near it
-Class_0074c3a0::FUN_00479fe0_s103	move_one_step_towards	function	00479fe0	slot 109: action 8 with one step: towards a tile, where the steps end (vehicleway.cpp:170)
-Class_0074c3a0::FUN_00479fe0_s123	fire_weapon_at_object	function	00479fe0	slot 131: one of its weapons, or all with -1, to fire so many times at an object
-Class_0074c3a0::FUN_00479fe0_s184	set_harvest_tile	function	00479fe0	slot 196: a tile for the harvester to take from
-Class_0074c3a0::FUN_00479fe0_s199	take_load_at_tile	function	00479fe0	slot 211: action 0x12: the carrier takes a load from the ground
+Class_0074c3a0::FUN_00479fe0_s104	move_to_exact_point	function	00479fe0	slot 104: action 3: to a tile and no other near it if it's taken (destination_flags bit 2 clear)
+Class_0074c3a0::FUN_00479fe0_s105	land_at_point	function	00479fe0	slot 105: action 4: to a tile, one that flies down on the ground there
+Class_0074c3a0::FUN_00479fe0_s106	land_at_exact_point	function	00479fe0	slot 106: action 5: the same, and no tile near it
+Class_0074c3a0::FUN_00479fe0_s107	fly_to_point	function	00479fe0	slot 107: action 6: to a tile, one that flies staying up
+Class_0074c3a0::FUN_00479fe0_s108	fly_to_exact_point	function	00479fe0	slot 108: action 7: the same, and no tile near it
+Class_0074c3a0::FUN_00479fe0_s109	move_one_step_towards	function	00479fe0	slot 109: action 8 with one step: towards a tile, where the steps end (vehicleway.cpp:170)
+Class_0074c3a0::FUN_00479fe0_s131	fire_weapon_at_object	function	00479fe0	slot 131: one of its weapons, or all with -1, to fire so many times at an object
+Class_0074c3a0::FUN_00479fe0_s196	set_harvest_tile	function	00479fe0	slot 196: a tile for the harvester to take from
+Class_0074c3a0::FUN_00479fe0_s211	take_load_at_tile	function	00479fe0	slot 211: action 0x12: the carrier takes a load from the ground
 Class_0074c3a0::FUN_00479fe0_s304	take_unit_at	function	00479fe0	slot 304: action ACTION_TAKE: the transporter takes the one on a tile
 Class_0074c3a0::FUN_00479fe0_s305	put_unit_at	function	00479fe0	slot 305: action ACTION_PUT: puts what it carries on a tile
 Class_0074c3a0::FUN_00479fe0_s306	drop_unit_at	function	00479fe0	slot 306: action ACTION_DROP: lets it fall over a tile
 Class_0074c3a0::FUN_00479fe0_s317	set_taking_tile	function	00479fe0	slot 317: the tile it takes from on its own
 Class_0074c3a0::FUN_00479fe0_s319	set_putting_tile	function	00479fe0	slot 319: the tile it puts on on its own
-Class_0074c3a0::FUN_00479fe0_s98	move_to_exact_point	function	00479fe0	slot 104: action 3: to a tile and no other near it if it's taken (destination_flags bit 2 clear)
-Class_0074c3a0::FUN_00479fe0_s99	land_at_point	function	00479fe0	slot 105: action 4: to a tile, one that flies down on the ground there
 Class_0074c3a0::FUN_004996f0	get_position	function	004996f0	slot 21: PlacedObject: 21: the slot, from 24 on
 Class_0074c3a0::FUN_0049d120	get_target_point	function	0049d120	slot 22: a point of it, and
 Class_0074c3a0::FUN_004a57f0	set_place	function	004a57f0	src/groundobjects.cpp: its position and angles set, nothing told
 Class_0074c3a0::FUN_004edea0	forget_target	function	004edea0	slot 18: a target gone, or its player's another: no longer aimed at (weapon.cpp)
-Class_0074c3a0::FUN_004edea0_s127	set_weapon_seeks_targets	function	004edea0	slot 135: whether one of its weapons, or all with -1, looks for targets on its own
-Class_0074c3a0::FUN_004edea0_s222	paint_object	function	004edea0	slot 234: action 21 with an object and a player's colour
+Class_0074c3a0::FUN_004edea0_s135	set_weapon_seeks_targets	function	004edea0	slot 135: whether one of its weapons, or all with -1, looks for targets on its own
+Class_0074c3a0::FUN_004edea0_s234	paint_object	function	004edea0	slot 234: action 21 with an object and a player's colour
 Class_0074c3a0::FUN_004edea0_s31	position_of_part	function	004edea0	slot 31: where a part is on it
 Class_0074c3a0::FUN_005375d0	is_load	function	005375d0	src/scriptunit.cpp: bit 5 of its values' +0x54, a thing a carrier can take (carrier.cpp's is_load)
 Class_0074c3a0::FUN_00537a00	copy_position	function	00537a00	src/scriptunit.cpp: its position given out
@@ -1199,124 +1199,124 @@ Class_0074c3a0::FUN_00537a50	is_recycle_centre	function	00537a50	src/scriptunit.
 Class_0074c3a0::FUN_00538080	get_heading	function	00538080	what the native GetHeading asks: where the heading is
 Class_0074c3a0::FUN_005380b0	flags_among	function	005380b0	src/natives_unit.cpp: those of its flags that are among some bits
 Class_0074c3a0::FUN_00545780	put_at_tile	function	00545780	slot 13: Building: slot 13: put at a tile; Vehicle: slot 13: put on a tile
-Class_0074c3a0::FUN_00545780_s67	find_unit_in_sight	function	00545780	slot 69: its own code and those that call it
+Class_0074c3a0::FUN_00545780_s69	find_unit_in_sight	function	00545780	slot 69: its own code and those that call it
 Class_0074c3a0::FUN_005468f0	give_none	function	005468f0	src/unitroot.cpp: gives 0, in all the slots that say none
-Class_0074c3a0::FUN_005468f0_s49	max_hp	function	005468f0	GetHP() * 100 / it is shown as the hit points left
-Class_0074c3a0::FUN_005468f0_s51	get_max_shield	function	005468f0	slot 53: its own code and those that call it
-Class_0074c3a0::FUN_005468f0_s52	get_rank	function	005468f0	slot 54: CActive: 52: the rank, with slot 313's
-Class_0074c3a0::FUN_005468f0_s53	max_rank	function	005468f0	slot 55: 8 for units (unitbase.cpp: ranks go from 0 to 8), 0 for others
-Class_0074c3a0::FUN_005468f0_s55	get_max_temperature	function	005468f0	slot 57: CActive: 55: the most
-Class_0074c3a0::FUN_005468f0_s57	max_electronics	function	005468f0	slot 59: CActive: 57: the most
-Class_0074c3a0::FUN_005468f0_s59	max_ammo	function	005468f0	slot 61: its own code and those that call it
-Class_0074c3a0::FUN_005470a0	rotor_angle_drawn	function	005470a0	slot 40: a vehicle's rotor angle, else 0; scenemeshes.cpp and meshdraw.cpp turn the view by it
+Class_0074c3a0::FUN_005468f0_s51	max_hp	function	005468f0	GetHP() * 100 / it is shown as the hit points left
+Class_0074c3a0::FUN_005468f0_s53	get_max_shield	function	005468f0	slot 53: its own code and those that call it
+Class_0074c3a0::FUN_005468f0_s54	get_rank	function	005468f0	slot 54: CActive: 52: the rank, with slot 313's
+Class_0074c3a0::FUN_005468f0_s55	max_rank	function	005468f0	slot 55: 8 for units (unitbase.cpp: ranks go from 0 to 8), 0 for others
+Class_0074c3a0::FUN_005468f0_s57	get_max_temperature	function	005468f0	slot 57: CActive: 55: the most
+Class_0074c3a0::FUN_005468f0_s59	max_electronics	function	005468f0	slot 59: CActive: 57: the most
+Class_0074c3a0::FUN_005468f0_s61	max_ammo	function	005468f0	slot 61: its own code and those that call it
+Class_0074c3a0::FUN_005470a0	rotor_angle_drawn	function	005470a0	slot 41: a vehicle's rotor angle, else 0; scenemeshes.cpp and meshdraw.cpp turn the view by it
 Class_0074c3a0::FUN_00557310	sight_range	function	00557310	slot 40: how many cells it sees: the most of its own value and its mounts' (unitbase.cpp); a native calls it "as far as it sees"
 Class_0074c3a0::FUN_00557310_s102	get_script_name	function	00557310	slot 102: the name a script gave it
-Class_0074c3a0::FUN_00557310_s111	is_entering_building	function	00557310	slot 117: whether it turns to go into a building or waits for it (states 4 and 6)
-Class_0074c3a0::FUN_00557310_s119	weapon_count	function	00557310	slot 127: how many weapons it has (vehicle.cpp)
+Class_0074c3a0::FUN_00557310_s117	is_entering_building	function	00557310	slot 117: whether it turns to go into a building or waits for it (states 4 and 6)
 Class_0074c3a0::FUN_00557310_s124	is_on_ground	function	00557310	slot 124: whether it's on the ground (vehicle.cpp)
 Class_0074c3a0::FUN_00557310_s126	can_be_transported	function	00557310	LS slot 126: a vehicle's bit 8 of its values' +0x98, without which a transporter doesn't take it (transporter.cpp)
-Class_0074c3a0::FUN_00557310_s131	raises_ranks	function	00557310	slot 131: whether its equipment has bit 0: friends around it get a higher rank (EquipmentMount's tick, groundobjects.cpp)
-Class_0074c3a0::FUN_00557310_s132	has_radar	function	00557310	slot 132: bit 1: units of others around it are shown to its friends (groundobjects.cpp)
-Class_0074c3a0::FUN_00557310_s133	jams_enemies	function	00557310	slot 133: bit 2: enemies' units around it don't take commands (groundobjects.cpp)
-Class_0074c3a0::FUN_00557310_s134	hides_friends	function	00557310	slot 134: bit 3: friends' units around it, their lights off, are hidden from the others (groundobjects.cpp)
-Class_0074c3a0::FUN_00557310_s135	get_last_shooter	function	00557310	slot 144: who shot at it last, held (unitbase.cpp)
-Class_0074c3a0::FUN_00557310_s144	lacks_ammunition	function	00557310	slot 153: whether it's short of ammunition (unitbase.cpp)
-Class_0074c3a0::FUN_00557310_s147	makes_room	function	00557310	slot 159: whether neither it nor the bit 0x800000 forbids it
-Class_0074c3a0::FUN_00557310_s148	find_supply_place	function	00557310	slot 160: finds where the nearest supply building supplies it: 1, or its own tile and 0
-Class_0074c3a0::FUN_00557310_s149	supply_place_x	function	00557310	slot 161: x of the tile find_supply_place found
-Class_0074c3a0::FUN_00557310_s150	supply_place_y	function	00557310	slot 162: the y of that
-Class_0074c3a0::FUN_00557310_s151	supply_place_layer	function	00557310	slot 163: the layer of that
-Class_0074c3a0::FUN_00557310_s152	supply_exit_x	function	00557310	slot 164: where the supply building it stands in lets it out: finds it, returns x
-Class_0074c3a0::FUN_00557310_s153	supply_exit_y	function	00557310	slot 165: the y of that
-Class_0074c3a0::FUN_00557310_s154	supply_exit_layer	function	00557310	slot 166: the layer of that
-Class_0074c3a0::FUN_00557310_s155	is_in_supply_building	function	00557310	slot 167: whether it stands in a supply building that's on
+Class_0074c3a0::FUN_00557310_s127	weapon_count	function	00557310	slot 127: how many weapons it has (vehicle.cpp)
+Class_0074c3a0::FUN_00557310_s140	raises_ranks	function	00557310	slot 140: whether its equipment has bit 0: friends around it get a higher rank (EquipmentMount's tick, groundobjects.cpp)
+Class_0074c3a0::FUN_00557310_s141	has_radar	function	00557310	slot 141: bit 1: units of others around it are shown to its friends (groundobjects.cpp)
+Class_0074c3a0::FUN_00557310_s142	jams_enemies	function	00557310	slot 142: bit 2: enemies' units around it don't take commands (groundobjects.cpp)
+Class_0074c3a0::FUN_00557310_s143	hides_friends	function	00557310	slot 143: bit 3: friends' units around it, their lights off, are hidden from the others (groundobjects.cpp)
+Class_0074c3a0::FUN_00557310_s144	get_last_shooter	function	00557310	slot 144: who shot at it last, held (unitbase.cpp)
+Class_0074c3a0::FUN_00557310_s153	lacks_ammunition	function	00557310	slot 153: whether it's short of ammunition (unitbase.cpp)
 Class_0074c3a0::FUN_00557310_s155_twin	found_object_x	function	00557310	slot 155: x of the tile of the object the native 0x4b8410 found
 Class_0074c3a0::FUN_00557310_s156	found_object_y	function	00557310	slot 156: the y of that
 Class_0074c3a0::FUN_00557310_s157	found_object_layer	function	00557310	slot 157: the layer of that
-Class_0074c3a0::FUN_00557310_s158	is_laying	function	00557310	slot 170: whether it lays mines (states 8, 10 to 12)
-Class_0074c3a0::FUN_00557310_s159	has_mines	function	00557310	slot 171: whether it has mines left
-Class_0074c3a0::FUN_00557310_s160	mines_left	function	00557310	slot 172: how many mines it has
-Class_0074c3a0::FUN_00557310_s168	has_tiles_to_lay	function	00557310	slot 180: whether there's something left to lay
-Class_0074c3a0::FUN_00557310_s169	next_laying_x	function	00557310	slot 181: x of the next tile to lay
-Class_0074c3a0::FUN_00557310_s170	next_laying_y	function	00557310	slot 182: the y of that
-Class_0074c3a0::FUN_00557310_s171	next_laying_layer	function	00557310	slot 183: the layer of that
-Class_0074c3a0::FUN_00557310_s172	find_next_laying_tile	function	00557310	slot 184: on to the next tile to lay; 0 with none
-Class_0074c3a0::FUN_00557310_s173	is_laying_area	function	00557310	slot 185: whether what it lays is an area, in the ways 1 to 3
-Class_0074c3a0::FUN_00557310_s174	is_laying_in_rows	function	00557310	slot 174: whether a minelayer lays over an area in the way 1
-Class_0074c3a0::FUN_00557310_s175	is_laying_every_other	function	00557310	slot 175: in the way 2
-Class_0074c3a0::FUN_00557310_s176	is_laying_by_chance	function	00557310	slot 176: in the way 3
-Class_0074c3a0::FUN_00557310_s177	is_laying_tiles	function	00557310	slot 189: whether what it lays is a list of tiles
-Class_0074c3a0::FUN_00557310_s180	is_loading	function	00557310	slot 180: whether a harvester loads
-Class_0074c3a0::FUN_00557310_s181	is_unloading	function	00557310	slot 181: whether a harvester unloads
-Class_0074c3a0::FUN_00557310_s183	get_harvest_building	function	00557310	slot 195: the building the harvester brings to
-Class_0074c3a0::FUN_00557310_s186	harvest_place_x	function	00557310	slot 198: x of where it stands for its building
-Class_0074c3a0::FUN_00557310_s187	harvest_place_y	function	00557310	slot 199: the y of that
-Class_0074c3a0::FUN_00557310_s188	harvest_place_layer	function	00557310	slot 200: the layer of that
-Class_0074c3a0::FUN_00557310_s189	is_harvester_full	function	00557310	slot 201: whether it carries as much as it can
-Class_0074c3a0::FUN_00557310_s190	has_harvest	function	00557310	slot 202: whether it carries any
-Class_0074c3a0::FUN_00557310_s191	find_harvest_tile	function	00557310	slot 203: the nearest tile with resources found: 1, or its own and 0
-Class_0074c3a0::FUN_00557310_s192	found_harvest_x	function	00557310	slot 204: x of the tile find_harvest_tile found
-Class_0074c3a0::FUN_00557310_s193	found_harvest_y	function	00557310	slot 205: the y of that
-Class_0074c3a0::FUN_00557310_s194	found_harvest_layer	function	00557310	slot 206: the layer of that
-Class_0074c3a0::FUN_00557310_s195	nearest_unloading_refinery	function	00557310	slot 195: a harvester's nearest building of kind 10 that takes loads
-Class_0074c3a0::FUN_00557310_s196	nearest_unloading_base	function	00557310	slot 196: the same of kind 11
-Class_0074c3a0::FUN_00557310_s200	is_taking_load	function	00557310	slot 212: whether the carrier is in the states of taking one
-Class_0074c3a0::FUN_00557310_s201	is_delivering_load	function	00557310	slot 213: whether the carrier is in the states of giving one
-Class_0074c3a0::FUN_00557310_s202	carries_load	function	00557310	slot 214: CarrierVehicle: 214: whether it has a load
-Class_0074c3a0::FUN_00557310_s204	get_source_building	function	00557310	slot 216: the building the carrier takes from
-Class_0074c3a0::FUN_00557310_s205	source_place_x	function	00557310	slot 217: x of where it stands for that
-Class_0074c3a0::FUN_00557310_s206	source_place_y	function	00557310	slot 218: the y of that
-Class_0074c3a0::FUN_00557310_s207	source_place_layer	function	00557310	slot 219: the layer of that
-Class_0074c3a0::FUN_00557310_s209	get_receiving_building	function	00557310	slot 221: the building the carrier gives to
-Class_0074c3a0::FUN_00557310_s210	receiving_place_x	function	00557310	slot 222: x of where it stands for that
-Class_0074c3a0::FUN_00557310_s211	receiving_place_y	function	00557310	slot 223: the y of that
-Class_0074c3a0::FUN_00557310_s212	receiving_place_layer	function	00557310	slot 224: the layer of that
-Class_0074c3a0::FUN_00557310_s216	nearest_mine	function	00557310	slot 216: a carrier's nearest mine with a dock
-Class_0074c3a0::FUN_00557310_s217	nearest_refinery	function	00557310	slot 217: a carrier's nearest refinery with a dock
-Class_0074c3a0::FUN_00557310_s218	nearest_transport_base	function	00557310	slot 218: a carrier's nearest transport base with a dock
-Class_0074c3a0::FUN_00557310_s219	find_nearest_load	function	00557310	slot 231: the nearest thing on the ground the carrier could take
-Class_0074c3a0::FUN_00557310_s224	is_repairing	function	00557310	slot 236: whether it does the work 1 (repair.cpp)
-Class_0074c3a0::FUN_00557310_s225	is_capturing	function	00557310	slot 237: whether it does the work 2
-Class_0074c3a0::FUN_00557310_s226	is_painting	function	00557310	slot 238: whether it does the work 3
-Class_0074c3a0::FUN_00557310_s227	is_improving	function	00557310	slot 239: whether it does the work 4
-Class_0074c3a0::FUN_00557310_s228	can_repair_units	function	00557310	slot 240: bit 0 of its part's value 0x4c (repair.cpp: what's no building)
-Class_0074c3a0::FUN_00557310_s229	can_repair_buildings	function	00557310	slot 241: bit 1 of its part's value 0x4c (repair.cpp: is_building)
-Class_0074c3a0::FUN_00557310_s230	can_capture_disabled_vehicles	function	00557310	slot 242: bit 2 of its part's value 0x4c: vehicles whose flags have bit 3 (repair.cpp: captures)
-Class_0074c3a0::FUN_00557310_s231	can_capture_disabled_buildings	function	00557310	slot 243: bit 3: buildings whose flags have bit 3 (repair.cpp: captures)
-Class_0074c3a0::FUN_00557310_s232	can_paint	function	00557310	slot 246: bit 4 of its part's value 0x4c
-Class_0074c3a0::FUN_00557310_s233	can_improve	function	00557310	slot 247: bit 5 of its part's value 0x4c
+Class_0074c3a0::FUN_00557310_s159	makes_room	function	00557310	slot 159: whether neither it nor the bit 0x800000 forbids it
+Class_0074c3a0::FUN_00557310_s160	find_supply_place	function	00557310	slot 160: finds where the nearest supply building supplies it: 1, or its own tile and 0
+Class_0074c3a0::FUN_00557310_s161	supply_place_x	function	00557310	slot 161: x of the tile find_supply_place found
+Class_0074c3a0::FUN_00557310_s162	supply_place_y	function	00557310	slot 162: the y of that
+Class_0074c3a0::FUN_00557310_s163	supply_place_layer	function	00557310	slot 163: the layer of that
+Class_0074c3a0::FUN_00557310_s164	supply_exit_x	function	00557310	slot 164: where the supply building it stands in lets it out: finds it, returns x
+Class_0074c3a0::FUN_00557310_s165	supply_exit_y	function	00557310	slot 165: the y of that
+Class_0074c3a0::FUN_00557310_s166	supply_exit_layer	function	00557310	slot 166: the layer of that
+Class_0074c3a0::FUN_00557310_s167	is_in_supply_building	function	00557310	slot 167: whether it stands in a supply building that's on
+Class_0074c3a0::FUN_00557310_s170	is_laying	function	00557310	slot 170: whether it lays mines (states 8, 10 to 12)
+Class_0074c3a0::FUN_00557310_s171	has_mines	function	00557310	slot 171: whether it has mines left
+Class_0074c3a0::FUN_00557310_s172	mines_left	function	00557310	slot 172: how many mines it has
+Class_0074c3a0::FUN_00557310_s180	has_tiles_to_lay	function	00557310	slot 180: whether there's something left to lay
+Class_0074c3a0::FUN_00557310_s181	next_laying_x	function	00557310	slot 181: x of the next tile to lay
+Class_0074c3a0::FUN_00557310_s182	next_laying_y	function	00557310	slot 182: the y of that
+Class_0074c3a0::FUN_00557310_s183	next_laying_layer	function	00557310	slot 183: the layer of that
+Class_0074c3a0::FUN_00557310_s184	find_next_laying_tile	function	00557310	slot 184: on to the next tile to lay; 0 with none
+Class_0074c3a0::FUN_00557310_s185	is_laying_area	function	00557310	slot 185: whether what it lays is an area, in the ways 1 to 3
+Class_0074c3a0::FUN_00557310_s186	is_laying_in_rows	function	00557310	slot 186: whether a minelayer lays over an area in the way 1
+Class_0074c3a0::FUN_00557310_s187	is_laying_every_other	function	00557310	slot 187: in the way 2
+Class_0074c3a0::FUN_00557310_s188	is_laying_by_chance	function	00557310	slot 188: in the way 3
+Class_0074c3a0::FUN_00557310_s189	is_laying_tiles	function	00557310	slot 189: whether what it lays is a list of tiles
+Class_0074c3a0::FUN_00557310_s192	is_loading	function	00557310	slot 192: whether a harvester loads
+Class_0074c3a0::FUN_00557310_s193	is_unloading	function	00557310	slot 193: whether a harvester unloads
+Class_0074c3a0::FUN_00557310_s195	get_harvest_building	function	00557310	slot 195: the building the harvester brings to
+Class_0074c3a0::FUN_00557310_s198	harvest_place_x	function	00557310	slot 198: x of where it stands for its building
+Class_0074c3a0::FUN_00557310_s199	harvest_place_y	function	00557310	slot 199: the y of that
+Class_0074c3a0::FUN_00557310_s200	harvest_place_layer	function	00557310	slot 200: the layer of that
+Class_0074c3a0::FUN_00557310_s201	is_harvester_full	function	00557310	slot 201: whether it carries as much as it can
+Class_0074c3a0::FUN_00557310_s202	has_harvest	function	00557310	slot 202: whether it carries any
+Class_0074c3a0::FUN_00557310_s203	find_harvest_tile	function	00557310	slot 203: the nearest tile with resources found: 1, or its own and 0
+Class_0074c3a0::FUN_00557310_s204	found_harvest_x	function	00557310	slot 204: x of the tile find_harvest_tile found
+Class_0074c3a0::FUN_00557310_s205	found_harvest_y	function	00557310	slot 205: the y of that
+Class_0074c3a0::FUN_00557310_s206	found_harvest_layer	function	00557310	slot 206: the layer of that
+Class_0074c3a0::FUN_00557310_s207	nearest_unloading_refinery	function	00557310	slot 207: a harvester's nearest building of kind 10 that takes loads
+Class_0074c3a0::FUN_00557310_s208	nearest_unloading_base	function	00557310	slot 208: the same of kind 11
+Class_0074c3a0::FUN_00557310_s212	is_taking_load	function	00557310	slot 212: whether the carrier is in the states of taking one
+Class_0074c3a0::FUN_00557310_s213	is_delivering_load	function	00557310	slot 213: whether the carrier is in the states of giving one
+Class_0074c3a0::FUN_00557310_s214	carries_load	function	00557310	slot 214: CarrierVehicle: 214: whether it has a load
+Class_0074c3a0::FUN_00557310_s216	get_source_building	function	00557310	slot 216: the building the carrier takes from
+Class_0074c3a0::FUN_00557310_s217	source_place_x	function	00557310	slot 217: x of where it stands for that
+Class_0074c3a0::FUN_00557310_s218	source_place_y	function	00557310	slot 218: the y of that
+Class_0074c3a0::FUN_00557310_s219	source_place_layer	function	00557310	slot 219: the layer of that
+Class_0074c3a0::FUN_00557310_s221	get_receiving_building	function	00557310	slot 221: the building the carrier gives to
+Class_0074c3a0::FUN_00557310_s222	receiving_place_x	function	00557310	slot 222: x of where it stands for that
+Class_0074c3a0::FUN_00557310_s223	receiving_place_y	function	00557310	slot 223: the y of that
+Class_0074c3a0::FUN_00557310_s224	receiving_place_layer	function	00557310	slot 224: the layer of that
+Class_0074c3a0::FUN_00557310_s228	nearest_mine	function	00557310	slot 228: a carrier's nearest mine with a dock
+Class_0074c3a0::FUN_00557310_s229	nearest_refinery	function	00557310	slot 229: a carrier's nearest refinery with a dock
+Class_0074c3a0::FUN_00557310_s230	nearest_transport_base	function	00557310	slot 230: a carrier's nearest transport base with a dock
+Class_0074c3a0::FUN_00557310_s231	find_nearest_load	function	00557310	slot 231: the nearest thing on the ground the carrier could take
+Class_0074c3a0::FUN_00557310_s236	is_repairing	function	00557310	slot 236: whether it does the work 1 (repair.cpp)
+Class_0074c3a0::FUN_00557310_s237	is_capturing	function	00557310	slot 237: whether it does the work 2
+Class_0074c3a0::FUN_00557310_s238	is_painting	function	00557310	slot 238: whether it does the work 3
+Class_0074c3a0::FUN_00557310_s239	is_improving	function	00557310	slot 239: whether it does the work 4
+Class_0074c3a0::FUN_00557310_s240	can_repair_units	function	00557310	slot 240: bit 0 of its part's value 0x4c (repair.cpp: what's no building)
+Class_0074c3a0::FUN_00557310_s241	can_repair_buildings	function	00557310	slot 241: bit 1 of its part's value 0x4c (repair.cpp: is_building)
+Class_0074c3a0::FUN_00557310_s242	can_capture_disabled_vehicles	function	00557310	slot 242: bit 2 of its part's value 0x4c: vehicles whose flags have bit 3 (repair.cpp: captures)
+Class_0074c3a0::FUN_00557310_s243	can_capture_disabled_buildings	function	00557310	slot 243: bit 3: buildings whose flags have bit 3 (repair.cpp: captures)
 Class_0074c3a0::FUN_00557310_s244	can_capture_vehicles	function	00557310	slot 244: bit 6: vehicles without that bit (repair.cpp: captures)
 Class_0074c3a0::FUN_00557310_s245	can_capture_buildings	function	00557310	slot 245: bit 7: buildings without that bit (repair.cpp: captures)
-Class_0074c3a0::FUN_00557310_s249	is_loading_supplies	function	00557310	slot 263: whether it's on its way to load
-Class_0074c3a0::FUN_00557310_s250	is_bringing_supplies	function	00557310	slot 264: whether it's bringing some
-Class_0074c3a0::FUN_00557310_s251	has_units_to_supply	function	00557310	slot 265: whether it has any units to go to
-Class_0074c3a0::FUN_00557310_s253	get_loading_building	function	00557310	slot 267: the building it loads at, or 0 (natives_unit.cpp)
-Class_0074c3a0::FUN_00557310_s254	loading_place_x	function	00557310	slot 268: x of where it loads
-Class_0074c3a0::FUN_00557310_s255	loading_place_y	function	00557310	slot 269: the y of that
-Class_0074c3a0::FUN_00557310_s256	loading_place_layer	function	00557310	slot 270: the layer of that
-Class_0074c3a0::FUN_00557310_s257	waiting_place_x	function	00557310	slot 271: x of where it waits
-Class_0074c3a0::FUN_00557310_s258	waiting_place_y	function	00557310	slot 272: the y of that
-Class_0074c3a0::FUN_00557310_s259	waiting_place_layer	function	00557310	slot 273: the layer of that
-Class_0074c3a0::FUN_00557310_s260	get_unit_to_supply	function	00557310	slot 274: the unit it's going to
-Class_0074c3a0::FUN_00557310_s261	can_reach_unit_to_supply	function	00557310	slot 275: whether that can be reached
-Class_0074c3a0::FUN_00557310_s262	is_unit_to_supply_gone	function	00557310	slot 276: whether that's gone
-Class_0074c3a0::FUN_00557310_s263	end_unit_to_supply	function	00557310	slot 277: that one done with, on to the next
-Class_0074c3a0::FUN_00557310_s264	unit_to_supply_x	function	00557310	slot 278: where that is: finds it, returns x
-Class_0074c3a0::FUN_00557310_s265	unit_to_supply_y	function	00557310	slot 279: the y of that
-Class_0074c3a0::FUN_00557310_s266	unit_to_supply_layer	function	00557310	slot 280: the layer of that
-Class_0074c3a0::FUN_00557310_s267	is_at_unit_to_supply	function	00557310	slot 281: whether it's there
-Class_0074c3a0::FUN_00557310_s269	find_supply_building	function	00557310	slot 283: the nearest building of the kind 8, which supplies units
-Class_0074c3a0::FUN_00557310_s272	is_doing_work	function	00557310	slot 286: whether it's at its work
-Class_0074c3a0::FUN_00557310_s275	get_work	function	00557310	slot 289: its work;
-Class_0074c3a0::FUN_00557310_s276	can_work_here	function	00557310	slot 290: whether it can do its work from where it is
-Class_0074c3a0::FUN_00557310_s278	work_tile_x	function	00557310	slot 292: where it's to go for its work: finds it, returns x
-Class_0074c3a0::FUN_00557310_s279	work_tile_y	function	00557310	slot 293: the y of that
-Class_0074c3a0::FUN_00557310_s280	work_tile_layer	function	00557310	slot 294: the layer of that
-Class_0074c3a0::FUN_00557310_s285	work_point_x	function	00557310	slot 299: x of the point it's at
-Class_0074c3a0::FUN_00557310_s286	work_point_y	function	00557310	slot 300: the y of that
-Class_0074c3a0::FUN_00557310_s287	work_point_layer	function	00557310	slot 301: the layer of that
-Class_0074c3a0::FUN_00557310_s288	has_work_points	function	00557310	slot 302: whether it has any left
-Class_0074c3a0::FUN_00557310_s289	next_work_point	function	00557310	slot 303: on to the next
+Class_0074c3a0::FUN_00557310_s246	can_paint	function	00557310	slot 246: bit 4 of its part's value 0x4c
+Class_0074c3a0::FUN_00557310_s247	can_improve	function	00557310	slot 247: bit 5 of its part's value 0x4c
+Class_0074c3a0::FUN_00557310_s263	is_loading_supplies	function	00557310	slot 263: whether it's on its way to load
+Class_0074c3a0::FUN_00557310_s264	is_bringing_supplies	function	00557310	slot 264: whether it's bringing some
+Class_0074c3a0::FUN_00557310_s265	has_units_to_supply	function	00557310	slot 265: whether it has any units to go to
+Class_0074c3a0::FUN_00557310_s267	get_loading_building	function	00557310	slot 267: the building it loads at, or 0 (natives_unit.cpp)
+Class_0074c3a0::FUN_00557310_s268	loading_place_x	function	00557310	slot 268: x of where it loads
+Class_0074c3a0::FUN_00557310_s269	loading_place_y	function	00557310	slot 269: the y of that
+Class_0074c3a0::FUN_00557310_s270	loading_place_layer	function	00557310	slot 270: the layer of that
+Class_0074c3a0::FUN_00557310_s271	waiting_place_x	function	00557310	slot 271: x of where it waits
+Class_0074c3a0::FUN_00557310_s272	waiting_place_y	function	00557310	slot 272: the y of that
+Class_0074c3a0::FUN_00557310_s273	waiting_place_layer	function	00557310	slot 273: the layer of that
+Class_0074c3a0::FUN_00557310_s274	get_unit_to_supply	function	00557310	slot 274: the unit it's going to
+Class_0074c3a0::FUN_00557310_s275	can_reach_unit_to_supply	function	00557310	slot 275: whether that can be reached
+Class_0074c3a0::FUN_00557310_s276	is_unit_to_supply_gone	function	00557310	slot 276: whether that's gone
+Class_0074c3a0::FUN_00557310_s277	end_unit_to_supply	function	00557310	slot 277: that one done with, on to the next
+Class_0074c3a0::FUN_00557310_s278	unit_to_supply_x	function	00557310	slot 278: where that is: finds it, returns x
+Class_0074c3a0::FUN_00557310_s279	unit_to_supply_y	function	00557310	slot 279: the y of that
+Class_0074c3a0::FUN_00557310_s280	unit_to_supply_layer	function	00557310	slot 280: the layer of that
+Class_0074c3a0::FUN_00557310_s281	is_at_unit_to_supply	function	00557310	slot 281: whether it's there
+Class_0074c3a0::FUN_00557310_s283	find_supply_building	function	00557310	slot 283: the nearest building of the kind 8, which supplies units
+Class_0074c3a0::FUN_00557310_s286	is_doing_work	function	00557310	slot 286: whether it's at its work
+Class_0074c3a0::FUN_00557310_s289	get_work	function	00557310	slot 289: its work;
+Class_0074c3a0::FUN_00557310_s290	can_work_here	function	00557310	slot 290: whether it can do its work from where it is
+Class_0074c3a0::FUN_00557310_s292	work_tile_x	function	00557310	slot 292: where it's to go for its work: finds it, returns x
+Class_0074c3a0::FUN_00557310_s293	work_tile_y	function	00557310	slot 293: the y of that
+Class_0074c3a0::FUN_00557310_s294	work_tile_layer	function	00557310	slot 294: the layer of that
+Class_0074c3a0::FUN_00557310_s299	work_point_x	function	00557310	slot 299: x of the point it's at
+Class_0074c3a0::FUN_00557310_s300	work_point_y	function	00557310	slot 300: the y of that
+Class_0074c3a0::FUN_00557310_s301	work_point_layer	function	00557310	slot 301: the layer of that
+Class_0074c3a0::FUN_00557310_s302	has_work_points	function	00557310	slot 302: whether it has any left
+Class_0074c3a0::FUN_00557310_s303	next_work_point	function	00557310	slot 303: on to the next
 Class_0074c3a0::FUN_00557310_s307	is_taking_unit	function	00557310	slot 307: whether it's taking one
 Class_0074c3a0::FUN_00557310_s308	is_putting_unit	function	00557310	slot 308: whether it's putting one down
 Class_0074c3a0::FUN_00557310_s309	is_dropping_unit	function	00557310	slot 309: whether it's letting one fall
@@ -1325,38 +1325,38 @@ Class_0074c3a0::FUN_00557310_s314	found_put_tile_x	function	00557310	slot 314: x
 Class_0074c3a0::FUN_00557310_s315	found_put_tile_y	function	00557310	slot 315: the y of that
 Class_0074c3a0::FUN_00557310_s316_twin	found_put_tile_layer	function	00557310	slot 316: the layer of that
 Class_0074c3a0::FUN_00557310_s37	is_on_flier	function	00557310	slot 37: a Transporter that flies, and what's mounted on it; others 0
-Class_0074c3a0::FUN_00557310_s45	is_wall	function	00557310	slot 47: Building: 45: whether it's a wall (kind 0x24)
-Class_0074c3a0::FUN_00557310_s46	is_flier_down	function	00557310	slot 48: whether it flies, and is down (vehicle.cpp)
-Class_0074c3a0::FUN_00557310_s70	found_unit_count	function	00557310	slot 73: how many find_units_around found
-Class_0074c3a0::FUN_00557310_s71	start_found_units	function	00557310	slot 74: the next of those found is the first again; 0 with none
-Class_0074c3a0::FUN_00557310_s72	next_found_unit	function	00557310	slot 75: the next of those found, 0 after the last
-Class_0074c3a0::FUN_00557310_s80	has_no_asked_action	function	00557310	slot 84: whether no action is asked for (unit.cpp)
-Class_0074c3a0::FUN_00557310_s81	get_player_number	function	00557310	the player's number of its part (editorlevel.cpp:255, editorobjects.cpp:114)
-Class_0074c3a0::FUN_00557310_s82	get_player_colour	function	00557310	slot 86: its player's colour, by number (scriptunit.cpp)
-Class_0074c3a0::FUN_00557310_s91	level_left	function	00557310	slot 95: the first column within its level's border
-Class_0074c3a0::FUN_00557310_s92	level_top	function	00557310	slot 96: the first row within its level's border
-Class_0074c3a0::FUN_00557310_s93	level_right	function	00557310	slot 97: the last column within its level's border
-Class_0074c3a0::FUN_00557310_s94	level_bottom	function	00557310	slot 98: the last row within its level's border
+Class_0074c3a0::FUN_00557310_s47	is_wall	function	00557310	slot 47: Building: 45: whether it's a wall (kind 0x24)
+Class_0074c3a0::FUN_00557310_s48	is_flier_down	function	00557310	slot 48: whether it flies, and is down (vehicle.cpp)
+Class_0074c3a0::FUN_00557310_s73	found_unit_count	function	00557310	slot 73: how many find_units_around found
+Class_0074c3a0::FUN_00557310_s74	start_found_units	function	00557310	slot 74: the next of those found is the first again; 0 with none
+Class_0074c3a0::FUN_00557310_s75	next_found_unit	function	00557310	slot 75: the next of those found, 0 after the last
+Class_0074c3a0::FUN_00557310_s84	has_no_asked_action	function	00557310	slot 84: whether no action is asked for (unit.cpp)
+Class_0074c3a0::FUN_00557310_s85	get_player_number	function	00557310	the player's number of its part (editorlevel.cpp:255, editorobjects.cpp:114)
+Class_0074c3a0::FUN_00557310_s86	get_player_colour	function	00557310	slot 86: its player's colour, by number (scriptunit.cpp)
+Class_0074c3a0::FUN_00557310_s95	level_left	function	00557310	slot 95: the first column within its level's border
+Class_0074c3a0::FUN_00557310_s96	level_top	function	00557310	slot 96: the first row within its level's border
+Class_0074c3a0::FUN_00557310_s97	level_right	function	00557310	slot 97: the last column within its level's border
+Class_0074c3a0::FUN_00557310_s98	level_bottom	function	00557310	slot 98: the last row within its level's border
 Class_0074c3a0::FUN_006ccd70	set_up	function	006ccd70	slot 7: made ready with what goes on it, given its part or number: a building's weapons mounted, a unit's temperature set, a weapon's ammunition chosen
 Class_0074c3a0::FUN_006ccd70_s10	fit_shield	function	006ccd70	slot 10: its shield made that entry of its group, by number (unitbase.cpp: shield_entry)
 Class_0074c3a0::FUN_006ccd70_s101	set_script_name	function	006ccd70	slot 101: its name given, by a language key (unit.cpp)
-Class_0074c3a0::FUN_006ccd70_s108	turn_to_angle	function	006ccd70	slot 114: action 9: turned where it is
 Class_0074c3a0::FUN_006ccd70_s11	set_record_id	function	006ccd70	slot 11: objectfiles.cpp gives it ProductionRecord::record_id of what it was made from
-Class_0074c3a0::FUN_006ccd70_s116	change_light_mode	function	006ccd70	slot 122: its lights' mode, 0 to 2 (vehicle.cpp)
-Class_0074c3a0::FUN_006ccd70_s128	clear_weapon_target	function	006ccd70	slot 136: the target of one of its weapons, or of all with -1, given up
-Class_0074c3a0::FUN_006ccd70_s137	set_followed	function	006ccd70	slot 146: the object it follows, held (vehicle.cpp: followed_object)
-Class_0074c3a0::FUN_006ccd70_s138	say_by_number	function	006ccd70	slot 147: one of its voice's messages said, 0 to 6 (vehicle.cpp)
-Class_0074c3a0::FUN_006ccd70_s146	set_makes_room	function	006ccd70	slot 158: whether it can be told to make room where it stands: its tile's occupant 2 or 3 (vehicle.cpp)
+Class_0074c3a0::FUN_006ccd70_s114	turn_to_angle	function	006ccd70	slot 114: action 9: turned where it is
+Class_0074c3a0::FUN_006ccd70_s122	change_light_mode	function	006ccd70	slot 122: its lights' mode, 0 to 2 (vehicle.cpp)
+Class_0074c3a0::FUN_006ccd70_s136	clear_weapon_target	function	006ccd70	slot 136: the target of one of its weapons, or of all with -1, given up
+Class_0074c3a0::FUN_006ccd70_s146	set_followed	function	006ccd70	slot 146: the object it follows, held (vehicle.cpp: followed_object)
+Class_0074c3a0::FUN_006ccd70_s147	say_by_number	function	006ccd70	slot 147: one of its voice's messages said, 0 to 6 (vehicle.cpp)
 Class_0074c3a0::FUN_006ccd70_s15	leave_level	function	006ccd70	slot 15: a level going (0x40c7d0)
+Class_0074c3a0::FUN_006ccd70_s158	set_makes_room	function	006ccd70	slot 158: whether it can be told to make room where it stands: its tile's occupant 2 or 3 (vehicle.cpp)
 Class_0074c3a0::FUN_006ccd70_s17	answer_shot	function	006ccd70	slot 17: a shot coming at it (0x49dfe0)
-Class_0074c3a0::FUN_006ccd70_s220	repair_object	function	006ccd70	slot 232: action 19 with an object
-Class_0074c3a0::FUN_006ccd70_s221	capture_object	function	006ccd70	slot 233: action 20 with an object
-Class_0074c3a0::FUN_006ccd70_s223	improve_object	function	006ccd70	slot 235: action 22 with an object: weapons, chassis or shield bettered
-Class_0074c3a0::FUN_006ccd70_s244	set_improves_weapons	function	006ccd70	slot 258: bit 0 of what it betters; 0 sets it
-Class_0074c3a0::FUN_006ccd70_s245	set_improves_chassis	function	006ccd70	slot 259: bit 1 of what it betters; 0 sets it
-Class_0074c3a0::FUN_006ccd70_s246	set_improves_shield	function	006ccd70	slot 260: bit 2 of what it betters; 0 sets it
-Class_0074c3a0::FUN_006ccd70_s274	set_ground_work	function	006ccd70	slot 288: a work for it to do, 2 to 9
-Class_0074c3a0::FUN_006ccd70_s79	command_done	function	006ccd70	slot 83: its command done, and the next taken (scriptunit.cpp)
+Class_0074c3a0::FUN_006ccd70_s232	repair_object	function	006ccd70	slot 232: action 19 with an object
+Class_0074c3a0::FUN_006ccd70_s233	capture_object	function	006ccd70	slot 233: action 20 with an object
+Class_0074c3a0::FUN_006ccd70_s235	improve_object	function	006ccd70	slot 235: action 22 with an object: weapons, chassis or shield bettered
+Class_0074c3a0::FUN_006ccd70_s258	set_improves_weapons	function	006ccd70	slot 258: bit 0 of what it betters; 0 sets it
+Class_0074c3a0::FUN_006ccd70_s259	set_improves_chassis	function	006ccd70	slot 259: bit 1 of what it betters; 0 sets it
+Class_0074c3a0::FUN_006ccd70_s260	set_improves_shield	function	006ccd70	slot 260: bit 2 of what it betters; 0 sets it
+Class_0074c3a0::FUN_006ccd70_s288	set_ground_work	function	006ccd70	slot 288: a work for it to do, 2 to 9
+Class_0074c3a0::FUN_006ccd70_s83	command_done	function	006ccd70	slot 83: its command done, and the next taken (scriptunit.cpp)
 Class_0074c3a0::FUN_006ccd70_s9	set_script	function	006ccd70	slot 9: a copy of the script begun for it (unit.cpp)
 Class_0074c3a0::nearest_exit_point	nearest_exit_point	function	-	slot 24: Scenery: slot 24: nearest of its mesh's slots from 24, and from 28, and which; PlacedObject: 24: the slot 28
 Class_0074c3a0::nearest_target_point	nearest_target_point	function	-	slot 23: the one to aim at from another (a weapon's, 0x454fe0)
@@ -1389,7 +1389,7 @@ Class_0074c8c0::FUN_00480130	drop_gone_from_groups	function	00480130	selection.c
 Class_0074c8c0::FUN_00480340	can_order_selected	function	00480340	src/interface.cpp: Whether what's selected takes the player's orders: its first live object is the player's, and of one of two kinds
 Class_0074c8c0::FUN_00480490	has_mixed_vehicles	function	00480490	src/game.h: whether there's one of a kind 0x20000 after the first, the first a vehicle of the player's
 Class_0074c8c0::FUN_00480670	mark_level_of	function	00480670	src/game.h: the object's level's bit in +0x328 set
-Class_0074c8c0::FUN_004806b0	refresh_levels	function	004806b0	src/update.cpp: In the levels whose bits are set in +0x2d4, what's selected now that an object may be another player's: of several, those of others are no longer; one alone stays, select
+Class_0074c8c0::FUN_004806b0	refresh_levels	function	004806b0	src/update.cpp: In the levels whose bits are set in +0x324, what's selected now that an object may be another player's: of several, those of others are no longer; one alone stays, select
 Class_0074c8c0::FUN_00480a30	select_alone	function	00480a30	interface.cpp: the others no longer selected, then this one
 Class_0074c8c0::FUN_00480a80	select_too	function	00480a80	interface.cpp: an object selected with those that are
 Class_0074c8c0::FUN_00480ac0	select_only	function	00480ac0	interface.cpp: the others no longer selected, then this one; the panel isn't shown again
@@ -1459,7 +1459,7 @@ Class_0074c8c0::FUN_0048a760	left_clicked_object	function	0048a760	src/game.h: t
 Class_0074c8c0::FUN_0048aab0	choose_order_cursor	function	0048aab0	src/interface.cpp: The cursor for what an order would do on the tile the mouse is over
 Class_0074c8c0::FUN_0048ab80	building_added	function	0048ab80	src/game.h: a building added
 Class_0074c8c0::FUN_0048abd0	building_removed	function	0048abd0	src/game.h: and removed
-Class_0074c8c0::FUN_0048ad20	object_added	function	0048ad20	src/game.h: one of +0x30's or +0x284's added
+Class_0074c8c0::FUN_0048ad20	object_added	function	0048ad20	src/game.h: a building added, for the dialog open
 Class_0074c8c0::FUN_0048ad60	object_removed	function	0048ad60	src/game.h: and removed
 Class_0074c8c0::FUN_0048ada0	show_reach_change	function	0048ada0	src/interface.cpp: a power plant or an energy transmitter came or went: the reaches are shown again
 Class_0074c8c0::FUN_0048adf0	ask_for_third_music	function	0048adf0	interface.cpp: calls LevelMusic::FUN_004b9910: music of kind 3 at this tick
@@ -1505,7 +1505,7 @@ Class_0074c8c0::FUN_0048dd20	choose_building	function	0048dd20	src/gamepanel.cpp
 Class_0074c8c0::FUN_0048de60	choose_builder_building	function	0048de60	gamepanel.cpp: a building chosen to be put somewhere by a builder (command 0x20)
 Class_0074c8c0::FUN_0048df30	look_at_order	function	0048df30	src/gamepanel.cpp: Where an order in the queue of the first unit selected goes: looked at
 Class_0074c8c0::FUN_0048e1f0	press_menu_command	function	0048e1f0	src/gamepanel.cpp: A command of the menu chosen, by its place in it: one of the interface's own done, one without a target given, and another begun
-Class_0074c8c0::FUN_0048e860	order_building_put	function	0048e860	src/selection.cpp: What the mouse shows the place of ordered there: by +0x1e0, a tile, a line or two tiles, a building
+Class_0074c8c0::FUN_0048e860	order_building_put	function	0048e860	src/selection.cpp: What the mouse shows the place of ordered there: by +0x210, a tile, a line or two tiles, a building
 Class_0074c8c0::FUN_0048eb00	hide_mouse_marks	function	0048eb00	src/game.h: the drag or the order's place no longer shown
 Class_0074c8c0::FUN_0048eb60	give_research_command	function	0048eb60	orders.cpp: command 0x152: a research item queued
 Class_0074c8c0::FUN_0048ebc0	give_research_out_command	function	0048ebc0	orders.cpp: command 0x153: a research item taken out of the queue
@@ -1712,7 +1712,7 @@ Class_0074dc00::FUN_0049f670	spread_blast	function	0049f670	reach grows by 0x40 
 Class_0074dc00::FUN_0049f930	hit_target_when_over	function	0049f930	src/groundobjects.cpp: the tick of the kind 2: its target hit once its ticks are over
 Class_0074dc00::FUN_0049f960	tick_as_beam	function	0049f960	src/shot.cpp: the tick of the kinds 1, 3 and 15: it stays, and harms its target every fifth tick
 Class_0074dc00::FUN_0049fa50	end_soon	function	0049fa50	over by the next tick (shot.h)
-Class_0074dc00::FUN_0049fa70	own_other_end	function	0049fa70	src/groundobjects.cpp: slot 321: where it's shot at
+Class_0074dc00::FUN_0049fa70	own_other_end	function	0049fa70	src/groundobjects.cpp: slot 352: where it's shot at
 Class_0074dc00::FUN_0049faa0	tick_rocket_to_point	function	0049faa0	src/shot.cpp: the tick of the kind 6 without a target: turning to its point, then on to it
 Class_0074dc00::FUN_004a0560	tick_rocket_to_object	function	004a0560	src/shot.cpp: the tick of the kind 6 that follows its target, looked up every few ticks
 Class_0074dc00::FUN_004a0c50	tick_kind_9	function	004a0c50	src/shot.cpp: the tick of the kind 9, which follows its target and becomes kind 18 without one
@@ -1961,10 +1961,10 @@ Class_0074ec48::FUN_004be6e0	own_put_from_save	function	004be6e0	its own functio
 Class_0074ec48::FUN_004be710	own_make_from_entry	function	004be710	its own function in slot 6 of its vtable, MapObject's make_from_entry
 Class_0074ec48::FUN_004be8b0	own_release_held	function	004be8b0	its own function in slot 5 of its vtable, CountedObject's release_held
 Class_0074ec48::FUN_004be8c0	own_leave_map	function	004be8c0	its own function in slot 16 of its vtable, MapObject's leave_map
-Class_0074ec48::FUN_004beb20	own_is_numbered	function	004beb20	src/scenery.cpp: slot 297, is_numbered
+Class_0074ec48::FUN_004beb20	own_is_numbered	function	004beb20	src/scenery.cpp: slot 327, is_numbered
 Class_0074ec48::FUN_004beb30	shown_kind	function	004beb30	src/effects.h: what it's shown as, by its entry's +0x54
 Class_0074ec48::FUN_004bebd0	put_on_map	function	004bebd0	places the scenery on its tile, with the height, a shift and a turn from the noise table, and its puffs
-Class_0074ec48::FUN_004bef10	own_move_to_tile	function	004bef10	src/scenery.cpp: slot 290, as PlacedObject::move_to_tile
+Class_0074ec48::FUN_004bef10	own_move_to_tile	function	004bef10	src/scenery.cpp: slot 321, as PlacedObject::move_to_tile
 Class_0074ec48::FUN_004bef50	own_leave_ways	function	004bef50	its own function in slot 350 of its vtable, PlacedObject's leave_ways
 Class_0074ec48::FUN_004bef70	put_bridge_part	function	004bef70	src/scenery.cpp: A bridge's part put at a tile, so high
 Class_0074ec48::FUN_004befc0	mark_bridge_tile	function	004befc0	scenery.cpp: what 0: the bridge's tile taken from the tables of the tiles and heights, else put there
@@ -2339,30 +2339,30 @@ Class_0074fae0::FUN_004ed530	set_second_bar	function	004ed530	src/pages.h: and i
 Class_0074fae0::FUN_004ed8e0	forget_meshes_called	function	004ed8e0	src/pages.h: forget_meshes(), out of line
 Class_0074fae0::FUN_006ccd70	take_item_room	function	006ccd70	slot 52: the room for its items, taken from
 Class_0074fae0::FUN_00736bdf	has_item_names	function	00736bdf	slot 53: the items have names
-Class_0074fae0::FUN_00736bdf_s42	has_second_text	function	00736bdf	slot 54: a second text (field_e8)
-Class_0074fae0::FUN_00736bdf_s43	has_tip_line	function	00736bdf	slot 55: and a line of their tips for it
-Class_0074fae0::FUN_00736bdf_s44	get_tip_line	function	00736bdf	slot 56: that line;
-Class_0074fae0::FUN_00736bdf_s45	has_third_text	function	00736bdf	slot 57: a third text (field_fc)
-Class_0074fae0::FUN_00736bdf_s46	has_third_tip_line	function	00736bdf	pages.h, pageitems.cpp: the third text is a line of their tips, as slot has_tip_line says for the second
-Class_0074fae0::FUN_00736bdf_s47	get_third_tip_line	function	00736bdf	pageitems.cpp: that line, as slot get_tip_line gives the second's
-Class_0074fae0::FUN_00736bdf_s48	has_progress_bar	function	00736bdf	pageitems.cpp: asked before the bar of the item being made is shown
-Class_0074fae0::FUN_00736bdf_s49	has_kept_buttons	function	00736bdf	slot 61: their buttons stay pressed
-Class_0074fae0::FUN_00736bdf_s50	has_toggle_buttons	function	00736bdf	src/pages.h: and turn on and off
-Class_0074fae0::FUN_00736bdf_s51	right_button_switches_tab	function	00736bdf	src/pages.h: the right button turns the page
-Class_0074fae0::FUN_00736bdf_s52	item_pressed	function	00736bdf	slot 64: an item pressed
-Class_0074fae0::FUN_00736bdf_s53	item_right_pressed	function	00736bdf	slot 65: with the right button: 1 if it's done
-Class_0074fae0::FUN_00736bdf_s54	turning_speed	function	00736bdf	slot 66: how fast their meshes turn
-Class_0074fae0::FUN_00736bdf_s55	get_item_meshes	function	00736bdf	slot 67: an item's meshes, nine, and how they're looked at
-Class_0074fae0::FUN_00736bdf_s56	item_colour	function	00736bdf	slot 68: its colour;
-Class_0074fae0::FUN_00736bdf_s57	has_tips_over_statistics	function	00736bdf	pageitems.cpp: its tips are on although the statistics are open
-Class_0074fae0::FUN_00736bdf_s58	has_first_bar_now	function	00736bdf	slot 70: the first bar is shown now
-Class_0074fae0::FUN_00736bdf_s59	has_second_bar_now	function	00736bdf	slot 71: the second;
-Class_0074fae0::FUN_00736bdf_s60	has_first_bar	function	00736bdf	slot 72: the items have a first bar
-Class_0074fae0::FUN_00736bdf_s61	has_second_bar	function	00736bdf	slot 73: and a second
-Class_0074fae0::FUN_00736bdf_s62	first_bar_look	function	00736bdf	slot 74: the first's look
-Class_0074fae0::FUN_00736bdf_s63	second_bar_look	function	00736bdf	slot 75: the second's
-Class_0074fae0::FUN_00736bdf_s64	has_marked_item_texts	function	00736bdf	src/pageitems.cpp: its items' texts get the control's bit 0x800000, with which the marks in a text are followed (TEXT_MARKED)
-Class_0074fae0::FUN_00736bdf_s65	has_own_tips	function	00736bdf	slot 77: a text of their tips' own (field_d4)
+Class_0074fae0::FUN_00736bdf_s54	has_second_text	function	00736bdf	slot 54: a second text (field_e8)
+Class_0074fae0::FUN_00736bdf_s55	has_tip_line	function	00736bdf	slot 55: and a line of their tips for it
+Class_0074fae0::FUN_00736bdf_s56	get_tip_line	function	00736bdf	slot 56: that line;
+Class_0074fae0::FUN_00736bdf_s57	has_third_text	function	00736bdf	slot 57: a third text (field_fc)
+Class_0074fae0::FUN_00736bdf_s58	has_third_tip_line	function	00736bdf	pages.h, pageitems.cpp: the third text is a line of their tips, as slot has_tip_line says for the second
+Class_0074fae0::FUN_00736bdf_s59	get_third_tip_line	function	00736bdf	pageitems.cpp: that line, as slot get_tip_line gives the second's
+Class_0074fae0::FUN_00736bdf_s60	has_progress_bar	function	00736bdf	pageitems.cpp: asked before the bar of the item being made is shown
+Class_0074fae0::FUN_00736bdf_s61	has_kept_buttons	function	00736bdf	slot 61: their buttons stay pressed
+Class_0074fae0::FUN_00736bdf_s62	has_toggle_buttons	function	00736bdf	src/pages.h: and turn on and off
+Class_0074fae0::FUN_00736bdf_s63	right_button_switches_tab	function	00736bdf	src/pages.h: the right button turns the page
+Class_0074fae0::FUN_00736bdf_s64	item_pressed	function	00736bdf	slot 64: an item pressed
+Class_0074fae0::FUN_00736bdf_s65	item_right_pressed	function	00736bdf	slot 65: with the right button: 1 if it's done
+Class_0074fae0::FUN_00736bdf_s66	turning_speed	function	00736bdf	slot 66: how fast their meshes turn
+Class_0074fae0::FUN_00736bdf_s67	get_item_meshes	function	00736bdf	slot 67: an item's meshes, nine, and how they're looked at
+Class_0074fae0::FUN_00736bdf_s68	item_colour	function	00736bdf	slot 68: its colour;
+Class_0074fae0::FUN_00736bdf_s69	has_tips_over_statistics	function	00736bdf	pageitems.cpp: its tips are on although the statistics are open
+Class_0074fae0::FUN_00736bdf_s70	has_first_bar_now	function	00736bdf	slot 70: the first bar is shown now
+Class_0074fae0::FUN_00736bdf_s71	has_second_bar_now	function	00736bdf	slot 71: the second;
+Class_0074fae0::FUN_00736bdf_s72	has_first_bar	function	00736bdf	slot 72: the items have a first bar
+Class_0074fae0::FUN_00736bdf_s73	has_second_bar	function	00736bdf	slot 73: and a second
+Class_0074fae0::FUN_00736bdf_s74	first_bar_look	function	00736bdf	slot 74: the first's look
+Class_0074fae0::FUN_00736bdf_s75	second_bar_look	function	00736bdf	slot 75: the second's
+Class_0074fae0::FUN_00736bdf_s76	has_marked_item_texts	function	00736bdf	src/pageitems.cpp: its items' texts get the control's bit 0x800000, with which the marks in a text are followed (TEXT_MARKED)
+Class_0074fae0::FUN_00736bdf_s77	has_own_tips	function	00736bdf	slot 77: a text of their tips' own (field_d4)
 Class_0074fc18::FUN_00404450	read	function	00404450	src/pages.h: slot 1: a stream read into it; the one there does nothing
 Class_0074fc18::FUN_00404450_s2	write	function	00404450	src/pages.h: slot 2: written to a stream; the one there does nothing
 Class_0074fc18::FUN_00526710	destruct	function	00526710	the destructor
@@ -2739,17 +2739,17 @@ Class_00746770::field_70	children	field	+70	src/unitbase.cpp: own_child, own_put
 Class_00746770::field_80	mounts	field	+80	what it carries in its four places: child() gives them by their place
 Class_00746770::field_90	record_id_made_from	field	+90	src/unitbase.cpp: own_set_record_id keeps it, own_record_id returns it; -1 as it changes player
 Class_00746770::field_94	voice	field	+94	what its messages are said with, if its player has any
-Class_00746770::field_98	paint_number	field	+98	src/unit.h: a player's number, as its part's +0x20 gives it (Repaint's, 0x40e070)
+Class_00746770::field_98	paint_number	field	+98	src/unit.h: a player's number, as its part's get_colour gives it (Repaint's, 0x40e070)
 Class_00746770::field_9a	electronics	field	+9a	GetElectronics'
 Class_00746770::field_9c	max_temperature	field	+9c	src/unit.h: the most temperature it takes (its values' +0x44)
 Class_00746770::field_9e	temperature	field	+9e	GetTemperature's
-Class_00746770::field_a0	surrounding_temperature	field	+a0	src/unit.h: the temperature around it, which +0xa6 is set to
+Class_00746770::field_a0	surrounding_temperature	field	+a0	src/unit.h: the temperature around it, which +0x9e is set to
 Class_00746770::field_a2	overheat_ticks	field	+a2	src/unit.h: 10 as it's hotter than that; 0 not
 Class_00746770::field_a4	is_shield_on	field	+a4	while 0 the shield reads 0 (building.h, unitbase.cpp: 0x410180)
 Class_00746770::field_a8	shield_entry	field	+a8	its shield's entry in the group its values name, or -1
 Class_00746770::field_ac	shield	field	+ac	GetShield's
 Class_00746770::field_ae	max_shield	field	+ae	src/unit.h: the most shield it has
-Class_00746770::field_b0	shield_flash	field	+b0	src/unit.h: +0xb9 as the shield is hit, from its entry's +8
+Class_00746770::field_b0	shield_flash	field	+b0	src/unit.h: +0xb1 as the shield is hit, from its entry's +8
 Class_00746770::field_b1	shield_ticks	field	+b1	src/unit.h: 0 while the shield is whole
 Class_00746770::field_b4	shield_cost	field	+b4	src/unit.h: what its shields have cost (0x411a90); 0x4cc430 takes it off its entry's value 0
 Class_00746770::field_b8	destroyed_count	field	+b8	src/unit.h: how many enemies it has destroyed (0x410930)
@@ -2757,7 +2757,7 @@ Class_00746770::field_ba	rank	field	+ba	src/unit.h: its rank by them, 0 to 8 (0x
 Class_00746770::field_bc	seen_by_before	field	+bc	seen_by as it was before (0x410300)
 Class_00746770::field_be	hidden_from	field	+be	src/unitbase.cpp: the players it's hidden from, by bit: slot 311 adds those a shadow generator hides it from, own_set_seen_by_player begins anew
 Class_00746770::field_c0	hidden_from_before	field	+c0	src/unitbase.cpp: hidden_from as it was before, as seen_by_before
-Class_00746770::field_c2	weapon_flags	field	+c2	src/unit.h: bit 0: it has a weapon (a 0x102 at +0x78)
+Class_00746770::field_c2	weapon_flags	field	+c2	src/unit.h: bit 0: it has a weapon (a 0x102 at +0x70)
 Class_00746770::field_c3	influences	field	+c3	src/unitbase.cpp: what equipment around it does to it: bit 0 its commands are jammed, 1 its rank raised, 2 it's repaired, 3 its shield recharged; the last time's in bits 4 to 7
 Class_00746770::field_c4	influence_amounts	field	+c4	src/unitbase.cpp: by how much, four bits each: its rank, its repair, its shield
 Class_00746770::field_c6	light_mode	field	+c6	src/unit.h: 1 or 2: slot 20 called with 0xff or 0 (0x410b70)
@@ -2826,7 +2826,7 @@ Class_00747940::field_1c4	production_money	field	+1c4	src/building.h: money
 Class_00747940::field_1c8	production_index	field	+1c8	the place in production_queue of the one it's making, or -1 (buildingjoin.cpp:691)
 Class_00747940::field_1cc	production_mode	field	+1cc	what the command's name says: 0 is translateCommandProductionNormal (buildingcommands.cpp:212)
 Class_00747940::field_1d0	leaving_vehicle	field	+1d0	the vehicle it's letting out, held
-Class_00747940::field_1d4	exit_target_to_send	field	+1d4	src/building.h: whether that's to be sent to +0x1d4 (0x4307e0)
+Class_00747940::field_1d4	exit_target_to_send	field	+1d4	src/building.h: whether that's to be sent to +0x1d8 (0x4307e0)
 Class_00747940::field_1d8	exit_target	field	+1d8	where what it lets out goes: set by the command from its parameters (buildingorder.cpp)
 Class_00747940::field_1e0	ticks_to_payment	field	+1e0	src/building.h: the ticks to the next piece of money
 Class_00747940::field_1e4	payment_failed	field	+1e4	src/building.h: whether the last couldn't be paid
@@ -2834,7 +2834,7 @@ Class_00747940::field_1e8	money_step	field	+1e8	src/building.h: what goes, or co
 Class_00747940::field_1ec	money_so_far	field	+1ec	src/building.h: has so far,
 Class_00747940::field_1f0	money_in_all	field	+1f0	src/building.h: and will in all
 Class_00747940::field_1f4	next_exit_slot	field	+1f4	src/building.h: which of two slots is next (0x42ef30)
-Class_00747940::field_1f8	is_reserved	field	+1f8	src/building.h: reserved, for 400 ticks from +0x1f8
+Class_00747940::field_1f8	is_reserved	field	+1f8	src/building.h: reserved, for 400 ticks from +0x1fc
 Class_00747940::field_1fc	reserved_tick	field	+1fc	the world's tick when it was reserved, good for 400
 Class_00747940::field_200	mined_tile	field	+200	the tile it mines
 Class_00747940::field_208	is_processing_loads	field	+208	buildingticks.cpp: 1 while a refinery works on a load brought to it
@@ -3432,7 +3432,7 @@ Class_0074e1e0::field_170	step_z	field	+170	how far the step goes in height (veh
 Class_0074e1e0::field_172	step_turn	field	+172	how far it turns in the step, beside +0x169 (vehiclenext.cpp, vehiclemove.cpp)
 Class_0074e1e0::field_173	curve_points	field	+173	how many of the curve's points the step goes over (vehiclemove.cpp)
 Class_0074e1e0::field_174	step_frames	field	+174	how many frames of its mesh's animation the step goes over (vehiclemove.cpp)
-Class_0074e1e0::field_175	step_roll	field	+175	src/vehicle.h: its roll (+0x30) as it turns
+Class_0074e1e0::field_175	step_roll	field	+175	src/vehicle.h: its roll (+0x2c) as it turns
 Class_0074e1e0::field_176	step_end_tilt	field	+176	how it leans at the step's end: tilt is it less what's left of +0x177 (vehiclemove.cpp)
 Class_0074e1e0::field_177	step_tilt	field	+177	how much its lean changes in the step (vehiclemove.cpp)
 Class_0074e1e0::field_178	rotor_speed	field	+178	src/vehicletick.cpp: its rotor's angle goes on by a sixth of it a tick; only MOVES_WITH_ROTOR has it
@@ -3531,7 +3531,7 @@ Class_0074f828::field_c	room	field	+c	for how many elements there is memory
 Class_0074f870::field_10	level_index	field	+10	its level's index in the levels, or -1
 Class_0074f870::field_108	has_waiting_order	field	+108	src/player.h: 1 once an order waits (0x4ca420)
 Class_0074f870::field_10c	pending_orders	field	+10c	the orders waiting for their ticks
-Class_0074f870::field_120	transport_centre	field	+120	src/player.h: a building of kind 0x1d, held: its +0x2e4 is 1
+Class_0074f870::field_120	transport_centre	field	+120	src/player.h: a building of kind 0x1d, held: its +0x2e8 is 1
 Class_0074f870::field_124	can_send_money	field	+124	src/player.h: whether it can send money to base (0x423c60): EnableSendingToBase's
 Class_0074f870::field_128	headquarters_tasks	field	+128	src/part.cpp, buildingcommands.cpp: what its headquarters leave to the computer: 1 research, 2 construction, 4 the cannons, 8 defence
 Class_0074f870::field_12c	ai	field	+12c	the computer player's side of it
@@ -3633,7 +3633,7 @@ Class_0074f9c8::field_1d9	is_unit_list	field	+1d9	src/selectedpage.cpp: whether 
 Class_0074f9c8::field_1dc	is_own	field	+1dc	src/pages.h: the object is the player's own
 Class_0074f9c8::field_1e0	order_count	field	+1e0	src/pages.h: how many orders it shows
 Class_0074f9c8::field_1e4	current_order	field	+1e4	src/pages.h: the one it carries out
-Class_0074f9c8::field_1e8	orders_repeat	field	+1e8	src/pages.h: bit 3 of the object's +0x104: the orders repeat
+Class_0074f9c8::field_1e8	orders_repeat	field	+1e8	src/pages.h: bit 3 of the object's +0xd8: the orders repeat
 Class_0074f9c8::field_1ec	had_orders_shown	field	+1ec	src/pages.h: and DAT_00764f48
 Class_0074f9c8::field_1f0	commands	field	+1f0	src/pages.h: the commands it can be given (0x48fcc0)
 Class_0074f9c8::field_1f4	command_count	field	+1f4	src/pages.h: how many have a button
@@ -3747,7 +3747,7 @@ Class_0074fff8::field_274	sort_list	field	+274	src/pages.h: the list of sorts
 Class_0074fff8::field_278	needs_filling	field	+278	src/pages.h: to be filled again when its tab is chosen
 Class_0074fff8::field_27c	possible_sorts	field	+27c	src/pages.h: the sorts it can show, a bit each
 Class_0074fff8::field_280	present_sorts	field	+280	src/pages.h: those with a vehicle
-Class_0074fff8::field_284	chosen_sort	field	+284	src/pages.h: the sort chosen, or -1 (the game's +0x240)
+Class_0074fff8::field_284	chosen_sort	field	+284	src/pages.h: the sort chosen, or -1 (the game's +0x294)
 Class_0074fff8::field_288	listed_sorts	field	+288	src/pages.h: the sorts in the list, by line
 Class_0074fff8::field_29c	shown_hit_points	field	+29c	src/pages.h: the vehicles' hit points, by sort
 Class_0074fff8::field_3b4	shown_shields	field	+3b4	src/pages.h: and shields

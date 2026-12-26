@@ -11,12 +11,12 @@
                                  against the schema, and written back byte for
                                  byte (make par-check)
 
-The layout is the reader's, 0x4ba160: a magic, a word, then two collections,
+The layout is the reader's, 0x4bae60: a magic, a word, then two collections,
 each a count, a word and that many records. A record of the first
-(Class_00730f78, loaded by 0x47af00) is two words and a list of entries
-(Class_00738318, 0x550230): a name, a list of words, and fields, each a word
-or a string as a kind byte says. A record of the second (Class_00735bb0,
-0x531910) has fixed fields. What the fields mean is in the code that reads
+(Class_0074c8a8, loaded by 0x47c280) is two words and a list of entries
+(Class_00755568, 0x553620): a name, a list of words, and fields, each a word
+or a string as a kind byte says. A record of the second (Class_00751edc,
+0x5326e0) has fixed fields. What the fields mean is in the code that reads
 the records once loaded, not in the file. Dumps are the game's data: they
 stay in dump/.
 
@@ -37,20 +37,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import game  # noqa: E402
 import wd  # noqa: E402
 
-MAGIC = 0x00524150   # "PAR\0", 0x4ba160 compares it
-NO_INDEX = 0xFFFFFFFF    # a collection's word: kept unless it's this (0x4ba7d0)
+MAGIC = 0x00524150   # "PAR\0", 0x4bae60 compares it
+NO_INDEX = 0xFFFFFFFF    # a collection's word: kept unless it's this (0x4bb470)
 
 
 # The schema (docs/FORMATS.md, "What the values are"), from the static
-# registrations at 0x4bb180-0x4bccf0. 0x4bd4e0 checks the loaded entries
-# against it, at the end of 0x4b9d40, which doesn't look at its answer. Lost
-# Souls' (0x4bbc70-0x4bd9e0, checked by 0x4be190, called at the end of
-# 0x4baa50) is the same but for the 0x202 struct, four words longer.
+# registrations at 0x4bbc70-0x4bd9e0. 0x4be190 checks the loaded entries
+# against it, at the end of 0x4baa50, which doesn't look at its answer.
 #
-# KIND_SIZES (0x4bcda0: kind, size): an entry whose value 0 has all of a
+# KIND_SIZES (0x4bda70: kind, size): an entry whose value 0 has all of a
 # kind's bits makes an object of a class on that kind (the class whose slot 0
 # returns it), and has the struct's words: exactly as many for the kind
-# itself, at least as many for one built on it (0x4bd6b0). The kinds are the
+# itself, at least as many for one built on it (0x4be360). The kinds are the
 # classes' slot 0 constants; a class's bits include its base's.
 KIND_SIZES: dict[int, int] = {
     0x0: 0x38, 0x1: 0x54, 0x2: 0x4c, 0x101: 0x7c, 0x102: 0x94, 0x201: 0x60,
@@ -62,10 +60,10 @@ KIND_SIZES: dict[int, int] = {
     0x1c00101: 0xd8, 0x2040101: 0x94, 0x2100401: 0x54, 0x2c00101: 0x144,
     0x4040101: 0xac, 0x4c00101: 0xf0, 0x8c00101: 0xec, 0x80000000: 0x38,
 }
-# KIND_REFS (0x4bd150: kind, the name's offset, the id's): in an entry of
+# KIND_REFS (0x4bde20: kind, the name's offset, the id's): in an entry of
 # the kind, the string at the offset names another entry (or is empty), and
 # the word after it, -1 in the file, gets that entry's id when loaded
-# (0x4bd790; 0x4ba660 looks the name up). Every registration puts the id
+# (0x4be440; 0x4bb340 looks the name up). Every registration puts the id
 # right after the name, so only the names' offsets are kept.
 KIND_REFS: dict[int, tuple[int, ...]] = {
     0x0: (0x18, 0x20, 0x28, 0x30),
@@ -98,10 +96,10 @@ KIND_CLASSES: dict[int, str] = {
     0x40c00101: "00754f10",
 }
 # Groups of these types (a group's second word) hold data, not objects: the
-# kinds' checks skip them (0x4bd6b0, 0x4bd790).
+# kinds' checks skip them (0x4be360, 0x4be440).
 DATA_TYPES = (7, 8, 9, 10)
-# TYPE_SIZES (0x4bcf90: the struct's name, a group type, size): every entry
-# of a group of the type has the struct's words. 0x4bd4e0 checks types 7 and
+# TYPE_SIZES (0x4bdc60: the struct's name, a group type, size): every entry
+# of a group of the type has the struct's words. 0x4be190 checks types 7 and
 # 9 only: 8 and 10 hold several structs. The names are the game's (the
 # strings each registration passes).
 TYPE_SIZES: tuple[tuple[str, int, int], ...] = (
@@ -120,8 +118,8 @@ TYPE_SIZES: tuple[tuple[str, int, int], ...] = (
     ("CSpecialNameData", 10, 0x4),
 )
 CHECKED_TYPES = (7, 9)
-# TYPE_REFS (0x4bd310: the struct's name, a group type, the name's offset,
-# the id's): as KIND_REFS, for every entry of a group of the type (0x4bd890).
+# TYPE_REFS (0x4bdfd0: the struct's name, a group type, the name's offset,
+# the id's): as KIND_REFS, for every entry of a group of the type (0x4be530).
 TYPE_REFS: tuple[tuple[str, int, int], ...] = (
     ("CSpecialUpdateLinkData", 9, 0x0),
 )
@@ -151,7 +149,7 @@ class Reader:
 
     def string(self) -> bytes:
         """A length, then that many bytes, no terminator (an empty one is a
-        zero length: 0x550230 allocates nothing for it)."""
+        zero length: 0x553620 allocates nothing for it)."""
         return self.take(self.u32())
 
     def words(self) -> list[int]:
@@ -168,7 +166,7 @@ def put_words(out: bytearray, ws: list[int]) -> None:
 
 @dataclass
 class Entry:
-    """Class_00738318 (0x550230): a name, words, then fields: each a word
+    """Class_00755568 (0x553620): a name, words, then fields: each a word
     (kind 0) or a string (any other kind)."""
     name: bytes
     words: list[int]
@@ -199,7 +197,7 @@ class Entry:
 
 @dataclass
 class Group:
-    """Class_00730f78 (0x47af00): two words (+4, +8), then its entries."""
+    """Class_0074c8a8 (0x47c280): two words (+4, +8), then its entries."""
     a: int
     b: int
     entries: list[Entry]
@@ -217,7 +215,7 @@ class Group:
 
 @dataclass
 class Item:
-    """Class_00735bb0 (0x531910): six words (+4..+0x18), two strings (+0x1c,
+    """Class_00751edc (0x5326e0): six words (+4..+0x18), two strings (+0x1c,
     +0x20), a word (+0x24), a string (+0x28), a word (+0x2c), and words
     (+0x30 the count, +0x34 the array)."""
     head: list[int]
@@ -249,12 +247,12 @@ class Item:
 
 @dataclass
 class Params:
-    word: int                   # read after the magic, then not used by 0x4ba160
+    word: int                   # read after the magic, then not used by 0x4bae60
     groups_index: int           # each collection's word (NO_INDEX: none)
     groups: list[Group] = field(default_factory=list)
     items_index: int = NO_INDEX
     items: list[Item] = field(default_factory=list)
-    rest: bytes = b""           # after the last item, where the reader stops: a zero byte in two of Lost Souls'
+    rest: bytes = b""           # after the last item, where the reader stops: a zero byte in two of the files
 
     def pack(self) -> bytes:
         out = bytearray(struct.pack("<II", MAGIC, self.word))
@@ -283,10 +281,10 @@ def parse(data: bytes, what: str = "parameters") -> Params:
 
 
 def schema_problems(p: Params) -> tuple[list[str], list[str]]:
-    """Where the entries don't meet the schema, as 0x4bd4e0 checks it (and
-    0x4ba3d0 before it: names unique), and with the id after each name -1,
+    """Where the entries don't meet the schema, as 0x4be190 checks it (and
+    0x4bb0b0 before it: names unique), and with the id after each name -1,
     as the file holds it; and the names that no entry has, whose ids stay -1
-    (0x4bd790)."""
+    (0x4be440)."""
     problems: list[str] = []
     missing: list[str] = []
     names: set[bytes] = set()

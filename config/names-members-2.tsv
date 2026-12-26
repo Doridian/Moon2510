@@ -223,7 +223,7 @@ Class_00751ef0::FUN_00535c90	own_is_laying_every_other	function	00535c90	its own
 Class_00751ef0::FUN_00535cc0	own_is_laying_by_chance	function	00535cc0	its own function in the slot is_laying_by_chance
 Class_00751ef0::FUN_00535cf0	own_is_laying_tiles	function	00535cf0	its own function in slot 189 of its vtable, MapObject's is_laying_tiles
 Class_00751ef0::FUN_0054e770	own_mines_left	function	0054e770	its own function in slot 172 of its vtable, MapObject's mines_left
-Class_00752558::FUN_00479fc0_s363	tick_fall	function	00479fc0	slot 398: its own code and those that call it
+Class_00752558::FUN_00479fc0_s398	tick_fall	function	00479fc0	slot 398: its own code and those that call it
 Class_00752558::FUN_00479fc0_twin	after_set_up	function	00479fc0	slot 8: called by make_map_object once the object's set up; the units start their script there
 Class_00752558::FUN_00535d00	construct	function	00535d00	the constructor: stores the vtable or clears the fields
 Class_00752558::FUN_00535d70	own_deleting_destructor	function	00535d70	its own function in slot 3 of its vtable
@@ -240,7 +240,7 @@ Class_00752558::FUN_00536380	own_after_set_up	function	00536380	its own function
 Class_00752558::FUN_005363a0	own_tick	function	005363a0	its own function in slot 42 of its vtable, MapObject's tick
 Class_00752558::FUN_005363f0	own_give_command	function	005363f0	its own function in slot 377 of its vtable, CActive's give_command
 Class_00752558::FUN_00536420	ignores_commands	function	00536420	src/scriptunit.cpp: own_give_command does nothing then
-Class_00752558::FUN_00536430	own_has_command_in_hand	function	00536430	src/scriptunit.cpp: slot 347: whether it's carrying a command out
+Class_00752558::FUN_00536430	own_has_command_in_hand	function	00536430	src/scriptunit.cpp: slot 378: whether it's carrying a command out
 Class_00752558::FUN_00536440	call_script_event	function	00536440	its script's event by number (scriptunit.cpp)
 Class_00752558::FUN_00536460	call_script_event_with	function	00536460	its script's event by number, with one argument (vehicle.cpp, minelayer.cpp)
 Class_00752558::FUN_00536480	ask_script_event	function	00536480	src/script.cpp: an event of its script called with two arguments, its answer given
@@ -267,7 +267,7 @@ Class_00752558::FUN_00536a50	change_script	function	00536a50	src/scriptunit.cpp:
 Class_00752558::FUN_00536bc0	script_id_of	function	00536bc0	src/scriptunit.cpp: its script's file's id, or none
 Class_00752558::FUN_00536c30	own_add_script_commands	function	00536c30	its own function in slot 395 of its vtable, CActive's add_script_commands
 Class_00752558::FUN_00537010	own_has_command	function	00537010	its own function in slot 396 of its vtable, CActive's has_command
-Class_00752558::FUN_00537050	own_command_name	function	00537050	src/scriptunit.cpp: slot 362: the name of one of its script's commands
+Class_00752558::FUN_00537050	own_command_name	function	00537050	src/scriptunit.cpp: slot 397: the name of one of its script's commands
 Class_00752558::FUN_00537100	set_gives_way	function	00537100	the slot: FLAG_STAYS_FOR_ACTION cleared with 1, set with 0; a vehicle's tile then says whether it goes aside if it's asked
 Class_00752558::FUN_00537130	set_flags	function	00537130	bits of +4 set or cleared (scriptunit.cpp)
 Class_00752558::FUN_00537160	own_recycle_percent	function	00537160	its own function in slot 383 of its vtable, CActive's recycle_percent
@@ -340,14 +340,14 @@ Class_007531c0::FUN_00546880	own_leave_map	function	00546880	its own function in
 Class_007531c0::FUN_005468c0	own_show_on_tiles	function	005468c0	its own function in slot 349 of its vtable, PlacedObject's show_on_tiles
 Class_007537fc::FUN_0054c3f0	deleting_destructor	function	0054c3f0	objectmap.cpp: its deleting destructor
 Class_007537fc::FUN_0054c4a0	new_entry	function	0054c4a0	objectmap.cpp: a free entry, from a new block if there's none
-Class_00753810::FUN_00478fe0_s306	is_hidden_from	function	00478fe0	slot 306: whether it's hidden from one of the players; uncover_around then doesn't show it
-Class_00753810::FUN_00478fe0_s307	is_hidden_from_others	function	00478fe0	slot 307: whether it's hidden from some, not from these, and only its friends see it
-Class_00753810::FUN_00479f80_s322	set_planned	function	00479f80	src/bridgework.cpp: a site told what it's to be, and where
-Class_00753810::FUN_00479fc0_s312	jam	function	00479fc0	slot 312: an enemy's equipment keeps it from taking commands (ScriptedUnit::own_give_command)
+Class_00753810::FUN_00478fe0_s336	is_hidden_from	function	00478fe0	slot 336: whether it's hidden from one of the players; uncover_around then doesn't show it
+Class_00753810::FUN_00478fe0_s337	is_hidden_from_others	function	00478fe0	slot 337: whether it's hidden from some, not from these, and only its friends see it
+Class_00753810::FUN_00479f80_s353	set_planned	function	00479f80	src/bridgework.cpp: a site told what it's to be, and where
+Class_00753810::FUN_00479fc0_s343	jam	function	00479fc0	slot 343: an enemy's equipment keeps it from taking commands (ScriptedUnit::own_give_command)
 Class_00753810::FUN_00499ce0	is_seen_by_all	function	00499ce0	src/unitsearch.cpp, uncover_around: passes over what the players see already; an artefact says whether all of them do
 Class_00753810::FUN_004ede90	has_bars	function	004ede90	src/bars.cpp: whether its bars are drawn as the mouse is on it, or as it's damaged
-Class_00753810::FUN_004ede90_s297	is_numbered	function	004ede90	whether it's among the objects by number in a multiplayer game (objectmap.cpp:51)
-Class_00753810::FUN_004ede90_s302	can_be_hit	function	004ede90	asked before a shot, a laid object or a search for targets takes it (shot.cpp:153, mapfind.cpp:65)
+Class_00753810::FUN_004ede90_s327	is_numbered	function	004ede90	whether it's among the objects by number in a multiplayer game (objectmap.cpp:51)
+Class_00753810::FUN_004ede90_s332	can_be_hit	function	004ede90	asked before a shot, a laid object or a search for targets takes it (shot.cpp:153, mapfind.cpp:65)
 Class_00753810::FUN_00546a20	construct	function	00546a20	the constructor: stores the vtable or clears the fields
 Class_00753810::FUN_00546a50	own_deleting_destructor	function	00546a50	its own function in slot 3 of its vtable
 Class_00753810::FUN_00546ac0	destruct	function	00546ac0	the destructor
@@ -361,7 +361,7 @@ Class_00753810::FUN_00547020	put_from_save	function	00547020	slot 322: Its numbe
 Class_00753810::FUN_00547030	own_vehicle	function	00547030	its own function in slot 25 of its vtable, MapObject's vehicle
 Class_00753810::FUN_00547040	own_visit_once	function	00547040	its own function in slot 26 of its vtable, MapObject's visit_once
 Class_00753810::FUN_00547080	footprint_at	function	00547080	src/unit.h: its footprint, at a facing
-Class_00753810::FUN_005470a0_s294	weapon_kinds	function	005470a0	slot 294: a unit's weapon_flags, bit 0 with a weapon; unitlist.cpp, selection.cpp and unitsearch.cpp ask for bit 0
+Class_00753810::FUN_005470a0_s324	weapon_kinds	function	005470a0	slot 324: a unit's weapon_flags, bit 0 with a weapon; unitlist.cpp, selection.cpp and unitsearch.cpp ask for bit 0
 Class_00753810::FUN_005470b0	own_place_at	function	005470b0	its own function in slot 44 of its vtable, MapObject's place_at
 Class_00753810::FUN_00547780	own_move_by	function	00547780	its own function in slot 43 of its vtable, MapObject's move_by
 Class_00753810::FUN_005477a0	set_position	function	005477a0	src/unitroot.cpp: its position set and nothing else (transporter.cpp)
@@ -382,7 +382,7 @@ Class_00753810::FUN_00548ba0	stands_on	function	00548ba0	src/unit.h: whether its
 Class_00753810::FUN_0054a000	own_get_position	function	0054a000	its own function in slot 21 of its vtable, MapObject's get_position
 Class_00753810::FUN_0054a070	own_get_target_point	function	0054a070	its own function in slot 22 of its vtable, MapObject's get_target_point
 Class_00753810::FUN_0054a0a0	own_nearest_target_point	function	0054a0a0	its own function in slot 23 of its vtable, MapObject's nearest_target_point
-Class_00753810::FUN_0054a110	exit_point	function	0054a110	src/unitroot.cpp: its position with its mesh's slot 28 and on; own_nearest_exit_point gives the first
+Class_00753810::FUN_0054a110	exit_point	function	0054a110	src/unitroot.cpp: its position with its mesh's slot 328 and on; own_nearest_exit_point gives the first
 Class_00753810::FUN_0054a180	own_nearest_exit_point	function	0054a180	its own function in slot 24 of its vtable, MapObject's nearest_exit_point
 Class_00753810::FUN_0054a1f0	make_damage_puffs	function	0054a1f0	src/unitroot.cpp: a PuffSource made as it's hit below half its hit points, that goes with it
 Class_00753810::FUN_0054a2e0	own_take_shot	function	0054a2e0	its own function in slot 62 of its vtable, MapObject's take_shot
@@ -404,25 +404,25 @@ Class_00753810::FUN_0054b870	is_seen_by	function	0054b870	slot 334: whether play
 Class_00753810::FUN_0054b890	own_players_seeing	function	0054b890	its own function in slot 46 of its vtable, MapObject's players_seeing
 Class_00753810::FUN_0054b8a0	set_seen_by	function	0054b8a0	stores the players who see it
 Class_00753810::FUN_0054b8b0	height_of_top	function	0054b8b0	the base of the slot Vehicle fills with its height and twice its top (own_top_height)
-Class_00753810::FUN_0054be10	move_to_tile	function	0054be10	slot 290: off its tile, put at another, turned (Vehicle's own, unitroot.cpp's)
+Class_00753810::FUN_0054be10	move_to_tile	function	0054be10	slot 321: off its tile, put at another, turned (Vehicle's own, unitroot.cpp's)
 Class_00753810::FUN_0054be40	set_tile_occupant	function	0054be40	src/unit.h: What stands on a tile set, and so high above it; and how far that is over 0x180 (src/unitroot.cpp)
 Class_00753810::FUN_0054bfb0	set_tile_height_over	function	0054bfb0	src/unitroot.cpp: how high something stands over a tile kept in g_tile_nibbles, or cleared (scenery.cpp)
 Class_00753810::FUN_0054c0a0	get_object_number	function	0054c0a0	src/unitroot.cpp: returns object_number (orders.cpp)
 Class_00753810::FUN_0054c150	join_numbered_objects	function	0054c150	src/unit.h: in a multiplayer game, put among the objects by their number (src/objectmap.cpp), 291's
 Class_00753810::FUN_0054c260	leave_numbered_objects	function	0054c260	objectmap.cpp: taken out of g_objects_by_number
-Class_00753810::FUN_00557310_s295	is_selected	function	00557310	whether the player has chosen it: its bars and its button's state go by it (bars.cpp:291, pages.cpp:1263)
-Class_00753810::FUN_00557310_s316	counts_without_player	function	00557310	src/unitroot.cpp: whether an object of no player is counted in its cell, in the 16th place
-Class_00753810::FUN_00557310_s323	is_copula	function	00557310	src/bridgework.cpp, src/building.cpp: only the copula says 1
-Class_00753810::FUN_006ccd70_s303	set_seen_by_player	function	006ccd70	slot 333: PuffSource: slot 303: seen by those who see what it follows; Class_00746df8: slot 303: seen by its player only
-Class_00753810::FUN_006ccd70_s309	seen_by_more	function	006ccd70	slot 340: Scenery: seen by more players: shown, if the one here's among them; Class_00746df8: The players it's shown to are told, if it's for all
-Class_00753810::FUN_006ccd70_s310	add_seen_by	function	006ccd70	slot 310: players who see it from now on, by bit: a radar's (groundobjects.cpp)
-Class_00753810::FUN_006ccd70_s311	hide_from	function	006ccd70	slot 311: hidden from the players, by bit, while its lights are off
-Class_00753810::FUN_006ccd70_s313	raise_rank	function	006ccd70	slot 313: its rank higher by so much (own_rank)
-Class_00753810::FUN_006ccd70_s314	speed_up_repair	function	006ccd70	slot 314: its own repair so many times as much (own_tick)
-Class_00753810::FUN_006ccd70_s315	speed_up_shield	function	006ccd70	slot 315: its shield recharged so many times as fast (recharge)
-Class_00753810::FUN_006ccd70_s318	show_on_tiles	function	006ccd70	slot 349: Building: 0x547e80 for each of its tiles
-Class_00753810::FUN_006ccd70_s321	get_far_end	function	006ccd70	the other end of an effect between two places (treebeams.cpp, scenemeshes.cpp)
-Class_00753810::FUN_006ccd70_s325	daylight_changed	function	006ccd70	src/level.cpp, Level::FUN_0056aa30: every object told the new daylight
+Class_00753810::FUN_00557310_s325	is_selected	function	00557310	whether the player has chosen it: its bars and its button's state go by it (bars.cpp:291, pages.cpp:1263)
+Class_00753810::FUN_00557310_s347	counts_without_player	function	00557310	src/unitroot.cpp: whether an object of no player is counted in its cell, in the 16th place
+Class_00753810::FUN_00557310_s354	is_copula	function	00557310	src/bridgework.cpp, src/building.cpp: only the copula says 1
+Class_00753810::FUN_006ccd70_s333	set_seen_by_player	function	006ccd70	slot 333: PuffSource: slot 333: seen by those who see what it follows; Class_00746df8: slot 333: seen by its player only
+Class_00753810::FUN_006ccd70_s340	seen_by_more	function	006ccd70	slot 340: Scenery: seen by more players: shown, if the one here's among them; Class_00746df8: The players it's shown to are told, if it's for all
+Class_00753810::FUN_006ccd70_s341	add_seen_by	function	006ccd70	slot 341: players who see it from now on, by bit: a radar's (groundobjects.cpp)
+Class_00753810::FUN_006ccd70_s342	hide_from	function	006ccd70	slot 342: hidden from the players, by bit, while its lights are off
+Class_00753810::FUN_006ccd70_s344	raise_rank	function	006ccd70	slot 344: its rank higher by so much (own_rank)
+Class_00753810::FUN_006ccd70_s345	speed_up_repair	function	006ccd70	slot 345: its own repair so many times as much (own_tick)
+Class_00753810::FUN_006ccd70_s346	speed_up_shield	function	006ccd70	slot 346: its shield recharged so many times as fast (recharge)
+Class_00753810::FUN_006ccd70_s349	show_on_tiles	function	006ccd70	slot 349: Building: 0x547e80 for each of its tiles
+Class_00753810::FUN_006ccd70_s352	get_far_end	function	006ccd70	the other end of an effect between two places (treebeams.cpp, scenemeshes.cpp)
+Class_00753810::FUN_006ccd70_s356	daylight_changed	function	006ccd70	src/level.cpp, Level::FUN_0056aa30: every object told the new daylight
 Class_00753db4::FUN_0043b2e0	destruct	function	0043b2e0	the destructor
 Class_00753db4::FUN_0054c530	deleting_destructor	function	0054c530	the deleting destructor: its flag 1 gives the memory back
 Class_00753db4::FUN_0054eee0	read	function	0054eee0	slot 1: the count and every element read from a stream
@@ -1300,7 +1300,7 @@ Class_00758dd0::FUN_00649c10	own_key_pressed	function	00649c10	its own function 
 Class_00758dd0::FUN_00649c40	own_key_released	function	00649c40	its own function in slot 35 of its vtable, Window's key_released
 Class_00758dd0::FUN_00649c70	own_press_by_key	function	00649c70	its own function in slot 46 of its vtable, Control's press_by_key
 Class_00758dd0::FUN_00649cf0	own_set_focus_child	function	00649cf0	its own function in slot 40 of its vtable, Window's set_focus_child
-Class_00758dd0::FUN_00649d20	own_control	function	00649d20	src/widgets.cpp: slot 34: itself, or the control of one of its pages by its id
+Class_00758dd0::FUN_00649d20	own_control	function	00649d20	src/widgets.cpp: slot 45: itself, or the control of one of its pages by its id
 Class_00758ea4::FUN_0064aac0	deleting_destructor	function	0064aac0	the deleting destructor: its flag 1 gives the memory back
 Class_00758eb4::FUN_0064aa50	deleting_destructor	function	0064aa50	the deleting destructor: its flag 1 gives the memory back
 Class_00758ec8::FUN_0063dd10	construct	function	0063dd10	the constructor: stores the vtable or clears the fields
@@ -1377,9 +1377,9 @@ Class_00759248::FUN_00647410	paste	function	00647410	src/editing.cpp: Its lines'
 Class_00759248::FUN_00647610	own_deleting_destructor	function	00647610	its own function in slot 0 of its vtable
 Class_00759248::FUN_00679740	character_at	function	00679740	src/widgets.h: the character at a point, or -1
 Class_00759248::tell_window	tell_window	function	-	slot 56: its own code and those that call it
-Class_00759330::FUN_00478fe0_s35	press_by_key	function	00478fe0	slot 46: pressed, if it or a child has this key: 0 if not
-Class_00759330::FUN_00478fe0_s37	set_shown_text	function	00478fe0	slot 48: set;
-Class_00759330::FUN_00557310_s39	is_grouped	function	00557310	slot 50: Button: slot 39: whether it's one of a group
+Class_00759330::FUN_00478fe0_s46	press_by_key	function	00478fe0	slot 46: pressed, if it or a child has this key: 0 if not
+Class_00759330::FUN_00478fe0_s48	set_shown_text	function	00478fe0	slot 48: set;
+Class_00759330::FUN_00557310_s50	is_grouped	function	00557310	slot 50: Button: slot 50: whether it's one of a group
 Class_00759330::FUN_00637790	construct	function	00637790	the constructor: stores the vtable or clears the fields
 Class_00759330::FUN_006377b0	own_deleting_destructor	function	006377b0	its own function in slot 0 of its vtable
 Class_00759330::FUN_00637830	destruct	function	00637830	the destructor
@@ -1424,13 +1424,13 @@ Class_007594b8::FUN_0064a8c0	own_deleting_destructor	function	0064a8c0	src/meshb
 Class_007594c8::FUN_0063c8f0	own_draw_window	function	0063c8f0	its own function in slot 5 of its vtable, Window's draw_window
 Class_007595ac::FUN_0063c580	own_deleting_destructor	function	0063c580	its own function in slot 0 of its vtable
 Class_007595b0::FUN_0063ca20	own_parent	function	0063ca20	its own function in slot 6 of its vtable, Window's parent
-Class_007595b0::FUN_0063ca30	own_tell_parent	function	0063ca30	src/widgets.cpp: slot 42: the combo box told
-Class_00759688::FUN_00479f90_s43	thumb_moved	function	00479f90	slot 54: it moved; last: and the mouse let go
+Class_007595b0::FUN_0063ca30	own_tell_parent	function	0063ca30	src/widgets.cpp: slot 53: the combo box told
+Class_00759688::FUN_00479f90_s54	thumb_moved	function	00479f90	slot 54: it moved; last: and the mouse let go
 Class_00759688::FUN_0063ca50	construct	function	0063ca50	the constructor
 Class_00759688::FUN_0063ca70	destruct	function	0063ca70	the destructor
 Class_00759688::FUN_0063caf0	make_range_control	function	0063caf0	widgets.cpp: makes the control with its thumb; Slider and ScrollBar call it
 Class_00759688::FUN_0063ce30	put_thumb	function	0063ce30	src/widgets.h: the thumb put there
-Class_00759688::FUN_0063ceb0	own_was_moved	function	0063ceb0	src/widgets.cpp: slot 25: thumb_start moved with the control
+Class_00759688::FUN_0063ceb0	own_was_moved	function	0063ceb0	src/widgets.cpp: slot 36: thumb_start moved with the control
 Class_00759688::FUN_0063cef0	part_at	function	0063cef0	src/widgets.h: What a point is on: 0 the thumb, 1 and -1 the first and the last button, 2 and -2 before and after the thumb
 Class_00759688::FUN_0063cfa0	own_left_pressed	function	0063cfa0	its own function in slot 22 of its vtable, Window's left_pressed
 Class_00759688::FUN_0063d110	own_left_released	function	0063d110	its own function in slot 23 of its vtable, Window's left_released
@@ -1443,8 +1443,8 @@ Class_00759768::FUN_0063d510	own_state	function	0063d510	its own function in slo
 Class_00759818::FUN_0063e180	own_deleting_destructor	function	0063e180	its own function in slot 0 of its vtable
 Class_00759818::FUN_0063e1b0	make_progress_thumb	function	0063e1b0	progressbar.cpp: placed for its control with the share shown
 Class_00759818::FUN_0063e270	own_make_frame_images	function	0063e270	its own function in slot 16, Window's make_frame_images
-Class_007598c8::FUN_00479f90_s43	scroll_across	function	00479f90	slot 54: across; EditControl: slot 43: scrolled across
-Class_007598c8::FUN_00479f90_s44	scroll_down	function	00479f90	slot 55: up or down; ListControl: slot 44: scrolled to a line
+Class_007598c8::FUN_00479f90_s54	scroll_across	function	00479f90	slot 54: across; EditControl: slot 54: scrolled across
+Class_007598c8::FUN_00479f90_s55	scroll_down	function	00479f90	slot 55: up or down; ListControl: slot 55: scrolled to a line
 Class_007598c8::FUN_0063e650	construct	function	0063e650	the constructor: stores the vtable or clears the fields
 Class_007598c8::FUN_0063e680	own_deleting_destructor	function	0063e680	its own function in slot 0 of its vtable
 Class_007598c8::FUN_0063e760	destruct	function	0063e760	the destructor
@@ -1461,7 +1461,7 @@ Class_007598c8::FUN_0063faa0	own_set_focus_child	function	0063faa0	its own funct
 Class_007598c8::FUN_0063fb10	own_inner_place	function	0063fb10	its own function in slot 41 of its vtable, Window's inner_place
 Class_007598c8::FUN_0063fb60	own_place_inside_frame	function	0063fb60	its own function in slot 42 of its vtable, Window's place_inside_frame
 Class_00759a58::FUN_0063fc30	own_parent	function	0063fc30	its own function in slot 6 of its vtable, Window's parent
-Class_00759a58::FUN_0063fc40	own_tell_window	function	0063fc40	src/widgets.cpp: slot 44: the control it's in told that it moved
+Class_00759a58::FUN_0063fc40	own_tell_window	function	0063fc40	src/widgets.cpp: slot 55: the control it's in told that it moved
 Class_00759b38::FUN_0063fc70	own_deleting_destructor	function	0063fc70	its own function in slot 0 of its vtable
 Class_00759b38::FUN_0063fcc0	own_shown_text	function	0063fcc0	its own function in slot 11 of its vtable, Window's shown_text
 Class_00759b38::FUN_0063fcd0	own_text_flags	function	0063fcd0	its own function in slot 12 of its vtable, Window's text_flags
@@ -1552,7 +1552,6 @@ Class_0075a128::FUN_0065c9d0	destruct	function	0065c9d0	the destructor
 Class_0075a128::FUN_0065cb40	deleting_destructor	function	0065cb40	src/gamesetup.cpp: slot 3
 Class_0075a128::FUN_0065da80	new_entry	function	0065da80	src/gamesetup.h: an entry, from the free ones (MFC's NewAssoc)
 Class_0075a13c::FUN_0066bd80	deleting_destructor	function	0066bd80	the deleting destructor: its flag 1 gives the memory back
-Class_0075a13c::insert_at	insert_at	function	-	src/messages.h: MFC's InsertAt
 Class_0075a14c::FUN_00404450	read	function	00404450	src/view.h: slot 1: a stream read into it; the one there does nothing
 Class_0075a14c::FUN_00404450_s2	write	function	00404450	src/view.h: slot 2: written to a stream; the one there does nothing
 Class_0075a14c::FUN_0066bdf0	deleting_destructor	function	0066bdf0	the deleting destructor: its flag 1 gives the memory back
@@ -1626,29 +1625,29 @@ Class_0075a2f8::FUN_00404440_twin	text_scrolled	function	00404440	src/scrolled.c
 Class_0075a2f8::FUN_004082b0_twin	has_scrolling_text	function	004082b0	slot 19: whether its text scrolls (field_34)
 Class_0075a2f8::FUN_004082c0	outermost_called	function	004082c0	src/options.cpp: The outermost window of one, by its parents
 Class_0075a2f8::FUN_00478fe0	child_window	function	00478fe0	slot 7: a child of its, or 0 after the last
-Class_0075a2f8::FUN_00478fe0_s26	set_focus	function	00478fe0	the focus given to it or taken
-Class_0075a2f8::FUN_00478fe0_s27	frame_passed	function	00478fe0	slot 38: every frame; ControlTip: slot 27: shown while the mouse is over its place, since a frame before; hidden once it leaves; Class_0074c9e8: slot 27: the money brought up to d
-Class_0075a2f8::FUN_00478fe0_s28	focus_child	function	00478fe0	slot 39: the child with the focus, and whether it keeps the mouse
+Class_0075a2f8::FUN_00478fe0_s37	set_focus	function	00478fe0	the focus given to it or taken
+Class_0075a2f8::FUN_00478fe0_s38	frame_passed	function	00478fe0	slot 38: every frame; ControlTip: slot 38: shown while the mouse is over its place, since a frame before; hidden once it leaves; Class_0074c9e8: slot 38: the money brought up to d
+Class_0075a2f8::FUN_00478fe0_s39	focus_child	function	00478fe0	slot 39: the child with the focus, and whether it keeps the mouse
 Class_0075a2f8::FUN_00479f90	key_pressed	function	00479f90	slot 34: a key pressed
-Class_0075a2f8::FUN_00479f90_s24	key_released	function	00479f90	slot 35: and released
-Class_0075a2f8::FUN_00479f90_s25	was_moved	function	00479f90	windowstack.cpp: move_by calls it with how far
+Class_0075a2f8::FUN_00479f90_s35	key_released	function	00479f90	slot 35: and released
+Class_0075a2f8::FUN_00479f90_s36	was_moved	function	00479f90	windowstack.cpp: move_by calls it with how far
 Class_0075a2f8::FUN_00479fa0_twin	wheel_turned	function	00479fa0	slot 21: its wheel turned
 Class_0075a2f8::FUN_00479fd0	mouse_moved	function	00479fd0	slot 20: the mouse moved
-Class_0075a2f8::FUN_00479fd0_s17	left_pressed	function	00479fd0	slot 22: its left button pressed
-Class_0075a2f8::FUN_00479fd0_s18	left_released	function	00479fd0	slot 23: and released
-Class_0075a2f8::FUN_00479fd0_s19	right_pressed	function	00479fd0	slot 24: the right one pressed
-Class_0075a2f8::FUN_00479fd0_s20	right_released	function	00479fd0	slot 25: and released
-Class_0075a2f8::FUN_00479fd0_s21	pressed_anywhere	function	00479fd0	slot 28: a press anywhere, while it has the focus (its message is 0x210)
-Class_0075a2f8::FUN_00479fd0_s22	double_clicked	function	00479fd0	slot 29: a double click
+Class_0075a2f8::FUN_00479fd0_s22	left_pressed	function	00479fd0	slot 22: its left button pressed
+Class_0075a2f8::FUN_00479fd0_s23	left_released	function	00479fd0	slot 23: and released
+Class_0075a2f8::FUN_00479fd0_s24	right_pressed	function	00479fd0	slot 24: the right one pressed
+Class_0075a2f8::FUN_00479fd0_s25	right_released	function	00479fd0	slot 25: and released
+Class_0075a2f8::FUN_00479fd0_s28	pressed_anywhere	function	00479fd0	slot 28: a press anywhere, while it has the focus (its message is 0x210)
+Class_0075a2f8::FUN_00479fd0_s29	double_clicked	function	00479fd0	slot 29: a double click
 Class_0075a2f8::FUN_004ede90	close_window	function	004ede90	slot 2: What a window does where its class has nothing of its own: closed at once, and nothing more to do as the mouse is set
-Class_0075a2f8::FUN_004ede90_s3	is_window_open	function	004ede90	slot 3: whether it's open: a window's bit 15 at +0x48 (0x633530)
+Class_0075a2f8::FUN_004ede90_s3	is_window_open	function	004ede90	slot 3: whether it's open: a window's bit 15 at +0x6c (0x633530)
 Class_0075a2f8::FUN_004edea0	set_focus_child	function	004edea0	slot 40: it set;
 Class_0075a2f8::FUN_00557310	parent	function	00557310	the window it's in, or 0
 Class_0075a2f8::FUN_00557310_s10	state	function	00557310	a number of its look's states, or -1 when it's hidden
 Class_0075a2f8::FUN_00557310_s11	shown_text	function	00557310	slot 11: its text, or 0
 Class_0075a2f8::FUN_00557310_s12	text_flags	function	00557310	slot 12: how its text is drawn: bits
 Class_0075a2f8::FUN_00557310_s13	caret_and_selection	function	00557310	slot 13: the caret and what's selected
-Class_0075a2f8::FUN_00557310_s32	is_dialog	function	00557310	src/views.cpp: slot 32: 0 for the plain windows and controls, 1 for Dialog and what derives from it (their vtables)
+Class_0075a2f8::FUN_00557310_s43	is_dialog	function	00557310	src/views.cpp: slot 43: 0 for the plain windows and controls, 1 for Dialog and what derives from it (their vtables)
 Class_0075a2f8::FUN_00557310_s8	layer	function	00557310	windowstack.cpp: sorts the shown windows by it, the lowest first
 Class_0075a2f8::FUN_00557310_s9	covers_all_below	function	00557310	src/windowstack.cpp: slot 9: the windows below one that says so aren't drawn
 Class_0075a2f8::FUN_0063bc80	draw_images	function	0063bc80	src/window.h: its image drawn (0x66ee90's how)
@@ -1681,12 +1680,12 @@ Class_0075a2f8::FUN_0067ab70	place_inside_frame	function	0067ab70	gives the wind
 Class_0075a2f8::FUN_0067acd0	get_inner_size	function	0067acd0	src/window.h: slot 31's, from 0, 0
 Class_0075a2f8::FUN_0067ad10	contains	function	0067ad10	whether a point is on it
 Class_0075a2f8::FUN_0067ae30	move_by	function	0067ae30	it and its children moved by this much
-Class_0075a2f8::FUN_0067b000_s26	middle_pressed	function	0067b000	slot 26: the middle one pressed
-Class_0075a2f8::FUN_0067b000_s27	middle_released	function	0067b000	slot 27: and released
-Class_0075a2f8::FUN_0067b000_s30	right_pressed_anywhere	function	0067b000	slot 30: the right one pressed anywhere (0x211)
-Class_0075a2f8::FUN_0067b000_s31	right_double_clicked	function	0067b000	slot 31: and its double click
-Class_0075a2f8::FUN_0067b000_s32	middle_pressed_anywhere	function	0067b000	slot 32: the middle one's (0x212)
-Class_0075a2f8::FUN_0067b000_s33	middle_double_clicked	function	0067b000	slot 33: and its double click
+Class_0075a2f8::FUN_0067b000_s26	middle_pressed	function	0067b000	slot 20: the middle one pressed
+Class_0075a2f8::FUN_0067b000_s27	middle_released	function	0067b000	slot 20: and released
+Class_0075a2f8::FUN_0067b000_s30	right_pressed_anywhere	function	0067b000	slot 20: the right one pressed anywhere (0x211)
+Class_0075a2f8::FUN_0067b000_s31	right_double_clicked	function	0067b000	slot 20: and its double click
+Class_0075a2f8::FUN_0067b000_s32	middle_pressed_anywhere	function	0067b000	slot 20: the middle one's (0x212)
+Class_0075a2f8::FUN_0067b000_s33	middle_double_clicked	function	0067b000	slot 20: and its double click
 Class_0075a2f8::FUN_0067b010	window_at	function	0067b010	slot 15: it or its child at a point, or 0
 Class_0075a2f8::FUN_0067db50	advance_scrolling	function	0067db50	src/window.h: or on, as long as it does
 Class_0075a3a8::FUN_0067e7d0	deleting_destructor	function	0067e7d0	the deleting destructor: its flag 1 gives the memory back
@@ -2236,7 +2235,7 @@ Class_007537fc::field_8	bucket_count	field	+8	objectmap.h: how many buckets
 Class_007537fc::field_c	entry_count	field	+c	objectmap.cpp: how many objects are in it
 Class_00753810::field_3c	hit_points	field	+3c	GetHP's
 Class_00753810::field_3e	max_hit_points	field	+3e	src/unit.h: the most it can have, without its rank's (0x410140)
-Class_00753810::field_40	parts	field	+40	up to three parts, counted; each one's +0x38 is this object
+Class_00753810::field_40	parts	field	+40	up to three parts, counted; each one's +0x30 is this object
 Class_00753810::field_4c	last_visits	field	+4c	src/unitroot.cpp, own_visit_once: the last value of either counter it saw
 Class_00753810::field_54	is_one_tile	field	+54	src/unit.h: whether its footprint is one tile (0x40c340): an order for one takes 1 of the room, else 3 (0x46cc60)
 Class_00753810::field_58	seen_by	field	+58	the players who see it, by bit

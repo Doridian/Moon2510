@@ -42,9 +42,9 @@ The games:
   tutorial  the Lunar Corporation's tutorial, a mission of its own (its map,
             three units, a script that briefs and waits on the player), with
             no orders; its briefings closed the same way
-  mission   the campaign's base, then its mission 0, chosen at a tick by
+  mission   the campaign's base, then its mission 1, chosen at a tick by
             config/replay/mission.tsv's order (docs/HOOK.md, "Orders"); the
-            trace holds both levels. Lost Souls': its mission 1 instead, won
+            trace holds both levels. The mission is won
             by input and ended, then the next, chosen on the globe, saved and
             loaded
   save      the skirmish again, saved at a tick and that save loaded at a
@@ -61,22 +61,22 @@ The games:
             line to the shorter one's end. They hold what the windows contain
             (places, states, texts), the camera, the selection and the mouse,
             not what's drawn: a wrong pixel is in none of them
-  battle    Lost Souls' (and ui2 with it): the skirmish by input again, two
+  battle    the skirmish by input again, two
             armies of every race made by the console out of battle.*.con, set
             on each other, and saved and loaded in the fight
-  goals     Lost Souls' tutorial map under a script of ours (config/replay/
+  goals     the tutorial map under a script of ours (config/replay/
             goals.script, made by tools/scriptmake.py): every RegisterGoal the
             shipped scripts leave out, and the goals' page opened
-  natives   Lost Souls': the skirmish under scripts of ours (natives.script and
+  natives   the skirmish under scripts of ours (natives.script and
             the units' natives.*.script), which call the natives of players,
             units, buildings, weather and views that the shipped ones don't
-  keys      Lost Souls': the skirmish with an ally, its commands given by keys,
+  keys      the skirmish with an ally, its commands given by keys,
             and its end, the statistics
-  mouse     Lost Souls': the skirmish, with what the other games never do with
+  mouse     the skirmish, with what the other games never do with
             the mouse: the middle button, double clicks, drags, the wheel
-  weapons   Lost Souls': the skirmish under a script of ours: superweapons, and
+  weapons   the skirmish under a script of ours: superweapons, and
             launchers built by the buildings that carry them
-  ed, ucs   Lost Souls': the Eurasian Dynasty's and the UCS' campaign, each its
+  ed, ucs   the Eurasian Dynasty's and the UCS' campaign, each its
             base and its first mission, chosen on the globe; in ed the transport
             between the two
 

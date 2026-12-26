@@ -1155,7 +1155,7 @@ extern "C" int prepare_seen_cells()
 
     // The original's own slip, not ours: it takes the sun's colour off the
     // ambient light's difference, and nothing off the sun's under water
-    // (0x00615e6e in Lost Souls)
+    // (0x00615e6e)
     LightColour deep_ambient = g_underwater_ambient_colour, deep_sun = g_underwater_sun_colour;
     deep_ambient.parts[0] -= g_ambient_light.parts[0];
     double green = (double)deep_ambient.parts[1] - g_ambient_light.parts[1];

@@ -871,7 +871,7 @@ extern "C" void __stdcall GiveAllBuildingsTo_544(PlayerPart *player, PlayerPart 
         ReportScriptError_X2(g_give_all_buildings_to_name, player, SHOWN_ADDRESS(other), a, b, c);
 }
 
-// A unit to the other player (slot 360, ChangePlayer's)
+// A unit to the other player (CActive::ChangePlayer)
 extern "C" void __stdcall GiveTo(PlayerPart *player, PlayerPart *other, CActive *unit)
 {
     if (player && other && unit && IS_A(unit, OBJECT_ACTIVE)) {
@@ -897,7 +897,7 @@ extern "C" int __stdcall IsPointLocated_530(PlayerPart *player, int x, int y)
 }
 
 // A command to each unit with a list in one of the AI's arrays that has
-// units in its list (slot 346), as Attack and RussianAttack have it inline
+// units in its list (give_command), as Attack and RussianAttack have it inline
 static inline void give_to_groups(UnitListArray &groups, UnitCommand *command)
 {
     for (int i = 0; i < groups.count; i++)
@@ -1101,7 +1101,7 @@ extern "C" void __stdcall native_add_building_to_attack(PlayerPart *player, Coun
     }
 }
 
-// --- Lost Souls' own --------------------------------------------------------
+// --- the later ones ---------------------------------------------------------
 
 // GetScriptUnit_550 with the player's part's last argument given
 extern "C" void __stdcall native_set_script_unit(PlayerPart *player, int number, CountedObject *object,

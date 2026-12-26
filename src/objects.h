@@ -38,8 +38,8 @@ public:
                                         // in the first place free with -1
     int own_remove_mounted(MapObject *object, int place);   // slot 36: taken off
     int own_unmount_object(int place);  // slot 35: the same by its place, all with -1
-    void own_be_destroyed();            // slot 61
-    void own_leave_track();             // slot 63
+    void own_be_destroyed();            // slot 63
+    void own_leave_track();             // slot 65
     BYTE heading_on_map();              // its heading, with what it's on's
     BYTE heading_of_mounted_on();       // the heading of what it's on
     BYTE heading_if_carrier_faces(BYTE heading);  // the same with another for the last
@@ -48,14 +48,14 @@ public:
                                         // leaves, there
     void own_position_of_part(MapObject *part, Position *position);  // 31, 32: the place on it,
     void own_place_of_part(MapObject *part, BYTE *heading, BYTE *tilt);  // and its angles
-    int own_sight_range();              // slot 39
+    int own_sight_range();              // slot 40
     BYTE own_answer_shot(CountedObject *object);  // slot 17
     void own_update_mounted_places();   // slot 19
-    int own_tick(int bits);             // slot 40
-    WORD own_get_ammo();                // slot 58, the first object's
-    WORD own_max_ammo();                // slot 59, likewise
+    int own_tick(int bits);             // slot 42
+    WORD own_get_ammo();                // slot 60, the first object's
+    WORD own_max_ammo();                // slot 61, likewise
     void own_set_lights(int on);        // slot 20
-    WORD own_players_seeing();          // slot 44, of turn_range's
+    WORD own_players_seeing();          // slot 46, of turn_range's
 
     MapObject *object_on_it;            // the objects on it, held
     MapObject *mounts[4];
@@ -94,7 +94,7 @@ public:
     void begin_reaching_out_with_load();
     void begin_drawing_back_empty();
     int play_backward();
-    int own_carries_load();             // slot 202: whether there's an object in the first
+    int own_carries_load();             // slot 214: whether there's an object in the first
                                         // of the four places
     Held<MapObject> take_load_off();        // what's in it taken out, held,
     void put_load_on(MapObject *load);          // and put in
@@ -115,7 +115,7 @@ public:
     int own_make_from_entry(unsigned entry);  // slot 6: made of an entry
     int own_read(Stream *stream);
     int own_write(Stream *stream);
-    int own_tick(int bits);             // slot 40, a tick: 0 once its time is up
+    int own_tick(int bits);             // slot 42, a tick: 0 once its time is up
 
     int ticks_left;                     // the ticks left
     int all_ticks;                      // of how many
@@ -131,7 +131,7 @@ public:
     PlacedEffect *own_deleting_destructor(unsigned flags);
     int own_read(Stream *stream);
     int own_write(Stream *stream);
-    void own_other_end(Position *position); // slot 321: its position more
+    void own_other_end(Position *position); // slot 352: its position more
 
     Position other_end;
 };
@@ -146,9 +146,9 @@ public:
     LinkBeam *own_deleting_destructor(unsigned flags);
     int own_read(Stream *stream);
     int own_write(Stream *stream);
-    int own_tick(int bits);             // slot 40, a tick: 1, its ticks over and over
+    int own_tick(int bits);             // slot 42, a tick: 1, its ticks over and over
     void end_if_live();
-    int own_is_seen_by(WORD bits);      // slot 304: whether players see both
+    int own_is_seen_by(WORD bits);      // slot 334: whether players see both
     // From a building's place to another's, by their number: turned that way
     void link_buildings(Building *to, Building *from, int slot);
 
@@ -167,7 +167,7 @@ public:
     void own_release_all();             // slot 14
     int own_read(Stream *stream);
     int own_write(Stream *stream);
-    int own_is_seen_by(WORD players);   // slot 304: whether both are seen
+    int own_is_seen_by(WORD players);   // slot 334: whether both are seen
     void link_objects(MapObject *from, MapObject *to);
     void follow_objects();              // moved with them
     void end_beam();                    // both let go of
@@ -197,8 +197,8 @@ public:
     void mark_cell();                   // its cell marked
     int own_read(Stream *stream);
     int own_write(Stream *stream);
-    void own_put_from_save();           // slot 291
-    int own_tick(int bits);             // slot 40: a tick
+    void own_put_from_save();           // slot 322
+    int own_tick(int bits);             // slot 42: a tick
     __forceinline int end();
 
     int animation_frame;
@@ -214,7 +214,7 @@ public:
     int own_read(Stream *stream);               // slots 1 and 2: read, written
     int own_write(Stream *stream);
     void own_release_all();             // slot 14
-    int own_tick(int bits);             // slot 40: a tick, moved and turned with its object
+    int own_tick(int bits);             // slot 42: a tick, moved and turned with its object
     void attach_to(MapObject *object, int turns_with_object);           // its object set
 
     MapObject *marked_object;           // the object
@@ -239,7 +239,7 @@ public:
     int own_write(Stream *stream);
     void own_release_all();             // slot 14
     void own_leave_map(int keeps_number);  // slot 16: taken away
-    int own_tick(int bits);             // slot 40: a tick
+    int own_tick(int bits);             // slot 42: a tick
     void send_off(const Position *position, const Angles *facing);
                                         // put on the map and sent off, somewhat at random
     void leave_mark();                  // the mark it leaves where it comes down, and

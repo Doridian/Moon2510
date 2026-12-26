@@ -1333,7 +1333,7 @@ BYTE PlacedObject::own_answer_shot(CountedObject *object)
     return 0;
 }
 
-// Lost Souls' code for it is a player's too (Player::has_units_limit)
+// The code is a player's too (Player::has_units_limit): the linker kept one
 int PlacedObject::get_object_number()
 {
     return object_number;
@@ -1431,7 +1431,7 @@ extern "C" int __stdcall leave_ways_in_area(const RECT *area, int layer)
                 PlacedObject *old = object;
                 start(object, ((MapObject *)cell->elements[i])->vehicle());
                 let_go(old);
-                if (!object->FUN_00557310_s324())
+                if (!object->FUN_00557310_s355())
                     continue;
                 Position position(object->position.x, object->position.y,
                                   object->position.z);

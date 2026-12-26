@@ -1,4 +1,4 @@
-// The hook DLL (docs/HOOK.md). Loaded into Earth2150.exe before it runs,
+// The hook DLL (docs/HOOK.md). Loaded into LostSouls.exe before it runs,
 // it points every function in the table at ours: the original's first five
 // bytes become a jump. No CRT: the game's own is the one our functions use.
 //
