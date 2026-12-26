@@ -111,8 +111,13 @@ std::string find_file(const std::string &directory, const std::string &name, int
         struct stat info;
         if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, "..") || stat(path.c_str(), &info))
             continue;
-        if (S_ISDIR(info.st_mode))
+        if (S_ISDIR(info.st_mode)) {
+#ifdef __APPLE__                        // (links in such an app can lead to the whole disk)
+            if (!lstat(path.c_str(), &info) && S_ISLNK(info.st_mode))
+                continue;
+#endif
             below.push_back(path);
+        }
         else if (S_ISREG(info.st_mode) && !strcasecmp(entry->d_name, name.c_str()))
             files.push_back(path);
     }
