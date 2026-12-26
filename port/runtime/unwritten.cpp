@@ -62,42 +62,42 @@ struct EmptyArray {
     const Vftable *table;
 };
 
-class Class_0073cc94 { public: static const Vftable vftable; };
-class Class_0073ccb0 { public: static const Vftable vftable; };
-class Class_0073ccc0 { public: static const Vftable vftable; };
+class VideoFileArray { public: static const Vftable vftable; };
+class SessionMachineArrayBase { public: static const Vftable vftable; };
+class SessionsArrayBase { public: static const Vftable vftable; };
 class Class_0073cce0 { public: static const Vftable vftable; };
-class Class_0073ccf0 { public: static const Vftable vftable; };
-class Class_0073cd00 { public: static const Vftable vftable; };
+class UnusedOrdersArrayBase { public: static const Vftable vftable; };
+class TransferArrayBase { public: static const Vftable vftable; };
 
 extern "C" {
 
 extern EmptyArray g_subtitles, g_film_list_names, g_films_after, g_session_players, g_sessions, g_orders_without_turn,
-    g_turns, DAT_00a3e7e0, g_transfers;
+    g_turns, g_unused_orders, g_transfers;
 
 void FUN_005cd8f0() { set_vftable(&g_seen_objects, &DrawnObjectArray::vftable); }
 void FUN_005cd970() { set_vftable(&g_seen_effects, &DrawnObjectArray::vftable); }
 void FUN_005cd9f0() { set_vftable(&g_seen_first_effects, &DrawnObjectArray::vftable); }
-void FUN_00679170() { set_vftable(&g_subtitles, &Class_0073cc94::vftable); }
+void FUN_00679170() { set_vftable(&g_subtitles, &VideoFileArray::vftable); }
 void FUN_00679230() { set_vftable(&g_film_list_names, &ByteTextArrayBase::vftable); }
 void FUN_006792c0() { set_vftable(&g_films_after, &ByteTextArrayBase::vftable); }
-void FUN_0067c160() { set_vftable(&g_session_players, &Class_0073ccb0::vftable); }
-void FUN_0067c250() { set_vftable(&g_sessions, &Class_0073ccc0::vftable); }
+void FUN_0067c160() { set_vftable(&g_session_players, &SessionMachineArrayBase::vftable); }
+void FUN_0067c250() { set_vftable(&g_sessions, &SessionsArrayBase::vftable); }
 void FUN_0067c620()
 {
     set_vftable(&g_orders_without_turn, &Class_0073cce0::vftable);
     set_vftable(&g_turns, &Class_0073cce0::vftable);
 }
-void FUN_0067c6c0() { set_vftable(&DAT_00a3e7e0, &Class_0073ccf0::vftable); }
-void FUN_0067c790() { set_vftable(&g_transfers, &Class_0073cd00::vftable); }
+void FUN_0067c6c0() { set_vftable(&g_unused_orders, &UnusedOrdersArrayBase::vftable); }
+void FUN_0067c790() { set_vftable(&g_transfers, &TransferArrayBase::vftable); }
 
 // Strings that start as the empty one, which they share
-extern ByteText g_shown_texture_name, g_film_to_show, DAT_00a3e928, g_session_room_name, g_session_player_name;
-extern WideText DAT_00a3e8c0;
+extern ByteText g_shown_texture_name, g_film_to_show, g_lobby_game_name, g_session_room_name, g_session_player_name;
+extern WideText g_turn_end_text;
 
 void FUN_005ca150() { g_shown_texture_name.init(); }
 void FUN_005ca650() { g_film_to_show.init(); }
-void FUN_0067c370() { DAT_00a3e928.init(); }
-void FUN_0067c5c0() { DAT_00a3e8c0.init(); }
+void FUN_0067c370() { g_lobby_game_name.init(); }
+void FUN_0067c5c0() { g_turn_end_text.init(); }
 void FUN_0067ced0() { g_session_room_name.init(); }
 void FUN_0067cf30() { g_session_player_name.init(); }
 

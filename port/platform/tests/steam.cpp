@@ -76,10 +76,6 @@ static void test_choices()
     // What was named is the only one that's looked at
     CHECK(!moon_find_game(kept.c_str(), "", &found) && !moon_find_game((kept + "/gone").c_str(), "", &found));
     CHECK(moon_find_game((steam + game).c_str(), kept, &found));
-
-    CHECK(moon_folder_meant(" '/a b/c' ") == "/a b/c" && moon_folder_meant("") == "" && moon_folder_meant("\"") == "");
-    CHECK(moon_folder_meant("file:///a%20b/made.exe") == "/a b" && moon_folder_meant("~/x") == home + "/x");
-    CHECK(moon_folder_meant("~") == home && moon_folder_meant("~other/x") == "~other/x");
     setenv("HOME", home_was.c_str(), 1);
 }
 

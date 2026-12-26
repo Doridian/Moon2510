@@ -4,7 +4,7 @@ machine (docs/NETPLAY.md, "The same game"), and what's asked of a player's files
 
   same_check.py [--bits 32|64,...] [--only NAME,...] [--shots DIR] [--place NAME]
 
-Each session is of the port's harness (tools/port.py link --window x11 --harness), on
+Each session is of the port's harness (tools/port.py link --harness), on
 hidden displays, over the hub in tools/netplay.py. The first program is the host and
 has a map that the game doesn't come with; the second has the same map.
 The third is the one that differs:

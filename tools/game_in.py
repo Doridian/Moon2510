@@ -35,9 +35,12 @@ TEXT = 12
 # Places in Lost Souls whose bytes others have too, and why
 KNOWN = {
     range(0x00457180, 0x004571E0): "functions that only give back 8, 9, 10 and so on",
+    range(0x0075AD80, 0x0075AF80): "deflate's lengths and distances (zlib's; SDL has them for PNG)",
+    range(0x0075B5C0, 0x0075B7C0): "deflate's codes of distances (the same)",
     range(0x0075B8F0, 0x0075B940): "MPEG-1's bit rates",
     range(0x0075BE30, 0x0075BE70): "the C library's names of the months",
     range(0x00768180, 0x007681C0): "small numbers in order",
+    range(0x007758A0, 0x007758C0): "the processors' makers, as the processor says them",
     range(0x00776300, 0x00777800): "zlib's texts and tables",
 }
 

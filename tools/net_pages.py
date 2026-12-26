@@ -4,7 +4,7 @@
                [--renderer opengl|vulkan] [--card]
 
 Two native programs (programs linked with --net hub: `tools/port.py link --bits N
---window x11 --harness --net hub`), each on a hidden display of its own, without
+--harness --net hub`), each on a hidden display of its own, without
 sound. The controls are clicked with the display's mouse and names typed with its
 keys; what a page says is asked of the harness (port/harness/pages.cpp). The hub
 listens on 127.0.0.1 only. One program hosts, the other tries what a guest can do

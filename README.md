@@ -34,8 +34,7 @@ all the same: few people have played it.
 On Linux, with an install of Lost Souls and these:
 
 - gcc with the C library's headers for 32 bits (`gcc-multilib` or `lib32-glibc`),
-  and the libraries of X11 (with XInput), OpenGL, zlib and FreeType with their
-  headers
+  and the libraries SDL3, OpenGL, zlib and FreeType with their headers
 - Python 3.12 or later, and gdb (the build reads the types' layouts with it)
 - Go 1.26 or later, for multiplayer; without it everything else still builds
 

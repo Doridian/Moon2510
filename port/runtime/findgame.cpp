@@ -5,10 +5,8 @@
 #include "../platform/steam.h"
 #include "../platform/window.h"
 #include <limits.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
 #include <unistd.h>
 #include "runtime.h"
 
@@ -22,10 +20,14 @@ static const int CHOSEN = 1;
 
 static const char NOT_FOUND[] =
     "Earth 2150: Lost Souls was not found on this computer.\n\n"
-    "Moon2510 needs the files of the original game. If the game is already installed, choose its folder: "
-    "the one with LostSouls.exe in it. If not, install it with Steam first.";
+    "Moon2510 needs the files of the original game. If it is not installed yet, press Cancel and install it with "
+    "Steam. If it is, press OK and choose its folder: the one with LostSouls.exe in it.";
 static const char NO_GAME_THERE[] = "There is no LostSouls.exe in this folder:\n";
-static const char CHOOSE_AGAIN[] = "\n\nChoose the folder of Earth 2150: Lost Souls.";
+static const char CHOOSE_AGAIN[] = "\n\nPress OK to choose another folder.";
+static const char NO_CHOOSER[] =
+    "Moon2510 cannot open a window to choose a folder on this system.\n\n"
+    "Move Moon2510 into the folder of Earth 2150: Lost Souls, the one with LostSouls.exe in it, and start it "
+    "there. You can also name the folder on the command line, after --install.";
 static const char OTHER_VERSION[] =
     "Moon2510 does not work with the version of Earth 2150: Lost Souls in this folder:\n";
 static const char NEEDS_VERSION[] =
@@ -88,33 +90,6 @@ static Look look_around(const std::string &kept)
     return look;
 }
 
-// A folder as somebody writes it, or a file manager copies it
-std::string moon_folder_meant(std::string text)
-{
-    size_t from = text.find_first_not_of(" \t'\""), to = text.find_last_not_of(" \t'\"");
-    text = from == std::string::npos ? "" : text.substr(from, to + 1 - from);
-    if (!text.compare(0, 7, "file://")) {
-        std::string path;
-        for (size_t i = 7; i < text.size(); i++) {
-            unsigned code;
-            if (text[i] == '%' && i + 2 < text.size() && sscanf(text.c_str() + i + 1, "%2x", &code) == 1) {
-                path += (char)code;
-                i += 2;
-            } else
-                path += text[i];
-        }
-        text = path;
-    }
-    const char *home = getenv("HOME");
-    if (home && text[0] == '~' && (text.size() == 1 || text[1] == '/'))
-        text = home + text.substr(1);
-    // (the program itself, for its folder)
-    size_t end = text.rfind('/');
-    if (end != std::string::npos && !strcasecmp(text.c_str() + end + 1, moon_executable))
-        text = directory_of(text);
-    return text;
-}
-
 bool moon_find_game(const char *named, const std::string &kept, FoundGame *found)
 {
     if (named) {
@@ -128,21 +103,24 @@ bool moon_find_game(const char *named, const std::string &kept, FoundGame *found
         return !found->executable.empty();
     }
     Look look = look_around(kept);
-    found->executable = look.executable;
-    std::string folder = look.other;
-    std::string why = look.other.empty() ? NOT_FOUND : OTHER_VERSION + look.other + NEEDS_VERSION;
-    while (found->executable.empty()) {
-        if (!platform::ask_folder("Moon2510", why.c_str(), &folder))
+    std::string why = look.other.empty() ? NOT_FOUND : OTHER_VERSION + look.other + NEEDS_VERSION + CHOOSE_AGAIN;
+    while (look.executable.empty()) {
+        if (platform::ask("Moon2510", why.c_str(), platform::Choices::OkCancel) != platform::Answer::Ok)
             return false;
-        folder = moon_folder_meant(folder);
+        std::string folder;
+        if (!platform::choose_folder(&folder)) {
+            platform::log_line("no window to choose a folder: %s", platform::last_error());
+            platform::ask("Moon2510", NO_CHOOSER);
+            return false;
+        }
+        if (folder.empty())
+            continue;
         look = Look();
-        if (look_in(folder, CHOSEN, &look)) {
-            found->executable = look.executable;
+        if (look_in(folder, CHOSEN, &look))
             found->chosen = directory_of(look.executable);
-        } else if (folder.empty())
-            why = NOT_FOUND;
         else
-            why = look.other.empty() ? NO_GAME_THERE + folder + CHOOSE_AGAIN : OTHER_VERSION + look.other + NEEDS_VERSION;
+            why = (look.other.empty() ? NO_GAME_THERE + folder : OTHER_VERSION + look.other + NEEDS_VERSION) + CHOOSE_AGAIN;
     }
+    found->executable = look.executable;
     return true;
 }
