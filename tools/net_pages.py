@@ -40,6 +40,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import heavy  # noqa: E402
 import netplay  # noqa: E402
 
 PLAYERS, SESSIONS, SESSIONS_AGAIN, HOSTS, GUESTS = "0x81", "0x84", "0x85", "0x86", "0x87"
@@ -403,6 +404,7 @@ def main() -> int:
     args = ap.parse_args()
     netplay.PLACE, netplay.OWN_HUB, netplay.SIZE = args.place, True, args.size
     netplay.RENDERER, netplay.CARD = args.renderer, args.card
+    heavy.take("net_pages", 2 * heavy.GAME)
     netplay.OUT.mkdir(parents=True, exist_ok=True)
     menus: list[Menu] = []
     try:

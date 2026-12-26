@@ -360,6 +360,7 @@ selftest: guard names-check symbols-check objects-check hooks-check
 	python3 -I tools/sound_review_test.py
 	python3 -I tools/objcache_test.py
 	python3 -I tools/lint_test.py
+	python3 -I tools/heavy_test.py
 	python3 -I tools/shaders.py check
 	python3 -I tools/port_facts.py form
 
