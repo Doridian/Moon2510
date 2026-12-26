@@ -38,7 +38,6 @@ typedef void *HANDLE;
 #define MOON_HANDLE(name) typedef struct name##_opaque *name
 MOON_HANDLE(HWND);
 MOON_HANDLE(HDC);
-MOON_HANDLE(HGLRC);
 MOON_HANDLE(HINSTANCE);
 MOON_HANDLE(HMENU);
 MOON_HANDLE(HICON);
@@ -54,7 +53,6 @@ MOON_HANDLE(HFONT);
 MOON_HANDLE(HBITMAP);
 
 #define WINAPI
-#define APIENTRY
 #define CALLBACK
 
 // The larger or smaller of two, macros as VC6's code expects them: the
@@ -275,14 +273,6 @@ struct MSG { HWND hwnd; UINT message; WPARAM wParam; LPARAM lParam; DWORD time; 
 #define IDC_ARROW MAKEINTRESOURCE(32512)
 #define IDI_WINLOGO MAKEINTRESOURCE(32517)
 #define RT_DIALOG MAKEINTRESOURCE(5)
-#define PFD_DOUBLEBUFFER 0x1
-#define PFD_DRAW_TO_WINDOW 0x4
-#define PFD_SUPPORT_OPENGL 0x20
-#define PFD_GENERIC_FORMAT 0x40
-#define PFD_NEED_SYSTEM_PALETTE 0x100
-#define PFD_GENERIC_ACCELERATED 0x1000
-#define PFD_TYPE_RGBA 0
-#define PFD_MAIN_PLANE 0
 
 struct TEXTMETRICA {
     LONG tmHeight, tmAscent, tmDescent, tmInternalLeading, tmExternalLeading, tmAveCharWidth,
@@ -321,14 +311,6 @@ struct BITMAPINFOHEADER {
 struct RGBQUAD { BYTE rgbBlue, rgbGreen, rgbRed, rgbReserved; };
 struct BITMAPINFO { BITMAPINFOHEADER bmiHeader; RGBQUAD bmiColors[1]; };
 union LARGE_INTEGER { struct { DWORD LowPart; LONG HighPart; }; long long QuadPart; };
-struct PIXELFORMATDESCRIPTOR {
-    WORD nSize, nVersion; DWORD dwFlags;
-    BYTE iPixelType, cColorBits, cRedBits, cRedShift, cGreenBits, cGreenShift, cBlueBits,
-        cBlueShift, cAlphaBits, cAlphaShift, cAccumBits, cAccumRedBits, cAccumGreenBits,
-        cAccumBlueBits, cAccumAlphaBits, cDepthBits, cStencilBits, cAuxBuffers, iLayerType,
-        bReserved;
-    DWORD dwLayerMask, dwVisibleMask, dwDamageMask;
-};
 struct OSVERSIONINFO {
     DWORD dwOSVersionInfoSize, dwMajorVersion, dwMinorVersion, dwBuildNumber, dwPlatformId;
     CHAR szCSDVersion[128];
@@ -427,8 +409,6 @@ UINT MapVirtualKeyA(UINT code, UINT how);
 int GetMenuItemCount(HMENU);
 BOOL GetVersionExA(OSVERSIONINFO *);
 #define GetVersionEx GetVersionExA
-HDC GetDC(HWND);
-int ReleaseDC(HWND, HDC);
 HDC CreateCompatibleDC(HDC);
 BOOL DeleteDC(HDC);
 HGDIOBJ SelectObject(HDC, HGDIOBJ);
@@ -444,7 +424,6 @@ BOOL SetPixelV(HDC, int x, int y, COLORREF);
 BOOL TextOutA(HDC, int x, int y, LPCSTR text, int length);
 BOOL GetCharWidthW(HDC, UINT first, UINT last, int *widths);
 int GetTextCharacterExtra(HDC);
-BOOL SetDeviceGammaRamp(HDC, void *);
 HRESULT CoInitialize(void *);
 void CoUninitialize();
 HRESULT CoCreateGuid(GUID *);
@@ -490,7 +469,6 @@ HMENU LoadMenuA(HINSTANCE, LPCSTR);
 BOOL GetMenuItemInfoA(HMENU, UINT item, BOOL by_position, MENUITEMINFO *);
 int SetBkMode(HDC, int);
 int SetMapMode(HDC, int);
-BOOL SetPixelFormat(HDC, int, const PIXELFORMATDESCRIPTOR *);
 BOOL TextOutW(HDC, int x, int y, LPCWSTR text, int length);
 BOOL GetTextMetricsA(HDC, TEXTMETRICA *);
 int GetDIBits(HDC, HBITMAP, UINT first, UINT lines, void *bits, BITMAPINFO *, UINT);

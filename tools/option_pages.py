@@ -41,8 +41,8 @@ import netplay  # noqa: E402
 import port_replay  # noqa: E402
 import game as which  # noqa: E402
 
-(OPTIONS, RESOLUTION, WHOLE_SCREEN, FRAME_LIMIT, RENDERER, ANTI_ALIASING, TEXTURE_FILTERING, TEXTURE_DETAIL,
- DISPLAY_SAID, KEY_SEARCH, KEYS_SAID, KEY_BY_PRESSING) = range(0x5d0, 0x5dc)
+(OPTIONS, RESOLUTION, WHOLE_SCREEN, FRAME_LIMIT, ANTI_ALIASING, TEXTURE_FILTERING, TEXTURE_DETAIL,
+ DISPLAY_SAID, KEY_SEARCH, KEYS_SAID, KEY_BY_PRESSING) = range(0x5d0, 0x5db)
 OK, CANCEL, YES, NO = 1, 2, 6, 7
 NAMES, KEYS, FIRST_KEYS = 0x537, 0x51b, 0x538
 KEYS_TAB = 3
@@ -272,7 +272,7 @@ def part_menu(player: Player) -> None:
     player.choose(RESOLUTION, 0)
     player.click(WHOLE_SCREEN, "box")
     player.click(OK, "box")
-    player.changed("the first size", lambda now: now.split()[0] == began.split()[0] and " window " in now)
+    player.changed("the first size", lambda now: now.split()[0] == began.split()[0] and " window" in now)
     player.click(YES, "box")
     time.sleep(1)
     expect(player, "the settings file's size", player.settings()["Size"], '"fit"')
@@ -288,7 +288,7 @@ def part_back(player: Player) -> None:
     player.click(WHOLE_SCREEN, "box")
     player.click(OK, "box")
     began = time.monotonic()
-    player.changed("the new display", lambda now: now.startswith("800x600 ") and " whole " in now)
+    player.changed("the new display", lambda now: now.startswith("800x600 ") and " whole" in now)
     time.sleep(5)
     player.shot("counting")
     player.changed("the display before", lambda now: now == before, 30)
@@ -337,7 +337,7 @@ NONSENSE = {
     "Size": ['"1x1"', '"99999x99999"', '"7680x4320"', '"wide"', "7", '""'],
     "FullScreen": ["7", '"yes"', '""'],
     "Frames": ["7", "100000", '"fast"'],
-    "Renderer": ['"glide"', "3", '""'],
+    "Renderer": ['"opengl"', '"glide"', "3", '""'],
     "AntiAliasing": ["3", "4000000000", '"much"'],
     "TextureFiltering": ["5", "17", '"all"'],
     "TextureDetail": ["9", '"full"'],

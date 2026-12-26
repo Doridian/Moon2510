@@ -507,7 +507,7 @@ Type_007a2090::FUN_00498710	destruct	function	00498710	src/gameframe.cpp: One of
 Type_007a2090::FUN_00498990	deleting_destructor	function	00498990	the deleting destructor: its flag 1 gives the memory back
 Type_009fd590::FUN_0064ab70	set_size	function	0064ab70	src/keeptextures.h: MFC's SetSize
 Type_009fdf38::FUN_00606840	set_place	function	00606840	src/terrain.h: Its place on the screen, and its camera's record, or -1 to leave that (src/camera.cpp)
-Type_009fe190::FUN_006b7aa0	set_size_called	function	006b7aa0	src/renderer.h: void FUN_006b7aa0(int size, int grow, int release);; src/opengl.cpp: DAT_009fe190.FUN_006b7aa0(at + 1, -1, 1);
+Type_009fe190::FUN_006b7aa0	set_size_called	function	006b7aa0	src/renderer.h: void FUN_006b7aa0(int size, int grow, int release);; src/opengl.cpp, till December 2026: DAT_009fe190.FUN_006b7aa0(at + 1, -1, 1);
 WindowArray::FUN_00404450	read	function	00404450	src/window.h: slot 1: a stream read into it; the one there does nothing
 WindowArray::FUN_00404450_s2	write	function	00404450	src/window.h: slot 2: written to a stream; the one there does nothing
 WindowArray::FUN_006b7aa0	set_size_called	function	006b7aa0	src/window.h: MFC's SetSize; step: -1 for the one it has
@@ -1148,9 +1148,9 @@ Type_00592700::field_14	near_y	field	+14	the y of that (aiplan.cpp)
 Type_00592700::field_18	wanted_parts	field	+18	aiplan.cpp: how many parts the building is to carry
 Type_00592700::field_4	building_kind	field	+4	the building's kind: compared with 1 and 4, counts its failures (aiplan.cpp)
 Type_00592700::field_8	building_number	field	+8	the number the building is to have, its kind above: ai_number (aiplan.cpp)
-Type_005cd240::field_10	is_first_monitor	field	+10	0x40b680's on_first reads it: films are shown in the device only then (winmain.cpp)
-Type_005cdce0::field_0	name	field	+0	src/opengl.cpp: given to GetProcAddress
-Type_005cdce0::field_4	slot	field	+4	src/opengl.cpp: where the function's address goes
+Type_005cd240::field_10	is_first_monitor	field	+10	0x40b680's on_first reads it: films are shown in the device only then (winmain.cpp, till December 2026)
+Type_005cdce0::field_0	name	field	+0	src/opengl.cpp, till December 2026: given to GetProcAddress
+Type_005cdce0::field_4	slot	field	+4	src/opengl.cpp, till December 2026: where the function's address goes
 Type_005db2b0::field_0	direction	field	+0	x, y, z towards the sun
 Type_005fbb10::field_0	parts	field	+0	red, green, blue, alpha, each up to g_colour_scale
 Type_005fc3b0::field_0	parts	field	+0	x, y and the depth
@@ -1162,14 +1162,14 @@ Type_005fe610::field_38	map_brightness	field	+38	src/renderer.h: how bright the 
 Type_005fe610::field_3c	sun_light	field	+3c	src/renderer.h: the sun's light on it, from its normal
 Type_005fe610::field_c	colour	field	+c	its Colour
 Type_005fe610_matrix::field_0	rows	field	+0	the matrix
-Type_005fef40::field_0	pixel_format	field	+0	src/opengl.cpp: the format
-Type_005fef40::field_c	has_format	field	+c	src/opengl.cpp: there is one
+Type_005fef40::field_0	pixel_format	field	+0	src/opengl.cpp, till December 2026: the format
+Type_005fef40::field_c	has_format	field	+c	src/opengl.cpp, till December 2026: there is one
 Type_005ffc90::field_0	player_key	field	+0	src/settings.h: the player's
 Type_005ffc90::field_4	machine_key	field	+4	src/settings.h: the machine's
-Type_006021b0_corner::field_0	position	field	+0	src/opengl.cpp: on the screen, the depth before the range
-Type_00603d40::field_0	screen_point	field	+0	src/opengl.cpp: ScreenPoint field_0;; src/opengl.cpp: g_glVertex3fv((v).field_0.parts)
-Type_00603d40::field_20	texture_coordinates	field	+20	src/opengl.cpp: float field_20[2];; src/opengl.cpp: g_glTexCoord2fv((v).field_20); \
-Type_00603d40::field_c	colour	field	+c	src/opengl.cpp: Colour field_c;; src/opengl.cpp: g_glColor3f((v).field_c.red(), (v).field_c.green(), (v).field_c.blue()); \
+Type_006021b0_corner::field_0	position	field	+0	src/grounddraw.cpp: on the screen, the depth before the range
+Type_00603d40::field_0	screen_point	field	+0	src/grounddraw.cpp: ScreenPoint field_0;; src/opengl.cpp, till December 2026: g_glVertex3fv((v).field_0.parts)
+Type_00603d40::field_20	texture_coordinates	field	+20	src/grounddraw.cpp: float field_20[2];; src/opengl.cpp, till December 2026: g_glTexCoord2fv((v).field_20); \
+Type_00603d40::field_c	colour	field	+c	src/grounddraw.cpp: Colour field_c;; src/opengl.cpp, till December 2026: g_glColor3f((v).field_c.red(), (v).field_c.green(), (v).field_c.blue()); \
 Type_006069d0::field_0	offset	field	+0	src/view.h: what brings the map to where it looks: added to x and y; the depth is this z less the turned height and row
 Type_006069d0::field_14	look_at	field	+14	the point it looks at, in tiles
 Type_006069d0::field_1c	distance	field	+1c	src/view.h: how far it is from there
@@ -1523,9 +1523,9 @@ Type_007647c8::field_1	last_frame	field	+1	vehiclenext.cpp: a step's end frame i
 Type_00764810::field_0	x	field	+0	src/vehiclemove.cpp: follow_curve adds it to the tile's middle
 Type_00764810::field_1	y	field	+1	src/vehiclemove.cpp: the same, y
 Type_00764810::field_2	angle	field	+2	src/vehiclemove.cpp: the angle at that point
-Type_0076ff2c::field_0	width	field	+0	src/opengl.cpp: a mode's width
-Type_0076ff2c::field_4	height	field	+4	src/opengl.cpp: a mode's height
-Type_0076ff2c::field_8	is_first_choice	field	+8	src/opengl.cpp: the driver's device draws in this one at first
+Type_0076ff2c::field_0	width	field	+0	src/opengl.cpp, till December 2026: a mode's width
+Type_0076ff2c::field_4	height	field	+4	src/opengl.cpp, till December 2026: a mode's height
+Type_0076ff2c::field_8	is_first_choice	field	+8	src/opengl.cpp, till December 2026: the driver's device draws in this one at first
 Type_007704c0::field_0	letters	field	+0	src/meshtext.h: const char *field_0;; src/meshtext.cpp: if (kind[0] != DAT_007704c0[j].field_0[0] || kind[1] != DAT_007704c0[j].field_0[1])
 Type_007704c0::field_10	is_spot_light	field	+10	src/meshtext.h: the spot lights' points: their node is marked
 Type_007704c0::field_4	most	field	+4	src/meshtext.h: how many a mesh can have

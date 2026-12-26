@@ -1,7 +1,7 @@
 // The picture and the window as the player wants them: read from moon2510.ini,
 // put into force as the game starts and while it runs, and saved.
 //
-// The original only reads its size and its renderer as it starts, from what its
+// The original only reads its size as it starts, from what its
 // setup left among the settings (Graphics\Default). The port writes that from
 // its own settings (Moon2510), and starts the renderer again for a change.
 #include <math.h>
@@ -29,7 +29,7 @@
 #include "smooth.h"
 
 extern "C" HWND g_hMainWindow;
-extern "C" int g_renderer_backend;      // what draws: 1 OpenGL, 2 the port's own, in Glide's place
+extern "C" int g_renderer_backend;      // 0: the renderer doesn't run
 extern "C" int g_screen_width, g_screen_height;
 extern "C" int g_mouse_position, g_mouse_position_y;     // the pointer, in eighths
 extern "C" int g_game_state;
@@ -39,7 +39,6 @@ extern "C" int device_in_settings();
 extern "C" int start_graphics_device(int index, HWND window);
 extern "C" void stop_graphics_device(int window);
 extern "C" void find_glide_devices();
-extern "C" void find_opengl_devices(HWND window);
 extern "C" int make_game_screen(int width, int height, const char *scheme, int keep);
 extern "C" int message_box_procedure(Dialog *window, unsigned message, int id, int param);
 
@@ -47,7 +46,7 @@ using platform::Root;
 using platform::Setting;
 using platform::WindowSize;
 
-static DisplaySettings g_in_force = {{0, 0}, false, 0, false, false, {}};
+static DisplaySettings g_in_force = {{0, 0}, false, 0, {}};
 
 static bool same_size(WindowSize a, WindowSize b) { return a.width == b.width && a.height == b.height; }
 
@@ -60,7 +59,7 @@ static bool same_picture(const render::Options &a, const render::Options &b)
 bool operator==(const DisplaySettings &a, const DisplaySettings &b)
 {
     return same_size(a.size, b.size) && a.whole_screen == b.whole_screen && a.frames == b.frames
-        && a.vulkan == b.vulkan && same_picture(a.picture, b.picture);
+        && same_picture(a.picture, b.picture);
 }
 
 // --- sizes -----------------------------------------------------------------------------------
@@ -115,7 +114,7 @@ static std::string key_of(const char *part)
 
 DisplaySettings moon_saved_display()
 {
-    DisplaySettings saved = {{0, 0}, false, 0, true, true, render::read_options()};
+    DisplaySettings saved = {{0, 0}, false, 0, render::read_options()};
     std::string own = key_of("Moon2510");
     Setting value;
     auto there = [&](const char *name, bool text) {
@@ -130,10 +129,6 @@ DisplaySettings moon_saved_display()
         saved.whole_screen = value.number == 1;
     if (there("Frames", false) && (value.number >= LEAST_FRAMES || !value.number) && value.number <= MOST_FRAMES)
         saved.frames = (int)value.number;
-    if (there("Renderer", true) && (value.text == "vulkan" || value.text == "opengl")) {
-        saved.vulkan = value.text == "vulkan";
-        saved.only_with_card = false;
-    }
     return saved;
 }
 
@@ -147,8 +142,6 @@ static void save(const DisplaySettings &now, const DisplaySettings &before)
         platform::write_number(Root::Player, own.c_str(), "FullScreen", now.whole_screen);
     if (now.frames != before.frames)
         platform::write_number(Root::Player, own.c_str(), "Frames", (uint32_t)now.frames);
-    if (now.vulkan != before.vulkan)
-        platform::write_text(Root::Player, own.c_str(), "Renderer", now.vulkan ? "vulkan" : "opengl");
     render::write_options(now.picture, before.picture);
 }
 
@@ -160,15 +153,12 @@ static void tell_original(const DisplaySettings &settings)
     platform::write_number(Root::Player, game.c_str(), "Width", (uint32_t)size.width);
     platform::write_number(Root::Player, game.c_str(), "Height", (uint32_t)size.height);
     platform::write_number(Root::Player, game.c_str(), "FullScreen", settings.whole_screen);
-    // 1 is OpenGL. In Glide's place, 2, the port has its own renderer (port/render/)
-    platform::write_number(Root::Player, game.c_str(), "RendererType", settings.vulkan ? 2 : 1);
 }
 
 void moon_start_display(const DisplaySettings &settings)
 {
     g_in_force = settings;
     render::use_options(settings.picture);
-    render::need_card(settings.only_with_card);
     tell_original(settings);
 }
 
@@ -177,9 +167,6 @@ DisplaySettings moon_display()
     DisplaySettings now = g_in_force;
     if (platform::window_open())
         now.whole_screen = platform::fills_screen();
-    // The renderer that was found, if the one asked for wasn't there
-    if (g_renderer_backend)
-        now.vulkan = g_renderer_backend == 2;
     return now;
 }
 
@@ -212,23 +199,14 @@ static void light_again(const Light &light)
     g_sun_vector = light.direction;
 }
 
-// The renderer started again, another one or in another size
+// The renderer started again in another size
 static bool start_renderer_again(const DisplaySettings &wanted)
 {
     Light light = light_now();
-    bool other = wanted.vulkan != (g_renderer_backend == 2);
-    if (other)
-        render::need_card(false);       // the player has chosen
     tell_original(wanted);
-    if (other || !g_graphics_devices.count) {
+    if (!g_graphics_devices.count) {
         stop_graphics_device(0);
-        g_graphics_devices.set_size_called(0, -1, 1);
-        if (wanted.vulkan) {
-            find_glide_devices();       // (OpenGL's, if there's no Vulkan)
-        } else {
-            platform::draw_natively(false);
-            find_opengl_devices(g_hMainWindow);
-        }
+        find_glide_devices();
     }
     int device = device_in_settings();
     bool started = device >= 0 && start_graphics_device(device, g_hMainWindow);
@@ -265,15 +243,15 @@ static bool put_in_force(const DisplaySettings &wanted)
         platform::fill_screen(wanted.whole_screen);
     }
     platform::hold_window(true);
-    if (resized || wanted.vulkan != now.vulkan || !g_renderer_backend)
+    if (resized || !g_renderer_backend)
         started = start_renderer_again(wanted);
     platform::hold_window(false);
-    platform::fill_screen(wanted.whole_screen);     // (another renderer may have made another window)
+    platform::fill_screen(wanted.whole_screen);     // (the renderer's start may have changed it)
     if (started && resized)
         make_interface_again(size);
     g_in_force = wanted;
-    platform::log_line("the display: %dx%d%s, %s, at most %d frames a second%s", size.width, size.height,
-                       wanted.whole_screen ? " over the whole screen" : "", wanted.vulkan ? "Vulkan" : "OpenGL",
+    platform::log_line("the display: %dx%d%s, at most %d frames a second%s", size.width, size.height,
+                       wanted.whole_screen ? " over the whole screen" : "",
                        moon_frame_limit(wanted.frames), started ? "" : ": it can't be started");
     return started;
 }
@@ -405,11 +383,6 @@ void moon_display_frame()
         go_back();
         tell("These display settings can't be used on this computer.");
         return;
-    }
-    if (g_wanted.vulkan && !moon_display().vulkan) {
-        // Found out only by trying
-        g_in_force.vulkan = g_wanted.vulkan = false;
-        tell("Vulkan is not available on this computer.\nOpenGL is used instead.");
     }
     if (!(g_wanted == harmless))
         ask_whether_to_keep();

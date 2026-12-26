@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <windows.h>
 
-// The pictures as the original's OpenGL has them (src/port.h)
+// Pictures and windows to be compared with the original's (src/port.h)
 extern "C" int original_pixels()
 {
     static const int asked = getenv("MOON_ORIGINAL_PIXELS") != nullptr;
@@ -92,8 +92,7 @@ int can_show_films() { return 0; }              // whether they can,
 int show_film(const char *) { return 0; }       // one shown,
 int restore_window_after_film() { return 0; }   // and the window back
 
-// --- the other renderers -------------------------------------------------------------
-// Direct3D's finds no device. Glide's place is the port's own renderer's (port/render/)
+// --- the screen's mode ---------------------------------------------------------------
 
 // The screen's mode set: the monitor keeps its own, and the picture is drawn
 // as large as fits (1: it's done)
@@ -102,9 +101,6 @@ int set_display_mode(int width, int height, int, int)
     platform::size_window(width, height);
     return 1;
 }
-int start_direct3d() { return 0; }              // Direct3D started,
-void find_direct3d_devices() {}                 // its devices found,
-void release_direct3d() {}                      // its objects let go of
 
 }
 

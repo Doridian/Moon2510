@@ -2664,8 +2664,8 @@ Class_00758488::field_4	references	field	+4	counted up where a mesh is held, FUN
 Class_00758488::field_4c	spot_lights	field	+4c	src/mesh.h: the spot lights
 Class_00758488::field_8	name	field	+8	what the table of meshes finds it by
 Class_00758488::field_c	mesh_kind	field	+c	0 geometry, 1 tree
-Class_007584b4::field_20	pixel_formats	field	+20	src/renderer.h: the pixel format for 16, 24 and 32 bits
-Class_007584b4::field_2c	library_name	field	+2c	src/renderer.h: the library's name
+Class_007584b4::field_20	pixel_formats	field	+20	src/renderer.h, till December 2026: the pixel format for 16, 24 and 32 bits
+Class_007584b4::field_2c	library_name	field	+2c	src/renderer.h, till December 2026: the library's name
 Class_007584bc::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
 Class_007584bc::field_4	elements	field	+4	the elements, as MFC's CArray has them
 Class_007584bc::field_8	count	field	+8	how many elements

@@ -54,7 +54,6 @@ extern "C" int g_mouse_position, g_mouse_position_y;     // the pointer, in eigh
 extern "C" PlayersArray g_session_players;
 extern "C" ScreenState g_panels_shown;
 extern "C" int g_screen_width, g_screen_height;
-extern "C" int g_renderer_backend;
 extern "C" void open_options_window();
 extern "C" unsigned g_world_tick;
 extern "C" int is_paused();
@@ -193,7 +192,7 @@ static std::string answer(const std::string &asked)
         platform::WindowSize inside = platform::window_inside();
         return std::to_string(g_screen_width) + "x" + std::to_string(g_screen_height) + " "
             + std::to_string(inside.width) + "x" + std::to_string(inside.height)
-            + (platform::fills_screen() ? " whole " : " window ") + (g_renderer_backend == 2 ? "vulkan" : "opengl");
+            + (platform::fills_screen() ? " whole" : " window");
     }
     if (what == "options") {
         open_options_window();
