@@ -136,8 +136,8 @@ says which).
   Without a size the picture is nine tenths of the monitor each way, in its
   shape, or all of it over the whole screen; the monitor is the one the window
   comes up on. The window can be made any size: the picture keeps its own, and
-  is drawn as large as fits. Without a frame rate it's the monitor's, in steps of 20
-  and at least 60, also when the window goes to another monitor. The pictures behind the menus are made for 4:3:
+  is drawn as large as fits. Without a frame rate it's the monitor's, also when
+  the window goes to another one. The pictures behind the menus are made for 4:3:
   on a wider screen their lower part is cut off (`background.cpp`).
 - The keys page finds commands by a part of their name or by a key's name in
   its field, and by a key itself after "Press a key" (`keysearch.cpp`). A key
@@ -147,11 +147,9 @@ says which).
   is pressed in the window, and alt and tab does too. It moves as far as the
   desktop's does (the original goes by the picture's width). Closing the
   window ends the game.
-- There are 60 frames a second or more: the original's 20, which it counts in many
-  places (panels that slide, marks that blink, water, rain, how fast the mouse
-  turns a view), and at 60 two between each two of them that only show the cameras
-  and the pointer further on (`port/runtime/between.cpp`). `--frames 20` is
-  without those.
+- There are as many frames a second as the monitor shows. `--frames N` is another
+  number, 20 to 240, 0 the monitor's again; 20 are the original's own frames. How
+  it's done is below ("The frames between").
 - Sound goes to the default device, by SDL3 (`SDL_AUDIO_DRIVER` names another way
   to it). Without a device the game is silent.
 - What isn't there yet is said, and the game goes on: films are skipped, and a function that
@@ -162,7 +160,50 @@ says which).
   the terminal (SIGQUIT) writes where each thread is, and ends it.
 - For tests: `MOON_PACE=10` says the frames and ticks a second every ten
   seconds, `MOON_BETWEEN=2` draws as many frames between whatever the clock
-  says, `MOON_SOUND_COPY=FILE` keeps what the mixer gave the device.
+  says, `MOON_FRAME_LOG=FILE` writes where the windows, the pointer, the camera,
+  vehicles and shots were drawn in each frame, `MOON_SOUND_COPY=FILE` keeps what the mixer gave the device.
+
+## The frames between
+
+The original draws at most 20 frames a second, one for each tick at the game's usual
+speed, and counts them: panels slide by a step in each, marks blink, a key turns a
+view by so much, and the mouse is read once. Those 20 are still there, each at its
+time (`port/runtime/between.cpp`; `run_frames` in `src/winmain.cpp`). Between them the
+port draws the others, and all of them, the counted ones too, show things on their way:
+
+| What | Where it's drawn |
+|---|---|
+| the mouse, the keys, turning and scrolling a view | read in each frame; a key's or an edge's share of 1/20 s (`moon_frame_share`) |
+| units, what's on them, shots, effects, smoke, beams | between their places and angles at the last two ticks (`smooth_objects.cpp`) |
+| the parts of a mesh, tracks, rotors | between their last two animation frames (`smooth_meshes.cpp`) |
+| cameras that a script moves, or that follow a unit | with the ticks too |
+| windows and panels that slide | on their way to the next step, and those go by a clock of their own (`smooth_windows.cpp`) |
+| the credits | between their last two steps |
+| rain and snow | fall on in each frame, with chances of their own |
+
+- **The world isn't touched.** What drawing needs elsewhere is put there with the ticks
+  standing still, and is back before they go on (`moon_views_drawn`,
+  `moon_frame_over`). The game's random numbers go on by the counted frames only.
+- **It's up to a tick late**: 1/20 s at the usual speed, less at a faster one. What's
+  under the pointer is found by drawing, so it's what's seen there. A window that
+  slides takes clicks where its last step has put it.
+- **Windows slide a little faster than the original's**: `SLIDE_SPEED` in
+  `smooth_windows.cpp`, 1.15, is for all of them. The steps are the original's, from the
+  theme's looks (kind 3 in `Interface\dialogs*.dat`): 10 for ordinary windows, 5 or 10
+  for the game's panels, depending on the theme. The first is there in the frame of the click.
+- **What jumps isn't shown as a way**: an object that's new, has another mesh, changed
+  between the surface and the tunnels, wasn't seen for four ticks or went farther than
+  any does in a tick; a camera that's put somewhere; an animation that starts anew. An
+  object's memory is often the next one's, so `MapObject::construct` tells of each.
+- **The ticks don't wait**: a frame that a tick would have to wait for lets it go first,
+  and ticks that are behind go before any extra frame.
+  `MOON_PACE` says how many waited all the same, and how long.
+- With 20 frames a second and in the replay harness there's none of this: the pictures
+  are the original's. `MOON_BETWEEN=N` draws N between each two there, for the replays to
+  show that they change nothing.
+- **What stays at 20 a second or less**: pictures that are few by themselves (the water has
+  5 a second, animated buttons, the cursor), the shaking of the view, the globe before a
+  mission, and what flashes or blinks.
 
 ## The AppImage
 
