@@ -105,6 +105,12 @@ def own_flags(source: Path) -> list[str]:
     return [*asked.stdout.split(), *more]
 
 
+def level(source: Path) -> str:
+    """How far a file is optimised: the renderer's loops over corners and pixels
+    further than the rest, as CMake's build has it for all."""
+    return "-O2" if source.parent == PORT / "render" else "-O1"
+
+
 @functools.cache
 def vulkan() -> Path | None:
     """Where Vulkan's headers are, fetched if need be; None: the port is built
@@ -234,7 +240,7 @@ def compile_all(cxx: str, side: str = "headless", harness: bool = False, net: st
     def one(source: Path) -> Done:
         header = told.get(source)
         words = [cxx, *flags(cxx), *own_flags(source), *(["-include", str(header)] if header else []),
-                 *sanitizing(), *os.environ.get("MOON_CXXFLAGS", "").split(), "-O1", "-g", MAPPED]
+                 *sanitizing(), *os.environ.get("MOON_CXXFLAGS", "").split(), level(source), "-g", MAPPED]
         got = objcache.compile_gnu(building(), words, source, object_of(out, source))
         return Done(source, got.good, got.log)
 

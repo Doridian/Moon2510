@@ -122,7 +122,7 @@ void start(const RECT &place)
     view.height = std::max<int>(place.bottom - place.top, 0);
     view.words = (view.width + IN_WORD - 1) / IN_WORD;
     view.taken.resize((size_t)(view.words + 2) * (size_t)view.height);  // (what's there is clear)
-    shape_pixels.clear();
+    shape_pixels.assign(1, 0);          // (a word before the first shape, and one after each)
     shapes.clear();
 }
 
@@ -141,24 +141,51 @@ void set_pixels(Pixels *row, int from, int to)
     row[last] |= end;
 }
 
-float slope(Point from, Point to) { return to.y > from.y ? (to.x - from.x) / (to.y - from.y) : 0; }
+// Where an edge is in a row, and how far it goes to the next: in 2^32ths of a pixel
+struct Edge {
+    int64_t x, step;
+
+    // Between two corners, from the row that's the first of so many
+    Edge(Point from, Point to, int row, int rows)
+    {
+        const double ONE = 4294967296.0;
+        double slope = to.y > from.y ? ((double)to.x - from.x) / ((double)to.y - from.y) : 0;
+        x = (int64_t)((from.x + (row - (double)from.y) * slope) * ONE);
+        step = rows > 1 ? (int64_t)(slope * ONE) : 0;       // (in a single row it may be any size)
+    }
+};
+
+// The pixels between two edges, from one row to before another
+void fill_between(const Shape &shape, Edge left, Edge right, int from, int to)
+{
+    Pixels *row = row_of(shape, from - shape.top) - shape.word;
+    for (int y = from; y < to; y++, row += shape.words) {
+        int first = std::max((int)((left.x + 0xffffffff) >> 32), 0);
+        int last = std::min((int)(right.x >> 32), view.width - 1);
+        if (first <= last)
+            set_pixels(row, first, last);
+        left.x += left.step;
+        right.x += right.step;
+    }
+}
 
 // The pixels whose middles, at whole numbers, are in a triangle
 void fill(const Shape &shape, const Triangle &triangle)
 {
     Point a = triangle.corners[0], b = triangle.corners[1], c = triangle.corners[2];
-    int from = std::max(up(a.y), 0), to = std::min(down(c.y), view.height - 1);
-    if (from > to)
+    int from = std::max(up(a.y), 0), to = std::min(down(c.y) + 1, view.height);
+    if (from >= to)
         return;
-    float long_side = slope(a, c), upper = slope(a, b), lower = slope(b, c);
-    for (int y = from; y <= to; y++) {
-        float one = a.x + ((float)y - a.y) * long_side;
-        float other = (float)y < b.y ? a.x + ((float)y - a.y) * upper : b.x + ((float)y - b.y) * lower;
-        int first = std::max(up(std::min(one, other)), 0);
-        int last = std::min(down(std::max(one, other)), view.width - 1);
-        if (first <= last)
-            set_pixels(row_of(shape, y - shape.top) - shape.word, first, last);
-    }
+    bool is_long_left = (b.x - a.x) * (c.y - a.y) > (c.x - a.x) * (b.y - a.y);
+    // Above the middle corner, and from there on
+    int middle = std::clamp(up(b.y), from, to);
+    const Point ends[2][2] = {{a, b}, {b, c}};
+    const int rows[3] = {from, middle, to};
+    for (int i = 0; i < 2; i++)
+        if (int count = rows[i + 1] - rows[i]) {
+            Edge whole(a, c, rows[i], count), part(ends[i][0], ends[i][1], rows[i], count);
+            fill_between(shape, is_long_left ? whole : part, is_long_left ? part : whole, rows[i], rows[i + 1]);
+        }
 }
 
 // The triangles made the next vehicle's shape, without what's behind those before it
@@ -182,7 +209,7 @@ void end_shape(int margin)
         shape.top = first_row - margin;
         shape.rows = last_row + margin + 1 - shape.top;
         shape.at = shape_pixels.size();
-        shape_pixels.resize(shape.at + (size_t)shape.words * (size_t)shape.rows);
+        shape_pixels.resize(shape.at + (size_t)shape.words * (size_t)shape.rows + 1);
         for (const Triangle &triangle : triangles)
             fill(shape, triangle);
         for (int y = first_row; y <= last_row; y++) {
@@ -405,37 +432,26 @@ const DWORD SHADE = 0x58, LINE = 0xf0, RIM = 0x90;     // how much of each is se
 // Rows of pixels drawn in one colour. What goes on just as it is in the next row is one rectangle
 class Rows {
 public:
-    explicit Rows(DWORD colour) : colour(colour) { open().clear(); }
+    void start(DWORD with) { colour = with; }
 
-    // The next row's; first: the place of the first word on the view
+    // The next row's, whose last word has room; first: the place of the first word on the view
     void add(const Pixels *row, int words, int first, int y)
     {
-        std::vector<Run> &before = open(), &now = next();
         now.clear();
-        size_t old = 0;
-        for (int i = 0; i < words;) {
-            Pixels left = row[i];
-            while (left) {
-                int from = __builtin_ctzll(left), start = first + i * IN_WORD + from;
-                Pixels gaps = ~left & ~(Pixels)0 << from;
-                while (!gaps && ++i < words)
-                    gaps = ~row[i];
-                int to = i < words ? __builtin_ctzll(gaps) : 0;
-                int end = first + i * IN_WORD + to;
-                for (; old < before.size() && before[old].from < start; old++)
-                    draw(before[old], y);
-                int top = y;
-                if (old < before.size() && before[old].from == start) {
-                    if (before[old].to == end)
-                        top = before[old].top;
-                    else
-                        draw(before[old], y);
-                    old++;
-                }
-                now.push_back({start, end, top});
-                left = i < words ? row[i] & ~(Pixels)0 << to : 0;
+        old = 0;
+        Pixels carried = 0;
+        int from = 0;
+        bool is_in = false;
+        for (int i = 0; i < words; i++) {
+            Pixels changes = row[i] ^ (row[i] << 1 | carried);      // where pixels begin and end
+            carried = row[i] >> (IN_WORD - 1);
+            for (; changes; changes &= changes - 1) {
+                int at = first + i * IN_WORD + __builtin_ctzll(changes);
+                if (is_in)
+                    go_on(from, at, y);
+                from = at;
+                is_in = !is_in;
             }
-            i++;
         }
         for (; old < before.size(); old++)
             draw(before[old], y);
@@ -444,18 +460,28 @@ public:
 
     void end(int y)
     {
-        for (const Run &run : open())
+        for (const Run &run : before)
             draw(run, y);
-        open().clear();
+        before.clear();
     }
 
 private:
     struct Run { int from, to, top; };
-    DWORD colour;
-    std::vector<Run> runs[2];
+    DWORD colour = 0;
+    std::vector<Run> before, now;       // the last row's and this one's, from left to right
+    size_t old = 0;                     // of the last row's, the first that isn't done with
 
-    std::vector<Run> &open() { return runs[0]; }
-    std::vector<Run> &next() { return runs[1]; }
+    void go_on(int from, int to, int y)
+    {
+        int top = y;
+        for (; old < before.size() && before[old].from < to; old++) {
+            if (before[old].from == from && before[old].to == to)
+                top = before[old].top;
+            else
+                draw(before[old], y);
+        }
+        now.push_back({from, to, top});
+    }
 
     void draw(const Run &run, int bottom) const
     {
@@ -464,43 +490,46 @@ private:
     }
 };
 
-// A row's pixels whose neighbours so far to the left, or the right, are set
-Pixels from_left(const Pixels *row, int i, int by)
-{
-    return row[i] << by | (i > 0 ? row[i - 1] >> (IN_WORD - by) : 0);
-}
-Pixels from_right(const Pixels *row, int i, int words, int by)
-{
-    return row[i] >> by | (i + 1 < words ? row[i + 1] << (IN_WORD - by) : 0);
-}
+// Words of a row and of those about it, by which a pixel's neighbours are found
+struct Near {
+    const Pixels *own, *above, *below;  // (own: the words before the first and after the last are empty)
+    int by;                             // so many pixels away
+
+    Pixels left(int i) const { return own[i] << by | own[i - 1] >> (IN_WORD - by); }
+    Pixels right(int i) const { return own[i] >> by | own[i + 1] << (IN_WORD - by); }
+    Pixels all(int i) const { return above[i] & below[i] & left(i) & right(i); }
+    Pixels any(int i) const { return above[i] | below[i] | left(i) | right(i); }
+};
 
 // At a vehicle's edge the line, so many pixels wide; next to it, where no vehicle is, the rim
 void draw_shape(const Shape &shape, DWORD colour, int line, int rim)
 {
-    static std::vector<Pixels> empty, parts[3];
-    const int words = shape.words;
-    empty.assign((size_t)words, 0);
-    for (std::vector<Pixels> &part : parts)
-        part.resize((size_t)words);
-    Rows shades(colour | SHADE << 24), lines(colour | LINE << 24), rims(RIM << 24);
-    auto at = [&](int row) { return row >= 0 && row < shape.rows ? row_of(shape, row) : empty.data(); };
+    static std::vector<Pixels> room;
+    static Rows shades, lines, rims;
+    const int words = shape.words, first = shape.word * IN_WORD;
+    room.assign((size_t)words * 5, 0);
+    const Pixels *empty = room.data();
+    Pixels *inside = &room[(size_t)words], *shade = inside + words, *edge = shade + words, *dark = edge + words;
+    for (int i = 0; i < words; i++)
+        inside[i] = view.inside(shape.word + i);
+    shades.start(colour | SHADE << 24);
+    lines.start(colour | LINE << 24);
+    rims.start(RIM << 24);
+    auto at = [&](int row) { return row >= 0 && row < shape.rows ? row_of(shape, row) : empty; };
     int from = std::max(-shape.top, 0), to = std::min(shape.rows, view.height - shape.top);
     for (int row = from; row < to; row++) {
-        const Pixels *own = at(row), *above = at(row - line), *below = at(row + line);
-        const Pixels *rim_above = at(row - rim), *rim_below = at(row + rim);
+        const Pixels *own = at(row);
+        Near in_line = {own, at(row - line), at(row + line), line}, in_rim = {own, at(row - rim), at(row + rim), rim};
         Pixels *taken = view.row(shape.top + row) + shape.word;
         for (int i = 0; i < words; i++) {
-            Pixels inner = own[i] & above[i] & below[i] & from_left(own, i, line) & from_right(own, i, words, line);
-            Pixels near = rim_above[i] | rim_below[i] | from_left(own, i, rim) | from_right(own, i, words, rim);
-            parts[0][(size_t)i] = inner;
-            parts[1][(size_t)i] = own[i] & ~inner;
-            parts[2][(size_t)i] = near & ~taken[i] & view.inside(shape.word + i);
-            taken[i] |= parts[2][(size_t)i];
+            shade[i] = own[i] & in_line.all(i);
+            edge[i] = own[i] & ~shade[i];
+            dark[i] = in_rim.any(i) & ~taken[i] & inside[i];
+            taken[i] |= dark[i];
         }
-        int first = shape.word * IN_WORD, y = shape.top + row;
-        shades.add(parts[0].data(), words, first, y);
-        lines.add(parts[1].data(), words, first, y);
-        rims.add(parts[2].data(), words, first, y);
+        shades.add(shade, words, first, shape.top + row);
+        lines.add(edge, words, first, shape.top + row);
+        rims.add(dark, words, first, shape.top + row);
     }
     for (Rows *rows : {&shades, &lines, &rims})
         rows->end(shape.top + to);

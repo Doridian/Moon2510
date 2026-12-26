@@ -968,10 +968,12 @@ map. The setting is `ShowUnderground` under `Moon2510` in `moon2510.ini`, 0 or
   tunnels' floor is at one height everywhere, so by its own height a unit would
   seem to be under another tile.
 - **How**: after the ground and before all that stands on it, which so covers
-  them. The game's own code draws the mesh, with another function for its faces
-  that fills them into a picture of whose each pixel is; from that come
-  rectangles a pixel high. Nothing the game goes by is changed: the
-  replays are the same with it. A click finds what it did.
+  them. The game's own code draws the mesh, with other functions for its corners
+  and faces that fill it into a picture of a bit a pixel, one for each vehicle;
+  the line and the dark rim round it are found 64 pixels at a time. What's
+  drawn are rectangles, as many rows high as are the same.
+  Nothing the game goes by is changed: the replays are the same with it. A
+  click finds what it did.
 - Not in the editor, nor with `MOON_ORIGINAL_PIXELS=1`.
 
 The scene `tunnels` (`port_replay.py --pictures DIR --scene tunnels`) shows

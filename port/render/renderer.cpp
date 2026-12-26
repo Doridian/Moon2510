@@ -117,8 +117,8 @@ Look look_now(const Picture *picture)
             picture && picture->repeats};
 }
 
-// Three vertices more, as things are now
-Vertex *next_triangle()
+// So many triangles' vertices more, as things are now
+Vertex *next_triangles(uint32_t count)
 {
     const Picture *picture = state.textured ? taken_picture() : nullptr;
     uint32_t texture = picture ? picture->texture : 0;
@@ -131,10 +131,12 @@ Vertex *next_triangle()
         draws.push_back(next);
         last = &draws.back();
     }
-    last->count += 3;
-    vertices.resize(vertices.size() + 3);
-    return &vertices[vertices.size() - 3];
+    last->count += count * 3;
+    vertices.resize(vertices.size() + count * 3);
+    return &vertices[vertices.size() - count * 3];
 }
+
+Vertex *next_triangle() { return next_triangles(1); }
 
 void end_triangle(Vertex *corners)
 {
@@ -431,7 +433,9 @@ void __stdcall draw_facing_tinted(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_COR
 // several samples a pixel their edges would be half there, and show as lines
 float on_border(float place, float middle)
 {
-    return std::ceil(place + middle - 0.5f) - middle;
+    place = place + middle - 0.5f;
+    float whole = (float)(int)place;    // (std::ceil is a call, which showed with thousands of them)
+    return whole + (whole < place ? 1.0f : 0.0f) - middle;
 }
 
 // (what's in the texture moves with it: each pixel's middle has what it had)
@@ -462,17 +466,13 @@ void __stdcall draw_rectangle(float left, float right, float top, float bottom, 
                        (color >> 16 & 0xff) * (1 / 256.0f)};
     float alpha = (color >> 24) * (1 / 256.0f);
     // Its corners in the order of OpenGL's fan: the top right one is both triangles'
-    Vertex corners[4];
+    Vertex *corners = next_triangles(2);
     put(&corners[0], right, top, z, colour, alpha, u_right, v_top, NO_FOG);
     put(&corners[1], left, top, z, colour, alpha, u_left, v_top, NO_FOG);
     put(&corners[2], left, bottom, z, colour, alpha, u_left, v_bottom, NO_FOG);
-    put(&corners[3], right, bottom, z, colour, alpha, u_right, v_bottom, NO_FOG);
-    for (int i = 1; i < 3; i++) {
-        Vertex *triangle = next_triangle();
-        triangle[0] = corners[0];
-        triangle[1] = corners[i];
-        triangle[2] = corners[i + 1];
-    }
+    corners[3] = corners[0];
+    corners[4] = corners[2];
+    put(&corners[5], right, bottom, z, colour, alpha, u_right, v_bottom, NO_FOG);
 }
 
 // --- meshes --------------------------------------------------------------------------------------------
