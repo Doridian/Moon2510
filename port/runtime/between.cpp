@@ -270,7 +270,8 @@ static int64_t draw_between()
     if (moon_is_smooth())
         tick_view_controls(0);
     moon_frame_begins();
-    move_pushed_cameras();
+    if (moon_is_smooth())
+        move_pushed_cameras();
     moon_frame_placed();
     draw_uncounted();
     moon_frame_over();
