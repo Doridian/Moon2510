@@ -36,6 +36,9 @@
                     Mesa's, and Vulkan's pictures are shown nowhere
                     --options: the picture's, as the program takes them,
                     --options='--anti-aliasing 4'
+                    --own-sounds: this directory's WAV files as the player's
+                    in place of the game's (docs/PORT.md, "Sounds of the
+                    player's own"); the traces must be the same as without
                     --recording: a person's game (tools/recording.py) instead,
                     --ticks of it or all, against the trace that was recorded
 
@@ -111,6 +114,7 @@ class Native:
     frames: tuple[str, str] | None = None
     recorded: Path | None = None
     renderer = "opengl"
+    own_sounds: Path | None = None      # to be the player's Sounds
     options: list[str] = []             # the picture's, as the program takes them
     card = False
     size = "1024x768"
@@ -142,6 +146,8 @@ class Native:
         for name, data in scripts.items():
             (user / name).parent.mkdir(parents=True, exist_ok=True)
             (user / name).write_bytes(data)
+        if self.own_sounds:
+            shutil.copytree(self.own_sounds, user / "Sounds")
         if not self.card:
             self.start_screen()
         e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": str(user),
@@ -493,6 +499,7 @@ def main() -> int:
     ap.add_argument("--renderer", choices=("opengl", "vulkan"), default="opengl")
     ap.add_argument("--options", default="", metavar="TEXT",
                     help="the picture's options as the program takes them, --options='--anti-aliasing 4'")
+    ap.add_argument("--own-sounds", type=Path, metavar="DIR")
     ap.add_argument("--card", action="store_true")
     ap.add_argument("--size", default="1024x768")
     ap.add_argument("--pictures", type=Path, metavar="DIR")
@@ -506,6 +513,7 @@ def main() -> int:
     native.shot = args.shot
     native.renderer, native.card, native.size = args.renderer, args.card, args.size
     native.options = args.options.split()
+    native.own_sounds = args.own_sounds
     native.path = (args.program or PROGRAM).resolve()
     native.frames = tuple(args.frames) if args.frames else None
     OUT.mkdir(parents=True, exist_ok=True)

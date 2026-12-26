@@ -10,16 +10,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sound_review  # noqa: E402
 
+FILES = {name: {"now": f"files/now/{name}.wav", "new": f"files/new/{name}.wav"} for name in ("one", "two", "three")}
 LIST = {"versions": [{"id": "now", "label": "As it is", "own": False}, {"id": "new", "label": "New"}],
-        "sounds": [{"id": f"Sht/{name}", "kind": "Shots", "faction": "", "about": "", "loop": False,
-                    "files": {"now": f"files/now/{name}.wav", "new": f"files/new/{name}.wav"}} for name in ("one", "two", "three")]}
+        "sounds": [{"id": f"Sht/{name}", "kind": "Shots", "faction": "", "about": "", "loop": False, "files": files}
+                   for name, files in FILES.items()]}
 
 
 def main() -> int:
     with tempfile.TemporaryDirectory() as made:
         at = Path(made) / "review"
-        for sound in LIST["sounds"]:
-            for name in sound["files"].values():
+        for files in FILES.values():
+            for name in files.values():
                 (at / name).parent.mkdir(parents=True, exist_ok=True)
                 (at / name).write_bytes(name.encode())
         (at / "list.json").write_text(json.dumps(LIST))
