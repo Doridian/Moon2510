@@ -712,10 +712,8 @@ known:
                     own |= 0x4000000;
                 else if (down == 0x800)
                     own |= 0x10000000;
-                else if (down == 0xc00)
-                    own |= 0x8000000;
-                else if (!original_pixels())
-                    own |= 0x8000000;    // as its box is. The original's is at the top
+                else if (down == 0xc00 || !original_pixels())
+                    own |= 0x8000000;    // as its box is. The original's is at the top if nothing's said
                 LabelledControl *label = (LabelledControl *)allocate_cleared(sizeof(LabelledControl));
                 if (label) {
                     label->construct_text();

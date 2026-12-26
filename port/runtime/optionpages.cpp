@@ -291,7 +291,7 @@ int moon_options_message(Dialog *window, unsigned message, int id, int param)
 }
 
 // The menu slides in again, as after any of its pages
-void moon_show_menu_again() { show_menu_page(g_panels_shown.bits >> 8 & 0xff); }
+void moon_show_menu_again() { show_menu_page((BYTE)(g_panels_shown.bits >> 8)); }
 
 static int menu_options_message(Dialog *window, unsigned message, int id, int param)
 {
