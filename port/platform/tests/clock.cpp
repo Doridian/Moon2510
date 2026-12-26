@@ -1,5 +1,6 @@
 #include "test.h"
 #include "../clock.h"
+#include <chrono>
 
 using namespace platform;
 
@@ -34,4 +35,14 @@ void test_clock()
         int64_t stamp = day * 86400 * CLOCK_RATE;
         CHECK(stamp_of(date_of(stamp, false)) == stamp);
     }
+
+    // Faster than the machine's, and what's slept with it
+    clock_mode(ClockMode::Real);
+    clock_speed(20);
+    auto start = std::chrono::steady_clock::now();
+    before = clock_now();
+    clock_sleep(4000);
+    CHECK(clock_now() - before >= 4 * CLOCK_RATE);
+    CHECK(std::chrono::steady_clock::now() - start < std::chrono::milliseconds(3000));
+    clock_speed(1);
 }

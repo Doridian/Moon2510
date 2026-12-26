@@ -18,6 +18,7 @@ Always: `make selftest typecheck lint`. Then by what changed:
 | `port/runtime/eco_*`, scripts | `make eco-c-test`, and the replays |
 | the build, `flake.nix`, CI | a build from nothing (`MOON_CACHE=off`), `make port-facts-check`; the AppImage if it's concerned |
 
+- **The replays, fast and in full.** While you work: `make port-replay FAST=1` (all the games in a minute or two; `GAME=skirmish,lc` for some). Before a merge: the same without `FAST=1`, which is the run that counts (docs/REPLAY.md, "Fast, and what counts"). Say which one ran.
 - **Independent checks run side by side**, heavy ones under `nice -n 10`. A long one is split (games, seeds) rather than left out.
 - **What needs nothing of the game** can run on another machine: the port's build, selftest, `hub-check`, `platform-check`, `turns-check`, `setup-check`, linters, fuzzing. See CLAUDE.md, "Heavy work".
 - **What needs the game's files or its traces** (the replays, `same-check`, `net-check`, `orders-check`) runs where they are, unless their owner has allowed them for another machine by name: then see "The native replays on another machine".

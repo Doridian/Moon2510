@@ -663,6 +663,35 @@ The natives' numbers are the order VC6 makes them in, the last argument first.
 C++17 makes the first first, so in the port `src/scriptregister.cpp` turns each
 type's numbers round once its list is made.
 
+### Mended faults
+
+Most faults of the original's are mended where that changes no game.
+Some can only be mended by letting a game go another way. Each of those has a name in
+`port/runtime/fixes.h` and is on for players. In the replay harness all are off, so the
+replays and `make net-check` go on comparing with the original.
+
+| Name | What's mended |
+|---|---|
+| `held-research` | what a mission holds back stays so when a script hands one player's research to another. The game's missions only hand it to computer players |
+| `second-weapon` | the range that the panel shows, and how far a building's attack cursor reaches, count a weapon that sits on another and reaches further |
+| `formation` | a platoon told by its script to keep its places keeps those that its units have. No script of the game's asks for it: it's for mods |
+
+`MOON_MENDS` chooses others, in the harness and for players: `all`, `none`,
+`formation,held-research`, `all,-formation`. All players of a network game need the
+same; who has others is told so and doesn't get in (docs/NETPLAY.md, "The same game").
+A saved game doesn't say which were on: it goes on with those of the program that
+loads it.
+
+One of the original's slips stays, as its mend gained nothing: a vehicle on its way that's sent to
+a place shortly before its old goal goes on by the old way until three map regions are left, and
+only then looks for the new one (`has_to_look`, `src/vehicleway.cpp`). In a trial five tanks all
+stopped where they should, and with the mend arrived no earlier.
+
+A new one: its name in `fixes.h` and `fixes.cpp`, then `is_mended(MEND_...)` in `src/`
+with the original's way beside it, and in
+`config/replay/mends.script` a scene that shows the fault without it and none with it:
+`make mends-check` plays it both ways (`tools/mends_check.py`).
+
 ### Behind the two seams
 
 - docs/RENDERER.md: the renderer's table of functions. The original's OpenGL
@@ -905,9 +934,21 @@ another speed, is refused.
 The program is `tools/port.py link --harness`: the port with `port/harness/`
 in it, whose `play/` has the trace and the orders.
 The linker sends the world tick's call to the probe. `tools/port_replay.py`
-drives the menus as `tools/replay.py` does, on a hidden display, with
-`MOON_GO_ON=1`: it names what the program went on without, which in the
-skirmish is one of the effects among the trees (`draw_smoke`), only drawn.
+plays them on a hidden display, with `MOON_GO_ON=1`: it names what the program
+went on without, which in the skirmish is one of the effects among the trees
+(`draw_smoke`), only drawn.
+
+With `--fast` (docs/REPLAY.md, "Fast, and what counts") the program goes through
+the menus by itself (`MOON_START`, `port/harness/start.cpp`): each page is told
+what a click on its button tells it, so that a game is set up by the same code.
+That takes a second, where the mouse takes about one minute. `goals` and `mouse` are
+started with the mouse all the same. Where only the traces are asked for, the
+program's clock and what it sleeps run 16 times as fast (`MOON_CLOCK`), and a
+game without input draws a picture a second (`MOON_DRAWN`) and none between two
+(`MOON_BETWEEN=0`). With pictures, a graphics card, Vulkan, options or a build of
+its own (`--program`) it draws as always.
+
+A game is played as far as the original's trace goes, and its windows'.
 
 | Game | Ticks | Against the original's trace |
 | --- | --- | --- |
