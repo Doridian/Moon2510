@@ -14,6 +14,7 @@
     CALL(vkDestroyInstance) CALL(vkEnumeratePhysicalDevices) CALL(vkGetPhysicalDeviceProperties2) \
     CALL(vkGetPhysicalDeviceFeatures2) CALL(vkGetPhysicalDeviceMemoryProperties) \
     CALL(vkGetPhysicalDeviceQueueFamilyProperties) CALL(vkGetPhysicalDeviceFormatProperties) \
+    CALL(vkGetPhysicalDeviceToolProperties) \
     CALL(vkEnumerateDeviceExtensionProperties) CALL(vkCreateDevice) CALL(vkGetDeviceProcAddr) \
     CALL(vkDestroySurfaceKHR) CALL(vkGetPhysicalDeviceSurfaceSupportKHR) \
     CALL(vkGetPhysicalDeviceSurfaceCapabilitiesKHR) CALL(vkGetPhysicalDeviceSurfaceFormatsKHR)

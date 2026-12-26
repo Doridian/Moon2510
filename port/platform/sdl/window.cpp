@@ -1,4 +1,4 @@
-// The window and its events by SDL3, on X11 and Wayland.
+// The window and its events by SDL3, on X11, Wayland and Windows.
 //
 // Two keys are the window's own and the game isn't told: control, alt and G
 // lets the mouse go, until a button is pressed in the window; alt and return
@@ -564,6 +564,9 @@ NativeWindow native_window()
     if (Sint64 number = SDL_GetNumberProperty(of, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0))
         return {NativeWindow::X11, SDL_GetPointerProperty(of, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr),
                 (uintptr_t)number};
+    if (void *handle = SDL_GetPointerProperty(of, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr))
+        return {NativeWindow::Windows, SDL_GetPointerProperty(of, SDL_PROP_WINDOW_WIN32_INSTANCE_POINTER, nullptr),
+                (uintptr_t)handle};
     return {NativeWindow::Nothing, nullptr, 0};
 }
 

@@ -399,17 +399,42 @@ release-check FILE=x.AppImage` does it to one that GitHub built.
 
 ## For Windows
 
-It links, starts in Wine and plays the recorded games there with nothing drawn. It
-has no window, picture, sound or network game yet, and hasn't been tried on Windows itself.
+It can be played in Wine, as on Linux but for network games, and plays all the recorded games
+there. It hasn't been tried on Windows itself, and there's no package of it yet.
 
 ```
+nix develop .#windows -c python3 -I tools/port.py link --target windows
 nix develop .#windows -c python3 -I tools/port.py link --harness --target windows
-MOON_WINE=DIR python3 -I tools/port_replay.py --windows --original DIR --jobs 5
+export MOON_WINE=DIR
+python3 -I tools/hidden_play.py start --windows -- --install orig-lostsouls
+python3 -I tools/port_replay.py --windows --original DIR --jobs 5
 ```
 
-The first makes `build/lostsouls/port/x86_64-w64-mingw32-g++/moon2510-harness.exe`, on Linux.
-The second needs `wine` for programs of 64 bits; its directory (`MOON_WINE`) is
-made if it isn't there, and is never `~/.wine`.
+The first makes `build/lostsouls/port/x86_64-w64-mingw32-g++/moon2510.exe`, on Linux, the
+second the one with the harness. The others need `wine` for programs of 64 bits. Its directory
+(`MOON_WINE`) is made if it isn't there, and is never `~/.wine`. Each program with a window
+gets a copy of it, since programs that share one share its desktop, on one display.
+Wine has no sound device there (`tools/windows.py`): it keeps SDL's variables from its programs, so
+`SDL_AUDIO_DRIVER` turns nothing off.
+
+- **The player's files** are in `%LOCALAPPDATA%\moon2510-player`: settings, players, saved games,
+  mods, pictures and the log. It's the place for what belongs to one computer; `%APPDATA%`, which
+  goes along with a user of a company's network, would take the saved games over it at each login.
+  `MOON_USER` names another, as on Linux.
+- **The game** is looked for as on Linux ("Finding the game"). Steam's directory comes from the
+  registry (`port/platform/windows/files.cpp`).
+- **What comes with the program** (`share/moon2510`, with the pictures) may lie in the program's own
+  directory, too.
+- **The window** is SDL3's, linked into the program, without what the port doesn't use of it. **Vulkan** is
+  looked for as the program starts (`vulkan-1.dll`, which comes with the card's driver); without it
+  a message says so.
+- **The program's file** has the AppImage's icon, a version, and a manifest: it knows about
+  the display's scaling, so that Windows doesn't enlarge its picture, and about long paths. It opens
+  no console. From one, `moon2510.exe --help` writes there, otherwise into a message. The harness is a
+  program of the console.
+- **The picture** is Linux' to the pixel on the same card, but for the minimap, where a few edges are a
+  point further: `ceilf` is a call here, which rounds what it's given to a float, and an
+  instruction on Linux, which doesn't. The game's own code has no such call but for the layout of buttons.
 
 - **The compiler** is MinGW-w64's GCC, with the C runtime that Windows 10 and later
   have (UCRT). It, zlib and FreeType come from a shell of their own in
@@ -430,8 +455,8 @@ made if it isn't there, and is never `~/.wine`.
   program lies elsewhere each time. `x86_64-w64-mingw32-addr2line -Cfpe PROGRAM
   0x1404f9b3c` tells the line: 0x140000000 more.
 
-**Missing**, each said by the program where it's asked for: the window and sound (SDL3),
-Vulkan's surface, the hub, the harness's trials of the script natives and of the menus' pages.
+**Missing**, each said by the program where it's asked for: the hub, so no network games,
+the harness's trials of the script natives and of the menus' pages.
 A program that stands still can't be asked for a report, and what's called at the
 end isn't told the exit code.
 
@@ -1334,7 +1359,9 @@ For tests: `MOON_VULKAN_CHECK=1` has the validation layers look on, with their
 check of what's done at the same time; each thing they say is a line of the
 log, `vulkan check: ...`. `MOON_LOSE_DEVICE=N` loses the card with the Nth frame,
 `MOON_VULKAN_MEMORY=N` leaves N MB for textures, and
-`MOON_VULKAN_LIBRARY=FILE` looks for another library.
+`MOON_VULKAN_LIBRARY=FILE` looks for another library. In Wine it's `MOON_VULKAN_CHECK=2`, with
+`VK_INSTANCE_LAYERS` naming the layers of the system under it, as Wine's Vulkan lists none
+(`tools/windows.py`, `CHECKED`).
 
 `make render-check` tries the drawing without the game (`port/render/tests/`): triangles,
 textures and a model made up there go through `device.h`, and pixels of the picture read back, and of

@@ -1,4 +1,4 @@
-// The platform's window as Vulkan draws on it: X's or Wayland's
+// The platform's window as Vulkan draws on it: X's, Wayland's or Windows'
 #ifndef MOON_RENDER_SURFACE_H
 #define MOON_RENDER_SURFACE_H
 

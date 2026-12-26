@@ -73,6 +73,8 @@ MemoryRange program_in_memory()
 
 bool is_terminal(FILE *stream) { return isatty(fileno(stream)); }
 
+bool says_to_somebody() { return true; }
+
 void no_standard_input()
 {
     if (!freopen("/dev/null", "r", stdin))

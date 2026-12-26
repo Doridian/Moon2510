@@ -20,6 +20,7 @@ $P stop --name mine
 - **Look at each picture** before the next click: places aren't guessed, and they change with the size. Wait after what loads.
 - Several at once under different names, e.g. one built from main and one with the change (`--program`), with the same clicks.
 - The player's directory is new each time. For somebody's settings or saved games give a copy's source with `--player DIR`.
+- `--windows` starts the build for Windows in Wine (docs/PORT.md, "For Windows"; `MOON_WINE` names Wine's directory). It takes longer to start, and the Print key makes no screenshot there.
 - Always `stop`. Never start the game on the display of the person at the machine unless they asked for it.
 - Pictures show the game: they stay out of the repository, issues and pull requests.
 - It's drawn by the graphics card, in a gamescope of its own that no screen shows (`DISABLE_GAMESCOPE_WSI` is set).

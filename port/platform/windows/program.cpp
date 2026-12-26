@@ -55,8 +55,27 @@ void put_back_crash_handlers() {}
 
 // --- the program ------------------------------------------------------------------
 
+// The player's program has no console of its own (tools/windows.py), so nothing it writes
+// would be seen. Started from one, it writes there; into a file or a pipe it does by itself
+static bool somewhere_to_write;
+
+static void find_console()
+{
+    somewhere_to_write = _fileno(stderr) >= 0 && _get_osfhandle(_fileno(stderr)) >= 0;
+    if (somewhere_to_write)
+        return;
+    somewhere_to_write = AttachConsole(ATTACH_PARENT_PROCESS);
+    const char *output = somewhere_to_write ? "CONOUT$" : "NUL";
+    if (_fileno(stdout) < 0)
+        freopen(output, "w", stdout);
+    if (freopen(output, "w", stderr) && _fileno(stderr) != 2)
+        _dup2(_fileno(stderr), 2);      // (which a crash's report writes to by its number)
+    setvbuf(stderr, nullptr, _IONBF, 0);
+}
+
 void take_arguments(int *count, char ***arguments)
 {
+    find_console();
     int found = 0;
     wchar_t **given = CommandLineToArgvW(GetCommandLineW(), &found);
     if (!given)
@@ -107,6 +126,8 @@ bool is_terminal(FILE *stream)
     DWORD mode;
     return _isatty(_fileno(stream)) && GetConsoleMode((HANDLE)_get_osfhandle(_fileno(stream)), &mode);
 }
+
+bool says_to_somebody() { return somewhere_to_write; }
 
 void no_standard_input()
 {

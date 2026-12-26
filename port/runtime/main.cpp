@@ -159,7 +159,17 @@ static const char usage[] =
     "Keys: Ctrl+Alt+G lets the mouse go (a click takes it back),\n"
     "      Alt+Enter goes to the whole screen and back.\n"
     "Settings, players, saved games and moon2510.log are in\n"
-    "$MOON_USER, or $XDG_DATA_HOME/moon2510-player (~/.local/share/moon2510-player).\n";
+    "$MOON_USER, or ";
+
+// Where nobody could read it, it's a message
+static void say_usage()
+{
+    const std::string text = std::string(usage) + platform::os::PLAYER_DIRECTORY + ".\n";
+    if (platform::os::says_to_somebody())
+        fputs(text.c_str(), stderr);
+    else
+        platform::ask("Moon2510", text.c_str());
+}
 
 struct Asked {
     const char *directory;
@@ -256,17 +266,19 @@ static std::string with_port(const std::string &address)
     return has_port ? address : address + ":2510";
 }
 
-// What comes with the program, beside its directory: fonts, though a player's own
-// Arial is still taken before them (port/platform/font.cpp), and pictures
+// What comes with the program: fonts, though a player's own Arial is still taken
+// before them (port/platform/font.cpp), and pictures. Beside its directory, or in it
+// where all of the port is in one folder, as on Windows
 static std::string shipped()
 {
     std::string program = platform::os::program_path();
-    return program.substr(0, program.rfind('/') + 1) + "../share/moon2510";
+    std::string directory = program.substr(0, program.rfind('/') + 1), inside = directory + "share/moon2510";
+    return platform::os::exists(inside) ? inside : directory + "../share/moon2510";
 }
 
 static int cannot_use(const std::string &user)
 {
-    std::string text = "Moon2510 cannot use the folder for its settings and saved games:\n" + user
+    std::string text = "Moon2510 cannot use the folder for its settings and saved games:\n" + platform::os::shown_path(user)
         + "\n\nMake sure that you are allowed to write to it, then start Moon2510 again.";
     platform::ask("Moon2510", text.c_str());
     return 2;
@@ -281,7 +293,7 @@ int main(int count, char **arguments)
     }
     Asked asked = {platform::os::environment("MOON_INSTALL"), "", -1, -1, 0, 0, 0, {}};
     if (!read_arguments(&count, &arguments, &asked)) {
-        fputs(usage, stderr);
+        say_usage();
         return 2;
     }
     moon_watch_faults();

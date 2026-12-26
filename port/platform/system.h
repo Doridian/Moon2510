@@ -56,6 +56,8 @@ bool is_link(const std::string &path);
 bool is_absolute(const std::string &path);
 // A path that somebody else wrote, the player or another program, as they are here
 std::string as_path(const std::string &given);
+// And one of ours as the player knows them, for a message
+std::string shown_path(const std::string &path);
 // Whether a directory has this very name, its case too; what a link leads to may be gone
 bool has_name(const std::string &directory, const std::string &name);
 // All the names in a directory but "." and "..", in no order. False: it can't be read
@@ -81,6 +83,7 @@ std::string program_path();             // the program's file, without links; em
 std::string current_directory();        // empty: unknown
 std::string home_directory();           // the player's; empty: unknown
 std::string data_directory();           // where the player's programs keep their files; empty: unknown
+extern const char PLAYER_DIRECTORY[];   // the port's own in it, as it's said to the player
 
 struct FontDirectory {
     std::string path;
@@ -114,7 +117,8 @@ void put_back_crash_handlers();
 
 // --- the program ------------------------------------------------------------------
 
-// main's arguments in UTF-8, which they needn't be as it gets them
+// main's arguments in UTF-8, which they needn't be as it gets them. To be called first:
+// from then on stdout and stderr are where the program was started, if that's a terminal
 void take_arguments(int *count, char ***arguments);
 // A variable of the environment in UTF-8, or null: for paths and names. getenv does for the rest
 const char *environment(const char *name);
@@ -127,6 +131,7 @@ struct MemoryRange {
 MemoryRange program_in_memory();
 
 bool is_terminal(FILE *stream);
+bool says_to_somebody();                // whether what's written to stderr can be seen, or is kept
 void no_standard_input();               // from here on it's empty
 void sleep_milliseconds(int time);
 [[noreturn]] void end_at_once(int status);              // nothing that waits for the end is done

@@ -44,9 +44,8 @@ counts has:
 
 Neither looks at the pictures: that's `tools/port_replay.py --pictures`.
 
-`tools/port_replay.py --windows` plays them by the build for Windows, in Wine, always fast and
-against the same traces (docs/PORT.md, "For Windows"). `goals` and `mouse` need a
-window, which that build hasn't got yet.
+`tools/port_replay.py --windows` plays them by the build for Windows, in Wine,
+against the same traces (docs/PORT.md, "For Windows").
 
 Two faults put into the game to try them were found by both, in the same games at
 the same ticks: a hit that takes one point too many, in 7 of 18 games; and what's
