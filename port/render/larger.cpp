@@ -15,7 +15,8 @@
 
 namespace render {
 
-static const char DIRECTORY[] = "U:\\Pictures";
+static const char DIRECTORY[] = "U:\\Pictures";       // the player's own, and those that come with the port
+static const char OF_THE_PORT[] = "P:\\pictures";
 const int DEEPEST = 8;                  // directories in directories: one that a link leads back into ends there
 const int64_t LARGEST_FILE = 64 << 20;
 
@@ -30,7 +31,6 @@ struct Found {
 static std::mutex lock;
 static bool looked;                     // whether there's anything at all is found once
 static std::map<std::string, std::string> files;        // by "interface\dial32ucss_009"
-static int file_count;
 static int wanted = -1;                 // whether they're to be used; -1: by the settings' file
 static std::map<std::string, int> numbers;      // the same names' places in `found`, plus 1
 static std::vector<Found> found;
@@ -59,15 +59,19 @@ static void look_in(const std::string &directory, const std::string &within, int
 
 // The ones that lie there by the textures' paths, then each collection's, by
 // name. A name that's taken stays
-static void look()
+static void look(const char *directory)
 {
-    look_in(DIRECTORY, "", 0);
-    file_count = (int)files.size();     // (each is found once more below, by its shorter name)
+    size_t before = files.size();
+    look_in(directory, "", 0);
+    size_t count = files.size() - before;       // (each is found once more below, by its shorter name)
     std::vector<platform::FileInfo> entries;
-    platform::list_directory(DIRECTORY, &entries);
+    platform::list_directory(directory, &entries);
     for (const platform::FileInfo &entry : entries)
         if (entry.directory)
-            look_in(std::string(DIRECTORY) + "\\" + entry.name, "", 1);
+            look_in(std::string(directory) + "\\" + entry.name, "", 1);
+    if (count)
+        platform::log_line("%d pictures to take the place of the game's, in %s", (int)count,
+                           platform::native_path(directory).c_str());
 }
 
 static uint64_t sum_of(const TextureImage *image)
@@ -208,11 +212,10 @@ extern "C" void moon_find_larger(TextureImageArray *images, const char *name)
     std::lock_guard<std::mutex> held(lock);
     if (!looked) {
         looked = true;
-        if (wanted < 0 ? read_options().own_pictures : wanted != 0)
-            look();
-        if (!files.empty())
-            platform::log_line("%d pictures to take the place of the game's, in %s", file_count,
-                               platform::native_path(DIRECTORY).c_str());
+        if (wanted < 0 ? read_options().own_pictures : wanted != 0) {
+            look(DIRECTORY);
+            look(OF_THE_PORT);
+        }
     }
     if (files.empty())
         return;

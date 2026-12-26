@@ -9,7 +9,8 @@ tracked file) and fails if one is any of:
   music, video, disassembly, Ghidra/IDA databases, ...), by extension;
 - under a directory that holds the player's files or generated output;
 - bigger than MAX_SIZE, unless listed in ALLOW_BIG (nothing of ours should
-  be: the port reads the player's own files at run time).
+  be: the port reads the player's own files at run time) or one of the redrawn
+  pictures, the PNG files in PICTURES (art/README.md).
 
 Run by the pre-commit hook (tools/hooks/pre-commit, `make setup` installs
 it) and by CI (`--tracked`).
@@ -24,6 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MAX_SIZE = 512 * 1024
 ALLOW_BIG = {"LICENSE"}
+PICTURES = "art/pictures/"
 
 BANNED_EXT = {
     # the game's own kinds
@@ -78,6 +80,9 @@ def main() -> int:
         data = blob(path, tracked)
         if hashlib.sha1(data).hexdigest() in sums:
             bad.append((path, "a file of the game (its sha1 is in lostsouls.sha1)"))
+        elif path.startswith(PICTURES):
+            if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+                bad.append((path, "not a PNG file"))
         elif len(data) > MAX_SIZE and path not in ALLOW_BIG:
             bad.append((path, f"{len(data)} bytes, over {MAX_SIZE}"))
     for path, why in bad:

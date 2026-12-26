@@ -18,6 +18,7 @@
 #include "../../src/windowmessages.h"
 #include "../../src/state.h"
 
+void choose_skirmish(Dialog *page);     // netgame.cpp
 extern "C" Dialog *g_main_menu_dialog;  // the page's own, over the menu's window, if it has one
 extern "C" Dialog *g_main_menu_window;
 extern "C" int g_view_layout;
@@ -80,6 +81,8 @@ static void on_page(const Way &to, Dialog *page, int number)
     case PAGE_SKIRMISH:
         box(page, CONDITIONS_ID)->select_line(0);
         page->message(TOLD_COMBO_CHOSEN, CONDITIONS_ID, 0);
+        if (getenv("MOON_COMPUTERS"))
+            choose_skirmish(page);
         page->message(TOLD_USED, START_ID, 0);
         break;
     }

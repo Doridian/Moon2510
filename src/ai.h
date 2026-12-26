@@ -856,6 +856,13 @@ struct TileBits {
 extern "C" TileQueue g_tiles_to_search;
 extern "C" TileBits g_tiles_searched;
 
+// Who has to come to a place that PartAi::find_place finds
+enum PlaceFor {
+    PLACE_FOR_ANYBODY = 0,              // nobody has to
+    PLACE_FOR_PART = 1,                 // nobody, as the building it's of raises it; but on the ground
+    PLACE_FOR_BUILDER = 2               // the builder that raises it
+};
+
 // What the computer builds, orders and does with its units in one level, for a
 // player's part there (0x2cc bytes)
 class PartAi : public CountedRoot {
@@ -896,11 +903,11 @@ public:
     int order_unit(int unused, int building_number, int role);
     void defend(int attackers_too);     // its enemies found, and its units told of them
     // The place nearest a point that a function says is right for an
-    // object, with a way there from a builder's if it's asked for: 0 without
+    // object and that what comes there can be at (PlaceFor): 0 without
     // one. First only from tiles that can be come to, then any
     int find_place(Building *object, int x, int y, int *out_x, int *out_y,
                    int (*right)(Building *object, const int *x, const int *y),
-                   int reached);
+                   int place_for);
     int want_building(int kind, int number, int near_x, int near_y, int priority);  // a building to
                                         // be built, if the player may; whether it may
     BuildingPlan *add_plan(int priority);       // one added to building_plans: at the end for

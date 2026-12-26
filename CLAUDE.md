@@ -35,7 +35,8 @@ what they read first, and pull requests are how their work comes in.
 
 ## Nothing of the game
 
-The repository is public. Only our own work goes in it.
+The repository is public. Only our own work goes in it, and the redrawn
+pictures.
 
 - The player's files live in `orig-lostsouls/` (`make import`, from Steam app
   259300 or any directory), checked against `lostsouls.sha1`. Never copy them,
@@ -46,9 +47,11 @@ The repository is public. Only our own work goes in it.
   text from the game or its readme, or Microsoft/Intel/3dfx binaries
   (compilers, the CRT's objects, `ijl10.dll`, Glide) in the repository.
   Our written C++, our names and types, and our docs are what go in.
+- The one exception, decided on 26 December 2026: the interface's pictures redrawn in a higher resolution, `art/pictures/`
+  (art/README.md). The game's own pictures stay out, there too.
 - `tools/guard.py` (the pre-commit hook from `make setup`, and CI) refuses
   the game's files by sha1, its kinds of file, the derived directories and
-  anything over 512 KB. It's a backstop, not permission: think before
+  anything over 512 KB but the pictures there. It's a backstop, not permission: think before
   `git add`, and never use `--no-verify` or `git add -f` on ignored paths.
 
 ## Build

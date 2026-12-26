@@ -6,12 +6,14 @@ docs/PORT.md, "Mended faults"): each has to show in the scene `mends`
   mends_check.py [--states DIR]     --states: what the games' units and players were is kept there
 
 The scene is played by the native harness (tools/port.py link --harness), once
-with none and once with all, side by side on hidden displays.
+with none and once with all, side by side on hidden displays. The computer player's
+faults come up in whole games of its own (tools/computers.py), each played both ways too.
 """
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -67,6 +69,32 @@ def played(mends: str, states: Path) -> Game:
     return game
 
 
+def computers(mends: str, log: Path, *args: str) -> str:
+    """What the harness tells of a game of computer players, always the same one."""
+    ran = subprocess.run([sys.executable, str(ROOT / "tools" / "computers.py"), "--mends", mends, "--seed", "1", "--kind", "5",
+                          "--place", log.stem, "--log", str(log.resolve()), *args], capture_output=True, text=True, check=False)
+    if ran.returncode or not log.exists():
+        raise SystemExit(f"mends_check: no game of computer players with {mends}:\n{ran.stdout}{ran.stderr}")
+    return log.read_text(errors="replace")
+
+
+# The four players of a map of islands: by turns the UCS and the ED, with one vehicle each and 50 000
+ISLANDS = ["--map", "aegean", "--ticks", "12000",
+           "--boxes", "0x45e:3,0x460:3,0x461:1,0x52e:3,0x52f:3,0x530:3,0x53e:1,0x53f:2,0x540:1,0x541:2"]
+# Two who are told of a building to attack, and to attack factories
+TARGET = ["--map", "Duel", "--ticks", "8000", "--boxes", "0x45e:3,0x461:0,0x52e:3,0x53e:1,0x53f:2", "--target", "6"]
+
+
+def sent_without_way(log: str) -> bool:
+    return "has no way" in log
+
+
+def goes_to_target(log: str) -> list[bool]:
+    """Of each attack, whether it goes to the building told of."""
+    return [m[1] == m[2] for m in re.finditer(r"attack goes to (\S+); first on the list is (\S+)", log)
+            if not m[1].startswith("32768")]             # nowhere yet
+
+
 def item(name: str) -> int:
     """A research item's index, as the game's parameters have it."""
     for _, _, body in wd.loaded(lambda p: p.lower().endswith(b".par")):
@@ -103,8 +131,15 @@ def main() -> int:
         to = args.states or Path(made)
         to.mkdir(parents=True, exist_ok=True)
         with ThreadPoolExecutor() as pool:
-            without, with_ = pool.map(played, ("none", "all"), (to / "none.txt", to / "all.txt"))
+            ways = ("none", "all")
+            islands = pool.map(lambda w: computers(w, to / f"islands-{w}.log", *ISLANDS), ways)
+            targets = pool.map(lambda w: computers(w, to / f"target-{w}.log", *TARGET), ways)
+            without, with_ = pool.map(played, ways, (to / "none.txt", to / "all.txt"))
+            island, island_with = map(sent_without_way, islands)
+            target, target_with = map(goes_to_target, targets)
     checks = shown(without, with_)
+    checks["builder-way"] = island, not island_with
+    checks["first-target"] = bool(target) and not any(target), bool(target_with) and all(target_with)
     for name, (off, on) in checks.items():
         print(f"mends_check: {name}: " + ("shown without it, gone with it" if off and on else
                                           "not gone with it" if off else "NOT shown without it"))
