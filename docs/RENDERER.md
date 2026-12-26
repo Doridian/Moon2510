@@ -198,22 +198,25 @@ on the processor. The nodes of the objects in sight go this way so far, but for 
 330 nodes and 16,000 corners; gcc with `port/flags.txt` (`src/` on the x87), Ryzen 9
 9950X3D, RTX 5090; `MOON_FRAME_TIMES=5`, 240 frames a second. Milliseconds a frame:
 
-| | processor, as it was | with plain nodes on the card | the card, as it was |
+| | processor, as it was | with the models on the card | the card, as it was |
 | --- | --- | --- | --- |
-| models: their corners | 0.43 | 0.03 | |
+| models: their corners | 0.45 | 0.01 | |
 | their faces gathered | 0.11 | 0.00 | 0.02 to 0.07 |
 | their nodes gone through | 0.03 | 0.02 | |
-| what's sent for them instead | | 0.03 | |
+| what's sent for them instead | | 0.04 | |
 | the ground | 0.10 | 0.10 | 0.03 to 0.11 |
 | textures laid on it | 0.02 | 0.02 | 0.01 |
-| all draws given to the card | 0.22 | 0.22 | 0.02 |
-| the rest | 0.93 | 0.93 | 0.02 to 0.04 |
-| together | 1.84 | 1.35 to 1.41 | 0.08 to 0.25 |
+| the rest of the view: what's in sight, effects | 0.51 | 0.52 | 0.02 to 0.03 |
+| the minimap | 0.20 | 0.20 | |
+| the interface | 0.19 | 0.21 | 0.01 |
+| all draws given to the card, and shown | 0.31 | 0.26 | 0.02 |
+| together | 1.92 | 1.37 | 0.08 to 0.25 |
 
 The card's times go up and down by three times with its own clock, which falls when it
-has so little to do: only the order of size counts. The models' part grows with their
-corners (issue #167 may bring 4 to 8 times as many), the ground's doesn't: of its 0.1 ms the
-card could take little, as nearly every cell is a draw with a texture of its own. It stays.
+has so little to do: only the order of size counts. The models' part of the first column grows with their
+corners (issue #167 may bring 4 to 8 times as many), and that of the second doesn't. The ground stays
+as it is: of its 0.1 ms the card could take little, as nearly every cell is a draw with a
+texture of its own.
 
 **What the card keeps**: for each node its corners (place, normal, u and v: 32 bytes) and
 its triangles, in blocks of 4 MB or of what a larger one needs. They're made as a node is
