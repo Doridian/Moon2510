@@ -6,6 +6,11 @@
 //     Sounds/Anything/Sht/dz_d.wav
 // What's in none comes first, then the first of them by name. Case is ignored.
 //
+// A sound may depend on whose it is, and several may take turns:
+//     Sounds/Sht/dz_d@EDWEQ.wav          for objects whose entry's name begins with EDWEQ
+//     Sounds/Sht/ppm1.2.wav, ppm1.3.wav  in turn with ppm1.wav or, without it, the game's
+//     Sounds/Sht/dz_d@EDWEQ.2.wav        both
+//
 // The game never knows: it reads its own sound as ever and says when it's played and how
 // loud, and only what the mixer takes the samples from is another.
 #ifndef MOON_PLATFORM_OWNSOUNDS_H
@@ -37,9 +42,11 @@ class OwnSounds {
 public:
     explicit OwnSounds(const char *directory);  // one of the game's paths (files.h)
     int count() const { return files_found; }
-    // What there is for a sound of the game's, by its name as the game has it;
-    // null if there's nothing, or it can't be used (the log says why, once). Any thread
-    std::shared_ptr<const Wave> find(const char *name);
+    // What's to be heard now for a sound of the game's, by its name as the game has it,
+    // and by the parameters' name of the object that makes it, or "". Null: the game's own,
+    // because there's nothing, it's that one's turn, or what there is can't be used (the
+    // log says why, once). Any thread
+    std::shared_ptr<const Wave> choose(const char *name, const char *object);
 
 private:
     struct Found {
@@ -48,10 +55,23 @@ private:
         bool wrong = false;
     };
 
+    // A sound's files for some objects
+    struct Turns {
+        std::string object;                     // how their names begin; empty: for all
+        Found *first = nullptr;                 // the one without a number, if there is one
+        std::vector<Found *> further;
+        int last = -1;                          // whose turn it was: 0 the first's, then the further ones'
+    };
+
     void look_in(const std::string &directory, const std::string &within, int deep);
+    void add(const std::string &sound, const std::string &object, Found *file, bool further);
+    int next_turn(const Turns &turns);
+    std::shared_ptr<const Wave> wave_of(Found *file);
 
     std::mutex lock;
-    std::map<std::string, Found> files;         // by "sht\dz_d"
+    std::map<std::string, Found> files;         // by "sht\dz_d@edweq.2"
+    std::map<std::string, std::vector<Turns>> sounds;   // by "sht\dz_d", the longest object's name first
+    uint32_t chance = 1;                // for the turns, and nothing of the game's
     int files_found = 0;
     size_t kept = 0;                    // the bytes of all waves here
 };
