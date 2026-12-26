@@ -18,7 +18,10 @@
       # (multiStdenv: the compiler is asked how the original's 32 bits lay things
       # out, and make eco-c-test runs the scripts' own code, which is i386's)
       devShells.x86_64-linux.default = (pkgs.mkShell.override { stdenv = pkgs.multiStdenv; }) {
-        packages = [ pkgs.gdb pkgs.go pkgs.pkg-config pkgs.python3 ];
+        packages = [ pkgs.gdb pkgs.go pkgs.pkg-config pkgs.git
+          (pkgs.python3.withPackages (p: [ p.capstone p.pefile p.unicorn ]))
+          # the tests on a hidden display
+          pkgs.xvfb pkgs.xvfb-run pkgs.xauth pkgs.xdotool pkgs.imagemagick ];
         buildInputs = linked;
         # The flags are port/flags.txt's, with none of Nix's own
         hardeningDisable = [ "all" ];
