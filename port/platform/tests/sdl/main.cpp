@@ -23,7 +23,7 @@ static std::atomic<int> given;
         }                                                                       \
     } while (0)
 
-static void give(void *, int16_t *samples, int frames)
+static void give(void *, float *samples, int frames)
 {
     for (int i = 0; i < frames * 2; i++)
         samples[i] = 0;
@@ -86,7 +86,7 @@ int main(int count, char **arguments)
     CHECK(next_input_event(&event) && event.kind == Event::Button && event.key == 1);
     CHECK(!next_input_event(&event) && key_down(0xc8) && !key_down(0x10) && button_down(1));
 
-    CHECK(open_sound(22050, give, nullptr));
+    CHECK(open_sound(OUTPUT_RATE, give, nullptr));
     for (int i = 0; i < 200 && !given; i++)
         clock_sleep(10);
     CHECK(given > 0);

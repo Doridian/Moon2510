@@ -151,7 +151,9 @@ says which).
   number, 20 to 240, 0 the monitor's again; 20 are the original's own frames. How
   it's done is below ("The frames between").
 - Sound goes to the default device, by SDL3 (`SDL_AUDIO_DRIVER` names another way
-  to it). Without a device the game is silent.
+  to it). Without a device the game is silent. WAV files in the directory
+  `Sounds` of the player's directory are heard in place of the game's ("Sounds of
+  the player's own").
 - What isn't there yet is said, and the game goes on: films are skipped, and a function that
   isn't written is a line of the log ("gone on without") and gives 0.
   `MOON_GO_ON=0` ends the program there instead, as the replay does.
@@ -161,7 +163,8 @@ says which).
 - For tests: `MOON_PACE=10` says the frames and ticks a second every ten
   seconds, `MOON_BETWEEN=2` draws as many frames between whatever the clock
   says, `MOON_FRAME_LOG=FILE` writes where the windows, the pointer, the camera,
-  vehicles and shots were drawn in each frame, `MOON_SOUND_COPY=FILE` keeps what the mixer gave the device.
+  vehicles and shots were drawn in each frame, `MOON_SOUND_COPY=FILE` keeps what the mixer gave the device (left and
+  right by turns, floats of 32 bits, 48000 of each a second).
 
 ## The frames between
 
@@ -782,6 +785,8 @@ neither SDL nor Windows in them:
 | `settings.h` | the registry's keys and values, the player's in an .ini file |
 | `window.h` | the one window, what's pressed in it, OpenGL's context or the window as another renderer takes it, the clipboard, the choice of a folder |
 | `sound.h`, `track.h` | the device, the mixer of the game's 32 channels, our own reader of the music (MPEG-1 layer II) |
+| `rates.h` | one rate of samples made another |
+| `ownsounds.h` | WAV files read, and the player's own sounds found |
 | `error.h` | message boxes, the log |
 | `png.h` | PNG files read, for the player's own pictures |
 | `font.h` | characters as pictures of one bit a pixel, and their widths |
@@ -814,7 +819,8 @@ How the original behaves is kept, but for these:
 - The device asks for samples from its own thread. The original's own wrote
   some 280 ms ahead, so a sound is heard sooner here. A sound's memory is let
   go of only by the game's threads.
-- Sums too large for 16 bits are limited, not wrapped.
+- All is mixed at 48000 samples a second, as floats ("The sound's quality").
+  Sums that are too large are rounded off, not wrapped.
 - A track that can't be read is logged once, not tried again each time.
 - Closing the window quits, as the game's own way out does; the original
   ignores it. The window doesn't take the front back by force.
@@ -831,6 +837,66 @@ there, cut short everywhere and with each byte changed.
 `make platform-check` builds the layer with its tests (`port/platform/tests/`)
 and runs them, without the game. `game_sound.cpp` needs
 the game to link, so it's only compiled so far.
+
+### The sound's quality
+
+The game's sounds have 22050 samples a second, so nothing above 11 kHz is in
+them, and the original mixes all at that rate or, with files it doesn't come with,
+at 44100. Its music has 44100. Here (`mixer.cpp`, `rates.cpp`):
+
+- **Each sound is brought to 48000 by itself**, with a windowed sinc of 64 samples:
+  up to 10 kHz it's as it was, and images of it above 11.8 kHz are 70 dB down.
+  SDL's own filter, which did this before for the finished mix, lost 1 dB at 9 kHz
+  and 2.7 dB at 10 kHz, and its images at 12 kHz were only 11 dB down.
+- **The music goes from 44100 to 48000 directly.** It was brought down to 22050
+  first, which took away all above 11 kHz.
+- **A sound that's repeated** is read across its seam: what comes after its end is
+  its start, for the filter too.
+- What's quiet isn't rounded to 16 bits any more. The volumes at the game's first
+  start leave the music some 12 of them.
+- 32 sounds at once take 2 to 4 % of a processor.
+
+**How late a sound is heard**: the original writes about 280 ms ahead of what's
+heard. Here a sound begins with the next samples the device asks for: SDL asks for
+1024 at a time, 21 ms, and the system has some of its own besides. Before that come
+up to 50 ms until the tick whose sound it is has been played, as in the original.
+That's counted from the code, not measured at a loudspeaker.
+
+The simulation has no part in any of this: nothing in a tick asks what plays.
+
+### Sounds of the player's own
+
+A WAV file in the directory `Sounds` of the player's directory is heard in place of
+one of the game's. Its name is the sound's own, as the packs have it (`tools/wpk.py info`):
+
+    Sounds/Sht/dz_d.wav      for Sht\dz_d.wav
+
+Case is ignored. The same can be in a directory further down
+(`Sounds/Anything/Sht/...`), so that collections lie side by side: what's in none
+comes first, then the first of them by name. Speech is found like all others.
+
+- One channel (two are made one), 8, 16, 24 or 32 bits or floats of 32, at any usual
+  rate from 8000 to 192000: 48000 is what's put out.
+- It's played as loud as the game's would be, so it should be as loud as that one.
+- A sound that's repeated (engines, rain, wind) goes from its last sample to its
+  first: it has to run on there, and be as long as the game's if it's to keep its beat.
+- The game still reads its own sound and holds it; only the mixer takes its samples
+  from the other one. So nothing that's played can differ, and in a network game each
+  player may have others.
+- What can't be used is said once in `moon2510.log` with the reason, and the game's own
+  is played. `--own-sounds off` leaves them all, for that run.
+
+`port/platform/ownsounds.cpp` finds and reads them; its tests are in `make
+platform-check`. Sounds made from the game's own aren't ours to pass on: none are in
+the repository. A collection that somebody does hand out has to name what made it if
+that asks for it: UniverSR's weights are CC BY 4.0, so a text file beside the sounds says
+"made with UniverSR (woongzip1/universr-audio), CC BY 4.0, changed", with links to both.
+
+`tools/sound_review.py` is for choosing among several versions of a sound: a page in the
+browser, for this computer only. Versions are changed while they play, equally loud, and
+their names can be hidden. What's chosen is written to a file at once; `again` lists
+what is to be done again, `take --to DIR` copies what was taken. Its `--help` says how the
+list of sounds looks.
 
 ### The text
 
