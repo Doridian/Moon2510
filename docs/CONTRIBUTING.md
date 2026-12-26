@@ -48,6 +48,8 @@ Open an issue saying what you take, so two people don't do the same work:
 - **Try it on other machines**: graphics cards by other makers with Vulkan,
   other distributions, several monitors.
 - **Films, and a Windows build** (docs/PORT.md): nobody has begun either.
+- **Improving what's there** (docs/IMPROVING.md): structure and speed, ranked, with what each
+  gains and risks.
 
 ## Making a change
 
