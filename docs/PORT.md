@@ -662,7 +662,7 @@ type's numbers round once its list is made.
 
 ### Mended faults
 
-Most faults of the original's are mended where that changes no game (`#ifdef PORT`).
+Most faults of the original's are mended where that changes no game.
 Some can only be mended by letting a game go another way. Each of those has a name in
 `port/runtime/fixes.h` and is on for players. In the replay harness all are off, so the
 replays and `make net-check` go on comparing with the original.
@@ -684,8 +684,8 @@ a place shortly before its old goal goes on by the old way until three map regio
 only then looks for the new one (`has_to_look`, `src/vehicleway.cpp`). In a trial five tanks all
 stopped where they should, and with the mend arrived no earlier.
 
-A new one: its name in `fixes.h` and `fixes.cpp`, then `is_mended(MEND_...)` in `src/`,
-under `#ifdef PORT` with the original's way beside it, and in
+A new one: its name in `fixes.h` and `fixes.cpp`, then `is_mended(MEND_...)` in `src/`
+with the original's way beside it, and in
 `config/replay/mends.script` a scene that shows the fault without it and none with it:
 `make mends-check` plays it both ways (`tools/mends_check.py`).
 
