@@ -30,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
@@ -245,6 +246,9 @@ def programs(found: Iterable[str | None]) -> str:
                 loads = subprocess.run(["ldd", path], capture_output=True, text=True, check=False).stdout
                 out |= {os.path.realpath(p): sign(p) for p in re.findall(r"(/\S+) \(0x", loads)}
     return repr(sorted(out.items()))
+
+
+ASKING = threading.Lock()                       # so that a build's threads don't all ask a compiler the same
 
 
 @functools.cache
@@ -465,7 +469,9 @@ def compile_gnu(build: Build, words: Sequence[str], source: Path, obj: Path) -> 
             forced.append(next(given))
         else:
             flags.append(word)
-    inputs = build.headers.inputs(source, gnu(words[0], tuple(flags)), [*words, str(source)], forced)
+    with ASKING:
+        tool = gnu(words[0], tuple(flags))
+    inputs = build.headers.inputs(source, tool, [*words, str(source)], forced)
 
     def compile_(part: Path) -> Ran:
         said = part.with_suffix(".d")

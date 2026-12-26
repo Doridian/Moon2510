@@ -175,9 +175,11 @@ def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
     by = [ROOT / "tools" / "names.py", *(t for t in names.TABLES if t.exists())]
     build = objcache.Build(names.restore, objcache.sha(b"".join(objcache.sha(t.read_bytes()).encode() for t in by)))
 
+    tool = objcache.vc6()
+
     def compile_one(cpp: Path) -> Path:
         obj = outdir / (cpp.stem + ".obj")
-        inputs = build.headers.inputs(cpp, objcache.vc6(), ["cl", "/nologo", "/c", *flags, "/W3", cpp.name])
+        inputs = build.headers.inputs(cpp, tool, ["cl", "/nologo", "/c", *flags, "/W3", cpp.name])
         got = build.get(obj, inputs, lambda part: run_cl(cpp, flags, part))
         if got.log.strip() and got.how != "there":
             print(got.log)

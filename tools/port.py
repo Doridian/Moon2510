@@ -482,8 +482,10 @@ def cmd_link(args: argparse.Namespace) -> int:
     defined: set[str] = set()
     users: dict[str, list[str]] = {}
     source_of = {object_of(out, d.source): d.source for d in done}
-    for obj in objs:
-        for kind, name in nm(obj):
+    with ThreadPoolExecutor(16) as pool:
+        listed = list(pool.map(nm, objs))
+    for obj, its in zip(objs, listed, strict=True):
+        for kind, name in its:
             if kind == "U":
                 if re.fullmatch(r"(LS)?DAT_[0-9a-f]{8}|[a-z]_\w+|LONG\w*", names.old(name)):
                     # (port/'s declarations count too: one can be the only one with the whole size)
