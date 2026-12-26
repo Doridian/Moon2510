@@ -8,6 +8,7 @@
 #include "../net/link.h"
 #include "../net/session.h"
 #include "../render/options.h"
+#include "../render/underground.h"
 #include <limits.h>
 #include <string>
 #include <unistd.h>
@@ -121,6 +122,7 @@ static const char usage[] =
     "moon2510 [--install DIR] [--size WxH|fit] [--window|--fullscreen] [--frames N]\n"
     "         [--renderer opengl|vulkan] [--anti-aliasing off|4|8]\n"
     "         [--texture-filtering standard|2|4|8|16] [--texture-detail standard|full]\n"
+    "         [--show-underground on|off]\n"
     "  --install     where Lost Souls is (it's only read); else $MOON_INSTALL, or this\n"
     "                directory, the program's own, where Steam has it, or what\n"
     "                you choose in the window that asks for it\n"
@@ -130,6 +132,8 @@ static const char usage[] =
     "                original has. The game's speed is the same with any\n"
     "  --renderer    what draws: opengl, the original's own, as it is without\n"
     "                this; or vulkan, where there's a driver for it\n"
+    "  --show-underground   units in tunnels shown through the ground, in their\n"
+    "                player's colour: on, as it is without this; or off\n"
     "  Only with vulkan, and off without these:\n"
     "  --anti-aliasing      smooth edges, by so many samples a pixel\n"
     "  --texture-filtering  sharper ground into the distance, 16 the most\n"
@@ -151,6 +155,7 @@ struct Asked {
     int frames;                         // 0: as it was
     const char *host, *join, *name;     // a network game, or null
     std::string renderer;               // "": as it was
+    int underground;                    // whether units in tunnels are shown; -1: as it was
     std::vector<std::pair<std::string, std::string>> options;   // the picture's, port/render/options.h
 };
 
@@ -175,6 +180,8 @@ static bool read_arguments(int *count, char ***arguments, Asked *asked)
             asked->frames = atoi(*++at);
         else if (!strcmp(*at, "--renderer") && at[1] && (!strcmp(at[1], "opengl") || !strcmp(at[1], "vulkan")))
             asked->renderer = *++at;
+        else if (!strcmp(*at, "--show-underground") && at[1] && (!strcmp(at[1], "on") || !strcmp(at[1], "off")))
+            asked->underground = !strcmp(*++at, "on");
         else if (render::Options tried = {}; at[1] && render::set_option(&tried, *at + 2, at[1])) {
             asked->options.push_back({*at + 2, at[1]});
             at++;
@@ -330,7 +337,7 @@ int main(int count, char **arguments)
         puts("Moon2510 " MOON_VERSION);
         return 0;
     }
-    Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, 0, 0, 0, "", {}};
+    Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, 0, 0, 0, "", -1, {}};
     if (!read_arguments(&count, &arguments, &asked)) {
         fputs(usage, stderr);
         return 2;
@@ -361,6 +368,8 @@ int main(int count, char **arguments)
     write_first_settings();
     write_size(asked);
     write_renderer(asked);
+    if (asked.underground >= 0)
+        render::show_underground(asked.underground);
     static char invite[LINK_INVITE_MOST + 2];
     if (asked.join && !read_invite(asked.join, invite, sizeof invite))
         return 2;

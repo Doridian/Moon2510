@@ -565,6 +565,11 @@ static __forceinline float shaken(float place, float by)
     return (0x80 - rand() % 0x100) * by * (1 / 2304.0f) + place;
 }
 
+#ifdef PORT
+// port/render/underground.cpp: the vehicles in the tunnels, through the ground
+extern "C" void moon_draw_underground();
+#endif
+
 // A view of the game drawn; object: what's under the mouse
 static __forceinline void draw_view(int view, int first, int current, MapObject **object)
 {
@@ -625,6 +630,10 @@ static __forceinline void draw_view(int view, int first, int current, MapObject 
             draw_ground();
         }
         draw_lava();
+#ifdef PORT
+        if (!view_camera().layer)
+            moon_draw_underground();
+#endif
         if (g_objects_drawn)
             draw_objects(object);
         if (!view_camera().layer)

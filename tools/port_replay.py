@@ -169,7 +169,8 @@ class Native:
         if self.pictures:
             ticks, camera, to = self.pictures
             to.mkdir(parents=True, exist_ok=True)
-            e |= {"MOON_PICTURES": ticks, "MOON_PICTURES_DIR": str(to), "E2150_FRAMES_PIN": "clock,pace"}
+            e |= {"MOON_PICTURES": ticks, "MOON_PICTURES_DIR": str(to),
+                  "E2150_FRAMES_PIN": given.get("--pin", "clock,pace")}     # (input waits for frames, and pace for ticks)
             if camera:
                 e["E2150_CAMERA"] = camera
         if self.recorded:

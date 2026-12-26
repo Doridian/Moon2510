@@ -8,6 +8,7 @@
 #include "../src/lists.h"
 #include "../src/unit.h"
 #include "../src/shot.h"
+#include "../src/objectkind.h"
 
 extern "C" void __stdcall native_put_camera(int x, int y, int height, int a, int b, int tunnels, int level);
 
@@ -94,6 +95,36 @@ static void state(CActive *unit, int which, short value)
     }
 }
 
+extern "C" BYTE g_tunnel_tile_looks[256][256];
+extern "C" int g_draws_unseen_objects;  // a cheat's
+const DWORD TUNNEL = 0x80000;           // of g_tiles
+
+// Each is put on the tile it had, moved by so many
+static void bury(const RECT &area, int across, int down)
+{
+    int x, y;
+    g_draws_unseen_objects = 0;         // (the battle's console has it on: who sees whom is to count)
+    for (y = area.top - 1 + down; y <= area.bottom + 1 + down; y++)
+        for (x = area.left - 1 + across; x <= area.right + 1 + across; x++) {
+            g_tiles[y][x] |= TUNNEL;
+            g_tunnel_tile_looks[y][x] = 0;
+        }
+    for (y = area.top; y <= area.bottom; y++)
+        for (x = area.left; x <= area.right; x++) {
+            CellArray *cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
+            for (int i = 0; cell && i < cell->count; i++) {
+                MapObject *there = (MapObject *)cell->elements[i];
+                if (!there || (there->class_bits() & OBJECT_VEHICLE) != OBJECT_VEHICLE)
+                    continue;
+                PlacedObject *unit = (PlacedObject *)there->vehicle();
+                if (unit && unit->position.z >> 13 == 0 && unit->position.x >> 8 == x && unit->position.y >> 8 == y) {
+                    unit->move_to_tile(x + across, y + down, 1, unit->heading);
+                    break;              // (the cell has changed; one stands on a tile)
+                }
+            }
+        }
+}
+
 static bool unit_order(WORD type, const short *p, MapObject *const *objects, int count)
 {
     int i;
@@ -160,6 +191,11 @@ bool scene_order(WORD type, const BYTE *params, MapObject *const *objects, int c
     case SHOT:
         shoot(p[0] << 16 | p[1], above(p[2], p[3], p[4]), above(p[5], p[6], 0));
         return true;
+    case BURIED: {
+        RECT area = { p[0], p[1], p[2], p[3] };
+        bury(area, p[4] - p[0], p[5] - p[1]);
+        return true;
+    }
     case SETTING:
         if (p[0] == FOG_OF_WAR)
             set_fog_mode(p[1]);
