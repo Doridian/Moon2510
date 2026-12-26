@@ -731,6 +731,12 @@ A width is the outline's, rounded, not what the hinting makes of it. The game
 keeps widths in files (`FontsCache`); the port turns that off
 (`UseFontsCache`), since they'd be wrong once another font is found.
 
+**`#ifdef PORT // mend: NAME`**, in `src/turnqueue.cpp`, `src/turns.cpp` and
+`src/turnthread.cpp`, isn't a leftover of another build. Each such block mends a fault of the
+original's in the network game, and `make turns-check` takes them out one by one, to show that
+the game goes wrong without it, or all, to compare the turns with the original's
+(docs/NETPLAY.md, "What the port does otherwise"). `PORT` is always defined otherwise.
+
 ## What is compiled again
 
 `tools/port.py` compiles a file only if something its object is
@@ -874,6 +880,20 @@ game's own default, "Environmental". Options that a player saved stay what they
 are: whoever has "Black" from before finds the other on the options' page
 Graphics. It's only in the picture: nothing that's played reads it.
 `MOON_ORIGINAL_PIXELS=1` and an OpenGL without the function leave it out.
+
+**The landscapes' light.** Two slips of the original's are mended, only in the picture:
+
+- A landscape's light file is read to its end, so that its rain, snow and fog count
+  (docs/FORMATS.md, "The landscapes' light"). None of the game's own landscapes changes by
+  it, but those of mods can now have a fog of their own.
+- The ground under water gets the light that the things standing on it get
+  (`src/opengl.cpp`, `LIGHT`): with the depth the sun's light goes away from the sun's, and
+  the light everywhere from that. The original takes both off the light everywhere, so the
+  bed turns black too soon where the sun is low or behind a slope.
+
+`MOON_ORIGINAL_LOOK=1` leaves both as they were, to compare (`original_look`,
+`src/port.h`), and `MOON_ORIGINAL_PIXELS=1` does too, so `--frames` compares with the
+original as before.
 
 **Textures get smaller as Direct3D's do.** The original's OpenGL uploads each
 texture's smaller levels and never looks at them, so what's drawn smaller than

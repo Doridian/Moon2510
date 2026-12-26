@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "port.h"
 #include "scene.h"
 #include "stream.h"
 #include "string.h"
@@ -97,8 +98,10 @@ extern "C" int __stdcall read_fog_table(IndexedFile *file, char *line, const cha
     return part == PARTS;
 }
 
-// The original reads three numbers and asks for four, so that these tables
-// always stay as they are
+// The original's own slip, not ours: it reads three numbers and asks for four, so
+// that these tables always stay as they are. And it gives up inside the first of them,
+// whose end load_terrain_look then takes for the file's: nothing after it counts. The
+// port reads all four numbers, unless it's to look as the original does.
 extern "C" int __stdcall read_light_table(IndexedFile *file, char *line, const char *all,
                                           const char *one, float table[PARTS][4])
 {
@@ -112,6 +115,10 @@ extern "C" int __stdcall read_light_table(IndexedFile *file, char *line, const c
                     float red, green, blue, alpha;
                     // Not in the call itself, which compilers warn of
                     const char *format = "%f,%f,%f";
+#ifdef PORT
+                    if (!original_look())
+                        format = "%f,%f,%f,%f";
+#endif
                     if (sscanf(line + strlen(one) + 1, format, &red, &green, &blue, &alpha) != 4)
                         break;
                     table[part][0] = red;
