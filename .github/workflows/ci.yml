@@ -7,13 +7,20 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Of several pushes one after the other only the last is looked at: it has the others
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
 jobs:
   selftest:
     runs-on: ubuntu-26.04            # its g++ tells of the classes' tables (tools/port_facts.py form)
     steps:
       - uses: actions/checkout@v7
       - name: OpenGL's headers, which some of src/'s take
-        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libgl-dev
+        uses: ./.github/actions/packages
+        with:
+          names: libgl-dev
       - name: Nothing of the game in the repository, the tools parse
         run: make selftest
 
@@ -36,10 +43,16 @@ jobs:
           go-version: '1.27'
           check-latest: true
           cache-dependency-path: port/net/hub/go.sum
+      # Whether its tests have passed, by all that they're made of
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/moon2510/passed
+          key: hub-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: hub-
       - name: The network game's hub, built and tested, its modules' known holes
         run: |
           python3 tools/hub.py build
-          python3 tools/hub.py check
+          python3 tools/hub.py check --if-changed
 
   network:
     runs-on: ubuntu-26.04
@@ -47,7 +60,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: The libraries whose headers the port takes
-        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++ libgl-dev zlib1g-dev
+        uses: ./.github/actions/packages
+        with:
+          names: g++ libgl-dev zlib1g-dev
       - name: What other machines send, good and changed (docs/NETPLAY.md, "What's checked")
         run: python3 tools/setup_check.py
       # Which of these have passed, by all that they're made of
@@ -118,7 +133,9 @@ jobs:
           path: build/vulkan-headers
           key: vulkan-${{ hashFiles('tools/vulkan_headers.py') }}
       - name: The libraries whose headers the port takes
-        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++ pkg-config libsdl3-dev libfreetype-dev
+        uses: ./.github/actions/packages
+        with:
+          names: g++ pkg-config libsdl3-dev libfreetype-dev
       - name: Its share of the C++ files
         run: |
           UV_PROJECT_ENVIRONMENT=.env uv sync --locked --only-group dev
@@ -171,7 +188,9 @@ jobs:
           path: build/vulkan-headers
           key: vulkan-${{ hashFiles('tools/vulkan_headers.py') }}
       - name: The libraries whose headers the port takes
-        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++ pkg-config libsdl3-dev libfreetype-dev
+        uses: ./.github/actions/packages
+        with:
+          names: g++ pkg-config libsdl3-dev libfreetype-dev
       - name: No new findings (docs/LINTING.md)
         run: |
           UV_PROJECT_ENVIRONMENT=.env uv sync --locked --only-group dev
