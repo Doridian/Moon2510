@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
-#include "../../hook/trace.h"
+#include "play/trace.h"
 #include "../runtime/received.h"
 #include "../../src/building.h"
 #include "../../src/command.h"
@@ -31,7 +31,7 @@
 
 extern "C" int g_turn_flags;
 extern "C" unsigned g_world_tick;
-extern "C" CommandType *__stdcall command_type_of(int type);
+extern "C" CommandType *command_type_of(int type);
 
 // Once: the types that the check has never heard of
 static void tell_unknown_types()

@@ -14,30 +14,22 @@ extern "C" float g_sines[256];
 extern "C" float g_cosines[256];
 
 // The pools (src/pool.cpp)
-extern "C" void *__stdcall allocate_ground_mark(unsigned size);
-extern "C" void *__stdcall allocate_debris(unsigned size);
-extern "C" void *__stdcall allocate_puff_source(unsigned size);
-extern "C" void *__stdcall allocate_timed_steps(unsigned size);
-extern "C" void __stdcall free_timed_steps(void *object);  // the last one's delete
+extern "C" void *allocate_ground_mark(unsigned size);
+extern "C" void *allocate_debris(unsigned size);
+extern "C" void *allocate_puff_source(unsigned size);
+extern "C" void *allocate_timed_steps(unsigned size);
+extern "C" void free_timed_steps(void *object);            // the last one's delete
 
-static __forceinline float sine(int angle) { return g_sines[angle]; }
-static __forceinline float cosine(int angle) { return g_cosines[angle]; }
+static inline float sine(int angle) { return g_sines[angle]; }
+static inline float cosine(int angle) { return g_cosines[angle]; }
 
 // To the nearest whole number, as the FPU rounds
-static __forceinline void round_to(float value, int *whole)
+static inline void round_to(float value, int *whole)
 {
-#ifdef PORT
     *whole = moon_fistp(value);
-#else
-    __asm {
-        fld value
-        mov eax, whole
-        fistp dword ptr [eax]
-    }
-#endif
 }
 
-__forceinline TimedSteps *TimedSteps::construct()
+inline TimedSteps *TimedSteps::construct()
 {
     CountedObject::construct();
     place.clear();
@@ -174,7 +166,7 @@ int TimedSteps::tick(Level *level)
     return 1;
 }
 
-static __forceinline TimedSteps *new_steps()
+static inline TimedSteps *new_steps()
 {
     TimedSteps *steps = (TimedSteps *)allocate_timed_steps(sizeof(TimedSteps));
     return steps ? steps->construct() : 0;

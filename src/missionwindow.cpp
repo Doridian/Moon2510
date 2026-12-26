@@ -98,11 +98,11 @@ extern "C" float g_wanted_mark_up;
 extern "C" float g_mark_step_across;
 extern "C" float g_mark_step_up;
 
-extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
+extern "C" int register_exit(void (*function)());                  // the C runtime's atexit
 extern "C" int is_paused();             // whether the game is paused
-extern "C" void __stdcall pause_game(int paused);
-extern "C" int __stdcall save_at_mission_end(int mission);
-extern "C" void __stdcall start_chosen_mission(int mission);  // the mission chosen started
+extern "C" void pause_game(int paused);
+extern "C" int save_at_mission_end(int mission);
+extern "C" void start_chosen_mission(int mission);            // the mission chosen started
 extern "C" void end_mission_by_button();
 
 extern "C" const char g_end_mission_key[];  // translateEndMission
@@ -117,13 +117,13 @@ extern "C" const char g_choose_mission_mesh[];  // NEXSTARTG
 extern "C" const char g_later_mission_button_mesh[];  // NEXSTART8
 extern "C" const char g_mission_button_mesh[];  // NEXSTART
 
-extern "C" void __stdcall fill_mission_window(Dialog *window);      // the window filled
-extern "C" void __stdcall choose_mission(Dialog *window, int line);         // a mission chosen
-extern "C" void __stdcall move_globe(Dialog *window);               // the globe and the mark moved
-extern "C" void __stdcall choose_mission_on_globe(Dialog *window);  // where they go
+extern "C" void fill_mission_window(Dialog *window);                // the window filled
+extern "C" void choose_mission(Dialog *window, int line);                   // a mission chosen
+extern "C" void move_globe(Dialog *window);                         // the globe and the mark moved
+extern "C" void choose_mission_on_globe(Dialog *window);            // where they go
 
 // A mission's state: 0 it can be chosen, 1 to 3 it's shown only, else it isn't
-static __forceinline int mission_state(const MissionTableEntry &mission)
+static inline int mission_state(const MissionTableEntry &mission)
 {
     if (g_ai_all_missions) return 0;
     if (!(mission.state_bits & 0xf)) {
@@ -134,7 +134,7 @@ static __forceinline int mission_state(const MissionTableEntry &mission)
 }
 
 // A mesh by its name, in place of the one in a slot
-static __forceinline void take_mesh(Mesh *&slot, const char *name)
+static inline void take_mesh(Mesh *&slot, const char *name)
 {
     Mesh *mesh = load_mesh(name);
     if (slot)
@@ -144,26 +144,26 @@ static __forceinline void take_mesh(Mesh *&slot, const char *name)
 
 // A mesh held
 struct HeldMesh {
-    __forceinline HeldMesh() : mesh(0) {}
-    __forceinline ~HeldMesh()
+    inline HeldMesh() : mesh(0) {}
+    inline ~HeldMesh()
     {
         if (mesh)
             mesh->release_reference();
     }
     // Another, whose reference it takes over
-    __forceinline void take(const char *name) { take_mesh(mesh, name); }
+    inline void take(const char *name) { take_mesh(mesh, name); }
 
     Mesh *mesh;
 };
 
-static __forceinline MeshButton *new_mesh_button()
+static inline MeshButton *new_mesh_button()
 {
     MeshButton *button = (MeshButton *)allocate_cleared(sizeof *button);
     return button ? button->construct() : 0;
 }
 
 // A look by its number
-static __forceinline Look *look_of(int look)
+static inline Look *look_of(int look)
 {
     return g_looks[look];
 }
@@ -173,27 +173,27 @@ static __forceinline Look *look_of(int look)
     Dialog *window = (Dialog *)allocate_cleared(sizeof *window);                                   \
     window = window ? window->construct_made(style, rect, look_of(look)) : 0
 
-static __forceinline ControlTip *new_tip()
+static inline ControlTip *new_tip()
 {
     ControlTip *tip = (ControlTip *)allocate_cleared(sizeof *tip);
     return tip ? tip->construct() : 0;
 }
 
 // A new window in a slot, which takes over its reference
-static __forceinline void take_window(Dialog *&slot, Dialog *window)
+static inline void take_window(Dialog *&slot, Dialog *window)
 {
     let_go_window(slot);
     slot = window;
 }
 
 // Where the button is, but for the panel
-static __forceinline RECT button_place()
+static inline RECT button_place()
 {
     return g_compass_place;
 }
 
 // The button's window forgotten
-static __forceinline void clear_button_window()
+static inline void clear_button_window()
 {
     Dialog *none = g_null_dialog_missions;
     if (g_mission_button_window)
@@ -235,15 +235,13 @@ extern "C" void add_mission_sphere_command()
 
 // --- the button -------------------------------------------------------------
 
-extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall mission_window_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int mission_window_message(Dialog *window, unsigned message, int id, int param);
+extern "C" int mission_window_procedure(Dialog *window, unsigned message, int id, int param);
 extern "C" void show_mission_button();
 
 // Every tick: the window opened once it's asked for, or the button shown.
 // Whether the window is open
-#ifdef PORT
 bool moon_mission_window_ticks() { return !g_game_state && g_mission_window_state & MISSION_OPEN; }
-#endif
 
 extern "C" int tick_mission_window()
 {
@@ -272,7 +270,7 @@ extern "C" int tick_mission_window()
     return 0;
 }
 
-extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message, int id, int param)
+extern "C" int mission_window_message(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
     case TOLD_OPENED: {
@@ -358,7 +356,7 @@ extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message
     return default_dialog_procedure(window, message, id, param);
 }
 
-extern "C" int __stdcall mission_window_procedure(Dialog *window, unsigned message, int id, int param)
+extern "C" int mission_window_procedure(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
     case TOLD_CLOSED:
@@ -487,7 +485,7 @@ extern "C" void show_mission_button()
 
 // The button moved as the views change: hidden, or made again when it's
 // another size. Whether it's shown, and whether it's the base that is
-extern "C" void __stdcall move_mission_button(int shown, int base)
+extern "C" void move_mission_button(int shown, int base)
 {
     if (!g_mission_button_window || !g_mission_button_window->is_window_open())
         return;
@@ -535,7 +533,7 @@ extern "C" void __stdcall move_mission_button(int shown, int base)
 #define TURN_GLOBE() TURN(GLOBE, g_mission_dialog_earth_z, 0.0f)
 
 // An angle between 0 and a whole turn
-static __forceinline void wrap(float &angle)
+static inline void wrap(float &angle)
 {
     if (angle >= g_pi * 2)
         angle -= g_pi * 2;
@@ -543,7 +541,7 @@ static __forceinline void wrap(float &angle)
         angle += g_pi * 2;
 }
 
-extern "C" void __stdcall move_globe(Dialog *window)
+extern "C" void move_globe(Dialog *window)
 {
     MeshButton *globe = (MeshButton *)window->control(GLOBE);
     float a, b, c;
@@ -627,7 +625,7 @@ extern "C" void __stdcall move_globe(Dialog *window)
     g_last_drag_y = g_mouse_position_y / 8;
 }
 
-extern "C" void __stdcall choose_mission_on_globe(Dialog *window)
+extern "C" void choose_mission_on_globe(Dialog *window)
 {
     KeptFloat x = g_pi * 2 - g_mission_entries[g_chosen_mission].longitude * g_pi * (1.0f / 180);
     float y = g_mission_entries[g_chosen_mission].latitude * g_pi * (1.0f / 180);
@@ -740,13 +738,13 @@ extern "C" const char g_mission_mark_mesh_1[];  // NEXMISSION5
 #define DOWN(height) ((int)(g_screen_height * (height) * (1.0f / 480)))
 
 // A text of the program's
-static __forceinline void load_text(ByteText &text, unsigned id, char *buffer)
+static inline void load_text(ByteText &text, unsigned id, char *buffer)
 {
     unsigned length = LoadStringA(g_instance, id, buffer, 255);
     assign(text, buffer, length);
 }
 
-static __forceinline void set_name(ByteText &name, const char *text)
+static inline void set_name(ByteText &name, const char *text)
 {
     if (text) {
         name.assign(text);
@@ -758,20 +756,20 @@ static __forceinline void set_name(ByteText &name, const char *text)
     }
 }
 
-static __forceinline ListControl *new_list()
+static inline ListControl *new_list()
 {
     ListControl *list = (ListControl *)allocate_cleared(sizeof *list);
     return list ? list->construct() : 0;
 }
 
-static __forceinline Button *new_button()
+static inline Button *new_button()
 {
     Button *button = (Button *)allocate_cleared(sizeof *button);
     return button ? button->construct() : 0;
 }
 
 // The lists and the buttons under the globe
-extern "C" void __stdcall make_mission_lists(Dialog *window)
+extern "C" void make_mission_lists(Dialog *window)
 {
     RECT rect = { 0, 0, 0, 0 };
     RECT place = { 0, 0, 0, 0 };
@@ -861,7 +859,7 @@ extern "C" void __stdcall make_mission_lists(Dialog *window)
     words.release();
 }
 
-extern "C" void __stdcall fill_mission_window(Dialog *window)
+extern "C" void fill_mission_window(Dialog *window)
 {
     RECT rect = { 0, 0, 0, 0 };
     RECT place = { 0, 0, 0, 0 };
@@ -945,15 +943,15 @@ extern "C" void __stdcall fill_mission_window(Dialog *window)
 // --- a mission chosen -------------------------------------------------------
 
 // Set to a part made for it
-static __forceinline void move(WideText &to, const WideText *made,
-                               WideText &part)
+static inline void move(WideText &to, const WideText *made,
+                        WideText &part)
 {
     to.ref(made);
     part.destroy();
 }
 
 // How wide some characters of a text are
-static __forceinline int width_of(WideText &text, int start, int count, GameFont *font)
+static inline int width_of(WideText &text, int start, int count, GameFont *font)
 {
     WideText part;
     SIZE size = measure_text(text.middle(&part, start, count)->chars(), 0, font, -1, 0);
@@ -962,7 +960,7 @@ static __forceinline int width_of(WideText &text, int start, int count, GameFont
 }
 
 // Back to the space before
-static __forceinline void one_word_less(WideText &text, int start, int &end)
+static inline void one_word_less(WideText &text, int start, int &end)
 {
     for (end--; end > start; end--)
         if (text.own_char(end) == ' ')
@@ -970,7 +968,7 @@ static __forceinline void one_word_less(WideText &text, int start, int &end)
 }
 
 // What's said of the mission of a line of the list shown, broken into lines
-extern "C" void __stdcall choose_mission(Dialog *window, int line)
+extern "C" void choose_mission(Dialog *window, int line)
 {
     WideText text;
     WideText rest;

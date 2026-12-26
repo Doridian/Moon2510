@@ -27,12 +27,12 @@ enum {
 };
 
 // A state's piece, looked up by a call and let go of by one
-static __forceinline const RECT &called(Look *look, WORD state, int index)
+static inline const RECT &called(Look *look, WORD state, int index)
 {
     return look->freed_piece(state, index);
 }
 
-static __forceinline Texture *called_texture(Look *look, WORD state, int index)
+static inline Texture *called_texture(Look *look, WORD state, int index)
 {
     HeldReference found;
     found.held = 0;
@@ -47,7 +47,7 @@ static __forceinline Texture *called_texture(Look *look, WORD state, int index)
     return texture;
 }
 
-static __forceinline int called_image(Look *look, WORD state, int index)
+static inline int called_image(Look *look, WORD state, int index)
 {
     HeldReference found;
     found.held = 0;
@@ -62,21 +62,21 @@ static __forceinline int called_image(Look *look, WORD state, int index)
 }
 
 // Whether a piece is of the image given
-static __forceinline int is_of(Look *look, WORD state, int index, Texture *texture, int number)
+static inline int is_of(Look *look, WORD state, int index, Texture *texture, int number)
 {
     return called_texture(look, state, index) == texture
         && called_image(look, state, index) == number;
 }
 
 // Where in it a piece that's cut starts, by add_piece's flags
-static __forceinline unsigned starts(Look *look)
+static inline unsigned starts(Look *look)
 {
     int bits = look->look_flags;
     return (bits >> 6 & 3) << 4 | bits >> 4 & 3;
 }
 
 // A look like another's: its pictures copied
-static __forceinline void copy_look(WindowLook *made, const WindowLook *of)
+static inline void copy_look(WindowLook *made, const WindowLook *of)
 {
     for (int i = 0; i < of->pieces.count; i++) {
         ScreenPicture *copy = (ScreenPicture *)allocate_cleared(sizeof(ScreenPicture));
@@ -88,9 +88,9 @@ static __forceinline void copy_look(WindowLook *made, const WindowLook *of)
 }
 
 // The sides and the corners the middle's image goes on in: those are drawn with it
-static __forceinline void find_sides_with_middle(Window *window, int state, unsigned &bits,
-                                                 int left, int top, int right, int bottom,
-                                                 Texture *texture, int number)
+static inline void find_sides_with_middle(Window *window, int state, unsigned &bits,
+                                          int left, int top, int right, int bottom,
+                                          Texture *texture, int number)
 {
     if (!left || (!(bits & STRETCHED) && is_of(window->look, state, LEFT, texture, number)
         && called(window->look, state, LEFT).right == called(window->look, state, MIDDLE).left))
@@ -134,8 +134,8 @@ static __forceinline void find_sides_with_middle(Window *window, int state, unsi
 
 // How the middle fills its place: stretched, cut off, or put side by side, by its
 // texture's own wrapping where the piece is as wide as that
-static __forceinline void choose_filling(Window *window, const RECT &place, unsigned &bits,
-                                         int across, int down)
+static inline void choose_filling(Window *window, const RECT &place, unsigned &bits,
+                                  int across, int down)
 {
     if (place.right - place.left != across && across) {
         if (window->look->look_flags & 4)
@@ -169,9 +169,9 @@ static __forceinline void choose_filling(Window *window, const RECT &place, unsi
 }
 
 // One of the two sides, with the corners above and below it that its image goes on in
-static __forceinline void put_side(Window *window, WindowLook *made, int state, unsigned &bits,
-                                   int left, int top, int right, int bottom, int side, int upper,
-                                   unsigned with_upper, int lower, unsigned with_lower)
+static inline void put_side(Window *window, WindowLook *made, int state, unsigned &bits,
+                            int left, int top, int right, int bottom, int side, int upper,
+                            unsigned with_upper, int lower, unsigned with_lower)
 {
     RECT place = {0, 0, 0, 0};
     RECT from = {0, 0, 0, 0};
@@ -217,9 +217,9 @@ static __forceinline void put_side(Window *window, WindowLook *made, int state, 
 }
 
 // The top or the bottom, with the corners its image goes on in that aren't drawn yet
-static __forceinline void put_edge(Window *window, WindowLook *made, int state, unsigned &bits,
-                                   int left, int top, int right, int bottom, int edge, int first,
-                                   unsigned with_first, int last, unsigned with_last)
+static inline void put_edge(Window *window, WindowLook *made, int state, unsigned &bits,
+                            int left, int top, int right, int bottom, int edge, int first,
+                            unsigned with_first, int last, unsigned with_last)
 {
     RECT place = {0, 0, 0, 0};
     RECT from = {0, 0, 0, 0};
@@ -273,9 +273,9 @@ static __forceinline void put_edge(Window *window, WindowLook *made, int state, 
 }
 
 // A row of the middle put side by side, with what the two sides go on in
-static __forceinline void put_row(Window *window, WindowLook *made, int state, RECT &place,
-                                  RECT &from, unsigned bits, int left, int right,
-                                  Texture *texture, int number)
+static inline void put_row(Window *window, WindowLook *made, int state, RECT &place,
+                           RECT &from, unsigned bits, int left, int right,
+                           Texture *texture, int number)
 {
     if (bits & WITH_LEFT) {
         place.left = window->screen_place.left;
@@ -297,9 +297,9 @@ static __forceinline void put_row(Window *window, WindowLook *made, int state, R
 
 // The middle, with the sides it goes with: stretched, or once and again across and
 // down
-static __forceinline void put_middle(Window *window, WindowLook *made, int state, RECT &place,
-                                     unsigned bits, int down, int left, int top, int right,
-                                     int bottom, Texture *texture, int number)
+static inline void put_middle(Window *window, WindowLook *made, int state, RECT &place,
+                              unsigned bits, int down, int left, int top, int right,
+                              int bottom, Texture *texture, int number)
 {
     RECT from = {0, 0, 0, 0};
     if (!(bits & REPEATED) && !(bits & REPEATED_DOWN)) {
@@ -398,8 +398,8 @@ static __forceinline void put_middle(Window *window, WindowLook *made, int state
 }
 
 // The corners that weren't drawn with anything else
-static __forceinline void put_corners(Window *window, WindowLook *made, int state, unsigned bits,
-                                      int left, int top, int right, int bottom)
+static inline void put_corners(Window *window, WindowLook *made, int state, unsigned bits,
+                               int left, int top, int right, int bottom)
 {
     if (!(bits & WITH_TOP_LEFT)) {
         RECT corner = {window->screen_place.left, window->screen_place.top,
@@ -425,7 +425,6 @@ static __forceinline void put_corners(Window *window, WindowLook *made, int stat
     }
 }
 
-#ifdef PORT
 // The arrow of a button that's longer than its look, once in its middle rather than
 // again and again along it; before and after it the ground, by its
 // first line of pixels. Only where the player's pictures are: the original's look as they did
@@ -468,7 +467,6 @@ static bool put_one_arrow(Window *window, WindowLook *made, int state, const REC
     }
     return true;
 }
-#endif
 
 int Window::make_frame_images(WindowLook *made, const WindowLook *of)
 {
@@ -503,13 +501,11 @@ int Window::make_frame_images(WindowLook *made, const WindowLook *of)
     Texture *texture = called_texture(look, state, MIDDLE);
     int number = called_image(look, state, MIDDLE);
     find_sides_with_middle(this, state, bits, left, top, right, bottom, texture, number);
-#ifdef PORT
     if (across && down && put_one_arrow(this, made, state, place, bits)) {
         // The sides beside it are drawn by themselves
         bits &= ~(WITH_LEFT | WITH_RIGHT | WITH_TOP | WITH_BOTTOM);
         bits |= (left ? 0 : WITH_LEFT) | (right ? 0 : WITH_RIGHT) | (top ? 0 : WITH_TOP) | (bottom ? 0 : WITH_BOTTOM);
     } else
-#endif
     if (across && down)
         put_middle(this, made, state, place, bits, down, left, top, right, bottom, texture, number);
     if (!(bits & WITH_LEFT))

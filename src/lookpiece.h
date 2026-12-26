@@ -5,7 +5,7 @@
 #include "window.h"
 
 // One of the pieces of a look's first state, that let go of by a call
-static __forceinline const RECT &found_piece(Look *look, int index)
+static inline const RECT &found_piece(Look *look, int index)
 {
     HeldReference found;
     found.held = 0;

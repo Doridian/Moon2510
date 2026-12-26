@@ -13,7 +13,7 @@
 struct TextureImage;                    // an image (src/renderer.h)
 
 // A texture's images (0x14 bytes, CArray's shape)
-class __declspec(novtable) TextureImageArray {
+class TextureImageArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
@@ -45,7 +45,7 @@ struct AnimatedImages {
     Type_005f8c50 field_c;
     TextureImageArray field_10;
 };
-class __declspec(novtable) AnimatedImageArray {
+class AnimatedImageArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
@@ -72,7 +72,7 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline void construct();     // src/textures.cpp
+    inline void construct();            // src/textures.cpp
     int release_reference();            // a reference given up: how many are left
     void forget_uploads();              // each of its images let go of by the renderer
                                         // (TextureImage::forget_upload)
@@ -80,11 +80,11 @@ public:
     // texture is wide and high, 24 to 27 the side
     int image_index(unsigned number);
     void release_image(unsigned number); // a use of it over: after the last, let go of
-    __forceinline int image(unsigned side, int b, int c) const
+    inline int image(unsigned side, int b, int c) const
     {
         return side >> field_1b << first_shift | b << second_shift | c << third_shift;
     }
-    __forceinline int image(unsigned number) const
+    inline int image(unsigned number) const
     {
         return image(number >> 24 & 0xf, number >> 12 & second_mask, number & third_mask);
     }
@@ -121,7 +121,7 @@ struct HeldMeshTexture {
     HeldMeshTexture() { texture = 0; }
 
     HeldMeshTexture *deleting_destructor(unsigned flags);  // the deleting destructor
-    __forceinline void destroy()
+    inline void destroy()
     {
         if (texture)
             texture->release_reference();
@@ -139,11 +139,11 @@ inline void set_texture(Texture *&slot, Texture *texture)
     slot = texture;
 }
 
-extern "C" Texture *__stdcall find_texture(const char *name);
+extern "C" Texture *find_texture(const char *name);
 // One made, of so many images, each width by height and all 0; flags 0x80
 // gives them alpha. Its name, or 0 for one made up.
-extern "C" Texture *__stdcall make_texture(int width, int height, int count, unsigned flags,
-                                           const char *name);
+extern "C" Texture *make_texture(int width, int height, int count, unsigned flags,
+                                 const char *name);
 
 // The textures there are
 class TextureTable {
@@ -156,8 +156,8 @@ public:
     static const Vftable vftable;
 
     int find_name(const char *name);        // a name's index, or -1
-    __forceinline int find(const char *name);
-    __forceinline void add(Texture *texture);
+    inline int find(const char *name);
+    inline void add(Texture *texture);
     void set_size(int size, int grow, int release);         // MFC's SetSize
 
     typedef Texture *Element;
@@ -166,7 +166,7 @@ public:
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
-    int (__stdcall *comes_before)(Texture **element, Texture *texture);             // whether the
+    int (*comes_before)(Texture **element, Texture *texture);                       // whether the
                                         // element comes before the texture
 };
 extern "C" TextureTable g_texture_table;
@@ -180,7 +180,7 @@ struct LightColour {
     float red() const { return parts[0]; }
     float green() const { return parts[1]; }
     float blue() const { return parts[2]; }
-    __forceinline void add(const LightColour &other)
+    inline void add(const LightColour &other)
     {
         parts[0] += other.parts[0];
         parts[1] += other.parts[1];
@@ -252,7 +252,7 @@ public:
     // The two kinds' own: drawn, for the object; its omni lights and its
     // spots put into the terrain's; its shadow drawn (TreeMesh::draw_scaleable_object's among the
     // trees')
-    virtual unsigned __stdcall draw(MapObject *object) = 0;
+    virtual unsigned draw(MapObject *object) = 0;
     virtual void add_omni_lights(const MapObject *object) = 0;
     virtual void add_spot_lights(const MapObject *object) = 0;
     virtual void draw_spot_beams(const MapObject *object) = 0;     // its spots' beams
@@ -270,7 +270,7 @@ public:
     void destruct();                    // the destructor
 
     // An animation's frame count, at least 1
-    __forceinline int frames(int animation) const
+    inline int frames(int animation) const
     {
         int count = ((const BYTE *)&animation_lengths)[3 - animation];
         return count == 0 ? 1 : count;
@@ -324,7 +324,7 @@ public:
     int own_read_mesh_header(Stream *stream);   // its slot 4: reads it
     TreeMesh *construct();              // the constructor
     int own_write_mesh(Stream *stream);         // and slot 5: writes it
-    unsigned __stdcall draw_effect(MapObject *object);          // slot 6: drawn, for the effect
+    unsigned draw_effect(MapObject *object);                    // slot 6: drawn, for the effect
     void add_light(const MapObject *object);            // slot 7: its light put on the ground
     KeptFloat light_now(const class TimedEffect *effect);           // how bright that is now
     // Drawn, by what they are (field_370): 1, 5, 4, 2, 13, 12, 6, 11, 7 and 3
@@ -377,7 +377,7 @@ public:
 };
 
 // A mesh by its name, held: kept in a table by name, loaded if it isn't there
-extern "C" Mesh *__stdcall load_mesh(const char *name);
+extern "C" Mesh *load_mesh(const char *name);
 
 // A face: three of its node's vertices, and flags (src/meshflags.h)
 struct MeshFace {
@@ -463,7 +463,7 @@ struct MeshVector {
     float numbers[3];
 };
 
-class __declspec(novtable) MeshVectorArray {
+class MeshVectorArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
@@ -480,7 +480,7 @@ public:
         array_set_size(this, size);
     }
     void set_size_called(int size, int step, int free);  // the size, as MatrixArray's
-    __forceinline int add(const MeshVector &element)
+    inline int add(const MeshVector &element)
     {
         int index = count;
         set_size_called(index + 1, -1, 1);
@@ -495,7 +495,7 @@ public:
 };
 
 struct Matrix {
-    __forceinline void identity()
+    inline void identity()
     {
         rows[0][0] = 1.0f;
         rows[1][0] = 0.0f;
@@ -588,14 +588,14 @@ public:
     static const Vftable vftable;
 
     MeshNode *construct_called();       // the constructor
-    __forceinline void construct();
-    __forceinline void destruct();
+    inline void construct();
+    inline void destruct();
     MeshNode *own_deleting_destructor(unsigned flags);  // the deleting destructor: with the
                                         // nodes after it
     int read(Stream *stream);                  // reads it and the nodes after it
-    __forceinline bool read_vertices(Stream *stream);
+    inline bool read_vertices(Stream *stream);
     int write(Stream *stream);                 // writes them
-    __forceinline bool write_vertices(Stream *stream);
+    inline bool write_vertices(Stream *stream);
 
     unsigned vertices;                  // the vertices
     BYTE unknown_18[0x24 - 0x18];
@@ -618,7 +618,7 @@ public:
     GeometryMesh *own_deleting_destructor(unsigned flags);  // the deleting destructor
     int own_read_mesh_header(Stream *stream);  // its slot 4: reads it
     int own_write_mesh(Stream *stream);        // its slot 5: writes it
-    unsigned __stdcall draw(MapObject *object);
+    unsigned draw(MapObject *object);
     void add_omni_lights(const MapObject *object);
     void add_spot_lights(const MapObject *object);
     void draw_spot_beams(const MapObject *object);

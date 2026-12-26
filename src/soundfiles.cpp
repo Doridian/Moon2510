@@ -23,7 +23,7 @@ extern "C" int g_wavepack_reload_added;  // the console has Wavepack.ReloadAll
 
 // MFC's CMap by a name, its value T (its elements' destructor empty)
 template <class T>
-class __declspec(novtable) NameMap {
+class NameMap {
 public:
     struct Entry {
         Entry *next;                    // the next in its bucket, or free
@@ -36,7 +36,7 @@ public:
     virtual int read(int a);
     virtual int write(int a);
 
-    __forceinline void construct()
+    inline void construct()
     {
         buckets = 0;
         bucket_count = 17;
@@ -47,7 +47,7 @@ public:
     }
 
     // MFC's GetAssocAt
-    __forceinline Entry *find(const char *name, unsigned &bucket)
+    inline Entry *find(const char *name, unsigned &bucket)
     {
         bucket = hash_ignoring_case(name) % bucket_count;
         if (buckets)
@@ -58,7 +58,7 @@ public:
     }
 
     // MFC's Lookup
-    __forceinline T *lookup(const char *name)
+    inline T *lookup(const char *name)
     {
         unsigned bucket;
         Entry *entry = find(name, bucket);
@@ -66,7 +66,7 @@ public:
     }
 
     // MFC's operator []
-    __forceinline T &at(const char *name)
+    inline T &at(const char *name)
     {
         unsigned bucket;
         Entry *entry = find(name, bucket);
@@ -99,7 +99,7 @@ public:
     }
 
     // MFC's RemoveAll
-    __forceinline void remove_all()
+    inline void remove_all()
     {
         if (buckets) {
             for (unsigned i = 0; i < bucket_count; i++)
@@ -116,7 +116,7 @@ public:
     }
 
     // MFC's RemoveKey
-    __forceinline void remove(const char *name)
+    inline void remove(const char *name)
     {
         if (!buckets)
             return;
@@ -152,7 +152,7 @@ struct SoundLoop {
 };
 
 // The sounds read, by file (0x1c bytes; vtable 0x75a6d4)
-class __declspec(novtable) SoundMap : public NameMap<Sound *> {
+class SoundMap : public NameMap<Sound *> {
 public:
     virtual SoundMap *deleting_destructor(unsigned flags);        // the deleting destructor
 
@@ -160,7 +160,7 @@ public:
 };
 
 // Where those go on that are played again and again (vtable 0x75a6e4)
-class __declspec(novtable) SoundLoopMap : public NameMap<SoundLoop> {
+class SoundLoopMap : public NameMap<SoundLoop> {
 public:
     virtual SoundLoopMap *deleting_destructor(unsigned flags);    // the deleting destructor
 
@@ -168,7 +168,7 @@ public:
 };
 
 // The packs read (vtable 0x75a6f4)
-class __declspec(novtable) SoundPackMap : public NameMap<SoundPack *> {
+class SoundPackMap : public NameMap<SoundPack *> {
 public:
     virtual SoundPackMap *deleting_destructor(unsigned flags);    // the deleting destructor
 
@@ -177,7 +177,7 @@ public:
 
 // What's been found by the entries of the parameters (vtable 0x75a6b4): the
 // same by number
-class __declspec(novtable) EntrySoundMap {
+class EntrySoundMap {
 public:
     struct Entry {
         Entry *next;                    // the next in its bucket, or free
@@ -193,7 +193,7 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline Entry *find(int number, unsigned &bucket)
+    inline Entry *find(int number, unsigned &bucket)
     {
         bucket = ((unsigned)number >> 4) % bucket_count;
         if (buckets)
@@ -203,7 +203,7 @@ public:
         return 0;
     }
 
-    __forceinline MessageSoundArray *&at(int number)
+    inline MessageSoundArray *&at(int number)
     {
         unsigned bucket;
         Entry *entry = find(number, bucket);
@@ -235,7 +235,7 @@ public:
         return entry->sounds;
     }
 
-    __forceinline void remove_all()
+    inline void remove_all()
     {
         if (buckets) {
             for (unsigned i = 0; i < bucket_count; i++)
@@ -251,7 +251,7 @@ public:
         blocks = 0;
     }
 
-    __forceinline void remove(int number)
+    inline void remove(int number)
     {
         if (!buckets)
             return;
@@ -290,10 +290,10 @@ extern "C" void destruct_entry_sounds();
 extern "C" void destruct_sounds();
 extern "C" void destruct_sound_loops();
 extern "C" void destruct_sound_packs();
-extern "C" void __stdcall wavepack_reload_command();
+extern "C" void wavepack_reload_command();
 
 template <class M>
-static __forceinline void end_map(M *map)
+static inline void end_map(M *map)
 {
     set_vftable(map, &M::vftable);
     map->remove_all();
@@ -307,21 +307,21 @@ void PackSound::construct()
 
 // --- a sound's and a pack's ends ---------------------------------------------
 
-static __forceinline void destruct_elements(PackSound *elements, int count)
+static inline void destruct_elements(PackSound *elements, int count)
 {
     for (; count; count--, elements++)
         if (elements->sound)
             elements->sound->release_reference();
 }
 
-static __forceinline void destruct_elements(HeldSoundPack *elements, int count)
+static inline void destruct_elements(HeldSoundPack *elements, int count)
 {
     for (; count; count--, elements++)
         if (elements->pack)
             elements->pack->release_reference();
 }
 
-static __forceinline void construct_elements(PackSound *elements, int count)
+static inline void construct_elements(PackSound *elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -329,7 +329,7 @@ static __forceinline void construct_elements(PackSound *elements, int count)
             elements->construct();
 }
 
-static __forceinline void construct_elements(HeldSoundPack *elements, int count)
+static inline void construct_elements(HeldSoundPack *elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -338,7 +338,7 @@ static __forceinline void construct_elements(HeldSoundPack *elements, int count)
 }
 
 template <class A>
-static __forceinline void end_array(A *array)
+static inline void end_array(A *array)
 {
     set_vftable(array, &A::vftable);
     if (array->elements) {
@@ -349,7 +349,7 @@ static __forceinline void end_array(A *array)
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-static __forceinline void end_pack(SoundPack *pack)
+static inline void end_pack(SoundPack *pack)
 {
     end_array(&pack->sounds);
     pack->name.release();
@@ -357,7 +357,7 @@ static __forceinline void end_pack(SoundPack *pack)
     deallocate(pack);
 }
 
-static __forceinline void end_messages(MessageSoundArray *messages)
+static inline void end_messages(MessageSoundArray *messages)
 {
     end_array(messages);
     deallocate(messages);
@@ -394,7 +394,7 @@ int MessageSoundArray::release_reference()
     return 0;
 }
 
-extern "C" MessageSoundArray *__stdcall load_message_sounds(int entry)
+extern "C" MessageSoundArray *load_message_sounds(int entry)
 {
     unsigned bucket;
     if (EntrySoundMap::Entry *known = g_entry_sounds.find(entry, bucket)) {
@@ -504,7 +504,7 @@ int SoundSamples::release_reference()
     return 0;
 }
 
-extern "C" Sound *__stdcall load_sound(const char *name)
+extern "C" Sound *load_sound(const char *name)
 {
     if (Sound **known = g_sounds.lookup(name)) {
         (*known)->references++;
@@ -573,10 +573,9 @@ int SoundSamples::load_file()
         strcpy(path, "Wave44KH\\");
     else
         return 0;
-#ifdef PORT                                 // a text's mark may name any (Window::lay_out_text)
+    // a text's mark may name any (Window::lay_out_text)
     if (strlen(path) + strlen(file_name.chars()) >= sizeof path)
         return 0;
-#endif
     strcat(path, file_name.chars());
     IndexedFile stream;
     stream.construct_called();
@@ -663,7 +662,7 @@ SoundLoopMap *SoundLoopMap::deleting_destructor(unsigned flags)
 
 // --- the packs -------------------------------------------------------------------
 
-static __forceinline int add_command()
+static inline int add_command()
 {
     if (!Command().set_function("Wavepack.ReloadAll", wavepack_reload_command)->add())
         return 0;
@@ -699,7 +698,7 @@ int SoundPack::release_reference()
     return 0;
 }
 
-extern "C" SoundPack *__stdcall load_sound_pack(const char *name)
+extern "C" SoundPack *load_sound_pack(const char *name)
 {
     if (SoundPack **known = g_sound_packs.lookup(name)) {
         (*known)->references++;
@@ -783,10 +782,9 @@ int SoundPack::read_pack(const char *name)
 Sound *SoundPack::choose_sound(unsigned *volume, int lot)
 {
     srand((unsigned)game_clock());
-#ifdef PORT                                 // a lot without sounds: the original divides by 0
+    // a lot without sounds: the original divides by 0
     if (!(lot == 0 ? first_lot_count : lot == 1 ? second_lot_count : lot == 2 ? third_lot_count : 1))
         return 0;
-#endif
     unsigned index = 0;
     switch (lot) {
     case 0:
@@ -804,7 +802,7 @@ Sound *SoundPack::choose_sound(unsigned *volume, int lot)
 }
 
 // Every pack read again from its file, for who changes them while the game runs
-extern "C" void __stdcall wavepack_reload_command()
+extern "C" void wavepack_reload_command()
 {
     typedef SoundPackMap::Entry Entry;
     Entry *position = g_sound_packs.count ? (Entry *)-1 : 0;

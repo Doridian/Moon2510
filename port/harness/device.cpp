@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
-#include "../../hook/trace.h"
+#include "play/trace.h"
 #include "../runtime/received.h"
 #include "../../src/building.h"
 #include "../../src/command.h"
@@ -19,7 +19,7 @@
 #include "../../src/player.h"
 #include "../../src/unit.h"
 
-extern "C" int __stdcall masks_match(unsigned a, unsigned b);
+extern "C" int masks_match(unsigned a, unsigned b);
 
 enum { PLACES = 4, PLACE_MASK = 0x6c / 4, FITS = 0x3c / 4, TAKES = 0x40 / 4 };  // values of entries
 enum { CHANGES = 0xb8 / 4, ITS_CHANGES = 0xc0 / 4 };     // (Building::FUN_0042ff30)

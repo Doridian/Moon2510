@@ -4,18 +4,14 @@
 #include "controls.h"
 
 // Told of each step but the last jump away: the port draws what's between two
-#ifdef PORT
 #include "../port/runtime/smooth.h"
 #define SLID(x, y) moon_window_slid(this, x, y)
-#else
-#define SLID(x, y) ((void)0)
-#endif
 
 // Where a window stands in its slide: bits 24 to 31 of field_6c
 const DWORD SLIDING = 0xff000000;
 
 // What its look says of a kind, or 0 without
-__forceinline const int *says(Look *look, int kind)
+inline const int *says(Look *look, int kind)
 {
     HeldReference found;
     found.held = 0;
@@ -26,7 +22,7 @@ __forceinline const int *says(Look *look, int kind)
     return values;
 }
 
-__forceinline const int *says_called(Look *look, int kind)
+inline const int *says_called(Look *look, int kind)
 {
     HeldReference found;
     found.held = 0;
@@ -89,7 +85,7 @@ void Dialog::soft_slide_step(int *x, int *y, int across, int down)
 }
 
 // Slid out: hidden, or closed when it doesn't slide any more
-__forceinline void Dialog::hide()
+inline void Dialog::hide()
 {
     dialog_flags |= 0x4000;
     if (dialog_flags & 0x40000)
@@ -99,7 +95,7 @@ __forceinline void Dialog::hide()
 }
 
 // The slide over, and the window told, by message 0x14, if it's open
-__forceinline void Dialog::end()
+inline void Dialog::end()
 {
     dialog_flags &= ~SLIDING;
     dialog_flags &= ~0x2000;
@@ -167,16 +163,14 @@ void Dialog::step_slide_beside(Window *beside, int at_once, int across, int down
 }
 
 // The windows' own procedure
-extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param)
+extern "C" int default_dialog_procedure(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
     case WM_CHAR:
         break;
     case WM_TIMER:
-#ifdef PORT
         if (moon_is_smooth())
             break;                      // the port slides them by the clock
-#endif
         window->step_slide_beside(0, 0, 0, 0);
         break;
     }

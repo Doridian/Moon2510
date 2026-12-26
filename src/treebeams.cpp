@@ -29,14 +29,14 @@ struct Progress {
 };
 
 // How far through its ticks an effect is, one at least
-static __forceinline int ticks_done(const TimedEffect *effect)
+static inline int ticks_done(const TimedEffect *effect)
 {
     int done = effect->all_ticks - effect->ticks_left;
     return done ? done : 1;
 }
 
-static __forceinline void take_progress(const TreeMesh *tree, const TimedEffect *effect,
-                                        Progress &progress)
+static inline void take_progress(const TreeMesh *tree, const TimedEffect *effect,
+                                 Progress &progress)
 {
     if (!tree->ticks_per_frame) {
         int whole = effect->all_ticks;
@@ -62,7 +62,7 @@ struct Picture {
     float bottom;
 };
 
-static __forceinline void take_picture(const TreeMesh *tree, int frame, Picture &picture)
+static inline void take_picture(const TreeMesh *tree, int frame, Picture &picture)
 {
     int row = frame / tree->columns, column = frame % tree->columns;
     double width = (double)g_texture_scale * tree->column_width;
@@ -75,8 +75,8 @@ static __forceinline void take_picture(const TreeMesh *tree, int frame, Picture 
 
 // Its colour, and the alpha between its two: by the same time, or with
 // field_3e0 by the effect's ticks in any case
-static __forceinline void take_color(const TreeMesh *tree, const TimedEffect *effect,
-                                     const Progress &progress, Colour &color)
+static inline void take_color(const TreeMesh *tree, const TimedEffect *effect,
+                              const Progress &progress, Colour &color)
 {
     color.parts[0] = tree->colour[0];
     color.parts[1] = tree->colour[1];
@@ -92,7 +92,7 @@ static __forceinline void take_color(const TreeMesh *tree, const TimedEffect *ef
     color.parts[3] = (float)(alpha * g_colour_scale);
 }
 
-static __forceinline void set_point(ScreenPoint &point, double x, double y, double z)
+static inline void set_point(ScreenPoint &point, double x, double y, double z)
 {
     point.parts[0] = rounded(x);
     point.parts[1] = rounded(y);
@@ -100,12 +100,12 @@ static __forceinline void set_point(ScreenPoint &point, double x, double y, doub
 }
 
 // The camera's numbers. What's computed of them below is seen to its last bit
-// (docs/HOOK.md, "Frames"): so which of three products the original adds last,
+// (docs/REPLAY.md, "Frames"): so which of three products the original adds last,
 // and what it rounds on the way, is said for each point.
 #define CAMERA(row, column) (double)g_map_to_camera.rows[row][column]
 enum Last { X_LAST, Y_LAST, Z_LAST };
 
-static __forceinline double summed(double x, double y, double z, double rest, Last last)
+static inline double summed(double x, double y, double z, double rest, Last last)
 {
     double sum = last == Z_LAST ? x : z;
     sum += last == Y_LAST ? x : y;
@@ -114,25 +114,25 @@ static __forceinline double summed(double x, double y, double z, double rest, La
     return sum;
 }
 
-static __forceinline double depth_of(double x, double y, double z, Last last)
+static inline double depth_of(double x, double y, double z, Last last)
 {
     return summed(CAMERA(0, 2) * x, CAMERA(1, 2) * y, CAMERA(2, 2) * z, CAMERA(3, 2), last);
 }
 
-static __forceinline double across_of(double x, double y)
+static inline double across_of(double x, double y)
 {
     // The camera never leans to a side
     return CAMERA(1, 0) * y + CAMERA(0, 0) * x + CAMERA(3, 0);
 }
 
-static __forceinline double down_of(double x, double y, double z, Last last)
+static inline double down_of(double x, double y, double z, Last last)
 {
     return summed(CAMERA(0, 1) * x, CAMERA(1, 1) * y, CAMERA(2, 1) * z, CAMERA(3, 1), last);
 }
 
 // A place on the screen: its depth as stored, and as it's divided by
-static __forceinline void put_on_screen(ScreenPoint &point, double across, double down,
-                                        float depth, double divisor)
+static inline void put_on_screen(ScreenPoint &point, double across, double down,
+                                 float depth, double divisor)
 {
     double scale = g_tile_pixels / divisor;
     point.parts[0] = rounded(scale * across + g_screen_middle_x);
@@ -141,7 +141,7 @@ static __forceinline void put_on_screen(ScreenPoint &point, double across, doubl
 }
 
 // A point of the map on the screen
-static __forceinline void project(ScreenPoint &point, Last last)
+static inline void project(ScreenPoint &point, Last last)
 {
     double x = point.parts[0], y = point.parts[1], z = point.parts[2];
     float depth = rounded(depth_of(x, y, z, last));
@@ -149,7 +149,7 @@ static __forceinline void project(ScreenPoint &point, Last last)
 }
 
 // The same, divided by the depth before it's rounded
-static __forceinline void project_kept(ScreenPoint &point, Last last)
+static inline void project_kept(ScreenPoint &point, Last last)
 {
     double x = point.parts[0], y = point.parts[1], z = point.parts[2];
     double depth = depth_of(x, y, z, last);
@@ -162,7 +162,7 @@ struct Place {
     float y;
     float z;
 };
-static __forceinline void take_place(Place &place, const Position &position)
+static inline void take_place(Place &place, const Position &position)
 {
     place.x = position.x * (1 / 256.0f);
     place.y = position.y * (1 / 256.0f);
@@ -170,8 +170,8 @@ static __forceinline void take_place(Place &place, const Position &position)
 }
 
 // The picture between the two sides at a point and at the next
-static __forceinline void draw_piece(const ScreenPoint *right, const ScreenPoint *left,
-                                     const Colour &color, const Picture &picture, float fog)
+static inline void draw_piece(const ScreenPoint *right, const ScreenPoint *left,
+                              const Colour &color, const Picture &picture, float fog)
 {
     g_draw_coloured_triangle(&right[0], &color, picture.left, picture.bottom, fog, &right[1], &color,
                              picture.left, picture.top, fog, &left[0], &color, picture.right, picture.bottom, fog);
@@ -180,15 +180,15 @@ static __forceinline void draw_piece(const ScreenPoint *right, const ScreenPoint
 }
 
 // How wide it is to its right, as it faces: across and down
-static __forceinline void take_width(const TreeMesh *tree, int direction, float &across, float &down)
+static inline void take_width(const TreeMesh *tree, int direction, float &across, float &down)
 {
     across = rounded((double)g_cosines[direction] * tree->half_width);
     down = rounded(-((double)g_sines[direction] * tree->half_width));
 }
 
 // The four corners between two places, on the screen
-static __forceinline void put_corners(ScreenPoint *right, ScreenPoint *left, const Place &from,
-                                      const Place &to, float across, float down)
+static inline void put_corners(ScreenPoint *right, ScreenPoint *left, const Place &from,
+                               const Place &to, float across, float down)
 {
     // The first isn't rounded before it's on the screen
     double x = (double)from.x + across, y = (double)from.y - down;
@@ -282,8 +282,8 @@ struct Aside {
     float x[ALONG / 2 + 1];
     float y[ALONG / 2 + 1];
 };
-static __forceinline void go_aside(Aside &aside, int i, float along_x, float along_y, double &x,
-                                   float &y)
+static inline void go_aside(Aside &aside, int i, float along_x, float along_y, double &x,
+                            float &y)
 {
     double step = ((rand() & 0x3f) - 0x10) * 0.0625;
     x = along_x * step + aside.x[i - 1];
@@ -293,8 +293,8 @@ static __forceinline void go_aside(Aside &aside, int i, float along_x, float alo
 }
 
 // The flash's two sides about a point of its first half
-static __forceinline void put_sides(ScreenPoint &right, ScreenPoint &left, double x, double y,
-                                    float z, double aside_x, float aside_y, float across, float down)
+static inline void put_sides(ScreenPoint &right, ScreenPoint &left, double x, double y,
+                             float z, double aside_x, float aside_y, float across, float down)
 {
     set_point(right, added(x, aside_x, across), added(y, -down, aside_y), z);
     set_point(left, added(x, -across, aside_x), added(aside_y, y, down), z);

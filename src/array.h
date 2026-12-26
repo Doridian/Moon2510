@@ -22,8 +22,8 @@ struct ArrayRoot {
     static const Vftable vftable;
 };
 
-// An element of the lists as its deleting destructor takes it (__thiscall on
-// the element; flags 0, so only the object is let go of)
+// An element of the lists as its deleting destructor takes it
+// (flags 0, so only the object is let go of)
 struct ArrayElement {
     CountedObject *object;
 
@@ -59,14 +59,14 @@ struct VehicleArrayBase {
     static const Vftable vftable;
 };
 
-// An element let go of: its object released, out of line (__thiscall on the
-// element; called as __fastcall, the element in ECX)
-extern "C" void __fastcall FUN_004048d0(CountedObject **element);
+// An element let go of: its object released, out of line,
+// by a member of the element's called as a function
+extern "C" void OBJECT_FIRST FUN_004048d0(CountedObject **element);
 
 // Their arrays' base, by its vtable, which the destructor stores
 class HeldObjectArrayBase { public: static const Vftable vftable; };
 
-class __declspec(novtable) ObjectArray {
+class ObjectArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read from a stream
@@ -138,7 +138,7 @@ public:
     virtual CellArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     CellArray *construct_called();      // the constructor: empty
-    __forceinline CellArray *construct()
+    inline CellArray *construct()
     {
         elements = 0;
         grow_by = 0;
@@ -159,7 +159,7 @@ public:
 };
 
 // A slot's array destroyed, the slot 0
-extern "C" void __stdcall delete_object_array(ObjectArray **slot);
+extern "C" void delete_object_array(ObjectArray **slot);
 
 // MFC's CArray<TYPE>::SetSize, which the game has inline wherever it
 // resizes an array of plain elements (VC6's afxtempl.h): new elements
@@ -167,7 +167,7 @@ extern "C" void __stdcall delete_object_array(ObjectArray **slot);
 // class names its element type Element.
 // MFC's ConstructElements for plain elements: zeroed
 template <class T>
-__forceinline void construct_elements(T *elements, int count)
+inline void construct_elements(T *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof(T));
     for (; count; count--, elements++)
@@ -188,7 +188,7 @@ inline void destruct_elements(CountedObject **elements, int count)
 }
 
 template <class A>
-__forceinline void array_set_size(A *array, int new_size)
+inline void array_set_size(A *array, int new_size)
 {
     typedef typename A::Element T;
     if (new_size == 0) {
@@ -228,7 +228,7 @@ __forceinline void array_set_size(A *array, int new_size)
 // MFC's SetSize with its step (-1 to keep it), as the game has it out of
 // line: with free, a size of 0 gives the elements back
 template <class A>
-__forceinline void array_set_size_step(A *array, int new_size, int step, int free)
+inline void array_set_size_step(A *array, int new_size, int step, int free)
 {
     typedef typename A::Element T;
     if (step != -1)
@@ -269,17 +269,12 @@ __forceinline void array_set_size_step(A *array, int new_size, int step, int fre
 
 // The same by the body the linker kept for a table's: that for words, which
 // addresses are too in the original
-#ifdef PORT
 #define SET_SIZE_BY(Table, array, size, step, free) array_set_size_step(array, size, step, free)
-#else
-#define SET_SIZE_BY(Table, array, size, step, free)                             \
-    ((Table *)(array))->set_size(size, step, free)
-#endif
 
 // An array of plain elements as its destructor leaves it, and as its
 // constructor (field_10 last or first, by the class)
 template <class A>
-__forceinline void array_destruct(A *array)
+inline void array_destruct(A *array)
 {
     set_vftable(array, &A::vftable);
     if (array->elements) {
@@ -290,7 +285,7 @@ __forceinline void array_destruct(A *array)
 }
 
 template <class A>
-__forceinline void array_construct(A *array)
+inline void array_construct(A *array)
 {
     array->elements = 0;
     array->count = array->room = array->grow_by = 0;
@@ -298,7 +293,7 @@ __forceinline void array_construct(A *array)
 
 // MFC's RemoveAll
 template <class A>
-static __forceinline void array_remove_all(A *array)
+static inline void array_remove_all(A *array)
 {
     if (array->elements) {
         destruct_elements(array->elements, array->count);
@@ -445,7 +440,7 @@ public:
 
 // An array made empty
 template <class A>
-static __forceinline void construct_array(A *array)
+static inline void construct_array(A *array)
 {
     array->elements = 0;
     array->grow_by = 0;
@@ -482,8 +477,8 @@ public:
     static const Vftable vftable;
 
     void destruct_called();             // the destructor
-    __forceinline void construct();     // with ByteTextArrayInUse, the derived class's
-    __forceinline void destruct()
+    inline void construct();            // with ByteTextArrayInUse, the derived class's
+    inline void destruct()
     {
         set_vftable(this, &vftable);
         if (elements) {
@@ -509,13 +504,13 @@ public:
     static const Vftable vftable;
 
     void destruct_called();             // the destructor
-    __forceinline void construct()
+    inline void construct()
     {
         elements = 0;
         count = room = grow_by = 0;
         set_vftable(this, &vftable);
     }
-    __forceinline void destruct()
+    inline void destruct()
     {
         set_vftable(this, &vftable);
         if (elements) {
@@ -547,7 +542,7 @@ public:
 
 // An array of strings, as it is while in use, and how it is saved
 // (src/arraybases.cpp); ByteTextArrayBase is what it is let go of as
-class __declspec(novtable) ByteTextArrayInUse {
+class ByteTextArrayInUse {
 public:
     static const Vftable vftable;
 
@@ -563,7 +558,7 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-__forceinline void ByteTextArrayBase::construct()
+inline void ByteTextArrayBase::construct()
 {
     set_vftable(this, &ByteTextArrayInUse::vftable);
     elements = 0;
@@ -574,7 +569,7 @@ __forceinline void ByteTextArrayBase::construct()
 
 // A function's static array made the first time
 template <class T>
-static __forceinline void make_once(T &array, BYTE &made, BYTE bit, void (__cdecl *destroyed)())
+static inline void make_once(T &array, BYTE &made, BYTE bit, void (*destroyed)())
 {
     if (!(made & bit)) {
         made |= bit;
@@ -589,13 +584,13 @@ static __forceinline void make_once(T &array, BYTE &made, BYTE bit, void (__cdec
 
 // Emptied, its room kept
 template <class T>
-static __forceinline void empty_array(T &array)
+static inline void empty_array(T &array)
 {
     if (array.count > 0)
         array.count = 0;
 }
 
-static __forceinline void empty_array(ByteTextArrayInUse &array)
+static inline void empty_array(ByteTextArrayInUse &array)
 {
     if (array.count > 0) {
         destruct_strings(array.elements, array.count);

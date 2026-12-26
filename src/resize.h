@@ -9,20 +9,20 @@
 #include "serial.h"
 #include "level.h"
 
-static __forceinline void destruct_elements(EmptySlot *elements, int count)
+static inline void destruct_elements(EmptySlot *elements, int count)
 {
     for (; count; count--, elements++)
         let_go(elements->field_0);
 }
 
 // The same by the element's deleting destructor
-static __forceinline void destruct_elements(ArrayElement *elements, int count)
+static inline void destruct_elements(ArrayElement *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
-static __forceinline void destruct_elements(Counted **elements, int count)
+static inline void destruct_elements(Counted **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
@@ -32,7 +32,7 @@ static __forceinline void destruct_elements(Counted **elements, int count)
 // MFC's CArray<TYPE>::SetSize, out of line: the step it grows by set unless
 // it's -1, and the elements given back when it's emptied only if asked
 template <class A, class T>
-static __forceinline void resize(A *array, T *&data, int size, int grow, int release)
+static inline void resize(A *array, T *&data, int size, int grow, int release)
 {
     if (grow != -1)
         array->grow_by = grow;
@@ -72,7 +72,7 @@ static __forceinline void resize(A *array, T *&data, int size, int grow, int rel
 
 // SetSize(0), inline: every element let go of
 template <class A, class T>
-static __forceinline void remove_all(A *array, T *&data)
+static inline void remove_all(A *array, T *&data)
 {
     if (data) {
         destruct_elements(data, array->count);
@@ -85,8 +85,8 @@ static __forceinline void remove_all(A *array, T *&data)
 // An array as it's read starts with how many elements it has and the step
 // it grows by, -1 to leave that; it's emptied first.
 template <class A, class T>
-static __forceinline void read_size(A *array, T *&data, Stream *stream, int &count,
-                                    int &grow)
+static inline void read_size(A *array, T *&data, Stream *stream, int &count,
+                             int &grow)
 {
     read_value(stream, count);
     read_value(stream, grow);
@@ -96,7 +96,7 @@ static __forceinline void read_size(A *array, T *&data, Stream *stream, int &cou
 }
 
 template <class A>
-static __forceinline void write_size(A *array, Stream *stream)
+static inline void write_size(A *array, Stream *stream)
 {
     write_value(stream, array->count);
     write_value(stream, array->grow_by);
@@ -105,7 +105,7 @@ static __forceinline void write_size(A *array, Stream *stream)
 // The destructor: the vtable of the array's base stored first. T is what the
 // elements are let go of as.
 template <class A, class T>
-static __forceinline void destruct_array(A *array, const Vftable *base, T *)
+static inline void destruct_array(A *array, const Vftable *base, T *)
 {
     set_vftable(array, base);
     if (array->elements) {
@@ -118,16 +118,16 @@ static __forceinline void destruct_array(A *array, const Vftable *base, T *)
 
 // MFC's CMap::RemoveAll, inline in the destructor: every entry's object let
 // go of, then the buckets and the blocks
-static __forceinline void let_go_of(PointTable::Entry *) {}
+static inline void let_go_of(PointTable::Entry *) {}
 
-static __forceinline void let_go_of(TileTable::Entry *entry)
+static inline void let_go_of(TileTable::Entry *entry)
 {
     if (entry->numbers)
         entry->numbers->deleting_destructor(1);
 }
 
 template <class M, class E>
-static __forceinline void destruct_map(M *map, const Vftable *base, E *)
+static inline void destruct_map(M *map, const Vftable *base, E *)
 {
     set_vftable(map, base);
     if (map->buckets) {

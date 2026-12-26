@@ -25,8 +25,8 @@ enum {
 };
 
 // The widths from the file for this font: 0 if there's none
-extern "C" int __stdcall read_font_widths(int *widths, short height, short weight, int italic,
-                                          int charset, const char *font)
+extern "C" int read_font_widths(int *widths, short height, short weight, int italic,
+                                int charset, const char *font)
 {
     ByteText name;
     name.buffer = 0;
@@ -74,8 +74,8 @@ extern "C" int __stdcall read_font_widths(int *widths, short height, short weigh
 }
 
 // And written to a new one
-extern "C" void __stdcall write_font_widths(const int *widths, short height, short weight, int italic,
-                                            int charset, const char *font)
+extern "C" void write_font_widths(const int *widths, short height, short weight, int italic,
+                                  int charset, const char *font)
 {
     ObjectStream stream;
     ByteText name;
@@ -106,7 +106,7 @@ extern "C" void __stdcall write_font_widths(const int *widths, short height, sho
 }
 
 // A text the program has, by its number
-static __forceinline void program_text(ByteText *text, unsigned id)
+static inline void program_text(ByteText *text, unsigned id)
 {
     char own[256];
     unsigned length = LoadStringA(g_instance, id, own, 255);
@@ -117,8 +117,8 @@ static __forceinline void program_text(ByteText *text, unsigned id)
 }
 
 // The characters' widths in a font: kept ones, or Windows' own, which are kept
-extern "C" void __stdcall get_font_widths(HDC dc, int *widths, int height, int weight, int italic,
-                                          int charset, const char *font)
+extern "C" void get_font_widths(HDC dc, int *widths, int height, int weight, int italic,
+                                int charset, const char *font)
 {
     ByteText key;
     program_text(&key, SETTINGS_KEY);
@@ -134,7 +134,7 @@ extern "C" void __stdcall get_font_widths(HDC dc, int *widths, int height, int w
         write_font_widths(widths, height, weight, italic, charset, font);
 }
 
-static __forceinline void white_on_black(HDC dc)
+static inline void white_on_black(HDC dc)
 {
     SetBkColor(dc, 0);
     SetTextColor(dc, 0xffffff);

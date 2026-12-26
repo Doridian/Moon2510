@@ -25,7 +25,7 @@ extern "C" float g_unlit_brightness;    // how bright textures that aren't lit a
           (double)(x) * g_node_to_map.rows[0][axis], g_node_to_map.rows[3][axis])
 
 // The node moved, in its own axes
-static __forceinline void move(float x, float y, float z)
+static inline void move(float x, float y, float z)
 {
     g_node_to_map.rows[3][0] = TO_MAP(0, x, y, z);
     g_node_to_map.rows[3][1] = TO_MAP(1, x, y, z);
@@ -33,7 +33,7 @@ static __forceinline void move(float x, float y, float z)
 }
 
 // The same, added up from x: the last bit differs
-static __forceinline void move_from_x(const float *by)
+static inline void move_from_x(const float *by)
 {
     float x = by[0], y = by[1], z = by[2];
 #define FROM_ITS_X(axis)                                                         \
@@ -46,13 +46,13 @@ static __forceinline void move_from_x(const float *by)
 }
 
 // An animation's current frame
-static __forceinline unsigned frame_of(const Mesh *mesh, int animation)
+static inline unsigned frame_of(const Mesh *mesh, int animation)
 {
     return mesh->animation_places >> (24 - animation * 8) & 0xff;
 }
 
 // Turned by the angle of what is drawn
-static __forceinline void turn_part()
+static inline void turn_part()
 {
     float sine = g_sines[g_view_turn];
     float cosine = g_cosines[g_view_turn];
@@ -65,7 +65,7 @@ static __forceinline void turn_part()
 }
 
 // Drawn again with the snow that lies on it
-static __forceinline void draw_snow(MeshNode *node)
+static inline void draw_snow(MeshNode *node)
 {
     g_map_texture_from_above(node, 0.0f, 1.0f, 0.0f, 1.0f);
     int image = g_texture_image_index;
@@ -74,16 +74,12 @@ static __forceinline void draw_snow(MeshNode *node)
     g_texture_image_index = image;
 }
 
-unsigned __stdcall GeometryMesh::draw(MapObject *object)
+unsigned GeometryMesh::draw(MapObject *object)
 {
     unsigned under_mouse = 0;
     MeshNode *node = &first_node;
-#ifdef PORT
     MoonMotion motion(this);            // (the frames are shown on their way to these)
 #define SHOWN(all, animation, frame) motion.between(all, animation, frame)
-#else
-#define SHOWN(all, animation, frame) all.elements[frame]
-#endif
     if (first_node.translations.count) {
         const MeshVector &moved = SHOWN(first_node.translations, 1, ((BYTE *)&animation_places)[3 - 1]);
         g_node_to_map.rows[3][0] += moved.numbers[0];
@@ -92,9 +88,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
         g_node_to_map.rows[3][3] += 1.0f;
     }
     g_texture_clock = frame_of(this, first_node.animation);
-#ifdef PORT
     motion.clock(first_node.animation, g_texture_clock);
-#endif
     do {
         for (int closed = node->node_flags & NODE_LEVELS_CLOSED; closed; closed--)
             pop_matrix();
@@ -143,9 +137,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                 g_node_to_map.rows[2][2] *= z;
             }
             g_texture_clock = frame_of(this, node->animation);
-#ifdef PORT
             motion.clock(node->animation, g_texture_clock);
-#endif
         }
 
         if (g_project_vertices(node))
@@ -195,9 +187,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                     turn_to(part);
                     g_barrel_tilt = part->tilt;
                     g_view_turn = part->rotor_angle_drawn();
-#ifdef PORT
                     g_view_turn = moon_rotor(part, g_view_turn);
-#endif
                     from_the_last();
                     mesh->animation_places = frames_of(part);
                     if (mesh->draw(0))
@@ -223,12 +213,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                             turn_to(third);
                             g_barrel_tilt = third->tilt;
                             from_the_last();
-#ifdef PORT
                             third_mesh->animation_places = frames_of(third);
-#else
-                            // (the second's mesh again, not the third's)
-                            second_mesh->animation_places = frames_of(third);
-#endif
                             if (third_mesh->draw(third))
                                 under_mouse = 1;
                             g_matrix_stack_size--;
@@ -269,7 +254,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
     added(g_map_to_camera.rows[1][axis] * y, g_map_to_camera.rows[0][axis] * x, \
           g_map_to_camera.rows[2][axis] * z, g_map_to_camera.rows[3][axis])
 
-static __forceinline void to_screen(ScreenPoint &point, double height)
+static inline void to_screen(ScreenPoint &point, double height)
 {
     double x = TO_MAP(0, point.parts[0], point.parts[1], height);
     double y = TO_MAP(1, point.parts[0], point.parts[1], height);
@@ -283,7 +268,7 @@ static __forceinline void to_screen(ScreenPoint &point, double height)
 #define UP(axis) (g_node_to_map.rows[2][axis] * (double)(1 / 16.0f))
 #define MIDDLE(axis) g_node_to_map.rows[3][axis]
 
-static __forceinline void put_corners(ScreenPoint *corners)
+static inline void put_corners(ScreenPoint *corners)
 {
     {
         double x = -ACROSS(0) - UP(0) + MIDDLE(0);
@@ -312,15 +297,15 @@ static __forceinline void put_corners(ScreenPoint *corners)
 }
 
 // A light's colour, as much of it
-static __forceinline void scale_color(LightColour &color, float by)
+static inline void scale_color(LightColour &color, float by)
 {
     color.parts[0] *= by;
     color.parts[1] *= by;
     color.parts[2] *= by;
 }
 
-static __forceinline void draw_flare(const ScreenPoint corners[4], const Colour *color,
-                                     float u, float v)
+static inline void draw_flare(const ScreenPoint corners[4], const Colour *color,
+                              float u, float v)
 {
     g_draw_opaque_fogged_triangle(&corners[0], color, 0.0f, v, &corners[2], color, u, v, &corners[1], color,
                                   0.0f,

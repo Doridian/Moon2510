@@ -9,30 +9,28 @@
 #include "player.h"
 #include "turnlink.h"
 #include "turnparts.h"
-#ifdef PORT
 #include "../port/runtime/received.h"
 #include "../port/runtime/worldsum.h"
-#endif
 
 extern "C" int g_waiting_messages_limit;  // how many may wait to go before one that needn't arrive isn't sent
 extern "C" DWORD g_unguaranteed_message_timeout;  // how long such a one may wait to go, in ms
 // What to do, by whether this machine decides (src/turnqueue.cpp has both of
 // each). The first puts out who has been silent for too long (0xff), or a machine
 // that's gone; where another machine decides it only looks whether that's there
-extern "C" int (__stdcall *g_check_lost_machines)(BYTE machine);
+extern "C" int (*g_check_lost_machines)(BYTE machine);
 // One that came read: another machine's, and DirectPlay's own
-extern "C" int (__stdcall *g_take_turn_message)(const BYTE *message, int size, DWORD from);
-extern "C" int (__stdcall *g_take_transport_message)(const BYTE *message, int size);
-extern "C" int __stdcall give_up_stalled_transfers();  // src/transfers.cpp
+extern "C" int (*g_take_turn_message)(const BYTE *message, int size, DWORD from);
+extern "C" int (*g_take_transport_message)(const BYTE *message, int size);
+extern "C" int give_up_stalled_transfers();            // src/transfers.cpp
 
-static __forceinline bool is_set(HANDLE event) { return WaitForSingleObject(event, 0) == WAIT_OBJECT_0; }
+static inline bool is_set(HANDLE event) { return WaitForSingleObject(event, 0) == WAIT_OBJECT_0; }
 
 // The thread. Each time it's woken, or a turn's time has passed, it takes all the
 // messages there are, looks whether somebody has been waited for too long, and
 // sends this machine's next message if it's time. It holds g_turns_mutex
 // meanwhile, and ends as g_sender_end_event is set. While the game isn't paused
 // the ticks send (src/turns.cpp): then it only acts when it's woken
-extern "C" DWORD __stdcall receive_and_send_messages(LPVOID)
+extern "C" DWORD receive_and_send_messages(LPVOID)
 {
     BYTE *message = 0;
     DWORD room = 0;
@@ -128,7 +126,7 @@ extern "C" DWORD __stdcall receive_and_send_messages(LPVOID)
 // A message sent, which has room for eight bytes before its parts. If there are
 // several they say so; a single one is sent without them. One that needn't
 // arrive isn't sent while many wait
-extern "C" void __stdcall send_to_player(DWORD to, BYTE *message, int size, int sure)
+extern "C" void send_to_player(DWORD to, BYTE *message, int size, int sure)
 {
     if (size == 8)
         return;
@@ -156,7 +154,7 @@ extern "C" void __stdcall send_to_player(DWORD to, BYTE *message, int size, int 
 
 // A line sent to players, a bit for each, and put with those shown here: as it is,
 // or as shown says. Whether it went
-extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *shown, WORD players)
+extern "C" int send_line_to_players(const WCHAR *line, const WCHAR *shown, WORD players)
 {
     int good = 1;
     ChatText chat;
@@ -182,15 +180,15 @@ extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *sh
     return good;
 }
 
-extern "C" WideText *__stdcall coded_wide_text(WideText *out, const WCHAR *text, unsigned what);
-extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
+extern "C" WideText *coded_wide_text(WideText *out, const WCHAR *text, unsigned what);
+extern "C" void format_wide(WideText *out, const WCHAR *format, ...);
 extern "C" ByteText g_player_name_bytes;    // the player's name: the lobby's, of bytes
 extern "C" WideText g_player_name;            // and the game's
 extern "C" const DWORD g_player_name_colours[16];  // the colours the players are named in
 extern "C" const WCHAR g_said_format[];     // the formats: a name and what it says,
 extern "C" const WCHAR g_coloured_said_format[];  // and the same with the name in a colour
 
-static __forceinline BYTE own_number()
+static inline BYTE own_number()
 {
     for (int i = 0; i < g_session_players.count; i++)
         if (g_session_players.elements[i].number == g_own_player)
@@ -200,7 +198,7 @@ static __forceinline BYTE own_number()
 
 // What this player says with the name before it, for the others or, in the
 // player's colour, for here
-extern "C" WideText *__stdcall format_said_line(WideText *out, const WCHAR *text, int own)
+extern "C" WideText *format_said_line(WideText *out, const WCHAR *text, int own)
 {
     WideText made, name, line, wide, own_name;
     ByteText bytes, coded;
@@ -225,12 +223,8 @@ extern "C" WideText *__stdcall format_said_line(WideText *out, const WCHAR *text
     if (!own) {
         format_wide(&made, g_said_format, name.buffer->text, line.buffer->text);
     } else {
-#ifdef PORT
         int number = own_number() & 15;     // (0xff when it isn't in the session)
         int colour = g_players[number] ? g_players[number]->colour : number;
-#else
-        int colour = g_players[own_number()] ? g_players[own_number()]->colour : own_number();
-#endif
         format_wide(&made, g_coloured_said_format, g_player_name_colours[colour], name.buffer->text,
                     line.buffer->text);
     }
@@ -252,7 +246,7 @@ extern "C" const char g_missing_order_format[];  // and one that's missing
 
 // kind 1 shows the turns there are and the orders in none yet too: of each machine
 // the numbers that are missing between those that have come
-extern "C" int __stdcall network_info_command(int kind)
+extern "C" int network_info_command(int kind)
 {
     print_console_at(0, 5, g_turn_numbers_format, g_next_order_number, g_turn_number, g_next_turn,
                      g_next_order_numbers[0],

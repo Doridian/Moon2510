@@ -71,8 +71,8 @@ struct GameFont {
     int draw_glyphs(DWORD first, DWORD last, DWORD *pixels, int across);
 
     // How far the shadow is, either way
-    __forceinline static char size(char offset) { return offset < 0 ? -offset : offset; }
-    __forceinline int line() const { return size(shadow_y) + line_height; }
+    inline static char size(char offset) { return offset < 0 ? -offset : offset; }
+    inline int line() const { return size(shadow_y) + line_height; }
 
     HDC device_context;                 // what the characters are drawn in by Windows
     HFONT windows_font;
@@ -99,7 +99,7 @@ struct GameFont {
 extern "C" GameFont **g_font_list;
 
 // A state's font, or 0
-__forceinline GameFont *Look::called_font_first(WORD state)
+inline GameFont *Look::called_font_first(WORD state)
 {
     HeldReference found;
     found.held = 0;
@@ -174,22 +174,14 @@ public:
     int own_mouse_moved(int x, int y, int keys);    // slot 20
 
     // The thumb put there, inline
-#ifdef PORT
     // A range of one value gives 0 / 0: the original keeps the lower half of a
     // conversion to 64 bits, which is 0
 #define PIXEL_AT(at) ((int)(__int64)(thumb_travel * (at) + thumb_start))
-#else
-#define PIXEL_AT(at) ((int)(thumb_travel * (at) + thumb_start))
-#endif
-    __forceinline void put(KeptFloat at)
+    inline void put(KeptFloat at)
     {
         if (thumb_share != at) {
             thumb_share = (float)at;
-#ifdef PORT
             int now = PIXEL_AT(at);
-#else
-            int now = PIXEL_AT(thumb_share);
-#endif
             RECT thumb = this->thumb->rect();
             if (control_flags & 0x10000)
                 this->thumb->move_by(0, now - thumb.top);
@@ -199,7 +191,7 @@ public:
     }
 
     // The same with the place it was in cleared first (what it's given is a float in the original's code)
-    __forceinline void put_cleared(float at)
+    inline void put_cleared(float at)
     {
         ClearedRect thumb;
         thumb.clear();
@@ -236,7 +228,7 @@ public:
     int set_value(int value, int redraw);       // its value set: 0 if it's out of its range
     void set_range(int low, int high, int redraw);      // its range set
     // The same, drawn, inline
-    __forceinline void set(int value)
+    inline void set(int value)
     {
         if (value >= lowest && value <= highest && this->value != value) {
             this->value = value;
@@ -244,7 +236,7 @@ public:
             update();
         }
     }
-    __forceinline void set_cleared(int value)
+    inline void set_cleared(int value)
     {
         if (value >= lowest && value <= highest && this->value != value) {
             this->value = value;
@@ -252,15 +244,15 @@ public:
             update();
         }
     }
-    __forceinline void get_range(int &low, int &last) const
+    inline void get_range(int &low, int &last) const
     {
         low = lowest;
         last = highest;
     }
-    __forceinline int at() const { return value; }
-    __forceinline int is_disabled() const { return control_flags & 1; }
-    __forceinline int is_enabled() const { return (BYTE)~control_flags & 1; }
-    __forceinline void set_called(int value, int redraw = 1)
+    inline int at() const { return value; }
+    inline int is_disabled() const { return control_flags & 1; }
+    inline int is_enabled() const { return (BYTE)~control_flags & 1; }
+    inline void set_called(int value, int redraw = 1)
     {
         if (value >= lowest && value <= highest && this->value != value) {
             this->value = value;
@@ -325,7 +317,7 @@ public:
     void show_share(float share);       // the full part made again, that much of the bar
 
     // Shown, with a value of a most, or hidden without a most
-    __forceinline void show(int value, int most)
+    inline void show(int value, int most)
     {
         if (most > 0) {
             if (visible())
@@ -430,11 +422,11 @@ public:
     virtual void write();
     virtual ListTextArray *deleting_destructor(unsigned flags);     // the deleting destructor
 
-    __forceinline int size() const { return count; }
-    __forceinline WideText &at(int index) const { return elements[index]; }
+    inline int size() const { return count; }
+    inline WideText &at(int index) const { return elements[index]; }
     void set_size(int size, int step, int free);        // MFC's SetSize
     // MFC's RemoveAt with a count of one, inline
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         destruct_strings(&elements[index], 1);
@@ -467,16 +459,16 @@ public:
     void own_set_focus_child(Window *child, int capture);   // slot 40
     Window *own_child_window(int index);            // slot 7: the lines, then the bars
     int add_line(int line, const WCHAR *text, BYTE data);        // a line added: 0 if it can't be
-    __forceinline int add_last(const WCHAR *text)
+    inline int add_last(const WCHAR *text)
     {
         return add_line(texts.count, text, 0);
     }
-    __forceinline void append(const WCHAR *text, int data)
+    inline void append(const WCHAR *text, int data)
     {
         add_line(texts.count, text, data);
     }
     // A line added at an index (the end with -1), in a colour
-    __forceinline void insert(int index, const WCHAR *text, int colour)
+    inline void insert(int index, const WCHAR *text, int colour)
     {
         add_line(index != -1 ? index : texts.count, text, colour);
     }
@@ -497,7 +489,7 @@ public:
     void mark(int line, int select);
     void mark_all(int &line, const int &from, int past, int select);
     // Whether a line's marked, when several can be, or -1
-    __forceinline int marked(int line) const
+    inline int marked(int line) const
     {
         return line >= 0 && line < texts.size() ? selected_marks.elements[line] : -1;
     }
@@ -525,24 +517,24 @@ public:
 
     const WCHAR *text(int line);
     // The line selected, when it's one at a time
-    __forceinline int chosen()
+    inline int chosen()
     {
         return control_flags & 0x300000 ? -1 : selected_line;
     }
     int chosen_line();                  // the next, out of line
     // The same, or -1 when it isn't one of its lines either
-    __forceinline int selection()
+    inline int selection()
     {
         return !(control_flags & 0x300000) && selected_line >= 0 ? selected_line : -1;
     }
     // Whether a line is selected
-    __forceinline int is_marked(int line)
+    inline int is_marked(int line)
     {
         int mode = control_flags & 0x300000;
         return mode >= 0x200000 && selected_marks.elements[line] || mode >= 0 && selected_line == line;
     }
     // Whether a line is one of those on the screen
-    __forceinline int is_shown(int line)
+    inline int is_shown(int line)
     {
         return line >= first_line && line < shown_lines.count + first_line;
     }
@@ -619,9 +611,9 @@ public:
     int own_right_released(int x, int y, int keys);
     int own_middle_pressed(int x, int y, int keys);  // 26 and 27: the middle one
     int own_middle_released(int x, int y, int keys);
-    __forceinline int let_go(int message, int x, int y, int keys);
-    __forceinline void scroll_to(int line);
-    __forceinline int line_height();
+    inline int let_go(int message, int x, int y, int keys);
+    inline void scroll_to(int line);
+    inline int line_height();
 
     static const Vftable vftable;
 
@@ -684,7 +676,7 @@ public:
     static const Vftable vftable;
 
     // Whether its list drops down
-    __forceinline int drops()
+    inline int drops()
     {
         return (control_flags & 0x30000) == 0x20000 || (control_flags & 0x30000) == 0x30000;
     }
@@ -708,13 +700,13 @@ public:
 class LabelledControl : public Control {
 public:
     LabelledControl *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
-    __forceinline void construct_text();
+    inline void construct_text();
     LabelledControl *construct();       // the constructor
     int make_labelled(const WCHAR *text, unsigned flags, const RECT *rect, Look *look,
                       Window *window, int id, unsigned where);          // made
-    __forceinline int set_and_make(const WCHAR *text, unsigned flags, const RECT *rect,
-                                   Look *look, Window *window, int id,
-                                   unsigned where);
+    inline int set_and_make(const WCHAR *text, unsigned flags, const RECT *rect,
+                            Look *look, Window *window, int id,
+                            unsigned where);
     const WCHAR *own_get_shown_text();               // slots 11 and 36: its text
     unsigned own_text_flags();                      // slot 12
     int own_set_shown_text(const WCHAR *text);       // slot 48
@@ -736,8 +728,8 @@ public:
                   int id, Look *look);                  // made
     int make_byte_text(const char *text, unsigned flags, const RECT *rect, Window *window,
                        int id, Look *look);             // the same, from a text of bytes
-    __forceinline int make(const WCHAR *text, unsigned style, const RECT *rect,
-                           Window *window, int id, Look *look);
+    inline int make(const WCHAR *text, unsigned style, const RECT *rect,
+                    Window *window, int id, Look *look);
 
     static const Vftable vftable;
 };
@@ -753,10 +745,10 @@ public:
 
 // A texture held, as an argument by value
 struct HeldTexture {
-    __forceinline HeldTexture() : texture(0) {}
+    inline HeldTexture() : texture(0) {}
     HeldTexture(const HeldTexture &other);
     HeldTexture *copy(const HeldTexture *other);                // the same, by its name
-    __forceinline ~HeldTexture()
+    inline ~HeldTexture()
     {
         if (texture)
             texture->release_reference();
@@ -856,13 +848,13 @@ public:
     void set_checked(int pressed);      // shown pressed, or not
     int is_checked();                   // whether it is
     // A bit of its and of the button in it, set or cleared
-    __forceinline void change_both(DWORD bit, int on)
+    inline void change_both(DWORD bit, int on)
     {
         if (inner_button)
             inner_button->change_bits(bit, on);
         change_bits(bit, on);
     }
-    __forceinline void change_both_called(DWORD bit, int on)
+    inline void change_both_called(DWORD bit, int on)
     {
         if (inner_button)
             inner_button->change_bits_called(bit, on);
@@ -909,8 +901,8 @@ public:
 
 // One held
 struct HeldButtonMesh {
-    __forceinline HeldButtonMesh() : mesh(0) {}
-    __forceinline void set(ButtonMesh *mesh);
+    inline HeldButtonMesh() : mesh(0) {}
+    inline void set(ButtonMesh *mesh);
     void let_go();                      // let go of (HeldReference's, the same code)
 
     ButtonMesh *mesh;
@@ -930,12 +922,12 @@ public:
     void next_entry(Entry *&position, unsigned &number, HeldButtonMesh &mesh) const;    // and
                                         // GetNextAssoc
 
-    __forceinline Entry *entry(unsigned number, unsigned &bucket) const;
-    __forceinline ButtonMesh *lookup(unsigned number) const;
-    __forceinline HeldButtonMesh &at(unsigned number);
-    __forceinline Entry *new_entry();
-    __forceinline void remove(unsigned number);
-    __forceinline void remove_all();
+    inline Entry *entry(unsigned number, unsigned &bucket) const;
+    inline ButtonMesh *lookup(unsigned number) const;
+    inline HeldButtonMesh &at(unsigned number);
+    inline Entry *new_entry();
+    inline void remove(unsigned number);
+    inline void remove_all();
 
     static const Vftable vftable;
 
@@ -1036,11 +1028,11 @@ class InnerDialog : public Dialog {
 public:
     InnerDialog *construct_called();                // the constructor
     InnerDialog *construct_made(int resource_number, Look *look);  // the same, and made
-    __forceinline void construct();
+    inline void construct();
     int make_inner_dialog(unsigned style, const RECT *rect, Look *look);       // made
     Window *own_parent();                           // slot 6
     // The tabs, as its code asks for them: through slot 6
-    __forceinline TabControl *tabs() { return (TabControl *)parent(); }
+    inline TabControl *tabs() { return (TabControl *)parent(); }
     void own_set_focus_child(Window *child, int capture);       // slot 40
     int own_set_shown(int show);                    // slot 46
     int own_message(int message, int id, int param);    // slot 48: the outermost window told
@@ -1051,7 +1043,7 @@ public:
 };
 
 // The fonts' look-ups (src/window.h)
-__forceinline GameFont *Look::found_font(WORD state)
+inline GameFont *Look::found_font(WORD state)
 {
     HeldReference found;
     found.held = 0;
@@ -1066,7 +1058,7 @@ __forceinline GameFont *Look::found_font(WORD state)
     return made;
 }
 
-__forceinline GameFont *Look::found_font_first(WORD state)
+inline GameFont *Look::found_font_first(WORD state)
 {
     HeldReference found;
     found.held = 0;
@@ -1081,7 +1073,7 @@ __forceinline GameFont *Look::found_font_first(WORD state)
     return made;
 }
 
-__forceinline GameFont *Look::found_font_called(WORD state)
+inline GameFont *Look::found_font_called(WORD state)
 {
     HeldReference found;
     found.held = 0;
@@ -1096,7 +1088,7 @@ __forceinline GameFont *Look::found_font_called(WORD state)
     return made;
 }
 
-__forceinline GameFont *Look::found_font_freed(WORD state)
+inline GameFont *Look::found_font_freed(WORD state)
 {
     HeldReference found;
     found.held = 0;
@@ -1113,7 +1105,7 @@ __forceinline GameFont *Look::found_font_freed(WORD state)
     return made;
 }
 
-__forceinline GameFont *Look::found_font_let_go(WORD state)
+inline GameFont *Look::found_font_let_go(WORD state)
 {
     HeldReference found;
     found.held = 0;
@@ -1129,16 +1121,16 @@ __forceinline GameFont *Look::found_font_let_go(WORD state)
 }
 
 // A text's size in a font
-extern "C" SIZE __stdcall measure_text(const WCHAR *text, unsigned flags, GameFont *font,
-                                       int width, int *at);
+extern "C" SIZE measure_text(const WCHAR *text, unsigned flags, GameFont *font,
+                             int width, int *at);
 // And of a text of bytes
-extern "C" SIZE __stdcall measure_byte_text(const char *text, unsigned flags, GameFont *font,
-                                            int width, int *at);
+extern "C" SIZE measure_byte_text(const char *text, unsigned flags, GameFont *font,
+                                  int width, int *at);
 
 // Nine meshes held; let go of from the last
 struct NineMeshes {
-    __forceinline NineMeshes() { memset(meshes, 0, sizeof meshes); }
-    __forceinline void drop()
+    inline NineMeshes() { memset(meshes, 0, sizeof meshes); }
+    inline void drop()
     {
         Mesh **end = &meshes[9];
         for (int i = 9; i; i--)

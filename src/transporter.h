@@ -21,7 +21,7 @@ public:
     int ticks_to_let_down();            // how many ticks it takes to let it down
 
     // The vehicle carried, or 0
-    __forceinline Vehicle *carried() { return (Vehicle *)mounted_object(0); }
+    inline Vehicle *carried() { return (Vehicle *)mounted_object(0); }
 };
 
 class Transporter : public Vehicle {
@@ -84,12 +84,12 @@ public:
     void get_source_tile(Position *point);
     int has_target_tile();              // and to put on
     void get_target_tile(Position *point);
-    __forceinline void give_tile_back();
-    __forceinline int give_up();        // back to nothing to do; 1
-    __forceinline int near_tile();      // whether it's where it can reach field_1a0
-    __forceinline BYTE way_to_tile(Vehicle *unit);         // the angle to turn to
-    __forceinline int beside(int x, int y);
-    __forceinline Position above(Vehicle *unit);
+    inline void give_tile_back();
+    inline int give_up();               // back to nothing to do; 1
+    inline int near_tile();             // whether it's where it can reach field_1a0
+    inline BYTE way_to_tile(Vehicle *unit);                // the angle to turn to
+    inline int beside(int x, int y);
+    inline Position above(Vehicle *unit);
 
     TransporterMount *transport_mount;  // its mount, held
     int work;                           // what it does: 1 takes one, 2 puts it down, 3 lets

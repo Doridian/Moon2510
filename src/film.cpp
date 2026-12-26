@@ -10,10 +10,10 @@
 #include "terrain.h"
 
 // The pictures of 256 by 192 put in a texture: Glide's
-extern "C" int __stdcall put_film_picture(TextureImage *image, const void *pixels);
+extern "C" int put_film_picture(TextureImage *image, const void *pixels);
 
 template <class T>
-static __forceinline void release(T *&object)
+static inline void release(T *&object)
 {
     if (object)
         object->Release();

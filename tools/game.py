@@ -17,7 +17,7 @@ GHIDRA = ROOT / "ghidra-lostsouls"      # the Ghidra project's directory
 PROJECT = "lostsouls"                   # and its name
 BUILD = ROOT / "build" / "lostsouls"    # what's derived
 DUMP = ROOT / "dump" / "lostsouls"      # and what's extracted
-CONFIG = ROOT / "config"  # the shared names, regions, classes, hooks
+CONFIG = ROOT / "config"  # the shared names, regions, classes, functions
 EXE = ORIG / "LostSouls.exe"
 MAP = BUILD / "map"
 TEXT = 0x00401000, 0x0074577A           # .text
@@ -36,24 +36,6 @@ def named(name: str) -> int | None:
     import names
     m = re.search(r"_([0-9a-fA-F]{8})(?:_s\d+)?(?:_twin\d*)?(?:::vftable)?$", names.old(name))
     return int(m.group(1), 16) if m else None
-
-
-def old_hook() -> str:
-    """What to say when the hook DLL isn't built from the objects and the
-    table that are there, or isn't there; empty if it is. `make objects`
-    makes the objects anew and not the DLL, so a game would play another
-    table's functions."""
-    made = BUILD / "hook"
-    built = [made / "e2150hook.dll", made / "e2150load.exe"]
-    if not all(f.exists() for f in built):
-        return "no hook DLL: run make hook"
-    of = min(f.stat().st_mtime for f in built)
-    newer = [f for f in (CONFIG / "hooks.tsv", CONFIG / "probes.tsv", *sorted((made / "obj").rglob("*.obj")))
-             if f.exists() and f.stat().st_mtime > of]
-    if not newer:
-        return ""
-    more = f" and {len(newer) - 1} more" if len(newer) > 1 else ""
-    return f"the hook DLL is older than {newer[0].relative_to(ROOT)}{more}: run make hook"
 
 
 def missing() -> str:

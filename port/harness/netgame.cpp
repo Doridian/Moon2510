@@ -59,17 +59,17 @@
 #include "../../src/research.h"
 #include "../../src/state.h"
 #include "../../src/vehicle.h"
-#include "../../hook/trace.h"
-#include "../../hook/world.h"
+#include "play/trace.h"
+#include "play/world.h"
 
 extern "C" DWORD g_turn_flags;
 extern "C" PlayersArray g_session_players;
 extern "C" unsigned g_world_tick;
-extern "C" PlacedObject *__stdcall object_by_number(int number);  // an object by its number
+extern "C" PlacedObject *object_by_number(int number);            // an object by its number
 extern "C" int g_turn_number, g_next_turn, g_ticks_left_in_turn, g_ticks_to_next_message, g_next_order_number;
 extern "C" int g_next_order_numbers[16];
 extern "C" TurnOrdersArray g_orders_without_turn, g_turns;
-extern "C" int __stdcall end_game_with_text(const WCHAR *text);  // the game ended, after a text if there's
+extern "C" int end_game_with_text(const WCHAR *text);            // the game ended, after a text if there's
                                                                  // one
 extern "C" int g_view_layout;           // 4 and up: no level is shown
 

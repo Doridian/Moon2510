@@ -24,7 +24,7 @@ extern "C" void forget_terrain_file()
 // The kinds of a tile's four corners (3 bits each, below bit 12) turned and
 // mirrored to the lowest number they make: how many times it was turned,
 // and bit 2 if it was mirrored
-extern "C" int __stdcall turn_corners_lowest(WORD *corners)
+extern "C" int turn_corners_lowest(WORD *corners)
 {
     int lowest = 0xffff;
     WORD all = *corners;
@@ -55,7 +55,7 @@ extern "C" int __stdcall turn_corners_lowest(WORD *corners)
 // The tiles for four corners' kinds, turned as they're to be drawn (bits 9
 // and 10, and 11 mirrored); direction is for corners all alike. How many
 // there are.
-extern "C" int __stdcall tiles_for_corners(const int *corners, int second, WORD *tiles, int direction)
+extern "C" int tiles_for_corners(const int *corners, int second, WORD *tiles, int direction)
 {
     int first = *corners;
     int alike = 1;
@@ -89,12 +89,12 @@ extern "C" int __stdcall tiles_for_corners(const int *corners, int second, WORD 
     return found->count;
 }
 
-static __forceinline int magnitude(int value)
+static inline int magnitude(int value)
 {
     return value < 0 ? -value : value;
 }
 
-static __forceinline int distance(int x, int y, int other_x, int other_y)
+static inline int distance(int x, int y, int other_x, int other_y)
 {
     int dy = magnitude(y - other_y);
     int dx = magnitude(x - other_x);
@@ -102,7 +102,7 @@ static __forceinline int distance(int x, int y, int other_x, int other_y)
 }
 
 // Of the regions the present search has seen, the one nearest to a tile
-extern "C" MapRegion *__stdcall nearest_searched_region(int x, int y, const RegionArray *regions)
+extern "C" MapRegion *nearest_searched_region(int x, int y, const RegionArray *regions)
 {
     MapRegion *nearest = 0;
     int least = 0x7fffffff;
@@ -120,7 +120,7 @@ extern "C" MapRegion *__stdcall nearest_searched_region(int x, int y, const Regi
 }
 
 // A tile moved to the nearest one in a region
-extern "C" void __stdcall move_into_region(int *x, int *y, const MapRegion *region)
+extern "C" void move_into_region(int *x, int *y, const MapRegion *region)
 {
     int nearest_x, nearest_y;
     int least = 0x7fffffff;

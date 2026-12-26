@@ -28,11 +28,11 @@ static CountedObject *const g_null_object_player = 0;
 extern "C" int g_ticks_a_second;
 
 // Whether a level is one of those in g_levels_taking_part's bits
-extern "C" unsigned __stdcall is_level_taking_part(int level);
+extern "C" unsigned is_level_taking_part(int level);
 
 // A cell drawn and its objects told, after its bits changed
-extern "C" void __stdcall redraw_map_cell(int x, int y, int layer);
-extern "C" int __stdcall redraw_map_tile(unsigned a, unsigned x, unsigned y, unsigned layer);
+extern "C" void redraw_map_cell(int x, int y, int layer);
+extern "C" int redraw_map_tile(unsigned a, unsigned x, unsigned y, unsigned layer);
 
 // The level whose part is in turn
 
@@ -47,7 +47,7 @@ extern "C" WideText g_player_name;
 extern "C" unsigned g_cell_bits[256];
 
 // The orders from the orbit, inline (src/orbit.cpp has the same)
-static __forceinline void copy_order(OrderedVehicle *to, const OrderedVehicle *from)
+static inline void copy_order(OrderedVehicle *to, const OrderedVehicle *from)
 {
     hold(to->command, from->command);
     to->paying_part = from->paying_part;
@@ -66,7 +66,7 @@ static __forceinline void copy_order(OrderedVehicle *to, const OrderedVehicle *f
 }
 
 // An order made in a function let go of, inline
-static __forceinline void destruct(OrderedVehicle *order)
+static inline void destruct(OrderedVehicle *order)
 {
     set_vftable(order, &OrbitOrderVtable::vftable);
     let_go(order->ordered_by);
@@ -74,7 +74,7 @@ static __forceinline void destruct(OrderedVehicle *order)
 }
 
 // One added at the end, inline
-static __forceinline void add(OrderedVehicleArray *orders, const OrderedVehicle *order)
+static inline void add(OrderedVehicleArray *orders, const OrderedVehicle *order)
 {
     int index = orders->count;
     orders->set_size(index + 1, -1, 1);
@@ -82,7 +82,7 @@ static __forceinline void add(OrderedVehicleArray *orders, const OrderedVehicle 
 }
 
 // A part of the player's by its level's place among them, or -1
-static __forceinline int part_index(Player *player, PlayerPart *part)
+static inline int part_index(Player *player, PlayerPart *part)
 {
     for (int i = 0; i < 4; i++)
         if (part == player->parts[i])
@@ -95,7 +95,7 @@ extern "C" WORD g_ground_height[256][256];
 #define GROUND(position) g_ground_height[((const BYTE *)&(position).field_2)[1]][((const BYTE *)&(position).field_0)[1]]
 
 // One added at the end, inline
-static __forceinline void add_order(OrderedVehicleArray *orders, const OrderedVehicle *from)
+static inline void add_order(OrderedVehicleArray *orders, const OrderedVehicle *from)
 {
     int index = orders->count;
     orders->set_size(index + 1, -1, 1);
@@ -117,7 +117,7 @@ static __forceinline void add_order(OrderedVehicleArray *orders, const OrderedVe
 }
 
 // A string set to share another's buffer, through a copy of it
-static __forceinline void share_copy(WideText &string, const WideText &other)
+static inline void share_copy(WideText &string, const WideText &other)
 {
     WideText copy;
     copy.buffer = other.buffer;
@@ -128,7 +128,7 @@ static __forceinline void share_copy(WideText &string, const WideText &other)
     copy.release();
 }
 
-static __forceinline PlayerPart *new_part()
+static inline PlayerPart *new_part()
 {
     PlayerPart *part = (PlayerPart *)allocate_cleared(sizeof(PlayerPart));
     return part ? part->construct() : 0;
@@ -641,7 +641,7 @@ void Player::remove_lab(Building *lab)
 
 // The 16 tiles of a cell drawn again, and show_on_tiles of the vehicles its
 // objects are
-extern "C" void __stdcall redraw_map_cell(int x, int y, int layer)
+extern "C" void redraw_map_cell(int x, int y, int layer)
 {
     if (layer == 0) {
         for (int tile_x = x * 4; tile_x < x * 4 + 4; tile_x++)
@@ -767,7 +767,7 @@ void Player::tick_money_transports()
 }
 
 // The room an order's vehicle was given back, by its part's level too
-static __forceinline void free_room(Player *player, OrderedVehicle *order)
+static inline void free_room(Player *player, OrderedVehicle *order)
 {
     player->vehicles_awaited -= order->vehicle_count;
     player->vehicles_awaited_by_level[part_index(player, order->paying_part)] -= order->vehicle_count;
@@ -794,13 +794,13 @@ void Player::take_back_order(int level, int number)
 
 // How far a vehicle is from 0x1300 above its tile's ground, where the room
 // it takes is free again
-static __forceinline int way_up(MapObject *vehicle)
+static inline int way_up(MapObject *vehicle)
 {
     return g_ground_height[vehicle->position.y >> 8][vehicle->position.x >> 8]
         - vehicle->position.z + 0x1300;
 }
 
-static __forceinline int is_below(MapObject *vehicle)
+static inline int is_below(MapObject *vehicle)
 {
     return vehicle->position.z
         < g_ground_height[vehicle->position.y >> 8][vehicle->position.x >> 8] + 0x1300;
@@ -947,7 +947,7 @@ int Player::is_transport_at(Building *building)
 // The step the rate research takes time at, by how many labs (Player::labs_changed)
 extern "C" const float g_research_rates;
 
-static __forceinline void clear_position(Position *position)
+static inline void clear_position(Position *position)
 {
     position->x = 0;
     position->y = 0;
@@ -1058,7 +1058,7 @@ Player *Player::deleting_destructor(unsigned flags)
 
 // A list's array given back, if it has one
 template <class A>
-static __forceinline void drop_list(A *&list)
+static inline void drop_list(A *&list)
 {
     if (list) {
         delete_array(list);
@@ -1104,7 +1104,7 @@ void Player::destruct()
 // --- its parts and the times between levels --------------------------------------
 
 // A part's level's index
-static __forceinline int level_of(PlayerPart *part)
+static inline int level_of(PlayerPart *part)
 {
     for (int i = 0; i < 4; i++)
         if (g_levels[i] == part->get_level())
@@ -1113,7 +1113,7 @@ static __forceinline int level_of(PlayerPart *part)
 }
 
 // A level's place among them, or -1
-static __forceinline int level_index(Level *level)
+static inline int level_index(Level *level)
 {
     for (int i = 0; i < 4; i++)
         if (g_levels[i] == level)
@@ -1122,7 +1122,7 @@ static __forceinline int level_index(Level *level)
 }
 
 // The time between two levels, by the missions' table: the base's level is 0
-static __forceinline int time_between(int from, int to)
+static inline int time_between(int from, int to)
 {
     if (from == to)
         return 0;
@@ -1178,7 +1178,7 @@ int Player::ticks_until_transport(Building *building)
 
 // --- money on its way ------------------------------------------------------------
 
-static __forceinline const int &smaller(const int &a, const int &b)
+static inline const int &smaller(const int &a, const int &b)
 {
     return b < a ? b : a;
 }

@@ -31,7 +31,7 @@
 #include "buildingkind.h"
 #include "objectkindmore.h"
 
-extern "C" void *__stdcall allocate_timed_steps(unsigned size);
+extern "C" void *allocate_timed_steps(unsigned size);
 extern "C" const GUID g_null_id;                    // the null one
 extern "C" const GUID g_no_guid;                    // and another copy of it
 extern "C" const char g_script_name_pattern[];      // the pattern of the scripts' names
@@ -39,7 +39,7 @@ extern "C" const char g_script_name_pattern[];      // the pattern of the script
 // --- entries by name -------------------------------------------------------
 
 // An entry's id read as its name's length and name, -1 for none (read_entry_id's)
-static __forceinline int read_entry(Stream *stream)
+static inline int read_entry(Stream *stream)
 {
     int length = 0;
     read_value(stream, length);
@@ -58,7 +58,7 @@ static __forceinline int read_entry(Stream *stream)
 }
 
 // An entry's name by its id: the group's first if there's no such entry
-static __forceinline const char *entry_name(int id)
+static inline const char *entry_name(int id)
 {
     if ((id >> 16) < g_parameters.groups.count
         && (id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count)
@@ -70,7 +70,7 @@ static __forceinline const char *entry_name(int id)
     return 0;
 }
 
-static __forceinline void write_entry(Stream *stream, int id)
+static inline void write_entry(Stream *stream, int id)
 {
     const char *name;
     if (id != -1 && (name = entry_name(id)) != 0) {
@@ -83,7 +83,7 @@ static __forceinline void write_entry(Stream *stream, int id)
 }
 
 // The same into its place, before the name's given back
-static __forceinline void read_entry(Stream *stream, unsigned &to)
+static inline void read_entry(Stream *stream, unsigned &to)
 {
     int length = 0;
     read_value(stream, length);
@@ -101,7 +101,7 @@ static __forceinline void read_entry(Stream *stream, unsigned &to)
     to = (unsigned)-1;
 }
 
-extern "C" void __stdcall read_sorted_ids(Stream *stream, SortedNumberArray *ids)
+extern "C" void read_sorted_ids(Stream *stream, SortedNumberArray *ids)
 {
     int count;
     read_value(stream, count);
@@ -110,7 +110,7 @@ extern "C" void __stdcall read_sorted_ids(Stream *stream, SortedNumberArray *ids
         ids->elements[i] = read_entry(stream);
 }
 
-extern "C" void __stdcall write_sorted_ids(Stream *stream, const SortedNumberArray *ids)
+extern "C" void write_sorted_ids(Stream *stream, const SortedNumberArray *ids)
 {
     int count = ids->count;
     write_value(stream, count);
@@ -237,11 +237,11 @@ void MapObject::leave_track()
     }
 }
 
-extern "C" MapObject *__stdcall make_from_entry_id(unsigned id);
+extern "C" MapObject *make_from_entry_id(unsigned id);
 
 // make_map_object's with a set: an object made of an entry, held, its part given and
 // set_up and after_set_up called; 0 if any refuses
-static __forceinline MapObject *make_for(unsigned id, PlayerPart *part)
+static inline MapObject *make_for(unsigned id, PlayerPart *part)
 {
     MapObject *object = 0;
     MapObject *made = make_from_entry_id(id);
@@ -304,7 +304,7 @@ MapObject *MapObject::leave_remains(int amount, int kinds)
 
 // What sort_out_vehicle says of a unit, of what a production record makes: the kind,
 // whether it has a weapon, and whether it flies
-extern "C" unsigned __stdcall kind_of_record(const ProductionRecord *record, int *weapon, int *flies)
+extern "C" unsigned kind_of_record(const ProductionRecord *record, int *weapon, int *flies)
 {
     const ParameterValue *values = g_parameters.values_by_id(record->product);
     *weapon = 0;
@@ -346,7 +346,7 @@ extern "C" unsigned __stdcall kind_of_record(const ProductionRecord *record, int
 
 // What the index has for a file: its value and its id, 0 and the null one
 // without it, and the title it goes by
-static __forceinline int value_of(const char *name)
+static inline int value_of(const char *name)
 {
     IndexRecord entry;
     entry.construct();
@@ -359,7 +359,7 @@ static __forceinline int value_of(const char *name)
     return value;
 }
 
-static __forceinline const GUID *id_of(const char *name)
+static inline const GUID *id_of(const char *name)
 {
     IndexRecord entry;
     entry.construct();
@@ -372,7 +372,7 @@ static __forceinline const GUID *id_of(const char *name)
     return id;
 }
 
-static __forceinline const char *title_of(const char *name)
+static inline const char *title_of(const char *name)
 {
     IndexRecord entry;
     entry.construct();
@@ -385,7 +385,7 @@ static __forceinline const char *title_of(const char *name)
     return title;
 }
 
-static __forceinline void add_id(IdArray *ids, const GUID *from)
+static inline void add_id(IdArray *ids, const GUID *from)
 {
     int index = ids->count;
     GUID id = *from;
@@ -394,8 +394,8 @@ static __forceinline void add_id(IdArray *ids, const GUID *from)
 }
 
 // The scripts there are: their ids, titles and the sorts of units they're for
-extern "C" void __stdcall list_scripts(IdArray *ids, WideTextArray *titles,
-                                       NumberArray *sorts)
+extern "C" void list_scripts(IdArray *ids, WideTextArray *titles,
+                             NumberArray *sorts)
 {
     ByteText file;
     file.init();
@@ -440,7 +440,7 @@ extern "C" void __stdcall list_scripts(IdArray *ids, WideTextArray *titles,
 }
 
 // Their ids alone
-extern "C" void __stdcall list_script_ids(IdArray *ids)
+extern "C" void list_script_ids(IdArray *ids)
 {
     ByteText file;
     file.init();
@@ -459,10 +459,10 @@ extern "C" void __stdcall list_script_ids(IdArray *ids)
     file.release();
 }
 
-extern "C" unsigned __stdcall sort_out_vehicle(MapObject *object, int *weapon, int *b);
-extern "C" int __stdcall is_of_sort(unsigned kind, int sort, int weapon, int b);
+extern "C" unsigned sort_out_vehicle(MapObject *object, int *weapon, int *b);
+extern "C" int is_of_sort(unsigned kind, int sort, int weapon, int b);
 
-extern "C" int __stdcall is_script_for_unit(CActive *unit, GUID id)
+extern "C" int is_script_for_unit(CActive *unit, GUID id)
 {
     ByteText name;
     __int64 found = g_index.stamp_of(
@@ -481,13 +481,13 @@ extern "C" int __stdcall is_script_for_unit(CActive *unit, GUID id)
 
 // --- the console's ---------------------------------------------------------
 
-extern "C" CountedObject *__stdcall make_from_record(const ProductionRecord *record,
-                                                     PlayerPart *part);
+extern "C" CountedObject *make_from_record(const ProductionRecord *record,
+                                           PlayerPart *part);
 extern "C" const char g_object_with_angle_format[];  // two numbers, a third, and up to five names,
 extern "C" const char g_object_format[];    // or without the third
 
 // Whether a building's entry has something of its own in one of its places
-static __forceinline int place_taken(int entry, int place)
+static inline int place_taken(int entry, int place)
 {
     const ParameterValue *values = g_parameters.values_by_id(entry);
     if (!MAKES_A(values, OBJECT_BUILDING))
@@ -513,7 +513,7 @@ static __forceinline int place_taken(int entry, int place)
 }
 
 // Whether the current view is of the ground
-static __forceinline int on_ground()
+static inline int on_ground()
 {
     View *view = current_view();
     return view && g_camera_records.elements[view->cameras[view->camera_index]->record_index].layer == 0;
@@ -521,7 +521,7 @@ static __forceinline int on_ground()
 
 // A unit or a building made and put at a tile: x, y, its angle, its entry's
 // name and those of what's in its places ("@" before what's on that)
-extern "C" int __stdcall make_object_command(const char *text)
+extern "C" int make_object_command(const char *text)
 {
     int angle = 0;
     ProductionRecord record;
@@ -577,14 +577,14 @@ extern "C" int __stdcall make_object_command(const char *text)
 
 extern "C" NumberArray g_script_sorts;      // the sorts of the scripts there are
 extern "C" BYTE g_script_sorts_statics;
-extern "C" void __cdecl destruct_script_sorts();
+extern "C" void destruct_script_sorts();
 
-extern "C" void __stdcall vehicle_script_id(unsigned kind, int weapon, int b, GUID *id, int first);
+extern "C" void vehicle_script_id(unsigned kind, int weapon, int b, GUID *id, int first);
 
 // The scripts a kind of unit can have, the one it's given first ahead of the
 // others
-extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int flies, IdArray *ids,
-                                       WideTextArray *titles)
+extern "C" void sort_scripts(unsigned kind, int weapon, int flies, IdArray *ids,
+                             WideTextArray *titles)
 {
     WideText title;
     title.init();
@@ -663,7 +663,7 @@ extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int flies, IdA
 // --- an object made --------------------------------------------------------
 
 // Of an entry, for a player's part of a level (0 for nobody's), or 0
-static __forceinline MapObject *make_of(unsigned id, PlayerPart *part)
+static inline MapObject *make_of(unsigned id, PlayerPart *part)
 {
     MapObject *kept = 0;
     MapObject *made
@@ -695,15 +695,15 @@ static __forceinline MapObject *make_of(unsigned id, PlayerPart *part)
         return 0;                                                               \
     }
 
-static __forceinline int is_first(PlayerPart *part)
+static inline int is_first(PlayerPart *part)
 {
     return part ? part->player->control == 1 : 1;
 }
 
 // What a production record makes, for a player's part of a level: with what's
 // in its places, its script and its name. 0 if any of it can't be.
-extern "C" CountedObject *__stdcall make_from_record(const ProductionRecord *record,
-                                                     PlayerPart *part)
+extern "C" CountedObject *make_from_record(const ProductionRecord *record,
+                                           PlayerPart *part)
 {
     MapObject *item = 0;
     MapObject *second = 0;
@@ -786,7 +786,7 @@ extern "C" CountedObject *__stdcall make_from_record(const ProductionRecord *rec
 // --- and of the console's text ---------------------------------------------
 
 // What's in a record's places, from their names, up to the first that can't be
-static __forceinline void read_places(ProductionRecord &record, char names[5][256], int &i)
+static inline void read_places(ProductionRecord &record, char names[5][256], int &i)
 {
     for (i = 1; i < 5; i++) {
         char *name = names[i];
@@ -814,7 +814,7 @@ static __forceinline void read_places(ProductionRecord &record, char names[5][25
 }
 
 template <class T>
-static __forceinline void keep_within(T &value, int least, int most)
+static inline void keep_within(T &value, int least, int most)
 {
     if (value < least)
         value = least;
@@ -823,7 +823,7 @@ static __forceinline void keep_within(T &value, int least, int most)
 }
 
 // A level's index among those open, or -1
-static __forceinline int level_index(Level *level)
+static inline int level_index(Level *level)
 {
     for (int i = 0; i < 4; i++)
         if (g_levels[i] == level)
@@ -832,8 +832,8 @@ static __forceinline int level_index(Level *level)
 }
 
 // What an object has left of its strength: in percent, and what it has destroyed
-static __forceinline void set_strength(CActive *object, int strength, int destroyed,
-                                       int electronics)
+static inline void set_strength(CActive *object, int strength, int destroyed,
+                                int electronics)
 {
     if (IS_A(object, OBJECT_ACTIVE)) {
         object->hit_points = object->hit_points * strength / 100;
@@ -846,7 +846,7 @@ static __forceinline void set_strength(CActive *object, int strength, int destro
     }
 }
 
-static __forceinline Scenery *make_bridge()
+static inline Scenery *make_bridge()
 {
     Scenery *bridge = (Scenery *)allocate_cleared(sizeof(Scenery));
     return bridge ? bridge->construct() : 0;
@@ -860,7 +860,7 @@ static __forceinline Scenery *make_bridge()
 
 // Of its tile, angle, player, strength, what it destroyed, its electronics,
 // its shield and its names, or a bridge of its entry's id, on the current level
-extern "C" CountedObject *__stdcall make_object_from_text(const char *text)
+extern "C" CountedObject *make_object_from_text(const char *text)
 {
     ProductionRecord record;
     record.construct();
@@ -962,8 +962,8 @@ extern "C" CountedObject *__stdcall make_object_from_text(const char *text)
 // the layer with them, and the tiles of what it's linked to. The link of one
 // that can't be made yet is given back, linked 0 then; without units and
 // mines if that's asked.
-extern "C" CountedObject *__stdcall read_object_line(const char *text, int scenery, int *link_x,
-                                                     int *link_y, int *linked)
+extern "C" CountedObject *read_object_line(const char *text, int scenery, int *link_x,
+                                           int *link_y, int *linked)
 {
     ProductionRecord record;
     record.construct();
@@ -1077,20 +1077,20 @@ extern "C" CountedObject *__stdcall read_object_line(const char *text, int scene
 
 extern "C" const char g_space_text[];       // what's between two names
 
-static __forceinline const char *name_of(int id)
+static inline const char *name_of(int id)
 {
     return g_parameters.entry_by_id(id)->name;
 }
 
 // Whether an object is there, and on the map
-static __forceinline int is_there(const MapObject *object)
+static inline int is_there(const MapObject *object)
 {
     return object && object->flags & 2 && object->flags & 4;
 }
 
 // What read_object_line makes the same object of. Shots and what's of kind 0x80101
 // have none, and aren't.
-extern "C" int __stdcall write_object_line(CActive *object, int x, int y, ByteText *out)
+extern "C" int write_object_line(CActive *object, int x, int y, ByteText *out)
 {
     if (IS_A(object, OBJECT_TIMED_EFFECT)
         || IS_A(object, OBJECT_STARTING_POINT)) {

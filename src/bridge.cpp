@@ -34,7 +34,7 @@ void Scenery::set_way(BYTE direction)
 }
 
 // Whether there's a bridge at a tile at a height
-static __forceinline int bridge_at(int x, int y, unsigned height)
+static inline int bridge_at(int x, int y, unsigned height)
 {
     int found = 0;
     if ((g_tiles[y][x] & 15) == 5) {
@@ -51,8 +51,8 @@ static __forceinline int bridge_at(int x, int y, unsigned height)
 
 // The piece and the angle for one of the places a bridge is built through, by
 // the four places before and after it, the way it goes and the bridges beside it
-extern "C" void __stdcall bridge_piece_at(PositionArray *places, int index, int way,
-                                          unsigned height, int *piece, int *facing)
+extern "C" void bridge_piece_at(PositionArray *places, int index, int way,
+                                unsigned height, int *piece, int *facing)
 {
     BYTE sides = 0;
     int first = index - 4;
@@ -109,7 +109,7 @@ extern "C" void __stdcall bridge_piece_at(PositionArray *places, int index, int 
 }
 
 // The bridge at a tile told that this one's beside it
-static __forceinline void tell(Scenery *bridge, int x, int y, int side)
+static inline void tell(Scenery *bridge, int x, int y, int side)
 {
     if ((g_tiles[y][x] & 15) == 5) {
         Scenery *beside = 0;

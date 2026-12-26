@@ -31,7 +31,7 @@ const int PAR_VERSION = 0x99;
 
 // A text read, into memory of its own: its length, then its characters.
 // None for an empty one.
-static __forceinline void read_text(Stream *stream, char *&text)
+static inline void read_text(Stream *stream, char *&text)
 {
     int length = 0;
     read(stream, length);
@@ -44,19 +44,15 @@ static __forceinline void read_text(Stream *stream, char *&text)
 }
 
 // The same into an entry's value
-#ifdef PORT
 static void read_value_text(Stream *stream, ParameterValue &value)
 {
     char *text = 0;
     read_text(stream, text);
     value.text = text;
 }
-#else
-#define read_value_text(stream, value) read_text(stream, (char *&)(value).text)
-#endif
 
 // A text copied into memory of its own
-static __forceinline void copy_text(char *&to, const char *const &from)
+static inline void copy_text(char *&to, const char *const &from)
 {
     if (to)
         deallocate(to);
@@ -191,7 +187,7 @@ ParameterEntry *ParameterEntry::assign(const ParameterEntry *other)
 
 // Entries made, count of them, as the compiler's new[] does: their number
 // goes ahead of them, for the deleting destructor (its flag 2)
-static __forceinline ParameterEntry *new_entries(int count)
+static inline ParameterEntry *new_entries(int count)
 {
     int *block = (int *)allocate_cleared(count * sizeof(ParameterEntry) + sizeof(int));
     if (!block)
@@ -402,7 +398,7 @@ ResearchItem *ResearchItem::assign(const ResearchItem *other)
 }
 
 // How many levels are loaded
-static __forceinline int levels()
+static inline int levels()
 {
     int count = 0;
     for (int i = 0; i < 4; i++)
@@ -435,26 +431,26 @@ int ResearchItem::get_time()
 // --- the arrays -------------------------------------------------------------
 
 // The groups' and the items' elements made and given back
-static __forceinline void construct_elements(ParameterGroup *elements, int count)
+static inline void construct_elements(ParameterGroup *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements)
             elements->construct();
 }
-static __forceinline void destruct_elements(ParameterGroup *elements, int count)
+static inline void destruct_elements(ParameterGroup *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
-static __forceinline void construct_elements(ResearchItem *elements, int count)
+static inline void construct_elements(ResearchItem *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements)
             elements->construct();
 }
-static __forceinline void destruct_elements(ResearchItem *elements, int count)
+static inline void destruct_elements(ResearchItem *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
@@ -462,30 +458,30 @@ static __forceinline void destruct_elements(ResearchItem *elements, int count)
 
 // The schema's, plain words: MFC's loop of constructors is there, empty
 template <class T>
-static __forceinline void construct_words(T *elements, int count)
+static inline void construct_words(T *elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
     for (; count--; elements++)
         ;
 }
-static __forceinline void construct_elements(SizeRule *elements, int count)
+static inline void construct_elements(SizeRule *elements, int count)
 {
     construct_words(elements, count);
 }
-static __forceinline void destruct_elements(SizeRule *, int)
+static inline void destruct_elements(SizeRule *, int)
 {
 }
-static __forceinline void construct_elements(NameRule *elements, int count)
+static inline void construct_elements(NameRule *elements, int count)
 {
     construct_words(elements, count);
 }
-static __forceinline void destruct_elements(NameRule *, int)
+static inline void destruct_elements(NameRule *, int)
 {
 }
 
 // An array's elements given back, and their memory
 template <class A>
-static __forceinline void remove_all(A *array)
+static inline void remove_all(A *array)
 {
     if (array->elements) {
         destruct_elements(array->elements, array->count);
@@ -494,14 +490,14 @@ static __forceinline void remove_all(A *array)
     }
 }
 
-__forceinline void ParameterGroupArray::destruct()
+inline void ParameterGroupArray::destruct()
 {
     set_vftable(this, &ParameterGroupArrayBase::vftable);
     remove_all(this);
     set_vftable(this, &ArrayRoot::vftable);
 }
 
-__forceinline void ResearchItemArray::destruct()
+inline void ResearchItemArray::destruct()
 {
     set_vftable(this, &ResearchItemArrayBase::vftable);
     remove_all(this);
@@ -639,7 +635,7 @@ void SizeRuleArray::FUN_0057a080(int size, int grow, int release)
 
 // An array's constructor, inline
 template <class A>
-static __forceinline void empty_array(A *array)
+static inline void empty_array(A *array)
 {
     array->elements = 0;
     array->grow_by = 0;
@@ -648,7 +644,7 @@ static __forceinline void empty_array(A *array)
     set_vftable(array, &A::vftable);
 }
 
-__forceinline void ParameterNameTable::destruct()
+inline void ParameterNameTable::destruct()
 {
     set_vftable(this, &vftable);
     if (buckets) {
@@ -691,7 +687,7 @@ ParameterDatabase *ParameterDatabase::construct()
     return this;
 }
 
-__forceinline void ParameterDatabase::destruct()
+inline void ParameterDatabase::destruct()
 {
     set_vftable(this, &vftable);
     ids_by_name.destruct();
@@ -722,7 +718,7 @@ ParameterDatabase *ParameterDatabase::deleting_destructor(unsigned flags)
 
 extern "C" HINSTANCE g_instance;        // the program's module, for its resources
 
-extern "C" BOOL __stdcall check_schema(ParameterDatabase *database);  // checked (src/params.cpp)
+extern "C" BOOL check_schema(ParameterDatabase *database);            // checked (src/params.cpp)
 
 // The .par file, whose name is a resource string, read in the place of what's
 // here and checked. Then where the special updates' group is, and the two
@@ -761,7 +757,7 @@ int ParameterDatabase::load_file()
 
 // What the index holds for a file: its value and its id, or 0 and the null
 // one
-static __forceinline int value_of(const char *name)
+static inline int value_of(const char *name)
 {
     IndexRecord entry;
     entry.construct();
@@ -777,7 +773,7 @@ static __forceinline int value_of(const char *name)
     return value;
 }
 
-static __forceinline const GUID &id_of(const char *name)
+static inline const GUID &id_of(const char *name)
 {
     IndexRecord entry;
     entry.construct();
@@ -798,7 +794,7 @@ static __forceinline const GUID &id_of(const char *name)
 
 // The value and the id the index has for a .par file, which a saved game keeps;
 // whether it has a value
-extern "C" int __stdcall find_parameter_file(const ByteText *file, GUID *id, int *value)
+extern "C" int find_parameter_file(const ByteText *file, GUID *id, int *value)
 {
     ByteText name;
     *value = value_of(resource_name(&name, 0x1401, g_empty_text, file->buffer->text)
@@ -912,7 +908,7 @@ ParameterValue *ParameterDatabase::special_mesh_values(int index)
 
 // MFC's SetAtGrow, inline
 template <class A, class T>
-static __forceinline void set_at_grow(A *array, int index, const T &element)
+static inline void set_at_grow(A *array, int index, const T &element)
 {
     if (index >= array->count)
         array_set_size(array, index + 1, -1, 1);

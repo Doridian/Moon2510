@@ -56,10 +56,10 @@ extern "C" ParameterRule
     g_name_rule_of_kind_10004_94, g_name_rule_of_kind_10004_a8, g_name_rule_of_kind_10004_bc,
     g_name_rule_of_kind_10004_d0, g_size_rule_of_kind_10201;
 
-static __forceinline void destruct_elements(void **, int) {}
+static inline void destruct_elements(void **, int) {}
 
 template <class A>
-static __forceinline void make_empty(A *array, const Vftable *table)
+static inline void make_empty(A *array, const Vftable *table)
 {
     set_vftable(array, table);
     array->elements = 0;

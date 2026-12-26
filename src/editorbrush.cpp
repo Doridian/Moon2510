@@ -17,10 +17,10 @@ extern "C" const WCHAR g_wide_number_format[];  // %u
 extern "C" const char g_name_and_number_format[];  // %s %d
 extern "C" const char g_bitmap_ending[];  // .bmp
 extern "C" const char g_bitmap_name_format[];  // %s.bmp
-extern "C" int __stdcall redraw_level(Level *level, int what);
-extern "C" void __stdcall show_tunnels(int shown);
+extern "C" int redraw_level(Level *level, int what);
+extern "C" void show_tunnels(int shown);
 
-static __forceinline void set_mode(unsigned mode)
+static inline void set_mode(unsigned mode)
 {
     g_editor_bits = g_editor_bits & ~MODE_ALL | mode;
 }
@@ -107,7 +107,7 @@ void MapEditor::change_brush_size(int change)
 // --- the mode ---------------------------------------------------------------
 
 // The pointer's picture for the kind of building to put
-static __forceinline int building_mark(int kind)
+static inline int building_mark(int kind)
 {
     switch (kind) {
     case 0: return 0x3b;
@@ -360,7 +360,7 @@ void MapEditor::shape_brush()
 // The console's command: a picture's name (.bmp, 8 bits a pixel, not packed)
 // and how much the ground rises for each step of its grey, 16 without. What
 // the picture doesn't cover is as high as its edge
-extern "C" int __stdcall editor_load_bmp_command(const char *text)
+extern "C" int editor_load_bmp_command(const char *text)
 {
     RECT edges = g_current_level->edges;
     int most = -1000, least = 1000;

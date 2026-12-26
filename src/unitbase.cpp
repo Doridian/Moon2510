@@ -29,18 +29,18 @@ extern "C" const char g_debug_laser_wall_temperature_text[];
 extern "C" const char g_debug_laser_wall_shield_text[];
 
 // A player's part read, and written, by its player's number and level
-extern "C" int __stdcall read_player_part(Stream *stream, PlayerPart **part);
-extern "C" int __stdcall write_player_part(Stream *stream, PlayerPart *part);
+extern "C" int read_player_part(Stream *stream, PlayerPart **part);
+extern "C" int write_player_part(Stream *stream, PlayerPart *part);
 
 // Random's step: 0 to 0x7fff
-static __forceinline int next_random()
+static inline int next_random()
 {
     g_random_state = g_random_state * 0x343fd + 0x269ec3;
     return (g_random_state >> 16) & 0x7fff;
 }
 
 // Whether 0x7fff over it, times ten, isn't 0: most often it isn't
-static __forceinline int chance()
+static inline int chance()
 {
     return 0x7fff / ((next_random() + 1) * 10);
 }
@@ -809,24 +809,24 @@ void CActive::end_command(UnitCommand *command, int done)
 
 // The parts of its tick: what heats it cools, and its electronics come back;
 // 0 while they're over what it takes, as it does no more
-__forceinline BYTE CActive::repaired_by()
+inline BYTE CActive::repaired_by()
 {
     return (influence_amounts >> 4) & 0xf;
 }
 
-__forceinline void CActive::cool()
+inline void CActive::cool()
 {
     if (overheat_ticks > 0 && --overheat_ticks == 0 && --temperature > surrounding_temperature)
         overheat_ticks = 10;
 }
 
-__forceinline void CActive::move_with(int bits)
+inline void CActive::move_with(int bits)
 {
     if (bits & 1)
         look_around();
 }
 
-__forceinline int CActive::recover(int bits)
+inline int CActive::recover(int bits)
 {
     if (electronics > 0) {
         if (electronics < 0x400 || (flags & FLAG_ELECTRONICS_RECOVER)) {
@@ -844,7 +844,7 @@ __forceinline int CActive::recover(int bits)
     return 1;
 }
 
-__forceinline void CActive::recharge()
+inline void CActive::recharge()
 {
     if (shield_ticks > 0) {
         if (influences & 0x88) {
@@ -1820,12 +1820,12 @@ extern "C" void fill_circle_rows()
     }
 }
 
-static __forceinline DWORD tile_at(const Position &position)
+static inline DWORD tile_at(const Position &position)
 {
     return g_tiles[position.y >> 8][position.x >> 8];
 }
 
-int __stdcall CActive::is_dug_between(int x, int y, int to_x, int to_y)
+int CActive::is_dug_between(int x, int y, int to_x, int to_y)
 {
     to_y -= y;
     int down = to_y < 0 ? -to_y : to_y;
@@ -1851,12 +1851,12 @@ int __stdcall CActive::is_dug_between(int x, int y, int to_x, int to_y)
     return 1;
 }
 
-static __forceinline FoundUnit &found_at(int index)
+static inline FoundUnit &found_at(int index)
 {
     return g_found_unit_elements[index];
 }
 
-static __forceinline void let_go_of_found(FoundUnit *found, int count)
+static inline void let_go_of_found(FoundUnit *found, int count)
 {
     for (; count; count--, found++)
         if (found->unit)
@@ -2001,7 +2001,7 @@ void CActive::own_after_set_up_called()
 
 // How long a way is, about: its longest side, half the next and a quarter
 // of the shortest
-static __forceinline int length_of(int x, int y, int z)
+static inline int length_of(int x, int y, int z)
 {
     if (x > z) {
         if (x > y) {

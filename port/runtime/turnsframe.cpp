@@ -13,7 +13,7 @@ extern "C" HANDLE g_turns_mutex;
 extern "C" GameInterface *g_interface;
 extern "C" WideText g_turn_end_text;
 extern "C" void show_waiting_for();
-extern "C" int __stdcall end_game_with_text(const WCHAR *text);
+extern "C" int end_game_with_text(const WCHAR *text);
 
 // (the turns' test plays several machines in one program: tools/turns_check.py)
 #ifndef KEPT

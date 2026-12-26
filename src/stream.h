@@ -8,8 +8,7 @@
 // The game's constructors and destructors are inline in its code. Ours are
 // too: construct() and destruct(), which store the game's own vtables as the
 // compiler would (set_vftable), so an object our code makes is the game's.
-// The classes are __declspec(novtable): the compiler makes no vtable of ours
-// for them. Where the game has one out of line it's a member named by its
+// Where the game has one out of line it's a member named by its
 // address.
 #ifndef E2150_STREAM_H
 #define E2150_STREAM_H
@@ -42,7 +41,7 @@ enum {
 
 // The root (vtable 0x75ab28): two slots, and the mode and status every
 // stream has
-class __declspec(novtable) StreamRoot {
+class StreamRoot {
 public:
     virtual StreamRoot *deleting_destructor(unsigned flags);      // the deleting destructor
     virtual int finish();               // closes: the mode and status cleared, 1
@@ -59,7 +58,7 @@ public:
 };
 
 // The base: a 0x200-byte buffer, and zlib's state when the mode has a level
-class __declspec(novtable) Stream : public StreamRoot {
+class Stream : public StreamRoot {
 public:
     // pure here (the C runtime's _purecall, 0x736bdf, in all three slots):
     // the subclass's own reading and writing of a block, at an offset when
@@ -74,7 +73,7 @@ public:
     static const Vftable vftable;
 
     // The constructor, inline; construct_called is the game's out-of-line copy
-    __forceinline void construct()
+    inline void construct()
     {
         status = 0;
         mode = 0;
@@ -192,7 +191,7 @@ enum {
 };
 
 // A file (0x34 bytes)
-class __declspec(novtable) FileStream : public Stream {
+class FileStream : public Stream {
 public:
     static const Vftable vftable;
 
@@ -206,15 +205,11 @@ public:
     // constructed and opened (0x70c700)
     FileStream *construct_opened(const char *path, unsigned mode, int offset, int length);
 
-    __forceinline void destruct()
+    inline void destruct()
     {
         set_vftable(this, &vftable);
-#ifdef PORT
         if (!Stream::own_finish())
             GIVE_UP_FILE(file);
-#else
-        Stream::own_finish();
-#endif
         if (file)
             CloseHandle(file);
         file = 0;
@@ -229,10 +224,8 @@ public:
     int close()
     {
         int result = Stream::own_finish();
-#ifdef PORT
         if (!result)
             GIVE_UP_FILE(file);
-#endif
         if (file && CloseHandle(file)) {
             file = 0;
             return result;
@@ -247,12 +240,11 @@ public:
 
     // A text file being read: whether it starts with UTF-16's byte order
     // mark, which is skipped. Without one it's bytes, from the start.
-    __forceinline bool find_mark()
+    inline bool find_mark()
     {
         WCHAR mark;
-#ifdef PORT                                 // an empty file leaves it as it is
+        // an empty file leaves it as it is
         mark = 0;
-#endif
         text_kind = TEXT_WIDE;
         read(&mark, sizeof mark);
         if (mark == 0xfeff)
@@ -268,11 +260,11 @@ public:
 
 // The directories of a path made, each in turn (FileStream::open, before it creates
 // a file to write)
-extern "C" int __stdcall make_directories_called(const char *path);
+extern "C" int make_directories_called(const char *path);
 
 // Memory: a buffer of the caller's, grown by a step when written past its
 // room (0x40 bytes)
-class __declspec(novtable) BufferStream : public Stream {
+class BufferStream : public Stream {
 public:
     static const Vftable vftable;
 
@@ -329,11 +321,11 @@ public:
 };
 
 // Two strings joined, into out (the string's operator +)
-extern "C" ByteText *__stdcall join_strings(ByteText *out, const ByteText *a, const ByteText *b);
+extern "C" ByteText *join_strings(ByteText *out, const ByteText *a, const ByteText *b);
 
 // A file found through the index (0x40 bytes): read from wherever the index
 // has its name, written to the data directory and added to the index
-class __declspec(novtable) IndexedFile : public FileStream {
+class IndexedFile : public FileStream {
 public:
     static const Vftable vftable;
 
@@ -380,7 +372,7 @@ public:
 // What a stream of objects knows an object by when it reads one: the number
 // it was written with (where it was in the writer's memory), and the object
 // read (0xc bytes; vtable 0x75aabc). Written, the number is all it has.
-class __declspec(novtable) ObjectKey {
+class ObjectKey {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                           // both do nothing: 1
@@ -389,13 +381,13 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline ObjectKey()
+    inline ObjectKey()
     {
         object_number = 0;
         object = 0;
         set_vftable(this, &vftable);
     }
-    __forceinline ObjectKey(unsigned number, CountedObject *object)
+    inline ObjectKey(unsigned number, CountedObject *object)
     {
         object_number = number;
         this->object = object;
@@ -404,7 +396,7 @@ public:
     ObjectKey *construct();             // the first constructor, out of line
 
     // The vtable's is the root's: this sets the two alone
-    __forceinline void operator=(const ObjectKey &other)
+    inline void operator=(const ObjectKey &other)
     {
         object_number = other.object_number;
         object = other.object;
@@ -427,7 +419,7 @@ public:
 
 // The objects written so far, sorted by where they are (0x18 bytes)
 class ObjectStream;
-class __declspec(novtable) StreamObjectArray {
+class StreamObjectArray {
 public:
     virtual unsigned class_bits();
     virtual int read(ObjectStream *stream);             // the objects read from one
@@ -444,12 +436,12 @@ public:
     int count;                          // how many
     int room;                           // the room
     int grow_by;                        // the step it grows by
-    int (__stdcall *comes_before)(CountedObject *const *element, CountedObject *key);   // sorted
+    int (*comes_before)(CountedObject *const *element, CountedObject *key);             // sorted
                                                 // with this: whether an element is before
 };
 
 // The objects read so far, sorted by the number they had (0x18 bytes)
-class __declspec(novtable) ReadObjectArray {
+class ReadObjectArray {
 public:
     virtual unsigned class_bits();
     virtual int read(ObjectStream *stream);             // read from one, and
@@ -467,13 +459,13 @@ public:
     int count;
     int room;
     int grow_by;
-    int (__stdcall *comes_before)(const ObjectKey *a, const ObjectKey *b);
+    int (*comes_before)(const ObjectKey *a, const ObjectKey *b);
 };
 
 // A stream over another, which it gives back with itself (0x64 bytes; vtable
 // 0x75aa68): 28 functions read and write objects through one on the stack,
 // each object once and by its number after that (src/objectstream.cpp)
-class __declspec(novtable) ObjectStream : public Stream {
+class ObjectStream : public Stream {
 public:
     static const Vftable vftable;
 
@@ -489,11 +481,11 @@ public:
     int own_write_block(const void *data, int *size, int offset);
     int own_flush_file();
 
-    __forceinline void construct();
-    __forceinline void destruct();
-    __forceinline int open(Stream *stream);
-    __forceinline void end();
-    __forceinline void take_state()
+    inline void construct();
+    inline void destruct();
+    inline int open(Stream *stream);
+    inline void end();
+    inline void take_state()
     {
         mode = stream->mode;
         status = stream->status;

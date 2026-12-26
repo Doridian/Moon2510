@@ -32,9 +32,9 @@ struct JpegProperties {
 
 // The library taken in, 0 without; its functions
 extern "C" int load_image_library();
-extern "C" int (__stdcall *g_begin_image_library)(JpegProperties *image);   // begun
-extern "C" int (__stdcall *g_end_image_library)(JpegProperties *image);     // ended
-extern "C" int (__stdcall *g_read_with_image_library)(JpegProperties *image, int what);  // read: 1 the sizes, 3
+extern "C" int (*g_begin_image_library)(JpegProperties *image);             // begun
+extern "C" int (*g_end_image_library)(JpegProperties *image);               // ended
+extern "C" int (*g_read_with_image_library)(JpegProperties *image, int what);            // read: 1 the sizes, 3
                                         // the pixels
 
 // MFC's for the images' array
@@ -59,14 +59,13 @@ struct TextureStart {
     DWORD flags;                        // the flags
 };
 
-#ifdef PORT
 // The player's pictures in place of the images', noted in them (port/render/larger.h)
 extern "C" void moon_find_larger(TextureImageArray *images, const char *name);
 
 static int read_images(TextureImageArray *images, const char *name, int *sides, int *second_count, int *first_count);
 
-extern "C" int __stdcall read_texture_file(TextureImageArray *images, const char *name, int *sides,
-                                           int *second_count, int *first_count)
+extern "C" int read_texture_file(TextureImageArray *images, const char *name, int *sides,
+                                 int *second_count, int *first_count)
 {
     if (!read_images(images, name, sides, second_count, first_count))
         return 0;
@@ -75,11 +74,6 @@ extern "C" int __stdcall read_texture_file(TextureImageArray *images, const char
 }
 
 static int read_images(TextureImageArray *images, const char *name, int *sides, int *second_count, int *first_count)
-#else
-extern "C" int __stdcall read_texture_file(TextureImageArray *images, const char *name, int *sides,
-                                           int *second_count,
-                                           int *first_count)
-#endif
 {
     TextureStart start;
     IndexedFile file;
@@ -137,7 +131,7 @@ extern "C" int __stdcall read_texture_file(TextureImageArray *images, const char
 }
 
 // Its pixels' memory, instead of what it had
-static __forceinline void *room(TextureImage *image, unsigned size)
+static inline void *room(TextureImage *image, unsigned size)
 {
     DWORD *made = (DWORD *)allocate_cleared(size);
     if (image->pixels)

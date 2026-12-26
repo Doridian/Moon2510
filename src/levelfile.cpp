@@ -35,15 +35,15 @@ extern "C" BYTE g_terrain_kinds[256][256];      // the terrain's kinds, bits 0 t
 extern "C" const char g_default_tile_set_name[];  // the tile set there is without another,
 extern "C" const char g_flat_land_terrain_name[];  // and a flat land's
 
-extern "C" const GUID *__cdecl file_id_in_directory(unsigned id, const char *format, ...);
+extern "C" const GUID *file_id_in_directory(unsigned id, const char *format, ...);
 // The tiles' textures loaded, a level's place given
-extern "C" void __stdcall share_level_progress(const GUID *terrain, const RECT *, int number);
-extern "C" void __stdcall set_progress_title(const WCHAR *title);  // the loading window's
-extern "C" void __stdcall show_loading_step(int step);          // its bar moved on
-extern "C" int __stdcall LoadTerrainDat(const GUID *id);        // a tile set read
+extern "C" void share_level_progress(const GUID *terrain, const RECT *, int number);
+extern "C" void set_progress_title(const WCHAR *title);            // the loading window's
+extern "C" void show_loading_step(int step);                    // its bar moved on
+extern "C" int LoadTerrainDat(const GUID *id);                  // a tile set read
 
 // The light for the time of day (Level::daylight_now)
-static __forceinline int light_now()
+static inline int light_now()
 {
     int time = g_world_tick >> 6 & 0xff;
     int night = g_light_of_tile_sets[(BYTE)g_terrain_type][0],
@@ -60,7 +60,7 @@ static __forceinline int light_now()
     return light;
 }
 
-static __forceinline void set_edges(RECT &edges, int left, int top, int right, int bottom)
+static inline void set_edges(RECT &edges, int left, int top, int right, int bottom)
 {
     RECT made = { left, top, right, bottom };
     edges = made;
@@ -69,7 +69,7 @@ static __forceinline void set_edges(RECT &edges, int left, int top, int right, i
 // --- a level made -----------------------------------------------------------------------
 
 template <class A>
-static __forceinline void make_empty(A *array, const Vftable *table)
+static inline void make_empty(A *array, const Vftable *table)
 {
     array->elements = 0;
     array->grow_by = 0;
@@ -79,7 +79,7 @@ static __forceinline void make_empty(A *array, const Vftable *table)
 }
 
 // MFC's InitHashTable
-static __forceinline void make_buckets(PointTable &points, unsigned count)
+static inline void make_buckets(PointTable &points, unsigned count)
 {
     if (points.buckets) {
         deallocate(points.buckets);
@@ -146,7 +146,7 @@ Level *Level::construct(const MissionHeader *header, RunningScript *script)
 // --- its land ---------------------------------------------------------------------------
 
 // The id the index has for a name of nothing: whether that's so
-static __forceinline int unknown_id(const GUID *id)
+static inline int unknown_id(const GUID *id)
 {
     ByteText name;
     g_index.name_of_id(&name, id);
@@ -257,7 +257,7 @@ int Level::make_flat(int width, int height, int x, int y)
 }
 
 // A text in bytes: its length, then its characters
-static __forceinline void write_name(Stream *stream, const char *text)
+static inline void write_name(Stream *stream, const char *text)
 {
     if (text) {
         int length = strlen(text);

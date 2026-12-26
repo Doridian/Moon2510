@@ -17,18 +17,18 @@
 extern "C" int g_resource_load;         // the resources are shown in steps of the first,
 extern "C" int g_money_per_load;        // as the second each
 extern "C" const WCHAR g_guest_number_format[];  // and written like this
-extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
-extern "C" int __stdcall start_game(const GameStart *settings);
+extern "C" int read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
+extern "C" int start_game(const GameStart *settings);
 
 // Whether the players' races are given by the map: the box is on and the
 // script of the game's kind lets it
-static __forceinline int by_map(GameSetup &setup, Dialog *page)
+static inline int by_map(GameSetup &setup, Dialog *page)
 {
     return ((Button *)page->control(BY_MAP_ID))->is_checked() && setup.game_script
            && !call_script_event(setup.game_script, EVENT_RACES);
 }
 
-static __forceinline void drop_header(FullMissionHeader &header)
+static inline void drop_header(FullMissionHeader &header)
 {
     header.tile_set_file.release();
     header.tile_set_file.buffer = 0;
@@ -39,7 +39,7 @@ static __forceinline void drop_header(FullMissionHeader &header)
 }
 
 // A map's header by its id, made if there's none (MFC's operator [])
-__forceinline MapHeaderEntry *MapHeaderTable::at(const GUID *id)
+inline MapHeaderEntry *MapHeaderTable::at(const GUID *id)
 {
     unsigned hash = hash_guid(*id) % bucket_count;
     if (buckets)
@@ -61,14 +61,14 @@ __forceinline MapHeaderEntry *MapHeaderTable::at(const GUID *id)
 }
 
 // Whether a map has a player's starting point
-static __forceinline int has_start(const MissionHeader &map, int player)
+static inline int has_start(const MissionHeader &map, int player)
 {
     return (map.starting_points[player].start_flags & 1 ? map.starting_points[player].x : -1) >= 0;
 }
 
 // The boxes of the races: the map's own in them, where they aren't the
 // players' to choose
-__forceinline void GameSetup::show_races(Dialog *page)
+inline void GameSetup::show_races(Dialog *page)
 {
     if (call_script_event(game_script, EVENT_RACES)) {
         for (int i = 0; i < PLACES; i++)
@@ -86,7 +86,7 @@ __forceinline void GameSetup::show_races(Dialog *page)
 }
 
 // What the map has to mine
-__forceinline void GameSetup::show_resources(Dialog *page, WideText *text)
+inline void GameSetup::show_resources(Dialog *page, WideText *text)
 {
     int steps = chosen_map.header.resources_left / g_resource_load;
     if (chosen_map.header.resources_left % g_resource_load)
@@ -95,7 +95,7 @@ __forceinline void GameSetup::show_resources(Dialog *page, WideText *text)
     page->set_wide_text(RESOURCES_ID, text);
 }
 
-__forceinline void GameSetup::drop_script()
+inline void GameSetup::drop_script()
 {
     if (game_script) {
         game_script->end();
@@ -210,7 +210,7 @@ void GameSetup::choose_option(Dialog *page, int which, int state)
     }
 }
 
-__forceinline void GameSetup::leave_script()
+inline void GameSetup::leave_script()
 {
     if (kind_script.script)
         kind_script.script->release_reference();
@@ -225,7 +225,7 @@ __forceinline void GameSetup::leave_script()
 }
 
 // Everything that was listed for the page let go of
-__forceinline void GameSetup::empty()
+inline void GameSetup::empty()
 {
     map_headers.empty();
     kind_ids.set_size(0, -1, 1);
@@ -237,7 +237,7 @@ __forceinline void GameSetup::empty()
     player_files.set_size(0, -1, 1);
 }
 
-extern "C" int __stdcall skirmish_setup_procedure(Dialog *page, unsigned message, unsigned id, int param)
+extern "C" int skirmish_setup_procedure(Dialog *page, unsigned message, unsigned id, int param)
 {
     GameSetup &setup = g_game_setup;
     switch (message) {
@@ -311,8 +311,8 @@ extern "C" ByteText g_player_name_bytes;  // that name, of bytes
 extern "C" WideText g_player_name;            // and of UTF-16
 extern "C" const WCHAR g_colon_text[];  // between who says it and what's said
 // A line said to the players given by their bits, or to one
-extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
-extern "C" void __stdcall send_lobby_line(const char *command);  // a line with a / before it
+extern "C" int send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
+extern "C" void send_lobby_line(const char *command);            // a line with a / before it
 extern "C" void take_connection_messages();  // the connection's messages taken
 
 enum {
@@ -324,7 +324,7 @@ enum {
 };
 
 // A line the player has typed: to the others, or a command
-static __forceinline void say(Dialog *page)
+static inline void say(Dialog *page)
 {
     Text line;
     Text typed;
@@ -371,21 +371,17 @@ static __forceinline void say(Dialog *page)
     send_line_to_players(line.buffer->text, 0, 0xffff);
 }
 
-#ifdef PORT
 int moon_host_page_chosen(int id);      // a button of the port's on the host's page (port/net/pages.cpp)
-#endif
 
-extern "C" int __stdcall network_setup_procedure(Dialog *page, unsigned message, unsigned id, int param)
+extern "C" int network_setup_procedure(Dialog *page, unsigned message, unsigned id, int param)
 {
     GameSetup &setup = g_game_setup;
-#ifdef PORT
     if (message == TOLD_USED && moon_host_page_chosen(id))
         return 0;
     if (message == WM_KEYUP && (BYTE)param == VK_ESCAPE) {
         page->message(TOLD_USED, 0x85, 0);  // back, as its button does
         return 0;
     }
-#endif
     switch (message) {
     case TOLD_USED:
         switch (id) {

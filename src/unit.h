@@ -370,7 +370,7 @@ public:
     static const Vftable vftable;
 
     // Made part of an object, unless it's one's already
-    __forceinline void set_owner(MapObject *owner)
+    inline void set_owner(MapObject *owner)
     {
         if (!owner || !parent)
             parent = owner;
@@ -428,7 +428,7 @@ public:
 };
 
 // A point's height, from the ground's under it
-typedef int (__stdcall *HeightFunction)(Position *position);
+typedef int (*HeightFunction)(Position *position);
 
 class PlacedObject : public MapObject {
 public:
@@ -696,7 +696,7 @@ public:
     void uncover_around_in_tunnel(WORD players, WORD others, int told);  // and in a tunnel
     // Whether each tile it samples on the straight line between two points has
     // the bit 19: is dug
-    static int __stdcall is_dug_between(int x, int y, int to_x, int to_y);
+    static int is_dug_between(int x, int y, int to_x, int to_y);
     int repair_by(WORD hp, int electronics, int both);      // repaired by so much
     void restore_electronics();         // the electronics whole again
     void say_message_at(int message, Position *position, int wait);
@@ -1015,7 +1015,7 @@ public:
     static const Vftable vftable;
 
     void set_size(int size, int grow, int release);         // MFC's SetSize
-    __forceinline void add(const UnitListEntry &element);   // MFC's Add
+    inline void add(const UnitListEntry &element);          // MFC's Add
     int size() const { return count; }                      // GetSize
     UnitListEntry &operator[](int index) { return elements[index]; }
 
@@ -1058,7 +1058,7 @@ public:
     void give_command_to_each(UnitCommand *command);  // a command given to each one
     CActive *get_given_unit();          // the one given_index says
     void add_up(int *hp, int *max_hp, int *count, int *ammo);
-    __forceinline void send(int i, const int &x, const int &y, const int &layer);
+    inline void send(int i, const int &x, const int &y, const int &layer);
     int is_in_place(int index);         // whether a unit is in its place
     void let_go_of_those_standing();    // those that don't move out of it, and it gone if none is
                                         // left
@@ -1146,17 +1146,17 @@ public:
 };
 
 // The object at a tile, held, or none
-extern "C" void __stdcall first_object_on(int x, int y, int layer, CountedObject **out);
+extern "C" void first_object_on(int x, int y, int layer, CountedObject **out);
 
 // The same by other tests
-extern "C" void __stdcall find_object_at(int x, int y, int layer, CountedObject **out);
-extern "C" void __stdcall hittable_object_at(int x, int y, int layer, CountedObject **out);
+extern "C" void find_object_at(int x, int y, int layer, CountedObject **out);
+extern "C" void hittable_object_at(int x, int y, int layer, CountedObject **out);
 
 // An object made of an entry, held; its part given unless it's 0,
 // and set up if a is set. 0 if it couldn't be
-extern "C" MapObject *__stdcall make_map_object(int entry, PlayerPart *part, int sets_up);
+extern "C" MapObject *make_map_object(int entry, PlayerPart *part, int sets_up);
 
 // Whether the script with the id is one for this kind of unit
-extern "C" int __stdcall is_script_for_unit(CActive *unit, GUID id);
+extern "C" int is_script_for_unit(CActive *unit, GUID id);
 
 #endif

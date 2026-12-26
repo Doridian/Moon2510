@@ -36,12 +36,12 @@ extern "C" int g_game_state;
 extern "C" ByteText g_scheme_name;          // the scheme that the looks were read for
 extern "C" LightColour g_sun_colour, g_ambient_light, g_scene_ambient_light;
 extern "C" int device_in_settings();
-extern "C" int __stdcall start_graphics_device(int index, HWND window);
-extern "C" void __stdcall stop_graphics_device(int window);
+extern "C" int start_graphics_device(int index, HWND window);
+extern "C" void stop_graphics_device(int window);
 extern "C" void find_glide_devices();
-extern "C" void __stdcall find_opengl_devices(HWND window);
-extern "C" int __stdcall make_game_screen(int width, int height, const char *scheme, int keep);
-extern "C" int __stdcall message_box_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" void find_opengl_devices(HWND window);
+extern "C" int make_game_screen(int width, int height, const char *scheme, int keep);
+extern "C" int message_box_procedure(Dialog *window, unsigned message, int id, int param);
 
 using platform::Root;
 using platform::Setting;

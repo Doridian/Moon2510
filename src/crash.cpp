@@ -57,12 +57,12 @@ extern "C" const char g_address_format[];  // the address then
 extern "C" const char g_code_section_name[];  // the code's section
 extern "C" const char g_crash_file_ending[];  // the file's name ends so
 
-extern "C" LONG __stdcall handle_crash(EXCEPTION_POINTERS *exception);
+extern "C" LONG handle_crash(EXCEPTION_POINTERS *exception);
 extern "C" void write_crash_log();
-extern "C" void __stdcall write_call(const void *address, HMODULE module);
-extern "C" void __stdcall name_place(DWORD offset);
-extern "C" void __stdcall write_line_of_place(DWORD offset);
-extern "C" void __cdecl write_log_line(const char *format, ...);
+extern "C" void write_call(const void *address, HMODULE module);
+extern "C" void name_place(DWORD offset);
+extern "C" void write_line_of_place(DWORD offset);
+extern "C" void write_log_line(const char *format, ...);
 
 CrashHandler *CrashHandler::construct(int argument)
 {
@@ -71,7 +71,7 @@ CrashHandler *CrashHandler::construct(int argument)
     return this;
 }
 
-extern "C" LONG __stdcall handle_crash(EXCEPTION_POINTERS *exception)
+extern "C" LONG handle_crash(EXCEPTION_POINTERS *exception)
 {
     g_exception = exception;
     write_crash_log();
@@ -82,54 +82,10 @@ extern "C" LONG __stdcall handle_crash(EXCEPTION_POINTERS *exception)
 // functions it was in, from the inside out
 extern "C" void write_crash_log()
 {
-#ifndef PORT
-    write_log_line(g_exception_format, g_exception->ExceptionRecord->ExceptionCode);
-    int i;
-    for (i = 20; i >= 0; i--)
-        if (g_exception_texts[i].code == g_exception->ExceptionRecord->ExceptionCode)
-            break;
-    if (i >= 0)
-        write_log_line(g_exception_text_format, g_exception_texts[i].text);
-    else
-        write_log_line(g_unknown_exception_text);
-    write_log_line(g_exception_place_format, g_exception->ExceptionRecord->ExceptionAddress);
-    CONTEXT *context = g_exception->ContextRecord;
-    write_log_line(g_registers_format_1, context->Eax, context->Ebx, context->Ecx, context->Edx);
-    context = g_exception->ContextRecord;
-    write_log_line(g_registers_format_2, context->Esi, context->Edi, context->Ebp, context->Esp);
-    context = g_exception->ContextRecord;
-    write_log_line(g_registers_format_3, context->Eip, context->SegCs, context->SegSs, context->EFlags);
-    context = g_exception->ContextRecord;
-    write_log_line(g_registers_format_4, context->SegDs, context->SegEs, context->SegFs, context->SegGs);
-    write_log_line(g_calls_text);
-    write_log_line(g_crash_line);
-    // Each function's frame begins with its caller's and where it returns to
-    struct Frame {
-        const Frame *caller;
-        const void *return_address;
-    };
-    const Frame *frame = (const Frame *)g_exception->ContextRecord->Ebp;
-    const void *address = (const void *)g_exception->ContextRecord->Eip;
-    g_last_module_name[0] = 0;
-    g_last_source_file[0] = 0;
-    while (!((DWORD)frame & 3) && !IsBadReadPtr(frame, sizeof *frame)) {
-        if (!address) {
-            address = frame->return_address;
-            frame = frame->caller;
-        }
-        MEMORY_BASIC_INFORMATION memory;
-        VirtualQuery(address, &memory, sizeof memory);
-        if (!memory.AllocationBase)
-            break;
-        write_call(address, (HMODULE)memory.AllocationBase);
-        address = 0;
-    }
-    write_log_line(g_crash_line);
-#endif
 }
 
 // A call told of
-extern "C" void __stdcall write_call(const void *address, HMODULE module)
+extern "C" void write_call(const void *address, HMODULE module)
 {
     char path[260];
     GetModuleFileNameA(module, path, sizeof path);
@@ -156,7 +112,7 @@ extern "C" void __stdcall write_call(const void *address, HMODULE module)
     }
 }
 
-static __forceinline void name_symbol(const IMAGE_SYMBOL *symbol)
+static inline void name_symbol(const IMAGE_SYMBOL *symbol)
 {
     if (symbol->N.Name.Short) {
         strncpy(g_symbol_name, (const char *)symbol->N.ShortName, 8);
@@ -168,7 +124,7 @@ static __forceinline void name_symbol(const IMAGE_SYMBOL *symbol)
 }
 
 // The source file and the function of a place in the module
-extern "C" void __stdcall name_place(DWORD offset)
+extern "C" void name_place(DWORD offset)
 {
     const IMAGE_SYMBOL *symbol = g_symbols;
     const IMAGE_SYMBOL *function = 0;
@@ -211,7 +167,7 @@ extern "C" void __stdcall name_place(DWORD offset)
 }
 
 // And the line
-extern "C" void __stdcall write_line_of_place(DWORD offset)
+extern "C" void write_line_of_place(DWORD offset)
 {
     const IMAGE_LINENUMBER *line = (const IMAGE_LINENUMBER *)((const char *)g_symbols_header
                                                               + g_symbols_header->LvaToFirstLinenumber);
@@ -231,7 +187,7 @@ extern "C" void __stdcall write_line_of_place(DWORD offset)
 }
 
 // A line written; the first makes the file, and says when and which program
-extern "C" void __cdecl write_log_line(const char *format, ...)
+extern "C" void write_log_line(const char *format, ...)
 {
     char text[260];
     memset(text, 0, sizeof text);
@@ -297,7 +253,7 @@ extern "C" void __cdecl write_log_line(const char *format, ...)
 
 // Where Windows' OutputDebugStringA is, kept as the program starts; nothing
 // reads it
-extern "C" void (__stdcall *g_debug_output)(const char *text);
+extern "C" void (*g_debug_output)(const char *text);
 extern "C" void keep_debug_output()
 {
     g_debug_output = OutputDebugStringA;

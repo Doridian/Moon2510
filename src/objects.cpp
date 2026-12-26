@@ -18,19 +18,19 @@ static CountedObject *const g_null_object_debris = 0;
 static CountedObject *const g_null_object_ground_marks = 0;
 
 // The frames of a mesh's third animation
-static __forceinline BYTE frames(const Mesh *mesh)
+static inline BYTE frames(const Mesh *mesh)
 {
     return ((const BYTE *)&mesh->animation_lengths)[1];
 }
 
 // The pools' operator delete (src/pool.cpp)
-extern "C" void __stdcall free_ground_mark(void *object);
-extern "C" void __stdcall free_held_ground_mark(void *object);
-extern "C" void __stdcall free_debris(void *object);
-extern "C" void __stdcall free_link_beam(void *object);
+extern "C" void free_ground_mark(void *object);
+extern "C" void free_held_ground_mark(void *object);
+extern "C" void free_debris(void *object);
+extern "C" void free_link_beam(void *object);
 
 // A position's constructor, inline
-static __forceinline void clear(Position &position)
+static inline void clear(Position &position)
 {
     position.x = 0;
     position.y = 0;
@@ -265,7 +265,7 @@ int Mount::own_tick(int bits)
     return 1;
 }
 
-static __forceinline int magnitude_of(int x)
+static inline int magnitude_of(int x)
 {
     if (x < 0)
         x = -x;
@@ -383,7 +383,7 @@ int WorkingMount::own_write(Stream *stream)
 }
 
 // A frame, unless the mesh hasn't that many
-static __forceinline void show_frame(WorkingMount *object, int frame)
+static inline void show_frame(WorkingMount *object, int frame)
 {
     int count = frames(object->mesh);
     if (count == 0)
@@ -607,7 +607,7 @@ void PlacedEffect::own_other_end(Position *position)
 static CountedObject *const g_null_object_beam = 0;
 
 // The pool's operator delete (src/pool.cpp)
-extern "C" void __stdcall free_building_beam(void *object);
+extern "C" void free_building_beam(void *object);
 
 BuildingBeam *BuildingBeam::construct()
 {
@@ -767,8 +767,8 @@ int GroundMark::own_make_from_entry(unsigned entry)
     return 1;
 }
 
-static __forceinline void put(unsigned x, unsigned y, BYTE bits) { g_tiles_with_mines[y][x] |= bits; }
-static __forceinline void mark(MapObject *object)
+static inline void put(unsigned x, unsigned y, BYTE bits) { g_tiles_with_mines[y][x] |= bits; }
+static inline void mark(MapObject *object)
 {
     DWORD flags = object->entry_values[22];
     if (flags & 0x10)
@@ -811,8 +811,8 @@ unsigned GroundMark::FUN_00461280()
 
 // An entry for a mark at a point, one of its group's by chance if its flags
 // say so (bit 4): 0 if the cell already has one of those
-extern "C" int __stdcall mark_entry_at(unsigned entry, const Position *position,
-                                       unsigned *chosen)
+extern "C" int mark_entry_at(unsigned entry, const Position *position,
+                             unsigned *chosen)
 {
     ParameterGroup *group = &g_parameters.groups.elements[(int)entry >> 16];
     int once = group->entries[entry & 0xffff].values[22].word & 0x10;
@@ -829,7 +829,7 @@ extern "C" int __stdcall mark_entry_at(unsigned entry, const Position *position,
     return 1;
 }
 
-extern "C" int __stdcall has_ground_mark(const Position *position)
+extern "C" int has_ground_mark(const Position *position)
 {
     return g_tiles_with_mines[high_byte(position->y)][high_byte(position->x)]
            & (1 << (position->z >> 13));
@@ -864,7 +864,7 @@ void HeldGroundMark::own_release_all()
 
 // --- Debris -------------------------------------------------------------------
 
-__forceinline Debris *Debris::construct()
+inline Debris *Debris::construct()
 {
     TimedEffect::construct();
     puffs = 0;
@@ -950,7 +950,7 @@ extern "C" WORD g_ground_height[256][256];      // the ground's height, and
 extern "C" WORD g_heights_reached[2][256][256];  // by layer that of what's on it
 
 // Room for what it leaves, from their pools
-extern "C" void *__stdcall allocate_debris(unsigned size);
+extern "C" void *allocate_debris(unsigned size);
 
 // Moved by a tick: down in a curve, until it's over, out of its level or in
 // the ground. For its first ticks (ticks_to_ground) what's on the ground doesn't
@@ -1016,7 +1016,7 @@ int Debris::own_tick(int bits)
 }
 
 // Three quarters of a value and up to half of it more, by chance
-static __forceinline int about(int value, int chance)
+static inline int about(int value, int chance)
 {
     return chance % value / 2 + value * 3 / 4;
 }

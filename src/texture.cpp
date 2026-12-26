@@ -15,7 +15,7 @@ extern "C" int g_shows_reloading;       // Graph.ShowReloading: say on the conso
                                         // this frame has to go
 
 // Out of the backend's memory, whichever of its two kinds it's of
-__forceinline void unload(TextureImage *texture)
+inline void unload(TextureImage *texture)
 {
     if (texture->is_small)
         g_release_small_texture(texture);
@@ -25,7 +25,7 @@ __forceinline void unload(TextureImage *texture)
 
 
 // Taken out of them: the last one takes its place
-__forceinline void forget(TextureImage *texture)
+inline void forget(TextureImage *texture)
 {
     for (int i = g_held_images.count - 1; i >= 0; i--) {
         if (g_held_images.elements[i] == texture) {
@@ -37,7 +37,7 @@ __forceinline void forget(TextureImage *texture)
 }
 
 // The same where the size is changed out of line
-__forceinline void forget_sized(TextureImage *texture)
+inline void forget_sized(TextureImage *texture)
 {
     for (int i = g_held_images.count - 1; i >= 0; i--) {
         if (g_held_images.elements[i] == texture) {
@@ -48,7 +48,7 @@ __forceinline void forget_sized(TextureImage *texture)
     }
 }
 
-__forceinline void let_go(TextureImage *texture)
+inline void let_go(TextureImage *texture)
 {
     if (texture->uploaded_detail >= 1) {
         unload(texture);
@@ -61,7 +61,7 @@ void HeldComObject::destruct()
     let_go();
 }
 
-__forceinline void destroy(TextureImage *texture)
+inline void destroy(TextureImage *texture)
 {
     if (texture->uploaded_detail >= 1) {
         unload(texture);
@@ -117,8 +117,8 @@ TextureImage *TextureImage::deleting_destructor(unsigned flags)
     return this;
 }
 
-extern "C" void __stdcall make_images(TextureImageArray *images, int count, int width, int height,
-                                      DWORD flags)
+extern "C" void make_images(TextureImageArray *images, int count, int width, int height,
+                            DWORD flags)
 {
     set_size(images, count);
     for (unsigned i = 0; i < (unsigned)count; i++) {
@@ -163,7 +163,7 @@ void TextureImage::take(unsigned detail)
 // either way is the same), then the ones uploaded at least of what was
 // asked. The last one is the
 // first to go.
-extern "C" int __cdecl compare_held_images(const void *one, const void *other)
+extern "C" int compare_held_images(const void *one, const void *other)
 {
     const TextureImage *first = *(TextureImage *const *)one;
     const TextureImage *second = *(TextureImage *const *)other;
@@ -174,7 +174,7 @@ extern "C" int __cdecl compare_held_images(const void *one, const void *other)
         + first->uploaded_detail;
 }
 
-__forceinline void hold(TextureImage *texture)
+inline void hold(TextureImage *texture)
 {
     int index = g_held_images.count;
     if (index >= g_held_images.count)
@@ -220,7 +220,7 @@ void TextureImage::upload(unsigned detail)
     }
 }
 
-extern "C" void __stdcall forget_held_image(TextureImage *texture)
+extern "C" void forget_held_image(TextureImage *texture)
 {
     forget(texture);
 }

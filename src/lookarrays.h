@@ -9,27 +9,27 @@
 
 // --- the arrays' elements -------------------------------------------------------
 
-__forceinline void destroy_elements(Look **elements, int count)
+inline void destroy_elements(Look **elements, int count)
 {
     while (--count >= 0)
         if (elements[count])
             elements[count]->deleting_destructor(1);
 }
 
-__forceinline void destroy_elements(ScreenPicture **elements, int count)
+inline void destroy_elements(ScreenPicture **elements, int count)
 {
     while (--count >= 0)
         if (elements[count])
             elements[count]->deleting_destructor(1);
 }
 
-__forceinline void destroy_elements(LineCharacters *elements, int count)
+inline void destroy_elements(LineCharacters *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
-__forceinline void destroy_elements(GameFont **elements, int count)
+inline void destroy_elements(GameFont **elements, int count)
 {
     for (int i = count - 1; i >= 0; i--)
         if (elements[i]) {
@@ -39,14 +39,14 @@ __forceinline void destroy_elements(GameFont **elements, int count)
         }
 }
 
-__forceinline void destroy_elements(Sound **elements, int count)
+inline void destroy_elements(Sound **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
             (*elements)->release_reference();
 }
 
-__forceinline void destroy_elements(Texture **elements, int count)
+inline void destroy_elements(Texture **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
@@ -60,7 +60,7 @@ struct NoSlot {
 };
 
 template <class A, class S>
-static __forceinline void set_size(A *array, int new_size, int grow_by, int release, S *)
+static inline void set_size(A *array, int new_size, int grow_by, int release, S *)
 {
     if (grow_by != -1)
         array->grow_by = grow_by;

@@ -17,11 +17,11 @@ enum {
 extern "C" WORD g_heights_reached[2][256][256];  // by layer that of what's on it
 
 // The player's part it's of, read and written
-extern "C" int __stdcall read_player_part(Stream *stream, PlayerPart **part);
-extern "C" int __stdcall write_player_part(Stream *stream, PlayerPart *part);
+extern "C" int read_player_part(Stream *stream, PlayerPart **part);
+extern "C" int write_player_part(Stream *stream, PlayerPart *part);
 
-extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
-extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
+extern "C" void turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
+extern "C" void edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
 
 // --- made, saved ------------------------------------------------------------
 
@@ -113,7 +113,7 @@ int ConstructionSite::own_put_at_tile(int x, int y, unsigned layer, int facing, 
 }
 
 // The height of a cell of a mesh's footprint, turned
-static __forceinline WORD cell_height(const Mesh *mesh, int turned, int column, int row)
+static inline WORD cell_height(const Mesh *mesh, int turned, int column, int row)
 {
     switch (turned) {
     case 0:
@@ -226,7 +226,7 @@ int ConstructionSite::own_tick(int a)
 
 // So much paid, or what the part has if that's less, with a message:
 // whether it was all
-__forceinline int ConstructionSite::take(int amount)
+inline int ConstructionSite::take(int amount)
 {
     int money = paying_part->money;
     if (money < amount) {

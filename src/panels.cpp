@@ -14,9 +14,7 @@
 #include "gamestate.h"
 #include "windowmessages.h"
 #include "commandnumbers.h"
-#ifdef PORT
 #include "../port/runtime/samegame.h"
-#endif
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int g_greatest_frame_rate;   // ticks a second
@@ -35,25 +33,25 @@ extern "C" HINSTANCE g_instance;        // the texts' module, and the dialogs'
 extern "C" HINSTANCE g_program_instance;
 
 // A text of the language table by its key, into out: 0 if there is none
-extern "C" int __stdcall look_up_text_or_empty(WideText *out, const char *key);
+extern "C" int look_up_text_or_empty(WideText *out, const char *key);
 
 // A file of a kind (0x1607: the menu's images) by its name or its number:
 // its GUID's first half, 0 for none, and its path
-extern "C" __int64 __cdecl find_file_stamp(int kind, const char *directory, const char *name);
+extern "C" __int64 find_file_stamp(int kind, const char *directory, const char *name);
 
-extern "C" int __stdcall close_screen_windows(int keep);
-extern "C" void __stdcall give_keys_to(Dialog *window, int mouse);      // the window with the keys
-extern "C" void __stdcall put_window_above(Dialog *window, Dialog *above);
-extern "C" void __stdcall play_race_music(int race);  // the music of a race, 1 to 3, or 0 for the
+extern "C" int close_screen_windows(int keep);
+extern "C" void give_keys_to(Dialog *window, int mouse);                // the window with the keys
+extern "C" void put_window_above(Dialog *window, Dialog *above);
+extern "C" void play_race_music(int race);            // the music of a race, 1 to 3, or 0 for the
                                                     // menu's
-extern "C" Dialog *__stdcall open_statistics(int paused);   // the page after a mission made
-extern "C" Dialog *__stdcall open_files_dialog(int load, int page, BackgroundWindow *background);
-extern "C" Dialog *__stdcall open_films_page(int page, BackgroundWindow *background);
-extern "C" Dialog *__stdcall open_credits(BackgroundWindow *background);
-extern "C" int __stdcall show_menu_page(int page);
-extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" Dialog *open_statistics(int paused);             // the page after a mission made
+extern "C" Dialog *open_files_dialog(int load, int page, BackgroundWindow *background);
+extern "C" Dialog *open_films_page(int page, BackgroundWindow *background);
+extern "C" Dialog *open_credits(BackgroundWindow *background);
+extern "C" int show_menu_page(int page);
+extern "C" int menu_page_procedure(Dialog *window, unsigned message, int id, int param);
 // The keys of a place in the list of commands, as a text
-extern "C" void __stdcall format_command_keys(int place, int key, int shift, WideText *out, int named);
+extern "C" void format_command_keys(int place, int key, int shift, WideText *out, int named);
 extern "C" void show_level_name();      // the level's name on the bar
 
 extern "C" int g_game_state;            // the game's state: 0 to 2 a game's, 3 the editor's
@@ -86,50 +84,50 @@ enum {
 };
 
 // The procedures of the main menu's pages
-extern "C" int __stdcall choose_player_message(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall skirmish_setup_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall menu_page_4_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall menu_page_5_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall network_setup_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall menu_page_10_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall menu_page_11_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall menu_page_12_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall video_page_message(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall menu_page_14_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall menu_page_15_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int choose_player_message(Dialog *window, unsigned message, int id, int param);
+extern "C" int skirmish_setup_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int menu_page_4_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int menu_page_5_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int network_setup_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int menu_page_10_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int menu_page_11_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int menu_page_12_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int video_page_message(Dialog *window, unsigned message, int id, int param);
+extern "C" int menu_page_14_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int menu_page_15_procedure(Dialog *window, unsigned message, int id, int param);
 // The usual procedure, and what the game's does before it: whether it was for that
-extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall panel_message(Dialog *window, unsigned message, int id, int param);
+extern "C" int default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int panel_message(Dialog *window, unsigned message, int id, int param);
 
 // The campaigns of a directory, by the names in their files: three lists
-extern "C" void __stdcall list_campaign_scripts(const char *directory, const char *name,
-                                                ByteTextArrayBase *names, WideTextList *titles,
-                                                WideTextList *descriptions);
-extern "C" int __stdcall start_campaign_by_name(const char *file);  // a campaign started
-extern "C" int __stdcall version_text(ByteText *out);       // the version, as text
-extern "C" void __stdcall warn_of_missing_files();  // told once that files are missing (src/missingfiles.cpp)
-extern "C" Dialog *__stdcall open_campaigns_dialog(ByteTextArrayBase *files, WideTextList *titles,
-                                                   WideTextList *descriptions, int campaigns,
-                                                   BackgroundWindow *background);  // their page
+extern "C" void list_campaign_scripts(const char *directory, const char *name,
+                                      ByteTextArrayBase *names, WideTextList *titles,
+                                      WideTextList *descriptions);
+extern "C" int start_campaign_by_name(const char *file);            // a campaign started
+extern "C" int version_text(ByteText *out);                 // the version, as text
+extern "C" void warn_of_missing_files();            // told once that files are missing (src/missingfiles.cpp)
+extern "C" Dialog *open_campaigns_dialog(ByteTextArrayBase *files, WideTextList *titles,
+                                         WideTextList *descriptions, int campaigns,
+                                         BackgroundWindow *background);            // their page
 extern "C" int start_editor();          // the editor started
 
-extern "C" void __stdcall take_other_lines(WideTextArray *out);   // the lines come from others
-extern "C" int __stdcall show_message(const WCHAR *text);        // a line shown
+extern "C" void take_other_lines(WideTextArray *out);             // the lines come from others
+extern "C" int show_message(const WCHAR *text);                  // a line shown
 extern "C" void close_mission_window_state();
-extern "C" void __stdcall send_game_line(int result);
-extern "C" void __stdcall take_mission_records(int lost, int number);  // the mission ended
-extern "C" void __stdcall set_game_state(int state);            // the game's state set
+extern "C" void send_game_line(int result);
+extern "C" void take_mission_records(int lost, int number);            // the mission ended
+extern "C" void set_game_state(int state);                      // the game's state set
 extern "C" void open_options_window();
-extern "C" void __stdcall open_briefing(int text);
-extern "C" void __stdcall show_map(int shown);      // the map, shown or not
-extern "C" void __stdcall show_selection_panel(int shown);  // the panel
-extern "C" void __stdcall show_other_views(int shown);  // the second and the third view
-extern "C" int __stdcall open_level_bits();         // the levels there are, a bit each
+extern "C" void open_briefing(int text);
+extern "C" void show_map(int shown);                // the map, shown or not
+extern "C" void show_selection_panel(int shown);            // the panel
+extern "C" void show_other_views(int shown);            // the second and the third view
+extern "C" int open_level_bits();                   // the levels there are, a bit each
 extern "C" int commands_are_blocked();
-extern "C" void __stdcall swap_views(int one, int other);
+extern "C" void swap_views(int one, int other);
 
 // A page of the menu's background, the image of its number, made
-static __forceinline BackgroundWindow *new_background()
+static inline BackgroundWindow *new_background()
 {
     BackgroundWindow *background = 0;
     void *room = allocate_cleared(sizeof *background);
@@ -138,26 +136,26 @@ static __forceinline BackgroundWindow *new_background()
     return background;
 }
 
-static __forceinline Button *new_button()
+static inline Button *new_button()
 {
     Button *button = (Button *)allocate_cleared(sizeof *button);
     return button ? button->construct() : 0;
 }
 
-static __forceinline TextControl *new_label()
+static inline TextControl *new_label()
 {
     TextControl *label = (TextControl *)allocate_cleared(sizeof *label);
     return label ? label->construct() : 0;
 }
 
-static __forceinline ControlTip *new_tip()
+static inline ControlTip *new_tip()
 {
     ControlTip *tip = (ControlTip *)allocate_cleared(sizeof *tip);
     return tip ? tip->construct() : 0;
 }
 
 // The music of a page's race
-static __forceinline void play_page_music(int page)
+static inline void play_page_music(int page)
 {
     int race = page & 0xe0;
     if (race) {
@@ -169,7 +167,7 @@ static __forceinline void play_page_music(int page)
 }
 
 // The image of a page there
-static __forceinline void show_image(ImageControl *image, const RECT *rect, int number)
+static inline void show_image(ImageControl *image, const RECT *rect, int number)
 {
     ByteText path;
     image->make_image_by_byte_name(resource_name(&path, 0x1607, g_empty_text, (const char *)(size_t)number),
@@ -177,20 +175,20 @@ static __forceinline void show_image(ImageControl *image, const RECT *rect, int 
     path.release();
 }
 
-static __forceinline int has_image(int number)
+static inline int has_image(int number)
 {
     return find_file_stamp(0x1607, g_empty_text, (const char *)(size_t)number) != 0;
 }
 
 // A text of the program's resources, made a string
-static __forceinline void load_text(ByteText &out, unsigned id)
+static inline void load_text(ByteText &out, unsigned id)
 {
     char text[256];
     unsigned length = LoadStringA(g_instance, id, text, 255);
     out.make(text, length);
 }
 
-static __forceinline int has_dialog(const char *name)
+static inline int has_dialog(const char *name)
 {
     HRSRC found = FindResourceA(g_program_instance, name, RT_DIALOG);
     return found && LoadResource(g_program_instance, found);
@@ -202,7 +200,7 @@ extern "C" BYTE g_show_menu_page_statics;
 
 // A slide's texts: each a place, a look's number or a star, and the text on the lines
 // below
-static __forceinline void add_slide_texts(int page)
+static inline void add_slide_texts(int page)
 {
     RECT rect;
     int number = 1;
@@ -218,19 +216,12 @@ static __forceinline void add_slide_texts(int page)
         if (!rest)
             break;
         int x, y;
-#ifdef PORT                                 // no longer than there's room for, and of chars, as the port's swscanf reads it
+        // no longer than there's room for, and of chars, as the port's swscanf reads it
         char look_text[16];
         if (swscanf(text.buffer->text, L"%d,%d,%15s\n", &x, &y, look_text) != 3)
             break;
         int look;
         if (look_text[0] == '*' || sscanf(look_text, "%d", &look) != 1 || look < 0
-#else
-        WCHAR look_text[16];     // the game's bug: a longer one goes past it
-        if (swscanf(text.buffer->text, L"%d,%d,%s\n", &x, &y, look_text) != 3)
-            break;
-        int look;
-        if (look_text[0] == '*' || swscanf(look_text, L"%d", &look) != 1 || look < 0
-#endif
             || look >= g_look_count || !g_looks[look])
             look = 2;
         WideText shown;
@@ -255,7 +246,7 @@ static __forceinline void add_slide_texts(int page)
 }
 
 // A page of its own making over the picture (menu_page_4_procedure's)
-static __forceinline void show_empty_page()
+static inline void show_empty_page()
 {
     Dialog *dialog = (Dialog *)allocate_cleared(sizeof *dialog);
     dialog = dialog ? dialog->construct() : 0;
@@ -272,7 +263,7 @@ static __forceinline void show_empty_page()
 }
 
 // The page's picture, or the one of all races, or the first page's
-static __forceinline void show_page_image(int page, RECT &rect, ImageControl *image)
+static inline void show_page_image(int page, RECT &rect, ImageControl *image)
 {
     if (has_image(page))
         show_image(image, &rect, page);
@@ -283,7 +274,7 @@ static __forceinline void show_page_image(int page, RECT &rect, ImageControl *im
 }
 
 // The missions there are to play
-static __forceinline void show_missions_page(int page, RECT &rect)
+static inline void show_missions_page(int page, RECT &rect)
 {
     play_page_music(page);
     BackgroundWindow *background = new_background();
@@ -294,7 +285,7 @@ static __forceinline void show_missions_page(int page, RECT &rect)
 }
 
 // The films
-static __forceinline void show_films_page(int page, RECT &rect)
+static inline void show_films_page(int page, RECT &rect)
 {
     BackgroundWindow *background = new_background();
     background->make_background(&rect, page, page - 2, 0);
@@ -304,7 +295,7 @@ static __forceinline void show_films_page(int page, RECT &rect)
 }
 
 // Who made the game; the first page again if there's nothing to show of it
-static __forceinline void show_credits_page(RECT &rect)
+static inline void show_credits_page(RECT &rect)
 {
     BackgroundWindow *background = new_background();
     background->make_background(&rect, 0x99, 0, 0);
@@ -323,7 +314,7 @@ static __forceinline void show_credits_page(RECT &rect)
 
 // The page's dialog from the resources over its picture, its own or the one of all
 // races. Some have none
-static __forceinline void show_resource_page(int page, ByteText &name)
+static inline void show_resource_page(int page, ByteText &name)
 {
     ByteText format;
     load_text(format, 0x1601);
@@ -353,8 +344,8 @@ static __forceinline void show_resource_page(int page, ByteText &name)
 }
 
 // A slide's button to another
-static __forceinline void put_slide_button(Button *button, const char *key, int page,
-                                           const RECT &rect)
+static inline void put_slide_button(Button *button, const char *key, int page,
+                                    const RECT &rect)
 {
     WideText text;
     text.buffer = 0;
@@ -365,7 +356,7 @@ static __forceinline void put_slide_button(Button *button, const char *key, int 
 
 // A slide: at the bottom the button that ends the game, the ones to the slides before
 // and after it, where there are any; its texts
-static __forceinline void show_slide(int page, RECT &rect)
+static inline void show_slide(int page, RECT &rect)
 {
     int gap = (int)(g_screen_scale * 7.0f);
     SIZE size;
@@ -413,7 +404,7 @@ static __forceinline void show_slide(int page, RECT &rect)
 // above its race's, from 1, with some pages' own beyond (0x84, 0x99, 0xa4).
 // 0xe0 to 0xfe are the slides, an image each with texts on it. -1: the page
 // after a mission; -2: the current one again
-extern "C" int __stdcall show_menu_page(int page)
+extern "C" int show_menu_page(int page)
 {
     ByteText name;
     name.init();
@@ -474,14 +465,14 @@ extern "C" int __stdcall show_menu_page(int page)
 
 // A button of the bar's with its tip: its text, and its command's keys on a
 // line of their own
-static __forceinline Button *new_bar_button(const RECT *place, unsigned style, int id, Look *look)
+static inline Button *new_bar_button(const RECT *place, unsigned style, int id, Look *look)
 {
     Button *button = new_button();
     button->make_button(g_empty_text, style, place, g_top_bar, id, look);
     return button;
 }
 
-static __forceinline void add_bar_tip(WideText &text, const char *key, int command, Control *button)
+static inline void add_bar_tip(WideText &text, const char *key, int command, Control *button)
 {
     look_up_text(&text, key);
     int place = g_command_places[command];
@@ -497,7 +488,7 @@ static __forceinline void add_bar_tip(WideText &text, const char *key, int comma
 }
 
 // The next button's place, at the side that has room, and what's free then
-static __forceinline void take_side(RECT &part, RECT &free, int right, Look *look, int gap)
+static inline void take_side(RECT &part, RECT &free, int right, Look *look, int gap)
 {
     if (!right) {
         part.left = free.left;
@@ -660,7 +651,7 @@ extern "C" int make_top_bar()
 }
 
 // A text of the program's resources split at its semicolons
-static __forceinline void load_list(ByteTextArray &list, unsigned id, char *text)
+static inline void load_list(ByteTextArray &list, unsigned id, char *text)
 {
     ByteText line;
     unsigned length = LoadStringA(g_instance, id, text, 255);
@@ -674,7 +665,7 @@ static __forceinline void load_list(ByteTextArray &list, unsigned id, char *text
 // The campaigns of one of the directories the resources name, as
 // list_campaign_scripts gives them
 struct Campaigns {
-    __forceinline Campaigns(ByteTextArray &directories, unsigned number) : directories(directories)
+    inline Campaigns(ByteTextArray &directories, unsigned number) : directories(directories)
     {
         char buffer[256];
         load_list(directories, 0x1807, buffer);
@@ -687,12 +678,12 @@ struct Campaigns {
         names.construct();
         find(number);
     }
-    __forceinline void find(unsigned number)
+    inline void find(unsigned number)
     {
         list_campaign_scripts(directories.elements[number].buffer->text, own.elements[number].buffer->text,
                               &names, &titles, &descriptions);
     }
-    __forceinline ~Campaigns()
+    inline ~Campaigns()
     {
         descriptions.destruct();
         titles.destruct();
@@ -708,7 +699,7 @@ struct Campaigns {
 };
 
 // Whether a side has no campaign: neither of its two directories
-static __forceinline int no_campaign(ByteTextArray &directories, unsigned first, unsigned second)
+static inline int no_campaign(ByteTextArray &directories, unsigned first, unsigned second)
 {
     Campaigns found(directories, first);
     if (found.names.count)
@@ -718,7 +709,7 @@ static __forceinline int no_campaign(ByteTextArray &directories, unsigned first,
 }
 
 // Whether there's no mission of one's own: the game's have a "!" in their names
-static __forceinline int no_mission()
+static inline int no_mission()
 {
     int none = 1;
     ByteText pattern;
@@ -746,7 +737,7 @@ static __forceinline int no_mission()
     return none;
 }
 
-static __forceinline void say_locked()
+static inline void say_locked()
 {
     WideText text;
     text.init();
@@ -755,13 +746,13 @@ static __forceinline void say_locked()
     text.release();
 }
 
-static __forceinline int has_video(const char *name)
+static inline int has_video(const char *name)
 {
     return find_file_stamp(0x1701, g_empty_text, name) != 0;
 }
 
 // Bytes made a string of UTF-16
-static __forceinline void convert(WideText &out, const char *text)
+static inline void convert(WideText &out, const char *text)
 {
     ByteText bytes;
     WideText wide;
@@ -772,7 +763,7 @@ static __forceinline void convert(WideText &out, const char *text)
 }
 
 // The version's label, at the bottom left of the main menu's first page
-static __forceinline void show_version()
+static inline void show_version()
 {
     ByteText version;
     version.init();
@@ -790,9 +781,7 @@ static __forceinline void show_version()
         }
         if (look_up_text_or_empty(&type, "translateVersionTypeInternal"))
             text.append(type.buffer->text);
-#ifdef PORT
         text.append(moon_version_shown(text.buffer->text));
-#endif
         SIZE size = measure_text(text.buffer->text, 0, g_looks[2]->found_font_called(0),
                                  -1, 0);
         RECT rect;
@@ -810,7 +799,7 @@ static __forceinline void show_version()
 }
 
 // The record of the current view's camera
-static __forceinline CameraRecord &view_camera(View *view)
+static inline CameraRecord &view_camera(View *view)
 {
     return g_camera_records.elements[view->cameras[view->camera_index]->record_index];
 }
@@ -834,7 +823,7 @@ static __forceinline CameraRecord &view_camera(View *view)
     }
 
 // The main menu left for what was chosen; out of the game after a question
-static __forceinline void close_menu(Dialog *window, int id)
+static inline void close_menu(Dialog *window, int id)
 {
     if (id == MENU_ASK_AND_QUIT || id == MENU_QUIT) {
         if (g_menu_question_answer == -1 && id != MENU_QUIT) {
@@ -854,7 +843,7 @@ static __forceinline void close_menu(Dialog *window, int id)
 
 // Whether what the main menu's choice needs isn't there: a video, the films, or
 // missions to play, which is said
-static __forceinline int is_refused(int id, ByteTextArray &lines)
+static inline int is_refused(int id, ByteTextArray &lines)
 {
     if ((id & ~0xe0) == 8) {
         const char *name;
@@ -902,7 +891,7 @@ static __forceinline int is_refused(int id, ByteTextArray &lines)
 
 // The campaigns of a list found: with one it begins, with more they're shown to choose
 // from, with none it's the first page again
-static __forceinline void open_campaigns(ByteTextArray &lines, int param)
+static inline void open_campaigns(ByteTextArray &lines, int param)
 {
     char buffer[256];
     load_list(lines, 0x1807, buffer);
@@ -949,7 +938,7 @@ static __forceinline void open_campaigns(ByteTextArray &lines, int param)
 }
 
 // The next level there is, shown where the last one was
-static __forceinline void view_next_level()
+static inline void view_next_level()
 {
     Level *level =
         g_levels[view_camera(g_views[g_view_index]).level_index];
@@ -964,7 +953,7 @@ static __forceinline void view_next_level()
 }
 
 // What the players wrote, shown
-static __forceinline void show_told_lines()
+static inline void show_told_lines()
 {
     WideTextArray told;
     told.construct_empty();
@@ -975,7 +964,7 @@ static __forceinline void show_told_lines()
 }
 
 // The game's result: given up, or as its mission says
-static __forceinline void leave_game(int answer)
+static inline void leave_game(int answer)
 {
     if (g_game_state == 1 && !g_campaign_script || g_game_state == 2) {
         int result = 0;
@@ -993,7 +982,7 @@ static __forceinline void leave_game(int answer)
 }
 
 // A button of the game's bar
-static __forceinline void take_bar_button(int id)
+static inline void take_bar_button(int id)
 {
     if (id == BAR_MAP) {
         show_map(~g_panels_shown.bits >> 6 & 1);
@@ -1022,16 +1011,14 @@ static __forceinline void take_bar_button(int id)
     }
 }
 
-#ifdef PORT
 int moon_menu_button(int id);           // a button of the port's in the main menu (port/runtime/optionpages.cpp)
-#endif
 
 // The procedure of the main menu's pages and of the game's bar. As a page
 // closes, param is the choice
 //
 // The main menu's choices: below 0x100 a page (show_menu_page's), of the same race
 // if it names none; the others are the MENU_ ones
-extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, int id, int param)
+extern "C" int menu_page_procedure(Dialog *window, unsigned message, int id, int param)
 {
     ByteTextArray lines;
     lines.construct_called();
@@ -1067,12 +1054,10 @@ extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, i
             if (!(page & ~0xe0))
                 warn_of_missing_files();
         } else if (message == TOLD_USED) {
-#ifdef PORT
             if (moon_menu_button(id)) {
                 LEAVE();
                 return 1;
             }
-#endif
             if (is_refused(id, lines)) {
                 LEAVE();
                 return 1;

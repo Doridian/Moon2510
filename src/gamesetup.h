@@ -22,7 +22,7 @@ struct BlockLink;
 struct SessionSettings;
 
 // An array of ids let go of
-static __forceinline void destruct_ids(IdArray *ids)
+static inline void destruct_ids(IdArray *ids)
 {
     set_vftable(ids, &HeldArrayBase::vftable);
     if (ids->elements) {
@@ -51,7 +51,7 @@ public:
         MapHeaderEntry header;
     };
 
-    __forceinline void construct()
+    inline void construct()
     {
         set_vftable(this, &vftable);
         buckets = 0;
@@ -62,7 +62,7 @@ public:
         block_size = 10;
     }
     // A map's header, or 0 (MFC's Lookup)
-    __forceinline MapHeaderEntry *find(const GUID *id)
+    inline MapHeaderEntry *find(const GUID *id)
     {
         unsigned hash = hash_guid(*id) % bucket_count;
         if (!buckets)
@@ -72,9 +72,9 @@ public:
                 return &entry->header;
         return 0;
     }
-    __forceinline void destruct_entries();      // MFC's DestructElements, of all of them
-    __forceinline void remove_all();            // MFC's RemoveAll
-    __forceinline void empty()          // MFC's RemoveAll, its elements destructed out of line
+    inline void destruct_entries();             // MFC's DestructElements, of all of them
+    inline void remove_all();                   // MFC's RemoveAll
+    inline void empty()                 // MFC's RemoveAll, its elements destructed out of line
     {
         if (buckets)
             for (unsigned i = 0; i < bucket_count; i++)
@@ -88,7 +88,7 @@ public:
         blocks->free_chain();
         blocks = 0;
     }
-    __forceinline void make_buckets(unsigned count)     // MFC's InitHashTable
+    inline void make_buckets(unsigned count)            // MFC's InitHashTable
     {
         if (buckets) {
             deallocate(buckets);
@@ -98,7 +98,7 @@ public:
         memset(buckets, 0, count * sizeof *buckets);
         bucket_count = count;
     }
-    __forceinline MapHeaderEntry *at(const GUID *id);   // the same, made if there's none
+    inline MapHeaderEntry *at(const GUID *id);          // the same, made if there's none
     void destruct();                    // the destructor
     MapHeaderTable *deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
     Entry *new_entry();                 // an entry, from the free ones (MFC's NewAssoc)
@@ -133,21 +133,21 @@ public:
     FileTransferArray *deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
     void set_size(int size, int grow, int release);         // MFC's SetSize
     // MFC's RemoveAt with a count of one, inline
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - index - 1;
         if (move)
             memcpy(&elements[index], &elements[index + 1], move * sizeof *elements);
         count--;
     }
-    __forceinline void add(const FileTransfer &transfer)
+    inline void add(const FileTransfer &transfer)
     {
         int index = count;
         set_size(index + 1, -1, 1);
         elements[index] = transfer;
     }
     // Whether there's one of a kind (TRANSFER_*)
-    __forceinline int any(DWORD kinds)
+    inline int any(DWORD kinds)
     {
         int i = 0;
         while (i < count && !(elements[i].transfer_flags & kinds))
@@ -166,7 +166,7 @@ public:
 
 // The files a player lacks, or has (0x1c bytes)
 struct PlayerFiles {
-    __forceinline PlayerFiles()
+    inline PlayerFiles()
     {
         set_vftable(&file_ids, &HeldArrayBase::vftable);
         file_ids.elements = 0;
@@ -174,7 +174,7 @@ struct PlayerFiles {
         file_ids.room = 0;
         file_ids.count = 0;
     }
-    __forceinline ~PlayerFiles() { destruct_ids(&file_ids); }
+    inline ~PlayerFiles() { destruct_ids(&file_ids); }
     PlayerFiles *deleting_destructor(unsigned flags);  // the deleting destructor, out of line
 
     int player;                         // the player
@@ -201,36 +201,32 @@ public:
 
 // A player of the session (0x28 bytes): g_session_players has them
 struct SessionPlayer {
-    __forceinline SessionPlayer()
+    inline SessionPlayer()
     {
         name.buffer = 0;
         name.init();
-#ifdef PORT                                 // a guest has the host's players from here: not what the stack had
+        // a guest has the host's players from here: not what the stack had
         player_flags = 0;
-#endif
     }
-    __forceinline ~SessionPlayer()
+    inline ~SessionPlayer()
     {
         name.release();
         name.buffer = 0;
     }
-    __forceinline SessionPlayer(const SessionPlayer &other) { copy_construct(other); }
+    inline SessionPlayer(const SessionPlayer &other) { copy_construct(other); }
     SessionPlayer *copy_construct(const SessionPlayer &other);  // the copy constructor
     SessionPlayer &assign(const SessionPlayer &other);          // assigned
 
     int number;                         // its number
     ByteText name;                      // its name
     int data_changed;
-#ifdef PORT                                 // what VC6 leaves free for the __int64: the turns'
-                                            // files know
+    // what VC6 leaves free for the __int64: the turns'
+    // files know
     int field_c;                        // this as a SessionMachine, so g++ mustn't lay it out
                                         // otherwise
-#endif
     __int64 last_heard;                 // when it was last heard of
     BYTE player_flags;                  // 7: it's ready
-#ifdef PORT
     int field_1c;
-#endif
     __int64 field_20;
 };
 
@@ -251,22 +247,22 @@ struct SessionEntry {
         DWORD user[4];
     };
 
-    __forceinline SessionEntry()
+    inline SessionEntry()
     {
         shown_text.buffer = 0;
         shown_text.init();
     }
-    __forceinline ~SessionEntry()
+    inline ~SessionEntry()
     {
         shown_text.release();
         shown_text.buffer = 0;
     }
-    __forceinline SessionEntry(const Session &session, const ByteText *name)
+    inline SessionEntry(const Session &session, const ByteText *name)
     {
         this->session = session;
         shown_text.copy(name);
     }
-    __forceinline SessionEntry(const SessionEntry &other) { copy_construct(other); }
+    inline SessionEntry(const SessionEntry &other) { copy_construct(other); }
     SessionEntry *copy_construct(const SessionEntry &other);    // the copy constructor
     SessionEntry &assign(const SessionEntry &other);            // assigned
 
@@ -302,13 +298,13 @@ struct SessionsArray {
 
 // A script held
 struct HeldScript {
-    __forceinline HeldScript() : script(0) {}
-    __forceinline ~HeldScript()
+    inline HeldScript() : script(0) {}
+    inline ~HeldScript()
     {
         if (script)
             script->release_reference();
     }
-    __forceinline void take(LoadedScript *script)
+    inline void take(LoadedScript *script)
     {
         if (this->script)
             this->script->release_reference();
@@ -384,21 +380,21 @@ public:
     int host_transfer_told(int transfer, int player, int over);  // a transfer's news: the host's,
     int guest_transfer_told(int transfer, int player, int over);  // and a guest's
 
-    __forceinline int races_open()      // whether the kind of game lets the races be chosen
+    inline int races_open()             // whether the kind of game lets the races be chosen
     {
         return game_script && call_script_event(game_script, 9);
     }
-    __forceinline void close_transfer()     // its window
+    inline void close_transfer()            // its window
     {
         if (transfer_window) {
             transfer_window->close(-1);
             transfer_window = 0;
         }
     }
-    __forceinline int receive();        // a message come put in message_buffer: its size, or 0
+    inline int receive();               // a message come put in message_buffer: its size, or 0
 
     // The session's over, and why: 6 it was lost
-    __forceinline void lose(int why)
+    inline void lose(int why)
     {
         flags = 0x200;
         end_reason = why;
@@ -419,12 +415,12 @@ public:
     int find_missing_file(const struct SessionSettings *game, unsigned *found, GUID *missing);
                                         // whether a file the session's game needs isn't here
 
-    __forceinline int ready(Dialog *page);
-    __forceinline void show_races(Dialog *page);
-    __forceinline void show_resources(Dialog *page, WideText *text);
-    __forceinline void drop_script();
-    __forceinline void leave_script();
-    __forceinline void empty();
+    inline int ready(Dialog *page);
+    inline void show_races(Dialog *page);
+    inline void show_resources(Dialog *page, WideText *text);
+    inline void drop_script();
+    inline void leave_script();
+    inline void empty();
 
     DWORD flags;                        // bits: 0 at first; 2 and 3 files are awaited, 4 none
                                         // is, 6 it's closed, 9 the session is lost
@@ -466,7 +462,7 @@ public:
 
 // Whether the players' races are given by the map: the box is on and the
 // script of the game's kind lets it
-__forceinline int GameSetup::ready(Dialog *page)
+inline int GameSetup::ready(Dialog *page)
 {
     return ((Button *)page->control(0x553))->is_checked() && game_script
            && !call_script_event(game_script, 9);
@@ -474,7 +470,7 @@ __forceinline int GameSetup::ready(Dialog *page)
 
 extern "C" GameSetup g_game_setup;
 
-__forceinline void MapHeaderTable::remove_all()
+inline void MapHeaderTable::remove_all()
 {
     if (buckets)
         deallocate(buckets);

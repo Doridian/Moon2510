@@ -12,9 +12,7 @@
 #include "names.h"
 #include "state.h"
 #include "game.h"
-#ifdef PORT
 #include "../port/runtime/worldsum.h"
-#endif
 
 // The clock (src/clock.cpp) and its rate in kHz, 0 until it's measured
 extern "C" int g_clock_rate;
@@ -29,18 +27,18 @@ extern "C" WideText g_turn_end_text;        // the text shown at the turn's end
 
 // What a turn does, by whether this machine decides or another
 // (src/turnqueue.cpp has both of each)
-extern "C" int (__stdcall *g_check_turn_tick)();  // each tick: whether it must wait for others
-extern "C" int (__stdcall *g_carry_out_turn)();  // the due turn's orders carried out
-extern "C" int (__stdcall *g_make_turn)();      // before that the next turn made, where it decides
+extern "C" int (*g_check_turn_tick)();            // each tick: whether it must wait for others
+extern "C" int (*g_carry_out_turn)();            // the due turn's orders carried out
+extern "C" int (*g_make_turn)();                // before that the next turn made, where it decides
 
 extern "C" void show_waiting_for();     // who is waited for shown
 #ifdef PORT                                 // mend: waited
 extern "C" void wait_for_others();
 #endif
-extern "C" int __stdcall end_session(int all);    // the session left; with 1 the lobby too
-extern "C" int __stdcall end_game_with_text(const WCHAR *text);
+extern "C" int end_session(int all);              // the session left; with 1 the lobby too
+extern "C" int end_game_with_text(const WCHAR *text);
 
-static __forceinline unsigned __int64 time_now()
+static inline unsigned __int64 time_now()
 {
     SYSTEMTIME time;
     unsigned __int64 now;
@@ -49,7 +47,7 @@ static __forceinline unsigned __int64 time_now()
     return now;
 }
 
-static __forceinline unsigned clock_rate()
+static inline unsigned clock_rate()
 {
     if (!g_clock_rate)
         measure_clock_rate();
@@ -57,7 +55,7 @@ static __forceinline unsigned clock_rate()
 }
 
 // The game's number of this machine, 0xff when it isn't there
-static __forceinline void own_number(BYTE *number)
+static inline void own_number(BYTE *number)
 {
     for (int i = 0; i < g_session_players.count; i++) {
         if (g_session_players.elements[i].number == g_own_player) {
@@ -70,7 +68,7 @@ static __forceinline void own_number(BYTE *number)
 
 // g_game_state is about to change to this one: a game of several machines may
 // begin (2), or the one there is ends, and the thread with it
-extern "C" void __stdcall state_changes(int state)
+extern "C" void state_changes(int state)
 {
     WideTextArray lines;
     lines.construct_empty();
@@ -105,7 +103,7 @@ extern "C" void __stdcall state_changes(int state)
 
 // An order given here put with those to send. Where another machine decides it's
 // sent soon; where this one does it waits for the turn that's made next
-extern "C" int __stdcall queue_order(BYTE *message, int size)
+extern "C" int queue_order(BYTE *message, int size)
 {
     int held = 0;
     if (g_turn_thread) {
@@ -149,7 +147,7 @@ extern "C" int __stdcall queue_order(BYTE *message, int size)
 
 // The game paused, or going on. Where this machine decides, that waits until all
 // the others have every turn there is
-extern "C" int __stdcall pause_network_game(int pause)
+extern "C" int pause_network_game(int pause)
 {
     if (pause) {
         g_turn_flags |= TURNS_PAUSED | TURNS_PAUSE_ASKED;
@@ -194,7 +192,7 @@ extern "C" int __stdcall pause_network_game(int pause)
 }
 
 // A text shown: at the turn's end, where this machine decides for others
-extern "C" int __stdcall show_text_at_turn_end(const WCHAR *text)
+extern "C" int show_text_at_turn_end(const WCHAR *text)
 {
     if (~g_turn_flags & TURNS_FOLLOWS && g_session_players.count > 1) {
         g_turn_end_text.assign(text);
@@ -207,7 +205,7 @@ extern "C" int __stdcall show_text_at_turn_end(const WCHAR *text)
 
 // A tick of the game, before the world's own. At a turn's end the next is made and
 // the due one carried out; then a message is sent, if it's time
-extern "C" int __stdcall tick_turns(int)
+extern "C" int tick_turns(int)
 {
     int room = 0;
     BYTE *message = 0;
@@ -218,9 +216,7 @@ extern "C" int __stdcall tick_turns(int)
     if (--g_ticks_left_in_turn <= 0) {
         g_make_turn();
         g_carry_out_turn();
-#ifdef PORT
         moon_turn_carried_out(g_turn_flags & TURNS_FOLLOWS ? g_turn_number : g_next_turn);
-#endif
         g_ticks_left_in_turn = g_ticks_a_turn;
         if (!(g_turn_flags & TURNS_FOLLOWS))
             g_ticks_to_next_message = 0;
@@ -243,7 +239,7 @@ extern "C" int __stdcall tick_turns(int)
 }
 
 // What the other players have said since the last time, taken
-extern "C" int __stdcall take_other_lines(WideTextArray *out)
+extern "C" int take_other_lines(WideTextArray *out)
 {
     out->set_size(0, -1, 1);
     WaitForSingleObject(g_lines_mutex, INFINITE);
@@ -259,7 +255,7 @@ extern "C" int __stdcall take_other_lines(WideTextArray *out)
     ((int)(clock_rate() / 10000 * g_wait_limit / (length)) / g_turns_ahead_divisor)
 
 // A turn's ticks set, from 2 to 50
-extern "C" void __stdcall set_ticks_a_turn(int ticks)
+extern "C" void set_ticks_a_turn(int ticks)
 {
     ticks = ticks < 2 ? 2 : ticks > 50 ? 50 : ticks;
     g_turn_length /= g_ticks_a_turn;
@@ -268,7 +264,7 @@ extern "C" void __stdcall set_ticks_a_turn(int ticks)
 }
 
 // The turns' length set, from a tick's by the clock
-extern "C" int __stdcall set_turn_length(__int64 interval)
+extern "C" int set_turn_length(__int64 interval)
 {
     g_turn_length = g_ticks_a_turn * interval;
     g_turns_ahead_limit = TURNS_AHEAD((unsigned __int64)(g_ticks_a_turn * interval));
@@ -288,13 +284,13 @@ extern "C" ByteText g_session_room_name;  // and the channel's
 extern "C" const char g_lost_souls_exe_name[]; // the executable's name
 extern "C" const char g_lobby_result_format[];  // the result as the lobby reads it
 extern "C" const char g_matchmaker_join_format[];  // and going back to the channel
-extern "C" void __cdecl format_bytes(ByteText *out, const char *format, ...);
+extern "C" void format_bytes(ByteText *out, const char *format, ...);
 // A text's characters written so that they pass the lobby, into out
-extern "C" int __stdcall send_lobby_line(const char *line);  // a line sent to the lobby
+extern "C" int send_lobby_line(const char *line);            // a line sent to the lobby
 
 // The result of a game started from the lobby told to it: 0 lost, 1 not
 // decided, 2 won, and below 0 none; then back to its channel
-extern "C" int __stdcall send_game_line(int result)
+extern "C" int send_game_line(int result)
 {
     ByteText line;
     line.init();

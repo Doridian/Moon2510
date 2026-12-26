@@ -8,7 +8,7 @@ static CountedObject *const g_null_object_building = 0;
 
 // An array in it, empty
 template <class T>
-static __forceinline void construct(T &array)
+static inline void construct(T &array)
 {
     array.elements = 0;
     array.grow_by = 0;
@@ -19,7 +19,7 @@ static __forceinline void construct(T &array)
 
 // And a list of its own let go of
 template <class T>
-static __forceinline void destroy(T *&list)
+static inline void destroy(T *&list)
 {
     if (list) {
         delete_array(list);

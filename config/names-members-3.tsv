@@ -824,7 +824,7 @@ Type_0045ad00::field_5	layers	field	+5	src/command.h: 3 at first
 Type_0045ad00::field_6	target_kind	field	+6	marks.cpp: what a command is aimed at: 3 an object (target_object), 4 a place (its parameters)
 Type_0045ad00::field_8	cursor	field	+8	src/gamepanel.cpp: the cursor as it waits for the click
 Type_0045ad00::field_c	mark	field	+c	src/gamepanel.cpp: which mark the tile gets (begin_tile)
-Type_004652c0::field_0	handle	field	+0	src/state.h: HANDLE field_0;; hook/recording.cpp: if (g_on && WaitForSingleObject(DAT_0077ad24.field_0, 0) != WAIT_OBJECT_0)
+Type_004652c0::field_0	handle	field	+0	src/state.h: HANDLE field_0;; port/harness/play/recording.cpp: if (g_on && WaitForSingleObject(DAT_0077ad24.field_0, 0) != WAIT_OBJECT_0)
 Type_0046bbc0::field_0	place_values	field	+0	src/gamestart.h: each place's: a, the player's number, 0x10 a script's or 0x11 nobody's; its race from bit 8; bit 5 for c, the machine's own player
 Type_0046bbc0::field_40	place_scripts	field	+40	src/gamestart.h: the running copy that plays in it, or 0
 Type_0046bbc0::field_80	player_names	field	+80	src/gamestart.h: the player's name

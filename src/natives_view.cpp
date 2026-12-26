@@ -1,5 +1,5 @@
 // The script natives on the views: the camera, the briefings
-// (docs/HOOK.md, "The views").
+// (docs/GAME.md, "The views").
 #include <windows.h>
 #include "mission.h"
 #include "view.h"
@@ -7,10 +7,10 @@
 
 extern "C" const char g_call_camera_name[];  // CallCamera
 extern "C" const char g_add_briefing_name[];  // AddBriefing
-extern "C" void __stdcall open_briefing(const char *text);
+extern "C" void open_briefing(const char *text);
 
 // The current view to the mission's level
-extern "C" void __stdcall CallCamera(Mission *mission)
+extern "C" void CallCamera(Mission *mission)
 {
     if (mission) {
         Level *level = mission->level;
@@ -23,7 +23,7 @@ extern "C" void __stdcall CallCamera(Mission *mission)
 
 // A briefing added, by its text's key; the current view brought to the
 // mission's level unless it's there
-extern "C" void __stdcall AddBriefing_1071(Mission *mission, const char *key)
+extern "C" void AddBriefing_1071(Mission *mission, const char *key)
 {
     if (mission && key) {
         const WCHAR *text = kept_text(key);
@@ -43,8 +43,8 @@ extern "C" const float g_pi;            // pi, as a float (3.1415925), a global 
 
 // The camera of the current view, brought to the level of this index, put
 // at a point; the last two are angles (in 128ths of pi)
-extern "C" void __stdcall native_put_camera(int x, int y, int distance, int angle, int slope, int layer,
-                                            int level)
+extern "C" void native_put_camera(int x, int y, int distance, int angle, int slope, int layer,
+                                  int level)
 {
     if (level >= 0 && level < 4 && g_levels[level] && current_view()
         && bring_view_to(g_levels[level], current_view(), 0)) {
@@ -57,31 +57,31 @@ extern "C" void __stdcall native_put_camera(int x, int y, int distance, int angl
 }
 
 // restore_camera and keep_camera for the current view, or for a view by its index
-extern "C" void __stdcall native_restore_camera()
+extern "C" void native_restore_camera()
 {
     restore_camera(-1);
 }
 
-extern "C" void __stdcall native_keep_camera()
+extern "C" void native_keep_camera()
 {
     keep_camera(-1);
 }
 
-extern "C" void __stdcall native_restore_camera_of_view(int view)
+extern "C" void native_restore_camera_of_view(int view)
 {
     if (view >= -1 && view < 3)
         restore_camera(view);
 }
 
-extern "C" void __stdcall native_keep_camera_of_view(int view)
+extern "C" void native_keep_camera_of_view(int view)
 {
     if (view >= -1 && view < 3)
         keep_camera(view);
 }
 
 // As native_put_camera, through send_camera with two more arguments
-extern "C" void __stdcall native_send_camera(int x, int y, int distance, int angle, int slope, int layer,
-                                             int level, int steps, int up)
+extern "C" void native_send_camera(int x, int y, int distance, int angle, int slope, int layer,
+                                   int level, int steps, int up)
 {
     if (level >= 0 && level < 4 && g_levels[level] && current_view()
         && bring_view_to(g_levels[level], current_view(), 0)) {
@@ -93,9 +93,9 @@ extern "C" void __stdcall native_send_camera(int x, int y, int distance, int ang
 }
 
 // As native_put_camera and native_send_camera, for a view by its index (-1 the current one)
-extern "C" void __stdcall native_put_camera_of_view(int x, int y, int distance, int angle, int slope,
-                                                    int layer,
-                                                    int level, int view)
+extern "C" void native_put_camera_of_view(int x, int y, int distance, int angle, int slope,
+                                          int layer,
+                                          int level, int view)
 {
     if (level >= 0 && level < 4 && g_levels[level] && view >= -1 && view < 3
         && view_by_index(view)
@@ -108,9 +108,9 @@ extern "C" void __stdcall native_put_camera_of_view(int x, int y, int distance, 
     }
 }
 
-extern "C" void __stdcall native_send_camera_of_view(int x, int y, int distance, int angle, int slope,
-                                                     int layer,
-                                                     int level, int steps, int up, int view)
+extern "C" void native_send_camera_of_view(int x, int y, int distance, int angle, int slope,
+                                           int layer,
+                                           int level, int steps, int up, int view)
 {
     if (level >= 0 && level < 4 && g_levels[level] && view >= -1 && view < 3
         && view_by_index(view)

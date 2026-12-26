@@ -8,15 +8,13 @@
 #include "names.h"
 #include "stream.h"
 #include "lookpiece.h"
-#ifdef PORT
 #include "../port/runtime/smooth.h"
-#endif
 
 extern "C" int g_screen_width;          // the screen's size
 extern "C" int g_screen_height;
 extern "C" int g_has_music;             // whether there's music
-extern "C" void __stdcall play_music_command(int on);
-extern "C" int __stdcall show_menu_page(int page);
+extern "C" void play_music_command(int on);
+extern "C" int show_menu_page(int page);
 
 extern "C" const WCHAR g_line_end[];    // the end of a line
 extern "C" const WCHAR g_credits_group_start[];  // what a group's name starts with
@@ -30,7 +28,7 @@ enum {
 };
 
 // The font of a look's first state, or 0
-static __forceinline GameFont *font_of(Look *look)
+static inline GameFont *font_of(Look *look)
 {
     HeldReference found;
     found.held = 0;
@@ -47,7 +45,7 @@ static __forceinline GameFont *font_of(Look *look)
 }
 
 // The same, its state let go of by a call
-static __forceinline GameFont *called_font_of(Look *look)
+static inline GameFont *called_font_of(Look *look)
 {
     HeldReference found;
     found.held = 0;
@@ -63,7 +61,7 @@ static __forceinline GameFont *called_font_of(Look *look)
 }
 
 // The same, its number read inline
-static __forceinline GameFont *first_font_of(Look *look)
+static inline GameFont *first_font_of(Look *look)
 {
     HeldReference found;
     found.held = 0;
@@ -79,7 +77,7 @@ static __forceinline GameFont *first_font_of(Look *look)
 }
 
 // One of the pieces of a look's first state, that let go of by a call
-static __forceinline const RECT &called_piece(Look *look, int index)
+static inline const RECT &called_piece(Look *look, int index)
 {
     HeldReference found;
     found.held = 0;
@@ -89,7 +87,7 @@ static __forceinline const RECT &called_piece(Look *look, int index)
     return piece;
 }
 
-static __forceinline void let_go_text(WideText *text)
+static inline void let_go_text(WideText *text)
 {
     if (text) {
         text->destroy();
@@ -99,7 +97,7 @@ static __forceinline void let_go_text(WideText *text)
 
 // The credits' two windows made, with the frame of the first look round where the lines are: the
 // frame's, which is kept, and the lines', which is returned (0 if the first wasn't made)
-extern "C" Dialog *__stdcall open_credits(Dialog *background)
+extern "C" Dialog *open_credits(Dialog *background)
 {
     RECT place = {0, 0, 0, 0};
     int line = font_of(g_looks[LOOK_CREDITS])->line_height;
@@ -146,7 +144,7 @@ extern "C" Dialog *__stdcall open_credits(Dialog *background)
 }
 
 // Past the line at a place in the credits' text
-static __forceinline void pass_line(int &at)
+static inline void pass_line(int &at)
 {
     while (g_credits_text->own_char(at) != 0 && g_credits_text->own_char(at) != '\n')
         at++;
@@ -155,7 +153,7 @@ static __forceinline void pass_line(int &at)
 }
 
 // The window behind the credits: its text scrolled up by a timer
-extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int id, int param)
+extern "C" int credits_procedure(Dialog *dialog, unsigned message, int id, int param)
 {
     switch (message) {
     case WM_CREATE:
@@ -205,9 +203,7 @@ extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int
             place.top -= 2;
             Window *shown = dialog->control(CREDITS_TEXT);
             shown->move_by(place.left - shown->screen_place.left, place.top - shown->screen_place.top);
-#ifdef PORT
             moon_window_slid(shown, 0, -2);
-#endif
             int line = first_font_of(g_looks[LOOK_CREDITS])->line_height;
             if (g_credits_scroll > line) {
                 g_credits_scroll = 0;
@@ -261,7 +257,7 @@ extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int
     return default_dialog_procedure(dialog, message, id, param);
 }
 
-extern "C" int __stdcall make_credits_controls(Dialog *dialog)
+extern "C" int make_credits_controls(Dialog *dialog)
 {
     RECT place = {0, 0, 0, 0};
     place = dialog->shown_place_called();
@@ -332,7 +328,7 @@ extern "C" int __stdcall make_credits_controls(Dialog *dialog)
     return 0;
 }
 
-extern "C" int __stdcall add_credits_line(WideText *text)
+extern "C" int add_credits_line(WideText *text)
 {
     WCHAR buffer[260];
     WideText all;

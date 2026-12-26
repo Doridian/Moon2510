@@ -1,31 +1,8 @@
 #!/usr/bin/env python3
-"""The rendering baseline (docs/HOOK.md, "Frames"): the OpenGL calls of
-chosen frames of the replay's skirmish, and a picture of each.
+"""Frames of the recorded games (docs/REPLAY.md, "Frames"): the OpenGL calls of
+chosen ones, and pictures of them. tools/port_replay.py --frames and --pictures
+make them; this reads and compares them.
 
-  frames.py capture DIR [--ticks N,...] [--pin PINS] [--camera X,Y,Z,A,B]
-                        [--speed N] [--ours [--hooks-off NAMES]]
-                        [--scene NAME] [--sse]
-                    play the skirmish with its orders (tools/replay.py)
-                    through the OpenGL renderer, and record the frame after
-                    each of these world ticks into DIR: TICK.gl, TICK.bmp;
-                    the game's trace beside them, GAME.trace. The
-                    functions are the original's, but the fixes; --ours:
-                    ours, with NAMES left the original's, and how often each was
-                    called in GAME.calls.tsv. --pin: clock, pace (default both; "none");
-                    --camera: the point it looks from, in tiles and height, and
-                    two angles in 128ths of pi (default CAMERA; "" the game's).
-                    --sse: the SSE functions light the meshes, not
-                    the plain ones, whatever processor it is: the game takes
-                    them on Intel's only (docs/RENDERER.md).
-                    --scene: another game, or more orders, than the base's:
-                    config/replay/scenes/NAME.tsv (config/...), orders as the replay's
-                    (docs/HOOK.md, "Orders"), given with the game's own, after
-                    lines saying which game it is and its ticks ("# game: lc",
-                    "# ticks: 6200,6300")
-  frames.py check [capture's options]
-                    two captures side by side, into build/lostsouls/frames/a and b,
-                    both of the original; --ours: b is of our functions (each
-                    a run.py instance of its own), and their diff
   frames.py show FILE [-v]
                     a frame's header and its calls counted; -v: each record
   frames.py diff A B [-n N]
@@ -42,7 +19,7 @@ chosen frames of the replay's skirmish, and a picture of each.
 
 A .gl file holds the state as the frame started, then its calls in order,
 with their arguments; a glBegin to its glEnd is one record, a batch, with
-hashes of its vertices and of its texture's images (hook/frames.h). Textures
+hashes of its vertices and of its texture's images (port/harness/play/frames.h). Textures
 are named by those hashes, so two runs that number them differently agree.
 Nothing of a texture is in the file; the picture is the game's, though, so
 these files stay in build/ or scratch/.
@@ -51,9 +28,7 @@ from __future__ import annotations
 
 import argparse
 import operator
-import os
 import struct
-import subprocess
 import sys
 from collections import Counter
 from collections.abc import Callable
@@ -61,21 +36,18 @@ from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import game as which  # noqa: E402
-import names  # noqa: E402
 import replay  # noqa: E402
-import trace  # noqa: E402
 
 MAGIC = b"E2GL"
 VERSION = 1
-HEADER = struct.Struct("<4sIIIIIIIQ5fiII")      # hook/frames.h: FrameHeader
+HEADER = struct.Struct("<4sIIIIIIIQ5fiII")      # port/harness/play/frames.h: FrameHeader
 BATCH = struct.Struct("<IIIIII3f3f")            # BatchRecord
 RECORD = struct.Struct("<HH")
 STATE_RECORD, BATCH_RECORD = 0xFFFE, 0xFFFF
 PINS = {1: "clock", 2: "pace", 4: "sse"}
 FIRST_TICK = 6145                               # the skirmish's first world tick
 TICKS = "6200,6600,7000,7400,7900"
-# over our base (hook/frames.cpp, E2150_CAMERA)
+# over our base (port/harness/play/frames.cpp, E2150_CAMERA)
 CAMERA = "24,96,14,0,20"
 
 ENUMS = {
@@ -99,7 +71,7 @@ DOUBLES = {"glOrtho", "glClearDepth"}
 
 
 class Batch(NamedTuple):
-    """glBegin to glEnd (hook/frames.h, BatchRecord)."""
+    """glBegin to glEnd (port/harness/play/frames.h, BatchRecord)."""
     mode: int
     vertices: int
     texture: int        # the bound texture's images' hash, 0 for none known
@@ -194,7 +166,7 @@ def comparable(r: Record) -> Record:
 # --- pictures -------------------------------------------------------------------
 
 def bmp_rows(path: Path) -> tuple[int, int, bytes]:
-    """A 24-bit .bmp as hook/frames.cpp writes it: width, height, pixels
+    """A 24-bit .bmp as port/harness/play/frames.cpp writes it: width, height, pixels
     (blue, green, red; the bottom row first; no padding between rows)."""
     d = path.read_bytes()
     start, = struct.unpack_from("<I", d, 10)
@@ -373,7 +345,7 @@ def cmd_show(args: argparse.Namespace) -> int:
     return 0
 
 
-# --- capturing ------------------------------------------------------------------
+# --- the scenes ------------------------------------------------------------------
 
 SCENES = replay.ORDERS / "scenes"
 
@@ -383,7 +355,7 @@ class Scene(NamedTuple):
     ticks: str
     camera: str
     orders: list[replay.Order]
-    waited: int = 0             # the ticks its orders skip (hook/scene.h, WAITED)
+    waited: int = 0             # the ticks its orders skip (port/harness/play/scene.h, WAITED)
 
 
 WAITED = 0xFFF3
@@ -405,78 +377,9 @@ def load_scene(name: str | None) -> Scene:
     return Scene(game, said["ticks"], "", orders, waited)
 
 
-def cmd_capture(args: argparse.Namespace) -> int:
-    out = Path(args.dir).resolve()
-    if not any(out.is_relative_to(replay.ROOT / d) or d in out.parts for d in ("build", "scratch")):
-        raise SystemExit("frames: the pictures are the game's: a directory in build/ or scratch/")
-    scene = load_scene(args.scene)
-    ticks = sorted({int(t) for t in (args.ticks or scene.ticks).split(",")})
-    camera = scene.camera if args.camera is None else args.camera
-    out.mkdir(parents=True, exist_ok=True)
-    for p in out.iterdir():
-        if p.suffix in (".gl", ".bmp", ".part"):
-            p.unlink()
-    replay.SPEED[0] = args.speed
-    replay.START_ARGS[:] = ["--renderer", "opengl", "--frames", ",".join(map(str, ticks)),
-                            "--frames-dir", str(out)]
-    if not args.sse:
-        replay.START_ARGS.append("--no-sse")
-    pins = [p for p in (args.pin, "sse" if args.sse else "none") if p != "none"]
-    if pins:
-        replay.START_ARGS.extend(["--pin", ",".join(pins)])
-    if camera:
-        replay.START_ARGS.append(f"--camera={camera}")
-    path = out / f"{scene.game}.trace"
-    try:
-        # two ticks more: the last frame is whole once another tick has run
-        replay.play(scene.game, path, ticks[-1] - FIRST_TICK - scene.waited + 3,
-                    args.hooks_off if args.ours else replay.originals_list(),
-                    scene.orders, calls=out / f"{scene.game}.calls.tsv" if args.ours else None)
-    except replay.ReplayError as e:
-        print(f"frames: {e}", file=sys.stderr)
-        return 1
-    first = trace.games(trace.load(path, details=False))[-1][0].world
-    missing = [t for t in ticks if t not in frames_in(out)]
-    print(f"frames: {out}: {len(ticks) - len(missing)} of {len(ticks)} frames"
-          + (f"; none after {', '.join(map(str, missing))} (the game started at {first})"
-             if missing else ""))
-    return int(bool(missing))
-
-
-def cmd_check(args: argparse.Namespace) -> int:
-    options = ["--pin", args.pin, "--speed", str(args.speed)]
-    options += ["--ticks", args.ticks] if args.ticks else []
-    options += [f"--camera={args.camera}"] if args.camera is not None else []
-    options += ["--scene", args.scene] if args.scene else []
-    options += ["--sse"] if args.sse else []
-    ours = ["--ours"] if args.ours else []
-    ours += ["--hooks-off", args.hooks_off] if args.hooks_off else []
-    dirs = [which.BUILD / "frames" / name for name in ("a", "b")]
-    runs = [subprocess.Popen([sys.executable, "-I", __file__, "capture", str(d), *options,
-                              *(ours if d.name == "b" else [])],
-                             env={**os.environ, "E2150_RUN": f"frames-{d.name}"}) for d in dirs]
-    if any([r.wait() for r in runs]):
-        return 1
-    print("frames: a has the original's functions, b "
-          + ("ours" if args.ours else "too: this says nothing of ours (--ours)"))
-    return cmd_diff(argparse.Namespace(a=dirs[0], b=dirs[1], n=4))
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for cmd in ("capture", "check"):
-        s = sub.add_parser(cmd)
-        if cmd == "capture":
-            s.add_argument("dir")
-        s.add_argument("--ticks", metavar="N,...")
-        s.add_argument("--pin", default="clock,pace", metavar="PINS")
-        s.add_argument("--camera", metavar="X,Y,Z,A,B")
-        s.add_argument("--scene", metavar="NAME")
-        s.add_argument("--speed", type=int, default=4, metavar="N")
-        s.add_argument("--sse", action="store_true")
-        s.add_argument("--ours", action="store_true")
-        s.add_argument("--hooks-off", metavar="NAMES", type=names.old_list)
     s = sub.add_parser("show")
     s.add_argument("file")
     s.add_argument("-v", action="store_true")
@@ -489,7 +392,7 @@ def main() -> int:
     s.add_argument("b")
     s.add_argument("--near", type=int, default=0, metavar="N")
     args = ap.parse_args()
-    return {"pictures": cmd_pictures, "capture": cmd_capture, "check": cmd_check, "show": cmd_show, "diff": cmd_diff}[args.cmd](args)
+    return {"pictures": cmd_pictures, "show": cmd_show, "diff": cmd_diff}[args.cmd](args)
 
 
 if __name__ == "__main__":

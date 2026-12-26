@@ -12,14 +12,14 @@ struct Corner {
 };
 #define SET(corner, to_x, to_y) (corner.x = (to_x), corner.y = (to_y))
 
-static __forceinline int least(int a, int b) { return a < b ? a : b; }
-static __forceinline int most(int a, int b) { return a > b ? a : b; }
+static inline int least(int a, int b) { return a < b ? a : b; }
+static inline int most(int a, int b) { return a > b ? a : b; }
 
 // Those at the end of a bridge one tile wide, that goes across from it or down,
 // the way the numbers grow or the other: two as high as the bridge, and two
 // under it
-static __forceinline void find_ends(int x, int y, int across, int onward, Corner *end,
-                                    Corner *under)
+static inline void find_ends(int x, int y, int across, int onward, Corner *end,
+                             Corner *under)
 {
     if (across) {
         if (onward) {
@@ -50,8 +50,8 @@ static __forceinline void find_ends(int x, int y, int across, int onward, Corner
 
 // The same for a pair of tiles beside each other: three corners, the first
 // two by either and the third by the one further on
-static __forceinline void find_corners(const Position &a, const Position &b, int dx,
-                                       int dy, Corner *end, Corner *under)
+static inline void find_corners(const Position &a, const Position &b, int dx,
+                                int dy, Corner *end, Corner *under)
 {
     int ax = a.x, ay = a.y;
     int bx = b.x, by = b.y;
@@ -85,8 +85,8 @@ static __forceinline void find_corners(const Position &a, const Position &b, int
 }
 
 // Which of the three are by one of the tiles asked for
-static __forceinline void find_used(const Position &a, const Position &b, int first,
-                                    int second, int *used)
+static inline void find_used(const Position &a, const Position &b, int first,
+                             int second, int *used)
 {
     int after = b.y == a.y ? b.x > a.x : b.y > a.y;
     used[0] = first;
@@ -108,7 +108,7 @@ static __forceinline void find_used(const Position &a, const Position &b, int fi
 }
 
 // The edges of those used
-static __forceinline void find_edges(const Corner *end, const int *used, RECT *around)
+static inline void find_edges(const Corner *end, const int *used, RECT *around)
 {
     around->left = least(least(used[1] ? end[1].x : 0xff, used[0] ? end[0].x : 0xff),
                          used[2] ? end[2].x : 0xff);

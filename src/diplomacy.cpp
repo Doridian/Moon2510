@@ -79,12 +79,12 @@ void Player::set_alliance_offer(int player, int offered)
 }
 
 // An offer of an alliance between the two, either way, taken back (inline)
-static __forceinline void clear(WORD &bits, int k)
+static inline void clear(WORD &bits, int k)
 {
     bits &= ~(1 << k);
 }
 
-static __forceinline void withdraw(Player *player, int number, int other)
+static inline void withdraw(Player *player, int number, int other)
 {
     if ((1 << other) & player->alliances_offered)
         clear(player->alliances_offered, other);
@@ -94,7 +94,7 @@ static __forceinline void withdraw(Player *player, int number, int other)
 
 // The player makes the other its enemy, and if they were allies the other
 // makes it its enemy too (SetEnemy's command)
-extern "C" void __stdcall make_enemy(int number, int other)
+extern "C" void make_enemy(int number, int other)
 {
     Player *player = g_players[number];
     if (player && g_players[other]) {
@@ -115,7 +115,7 @@ extern "C" void __stdcall make_enemy(int number, int other)
 }
 
 // The same, neutral (SetNeutral's command)
-extern "C" void __stdcall make_neutral(int number, int other)
+extern "C" void make_neutral(int number, int other)
 {
     Player *player = g_players[number];
     if (player && g_players[other]) {
@@ -136,7 +136,7 @@ extern "C" void __stdcall make_neutral(int number, int other)
 }
 
 // The two made allies, each the other's (inline)
-static __forceinline void ally(int number, int other)
+static inline void ally(int number, int other)
 {
     Player *player = g_players[number];
     WORD bit = (WORD)(1 << other);
@@ -152,7 +152,7 @@ static __forceinline void ally(int number, int other)
 // The player offers the other an alliance (SetAlly's command): a
 // computer's answers at once (ResearchAi::accepts_alliance_with), a person has
 // the offer to answer (answer_alliance_offer)
-extern "C" void __stdcall offer_alliance(int number, int other)
+extern "C" void offer_alliance(int number, int other)
 {
     if (g_players[number] && g_players[other]) {
         if (g_players[other]->control == PLAYER_COMPUTER) {
@@ -173,7 +173,7 @@ extern "C" void __stdcall offer_alliance(int number, int other)
 
 // The player's offer of an alliance to the other answered: taken
 // up if it was made, else taken back, refused unless accepted
-extern "C" void __stdcall answer_alliance_offer(int number, int other, int accept)
+extern "C" void answer_alliance_offer(int number, int other, int accept)
 {
     Player *player = g_players[number];
     if (player && g_players[other]) {

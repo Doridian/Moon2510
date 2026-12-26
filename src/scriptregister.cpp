@@ -22,7 +22,7 @@ enum {
 };
 
 template <class T>
-static __forceinline T *allocate(T *)
+static inline T *allocate(T *)
 {
     return (T *)allocate_cleared(sizeof(T));
 }
@@ -41,7 +41,6 @@ static __forceinline T *allocate(T *)
 
 // Other compilers make the first argument first (C++17 says so): the numbers
 // of a list's natives turned round, once it's made
-#ifdef PORT
 static void number_backwards(Type type)
 {
     FunctionList *list = type->natives;
@@ -58,31 +57,28 @@ static void number_backwards(Type type)
     }
 }
 #define NUMBERED(type) number_backwards(type)
-#else
-#define NUMBERED(type)
-#endif
 
 // A type made kept for good, the one there let go of; a local
 // made, and let go of
-static __forceinline void keep(HeldObject<ScriptType> &slot, Type type)
+static inline void keep(HeldObject<ScriptType> &slot, Type type)
 {
     if (slot)
         slot->release_reference();
     slot.object = type;
 }
 
-static __forceinline void make(Type &slot, Type type)
+static inline void make(Type &slot, Type type)
 {
     slot = type;
 }
 
-static __forceinline void let_go(Type &type)
+static inline void let_go(Type &type)
 {
     ((HeldObject<ScriptType> &)type).destruct();
 }
 
 // One more in the scripts' types
-static __forceinline void add(Type type)
+static inline void add(Type type)
 {
     int index = g_script_types.count;
     if (index >= g_script_types.count)

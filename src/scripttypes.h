@@ -5,9 +5,7 @@
 #define E2150_SCRIPTTYPES_H
 
 #include <windows.h>
-#ifdef PORT
 #include "../port/runtime/natives.h"
-#endif
 #include "array.h"
 #include "counted.h"
 #include "string.h"
@@ -28,17 +26,17 @@ struct HeldObject {
 
     // Inline: let go of, and 0; another held; another, held already, taken
     // over
-    __forceinline void destroy()
+    inline void destroy()
     {
         if (object)
             object->less();
     }
-    __forceinline void let_go()
+    inline void let_go()
     {
         destroy();
         object = 0;
     }
-    __forceinline void hold(T *object)
+    inline void hold(T *object)
     {
         T *old = this->object;
         this->object = object;
@@ -47,7 +45,7 @@ struct HeldObject {
         if (old)
             old->less();
     }
-    __forceinline void take(T *object)
+    inline void take(T *object)
     {
         destroy();
         this->object = object;
@@ -61,23 +59,23 @@ class ScriptFunctionType;
 // MFC's DestructElements for them: overloads, as VC6 can't choose between
 // two templates
 template <class T>
-__forceinline void destroy_held(HeldObject<T> *elements, int count)
+inline void destroy_held(HeldObject<T> *elements, int count)
 {
     for (; count; count--, elements++)
         elements->destroy();
 }
-__forceinline void destruct_elements(HeldObject<ScriptType> *elements, int count)
+inline void destruct_elements(HeldObject<ScriptType> *elements, int count)
 {
     destroy_held(elements, count);
 }
-__forceinline void destruct_elements(HeldObject<ScriptFunctionType> *elements, int count)
+inline void destruct_elements(HeldObject<ScriptFunctionType> *elements, int count)
 {
     destroy_held(elements, count);
 }
 
 // An array of them (0x14 bytes, MFC's CArray); T has its table's name
 template <class T, class Table>
-class __declspec(novtable) HeldObjects {
+class HeldObjects {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
@@ -88,13 +86,13 @@ public:
 
     typedef HeldObject<T> Element;
 
-    __forceinline void construct()
+    inline void construct()
     {
         set_vftable(this, &Table::vftable);
         elements = 0;
         count = room = grow_by = 0;
     }
-    __forceinline void destroy()
+    inline void destroy()
     {
         set_vftable(this, &Table::vftable);
         if (elements) {
@@ -105,7 +103,7 @@ public:
         set_vftable(this, &ArrayRoot::vftable);
     }
     // MFC's Add: SetAtGrow past the end
-    __forceinline void add(T *object)
+    inline void add(T *object)
     {
         int index = count;
         set_size(index + 1, -1, 1);
@@ -144,19 +142,19 @@ struct NamedNumber {
     int field_4;
 };
 
-__forceinline void destruct_elements(NumberedName *elements, int count)
+inline void destruct_elements(NumberedName *elements, int count)
 {
     for (; count; count--, elements++)
         elements->name.destroy();
 }
-__forceinline void destruct_elements(NamedNumber *elements, int count)
+inline void destruct_elements(NamedNumber *elements, int count)
 {
     for (; count; count--, elements++)
         elements->field_0.destroy();
 }
 
 template <class E, class Table>
-class __declspec(novtable) NamedArray {
+class NamedArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
@@ -165,13 +163,13 @@ public:
 
     typedef E Element;
 
-    __forceinline void construct()
+    inline void construct()
     {
         set_vftable(this, &Table::vftable);
         elements = 0;
         count = room = grow_by = 0;
     }
-    __forceinline void destroy()
+    inline void destroy()
     {
         set_vftable(this, &Table::vftable);
         if (elements) {
@@ -205,25 +203,20 @@ public:
 // The types of what a function takes, up to a 0: arguments of the
 // constructors', found on the stack. The port gives them as an array, the
 // 0 a pointer too.
-#ifdef PORT
 #define TYPES ScriptType **types
 inline ScriptType *type_or_end(ScriptType *type) { return type; }
 inline ScriptType *type_or_end(int) { return 0; }
-#else
-#define TYPES ...
-#endif
 
 // A function a script's text can name: a state function, or an
 // event, 0x3c bytes. The base of the natives
-class __declspec(novtable) ScriptFunctionType : public Counted {
+class ScriptFunctionType : public Counted {
 public:
     static const Vftable vftable;
 
     // The constructors, whose own argument is on the stack for the types at
     // their end: what it gives and takes, then 0
-    ScriptFunctionType *__cdecl construct_event(const char *name, ScriptType *result, TYPES);
-    ScriptFunctionType *__cdecl construct_state_function(const char *name, ScriptType *result, TYPES);
-#ifdef PORT
+    ScriptFunctionType *construct_event(const char *name, ScriptType *result, TYPES);
+    ScriptFunctionType *construct_state_function(const char *name, ScriptType *result, TYPES);
     template <class... Types>
     ScriptFunctionType *construct_event(const char *name, ScriptType *result, Types... types)
     {
@@ -236,11 +229,10 @@ public:
         ScriptType *list[] = {type_or_end(types)...};
         return construct_state_function(name, result, list);
     }
-#endif
     ScriptFunctionType *own_deleting_destructor(unsigned flags);  // the deleting destructor
 
-    __forceinline void construct();
-    __forceinline void take_types(ScriptType *result, ScriptType **types);
+    inline void construct();
+    inline void take_types(ScriptType *result, ScriptType **types);
 
     ByteText name;                      // its name: none has one
     HeldObject<ScriptType> result_type;       // the type of what it gives
@@ -257,14 +249,13 @@ public:
 class StateFunctionVtable { public: static const Vftable vftable; };
 
 // A native: the C++ function a script calls (docs/SCRIPTS.md)
-class __declspec(novtable) NativeFunction : public ScriptFunctionType {
+class NativeFunction : public ScriptFunctionType {
 public:
     static const Vftable vftable;
 
     // flag: 0 when the function takes the script's owner before its arguments
-    NativeFunction *__cdecl construct_native(const void *native, int flag, const char *name,
-                                             ScriptType *result, TYPES);
-#ifdef PORT
+    NativeFunction *construct_native(const void *native, int flag, const char *name,
+                                     ScriptType *result, TYPES);
     template <class Result, class... Arguments, class... Types>
     NativeFunction *construct_native(Result (*native)(Arguments...), int flag, const char *name,
                                      ScriptType *result, Types... types)
@@ -274,7 +265,6 @@ public:
         moon_native(made->native_index, native);
         return made;
     }
-#endif
     NativeFunction *own_deleting_destructor(unsigned flags);  // the deleting destructor
     void destruct();                                    // the destructor
     NativeFunction *FUN_007051d0();                      // field_30 set
@@ -297,7 +287,7 @@ struct NativeTable {
 extern "C" NativeTable g_natives;
 
 // A list of a type's functions (0x1c bytes)
-class __declspec(novtable) FunctionList : public Counted {
+class FunctionList : public Counted {
 public:
     static const Vftable vftable;
 
@@ -308,7 +298,7 @@ public:
 };
 
 // A type (0x60 bytes): what its values are, and what a script can call on one
-class __declspec(novtable) ScriptType : public Counted {
+class ScriptType : public Counted {
 public:
     static const Vftable vftable;
 
@@ -328,7 +318,7 @@ public:
 
     int add_reference();                                // a reference taken
 
-    __forceinline void construct();
+    inline void construct();
 
     int value_kind;                     // 1 an integer, 2 a string, 3 nothing, 5 an array of
                                         // another type; 0 the others

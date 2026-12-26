@@ -27,38 +27,37 @@ extern "C" BYTE g_fill_file_list_statics, g_do_answered_statics, g_ask_statics, 
     g_save_chosen_statics;
 extern "C" int g_save_numbers_seen[20001];  // the numbers seen
 
-// The saves (__stdcall): one loaded, saved with a title, deleted; its time;
+// The saves: one loaded, saved with a title, deleted; its time;
 // what's wrong with one (0 nothing, 1 the land has changed, its name in
 // land; 2 another version, 3 and 4 a file missing); a title for a new one;
 // the number in a file's name, or -1
-extern "C" int __stdcall load_game_called(const char *file, int takes_copy);
-extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, int keeps_copy);
-extern "C" int __stdcall remove_saved_game(const char *file);
-extern "C" int __stdcall read_save_time(const char *file, SYSTEMTIME *out);
-extern "C" BYTE __stdcall check_saved_game(const char *file, ByteText *land);
-extern "C" void __stdcall make_timed_game_title(WideText *out);
+extern "C" int load_game_called(const char *file, int takes_copy);
+extern "C" int save_game_called(const char *file, const WCHAR *title, int keeps_copy);
+extern "C" int remove_saved_game(const char *file);
+extern "C" int read_save_time(const char *file, SYSTEMTIME *out);
+extern "C" BYTE check_saved_game(const char *file, ByteText *land);
+extern "C" void make_timed_game_title(WideText *out);
 
 // A string passed by value: a copy, which who gets it lets go of
 struct Passed_text : public ByteText {
-    __forceinline Passed_text(const ByteText &text)
+    inline Passed_text(const ByteText &text)
     {
         *(Buffer *volatile *)&buffer = 0;
         buffer = text.buffer;
         buffer->references++;
     }
-#ifdef PORT                             // as the one it's given to has it (src/saved.cpp)
+    // as the one it's given to has it (src/saved.cpp)
     Passed_text(const Passed_text &other) { copy(&other); }
-#endif
 };
-extern "C" int __stdcall saved_game_number(Passed_text file);
+extern "C" int saved_game_number(Passed_text file);
 
 extern "C" int is_paused();             // whether the game is paused
-extern "C" void __stdcall pause_game(int paused);
-extern "C" int __stdcall show_menu_page(int menu);
-extern "C" int __stdcall show_message(const WCHAR *text);    // a text to the console
+extern "C" void pause_game(int paused);
+extern "C" int show_menu_page(int menu);
+extern "C" int show_message(const WCHAR *text);              // a text to the console
 
 // The window behind closed, if it's open, and let go of
-static __forceinline void close_behind(FilesDialog *dialog)
+static inline void close_behind(FilesDialog *dialog)
 {
     if (dialog->over && dialog->over->is_window_open())
         dialog->over->close(-1);
@@ -70,7 +69,7 @@ static __forceinline void close_behind(FilesDialog *dialog)
 
 // A string's constructor: 0, then the empty string
 template <class Text>
-static __forceinline void construct(Text &text)
+static inline void construct(Text &text)
 {
     *(typename Text::Buffer *volatile *)&text.buffer = 0;
     text.init();
@@ -78,7 +77,7 @@ static __forceinline void construct(Text &text)
 
 // And its destructor
 template <class Text>
-static __forceinline void destruct(Text &text)
+static inline void destruct(Text &text)
 {
     text.release();
     text.buffer = 0;
@@ -101,7 +100,7 @@ FilesDialog *FilesDialog::construct()
 
 // The destructor of an array of strings, inline
 template <class Strings>
-static __forceinline void destroy_elements(Strings &array)
+static inline void destroy_elements(Strings &array)
 {
     if (array.elements) {
         destruct_strings(array.elements, array.count);
@@ -111,12 +110,12 @@ static __forceinline void destroy_elements(Strings &array)
     set_vftable(&array, &ArrayRoot::vftable);
 }
 
-static __forceinline void destroy_strings(FileNameArray &array)
+static inline void destroy_strings(FileNameArray &array)
 {
     set_vftable(&array, &ByteTextList::vftable);
     destroy_elements(array);
 }
-static __forceinline void destroy_strings(WideTextArray &array)
+static inline void destroy_strings(WideTextArray &array)
 {
     set_vftable(&array, &WideTextArrayBase::vftable);
     destroy_elements(array);
@@ -145,9 +144,9 @@ FileNameArray *FileNameArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-extern "C" int __stdcall files_dialog_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int files_dialog_procedure(Dialog *window, unsigned message, int id, int param);
 
-extern "C" FilesDialog *__stdcall open_files_dialog(int load, int number, Dialog *over)
+extern "C" FilesDialog *open_files_dialog(int load, int number, Dialog *over)
 {
     FilesDialog *dialog = (FilesDialog *)allocate_cleared(sizeof(FilesDialog));
     if (dialog)
@@ -184,7 +183,7 @@ int FilesDialog::own_class_bits()
     return 22;
 }
 
-extern "C" int __stdcall files_dialog_procedure(Dialog *window, unsigned message, int id, int param)
+extern "C" int files_dialog_procedure(Dialog *window, unsigned message, int id, int param)
 {
     FilesDialog *dialog = (FilesDialog *)window;
     switch (message) {
@@ -289,7 +288,7 @@ STATIC_TEXT(g_console_save_message_in_savedialog_1_text, destruct_console_save_m
 STATIC_TEXT(g_changed_save_title_text, destruct_changed_save_title_text)
 
 // Whether a string is a text
-static __forceinline int is_text(const WideText &string, const WCHAR *text)
+static inline int is_text(const WideText &string, const WCHAR *text)
 {
     if (wcslen(text) != string.buffer->length)
         return 0;
@@ -298,7 +297,7 @@ static __forceinline int is_text(const WideText &string, const WCHAR *text)
 
 // MFC's RemoveAt, inline
 template <class Strings>
-static __forceinline void remove_string(Strings &array, int index)
+static inline void remove_string(Strings &array, int index)
 {
     int move = array.count - (index + 1);
     destruct_strings(array.elements + index, 1);
@@ -359,13 +358,13 @@ int FilesDialog::do_answered()
 
 extern "C" HINSTANCE g_instance;        // the program's texts
 extern "C" WideText g_player_name;            // the player's name
-extern "C" int __stdcall read_save_time_and_title(const char *file, SYSTEMTIME *saved, WideText *title);
+extern "C" int read_save_time_and_title(const char *file, SYSTEMTIME *saved, WideText *title);
 
 // The numbers of the game's own saves, by turns: four of them, from these
 enum { AUTOMATIC = 20000, AUTOMATIC_LAST = 39999, AUTOMATICS = 4, OTHERS = 100000 };
 
 // A text of the program's, unless it's there
-static __forceinline void load_once(ByteText &text, unsigned id)
+static inline void load_once(ByteText &text, unsigned id)
 {
     char buffer[256];
     unsigned length = LoadStringA(g_instance, id, buffer, 255);
@@ -373,7 +372,7 @@ static __forceinline void load_once(ByteText &text, unsigned id)
 }
 
 // The part of a files' pattern from its last dot
-static __forceinline void load_extension(ByteText &text)
+static inline void load_extension(ByteText &text)
 {
     if (!text.buffer->length) {
         load_once(text, 0x1b02);
@@ -601,7 +600,7 @@ void FilesDialog::file_name_for(ByteText *out, int number)
     joined.release();
 }
 
-extern "C" void __cdecl destruct_save_numbers()
+extern "C" void destruct_save_numbers()
 {
     destroy_array(g_save_numbers, &NumberArrayBase::vftable);
 }

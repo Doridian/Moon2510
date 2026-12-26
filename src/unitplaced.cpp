@@ -22,7 +22,7 @@ extern "C" const char g_translate_prefix[];  // what the entries' names have bef
 extern "C" const WCHAR g_group_number_format[];  // a number's form after a title
 
 // The heights at its tiles taken, those of its route's first two steps
-__forceinline void Vehicle::take_route(int x, int y)
+inline void Vehicle::take_route(int x, int y)
 {
     int step_at = 0;
     for (int left = 0; left < 0x10; left += 8) {
@@ -36,7 +36,7 @@ __forceinline void Vehicle::take_route(int x, int y)
 }
 
 // How many steps its route has, when it's cut to the first two
-__forceinline int Vehicle::cut_route()
+inline int Vehicle::cut_route()
 {
     route &= 0xffff;
     int count = 0;
@@ -98,7 +98,7 @@ void Vehicle::own_put_from_save()
 // --- the ground -------------------------------------------------------------
 
 // At a corner of a tile no higher than a little below what crosses it
-static __forceinline void lower(int x, int y, int height)
+static inline void lower(int x, int y, int height)
 {
     if (height < g_ground_height[y][x] + 10) {
         g_ground_height[y][x] = (WORD)height - 20;
@@ -107,7 +107,7 @@ static __forceinline void lower(int x, int y, int height)
 }
 
 // The two of a side (0 to 3) of a tile, or its four for -1
-extern "C" void __stdcall FUN_004c1890(int x, int y, int height, int side)
+extern "C" void FUN_004c1890(int x, int y, int height, int side)
 {
     switch (side) {
     case 0:
@@ -137,7 +137,7 @@ extern "C" void __stdcall FUN_004c1890(int x, int y, int height, int side)
 
 // --- a group's title --------------------------------------------------------
 
-static __forceinline void empty_text(WideText &to)
+static inline void empty_text(WideText &to)
 {
     WideText empty;
     empty.init();
@@ -173,12 +173,12 @@ void UnitList::get_title(WideText *out)
 // for a bridge, the ways up and left, and those across
 enum { TO_UP = 0x10, TO_LEFT = 0x20, TO_UP_LEFT = 0x40, TO_UP_RIGHT = 0x80 };
 
-static __forceinline int has_part(int x, int y)
+static inline int has_part(int x, int y)
 {
     return (g_tiles[y][x] & 15) == 5;
 }
 
-static __forceinline int same_height(CountedObject *part, Scenery *own)
+static inline int same_height(CountedObject *part, Scenery *own)
 {
     return part && ((Scenery *)part)->position.z == own->position.z;
 }
@@ -203,7 +203,7 @@ static __forceinline int same_height(CountedObject *part, Scenery *own)
         g_tiles[way_y][way_x] &= ~way;
 
 // Whether nothing of the kinds a bridge is stands on a tile
-static __forceinline int is_open(int x, int y)
+static inline int is_open(int x, int y)
 {
     return (g_tiles[y][x] & OCCUPANT_MASK) != OCCUPANT_BUILDING << OCCUPANT_SHIFT
         && (g_tiles[y][x] & 15) != 5;
@@ -261,7 +261,7 @@ void Scenery::join_bridge_ways()
 
 extern "C" const WCHAR g_empty_wide_text[];  // no text
 
-static __forceinline int has(RunningScript *script, int slot)
+static inline int has(RunningScript *script, int slot)
 {
     return script->script.loaded->handlers.elements[slot].function != 0;
 }

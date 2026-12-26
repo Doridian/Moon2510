@@ -30,12 +30,12 @@ public:
     // Drawn in a window that scrolls, this much further down: 0 before its moment
     int draw_scrolled(int down, int how);
 
-    __forceinline void init();
-    __forceinline void let_go();
-    __forceinline void whole();
-    __forceinline void start();
-    __forceinline void blink(DWORD now);
-    __forceinline void step(DWORD now, int always_back);
+    inline void init();
+    inline void let_go();
+    inline void whole();
+    inline void start();
+    inline void blink(DWORD now);
+    inline void step(DWORD now, int always_back);
 
     Texture *texture;                   // the texture, or 0
     RECT screen_rect;                   // where it is on the screen
@@ -62,7 +62,7 @@ public:
     int drawn_bottom;                   // that scrolls
 };
 
-__forceinline ScreenPicture *new_rectangle(const RECT *place)
+inline ScreenPicture *new_rectangle(const RECT *place)
 {
     ScreenPicture *made = (ScreenPicture *)allocate_cleared(sizeof(ScreenPicture));
     return made ? made->construct(place) : 0;
@@ -145,8 +145,8 @@ public:
     };
 
     // MFC's GetStartPosition and GetNextAssoc: -1 stands for the first entry
-    __forceinline Entry *first() const { return count == 0 ? 0 : (Entry *)-1; }
-    __forceinline void next(Entry *&position, ByteText &name, V *&value) const
+    inline Entry *first() const { return count == 0 ? 0 : (Entry *)-1; }
+    inline void next(Entry *&position, ByteText &name, V *&value) const
     {
         Entry *entry = position;
         if (entry == (Entry *)-1)
@@ -164,13 +164,13 @@ public:
     }
 
     // MFC's Lookup: what's under a name, or 0
-    __forceinline V *lookup(const char *name) const
+    inline V *lookup(const char *name) const
     {
         Entry *found = entry(name, hash_ignoring_case(name) % bucket_count);
         return found ? found->field_c : 0;
     }
     // MFC's GetAssocAt, the bucket known
-    __forceinline Entry *entry(const char *name, unsigned bucket) const
+    inline Entry *entry(const char *name, unsigned bucket) const
     {
         if (!buckets)
             return 0;
@@ -180,7 +180,7 @@ public:
         return 0;
     }
     // MFC's NewAssoc
-    __forceinline Entry *make_entry()
+    inline Entry *make_entry()
     {
         if (!free_entries) {
             // the entries start 8 bytes into a block
@@ -200,7 +200,7 @@ public:
     }
     // MFC's operator []: what's under a name, made with nothing if it isn't
     // there
-    __forceinline V *&at(const char *name)
+    inline V *&at(const char *name)
     {
         unsigned bucket = hash_ignoring_case(name) % bucket_count;
         Entry *found = entry(name, bucket);
@@ -221,7 +221,7 @@ public:
     }
 
     // MFC's RemoveAll
-    __forceinline void remove_all()
+    inline void remove_all()
     {
         if (buckets) {
             for (unsigned i = 0; i < bucket_count; i++)
@@ -249,15 +249,15 @@ public:
 class GameFontMap : public NameMap<GameFontMap, GameFontArray> {
 public:
     Entry *new_entry_called();          // a new entry, of no bucket yet (MFC's NewAssoc)
-    __forceinline Entry *new_entry() { return new_entry_called(); }
+    inline Entry *new_entry() { return new_entry_called(); }
 
     static const Vftable vftable;
 };
 
 // The numbers of a line's characters in their array
-class __declspec(novtable) LineCharacters {
+class LineCharacters {
 public:
-    __forceinline LineCharacters()
+    inline LineCharacters()
     {
         set_vftable(this, &NumberArrayBase::vftable);
         elements = 0;
@@ -280,9 +280,9 @@ public:
 };
 
 // Those of each line, for a text that scrolls
-class __declspec(novtable) LineCharactersArray {
+class LineCharactersArray {
 public:
-    __forceinline LineCharactersArray()
+    inline LineCharactersArray()
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -315,7 +315,7 @@ public:
     WindowLook *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
     void destruct();                    // the destructor
 
-    __forceinline void give_up()
+    inline void give_up()
     {
         if (--references == 0 && this)
             deleting_destructor(1);
@@ -340,7 +340,7 @@ public:
 };
 
 // An image put in a window's array, the one there let go of
-static __forceinline void assign_window(WindowLook *&slot, WindowLook *image)
+static inline void assign_window(WindowLook *&slot, WindowLook *image)
 {
     WindowLook *old = slot;
     slot = image;
@@ -362,7 +362,7 @@ public:
 extern "C" ShownWindowArray g_shown_windows;
 extern "C" Window *g_focus_window;
 extern "C" int g_focus_has_mouse;       // whether that one has the mouse too
-extern "C" void __stdcall remove_shown_window(Window *window);      // one taken from them
+extern "C" void remove_shown_window(Window *window);                // one taken from them
 
 // All of these at once, by the names of their elements in src/window.h
 extern "C" LookArray g_look_array;          // the looks
@@ -372,7 +372,7 @@ extern "C" TextureArray g_look_textures;    // the looks' textures
 
 // An array's destructor, inline
 template <class A>
-__forceinline void destroy_array(A *array)
+inline void destroy_array(A *array)
 {
     set_vftable(array, &A::vftable);
     if (array->elements) {
@@ -384,7 +384,7 @@ __forceinline void destroy_array(A *array)
 }
 
 // A state's piece, its texture and the image of it, or 0 and -1
-__forceinline const RECT *state_piece(Look *look, WORD state, int index)
+inline const RECT *state_piece(Look *look, WORD state, int index)
 {
     HeldReference found;
     found.held = 0;
@@ -394,7 +394,7 @@ __forceinline const RECT *state_piece(Look *look, WORD state, int index)
     return piece;
 }
 
-__forceinline Texture *state_texture(Look *look, WORD state, int index)
+inline Texture *state_texture(Look *look, WORD state, int index)
 {
     HeldReference found;
     found.held = 0;
@@ -409,7 +409,7 @@ __forceinline Texture *state_texture(Look *look, WORD state, int index)
     return texture;
 }
 
-__forceinline int state_image(Look *look, WORD state, int index)
+inline int state_image(Look *look, WORD state, int index)
 {
     HeldReference found;
     found.held = 0;

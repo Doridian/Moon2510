@@ -4,14 +4,13 @@
 #include <stdlib.h>
 #include "address.h"
 #include "pool.h"
-#ifdef PORT                             // for the classes' sizes
+// for the classes' sizes
 #include "command.h"
 #include "effects.h"
 #include "level.h"
 #include "objects.h"
 #include "region.h"
 #include "shot.h"
-#endif
 
 
 #define POOL(pool, size, Class, clear, construct_, destruct_, new_, delete_, deleting) \
@@ -31,11 +30,11 @@
         pool.construct(&Class::vftable, clear);                                        \
         atexit(destruct_);                                                       \
     }                                                                                  \
-    extern "C" void *__stdcall new_(unsigned)                                          \
+    extern "C" void *new_(unsigned)                                                    \
     {                                                                                  \
         return pool.allocate();                                                        \
     }                                                                                  \
-    extern "C" void __stdcall delete_(void *object)                                    \
+    extern "C" void delete_(void *object)                                              \
     {                                                                                  \
         pool.give_back(object);                                                        \
     }                                                                                  \

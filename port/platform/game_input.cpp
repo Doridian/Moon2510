@@ -52,7 +52,7 @@ struct InputMessage {
     int repeat_time_or_wheel;           // a key held: when it's told again
 };
 
-extern "C" int __stdcall mouse_message(unsigned message, const InputMessage *event, BYTE keys);
+extern "C" int mouse_message(unsigned message, const InputMessage *event, BYTE keys);
 
 // Where the mouse is, in eighths of a pixel, and how far the wheel has turned
 struct MousePosition {
@@ -88,16 +88,16 @@ static bool pad_numbers;                // the number pad gives numbers
 
 class ResourceText : public ByteText {
 public:
-    __forceinline ResourceText(unsigned id)
+    inline ResourceText(unsigned id)
     {
         char text[256];
         unsigned length = LoadStringA(g_instance, id, text, 255);
         make(text, length);
     }
-    __forceinline ~ResourceText() { release(); }
+    inline ~ResourceText() { release(); }
 };
 
-static __forceinline int magnitude(int value)
+static inline int magnitude(int value)
 {
     return value < 0 ? -value : value;
 }
@@ -110,7 +110,7 @@ extern "C" void make_held_keys() {}     // the keys held, made
     if (!command->add())                                                        \
         return 0;
 
-static __forceinline int add_settings()
+static inline int add_settings()
 {
     ADDED(Command().add_int("interface.ReverseMouse", g_mouse_reversed))
     ADDED(Command().add_int("interface.UseWheel", g_wheel_counts))
@@ -124,7 +124,7 @@ extern "C" void add_input_settings()
 
 // --- the devices ---------------------------------------------------------------
 
-extern "C" int __stdcall take_input(int on);
+extern "C" int take_input(int on);
 
 // The input, made with the program's other parts (0x409a90): nothing of its own
 struct ProgramInput {
@@ -157,7 +157,7 @@ static void set_bit(int bit, bool on)
 }
 
 // Taken, with nothing held down, or let go of
-extern "C" int __stdcall take_input(int on)
+extern "C" int take_input(int on)
 {
     active = on != 0;
     if (!made)
@@ -356,7 +356,7 @@ void tell_event(const Event &event)
 
 // All that's come since the last time told, in the order it came; then the
 // keys held
-extern "C" int __stdcall tick_input(int)
+extern "C" int tick_input(int)
 {
     moon_tell_pace(g_mouse_position.x / 8, g_mouse_position.y / 8);
     Event event;
@@ -381,7 +381,7 @@ extern "C" int __stdcall tick_input(int)
 
 // Whether the mouse has moved since a button was pressed that's down yet, and
 // where it was
-extern "C" int __stdcall mouse_dragged(int bit, int *x, int *y)
+extern "C" int mouse_dragged(int bit, int *x, int *y)
 {
     if (!(g_mouse_buttons & (BYTE)bit))
         return 0;

@@ -27,7 +27,7 @@ extern "C" int one_level_index()
 }
 
 // What's told that a player is going
-static __forceinline void take_out(Player *player)
+static inline void take_out(Player *player)
 {
     if (g_shown_player == player)
         forget_map_player(player);
@@ -38,7 +38,7 @@ static __forceinline void take_out(Player *player)
 }
 
 // A player destroyed, or all of them
-extern "C" int __stdcall destroy_player(Player *player)
+extern "C" int destroy_player(Player *player)
 {
     if (!player) {
         for (int i = 0; i < 16; i++) {
@@ -64,7 +64,7 @@ extern "C" int __stdcall destroy_player(Player *player)
 }
 
 // The game destroyed
-extern "C" int __stdcall destroy_interface(int)
+extern "C" int destroy_interface(int)
 {
     if (!g_interface)
         return 0;
@@ -76,7 +76,7 @@ extern "C" int __stdcall destroy_interface(int)
 // A level put in its place, if that's free and its edges are whole cells of
 // 16 tiles within the map; the players and the game are told. number is the
 // player told apart from the others, for any but the surface
-extern "C" int __stdcall place_level(Level *level, int index, int number)
+extern "C" int place_level(Level *level, int index, int number)
 {
     g_all_due_next_tick = 1;
     g_mission_records.set_size(0, -1, 1);
@@ -119,11 +119,11 @@ extern "C" int __stdcall place_level(Level *level, int index, int number)
     return 1;
 }
 
-extern "C" void __stdcall tell_level_destroyed(Level *level, int everything_goes);
+extern "C" void tell_level_destroyed(Level *level, int everything_goes);
 
 // A level destroyed, or all of them; the current one is what it was, or the
 // last there is
-extern "C" int __stdcall destroy_level(Level *level, int everything_goes)
+extern "C" int destroy_level(Level *level, int everything_goes)
 {
     Level *current = g_current_level;
     int done = 0;
@@ -157,13 +157,13 @@ extern "C" int __stdcall destroy_level(Level *level, int everything_goes)
     return done;
 }
 
-extern "C" int __stdcall redraw_level(Level *level, int a)
+extern "C" int redraw_level(Level *level, int a)
 {
     return each_level(level, a);
 }
 
 // The level a tile is in, or 0
-extern "C" Level *__stdcall level_at_tile(int x, int y)
+extern "C" Level *level_at_tile(int x, int y)
 {
     for (int i = 0; i < 4; i++) {
         if (g_levels[i] && x >= g_levels[i]->edges.left && x < g_levels[i]->edges.right
@@ -173,25 +173,25 @@ extern "C" Level *__stdcall level_at_tile(int x, int y)
     return 0;
 }
 
-extern "C" Level *__stdcall make_flat_level(int width, int height)
+extern "C" Level *make_flat_level(int width, int height)
 {
     return flat_level(width, height, CALLS_DESTROY);
 }
 
-extern "C" Player *__stdcall make_game_player(int number, int colour, int race, int kind, int shown,
-                                              int outlives_level, const WCHAR *name)
+extern "C" Player *make_game_player(int number, int colour, int race, int kind, int shown,
+                                    int outlives_level, const WCHAR *name)
 {
     return make_player(number, colour, race, kind, shown, outlives_level, name, false);
 }
 
-extern "C" GameInterface *__stdcall make_interface_for(Player *player, int level)
+extern "C" GameInterface *make_interface_for(Player *player, int level)
 {
     return make_game(player, level);
 }
 
 // view_by_index (src/view.h), its two cases for the current view sharing
 // the array's read
-static __forceinline View *a_view(int index)
+static inline View *a_view(int index)
 {
     if (index == -1) {
         if (g_view_index < 0 || g_view_index > 2)
@@ -202,7 +202,7 @@ static __forceinline View *a_view(int index)
 }
 
 // The level a view's camera looks at (-1 for the current view), or 0
-extern "C" Level *__stdcall level_in_view(int index)
+extern "C" Level *level_in_view(int index)
 {
     if (index < -1 || index >= 3)
         return 0;
@@ -217,12 +217,12 @@ extern "C" int g_minutes_between_saves;  // after how many minutes
 extern "C" int g_menu_ticks;            // the menus' ticks
 
 extern "C" int autosave_game();         // the game saved by itself (src/saved.cpp)
-extern "C" int __stdcall save_last_when_due();
-extern "C" int __stdcall tick_campaign(int bits);
+extern "C" int save_last_when_due();
+extern "C" int tick_campaign(int bits);
 extern "C" void age_search_budgets();
 
 // The index in g_levels of the level a view's camera looks at
-static __forceinline int level_of(const View *view)
+static inline int level_of(const View *view)
 {
     return g_camera_records.elements[view->cameras[view->camera_index]->record_index].level_index;
 }
@@ -230,7 +230,7 @@ static __forceinline int level_of(const View *view)
 // A tick of the world: the players, the scripts, each level and the game;
 // in the menus and the editor only the game. bits say what's due as well:
 // 1 each 19 ticks and 2 each 21, and all of them once the levels change.
-extern "C" int __stdcall tick_world(unsigned bits)
+extern "C" int tick_world(unsigned bits)
 {
     if (g_game_state >= GAME_EDITOR) {
         g_menu_ticks++;
@@ -285,7 +285,7 @@ extern "C" void make_all_due_next_tick()
 }
 
 // The time of day set, in 256 parts: the next time it comes
-extern "C" void __stdcall set_time_of_day(int time)
+extern "C" void set_time_of_day(int time)
 {
     unsigned part = time * 64;
     g_world_tick = (g_world_tick & 0x3fff) < part
@@ -295,7 +295,7 @@ extern "C" void __stdcall set_time_of_day(int time)
 }
 
 // What's told that a level is going; the players that go with it destroyed
-extern "C" void __stdcall tell_level_destroyed(Level *level, int everything_goes)
+extern "C" void tell_level_destroyed(Level *level, int everything_goes)
 {
     int i;
     for (i = 0; i < 16; i++)
@@ -315,19 +315,19 @@ extern "C" void __stdcall tell_level_destroyed(Level *level, int everything_goes
             destroy_player(g_players[i]);
 }
 
-extern "C" void __stdcall put_in_player(Player *player)
+extern "C" void put_in_player(Player *player)
 {
     put_in(player);
 }
 
 // The game's state changed
-extern "C" void __stdcall set_game_state(int state)
+extern "C" void set_game_state(int state)
 {
     change(state, CALLS_NONE);
 }
 
 // The same without looking at what it was, nor keeping it
-extern "C" void __stdcall enter_game_state(int state)
+extern "C" void enter_game_state(int state)
 {
     enter(state, CALLS_NONE);
 }

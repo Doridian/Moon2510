@@ -32,30 +32,30 @@
 extern "C" float g_depth_scale;         // z * scale + offset: the part of the depth that's drawn in
 extern "C" float g_depth_offset;
 extern "C" int show_full_screen();
-extern "C" int __stdcall size_window_called(int width, int height);
+extern "C" int size_window_called(int width, int height);
 extern "C" int set_display_mode(int width, int height, int bits, int cooperation);
-extern "C" void __stdcall find_opengl_devices(HWND window);  // OpenGL's devices found,
-extern "C" void __stdcall stop_opengl(int window);      // and that stopped
+extern "C" void find_opengl_devices(HWND window);            // OpenGL's devices found,
+extern "C" void stop_opengl(int window);                // and that stopped
 extern "C" int show_in_window();
 // src/opengl.cpp's that are taken as they are
-extern "C" void __stdcall opengl_draw_faces(Texture *texture, const MeshFaceArray *faces, int mask);
-extern "C" int __stdcall opengl_project_near_lights(const MeshNode *node);
-extern "C" int __stdcall opengl_project_one_colour(const MeshNode *node, const Colour *color, float unused);
-extern "C" int __stdcall opengl_project_sun_alone(const MeshNode *node);
-extern "C" int __stdcall opengl_project_near_lights_sse(const MeshNode *node);
-extern "C" int __stdcall opengl_mouse_on_faces(const MeshFaceArray *faces);
-extern "C" void __stdcall opengl_map_texture_from_above(const MeshNode *node, float u, float u_scale, float v,
-                                                        float v_scale);
-extern "C" void __stdcall opengl_draw_terrain(int a, int arrows, int terrains, int resources);
-extern "C" void __stdcall opengl_set_depth_part(float near_z, float far_z);
-extern "C" void __stdcall opengl_lay_texture_on_cells(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
-                                                      float top, float right, float bottom);
-extern "C" void __stdcall opengl_draw_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
-                                                       float top, float right, float bottom,
-                                                       const Colour *color, int fogged);
-extern "C" void __stdcall opengl_draw_lit_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
-                                                           float top, float right, float bottom, float alpha,
-                                                           int fogged);
+extern "C" void opengl_draw_faces(Texture *texture, const MeshFaceArray *faces, int mask);
+extern "C" int opengl_project_near_lights(const MeshNode *node);
+extern "C" int opengl_project_one_colour(const MeshNode *node, const Colour *color, float unused);
+extern "C" int opengl_project_sun_alone(const MeshNode *node);
+extern "C" int opengl_project_near_lights_sse(const MeshNode *node);
+extern "C" int opengl_mouse_on_faces(const MeshFaceArray *faces);
+extern "C" void opengl_map_texture_from_above(const MeshNode *node, float u, float u_scale, float v,
+                                              float v_scale);
+extern "C" void opengl_draw_terrain(int a, int arrows, int terrains, int resources);
+extern "C" void opengl_set_depth_part(float near_z, float far_z);
+extern "C" void opengl_lay_texture_on_cells(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
+                                            float top, float right, float bottom);
+extern "C" void opengl_draw_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
+                                             float top, float right, float bottom,
+                                             const Colour *color, int fogged);
+extern "C" void opengl_draw_lit_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
+                                                 float top, float right, float bottom, float alpha,
+                                                 int fogged);
 extern void (*moon_take_corner)(const float *place, const float *colour, int has_alpha, float fog,
                                 const float *in_texture);
 // port/platform/windows_programs.cpp's
@@ -293,7 +293,7 @@ void lose_for_test()
         lost = true;
 }
 
-int __stdcall begin_frame(const Colour *color, int clear)
+int begin_frame(const Colour *color, int clear)
 {
     lose_for_test();
     if (lost)
@@ -312,7 +312,7 @@ int __stdcall begin_frame(const Colour *color, int clear)
     return 1;
 }
 
-int __stdcall end_frame(int shown)
+int end_frame(int shown)
 {
     draw_pass();
     int good = shown ? moon_show_frame() : 1;
@@ -322,7 +322,7 @@ int __stdcall end_frame(int shown)
 
 // The top line first. What's asked for beyond the picture's edge is black: the
 // pointer's magnifier goes a column too far there (src/screendraw.cpp)
-void __stdcall read_screen(int left, int top, int right, int bottom, DWORD *pixels)
+void read_screen(int left, int top, int right, int bottom, DWORD *pixels)
 {
     int width = right - left + 1, height = bottom - top + 1;
     std::fill_n(pixels, (size_t)width * height, 0xff000000);
@@ -379,7 +379,7 @@ bool faces_us(const ScreenVertex &a, const ScreenVertex &b, const ScreenVertex &
     put(&triangle[2], c, c_colour->parts, c_alpha, c_u, c_v, c_fog); \
     end_triangle(triangle)
 
-void __stdcall draw_opaque(CORNER(a), CORNER(b), CORNER(c))
+void draw_opaque(CORNER(a), CORNER(b), CORNER(c))
 {
     g_triangles_asked++;
     if (!inside(a, b, c))
@@ -388,7 +388,7 @@ void __stdcall draw_opaque(CORNER(a), CORNER(b), CORNER(c))
     SEND(1, 1, 1, NO_FOG, NO_FOG, NO_FOG);
 }
 
-void __stdcall draw_fogged(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_CORNER(c))
+void draw_fogged(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_CORNER(c))
 {
     g_triangles_asked++;
     if (!inside(a, b, c))
@@ -397,7 +397,7 @@ void __stdcall draw_fogged(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_CORNER(c))
     SEND(1, 1, 1, a_fog, b_fog, c_fog);
 }
 
-void __stdcall draw_facing_fogged(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_CORNER(c))
+void draw_facing_fogged(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_CORNER(c))
 {
     g_triangles_asked++;
     if (!faces_us(a, b, c) || !inside(a, b, c))
@@ -406,7 +406,7 @@ void __stdcall draw_facing_fogged(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_COR
     SEND(1, 1, 1, a_fog, b_fog, c_fog);
 }
 
-void __stdcall draw_with_alpha(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_CORNER(c), float alpha)
+void draw_with_alpha(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_CORNER(c), float alpha)
 {
     g_triangles_asked++;
     if (!inside(a, b, c))
@@ -415,21 +415,21 @@ void __stdcall draw_with_alpha(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_CORNER
     SEND(alpha, alpha, alpha, a_fog, b_fog, c_fog);
 }
 
-void __stdcall draw_tinted(CORNER(a), CORNER(b), CORNER(c))
+void draw_tinted(CORNER(a), CORNER(b), CORNER(c))
 {
     if (!inside(a, b, c))
         return;
     SEND(a_colour->alpha(), b_colour->alpha(), c_colour->alpha(), NO_FOG, NO_FOG, NO_FOG);
 }
 
-void __stdcall draw_coloured(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_CORNER(c))
+void draw_coloured(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_CORNER(c))
 {
     if (!inside(a, b, c))
         return;
     SEND(a_colour->alpha(), b_colour->alpha(), c_colour->alpha(), a_fog, b_fog, c_fog);
 }
 
-void __stdcall draw_facing_tinted(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_CORNER(c))
+void draw_facing_tinted(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_CORNER(c))
 {
     if (!inside(a, b, c) || !faces_us(a, b, c))
         return;
@@ -457,8 +457,8 @@ void put_on_borders(float *from, float *to, float middle, float *texture_from, f
     *to = b;
 }
 
-void __stdcall draw_rectangle(float left, float right, float top, float bottom, float u_left, float u_right,
-                              float v_top, float v_bottom, DWORD color, float z)
+void draw_rectangle(float left, float right, float top, float bottom, float u_left, float u_right,
+                    float v_top, float v_bottom, DWORD color, float z)
 {
     g_triangles_asked += 2;
     g_triangles_drawn += 2;
@@ -490,7 +490,7 @@ void __stdcall draw_rectangle(float left, float right, float top, float bottom, 
 
 // --- meshes --------------------------------------------------------------------------------------------
 
-void __stdcall draw_faces(Texture *texture, const MeshFaceArray *faces, int mask)
+void draw_faces(Texture *texture, const MeshFaceArray *faces, int mask)
 {
     // Kept for the frame's end, or left out: nothing is drawn, which it does
     if (texture->texture_flags & 0x80 || (!g_draws_unlit_faces && texture->texture_flags & 0x40)) {
@@ -516,7 +516,7 @@ void __stdcall draw_faces(Texture *texture, const MeshFaceArray *faces, int mask
     }
 }
 
-void __stdcall draw_kept_faces(int)
+void draw_kept_faces(int)
 {
     const KeptLook *last = nullptr;
     for (int i = 0; i < g_kept_face_count; i++) {
@@ -540,9 +540,9 @@ void __stdcall draw_kept_faces(int)
 
 bool has_alpha(const TextureImage *image) { return (image->image_flags & 0x70) != 0; }
 
-void __stdcall set_textured(int on) { state.textured = on != 0; }
+void set_textured(int on) { state.textured = on != 0; }
 
-void __stdcall take_texture(const TextureImage *image)
+void take_texture(const TextureImage *image)
 {
     state.textured = true;
     taken = image->gl_texture && image->gl_texture <= pictures.size() ? image->gl_texture : 0;
@@ -567,7 +567,7 @@ uint32_t name_picture(uint32_t texture, bool larger)
 
 // From the level that's asked for on, a texture whose image has no alpha made
 // opaque: the game doesn't say what's in it then
-int __stdcall upload_texture(TextureImage *image)
+int upload_texture(TextureImage *image)
 {
     unsigned width = image->width, height = image->height, levels = image->level_count;
     const DWORD *pixels = image->pixels;
@@ -625,7 +625,7 @@ int __stdcall upload_texture(TextureImage *image)
     return 1;
 }
 
-void __stdcall release_texture(TextureImage *image)
+void release_texture(TextureImage *image)
 {
     if (moon_draws_here()) {
         drop_picture(image->gl_texture);
@@ -637,7 +637,7 @@ void __stdcall release_texture(TextureImage *image)
     image->gl_texture = 0;
 }
 
-int __stdcall put_film_frame(const TextureImage *image, const DWORD *pixels)
+int put_film_frame(const TextureImage *image, const DWORD *pixels)
 {
     const size_t FILM = 256 * 192;
     Picture *picture = taken_picture();
@@ -655,13 +655,13 @@ int __stdcall put_film_frame(const TextureImage *image, const DWORD *pixels)
     return 1;
 }
 
-void __stdcall set_texture_filter(int smooth, int)
+void set_texture_filter(int smooth, int)
 {
     if (Picture *picture = taken_picture())
         picture->smooth = smooth != 0 || picture->larger;
 }
 
-void __stdcall set_texture_repeat(int repeat)
+void set_texture_repeat(int repeat)
 {
     if (Picture *picture = taken_picture())
         picture->repeats = repeat != 0;
@@ -669,16 +669,16 @@ void __stdcall set_texture_repeat(int repeat)
 
 // --- the states --------------------------------------------------------------------------------------------
 
-void __stdcall blend_adding() { state.blend = Blend::Add; }
-void __stdcall blend_off() { state.blend = Blend::None; }
-void __stdcall blend_alpha() { state.blend = Blend::Alpha; }
-void __stdcall write_depth(int on) { state.writes_depth = on != 0; }
-void __stdcall test_depth(int on) { state.tests_depth = on != 0; }
-void __stdcall dither(int) {}           // (of 8 bits a colour nothing is to be made more)
-void __stdcall set_fog(int on) { state.fogged = on != 0; }
-void __stdcall set_fog_colour(const Colour *color) { memcpy(state.fog_colour, color->parts, sizeof state.fog_colour); }
-int __stdcall can_draw_fog() { return 1; }
-void __stdcall set_gamma(float, float, float) {}        // (nor by OpenGL: g_can_set_gamma is 0)
+void blend_adding() { state.blend = Blend::Add; }
+void blend_off() { state.blend = Blend::None; }
+void blend_alpha() { state.blend = Blend::Alpha; }
+void write_depth(int on) { state.writes_depth = on != 0; }
+void test_depth(int on) { state.tests_depth = on != 0; }
+void dither(int) {}                     // (of 8 bits a colour nothing is to be made more)
+void set_fog(int on) { state.fogged = on != 0; }
+void set_fog_colour(const Colour *color) { memcpy(state.fog_colour, color->parts, sizeof state.fog_colour); }
+int can_draw_fog() { return 1; }
+void set_gamma(float, float, float) {}                  // (nor by OpenGL: g_can_set_gamma is 0)
 
 // --- the start and the stop -----------------------------------------------------------------------------------
 
@@ -827,7 +827,7 @@ extern "C" void find_glide_devices()
 }
 
 // Its start, on the window: 0 if it can't be
-extern "C" int __stdcall start_glide_device(const GraphicsDevice *found, HWND window)
+extern "C" int start_glide_device(const GraphicsDevice *found, HWND window)
 {
     unsigned width = found->mode->width, height = found->mode->height;
     if (!device && (!platform::draw_natively(true) || !open_device()))
@@ -853,7 +853,7 @@ extern "C" int __stdcall start_glide_device(const GraphicsDevice *found, HWND wi
 }
 
 // Its stop, and the window back in its place if asked
-extern "C" void __stdcall stop_glide(int window)
+extern "C" void stop_glide(int window)
 {
     stop();
     if (window)

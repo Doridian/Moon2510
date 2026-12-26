@@ -14,9 +14,7 @@
 #include "view.h"
 #include "objectkind.h"
 #include "port.h"
-#ifdef PORT
 #include "../port/runtime/smooth.h"
-#endif
 
 #define TWO_PI 6.28318f
 #define KEEP (-1.0f)                    // leaves a value as it is
@@ -48,7 +46,7 @@ extern "C" float g_full_volume_distance;  // how far off a sound is as loud as i
 
 // --- a record --------------------------------------------------------------------------
 
-__forceinline void CameraRecord::copy(const CameraRecord &other)
+inline void CameraRecord::copy(const CameraRecord &other)
 {
     offset[0] = other.offset[0];
     offset[1] = other.offset[1];
@@ -109,15 +107,15 @@ CameraRecord &CameraRecord::assign_called(const CameraRecord &other)
     return *this;
 }
 
-static __forceinline KeptFloat absolute(const KeptFloat &value)
+static inline KeptFloat absolute(const KeptFloat &value)
 {
     return value < 0 ? -value : value;
 }
 
 // The highest cell between two columns and two rows, on the ground or the
 // water: 8 tiles in the tunnels
-static __forceinline int highest(int left, int right, int top, int bottom, int layer,
-                                 const Level *level)
+static inline int highest(int left, int right, int top, int bottom, int layer,
+                          const Level *level)
 {
     int most = 0;
     if (left < level->edges.left)
@@ -146,8 +144,8 @@ static __forceinline int highest(int left, int right, int top, int bottom, int l
 }
 
 // The same around a point, going over from cell to cell, in tiles
-static __forceinline double height_around(float x, float y, int column, int row, int layer,
-                                          const Level *level)
+static inline double height_around(float x, float y, int column, int row, int layer,
+                                   const Level *level)
 {
     float here = (float)highest(column - 2, column + 2, row - 2, row + 2, layer, level);
     float below = (float)highest(column - 2, column + 2, row - 1, row + 3, layer, level);
@@ -159,7 +157,7 @@ static __forceinline double height_around(float x, float y, int column, int row,
 }
 
 // Where the object it follows is, as long as the player sees that
-static __forceinline void follow(CameraRecord *camera, float &x, float &y, float &angle)
+static inline void follow(CameraRecord *camera, float &x, float &y, float &angle)
 {
     int followed = 0;
     if (camera->followed) {
@@ -183,7 +181,7 @@ static __forceinline void follow(CameraRecord *camera, float &x, float &y, float
 }
 
 // Inside the level, a border left out
-static __forceinline void keep_inside(const Level *level, int border, float &x, float &y)
+static inline void keep_inside(const Level *level, int border, float &x, float &y)
 {
     if (x < level->edges.left + (float)border + 1.0f)
         x = level->edges.left + (float)border + 1.0f;
@@ -196,7 +194,7 @@ static __forceinline void keep_inside(const Level *level, int border, float &x, 
 }
 
 // The same angle, from nothing to a whole turn
-static __forceinline void within_a_turn(float &angle)
+static inline void within_a_turn(float &angle)
 {
     while (angle > TWO_PI)
         angle = rounded(angle - TWO_PI);
@@ -288,11 +286,7 @@ void CameraRecord::set_view(float x, float y, float distance, float angle, float
     ground_height_speed = g_camera_height_force * way - g_camera_height_friction * ground_height_speed;
     if (absolute(ground_height_speed) < g_camera_height_friction * 0.01f)
         ground_height_speed = 0;
-#ifdef PORT
     float ground = rounded(ground_height + ground_height_speed * moon_frame_share);
-#else
-    float ground = rounded(ground_height + ground_height_speed);
-#endif
     look_at[0] = x;
     ground_height = ground;
     look_at[1] = y;
@@ -362,7 +356,7 @@ void CameraRecord::set_view(float x, float y, float distance, float angle, float
 }
 
 // One value a step nearer to where it's to be: there if that's as near
-static __forceinline int step_to(float &value, float step, float end)
+static inline int step_to(float &value, float step, float end)
 {
     double next = value + step;
     double after = next - end;
@@ -442,7 +436,7 @@ void CameraRecord::send_on_way(int steps, float x, float y, float distance, Kept
 // --- the views' ------------------------------------------------------------------------
 
 // A view's record
-static __forceinline CameraRecord *record_of(int view)
+static inline CameraRecord *record_of(int view)
 {
     return &g_camera_records.elements[g_drawn_view_list[view].camera_index];
 }
@@ -459,7 +453,6 @@ extern "C" void step_cameras_on_way()
 }
 
 // Pushed ahead and aside
-#ifdef PORT
 // The same for a part of a frame: as many as make one push as much
 static float pushed(float speed, float force)
 {
@@ -469,18 +462,15 @@ static float pushed(float speed, float force)
         : (float)(speed + (force - friction * speed) * part);
     return absolute(speed) < friction * 0.01f ? 0 : speed;
 }
-#endif
 
-extern "C" void __stdcall scroll_view(int view, float ahead, float aside)
+extern "C" void scroll_view(int view, float ahead, float aside)
 {
     CameraRecord *record = record_of(view);
-#ifdef PORT
     if (moon_is_smooth()) {
         record->push_speed[0] = pushed(record->push_speed[0], g_camera_push_force * ahead);
         record->push_speed[1] = pushed(record->push_speed[1], g_camera_push_force * aside);
         return;
     }
-#endif
     record->push_speed[0] += g_camera_push_force * ahead - g_camera_push_friction * record->push_speed[0];
     if (absolute(record->push_speed[0]) < g_camera_push_friction * 0.01f)
         record->push_speed[0] = 0;
@@ -491,7 +481,7 @@ extern "C" void __stdcall scroll_view(int view, float ahead, float aside)
 }
 
 // Brought nearer or farther
-extern "C" void __stdcall change_view_distance(int view, float more)
+extern "C" void change_view_distance(int view, float more)
 {
     if (g_cameras_move) {
         CameraRecord *record = record_of(view);
@@ -500,7 +490,7 @@ extern "C" void __stdcall change_view_distance(int view, float more)
 }
 
 // Turned
-extern "C" void __stdcall turn_view(int view, float by)
+extern "C" void turn_view(int view, float by)
 {
     if (g_cameras_move) {
         KeptFloat part = by * 0.2f;
@@ -516,7 +506,7 @@ extern "C" void __stdcall turn_view(int view, float by)
 }
 
 // Tilted
-extern "C" void __stdcall tilt_view(int view, float by)
+extern "C" void tilt_view(int view, float by)
 {
     if (g_cameras_move) {
         KeptFloat part = by * 0.2f;
@@ -561,27 +551,27 @@ extern "C" void make_camera_matrix()
 
 // --- the speakers -----------------------------------------------------------------------
 
-extern "C" int __stdcall are_speakers_straight(int setting)
+extern "C" int are_speakers_straight(int setting)
 {
     if (setting == 0 && g_ear_distance > 0)
         return 1;
     return 0;
 }
 
-extern "C" void __stdcall set_speakers_straight(int setting)
+extern "C" void set_speakers_straight(int setting)
 {
     if (setting == 0 && g_ear_distance < 0)
         g_ear_distance = -g_ear_distance;
 }
 
-extern "C" void __stdcall set_speakers_swapped(int setting)
+extern "C" void set_speakers_swapped(int setting)
 {
     if (setting == 0)
         g_ear_distance = -absolute(g_ear_distance);
 }
 
 // How loud a sound at a place is in each ear, 0 to 1
-extern "C" void __stdcall loudness_in_ears(float x, float y, float z, float *left, float *right)
+extern "C" void loudness_in_ears(float x, float y, float z, float *left, float *right)
 {
     float camera_x = rounded(g_camera_record.look_at[0]
         - g_camera_record.distance * g_camera_record.depth_factors[1] * g_camera_record.screen_x_factors[1]);
@@ -632,26 +622,26 @@ void DrawnView::set_place(const RECT *place, int camera)
         camera_index = camera;
 }
 
-extern "C" void __stdcall place_view_called(int view, const RECT *place, int camera)
+extern "C" void place_view_called(int view, const RECT *place, int camera)
 {
     if (view < g_drawn_views.count)
         g_drawn_view_list[view].set_place(place, camera);
 }
 
-extern "C" void __stdcall set_view_camera(int view, int camera)
+extern "C" void set_view_camera(int view, int camera)
 {
     if (camera >= 0)
         g_drawn_view_list[view].camera_index = camera;
 }
 
-extern "C" void __stdcall set_view_shown(int view, int shown)
+extern "C" void set_view_shown(int view, int shown)
 {
     g_drawn_view_list[view].is_shown = shown;
 }
 
 // A record's level, place and layer, each -1 to leave it. What it followed is
 // let go of
-extern "C" void __stdcall move_camera(int camera, int level, int x, int y, int layer, int at_once)
+extern "C" void move_camera(int camera, int level, int x, int y, int layer, int at_once)
 {
     if (x >= 0 || y >= 0 || layer >= 0 || level >= 0)
         clear(g_camera_records.elements[camera].followed, 0);
@@ -667,7 +657,7 @@ extern "C" void __stdcall move_camera(int camera, int level, int x, int y, int l
 
 // A view made the current one, with its camera and its level. 0 if it isn't
 // shown
-extern "C" int __stdcall use_view(int view)
+extern "C" int use_view(int view)
 {
     if (!g_cameras_move)
         return 0;
@@ -681,7 +671,7 @@ extern "C" int __stdcall use_view(int view)
 }
 
 // Where the current camera itself is
-extern "C" void __stdcall camera_place(float *x, float *y, float *z)
+extern "C" void camera_place(float *x, float *y, float *z)
 {
     *x = g_camera_record.look_at[0]
         - g_camera_record.distance * g_camera_record.depth_factors[1] * g_camera_record.screen_x_factors[1];
@@ -691,14 +681,14 @@ extern "C" void __stdcall camera_place(float *x, float *y, float *z)
 }
 
 // What a camera follows
-extern "C" void __stdcall follow_with_camera(int camera, CountedObject *object)
+extern "C" void follow_with_camera(int camera, CountedObject *object)
 {
     hold(g_camera_records.elements[camera].followed, object);
 }
 
 // The camera of a view, or of the current one (-1), put somewhere at once,
-extern "C" void __stdcall put_camera(float x, float y, float distance, float angle, float slope,
-                                     int view)
+extern "C" void put_camera(float x, float y, float distance, float angle, float slope,
+                           int view)
 {
     if (view == -1) {
         record_of(g_view_index)->is_on_way = 0;
@@ -710,8 +700,8 @@ extern "C" void __stdcall put_camera(float x, float y, float distance, float ang
 }
 
 // where it is,
-extern "C" void __stdcall get_camera_values(float *x, float *y, float *distance, float *angle,
-                                            float *slope, int view)
+extern "C" void get_camera_values(float *x, float *y, float *distance, float *angle,
+                                  float *slope, int view)
 {
     const CameraRecord *record;
     if (view == -1)
@@ -726,8 +716,8 @@ extern "C" void __stdcall get_camera_values(float *x, float *y, float *distance,
 }
 
 // and sent there in so many steps
-extern "C" void __stdcall send_camera(int steps, float x, float y, float distance, float angle,
-                                      float slope, int up, int view)
+extern "C" void send_camera(int steps, float x, float y, float distance, float angle,
+                            float slope, int up, int view)
 {
     CameraRecord *record;
     if (view == -1) {
@@ -741,7 +731,7 @@ extern "C" void __stdcall send_camera(int steps, float x, float y, float distanc
 }
 
 // The angle round of a view's camera, 256 to a turn
-extern "C" int __stdcall view_angle_256(int view)
+extern "C" int view_angle_256(int view)
 {
     if (view == g_view_index)
         return g_camera_record.angle_256;
@@ -749,7 +739,7 @@ extern "C" int __stdcall view_angle_256(int view)
 }
 
 // A view's camera (-1: the current one's) put away,
-extern "C" void __stdcall keep_camera(int view)
+extern "C" void keep_camera(int view)
 {
     if (view == -1)
         view = g_view_index;
@@ -758,7 +748,7 @@ extern "C" void __stdcall keep_camera(int view)
 }
 
 // and taken back
-extern "C" void __stdcall restore_camera(int view)
+extern "C" void restore_camera(int view)
 {
     if (view == -1)
         view = g_view_index;
@@ -767,7 +757,7 @@ extern "C" void __stdcall restore_camera(int view)
 }
 
 // The ground's height taken at once
-extern "C" void __stdcall take_ground_height_at_once(int view)
+extern "C" void take_ground_height_at_once(int view)
 {
     if (view == -1)
         view = g_view_index;
@@ -798,13 +788,13 @@ extern "C" int distance_follows_slope()
     return g_distance_follows_slope;
 }
 
-extern "C" void __stdcall set_distance_follows_slope(int set)
+extern "C" void set_distance_follows_slope(int set)
 {
     g_distance_follows_slope = set;
 }
 
 // The map drawn upside down, or not
-extern "C" void __stdcall set_map_upside_down(int up)
+extern "C" void set_map_upside_down(int up)
 {
     g_map_side = -1.0f;
     if (up == 0)
@@ -813,7 +803,7 @@ extern "C" void __stdcall set_map_upside_down(int up)
 
 // --- the arrays ---------------------------------------------------------------------------
 
-static __forceinline void destruct_elements(CameraRecord *elements, int count)
+static inline void destruct_elements(CameraRecord *elements, int count)
 {
     for (; count; count--, elements++)
         let_go(elements->followed);
@@ -854,7 +844,7 @@ extern "C" void end_cameras()
 
 // The current camera made to follow the first of what's selected. 0 with
 // nothing selected
-static __forceinline int follow(int turning)
+static inline int follow(int turning)
 {
     clear(record_of(g_view_index)->followed, 0);
     ObjectArray **selected = (ObjectArray **)g_interface->selected_here();
@@ -870,17 +860,17 @@ static __forceinline int follow(int turning)
     return 0;
 }
 
-extern "C" int __stdcall follow_command()
+extern "C" int follow_command()
 {
     return follow(0);
 }
 
-extern "C" int __stdcall follow_alpha_command()
+extern "C" int follow_alpha_command()
 {
     return follow(1);
 }
 
-extern "C" int __stdcall look_at_command(const char *text)
+extern "C" int look_at_command(const char *text)
 {
     float x, y, distance, angle, slope;
     if (sscanf(text, "%f,%f,%f,%f,%f", &x, &y, &distance, &angle, &slope) != 5)
@@ -889,7 +879,7 @@ extern "C" int __stdcall look_at_command(const char *text)
     return 1;
 }
 
-extern "C" int __stdcall delayed_look_at_command(const char *text)
+extern "C" int delayed_look_at_command(const char *text)
 {
     int steps, up;
     float x, y, distance, angle, slope;

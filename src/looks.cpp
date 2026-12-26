@@ -10,18 +10,18 @@
 #include "renderer.h"
 #include "stream.h"
 
-extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
+extern "C" int register_exit(void (*function)());                  // the C runtime's atexit
 
 // --- the arrays' elements -------------------------------------------------------
 
-__forceinline void destroy_elements(Window **elements, int count)
+inline void destroy_elements(Window **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
             (*elements)->give_up();
 }
 
-__forceinline void destroy_elements(WindowLook **elements, int count)
+inline void destroy_elements(WindowLook **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
@@ -30,7 +30,7 @@ __forceinline void destroy_elements(WindowLook **elements, int count)
 
 // An array made, its vtable first
 template <class A>
-__forceinline void make_array(A *array)
+inline void make_array(A *array)
 {
     set_vftable(array, &A::vftable);
     array->elements = 0;
@@ -48,21 +48,21 @@ __forceinline void make_array(A *array)
         return this;                                                            \
     }
 
-__forceinline void destroy_image(WindowLook *image) { image->destruct(); }
+inline void destroy_image(WindowLook *image) { image->destruct(); }
 
 // --- the statics, made as the program starts --------------------------------------
 
 extern "C" BYTE g_ended_look_statics;   // bits: those destroyed
 
 #define STATIC_ARRAY(array, bit, make, destroy)                                 \
-    void __cdecl destroy()                                                      \
+    void destroy()                                                              \
     {                                                                           \
         if (!(g_ended_look_statics & bit)) {                                    \
             g_ended_look_statics |= bit;                                        \
             destroy_array(&array);                                              \
         }                                                                       \
     }                                                                           \
-    void __cdecl make()                                                         \
+    void make()                                                                 \
     {                                                                           \
         make_array(&array);                                                     \
         register_exit(destroy);                                                 \
@@ -75,7 +75,7 @@ STATIC_ARRAY(g_look_textures, 8, construct_look_textures, destruct_look_textures
 
 STATIC_ARRAY(g_shown_windows, 0x10, construct_shown_windows, destruct_shown_windows)
 
-void __cdecl release_focus_window()
+void release_focus_window()
 {
     if (!(g_ended_look_statics & 0x20)) {
         g_ended_look_statics |= 0x20;
@@ -84,7 +84,7 @@ void __cdecl release_focus_window()
     }
 }
 
-void __cdecl clear_first_focus_window()
+void clear_first_focus_window()
 {
     g_focus_window = 0;
     register_exit(release_focus_window);
@@ -108,7 +108,7 @@ TextLineArray *TextLineArray::own_deleting_destructor(unsigned flags)
 
 // Rectangles deleted, from the last on: what MFC's arrays call of theirs
 // (and of the looks', whose code is the same)
-extern "C" void __stdcall delete_screen_pictures(ScreenPicture **rectangles, int count)
+extern "C" void delete_screen_pictures(ScreenPicture **rectangles, int count)
 {
     while (--count >= 0) {
         ScreenPicture *rectangle = rectangles[count];
@@ -128,7 +128,7 @@ PackSound *PackSound::deleting_destructor(unsigned flags)
 
 // --- a look and its states ---------------------------------------------------------
 
-__forceinline void destroy_values(LookValues *values)
+inline void destroy_values(LookValues *values)
 {
     set_vftable(values, &LookValues::vftable);
     if (values->values)
@@ -149,7 +149,7 @@ const int *LookValues::of_kind(int kind)
     return 0;
 }
 
-__forceinline void destroy_state(LookState *state)
+inline void destroy_state(LookState *state)
 {
     set_vftable(state, &LookState::vftable);
     destroy_values(&state->values);
@@ -158,14 +158,14 @@ __forceinline void destroy_state(LookState *state)
 
 DELETING(LookState, destroy_state, own_deleting_destructor)
 
-__forceinline void destruct_states(LookState **states, int count)
+inline void destruct_states(LookState **states, int count)
 {
     for (; count; count--, states++)
         if (*states)
             (*states)->less();
 }
 
-__forceinline void destroy_states(LookStateTable *states)
+inline void destroy_states(LookStateTable *states)
 {
     set_vftable(states, &LookStateTable::vftable);
     if (states->buckets)
@@ -184,7 +184,7 @@ __forceinline void destroy_states(LookStateTable *states)
 
 DELETING(LookStateTable, destroy_states, own_deleting_destructor)
 
-__forceinline void destroy_look(Look *look)
+inline void destroy_look(Look *look)
 {
     set_vftable(look, &Look::vftable);
     destroy_states(&look->states);
@@ -293,7 +293,7 @@ void TextureArray::destruct_textures()
 
 static Texture *const g_null_texture_looks = 0;     // no texture
 
-__forceinline void ScreenPicture::let_go()
+inline void ScreenPicture::let_go()
 {
     if (sound)
         sound->release_reference();
@@ -301,13 +301,13 @@ __forceinline void ScreenPicture::let_go()
 }
 
 // What's drawn of it in a window that scrolls: all of it at first
-__forceinline void ScreenPicture::whole()
+inline void ScreenPicture::whole()
 {
     drawn_top = screen_rect.top;
     drawn_bottom = screen_rect.bottom;
 }
 
-__forceinline void ScreenPicture::init()
+inline void ScreenPicture::init()
 {
     texture = 0;
     screen_rect.left = screen_rect.top = screen_rect.right = screen_rect.bottom = 0;
@@ -315,7 +315,7 @@ __forceinline void ScreenPicture::init()
     set_vftable(this, &vftable);
 }
 
-__forceinline void ScreenPicture::start()
+inline void ScreenPicture::start()
 {
     whole();
     cut_top = 0;
@@ -326,7 +326,7 @@ __forceinline void ScreenPicture::start()
 }
 
 // A texture held besides who gave it
-static __forceinline void hold_texture(Texture *&slot, Texture *texture)
+static inline void hold_texture(Texture *&slot, Texture *texture)
 {
     Texture *before = slot;
     slot = texture;
@@ -417,16 +417,12 @@ ScreenPicture *ScreenPicture::deleting_destructor(unsigned flags)
 extern "C" int g_nearer_is_smaller;
 extern "C" DWORD g_frame_count;         // the tick
 // Whether it's a frame that the pictures go on by: the port draws others between
-#ifdef PORT
 extern bool moon_is_between;
 #define IS_COUNTED !moon_is_between
-#else
-#define IS_COUNTED 1
-#endif
 extern "C" const float g_behind_all_depth;
 
-__forceinline void draw(float left, float right, float top, float bottom, float u_left, float u_right,
-                        float v_top, float v_bottom, DWORD color, int how)
+inline void draw(float left, float right, float top, float bottom, float u_left, float u_right,
+                 float v_top, float v_bottom, DWORD color, int how)
 {
     float z;
     if (how & 2) {
@@ -450,7 +446,7 @@ __forceinline void draw(float left, float right, float top, float bottom, float 
 }
 
 // Hidden or shown, as it blinks
-__forceinline void ScreenPicture::blink(DWORD now)
+inline void ScreenPicture::blink(DWORD now)
 {
     if (blink_period) {
         int moment = (int)(now % blink_period);
@@ -464,7 +460,7 @@ __forceinline void ScreenPicture::blink(DWORD now)
 }
 
 // Its texture's image made the current one, and the next one if it's time
-__forceinline void ScreenPicture::step(DWORD now, int always_back)
+inline void ScreenPicture::step(DWORD now, int always_back)
 {
     if (!(animation & 0x10000000))
         texture->use(picture_flags & 0x1fff, 0x1000);
@@ -599,7 +595,7 @@ Window *Window::construct()
     return this;
 }
 
-__forceinline void destroy_window(Window *window)
+inline void destroy_window(Window *window)
 {
     set_vftable(window, &Window::vftable);
     destroy_array(&window->images);

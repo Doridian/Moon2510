@@ -47,7 +47,7 @@ public:
                                         // -1 down
 
     // A tick of its cover: 10 less, to 0
-    __forceinline void fade()
+    inline void fade()
     {
         BYTE value = cover;
         if (value > 0) {
@@ -57,8 +57,8 @@ public:
                 cover = 0;
         }
     }
-    __forceinline void move(const Position &position) { move_to(&position, &heading); }
-    __forceinline void set_frame(int animation, int frame)
+    inline void move(const Position &position) { move_to(&position, &heading); }
+    inline void set_frame(int animation, int frame)
     {
         if (frame < mesh->frames(animation))
             animation_frames[animation] = (BYTE)frame;
@@ -107,7 +107,7 @@ public:
 // One that comes with a building and puts it up (0x14c bytes, kind
 // 0x1040101), up to two more like it with it
 // The pool of the lights (src/pool.cpp)
-extern "C" void *__stdcall allocate_building_beam(unsigned size);
+extern "C" void *allocate_building_beam(unsigned size);
 
 class BuildingTransport : public FlyingTransport {
 public:
@@ -135,7 +135,7 @@ public:
     void own_move_to(const Position *position, const BYTE *angles);         // moved
 
     // Its light let go of; none is the null object
-    __forceinline void drop_light(CountedObject *const &none)
+    inline void drop_light(CountedObject *const &none)
     {
         if (beam)
             beam->end_beam();
@@ -143,7 +143,7 @@ public:
     }
 
     // Moved to this one's height, as this one goes
-    __forceinline void level_with(BuildingTransport *other)
+    inline void level_with(BuildingTransport *other)
     {
         if (other) {
             Position position(other->position.x, other->position.y,
@@ -153,7 +153,7 @@ public:
     }
 
     // Up again without it, at twice the speed
-    __forceinline void go()
+    inline void go()
     {
         rise();
         speed = entry_values[0x7c / 4] * 2;
@@ -161,24 +161,24 @@ public:
     }
 
     // Its player told: whether the building stands
-    __forceinline void told(int stands)
+    inline void told(int stands)
     {
         Building *from = transported_building;
         int entry = building_to_place->entry_id;
         player_part()->order_arrived(stands, building_x, building_y, 0, building_heading, entry, from);
     }
     // Whether the one that was to be taken away is
-    __forceinline void told_taken(int taken)
+    inline void told_taken(int taken)
     {
         Building *from = transported_building;
         player_part()->order_arrived(taken, building_x, building_y, 0, building_heading, -1, from);
     }
 
     // Whether it has the building it's to take away, still there
-    __forceinline int has_load() { return transported_building && (transported_building->flags & 2); }
+    inline int has_load() { return transported_building && (transported_building->flags & 2); }
 
     // Its light made anew, on a building
-    __forceinline void light_on(Building *const &building)
+    inline void light_on(Building *const &building)
     {
         BuildingBeam *light = (BuildingBeam *)allocate_building_beam(sizeof(BuildingBeam));
         light = light ? light->construct() : 0;
@@ -189,7 +189,7 @@ public:
     }
 
     // And the AI
-    __forceinline void told_ai()
+    inline void told_ai()
     {
         Building *from = transported_building;
         int entry = building_to_place->entry_id;
@@ -197,8 +197,8 @@ public:
     }
 
     // Off, with another, after a time, with a building to take away or 0
-    __forceinline void leave(BuildingTransport *other, int ticks, Building *load,
-                             CountedObject *const &none)
+    inline void leave(BuildingTransport *other, int ticks, Building *load,
+                      CountedObject *const &none)
     {
         if (other)
             hold(first_helper, other);
@@ -271,7 +271,7 @@ public:
     void move_aside();                  // to another tile, as others wait lower here
 
     // The next vehicle waiting for it, or 0
-    __forceinline CountedObject *waiting_one()
+    inline CountedObject *waiting_one()
     {
         CountedObject *found = 0;
         if (find_waiting_vehicle(&found)) {
@@ -284,7 +284,7 @@ public:
     }
     // Its fourth animation from one frame to another, a frame a tick: by the
     // first's place among its parameters, with the other after it
-    __forceinline void run(int first)
+    inline void run(int first)
     {
         int from = entry_values[first];
         int to = entry_values[first + 1];
@@ -298,13 +298,13 @@ public:
         set_frame(3, from);
     }
     // A frame of it
-    __forceinline void step()
+    inline void step()
     {
         --animation_frames_left;
         set_frame(3, animation_step + animation_frames[3]);
     }
     // Its tile's bits under its lowest set, and cleared
-    __forceinline void take_tile()
+    inline void take_tile()
     {
         if (lowest_height_bit != -1) {
             highest_height_bit = lowest_height_bit - 1;
@@ -317,7 +317,7 @@ public:
             }
         }
     }
-    __forceinline void leave_tile()
+    inline void leave_tile()
     {
         if (highest_height_bit != -1) {
             for (int bit = highest_height_bit; bit >= 0; bit--) {
@@ -330,7 +330,7 @@ public:
         highest_height_bit = -1;
     }
     // Both of what it holds under it taken off
-    __forceinline void take_off()
+    inline void take_off()
     {
         if (mounted_object(0))
             unmount_object(0);
@@ -339,12 +339,12 @@ public:
     }
 
     // Whether another is its player's, and its part's
-    __forceinline int same_players(MapObject *other)
+    inline int same_players(MapObject *other)
     {
         WORD players = player_part()->player->player_bit;
         return players == other->player_part()->player->player_bit;
     }
-    __forceinline int same_part(MapObject *other)
+    inline int same_part(MapObject *other)
     {
         PlayerPart *part = player_part();
         return other->player_part() == part;

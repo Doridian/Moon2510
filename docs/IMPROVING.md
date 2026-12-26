@@ -1,10 +1,10 @@
 # What's worth improving
 
 A ranked list from December 2026 (issue #179): the structure of the code first, then
-what costs time while playing, by measurement. Numbers are of that month. How a function
-is cut or moved without changing what VC6 makes of it is in docs/STYLE.md; "match: kept"
-below means that it can be, and is shown by comparing the objects before and after
-(`make hook-objects`), not that it's certain at the first try.
+what costs time while playing, by measurement. Numbers are of that month. "Match"
+below is from when `src/` still had to compile to the original's bytes, which has since been
+given up: what it kept anyone from doing can be done now, with the recorded games as the
+proof (docs/STYLE.md, "The check").
 
 ## The structure
 
@@ -24,12 +24,10 @@ below means that it can be, and is shown by comparing the objects before and aft
    `strcpy`, `strcat` and `sprintf`; two could be written past their end by a text's mark and
    are mended. One small builder that stops at its end, for the port.
    *Gain*: high once mods bring their own files. *Effort*: small. *Risk*: low.
-   *Match*: kept, it's `#ifdef PORT`.
 4. **The linters' list worked down** (`config/lint-baseline.tsv`, 738). First what can be a fault
    on another system: 40 of `printf`'s formats, the variables that may be used unset (some 80),
    then the 45 array bounds.
-   *Gain*: medium, most are harmless. *Effort*: small pieces. *Risk*: low. *Match*: in `src/`
-   only what `#ifdef PORT` can hold.
+   *Gain*: medium, most are harmless. *Effort*: small pieces. *Risk*: low.
 5. **The port's part of the network game in one place.** `src/turnqueue.cpp` has 115 lines of the
    port's own in 35 places, `src/setupnetwork.cpp` 70 in 24. Checks and mends as functions in
    `port/net/`, one call at each place.
@@ -49,17 +47,14 @@ below means that it can be, and is shown by comparing the objects before and aft
    `interface.h`), `player.h` (`level.h`) and `dialog.h` (`pages.h`) take off some 5, 5 and 3 %.
    *Gain*: low, build and linter time. *Effort*: small. *Risk*: none. *Match*: kept.
 9. **The checkers' common parts.** `tools/` has some ten runs of 8 to 13 lines twice:
-   how `callcheck`, `constcheck`, `floatcheck` and `tellcheck` start, how `lan`, `mis`, `par` and
-   `lnd` check their files.
+   how `lan`, `mis`, `par` and `lnd` check their files.
    *Gain*: low. *Effort*: small. *Risk*: low.
 10. **Global state by subject.** 665 variables in headers alone. Structs for each subject would make
-    it visible who changes what, but the hook DLL ties each variable to its place in the original.
-    *Gain*: high in the long run. *Effort*: large. *Risk*: medium. *Match*: **lost**. Only once
-    the port no longer has to match.
+    it visible who changes what.
+    *Gain*: high in the long run. *Effort*: large. *Risk*: medium.
 
 **Better left alone:** the lists of registrations (`ScriptNatives_RegisterAll`, 2,346 lines, is a
-table); constructors and vtables written out by hand, `#pragma inline_depth` and other forms for
-VC6, as long as it compiles `src/`; the layout of the source, which a formatter would change on
+table); the layout of the source, which a formatter would change on
 nearly every line under every open branch; faults of the original's in the simulation, which
 recorded games rest on; and the floating point's x87 mode, which makes them the same.
 

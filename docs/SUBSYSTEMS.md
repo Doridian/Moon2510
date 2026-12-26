@@ -179,7 +179,7 @@ the layer is named, because the evidence doesn't yet support a name.
 ### The map editor
 
 One class, `MapEditor` (`src/editor.h`), a game object like the others
-(docs/HOOK.md, "The map editor"). Its parts, each with what says so:
+(docs/GAME.md, "The map editor"). Its parts, each with what says so:
 
 - **made**: 0x6b8d80, 0x6b90d0, and slot 33 (0x6b93f0), which makes its nine
   windows (+0x14d4).

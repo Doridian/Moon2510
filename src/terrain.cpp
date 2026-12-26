@@ -41,14 +41,14 @@ void CellLookArray::set_size_called(int size, int step, int free)
 #define LARGER(a, b) ((a) < (b) ? (b) : (a))
 #define SMALLER(a, b) ((a) < (b) ? (a) : (b))
 
-__forceinline int magnitude(int a)
+inline int magnitude(int a)
 {
     return a < 0 ? -a : a;
 }
 
 // Roughly how far a cell is, in 1/256 of a tile; within one tile the same
 // 256 is added as at its edge
-__forceinline int far_from(int dx, int dy)
+inline int far_from(int dx, int dy)
 {
     if (dx > 0x100) {
         if (dx > dy)
@@ -60,8 +60,8 @@ __forceinline int far_from(int dx, int dy)
     return dx / 4 + dy + 0x80;
 }
 
-__forceinline void light_ground(int x, int y, const LightColour *color, float bright, int before,
-                                int after)
+inline void light_ground(int x, int y, const LightColour *color, float bright, int before,
+                         int after)
 {
     int tile_x = x >> 8;
     int tile_y = y >> 8;
@@ -91,19 +91,19 @@ __forceinline void light_ground(int x, int y, const LightColour *color, float br
     }
 }
 
-extern "C" void __stdcall add_ground_light(int x, int y, const LightColour *color, float bright)
+extern "C" void add_ground_light(int x, int y, const LightColour *color, float bright)
 {
     light_ground(x, y, color, bright, 5, 7);
 }
 
-extern "C" void __stdcall add_tunnel_light(int x, int y, const LightColour *color, float bright)
+extern "C" void add_tunnel_light(int x, int y, const LightColour *color, float bright)
 {
     light_ground(x, y, color, bright, 2, 3);
 }
 
 // The largest of the three distances, half the next and a quarter of the
 // least
-__forceinline int far_from(int dx, int dy, int dz)
+inline int far_from(int dx, int dy, int dz)
 {
     if (dx > dz) {
         if (dx > dy)
@@ -115,7 +115,7 @@ __forceinline int far_from(int dx, int dy, int dz)
     return dz / 2 + dy + dx / 4;
 }
 
-extern "C" void __stdcall add_light_from_height(int x, int y, int z, float red, float green, float blue)
+extern "C" void add_light_from_height(int x, int y, int z, float red, float green, float blue)
 {
     int tile_x = x >> 8;
     int tile_y = y >> 8;
@@ -148,7 +148,7 @@ extern "C" void __stdcall add_light_from_height(int x, int y, int z, float red, 
     }
 }
 
-__forceinline void add_light(LightColour *at, KeptFloat part, float red, float green, float blue)
+inline void add_light(LightColour *at, KeptFloat part, float red, float green, float blue)
 {
     at->parts[0] += part * red;
     at->parts[1] += part * green;
@@ -157,8 +157,8 @@ __forceinline void add_light(LightColour *at, KeptFloat part, float red, float g
 
 // A cell at a time along the longer way, the light shared between the two
 // the line passes between
-extern "C" void __stdcall add_light_line(int x1, int y1, int x2, int y2, float red, float green,
-                                         float blue)
+extern "C" void add_light_line(int x1, int y1, int x2, int y2, float red, float green,
+                               float blue)
 {
     int dy = y2 - y1;
     int dx = x2 - x1;
@@ -218,7 +218,7 @@ extern "C" void __stdcall add_light_line(int x1, int y1, int x2, int y2, float r
     }
 }
 
-extern "C" void __stdcall light_at(int x, int y, LightColour *color)
+extern "C" void light_at(int x, int y, LightColour *color)
 {
     if (x > g_drawn_right)
         x = g_drawn_right;
@@ -247,7 +247,7 @@ extern "C" WaterColour g_rain_high_colour;
 
 inline float color_largest() { return g_colour_scale; }
 
-__forceinline void set_color(LightColour *color, float red, float green, float blue)
+inline void set_color(LightColour *color, float red, float green, float blue)
 {
     color->parts[0] = red;
     color->parts[1] = green;
@@ -306,13 +306,13 @@ extern "C" void stop_finding_tile_under_mouse()
 
 // --- the settings ------------------------------------------------------------
 
-__forceinline void unload_textures()
+inline void unload_textures()
 {
     for (int i = 0; i < g_texture_table.count; i++)
         g_texture_table.elements[i]->forget_uploads();
 }
 
-extern "C" void __stdcall switch_graph_on(int setting)
+extern "C" void switch_graph_on(int setting)
 {
     switch (setting) {
     case GRAPH_RAIN:
@@ -357,7 +357,7 @@ extern "C" void __stdcall switch_graph_on(int setting)
     }
 }
 
-extern "C" int __stdcall graph_setting(int setting)
+extern "C" int graph_setting(int setting)
 {
     switch (setting) {
     case GRAPH_RAIN:
@@ -388,7 +388,7 @@ extern "C" int __stdcall graph_setting(int setting)
     return 0;
 }
 
-extern "C" void __stdcall switch_graph_off(int setting)
+extern "C" void switch_graph_off(int setting)
 {
     switch (setting) {
     case GRAPH_RAIN:
@@ -433,7 +433,7 @@ extern "C" void __stdcall switch_graph_off(int setting)
     }
 }
 
-__forceinline int fog_of_war()
+inline int fog_of_war()
 {
     return g_fog_mode == 2 && g_fog_mode_2_as_1 ? 1 : g_fog_mode;
 }
@@ -508,13 +508,13 @@ int Level::find_ground_normal_scales(const RECT *edges, int skip)
     return 1;
 }
 
-__forceinline float turn(const ScreenPosition &a, const ScreenPosition &b)
+inline float turn(const ScreenPosition &a, const ScreenPosition &b)
 {
     return a.parts[1] * b.parts[0] - b.parts[1] * a.parts[0];
 }
 
-extern "C" int __stdcall is_in_triangle(const ScreenPosition *a, const ScreenPosition *b,
-                                        const ScreenPosition *c, const ScreenPosition *point, int front)
+extern "C" int is_in_triangle(const ScreenPosition *a, const ScreenPosition *b,
+                              const ScreenPosition *c, const ScreenPosition *point, int front)
 {
     ScreenPosition ab = *b;
     ab.take(*a);
@@ -564,7 +564,7 @@ extern "C" char g_terrain_line_buffer[0x104];  // and all of it
 
 // The next line that isn't a comment, its blanks before and controls after
 // left out. Always 1.
-extern "C" int __stdcall read_terrain_line(Stream *stream)
+extern "C" int read_terrain_line(Stream *stream)
 {
     do {
         memset(g_terrain_line_buffer, 0, sizeof g_terrain_line_buffer);
@@ -672,14 +672,14 @@ extern "C" WORD g_surface_cells_to_look_at[0x10000];
 
 // Whether a point the camera's put on the screen is there, or a little beyond
 // its top and bottom
-__forceinline int on_screen(float x, float y)
+inline int on_screen(float x, float y)
 {
     return x <= 1.0f && x >= -1.0f && (double)g_current_view.height_over_width + 0.05f >= y
         && -(double)g_current_view.height_over_width - 0.05f <= y;
 }
 
 // Whether the camera sees a point on the map; the farthest depth is kept
-__forceinline int in_sight(double x, double y, float z, float &farthest)
+inline int in_sight(double x, double y, float z, float &farthest)
 {
     float across = rounded(g_camera_record.screen_x_factors[0] * x + g_camera_record.screen_x_factors[1] * y);
     y = g_camera_record.row_factors[0] * x + g_camera_record.row_factors[1] * y;  // how far ahead
@@ -696,7 +696,7 @@ __forceinline int in_sight(double x, double y, float z, float &farthest)
 }
 
 // The same for a cell: only the depth stays unrounded, not how far up it is
-__forceinline int cell_in_sight(double x, double y, float z, float &farthest)
+inline int cell_in_sight(double x, double y, float z, float &farthest)
 {
     float across = rounded(g_camera_record.screen_x_factors[0] * x + g_camera_record.screen_x_factors[1] * y);
     y = g_camera_record.row_factors[0] * x + g_camera_record.row_factors[1] * y;
@@ -712,7 +712,7 @@ __forceinline int cell_in_sight(double x, double y, float z, float &farthest)
     return on_screen(screen_x, screen_y);
 }
 
-__forceinline void widen(int x, int y)
+inline void widen(int x, int y)
 {
     if (x > g_last_seen_column)
         g_last_seen_column = x;
@@ -727,7 +727,7 @@ __forceinline void widen(int x, int y)
 // The cells beside one that haven't been looked at. The original marks the
 // cell itself each time, not the one beside it, so one can be put down
 // twice; the second time it's looked at already.
-__forceinline WORD *beside(WORD *next, int x, int y)
+inline WORD *beside(WORD *next, int x, int y)
 {
     if (x > g_level_left && !(g_cell_marks[x - 1][y] & CELL_LOOKED_AT)) {
         *next++ = y << 8 | (x - 1);
@@ -764,7 +764,7 @@ __forceinline WORD *beside(WORD *next, int x, int y)
     return next;
 }
 
-extern "C" int __stdcall find_seen_surface(WORD x0, BYTE y0)
+extern "C" int find_seen_surface(WORD x0, BYTE y0)
 {
     float count = g_seen_height_count, sum = g_seen_height_sum, farthest = g_farthest_seen_depth;
     int seen = 0;
@@ -816,7 +816,7 @@ extern "C" int __stdcall find_seen_surface(WORD x0, BYTE y0)
     return seen;
 }
 
-extern "C" int __stdcall find_seen_tunnels(WORD x0, BYTE y0)
+extern "C" int find_seen_tunnels(WORD x0, BYTE y0)
 {
     int seen = 0;
     WORD *next = g_tunnel_cells_to_look_at;
@@ -867,12 +867,12 @@ extern "C" int g_shown_corners_right;   // right
 extern "C" int g_shown_corners_bottom;  // bottom
 
 // The fog of war's mode in the current view: 1 for 2 in the tunnels too
-__forceinline int view_fog_of_war()
+inline int view_fog_of_war()
 {
     return g_fog_mode == 2 && (g_fog_mode_2_as_1 || view_layer()) ? 1 : g_fog_mode;
 }
 
-__forceinline int cell_index(unsigned x, unsigned y)
+inline int cell_index(unsigned x, unsigned y)
 {
     return (y - g_drawn_top) * g_drawn_row_length - g_drawn_left + x;
 }
@@ -880,7 +880,7 @@ __forceinline int cell_index(unsigned x, unsigned y)
 // How much of the fog of war a cell has for the player, 0 to 8: 4 for each
 // of x and y. The fog's squares are 4 cells wide; near a side, a cell is
 // darkened by the square beside too, and what's off the level is fogged.
-__forceinline int fogged(unsigned x, unsigned y, int layer, const PlayerPart *part)
+inline int fogged(unsigned x, unsigned y, int layer, const PlayerPart *part)
 {
     WORD player = part->player->player_bit;
 #define FOGGED(x, y) ((g_unseen_cells[layer][(y) / 4][(x) / 4] & player) != 0)
@@ -918,13 +918,13 @@ __forceinline int fogged(unsigned x, unsigned y, int layer, const PlayerPart *pa
     return dark;
 }
 
-__forceinline float &brightness(int cell)
+inline float &brightness(int cell)
 {
     return g_cell_looks.elements[cell].brightness;
 }
 
 // A cell in shadow, and half of it on the ones beside it
-__forceinline void shade(unsigned x, unsigned y, int cell)
+inline void shade(unsigned x, unsigned y, int cell)
 {
     g_shown_corners.elements[cell].sunlight = 0.0f;
     if (x > (unsigned)g_drawn_left)
@@ -937,12 +937,12 @@ __forceinline void shade(unsigned x, unsigned y, int cell)
         g_shown_corners.elements[cell + g_drawn_row_length].sunlight -= 0.5f;
 }
 
-__forceinline int inside_level(int x, int y)
+inline int inside_level(int x, int y)
 {
     return x >= g_level_left && x <= g_level_right && y >= g_level_top && y <= g_level_bottom;
 }
 
-__forceinline void darken(int cell)
+inline void darken(int cell)
 {
     g_cell_lights.elements[cell].parts[0] = 0.0f;
     g_cell_lights.elements[cell].parts[1] = 0.0f;
@@ -953,7 +953,7 @@ __forceinline void darken(int cell)
     g_cell_looks.elements[cell].light.parts[2] = 0.0f;
 }
 
-__forceinline float clamp(const float &value, const float &least, const float &most)
+inline float clamp(const float &value, const float &least, const float &most)
 {
     if (value < least)
         return least;
@@ -963,7 +963,7 @@ __forceinline float clamp(const float &value, const float &least, const float &m
 }
 
 // Lava glows, on the cells beside it as well
-static __forceinline void add_glow(int cell, unsigned x, unsigned y)
+static inline void add_glow(int cell, unsigned x, unsigned y)
 {
     int row = cell - x;
     LightColour *&colors = g_cell_lights.elements;
@@ -1163,7 +1163,6 @@ extern "C" int prepare_seen_cells()
     deep_ambient.parts[0] -= g_sun_colour.parts[0];
     deep_ambient.parts[1] = (float)(green - g_sun_colour.parts[1]);
     deep_ambient.parts[2] -= g_sun_colour.parts[2];
-#ifdef PORT
     // Each off its own, as the meshes under water are lit (LIGHT in src/opengl.cpp)
     if (!original_look()) {
         deep_ambient = g_underwater_ambient_colour;
@@ -1172,7 +1171,6 @@ extern "C" int prepare_seen_cells()
             deep_sun.parts[i] -= g_sun_colour.parts[i];
         }
     }
-#endif
     int layer = view_layer() != 0;
     for (y = top; y <= bottom; y++) {
         cell = cell_index(left, y);
@@ -1283,17 +1281,17 @@ extern "C" float g_tile_pixels;         // pixels to a tile at a depth of 1
 extern "C" float g_screen_middle_x;     // the middle of the screen
 extern "C" float g_screen_middle_y;
 
-__forceinline void set_fog_of_war(int mode)
+inline void set_fog_of_war(int mode)
 {
     g_fog_mode = g_can_draw_two_textures() || mode != 2 ? mode : 1;
 }
 
-extern "C" void __stdcall set_fog_mode(int mode)
+extern "C" void set_fog_mode(int mode)
 {
     set_fog_of_war(mode);
 }
 
-extern "C" int __stdcall load_terrain_textures(const char *tiles)
+extern "C" int load_terrain_textures(const char *tiles)
 {
     set_texture(g_tile_set_texture, find_texture(tiles));
     memset(g_mark_pictures, 0, sizeof g_mark_pictures);
@@ -1309,7 +1307,7 @@ extern "C" int __stdcall load_terrain_textures(const char *tiles)
     return 1;
 }
 
-__forceinline int lit_alike(const CellLook *a, const CellLook *b)
+inline int lit_alike(const CellLook *a, const CellLook *b)
 {
     if (a->light.parts[0] == b->light.parts[0]
         && a->light.parts[1] == b->light.parts[1]
@@ -1318,12 +1316,12 @@ __forceinline int lit_alike(const CellLook *a, const CellLook *b)
     return 0;
 }
 
-extern "C" int __stdcall are_lit_alike(const CellLook *a, const CellLook *b)
+extern "C" int are_lit_alike(const CellLook *a, const CellLook *b)
 {
     return lit_alike(a, b);
 }
 
-extern "C" void __stdcall project_point(ScreenPoint *point, float x, float y, float z)
+extern "C" void project_point(ScreenPoint *point, float x, float y, float z)
 {
     double up = (double)g_map_to_camera.rows[0][1] * x + (double)g_map_to_camera.rows[1][1] * y
         + (double)g_map_to_camera.rows[2][1] * z + g_map_to_camera.rows[3][1];
@@ -1340,7 +1338,7 @@ extern "C" void __stdcall project_point(ScreenPoint *point, float x, float y, fl
 }
 
 // Which cells look like their neighbours
-__forceinline void find_alike()
+inline void find_alike()
 {
     int i;
     for (i = 0; i < g_shown_corner_count - g_drawn_row_length - 1; i++) {
@@ -1396,14 +1394,14 @@ extern "C" float g_fog_factor;          // a cell's fog: this, times its distanc
 extern "C" float g_fog_power;           // this, plus
 extern "C" float g_fog_offset;          // this (set_day_light)
 
-__forceinline KeptFloat without_sign(KeptFloat a)
+inline KeptFloat without_sign(KeptFloat a)
 {
     return a < 0.0f ? -a : a;
 }
 
 // How far a cell is from where the camera looks, along the ground: the
 // longer way and half the other
-__forceinline KeptFloat far_along(KeptFloat dx, KeptFloat dy)
+inline KeptFloat far_along(KeptFloat dx, KeptFloat dy)
 {
     dy = without_sign(dy);
     dx = without_sign(dx);
@@ -1524,12 +1522,12 @@ extern "C" WORD g_heights_reached[2][256][256];  // by layer: where they aren't 
 extern "C" float g_mouse_screen_x;      // the mouse, on the screen
 extern "C" float g_mouse_screen_y;
 
-__forceinline float least(float a, float b)
+inline float least(float a, float b)
 {
     return a < b ? a : b;
 }
 
-__forceinline float most(float a, float b)
+inline float most(float a, float b)
 {
     return a < b ? b : a;
 }
@@ -1537,7 +1535,7 @@ __forceinline float most(float a, float b)
 // As project_point, but the terms are added from z to x: a statement each, or VC6
 // adds them in its own order, and the last bit differs. The height on the
 // screen, the depth and the scale are rounded too, or only the first (exact).
-__forceinline void project(ScreenPoint &point, float x, float y, float z, int exact = 0)
+inline void project(ScreenPoint &point, float x, float y, float z, int exact = 0)
 {
     double sum = (double)g_map_to_camera.rows[2][1] * z;
     sum += (double)g_map_to_camera.rows[1][1] * y;
@@ -1559,7 +1557,7 @@ __forceinline void project(ScreenPoint &point, float x, float y, float z, int ex
 }
 
 // Where the water is above the ground, its point there goes where this one is
-__forceinline void put_water(int cell, unsigned x, unsigned y, const ScreenPoint &point)
+inline void put_water(int cell, unsigned x, unsigned y, const ScreenPoint &point)
 {
     if (g_ground_height[y][x] < (g_water_height[y][x] & 0x1fff)) {
         g_shown_corners.elements[cell].screen_point = point;
@@ -1567,8 +1565,8 @@ __forceinline void put_water(int cell, unsigned x, unsigned y, const ScreenPoint
 }
 
 // The cell under the mouse, if it's the nearest so far
-__forceinline void look(const ScreenPoint &a, const ScreenPoint &b, const ScreenPoint &c,
-                        const ScreenPoint &d, unsigned x, unsigned y, int layer = 0)
+inline void look(const ScreenPoint &a, const ScreenPoint &b, const ScreenPoint &c,
+                 const ScreenPoint &d, unsigned x, unsigned y, int layer = 0)
 {
     if (!g_finds_cell_under_mouse)
         return;
@@ -1661,7 +1659,7 @@ extern "C" unsigned g_world_tick;           // the tick
 // Whether a unit gets from a cell one of the ways, by the bits the cells
 // keep: up, right, down, left, then up left, up right, down right, down
 // left. A way back is the other cell's. In the tunnels, four bits on.
-__forceinline int way_open(int x, int y, int way, int layer)
+inline int way_open(int x, int y, int way, int layer)
 {
     int at_x = x;
     if (way == 1 || way == 6)
@@ -1676,7 +1674,7 @@ __forceinline int way_open(int x, int y, int way, int layer)
 // Where in a square texture a corner is, as the texture's turned eighths of
 // a turn on: a few dots from its edge
 struct TurnedTextureCorners {
-    __forceinline TurnedTextureCorners(float low, float high)
+    inline TurnedTextureCorners(float low, float high)
     {
 #define PUT(at, a, b, c, d, e, f, g, h)                                         \
     at[0] = a, at[1] = b, at[2] = c, at[3] = d, at[4] = e, at[5] = f, at[6] = g, at[7] = h
@@ -1702,7 +1700,7 @@ struct TurnedTextureCorners {
 };
 
 // A cell's brightness as a colour
-__forceinline void take_bright(LightColour &color, float bright)
+inline void take_bright(LightColour &color, float bright)
 {
     color.parts[0] = bright;
     color.parts[1] = bright;
@@ -1716,10 +1714,10 @@ __forceinline void take_bright(LightColour &color, float bright)
 // editor's picture. across: whether its triangles meet from its lower left to
 // its upper right. The corners at the sides have each other's colour.
 // fog_at, fog_below: the cells whose fog they take, its own and the one below.
-__forceinline void draw_marks(int arrows, int x, int y, const ScreenPoint *left_top,
-                              const ScreenPoint *left_bottom, const ScreenPoint *right_top,
-                              const ScreenPoint *right_bottom, int across, int fog_at,
-                              int fog_below, int layer = 0)
+inline void draw_marks(int arrows, int x, int y, const ScreenPoint *left_top,
+                       const ScreenPoint *left_bottom, const ScreenPoint *right_top,
+                       const ScreenPoint *right_bottom, int across, int fog_at,
+                       int fog_below, int layer = 0)
 {
     int at = cell_index(x, y);
     int below = cell_index(x, y + 1);
@@ -1805,7 +1803,7 @@ __forceinline void draw_marks(int arrows, int x, int y, const ScreenPoint *left_
 }
 
 // The light on level ground, from 0 to 1; its blue as it is before it's rounded
-__forceinline double light_level_ground(LightColour &color)
+inline double light_level_ground(LightColour &color)
 {
     double sun = (g_sun_vector.direction[1] + g_sun_vector.direction[0]) * 0.0f + g_sun_vector.direction[2];
     if (sun < 0.0f)
@@ -1969,8 +1967,8 @@ struct TransparentTunnelWall {
 
 // A corner's colour: the ground's light there, as bright and as solid as the
 // two profiles say
-__forceinline void take_wall(Colour &color, int cell, const TunnelCellLook &one,
-                             const TunnelCellLook &other, int i)
+inline void take_wall(Colour &color, int cell, const TunnelCellLook &one,
+                      const TunnelCellLook &other, int i)
 {
     const LightColour &light = g_cell_lights.elements[cell];
     color.parts[0] = light.parts[0];
@@ -1984,7 +1982,7 @@ __forceinline void take_wall(Colour &color, int cell, const TunnelCellLook &one,
                              * 0.5f);
 }
 
-__forceinline void draw_wall(const TransparentTunnelWall &wall, int kind, float low, float high)
+inline void draw_wall(const TransparentTunnelWall &wall, int kind, float low, float high)
 {
     g_tunnel_wall_texture->use(kind, 0x1000 - g_mip_map_level);
     g_blend_alpha();
@@ -2139,7 +2137,7 @@ extern "C" void draw_transparent_tunnel_walls()
 }
 
 // The brighter of each colour
-__forceinline void take_brighter(LightColour &color, const LightColour &light)
+inline void take_brighter(LightColour &color, const LightColour &light)
 {
     color.parts[0] = most(light.parts[0], color.parts[0]);
     color.parts[1] = most(light.parts[1], color.parts[1]);
@@ -2172,8 +2170,8 @@ struct TunnelWall {
     LightColour b_color[6];
 };
 
-__forceinline void take_wall(LightColour &color, const LightColour &light, const TunnelCellLook &one,
-                             const TunnelCellLook &other, int i)
+inline void take_wall(LightColour &color, const LightColour &light, const TunnelCellLook &one,
+                      const TunnelCellLook &other, int i)
 {
     color = light;
     double bright = ((double)one.points[i].brightness + other.points[i].brightness) * 0.5f;
@@ -2182,7 +2180,7 @@ __forceinline void take_wall(LightColour &color, const LightColour &light, const
     color.parts[2] = (float)(bright * color.parts[2]);
 }
 
-__forceinline void draw_wall(const TunnelWall &wall, int kind, float low, float high)
+inline void draw_wall(const TunnelWall &wall, int kind, float low, float high)
 {
     g_tunnel_wall_texture->use(kind, 0x1000 - g_mip_map_level);
     for (int i = 0; i < 5; i++) {
@@ -2201,7 +2199,7 @@ __forceinline void draw_wall(const TunnelWall &wall, int kind, float low, float 
 
 extern "C" int g_tunnel_looks_loaded;   // the tunnels' shapes have been read
 extern "C" int g_shows_forbidden_tunnels;  // Graph.Tunnels.Forbidden
-extern "C" unsigned __stdcall tile_debug_image(int x, int y, int layer);
+extern "C" unsigned tile_debug_image(int x, int y, int layer);
 
 const int ROCK = 'A';                   // of g_tunnel_tile_looks: no tunnel can be dug
 
@@ -2497,7 +2495,7 @@ extern "C" DWORD g_cell_tiles[256][256];    // bit 15: a cell's triangles meet t
 // Which of the water's pictures a cell with a shore has, and how it's turned,
 // by which of its corners are under water: 1 the left top, 2 the right top, 4
 // the left bottom, 8 the right bottom. 0 for one without
-static __forceinline void choose_water_picture(int wet, int across, int &turn, int &picture)
+static inline void choose_water_picture(int wet, int across, int &turn, int &picture)
 {
     switch (wet) {
     case 1:

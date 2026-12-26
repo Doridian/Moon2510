@@ -1,4 +1,4 @@
-# The game "ui" (tools/replay.py; docs/HOOK.md, "Input"; tools/inputs.py has the words): the
+# The game "ui" (tools/replay.py; docs/REPLAY.md, "Input"; tools/inputs.py has the words): the
 # skirmish played by the mouse and the keyboard, on the map's own starting conditions: a builder,
 # and what it makes. Some clicks hit nothing, or a dialog that takes none.
 #

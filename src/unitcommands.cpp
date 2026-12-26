@@ -13,7 +13,7 @@
 #include "repair.h"
 #include "serial.h"
 
-extern "C" int __stdcall call_script_event_with_two(RunningScript *copy, int event, int a, int b);
+extern "C" int call_script_event_with_two(RunningScript *copy, int event, int a, int b);
 
 int WideText::get_length() const
 {
@@ -54,7 +54,7 @@ int WideText::look_up_key(const char *key)
 }
 
 // Held objects written (Stream::write_object)
-extern "C" void __stdcall write_held_object(Stream *stream, HeldCounted *object)
+extern "C" void write_held_object(Stream *stream, HeldCounted *object)
 {
     stream->write_object(object->get());
 }
@@ -141,14 +141,14 @@ int RepairVehicle::own_can_capture_buildings()
     return repair_part->can_capture_buildings();
 }
 
-extern "C" int __stdcall native_can_capture_vehicles(MapObject *unit)
+extern "C" int native_can_capture_vehicles(MapObject *unit)
 {
     if (unit)
         return unit->can_capture_vehicles();
     return 0;
 }
 
-extern "C" int __stdcall native_can_capture_buildings(MapObject *unit)
+extern "C" int native_can_capture_buildings(MapObject *unit)
 {
     if (unit)
         return unit->can_capture_buildings();
@@ -157,19 +157,19 @@ extern "C" int __stdcall native_can_capture_buildings(MapObject *unit)
 
 
 // The script's handler slot's texts, key and flags, inline
-static __forceinline int has(RunningScript *script, int slot)
+static inline int has(RunningScript *script, int slot)
 {
     return script->script.loaded->handlers.elements[slot].function != 0;
 }
 
-static __forceinline const WCHAR *name_of(RunningScript *script, int slot)
+static inline const WCHAR *name_of(RunningScript *script, int slot)
 {
     if (has(script, slot))
         return script->script.loaded->present_state_text(slot, script->variables());
     return L"";
 }
 
-static __forceinline int in(int command, int a, int b)
+static inline int in(int command, int a, int b)
 {
     return command == a || command == b;
 }
@@ -231,7 +231,7 @@ void RepairVehicle::own_add_script_commands(SelectionCommandArray *commands)
 // --- the vehicles that build ---------------------------------------------------
 
 // Whether a builder's parameters let it do what a command of its script asks
-static __forceinline int can_do(const BuilderValues *values, int command)
+static inline int can_do(const BuilderValues *values, int command)
 {
     if (command == 0x23)
         return values->wall_entry != -1;

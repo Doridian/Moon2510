@@ -8,7 +8,7 @@
 #include "string.h"
 #include "editorcontrols.h"
 
-static __forceinline void name_button(Dialog *page, int id, const char *key)
+static inline void name_button(Dialog *page, int id, const char *key)
 {
     Control *button = (Control *)page->control(id);
     WideText text;
@@ -20,7 +20,7 @@ static __forceinline void name_button(Dialog *page, int id, const char *key)
 
 // The page of the water has its buttons' names by what the level has: water
 // or lava
-static __forceinline void name_water_buttons(Dialog *const &page)
+static inline void name_water_buttons(Dialog *const &page)
 {
     if (!page)
         return;

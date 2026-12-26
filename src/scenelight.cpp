@@ -5,9 +5,7 @@
 #include <string.h>
 #include "mission.h"
 #include "scene.h"
-#ifdef PORT
 #include "../port/runtime/smooth.h"
-#endif
 
 extern "C" Colour g_rain_low_colour;    // the rain's and the snow's colours
 extern "C" Colour g_rain_high_colour;   // (src/rainsnow.cpp)
@@ -35,16 +33,16 @@ extern "C" int g_bed_is_bright;         // two of the lights white
 #define BETWEEN(table) ((table[next] - table[part]) * along + table[part])
 #define BETWEEN_AT(table, i) ((table[next][i] - table[part][i]) * along + table[part][i])
 
-static __forceinline void between(LightColour &light, const float table[PARTS][3], int part,
-                                  int next, double along)
+static inline void between(LightColour &light, const float table[PARTS][3], int part,
+                           int next, double along)
 {
     light.parts[0] = (float)BETWEEN_AT(table, 0);
     light.parts[1] = (float)BETWEEN_AT(table, 1);
     light.parts[2] = (float)BETWEEN_AT(table, 2);
 }
 
-static __forceinline void between(Colour &colour, const float table[PARTS][4], int part,
-                                  int next, double along)
+static inline void between(Colour &colour, const float table[PARTS][4], int part,
+                           int next, double along)
 {
     colour.parts[0] = (float)BETWEEN_AT(table, 0);
     colour.parts[1] = (float)BETWEEN_AT(table, 1);
@@ -52,7 +50,7 @@ static __forceinline void between(Colour &colour, const float table[PARTS][4], i
     colour.parts[3] = (float)BETWEEN_AT(table, 3);
 }
 
-static __forceinline void set_light(LightColour &light, float red, float green, float blue)
+static inline void set_light(LightColour &light, float red, float green, float blue)
 {
     light.parts[0] = red;
     light.parts[1] = green;
@@ -60,7 +58,7 @@ static __forceinline void set_light(LightColour &light, float red, float green, 
 }
 
 // A tick's within its day, also when it's before the first
-static __forceinline int within_day(int ticks)
+static inline int within_day(int ticks)
 {
     ticks %= DAY_TICKS;
     if (ticks < 0)
@@ -75,11 +73,7 @@ extern "C" void set_day_light()
 {
     int time;
     if (g_clock_is_speedy)
-#ifdef PORT
         time = (unsigned)(g_frame_number - moon_numbers_between) % DAY;
-#else
-        time = (unsigned)g_frame_number % DAY;
-#endif
     else
         time = within_day((int)((g_world_tick & (DAY_TICKS - 1)) + g_day_light_tick_offset + PART / 2)) * DAY
             / DAY_TICKS;

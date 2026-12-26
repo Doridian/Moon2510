@@ -33,7 +33,7 @@ public:
 
     void set_size(int size, int grow, int release);         // MFC's SetSize
     // MFC's RemoveAt with a count of one, inline
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         MessageTime *gone = &elements[index];
@@ -44,7 +44,7 @@ public:
         count--;
     }
     // MFC's Add
-    __forceinline void add(int message, int ticks)
+    inline void add(int message, int ticks)
     {
         MessageTime waiting = {message, ticks};
         int index = count;
@@ -59,7 +59,7 @@ public:
 };
 
 // Orders' objects; a part has one of its own, too
-class __declspec(novtable) OrderArray {
+class OrderArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read from a stream
@@ -68,7 +68,7 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline void construct()
+    inline void construct()
     {
         construct_array(this);
     }
@@ -114,7 +114,7 @@ public:
 
     void set_size(int size, int grow, int release);         // MFC's SetSize
     // MFC's RemoveAt with a count of one, inline
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         PendingOrder *gone = &elements[index];
@@ -131,8 +131,7 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// A list's slot as the functions out of line take it (__thiscall on the
-// slot): the arrays differ by their elements' types alone
+// A list's slot as the functions out of line take it: the arrays differ by their elements' types alone
 struct ListSlot {
     ObjectArray *array;
 
@@ -159,14 +158,14 @@ struct SavedVehicleList {
 };
 
 // A list's array let go of, and the slot set to 0
-extern "C" void __stdcall delete_object_array(ObjectArray **slot);
+extern "C" void delete_object_array(ObjectArray **slot);
 
 // The vtable of an order from the orbit
 class OrbitOrderVtable { public: static const Vftable vftable; };
 
 // A vehicle its player has ordered from the orbit (0x3c bytes): paid
 // for by a part, then waited for
-class __declspec(novtable) OrderedVehicle {
+class OrderedVehicle {
 public:
     virtual OrderedVehicle *deleting_destructor(unsigned flags);  // the deleting destructor
 
@@ -209,7 +208,7 @@ public:
     void set_size(int size, int grow, int release);         // MFC's SetSize
 
     // MFC's RemoveAt with a count of one, inline
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         OrderedVehicle *gone = &elements[index];
@@ -255,7 +254,7 @@ struct PlayerPictureId {
 };
 
 // Parts, not held (0x14 bytes): those of a player, for the transport's commands
-class __declspec(novtable) PlayerPartArray {
+class PlayerPartArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);
@@ -264,7 +263,7 @@ public:
 
     static const Vftable vftable;
 
-    __forceinline PlayerPartArray *empty()  // the constructor, inline
+    inline PlayerPartArray *empty()         // the constructor, inline
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -316,7 +315,7 @@ public:
         elements[index] = money;
     }
     // MFC's RemoveAt with a count of one, inline
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         MoneyTransfer *gone = &elements[index];
@@ -335,7 +334,7 @@ public:
 
 // Files' ids, scripts' and players' (0x14 bytes), read and
 // written whole
-class __declspec(novtable) IdArray {
+class IdArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read from a stream
@@ -398,9 +397,9 @@ struct PartStatistics {
 };
 
 // A record read from a stream and written to one
-extern "C" Stream *__stdcall read_part_statistics(Stream *stream, PartStatistics *record);
-extern "C" Stream *__stdcall write_part_statistics(Stream *stream,
-                                                   const PartStatistics *record);
+extern "C" Stream *read_part_statistics(Stream *stream, PartStatistics *record);
+extern "C" Stream *write_part_statistics(Stream *stream,
+                                         const PartStatistics *record);
 
 // The records of the players of a mission that ended 
 class PartStatisticsArray {

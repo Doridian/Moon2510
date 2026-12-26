@@ -171,7 +171,7 @@ public:
     void labs_changed();                // the number of labs changed: the rate and times again
     int index_in_queue(int item);       // the item's entry in the queue, or -1
     int time_at_research_rate(int time);  // a time at the player's rate (rate(), out of line)
-    __forceinline int rate(int time) { return (int)(time * research_rate); }
+    inline int rate(int time) { return (int)(time * research_rate); }
     void begin_research_entry();        // the entry chosen (field_140) begun, if it can be
     void tick_research();               // the research of a tick (the player's tick,
                                         // Player::tick)
@@ -181,13 +181,13 @@ public:
     int queued_item_count();            // how many in its queue
 
     // Whether the entry's item has what it needs
-    __forceinline int ready(int i)
+    inline int ready(int i)
     {
         PlayerResearch *research = this->research;
         return research->has_needed_items(research_queue.elements[i].item_index);
     }
     // The first entry not held whose item has what it needs, or -1
-    __forceinline int first_ready()
+    inline int first_ready()
     {
         int count = research_queue.count;
         for (int i = 0; i < count; i++) {
@@ -198,7 +198,7 @@ public:
         return -1;
     }
     // The entries numbered from 1, the held ones -1
-    __forceinline void renumber()
+    inline void renumber()
     {
         int count = research_queue.count;
         int number = 1;
@@ -444,19 +444,19 @@ public:
 
     // The wind set, and another it turns to, by how it changes: inline in
     // the console's commands (world_set_wind_command, world_add_wind_command)
-    __forceinline void set_wind(int x, int y)
+    inline void set_wind(int x, int y)
     {
         weather_move_x = wind_x = x;
         weather_move_y = wind_y = y;
         weather_move_strength = wind_strength = (int)sqrt((double)(x * x + y * y));
     }
-    __forceinline void set_wind(int x, int y, int strength)
+    inline void set_wind(int x, int y, int strength)
     {
         weather_move_x = wind_x = x;
         weather_move_y = wind_y = y;
         weather_move_strength = wind_strength = strength;
     }
-    __forceinline void change_wind(int x, int y)
+    inline void change_wind(int x, int y)
     {
         weather_move_x = wind_x + x;
         weather_move_y = wind_y + y;
@@ -515,19 +515,19 @@ public:
     void say(int message, int a);                // a message, by its number (g_messages_of_hidden_parts's)
     // Whether another part is one of a friend's, of an enemy's, of a neutral
     // player's; 0 for none
-    __forceinline int is_friend(PlayerPart *other)
+    inline int is_friend(PlayerPart *other)
     {
         if (!other)
             return 0;
         return other->player->player_bit & friends;
     }
-    __forceinline int is_enemy(PlayerPart *other)
+    inline int is_enemy(PlayerPart *other)
     {
         if (!other)
             return 0;
         return player->enemies & other->player->player_bit;
     }
-    __forceinline int is_neutral(PlayerPart *other)
+    inline int is_neutral(PlayerPart *other)
     {
         if (!other)
             return 0;
@@ -560,7 +560,7 @@ public:
     void take_back_added_money(int amount);  // AddMoney taken back
     PartStatistics *bring_statistics_up_to_date();  // its record brought up to date
     int score();                        // the score
-    static int __stdcall light_of_day(int time);    // 0 to 100 by the time of day, 0 to 255
+    static int light_of_day(int time);              // 0 to 100 by the time of day, 0 to 255
     void lab_added(Building *lab);              // its player's Player::add_lab
     void lab_removed(Building *lab);            // its player's Player::remove_lab
     SortedNumberArray *get_open_items();  // its player's Player::get_open_items
@@ -752,13 +752,13 @@ public:
     int starting_place_distance;      // 0x200 at first: tiles (is_near_starting_place)
 };
 
-// The number of the lowest bit set, or 0 (__stdcall)
-extern "C" int __stdcall lowest_bit(WORD bits);
+// The number of the lowest bit set, or 0
+extern "C" int lowest_bit(WORD bits);
 
-// What a unit takes of the military units limit (__stdcall)
-extern "C" int __stdcall unit_cost(CActive *unit);
+// What a unit takes of the military units limit
+extern "C" int unit_cost(CActive *unit);
 // The same, but 0 for one that isn't counted
-extern "C" int __stdcall counted_unit_cost(CActive *unit);
+extern "C" int counted_unit_cost(CActive *unit);
 
 // The players, by number (make_enemy reads their bits and masks)
 extern "C" Player *g_players[16];
@@ -773,10 +773,10 @@ extern "C" Player *g_shown_player;
 
 // The players' commands 0x11d to 0x120 (carry_out_player_command), by the two players'
 // numbers (src/diplomacy.cpp)
-extern "C" void __stdcall make_enemy(int number, int other);    // SetEnemy's
-extern "C" void __stdcall make_neutral(int number, int other);  // SetNeutral's
-extern "C" void __stdcall offer_alliance(int number, int other);  // SetAlly's
-extern "C" void __stdcall answer_alliance_offer(int number, int other, int accept);
+extern "C" void make_enemy(int number, int other);              // SetEnemy's
+extern "C" void make_neutral(int number, int other);            // SetNeutral's
+extern "C" void offer_alliance(int number, int other);            // SetAlly's
+extern "C" void answer_alliance_offer(int number, int other, int accept);
 
 // How many players there are: the highest number taken, and one; inline in
 // native_show_player, a function of its own at count_players
@@ -800,7 +800,7 @@ static inline int number_of(const PlayerPart *player)
 }
 
 // A part's player's bit
-static __forceinline WORD bit_of(const PlayerPart *part)
+static inline WORD bit_of(const PlayerPart *part)
 {
     return part->player->player_bit;
 }
