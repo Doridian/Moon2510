@@ -162,7 +162,7 @@ port-facts-check:
 # or ORIGINAL=DIR; GAME=skirmish,lc; SHOT=PNG): docs/PORT.md, "The replay"
 port-replay:
 	$(PY) tools/port.py link --harness --again
-	$(PY) tools/port_replay.py $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL)) $(if $(SHOT),--shot $(SHOT))
+	$(PY) tools/port_replay.py -j $(or $(J),8) $(if $(BY_MOUSE),--by-mouse) $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL)) $(if $(SHOT),--shot $(SHOT))
 
 # the vtables' slots as declared against the functions there; and names declared differently in two files
 port-slots:
