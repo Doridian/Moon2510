@@ -889,7 +889,11 @@ void GameSetup::show_places(Dialog *page, int missing)
     int show = ready(page) ? 0 : 5;
     int open = races_open();
     if ((missing & 7) || !game_script) {
+#ifdef PORT                                 // all of them, not the first 15 bytes
+        memset(place_owners, -1, sizeof place_owners);
+#else
         memset(place_owners, -1, PLACES);   // (of its 60 bytes)
+#endif
         for (i = 0; i < PLACES; i++) {
             box(page, RACES_ID + i)->set_shown(0);
             box(page, PLAYERS_ID + i)->set_shown(0);
@@ -1936,7 +1940,11 @@ int GameSetup::take_session_settings(Dialog *page, const SessionSettings *game, 
         }
     }
     if (!(*changed & 0x20) || !(*changed & 0x40))
+#ifdef PORT                                 // all of them, not the first 15 bytes
+        memset(place_owners, -1, sizeof place_owners);
+#else
         memset(place_owners, -1, PLACES);   // (of its 60 bytes)
+#endif
     if (*missing == 0)
         box(page, MISSING_ID)->set_shown(0);
     else if (((Button *)page->control(DOWNLOAD_ID))->is_checked())

@@ -31,7 +31,9 @@ known ones too.
   original's in the simulation stays, as replays rest on it, and the port's own way
   is `#ifdef PORT`.
 - **After mending old ones**, `make lint-baseline` writes the smaller numbers. It
-  never makes them larger. In a pull request, CI compares the sums for
+  never makes them larger. g++'s are only lowered for files that differ from main:
+  CI's g++ is older than many a machine's and has findings that a newer one doesn't,
+  and a baseline without them fails there. Don't take rows out by hand. In a pull request, CI compares the sums for
   each check with main's: more in all is refused.
 - **Renaming is no finding.** What the baseline has for a file that's gone goes to files
   it doesn't know, and `make lint-baseline` writes the new names. Names within the code
@@ -39,7 +41,8 @@ known ones too.
   along with `tools/lint.py baseline --grow`.
 - A g++ or C library newer than CI's may warn of other things. If main itself has new
   findings on your machine, that's it: `tools/lint.py baseline --most` keeps the
-  larger number of both.
+  larger number of both. When findings move because files were renamed or cut up all
+  over, write it with `--most` too, and take out only what was mended.
 
 ## How long it takes
 
@@ -49,6 +52,12 @@ a second run takes seconds. A first one takes minutes of all the
 processors: clang's analyzer has most of it. `QUICK=1`, which CI uses, runs
 the analyzer over `port/`, `hook/` and those of `src/`'s files that differ from
 main; everything else runs over everything.
+
+CI keeps what it found on main, so that a pull request only has those files looked at
+again that it changes, itself or by a header. If that's more than 60 of them (a header
+that everybody takes, or nothing kept yet), six jobs share them first
+(`tools/lint.py wide`, `share K/6`), and the job `lint` puts together what they
+found. The check itself is always the whole one.
 
 ## What isn't looked at
 

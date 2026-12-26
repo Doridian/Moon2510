@@ -25,6 +25,9 @@ def main() -> int:
     assert lint.moved(known, K({("a", HERE): 5}))["a", HERE] == 2
     # Nothing gone, nothing given
     assert lint.moved(K({("a", HERE): 1}), K({("a", THERE): 1})) == K({("a", HERE): 1})
+    # Shares: every file in one of them
+    all_of_them = lint.sources()
+    assert sorted(f for k in range(4) for f in all_of_them[k::4]) == sorted(all_of_them)
     # A compiler's lines, and that a file that doesn't compile is no clean one
     source = lint.ROOT / "src" / "x.cpp"
     said = "src/x.cpp:7:3: warning: a [-Wb]\nsrc/x.cpp:7:3: warning: a [-Wb]\nport/y.h:1:1: warning: c [-Wd]\n"

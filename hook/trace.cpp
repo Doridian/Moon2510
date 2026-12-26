@@ -63,7 +63,7 @@ static void dump_line(HANDLE f, int cell, const GridObject *o)
     char line[48];
     DWORD n;
     DWORD id = is_unit(o) ? static_cast<const PlacedObject *>(o)->object_number : 0xFFFFFFFF;
-    wsprintfA(line, "%d %08lx %08lx\r\n", cell, id, class_of(o));
+    wsprintfA(line, "%d %08x %08x\r\n", cell, id, class_of(o));
     WriteFile(f, line, lstrlenA(line), &n, NULL);
 }
 

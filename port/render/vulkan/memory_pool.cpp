@@ -70,7 +70,6 @@ void MemoryPool::give_back(const Piece &piece)
         auto before = std::prev(after);
         if (before->first + before->second == place) {
             before->second += size;
-            place = before->first;
             size = before->second;
         } else {
             block->free[place] = size;
