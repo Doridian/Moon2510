@@ -92,13 +92,20 @@ def display_of(session: int, program: Path) -> str | None:
     return None
 
 
+PICTURE_SECONDS = 15        # import waits for ever at times: ended, and tried again by whoever asked
+
+
 def window_picture(display: str, path: str) -> bool:
     """The picture of the game's window alone, on a display of gamescope's: whether there was one."""
     e = {**os.environ, "DISPLAY": display}
-    found = subprocess.run(["xdotool", "search", "--onlyvisible", "--class", "^moon2510$"], env=e,
-                           capture_output=True, text=True, check=False).stdout.split()
-    return bool(found) and not subprocess.run(["import", "-window", found[0], path], env=e, check=False,
-                                              stderr=subprocess.DEVNULL).returncode
+    try:
+        found = subprocess.run(["xdotool", "search", "--onlyvisible", "--class", "^moon2510$"], env=e,
+                               capture_output=True, text=True, check=False, timeout=PICTURE_SECONDS).stdout.split()
+        return bool(found) and not subprocess.run(["import", "-window", found[0], path], env=e, check=False,
+                                                  stderr=subprocess.DEVNULL, timeout=PICTURE_SECONDS).returncode
+    except subprocess.TimeoutExpired:
+        print("port_replay: no picture of the window in time", flush=True)
+        return False
 
 
 class Native:
@@ -248,7 +255,7 @@ class Native:
     def picture(self, path: str) -> None:
         e = {**os.environ, "DISPLAY": self.display}
         if not self.card:
-            subprocess.run(["import", "-window", "root", path], env=e, check=True)
+            subprocess.run(["import", "-window", "root", path], env=e, check=True, timeout=4 * PICTURE_SECONDS)
             return
         for _ in range(100):            # gamescope keeps each window's picture to itself, and there may be none yet
             self.alive()

@@ -3,10 +3,10 @@
 // The original draws either layer and nothing of the other. Here each vehicle
 // of the tunnels that the player sees is drawn by the game's own mesh code
 // with other functions in the renderer's table for that long, so that its
-// faces come here and not to the card. They're filled into a picture of
-// numbers, whose vehicle each pixel is; and that is drawn as rectangles a pixel
-// high: a thin shade, a bright line round each vehicle, and a dark one round
-// that, for bright ground. Neither renderer needs anything new for it.
+// faces come here and not to the card. They're filled into a picture of a bit a
+// pixel, one for each vehicle; and that is drawn as rectangles: a thin shade, a
+// bright line round each vehicle, and a dark one round that, for bright ground.
+// Neither renderer needs anything new for it.
 //
 // Nothing is given away: who is shown is asked of the vehicle in the same words
 // as when the view is in the tunnels (gather_objects in src/scenemeshes.cpp).
@@ -62,120 +62,202 @@ int shown = -1;                         // -1: the file hasn't been asked yet
 
 // --- the shapes ----------------------------------------------------------------------------------
 
-typedef uint16_t Number;                // 0: none, else a vehicle's place in the list, from 1
+// 64 pixels of a row, the lowest bit the leftmost
+typedef uint64_t Pixels;
+const int IN_WORD = 64;
 
-// The pixels between two corners, both in it
-struct Box {
-    int left, top, right, bottom;
+// The view on the screen, and which of its pixels are some vehicle's. Each row has
+// a word more on either side, for what's looked at beyond the edges
+struct View {
+    int left, top, width, height;
+    int words;                          // a row's, without those two
+    std::vector<Pixels> taken;
 
-    void take(int from, int to, int y)
+    Pixels *row(int y) { return &taken[(size_t)y * (size_t)(words + 2) + 1]; }
+    // The pixels of a word that are in the view
+    Pixels inside(int word) const
     {
-        left = std::min(left, from);
-        right = std::max(right, to);
-        top = std::min(top, y);
-        bottom = std::max(bottom, y);
+        if (word < 0 || word >= words)
+            return 0;
+        int more = width - word * IN_WORD;
+        return more >= IN_WORD ? ~(Pixels)0 : ((Pixels)1 << more) - 1;
     }
 };
+View view;
 
-struct Shapes {
-    int left, top, width, height;       // the view on the screen
-    std::vector<Number> pixels;         // with a border on all sides, wide enough to look beyond an edge
-    int border, row;                    // its width, and how many pixels a row has with it
-    std::vector<Box> boxes;             // what has been filled of each vehicle, by its number
+// A vehicle's pixels: a part of the view in whole words, with room around for the line
+struct Shape {
+    int word, words, top, rows;
+    size_t at;                          // of the first in shape_pixels
 
-    Number *at(int x, int y) { return &pixels[(size_t)((y + border) * row + x + border)]; }
+    bool is_empty() const { return rows == 0; }
 };
-Shapes shapes;
-Number filled;                          // the vehicle whose faces come in
+std::vector<Pixels> shape_pixels;
+std::vector<Shape> shapes;
 
-const int MOST = 0xffff;
-
-void start(const RECT &place, int border, size_t vehicles)
-{
-    shapes.left = place.left;
-    shapes.top = place.top;
-    shapes.width = place.right - place.left;
-    shapes.height = place.bottom - place.top;
-    shapes.border = border;
-    shapes.row = shapes.width + 2 * border;
-    shapes.pixels.resize((size_t)shapes.row * (size_t)(shapes.height + 2 * border));
-    shapes.boxes.assign(vehicles + 1, {shapes.width, shapes.height, -1, -1});
-}
-
-// What was filled made empty again
-void clear()
-{
-    for (const Box &box : shapes.boxes)
-        for (int y = box.top; y <= box.bottom; y++)
-            std::fill(shapes.at(box.left, y), shapes.at(box.right, y) + 1, (Number)0);
-}
+Pixels *row_of(const Shape &shape, int row) { return &shape_pixels[shape.at + (size_t)row * (size_t)shape.words]; }
 
 struct Point { float x, y; };
+struct Triangle { Point corners[3]; };  // the highest first
+std::vector<Triangle> triangles;        // of the vehicle that's being taken
+
+void start(const RECT &place)
+{
+    view.left = place.left;
+    view.top = place.top;
+    view.width = std::max<int>(place.right - place.left, 0);
+    view.height = std::max<int>(place.bottom - place.top, 0);
+    view.words = (view.width + IN_WORD - 1) / IN_WORD;
+    view.taken.resize((size_t)(view.words + 2) * (size_t)view.height);  // (what's there is clear)
+    shape_pixels.clear();
+    shapes.clear();
+}
+
+// The pixels of a row from one to another, both in it, set
+void set_pixels(Pixels *row, int from, int to)
+{
+    int first = from / IN_WORD, last = to / IN_WORD;
+    Pixels start = ~(Pixels)0 << from % IN_WORD, end = ~(Pixels)0 >> (IN_WORD - 1 - to % IN_WORD);
+    if (first == last) {
+        row[first] |= start & end;
+        return;
+    }
+    row[first] |= start;
+    for (int word = first + 1; word < last; word++)
+        row[word] = ~(Pixels)0;
+    row[last] |= end;
+}
+
+float slope(Point from, Point to) { return to.y > from.y ? (to.x - from.x) / (to.y - from.y) : 0; }
 
 // The pixels whose middles, at whole numbers, are in a triangle
-void fill(Point a, Point b, Point c)
+void fill(const Shape &shape, const Triangle &triangle)
 {
-    float highest = std::min({a.y, b.y, c.y}), lowest = std::max({a.y, b.y, c.y});
-    if (!(highest > -1e6f && lowest < 1e6f))
+    Point a = triangle.corners[0], b = triangle.corners[1], c = triangle.corners[2];
+    int from = std::max((int)std::ceil(a.y), 0), to = std::min((int)std::floor(c.y), view.height - 1);
+    if (from > to)
         return;
-    int from = std::max((int)std::ceil(highest), 0), to = std::min((int)std::floor(lowest), shapes.height - 1);
-    const Point *sides[3][2] = {{&a, &b}, {&b, &c}, {&c, &a}};
+    float long_side = slope(a, c), upper = slope(a, b), lower = slope(b, c);
     for (int y = from; y <= to; y++) {
-        float left = 1e6f, right = -1e6f;
-        for (const auto &side : sides) {
-            const Point &p = *side[0], &q = *side[1];
-            if ((p.y > y && q.y > y) || (p.y < y && q.y < y))
-                continue;
-            if (p.y == q.y) {
-                left = std::min({left, p.x, q.x});
-                right = std::max({right, p.x, q.x});
-                continue;
-            }
-            float x = p.x + (q.x - p.x) * ((float)y - p.y) / (q.y - p.y);
-            left = std::min(left, x);
-            right = std::max(right, x);
-        }
-        int first = std::max((int)std::ceil(left), 0), last = std::min((int)std::floor(right), shapes.width - 1);
-        if (first > last)
-            continue;
-        std::fill(shapes.at(first, y), shapes.at(last, y) + 1, filled);
-        shapes.boxes[filled].take(first, last, y);
+        float one = a.x + ((float)y - a.y) * long_side;
+        float other = (float)y < b.y ? a.x + ((float)y - a.y) * upper : b.x + ((float)y - b.y) * lower;
+        int first = std::max((int)std::ceil(std::min(one, other)), 0);
+        int last = std::min((int)std::floor(std::max(one, other)), view.width - 1);
+        if (first <= last)
+            set_pixels(row_of(shape, y - shape.top) - shape.word, first, last);
     }
 }
 
-Point on_picture(const ScreenVertex &vertex)
+// The triangles made the next vehicle's shape, without what's behind those before it
+void end_shape(int margin)
 {
-    // (the screen's points go up from the bottom, by either renderer of the port)
-    return {vertex.screen_point.parts[0] - (float)shapes.left,
-            g_screen_height_float - vertex.screen_point.parts[1] - (float)shapes.top};
+    float left = 1e6f, right = -1e6f, top = 1e6f, bottom = -1e6f;
+    for (const Triangle &triangle : triangles) {
+        for (const Point &corner : triangle.corners) {
+            left = std::min(left, corner.x);
+            right = std::max(right, corner.x);
+        }
+        top = std::min(top, triangle.corners[0].y);
+        bottom = std::max(bottom, triangle.corners[2].y);
+    }
+    int first = std::max((int)std::ceil(left), 0), last = std::min((int)std::floor(right), view.width - 1);
+    int first_row = std::max((int)std::ceil(top), 0), last_row = std::min((int)std::floor(bottom), view.height - 1);
+    Shape shape = {};
+    if (!triangles.empty() && first <= last && first_row <= last_row) {
+        shape.word = first / IN_WORD - 1;
+        shape.words = last / IN_WORD + 2 - shape.word;
+        shape.top = first_row - margin;
+        shape.rows = last_row + margin + 1 - shape.top;
+        shape.at = shape_pixels.size();
+        shape_pixels.resize(shape.at + (size_t)shape.words * (size_t)shape.rows);
+        for (const Triangle &triangle : triangles)
+            fill(shape, triangle);
+        for (int y = first_row; y <= last_row; y++) {
+            Pixels *own = row_of(shape, y - shape.top), *taken = view.row(y) + shape.word;
+            for (int i = 0; i < shape.words; i++) {
+                own[i] &= ~taken[i];
+                taken[i] |= own[i];
+            }
+        }
+    }
+    shapes.push_back(shape);
+    triangles.clear();
 }
 
-// (as the renderer has it: a mesh's corners go the other way round)
-bool faces_us(const ScreenVertex &a, const ScreenVertex &b, const ScreenVertex &c)
+// What was taken of the view made free again
+void clear()
 {
-    const float *p = a.screen_point.parts, *q = b.screen_point.parts, *r = c.screen_point.parts;
-    return (q[0] - p[0]) * (r[1] - q[1]) >= (r[0] - q[0]) * (q[1] - p[1]);
+    for (const Shape &shape : shapes)
+        for (int y = std::max(shape.top, 0); y < std::min(shape.top + shape.rows, view.height); y++)
+            std::fill_n(view.row(y) + shape.word, shape.words, (Pixels)0);
 }
 
-// In g_draw_faces' place. What's see-through or shines by itself has no shape:
-// flames, lights' glow
+// --- a mesh's faces, taken ------------------------------------------------------------------------
+
+struct Corner : Point { bool is_off; };
+std::vector<Corner> corners;            // of the node that's drawn
+
+// What's see-through or shines by itself has no shape: flames, lights' glow
+bool has_shape(const Texture *texture) { return !(texture->texture_flags & (TEXTURE_HAS_ALPHA | TEXTURE_IS_UNLIT)); }
+
+// In g_project_vertices' place: where they are on the view, as there, but no light
+// on them. 0, so that the pointer isn't on them: a click finds what it did
+int __stdcall take_corners(const MeshNode *node)
+{
+    if (!has_shape(node->texture))
+        return 0;
+    // (the camera never leans to a side: across doesn't need the height)
+    Matrix all;
+    for (int i = 0; i < 4; i++)
+        for (int axis = 0; axis < 3; axis++) {
+            const float *from = g_node_to_map.rows[i];
+            all.rows[i][axis] = from[0] * g_map_to_camera.rows[0][axis] + from[1] * g_map_to_camera.rows[1][axis]
+                + (axis ? from[2] * g_map_to_camera.rows[2][axis] : 0) + (i == 3 ? g_map_to_camera.rows[3][axis] : 0);
+        }
+    const float BEYOND = 200;
+    float middle_x = g_screen_middle_x - (float)view.left;
+    float middle_y = g_screen_height_float - g_screen_middle_y - (float)view.top;
+    float right = g_screen_width_float - (float)view.left + BEYOND;
+    float bottom = g_screen_height_float - (float)view.top + BEYOND;
+    corners.resize(node->vertices);
+    for (unsigned i = 0; i < node->vertices; i++) {
+        const FourVertices &four = node->elements[i >> 2];
+        float x = four.positions[0][i & 3], y = four.positions[1][i & 3], z = four.positions[2][i & 3];
+        float depth = x * all.rows[0][2] + y * all.rows[1][2] + z * all.rows[2][2] + all.rows[3][2];
+        float scale = g_tile_pixels / depth;
+        Corner &corner = corners[i];
+        corner.x = middle_x + scale * (x * all.rows[0][0] + y * all.rows[1][0] + z * all.rows[2][0] + all.rows[3][0]);
+        corner.y = middle_y - scale * (x * all.rows[0][1] + y * all.rows[1][1] + z * all.rows[2][1] + all.rows[3][1]);
+        corner.is_off = !(depth >= 0.001f && depth <= 1 && corner.x >= -(float)view.left - BEYOND && corner.x <= right
+                          && corner.y >= -(float)view.top - BEYOND && corner.y <= bottom);
+    }
+    return 0;
+}
+
+// In g_draw_faces' place
 void __stdcall take_faces(Texture *texture, const MeshFaceArray *faces, int mask)
 {
-    if (texture->texture_flags & (TEXTURE_HAS_ALPHA | TEXTURE_IS_UNLIT))
+    if (!has_shape(texture))
         return;
-    const ScreenVertex *all = g_drawn_vertices.elements;
     for (int i = 0; i < faces->count; i++) {
         const MeshFace &face = faces->elements[i];
         if (!(mask & face.face_flags))
             continue;
-        const ScreenVertex &a = all[face.vertices[0]], &b = all[face.vertices[1]], &c = all[face.vertices[2]];
-        if (faces_us(a, b, c) && !a.is_off_screen && !b.is_off_screen && !c.is_off_screen)
-            fill(on_picture(a), on_picture(b), on_picture(c));
+        const Corner &a = corners[face.vertices[0]], &b = corners[face.vertices[1]], &c = corners[face.vertices[2]];
+        // (those turned away aren't drawn either: the renderer's faces_us, with y down)
+        if (a.is_off || b.is_off || c.is_off || (b.x - a.x) * (c.y - b.y) > (c.x - b.x) * (b.y - a.y))
+            continue;
+        Triangle triangle = {{a, b, c}};
+        Point *p = triangle.corners;
+        if (p[1].y < p[0].y)
+            std::swap(p[0], p[1]);
+        if (p[2].y < p[1].y)
+            std::swap(p[1], p[2]);
+        if (p[1].y < p[0].y)
+            std::swap(p[0], p[1]);
+        triangles.push_back(triangle);
     }
 }
-
-// In g_mouse_on_faces' place: a click finds what it did
-int __stdcall take_no_mouse(const MeshFaceArray *) { return 0; }
 
 // A global that has its value back when this goes
 template <class Value>
@@ -210,7 +292,7 @@ int surface_over(const Position &position)
     return std::max(put_on_ground(&ground), put_on_water(&water));
 }
 
-// Those in the cells in sight, the farthest first
+// Those in the cells in sight, the nearest first
 void find_seen()
 {
     const int CELL = 4, MARGIN = 4;     // tiles, as gather_objects has them
@@ -243,12 +325,10 @@ void find_seen()
         }
     // (one that stands in several cells is in each)
     std::sort(seen.begin(), seen.end(), [](const Seen &a, const Seen &b) {
-        return a.depth != b.depth ? a.depth > b.depth : std::less<PlacedObject *>()(a.object, b.object);
+        return a.depth != b.depth ? a.depth < b.depth : std::less<PlacedObject *>()(a.object, b.object);
     });
     seen.erase(std::unique(seen.begin(), seen.end(), [](const Seen &a, const Seen &b) { return a.object == b.object; }),
                seen.end());
-    if (seen.size() > MOST)
-        seen.resize(MOST);
 }
 
 void draw_mesh(MapObject *object)
@@ -307,53 +387,110 @@ DWORD colour_of(PlacedObject *object)
     return result;
 }
 
-enum Part : uint8_t { NOTHING, SHADE, LINE, RIM };
-const DWORD ALPHAS[] = {0, 0x58, 0xf0, 0x90};
+const DWORD SHADE = 0x58, LINE = 0xf0, RIM = 0x90;     // how much of each is seen, of 256
 
-// What a pixel is of vehicle n, by those so many pixels from it: at its edge the
-// line, next to it the rim, which is only one vehicle's where two are close
-Part part_of(const Number *at, Number n, int line, int rim)
-{
-    const int down = shapes.row;
-    if (*at == n)
-        return at[-line * down] != n || at[line * down] != n || at[-line] != n || at[line] != n ? LINE : SHADE;
-    if (*at)
-        return NOTHING;
-    for (Number next : {at[-rim * down], at[rim * down], at[-rim], at[rim]})
-        if (next)
-            return next == n ? RIM : NOTHING;
-    return NOTHING;
-}
+// Rows of pixels drawn in one colour. What goes on just as it is in the next row is one rectangle
+class Rows {
+public:
+    explicit Rows(DWORD colour) : colour(colour) { open().clear(); }
 
-void draw_shape(Number n, DWORD colour, int line, int rim)
-{
-    const Box &box = shapes.boxes[n];
-    if (box.right < 0)
-        return;
-    int first = std::max(box.left - rim, 0), end = std::min(box.right + rim, shapes.width - 1) + 1;
-    int last_row = std::min(box.bottom + rim, shapes.height - 1);
-    for (int y = std::max(box.top - rim, 0); y <= last_row; y++) {
-        const Number *row = shapes.at(0, y);
-        int from = first;
-        Part part = part_of(row + first, n, line, rim);
-        for (int x = first + 1; x <= end; x++) {
-            Part next = x < end ? part_of(row + x, n, line, rim) : NOTHING;
-            if (next == part && x < end)
-                continue;
-            if (part != NOTHING)
-                g_draw_rectangle((float)(shapes.left + from), (float)(shapes.left + x), (float)(shapes.top + y),
-                                 (float)(shapes.top + y + 1), 0, 0, 0, 0,
-                                 (part == RIM ? 0 : colour) | ALPHAS[part] << 24, NEAREST);
-            from = x;
-            part = next;
+    // The next row's; first: the place of the first word on the view
+    void add(const Pixels *row, int words, int first, int y)
+    {
+        std::vector<Run> &before = open(), &now = next();
+        now.clear();
+        size_t old = 0;
+        for (int i = 0; i < words;) {
+            Pixels left = row[i];
+            while (left) {
+                int from = __builtin_ctzll(left), start = first + i * IN_WORD + from;
+                Pixels gaps = ~left & ~(Pixels)0 << from;
+                while (!gaps && ++i < words)
+                    gaps = ~row[i];
+                int to = i < words ? __builtin_ctzll(gaps) : 0;
+                int end = first + i * IN_WORD + to;
+                for (; old < before.size() && before[old].from < start; old++)
+                    draw(before[old], y);
+                int top = y;
+                if (old < before.size() && before[old].from == start) {
+                    if (before[old].to == end)
+                        top = before[old].top;
+                    else
+                        draw(before[old], y);
+                    old++;
+                }
+                now.push_back({start, end, top});
+                left = i < words ? row[i] & ~(Pixels)0 << to : 0;
+            }
+            i++;
         }
+        for (; old < before.size(); old++)
+            draw(before[old], y);
+        before.swap(now);
     }
+
+    void end(int y)
+    {
+        for (const Run &run : open())
+            draw(run, y);
+        open().clear();
+    }
+
+private:
+    struct Run { int from, to, top; };
+    DWORD colour;
+    std::vector<Run> runs[2];
+
+    std::vector<Run> &open() { return runs[0]; }
+    std::vector<Run> &next() { return runs[1]; }
+
+    void draw(const Run &run, int bottom) const
+    {
+        g_draw_rectangle((float)(view.left + run.from), (float)(view.left + run.to), (float)(view.top + run.top),
+                         (float)(view.top + bottom), 0, 0, 0, 0, colour, NEAREST);
+    }
+};
+
+// A row's pixels whose neighbours so far to the left, or the right, are set
+Pixels from_left(const Pixels *row, int i, int by)
+{
+    return row[i] << by | (i > 0 ? row[i - 1] >> (IN_WORD - by) : 0);
+}
+Pixels from_right(const Pixels *row, int i, int words, int by)
+{
+    return row[i] >> by | (i + 1 < words ? row[i + 1] << (IN_WORD - by) : 0);
 }
 
-void draw_shapes(int line, int rim)
+// At a vehicle's edge the line, so many pixels wide; next to it, where no vehicle is, the rim
+void draw_shape(const Shape &shape, DWORD colour, int line, int rim)
 {
-    for (size_t i = 0; i < seen.size(); i++)
-        draw_shape((Number)(i + 1), colour_of(seen[i].object), line, rim);
+    static std::vector<Pixels> empty, parts[3];
+    const int words = shape.words;
+    empty.assign((size_t)words, 0);
+    for (std::vector<Pixels> &part : parts)
+        part.resize((size_t)words);
+    Rows shades(colour | SHADE << 24), lines(colour | LINE << 24), rims(RIM << 24);
+    auto at = [&](int row) { return row >= 0 && row < shape.rows ? row_of(shape, row) : empty.data(); };
+    int from = std::max(-shape.top, 0), to = std::min(shape.rows, view.height - shape.top);
+    for (int row = from; row < to; row++) {
+        const Pixels *own = at(row), *above = at(row - line), *below = at(row + line);
+        const Pixels *rim_above = at(row - rim), *rim_below = at(row + rim);
+        Pixels *taken = view.row(shape.top + row) + shape.word;
+        for (int i = 0; i < words; i++) {
+            Pixels inner = own[i] & above[i] & below[i] & from_left(own, i, line) & from_right(own, i, words, line);
+            Pixels near = rim_above[i] | rim_below[i] | from_left(own, i, rim) | from_right(own, i, words, rim);
+            parts[0][(size_t)i] = inner;
+            parts[1][(size_t)i] = own[i] & ~inner;
+            parts[2][(size_t)i] = near & ~taken[i] & view.inside(shape.word + i);
+            taken[i] |= parts[2][(size_t)i];
+        }
+        int first = shape.word * IN_WORD, y = shape.top + row;
+        shades.add(parts[0].data(), words, first, y);
+        lines.add(parts[1].data(), words, first, y);
+        rims.add(parts[2].data(), words, first, y);
+    }
+    for (Rows *rows : {&shades, &lines, &rims})
+        rows->end(shape.top + to);
 }
 
 void draw()
@@ -362,20 +499,19 @@ void draw()
     if (seen.empty())
         return;
     // Lines as thick on a large picture as on a small one
-    int line = std::max((int)std::lround(g_screen_height_float / 600), 1), rim = std::max(line / 2, 1);
-    start(g_current_view.screen_place, line, seen.size());
-    if (shapes.width <= 0 || shapes.height <= 0)
+    int line = std::clamp((int)std::lround(g_screen_height_float / 600), 1, IN_WORD - 1), rim = std::max(line / 2, 1);
+    start(g_current_view.screen_place);
+    if (!view.width || !view.height)
         return;
     {
+        Kept<decltype(g_project_vertices)> project(g_project_vertices, take_corners);
         Kept<decltype(g_draw_faces)> faces(g_draw_faces, take_faces);
-        Kept<decltype(g_mouse_on_faces)> mouse(g_mouse_on_faces, take_no_mouse);
         Kept<Matrix> node(g_node_to_map);
         Kept<int> size(g_matrix_stack_size), direction(g_node_direction), barrel(g_barrel_tilt), turn(g_view_turn);
         Kept<int> image(g_texture_image_index), over(g_image_over_view, 0), clock(g_texture_clock);
-        filled = 0;
         for (const Seen &one : seen) {
-            filled++;
             take_shape(one.object, one.height);
+            end_shape(line);
         }
     }
     g_set_textured(0);
@@ -383,7 +519,9 @@ void draw()
     g_test_depth(0);
     g_write_depth(0);
     g_blend_alpha();
-    draw_shapes(line, rim);
+    for (size_t i = 0; i < shapes.size(); i++)
+        if (!shapes[i].is_empty())
+            draw_shape(shapes[i], colour_of(seen[i].object), line, rim);
     g_blend_off();
     g_write_depth(1);
     g_test_depth(1);

@@ -8,6 +8,7 @@
 #include "../src/lists.h"
 #include "../src/unit.h"
 #include "../src/shot.h"
+#include "../src/objectflags.h"
 #include "../src/objectkind.h"
 
 extern "C" void __stdcall native_put_camera(int x, int y, int height, int a, int b, int tunnels, int level);
@@ -119,6 +120,9 @@ static void bury(const RECT &area, int across, int down)
                 PlacedObject *unit = (PlacedObject *)there->vehicle();
                 if (unit && unit->position.z >> 13 == 0 && unit->position.x >> 8 == x && unit->position.y >> 8 == y) {
                     unit->move_to_tile(x + across, y + down, 1, unit->heading);
+                    unit->flags |= FLAG_EXISTS;     // (moved like this it counts as gone, which nothing in the
+                                                    // game does to a unit that stays: its group would drop it
+                                                    // and leave it pointing there)
                     break;              // (the cell has changed; one stands on a tile)
                 }
             }
