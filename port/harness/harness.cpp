@@ -90,7 +90,6 @@ BOOL KillTimer(HWND, UINT)
     g_timed = false;
     return TRUE;
 }
-void calls_tick() {}
 
 extern "C" {
 

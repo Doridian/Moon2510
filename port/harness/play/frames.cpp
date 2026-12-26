@@ -215,19 +215,19 @@ static void put_state()
     GetTexEnviv getTexEnviv = (GetTexEnviv)real("glGetTexEnviv");
     DWORD words[2 + 16];
     int i;
-    for (i = 0; i < sizeof enabled / sizeof *enabled; i++) {
+    for (i = 0; i < (int)(sizeof enabled / sizeof *enabled); i++) {
         words[0] = 0;
         words[1] = enabled[i];
         words[2] = isEnabled(enabled[i]);
         put_record(FRAME_STATE, words, 3);
     }
-    for (i = 0; i < sizeof ints / sizeof *ints; i++) {
+    for (i = 0; i < (int)(sizeof ints / sizeof *ints); i++) {
         words[0] = 1;
         words[1] = ints[i][0];
         getIntegerv(ints[i][0], (int *)(words + 2));
         put_record(FRAME_STATE, words, 2 + ints[i][1]);
     }
-    for (i = 0; i < sizeof floats / sizeof *floats; i++) {
+    for (i = 0; i < (int)(sizeof floats / sizeof *floats); i++) {
         words[0] = 2;
         words[1] = floats[i][0];
         getFloatv(floats[i][0], (float *)(words + 2));
@@ -387,7 +387,7 @@ static DWORD image_hash(const DWORD *a)
     const BYTE *row = (const BYTE *)ADDRESS_GIVEN(a, 8);
     if (row) {
         DWORD width = a[3] * pixel_size(a[6], a[7]);
-        for (DWORD y = 0; y < a[4]; y++, row += (width + 3) / 4 * 4)
+        for (DWORD y = 0; y < a[4]; y++, row += (size_t)((width + 3) / 4 * 4))
             hash = fnv(hash, row, width);
     }
     if (g_bound < TEXTURES) {
@@ -433,7 +433,7 @@ static void *__cdecl gl_call(DWORD index, const DWORD *a)
             values = (const DWORD *)ADDRESS_GIVEN(a, s->pointer - 1);
         if (g_inBatch && g_record == g_told && s) {
             char line[96];
-            for (DWORD k = 0; k < (DWORD)(s->pointer ? s->pointed : s->words); k++) {
+            for (DWORD k = 0; values && k < (DWORD)(s->pointer ? s->pointed : s->words); k++) {
                 wsprintfA(line, "%s%08x", k ? " " : "", values[k]);
                 say(line);
             }
@@ -558,7 +558,7 @@ static Kind kind_of(const char *name)
         { "glBindTexture", BIND }, { "glTexImage2D", IMAGE }, { "glDeleteTextures", DELETED },
         { "wglSwapBuffers", SWAP },
     };
-    for (int i = 0; i < sizeof kinds / sizeof *kinds; i++)
+    for (int i = 0; i < (int)(sizeof kinds / sizeof *kinds); i++)
         if (lstrcmpA(kinds[i].name, name) == 0)
             return kinds[i].kind;
     return OTHER;
@@ -574,8 +574,8 @@ static FARPROC WINAPI get_proc_address(HMODULE module, LPCSTR name)
             if (g_OpenGLProcs[i].name == name) {
                 g_real[i] = (void *)p;
                 if (lstrcmpA(name, "wglGetCurrentContext") == 0)
-                    g_currentContext = (HANDLE (__stdcall *)())p;
-                return (FARPROC)(g_stubs + STUB_SIZE * i);
+                    g_currentContext = (HANDLE (__stdcall *)())(void *)p;
+                return (FARPROC)(g_stubs + (size_t)STUB_SIZE * i);
             }
     return p;
 }
@@ -671,7 +671,7 @@ void frames_install()
     g_textures = (DWORD *)calloc(TEXTURES, sizeof(DWORD));
     for (i = 0; i < GL_PROCS; i++) {
         g_kind[i] = (BYTE)kind_of(g_OpenGLProcs[i].name);
-        for (int j = 0; j < sizeof SIGNATURES / sizeof *SIGNATURES; j++)
+        for (int j = 0; j < (int)(sizeof SIGNATURES / sizeof *SIGNATURES); j++)
             if (lstrcmpA(SIGNATURES[j].name, g_OpenGLProcs[i].name) == 0)
                 g_signature[i] = &SIGNATURES[j];
     }

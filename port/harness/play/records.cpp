@@ -14,7 +14,7 @@ extern "C" void __stdcall switch_later_record(int index, const ProductionRecord 
 
 static int word(const BYTE *params, int i)
 {
-    const BYTE *b = params + 4 * i;
+    const BYTE *b = params + (size_t)4 * i;
     return (int)(b[0] | (DWORD)b[1] << 8 | (DWORD)b[2] << 16 | (DWORD)b[3] << 24);
 }
 

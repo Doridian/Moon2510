@@ -202,7 +202,7 @@ static void write_design(BYTE player, BYTE level, const PendingOrder &order)
     d.fields[5] = r.shield;
     *(GUID *)d.id = r.script_id;
     for (int i = 0; i < 4; i++) {
-        d.places[2 * i] = r.places[i].equipment;
+        d.places[(size_t)2 * i] = r.places[i].equipment;
         d.places[2 * i + 1] = r.places[i].entry_in_equipment;
     }
     write(EVENT_DESIGN, player, level, &d, sizeof d, r.record_name.buffer->text,
@@ -319,10 +319,10 @@ static void give_design(const RecordedEvent &e, const Design &d)
     record.shield = d.fields[5];
     record.script_id = *(const GUID *)d.id;
     for (int i = 0; i < 4; i++) {
-        record.places[i].equipment = d.places[2 * i];
+        record.places[i].equipment = d.places[(size_t)2 * i];
         record.places[i].entry_in_equipment = d.places[2 * i + 1];
     }
-    int length = (e.size - sizeof d) / sizeof(WCHAR);
+    int length = (int)((e.size - sizeof d) / sizeof(WCHAR));
     record.record_name.make_empty_buffer(length);  // no CRT here: not assign's memcpy
     for (int k = 0; k < length; k++)
         record.record_name.buffer->text[k] = ((const WCHAR *)(&d + 1))[k];

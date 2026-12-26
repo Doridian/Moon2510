@@ -293,7 +293,7 @@ def zlib_source(dest: Path) -> Path:
     if not tgz.exists():
         print(f"wd: fetching {ZLIB}")
         # curl first: it uses the system's certificates where Python's may not find them
-        if subprocess.run(["curl", "-sSfL", "-o", str(tgz), ZLIB]).returncode:
+        if subprocess.run(["curl", "-sSfL", "-o", str(tgz), ZLIB], check=False).returncode:
             urllib.request.urlretrieve(ZLIB, tgz)
     if hashlib.sha256(tgz.read_bytes()).hexdigest() != ZLIB_SHA256:
         tgz.unlink()

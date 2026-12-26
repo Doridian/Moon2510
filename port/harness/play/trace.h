@@ -8,7 +8,6 @@
 void trace_write(const void *data, DWORD size);
 void trace_install();   // the probes' settings from the environment
 bool trace_short();     // E2150_TRACE_TICKS=short: each tick's TickRecord alone
-void calls_tick();      // each world tick: the call counts written now and then (hook.cpp)
 
 // A line for the harness's log (port/harness/harness.cpp)
 void say(const char *text);

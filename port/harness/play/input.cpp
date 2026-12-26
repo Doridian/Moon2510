@@ -91,7 +91,7 @@ static DWORD hash_object(DWORD hash, const MapObject *object)
 {
     if (!object)
         return fnv_int(hash, 0);
-    hash = fnv_int(hash, class_of(object));
+    hash = fnv_int(hash, (int)class_of(object));
     return fnv(hash, &object->position, sizeof object->position);
 }
 
@@ -118,9 +118,9 @@ static void tell_window(const Window *window, const WCHAR *text, int state, int 
 static DWORD hash_window(DWORD hash, Window *window, int depth, int &count)
 {
     count++;
-    hash = fnv_int(hash, class_of(window));
+    hash = fnv_int(hash, (int)class_of(window));
     hash = fnv(hash, &window->screen_place, sizeof window->screen_place);
-    hash = fnv_int(hash, window->window_flags);
+    hash = fnv_int(hash, (int)window->window_flags);
     hash = fnv_int(hash, window->state());
     const WCHAR *text = window->shown_text();
     if (g_frame == g_windows && g_log != INVALID_HANDLE_VALUE)
@@ -206,7 +206,7 @@ static void see()
         return;
     const DWORD *a = (const DWORD *)&s, *b = (const DWORD *)&last;
     bool same = !g_every;
-    for (int i = 0; i < sizeof s / sizeof *a; i++)
+    for (int i = 0; i < (int)(sizeof s / sizeof *a); i++)
         same = same && a[i] == b[i];
     if (same)
         return;
@@ -251,7 +251,7 @@ static bool next()
         if (ReadFile(g_in, &g_next, sizeof g_next, &n, NULL) && n == sizeof g_next) {
             g_have = true;
         } else if (g_live) {
-            SetFilePointer(g_in, at, NULL, FILE_BEGIN);
+            SetFilePointer(g_in, (LONG)at, NULL, FILE_BEGIN);
             if (!waiting)
                 note("waiting");
             waiting = true;

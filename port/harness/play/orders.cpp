@@ -127,7 +127,7 @@ static bool given_to_scene(const OrderRecord *r)
     const UnitRef *refs = (const UnitRef *)(r + 1);
     GridObject *objects[UNITS];
     int count = 0;
-    for (WORD k = 0; k < r->units && count < UNITS; k++) {
+    for (WORD k = 0; k < r->units && count < (int)UNITS; k++) {
         GridObject *unit = refs[k].cell != PLAYER_CELL ? grid_at(refs[k].cell, refs[k].rank) : NULL;
         if (unit && is_unit(unit))
             objects[count++] = unit;

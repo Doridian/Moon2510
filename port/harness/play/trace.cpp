@@ -324,7 +324,6 @@ extern "C" int __stdcall probe_world_tick(unsigned flags)
     if (!orders_before_tick())
         return 0;
     recording_before_tick();
-    calls_tick();
     frames_before_tick();
     int result = tick_world(flags);
     frames_after_tick();
