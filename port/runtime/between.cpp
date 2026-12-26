@@ -341,10 +341,11 @@ static int draw_smoothly()
 
 int moon_draw_between(int left)
 {
-    const int count = std::clamp(asked_between(), 0, 100);
-    for (int i = 1; i <= count; i++) {
-        tick_share = counted_share = (float)i / (float)(count + 1);
-        draw_between();
-    }
+    const int count = asked_between();
+    if (count > 0)
+        for (int i = 1; i <= count; i++) {
+            tick_share = counted_share = (float)i / (float)(count + 1);
+            draw_between();
+        }
     return moon_is_smooth() ? draw_smoothly() : left;
 }
