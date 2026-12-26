@@ -187,13 +187,15 @@ def declared() -> dict[str, int]:
         probe = Path(directory) / "all.cpp"
         probe.write_text("\n".join(["#include <windows.h>", *headers]) + "\n")
         # (some headers are never in one file together and say so here: the classes come out all the same)
-        subprocess.run(["g++", *port.flags("g++"), "-w", "-fdump-lang-class", "-fsyntax-only", str(probe)],
-                       cwd=directory, capture_output=True, check=False)
+        said = subprocess.run(["g++", *port.flags("g++"), "-w", "-fdump-lang-class", "-fsyntax-only", str(probe)],
+                              cwd=directory, capture_output=True, text=True, check=False).stderr
         dumps = list(Path(directory).glob("*.class"))
         text = dumps[0].read_text() if dumps else ""
     found: dict[str, int] = {}
     for m in re.finditer(r"^Vtable for ([\w:]+)\n.*: \d+ entries\n((?:.+\n)*)", text, re.M):
         found[m[1]] = sum(("::" in line or "__cxa_pure" in line) and "_ZTI" not in line for line in m[2].splitlines())
+    if len(found) < 200:
+        raise FactsError(f"g++ told of {len(found)} classes in src/'s headers only:\n" + "\n".join(said.splitlines()[:5]))
     return found
 
 
@@ -202,8 +204,6 @@ def cut_tables() -> list[str]:
     that's in no table, would go anywhere."""
     places, found = Places(), tables()
     classes_of_ours = declared()
-    if len(classes_of_ours) < 200:
-        raise FactsError(f"g++ told of {len(classes_of_ours)} classes in src/'s headers only")
     wrong = []
     for name, count in sorted(classes_of_ours.items()):
         address = places.place(f"{name}::vftable")
