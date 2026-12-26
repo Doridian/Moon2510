@@ -150,8 +150,8 @@ UNITS_GIVEN = [f"_ZN{len(owner)}{owner}16own_give_commandEP11UnitCommand"
                for owner in ("ScriptedUnit", "Building", "UnitList", "Transport")]
 
 # Methods that port/harness/netgame.cpp wraps: where a player's orders and designs arrive
-ARRIVALS = ["_ZN10PlayerPart12FUN_004c9fb0EP11UnitCommandP8ListSlot", "_ZN10PlayerPart12FUN_004c99a0EPK16ProductionRecord",
-            "_ZN10PlayerPart12FUN_004c9d00EPK16ProductionRecord", "_Z18moon_order_is_goodPKhii"]
+ARRIVALS = ["_ZN10PlayerPart13order_commandEP11UnitCommandP8ListSlot", "_ZN10PlayerPart18order_record_addedEPK16ProductionRecord",
+            "_ZN10PlayerPart20order_record_changedEPK16ProductionRecord", "_Z18moon_order_is_goodPKhii"]
 
 
 # What stands behind port/net/link.h (link --net): the hub's library, which the
@@ -506,6 +506,9 @@ def cmd_link(args: argparse.Namespace) -> int:
     program = out / ("moon2510" + ("-headless" if args.window == "headless" else "") + ("-harness" if args.harness else "")
                      + ("-hub" if args.harness and args.net == "hub" else ""))
     wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS, *UNITS_GIVEN]] if args.harness else []
+    if gone := [name for name in [*ARRIVALS, *UNITS_GIVEN] if args.harness and name not in defined]:
+        print(f"port: the harness wraps methods with other names by now: {' '.join(gone)}")
+        return 1
     # -rdynamic is for the names in a crash's log. The game's globals aren't given out with
     # them: g_resource_load is GLib's too, which SDL's window borders (libdecor, GTK) then called
     private = out / "private.ver"
