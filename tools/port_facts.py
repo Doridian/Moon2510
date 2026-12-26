@@ -176,13 +176,14 @@ class Original(Places):
         self.exe = fcompare.Exe()
         self.pe = self.exe.pe
         self.known = classes()
+        self.sections = [(self.base + (s.VirtualAddress or 0), max(s.Misc_VirtualSize or 0, s.SizeOfRawData or 0),
+                          s.get_data()[:s.SizeOfRawData]) for s in self.pe.sections]
 
     def read(self, address: int, size: int) -> bytes:
         """The bytes the program finds there when it starts: 0 past what the file has."""
-        for s in self.pe.sections:
-            offset = address - self.base - (s.VirtualAddress or 0)
-            if 0 <= offset < max(s.Misc_VirtualSize or 0, s.SizeOfRawData or 0):
-                return s.get_data()[offset:s.SizeOfRawData][:size].ljust(size, b"\0")
+        for start, room, data in self.sections:
+            if 0 <= address - start < room:
+                return data[address - start:address - start + size].ljust(size, b"\0")
         return bytes(size)
 
     def words(self, address: int, count: int) -> list[int]:
