@@ -742,7 +742,6 @@ replays and `make net-check` go on comparing with the original.
 | `second-weapon` | the range that the panel shows, and how far a building's attack cursor reaches, count a weapon that sits on another and reaches further |
 | `formation` | a platoon told by its script to keep its places keeps those that its units have. No script of the game's asks for it: it's for mods |
 | `builder-way` | the computer player plans a building only where one of its builders can come, and sends that one. The original also sends its first builder where it has no way, or has built itself in, and then builds nothing more |
-| `hero-at-home` | it sees that a hero stands at its starting point, and sends no transporter for them ("capture the flag" games) |
 | `first-target` | a building it's told to attack comes before the kinds of building it's told to (no script of the game's gives it both) |
 
 `MOON_MENDS` chooses others, in the harness and for players: `all`, `none`,
