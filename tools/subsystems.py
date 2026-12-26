@@ -11,7 +11,7 @@ reaches directly:
   (name, slot) pairs walked in a loop (OpenGL's and Glide's), and each
   function that uses such a global gets the family of its name;
 - COM: the GUIDs (CLSIDs, IIDs) it passes, identified by name from the SDK
-  headers on this machine: VC6's (tools/get_vc6.sh) and Wine's, read at run
+  headers on this machine: VC6's in $VC6_DIR, if they're there, and Wine's, read at run
   time, nothing copied into the repository;
 - zlib: calls into the zlib region (config/regions.tsv), which is how the
   .wd archives are read.

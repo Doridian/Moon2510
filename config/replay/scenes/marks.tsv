@@ -4,7 +4,7 @@
 # The skirmish with marks made on the ground (tools/frames.py --scene marks):
 # the vehicles' tracks; then one explosion for each mesh they have, six at a
 # time; then the base and the tunnels. All without the fog of war. Orders of the
-# harness's own (hook/scene.h): 0xfff4 a mark, by its entry in Update21.wd's
+# harness's own (port/harness/play/scene.h): 0xfff4 a mark, by its entry in Update21.wd's
 # parameters, 0xfff7 the camera, 0xfff5 a setting.
 # Columns: tick	type	params (0x14 bytes, hex)	target	units
 6200	0xfff7	2c004f000e000000140000000000000000000000	-	

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The replay harness's traces, from the hook DLL's probes (docs/HOOK.md).
+"""The replay harness's traces, from its probes (docs/REPLAY.md).
 
   trace.py show FILE [-n N] [-v]   the header, the games in it, and the
                                    records (all, or the last N); -v: each
@@ -14,7 +14,7 @@ game's state, the three random generators' states and the game's setup
 level (its money, its research and production) and each live object in
 every level's cells, cell by cell (its class, cell, position, hit points
 and the other Get natives' values, its commands), with a hash over those
-(hook/trace.h). The world tick counter runs on from one game to the
+(port/harness/play/trace.h). The world tick counter runs on from one game to the
 next, so a game is a run of
 records whose counter goes up by one.
 """
@@ -37,7 +37,7 @@ NO_PLAYER = 0xFF
 
 
 class Player(NamedTuple):
-    """hook/trace.h, PlayerRecord: a player's part in a level."""
+    """port/harness/play/trace.h, PlayerRecord: a player's part in a level."""
     number: int
     level: int
     unused: int
@@ -56,7 +56,7 @@ class Player(NamedTuple):
 
 
 class Object(NamedTuple):
-    """hook/trace.h, ObjectRecord: an object in the grid."""
+    """port/harness/play/trace.h, ObjectRecord: an object in the grid."""
     vtable: int         # its class
     cell: int
     x: int              # +0x28, in 256ths of a tile

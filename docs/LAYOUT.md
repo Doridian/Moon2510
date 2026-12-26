@@ -42,7 +42,7 @@ The archives' names say what is in them: `Interface`/`InterfaceEx`,
 | Format | PE32, i386, GUI, image base `0x00400000`, entry `0x00738F14` |
 | Link time | 2004-06-29 |
 | Linker | 6.00 (Visual C++ 6) |
-| Rich header | C++ compiled with 12.00.9044 (183 objects), C with 12.00.9044 (10, zlib's) and 12.00.8047 (160, the C runtime's), plus MASM, resources and import libraries (docs/DECOMPILING.md, "The compiler") |
+| Rich header | C++ compiled with 12.00.9044 (183 objects), C with 12.00.9044 (10, zlib's) and 12.00.8047 (160, the C runtime's), plus MASM, resources and import libraries |
 | Sections | `.text` 3.4 MB at `0x401000`; `.rdata` 96 KB; `.data` 116 KB on disk, 3.3 MB in memory (mostly bss); `.data1` 1.4 KB; `.rsrc` 63 KB |
 | C++ | classes and virtual calls, no RTTI (compiled without `/GR`); about 130 `Class::member` strings, from the script interface and the debug output |
 | Static libraries | the MSVC 6 C runtime; zlib 1.1.3 (its copyright strings) |
@@ -57,7 +57,7 @@ is what fixes the first boundary. The counts are from `make analyze`
 | range | region | functions | what |
 | --- | --- | --- | --- |
 | `00401000`-`00719110` | game | 8781 | the developers' C++, 3.2 MB: everything we decompile |
-| `00719110`-`0071ea10` | zlib | 39 | zlib 1.1.3, built from source with the game's compiler (adler32 first), only its inflate and deflate halves (no gzio, no crc32). 21 functions match our VC6's build byte for byte (`make zlib-check`, docs/DECOMPILING.md) |
+| `00719110`-`0071ea10` | zlib | 39 | zlib 1.1.3, built from source with the game's compiler (adler32 first), only its inflate and deflate halves (no gzio, no crc32). 21 functions matched our VC6's build byte for byte |
 | `0071ea10`-`00734c24` | asm | 138 | hand-written MMX routines (37 MASM objects), entered through a table of 132 pointers that one game function fills: probably the software renderer's span drawers. The port replaces the software renderer, so these are likely never decompiled |
 | `00734c24`-`00735d24` | imports | 24 | jmp thunks for DirectDraw, DirectInput, ACM, IMM32 and VERSION, from their import libraries |
 | `00735d24`-`0074577a` | crt | 372 | the MSVC 6 C runtime (12.00.8047); 38 named by Ghidra's Function ID. The port uses the platform's C library |

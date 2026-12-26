@@ -1,32 +1,10 @@
 #!/usr/bin/env python3
-"""The replay harness (docs/HOOK.md, "Probes"): the same game played with
-our functions and without, tick for tick.
+"""The recorded games (docs/REPLAY.md): what each is, how its menus are driven, and
+what it's played with. tools/port_replay.py plays them with the native build and holds
+them beside the original's traces.
 
-  replay.py play TRACE [--game G] [--ticks N] [--hooks-off NAMES] [--orders TSV] [--calls TSV]
-                    the game through the hook DLL with its probes on, a new
-                    player, game G (below), until N world ticks are in TRACE;
-                    then the game is stopped. --orders: the orders in TSV
-                    given by tick (default none); --calls: each of ours's
-                    calls counted into TSV (docs/HOOK.md)
-  replay.py check [--game G] [--ticks N] [--jobs N] [--window]
-                    play each game (or G) twice, with its orders: once with
-                    every function of config/hooks.tsv ours, once with all
-                    but the fixes the original's; the two traces must agree
-                    (tools/trace.py diff). The run with ours counts the calls
-                    to ours (build/lostsouls/replay/<game>.calls.tsv): how many the
-                    game ran. The runs play side by side, N at a time
-                    (default all), each a run.py instance of its own
-                    (E2150_RUN, tools/run.py). --window: drawn by the graphics
-                    card, unseen (run.py start --window), not on Xvfb
-  replay.py crossed [--game G] [--ticks N] [--jobs N] [--window]
-                    after a check: the games it saved (save, savelc), ours
-                    loaded by the original and the original's by ours; each
-                    must go on as the original's own did
-  replay.py record TRACE ORDERS
-                    play, giving the orders this script gives through the
-                    interface, and write them to ORDERS (binary)
   replay.py orders ORDERS
-                    a binary orders file as config/replay/GAME.tsv's lines
+                    a binary orders file (E2150_ORDERS_OUT) as config/replay/GAME.tsv's lines
 
 The games:
 
@@ -43,18 +21,17 @@ The games:
             three units, a script that briefs and waits on the player), with
             no orders; its briefings closed the same way
   mission   the campaign's base, then its mission 1, chosen at a tick by
-            config/replay/mission.tsv's order (docs/HOOK.md, "Orders"); the
+            config/replay/mission.tsv's order (docs/REPLAY.md, "Orders"); the
             trace holds both levels. The mission is won
             by input and ended, then the next, chosen on the globe, saved and
             loaded
   save      the skirmish again, saved at a tick and that save loaded at a
-            later one (config/replay/save.tsv; docs/HOOK.md, "Orders"): the
+            later one (config/replay/save.tsv; docs/REPLAY.md, "Orders"): the
             trace goes on from the save's tick
   savelc    the campaign's base, saved and loaded the same way (its script,
             its briefings and its other levels are in the save)
   ui        the skirmish again, played through its interface: the mouse and the
-            keyboard of config/replay/ui.input.tsv, given by the hook DLL
-            frame by frame (tools/inputs.py; docs/HOOK.md, "Input"), with a
+            keyboard of config/replay/ui.input.tsv, given frame by frame (tools/inputs.py; docs/REPLAY.md, "Input"), with a
             frame to each tick. What the interface shows is in the ticks'
             hashes, and in build/lostsouls/replay/ui-ours.input.log as it changes:
             check compares the two logs of every game played by input, line by
@@ -82,21 +59,12 @@ The games:
             base and its first mission, chosen on the globe; in ed the transport
             between the two
 
-For save and savelc `check` compares the traces before and after the load, and
-the saved games: the harness's and the game's own, kept in build/lostsouls/replay/.
-Their bytes differ from run to run (compare_saves), so the original's run of
-the check before is the baseline: ours may only differ where that does.
-
 A side left to chance is drawn from the menu thread's rand(), which differs
 from run to run; the map's starting conditions set the sides. Our orders
-come from config/replay/GAME.tsv, given by the hook DLL at their tick
-(docs/HOOK.md, "Orders"), written from a trace; `check` doesn't touch the
-interface once the game has started. `record` records orders through the
-interface, but its clicks (VEHICLE, GROUND) were placed for the menu's
-default skirmish, one vehicle a side.
+come from config/replay/GAME.tsv, given at their tick (docs/REPLAY.md,
+"Orders"), written from a trace.
 
-The menus are driven with tools/run.py (xdotool on the hidden display). The
-game reads the mouse through DirectInput, relatively, so each position is
+The menus are driven with xdotool on a hidden display. The game reads the mouse through DirectInput, relatively, so each position is
 reached from the top left corner, where the cursor stops. The moves below
 are in pointer units; the game's cursor moves about 1.6 pixels for each.
 Each key and click is waited on: the part of the screen it changes must
@@ -117,48 +85,33 @@ import re
 import shutil
 import subprocess
 import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import sys
 import time
 import struct
 from collections.abc import Callable
-import zlib
 from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game as which  # noqa: E402
 import heavy  # noqa: E402
-import names  # noqa: E402
 import inputs  # noqa: E402
 import scriptmake  # noqa: E402
 import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-RUN_PY = ROOT / "tools" / "run.py"
 OUT = which.BUILD / "replay"
-HOOKS = which.CONFIG / "hooks.tsv"
 ORDERS = which.CONFIG / "replay"     # <game>.tsv: a game's orders, if it has any
 TICKS = 2400            # two minutes of game time
 TICK_RATE = 20
-# how many times as fast the game's time runs (run.py start --speed): set
-# from --speed
+# how many times as fast the game's time runs: tools/port_replay.py's --speed
 SPEED = [1]
-CHECK_SPEED = 4
-# more of run.py start's arguments (tools/frames.py's)
-START_ARGS: list[str] = []
 
-# (dx, dy) from the top left corner, for the 1024x768 screen run.py sets up
+# (dx, dy) from the top left corner, for a 1024x768 screen
 NEW_PLAYER = (186, 222)         # the players screen: the new player's name
 STARTING = (370, 222)           # skirmish setup: the button opening the starting conditions
 MAP_DEFAULT = (-60, 14)         # from it: the list's first, the map's own
 START = (323, 343)              # the button starting the game
-
-# In the game, from where the cursor is when the map comes up (the corner
-# would scroll the map): the vehicle, then the ground to send it to.
-VEHICLE = (20, -110)            # our builder,
-GROUND = (100, 40)              # and the ground right of it
-HOLD = "0.25"                   # DirectInput misses a quicker click
 
 # The setup the menus are driven to, as a run's first tick shows it. The
 # skirmish: Duel, a builder a side, both UCS; players, cells and objects. The
@@ -191,7 +144,6 @@ TUTORIAL = (187, 125)     # and Tutorial
 PAUSED = 8                      # seconds without a tick: a briefing is up
 MENU_SETTLE = 15                # seconds from the menu showing until it takes input reliably
 ATTEMPTS = 3
-RECORDING = "record"           # the instance of tools/recording.py start
 
 # Parts of the screen, as magick's crop takes them: what a key or a click
 # changes. Nothing in them moves but the cursor, some 160 pixels of it
@@ -204,11 +156,11 @@ SHOWN = 30                      # seconds to wait for a change before trying aga
 
 ORDERS_MAGIC = b"E2OR"
 ORDERS_VERSION = 2
-ORDER = struct.Struct("<IHH20sHH")  # hook/orders.h: OrderRecord
+ORDER = struct.Struct("<IHH20sHH")  # port/harness/play/orders.h: OrderRecord
 UNIT = struct.Struct("<HH")         # UnitRef
 NO_CELL = 0xFFFF
 PARAMS = 0x14
-SAVE_ORDER, LOAD_ORDER = 0xFFF9, 0xFFF8     # hook/orders.h
+SAVE_ORDER, LOAD_ORDER = 0xFFF9, 0xFFF8     # port/harness/play/orders.h
 
 
 class Order(NamedTuple):
@@ -220,7 +172,7 @@ class Order(NamedTuple):
 
 
 def read_orders(path: Path) -> list[Order]:
-    """A binary orders file, as hook/orders.cpp writes it."""
+    """A binary orders file, as port/harness/play/orders.cpp writes it."""
     d = path.read_bytes()
     if d[:4] != ORDERS_MAGIC or struct.unpack_from("<I", d, 4)[0] != ORDERS_VERSION:
         raise ReplayError(f"{path}: not an orders file")
@@ -248,7 +200,7 @@ def tsv_line(o: Order) -> str:
                       ",".join(ref(u) for u in o.units)))
 
 
-PLAYER_CELL = 0xFFFE    # hook/orders.h: a player, by its number, not a unit
+PLAYER_CELL = 0xFFFE    # port/harness/play/orders.h: a player, by its number, not a unit
 
 
 def ref(unit: tuple[int, int] | None) -> str:
@@ -301,8 +253,8 @@ class ReplayError(Exception):
     pass
 
 
-# The run.py instance this thread drives (E2150_RUN; "": the default one),
-# so that check can play its games side by side; otherwise $E2150_RUN's
+# The run's name, which its files and its directory have (E2150_RUN), so that
+# several can go side by side
 _local = threading.local()
 
 
@@ -316,24 +268,18 @@ def scratch(name: str) -> Path:
 
 
 def run_dir() -> Path:
-    """run.py's directory for this thread's instance."""
+    """The directory the game is played in."""
     return which.BUILD / (f"run-{instance()}" if instance() else "run")
 
 
 def saved_game() -> Path:
-    """The game SAVE_ORDER saves, in the run's output directory (hook/saves.cpp)."""
+    """The game SAVE_ORDER saves, in the run's output directory (port/harness/play/saves.cpp)."""
     return run_dir() / "out" / "replay.sav"
 
 
 def run(*args: str) -> str:
-    e = dict(os.environ)
-    if instance():
-        e["E2150_RUN"] = instance()
-    r = subprocess.run([sys.executable, "-I", str(RUN_PY), *args], capture_output=True, text=True,
-                       env=e)
-    if r.returncode:
-        raise ReplayError(f"run.py {' '.join(args)}: {(r.stderr or r.stdout).strip()}")
-    return r.stdout
+    """A command for whatever plays the game: tools/port_replay.py puts itself here."""
+    raise ReplayError(f"nothing plays the game: {' '.join(args)}")
 
 
 def brightness(path: Path) -> float:
@@ -459,13 +405,11 @@ def first_setup(path: Path) -> str:
     return gs[0][0].start()
 
 
-def play(game: str, path: Path, ticks: int, hooks_off: str | None,
-         orders: list[Order] | None = None, record: Path | None = None,
-         calls: Path | None = None, save: Path | None = None) -> None:
+def play(game: str, path: Path, ticks: int, orders: list[Order] | None = None) -> None:
     """play_once, again while the menus set up another game."""
     for attempt in range(1, ATTEMPTS + 1):
         try:
-            play_once(game, path, ticks, hooks_off, orders, record, calls, save)
+            play_once(game, path, ticks, orders)
             return
         except SetupError as e:
             screen = scratch(f"attempt{attempt}.png")
@@ -510,8 +454,8 @@ def campaign_menus(key: str, button: tuple[int, int] = START_NEW) -> None:
 
 
 def input_args(game: str) -> list[str]:
-    """run.py start's arguments for a game with input by frame
-    (config/replay/GAME.input.tsv), written for the hook DLL; or none. Its saved
+    """The program's arguments for a game with input by frame
+    (config/replay/GAME.input.tsv), which is written for it here; or none. Its saved
     games are cleared away: an earlier run's would be in the dialogs' lists."""
     path = ORDERS / f"{game}.input.tsv"
     if not path.exists():
@@ -559,12 +503,9 @@ def clear_scripts() -> None:
 def put_scripts(game: str) -> None:
     """The scripts of ours a game is played with (config/replay/GAME.script,
     GAME.*.script; tools/scriptmake.py), where the game finds them: in the run
-    directory, where they take the place of its own. None is ever put into a
-    person's recording (tools/recording.py start), nor over a file that's
-    there already."""
+    directory, where they take the place of its own. None is ever put over a file
+    that's there already."""
     texts = sorted([*ORDERS.glob(f"{game}.script"), *ORDERS.glob(f"{game}.*.script")])
-    if texts and instance() == RECORDING:
-        raise ReplayError(f"{game} has scripts of ours: not in the instance a person plays in ({RECORDING})")
     clear_scripts()
     with tempfile.TemporaryDirectory() as made:
         try:
@@ -596,13 +537,12 @@ class Shown(NamedTuple):
 
 
 def shown(log: Path) -> list[Shown]:
-    """What the interface showed in a game played by input (build/lostsouls/replay/
-    INSTANCE.input.log), a line for each frame where it changed: the tick; how
+    """What the interface showed in a game played by input (its input.log), a line for each frame where it changed: the tick; how
     many windows there are and a hash of their classes, places, states and
     texts; hashes of the game's mode and of what's selected; the camera's; the
     mouse, what's under it, the command chosen and the dialog open. Nothing of
     what's drawn: a wrong colour or picture, a mesh, a text's font show in no
-    line (`make frames-check` is for those). A last line, "done", is where the
+    line (tools/port_replay.py --frames is for those). A last line, "done", is where the
     input ended."""
     out: list[Shown] = []
     for line in log.read_text().splitlines():
@@ -671,42 +611,28 @@ def compare_shown(game: str, ours: Path, original: Path) -> int:
     return 0
 
 
-def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
-              orders: list[Order] | None = None, record: Path | None = None,
-              calls: Path | None = None, save: Path | None = None) -> None:
+def play_once(game: str, path: Path, ticks: int, orders: list[Order] | None = None) -> None:
     """The game, when it's its turn (tools/heavy.py)."""
     with heavy.turn(f"game {game}", heavy.GAME):
-        play_now(game, path, ticks, hooks_off, orders, record, calls, save)
+        play_now(game, path, ticks, orders)
 
 
-def play_now(game: str, path: Path, ticks: int, hooks_off: str | None, orders: list[Order] | None,
-             record: Path | None, calls: Path | None, save: Path | None) -> None:
+def play_now(game: str, path: Path, ticks: int, orders: list[Order] | None) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     shot = scratch("shot.png")
     path.unlink(missing_ok=True)
     _counters.pop(path, None)
     saved_game().unlink(missing_ok=True)
-    if save:                    # what a load order loads, if no save order writes it
-        saved_game().parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(save, saved_game())
-    start = ["start", "--hook", "--trace", str(path)]
+    start = ["start", "--trace", str(path)]
     if SPEED[0] > 1:
         start += ["--speed", str(SPEED[0])]
-    if hooks_off:
-        start += ["--hooks-off", hooks_off]
     if orders:
         write_orders(orders, scratch("orders.bin"))
         start += ["--orders", str(scratch("orders.bin"))]
-    if record:
-        start += ["--record", str(record)]
-    if calls:
-        start += ["--calls", str(calls)]
     start += input_args(game)
     put_scripts(game)
-    start += START_ARGS
     run(*start)
     try:
-        check_hook_log(hooks_off)
         # the main menu: the screen stops being black
         for _ in range(90):
             if brightness(shot) > 0:
@@ -729,15 +655,6 @@ def play_now(game: str, path: Path, ticks: int, hooks_off: str | None, orders: l
         got = first_setup(path)
         if got != SETUP[game]:
             raise SetupError(f"set up {got}, not {SETUP[game]} ({scratch('setup.png')})")
-        if record:
-            while records(path) < 20:      # the map is up
-                time.sleep(1)
-            time.sleep(2)
-            for step in (VEHICLE, GROUND):
-                run("move", "--", str(step[0]), str(step[1]))
-                time.sleep(1)
-                run("click", "--hold", HOLD)
-                time.sleep(2)
         deadline = time.monotonic() + 180 + 3 * ticks / TICK_RATE
         last, last_change = 0, time.monotonic()
         closed = 0
@@ -763,58 +680,8 @@ def play_now(game: str, path: Path, ticks: int, hooks_off: str | None, orders: l
     print(f"replay: {path}: {records(path)} ticks")
 
 
-def table() -> list[tuple[str, str]]:
-    """config/hooks.tsv's functions: (name, status)."""
-    rows: list[tuple[str, str]] = []
-    for line in HOOKS.read_text().splitlines():
-        c = line.split("\t")
-        if line.startswith("#") or len(c) < 3:
-            continue
-        rows.append((c[1], c[2]))
-    return rows
-
-
-def originals() -> list[str]:
-    """The functions of config/hooks.tsv to leave the original's: all but the
-    fixes, which the game needs to play at all on some machines."""
-    return [name for name, status in table() if status != "fix"]
-
-
-def originals_list() -> str:
-    """E2150_HOOKS_OFF for originals(): every function, but the fixes (a list
-    of names would outgrow what the DLL reads)."""
-    return ",".join(["*"] + [f"!{name}" for name, status in table() if status == "fix"])
-
-
-def hooks_on(hooks_off: str | None) -> int | None:
-    """How many functions are ours with this E2150_HOOKS_OFF, where the
-    harness knows: all of them, or with * only the !NAMEs."""
-    if not hooks_off:
-        return len(table())
-    words = [w for w in hooks_off.split(",") if w]
-    if "*" in words:
-        return sum(1 for w in words if w.startswith("!"))
-    return None
-
-
-def check_hook_log(hooks_off: str | None) -> None:
-    """The DLL's log (in run.py's run directory) says it made as many of the
-    table's functions ours as hooks_off means, or the run proves nothing."""
-    want = hooks_on(hooks_off)
-    if want is None:
-        return
-    log = run_dir() / "hook.log"
-    for line in log.read_text(errors="replace").splitlines():
-        words = line.split()
-        if line.startswith("hook: ") and line.endswith("functions ours") and len(words) >= 5:
-            if int(words[1]) != want:
-                raise ReplayError(f"{log}: {words[1]} functions ours, not {want}")
-            return
-    raise ReplayError(f"{log}: no count of the functions made ours")
-
-
 def check_saves(orders: list[Order]) -> None:
-    """The DLL's log says that each save and load among the orders worked."""
+    """The harness's log says that each save and load among the orders worked."""
     log = run_dir() / "hook.log"
     lines = log.read_text(errors="replace").splitlines()
     saves = [int.from_bytes(o.params[:4], "little") for o in orders if o.type == SAVE_ORDER]
@@ -827,332 +694,19 @@ def check_saves(orders: list[Order]) -> None:
             raise ReplayError(f"{log}: {got} of {count} of '{word}' worked")
 
 
-def cmd_play(args: argparse.Namespace) -> int:
-    orders = read_tsv(Path(args.orders)) if args.orders else None
-    calls = Path(args.calls).resolve() if args.calls else None
-    play(args.game, Path(args.trace).resolve(), ticks_of(args.game, args), args.hooks_off, orders, calls=calls)
-    return 0
-
-
-def read_calls(path: Path) -> dict[str, int]:
-    """hook.cpp's counts: a line per function, its address, name and calls."""
-    out: dict[str, int] = {}
-    for line in path.read_text().splitlines():
-        address, name, n = line.split("\t")
-        out[name] = int(n)
-    return out
-
-
-def cmd_record(args: argparse.Namespace) -> int:
-    out = Path(args.orders).resolve()
-    play("skirmish", Path(args.trace).resolve(), ticks_of("skirmish", args), None, record=out)
-    for o in read_orders(out):
-        print(tsv_line(o))
-    return 0
-
-
 def cmd_orders(args: argparse.Namespace) -> int:
     for o in read_orders(Path(args.orders)):
         print(tsv_line(o))
     return 0
 
 
-def saved(game: str, side: str) -> Path:
-    """The saved games check keeps of a run: SIDE is ours, original, or
-    baseline, the original's of the check before."""
-    return OUT / f"{game}.{side}.saves"
-
-
-def keep_saves(game: str, ours: bool) -> None:
-    """The run's saved games kept: the harness's and the game's own."""
-    to = saved(game, "ours" if ours else "original")
-    if not ours and to.exists():
-        shutil.rmtree(saved(game, "baseline"), ignore_errors=True)
-        to.rename(saved(game, "baseline"))
-    shutil.rmtree(to, ignore_errors=True)
-    to.mkdir(parents=True)
-    for f in sorted((run_dir() / "out").rglob("*.sav")):
-        shutil.copyfile(f, to / f.name)
-
-
-HEAP = range(0x00200000, 0x10000000)     # where the game's objects are allocated
-
-
-def inflated(path: Path) -> bytes:
-    """A saved game's contents: the header's zlib stream, then the game's
-    (0x70d810, 0x466ed0; docs/FORMATS.md)."""
-    data = path.read_bytes()
-    parts: list[bytes] = []
-    while data:
-        z = zlib.decompressobj()
-        try:
-            parts.append(z.decompress(data))
-        except zlib.error:          # the header's id and value, between the two
-            data = data[1:]
-            continue
-        if not z.eof:
-            raise ReplayError(f"{path}: cut short")
-        data = z.unused_data
-    return parts[-1] if parts else b""
-
-
-def differing(a: bytes, b: bytes) -> tuple[int, set[int]]:
-    """How many bytes of two saved games differ, and where the ones do that
-    can't be part of an object's address in both."""
-    def address(at: int) -> bool:
-        return any(int.from_bytes(a[k:k + 4], "little") in HEAP
-                   and int.from_bytes(b[k:k + 4], "little") in HEAP
-                   for k in range(max(at - 3, 0), at + 1))
-
-    differ = [i for i in range(len(a)) if a[i] != b[i]]
-    return len(differ), {i for i in differ if not address(i)}
-
-
-def never_set(a: bytes, b: bytes) -> set[int]:
-    """Where two saved games hold what the original never sets: a rain's or a
-    snow's fields for storms and meteors (+0x28 to +0x30 of src/level.h's
-    Class_00757fe8), which its makers (0x5702c0, 0x570430) copy from their
-    stack as it was. Found in both by the kind, the strength, and the sums
-    that they make of the effect's times."""
-    def effect(data: bytes, at: int) -> bool:
-        kind, _, x, y, radius, grow, stay, fade, strength = struct.unpack_from("<B8I", data, at)
-        ends = struct.unpack_from("<2I", data, at + 0x2d)
-        return (kind in (0, 1) and max(x, y) < 64 and 0 < radius < 32 and 0 < strength <= 255
-                and min(grow, stay, fade) > 0 and max(grow, stay, fade) < 1 << 28
-                and ends == (grow + stay, grow + stay + fade) and data[at + 0x35] <= 2)
-
-    return {k for at in range(min(len(a), len(b)) - 0x36)
-            if a[at:at + 0x21] == b[at:at + 0x21] and effect(a, at) and effect(b, at)
-            for k in range(at + 0x21, at + 0x2d)}
-
-
-HEADER = 0x100                  # bytes: a saved game's header has its time within these
-
-
-def saved_at(a: bytes, b: bytes) -> set[int]:
-    """Where two saved games' headers have the time they were saved at, a
-    SYSTEMTIME up to its seconds: by chance two runs have some of it in common."""
-    def time(data: bytes, at: int) -> bool:
-        year, month, day, date, hour, minute, second = struct.unpack_from("<7H", data, at)
-        return (1999 < year < 2100 and 0 < month < 13 and day < 7 and 0 < date < 32
-                and hour < 24 and minute < 60 and second < 60)
-
-    return {k for at in range(min(len(a), len(b), HEADER) - 16) if time(a, at) and time(b, at)
-            for k in range(at, at + 16)}
-
-
-def compare_saves(game: str) -> int:
-    """A game's saved games with ours and without; 1 if there are others, if
-    one is longer, or if one differs where two runs of the original's agree.
-    An object is written with its address, which names it to those that point
-    to it, and with the numbers of the last frames it was drawn in; the
-    header has the time and an id made for the file. So the bytes differ from
-    run to run, the original's too: BASELINE is the original's run of the
-    check before. What the original never sets (never_set) and the
-    time in the header (saved_at) don't count."""
-    ours, orig, base = (saved(game, side) for side in ("ours", "original", "baseline"))
-    names = [sorted(f.name for f in d.glob("*.sav")) for d in (ours, orig)]
-    if names[0] != names[1] or not names[0]:
-        print(f"replay: {game}: the saved games are {names[0]} with ours, {names[1]} without")
-        return 1
-    failed = 0
-    for name in names[0]:
-        a, b = inflated(ours / name), inflated(orig / name)
-        if len(a) != len(b) or not a:
-            print(f"replay: {game}: {name}'s length differs: {len(a)} bytes with ours,"
-                  f" {len(b)} without")
-            failed = 1
-            continue
-        count, other = differing(a, b)
-        other -= never_set(a, b) | saved_at(a, b)
-        line = (f"replay: {game}: {name} is {len(a)} bytes with ours and without; {count} differ,"
-                f" {len(other)} of them not in an address")
-        c = inflated(base / name) if (base / name).exists() else b""
-        if len(c) != len(b):
-            print(f"{line} (no other run of the original's to compare: check again)")
-            continue
-        count, usual = differing(c, b)
-        print(f"{line}; two runs of the original's: {count} and {len(usual)}")
-        # a value's other bytes may differ in one pair and not in the other
-        odd = sorted(i for i in other if not any(k in usual for k in range(i - 3, i + 4)))
-        if odd:
-            print(f"replay: {game}: {name} differs where the original's agree:"
-                  f" {', '.join(f'{i:#x}' for i in odd[:12])}{' ...' if len(odd) > 12 else ''}")
-            failed = 1
-    return failed
-
-
-def ticks_of(game: str, args: argparse.Namespace) -> int:
-    """How long to play a game for: --ticks, or its own length."""
-    return args.ticks or LONGER.get(game, TICKS)
-
-
-def cmd_check(args: argparse.Namespace) -> int:
-    games = [args.game] if args.game else list(GAMES)
-    off = originals()
-    off_list = originals_list()
-    # every run at once, each a run.py instance of its own: (game, ours?)
-    runs = [(game, ours) for game in games for ours in (True, False)]
-
-    def one(job: tuple[str, bool]) -> None:
-        game, ours = job
-        _local.name = f"{game}-{'ours' if ours else 'original'}"
-        orders = game_orders(game)
-        if ours:
-            play(game, OUT / f"{game}.ours.trace", ticks_of(game, args), None, orders,
-                 calls=OUT / f"{game}.calls.tsv")
-        else:
-            play(game, OUT / f"{game}.original.trace", ticks_of(game, args), off_list, orders)
-        if any(o.type == SAVE_ORDER for o in orders):
-            keep_saves(game, ours)
-
-    # one that fails ends the check: those not started yet aren't played
-    with ThreadPoolExecutor(max_workers=args.jobs or len(runs)) as pool:
-        try:
-            for f in as_completed([pool.submit(one, job) for job in runs]):
-                f.result()
-        except ReplayError as e:
-            print(f"replay: {e}; what still plays is waited for", file=sys.stderr, flush=True)
-            pool.shutdown(cancel_futures=True)
-            raise
-    ran: set[str] = set()
-    counted: dict[str, int] = {}
-    for game in games:
-        if compare_game(game, ticks_of(game, args), off, ran):
-            return 1
-        if plays_input(game) and compare_shown(game, OUT / f"{game}-ours.input.log", OUT / f"{game}-original.input.log"):
-            return 1
-        if any(o.type == SAVE_ORDER for o in game_orders(game)) and compare_saves(game):
-            return 1
-        counted = read_calls(OUT / f"{game}.calls.tsv")
-    if len(games) > 1:
-        print(f"replay: the games called {len(ran)} of the {len(counted)} in all")
-    return 0
-
-
-def cmd_crossed(args: argparse.Namespace) -> int:
-    """The games saved by the last check (save, savelc), each loaded by the
-    other side in a game of its own: ours loads the original's, the
-    original ours, and the original its own. From the load on the first two
-    must agree with the third, and the third with the load in that check, but
-    for the generator no save holds (random2)."""
-    off_list = originals_list()
-    games = [args.game] if args.game else ["save", "savelc"]
-    sides = {"ours loads the original's save": (True, "original"), "the original loads ours": (False, "ours"),
-             "the original loads its own": (False, "original")}
-
-    def one(job: tuple[str, str]) -> list[trace.Tick]:
-        game, what = job
-        ours, side = sides[what]
-        _local.name = f"{game}-crossed-{'ours' if ours else 'original'}-{side}"
-        path = OUT / f"{_local.name}.trace"
-        play(game, path, ticks_of(game, args), None if ours else off_list,
-             [o for o in game_orders(game) if o.type == LOAD_ORDER],
-             calls=OUT / f"{_local.name}.calls.tsv" if ours else None, save=saved(game, side) / "replay.sav")
-        return after_load(path)
-
-    jobs = [(game, what) for game in games for what in sides]
-    with ThreadPoolExecutor(max_workers=args.jobs or len(jobs)) as pool:
-        ticks = dict(zip(jobs, pool.map(one, jobs)))
-    bad = 0
-    for (game, what), a in ticks.items():
-        own = what == "the original loads its own"
-        b = after_load(OUT / f"{game}.original.trace") if own else ticks[game, "the original loads its own"]
-        if own:
-            a, b = ([t._replace(random2=0) for t in x]
-                    for x in (a, b))
-        n = min(len(a), len(b))
-        d = trace.first_difference(a[:n], b[:n]) if n else (0, ["no game after the load"])
-        bad += d is not None
-        print(f"replay: {game}: {what}: " + (f"FAILED: differ {d[0]} ticks after it: {'; '.join(d[1][:6])}" if d
-                                             else f"agree over {n} ticks after it"))
-    return 1 if bad else 0
-
-
-def after_load(path: Path) -> list[trace.Tick]:
-    """The ticks of a trace's game that was loaded."""
-    games = trace.games(trace.load(path))
-    return games[-1] if len(games) > 1 else []
-
-
-def compare_game(game: str, ticks: int, off: list[str], ran: set[str]) -> int:
-    """A game's two traces, with ours and with the original's; 1 if they
-    differ. The functions it called are added to RAN."""
-    ours, orig = OUT / f"{game}.ours.trace", OUT / f"{game}.original.trace"
-    orders = game_orders(game)
-    calls = OUT / f"{game}.calls.tsv"
-    a, b = trace.games(trace.load(ours)), trace.games(trace.load(orig))
-    for path, some in ((ours, a), (orig, b)):
-        if not some:
-            raise ReplayError(f"{game}: not one tick in {path}: nothing was compared")
-    # a load sets the counter back: a game of its own to trace.games
-    parts = PLAYED.get(game, 1) + sum(1 for o in orders if o.type == LOAD_ORDER)
-    if len(a) < parts or len(b) < parts:
-        raise ReplayError(f"{game}: a trace without the loaded game: {len(a)} and {len(b)} parts,"
-                          f" not {parts}")
-    lengths = [len(g) for g in a[-parts:-1]], [len(g) for g in b[-parts:-1]]
-    if lengths[0] != lengths[1]:
-        print(f"replay: {game}: loaded after {lengths[0]} ticks with ours, {lengths[1]} without")
-        return 1
-    ga = [t for g in a[-parts:] for t in g][:ticks]
-    gb = [t for g in b[-parts:] for t in g][:ticks]
-    d = trace.first_difference(ga, gb)
-    if d:
-        i, what = d
-        print(f"replay: {game}: differ at game tick {i}, with {len(off)} functions the"
-              f" original's:\n  ours:     {ga[i - 1]}\n  original: {gb[i - 1]}")
-        for w in what:
-            print(f"  {w} (ours / original)")
-        return 1
-    print(f"replay: {game}: agree over {min(len(ga), len(gb))} ticks and {len(orders)} orders,"
-          f" with {len(off)} functions the original's in one (all but the fixes)")
-    counted = read_calls(calls) if calls.exists() else {}
-    called = {name for name, n in counted.items() if n}
-    ran |= called
-    print(f"replay: {game}: the game called {len(called)} of the {len(counted)}"
-          f" ({calls}: the calls to each)")
-    return 0
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("play")
-    s.add_argument("trace")
-    s.add_argument("--game", choices=GAMES, default="skirmish")
-    s.add_argument("--ticks", type=int)
-    s.add_argument("--hooks-off", metavar="NAMES", type=names.old_list)
-    s.add_argument("--orders", metavar="TSV")
-    s.add_argument("--calls", metavar="TSV")
-    s.add_argument("--speed", type=int, default=1, metavar="N")
-    s.add_argument("--window", action="store_true")
-    s = sub.add_parser("check")
-    s.add_argument("--speed", type=int, default=CHECK_SPEED, metavar="N")
-    s.add_argument("--game", choices=GAMES)
-    s.add_argument("--jobs", type=int, default=0, metavar="N")
-    s.add_argument("--window", action="store_true")
-    s.add_argument("--ticks", type=int)
-    s = sub.add_parser("crossed")
-    s.add_argument("--speed", type=int, default=CHECK_SPEED, metavar="N")
-    s.add_argument("--game", choices=("save", "savelc"))
-    s.add_argument("--jobs", type=int, default=0, metavar="N")
-    s.add_argument("--window", action="store_true")
-    s.add_argument("--ticks", type=int)
-    s = sub.add_parser("record")
-    s.add_argument("trace")
-    s.add_argument("orders")
-    s.add_argument("--ticks", type=int)
-    s = sub.add_parser("orders")
-    s.add_argument("orders")
+    sub.add_parser("orders").add_argument("orders")
     args = ap.parse_args()
-    SPEED[0] = getattr(args, "speed", 1)
-    if getattr(args, "window", False):
-        START_ARGS.append("--window")
     try:
-        if args.cmd in ("play", "check", "crossed", "record") and (old := which.old_hook()):
-            raise ReplayError(old)
-        return {"play": cmd_play, "check": cmd_check, "crossed": cmd_crossed, "record": cmd_record,
-                "orders": cmd_orders}[args.cmd](args)
+        return cmd_orders(args)
     except ReplayError as e:
         print(f"replay: {e}", file=sys.stderr)
         return 1

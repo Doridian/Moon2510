@@ -20,7 +20,7 @@ struct Planned {
 
 class Game : public Network {
 public:
-    // Kinds: the games of tools/queuecheck.py by the same numbers; and rough
+    // Kinds: the games of tools/original_turns.py by the same numbers; and rough
     // ones, of up to eight machines that go one after the other, which are
     // left alone at the end until everything given is carried out
     // Hostile ones: rough, and one of the machines sends messages that make no
