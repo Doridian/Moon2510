@@ -114,8 +114,34 @@ void VulkanDevice::drop_image(Image *image)
 
 // --- what's given to the card -------------------------------------------------------------
 
+// The card's clock, as all that was recorded before is done: what comes next is this
+// part's. (The next draws may have begun by then: a part's time is what it adds)
+void VulkanDevice::stamp_time(Submission *submission, Part part)
+{
+    if (!submission->times || submission->parts.size() == STAMPS)
+        return;
+    vkCmdWriteTimestamp2(submission->commands, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, submission->times,
+                         (uint32_t)submission->parts.size());
+    submission->parts.push_back(part);
+}
+
+void VulkanDevice::take_times(Submission *submission)
+{
+    uint64_t at[STAMPS];
+    uint32_t count = (uint32_t)submission->parts.size();
+    if (count > 1 && vkGetQueryPoolResults(device, submission->times, 0, count, count * sizeof *at, at, sizeof *at,
+                                           VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
+        double by_part[FRAME_PARTS] = {};
+        for (uint32_t i = 0; i + 1 < count; i++)
+            by_part[(int)submission->parts[i]] += (double)(at[i + 1] - at[i]) * properties.limits.timestampPeriod / 1e6;
+        times_of_card(by_part);
+    }
+    submission->parts.clear();
+}
+
 void VulkanDevice::finish(Submission *submission)
 {
+    take_times(submission);
     for (Buffer &buffer : submission->uploads)
         drop_buffer(&buffer);
     submission->uploads.clear();
@@ -131,8 +157,11 @@ Submission *VulkanDevice::start_submission()
         return nullptr;
     last_submission = (last_submission + 1) % SUBMISSIONS;
     Submission *next = &submissions[last_submission];
-    if (next->given && !good(vkWaitForFences(device, 1, &next->done, VK_TRUE, UINT64_MAX), "waiting for the card"))
-        return nullptr;
+    if (next->given) {
+        Timed timed(Part::Waiting);
+        if (!good(vkWaitForFences(device, 1, &next->done, VK_TRUE, UINT64_MAX), "waiting for the card"))
+            return nullptr;
+    }
     finish(next);
     VkCommandBufferBeginInfo begin = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
@@ -292,6 +321,9 @@ bool VulkanDevice::draw(const Pass &pass)
         memcpy(submission->vertices.mapped, pass.vertices, vertices);
 
     VkCommandBuffer commands = submission->commands;
+    if (submission->times)
+        vkCmdResetQueryPool(commands, submission->times, 0, STAMPS);
+    stamp_time(submission, Part::Giving);
     record_uploads(commands);
     submission->uploads.swap(waiting_buffers);
     change_picture(commands, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
@@ -351,6 +383,8 @@ bool VulkanDevice::draw(const Pass &pass)
     for (uint32_t i = 0; i < pass.draw_count; i++) {
         const Draw &draw = pass.draws[i];
         const Look &look = draw.look;
+        if (submission->times && (!i || draw.part != pass.draws[i - 1].part))
+            stamp_time(submission, draw.part);
         VkPipeline wanted = looks[(int)look.blend * 4 + look.tests_depth * 2 + look.writes_depth];
         if (wanted != pipeline)
             vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline = wanted);
@@ -376,6 +410,7 @@ bool VulkanDevice::draw(const Pass &pass)
         vkCmdDraw(commands, draw.count, 1, draw.first, 0);
     }
     vkCmdEndRendering(commands);
+    stamp_time(submission, Part::Rest);
     return end_submission(submission, VK_NULL_HANDLE, VK_NULL_HANDLE);
 }
 

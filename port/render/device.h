@@ -14,6 +14,7 @@
 
 #include <stdint.h>
 #include <string>
+#include "times.h"
 
 namespace render {
 
@@ -53,6 +54,7 @@ struct Draw {
     uint32_t texture;                   // make_texture's; 0: none, only their colours
     float fog_colour[3];
     uint32_t first, count;              // of the pass's vertices, three a triangle
+    Part part;                          // whose time it is on the card (times.h)
 };
 
 // Draws in their order, which decides what's seen: a device may not change it

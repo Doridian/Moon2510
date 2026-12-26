@@ -48,6 +48,8 @@ struct Submission {
     VkDescriptorSet common_set;
     std::vector<Buffer> uploads;
     std::vector<uint32_t> textures;     // let go of: they go once it's done
+    VkQueryPool times;                  // 0 unless they're asked for (times.h)
+    std::vector<Part> parts;            // whose the time is from each of its stamps on; the last is the end's
 };
 
 class VulkanDevice : public Device {
@@ -68,7 +70,7 @@ public:
     void wait() override;
 
 private:
-    enum { SUBMISSIONS = 4, LOOKS = 12, SAMPLINGS = 4 };
+    enum { SUBMISSIONS = 4, LOOKS = 12, SAMPLINGS = 4, STAMPS = 1024 };
 
     // start.cpp
     bool make_instance(std::string *why);
@@ -102,6 +104,8 @@ private:
     void change_picture(VkCommandBuffer commands, VkImageLayout to, VkPipelineStageFlags2 before,
                         VkAccessFlags2 used);
     bool make_attachments(Size size);
+    void stamp_time(Submission *submission, Part part);
+    void take_times(Submission *submission);
     void bind_common(VkCommandBuffer commands, const Submission *submission, const float *fog_colour,
                      const Pass &pass, VkDeviceSize *place);
 

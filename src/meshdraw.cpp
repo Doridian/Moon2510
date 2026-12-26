@@ -4,6 +4,7 @@
 #include <math.h>
 #include "scene.h"
 #include "meshflags.h"
+#include "../port/render/times.h"
 
 extern "C" int g_texture_clock;         // the frame, which is the clock the textures move by
 extern "C" int g_can_colour_corners;    // whether a triangle's corners have a colour each
@@ -76,6 +77,7 @@ static inline void draw_snow(MeshNode *node)
 
 unsigned GeometryMesh::draw(MapObject *object)
 {
+    render::Timed timed(render::Part::MeshWalk);
     unsigned under_mouse = 0;
     MeshNode *node = &first_node;
     MoonMotion motion(this);            // (the frames are shown on their way to these)

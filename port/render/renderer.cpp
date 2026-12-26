@@ -14,6 +14,7 @@
 #include "device.h"
 #include "larger.h"
 #include "options.h"
+#include "times.h"
 #include "../platform/clock.h"
 #include "../platform/error.h"
 #include "../platform/threads.h"
@@ -122,14 +123,18 @@ Vertex *next_triangle()
     uint32_t texture = picture ? picture->texture : 0;
     Look look = look_now(picture);
     Draw *last = draws.empty() ? nullptr : &draws.back();
-    if (!last || last->texture != texture || !(last->look == look)
+    if (!last || last->texture != texture || !(last->look == look) || (times_asked && last->part != part_now())
         || memcmp(last->fog_colour, state.fog_colour, sizeof state.fog_colour)) {
         Draw next = {look, texture, {state.fog_colour[0], state.fog_colour[1], state.fog_colour[2]},
-                     (uint32_t)vertices.size(), 0};
+                     (uint32_t)vertices.size(), 0, part_now()};
         draws.push_back(next);
+        if (times_asked)
+            count_draw();
         last = &draws.back();
     }
     last->count += 3;
+    if (times_asked)
+        count_triangles(1);
     vertices.resize(vertices.size() + 3);
     return &vertices[vertices.size() - 3];
 }
@@ -184,6 +189,7 @@ void draw_pass()
 {
     if (draws.empty() && !frame_clears)
         return;
+    Timed timed(Part::Giving);
     float width = g_screen_width_float, height = g_screen_height_float;
     Pass pass = {frame_clears ? clear_colour : nullptr, frame_clears && state.writes_depth,
                  {2 / width, 2 / height}, {2 * PIXEL_MIDDLE / width - 1, -2 * PIXEL_MIDDLE / height - 1},
@@ -197,6 +203,7 @@ void draw_pass()
 
 void show()
 {
+    Timed timed(Part::Showing);
     platform::WindowSize window = platform::window_inside();
     if (!lost && !device->show({window.width, window.height}))
         lost = true;
@@ -297,6 +304,7 @@ void lose_for_test()
 
 int begin_frame(const Colour *color, int clear)
 {
+    times_frame_begins();
     lose_for_test();
     if (lost)
         start_again();
@@ -319,6 +327,7 @@ int end_frame(int shown)
     draw_pass();
     int good = shown ? moon_show_frame() : 1;
     drop_left_pictures();
+    times_frame_ends();
     return good;
 }
 
@@ -496,6 +505,7 @@ void draw_faces(Texture *texture, const MeshFaceArray *faces, int mask)
 {
     if (keep_clear_faces(texture, faces, mask))
         return;
+    Timed timed(Part::MeshFaces);
     g_triangles_asked += faces->count;
     texture->use(g_texture_image_index, 0x1000);
     const ScreenVertex *all = g_drawn_vertices.elements;
@@ -517,6 +527,7 @@ void draw_faces(Texture *texture, const MeshFaceArray *faces, int mask)
 
 void draw_kept_faces(int)
 {
+    Timed timed(Part::KeptFaces);
     const KeptLook *last = nullptr;
     for (int i = 0; i < g_kept_face_count; i++) {
         const ScreenVertex *corners = &g_kept_vertices.elements[i * 3];
@@ -685,6 +696,48 @@ void set_fog_colour(const Colour *color) { memcpy(state.fog_colour, color->parts
 int can_draw_fog() { return !original_pixels(); }
 void set_gamma(float, float, float) {}                  // (never asked for: g_can_set_gamma is 0)
 
+// --- the original's own code, with its time taken ---------------------------------------------------------------
+
+int project_near_lights(const MeshNode *node)
+{
+    Timed timed(Part::MeshCorners);
+    count_corners((int)node->vertices);
+    return opengl_project_near_lights(node);
+}
+
+int mouse_on_faces(const MeshFaceArray *faces)
+{
+    Timed timed(Part::MeshPointer);
+    return opengl_mouse_on_faces(faces);
+}
+
+void draw_terrain(int lit, int arrows, int terrains, int resources)
+{
+    Timed timed(Part::Ground);
+    opengl_draw_terrain(lit, arrows, terrains, resources);
+}
+
+void lay_texture_on_cells(int x1, int y1, int x2, int y2, float x, float y, int angle, float left, float top,
+                          float right, float bottom)
+{
+    Timed timed(Part::OnGround);
+    opengl_lay_texture_on_cells(x1, y1, x2, y2, x, y, angle, left, top, right, bottom);
+}
+
+void draw_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y, int angle, float left, float top,
+                           float right, float bottom, const Colour *color, int fogged)
+{
+    Timed timed(Part::OnGround);
+    opengl_draw_ground_rectangle(x1, y1, x2, y2, x, y, angle, left, top, right, bottom, color, fogged);
+}
+
+void draw_lit_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y, int angle, float left, float top,
+                               float right, float bottom, float alpha, int fogged)
+{
+    Timed timed(Part::OnGround);
+    opengl_draw_lit_ground_rectangle(x1, y1, x2, y2, x, y, angle, left, top, right, bottom, alpha, fogged);
+}
+
 // --- the start and the stop -----------------------------------------------------------------------------------
 
 void fill_table()
@@ -725,16 +778,16 @@ void fill_table()
 
     // the original's own code
     g_set_depth_part = opengl_set_depth_part;
-    g_project_near_lights = opengl_project_near_lights;
+    g_project_near_lights = project_near_lights;
     g_project_near_lights_sse = opengl_project_near_lights_sse;
     g_project_one_colour = opengl_project_one_colour;
     g_project_sun_alone = opengl_project_sun_alone;
     g_map_texture_from_above = opengl_map_texture_from_above;
-    g_mouse_on_faces = opengl_mouse_on_faces;
-    g_draw_terrain = opengl_draw_terrain;
-    g_lay_texture_on_cells = opengl_lay_texture_on_cells;
-    g_draw_ground_rectangle = opengl_draw_ground_rectangle;
-    g_draw_lit_ground_rectangle = opengl_draw_lit_ground_rectangle;
+    g_mouse_on_faces = mouse_on_faces;
+    g_draw_terrain = draw_terrain;
+    g_lay_texture_on_cells = lay_texture_on_cells;
+    g_draw_ground_rectangle = draw_ground_rectangle;
+    g_draw_lit_ground_rectangle = draw_lit_ground_rectangle;
     moon_take_corner = take_corner;
 }
 

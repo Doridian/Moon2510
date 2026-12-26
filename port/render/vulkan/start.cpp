@@ -311,6 +311,11 @@ bool VulkanDevice::make_submissions()
         if (vkAllocateCommandBuffers(device, &take, &one.commands) != VK_SUCCESS
             || vkAllocateDescriptorSets(device, &set, &one.common_set) != VK_SUCCESS)
             return false;
+        VkQueryPoolCreateInfo stamps = {VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
+        stamps.queryType = VK_QUERY_TYPE_TIMESTAMP;
+        stamps.queryCount = STAMPS;
+        if (times_asked && vkCreateQueryPool(device, &stamps, nullptr, &one.times) != VK_SUCCESS)
+            return false;
     }
     return true;
 }
@@ -477,6 +482,7 @@ VulkanDevice::~VulkanDevice()
             drop_buffer(&one.common);
             vkDestroyCommandPool(device, one.pool, nullptr);
             vkDestroyFence(device, one.done, nullptr);
+            vkDestroyQueryPool(device, one.times, nullptr);
             vkDestroySemaphore(device, one.acquired, nullptr);
         }
         for (Buffer &buffer : waiting_buffers)
