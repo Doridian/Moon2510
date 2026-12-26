@@ -88,6 +88,8 @@ static std::string clash_of(const Mod &chosen)
 
 static std::string said_of(const Mod &mod)
 {
+    if (mod.fault)
+        return std::string("This mod can't be used: ") + mod.fault + ".";
     static const struct { unsigned kind; const char *name; } kinds[] = {
         {MOD_SCRIPTS, "scripts"}, {MOD_UNITS, "units"}, {MOD_MODELS, "models"}, {MOD_MAPS, "maps"},
         {MOD_PICTURES, "graphics"}, {MOD_SOUNDS, "sounds"}, {MOD_TEXTS, "texts"},
@@ -146,7 +148,7 @@ static void show_chosen(Dialog *window)
     const Mod *mod = there ? &g_shown[(size_t)line] : 0;
     auto is_on = [](int at) { return at >= 0 && at < (int)g_shown.size() && g_shown[(size_t)at].is_on && !g_shown[(size_t)at].is_fixed; };
     put_text(window, MODS_SWITCH, mod && mod->is_on ? "&Turn off" : "&Turn on");
-    ((Control *)window->control(MODS_SWITCH))->enable(mod && !mod->is_fixed);
+    ((Control *)window->control(MODS_SWITCH))->enable(mod && !mod->is_fixed && !mod->fault);
     ((Control *)window->control(MODS_UP))->enable(is_on(line) && is_on(line - 1));
     ((Control *)window->control(MODS_DOWN))->enable(is_on(line) && is_on(line + 1));
     put_wrapped(window, MODS_SAID, mod ? said_of(*mod) : g_shown.empty() ? "No mods found." : "");
@@ -157,7 +159,7 @@ static void fill_list(Dialog *window, int line)
     ListControl *list = list_of(window);
     list->clear();
     for (const Mod &mod : g_shown)
-        list->add_last(moon_wide(((mod.is_on ? "On - " : "Off - ") + mod.name + " (" + size_of(mod.size) + ")").c_str()).data());
+        list->add_last(moon_wide(((mod.fault ? "Can't be used - " : mod.is_on ? "On - " : "Off - ") + mod.name + " (" + size_of(mod.size) + ")").c_str()).data());
     if (line >= 0 && line < (int)g_shown.size()) {
         list->select_line(line);
         list->scroll_to_line(line);
@@ -178,7 +180,7 @@ static std::vector<std::string> names_on()
 static void switch_chosen(Dialog *window)
 {
     int line = list_of(window)->selection();
-    if (line < 0 || line >= (int)g_shown.size() || g_shown[(size_t)line].is_fixed)
+    if (line < 0 || line >= (int)g_shown.size() || g_shown[(size_t)line].is_fixed || g_shown[(size_t)line].fault)
         return;
     Mod mod = g_shown[(size_t)line];
     mod.is_on = !mod.is_on;

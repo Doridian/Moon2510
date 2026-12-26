@@ -164,6 +164,11 @@ game fills its index then.
   mods before it, whatever the dates are (`port/runtime/mods.cpp`,
   `moon_stamp`). Within one mod the newer file wins, as in the original. Names
   in a folder count from the folder: `mods/X/Scripts/...` is `Scripts\...`.
+- What the game's index couldn't take in is refused (`port/runtime/archivecheck.cpp`):
+  an archive that's damaged, empty or no archive, a name of more than 120
+  characters, a path of more than 240, a file that says another archive has it.
+  The mod is never on then, and the page and the log say why. An empty file in a
+  folder is passed over. The same goes for `CustomWDFiles`.
 - Two mods with parameters of the same name (`.par`: units, weapons, research) can't
   be mixed: the last one's are used, and the page says so.
 - Only the game's kinds of file are taken from a folder. Programs, modules and

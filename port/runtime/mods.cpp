@@ -25,6 +25,7 @@ const char BETWEEN = '/';                       // the names in the setting: no 
 const int DATE_BITS = 57, MODS_MOST = 63;
 const char MARK[] = "\nMoon2510 mods\n";        // in a saved game, after its end
 const size_t NOTE_MOST = 0x10000;
+const size_t PATH_MOST = 240;                   // the index has places of 260 for them
 
 uint64_t g_mods_place;                  // while a mod's files are put into the index: its place, else 0
 std::vector<std::string> g_in_use;      // the mods the game was started with, in their order
@@ -98,18 +99,32 @@ struct OneFile {
 };
 
 // A mod's files that the game has a use for, by name. A folder in it that has a data directory
-// of the game's (an archive unpacked into one of its own) is not looked for: names count from the mod's folder
-void list_files(const std::string &directory, const std::string &below, std::vector<OneFile> *files, int depth = 0)
+// of the game's (an archive unpacked into one of its own) is not looked for: names count from the mod's folder.
+// An empty file is none, but for an archive (fault_of). Folders that are too deep aren't gone into, but listed
+void list_files(const std::string &directory, const std::string &below, std::vector<OneFile> *files)
 {
     std::vector<platform::FileInfo> entries;
-    if (depth > 8 || !platform::list_directory((directory + "\\" + below).c_str(), &entries))
+    if (!platform::list_directory((directory + "\\" + below).c_str(), &entries))
         return;
     for (const platform::FileInfo &entry : entries)
         if (entry.directory) {
-            if (entry.name != "." && entry.name != "..")
-                list_files(directory, below + entry.name + "\\", files, depth + 1);
-        } else if (is_games_file(entry.name))
+            if (entry.name == "." || entry.name == "..")
+                continue;
+            if (moon_name_fault(below + entry.name))
+                files->push_back({directory, below + entry.name, entry});
+            else
+                list_files(directory, below + entry.name + "\\", files);
+        } else if (is_games_file(entry.name) && (entry.size || ends_in(entry.name, ".wd")))
             files->push_back({directory, below + entry.name, entry});
+}
+
+const char *fault_of(const OneFile &file)
+{
+    const char *fault = moon_name_fault(file.name);
+    std::string path = file.directory + "\\" + file.name;
+    if (!fault && path.size() > PATH_MOST)
+        fault = "its name is too long";
+    return fault ? fault : moon_file_fault(path.c_str(), ends_in(file.name, ".wd"));
 }
 
 std::vector<OneFile> files_of(const std::string &mod)
@@ -192,9 +207,15 @@ const Mod &look_at(const std::string &name, const std::vector<OneFile> &files)
     auto &kept = known[files.empty() ? name : files[0].directory + "\\" + name];
     if (!kept.first.empty() && kept.first == state)
         return kept.second;
-    Mod mod = {name, false, false, 0, 0, {}};
+    Mod mod = {name, false, false, 0, 0, 0, {}};
+    if (moon_name_fault(name))
+        mod.fault = "its name is too long or has characters that can't be used";
     for (const OneFile &file : files) {
         mod.size += file.info.size;
+        if (!mod.fault)
+            mod.fault = fault_of(file);
+        if (mod.fault)
+            continue;                   // (its archives aren't to be read)
         for (const std::string &one : ends_in(file.name, ".wd") ? names_in(file) : std::vector<std::string>(1, file.name)) {
             unsigned kind = kind_of(one);
             mod.files |= kind;
@@ -254,7 +275,10 @@ std::vector<Mod> moon_mods()
     for (const std::string &name : on)
         for (const platform::FileInfo &entry : entries)
             if (!strcasecmp(entry.name.c_str(), name.c_str())) {
-                mods.push_back(look_at(entry.name, files_of(entry.name)));
+                const Mod &mod = look_at(entry.name, files_of(entry.name));
+                if (mod.fault)
+                    continue;           // (among the others, below)
+                mods.push_back(mod);
                 mods.back().is_on = true;
             }
     for (const platform::FileInfo &entry : entries) {
@@ -267,7 +291,8 @@ std::vector<Mod> moon_mods()
     }
     for (const OneFile &file : original_ones()) {
         mods.push_back(look_at(file.name, {file}));
-        mods.back().is_on = mods.back().is_fixed = true;
+        mods.back().is_fixed = true;
+        mods.back().is_on = !mods.back().fault;
     }
     return mods;
 }
@@ -297,9 +322,20 @@ std::string moon_mods_directory()
 
 // --- the index -----------------------------------------------------------------------------
 
-bool moon_is_left_out(const char *directory, const char *name)
+bool moon_is_left_out(const char *directory, const char *below, const char *name)
 {
-    return !strncasecmp(directory, "U:\\", 3) && !directory[3] && !strcasecmp(name, DIRECTORY + 3);
+    if (strncasecmp(directory, "U:\\", 3))
+        return false;                   // the game's own
+    if (!directory[3] && !*below && !strcasecmp(name, DIRECTORY + 3))
+        return true;
+    std::string path = std::string(directory) + (ends_in(directory, "\\") ? "" : "\\") + below + name;
+    platform::FileInfo info;
+    const char *fault = path.size() > PATH_MOST ? "its name is too long" : 0;
+    if (!fault && platform::file_info(path.c_str(), &info) && !info.directory)
+        fault = moon_file_fault(path.c_str(), ends_in(name, ".wd"));
+    if (fault)
+        platform::log_line("%s can't be used: %s", platform::utf8_of_bytes(path.c_str()).c_str(), fault);
+    return fault;
 }
 
 uint64_t moon_stamp(uint64_t stamp)
@@ -312,7 +348,10 @@ uint64_t moon_stamp(uint64_t stamp)
 void moon_add_mods(NameIndex *index)
 {
     g_in_use.clear();
-    for (const Mod &mod : moon_mods()) {
+    std::vector<Mod> mods = moon_mods();
+    for (const Mod &mod : mods) {
+        if (mod.fault)
+            platform::log_line("the mod %s can't be used: %s", platform::utf8_of_bytes(mod.name.c_str()).c_str(), mod.fault);
         if (!mod.is_on)
             continue;
         platform::log_line("the mod %s is on%s", platform::utf8_of_bytes(mod.name.c_str()).c_str(),
@@ -330,8 +369,7 @@ void moon_add_mods(NameIndex *index)
         g_mods_place = 0;
     }
     for (const std::string &name : chosen())
-        if (std::none_of(g_in_use.begin(), g_in_use.end(),
-                         [&](const std::string &one) { return !strcasecmp(one.c_str(), name.c_str()); }))
+        if (std::none_of(mods.begin(), mods.end(), [&](const Mod &mod) { return !strcasecmp(mod.name.c_str(), name.c_str()); }))
             platform::log_line("the mod %s is on, but isn't there", platform::utf8_of_bytes(name.c_str()).c_str());
 }
 
@@ -355,7 +393,7 @@ const std::string &moon_mods_in_use()
         return all;
     is_known = true;
     for (const OneFile &file : original_ones())
-        if (look_at(file.name, {file}).files & MOD_CHANGES_GAME)
+        if (!look_at(file.name, {file}).fault && look_at(file.name, {file}).files & MOD_CHANGES_GAME)
             all += file.name + '\t' + sum_of({file}) + '\n';
     for (const std::string &name : g_in_use) {
         std::vector<OneFile> files = files_of(name);

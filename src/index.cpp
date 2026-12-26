@@ -116,7 +116,7 @@ int NameIndex::matches(const char *name, const char *pattern)
 #ifdef PORT
 // The player's mods (port/runtime/mods.h)
 void moon_add_mods(NameIndex *index);
-bool moon_is_left_out(const char *directory, const char *name);
+bool moon_is_left_out(const char *directory, const char *below, const char *name);
 uint64_t moon_stamp(uint64_t stamp);
 #endif
 
@@ -192,7 +192,7 @@ void NameIndex::add_matching_in_directory(const char *directory, const char *pre
         if (strcmp(found.cFileName, ".") && strcmp(found.cFileName, "..")
             && matches(found.cFileName, name)) {
 #ifdef PORT
-            if (!*prefix && moon_is_left_out(directory, found.cFileName))
+            if (moon_is_left_out(directory, prefix, found.cFileName))
                 continue;
 #endif
             strcpy(next, prefix);

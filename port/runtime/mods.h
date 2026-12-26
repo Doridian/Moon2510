@@ -30,6 +30,7 @@ struct Mod {
     std::string name;                   // its file's or its folder's
     bool is_on;
     bool is_fixed;                      // in CustomWDFiles, as for the original: always on, by its date
+    const char *fault;                  // why it can't be used and is never on, or 0
     unsigned files;                     // ModFiles
     int64_t size;
     std::vector<std::string> units;     // the names of its parameters' files
@@ -49,10 +50,10 @@ std::string moon_mods_directory();
 std::vector<std::string> moon_mod_directories();
 
 // (src/index.cpp) The mods that are on added to the index that's just been filled; whether
-// a directory isn't searched for the game's files, because the mods are in it; and a file's
-// stamp, by which it wins over another of its name: a mod's over all others
+// what's in a directory isn't taken in as the game's files: the mods' directory, and a player's file
+// that isn't sound; and a file's stamp, by which it wins over another of its name: a mod's over all others
 void moon_add_mods(NameIndex *index);
-bool moon_is_left_out(const char *directory, const char *name);
+bool moon_is_left_out(const char *directory, const char *below, const char *name);
 uint64_t moon_stamp(uint64_t stamp);
 
 // The mods this game was started with that change it: a line for each, its name, a tab and
@@ -60,6 +61,11 @@ uint64_t moon_stamp(uint64_t stamp);
 const std::string &moon_mods_in_use();
 // Their names, for a player
 std::string moon_names_of_mods(const std::string &mods);
+
+// (archivecheck.cpp) Why the game can't take in a file, by the game's path, or one of this
+// name, or 0: words for the player that end "can't be used: "
+const char *moon_file_fault(const char *path, bool is_archive);
+const char *moon_name_fault(const std::string &name);
 
 // (src/saved.cpp) They're noted at the end of a saved game that has just been written
 void moon_note_mods(const char *file);
