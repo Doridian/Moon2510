@@ -811,6 +811,10 @@ extern "C" int __stdcall make_delayed_object(int entry, int x, int y, int layer,
     artefact->only_seen_by = player;
     if (player != -1 && (player >= 16 || !g_players[player]))
         artefact->only_seen_by = -1;
+#ifdef PORT                                 // the original looks past the 16 players for a script's 16 or more
+    if (player >= 16)
+        player = -1;
+#endif
     WORD players = 0;
     CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
     int i = -1;

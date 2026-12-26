@@ -783,6 +783,10 @@ int SoundPack::read_pack(const char *name)
 Sound *SoundPack::choose_sound(unsigned *volume, int lot)
 {
     srand((unsigned)game_clock());
+#ifdef PORT                                 // a lot without sounds: the original divides by 0
+    if (!(lot == 0 ? first_lot_count : lot == 1 ? second_lot_count : lot == 2 ? third_lot_count : 1))
+        return 0;
+#endif
     unsigned index = 0;
     switch (lot) {
     case 0:

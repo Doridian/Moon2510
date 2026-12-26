@@ -500,7 +500,11 @@ extern "C" const MeshPose *__stdcall load_record_meshes(const ProductionRecord *
         return look;
     }
     for (int i = 0; i < 9; i++)         // the first's only, nine times: the game's bug
+#ifdef PORT
+        clear_mesh(meshes[i]);
+#else
         clear_mesh(*meshes);
+#endif
     return 0;
 }
 
