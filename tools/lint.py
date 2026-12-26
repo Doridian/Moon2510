@@ -392,7 +392,7 @@ def cmd_share(share: str, parts: list[str], quick: bool) -> int:
         tidy(quick, (which, of))
     if "gcc" in parts:
         gcc((which, of))
-    print(f"lint: share {share}, {len(sources()[which - 1::of])} files; looked at anew: {len(LOOKED)}, for {' and '.join(parts)}")
+    print(f"lint: share {share}, {len(sources()[which - 1::of])} files; looked at anew: {len(LOOKED)}, for {' and '.join(p for p in parts if p in ('tidy', 'gcc'))}")
     return 0
 
 
