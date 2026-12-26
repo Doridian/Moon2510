@@ -70,7 +70,7 @@ int moon_background_part(int part, const RECT &screen, int picture)
     int whole = part & 0xff;
     int shown = (whole * high * 4 + wide * 3 / 2) / (wide * 3);
     int top = first_row(picture, ROWS * high * 4 / (wide * 3)) * whole / ROWS;
-    return (part & 0xff00ff00) | top << 16 | (top + shown);
+    return (part & ~0x00ff00ff) | top << 16 | (top + shown);
 }
 
 static bool is_menu_picture_shown()
