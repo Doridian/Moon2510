@@ -249,7 +249,7 @@ How each thing stays as it is:
 - **What's under the pointer.** The game reads it (`draw_objects` gives the object, by which the
   cursor and the player's orders go), so it isn't worked out in another way: a node whose box on the
   screen, a pixel larger, has the pointer in it takes the original's way whole. The others can't
-  be under it, so the answer is the original's to the last bit. That's 0 to 3 nodes a frame.
+  be under it, so the answer is the original's to the last bit. With those on the edge that is 1 to 3 plain nodes a frame.
 - **Nodes on the picture's edge.** The original leaves out each face with a corner
   200 pixels outside or out of the depth. A card can't leave out a whole triangle for one corner, so
   a node whose box goes that far is drawn the original's way.
