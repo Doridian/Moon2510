@@ -47,9 +47,10 @@ known ones too.
 ## How long it takes
 
 What clang-tidy and g++ said of a file is kept with the objects
-(`~/.cache/moon2510`, tools/objcache.py) as long as nothing it's made of changes, so
-a second run takes seconds. A first one takes minutes of all the
-processors: clang's analyzer has most of it. `QUICK=1`, which CI uses, runs
+(`~/.cache/moon2510`, tools/objcache.py) as long as nothing it's made of changes, for
+every worktree of the machine, so a run takes seconds but for the files that a branch
+changes, itself or by a header. Those wait for a turn (docs/PORT.md, "One queue"). With
+nothing kept it takes minutes of eight processors: clang's analyzer has most of it. `QUICK=1`, which CI uses, runs
 the analyzer over `port/` and those of `src/`'s files that differ from
 main; everything else runs over everything.
 
