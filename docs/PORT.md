@@ -872,15 +872,15 @@ plays them on a hidden display, with `MOON_GO_ON=1`: it names what the program
 went on without, which in the skirmish is one of the effects among the trees
 (`draw_smoke`), only drawn.
 
-The program goes through the menus by itself (`MOON_START`,
-`port/harness/start.cpp`): each page is told what a click on its button tells
-it, so that a game is set up by the same code. That takes a second, where the
-mouse took one or two minutes. `goals` and `mouse` are started with the mouse all
-the same, and `--by-mouse` starts every game so: for a change to the menus.
-Where only the traces are asked for, the program's clock and what it sleeps run
-16 times as fast (`MOON_CLOCK`), and a game without input draws a picture a
-second (`MOON_DRAWN`). With pictures, a graphics card, Vulkan, options or a
-build of its own (`--program`) it draws as always.
+With `--fast` (docs/REPLAY.md, "Fast, and what counts") the program goes through
+the menus by itself (`MOON_START`, `port/harness/start.cpp`): each page is told
+what a click on its button tells it, so that a game is set up by the same code.
+That takes a second, where the mouse takes about one minute. `goals` and `mouse` are
+started with the mouse all the same. Where only the traces are asked for, the
+program's clock and what it sleeps run 16 times as fast (`MOON_CLOCK`), and a
+game without input draws a picture a second (`MOON_DRAWN`) and none between two
+(`MOON_BETWEEN=0`). With pictures, a graphics card, Vulkan, options or a build of
+its own (`--program`) it draws as always.
 
 A game is played as far as the original's trace goes, and its windows'.
 

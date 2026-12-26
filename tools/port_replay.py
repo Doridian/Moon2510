@@ -28,13 +28,11 @@
                     TICK.bmp, pinned and with the camera as tools/frames.py
                     has them, whose diff compares them
                     -j N: so many games at a time, each in a run of its own
-                    --by-mouse: every game's menus gone through with the mouse and
-                    the keys, and played at the pace that it has then. Else the
-                    program does that by itself (port/harness/start.cpp), by the same
-                    pages, but in BY_MOUSE's games; and where nothing but the traces
-                    is asked for, its clock runs CLOCK times as fast, and a game
-                    without input draws a picture a second. --from-inside: BY_MOUSE's
-                    games, too
+                    --fast: for a first answer; what counts before a merge is the run
+                    without it. The program goes through the menus by itself
+                    (port/harness/start.cpp), by the same pages, but in BY_MOUSE's games;
+                    and where nothing but the traces is asked for, its clock runs CLOCK times
+                    as fast, and a game without input draws a picture a second
                     --renderer: what draws (docs/PORT.md, "Vulkan"). Vulkan is
                     always checked by its validation layers, and what they say
                     fails the game. --card: on the graphics card, OpenGL too,
@@ -81,7 +79,7 @@ SPEED = 4                       # --speed, when nothing asks for another
 GAMES = ["skirmish", "save", "lc", "savelc", "tutorial", "ui", "ui2", "battle", "battle2", "battle3",
          "mission", "goals", "natives", "keys", "ed", "mouse", "weapons", "weather"]
 LONG = ["ui", "ui2", "battle", "goals", "mouse", "mission"]      # those that take longest, by the clock
-BY_MOUSE = ["goals", "mouse"]     # whose menus are gone through with the mouse and the keys; the others' from inside
+BY_MOUSE = ["goals", "mouse"]     # whose menus are gone through with the mouse and the keys with --fast, too
 DRAWN = os.environ.get("MOON_DRAWN", "1000")      # milliseconds between two pictures of a game that isn't played by input
 CLOCK = os.environ.get("MOON_CLOCK", "16")         # how many times as fast its clock runs, on top of --speed
 RUN = os.environ.get("E2150_RUN", "native")
@@ -529,7 +527,7 @@ def side_by_side(games: list[str], jobs: int) -> int:
                 program.terminate()
             raise
     wrong = [g for g in order if not good[g]]
-    print(f"port_replay: {len(order) - len(wrong)} of {len(order)} games the original's, in {time.monotonic() - began:.0f} s"
+    print(f"port_replay: {'fast: ' if '--fast' in words else ''}{len(order) - len(wrong)} of {len(order)} games the original's, in {time.monotonic() - began:.0f} s"
           + (f"; NOT {', '.join(wrong)}" if wrong else ""))
     return int(bool(wrong))
 
@@ -540,8 +538,7 @@ def main() -> int:
     ap.add_argument("--ticks", type=int, default=0)
     ap.add_argument("--speed", type=int)
     ap.add_argument("-j", "--jobs", type=int, default=1)
-    ap.add_argument("--by-mouse", action="store_true")
-    ap.add_argument("--from-inside", action="store_true")
+    ap.add_argument("--fast", action="store_true")
     ap.add_argument("--original", type=Path, default=ORIGINALS)
     ap.add_argument("--program", type=Path)
     ap.add_argument("--compare", action="store_true")
@@ -568,8 +565,8 @@ def main() -> int:
     native.own_pictures = args.own_pictures
     native.path = (args.program or PROGRAM).resolve()
     native.frames = tuple(args.frames) if args.frames else None
-    if not args.by_mouse:
-        replay.START_ITSELF[:] = [g for g in replay.GAMES if args.from_inside or g not in BY_MOUSE]
+    if args.fast:
+        replay.START_ITSELF[:] = [g for g in replay.GAMES if g not in BY_MOUSE]
     OUT.mkdir(parents=True, exist_ok=True)
     replay._local.name = RUN
     replay.SPEED[0] = args.speed or SPEED
