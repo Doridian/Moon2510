@@ -1,6 +1,5 @@
 // A text laid out in a window's place (src/textlayout.cpp): the paragraphs
-// whose lines go round a picture, the tabs, and the arrays both take. Only in
-// Lost Souls.
+// whose lines go round a picture, the tabs, and the arrays both take.
 #ifndef E2150_TEXTLAYOUT_H
 #define E2150_TEXTLAYOUT_H
 

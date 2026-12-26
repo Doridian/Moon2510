@@ -84,7 +84,7 @@ struct Dropped {};
 static __forceinline void drop_objects(CountedObject **elements, int count, Dropped *)
 {
     for (; count; count--, elements++)
-        FUN_00497010(elements);
+        FUN_004048d0(elements);
 }
 
 // The command found from its objects' array, which is how the original's
@@ -507,7 +507,7 @@ void GameInterface::command_received(const BYTE *bytes, int size, int player)
                 UnitCommand *copy = room ? room->construct_copy(command) : 0;
                 hold(copy->target_object, message_objects.array->elements[i]);
                 part->order_command(copy, &none);
-                FUN_00497010((CountedObject **)&copy);
+                FUN_004048d0((CountedObject **)&copy);
             }
             if (none.array)
                 delete_object_array(&none.array);
@@ -738,15 +738,9 @@ void GameInterface::player_files_received(const BYTE *bytes, int size, int playe
     sends_commands = 1;
 }
 
-// Nothing: the first game read the size and put it nowhere
+// Nothing
 void GameInterface::ignore_script_names(IdArray *ids, WideTextArrayInUse *names)
 {
-}
-
-void GameInterface::list_script_files(IdArray *ids, ByteTextArrayInUse *names, NumberArray *kinds)
-{
-    if (g_turn_flags & TURNS_NETWORK)
-        *(volatile int *)&ids = ids->count;
 }
 
 // The ids of all the files a player sends: what list_object_ids finds, and its two

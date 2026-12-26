@@ -156,7 +156,7 @@ extern "C" LPDIRECTINPUTDEVICEA g_keyboard_device;  // the keyboard
 extern "C" KeyLocks g_key_locks;
 extern "C" int g_event_times_are_good;  // the events' times are to be believed
 extern "C" LPDIRECTINPUTA g_direct_input;
-extern "C" int LSDAT_00a601e8;          // the console has the two variables
+extern "C" int DAT_00a601e8;          // the console has the two variables
 extern "C" int g_mouse_reversed;        // the mouse's buttons are the other way round
 extern "C" int g_wheel_counts;          // the wheel counts
 extern "C" const float g_mouse_scale;
@@ -166,8 +166,8 @@ extern "C" const KeyNumber g_arrow_keys[];          // the arrows and what's abo
 // DirectInput's own: the two devices and how their states are laid out
 extern "C" const GUID g_mouse_device_id;
 extern "C" const GUID g_keyboard_device_id;
-extern "C" const DIDATAFORMAT LSDAT_0075b9d8;
-extern "C" const DIDATAFORMAT LSDAT_0075b9c0;
+extern "C" const DIDATAFORMAT DAT_0075b9d8;
+extern "C" const DIDATAFORMAT DAT_0075b9c0;
 
 extern "C" int init_direct_input();
 extern "C" int close_direct_input();
@@ -235,7 +235,7 @@ static __forceinline int add_settings()
 
 extern "C" void add_input_settings()
 {
-    LSDAT_00a601e8 = add_settings();
+    DAT_00a601e8 = add_settings();
 }
 
 // --- the devices ---------------------------------------------------------------
@@ -252,7 +252,7 @@ ProgramInput *ProgramInput::construct()
     return this;
 }
 
-extern "C" void FUN_0066e4d0()
+extern "C" void FUN_00683af0()
 {
     close_direct_input();
 }
@@ -287,7 +287,7 @@ extern "C" int init_direct_input()
         return 0;
     }
     DIPROPDWORD value;
-    g_mouse_device->SetDataFormat(&LSDAT_0075b9d8);
+    g_mouse_device->SetDataFormat(&DAT_0075b9d8);
     g_mouse_device->SetCooperativeLevel(g_game_window, DISCL_EXCLUSIVE | DISCL_FOREGROUND);
     DIDEVCAPS has;
     if (g_event_times_are_good) {
@@ -304,7 +304,7 @@ extern "C" int init_direct_input()
     set_property(g_mouse_device, DIPROP_BUFFERSIZE, value, 256);
     value.dwData = DIPROPAXISMODE_REL;
     g_mouse_device->SetProperty(DIPROP_AXISMODE, &value.diph);
-    g_keyboard_device->SetDataFormat(&LSDAT_0075b9c0);
+    g_keyboard_device->SetDataFormat(&DAT_0075b9c0);
     g_keyboard_device->SetCooperativeLevel(g_game_window, DISCL_NONEXCLUSIVE | DISCL_FOREGROUND);
     set_property(g_keyboard_device, DIPROP_BUFFERSIZE, value, 256);
     GetKeyboardState(g_keyboard);

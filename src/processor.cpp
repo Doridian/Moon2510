@@ -11,7 +11,7 @@ struct Vendor {
     char end;
 };
 extern "C" Vendor g_processor_vendor;
-extern "C" int DAT_00a66d78;                // 0
+extern "C" int DAT_00a89d98;                // 0
 extern "C" DWORD g_processor_features;      // the features' bits
 extern "C" DWORD g_extended_processor_features;  // the extended ones'
 extern "C" DWORD g_has_time_counter;        // the clock's counter can be read
@@ -74,7 +74,7 @@ ProcessorCheck *ProcessorCheck::construct()
     g_extended_processor_features = extended;
     g_processor_vendor.middle_letters = second;
     g_processor_features = features;
-    DAT_00a66d78 = 0;
+    DAT_00a89d98 = 0;
     g_processor_vendor.last_letters = third;
     if (!features)
         *(char *)&g_processor_vendor = 0;

@@ -84,7 +84,7 @@ extern "C" int g_vertical_sync;         // Graph.VSync
 extern "C" int g_uses_sse;              // Graph.Katmai
 extern "C" int g_can_colour_corners;
 extern "C" float g_half_device_width;  // half the width and the height, whichever the backend
-extern "C" float g_half_device_height;     // (the first game keeps it in its register)
+extern "C" float g_half_device_height;     // and the height
 extern "C" float g_inverse_half_device_width;  // and 1 over them
 extern "C" float g_inverse_half_device_height;
 extern "C" float g_gamma_blue;          // the gamma

@@ -48,7 +48,7 @@ NAMES, KEYS, FIRST_KEYS = 0x537, 0x51b, 0x538
 KEYS_TAB = 3
 SAVED_GAMES = 0x559
 BACK_AFTER = 15                                 # seconds
-OUT = which.THIS.build / "option_pages"
+OUT = which.BUILD / "option_pages"
 Bad = net_pages.Bad
 
 
@@ -58,14 +58,14 @@ class Alone:
     def __init__(self, size: str, card: bool, pipe: Path, arguments: list[str], user: Path) -> None:
         self.size, self.card, self.log = size, card, user.parent / "log.txt"
         self.screen: subprocess.Popen[bytes] | None = None
-        path = which.THIS.build / "port" / "g++" / "moon2510-harness"
+        path = which.BUILD / "port" / "g++" / "moon2510-harness"
         if not path.exists():
             raise Bad(f"no {path}: tools/port.py link --harness")
         self.display = "" if card else self.start_screen()
         e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": str(user),
              "MOON_GO_ON": "1", "MOON_PAGES": str(pipe), "MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1",
              "E2150_HOOK_LOG": str(user.parent / "hook.log")}
-        command = ["nice", "-n", "10", str(path), "--install", str(which.THIS.orig), *arguments]
+        command = ["nice", "-n", "10", str(path), "--install", str(which.ORIG), *arguments]
         if card:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours
                 e.pop(screen)

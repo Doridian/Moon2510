@@ -1,16 +1,15 @@
 # The platform's interface
 
-What Lost Souls' own code asks of Windows, by subject, and where the port
+What the game's own code asks of Windows, by subject, and where the port
 cuts it, so that phase 4 (docs/ROADMAP.md) can put SDL3 behind it. The
 drawing has its own page, docs/RENDERER.md; DirectPlay and Winsock are cut
 off as a whole (docs/SUBSYSTEMS.md, "The DirectPlay seam").
 
-Addresses are Lost Souls'. Names are `src/`'s, so a `FUN_` carries the first
-game's address and an `LS_` this one's. The calls come from
+Names are `src/`'s. The calls come from
 
 ```
-MOON_GAME=lostsouls make imports                # every import, its users counted, their files
-MOON_GAME=lostsouls tools/imports.py GetTickCount 'Reg.*'   # who uses these
+make imports                # every import, its users counted, their files
+tools/imports.py GetTickCount 'Reg.*'   # who uses these
 ```
 
 `tools/imports.py` reads them from the executable, so a function that isn't
@@ -329,7 +328,7 @@ what is opened. What does need care:
 - 0x689530 looks for a track once more with `_findfirst`.
 
 **Which copy wins** is decided by stamps: a loose file's is the time of its
-last write, an archive's is in its directory (docs/LOSTSOULS.md, "Which copy
+last write, an archive's is in its directory (docs/FORMATS.md, "Which copy
 wins"). **The same**: another copy of a level, a script or the parameters is
 another game. The port has to read that time to a `FILETIME`'s 100 ns and
 compare it the same way, or decide it by a rule of its own that gives the
@@ -496,7 +495,7 @@ The clipboard is text only, `CF_UNICODETEXT`, in two functions:
 
 `SDL_SetClipboardText` and `SDL_GetClipboardText` with UTF-8 do it.
 
-**The input method** (IMM) is Lost Souls' own addition, for Chinese, Japanese
+**The input method** (IMM) is for Chinese, Japanese
 and Korean. 0x66be60 puts 0x66ce70 in front of `WindowProc`, and the block
 from there back to 0x66be60 (0x66be60 to 0x66d670, 12 `Imm..` functions, not
 written) keeps an input context, asks for the text being composed and the

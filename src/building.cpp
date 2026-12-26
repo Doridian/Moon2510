@@ -166,7 +166,7 @@ void Building::move_hanging(const Position *position, const BYTE *directions)
 
 void Building::own_seen_by_more(int players)
 {
-    FUN_00410520(players);
+    FUN_004104b0(players);
     show();
 }
 
@@ -251,7 +251,7 @@ void Building::remove_from_part(int unused)
 
 int Building::own_make_from_entry(int id)
 {
-    if (!FUN_0040c020(id))
+    if (!FUN_0040c340(id))
         return 0;
     building_kind = values()->kind;
     state = STATE_IDLE;
@@ -363,7 +363,7 @@ MapObject *Building::own_leave_remains(int amount, int kinds)
 {
     if (building_kind == BUILDING_WALL)
         return 0;
-    return FUN_0040d780(amount, kinds);
+    return FUN_0040d900(amount, kinds);
 }
 
 int Building::own_is_copula()
@@ -693,7 +693,7 @@ int Building::is_held_by_units_limit()
 
 // --- what it shoots ---------------------------------------------------------
 
-int Building::FUN_0042f840(int bits)
+int Building::FUN_0042ff30(int bits)
 {
     if (bits & 0x10)
         return values()->field_b8;
@@ -763,7 +763,7 @@ __forceinline int Building::has_parts()
     return 0;
 }
 
-int Building::FUN_00434710()
+int Building::FUN_00434a40()
 {
     return has_parts();
 }
@@ -2908,7 +2908,7 @@ void Building::own_show_on_tiles(int shown)
     }
 }
 
-// The players that see the cells around its own, with slot 44's
+// The players that see the cells around its own, with players_seeing's
 WORD Building::players_who_see(Position position)
 {
     WORD players = players_seeing();

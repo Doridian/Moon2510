@@ -3,6 +3,7 @@
 // aren't here.
 #include <windows.h>
 #include <math.h>
+#include "angles.h"
 #include "weapon.h"
 #include "building.h"
 #include "lists.h"
@@ -17,10 +18,6 @@
 
 // The null object the weapons store in a slot they clear: 0, in .rdata
 static CountedObject *const g_null_object_weapon = 0;
-
-// The angle of a slope, in 256ths of a turn: by 256 times the slope, -256 to
-// 256
-extern "C" const int g_arc_tangents[257];
 
 // The sine and cosine of a direction, 256 a turn
 extern "C" float g_cosines[256];
@@ -254,20 +251,6 @@ static __forceinline int higher(int a, int b)
     return a < b ? b : a;
 }
 
-// The nearest whole number, by the FPU (the original's code has it inline)
-static __forceinline void nearest(float value, int *at)
-{
-#ifdef PORT
-    *at = moon_fistp(value);
-#else
-    __asm {
-        fld value
-        mov eax, at
-        fistp dword ptr [eax]
-    }
-#endif
-}
-
 // A place turned by a heading
 static __forceinline void turn(BYTE heading, const Position &place, int *x, int *y)
 {
@@ -280,31 +263,6 @@ static __forceinline void turn(BYTE heading, const Position &place, int *x, int 
     nearest((short)place.y * along, &d);
     *x = a - b;
     *y = d + c;
-}
-
-static __forceinline int magnitude(int value)
-{
-    return value < 0 ? -value : value;
-}
-
-// About how long a way is: the longest of its three, half the next and a
-// quarter of the last
-static __forceinline int length_of(int x, int y, int z)
-{
-    if (x > z) {
-        if (x > y) {
-            if (y > z)
-                return x + y / 2 + z / 4;
-            return x + y / 4 + z / 2;
-        }
-        return y + x / 2 + z / 4;
-    }
-    if (z > y) {
-        if (y > x)
-            return z + x / 4 + y / 2;
-        return z + x / 2 + y / 4;
-    }
-    return y + x / 4 + z / 2;
 }
 
 // How high a tile is, or the tunnels' middle under it
@@ -360,35 +318,6 @@ static __forceinline void set_loading(Weapon *weapon)
     int ticks = weapon->values()->loading_ticks;
     weapon->loading_ticks = ticks - weapon->unit()->rank_value(3) * ticks / 100;
     weapon->shot_ticks = weapon->values()->shot_ticks;
-}
-
-// The angle from a point to another: 0 up, 0x40 right
-static inline int angle_to(int from_x, int from_y, int to_x, int to_y)
-{
-    int x = to_x - from_x;
-    int y = to_y - from_y;
-    if (!y)
-        return x < 0 ? 0xc0 : 0x40;
-    if (!x)
-        return -(y >= 0) & 0x80;
-    if (x > 0) {
-        if (y > 0) {
-            if (x > y)
-                return g_arc_tangents[y * 256 / x] + 0x40;
-            return 0x80 - g_arc_tangents[x * 256 / y];
-        }
-        if (x > -y)
-            return 0x40 - g_arc_tangents[-(y * 256 / x)] & 0xff;
-        return g_arc_tangents[-(x * 256 / y)] + 0x100;
-    }
-    if (y > 0) {
-        if (-x > y)
-            return 0xc0 - g_arc_tangents[-(y * 256 / x)];
-        return g_arc_tangents[-(x * 256 / y)] + 0x80;
-    }
-    if (x < y)
-        return g_arc_tangents[y * 256 / x] + 0xc0;
-    return 0x100 - g_arc_tangents[x * 256 / y];
 }
 
 // An angle by its high three bits, up from the last of the low ones
@@ -658,7 +587,7 @@ int Weapon::own_read(Stream *stream)
         ShotArray *made = (ShotArray *)allocate_cleared(sizeof(ShotArray));
         ShotArray *array = made ? made->construct() : 0;
         this->shots = array;
-        array->FUN_004159c0(stream);
+        array->FUN_004d2650(stream);
     }
     read_object(stream, weapon_target);
     read_value(stream, had_target);
@@ -1157,9 +1086,9 @@ void Weapon::look_at_target_again()
                 ticks_to_look = 10;
                 idle_ticks = 0;
                 if (is_turned_to_target)
-                state = 3;
-            else
-                state = 4;
+                    state = 3;
+                else
+                    state = 4;
                 return;
             }
             if (seeks_targets == 1)
@@ -2669,7 +2598,7 @@ void Shot::end_soon()
     }
 }
 
-// --- only in Lost Souls ---------------------------------------------------------
+// --- the rest -------------------------------------------------------------------
 
 // Done with a target: its unit told, and it turns back
 static __forceinline void done_with(Weapon *weapon, int how)

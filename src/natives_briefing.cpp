@@ -1,7 +1,7 @@
 // The AddBriefing overloads that format their text (docs/HOOK.md, "The
 // views"): the format and up to six more arguments, UTF-16 strings as they are and
 // integers in decimal (int_to_text), to translate; then the text added to the
-// mission's briefings, as AddBriefing_733 adds one. Written by a script from
+// mission's briefings, as AddBriefing_1071 adds one. Written by a script from
 // the natives' bindings.
 #include <windows.h>
 #include "mission.h"
@@ -38,7 +38,7 @@ static __forceinline void report_text(Mission *mission, const WCHAR *chars)
     wide.release();
 }
 
-extern "C" void __stdcall AddBriefing_607(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_814(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, const WCHAR *value3,
                                           const WCHAR *value4, const WCHAR *value5,
                                           const WCHAR *value6)
@@ -64,7 +64,7 @@ extern "C" void __stdcall AddBriefing_607(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_608(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_815(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, const WCHAR *value3,
                                           const WCHAR *value4, const WCHAR *value5, int value6)
 {
@@ -91,7 +91,7 @@ extern "C" void __stdcall AddBriefing_608(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_609(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_816(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, const WCHAR *value3,
                                           const WCHAR *value4, int value5, const WCHAR *value6)
 {
@@ -118,7 +118,7 @@ extern "C" void __stdcall AddBriefing_609(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_610(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_817(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, const WCHAR *value3,
                                           const WCHAR *value4, int value5, int value6)
 {
@@ -147,7 +147,7 @@ extern "C" void __stdcall AddBriefing_610(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_611(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_818(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, const WCHAR *value3, int value4,
                                           const WCHAR *value5, const WCHAR *value6)
 {
@@ -174,7 +174,7 @@ extern "C" void __stdcall AddBriefing_611(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_612(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_819(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, const WCHAR *value3, int value4,
                                           const WCHAR *value5, int value6)
 {
@@ -203,7 +203,7 @@ extern "C" void __stdcall AddBriefing_612(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_613(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_820(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, const WCHAR *value3, int value4,
                                           int value5, const WCHAR *value6)
 {
@@ -232,7 +232,7 @@ extern "C" void __stdcall AddBriefing_613(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_614(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_821(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, const WCHAR *value3, int value4,
                                           int value5, int value6)
 {
@@ -264,7 +264,7 @@ extern "C" void __stdcall AddBriefing_614(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_615(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_822(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, int value3, const WCHAR *value4,
                                           const WCHAR *value5, const WCHAR *value6)
 {
@@ -291,7 +291,7 @@ extern "C" void __stdcall AddBriefing_615(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_616(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_823(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, int value3, const WCHAR *value4,
                                           const WCHAR *value5, int value6)
 {
@@ -320,7 +320,7 @@ extern "C" void __stdcall AddBriefing_616(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_617(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_824(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, int value3, const WCHAR *value4,
                                           int value5, const WCHAR *value6)
 {
@@ -349,7 +349,7 @@ extern "C" void __stdcall AddBriefing_617(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_618(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_825(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, int value3, const WCHAR *value4,
                                           int value5, int value6)
 {
@@ -381,7 +381,7 @@ extern "C" void __stdcall AddBriefing_618(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_619(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_826(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, int value3, int value4,
                                           const WCHAR *value5, const WCHAR *value6)
 {
@@ -410,7 +410,7 @@ extern "C" void __stdcall AddBriefing_619(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_620(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_827(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, int value3, int value4,
                                           const WCHAR *value5, int value6)
 {
@@ -442,7 +442,7 @@ extern "C" void __stdcall AddBriefing_620(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_621(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_828(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, int value3, int value4, int value5,
                                           const WCHAR *value6)
 {
@@ -474,7 +474,7 @@ extern "C" void __stdcall AddBriefing_621(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_622(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_829(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, int value3, int value4, int value5,
                                           int value6)
 {
@@ -508,7 +508,7 @@ extern "C" void __stdcall AddBriefing_622(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_623(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_830(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, const WCHAR *value3, const WCHAR *value4,
                                           const WCHAR *value5, const WCHAR *value6)
 {
@@ -535,7 +535,7 @@ extern "C" void __stdcall AddBriefing_623(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_624(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_831(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, const WCHAR *value3, const WCHAR *value4,
                                           const WCHAR *value5, int value6)
 {
@@ -564,7 +564,7 @@ extern "C" void __stdcall AddBriefing_624(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_625(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_832(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, const WCHAR *value3, const WCHAR *value4,
                                           int value5, const WCHAR *value6)
 {
@@ -593,7 +593,7 @@ extern "C" void __stdcall AddBriefing_625(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_626(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_833(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, const WCHAR *value3, const WCHAR *value4,
                                           int value5, int value6)
 {
@@ -625,7 +625,7 @@ extern "C" void __stdcall AddBriefing_626(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_627(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_834(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, const WCHAR *value3, int value4,
                                           const WCHAR *value5, const WCHAR *value6)
 {
@@ -654,7 +654,7 @@ extern "C" void __stdcall AddBriefing_627(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_628(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_835(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, const WCHAR *value3, int value4,
                                           const WCHAR *value5, int value6)
 {
@@ -686,7 +686,7 @@ extern "C" void __stdcall AddBriefing_628(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_629(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_836(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, const WCHAR *value3, int value4, int value5,
                                           const WCHAR *value6)
 {
@@ -718,7 +718,7 @@ extern "C" void __stdcall AddBriefing_629(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_630(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_837(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, const WCHAR *value3, int value4, int value5,
                                           int value6)
 {
@@ -752,7 +752,7 @@ extern "C" void __stdcall AddBriefing_630(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_631(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_838(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, int value3, const WCHAR *value4,
                                           const WCHAR *value5, const WCHAR *value6)
 {
@@ -781,7 +781,7 @@ extern "C" void __stdcall AddBriefing_631(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_632(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_839(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, int value3, const WCHAR *value4,
                                           const WCHAR *value5, int value6)
 {
@@ -813,7 +813,7 @@ extern "C" void __stdcall AddBriefing_632(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_633(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_840(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, int value3, const WCHAR *value4, int value5,
                                           const WCHAR *value6)
 {
@@ -845,7 +845,7 @@ extern "C" void __stdcall AddBriefing_633(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_634(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_841(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, int value3, const WCHAR *value4, int value5,
                                           int value6)
 {
@@ -879,7 +879,7 @@ extern "C" void __stdcall AddBriefing_634(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_635(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_842(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, int value3, int value4, const WCHAR *value5,
                                           const WCHAR *value6)
 {
@@ -911,7 +911,7 @@ extern "C" void __stdcall AddBriefing_635(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_636(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_843(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, int value3, int value4, const WCHAR *value5,
                                           int value6)
 {
@@ -945,7 +945,7 @@ extern "C" void __stdcall AddBriefing_636(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_637(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_844(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, int value3, int value4, int value5,
                                           const WCHAR *value6)
 {
@@ -979,7 +979,7 @@ extern "C" void __stdcall AddBriefing_637(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_638(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_845(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, int value3, int value4, int value5,
                                           int value6)
 {
@@ -1015,7 +1015,7 @@ extern "C" void __stdcall AddBriefing_638(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_639(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_846(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, const WCHAR *value3,
                                           const WCHAR *value4, const WCHAR *value5,
                                           const WCHAR *value6)
@@ -1043,7 +1043,7 @@ extern "C" void __stdcall AddBriefing_639(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_640(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_847(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, const WCHAR *value3,
                                           const WCHAR *value4, const WCHAR *value5, int value6)
 {
@@ -1072,7 +1072,7 @@ extern "C" void __stdcall AddBriefing_640(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_641(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_848(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, const WCHAR *value3,
                                           const WCHAR *value4, int value5, const WCHAR *value6)
 {
@@ -1101,7 +1101,7 @@ extern "C" void __stdcall AddBriefing_641(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_642(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_849(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, const WCHAR *value3,
                                           const WCHAR *value4, int value5, int value6)
 {
@@ -1133,7 +1133,7 @@ extern "C" void __stdcall AddBriefing_642(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_643(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_850(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, const WCHAR *value3, int value4,
                                           const WCHAR *value5, const WCHAR *value6)
 {
@@ -1162,7 +1162,7 @@ extern "C" void __stdcall AddBriefing_643(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_644(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_851(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, const WCHAR *value3, int value4,
                                           const WCHAR *value5, int value6)
 {
@@ -1194,7 +1194,7 @@ extern "C" void __stdcall AddBriefing_644(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_645(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_852(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, const WCHAR *value3, int value4,
                                           int value5, const WCHAR *value6)
 {
@@ -1226,7 +1226,7 @@ extern "C" void __stdcall AddBriefing_645(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_646(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_853(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, const WCHAR *value3, int value4,
                                           int value5, int value6)
 {
@@ -1260,7 +1260,7 @@ extern "C" void __stdcall AddBriefing_646(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_647(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_854(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, int value3, const WCHAR *value4,
                                           const WCHAR *value5, const WCHAR *value6)
 {
@@ -1289,7 +1289,7 @@ extern "C" void __stdcall AddBriefing_647(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_648(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_855(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, int value3, const WCHAR *value4,
                                           const WCHAR *value5, int value6)
 {
@@ -1321,7 +1321,7 @@ extern "C" void __stdcall AddBriefing_648(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_649(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_856(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, int value3, const WCHAR *value4,
                                           int value5, const WCHAR *value6)
 {
@@ -1353,7 +1353,7 @@ extern "C" void __stdcall AddBriefing_649(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_650(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_857(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, int value3, const WCHAR *value4,
                                           int value5, int value6)
 {
@@ -1387,7 +1387,7 @@ extern "C" void __stdcall AddBriefing_650(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_651(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_858(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, int value3, int value4,
                                           const WCHAR *value5, const WCHAR *value6)
 {
@@ -1419,7 +1419,7 @@ extern "C" void __stdcall AddBriefing_651(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_652(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_859(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, int value3, int value4,
                                           const WCHAR *value5, int value6)
 {
@@ -1453,7 +1453,7 @@ extern "C" void __stdcall AddBriefing_652(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_653(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_860(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, int value3, int value4, int value5,
                                           const WCHAR *value6)
 {
@@ -1487,7 +1487,7 @@ extern "C" void __stdcall AddBriefing_653(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_654(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_861(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, int value3, int value4, int value5,
                                           int value6)
 {
@@ -1523,7 +1523,7 @@ extern "C" void __stdcall AddBriefing_654(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_655(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_862(Mission *mission, const char *key, int value1, int value2,
                                           const WCHAR *value3, const WCHAR *value4,
                                           const WCHAR *value5, const WCHAR *value6)
 {
@@ -1552,7 +1552,7 @@ extern "C" void __stdcall AddBriefing_655(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_656(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_863(Mission *mission, const char *key, int value1, int value2,
                                           const WCHAR *value3, const WCHAR *value4,
                                           const WCHAR *value5, int value6)
 {
@@ -1584,7 +1584,7 @@ extern "C" void __stdcall AddBriefing_656(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_657(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_864(Mission *mission, const char *key, int value1, int value2,
                                           const WCHAR *value3, const WCHAR *value4, int value5,
                                           const WCHAR *value6)
 {
@@ -1616,7 +1616,7 @@ extern "C" void __stdcall AddBriefing_657(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_658(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_865(Mission *mission, const char *key, int value1, int value2,
                                           const WCHAR *value3, const WCHAR *value4, int value5,
                                           int value6)
 {
@@ -1650,7 +1650,7 @@ extern "C" void __stdcall AddBriefing_658(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_659(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_866(Mission *mission, const char *key, int value1, int value2,
                                           const WCHAR *value3, int value4, const WCHAR *value5,
                                           const WCHAR *value6)
 {
@@ -1682,7 +1682,7 @@ extern "C" void __stdcall AddBriefing_659(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_660(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_867(Mission *mission, const char *key, int value1, int value2,
                                           const WCHAR *value3, int value4, const WCHAR *value5,
                                           int value6)
 {
@@ -1716,7 +1716,7 @@ extern "C" void __stdcall AddBriefing_660(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_661(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_868(Mission *mission, const char *key, int value1, int value2,
                                           const WCHAR *value3, int value4, int value5,
                                           const WCHAR *value6)
 {
@@ -1750,7 +1750,7 @@ extern "C" void __stdcall AddBriefing_661(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_662(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_869(Mission *mission, const char *key, int value1, int value2,
                                           const WCHAR *value3, int value4, int value5, int value6)
 {
     if (key) {
@@ -1785,7 +1785,7 @@ extern "C" void __stdcall AddBriefing_662(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_663(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_870(Mission *mission, const char *key, int value1, int value2,
                                           int value3, const WCHAR *value4, const WCHAR *value5,
                                           const WCHAR *value6)
 {
@@ -1817,7 +1817,7 @@ extern "C" void __stdcall AddBriefing_663(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_664(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_871(Mission *mission, const char *key, int value1, int value2,
                                           int value3, const WCHAR *value4, const WCHAR *value5,
                                           int value6)
 {
@@ -1851,7 +1851,7 @@ extern "C" void __stdcall AddBriefing_664(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_665(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_872(Mission *mission, const char *key, int value1, int value2,
                                           int value3, const WCHAR *value4, int value5,
                                           const WCHAR *value6)
 {
@@ -1885,7 +1885,7 @@ extern "C" void __stdcall AddBriefing_665(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_666(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_873(Mission *mission, const char *key, int value1, int value2,
                                           int value3, const WCHAR *value4, int value5, int value6)
 {
     if (key) {
@@ -1920,7 +1920,7 @@ extern "C" void __stdcall AddBriefing_666(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_667(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_874(Mission *mission, const char *key, int value1, int value2,
                                           int value3, int value4, const WCHAR *value5,
                                           const WCHAR *value6)
 {
@@ -1954,7 +1954,7 @@ extern "C" void __stdcall AddBriefing_667(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_668(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_875(Mission *mission, const char *key, int value1, int value2,
                                           int value3, int value4, const WCHAR *value5, int value6)
 {
     if (key) {
@@ -1989,7 +1989,7 @@ extern "C" void __stdcall AddBriefing_668(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_669(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_876(Mission *mission, const char *key, int value1, int value2,
                                           int value3, int value4, int value5, const WCHAR *value6)
 {
     if (key) {
@@ -2024,7 +2024,7 @@ extern "C" void __stdcall AddBriefing_669(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_670(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_877(Mission *mission, const char *key, int value1, int value2,
                                           int value3, int value4, int value5, int value6)
 {
     if (key) {
@@ -2061,7 +2061,7 @@ extern "C" void __stdcall AddBriefing_670(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_671(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_878(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, const WCHAR *value3,
                                           const WCHAR *value4, const WCHAR *value5)
 {
@@ -2086,7 +2086,7 @@ extern "C" void __stdcall AddBriefing_671(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_672(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_879(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, const WCHAR *value3,
                                           const WCHAR *value4, int value5)
 {
@@ -2113,7 +2113,7 @@ extern "C" void __stdcall AddBriefing_672(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_673(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_880(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, const WCHAR *value3, int value4,
                                           const WCHAR *value5)
 {
@@ -2140,7 +2140,7 @@ extern "C" void __stdcall AddBriefing_673(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_674(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_881(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, const WCHAR *value3, int value4,
                                           int value5)
 {
@@ -2169,7 +2169,7 @@ extern "C" void __stdcall AddBriefing_674(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_675(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_882(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, int value3, const WCHAR *value4,
                                           const WCHAR *value5)
 {
@@ -2196,7 +2196,7 @@ extern "C" void __stdcall AddBriefing_675(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_676(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_883(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, int value3, const WCHAR *value4,
                                           int value5)
 {
@@ -2225,7 +2225,7 @@ extern "C" void __stdcall AddBriefing_676(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_677(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_884(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, int value3, int value4,
                                           const WCHAR *value5)
 {
@@ -2254,7 +2254,7 @@ extern "C" void __stdcall AddBriefing_677(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_678(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_885(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, int value3, int value4, int value5)
 {
     if (key) {
@@ -2284,7 +2284,7 @@ extern "C" void __stdcall AddBriefing_678(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_679(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_886(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, const WCHAR *value3, const WCHAR *value4,
                                           const WCHAR *value5)
 {
@@ -2311,7 +2311,7 @@ extern "C" void __stdcall AddBriefing_679(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_680(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_887(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, const WCHAR *value3, const WCHAR *value4,
                                           int value5)
 {
@@ -2340,7 +2340,7 @@ extern "C" void __stdcall AddBriefing_680(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_681(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_888(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, const WCHAR *value3, int value4,
                                           const WCHAR *value5)
 {
@@ -2369,7 +2369,7 @@ extern "C" void __stdcall AddBriefing_681(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_682(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_889(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, const WCHAR *value3, int value4, int value5)
 {
     if (key) {
@@ -2399,7 +2399,7 @@ extern "C" void __stdcall AddBriefing_682(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_683(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_890(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, int value3, const WCHAR *value4,
                                           const WCHAR *value5)
 {
@@ -2428,7 +2428,7 @@ extern "C" void __stdcall AddBriefing_683(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_684(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_891(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, int value3, const WCHAR *value4, int value5)
 {
     if (key) {
@@ -2458,7 +2458,7 @@ extern "C" void __stdcall AddBriefing_684(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_685(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_892(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, int value3, int value4, const WCHAR *value5)
 {
     if (key) {
@@ -2488,7 +2488,7 @@ extern "C" void __stdcall AddBriefing_685(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_686(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_893(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, int value3, int value4, int value5)
 {
     if (key) {
@@ -2521,7 +2521,7 @@ extern "C" void __stdcall AddBriefing_686(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_687(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_894(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, const WCHAR *value3,
                                           const WCHAR *value4, const WCHAR *value5)
 {
@@ -2548,7 +2548,7 @@ extern "C" void __stdcall AddBriefing_687(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_688(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_895(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, const WCHAR *value3,
                                           const WCHAR *value4, int value5)
 {
@@ -2577,7 +2577,7 @@ extern "C" void __stdcall AddBriefing_688(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_689(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_896(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, const WCHAR *value3, int value4,
                                           const WCHAR *value5)
 {
@@ -2606,7 +2606,7 @@ extern "C" void __stdcall AddBriefing_689(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_690(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_897(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, const WCHAR *value3, int value4,
                                           int value5)
 {
@@ -2637,7 +2637,7 @@ extern "C" void __stdcall AddBriefing_690(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_691(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_898(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, int value3, const WCHAR *value4,
                                           const WCHAR *value5)
 {
@@ -2666,7 +2666,7 @@ extern "C" void __stdcall AddBriefing_691(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_692(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_899(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, int value3, const WCHAR *value4,
                                           int value5)
 {
@@ -2697,7 +2697,7 @@ extern "C" void __stdcall AddBriefing_692(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_693(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_900(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, int value3, int value4,
                                           const WCHAR *value5)
 {
@@ -2728,7 +2728,7 @@ extern "C" void __stdcall AddBriefing_693(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_694(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_901(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, int value3, int value4, int value5)
 {
     if (key) {
@@ -2761,7 +2761,7 @@ extern "C" void __stdcall AddBriefing_694(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_695(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_902(Mission *mission, const char *key, int value1, int value2,
                                           const WCHAR *value3, const WCHAR *value4,
                                           const WCHAR *value5)
 {
@@ -2790,7 +2790,7 @@ extern "C" void __stdcall AddBriefing_695(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_696(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_903(Mission *mission, const char *key, int value1, int value2,
                                           const WCHAR *value3, const WCHAR *value4, int value5)
 {
     if (key) {
@@ -2820,7 +2820,7 @@ extern "C" void __stdcall AddBriefing_696(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_697(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_904(Mission *mission, const char *key, int value1, int value2,
                                           const WCHAR *value3, int value4, const WCHAR *value5)
 {
     if (key) {
@@ -2850,7 +2850,7 @@ extern "C" void __stdcall AddBriefing_697(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_698(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_905(Mission *mission, const char *key, int value1, int value2,
                                           const WCHAR *value3, int value4, int value5)
 {
     if (key) {
@@ -2883,7 +2883,7 @@ extern "C" void __stdcall AddBriefing_698(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_699(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_906(Mission *mission, const char *key, int value1, int value2,
                                           int value3, const WCHAR *value4, const WCHAR *value5)
 {
     if (key) {
@@ -2913,7 +2913,7 @@ extern "C" void __stdcall AddBriefing_699(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_700(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_907(Mission *mission, const char *key, int value1, int value2,
                                           int value3, const WCHAR *value4, int value5)
 {
     if (key) {
@@ -2946,7 +2946,7 @@ extern "C" void __stdcall AddBriefing_700(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_701(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_908(Mission *mission, const char *key, int value1, int value2,
                                           int value3, int value4, const WCHAR *value5)
 {
     if (key) {
@@ -2979,7 +2979,7 @@ extern "C" void __stdcall AddBriefing_701(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_702(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_909(Mission *mission, const char *key, int value1, int value2,
                                           int value3, int value4, int value5)
 {
     if (key) {
@@ -3014,7 +3014,7 @@ extern "C" void __stdcall AddBriefing_702(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_703(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_910(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, const WCHAR *value3,
                                           const WCHAR *value4)
 {
@@ -3039,7 +3039,7 @@ extern "C" void __stdcall AddBriefing_703(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_704(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_911(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, const WCHAR *value3, int value4)
 {
     if (key) {
@@ -3065,7 +3065,7 @@ extern "C" void __stdcall AddBriefing_704(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_705(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_912(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, int value3, const WCHAR *value4)
 {
     if (key) {
@@ -3091,7 +3091,7 @@ extern "C" void __stdcall AddBriefing_705(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_706(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_913(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, int value3, int value4)
 {
     if (key) {
@@ -3119,7 +3119,7 @@ extern "C" void __stdcall AddBriefing_706(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_707(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_914(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, const WCHAR *value3, const WCHAR *value4)
 {
     if (key) {
@@ -3145,7 +3145,7 @@ extern "C" void __stdcall AddBriefing_707(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_708(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_915(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, const WCHAR *value3, int value4)
 {
     if (key) {
@@ -3173,7 +3173,7 @@ extern "C" void __stdcall AddBriefing_708(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_709(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_916(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, int value3, const WCHAR *value4)
 {
     if (key) {
@@ -3201,7 +3201,7 @@ extern "C" void __stdcall AddBriefing_709(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_710(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_917(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, int value3, int value4)
 {
     if (key) {
@@ -3231,7 +3231,7 @@ extern "C" void __stdcall AddBriefing_710(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_711(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_918(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, const WCHAR *value3,
                                           const WCHAR *value4)
 {
@@ -3258,7 +3258,7 @@ extern "C" void __stdcall AddBriefing_711(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_712(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_919(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, const WCHAR *value3, int value4)
 {
     if (key) {
@@ -3286,7 +3286,7 @@ extern "C" void __stdcall AddBriefing_712(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_713(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_920(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, int value3, const WCHAR *value4)
 {
     if (key) {
@@ -3314,7 +3314,7 @@ extern "C" void __stdcall AddBriefing_713(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_714(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_921(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, int value3, int value4)
 {
     if (key) {
@@ -3344,7 +3344,7 @@ extern "C" void __stdcall AddBriefing_714(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_715(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_922(Mission *mission, const char *key, int value1, int value2,
                                           const WCHAR *value3, const WCHAR *value4)
 {
     if (key) {
@@ -3372,7 +3372,7 @@ extern "C" void __stdcall AddBriefing_715(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_716(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_923(Mission *mission, const char *key, int value1, int value2,
                                           const WCHAR *value3, int value4)
 {
     if (key) {
@@ -3402,7 +3402,7 @@ extern "C" void __stdcall AddBriefing_716(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_717(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_924(Mission *mission, const char *key, int value1, int value2,
                                           int value3, const WCHAR *value4)
 {
     if (key) {
@@ -3432,7 +3432,7 @@ extern "C" void __stdcall AddBriefing_717(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_718(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_925(Mission *mission, const char *key, int value1, int value2,
                                           int value3, int value4)
 {
     if (key) {
@@ -3464,7 +3464,7 @@ extern "C" void __stdcall AddBriefing_718(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_719(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_926(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, const WCHAR *value3)
 {
     if (key) {
@@ -3488,7 +3488,7 @@ extern "C" void __stdcall AddBriefing_719(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_720(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_927(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2, int value3)
 {
     if (key) {
@@ -3514,7 +3514,7 @@ extern "C" void __stdcall AddBriefing_720(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_721(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_928(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, const WCHAR *value3)
 {
     if (key) {
@@ -3540,7 +3540,7 @@ extern "C" void __stdcall AddBriefing_721(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_722(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_929(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2, int value3)
 {
     if (key) {
@@ -3568,7 +3568,7 @@ extern "C" void __stdcall AddBriefing_722(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_723(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_930(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, const WCHAR *value3)
 {
     if (key) {
@@ -3594,7 +3594,7 @@ extern "C" void __stdcall AddBriefing_723(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_724(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_931(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2, int value3)
 {
     if (key) {
@@ -3622,7 +3622,7 @@ extern "C" void __stdcall AddBriefing_724(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_725(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_932(Mission *mission, const char *key, int value1, int value2,
                                           const WCHAR *value3)
 {
     if (key) {
@@ -3650,7 +3650,7 @@ extern "C" void __stdcall AddBriefing_725(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_726(Mission *mission, const char *key, int value1, int value2,
+extern "C" void __stdcall AddBriefing_933(Mission *mission, const char *key, int value1, int value2,
                                           int value3)
 {
     if (key) {
@@ -3680,7 +3680,7 @@ extern "C" void __stdcall AddBriefing_726(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_727(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_934(Mission *mission, const char *key, const WCHAR *value1,
                                           const WCHAR *value2)
 {
     if (key) {
@@ -3704,7 +3704,7 @@ extern "C" void __stdcall AddBriefing_727(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_728(Mission *mission, const char *key, const WCHAR *value1,
+extern "C" void __stdcall AddBriefing_935(Mission *mission, const char *key, const WCHAR *value1,
                                           int value2)
 {
     if (key) {
@@ -3730,7 +3730,7 @@ extern "C" void __stdcall AddBriefing_728(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_729(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall AddBriefing_936(Mission *mission, const char *key, int value1,
                                           const WCHAR *value2)
 {
     if (key) {
@@ -3756,7 +3756,7 @@ extern "C" void __stdcall AddBriefing_729(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_730(Mission *mission, const char *key, int value1, int value2)
+extern "C" void __stdcall AddBriefing_937(Mission *mission, const char *key, int value1, int value2)
 {
     if (key) {
         WCHAR value1_text[12];
@@ -3783,7 +3783,7 @@ extern "C" void __stdcall AddBriefing_730(Mission *mission, const char *key, int
     }
 }
 
-extern "C" void __stdcall AddBriefing_731(Mission *mission, const char *key, const WCHAR *value1)
+extern "C" void __stdcall AddBriefing_938(Mission *mission, const char *key, const WCHAR *value1)
 {
     if (key) {
         WideText text;
@@ -3806,7 +3806,7 @@ extern "C" void __stdcall AddBriefing_731(Mission *mission, const char *key, con
     }
 }
 
-extern "C" void __stdcall AddBriefing_732(Mission *mission, const char *key, int value1)
+extern "C" void __stdcall AddBriefing_939(Mission *mission, const char *key, int value1)
 {
     if (key) {
         WCHAR value1_text[12];

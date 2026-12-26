@@ -311,7 +311,7 @@ static __forceinline void destroy(SupplyRequest *what)
 
 static __forceinline void destroy_called(SupplyRequest *what)
 {
-    ((Type_00438a80 *)&what->ammunition)->destruct();
+    ((Type_0043b2e0 *)&what->ammunition)->destruct();
     let_go(what->supplied_unit);
 }
 
@@ -359,7 +359,7 @@ void Building::load_supply_vehicle(SupplyVehicle *vehicle)
             for (int k = 0; k < what->ammunition.count; k++)
                 waiting_orders.elements[i].weapons_supplied.insert(what->ammunition.elements[k].weapon_number);
             let_go(pair.supply_vehicle);
-            FUN_00497010(&pair.unit);
+            FUN_004048d0(&pair.unit);
             i++;
             ::destroy(what.operator->());
         } else {

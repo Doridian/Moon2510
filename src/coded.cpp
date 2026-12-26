@@ -11,9 +11,9 @@ extern "C" const char g_empty_line[];       // the empty line, in bytes
 extern "C" const char g_coded_less_than[];  // what's written for "<",
 extern "C" const char g_coded_percent[];    // for "%"
 extern "C" const char g_coded_quote[];      // and for the quote
-extern "C" const WCHAR LSDAT_00772cc8[];    // the same in UTF-16
-extern "C" const WCHAR LSDAT_00772cc0[];
-extern "C" const WCHAR LSDAT_00772cb8[];
+extern "C" const WCHAR DAT_00772cc8[];    // the same in UTF-16
+extern "C" const WCHAR DAT_00772cc0[];
+extern "C" const WCHAR DAT_00772cb8[];
 
 extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, unsigned what)
 {
@@ -93,7 +93,7 @@ extern "C" WideText *__stdcall coded_wide_text(WideText *out, const WCHAR *text,
         made.assign(g_empty_wide_text);
         while ((at = left.find(L'<', -1)) >= 0) {
             made.append(join_wide_text_and_characters(&joined, left.left(&part, at),
-                                                      LSDAT_00772cc8)->buffer->text);
+                                                      DAT_00772cc8)->buffer->text);
             joined.destroy();
             part.destroy();
             left.ref(left.right(&rest, left.buffer->length - at - 1));
@@ -124,7 +124,7 @@ extern "C" WideText *__stdcall coded_wide_text(WideText *out, const WCHAR *text,
             made.assign(g_empty_wide_text);
             while ((at = left.find(L'%', -1)) >= 0) {
                 made.append(join_wide_text_and_characters(&joined, left.left(&part, at),
-                                                          LSDAT_00772cc0)->buffer->text);
+                                                          DAT_00772cc0)->buffer->text);
                 joined.destroy();
                 part.destroy();
                 left.ref(left.right(&rest, left.buffer->length - at - 1));
@@ -135,7 +135,7 @@ extern "C" WideText *__stdcall coded_wide_text(WideText *out, const WCHAR *text,
             made.assign(g_empty_wide_text);
             while ((at = left.find(L'"', -1)) >= 0) {
                 made.append(join_wide_text_and_characters(&joined, left.left(&part, at),
-                                                          LSDAT_00772cb8)->buffer->text);
+                                                          DAT_00772cb8)->buffer->text);
                 joined.destroy();
                 part.destroy();
                 left.ref(left.right(&rest, left.buffer->length - at - 1));

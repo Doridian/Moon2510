@@ -557,7 +557,7 @@ extern "C" Mesh *__stdcall read_mesh_file(const char *name)
             geometry->cell_flags[0] = 0;
         } else
             geometry->centre_origin();
-        geometry->FUN_004a7da0();
+        geometry->after_text_read();
         geometry->turn_footprint();
         keep(geometry, false);
         file.destruct_called();

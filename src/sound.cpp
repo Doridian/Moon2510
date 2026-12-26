@@ -173,7 +173,7 @@ struct Channel {
 
 const int CHANNELS = 32;
 
-// A track (0xb0 bytes; vtable 0x73cbc0): a sound read as it's played
+// A track (0xb0 bytes; vtable 0x75a648): a sound read as it's played
 class __declspec(novtable) StreamedTrack : public SoundSamples {
 public:
     static const Vftable vftable;
@@ -269,8 +269,8 @@ extern "C" int g_effects_volume;        // what the parts do,
 extern "C" int g_interface_volume;      // the interface
 extern "C" int g_weather_volume;        // and the weather
 extern "C" unsigned g_next_write_position;  // where the buffer is written next, or -1
-extern "C" int DAT_00752698;            // set to 0 if it's -1, and
-extern "C" int DAT_0075269c;            // set to 0: nothing else is done with these two
+extern "C" int DAT_00771888;            // set to 0 if it's -1, and
+extern "C" int DAT_0077188c;            // set to 0: nothing else is done with these two
 extern "C" int g_has_3dnow;             // whether the processor has 3DNow!,
 extern "C" int g_has_mmx;               // and MMX
 extern "C" HWND g_game_window;
@@ -949,8 +949,8 @@ extern "C" int refill_track_buffer()
 {
     for (unsigned i = 0; i < g_playing_channel_count; i++)
         if (g_channels[i].sample.object->is_track) {
-            if (DAT_00752698 == -1)
-                DAT_00752698 = 0;
+            if (DAT_00771888 == -1)
+                DAT_00771888 = 0;
             Channel &channel = g_channels[i];
             short *first = 0;
             short *second = 0;
@@ -1132,8 +1132,8 @@ extern "C" void __stdcall play_frame_sounds(int start)
 {
     if (!g_has_sound)
         return;
-    if (DAT_0075269c)
-        DAT_0075269c = 0;
+    if (DAT_0077188c)
+        DAT_0077188c = 0;
     g_sound_frame++;
     int track = 0;
     int which = 0;

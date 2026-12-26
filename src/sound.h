@@ -8,7 +8,7 @@
 #include "counted.h"
 #include "string.h"
 
-// A sound (0x2c bytes; vtable 0x73cbd4): 16 bits, one channel, at the speed
+// A sound (0x2c bytes; vtable 0x75a65c): 16 bits, one channel, at the speed
 // they're all played at
 class __declspec(novtable) SoundSamples {
 public:
@@ -46,7 +46,7 @@ struct PackSound {
     int volume;                         // how loud, of 100
 };
 
-// A pack's sounds (0x14 bytes; vtable 0x73cc7c, MFC's CArray)
+// A pack's sounds (0x14 bytes; vtable 0x75a704, MFC's CArray)
 class __declspec(novtable) PackSoundArray {
 public:
     typedef PackSound Element;
@@ -86,7 +86,7 @@ struct HeldSoundPack {
     SoundPack *pack;
 };
 
-// What a part's messages are said with (0x1c bytes; vtable 0x73cc3c, the
+// What a part's messages are said with (0x1c bytes; vtable 0x75a6c4, the
 // array's it is): a pack for each message, by its entry of the parameters
 class __declspec(novtable) MessageSoundArray {
 public:

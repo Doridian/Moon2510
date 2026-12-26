@@ -12,7 +12,7 @@
 
 extern "C" const char g_editor_start_point_player_key[];  // "translateEditorStartPointPlayer"
 extern "C" const char g_editor_mark_point_key[];  // "translateEditorMarkPoint"
-extern "C" const WCHAR LSDAT_007735cc[];    // %s %d
+extern "C" const WCHAR DAT_007735cc[];    // %s %d
 extern "C" const WCHAR g_marked_point_format[];  // %s: %d (%d,%d,%d)
 
 const int MARKERS = 0x400;              // a marker's number is less
@@ -36,7 +36,7 @@ static __forceinline void add_starts(LIST list, WideText &line, const WideText &
 {
     for (int i = 0; i < 16; i++)
         if (starting_x(g_current_level, i) >= 0) {
-            format_wide(&line, LSDAT_007735cc, text.buffer->text, i);
+            format_wide(&line, DAT_007735cc, text.buffer->text, i);
             list->add_last(line.buffer->text);
         }
 }

@@ -1,0 +1,17 @@
+# And for the port's own code, which nothing ties to VC6 (../.clang-tidy)
+InheritParentConfig: true
+Checks: >
+  bugprone-implicit-widening-of-multiplication-result,
+  bugprone-inc-dec-in-conditions,
+  bugprone-macro-parentheses,
+  bugprone-narrowing-conversions,
+  bugprone-raw-memory-call-on-non-trivial-type,
+  bugprone-unhandled-self-assignment,
+  bugprone-unsafe-functions,
+  clang-analyzer-core.CallAndMessage,
+  clang-analyzer-core.NonNullParamChecker,
+  clang-analyzer-core.NullDereference,
+  misc-unconventional-assign-operator,
+  performance-unnecessary-value-param
+CheckOptions:
+  bugprone-narrowing-conversions.WarnOnFloatingPointNarrowingConversion: false

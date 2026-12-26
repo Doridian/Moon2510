@@ -15,7 +15,7 @@ extern "C" const BYTE g_bridge_piece_sides[4][7];  // a piece's sides, by its an
 extern "C" const int g_bridge_pieces[16][5];    // the piece for sides, by the way it goes,
 extern "C" const int g_bridge_piece_angles[16][5];  // and its angle, in quarters
 
-int Scenery::FUN_004c0040()
+int Scenery::FUN_004c09f0()
 {
     DWORD bits = entry_values[0x54 / 4];
     return bits & 0xa6 || bits & 0xb00;

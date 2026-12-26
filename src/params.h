@@ -283,7 +283,6 @@ public:
     // 0xc: the voices of the three races); a mesh's name and pose; a name
     int special_entry_id(int index);
     ParameterValue *special_mesh_values(int index);
-    unsigned special_name(int index);
 
     __forceinline ParameterValue *values(int id)
     {
@@ -343,7 +342,7 @@ public:
     typedef SizeRule Element;
 
     // The size; grow, unless -1, the step; release: given back when 0
-    void FUN_004bd970(int size, int grow, int release);
+    void FUN_0057a080(int size, int grow, int release);
 
     SizeRule *elements;                 // the elements
     int count;                          // how many

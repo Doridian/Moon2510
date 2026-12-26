@@ -72,7 +72,7 @@ static __forceinline void destruct(SupplyRequest *element)
 static __forceinline void destruct_out_of_line(SupplyRequest *element)
 {
     element->ammunition.destruct();
-    FUN_00497010((CountedObject **)&element->supplied_unit);
+    FUN_004048d0((CountedObject **)&element->supplied_unit);
 }
 
 static __forceinline void construct_elements(SupplyRequest *elements, int count)

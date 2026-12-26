@@ -435,7 +435,7 @@ void UnitCommandArray::destruct_array()
         deallocate(elements);
         elements = 0;
     }
-    FUN_00431d00();
+    FUN_00432270();
 }
 
 int UnitCommandArray::insert_in_order(const CommandType *element)
@@ -596,15 +596,6 @@ extern "C" const char *__stdcall key_name(int code)
     if ((unsigned)low >= 120)
         return 0;
     return code < g_key_names[low].code ? 0 : g_key_names[low].name_text;
-}
-
-// The key a command has now, or -1
-extern "C" int __stdcall key_of_command(int command)
-{
-    int index = g_command_places[command];
-    if (index == -1 || !g_command_keys[index].command_number || !g_command_keys[index].key)
-        return -1;
-    return g_command_keys[index].key;
 }
 
 extern "C" WORD g_place_to_go[3];       // a position

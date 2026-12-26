@@ -178,12 +178,12 @@ static __forceinline void set_held(BackgroundWindow *&slot, BackgroundWindow *wi
 // The picture behind, kept once the dialog is gone if another is to follow it
 // (g_keeps_briefing_picture); set up at the start, let go of at the end
 extern "C" BackgroundWindow *g_statistics_background;
-extern "C" BYTE LSDAT_007a1ba1;
+extern "C" BYTE DAT_007a1ba1;
 
 extern "C" void release_statistics_background()
 {
-    if (!(LSDAT_007a1ba1 & 1)) {
-        LSDAT_007a1ba1 |= 1;
+    if (!(DAT_007a1ba1 & 1)) {
+        DAT_007a1ba1 |= 1;
         if (g_statistics_background)
             g_statistics_background->give_up();
     }

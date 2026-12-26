@@ -4,7 +4,7 @@
 Checks every file git would commit (the index, or with --tracked every
 tracked file) and fails if one is any of:
 
-- a file of the game: its sha1 is in e2150.sha1 or lostsouls.sha1;
+- a file of the game: its sha1 is in lostsouls.sha1;
 - of a kind the game ships or the analysis produces (executables, archives,
   music, video, disassembly, Ghidra/IDA databases, ...), by extension;
 - under a directory that holds the player's files or generated output;
@@ -35,7 +35,7 @@ BANNED_EXT = {
     ".rep", ".bin", ".zip", ".7z", ".rar", ".cab", ".iso",
 }
 BANNED_DIRS = ("orig/", "orig-lostsouls/", "build/", "scratch/", "ghidra/", "ghidra-lostsouls/", "dump/")
-SUMS = ("e2150.sha1", "lostsouls.sha1")
+SUMS = ("lostsouls.sha1",)
 
 
 def known_hashes() -> set[str]:
@@ -77,7 +77,7 @@ def main() -> int:
             continue
         data = blob(path, tracked)
         if hashlib.sha1(data).hexdigest() in sums:
-            bad.append((path, "a file of the game (its sha1 is in e2150.sha1 or lostsouls.sha1)"))
+            bad.append((path, "a file of the game (its sha1 is in lostsouls.sha1)"))
         elif len(data) > MAX_SIZE and path not in ALLOW_BIG:
             bad.append((path, f"{len(data)} bytes, over {MAX_SIZE}"))
     for path, why in bad:

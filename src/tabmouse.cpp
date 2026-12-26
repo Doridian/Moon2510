@@ -1,5 +1,5 @@
-// What the tabs do with the wheel and the mouse's other buttons in Lost
-// Souls: handed on to the page shown, as their first game's siblings in
+// What the tabs do with the wheel and the mouse's other buttons:
+// handed on to the page shown, as their siblings in
 // src/widgets.cpp do; and the wheel in a control with parts, to the one with
 // the focus.
 #include <windows.h>

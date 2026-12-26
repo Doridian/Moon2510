@@ -3,12 +3,12 @@
 
   port.py compile [--cxx clang++]
         every file of src/ compiled with port/flags.txt, as
-        port/CMakeLists.txt does, into build/<game>/port/<cxx>/.
+        port/CMakeLists.txt does, into build/lostsouls/port/<cxx>/.
         Fails when a file doesn't compile that port/blocked.tsv doesn't
         list.
   port.py link [--cxx g++] [--again] [--window sdl|headless]
                [--harness] [--sanitize address]
-        the program, build/<game>/port/<cxx>/moon2510, from src/,
+        the program, build/lostsouls/port/<cxx>/moon2510, from src/,
         port/runtime/, port/platform/ and the tables tools/port_link.py
         makes. What isn't written says its name and stops when it's called
         (tables/stubs.txt there; tables/notes.txt has what the tables had
@@ -30,7 +30,7 @@
         slots, declared in each), ones in the files
         port/blocked.tsv leaves out, names with no address here, vtables, the original's data (with its size, and what the
         executable starts it with), Windows' functions and the C library's.
-        Lists in build/<game>/port/*.tsv. Needs the import (orig*/).
+        Lists in build/lostsouls/port/*.tsv. Needs the import (orig-lostsouls/).
 
 """
 from __future__ import annotations
@@ -58,7 +58,7 @@ import vulkan_headers  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PORT = ROOT / "port"
-OUT = game.THIS.build / "port"
+OUT = game.BUILD / "port"
 
 
 class Done(NamedTuple):
@@ -145,7 +145,7 @@ QUIET = ["headless/ask.cpp", "headless/sound.cpp"]
 # files, and what stands for the rest of it. What the linker sends to a probe
 HARNESS = ["port/harness/*.cpp", *(f"hook/{f}.cpp" for f in ("trace", "world", "orders", "records",
                                                              "saves", "scene", "recording", "input", "frames"))]
-PROBED = ["FUN_00469610", "FUN_00657ec0", "FUN_005d7010", "FUN_0066ec40", "FUN_006f3060", "GetProcAddress"]
+PROBED = ["FUN_0046ae20", "FUN_00668880", "FUN_005e2760", "FUN_00684270", "FUN_0070aa60", "GetProcAddress"]
 # Commands that units get, which port/harness/proper.cpp sees (MOON_CHECK_ORDERS)
 UNITS_GIVEN = [f"_ZN{len(owner)}{owner}16own_give_commandEP11UnitCommand"
                for owner in ("ScriptedUnit", "Building", "UnitList", "Transport")]
@@ -483,7 +483,7 @@ def cmd_link(args: argparse.Namespace) -> int:
     for obj, its in zip(objs, listed, strict=True):
         for kind, name in its:
             if kind == "U":
-                if re.fullmatch(r"(LS)?DAT_[0-9a-f]{8}|[a-z]_\w+|LONG\w*", names.old(name)):
+                if re.fullmatch(r"DAT_[0-9a-f]{8}|[a-z]_\w+|LONG\w*", names.old(name)):
                     # (port/'s declarations count too: one can be the only one with the whole size)
                     users.setdefault(name, []).append(str(source_of[obj].relative_to(ROOT).with_suffix("")))
             elif kind != "w":

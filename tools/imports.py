@@ -9,7 +9,7 @@
 Read from the executable: every place in its code where the address of an import's slot
 stands (call [slot], mov reg, [slot]), and every call or jump to a thunk (jmp [slot]).
 A user is written as src/ names it, with its file, or as the map does with a - if it
-isn't written. Code the map has no function for is named after where it begins, CODE_. All of it goes to build/map/imports.tsv. $MOON_GAME chooses the game;
+isn't written. Code the map has no function for is named after where it begins, CODE_. All of it goes to build/lostsouls/map/imports.tsv.
 needs make import and make map. docs/PLATFORM.md is written from this.
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ import names  # noqa: E402
 
 OUT = game.MAP / "imports.tsv"
 # a function's body begun: its last name, its arguments, an initialiser's or const
-BODY = re.compile(r"^(?![ \t#/}])[^;{}#]*?\b((?:\w+::)?~?\w+_[0-9a-f]{8}(?:_s\d+)?)\("
+BODY = re.compile(r"^(?![ \t#/}])[^;{}#]*?\b((?:\w+::)?~?\w+_[0-9a-f]{8}(?:_s\d+)?(?:_twin\d*)?)\("
                   r"[^;{}]*?\)[^;{}()]*(?::[^;{}]*)?\{", re.M)
 
 
@@ -67,7 +67,7 @@ def uses() -> list[Use]:
         c = line.split("\t")
         starts.append(int(c[0], 16))
         functions.append((int(c[1]), c[2], c[3]))
-    low, high = game.THIS.text
+    low, high = game.TEXT
     code = pe.get_data(low - pe.OPTIONAL_HEADER.ImageBase, high - low)
     found: dict[tuple[int, int], int] = {}      # (slot, where the user starts) -> sites
     thunks: dict[int, int] = {}

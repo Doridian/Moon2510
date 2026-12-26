@@ -430,7 +430,7 @@ void GameInterface::building_enabled(int entry, int enabled)
 
 // --- the console's text -----------------------------------------------------
 
-// The window at +0x334 closed and what it was for let go of, inline
+// The building's tip closed and the building let go of, inline
 __forceinline void GameInterface::close_window()
 {
     if (building_tip_shown > 0) {
@@ -456,7 +456,7 @@ void GameInterface::show_mission_end()
     set_window(dialog, open_statistics(1));
 }
 
-// Its text is UTF-16 in Lost Souls: the cast goes when the players' names are too
+// Its text is UTF-16: the cast goes when the players' names are too
 static __forceinline void colour_text(WideText *text, int colour)
 {
     colour_text_called((WideText *)text, colour);

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Where the map objects' code reads their parameters (make par-reads).
 
-A map object (Class_00730aec, 0074c3a0 in Lost Souls, and every class on it, config/classes.tsv)
+A map object (Class_0074c3a0, and every class on it, config/classes.tsv)
 keeps its parameter entry's values at +0x10 (docs/FORMATS.md, "What the
 values are"): value n is the word at +0x10's 4*n. This tool decompiles every
 function in those classes' vtables and finds each read of a value through
 `this`, and what becomes of it, from Ghidra's p-code:
 
-  build/map/par_reads.tsv   one row per function and value: the function,
+  build/lostsouls/map/par_reads.tsv   one row per function and value: the function,
                             the slots and classes it fills, the kinds of
                             entry those classes make (tools/par.py,
                             KIND_CLASSES; a class without a kind of its own
@@ -53,7 +53,7 @@ def load_bases() -> dict[str, str]:
 
 
 def load_slots() -> dict[str, list[str]]:
-    """vtable -> its slots' functions, from build/map/vtables.tsv (make map)."""
+    """vtable -> its slots' functions, from build/lostsouls/map/vtables.tsv (make map)."""
     if not VTABLES.exists():
         raise SystemExit(f"par_reads: {VTABLES} is missing: make map")
     slots: dict[str, list[str]] = {}

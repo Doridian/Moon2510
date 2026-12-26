@@ -274,7 +274,7 @@ public:
     __forceinline SaveIntervalSlider() { construct(); }
     __forceinline void construct();
     SaveIntervalSlider *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
-    int own_left_released(int x, int y, int keys);  // slot 21: a press
+    int own_left_released(int x, int y, int keys);  // slot 23: a press
 
     static const Vftable vftable;
 };
@@ -325,7 +325,7 @@ extern "C" int g_interface_volume;
 extern "C" int g_weather_volume;
 extern "C" int g_has_music;             // whether there's music
 extern "C" int g_speaks_fewer_messages;  // while set, the messages 9 to 11 aren't spoken
-extern "C" int LSDAT_00a60fb4;
+extern "C" int DAT_00a60fb4;
 extern "C" int g_ticks_a_turn;          // what the command 0xac sets,
 extern "C" int g_ticks_between_messages;  // and 0xad
 extern "C" DWORD g_talk_options;        // the talks' bits
@@ -643,7 +643,7 @@ extern "C" void __stdcall apply_options(Options *options)
     g_effects_volume = options->effects_volume;
     g_interface_volume = options->interface_volume;
     g_weather_volume = options->weather_volume;
-    LSDAT_00a60fb4 = (options->sound_bits & 0x40) != 0;
+    DAT_00a60fb4 = (options->sound_bits & 0x40) != 0;
     play_music_command(options->sound_bits & OPTION_MUSIC);
     if (options->sound_bits & OPTION_SPEAKERS_STRAIGHT)
         set_speakers_straight(0);
@@ -715,7 +715,7 @@ extern "C" int g_keys_changed;          // the keys have been changed
 extern "C" NumberArray g_shown_commands; // the keys' page's commands
 extern "C" int g_key_command_place;     // the place of the command it's for, or -1
 extern "C" int g_key_command_line;      // and its line
-extern "C" int LSDAT_0075eae0;          // 0: the warning is to be given
+extern "C" int DAT_0075eae0;          // 0: the warning is to be given
 
 // The outermost window of one, by its parents
 Window *Window::outermost_called()
@@ -1111,8 +1111,8 @@ static __forceinline void apply_moved_gamma()
 // The message for a camera set further away than 16, once
 static __forceinline void warn_of_camera()
 {
-    if (!LSDAT_0075eae0) {
-        LSDAT_0075eae0 = -1;
+    if (!DAT_0075eae0) {
+        DAT_0075eae0 = -1;
         Text text;
         look_up_text(&text, g_max_zoom_out_warning_key);
         show_message_box(text.chars(), 0, 0, 0, 0, 0, 0);
@@ -1339,7 +1339,7 @@ static __forceinline void close_options()
 // the editor. 0 if a page can't be put in
 static __forceinline int open_options(Dialog *window, int param)
 {
-    LSDAT_0075eae0 = -1;
+    DAT_0075eae0 = -1;
     g_options_accepted = 0;
     g_options = WORD_ADDRESS(Options *, param);
     TabControl *tabs = (TabControl *)window->control(OPTIONS_TABS);
@@ -1531,7 +1531,7 @@ extern "C" int __stdcall options_message(Dialog *window, unsigned message, int i
             if (slider(window, CAMERA_DISTANCE_SLIDER)->slider_value > 16
                 && !(g_options->interface_bits & OPTION_DISTANCE_WARNED)) {
                 g_options->interface_bits |= OPTION_DISTANCE_WARNED;
-                LSDAT_0075eae0 = 0;
+                DAT_0075eae0 = 0;
             }
             break;
         }

@@ -1,5 +1,5 @@
 // The menu's word, as it's first drawn, that two of the game's directories
-// have no files, and its setting not to say it again. Lost Souls' own.
+// have no files, and its setting not to say it again.
 #include <windows.h>
 #include <string.h>
 #include "dialog.h"
@@ -9,7 +9,7 @@
 
 extern "C" HINSTANCE g_instance;        // the texts' module
 extern "C" int g_missing_files_state;   // 0 the menu isn't drawn yet, 1 it is, 2 it's asked
-extern "C" const char LSDAT_007713b8[]; // every file of a directory
+extern "C" const char DAT_007713b8[]; // every file of a directory
 extern "C" int g_screen_width;          // the screen's width
 extern "C" int g_screen_height;         // and height
 
@@ -49,9 +49,9 @@ extern "C" int __stdcall is_a_directory_empty()
     found.buffer = 0;
     found.init();
     program_text(&one, DIRECTORY_1);
-    one.append(LSDAT_007713b8);
+    one.append(DAT_007713b8);
     program_text(&two, DIRECTORY_2);
-    two.append(LSDAT_007713b8);
+    two.append(DAT_007713b8);
     int missing = 1;
     int search = g_index.find_first(one.buffer->text, &found);
     if (search >= 0) {
