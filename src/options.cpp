@@ -547,7 +547,8 @@ extern "C" void apply_options(Options *options)
     set_terrain(GRAPH_RAIN, options->graphics_bits & OPTION_RAIN);
     set_terrain(GRAPH_SNOW, options->graphics_bits & OPTION_SNOW);
     set_terrain(GRAPH_FOG, options->graphics_bits & OPTION_FOG);
-    set_terrain(GRAPH_MIPMAP_LEVEL, options->graphics_bits & OPTION_MIP_MAPS);
+    // Smaller textures, for the computers of its time: the port doesn't offer them any more
+    set_terrain(GRAPH_MIPMAP_LEVEL, original_pixels() && options->graphics_bits & OPTION_MIP_MAPS);
     g_side_colours_unlit = options->graphics_bits & OPTION_SIDES_UNLIT;
     if (g_side_colours_unlit) {
         g_first_side_texture->texture_flags |= 0x40;
@@ -1335,6 +1336,17 @@ static inline void close_options()
     }
 }
 
+// The box for smaller textures taken off the page, and those below it moved up
+static inline void remove_mip_maps_box(Dialog *page)
+{
+    if (original_pixels())
+        return;
+    int up = page->control(MIP_MAPS_BOX)->screen_place.top - page->control(LAMP_SPOTS_BOX)->screen_place.top;
+    hide(page, MIP_MAPS_BOX);
+    page->control(LAMP_SPOTS_BOX)->move_by(0, up);
+    page->control(SIDES_UNLIT_BOX)->move_by(0, up);
+}
+
 // The dialog made: a page for each kind of options, the game's own only outside
 // the editor. 0 if a page can't be put in
 static inline int open_options(Dialog *window, int param)
@@ -1350,6 +1362,7 @@ static inline int open_options(Dialog *window, int param)
         return 0;
     page->give_up();
     fill_graphics_page(page);
+    remove_mip_maps_box(page);
     fill_gamma(window, page);
 
     look_up_text(&name, g_settings_tab_interface_key);

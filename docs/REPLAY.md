@@ -37,6 +37,11 @@ counts has:
 
 Neither looks at the pictures: that's `tools/port_replay.py --pictures`.
 
+Two faults put into the game to try them were found by both, in the same games at
+the same ticks: a hit that takes one point too many, in 7 of 18 games; and what's
+done every 21 ticks going wrong from tick 2048 on, in `battle` alone. So a fault can
+pass most of the games: before a merge it's all of them.
+
 ## The original's traces
 
 `build/lostsouls/port/original/G.original.trace`, with the speed it was played at
