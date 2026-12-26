@@ -191,7 +191,7 @@ filled by Glide only, and nothing calls them.
 
 Begun, and off (`MOON_MODELS_ON_CARD=1` turns it on): the graphics card puts the
 models' corners on the screen and lights them, instead of `opengl_project_near_lights`
-on the processor. The nodes of the objects in sight go this way so far, but for snowed ones
+on the processor. The nodes of the objects in sight go this way so far
 (`port/render/models.cpp`, `shaders/model.vert`).
 
 **What it's for.** A saved battle at 1920x1200, some 45 vehicles in sight, 138 meshes of
@@ -247,8 +247,8 @@ How each thing stays as it is:
 - **Lamps and the like**, which lie in the plane of the face they're on: which is seen goes by the
   last bits of the depth. So both have to be worked out the same way: while partly clear nodes still
   went the original's way, lamps of a building were missing. And the depth is rounded once (`away_rest`).
-- **Snow** lies exactly on the faces it's drawn over, so such a node is drawn in one way or the
-  other, never half and half.
+- **Snow** lies exactly on the faces it's drawn over: those that look up are kept once more, with the
+  same corners and the texture laid on them from above, as the first snow falls on them.
 
 **What stays on the processor**
 
@@ -268,8 +268,8 @@ bits instead of the x87's 53. Up to 0.002 % (some 15 pixels) differ by more, one
 model's edges, where a pixel's middle falls to the other side. More than a few of them side by side is a
 fault, as the lamps were: that's the limit for a comparison.
 
-**What's still to do**, in this order: snow, with its faces as a second range of the triangles
-and u and v from the corner's place; the one colour of `opengl_project_one_colour`; pictures of
-single meshes (`opengl_project_sun_alone`); memory for cards that don't let the program write to
-all of theirs, where the blocks are in the computer's own now; the original's way for corners
-gone, but for the pointer and the edge.
+**What's still to do**, in this order: what's drawn outside of `draw_objects` (effects with a
+mesh, smoke, what's put down before it's built: `opengl_project_one_colour`, and pictures of
+single meshes: `opengl_project_sun_alone`); memory for cards that don't let the program write to
+all of theirs, where the blocks are in the computer's own now; on by default, and the original's
+way left for the pointer and the edge alone.
