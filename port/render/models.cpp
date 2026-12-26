@@ -1,0 +1,183 @@
+// The models by the graphics card (models.h): which nodes it can draw, and what it keeps of them.
+#include "models.h"
+#include <algorithm>
+#include <mutex>
+#include <stdlib.h>
+#include <unordered_map>
+#include <vector>
+#include "modeldata.h"
+#include "times.h"
+#include "../../src/game.h"
+#include "../../src/renderer.h"
+#include "../../src/globals.h"
+#include "../../src/meshflags.h"
+#undef min
+#undef max
+
+extern "C" float g_mouse_screen_x;
+extern "C" float g_mouse_screen_y;
+// src/meshproject.cpp's
+void moon_model_scene(render::ModelScene *scene);
+const render::ModelCell *moon_model_cells();
+void moon_model_place(const MeshNode *node, render::ModelPlace *place);
+
+namespace render {
+namespace {
+
+// MOON_MODELS_ON_CARD=1, until it does all that the original's way does
+bool is_wanted()
+{
+    static const char *asked = getenv("MOON_MODELS_ON_CARD");
+    return asked && atoi(asked);
+}
+
+struct Kept {
+    uint32_t model;                     // keep_model's, 0: the card has no room for it
+    float least[3], most[3];            // the box about its corners
+};
+std::unordered_map<const MeshNode *, Kept> kept;
+
+std::mutex gone_lock;
+std::vector<const MeshNode *> gone;     // nodes that went since the last frame
+
+bool draws_objects;                     // and by the card, as far as it can
+ModelScene scene;
+
+void drop_gone()
+{
+    std::vector<const MeshNode *> nodes;
+    {
+        std::lock_guard<std::mutex> held(gone_lock);
+        nodes.swap(gone);
+    }
+    for (const MeshNode *node : nodes) {
+        auto found = kept.find(node);
+        if (found == kept.end())
+            continue;
+        if (found->second.model)
+            drop_model(found->second.model);
+        kept.erase(found);
+    }
+}
+
+Kept keep(const MeshNode *node)
+{
+    Kept made = {0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}};
+    std::vector<ModelCorner> corners(node->vertices);
+    for (unsigned i = 0; i < node->vertices; i++) {
+        const FourVertices &four = node->elements[i >> 2];
+        for (int axis = 0; axis < 3; axis++) {
+            float at = four.positions[axis][i & 3];
+            corners[i].place[axis] = at;
+            corners[i].normal[axis] = four.normals[axis][i & 3];
+            made.least[axis] = std::min(made.least[axis], at);
+            made.most[axis] = std::max(made.most[axis], at);
+        }
+        corners[i].in_texture[0] = four.u[i & 3];
+        corners[i].in_texture[1] = four.texture_v[i & 3];
+    }
+    std::vector<uint32_t> indices;
+    for (int i = 0; i < node->faces.count; i++) {
+        const MeshFace &face = node->faces.elements[i];
+        if (!(face.face_flags & FACE_DRAWN))
+            continue;
+        for (int corner : {0, 2, 1}) {      // (a mesh's have their corners the other way round)
+            if (face.vertices[corner] >= node->vertices)
+                return made;            // (such a one is left to the original's way)
+            indices.push_back(face.vertices[corner]);
+        }
+    }
+    if (!indices.empty())
+        made.model = keep_model(corners.data(), (uint32_t)corners.size(), indices.data(), (uint32_t)indices.size());
+    return made;
+}
+
+// Whether all of a node is where the original's way would leave no face out
+// (src/meshproject.cpp, CLIP), and away from the pointer. By the corners of its box:
+// what's between them in the model is between them on the picture. A pixel more for
+// what's rounded another way
+bool is_plain_to_see(const Kept &node, const ModelPlace &place)
+{
+    float left = 1e9f, right = -1e9f, bottom = 1e9f, top = -1e9f;
+    for (int i = 0; i < 8; i++) {
+        float x = i & 1 ? node.most[0] : node.least[0], y = i & 2 ? node.most[1] : node.least[1],
+              z = i & 4 ? node.most[2] : node.least[2];
+        auto along = [x, y, z](const float *row) { return row[0] * x + row[1] * y + row[2] * z + row[3]; };
+        float away = along(place.away);
+        if (!(away > 0.0011f && away < 0.9999f))
+            return false;
+        float scale = scene.tile_pixels / away;
+        float across = along(place.across) * scale + scene.middle[0], up = along(place.up) * scale + scene.middle[1];
+        left = std::min(left, across);
+        right = std::max(right, across);
+        bottom = std::min(bottom, up);
+        top = std::max(top, up);
+    }
+    const float ROUNDED = 1, OUTSIDE = 200 - ROUNDED;
+    if (!(left > -OUTSIDE && right < g_screen_width_float + OUTSIDE && bottom > -OUTSIDE
+          && top < g_screen_height_float + OUTSIDE))
+        return false;
+    return g_mouse_screen_x < left - ROUNDED || g_mouse_screen_x > right + ROUNDED
+        || g_mouse_screen_y < bottom - ROUNDED || g_mouse_screen_y > top + ROUNDED;
+}
+
+}
+}
+
+render::ObjectsDrawn::ObjectsDrawn()
+{
+    if (!is_wanted())
+        return;
+    drop_gone();
+    draws_objects = g_project_vertices == g_project_near_lights && g_shade_smoothly;
+    if (!draws_objects)
+        return;
+    moon_model_scene(&scene);
+    draws_objects = scene.cell_count > 0;
+    set_scene(&scene, moon_model_cells(), (uint32_t)scene.cell_count);
+}
+
+render::ObjectsDrawn::~ObjectsDrawn()
+{
+    if (draws_objects)
+        set_scene(nullptr, nullptr, 0);
+    draws_objects = false;
+}
+
+bool render::draw_on_card(const MeshNode *node)
+{
+    if (!draws_objects || !node->vertices || !node->faces.count)
+        return false;
+    DWORD flags = node->texture->texture_flags;
+    if (flags & TEXTURE_HAS_ALPHA || (flags & TEXTURE_IS_UNLIT && !g_draws_unlit_faces))
+        return false;
+    Timed timed(Part::ModelsOnCard);
+    auto found = kept.find(node);
+    if (found == kept.end())
+        found = kept.emplace(node, keep(node)).first;
+    if (!found->second.model)
+        return false;
+    ModelPlace place;
+    place.unused = 0;
+    moon_model_place(node, &place);
+    if (!is_plain_to_see(found->second, place))
+        return false;
+    g_triangles_asked += node->faces.count;
+    g_triangles_drawn += node->faces.count;     // (which of them face away only the card knows)
+    node->texture->use(g_texture_image_index, 0x1000);
+    draw_model(found->second.model, place);
+    return true;
+}
+
+void render::forget_node(const MeshNode *node)
+{
+    if (!is_wanted())
+        return;
+    std::lock_guard<std::mutex> held(gone_lock);
+    gone.push_back(node);
+}
+
+void render::forget_models()
+{
+    kept.clear();
+}

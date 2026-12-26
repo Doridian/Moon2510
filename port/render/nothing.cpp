@@ -23,6 +23,9 @@ public:
     void let_go_texture(uint32_t) override {}
     void free_textures() override {}
 
+    uint32_t make_model(const ModelCorner *, uint32_t, const uint32_t *, uint32_t) override { return 0; }
+    void let_go_model(uint32_t) override {}
+
     bool draw(const Pass &) override { return true; }
     bool read(int, int, Size size, uint32_t *pixels) override
     {

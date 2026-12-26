@@ -4,6 +4,7 @@
 #include <math.h>
 #include "scene.h"
 #include "meshflags.h"
+#include "../port/render/models.h"
 #include "../port/render/times.h"
 
 extern "C" int g_texture_clock;         // the frame, which is the clock the textures move by
@@ -142,14 +143,17 @@ unsigned GeometryMesh::draw(MapObject *object)
             motion.clock(node->animation, g_texture_clock);
         }
 
-        if (g_project_vertices(node))
-            under_mouse |= g_mouse_on_faces(&node->faces);
-        g_draw_faces(node->texture, &node->faces, FACE_DRAWN);
-        if (g_graph_mesh_snow && (unsigned)g_image_over_view > 0
+        bool snowed = g_graph_mesh_snow && (unsigned)g_image_over_view > 0
             && !(node->texture->texture_flags
                  & (TEXTURE_HAS_ALPHA | TEXTURE_MOVES | TEXTURE_MOVES_BY_QUARTERS))
-            && !node->texture->second_mask) {
-            draw_snow(node);
+            && !node->texture->second_mask;
+        // (the snow has to lie exactly on the faces, so both are drawn the same way)
+        if (snowed || !render::draw_on_card(node)) {
+            if (g_project_vertices(node))
+                under_mouse |= g_mouse_on_faces(&node->faces);
+            g_draw_faces(node->texture, &node->faces, FACE_DRAWN);
+            if (snowed)
+                draw_snow(node);
         }
 
         if (node->node_flags & NODE_SPOTS) {

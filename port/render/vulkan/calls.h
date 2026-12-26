@@ -39,6 +39,7 @@
     CALL(vkCmdPipelineBarrier2) CALL(vkCmdCopyBufferToImage) CALL(vkCmdCopyImageToBuffer) \
     CALL(vkCmdBeginRendering) CALL(vkCmdEndRendering) CALL(vkCmdSetViewport) CALL(vkCmdSetScissor) \
     CALL(vkCmdBindPipeline) CALL(vkCmdBindDescriptorSets) CALL(vkCmdBindVertexBuffers) CALL(vkCmdDraw) \
+    CALL(vkCmdDrawIndexed) CALL(vkCmdBindIndexBuffer) \
     CALL(vkCreateSwapchainKHR) CALL(vkDestroySwapchainKHR) CALL(vkGetSwapchainImagesKHR) \
     CALL(vkAcquireNextImageKHR) CALL(vkQueuePresentKHR)
 

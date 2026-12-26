@@ -13,6 +13,7 @@
 #include <vector>
 #include "device.h"
 #include "larger.h"
+#include "models.h"
 #include "options.h"
 #include "times.h"
 #include "../platform/clock.h"
@@ -103,6 +104,13 @@ bool smooth_shading;                    // else a triangle has its last corner's
 
 std::vector<Vertex> vertices;           // since the last pass
 std::vector<Draw> draws;
+std::vector<ModelScene> scenes;         // and for the draws of models among them
+std::vector<ModelPlace> places;
+std::vector<ModelCell> cells;
+const ModelScene *scene_now;            // the one that's drawn, 0: none,
+const ModelCell *cells_now;
+uint32_t cell_count_now;
+bool scene_is_in_pass;                  // and whether it's the last of scenes
 bool frame_clears;                      // the next pass starts by clearing, with this:
 float clear_colour[4];
 
@@ -116,6 +124,16 @@ Look look_now(const Picture *picture)
             picture && picture->repeats};
 }
 
+// A draw begun, as things are now
+Draw *next_draw(const Look &look, uint32_t texture, uint32_t first, uint32_t model)
+{
+    draws.push_back({look, texture, {state.fog_colour[0], state.fog_colour[1], state.fog_colour[2]}, first, 0, model,
+                     part_now()});
+    if (times_asked)
+        count_draw();
+    return &draws.back();
+}
+
 // Three vertices more, as things are now
 Vertex *next_triangle()
 {
@@ -123,15 +141,9 @@ Vertex *next_triangle()
     uint32_t texture = picture ? picture->texture : 0;
     Look look = look_now(picture);
     Draw *last = draws.empty() ? nullptr : &draws.back();
-    if (!last || last->texture != texture || !(last->look == look) || (times_asked && last->part != part_now())
-        || memcmp(last->fog_colour, state.fog_colour, sizeof state.fog_colour)) {
-        Draw next = {look, texture, {state.fog_colour[0], state.fog_colour[1], state.fog_colour[2]},
-                     (uint32_t)vertices.size(), 0, part_now()};
-        draws.push_back(next);
-        if (times_asked)
-            count_draw();
-        last = &draws.back();
-    }
+    if (!last || last->model || last->texture != texture || !(last->look == look) || (times_asked && last->part != part_now())
+        || memcmp(last->fog_colour, state.fog_colour, sizeof state.fog_colour))
+        last = next_draw(look, texture, (uint32_t)vertices.size(), 0);
     last->count += 3;
     if (times_asked)
         count_triangles(1);
@@ -193,11 +205,17 @@ void draw_pass()
     float width = g_screen_width_float, height = g_screen_height_float;
     Pass pass = {frame_clears ? clear_colour : nullptr, frame_clears && state.writes_depth,
                  {2 / width, 2 / height}, {2 * PIXEL_MIDDLE / width - 1, -2 * PIXEL_MIDDLE / height - 1},
-                 vertices.data(), (uint32_t)vertices.size(), draws.data(), (uint32_t)draws.size()};
+                 vertices.data(), (uint32_t)vertices.size(), draws.data(), (uint32_t)draws.size(),
+                 scenes.data(), (uint32_t)scenes.size(), places.data(), (uint32_t)places.size(),
+                 cells.data(), (uint32_t)cells.size()};
     if (!lost && !device->draw(pass))
         lost = true;
     vertices.clear();
     draws.clear();
+    scenes.clear();
+    places.clear();
+    cells.clear();
+    scene_is_in_pass = false;
     frame_clears = false;
 }
 
@@ -281,6 +299,7 @@ bool start_again()
     pictures.clear();
     free_pictures.clear();
     taken = 0;
+    forget_models();
     device.reset();
     // A driver that was reset takes a while until it's there again
     for (int tries = 0; tries < 20; tries++) {
@@ -816,6 +835,11 @@ void stop()
     free_pictures.clear();
     left_pictures.clear();
     taken = 0;
+    scenes.clear();
+    places.clear();
+    cells.clear();
+    scene_is_in_pass = false;
+    forget_models();
     frame_clears = lost = false;
     device.reset();
 }
@@ -834,6 +858,41 @@ void render::use_options(const Options &wanted)
         forget_textures();
     if (!make_picture((int)g_device_width, (int)g_device_height))
         lost = true;                    // started again with the next frame
+}
+
+uint32_t render::keep_model(const ModelCorner *corners, uint32_t corner_count, const uint32_t *indices,
+                            uint32_t index_count)
+{
+    return lost ? 0 : device->make_model(corners, corner_count, indices, index_count);
+}
+
+void render::drop_model(uint32_t model)
+{
+    if (device && !lost)
+        device->let_go_model(model);
+}
+
+void render::set_scene(const ModelScene *scene, const ModelCell *all, uint32_t count)
+{
+    scene_now = scene;
+    cells_now = all;
+    cell_count_now = count;
+    scene_is_in_pass = false;
+}
+
+void render::draw_model(uint32_t model, const ModelPlace &place)
+{
+    if (!scene_is_in_pass) {
+        scenes.push_back(*scene_now);
+        scenes.back().first_cell = (uint32_t)cells.size();
+        cells.insert(cells.end(), cells_now, cells_now + cell_count_now);
+        scene_is_in_pass = true;
+    }
+    const Picture *picture = state.textured ? taken_picture() : nullptr;
+    next_draw(look_now(picture), picture ? picture->texture : 0, (uint32_t)places.size(), model)->count = 1;
+    places.push_back(place);
+    places.back().scene = (uint32_t)scenes.size() - 1;
+    places.back().is_fogged = state.fogged;
 }
 
 void render::draw_nothing() { draws_nothing = true; }

@@ -8,6 +8,7 @@
 #include "unit.h"
 #include "view.h"
 #include "port.h"
+#include "../port/render/models.h"
 
 // The sine and cosine of a direction, 256 a turn (draw's and the
 // renderers' too)
@@ -89,6 +90,7 @@ MeshNode *MeshNode::construct_called()
 
 MeshNode *MeshNode::own_deleting_destructor(unsigned flags)
 {
+    render::forget_node(this);
     set_vftable(this, &vftable);
     if (next)
         next->deleting_destructor(1);
@@ -122,6 +124,7 @@ GeometryMesh *GeometryMesh::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     MeshNode *node = &first_node;
+    render::forget_node(node);
     set_vftable(node, &MeshNode::vftable);
     if (node->next)
         node->next->deleting_destructor(1);
