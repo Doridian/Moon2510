@@ -65,10 +65,14 @@ class Container:
     """The compiler's, there from `with` to its end."""
 
     def __enter__(self) -> Container:
-        run("podman", "build", "-q", "-t", IMAGE, PARTS)
+        self.image = run("podman", "build", "-q", "-t", IMAGE, PARTS).strip()
         run("go", "mod", "download", cwd=hub.HUB, env=hub.environment())    # the container has no network
         jobs = os.environ.get("MOON_JOBS")
+        if jobs and int(jobs) >= (os.cpu_count() or 1):
+            jobs = None                         # (GitHub's podman may have no say over processors)
         places = [ROOT, *(Path(p) for p in run("go", "env", "GOROOT", "GOMODCACHE").split())]
+        for place in places:                    # (Go's modules have none before the first)
+            place.mkdir(parents=True, exist_ok=True)
         self.name = run("podman", "run", "-d", "--rm", "--network", "none", *(["--cpus", jobs] if jobs else []),
                         "-v", f"{ROOT}:{ROOT}", *(a for p in places[1:] for a in ("-v", f"{p}:{p}:ro")), IMAGE).strip()
         return self
@@ -97,12 +101,13 @@ def build(container: Container, again: bool, *more: str) -> Path:
     temporary = MADE / "tmp"                    # Go's, where the container sees it
     temporary.mkdir(exist_ok=True)
     env = {**os.environ, "MOON_BUILD": "-appimage", "PATH": f"{compilers}:{os.environ['PATH']}",
-           "TMPDIR": str(temporary), "GOCACHE": str(MADE / "gocache"), "CC": "gcc"}
-    done = subprocess.run([sys.executable, ROOT / "tools" / "port.py", "link", "--cxx", "g++", "--bits", "64",
-                           "--window", "x11", *(["--again"] if again else []), *more], env=env, check=False)
+           "TMPDIR": str(temporary), "GOCACHE": str(MADE / "gocache"), "CC": "gcc",
+           "MOON_COMPILER": container.image}     # (tools/objcache.py)
+    done = subprocess.run([sys.executable, ROOT / "tools" / "port.py", "link", "--cxx", "g++",
+                           *(["--again"] if again else []), *more], env=env, check=False)
     if done.returncode:
         raise SystemExit("appimage: the program wasn't built")
-    out = port.OUT / "g++-64-appimage"
+    out = port.OUT / "g++-appimage"
     if not (out / hub.NAME).exists():
         raise SystemExit("appimage: without Go there's no network game in it: not made")
     if not port.vulkan():
@@ -133,7 +138,8 @@ def licences(container: Container, to: Path, version: str) -> None:
     vulkan = port.vulkan()
     assert vulkan
     shutil.copy2(vulkan.parent / "LICENSE.md", to / "Vulkan-Headers.md")
-    (to / "Liberation-fonts").write_text(container.do("cat", "/usr/share/licenses/liberation-fonts-common/LICENSE"))
+    for name, file in (("Liberation-fonts", "liberation-fonts-common/LICENSE"), ("SDL3.txt", "SDL3/LICENSE.txt")):
+        (to / name).write_text(container.do("cat", f"/usr/share/licenses/{file}"))
 
 
 def make(again: bool) -> Path:
@@ -145,7 +151,7 @@ def make(again: bool) -> Path:
         programs, shared = tree / "usr" / "bin", tree / "usr" / "share"
         programs.mkdir(parents=True)
         # Without the debugging's names and places; the whole program stays in `out`
-        container.do("strip", "-o", programs / "moon2510", out / "moon2510-x11")
+        container.do("strip", "-o", programs / "moon2510", out / "moon2510")
         shutil.copy2(out / hub.NAME, programs)
         (tree / "AppRun").symlink_to("usr/bin/moon2510")
         for file in ("moon2510.desktop", "moon2510.svg"):

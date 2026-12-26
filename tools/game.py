@@ -31,17 +31,20 @@ class Game(NamedTuple):
     config: Path                # the shared names, regions, classes, hooks
     text: tuple[int, int]       # .text
     image: tuple[int, int]      # the loaded executable
+    filled: tuple[tuple[int, int], ...]     # its data, but for what starts as zero
     purecall: int               # the C runtime's _purecall, in vtables' slots without a function
 
 
 GAMES = {
     "e2150": Game("Earth2150.exe", ROOT / "orig", ROOT / "e2150.sha1", ROOT / "ghidra", "e2150",
                   ROOT / "build", ROOT / "dump", ROOT / "config",
-                  (0x00401000, 0x0072A92A), (0x00400000, 0x00A7E000), 0x0071F1DF),
+                  (0x00401000, 0x0072A92A), (0x00400000, 0x00A7E000),
+                  ((0x0072B000, 0x0075A000), (0x00A6D000, 0x00A6E000)), 0x0071F1DF),
     "lostsouls": Game("LostSouls.exe", ROOT / "orig-lostsouls", ROOT / "lostsouls.sha1",
                       ROOT / "ghidra-lostsouls", "lostsouls", ROOT / "build" / "lostsouls",
                       ROOT / "dump" / "lostsouls", ROOT / "config" / "lostsouls",
-                      (0x00401000, 0x0074577A), (0x00400000, 0x00AA1000), 0x00736BDF),
+                      (0x00401000, 0x0074577A), (0x00400000, 0x00AA1000),
+                      ((0x00746000, 0x0077B000), (0x00A90000, 0x00A91000)), 0x00736BDF),
 }
 
 NAME = os.environ.get("MOON_GAME") or "lostsouls"
@@ -52,6 +55,7 @@ EXE = THIS.orig / THIS.exe
 MAP = THIS.build / "map"
 CONFIG = THIS.config
 FIRST = GAMES["e2150"]          # whose addresses the names in src/ carry
+JOBS = int(os.environ.get("MOON_JOBS", "16"))   # how much the port's build does at once
 
 
 def pair_lists() -> list[dict[int, int]]:

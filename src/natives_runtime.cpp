@@ -63,7 +63,7 @@ extern "C" void __stdcall ScriptHelper_SerializeInt(int *variable)
 }
 
 // A player variable: players aren't counted, so the one read replaces it
-#ifdef ADDRESS_HANDLES
+#ifdef PORT
 extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
 {
     if (g_script_state_stream->mode & 1) {
@@ -85,7 +85,7 @@ extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
 
 // A variable of a counted type: the object it holds let go of before one is
 // read into it
-#ifdef ADDRESS_HANDLES
+#ifdef PORT
 extern "C" void __stdcall ScriptHelper_SerializeCounted(ScriptObject *variable)
 {
     if (g_script_state_stream->mode & 1) {

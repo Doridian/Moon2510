@@ -479,7 +479,7 @@ def helper() -> Path:
 
 def readings() -> list[tuple[list[str], list[str]]]:
     """(files, flags) of the two programs src/ is part of: VC6's, with its own
-    headers, and the port's, with 32 bits and with 64."""
+    headers, and the port's."""
     import port
     if not (vc6() / "include").exists():
         raise NamesError(f"VC6's headers aren't in {vc6()} (tools/get_vc6.sh)")
@@ -492,7 +492,7 @@ def readings() -> list[tuple[list[str], list[str]]]:
     native += [str(p.relative_to(ROOT)) for p in sorted((ROOT / "port").rglob("*.cpp"))]
     freetype = port.own_flags(ROOT / "port" / "platform" / "x.cpp")
     return [(ours, original + resource),
-            *((native, port.flags("clang++", bits) + freetype + resource) for bits in (32, 64))]
+            (native, port.flags("clang++") + freetype + resource)]
 
 
 def sources() -> list[Path]:
@@ -731,8 +731,9 @@ def take(paths: list[Path], code: Code) -> list[str]:
                 if wrong := style(one):
                     said.append(f"{at}: {name}: {wrong}")
                     break
-                if key in rows and rows[key].name != name and known.old(c[0]) == c[0]:
-                    said.append(f"{at}: {name}: it's {rows[key].name} already ({rows[key].basis})")
+                if key in rows and rows[key].name != name:     # the table alone would leave src/ with the old one
+                    said.append(f"{at}: {name}: it's {rows[key].name} already ({rows[key].basis}); "
+                                f"another name goes through apply --renames, which changes src/, too")
                     break
                 rows[key] = one
     spread(rows, code)

@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../../runtime/received.h"
+#include "../../runtime/turnsframe.h"
 #include "../../runtime/worldsum.h"
 #include "../../../src/turns.h"
 #include "../../../src/array.h"
@@ -111,6 +112,7 @@ const Vftable LSClass_0075ac44::vftable = {};
 
 static Machine *g_machine;
 static int g_rounds;                        // how often the thread has waited
+static bool g_receiving;                    // it's the receiving thread that's at work
 static DWORD g_woken;                       // and what the first time gave
 
 static __attribute__((noreturn)) void broken(const char *what)
@@ -205,7 +207,8 @@ BOOL ResetEvent(HANDLE event) { ((Event *)event)->set = false; return 1; }
 HANDLE CreateSemaphoreA(void *, LONG, LONG, LPCSTR) { return new_event(true); }
 BOOL ReleaseSemaphore(HANDLE, LONG, LONG *) { return 1; }
 BOOL CloseHandle(HANDLE event) { delete (Event *)event; return 1; }
-DWORD GetCurrentThreadId() { return 1; }
+enum { GAME_THREAD = 1, RECEIVING_THREAD };
+DWORD GetCurrentThreadId() { return g_receiving ? RECEIVING_THREAD : GAME_THREAD; }
 
 DWORD WaitForSingleObject(HANDLE event, DWORD milliseconds)
 {
@@ -378,13 +381,18 @@ void GameInterface::message_received(const BYTE *bytes, int size, int player)
     if (size == 10 && !memcmp(bytes + 5, Machine::PAUSE, 5))
         pause_network_game(1);
 }
-void GameInterface::send_machine_gone(BYTE) {}
-void GameInterface::resume_or_refresh(int) { g_machine->pauses++; }
-void GameInterface::show_pause_if_paused(int) {}
+// What lays out texts, or gives an order: only the game's own threads may
+static void shows() { g_machine->shown_by_thread += g_receiving; }
+void GameInterface::send_machine_gone(BYTE) { shows(); }
+void GameInterface::resume_or_refresh(int) { shows(); g_machine->pauses++; }
+void GameInterface::show_pause_if_paused(int) { shows(); }
+
+// The log of a game's course (port/runtime/pacelog.h), which a test has none of
+void moon_pace_turn() {}
 
 extern "C" {
-int __stdcall end_game_with_text(const WCHAR *) { return 1; }
-int __stdcall show_lasting_text(const WCHAR *, int) { return 1; }
+int __stdcall end_game_with_text(const WCHAR *text) { if (text) shows(); return 1; }
+int __stdcall show_lasting_text(const WCHAR *, int) { shows(); return 1; }
 int __stdcall end_session(int) { return 1; }
 int __stdcall tell_lobby_of_game(int) { return 1; }
 void __stdcall FUN_005e4480(int, int) {}
@@ -522,7 +530,8 @@ void Machine::start(int count)
 
     g_turns_mutex = new_event(true);
     g_lines_mutex = new_event(true);
-    g_turn_thread = new_event(true);        // the thread, by which the queue knows that there's one
+    g_turn_thread = new_event(true);         // the thread, by which the queue knows that there's one
+    g_turn_thread_id = RECEIVING_THREAD;
     g_not_paused_event.handle = new_event(network->ticking);
     g_sender_end_event = new_event(false);
     g_turn_thread_wake_event = new_event(false);
@@ -534,6 +543,7 @@ void Machine::start(int count)
 void Machine::tick()
 {
     enter();
+    moon_turns_frame();
     if (WaitForSingleObject(g_not_paused_event.handle, 0) != WAIT_OBJECT_0) {
         next_tick = network->now + 1;
         return;
@@ -563,7 +573,9 @@ void Machine::receive(bool woken)
     CloseHandle(g_turns_mutex);
     CloseHandle(g_lines_mutex);
     ResetEvent(g_sender_end_event);
+    g_receiving = true;
     receive_and_send_messages(this);
+    g_receiving = false;
     ResetEvent(g_sender_end_event);
     g_turns_mutex = new_event(true);
     g_lines_mutex = new_event(true);

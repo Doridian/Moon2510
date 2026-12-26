@@ -1,10 +1,10 @@
 """The menu's pages for playing over a network, used as players use them.
 
-  net_pages.py [--bits 32|64,...] [--place NAME] [--shots DIR] [--size WxH]
+  net_pages.py [--place NAME] [--shots DIR] [--size WxH]
                [--renderer opengl|vulkan] [--card]
 
-Two native programs (programs linked with --net hub: `tools/port.py link --bits N
---window x11 --harness --net hub`), each on a hidden display of its own, without
+Two native programs (programs linked with --net hub: `tools/port.py link --harness
+--net hub`), each on a hidden display of its own, without
 sound. The controls are clicked with the display's mouse and names typed with its
 keys; what a page says is asked of the harness (port/harness/pages.cpp). The hub
 listens on 127.0.0.1 only. One program hosts, the other tries what a guest can do
@@ -57,7 +57,7 @@ class Bad(Exception):
 class Menu:
     """A program whose menu is used."""
 
-    def __init__(self, index: int, bits: int, shots: Path | None) -> None:
+    def __init__(self, index: int, shots: Path | None) -> None:
         directory = netplay.directory_of(index)
         pipe = directory.with_name(directory.name + ".pages")
         self.name, self.shots, self.speed = ("host", "guest")[index], shots, 0.0
@@ -67,7 +67,7 @@ class Menu:
             os.mkfifo(path, 0o600)
         self.asks = os.open(pipe, os.O_RDWR)
         self.says = os.open(f"{pipe}.said", os.O_RDWR | os.O_NONBLOCK)
-        self.program = netplay.Program(index, bits, 1, [], {"MOON_PAGES": str(pipe)}, [], True)
+        self.program = netplay.Program(index, 1, [], {"MOON_PAGES": str(pipe)}, [], True)
 
     def ask(self, what: str) -> str:
         os.write(self.asks, what.encode() + b"\n")
@@ -395,7 +395,6 @@ def play(host: Menu, guest: Menu) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--bits", default="32")
     ap.add_argument("--place", default="pages")
     ap.add_argument("--shots", type=Path)
     ap.add_argument("--size", default=netplay.SIZE)
@@ -405,11 +404,10 @@ def main() -> int:
     netplay.PLACE, netplay.OWN_HUB, netplay.SIZE = args.place, True, args.size
     netplay.RENDERER, netplay.CARD = args.renderer, args.card
     netplay.OUT.mkdir(parents=True, exist_ok=True)
-    bits = [int(b) for b in args.bits.split(",")]
     menus: list[Menu] = []
     try:
         for i in range(2):
-            menus.append(Menu(i, bits[min(i, len(bits) - 1)], args.shots))
+            menus.append(Menu(i, args.shots))
         play(*menus)
     except (Bad, netplay.Failed) as e:
         print(f"net_pages: {e}")

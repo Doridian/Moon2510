@@ -1,0 +1,56 @@
+# The functions that do nothing but give a field of their object back (tools/port_facts.py;
+# docs/PORT.md, "Linking"). The linker kept one for all classes with a field of that size at
+# that offset; in 64 bits the offsets differ, so the port has one for each class.
+# Generated: make port-facts.
+# Columns: function	offset	field (its bits; u: the rest of the result is 0, s: the sign's)
+004082b0	0x34	u32
+0040d460	0xc2	u8
+0040d9f0	0x90	u32
+0040dfd0	0xcc	u32
+0040e020	0xd0	u32
+0040e030	0x68	u32
+0040e0b0	0x6c	u32
+00410200	0x9e	u16
+00410210	0x9c	u16
+00410220	0x9a	u16
+00423d00	0x114	u32
+0042f4f0	0x1bc	u32
+0042f6b0	0x160	u32
+004313b0	0x294	u32
+00434a00	0x2e8	u32
+00434d40	0x150	u32
+00434e20	0x2ef	s8
+0046f710	0x5c	u32
+004707f0	0x134	u32
+0047ef60	0x8	u32
+0048bba0	0x340	u32
+0049e8d0	0x74	u32
+004b5c10	0x179	u8
+004b6430	0x194	u32
+004c8b70	0x14	u32
+004c8bc0	0xc	u32
+004c8bd0	0x10	u32
+004c96f0	0x12c	u32
+004cf850	0x120	u32
+00536700	0xf8	u32
+005377e0	0x8	u32
+00537830	0xc	u32
+00537880	0x10	u32
+005378d0	0x14	u32
+00537cf0	0x1c	u32
+00538030	0xfc	u32
+005455c0	0x2	u16
+0054b840	0x3c	u16
+0054b850	0x3e	u16
+0054b890	0x58	u16
+0054c0a0	0x64	u32
+0054e770	0x198	u32
+00557340	0x105	u8
+00637b40	0x58	u32
+00637b50	0x60	u32
+0063ca20	0x84	u32
+0063fc30	0x88	u32
+00643eb0	0xe8	u32
+00647710	0x98	u32
+006b9090	0x14fc	u32
+006e4c00	0xc0	u32

@@ -113,9 +113,7 @@ static const char *name_of(int number)
 static void say_fault(int number, siginfo_t *about, void *state)
 {
     const mcontext_t &at = ((ucontext_t *)state)->uc_mcontext;
-#if defined(__i386__)
-    uintptr_t place = at.gregs[REG_EIP], stack = at.gregs[REG_ESP];
-#elif defined(__x86_64__)
+#if defined(__x86_64__)
     uintptr_t place = at.gregs[REG_RIP], stack = at.gregs[REG_RSP];
 #else
     uintptr_t place = 0, stack = 0;

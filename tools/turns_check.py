@@ -2,7 +2,7 @@
 """A network game's turns in the port (src/turnqueue.cpp, docs/NETPLAY.md):
 several machines over a made-up network, natively (port/tests/turns/).
 
-  turns_check.py [--runs N] [--first N] [-j N] [--cxx g++] [--bits 64]
+  turns_check.py [--runs N] [--first N] [-j N] [--cxx g++]
         plays N games of tools/queuecheck.py's and N rougher ones, with the
         address and undefined-behaviour sanitizers: every machine left has to
         carry out the same orders in the same turns, each order once, in the
@@ -79,19 +79,18 @@ def without(names: set[str], out: Path) -> list[Path]:
     return made
 
 
-def build(names: set[str], label: str, cxx: str, bits: int, sanitize: bool, pool: ThreadPoolExecutor) -> Path:
+def build(names: set[str], label: str, cxx: str, sanitize: bool, pool: ThreadPoolExecutor) -> Path:
     """The test without these mends."""
-    out = port.ROOT / "build" / "turns" / f"{Path(cxx).name}-{bits}{'' if sanitize else '-plain'}"
+    out = port.ROOT / "build" / "turns" / f"{Path(cxx).name}{'' if sanitize else '-plain'}"
     common = out / "common"
     own = out / label
     common.mkdir(parents=True, exist_ok=True)
     own.mkdir(parents=True, exist_ok=True)
-    flags = [*port.flags(cxx, bits), "-O1", "-g", "-w", *(SANITIZE if sanitize else [])]
-    if bits == 32:                      # the test's own times as at 64 bits
-        flags += ["-msse2", "-mfpmath=sse"]
+    flags = [*port.flags(cxx), "-O1", "-g", "-w", *(SANITIZE if sanitize else [])]
     headers = max(h.stat().st_mtime for d in (port.ROOT / "src", port.PORT / "include", port.PORT / "runtime", TEST) for h in d.glob("*.h"))
     shared = [*(port.ROOT / "src" / f"{n}.cpp" for n in UNDER), port.PORT / "runtime" / "arrays.cpp",
               port.PORT / "runtime" / "turncheck.cpp", port.PORT / "runtime" / "worldcheck.cpp",
+              port.PORT / "runtime" / "turnsframe.cpp",
               *sorted(TEST.glob("*.cpp"))]
 
     def one(job: tuple[Path, Path]) -> Path:
@@ -99,14 +98,14 @@ def build(names: set[str], label: str, cxx: str, bits: int, sanitize: bool, pool
         obj = where / f"{source.parent.name}.{source.stem}.o"
         if not obj.exists() or obj.stat().st_mtime < max(headers, source.stat().st_mtime):
             # (its state with the queue's, one for each machine: port/tests/turns/machine.cpp)
-            more = ['-DKEPT=__attribute__((section("machine")))'] if source.stem == "worldcheck" else []
+            more = ['-DKEPT=__attribute__((section("machine")))'] if source.stem in ("worldcheck", "turnsframe") else []
             subprocess.run(["nice", "-n", "10", cxx, *flags, *more, "-c", str(source), "-o", str(obj)], check=True)
         return obj
 
     jobs = [(s, common) for s in shared] + [(s, own) for s in without(names, own / "src")]
     objects = list(pool.map(one, jobs))
     program = own / "turns"
-    subprocess.run([cxx, f"-m{bits}", *(SANITIZE if sanitize else []), "-Wl,--gc-sections", *map(str, objects),
+    subprocess.run([cxx, *(SANITIZE if sanitize else []), "-Wl,--gc-sections", *map(str, objects),
                     "-o", str(program)], check=True)
     return program
 
@@ -130,7 +129,7 @@ def play(program: Path, first: int, count: int, kind: str, pool: ThreadPoolExecu
 
 def show_mends(args: argparse.Namespace, pool: ThreadPoolExecutor) -> int:
     """Each mend taken out: the games that go wrong without it, and don't with all."""
-    whole = build(set(), "all", args.cxx, args.bits, True, pool)
+    whole = build(set(), "all", args.cxx, True, pool)
     if bad := play(whole, 0, MADE_MOST, "made", pool):
         print("turns: with all mends\n    " + "\n    ".join(bad))
         return 1
@@ -146,7 +145,7 @@ def show_mends(args: argparse.Namespace, pool: ThreadPoolExecutor) -> int:
         return 1
     unshown = []
     for name in args.mends or mends():
-        program = build({name}, f"without-{name}", args.cxx, args.bits, True, pool)
+        program = build({name}, f"without-{name}", args.cxx, True, pool)
         if name in made_for:
             wrong_one = [w for w in shown(program, 0, MADE_MOST, "made") if w.split(": ")[1] == name]
             print(f"without {name}: its made game goes "
@@ -224,7 +223,6 @@ def main() -> int:
     ap.add_argument("--first", type=int, default=0, help="the first game's number")
     ap.add_argument("-j", "--jobs", type=int, default=3)
     ap.add_argument("--cxx", default="g++")
-    ap.add_argument("--bits", type=int, choices=(32, 64), default=64)
     ap.add_argument("--mends", nargs="*", metavar="NAME")
     ap.add_argument("--original", type=int, metavar="N")
     ap.add_argument("--story", type=int, metavar="N")
@@ -232,11 +230,11 @@ def main() -> int:
     args = ap.parse_args()
     with ThreadPoolExecutor(args.jobs) as pool:
         if args.original:
-            return beside_original(build(set(mends()), "as-original", args.cxx, args.bits, False, pool), args.first,
+            return beside_original(build(set(mends()), "as-original", args.cxx, False, pool), args.first,
                                    args.original, args.jobs, pool)
         if args.mends is not None:
             return show_mends(args, pool)
-        program = build(set(), "all", args.cxx, args.bits, True, pool)
+        program = build(set(), "all", args.cxx, True, pool)
         if args.story is not None:
             return subprocess.run([str(program), "--story", *([f"--{args.kind}"] if args.kind else []), str(args.story), "1"],
                                   env={"ASAN_OPTIONS": "detect_leaks=0"}, check=False).returncode
@@ -246,7 +244,7 @@ def main() -> int:
                 program, args.first, args.runs, kind, pool)
             bad += len(wrong)
             played = "the" if kind == "made" else str(args.runs)
-            print(f"turns: {played} {kind + ' ' if kind else ''}games at {args.bits} bits, {len(wrong)} go wrong")
+            print(f"turns: {played} {kind + ' ' if kind else ''}games, {len(wrong)} go wrong")
             for line in wrong[:10]:
                 print("  " + line[:300])
         return bool(bad)

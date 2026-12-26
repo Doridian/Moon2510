@@ -4,9 +4,9 @@ have there (docs/PORT.md, "Vtables").
 The port's vtables are the original's, with our function for each address
 (tools/port_link.py), so nothing but this notices a slot declared with a
 number where the function takes an address, or with fewer arguments than it
-has. On 32 bits the first does no harm; on 64 bits it cuts the address.
+has. The first cuts the address: the original's had 32 bits.
 
-  port.py slots [--cxx clang++] [--bits 32]
+  port.py slots [--cxx clang++]
         build/<game>/port/slots.tsv: file, class, slot, address, what's
         wrong, the declaration, the function. 1 if there are any.
 
@@ -23,7 +23,7 @@ function that looks at nothing it's given is fine whatever a slot says.
 Of the shared bodies only those are listed whose object isn't laid out alike
 in both classes (`alike`): each field the original's code looks at has to be in
 the same place in 64 bits, an address in both or in neither, and of things laid
-out alike. One that only gives a field back isn't used at 64 bits: the linker
+out alike. One that only gives a field back isn't used: the linker
 makes one for the class (port_link.py's `reader`).
 """
 from __future__ import annotations
@@ -37,6 +37,7 @@ from typing import NamedTuple
 import capstone
 import names
 import port
+import port_facts
 import port_layout
 import port_link
 import port_width
@@ -57,14 +58,14 @@ class Wrong(NamedTuple):
     function: str
 
 
-def layouts_in(cxx: str, bits: int, file: str, classes: list[str]) -> dict[str, Layout]:
+def layouts_in(cxx: str, file: str, classes: list[str]) -> dict[str, Layout]:
     """Each class's slots as clang lays them out, in a file that declares it."""
-    probe = port.objects(cxx, bits) / f"{file}.slots.cpp"
+    probe = port.objects(cxx) / f"{file}.slots.cpp"
     text = [f'#include "{port.ROOT / "src" / file}.cpp"']
     text += [f"namespace moon_slots {{ struct D{i} : ::{names.shown(c)} {{ D{i}(); }}; D{i}::D{i}() {{}} }}"
              for i, c in enumerate(classes)]
     probe.write_text("\n".join(text) + "\n")
-    out = subprocess.run([cxx, *port.flags(cxx, bits), "-w", "-ferror-limit=0", "-Xclang", "-fdump-vtable-layouts",
+    out = subprocess.run([cxx, *port.flags(cxx), "-w", "-ferror-limit=0", "-Xclang", "-fdump-vtable-layouts",
                           "-Xclang", "-fdump-record-layouts", "-c", str(probe), "-o", "/dev/null"],
                          capture_output=True, text=True).stdout
     out = names.names().old_text(out)
@@ -129,7 +130,7 @@ def owner(member: str) -> str:
     return member.split("(")[0].rsplit("::", 1)[0]
 
 
-def blind(original: port_link.Original, address: int) -> bool:
+def blind(original: port_facts.Original, address: int) -> bool:
     """Whether a function looks at nothing it's given: it's a constant or
     nothing, and the return."""
     machine = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
@@ -143,7 +144,7 @@ def blind(original: port_link.Original, address: int) -> bool:
     return False
 
 
-def looked_at(original: port_link.Original, address: int) -> set[int]:
+def looked_at(original: port_facts.Original, address: int) -> set[int]:
     """The offsets a function reads or writes in the object it's called on, as
     far as its registers and locals hold it; not what it calls does there."""
     machine = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
@@ -188,14 +189,14 @@ def results() -> dict[str, str]:
     return found
 
 
-def check(cxx: str, bits: int) -> tuple[list[Wrong], int]:
+def check(cxx: str) -> tuple[list[Wrong], int]:
     """The slots that are wrong, and how many were looked at."""
-    original = port_link.Original()
-    out = port.objects(cxx, bits)
+    original = port_facts.Original()
+    out = port.objects(cxx)
     users: dict[str, list[str]] = {}
     ours: dict[int, list[str]] = {}
     symbols: dict[str, str] = {}
-    known = port.blocked(bits)
+    known = port.blocked()
     for source in sorted((port.ROOT / "src").glob("*.cpp")):
         if source.name in known:
             continue
@@ -215,15 +216,14 @@ def check(cxx: str, bits: int) -> tuple[list[Wrong], int]:
     layouts: dict[str, Layout] = {}
     home: dict[str, str] = {}
     with ThreadPoolExecutor(8) as pool:
-        for file, found in zip(wanted, pool.map(lambda w: layouts_in(cxx, bits, *w), wanted.items()), strict=True):
+        for file, found in zip(wanted, pool.map(lambda w: layouts_in(cxx, *w), wanted.items()), strict=True):
             layouts.update(found)
             home.update(dict.fromkeys(found, file))
     wrong: list[Wrong] = []
     looked = 0
     gives = results()
     read = {names.old(a) for kind_, _, _, a, _, _ in port_width.read(port_width.sources())[0] if kind_ == "result"}
-    classes = port.layouts_of(cxx, {f.stem: [] for f in (port.ROOT / "src").glob("*.cpp")
-                                     if f.name not in known and f.name not in port.blocked(32)}, {},
+    classes = port.layouts_of(cxx, {f.stem: [] for f in (port.ROOT / "src").glob("*.cpp") if f.name not in known}, {},
                               {owner(m) for found in ours.values() for m in found if "::" in m.split("(")[0]} | set(layouts))
     for name, layout in sorted(layouts.items()):
         address = original.place(f"{name}::vftable")
@@ -234,7 +234,7 @@ def check(cxx: str, bits: int) -> tuple[list[Wrong], int]:
             if not members:
                 continue            # a C function: its symbol has no types to look at
             looked += 1
-            if blind(original, function) or bits == 64 and port_link.field_given(original, function):
+            if blind(original, function) or original.field_given(function):
                 continue
             returned = kind(re.sub(r"\b(?:const|class|struct) ?", "", declared.split("(")[0].rsplit(" ", 1)[0] +
                                    re.sub(r"\w.*", "", declared.split("(")[0].rsplit(" ", 1)[-1])).strip())

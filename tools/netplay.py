@@ -2,7 +2,7 @@
 """A network game among native programs on this machine, their traces compared
 tick for tick with each other (docs/NETPLAY.md, "Playing it here").
 
-  netplay.py [--players N] [--bits 32|64,...] [--ticks N] [--speed N]
+  netplay.py [--players N] [--ticks N] [--speed N]
              [--seed N] [--loss P] [--delay MS] [--jitter MS] [--map LINE]
              [--kind N] [--boxes ID:LINE,...] [--give-up N:TICKS] [--orders] [--cheat N] [--draw]
              [--leave N:TICKS] [--cut N:TICKS] [--hub-goes]
@@ -13,8 +13,7 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     on a hidden display, with its own directory
                     (build/<game>/run-net0/ and on). The first is the host. They
                     talk through the hub in here, by a Unix socket
-                    (port/net/testlink.cpp). --bits: each program's build, the
-                    last for the rest. --loss: how many of a hundred unsure
+                    (port/net/testlink.cpp). --loss: how many of a hundred unsure
                     messages are lost; --delay and --jitter: how long each takes,
                     and up to how much more, by which unsure ones pass each other;
                     all by --seed. --map: the map, by its line in the host's list.
@@ -31,8 +30,8 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     host's program does: the others have to be told that the host
                     has left. --garbage: program N gives orders that make no
                     sense, which mustn't harm any program
-                    (port/harness/garbage.cpp). --program: another build than
-                    --bits' (link --sanitize). --files: no game: one program sends itself
+                    (port/harness/garbage.cpp). --program: another build
+                    (link --sanitize). --files: no game: one program sends itself
                     N files, whole and changed (port/harness/files.cpp). --kinds: instead of a game,
                     an order of each kind there can be, given by each program:
                     whether it arrives in all of them as it was given, and in the
@@ -60,7 +59,7 @@ own interface shows, nor the second random state, which is for the marks and
 looks of a program's own. An order that's refused, which no program of these
 should give, fails too, but with --garbage.
 
-The program is tools/port.py link --window x11 --harness. It needs Xvfb and the
+The program is tools/port.py link --harness. It needs Xvfb and the
 OpenGL of Mesa.
 """
 from __future__ import annotations
@@ -509,7 +508,7 @@ def trace_of(index: int) -> Path:
 class Program:
     """A native program in the game."""
 
-    def __init__(self, index: int, bits: int, speed: int, arguments: list[str], extra: dict[str, str],
+    def __init__(self, index: int, speed: int, arguments: list[str], extra: dict[str, str],
                  under: list[str], draw: bool, files: dict[str, bytes] | None = None) -> None:
         self.index = index
         self.directory = directory_of(index)
@@ -522,7 +521,7 @@ class Program:
             (user / name).write_bytes(content)
         self.screen: subprocess.Popen[bytes] | None = None
         self.display = "" if CARD else self.start_screen()
-        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "MOON_USER": str(user),
+        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": str(user),
              "E2150_TRACE": str(self.trace), "E2150_HOOK_LOG": str(self.directory / "hook.log"),
              "E2150_SPEED": str(speed), "MOON_GO_ON": "1", **({} if draw else {"MOON_NET_DRAWN": "1000"}),
              "MOON_NET_INVITE": str(self.directory / "invite"), **extra}
@@ -531,9 +530,9 @@ class Program:
         if RENDERER == "vulkan":
             e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"}
         own = "-hub" if OWN_HUB else ""
-        path = Path(PROGRAM) if PROGRAM else which.THIS.build / "port" / f"g++-{bits}" / f"moon2510-x11-harness{own}"
+        path = Path(PROGRAM) if PROGRAM else which.THIS.build / "port" / "g++" / f"moon2510-harness{own}"
         if not path.exists():
-            raise Failed(f"no {path}: tools/port.py link --bits {bits} --window x11 --harness"
+            raise Failed(f"no {path}: tools/port.py link --harness"
                          + (" --net hub" if OWN_HUB else ""))
         command = ["nice", "-n", "10", *under, str(path), "--install", str(which.THIS.orig), "--size", SIZE,
                    "--window", "--renderer", RENDERER, "--name", f"player{index + 1}", *arguments]
@@ -556,7 +555,7 @@ class Program:
     def start_screen(self) -> str:
         r, w = os.pipe()
         self.screen = subprocess.Popen(["Xvfb", "-r", "-displayfd", str(w), "-screen", "0", f"{SIZE}x24",
-                                        "-nolisten", "tcp"], pass_fds=(w,), stdout=subprocess.DEVNULL,
+                                        "-extension", "RANDR", "-nolisten", "tcp"], pass_fds=(w,), stdout=subprocess.DEVNULL,
                                        stderr=subprocess.DEVNULL)
         os.close(w)
         with os.fdopen(r) as f:
@@ -764,8 +763,6 @@ def kinds_arrive(programs: list[Program]) -> int:
 
 def play(args: argparse.Namespace) -> int:
     OUT.mkdir(parents=True, exist_ok=True)
-    bits = [int(b) for b in args.bits.split(",")]
-    bits += bits[-1:] * (args.players - len(bits))
     programs: list[Program] = []
     wanted = args.ticks
     with tempfile.TemporaryDirectory(prefix="netplay") as directory:
@@ -803,15 +800,15 @@ def play(args: argparse.Namespace) -> int:
             if isinstance(hub, ServerHub):
                 # Who joins first is the host
                 wait(programs, "the hub", hub.ready, 20)
-                programs.append(Program(0, bits[0], args.speed, ["--join", hub.invite(1)], extra,
+                programs.append(Program(0, args.speed, ["--join", hub.invite(1)], extra,
                                         under.get(0, []), args.draw))
                 wait(programs, "the host at the hub", programs[0].is_host, 60)
             else:
-                programs.append(Program(0, bits[0], args.speed, ["--host", hub.listens], extra,
+                programs.append(Program(0, args.speed, ["--host", hub.listens], extra,
                                         under.get(0, []), args.draw))
                 wait(programs, "the host at the hub", hub.ready, 60)
             for i in range(1, args.players):
-                programs.append(Program(i, bits[i], args.speed, ["--join", hub.invite(i + 1)], own[i],
+                programs.append(Program(i, args.speed, ["--join", hub.invite(i + 1)], own[i],
                                         under.get(i, []), args.draw))
             wait(programs, "all at the hub", lambda: hub.everybody(args.players), 60)
 
@@ -940,7 +937,7 @@ def refused(args: argparse.Namespace) -> int:
 def files(args: argparse.Namespace) -> int:
     """The files' test, in one program."""
     OUT.mkdir(parents=True, exist_ok=True)
-    program = Program(0, int(args.bits.split(",")[0]), 1, [], {"MOON_TEST_FILES": str(args.files)}, [], True)
+    program = Program(0, 1, [], {"MOON_TEST_FILES": str(args.files)}, [], True)
     try:
         ended = program.process.wait(600)
     finally:
@@ -953,7 +950,6 @@ def files(args: argparse.Namespace) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--players", type=int, default=2)
-    ap.add_argument("--bits", default="32")
     ap.add_argument("--ticks", type=int, default=2400)
     ap.add_argument("--speed", type=int, default=4)
     ap.add_argument("--seed", type=int, default=1)

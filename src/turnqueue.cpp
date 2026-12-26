@@ -19,6 +19,9 @@
 #include "turnlink.h"
 
 #include "turnparts.h"
+#ifdef PORT
+#include "../port/runtime/turnsframe.h"
+#endif
 
 extern "C" int g_turn_flags;            // the game running (TURNS_FOLLOWS and so on)
 
@@ -321,6 +324,10 @@ static __forceinline void show_text()
 {
     if (g_turn_flags & TURNS_TEXT) {
         g_turn_flags &= ~TURNS_TEXT;
+#ifdef PORT                                 // mend: drawn
+        if (moon_leave_to_frame(SHOWS_TEXT))
+            return;
+#endif
         end_game_with_text(g_turn_end_text.buffer->text);
     }
 }
@@ -443,6 +450,12 @@ static __forceinline int seconds_left(const unsigned __int64 &since, const unsig
 // Who is waited for, and how long yet, shown
 extern "C" void show_waiting_for()
 {
+#ifdef PORT                                 // mend: drawn
+    // Not by the thread that receives messages: the main one lays out texts
+    // meanwhile, with the same buffers
+    if (moon_leave_to_frame(SHOWS_WAITED_FOR))
+        return;
+#endif
     WideText text;
     text.init();
     if (g_turn_flags & TURNS_STOPPED || g_waited_player == 0xfe) {
@@ -1239,6 +1252,9 @@ extern "C" int __stdcall take_message_as_decider(const BYTE *message, int size, 
                     g_turn_flags &= ~TURNS_WAITED_FOR;
                     g_ticks_start_now = 1;
                     go_on();
+#ifdef PORT                                 // mend: drawn
+                    if (!moon_leave_to_frame(SHOWS_GOES_ON))
+#endif
                     if (g_interface)
                         g_interface->resume_or_refresh(1);
                 }
@@ -1606,6 +1622,9 @@ extern "C" int __stdcall remove_lost_machines(BYTE machine)
             }
         }
 #endif
+#ifdef PORT                                 // mend: drawn
+        if (!moon_leave_gone_to_frame(gone))
+#endif
         if (g_interface)
             g_interface->send_machine_gone(gone);
         for (i = 0; i < g_session_players.count; i++)
@@ -1641,6 +1660,9 @@ extern "C" int __stdcall remove_lost_machines(BYTE machine)
     }
     if (g_turn_flags & TURNS_TEXT && last_missing() < 0) {
         g_turn_flags &= ~TURNS_TEXT;
+#ifdef PORT                                 // mend: drawn
+        if (!moon_leave_to_frame(SHOWS_TEXT))
+#endif
         end_game_with_text(g_turn_end_text.buffer->text);
     }
     return !removed;
@@ -1704,6 +1726,9 @@ extern "C" int __stdcall start_deciding()
     g_check_lost_machines = remove_lost_machines;
     g_turn_flags = g_turn_flags & ~3 | TURNS_STOPPED | TURNS_RUNNING | TURNS_NETWORK;
     show_waiting_for();
+#ifdef PORT                                 // mend: drawn
+    if (!moon_leave_to_frame(SHOWS_PAUSE))
+#endif
     if (g_interface)
         g_interface->show_pause_if_paused(1);
     g_others_heard_at = time_now();

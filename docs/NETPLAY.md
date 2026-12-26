@@ -283,10 +283,9 @@ hosting or joining says that it isn't in this build.
 **The library is opened by the first `link_host` or `link_join`**, by its path
 beside the program and no other, and has to have the number of this version
 (`moon_net_version`). It isn't linked in, because Go starts with the program it's
-in: six more threads, handlers of its own for five signals and, at 32 bits, 600 MB
-of address space, in every game played alone. Once open it can't be closed. Go also
-sets the x87's control word (0x27f) of a thread that first calls it on i386;
-`hublink.cpp` puts that, MXCSR and the blocked signals back after each call, and the
+in: six more threads and handlers of its own for five signals, in every game played
+alone. Once open it can't be closed. `hublink.cpp` puts the x87's control word, MXCSR
+and the blocked signals back after each call, and the
 program's signal handlers after Go's start, so that a fault still ends in
 `moon2510.log`. SIGURG stays Go's: its threads interrupt each other by it, and one
 may, seldom, cut short a wait of the game's thread that has just been in the library.
@@ -415,7 +414,7 @@ network), then runs the hub's tests, with Go's race detector (a network that los
 5 and 20 of a hundred packets and swaps others, a client that goes silently, the host's
 going, another certificate and key, garbage from clients and from a hub, floods, a
 full session, and `attack_test.go`, what a review of the hub found: guests that don't
-read, forged and half handshakes, old invites), then two programs of 32 and 64 bits in all four pairings by link.h:
+read, forged and half handshakes, old invites), then two programs by link.h:
 control words, signals and handlers looked at before and after every call, faults
 that must reach the program's own report.
 
@@ -502,11 +501,11 @@ tick for tick as they're written:
 
 ```
 export MOON_GAME=lostsouls
-tools/port.py link --bits 32 --window x11 --harness     # and --bits 64
-tools/port.py link --bits 32 --window x11 --harness --net hub    # the same over the port's own hub
+tools/port.py link --harness
+tools/port.py link --harness --net hub                  # the same over the port's own hub
 make hub                                                # and that as a program of its own
 make net-check                                          # what's to hold, some minutes
-tools/netplay.py --players 2 --bits 32,64 --orders --loss 5 --delay 40 --jitter 60 --ticks 20000 \
+tools/netplay.py --players 2 --orders --loss 5 --delay 40 --jitter 60 --ticks 20000 \
     --map 6 --boxes 0x45e:3,0x461:0,0x52f:3,0x530:3
 ```
 
@@ -632,6 +631,13 @@ And without one:
   waiting for it. If it never comes it isn't put out, and the game stands for good.
 - **`alone`** The same if the last other machine leaves in a pause that began
   while the game waited.
+- **`drawn`** The thread that receives messages shows who's waited for, a pause and its end
+  itself, and gives the order that a player has left. The main thread
+  lays out its own texts meanwhile, chat lines for one, with the same buffers
+  (`Window::make_text_images`), and reads what the other has just freed. In the port that
+  thread only notes what there is, and the next frame shows it (`port/runtime/turnsframe.h`).
+  `turns_check.py` finds whatever it shows itself again; `tools/attack_games.py text-race`
+  has a guest that chats without end and is silent most of the time.
 
 One fault that this list used to have is none. The machine that decides reads
 the byte of `STATE_PAUSE` from the wrong place, where there's always 0; but no
@@ -703,7 +709,35 @@ What isn't prevented:
   takeover can put orders into a turn in another player's name.
 - **Another program that says it's this one.** What "The same game" compares is what
   the other side says of itself. It's there for mistakes, not for cheats.
-- **Floods.** Nothing limits how many good messages come.
+- **Floods.** Nothing limits how many good messages come. Chat is one: a frame lays out
+  all lines that came during the last one, so a machine that takes longer for a line than
+  the next one takes to come has longer and longer frames, until the flood ends.
+
+### Still open
+
+Found in a review in December 2026 and left for later. A player with a changed program can
+end or stop the others' games with them. An honest one comes to none of them, as far as is
+known, but the silence: a very bad connection does the same. Until they're mended, **an invite is only for people one trusts**. Somebody
+without the invite reaches none of them. Nothing was found by which another player's
+program could be made to run code or give out files; that's no proof that there's nothing.
+
+`tools/attack_check.py` and `tools/attack_games.py` show the ones with a name in
+brackets, and fail as long as they're there; so they're in no `make` target.
+
+| who | what happens | mend |
+|---|---|---|
+| a guest | Two orders of 200 KB make a turn larger than a message may be (256 KB). It never arrives: the game stands, and honest guests are put out after 45 seconds (`turn_too_large`, `large-orders`) | a limit for an order, some KB, and one for a turn's sum: the rest goes in the next turn |
+| a guest | Orders numbered up to 16,384 ahead are kept for good: 28 messages, 2 MB, keep the host busy for 21 seconds (`orders_kept`) | some dozens ahead, and a limit of waiting orders and bytes for each player |
+| a guest | 16 bytes that claim 16,000 orders have all others asked for them again and again: 1.8 MB a second in a game of eight (`orders_that_never_come`) | the same limit, and only a few missing ones asked for at a time |
+| a guest | Silent three seconds of every four, it slows the game to a crawl and is never put out | each player's waiting time added up and shown, and the host may put the player out |
+| a guest | The order that a player has left (0xae), given for another: that one's things are gone | taken from the machine that decides alone |
+| any player, with `moon2510-hub` | A part of a file while the game stands after the host has left makes its sender the one that decides (`place_taken`) | such parts refused while no files are sent, and never a reason to change who decides |
+| the host | Its values for the script's variables include the script's state, an index that nobody checks: guests crash as the game starts (`script-state`) | a guest keeps its own first two, and the state is checked |
+| the host | Turns up to 16,384 ahead are all kept: 572 MB in a guest (`turns_kept`) | as for orders |
+
+The limits' numbers should come from what real games send (the largest order and turn, the
+longest gap), with much room above: a good player with a bad connection must never be
+put out by one.
 
 ## The same game
 
@@ -728,7 +762,7 @@ its own (port/runtime/samegame.cpp):
 
 | what | of | when it differs |
 |---|---|---|
-| the program | its sources: `src/`, `port/` without tests and harness (tools/port.py), so 32 and 64 bits, Windows and Linux count as the same | the guest leaves |
+| the program | its sources: `src/`, `port/` without tests and harness (tools/port.py), so Windows and Linux count as the same | the guest leaves |
 | the parameters | the `.par` files loaded | the guest leaves |
 | the units' scripts | all in the index | the guest leaves |
 | the models | every `.msh`: a shot starts where its model's muzzle is | the guest leaves |
@@ -765,8 +799,8 @@ players are told once whose game it is. The tick is in the log. Both machines' l
 get both sums of each level and the last 64 orders. The game goes on: nobody is
 put out for it.
 
-A sum takes 0.07 ms at 64 bits and 0.1 ms at 32 in a battle of 2,900 objects,
-whose ticks take 6 and 9 ms (`MOON_TIME_SUMS=1` tells it for any game of the
+A sum takes 0.07 ms in a battle of 2,900 objects,
+whose ticks take 6 ms (`MOON_TIME_SUMS=1` tells it for any game of the
 harness). With one in every 8 turns that's less than two thousandths of the time.
 `tools/netplay.py --cheat N` shows that it's found out: worlds that part at tick
 6169 are told at 6175.

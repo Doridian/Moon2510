@@ -26,17 +26,17 @@ emulator or by reading. Most of what's missing is left out on purpose: the old
 Direct3D and Glide renderers, DirectPlay and the original's online lobby.
 
 The original decides what's right: 17 recorded games and a person's 98-minute
-match play tick for tick the same in the port, at 32 and 64 bits. Expect bugs
-all the same: few people have played it.
+match play tick for tick the same in the port. Expect bugs all the same:
+few people have played it.
 
 ## Playing it
 
 On Linux, with an install of Lost Souls and these:
 
-- gcc, and the libraries of X11 (with XInput), OpenGL, zlib and FreeType with
-  their headers
-- Python 3.12 or later, and Ghidra 11.4 or later with JDK 21 (the build reads
-  tables out of your copy of the game with it)
+- gcc with the C library's headers for 32 bits (`gcc-multilib` or `lib32-glibc`; the
+  build asks the compiler how the original, a 32-bit program, lays things out), and
+  the libraries SDL3, OpenGL, zlib and FreeType with their headers
+- Python 3.12 or later, and gdb (the build reads the types' layouts with it)
 - Go 1.26 or later, for multiplayer; without it everything else still builds
 
 With Nix, NixOS included, `nix develop` opens a shell with the compiler, the
@@ -46,7 +46,6 @@ libraries and Go in it (`flake.nix`): run the `make port` commands in there.
 git clone https://github.com/Doridian/Moon2510 && cd Moon2510
 make setup      # once: Python's packages, and a hook that keeps the game out of git
 make import     # copies your Steam install and checks it (or GAME=/path/to/it)
-make analyze    # reads the executable with Ghidra, some minutes
 make port-play  # builds the game and starts it
 ```
 

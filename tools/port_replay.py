@@ -2,14 +2,13 @@
 """The replay harness's games played by the native build (docs/PORT.md,
 "The replay"), against the original's own traces.
 
-  port_replay.py --pictures DIR [--scene NAME,...] [--bits 32|64] [--program PATH]
+  port_replay.py --pictures DIR [--scene NAME,...] [--program PATH]
                  [--renderer opengl|vulkan] [--card] [--size WxH] [--options=TEXT]
                     the frames of tools/frames.py's scenes ("base": the
                     skirmish's own) as pictures, DIR/SCENE/TICK.bmp, by either
-                    renderer and at either width, each scene's trace beside
-                    them; frames.py pictures compares two such directories
+                    renderer, each scene's trace beside them; frames.py pictures compares two such directories
   port_replay.py [--game G,...] [--ticks N] [--speed N] [--original DIR]
-                 [--bits 32|64] [--program PATH] [--compare] [--shot PNG]
+                 [--program PATH] [--compare] [--shot PNG]
                  [--frames TICK,... DIR] [--recording DIR] [--play-original]
                  [--renderer opengl|vulkan] [--card] [--size WxH] [--options=TEXT]
                     each game (default: those it can play, GAMES) played by
@@ -25,8 +24,7 @@
                     pinned clock's step, which seeds the shaking of the view,
                     is by it, so ours plays at the original's trace's, which
                     is in G.original.trace.speed; without that it isn't played. --shot: the screen at the end.
-                    --bits: which build plays (default: 32); 64's traces are
-                    G-64.trace. --program: another build of that width (link
+                    --program: another build than port.py's usual (link
                     --sanitize)
                     --frames: the frames of these ticks into DIR, TICK.gl and
                     TICK.bmp, pinned and with the camera as tools/frames.py
@@ -41,10 +39,10 @@
                     --recording: a person's game (tools/recording.py) instead,
                     --ticks of it or all, against the trace that was recorded
 
-The program is tools/port.py link --window x11 --harness: ours, with the hook
+The program is tools/port.py link --harness: ours, with the hook
 DLL's trace and orders in it. Its settings, its players and its saved games are
 in build/<game>/run-native/ ($E2150_RUN: another name), new each time. It needs Xvfb, xdotool and
-ImageMagick, and the 32-bit OpenGL of Mesa, which draws without a card.
+ImageMagick, and Mesa's OpenGL, which draws without a card.
 """
 from __future__ import annotations
 
@@ -65,7 +63,7 @@ import replay  # noqa: E402
 import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-PROGRAMS = {bits: which.THIS.build / "port" / f"g++-{bits}" / "moon2510-x11-harness" for bits in (32, 64)}
+PROGRAM = which.THIS.build / "port" / "g++" / "moon2510-harness"
 OUT = which.THIS.build / "port" / "replay"
 ORIGINALS = which.THIS.build / "port" / "original"
 SPEED = 4                       # --speed, when nothing asks for another
@@ -75,9 +73,10 @@ RUN = os.environ.get("E2150_RUN", "native")
 
 
 def on_the_card(wide: str, high: str) -> list[str]:
-    """What runs a program on the graphics card, with a display that no screen shows."""
+    """What runs a program on the graphics card, with a display that no screen shows.
+    (Without SDL_VIDEO_DRIVER the program would find the desktop's Wayland by itself.)"""
     return ["gamescope", "--backend", "headless", "-W", wide, "-H", high, "-w", wide, "-h", high, "-r", "240",
-            "--force-grab-cursor", "--", "env", "-u", "WAYLAND_DISPLAY"]
+            "--force-grab-cursor", "--", "env", "-u", "WAYLAND_DISPLAY", "SDL_VIDEO_DRIVER=x11"]
 
 
 def display_of(session: int, program: Path) -> str | None:
@@ -107,7 +106,7 @@ class Native:
     program: subprocess.Popen[bytes] | None = None
     screen: subprocess.Popen[bytes] | None = None
     display = ""
-    path = PROGRAMS[32]
+    path = PROGRAM
     shot: str | None = None
     frames: tuple[str, str] | None = None
     recorded: Path | None = None
@@ -145,7 +144,7 @@ class Native:
             (user / name).write_bytes(data)
         if not self.card:
             self.start_screen()
-        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "MOON_USER": str(user),
+        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": str(user),
              "E2150_TRACE": given["--trace"], "E2150_HOOK_LOG": str(directory / "hook.log"),
              "E2150_SPEED": given.get("--speed", "1"), "MOON_GO_ON": "1"}
         if not self.card:
@@ -191,8 +190,9 @@ class Native:
 
     def start_screen(self) -> None:
         r, w = os.pipe()
+        # (its RandR can say 1280x1024 of any screen, and SDL puts the window in the middle of that)
         self.screen = subprocess.Popen(["Xvfb", "-r", "-displayfd", str(w), "-screen", "0",
-                                        f"{self.size}x24", "-nolisten", "tcp"], pass_fds=(w,),
+                                        f"{self.size}x24", "-extension", "RANDR", "-nolisten", "tcp"], pass_fds=(w,),
                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(w)
         with os.fdopen(r) as f:
@@ -337,8 +337,8 @@ def shot(native: Native, path: str) -> None:
         subprocess.run(["magick", path, "-resize", "x768", "-crop", "1024x768+0+0", "+repage", path], check=True)
 
 
-def traced(game: str, bits: int) -> Path:
-    return OUT / (f"{game}.trace" if bits == 32 else f"{game}-{bits}.trace")
+def traced(game: str) -> Path:
+    return OUT / f"{game}.trace"
 
 
 def speed_file(path: Path) -> Path:
@@ -386,8 +386,8 @@ def played(x: list[trace.Tick], y: list[trace.Tick]) -> str:
     return f"; what's played is the same over {min(len(x), len(y))} ticks: it's what the interface shows"
 
 
-def compare(game: str, original: Path, ticks: int, bits: int) -> int:
-    ours = traced(game, bits)
+def compare(game: str, original: Path, ticks: int) -> int:
+    ours = traced(game)
     theirs = original / f"{game}.original.trace"
     for path in (ours, theirs):
         if not path.exists():
@@ -417,12 +417,12 @@ def compare(game: str, original: Path, ticks: int, bits: int) -> int:
     return 0 if count >= min(ticks, sum(map(len, a))) else 1
 
 
-def play_recording(native: Native, directory: Path, ticks: int, bits: int) -> int:
+def play_recording(native: Native, directory: Path, ticks: int) -> int:
     """A person's game, from its saved game on, with what the player did."""
     recorded = recording.read_trace(directory / "trace.gz")
     if ticks:
         recorded = recorded[:ticks]
-    path = traced(directory.name, bits)
+    path = traced(directory.name)
     path.unlink(missing_ok=True)
     native.recorded = directory
     began = changed = time.monotonic()
@@ -483,7 +483,6 @@ def main() -> int:
     ap.add_argument("--speed", type=int)
     ap.add_argument("--original", type=Path, default=ORIGINALS)
     ap.add_argument("--play-original", action="store_true")
-    ap.add_argument("--bits", type=int, choices=tuple(PROGRAMS), default=32)
     ap.add_argument("--program", type=Path)
     ap.add_argument("--compare", action="store_true")
     ap.add_argument("--shot")
@@ -505,10 +504,10 @@ def main() -> int:
     native.shot = args.shot
     native.renderer, native.card, native.size = args.renderer, args.card, args.size
     native.options = args.options.split()
-    native.path = (args.program or PROGRAMS[args.bits]).resolve()
+    native.path = (args.program or PROGRAM).resolve()
     native.frames = tuple(args.frames) if args.frames else None
     OUT.mkdir(parents=True, exist_ok=True)
-    replay._local.name = RUN if args.bits == 32 else f"{RUN}{args.bits}"
+    replay._local.name = RUN
     replay.SPEED[0] = args.speed or SPEED
     setattr(replay, "run", lambda *a: shot(native, a[1]) if a[0] == "shot" else native.run(*a))
     records = replay.records
@@ -523,7 +522,7 @@ def main() -> int:
     if args.pictures:
         return play_scenes(native, args.scene.split(","), args.pictures.resolve())
     if args.recording:
-        return play_recording(native, args.recording.resolve(), args.ticks, args.bits)
+        return play_recording(native, args.recording.resolve(), args.ticks)
     bad = 0
     for name in args.game.split(","):
         ticks = args.ticks or replay.LONGER.get(name, replay.TICKS)
@@ -533,16 +532,16 @@ def main() -> int:
             continue
         try:
             if not args.compare:
-                play_noted(name, traced(name, args.bits), ticks, None, speed)
+                play_noted(name, traced(name), ticks, None, speed)
         except replay.ReplayError as e:
             print(f"port_replay: {name}: {e}")
         if not args.compare:
             unwritten()
             bad += drawn_wrong(native)
-        log = traced(name, args.bits).with_suffix(".input.log")
+        log = traced(name).with_suffix(".input.log")
         if not args.compare and native_log().exists():
             shutil.copyfile(native_log(), log)
-        bad += compare(name, args.original, ticks, args.bits)
+        bad += compare(name, args.original, ticks)
         if replay.plays_input(name):
             shown = args.original / f"{name}.original.input.log"
             if shown.exists():

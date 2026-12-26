@@ -9,6 +9,13 @@
       "matchManagers": ["gomod"],
       "matchPackageNames": ["github.com/quic-go/quic-go"],
       "enabled": false
+    },
+    {
+      "description": "The AppImage runs on what has its container's C library or a newer one: AlmaLinux 8 has 2.28, 10 would leave Ubuntu 22.04, Debian 12 and others out",
+      "matchManagers": ["dockerfile"],
+      "matchPackageNames": ["docker.io/library/almalinux"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
     }
   ]
 }
