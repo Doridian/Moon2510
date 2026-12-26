@@ -58,10 +58,17 @@ struct Told {
     bool has_own_mends;
 } g_told[PLACES];
 
+// A copy: read_mends changes the environment
+std::string environment(const char *name)
+{
+    const char *const text = getenv(name);
+    return text ? text : "";
+}
+
 const char *script()
 {
-    static const char *const name = getenv("MOON_COMPUTERS");
-    return name;
+    static const std::string name = environment("MOON_COMPUTERS");
+    return name.empty() ? 0 : name.c_str();
 }
 
 // $MOON_COMPUTER_MENDS, by moon_choose_mends, which reads $MOON_MENDS
@@ -72,9 +79,9 @@ void read_mends()
         return;
     done = true;
     const unsigned usual = moon_mends;
-    const char *const before = getenv("MOON_MENDS");
-    const std::string kept = before ? before : "";
-    std::string left = getenv("MOON_COMPUTER_MENDS") ? getenv("MOON_COMPUTER_MENDS") : "";
+    const bool is_set = getenv("MOON_MENDS") != 0;
+    const std::string kept = environment("MOON_MENDS");
+    std::string left = environment("MOON_COMPUTER_MENDS");
     while (!left.empty()) {
         const size_t end = left.find(';');
         const std::string one = left.substr(0, end);
@@ -89,7 +96,7 @@ void read_mends()
         g_told[place].mends = moon_mends;
         g_told[place].has_own_mends = true;
     }
-    if (before)
+    if (is_set)
         setenv("MOON_MENDS", kept.c_str(), 1);
     else
         unsetenv("MOON_MENDS");
@@ -99,7 +106,7 @@ void read_mends()
 // Whether a unit has a way to a tile of the surface, as its movement goes
 bool has_way(MapObject *unit, int x, int y)
 {
-    const int kind = unit->entry_values[0x98 / 4] >> 3 & 1;
+    const int kind = (int)(unit->entry_values[0x98 / 4] >> 3 & 1);
     MapRegion *from = region_at((unit->position.x >> 8) & 0xff, (unit->position.y >> 8) & 0xff, unit->position.z >> 13, kind);
     MapRegion *to = region_at(x, y, 0, kind);
     return from && to && (from == to || region_distance(from, to));
