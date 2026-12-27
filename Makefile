@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check maths-check port-slots port-types port-replay port-play appimage release-check platform-check render-check imports names-check port-width hub hub-check net-check turns-check setup-check orders-check same-check underground-check lint lint-baseline mends-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check maths-check port-slots port-types port-replay port-play appimage release-check platform-check render-check imports names-check port-width hub hub-check net-check turns-check setup-check orders-check same-check underground-check lint lint-baseline mends-check pictures-check
 
 all: check
 
@@ -96,6 +96,11 @@ script-usage:
 # every .tex in orig-lostsouls/'s archives parsed and written back byte for byte
 tex-check:
 	$(PY) tools/tex.py check
+
+# the redrawn pictures, or another pack (DIR=...): whether the port takes them, and, where the game is,
+# whether they fit its own (art/README.md, "Checking a pack")
+pictures-check:
+	$(PY) tools/pictures.py check $(if $(DIR),"$(DIR)")
 
 par-check:
 	$(PY) tools/par.py check
@@ -251,6 +256,7 @@ selftest: guard names-check symbols-check objects-check
 	python3 -I tools/lint_test.py
 	python3 -I tools/eco_machine_test.py
 	python3 -I tools/heavy_test.py
+	python3 -I tools/pictures_test.py
 	python3 -I tools/shaders.py check
 	python3 -I tools/port_facts.py form
 
