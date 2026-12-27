@@ -95,7 +95,7 @@ jobs:
       - name: The libraries whose headers the port takes
         uses: ./.github/actions/packages
         with:
-          names: g++ zlib1g-dev libfreetype-dev
+          names: g++ g++-multilib gdb pkg-config zlib1g-dev libfreetype-dev
       - name: Files that mods and players bring, good and changed (docs/PORT.md, "Damaged files")
         run: python3 tools/files_check.py -j 4
 
