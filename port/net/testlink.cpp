@@ -301,12 +301,16 @@ int start(const char *path, const char *name, bool host)
         return fail("not a socket's path");
     strcpy(address.sun_path, path);
     Held link = std::make_shared<Connection>();
-    link->socket = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    link->socket = socket(AF_UNIX, SOCK_STREAM, 0);
     if (link->socket < 0 || connect(link->socket, (struct sockaddr *)&address, sizeof address))
         return fail(std::string("no hub at ") + path + ": " + strerror(errno));
-    fcntl(link->socket, F_SETFL, O_NONBLOCK);
-    if (pipe2(link->wake, O_CLOEXEC | O_NONBLOCK))
+    if (pipe(link->wake))
         return fail(strerror(errno));
+    // (each by itself: a Mac has no pipe2)
+    for (int file : {link->socket, link->wake[0], link->wake[1]}) {
+        fcntl(file, F_SETFL, O_NONBLOCK);
+        fcntl(file, F_SETFD, FD_CLOEXEC);
+    }
     link->out.push_back(frame(TO_HELLO, Bytes(1, host ? 1 : 0), name, size));
     // The thread takes none of the program's signals
     sigset_t all, before;

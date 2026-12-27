@@ -66,7 +66,7 @@ own interface shows, nor the second random state, which is for the marks and
 looks of a program's own. An order that's refused, which no program of these
 should give, fails too, but with --garbage.
 
-The program is tools/port.py link --harness. It needs Xvfb. Nothing is drawn
+The program is tools/port.py link --harness. It needs Xvfb, but on a Mac. Nothing is drawn
 (port/render/nothing.cpp) but with --draw and --shot, which need gamescope and
 a graphics card.
 """
@@ -95,6 +95,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game as which  # noqa: E402
 import heavy  # noqa: E402
+import mac  # noqa: E402
 import port  # noqa: E402
 import port_replay  # noqa: E402
 import trace  # noqa: E402
@@ -541,8 +542,8 @@ class Program:
         self.in_wine = index in ON_WINDOWS
         place = windows.path if self.in_wine else str
         self.screen: subprocess.Popen[bytes] | None = None
-        self.display = "" if CARD else self.start_screen()
-        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": place(user),
+        self.display = "" if CARD or mac.HERE else self.start_screen()
+        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "dummy" if mac.HERE else "x11", "MOON_USER": place(user),
              "E2150_TRACE": place(self.trace), "E2150_HOOK_LOG": place(self.directory / "hook.log"),
              "E2150_SPEED": str(speed), "MOON_GO_ON": "1", **({} if draw else {"MOON_NET_DRAWN": "1000"}),
              "MOON_NET_INVITE": place(self.directory / "invite"), **extra}
@@ -552,7 +553,7 @@ class Program:
         e |= self.wine
         if self.in_wine:                    # (which has no fonts of its own)
             (user / "fonts").symlink_to(windows.fonts())
-        made = f"{windows.CXX}/moon2510-harness{own}.exe" if self.in_wine else f"g++/moon2510-harness{own}"
+        made = f"{windows.CXX}/moon2510-harness{own}.exe" if self.in_wine else f"{mac.CXX if mac.HERE else 'g++'}/moon2510-harness{own}"
         path = Path(PROGRAM) if PROGRAM and not self.in_wine else which.BUILD / "port" / made
         if not path.exists():
             raise Failed(f"no {path}: tools/port.py link --harness"

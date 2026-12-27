@@ -12,7 +12,8 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 dest="$root/orig-lostsouls" appid=259300 exe=LostSouls.exe sums=lostsouls.sha1
 
 find_steam() {
-	for lib in "$HOME/.local/share/Steam" "$HOME/.steam/steam" "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam"; do
+	for lib in "$HOME/.local/share/Steam" "$HOME/.steam/steam" "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam" \
+		"$HOME/Library/Application Support/Steam"; do
 		vdf="$lib/steamapps/libraryfolders.vdf"
 		[ -f "$vdf" ] || continue
 		# every library path listed, the default one included
@@ -20,8 +21,9 @@ find_steam() {
 			m="$p/steamapps/appmanifest_$appid.acf"
 			[ -f "$m" ] || continue
 			dir=$(sed -n 's/^[[:space:]]*"installdir"[[:space:]]*"\(.*\)"/\1/p' "$m")
-			# the plain install, or the one Steam's Linux wrapper nests under Game/
-			for g in "$p/steamapps/common/$dir" "$p/steamapps/common/$dir/Game/Earth Universe/Earth 2150"; do
+			# the plain install, the one Steam's Linux wrapper nests under Game/, or the Windows drive in the app for the Mac
+			for g in "$p/steamapps/common/$dir" "$p/steamapps/common/$dir/Game/Earth Universe/Earth 2150" \
+				"$p/steamapps/common/$dir/$dir.app/Contents/Resources/drive_c/Program Files/Reality Pump/$dir"; do
 				[ -f "$g/$exe" ] && { echo "$g"; return 0; }
 			done
 		done
@@ -44,7 +46,9 @@ grep -v '^#' "$root/$sums" | while read -r sum path; do
 done
 
 cd "$dest"
-if grep -v '^#' "$root/$sums" | sha1sum -c --quiet; then
+# (a Mac's sha1sum is another program; shasum is there)
+sha1=$(command -v shasum || echo sha1sum)
+if grep -v '^#' "$root/$sums" | "$sha1" -c --quiet; then
 	echo "import: all $(grep -vc '^#' "$root/$sums") files match $sums"
 	touch "$dest/.ok"
 else

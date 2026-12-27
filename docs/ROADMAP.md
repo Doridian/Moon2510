@@ -266,4 +266,4 @@ code for it is there.
 The Moon Project is a separate Steam app on Lost Souls' engine, built the
 same day. Once Lost Souls is done, it gets imported and hashed the same
 way, and its executable compared with Lost Souls' to find what differs.
-Other targets (macOS, arm64) can come in here too.
+Of other targets for Lost Souls, macOS on Apple's processors is there (docs/PORT.md, "On a Mac").

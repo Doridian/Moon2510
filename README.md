@@ -17,6 +17,7 @@ repository, and none ever will be: the port reads the player's own install.
 | Picture | drawn with Vulkan, in any size, with anti-aliasing and texture filtering |
 | Map editor | opens, hardly tested |
 | Films, and the credits | skipped |
+| macOS | on Apple's processors, new: whole recorded games play, few people have tried it. `tools/mac.py` builds the app (docs/PORT.md, "On a Mac") |
 | Windows 10 and 11 (64 bits) | a zip with all it needs. Each build is started and tested on Windows by GitHub, but without the game. Nobody has played it on Windows yet, only in Wine on Linux: expect trouble there, and please report it |
 | Downloads | not published yet. `make appimage` makes one file that runs on most Linux distributions, `make windows-zip` the zip for Windows |
 

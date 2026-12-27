@@ -9,6 +9,8 @@
         Its driver is the one that $VK_DRIVER_FILES names, or $MOON_LAVAPIPE (flake.nix),
         or the system's.
         Without --on: the card where there's one and a gamescope, else software.
+        On a Mac: its graphics by MoltenVK, in a window that's seen for a moment, once, and
+        without the validation layers.
 
 Each run is done twice: with the validation layers, and without them as players have
 it, since a driver gives other names to things then. Whatever the layers say is a
@@ -24,6 +26,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mac  # noqa: E402
 import platform_check  # noqa: E402
 import port  # noqa: E402
 import port_replay  # noqa: E402
@@ -56,7 +59,7 @@ def build(cxx: str) -> Path | None:
     out.mkdir(parents=True, exist_ok=True)
     render = port.PORT / "render"
     layer = port.PORT / "platform"
-    sources = [f for pattern in ("*.cpp", "linux/*.cpp") for f in sorted(layer.glob(pattern)) if not f.name.startswith("game_")]
+    sources = [f for pattern in ("*.cpp", *(f"{one}/*.cpp" for one in port.SYSTEMS[port.system_of(cxx)])) for f in sorted(layer.glob(pattern)) if not f.name.startswith("game_")]
     sources += [*sorted(layer.glob("sdl/*.cpp")), render / "times.cpp", *sorted(render.glob("vulkan/*.cpp")),
                 *sorted(render.glob("tests/*.cpp"))]
     good = platform_check.build(cxx, sources, [*sdl[0], *freetype[0], f"-isystem{headers}"],
@@ -99,6 +102,8 @@ def main() -> int:
     parser.add_argument("--on", choices=("card", "software"))
     parser.add_argument("--cxx", default="clang++")
     args = parser.parse_args()
+    if mac.HERE:
+        return on_a_mac(args.cxx)
     on = args.on or ("card" if has_card() else "software")
     driver = software_driver()
     if on == "software" and (not driver or not shutil.which("Xvfb")):
@@ -121,6 +126,19 @@ def main() -> int:
             print(f"render: the validation layers said {checks} things")
         good = good and said.endswith("render: ok") and not checks
     return 0 if good else 1
+
+
+def on_a_mac(cxx: str) -> int:
+    """By MoltenVK, in a window that the desktop shows for a moment: there's no hidden screen, and the
+    validation layers aren't in MoltenVK's release."""
+    program = build(cxx)
+    if program is None:
+        return 1
+    mac.source("moltenvk")
+    mac.beside(program)
+    said = said_by([str(program)], dict(os.environ), checked=False)
+    print(said)
+    return 0 if said.endswith("render: ok") else 1
 
 
 def nothing_tried(asked: str | None) -> int:

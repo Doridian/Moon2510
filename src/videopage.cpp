@@ -145,8 +145,8 @@ static inline void add_frame(RECT &place, Look *look)
 }
 
 // From a screen of 640 by 480
-static inline int across(int x) { return (int)(g_screen_width * x * (1 / 640.0f)); }
-static inline int down(int y) { return (int)(g_screen_height * y * (1 / 480.0f)); }
+static inline int across(int x) { return (int)(g_screen_width * x * (float)(1 / 640.0f)); }
+static inline int down(int y) { return (int)(g_screen_height * y * (float)(1 / 480.0f)); }
 
 // --- opened ----------------------------------------------------------------------------
 

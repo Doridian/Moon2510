@@ -40,10 +40,6 @@ extern "C" int make_game_screen(int width, int height, const char *interface_nam
 extern "C" int show_menu_page(int menu);
 extern "C" void pause_game(int paused);
 
-// A file's hash in the archives, 0 if there's none, and its name, by its
-// kind, a text and a number
-extern "C" __int64 find_file_stamp(int kind, const char *text, int number);
-
 extern "C" ByteText *join_path_called(ByteText *out, const char *directory,
                                       const char *name, ...)
 {

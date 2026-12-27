@@ -1,5 +1,5 @@
 """The licences' texts that go with a built port, and where its source is: what the AppImage
-(tools/appimage.py) and the zip for Windows (tools/windows_zip.py) have in common (NOTICES.md).
+(tools/appimage.py), the zip for Windows (tools/windows_zip.py) and the Mac's app (tools/mac.py) have in common (NOTICES.md).
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def copy(to: Path, version: str, cxx: str = "g++") -> None:
     for name, directory in texts.items():
         found = [f for f in directory.glob("*") if f.name.split(".")[0] in ("LICENSE", "COPYING", "PATENTS", "NOTICE")]
         if name == "go/go" and not found:       # (some distributions keep it elsewhere)
-            found = [f for f in Path("/usr/share/licenses/go").glob("LICENSE*")]
+            found = [f for place in (Path("/usr/share/licenses/go"), directory.parent) for f in place.glob("LICENSE*")]
         if not found:
             raise SystemExit(f"licences: {name} has none in {directory}")
         (to / name).mkdir(parents=True)

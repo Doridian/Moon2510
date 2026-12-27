@@ -30,6 +30,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 import game
+import mac
+import macho
 import names
 import port_facts
 import port_layout
@@ -66,13 +68,40 @@ class Linux:
     end = '\n.section .note.GNU-stack,"",@progbits\n'      # (no code on the stack)
     # A stub's room on the stack for its call
     room = 8
-    link = ("-no-pie",)
+    link = ("-no-pie", "-Wl,--gc-sections", "-Wl,--no-demangle", "-Wl,--warn-unresolved-symbols")
 
     @staticmethod
     def without_object(name: str, target: str) -> list[str]:
         """A function that calls another with its own arguments but the first."""
         return [f"{name}:", *(f"movq %{b}, %{a}" for a, b in
                               (("rdi", "rsi"), ("rsi", "rdx"), ("rdx", "rcx"), ("rcx", "r8"), ("r8", "r9"))), f"jmp {target}"]
+
+    @staticmethod
+    def jump(target: str) -> str:
+        return f"jmp {target}"
+
+    @classmethod
+    def reads(cls, place: int, size: int, signed: bool) -> str:
+        """The field of 1, 2, 4 or 8 bytes at a place in the first argument, given back."""
+        field = f"{place}(%{cls.first})"
+        return f"movq {field}, %rax" if size == 8 else f"movl {field}, %eax" if size == 4 else \
+            f"mov{'s' if signed else 'z'}{'w' if size == 2 else 'b'}l {field}, %eax"
+
+    @classmethod
+    def says(cls) -> list[str]:
+        """A stub's code: moon_missing called with the text at 1."""
+        return [f"subq ${cls.room}, %rsp", f"leaq 1f(%rip), %{cls.first}", "call moon_missing", f"addq ${cls.room}, %rsp",
+                "xorl %eax, %eax", "ret"]
+
+    @staticmethod
+    def written(text: str) -> str:
+        """A table as the system's assembler takes it."""
+        return text
+
+    @staticmethod
+    def undefined(said: str) -> set[str]:
+        """The names that the linker says nobody has defined."""
+        return {gnu or llvm for gnu, llvm in re.findall(r"undefined reference to [`']([^']+)'|undefined symbol: (\S+)", said)}
 
 
 class Windows(Linux):
@@ -83,7 +112,7 @@ class Windows(Linux):
     between = "$"
     end = "\n"
     room = 40
-    link = ()
+    link = Linux.link[1:]
     ON_STACK = 8                        # arguments passed on there: more than any function has
 
     @staticmethod
@@ -100,9 +129,56 @@ class Windows(Linux):
                 f"call {target}", f"addq ${frame}, %rsp", "ret", ".seh_endproc"]
 
 
+class Mac(Linux):
+    """Mach-O, and the calls of 64-bit ARM, whose first arguments are in x0 to x7."""
+    # ELF's sections as Mach-O has them. The tables aren't cut into pieces there (no
+    # .subsections_via_symbols): a global stays beside what lies in it
+    sections = {"aw": ("__DATA", "__data"), "bss": ("__DATA", "__bss,zerofill"), "a": ("__DATA", "__const"),
+                "ax": ("__TEXT", "__text,regular,pure_instructions")}
+    end = "\n"
+    link = ("-Wl,-dead_strip", "-Wl,--no-demangle")
+    NAME = re.compile(r"(?<![\w.$])[A-Za-z_$][\w.$]*")
+
+    @staticmethod
+    def without_object(name: str, target: str) -> list[str]:
+        return [f"{name}:", *(f"mov x{n}, x{n + 1}" for n in range(7)), f"b {target}"]
+
+    @staticmethod
+    def jump(target: str) -> str:
+        return f"b {target}"
+
+    @classmethod
+    def reads(cls, place: int, size: int, signed: bool) -> str:
+        load = {8: "ldr x0", 4: "ldr w0", 2: "ldrsh w0" if signed else "ldrh w0"}.get(size, "ldrsb w0" if signed else "ldrb w0")
+        return f"{load}, [x0, #{place}]"
+
+    @classmethod
+    def says(cls) -> list[str]:
+        return ["stp x29, x30, [sp, #-16]!", "mov x29, sp", "adr x0, 1f", "bl moon_missing",
+                "ldp x29, x30, [sp], #16", "mov x0, #0", "ret"]
+
+    @staticmethod
+    def written(text: str) -> str:
+        """C's names have a _ before them there."""
+        def named(words: str) -> str:
+            return Mac.NAME.sub(r"_\g<0>", words)
+
+        def one(line: str) -> str:
+            label, colon, rest = line.partition(":") if re.match(r"[A-Za-z_$][\w$.]*:", line) else ("", "", line)
+            rest = rest.strip()
+            if m := re.match(r"(\.globl|\.set|\.quad|bl?) (.*)", rest):
+                rest = f"{m[1]} {named(m[2])}"
+            return f"{named(label)}{colon} {rest}".strip()
+        return "\n".join(map(one, text.splitlines())) + "\n"
+
+    @staticmethod
+    def undefined(said: str) -> set[str]:
+        return set(re.findall(r'^\s+"_([^"]+)", referenced from', said, re.M))
+
+
 def system_of(cxx: str) -> type[Linux]:
     """The system a compiler makes programs for."""
-    return Windows if windows.made_by(cxx) else Linux
+    return Windows if windows.made_by(cxx) else Mac if mac.HERE else Linux
 
 
 class Entry(NamedTuple):
@@ -114,7 +190,7 @@ class Entry(NamedTuple):
 
 def demangled(symbols: list[str]) -> dict[str, str]:
     """{a symbol: what it names, by address names}"""
-    lines = subprocess.run(["c++filt"], input="\n".join(symbols), capture_output=True, text=True, check=True).stdout
+    lines = subprocess.run(["c++filt", *mac.AS_ON_LINUX], input="\n".join(symbols), capture_output=True, text=True, check=True).stdout
     return dict(zip(symbols, map(names.names().old_text, lines.splitlines())))
 
 
@@ -245,9 +321,7 @@ class Linker:
                 return None
             whole = any(p.at32 == offset and p.address for p in layout.parts)
             made = f"moon_read_{re.sub(r'[^A-Za-z0-9_]', '_', owner)}_{offset:x}"
-            field = f"{place}(%{self.system.first})"
-            self.readers[made] = (f"movq {field}, %rax" if whole else f"movl {field}, %eax" if size == 4 else
-                                  f"mov{'s' if signed else 'z'}{'w' if size == 2 else 'b'}l {field}, %eax")
+            self.readers[made] = self.system.reads(place, 8 if whole else size, signed)
             return made
         return None
 
@@ -294,6 +368,8 @@ class Linker:
     def section(self, name: str, kind: str = "aw") -> str:
         """kind: aw data, bss, a constants (the vtables: the original's are read-only too), ax code."""
         of, flags = self.system.sections[kind]
+        if self.system is Mac:          # (all of a kind in one)
+            return f".section {of},{flags}"
         return f".section .{of}{self.system.between}{name},{flags}"
 
     def write_vtables(self) -> None:
@@ -483,7 +559,7 @@ class Linker:
         # a slot's place in the table
         lines: list[str] = []
         for symbol, target in sorted(self.aliases.items(), key=lambda e: by_address(e[0])):
-            lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}: jmp {target}"]
+            lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}:", self.system.jump(target)]
         for name, how in sorted(self.readers.items()):
             lines += [self.section(name, "ax"), ".balign 16", f".globl {name}", f"{name}: {how}", "ret"]
         for thunk, target in sorted(self.thunks.items(), key=lambda e: by_address(e[0])):
@@ -491,10 +567,7 @@ class Linker:
         for symbol, say in sorted(self.stubs.items(), key=lambda e: by_address(e[0])):
             text = say.replace("\\", "\\\\").replace('"', '\\"')
             lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}:"]
-            room = self.system.room
-            lines += [f"subq ${room}, %rsp", f"leaq 1f(%rip), %{self.system.first}", "call moon_missing", f"addq ${room}, %rsp"]
-            lines += ["xorl %eax, %eax", "ret"]
-            lines += [f'1: .asciz "{text}"']
+            lines += [*self.system.says(), f'1: .asciz "{text}"']
         (self.out / "stubs.s").write_text("\n".join(lines) + "\n")
 
     def write_all(self) -> list[Path]:
@@ -505,7 +578,7 @@ class Linker:
         made: list[Path] = []
         for name in ("vtables", "data", "load", "startup", "stubs"):
             source = self.out / f"{name}.s"
-            source.write_text(source.read_text() + self.system.end)
+            source.write_text(self.system.written(source.read_text() + self.system.end))
             obj = self.out / f"{name}.o"
             r = subprocess.run([self.cxx, "-c", str(source), "-o", str(obj)],
                                capture_output=True, text=True)
@@ -516,12 +589,12 @@ class Linker:
 
     def link(self, objs: list[Path], libraries: list[str], program: Path) -> None:
         tables = self.write_all()
+        absent = sorted(set().union(*(macho.may_be_absent(o.read_bytes()) for o in objs))) if self.system is Mac else []
         for _ in range(20):
-            r = subprocess.run([self.cxx, *self.system.link, "-Wl,--gc-sections", "-Wl,--no-demangle",
-                                "-Wl,--warn-unresolved-symbols", *map(str, objs), *map(str, tables), *libraries,
+            r = subprocess.run([self.cxx, *self.system.link, *(f"-Wl,-U,_{name}" for name in absent), *map(str, objs), *map(str, tables), *libraries,
                                 "-o", str(program)], capture_output=True, text=True)
-            undefined = set(re.findall(r"undefined reference to [`']([^']+)'", r.stderr))
-            if r.returncode:
+            undefined = self.system.undefined(r.stderr)
+            if r.returncode and not (undefined and self.system is Mac):     # (whose linker stops there, and names all)
                 # (for Windows it fails for what's undefined, too, and names it all the same)
                 errors = [line for line in r.stderr.splitlines() if "undefined reference" not in line
                           and "in function" not in line and "ld returned 1 exit status" not in line]

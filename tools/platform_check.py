@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
+import mac  # noqa: E402
 import port  # noqa: E402
 import windows  # noqa: E402
 
@@ -51,7 +52,7 @@ def build(cxx: str, sources: list[Path], extra: list[str], libraries: list[str],
         return False
     if windows.made_by(cxx):
         return link_for_windows(cxx, [*done, *libraries], out)
-    return run([cxx, "-Wl,--gc-sections", *done, *libraries, "-pthread", "-o", out])
+    return run([cxx, "-Wl,-dead_strip" if mac.HERE else "-Wl,--gc-sections", *done, *libraries, "-pthread", "-o", out])
 
 
 def link_for_windows(cxx: str, words: list[str | Path], out: Path) -> bool:
@@ -76,7 +77,9 @@ def package(name: str) -> tuple[list[str], list[str]] | None:
         return None
     found = []
     for what in ("--cflags", "--libs"):
-        asked = subprocess.run(["pkg-config", what, name], capture_output=True, text=True, check=False)
+        # (on a Mac the libraries are built into the program)
+        words = [what, "--static"] if mac.HERE else [what]
+        asked = subprocess.run(["pkg-config", *words, name], env=mac.environment(), capture_output=True, text=True, check=False)
         if asked.returncode:
             return None
         found.append(asked.stdout.split())
@@ -94,7 +97,8 @@ def between_programs(program: Path) -> bool:
 def sources(system: str, side: str) -> list[Path]:
     """The files of a test program: side headless, with all the tests, or sdl."""
     # the game's sound needs the game: compiled with src/, not here
-    found = [path for pattern in ("*.cpp", f"{system}/*.cpp", f"{side}/*.cpp", f"tests/{system}/*.cpp", "tests/sdl/*.cpp" if side == "sdl" else "tests/*.cpp")
+    of_system = [f"{under}{one}/*.cpp" for under in ("", "tests/") for one in port.SYSTEMS[system]]
+    found = [path for pattern in ("*.cpp", *of_system, f"{side}/*.cpp", "tests/sdl/*.cpp" if side == "sdl" else "tests/*.cpp")
              for path in sorted(LAYER.glob(pattern)) if not path.name.startswith("game_") or path.parent.name == "tests"]
     return found if side == "sdl" else [*found, port.PORT / "runtime" / "executable.cpp", port.PORT / "runtime" / "findgame.cpp",
                                         port.PORT / "render" / "levels.cpp"]
@@ -131,18 +135,19 @@ def main() -> int:
     arguments = parser.parse_args()
     if arguments.target == "windows":
         return check_on_windows()
+    system = port.system_of(arguments.cxx)
     freetype = package("freetype2")
     if freetype is None:
         print("platform: no FreeType here (pkg-config freetype2), which the texts need")
         return 1
     out = port.ROOT / "build" / "platform" / Path(arguments.cxx).name
     out.mkdir(parents=True, exist_ok=True)
-    good = build(arguments.cxx, sources("linux", "headless"), freetype[0], [*freetype[1], "-lz"], out / "tests") and run([out / "tests", out])
+    good = build(arguments.cxx, sources(system, "headless"), freetype[0], [*freetype[1], "-lz"], out / "tests") and run([out / "tests", out])
     sdl = package("sdl3")
     if sdl is None:
         print("sdl      not built: no SDL3 here")
         return 0 if good else 1
-    good = (build(arguments.cxx, sources("linux", "sdl"), sdl[0] + freetype[0], [*sdl[1], *freetype[1], "-lz"], out / "sdl")
+    good = (build(arguments.cxx, sources(system, "sdl"), sdl[0] + freetype[0], [*sdl[1], *freetype[1], "-lz"], out / "sdl")
             and run([out / "sdl"])
             and between_programs(out / "sdl")) and good
     return 0 if good else 1

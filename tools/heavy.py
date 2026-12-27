@@ -86,7 +86,7 @@ def room() -> int:
             return max(0, int(said))
         except ValueError:
             raise SystemExit(f"heavy: MOON_QUEUE is a number of threads or off, not {said!r}") from None
-    return max(1, len(os.sched_getaffinity(0)) * 7 // 8)
+    return max(1, (len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1) * 7 // 8)
 
 
 def alive(path: Path) -> bool:

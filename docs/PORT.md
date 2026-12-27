@@ -549,6 +549,43 @@ Said by the program where it's asked for: the harness's trials of the script nat
 A program that stands still can't be asked for a report, and what's called at the
 end isn't told the exit code.
 
+## On a Mac
+
+For Apple's own processors, as an app: `tools/mac.py`.
+
+```
+tools/mac.py build      # what's missing of the libraries and the layouts, then the program
+tools/mac.py pack       # build/mac/Moon2510.app, and a zip of it
+```
+
+It wants Apple's command line tools, Python 3.12, cmake, pkg-config and Go (Homebrew has them), and
+Docker for the layouts. Whoever plays needs none of these.
+
+- **The layouts.** The original's data is laid out for 32 bits, and the link asks a compiler for i386
+  and gdb where each part of it is ("Linking"). Apple's tools have neither, so a container with
+  Linux answers it, `mac.py layouts`; nothing of 32 bits gets into the program. The answer is kept in
+  `build/mac/layouts.json` with a checksum of the sources it's of, and `mac.py build` asks again
+  when they have changed. `port.py link --layouts-to FILE` and `--layouts-from FILE` are the two
+  halves; CI (`.github/workflows/mac.yml`) does the first on a machine with Linux.
+- **The link** is the same but for the tables' form (`tools/port_link.py`) and what GNU's tools do to an
+  object and Apple's don't (`tools/macho.py`).
+- **Libraries.** SDL3 and FreeType are built from their releases and linked in; MoltenVK, which makes
+  Metal of Vulkan, lies beside the program.
+- **Arguments behind "..." are on the stack there**, not in registers as on every other system of
+  ours. So a function defined with `...` and declared without them works everywhere else, and so
+  does an address field (`src/address.h`) given to one without a cast. The second is an error with clang now
+  (`-Wclass-varargs`, `port/flags.txt`); the first is only found by looking.
+- **The game's files.** Steam's Lost Souls for the Mac is an app with Wine in it, and the game inside is the
+  known version, 2.1.0.1, every file the same. The port looks into it by itself, and `make import` too.
+- **The signature** is one without a developer's name ("ad hoc"), so macOS refuses the app at first when
+  it was downloaded: System Settings, Privacy & Security, "Open Anyway"; or
+  `xattr -dr com.apple.quarantine Moon2510.app`.
+- **Tests.** `port_replay.py --fast` and `netplay.py` play without a window; `--pictures` and
+  `render_check.py` show one for as long as they last, and a key or a click in it goes to the game. The mouse's
+  recordings (goals, mouse) can't be played there. Where traces of Linux' are compared,
+  `MOON_FONTS=DIR` has the texts drawn with Liberation's fonts: Apple's Arial isn't the same to the pixel, and what
+  the windows show is in the ticks' hash.
+
 ## What's missing to link
 
 From `tools/port.py missing`:

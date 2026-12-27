@@ -35,10 +35,6 @@ extern "C" HINSTANCE g_program_instance;
 // A text of the language table by its key, into out: 0 if there is none
 extern "C" int look_up_text_or_empty(WideText *out, const char *key);
 
-// A file of a kind (0x1607: the menu's images) by its name or its number:
-// its GUID's first half, 0 for none, and its path
-extern "C" __int64 find_file_stamp(int kind, const char *directory, const char *name);
-
 extern "C" int close_screen_windows(int keep);
 extern "C" void give_keys_to(Dialog *window, int mouse);                // the window with the keys
 extern "C" void put_window_above(Dialog *window, Dialog *above);
@@ -178,7 +174,7 @@ static inline void show_image(ImageControl *image, const RECT *rect, int number)
 
 static inline int has_image(int number)
 {
-    return find_file_stamp(0x1607, g_empty_text, (const char *)(size_t)number) != 0;
+    return find_file_stamp(0x1607, g_empty_text, number) != 0;
 }
 
 // A text of the program's resources, made a string

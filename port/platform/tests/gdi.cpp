@@ -68,8 +68,13 @@ void test_font()
     }
     std::unique_ptr<Font> line(make_font({"Arial", 30, 0, true, false}));
     CHECK(line);
+#ifdef __APPLE__
+    const int highest = 32;     // Arial's own table of heights, which Liberation Sans hasn't
+#else
+    const int highest = 31;
+#endif
     if (line)
-        CHECK_BETWEEN(line->metrics().height, 29, 31);
+        CHECK_BETWEEN(line->metrics().height, 29, highest);
     std::unique_ptr<Font> fixed(make_font({"FIXEDSYS", -16, -8, false, false}));
     CHECK(!fixed || (fixed->advance('i') == 8 && fixed->advance('W') == 8));
 }

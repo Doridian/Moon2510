@@ -632,8 +632,9 @@ Not the system's, but as much a part of what a replay needs:
 
 What the port itself asks of the operating system goes through one header,
 `port/platform/system.h` (namespace `platform::os`). `port/platform/linux/` has it for
-Linux and `port/platform/windows/` for Windows (docs/PORT.md, "For Windows"); another
-system gets a directory of its own, and nothing else changes.
+Linux, `port/platform/mac/` for a Mac (docs/PORT.md, "On a Mac"), `port/platform/posix/`
+what these two have alike, and `port/platform/windows/` has it for Windows (docs/PORT.md,
+"For Windows"); another system gets a directory of its own, and nothing else changes.
 
 - **Only what's called is in it**: files by their numbers, what a path is, directories,
   replacing a file in one step, where fonts and Steam are, libraries, a terminal, sleep, the

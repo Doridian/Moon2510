@@ -90,6 +90,7 @@ void test_steam()
     CHECK(steam_installs(home, APP).empty());           // the manifest is there and the files aren't
     put(own + game + "/LostSouls.exe", "one");
     name_steam_twice(home);
+    const bool has_more = os::steam_directories(home).size() > 1;       // (a Mac has the one place)
     std::vector<std::string> found = steam_installs(home, APP);
     CHECK(found.size() == 1 && found[0].size() > game.size()
           && !found[0].compare(found[0].size() - game.size(), game.size(), game));
@@ -103,12 +104,19 @@ void test_steam()
         "\"LibraryFolders\"\n{\n\t\"TimeNextStatsReport\"\t\t\"1\"\n\t\"1\"\t\t\"" + old + "\"\n}\n");
     put_app(old, "Other name");
     put(old + "/steamapps/common/Other name/LostSouls.exe", "three");
-    CHECK(steam_installs(home, APP).size() == 3);
+    CHECK(steam_installs(home, APP).size() == (has_more ? 3 : 2));
 
     // Files cut short or without sense
     put(own + "/steamapps/libraryfolders.vdf", "\"path\" \"");
     put(own + "/steamapps/appmanifest_259300.acf", "\"installdir\"\n\"installdir\" \"\"\n\"");
-    CHECK(steam_installs(home, APP).size() == 1);
+    CHECK(steam_installs(home, APP).size() == (has_more ? 1 : 0));
+
+    // An app for the Mac, with links out of it that aren't followed
+    const std::string app = test_directory + "/Lost Souls.app/Contents";
+    put(app + "/drive_c/Lost Souls/LostSouls.exe", "four");
+    make_link(drive + game, app + "/a link");
+    CHECK(find_file(app, "LostSouls.exe", 3) == app + "/drive_c/Lost Souls/LostSouls.exe");
+    CHECK(os::remove_file(app + "/drive_c/Lost Souls/LostSouls.exe") && find_file(app, "LostSouls.exe", 9).empty());
 
     // The executable, whatever its case, as near as it is
     CHECK(find_file(own + game, "lostsouls.exe", 0) == own + game + "/LostSouls.exe");

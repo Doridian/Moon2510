@@ -26,12 +26,13 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mac  # noqa: E402
 import port  # noqa: E402
 import windows  # noqa: E402
 from hub_programs import WINE, alone, session  # noqa: E402
 
 HUB = port.PORT / "net" / "hub"
-NAME = "libmoon2510-net.so"
+NAME = "libmoon2510-net.dylib" if mac.HERE else "libmoon2510-net.so"
 NAME_ON_WINDOWS = "moon2510-net.dll"        # both as in port/platform/*/program.cpp, NET_LIBRARY
 GOVULNCHECK = "golang.org/x/vuln/cmd/govulncheck@v1.11.0"
 HOLES_FOUND = 3                 # what it ends with then
@@ -45,7 +46,8 @@ def environment(cxx: str = "g++") -> dict[str, str]:
     for_windows = {"GOOS": "windows", "CC": windows.tool(cxx, "gcc"),
                    # (so that it needs no library beside it but Windows' own)
                    "CGO_LDFLAGS": f"-static -L{windows.libraries()}/lib"} if windows.made_by(cxx) else {}
-    return {**os.environ, "GOTOOLCHAIN": "local", "GOOS": "linux", "GOARCH": "amd64", "CGO_ENABLED": "1",
+    system = {"MACOSX_DEPLOYMENT_TARGET": mac.OLDEST} if mac.HERE else {"GOOS": "linux", "GOARCH": "amd64"}
+    return {**os.environ, "GOTOOLCHAIN": "local", **system, "CGO_ENABLED": "1",
             "CGO_CFLAGS": "-O2", "CGO_LDFLAGS": "", "GOWORK": "off", "GOFLAGS": "", **for_windows}
 
 
@@ -160,10 +162,10 @@ def test_programs(cxx: str, to: Path | None = None) -> Path | None:
     on_windows = windows.made_by(cxx)
     system = port.system_of(cxx)
     program = out / "whole" / ("hublink.exe" if on_windows else "hublink")
-    sources = [tests / "hublink.cpp", tests / system / "around.cpp", port.PORT / "net" / "hublink.cpp",
+    sources = [tests / "hublink.cpp", tests / ("windows" if on_windows else "linux") / "around.cpp", port.PORT / "net" / "hublink.cpp",
                port.PORT / "runtime" / "crash.cpp",
                *(port.PORT / "platform" / f for f in ("error.cpp", "clock.cpp", "headless/ask.cpp")),
-               *sorted(port.PORT.glob(f"platform/{system}/*.cpp"))]
+               *(f for one in port.SYSTEMS[system] for f in sorted(port.PORT.glob(f"platform/{one}/*.cpp")))]
     libraries = ["-static", f"-L{windows.libraries()}/lib", *windows.SYSTEM_LIBRARIES, "-mconsole"] if on_windows else \
         ["-rdynamic", "-pthread", "-ldl"]
     made = []
@@ -202,9 +204,9 @@ def cmd_check(cxx: str, if_changed: bool) -> int:
 def what_others_send(cxx: str, out: Path) -> bool:
     """port/net/session.cpp by itself, against players that send what they like."""
     program = out / "session"
-    compiled([cxx, *port.flags(cxx), "-w", "-O1", "-g", "-no-pie", port.PORT / "net" / "tests" / "session.cpp",
-              port.PORT / "platform" / "linux" / "program.cpp",
-              "-pthread", "-Wl,--unresolved-symbols=ignore-all", "-o", program])
+    compiled([cxx, *port.flags(cxx), "-w", "-O1", "-g", *([] if mac.HERE else ["-no-pie"]), port.PORT / "net" / "tests" / "session.cpp",
+              *(port.PORT / "platform" / one / "program.cpp" for one in port.SYSTEMS[port.system_of(cxx)]),
+              "-pthread", "-Wl,-undefined,dynamic_lookup" if mac.HERE else "-Wl,--unresolved-symbols=ignore-all", "-o", program])
     done = subprocess.run([program], capture_output=True, text=True, check=False, timeout=60)
     print(f"  {'what other players send':44} {'good' if not done.returncode else 'BAD'}")
     if done.returncode:
