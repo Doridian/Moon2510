@@ -204,6 +204,26 @@ static inline GameFont *make_font(GameFont *font)
     return font;
 }
 
+extern "C" GameFont *make_font_of_size(const char *name, int height, int weight, DWORD colour, DWORD shadow)
+{
+    GameFont *font = make_font((GameFont *)allocate_cleared(sizeof(GameFont)));
+    if (!font)
+        return 0;
+    font->shadow_x = font->shadow_y = 1;
+    font->text_colour = colour;
+    font->shadow_colour = shadow;
+    if (font->make(name, height, weight, 0))
+        return font;
+    font->let_go();
+    return 0;
+}
+
+void GameFont::let_go()
+{
+    textures.destruct_textures();
+    deallocate(this);
+}
+
 extern "C" int read_looks_file(const char *file)
 {
     IndexedFile stream;

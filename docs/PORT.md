@@ -1315,6 +1315,31 @@ The original's is still kept behind it, as saves have what it shows.
 games that are played by the mouse need it: they click where it is, and the
 windows' places are compared (`tools/port_replay.py` sets it for them).
 
+### The research tree
+
+The original's tree has one large square for each research, in the size of the screen of its
+time: about ten in sight, and no more on a large screen. The port has its own window for
+it (`port/runtime/researchcards.cpp`); the list of the research centre is the original's:
+
+- Each research is a card with its picture and its name. A tree goes to the right, with lines
+  from a card to those that need it. Trees stand beside one another where there's room, under the
+  names of the four kinds, with a wider gap between two trees than inside one.
+- The window is as large as the trees need. The cards' texts are as large as they can be with
+  everything in what the panels leave free, up to the size of the other windows' texts. If the
+  smallest size doesn't fit there, it takes the whole screen, and if that isn't enough either,
+  it's scrolled by whole rows and columns: with the buttons, the wheel, the
+  arrow keys, Page Up and Down, Home and End, or by dragging with the right button.
+- A card shows whether its research is done, available, being researched (with how far it
+  is), waiting (with its number in the queue), paused or locked. What that looks like is under the
+  cards. The card under the pointer is lit, with all that it needs and what follows it.
+- The frames, colours, buttons and sounds are the interface theme's own. One theme has no frame
+  for these cards, and gets an outline.
+- What a click does is what it did: the same commands go out, by the same functions, so
+  recorded and network games don't differ.
+
+`MOON_ORIGINAL_RESEARCH=1` shows the original's, and `MOON_ORIGINAL_PIXELS=1` does too. The
+replay's games that are played by the mouse need it, as with the minimap.
+
 ### Vulkan
 
 The port draws with its own renderer, `port/render/`. It has Glide's place among the

@@ -168,11 +168,15 @@ int GameFont::load(Stream *stream, int length)
     stream->read(&shadow_colour, 4);
     if (!stream->good())
         return 0;
+    return make(font, (int)((short)length * g_dialog_unit_scale), weight, italic);
+}
+
+int GameFont::make(const char *font, int height, int weight, int italic)
+{
     ByteText key;
     program_text(&key, SETTINGS_KEY);
     SettingsKey settings(key.buffer->text);
     key.release();
-    int height = (int)((short)length * g_dialog_unit_scale);
     ByteText name;
     program_text(&name, CHARSET);
     int charset = settings.read_or(name.buffer->text, 1);
