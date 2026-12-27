@@ -558,8 +558,8 @@ given with the game's own ("Orders" above). Those of the harness's own that
 make something to draw are in `port/harness/play/scene.h`: 0xfff7 puts the camera (in the
 tunnels too), 0xfff6 makes weather, 0xfff5 switches a drawing setting or the
 fog of war, 0xfff4 makes a mark or an explosion of a parameter entry, 0xfff3
-puts the clock on, to have it night, 0xffec puts vehicles into tunnels, and 0xffeb makes two players
-allies or enemies.
+puts the clock on, to have it night, 0xffec puts vehicles into tunnels, 0xffeb makes two players
+allies or enemies, and 0xffea makes a unit by its name.
 
 | scene | game | frames | shows |
 | --- | --- | --- | --- |
@@ -567,6 +567,7 @@ allies or enemies.
 | `marks` | skirmish | 56 | the vehicles' 27 tracks, an explosion for each of 94 meshes, the tunnels lit and with arrows |
 | `campaign` | mission | 13 | the Lunar base, a unit chosen, the laser walls, the mission's snow, by day and by night |
 | `tutorial` | tutorial | 7 | water and shores |
+| `water` | tutorial | 8 | a shore, ships and submarines, the tiles' grid on the water, shallow and deep, turned, in rain and by night |
 | `night` | skirmish | 6 | the base with its lights, a storm, the other base |
 | `bars`, `site` | skirmish | 15 | the units' bars |
 | `beams` | skirmish | | a builder's light, a laser wall, an electrical cannon's flashes |

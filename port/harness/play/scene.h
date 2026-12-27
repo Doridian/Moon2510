@@ -57,6 +57,10 @@ const WORD BURIED = 0xFFEC;
 // Two players, by their numbers, made allies (1) or enemies (0)
 const WORD ALLIED = 0xFFEB;
 
+// A unit made by the console's NewOne, for the player whose turn it is: a tile's x and y, its angle, then its
+// chassis' name, 14 characters at most
+const WORD MADE = 0xFFEA;
+
 // Whether it was one of these; its units are the objects, count of them
 bool scene_order(WORD type, const BYTE *params, MapObject *const *objects, int count);
 

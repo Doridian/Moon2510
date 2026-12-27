@@ -23,6 +23,7 @@ enum class Part : uint8_t {
     MeshFaces,                          // its faces gathered for the card
     ModelsOnCard,                       // nodes that the card puts on the screen itself (models.h)
     Underground,                        // vehicles in the tunnels, through the ground (underground.h)
+    Water,                              // the better one (water.h); the original's is among the view's
     KeptFaces,                          // those that are partly clear, at the frame's end
     Giving,                             // the draws given to the card
     Waiting,                            // for the card to be done with an earlier frame

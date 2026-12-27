@@ -15,6 +15,7 @@ static const char TEXTURE_FILTERING[] = "TextureFiltering";
 static const char NO_OWN_PICTURES[] = "NoOwnPictures";
 static const char TEXTURE_DETAIL[] = "TextureDetail";      // 1: full
 static const char NO_UNDERGROUND[] = "NoUnderground";
+static const char NO_BETTER_WATER[] = "NoBetterWater";
 
 static std::string key()
 {
@@ -35,7 +36,7 @@ static int number(const char *name)
 Options read_options()
 {
     Options read = {number(ANTI_ALIASING), number(TEXTURE_FILTERING), !number(NO_OWN_PICTURES),
-                    number(TEXTURE_DETAIL) == 1, !number(NO_UNDERGROUND)};
+                    number(TEXTURE_DETAIL) == 1, !number(NO_UNDERGROUND), !number(NO_BETTER_WATER)};
     if (!is_anti_aliasing(read.anti_aliasing))
         read.anti_aliasing = 0;
     if (!is_filtering(read.texture_filtering))
@@ -58,6 +59,8 @@ void write_options(const Options &now, const Options &before)
         write(TEXTURE_DETAIL, now.full_textures);
     if (now.shows_underground != before.shows_underground)
         write(NO_UNDERGROUND, !now.shows_underground);
+    if (now.better_water != before.better_water)
+        write(NO_BETTER_WATER, !now.better_water);
 }
 
 bool set_option(Options *options, const char *name, const char *value)
@@ -74,6 +77,8 @@ bool set_option(Options *options, const char *name, const char *value)
         options->full_textures = !strcmp(value, "full");
     else if (!strcmp(name, "show-underground") && (!strcmp(value, "on") || !strcmp(value, "off")))
         options->shows_underground = !strcmp(value, "on");
+    else if (!strcmp(name, "better-water") && (!strcmp(value, "on") || !strcmp(value, "off")))
+        options->better_water = !strcmp(value, "on");
     else
         return false;
     return true;

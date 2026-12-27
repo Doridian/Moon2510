@@ -17,6 +17,8 @@
 #include "options.h"
 #include "times.h"
 #include "underground.h"
+#include "water.h"
+#include "waves.h"
 #include "../platform/clock.h"
 #include "../platform/error.h"
 #include "../platform/threads.h"
@@ -113,6 +115,10 @@ const ModelCell *cells_now;
 uint32_t cell_count_now;
 std::vector<Shape> shapes;
 std::vector<ShapeView> shape_views;
+WaterLook water_now;                    // the one that's drawn,
+bool water_is_in_pass;                  // and whether it's the last of
+std::vector<WaterLook> waters;
+uint32_t waves;                         // their texture (waves.h), made as there's the first water
 bool scene_is_in_pass;                  // and whether it's the last of scenes
 bool frame_clears;                      // the next pass starts by clearing, with this:
 float clear_colour[4];
@@ -156,7 +162,7 @@ Vertex *next_triangle()
     uint32_t texture = picture ? picture->texture : 0;
     Look look = look_now(picture);
     Draw *last = draws.empty() ? nullptr : &draws.back();
-    if (!last || last->model || last->lays_shapes || last->texture != texture || !(last->look == look) || (times_asked && last->part != part_now())
+    if (!last || last->model || last->lays_shapes || last->water || last->texture != texture || !(last->look == look) || (times_asked && last->part != part_now())
         || memcmp(last->fog_colour, state.fog_colour, sizeof state.fog_colour))
         last = next_draw(look, texture, (uint32_t)vertices.size(), 0);
     last->count += 3;
@@ -221,6 +227,8 @@ void forget_pass()
     cells.clear();
     shapes.clear();
     shape_views.clear();
+    waters.clear();
+    water_is_in_pass = false;
     scene_is_in_pass = false;
     frame_clears = false;
 }
@@ -236,7 +244,8 @@ void draw_pass()
                  {2 / width, 2 / height}, {2 * PIXEL_MIDDLE / width - 1, -2 * PIXEL_MIDDLE / height - 1},
                  vertices.data(), (uint32_t)vertices.size(), draws.data(), (uint32_t)draws.size(),
                  scenes.data(), (uint32_t)scenes.size(), places.data(), (uint32_t)places.size(),
-                 cells.data(), (uint32_t)cells.size(), shapes.data(), shape_views.data(), (uint32_t)shape_views.size()};
+                 cells.data(), (uint32_t)cells.size(), shapes.data(), shape_views.data(), (uint32_t)shape_views.size(),
+                 waters.data(), (uint32_t)waters.size()};
     if (!lost && !device->draw(pass))
         lost = true;
     forget_pass();
@@ -322,6 +331,7 @@ bool start_again()
     pictures.clear();
     free_pictures.clear();
     taken = 0;
+    waves = 0;
     forget_models();
     device.reset();
     // A driver that was reset takes a while until it's there again
@@ -875,6 +885,7 @@ void stop()
     free_pictures.clear();
     left_pictures.clear();
     taken = 0;
+    waves = 0;
     forget_models();
     lost = false;
     device.reset();
@@ -889,6 +900,7 @@ void render::use_options(const Options &wanted)
     options = wanted;
     use_own_pictures(wanted.own_pictures);
     show_underground(wanted.shows_underground);
+    show_better_water(wanted.better_water);
     if (!device || lost || !g_renderer_running)
         return;                         // (its start takes them)
     if (other_detail)
@@ -964,6 +976,40 @@ void render::lay_shapes(float left, float bottom, float right, float top, int li
     draw->count = 6;
     for (const float *corner : corners)
         vertices.push_back({{corner[0], corner[1], 0}, {INSIDE, LINE, RIM, 1}, {width, rim_width}, is_smooth ? NO_FOG : 0});
+}
+
+bool render::set_water(const WaterLook &look)
+{
+    if (!waves && !lost) {
+        static const Waves made = make_waves();
+        waves = device->make_texture({made.size, made.size}, made.levels, made.pixels.data());
+    }
+    water_now = look;
+    water_is_in_pass = false;
+    return waves != 0;
+}
+
+void render::draw_water_triangle(const WaterCorner &a, const WaterCorner &b, const WaterCorner &c)
+{
+    if (!inside(a.point, b.point, c.point))
+        return;
+    if (!water_is_in_pass)
+        waters.push_back(water_now);
+    water_is_in_pass = true;
+    const Look look = {Blend::Alpha, state.writes_depth, true, true, true};
+    const uint32_t water = (uint32_t)waters.size();
+    Draw *last = draws.empty() ? nullptr : &draws.back();
+    if (!last || last->water != water || !(last->look == look)) {
+        last = next_draw(look, waves, (uint32_t)vertices.size(), 0);
+        last->water = water;
+    }
+    last->count += 3;
+    if (times_asked)
+        count_triangles(1);
+    for (const WaterCorner *corner : {&a, &b, &c}) {
+        vertices.emplace_back();
+        put(&vertices.back(), corner->point, corner->light, corner->brightness, corner->deep, corner->height, corner->fog);
+    }
 }
 
 void render::draw_nothing() { draws_nothing = true; }

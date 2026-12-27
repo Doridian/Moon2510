@@ -21,7 +21,8 @@ enum {
     KEY_SEARCH,                         // on the page of keys: what's searched,
     KEYS_SAID,                          // what became of a key,
     KEY_BY_PRESSING,                    // and the button to search one by pressing it
-    SHOWS_UNDERGROUND                   // on the display's page
+    SHOWS_UNDERGROUND,                  // on the display's page,
+    BETTER_WATER                        // and this
 };
 
 // A dialog's template by its number: the port's, or the one given

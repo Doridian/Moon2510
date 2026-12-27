@@ -208,8 +208,8 @@ port draws the others, and all of them, the counted ones too, show things on the
 - With 20 frames a second and in the replay harness there's none of this: the pictures
   are the original's. `MOON_BETWEEN=N` draws N between each two there, for the replays to
   show that they change nothing.
-- **What stays at 20 a second or less**: pictures that are few by themselves (the water has
-  5 a second, animated buttons, the cursor), the shaking of the view, the globe before a
+- **What stays at 20 a second or less**: pictures that are few by themselves (the original's water,
+  with "Better water" off, has 5 a second, animated buttons, the cursor), the shaking of the view, the globe before a
   mission, and what flashes or blinks.
 
 ### Mods
@@ -1435,6 +1435,7 @@ the setting `Renderer`, went in December 2026; a settings file that still has it
 | `without/` | that where Vulkan's headers can't be had: it says so, and such a program only plays the tests that draw nothing |
 | `models.cpp` | the models that the card puts on the screen itself (docs/RENDERER.md, "The models on the card") |
 | `underground.cpp` | the vehicles in the tunnels, seen from the surface ("Units underground") |
+| `water.cpp`, `waves.cpp` | the water with waves and soft shores, and the picture of the waves ("Better water") |
 | `times.cpp` | where a frame's time goes |
 | `shaders/` | in GLSL, and `shaders.h`, which `tools/shaders.py` makes of them |
 
@@ -1462,6 +1463,7 @@ What the original doesn't have is off until it's asked for, and kept then:
 | `--own-pictures on`, `off` | the redrawn pictures that come with the port, and the player's own, in place of the game's (below); on at first (`NoOwnPictures`) |
 | `--texture-detail full`, `standard` | each texture is uploaded in its full detail, whatever the game asks for by the distance (`TextureDetail`) |
 | `--show-underground on`, `off` | the vehicles in the tunnels are seen from the surface (below); on at first (`NoUnderground`) |
+| `--better-water on`, `off` | water with waves, soft shores and the sky in it, in place of the original's pictures (below); on at first (`NoBetterWater`) |
 
 - With several samples a pixel, rectangles are put on whole pixels
   (`put_on_borders`): they're the interface's, whose edges are on the middle of
@@ -1495,6 +1497,37 @@ How it's drawn is in docs/RENDERER.md ("Shapes of models"). `tools/underground_c
 below, seen and not, also as allies, and in a network game of two, where the setting may differ between the
 players and the worlds stay the same. It also has the pointer over a shape, where nothing is found. Who sees whom it takes from what the ticks keep in each unit
 (`port/harness/underground.cpp`).
+
+### Better water
+
+The original draws water as pictures of 64x64 pixels, of which there are four, five a second, and the
+shores as pictures too, with a hard edge. The port has a shader for it (`port/render/water.cpp`,
+`shaders/water.frag`). "Better water" on the Video page turns it off, and then it's the
+original's to the pixel.
+
+- **Where water is, and when it's drawn** stays the original's (`draw_water` in `src/terrain.cpp`),
+  which only gives each corner's height, depth and light to the port. What's under water,
+  what floats on it and the grid of the tiles are drawn as before. Lava stays as it is.
+- **The shore** is where the ground comes out of the water, not where a tile ends: the water covers less
+  the shallower it is, down to nothing, and never more than the original's does. A thin line of foam
+  is at its edge.
+- **The colour** is that of the game's picture, lighter and greener where it's shallow, darker and bluer where
+  it's deep. The light on it is the game's: the hour, the lamps, the fog of war, `Graph.WaterColor`.
+- **The waves** are one picture, worked out as the first water is drawn (`waves.cpp`), nothing of the game's. It lies over the
+  map three times, in three sizes, and each moves its own way.
+- **They go by the world's ticks**, between two of them too, so they stand still in a pause and are faster in a
+  faster game. After 4096 ticks all of them are where they were. Nothing of it is read by the
+  game, nor are the game's random numbers used.
+- **What's seen in it**: the sky's colour, by the light of the hour, the more the flatter one looks; small
+  glints of the sun, the moon and lamps. Buildings and units aren't mirrored: that would take
+  drawing them once more, upside down, into a picture of its own.
+- With `MOON_ORIGINAL_PIXELS=1` it's off.
+
+A screen full of water at 3456x1440 takes 0.04 ms of an RTX 5090 (the original's 0.02), 0.6 ms of a Radeon RX 7700S
+(0.2) and 1.6 ms of a Radeon 780M (0.6). The processor has less to do than before: it's one draw instead of one
+for each cell with another picture.
+
+`--scene water` of `tools/port_replay.py` has pictures of it (docs/REPLAY.md).
 
 ### Pictures of the player's own
 

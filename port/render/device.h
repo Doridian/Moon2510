@@ -58,6 +58,19 @@ struct Draw {
     uint32_t model;                     // or make_model's, count times, from the pass's places at first on. 0: none
     Part part;                          // whose time it is on the card (times.h)
     bool lays_shapes = false;           // of vertices: the pass's shapes are laid on the picture there (Shape)
+    uint32_t water = 0;                 // of vertices: water, which looks like that one of the pass's, from 1 on (WaterLook)
+};
+
+// What water looks like in a view (shaders/water.frag), as the shader has it. Its corners say otherwise than
+// others what the light on it is by their colour, how bright it may be by their alpha, and how deep and
+// how high the water is by u and v, in tiles
+struct WaterLook {
+    float camera[4];                    // its place on the map; and how far the waves' round is, 0 to 1
+    float across[4], up[4], ahead[4];   // a pixel's way over the map: its x times the first, its y times the second, and the third
+    float sun[4], sun_colour[4];        // the direction to it; how much it glints is its colour's fourth
+    float sky_above[4], sky_beside[4];
+    float own_colour[4];                // the water's, and how much of what's below it covers
+    float level_light[4];               // the hour's on it, without lamps
 };
 
 // A model as a flat shape, seen through what's before it. Shapes are drawn on a picture of their
@@ -96,6 +109,8 @@ struct Pass {
     const Shape *shapes;
     const ShapeView *shape_views;
     uint32_t shape_view_count;
+    const WaterLook *waters;
+    uint32_t water_count;
 };
 
 struct Size { int width, height; };
