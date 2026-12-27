@@ -26,6 +26,8 @@
 #include "../../src/player.h"
 #include "../../src/part.h"
 #include "../../src/command.h"
+#include "../../src/commandnumbers.h"
+#include "../../src/objectflags.h"
 #include "../../src/vehicle.h"
 #include "../../src/lists.h"
 #include "../../src/region.h"
@@ -37,6 +39,8 @@ extern "C" unsigned g_world_tick;
 extern "C" int g_random_state;
 extern "C" int g_ai_enemies_are_computers;   // or else computer players only fight persons
 extern "C" WORD region_distance(MapRegion *from, MapRegion *to);
+extern "C" int GetStartingPointX(PlayerPart *player);
+extern "C" int GetStartingPointY(PlayerPart *player);
 extern "C" void SetAIScript(PlayerPart *player, const char *name);
 extern "C" void native_add_building_to_attack(PlayerPart *player, CountedObject *object);
 extern "C" void native_clear_building_kinds_to_attack(PlayerPart *player);
@@ -50,9 +54,19 @@ struct Told {
     int buildings, buildings_lost, vehicles, vehicles_lost;
     int failed;                         // orders for buildings that couldn't be carried out,
     int no_way;                         // and those for a place that the first builder has no way to
+    int hiding, hiding_cost;            // units made that hide their friends, and what they cost
+    unsigned may_hide;                  // the tick from which it could make one
+    // Every 100 ticks: the groups that attack and have units, and those with one that hides them;
+    int groups, groups_with_hiding;
+    int in_groups, hidden;              // those groups' units, those of them that are hidden,
+    int hidden_seen;                    // and those that somebody sees all the same (by radar)
+    int lost_in_groups, lost_hidden;    // of the vehicles lost those of a group, and the hidden ones of these
+    int fetches, needless;              // looks at a transporter on its way for a hero, and at one whose
+                                        // hero stands at its starting point already
     int stands;                         // looks at a first builder that had nothing to do,
     int looks;                          // of so many
     unsigned gone;                      // the tick at which nothing was left
+    bool has_played, is_defeated;       // what the kind of game's script says of it
     unsigned mends;
     bool has_own_mends;
 } g_told[PLACES];
@@ -156,6 +170,23 @@ void set_target(PartAi *ai)
     say(line);
 }
 
+// Who the kind of game's script has declared defeated: their own computer player's ticks end with that
+void look_for_defeated(PartAi *ai)
+{
+    for (int place = 0; place < PLACES; place++) {
+        PlayerPart *part = g_players[place] ? g_players[place]->part_in(level_index(ai->part->get_level())) : 0;
+        Told &its = g_told[place];
+        const bool plays = part && part->get_ai() && part->get_ai()->features & FEATURE_PLAYS;
+        its.has_played |= plays;
+        if (plays || !its.has_played || its.is_defeated)
+            continue;
+        its.is_defeated = true;
+        char line[80];
+        sprintf(line, "computer: tick %u place %d is defeated\n", ticks(), place);
+        say(line);
+    }
+}
+
 // $MOON_COMPUTER_MAP=TICK: the ground round each first builder then, a letter a tile: B itself, + what
 // it has a way to, - what it hasn't, and # where nothing goes
 void show_ground(PartAi *ai)
@@ -188,6 +219,38 @@ void look(PartAi *ai)
         its.looks++;
         its.stands += !builder->command_in_hand.object && !builder->command;
     }
+    if (ticks() % 100 == 0) {
+        const UnitListArray *const kinds[] = {&ai->attack_groups, &ai->air_attack_groups, &ai->ship_attack_groups};
+        const WORD others = ~(part->friends | part->lent_view);
+        for (const UnitListArray *groups : kinds)
+            for (int i = 0; i < groups->count; i++) {
+                UnitList *const group = groups->elements[i];
+                its.groups += group->units.count != 0;
+                its.groups_with_hiding += group->units.count && group->hides_friends();
+                for (int j = 0; j < group->units.count; j++) {
+                    const CActive *const unit = (CActive *)group->units.elements[j].listed_unit;
+                    its.in_groups++;
+                    if ((unit->hidden_from | unit->hidden_from_before) & others) {
+                        its.hidden++;
+                        its.hidden_seen += ((unit->seen_by | unit->seen_by_before) & others) != 0;
+                    }
+                }
+            }
+    }
+    ResearchAi *const research = part->player->get_research_ai();
+    if (!its.may_hide && research->record_by_role[ROLE_SHADOW] != -1)
+        its.may_hide = ticks();
+    for (int i = 0; i < ai->transporters.count; i++) {
+        const ScriptedUnit *transporter = (ScriptedUnit *)ai->transporters.elements[i];
+        const UnitCommand *command = (UnitCommand *)transporter->command_in_hand.object;
+        if (!(transporter->flags & 2) || !command || command->type != COMMAND_TRANSPORTER_GET_UNIT || !command->target_object)
+            continue;
+        const MapObject *hero = (MapObject *)command->target_object;
+        const int x = GetStartingPointX(part), y = GetStartingPointY(part);
+        const int dx = abs(((hero->position.x >> 8) & 0xff) - x), dy = abs(((hero->position.y >> 8) & 0xff) - y);
+        its.fetches++;
+        its.needless += !(hero->position.z >> 13) && dx <= 1 && dy <= 1;
+    }
     const bool is_gone = !buildings && !vehicles && ticks() > 2000;
     if (is_gone ? its.gone != 0 : ticks() % 1000 != 0)
         return;
@@ -202,12 +265,17 @@ void look(PartAi *ai)
                 command ? command->parameters[0] : 0, command ? command->parameters[1] : 0, builder->action_state,
                 command ? has_way((MapObject *)builder, command->parameters[0], command->parameters[1]) : -1);
     }
-    char line[640];
+    char line[720];
     sprintf(line, "computer: tick %u place %d race %d mends %x money %d buildings %d made %d lost %d vehicles %d made %d lost %d "
-            "failed %d noway %d idle %d/%d builders %d (%s) plans %d enemy %d%s\n",
+            "fetches %d/%d failed %d noway %d can fetch %d research %d may hide %u hiding %d for %d "
+            "groups %d/%d hidden %d/%d seen %d lost hidden %d/%d idle %d/%d builders %d (%s) plans %d enemy %d%s\n",
             ticks(), part->player_number, part->player->race, its.has_own_mends ? its.mends : moon_mends, part->money, buildings,
-            its.buildings, its.buildings_lost, vehicles, its.vehicles, its.vehicles_lost, its.failed, its.no_way, its.stands,
-            its.looks, ai->builders.count, work, ai->building_plans.count, ai->chosen_enemy, is_gone ? " GONE" : "");
+            its.buildings, its.buildings_lost, vehicles, its.vehicles, its.vehicles_lost, its.needless,
+            its.fetches, its.failed, its.no_way, research->record_by_role[ROLE_TRANSPORTER] != -1,
+            part->player->get_research()->researched_items.count, its.may_hide, its.hiding, its.hiding_cost,
+            its.groups_with_hiding, its.groups, its.hidden, its.in_groups, its.hidden_seen, its.lost_hidden,
+            its.lost_in_groups, its.stands, its.looks, ai->builders.count, work, ai->building_plans.count,
+            ai->chosen_enemy, is_gone ? " GONE" : "");
     say(line);
 }
 
@@ -250,6 +318,7 @@ int computer_ticks(PartAi *ai, int unused)
     const int result = tick_goes_on(ai, unused);
     moon_mends = usual;
     look(ai);
+    look_for_defeated(ai);
     show_ground(ai);
     set_target(ai);
     return result;
@@ -301,12 +370,30 @@ void vehicle_comes(PartAi *, CActive *, CountedObject *) asm("__wrap_" VEHICLE_A
 void vehicle_comes(PartAi *ai, CActive *vehicle, CountedObject *maker)
 {
     told(ai).vehicles++;
+    if (vehicle->hides_friends()) {
+        Told &its = told(ai);
+        ResearchAi *const research = ai->part->player->get_research_ai();
+        const ProductionRecord *const record =
+            ai->part->player->get_research()->record_by_id(research->record_by_role[ROLE_SHADOW]);
+        its.hiding++;
+        its.hiding_cost += record ? record->cost : 0;
+        if (script()) {
+            char line[120];
+            sprintf(line, "computer: tick %u place %d: a unit that hides its friends is made\n", ticks(), ai->part->player_number);
+            say(line);
+        }
+    }
     vehicle_goes_on(ai, vehicle, maker);
 }
 
 void vehicle_goes(PartAi *, CActive *) asm("__wrap_" VEHICLE_REMOVED);
 void vehicle_goes(PartAi *ai, CActive *vehicle)
 {
-    told(ai).vehicles_lost++;
+    Told &its = told(ai);
+    its.vehicles_lost++;
+    if (vehicle->flags & FLAG_IN_GROUP) {
+        its.lost_in_groups++;
+        its.lost_hidden += ((vehicle->hidden_from | vehicle->hidden_from_before) & ~(ai->part->friends | ai->part->lent_view)) != 0;
+    }
     vehicle_loss_goes_on(ai, vehicle);
 }

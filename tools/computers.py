@@ -15,8 +15,17 @@ in one game.
                     --target: each is told to attack a building of its enemy's and a kind of building
                     (src/buildingkind.h), and the log says where it goes.
                     --seed: another one, another game; the same one, the same game. It ends when at
-                    most one player has anything left, or after --ticks. Then how each did is printed;
+                    most one player has anything left or isn't defeated by the kind of game's rules,
+                    or after --ticks. Then how each did is printed;
                     --log keeps every line of port/harness/computers.cpp.
+
+A game to its end: Tech War, where everything is researched and there's always money, won over all
+structures, and one vehicle each to begin with (some maps' own units have no builder for a race):
+
+  computers.py --map Duel --kind 4 --boxes 0x45e:0,0x45f:1,0x460:1,0x461:0,0x52e:3,0x53e:1,0x53f:2 --ticks 150000
+
+ends after 15,000 to 150,000 ticks, in half a minute to two. In other kinds the money goes, and
+nobody wins.
 
 It needs what tools/port_replay.py needs. A few games don't show who plays better: chance decides much.
 """
@@ -36,6 +45,7 @@ import port_replay  # noqa: E402
 import replay  # noqa: E402
 
 LINE = re.compile(r"computer: tick (\d+) place (\d+) race (\d+) (.*)")
+DEFEATED = re.compile(r"computer: tick (\d+) place (\d+) is defeated")
 STALLED = 300                                   # seconds without a line: the game stands
 
 
@@ -46,7 +56,8 @@ def last_of(text: str) -> dict[int, tuple[int, int, str]]:
 
 def ended(text: str, ticks: int) -> bool:
     places = last_of(text)
-    left = [place for place, (_, _, rest) in places.items() if "GONE" not in rest]
+    out = {int(m[2]) for m in DEFEATED.finditer(text)}
+    left = [place for place, (_, _, rest) in places.items() if "GONE" not in rest and place not in out]
     return len(places) > 1 and (len(left) < 2 or max(tick for tick, _, _ in places.values()) >= ticks)
 
 
@@ -82,6 +93,8 @@ def play(args: argparse.Namespace) -> int:
     text = log.read_text(errors="replace") if log.exists() else ""
     if args.log:
         Path(args.log).write_text(text)
+    for m in DEFEATED.finditer(text):
+        print(f"computers: place {m[2]} is defeated at tick {m[1]}")
     for place, (tick, race, rest) in sorted(last_of(text).items()):
         print(f"computers: place {place}, race {race}, tick {tick}: {rest}")
     return failed

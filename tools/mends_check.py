@@ -71,7 +71,7 @@ def played(mends: str, states: Path) -> Game:
 
 def computers(mends: str, log: Path, *args: str) -> str:
     """What the harness tells of a game of computer players, always the same one."""
-    ran = subprocess.run([sys.executable, str(ROOT / "tools" / "computers.py"), "--mends", mends, "--seed", "1", "--kind", "5",
+    ran = subprocess.run([sys.executable, str(ROOT / "tools" / "computers.py"), "--mends", mends, "--seed", "1",
                           "--place", log.stem, "--log", str(log.resolve()), *args], capture_output=True, text=True, check=False)
     if ran.returncode or not log.exists():
         raise SystemExit(f"mends_check: no game of computer players with {mends}:\n{ran.stdout}{ran.stderr}")
@@ -79,10 +79,26 @@ def computers(mends: str, log: Path, *args: str) -> str:
 
 
 # The four players of a map of islands: by turns the UCS and the ED, with one vehicle each and 50 000
-ISLANDS = ["--map", "aegean", "--ticks", "12000",
+ISLANDS = ["--kind", "5", "--map", "aegean", "--ticks", "12000",
            "--boxes", "0x45e:3,0x460:3,0x461:1,0x52e:3,0x52f:3,0x530:3,0x53e:1,0x53f:2,0x540:1,0x541:2"]
 # Two who are told of a building to attack, and to attack factories
-TARGET = ["--map", "Duel", "--ticks", "8000", "--boxes", "0x45e:3,0x461:0,0x52e:3,0x53e:1,0x53f:2", "--target", "6"]
+TARGET = ["--kind", "5", "--map", "Duel", "--ticks", "8000", "--boxes", "0x45e:3,0x461:0,0x52e:3,0x53e:1,0x53f:2", "--target", "6"]
+
+# Four who are to capture all heroes, with much money and quick research: transporters come at tick 8000 or so
+HEROES = ["--kind", "1", "--map", "srilanka", "--ticks", "14000",
+          "--boxes", "0x45e:1,0x45f:4,0x460:3,0x52e:3,0x52f:3,0x530:3,0x53e:1,0x53f:2,0x540:1,0x541:2"]
+# The UCS against the ED, with everything researched
+SHADOWS = ["--kind", "4", "--map", "Duel", "--ticks", "16000", "--boxes", "0x45e:0,0x45f:1,0x460:0,0x461:0,0x52e:3,0x53e:1,0x53f:2"]
+
+
+def sent_for_heroes_at_home(log: str) -> bool:
+    """Whether transporters flew for heroes who stood at home already, for more than what's left of a flight."""
+    last = {m[1]: int(m[2]) for m in re.finditer(r"place (\d+) race .* fetches (\d+)/", log)}
+    return sum(last.values()) > 1000
+
+
+def hides_groups(log: str) -> bool:
+    return "a unit that hides its friends is made" in log
 
 
 def sent_without_way(log: str) -> bool:
@@ -134,12 +150,18 @@ def main() -> int:
             ways = ("none", "all")
             islands = pool.map(lambda w: computers(w, to / f"islands-{w}.log", *ISLANDS), ways)
             targets = pool.map(lambda w: computers(w, to / f"target-{w}.log", *TARGET), ways)
+            heroes = pool.map(lambda w: computers(w, to / f"heroes-{w}.log", *HEROES), ways)
+            shadows = pool.map(lambda w: computers(w, to / f"shadows-{w}.log", *SHADOWS), ways)
             without, with_ = pool.map(played, ways, (to / "none.txt", to / "all.txt"))
             island, island_with = map(sent_without_way, islands)
             target, target_with = map(goes_to_target, targets)
+            hero, hero_with = map(sent_for_heroes_at_home, heroes)
+            shadow, shadow_with = map(hides_groups, shadows)
     checks = shown(without, with_)
     checks["builder-way"] = island, not island_with
     checks["first-target"] = bool(target) and not any(target), bool(target_with) and all(target_with)
+    checks["hero-at-home"] = hero, not hero_with
+    checks["shadow-units"] = not shadow, shadow_with
     for name, (off, on) in checks.items():
         print(f"mends_check: {name}: " + ("shown without it, gone with it" if off and on else
                                           "not gone with it" if off else "NOT shown without it"))
