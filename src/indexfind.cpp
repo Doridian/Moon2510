@@ -360,14 +360,14 @@ ByteText *NameIndex::name_of_id(ByteText *out, const GUID *id)
 }
 
 // The stamp of the file the name is in: 0 without one
-__int64 NameIndex::stamp_of(const char *name)
+__int64 NameIndex::stamp_of(const char *name, int links)
 {
     IndexRecord entry;
     entry.entry_name.buffer = 0;
     entry.entry_name.init();
     entry.archive_id = 0;
     __int64 stamp = 0;
-    if (names.lookup(name, &entry)) {
+    if (links <= MOST_LINKS && names.lookup(name, &entry)) {
         if (entry.entry_flags & ENTRY_ELSEWHERE) {
             NameFile file;
             file.copy_construct(&files.elements[entry.file_index]);
@@ -380,10 +380,10 @@ __int64 NameIndex::stamp_of(const char *name)
                 GUID id = text_to_guid(held.path.buffer->text + 1);
                 other.init();
                 if (ids.look_up(id, &other))
-                    stamp = stamp_of(other.buffer->text);
+                    stamp = stamp_of(other.buffer->text, links + 1);
                 other.release();
             } else {
-                stamp = stamp_of(held.path.buffer->text);
+                stamp = stamp_of(held.path.buffer->text, links + 1);
             }
             held.path.release();
         } else {

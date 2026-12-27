@@ -66,6 +66,11 @@ struct TextureImage {
     int larger;                         // the player's picture in its place, 0: none (port/render/larger.h)
 };
 
+inline const TextureImage &Texture::image_at(int number) const
+{
+    return texture_images.elements[(unsigned)number < (unsigned)texture_images.count ? number : 0];
+}
+
 // The image of a texture: a side, of 16 a turn, and two numbers more
 inline TextureImage *image(const Texture *texture, unsigned side, int b, int c)
 {
@@ -151,9 +156,11 @@ struct ScreenVertex {
     float sun_light;                    // the sun's light on it, from its normal
 };
 
-// The vertices of what's being drawn (50000) and of the faces kept for the
-// end of the frame, three each (150000): made as the renderer starts
-// (start_graphics_device)
+// The vertices of what's being drawn, which are a mesh's node's at most, and of the faces kept
+// for the end of the frame, three each: made as the renderer starts (start_graphics_device)
+const unsigned MOST_VERTICES = 50000;
+const int MOST_KEPT_FACES = 50000;
+
 class ScreenVertexArray {
 public:
     virtual unsigned class_bits();

@@ -16,6 +16,7 @@
 #include "index.h"
 #include "params.h"
 #include "stream.h"
+#include "../port/runtime/filefaults.h"
 
 extern "C" unsigned __int64 game_clock();
 extern "C" int g_wavepack_reload_added;  // the console has Wavepack.ReloadAll
@@ -426,11 +427,10 @@ int MessageSoundArray::find_packs(int entry)
     this->entry = entry;
     ParameterEntry *values = g_parameters.entry_by_id(this->entry);
     int count = values->value_count;
-    ADDRESS_FIELD(const char) *names = (ADDRESS_FIELD(const char) *)values->values;
     array_set_size(this, count, -1, 1);
     for (int i = 0; i < count; i++)
-        if (names[i]) {
-            SoundPack *pack = load_sound_pack(names[i]);
+        if (const char *name = values->values[i].text) {
+            SoundPack *pack = load_sound_pack(name);
             HeldSoundPack *slot = &elements[i];
             if (slot->pack)
                 slot->pack->release_reference();
@@ -580,11 +580,14 @@ int SoundSamples::load_file()
         return 0;
     IndexedFile stream;
     stream.construct_called();
+    bool is_there = false;
     do {
         DWORD mark, size;
         RiffFormat format;
         if (!stream.open(path.chars(), 1))
             break;
+        is_there = true;
+        moon_no_fault();
         READ(mark)
         if (mark != RIFF_MARK)
             break;
@@ -617,8 +620,14 @@ int SoundSamples::load_file()
         }
         READ(size)
         if (format.coding != 1 || format.channel_count != 1 || format.sample_rate != (DWORD)g_sample_rate
-            || format.block_size != 2)
+            || format.block_size != 2) {
+            moon_fault("its samples aren't plain ones of 16 bits, one channel, at the game's rate");
             break;
+        }
+        if (!stream.holds(size, 1)) {
+            moon_fault("it has fewer samples than it says");
+            break;
+        }
         short *samples = (short *)allocate_cleared(size + 7 & ~7);
         if (this->samples)
             deallocate(this->samples);
@@ -633,6 +642,14 @@ int SoundSamples::load_file()
         return 1;
     } while (0);
 failed:
+    if (is_there) {
+        moon_file_refused(path.chars());
+        is_loaded = 1;                  // as much as it can be: it isn't read again each time
+    }
+    if (samples)
+        deallocate(samples);
+    samples = 0;
+    byte_count = sample_count = 0;
     stream.destruct_called();
     return 0;
 }
@@ -744,9 +761,19 @@ int SoundPack::read_pack(const char *name)
     IndexedFile stream;
     stream.construct_called();
     PackHeader header;
-    if (open_formatted_name(&stream, "sounds", "%s.wpk", name)
+    moon_no_fault();
+    bool is_there = open_formatted_name(&stream, "sounds", "%s.wpk", name);
+    // Each sound has 5 bytes of the names at least, so there aren't more than that
+    const int MOST = 0x10000;
+    if (is_there
         && stream.read(&header, sizeof header)->good()
-        && header.mark == PACK_MARK && header.version == 0) {
+        && (header.mark == PACK_MARK && header.version == 0 || moon_fault("it isn't a sound pack"))
+        && (header.names_size >= 0 && stream.holds((unsigned)header.names_size, 1)
+            && header.first_lot_count >= 0 && header.first_lot_count < MOST
+            && header.second_lot_count >= 0 && header.second_lot_count < MOST
+            && header.third_lot_count >= 0 && header.third_lot_count < MOST
+            && header.first_lot_count + header.second_lot_count + header.third_lot_count <= header.names_size / 5
+            || moon_fault("it has fewer sounds than it says"))) {
         first_lot_count = header.first_lot_count;
         second_lot_count = header.second_lot_count;
         third_lot_count = header.third_lot_count;
@@ -756,6 +783,8 @@ int SoundPack::read_pack(const char *name)
         if (stream.read(text, header.names_size)->good()) {
             char *from = text;
             for (int i = 0; i < sounds.count; i++) {
+                if (text + header.names_size - from < 5)
+                    break;              // (the others stay without a sound)
                 int volume;
                 memcpy(&volume, from, sizeof volume);
                 from += sizeof volume;
@@ -774,7 +803,11 @@ int SoundPack::read_pack(const char *name)
             stream.destruct_called();
             return 1;
         }
+        first_lot_count = second_lot_count = third_lot_count = 0;
+        deallocate(text);
     }
+    if (is_there)
+        moon_file_refused(name);
     stream.destruct_called();
     return 0;
 }

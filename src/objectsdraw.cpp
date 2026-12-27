@@ -41,7 +41,8 @@ static inline void draw_smoke(PuffSource *smoke, Mesh *mesh)
         g_node_to_map.rows[1][0] = cosine;
         g_node_to_map.rows[0][1] = -cosine;
         g_node_to_map.rows[1][1] = sine;
-        ((TreeMesh *)puff->mesh)->draw_puff(puff);
+        if (puff->mesh && puff->mesh->mesh_kind)
+            ((TreeMesh *)puff->mesh)->draw_puff(puff);
     }
 }
 

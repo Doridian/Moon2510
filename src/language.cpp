@@ -11,6 +11,7 @@
 #include "serial.h"
 #include "stream.h"
 #include "string.h"
+#include "../port/runtime/filefaults.h"
 
 // --- the map -------------------------------------------------------------------
 
@@ -245,15 +246,15 @@ extern "C" int load_language_table(Stream *stream)
     text.init();
     ByteText bytes;
     bytes.init();
-    int magic;
+    int magic = 0;
     stream->read(&magic, 4);
     int read = 0;
     if (magic == LANGUAGE_MAGIC) {
-        int version;
+        int version = 0;
         stream->read(&version, 4);
-        int count;
+        int count = 0;
         stream->read(&count, 4);
-        while (count--) {
+        while (count-- && stream->good()) {
             read_string(stream, &key);
             if (version == LANGUAGE_WIDE) {
                 read_wide_string(stream, &text);
@@ -264,12 +265,14 @@ extern "C" int load_language_table(Stream *stream)
                 text.ref(&wide);
                 wide.destroy();
             }
+            if (!stream->good())
+                break;                  // what was whole of it is kept
             WideText none;
             none.init();
             g_texts_by_key.at(key.buffer->text).ref(&text);
             none.release();
         }
-        read = 1;
+        read = stream->good();
     }
     bytes.destroy();
     text.destroy();
@@ -397,7 +400,10 @@ extern "C" int load_language_files()
                 file = file->construct_opened(names.elements[i].buffer->text, MODE_READ);
             ObjectStream stream;
             stream.construct_on(file);
+            moon_no_fault();
             read = load_language_table(&stream);
+            if (!read)
+                moon_file_refused(names.elements[i].buffer->text);
             stream.destruct_called();
         }
         set_vftable(&names, &ByteTextList::vftable);

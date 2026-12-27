@@ -76,7 +76,7 @@ int Window::add_piece(ScreenPictureArray *out, const RECT *rect, const RECT *pie
         part.bottom = rect->bottom - rect->top + part.top;
     }
     float shown[4];
-    float across = (float)texture->texture_images.elements[number].width;
+    float across = (float)texture->image_at(number).width;
     int width = rect->right - rect->left;
     int height = rect->bottom - rect->top;
     shown[0] = (part.left + g_texture_edge_near * 32.0f) / across;
@@ -93,7 +93,7 @@ int Window::add_piece(ScreenPictureArray *out, const RECT *rect, const RECT *pie
         / (int)texture->texture_images.elements[texture->image((unsigned)number >> 24 & 0xf,
                                                    (unsigned)number >> 12 & texture->second_mask,
                                                    texture->third_mask & number)].height;
-    run_on(texture->texture_images.elements[number], screen_place, *rect, *piece, shown);
+    run_on(texture->image_at(number), screen_place, *rect, *piece, shown);
     ScreenPicture *made = new_rectangle(rect);
     if (!made)
         return 0;

@@ -167,9 +167,9 @@ extern "C" int start_graphics_device(int index, HWND window)
     g_half_device_height = (float)(g_device_height >> 1);
     g_inverse_half_device_width = 1.0f / g_half_device_width;
     g_inverse_half_device_height = 1.0f / g_half_device_height;
-    array_set_size_step(&g_drawn_vertices, 50000, -1, 1);
-    array_set_size_step(&g_kept_vertices, 150000, -1, 1);
-    array_set_size_step(&g_kept_looks, 50000, -1, 1);
+    array_set_size_step(&g_drawn_vertices, MOST_VERTICES, -1, 1);
+    array_set_size_step(&g_kept_vertices, 3 * MOST_KEPT_FACES, -1, 1);
+    array_set_size_step(&g_kept_looks, MOST_KEPT_FACES, -1, 1);
 
     GraphicsDevice *device = (GraphicsDevice *)g_graphics_devices.elements[index];
     int started = start_glide_device(device, window);

@@ -4,6 +4,9 @@
 #include "array.h"
 #include "mesh.h"
 #include "string.h"
+#include "../port/runtime/filefaults.h"
+
+extern "C" const char g_default_texture_name[];
 
 TreeMesh *TreeMesh::construct()
 {
@@ -51,8 +54,34 @@ static inline TreeMesh *new_tree()
     return made ? made->construct() : 0;
 }
 
+// A name, its length first
+static bool read_name(Stream *stream, ByteText *name)
+{
+    unsigned length;
+    if (!stream->read(&length, sizeof length)->good())
+        return false;
+    if (!length)
+        return true;
+    if (!stream->holds(length, 1))
+        return moon_fault("a name in it is longer than the file");
+    char *text = (char *)allocate_cleared(length + 1);
+    bool good = stream->read(text, length)->good();
+    text[length] = 0;
+    if (good)
+        name->assign(text);
+    deallocate(text);
+    return good;
+}
+
 int TreeMesh::own_read_mesh_header(Stream *stream)
 {
+    static int depth;                   // how many trees this one is in
+    struct Inside {
+        Inside() { depth++; }
+        ~Inside() { depth--; }
+    } inside;
+    if (depth > 8)
+        return moon_fault("its trees are too deep in each other");
     if (!Mesh::ReadMeshHeader(stream))
         return 0;
     READ(effect);
@@ -81,26 +110,20 @@ int TreeMesh::own_read_mesh_header(Stream *stream)
     READ(position);
     READ(position2);
 
-    // Two names, each its length first
-    unsigned length;
-    READ(length);
-    if (length) {
-        char *name = (char *)allocate_cleared(length + 1);
-        if (!stream->read(name, length)->good())
-            return 0;
-        name[length] = 0;
-        mesh_name.assign(name);
-        deallocate(name);
-    }
-    READ(length);
-    if (length) {
-        char *name = (char *)allocate_cleared(length + 1);
-        if (!stream->read(name, length)->good())
-            return 0;
-        name[length] = 0;
-        set_texture(texture, find_texture(name));
-        deallocate(name);
-    }
+    // Its pictures are counted by these: none would be divided by
+    if (columns <= 0)
+        columns = 1;
+    if (frame_count <= 0 && ticks_per_frame)
+        frame_count = 1;
+
+    ByteText picture;
+    picture.init();
+    bool good = read_name(stream, &mesh_name) && read_name(stream, &picture);
+    if (good && (*picture.chars() || effect != 0 && effect != 8))
+        set_texture(texture, find_texture(*picture.chars() ? picture.chars() : g_default_texture_name));
+    picture.release();
+    if (!good)
+        return 0;
 
     unsigned count;
     READ(count);

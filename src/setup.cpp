@@ -21,6 +21,7 @@
 #include "index.h"
 #include "globals.h"
 #include "gamestate.h"
+#include "../port/runtime/filefaults.h"
 
 
 // --- the static strings and arrays ------------------------------------------
@@ -595,7 +596,8 @@ GameProgram *GameProgram::construct()
     start_terrain();
     load_map_colours(0x1604, 0x1605);
     set_visit_counters();
-    g_parameters.load_file();
+    if (!g_parameters.load_file())
+        moon_end_without("The game's parameters (units, weapons, research)");
     set_up_search_budgets();
     ScriptNatives_RegisterAll();
     fill_command_types();

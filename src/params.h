@@ -12,12 +12,24 @@
 
 class Stream;
 
+// A text among the values, 0 where a file has a number in its place: small ones stand for
+// themselves among the address words, and others are of no address
+struct ParameterText : AddressWord<const char> {
+    operator const char *() const { return (unsigned)word < 0x10000 ? 0 : (const char *)address_of_word(word); }
+    explicit operator char *() const { return (char *)(const char *)*this; }
+    ParameterText &operator=(const char *text)
+    {
+        word = word_of_address(text);
+        return *this;
+    }
+};
+
 // A value of an entry: a word, or a string the file held (ParameterEntry::read
 // chooses by the value's kind byte). Code reads them by
 // byte offset into the values, as the schema gives them: 4 bytes a value.
 union ParameterValue {
     unsigned word;
-    ADDRESS_FIELD(const char) text;     // src/address.h
+    ParameterText text;
 };
 static_assert(sizeof(ParameterValue) == 4, "a value is a word");
 

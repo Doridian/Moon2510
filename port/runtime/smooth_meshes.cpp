@@ -55,9 +55,16 @@ bool goes(const All &all, unsigned before, unsigned now, int count, Numbers numb
 
 }
 
+// A frame that a node has: a mod's mesh may have fewer than what it's of goes through
+template <class All>
+static unsigned there_is(const All &all, unsigned frame)
+{
+    return frame < (unsigned)all.count ? frame : (unsigned)all.count - 1;
+}
+
 const MeshVector &MoonMotion::between(const MeshVectorArray &all, int animation, unsigned now)
 {
-    const MeshVector &there = all.elements[now];
+    const MeshVector &there = all.elements[there_is(all, now)];
     if (!frames.mesh || before(animation) == now
         || !goes(all, before(animation), now, 3, [](const MeshVector &one) { return one.numbers; }))
         return there;
@@ -69,7 +76,7 @@ const MeshVector &MoonMotion::between(const MeshVectorArray &all, int animation,
 
 const Matrix &MoonMotion::between(const MatrixArray &all, int animation, unsigned now)
 {
-    const Matrix &there = all.elements[now];
+    const Matrix &there = all.elements[there_is(all, now)];
     if (!frames.mesh || before(animation) == now
         || !goes(all, before(animation), now, 16, [](const Matrix &one) { return &one.rows[0][0]; }))
         return there;

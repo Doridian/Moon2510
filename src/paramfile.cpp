@@ -12,6 +12,7 @@
 #include "window.h"
 #include "objectkind.h"
 #include "state.h"
+#include "../port/runtime/filefaults.h"
 
 // The arrays while they're given back: only the vtables their destructors
 // store
@@ -29,18 +30,50 @@ public:
 const int PAR_MAGIC = 0x524150;         // "PAR"
 const int PAR_VERSION = 0x99;
 
+// A count of things of at least so many bytes each, 0 if there aren't so many: the stream
+// has failed then
+static bool read_count(Stream *stream, int &count, unsigned size)
+{
+    count = 0;
+    read(stream, count);
+    if (stream->good() && stream->holds((unsigned)count, size))
+        return true;
+    if (stream->good()) {
+        stream->status = STATUS_FAILED;
+        moon_fault("a count in it is of more than there is");
+    }
+    count = 0;
+    return false;
+}
+
+// The values of an entry: what looks at them goes by the kind's struct, which a mod's entry may
+// have less than, so there are always as many as any struct has
+static ParameterValue *new_values(int count)
+{
+    const int MOST = 128;
+    return (ParameterValue *)allocate_cleared((count + MOST) * sizeof(ParameterValue));
+}
+
 // A text read, into memory of its own: its length, then its characters.
 // None for an empty one.
 static inline void read_text(Stream *stream, char *&text)
 {
     int length = 0;
-    read(stream, length);
-    if (length) {
-        text = (char *)allocate_cleared(length + 1);
-        if (!stream->read(text, length)->good())
-            deallocate(text);           // and yet the 0 is written below
-        text[length] = 0;
+    if (!read_count(stream, length, 1) || !length)
+        return;
+    text = (char *)allocate_cleared(length + 1);
+    if (!stream->read(text, length)->good()) {
+        deallocate(text);
+        text = 0;
     }
+}
+
+// A name: an empty one is a text too, as it's looked for
+static inline void read_name(Stream *stream, char *&name)
+{
+    read_text(stream, name);
+    if (!name)
+        name = (char *)allocate_cleared(1);
 }
 
 // The same into an entry's value
@@ -97,18 +130,18 @@ void ParameterEntry::destruct()
 int ParameterEntry::read(Stream *stream)
 {
     int i;
-    read_text(stream, name);
-    ::read(stream, needed_item_count);
+    read_name(stream, name);
+    read_count(stream, needed_item_count, sizeof *needed_items);
     if (needed_item_count > 0) {
         needed_items = (unsigned *)allocate_cleared(needed_item_count * sizeof *needed_items);
         for (i = 0; i < needed_item_count; i++)
             ::read(stream, needed_items[i]);
     }
-    ::read(stream, value_count);
+    read_count(stream, value_count, sizeof(BYTE) + sizeof(int));
     value_kinds = (BYTE *)allocate_cleared(value_count);
     for (i = 0; i < value_count; i++)
         ::read(stream, value_kinds[i]);
-    values = (ParameterValue *)allocate_cleared(value_count * sizeof *values);
+    values = new_values(value_count);
     for (i = 0; i < value_count; i++) {
         if (value_kinds[i]) {
             values[i].word = 0;
@@ -116,7 +149,7 @@ int ParameterEntry::read(Stream *stream)
         } else
             ::read(stream, values[i].word);
     }
-    return 1;
+    return stream->good();
 }
 
 int ParameterEntry::write(Stream *stream)
@@ -170,8 +203,8 @@ ParameterEntry *ParameterEntry::assign(const ParameterEntry *other)
     if (values)
         deallocate(values);
     values = 0;
+    values = new_values(value_count);
     if (value_count > 0) {
-        values = (ParameterValue *)allocate_cleared(value_count * sizeof *values);
         for (i = 0; i < value_count; i++) {
             if (value_kinds[i] && other->values[i].text) {
                 values[i].text = (char *)allocate_cleared(strlen(other->values[i].text) + 1);
@@ -212,7 +245,7 @@ void ParameterGroup::destruct()
 {
     set_vftable(this, &vftable);
     if (entries)
-        entries->deleting_destructor(3);
+        entries->ParameterEntry::deleting_destructor(3);     // (none may be there to ask)
     set_vftable(this, &ArrayRoot::vftable);
 }
 
@@ -220,11 +253,11 @@ int ParameterGroup::read(Stream *stream)
 {
     ::read(stream, side);
     ::read(stream, entry_type);
-    ::read(stream, entry_count);
+    read_count(stream, entry_count, 3 * sizeof(int));
     entries = new_entries(entry_count);
     for (int i = 0; i < entry_count; i++)
         if (!entries[i].read(stream))
-            stream->status = STATUS_MISUSE;
+            return 0;
     return 1;
 }
 
@@ -247,7 +280,7 @@ ParameterGroup *ParameterGroup::assign(const ParameterGroup *other)
     entry_type = other->entry_type;
     entry_count = other->entry_count;
     if (entries)
-        entries->deleting_destructor(3);
+        entries->ParameterEntry::deleting_destructor(3);     // (none may be there to ask)
     entries = 0;
     if (entry_count > 0) {
         entries = new_entries(entry_count);
@@ -328,18 +361,18 @@ int ResearchItem::read(Stream *stream)
     ::read(stream, skirmish_cost);
     ::read(stream, campaign_time);
     ::read(stream, skirmish_time);
-    read_text(stream, name);
+    read_name(stream, name);
     read_text(stream, field_20);
     ::read(stream, research_kind);
     read_text(stream, mesh_name);
     ::read(stream, mesh_pose);
-    ::read(stream, needed_item_count);
+    read_count(stream, needed_item_count, sizeof *needed_items);
     if (needed_item_count > 0) {
         needed_items = (int *)allocate_cleared(needed_item_count * sizeof *needed_items);
         for (int i = 0; i < needed_item_count; i++)
             ::read(stream, needed_items[i]);
     }
-    return 1;
+    return stream->good();
 }
 
 int ResearchItem::write(Stream *stream)
@@ -507,17 +540,17 @@ inline void ResearchItemArray::destruct()
 int ParameterGroupArray::read(Stream *stream)
 {
     int count = 0, grow = 0;
-    ::read(stream, count);
+    read_count(stream, count, 3 * sizeof(int));
     ::read(stream, grow);
     if (grow != -1)
-        grow_by = grow;
+        grow_by = grow >= 0 && grow < 0x1000 ? grow : 0;
     remove_all(this);
     this->count = room = 0;
-    for (int i = 0; i < count; i++) {
+    for (int i = 0; i < count && stream->good(); i++) {
         ParameterGroup group;
         ParameterGroup *it = &group;
         group.construct();
-        if (!it->read(stream))
+        if (!it->read(stream) && stream->good())
             stream->status = STATUS_MISUSE;
         int n = this->count;
         set_size(n + 1, -1, 1);
@@ -558,17 +591,17 @@ ParameterGroupArray *ParameterGroupArray::deleting_destructor(unsigned flags)
 int ResearchItemArray::read(Stream *stream)
 {
     int count = 0, grow = 0;
-    ::read(stream, count);
+    read_count(stream, count, 12 * sizeof(int));
     ::read(stream, grow);
     if (grow != -1)
-        grow_by = grow;
+        grow_by = grow >= 0 && grow < 0x1000 ? grow : 0;
     remove_all(this);
     this->count = room = 0;
-    for (int i = 0; i < count; i++) {
+    for (int i = 0; i < count && stream->good(); i++) {
         ResearchItem item;
         ResearchItem *it = &item;
         item.construct();
-        if (!it->read(stream))
+        if (!it->read(stream) && stream->good())
             stream->status = STATUS_MISUSE;
         int n = this->count;
         set_size(n + 1, -1, 1);
@@ -720,6 +753,60 @@ extern "C" HINSTANCE g_instance;        // the program's module, for its resourc
 
 extern "C" BOOL check_schema(ParameterDatabase *database);            // checked (src/params.cpp)
 
+// The special ones: the links of the group that starts with this one
+static const char SPECIAL[] = "__SPECIAL_UPDATES_FIRST__";
+const int SPECIAL_COUNT = 0x13;
+
+static inline bool is_object(const ParameterGroup *group)
+{
+    return group->entry_type < 7 || group->entry_type > 10;
+}
+
+// Whether what's taken for granted of the entries holds: an object's first two values are its kind
+// and its mesh's name, the items that are asked for are there, and an entry's number is
+// 16 bits of its id
+static bool is_usable(const ParameterDatabase *database)
+{
+    int items = database->items.count;
+    if (database->groups.count > 0x7fff)
+        return moon_fault("it has too many groups");
+    for (int i = 0; i < database->groups.count; i++) {
+        const ParameterGroup *group = &database->groups.elements[i];
+        if (group->entry_count > 0xffff)
+            return moon_fault("a group has too many entries");
+        if (group->side < 0 || group->side > 3)
+            return moon_fault("a group is of a side that there isn't");
+        for (int j = 0; j < group->entry_count; j++) {
+            const ParameterEntry *entry = &group->entries[j];
+            if (is_object(group) && (entry->value_count < 2 || entry->value_kinds[0] || !entry->value_kinds[1]))
+                return moon_fault("an object has no kind or no mesh");
+            for (int k = 0; k < entry->needed_item_count; k++)
+                if (entry->needed_items[k] >= (unsigned)items)
+                    return moon_fault("an entry needs an item that isn't there");
+        }
+    }
+    for (int i = 0; i < items; i++) {
+        const ResearchItem *item = &database->items.elements[i];
+        for (int k = 0; k < item->needed_item_count; k++)
+            if (item->needed_items[k] < 0 || item->needed_items[k] >= items)
+                return moon_fault("an item needs one that isn't there");
+    }
+    return true;
+}
+
+// Whether the special ones are links to entries
+static bool has_special_ones(ParameterDatabase *database)
+{
+    int first = database->find_entry(SPECIAL);
+    if (first == -1 || database->groups.elements[first >> 16].entry_type != 9
+        || database->groups.elements[first >> 16].entry_count < SPECIAL_COUNT)
+        return moon_fault("the special entries aren't there");
+    for (int i = 1; i < SPECIAL_COUNT; i++)         // (the first one is only the name it's found by)
+        if (database->values((first & 0xffff0000) + i)[1].word == (unsigned)-1)
+            return moon_fault("a special entry is for one that isn't there");
+    return true;
+}
+
 // The .par file, whose name is a resource string, read in the place of what's
 // here and checked. Then where the special updates' group is, and the two
 // groups its next two entries name.
@@ -735,20 +822,27 @@ int ParameterDatabase::load_file()
     loaded_files.set_size(0, -1, 1);
     items.set_size(0, -1, 1);
     groups.set_size(0, -1, 1);
-    if (!this->read(&stream)) {
+    char text[256];
+    unsigned length = LoadStringA(g_instance, 0x1403, text, 255);
+    text[length] = 0;
+    moon_no_fault();
+    if (!this->read(&stream) || !is_usable(this)) {
+        moon_file_refused(text);
         stream.destruct_called();
         return 0;
     }
-    char text[256];
-    unsigned length = LoadStringA(g_instance, 0x1403, text, 255);
     ByteText name;
     name.make(text, length);
     loaded_files.add(name.buffer->text);
     name.release();
     index_entry_names();
     check_schema(this);
-    ParameterName *entry = ids_by_name.find("__SPECIAL_UPDATES_FIRST__");
-    first_special_update = entry ? entry->entry_id : -1;
+    if (!has_special_ones(this)) {
+        moon_file_refused(text);
+        stream.destruct_called();
+        return 0;
+    }
+    first_special_update = find_entry(SPECIAL);
     first_special_mesh = values((first_special_update & 0xffff0000) + 1)[1].word;
     first_special_name = values((first_special_update & 0xffff0000) + 2)[1].word;
     stream.destruct_called();
@@ -818,11 +912,12 @@ int ParameterDatabase::read(Stream *stream)
     int i;
     empty_array(&groups);
     empty_array(&items);
+    magic = 0;
     ::read(stream, magic);
     if (magic != PAR_MAGIC) {
         items.destruct_called();
         groups.destruct_called();
-        return 0;
+        return moon_fault("it isn't a file of parameters");
     }
     ::read(stream, version);
     if (this->groups.count == 0) {
@@ -855,7 +950,7 @@ int ParameterDatabase::read(Stream *stream)
     }
     items.destruct();
     groups.destruct();
-    return 1;
+    return stream->good();
 }
 
 int ParameterDatabase::write(Stream *stream)
@@ -979,7 +1074,7 @@ ParameterGroup *ParameterGroup::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (entries)
-        entries->deleting_destructor(3);
+        entries->ParameterEntry::deleting_destructor(3);     // (none may be there to ask)
     set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
         deallocate(this);

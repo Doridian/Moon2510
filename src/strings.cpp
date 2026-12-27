@@ -315,6 +315,11 @@ extern "C" Stream *read_string(Stream *stream, ByteText *string)
 {
     int length = 0;
     read_value(stream, length);
+    if (!stream->holds((unsigned)length, 1)) {
+        if (stream->good())
+            stream->status = STATUS_FAILED;
+        length = 0;
+    }
     new_room(string, length);
     Stream *volatile result = stream->read(string->buffer->text, length);
     string->buffer->length = length;

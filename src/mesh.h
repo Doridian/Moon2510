@@ -82,12 +82,17 @@ public:
     void release_image(unsigned number); // a use of it over: after the last, let go of
     inline int image(unsigned side, int b, int c) const
     {
-        return side >> field_1b << first_shift | b << second_shift | c << third_shift;
+        // (there may be fewer of a part than its bits can ask for)
+        int at = side >> field_1b << first_shift | b << second_shift | c << third_shift;
+        return at < texture_images.count ? at : 0;
     }
     inline int image(unsigned number) const
     {
         return image(number >> 24 & 0xf, number >> 12 & second_mask, number & third_mask);
     }
+    // The image of a place among them all, the first for one that isn't there: a mod's picture may have fewer
+    // than the windows' looks name
+    inline const TextureImage &image_at(int number) const;     // src/renderer.h
     // One of its images taken for what's drawn next (0: none), with the
     // detail it's wanted at, 0x1000 all of it
     void use(int image, unsigned detail);
@@ -593,6 +598,7 @@ public:
     MeshNode *own_deleting_destructor(unsigned flags);  // the deleting destructor: with the
                                         // nodes after it
     int read(Stream *stream);                  // reads it and the nodes after it
+    int read_one(Stream *stream);              // it alone
     inline bool read_vertices(Stream *stream);
     int write(Stream *stream);                 // writes them
     inline bool write_vertices(Stream *stream);
@@ -617,6 +623,7 @@ class GeometryMesh : public Mesh {
 public:
     GeometryMesh *own_deleting_destructor(unsigned flags);  // the deleting destructor
     int own_read_mesh_header(Stream *stream);  // its slot 4: reads it
+    bool is_whole() const;
     int own_write_mesh(Stream *stream);        // its slot 5: writes it
     unsigned draw(MapObject *object);
     void add_omni_lights(const MapObject *object);

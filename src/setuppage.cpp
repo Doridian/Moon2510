@@ -237,6 +237,8 @@ inline void GameSetup::empty()
     player_files.set_size(0, -1, 1);
 }
 
+extern "C" int show_menu_page(int page);
+
 extern "C" int skirmish_setup_procedure(Dialog *page, unsigned message, unsigned id, int param)
 {
     GameSetup &setup = g_game_setup;
@@ -274,7 +276,11 @@ extern "C" int skirmish_setup_procedure(Dialog *page, unsigned message, unsigned
         if (setup.flags) {
             setup.flags = 0;
             setup.game_script = 0;
-            start_game(&setup.game_start);
+            if (!start_game(&setup.game_start)) {
+                setup.empty();
+                show_menu_page(0);      // its map can't be read: the log says why
+                break;
+            }
         }
         setup.empty();
         break;

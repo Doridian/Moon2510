@@ -470,6 +470,12 @@ int Weapon::own_make_from_entry(int entry)
     return 1;
 }
 
+// (a mod may have a tree for its mesh, which has no barrel)
+static inline BYTE barrel_angle_of(Mesh *mesh)
+{
+    return mesh->mesh_kind ? 0 : ((GeometryMesh *)mesh)->barrel_angle(0);
+}
+
 void Weapon::own_set_up(int number)
 {
     Mount::own_set_up(number);
@@ -502,13 +508,14 @@ void Weapon::own_set_up(int number)
     set_loading(this);
     if (values()->options & 1) {
         highest_tilt = 0;
-        lowest_tilt = -((GeometryMesh *)mesh)->barrel_angle(0);
+        lowest_tilt = -barrel_angle_of(mesh);
     } else {
-        highest_tilt = ((GeometryMesh *)mesh)->barrel_angle(0);
+        highest_tilt = barrel_angle_of(mesh);
         lowest_tilt = 0;
     }
     Position spot(0, 0, 0);
-    ((GeometryMesh *)mesh)->spot_light_place((ShortPlace *)&spot, 0, 0);
+    if (!mesh->mesh_kind)
+        ((GeometryMesh *)mesh)->spot_light_place((ShortPlace *)&spot, 0, 0);
     muzzle_height = spot.z;
 }
 
@@ -2032,7 +2039,8 @@ void Weapon::muzzle_position(int spot, Position *position, WeaponAngles *angles,
     int x = 0, y = 0;
     if (turned) {
         BYTE heading = heading_on_carrier();
-        ((GeometryMesh *)mesh)->spot_light_place((ShortPlace *)&place, spot, tilt);
+        if (!mesh->mesh_kind)
+            ((GeometryMesh *)mesh)->spot_light_place((ShortPlace *)&place, spot, tilt);
         turn(heading, place, &x, &y);
     }
     place.x = x + place_on_parent;

@@ -439,7 +439,7 @@ static bool put_one_arrow(Window *window, WindowLook *made, int state, const REC
         return false;
     Texture *texture = called_texture(window->look, state, MIDDLE);
     int number = called_image(window->look, state, MIDDLE);
-    if (number < 0 || !texture->texture_images.elements[number].larger)
+    if (number < 0 || !texture->image_at(number).larger)
         return false;
     int length = lying ? place.right - place.left : place.bottom - place.top;
     int size = lying ? across * (place.bottom - place.top) / down : down * (place.right - place.left) / across;

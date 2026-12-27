@@ -238,7 +238,7 @@ extern "C" int load_terrain_look(const char *tiles)
     name.make(tiles);
     {
         ByteText part;
-        name.ref(name.left(&part, name.buffer->length - 3));
+        name.ref(name.left(&part, name.buffer->length > 3 ? name.buffer->length - 3 : 0));
         part.release();
     }
     name.append("lgh");
@@ -252,6 +252,8 @@ extern "C" int load_terrain_look(const char *tiles)
             if (_stricmp(line, "{") == 0) {
                 do {
                     read_line(&file, line);
+                    if (!file.good())
+                        break;          // it has no end
                     if (IS(line, "FogType") && strlen(line) > sizeof("FogType")) {
                         take_name(line, sizeof("FogType"));
                         if (_stricmp(line, "black") == 0 || _stricmp(line, "any") == 0)

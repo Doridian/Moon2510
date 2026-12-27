@@ -267,6 +267,11 @@ extern "C" Texture *find_texture(const char *name)
     if (!read_texture_file(&texture->texture_images, name, &a, &b, &c)) {
         if (texture)
             texture->deleting_destructor(1);
+        if (name && _stricmp(name, g_default_texture_name) == 0) {
+            texture = make_texture(1, 1, 1, 0, name);       // that one isn't there either
+            texture->texture_images.elements->fill(0xffffffff);
+            return texture;
+        }
         return find_texture(g_default_texture_name);
     }
     texture->set_image_counts(a, b, c);

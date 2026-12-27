@@ -329,8 +329,9 @@ void GeometryMesh::draw_spot_beams(const MapObject *object)
     BYTE on = object->lights_on;
     if (!(on & 0xf))
         return;
-    if (first_node.translations.count)
-        move(0.0f, 0.0f, first_node.translations.elements[((BYTE *)&animation_places)[3 - 1]].numbers[2]);
+    int frame = ((BYTE *)&animation_places)[3 - 1];
+    if (frame < first_node.translations.count)
+        move(0.0f, 0.0f, first_node.translations.elements[frame].numbers[2]);
     for (int i = 0; i < 4; i++) {
         if (!(on & 1 << i) || mesh_slots[i + 12].point[0] == -0x8000)
             continue;

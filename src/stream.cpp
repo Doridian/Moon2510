@@ -108,32 +108,34 @@ void Stream::fill_buffer(int flush)
 {
     unsigned mode = this->mode;
     if (mode & MODE_LEVEL) {
-        zlib->next_out = buffer;
-        zlib->avail_out = buffer_size;
-        if (!zlib->avail_in) {
-            zlib->avail_in = buffer_size;
-            zlib->next_in = zlib_buffer;
-            if ((int)(zlib->avail_in + zlib->total_in) > length)
-                zlib->avail_in = length - zlib->total_in;
+        do {                            // (what's there of it may not make a byte yet)
+            zlib->next_out = buffer;
+            zlib->avail_out = buffer_size;
             if (!zlib->avail_in) {
-                status = STATUS_END;
-                return;
+                zlib->avail_in = buffer_size;
+                zlib->next_in = zlib_buffer;
+                if ((int)(zlib->avail_in + zlib->total_in) > length)
+                    zlib->avail_in = length - zlib->total_in;
+                if (!zlib->avail_in) {
+                    status = STATUS_END;
+                    return;
+                }
+                status = read_block(zlib_buffer, (int *)&zlib->avail_in, -1);
+                if (status)
+                    return;
             }
-            status = read_block(zlib_buffer, (int *)&zlib->avail_in, -1);
-            if (status)
-                return;
-        }
-        int result = inflate(zlib, flush);
-        if (result != Z_OK) {
-            if (result != Z_STREAM_END) {
-                status = STATUS_FAILED;
-                return;
+            int result = inflate(zlib, flush);
+            if (result != Z_OK) {
+                if (result != Z_STREAM_END) {
+                    status = STATUS_FAILED;
+                    return;
+                }
+                if ((int)zlib->avail_out == buffer_size) {
+                    status = STATUS_END;
+                    return;
+                }
             }
-            if ((int)zlib->avail_out == buffer_size) {
-                status = STATUS_END;
-                return;
-            }
-        }
+        } while ((int)zlib->avail_out == buffer_size);
         buffer_end = buffer_size - zlib->avail_out;
         buffer_position = 0;
         return;
@@ -143,7 +145,8 @@ void Stream::fill_buffer(int flush)
     buffer_end = buffer_size;
     if (length >= 0 && buffer_size + buffer_start > length)
         buffer_end = length - buffer_start;
-    if (!buffer_end) {
+    if (buffer_end <= 0) {
+        buffer_end = 0;
         status = STATUS_END;
         return;
     }
@@ -196,13 +199,14 @@ Stream *Stream::read_line(char *text, int size, char end)
                 memcpy(text, buffer + start, length);
                 text[length] = 0;
                 text += length;
-                buffer_position += length + (buffer[at] == end && length < n ? 1 : 0);
-                if (buffer[at] == end && length < n)
+                bool ended = length < n;
+                buffer_position += length + ended;
+                if (ended)
                     return this;
                 fill_buffer(Z_NO_FLUSH);
                 size -= n;
             } while (good() && size);
-            if (status == STATUS_END && buffer[at] != end)
+            if (status == STATUS_END && (at == buffer_size || buffer[at] != end))
                 status = STATUS_GOOD;
         }
     }
@@ -215,7 +219,7 @@ Stream *Stream::read_source_line(char *text, int size, unsigned char flags, int 
     int c = -1;
     unsigned char state = 0;   // 1 in quotes, 2 in a "/* */" comment, 4 in a "//" one
     int last = -1;
-    while (length < size) {
+    while (length < size - 1) {
         if (!good())
             break;
         c = get();
@@ -277,6 +281,16 @@ Stream *Stream::read_source_line(char *text, int size, unsigned char flags, int 
     return this;
 }
 
+bool Stream::holds(unsigned count, unsigned size)
+{
+    __int64 left = buffer_end - buffer_position;
+    if (mode & MODE_LEVEL)
+        left += (length - (__int64)zlib->total_in + 1) * 1032;      // at most what deflate makes of a byte
+    else
+        left += length - ((__int64)buffer_start + buffer_end);
+    return good() && left >= 0 && (unsigned __int64)count * size <= (unsigned __int64)left;
+}
+
 Stream *Stream::read(void *data, unsigned size)
 {
     if (size && good()) {
@@ -290,7 +304,7 @@ Stream *Stream::read(void *data, unsigned size)
                     if (buffer_position == buffer_end)
                         fill_buffer(Z_NO_FLUSH);
                     unsigned n = buffer_end - buffer_position;
-                    if ((int)size <= (int)n)
+                    if (size <= n)
                         n = size;
                     memcpy(data, buffer + buffer_position, n);
                     size -= n;
@@ -504,7 +518,7 @@ int FileStream::open(const char *path, unsigned mode, int offset, int length)
     if (file != INVALID_HANDLE_VALUE) {
         DWORD size = SetFilePointer(file, 0, 0, FILE_END);
         if (size != (DWORD)-1 && SetFilePointer(file, 0, 0, FILE_BEGIN) != (DWORD)-1
-            && offset <= (int)size) {
+            && offset >= 0 && offset <= (int)size) {
             if ((int)(size - offset) < length || length < 0)
                 this->length = size - offset;
             if (!offset || !(this->mode & MODE_READ)
@@ -547,7 +561,7 @@ int FileStream::own_read_block(void *data, int *size, int offset)
             }
         }
         // the byte after the last one read (sic), and a "\r\n" across blocks
-        if (text[got] == '\r') {
+        if ((int)got < *size && text[got] == '\r') {
             DWORD at = SetFilePointer(file, 0, 0, FILE_CURRENT);
             if (at == (DWORD)-1) {
                 *size = 0;
@@ -689,7 +703,7 @@ int BufferStream::own_read_block(void *data, int *size, int offset)
     if (offset < 0)
         offset = data_end;
     if (*size + offset > *size_place)
-        *size = *size_place - offset;
+        *size = offset < *size_place ? *size_place - offset : 0;
     memcpy(data, *buffer_place + offset, *size);
     data_end += *size;
     return *size == 0;

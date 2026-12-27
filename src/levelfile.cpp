@@ -14,6 +14,7 @@
 #include "region.h"
 #include "serial.h"
 #include "port.h"
+#include "../port/runtime/filefaults.h"
 
 enum {
     NAME_TERRAIN = 0x1104,
@@ -160,8 +161,10 @@ int Level::ReadLnd(Stream *stream, const GUID *id, int width, int height,
                    unsigned version, int x, int y, int number)
 {
     if (!stream->read(&border, sizeof border)->good() || border < 0
-        || border >= width / 2 || border >= height / 2)
+        || border >= width / 2 || border >= height / 2) {
+        moon_fault("the land has no room inside its border");
         return 0;
+    }
     read_string(stream, &name_key);
     look_up_text(&title, name_key.buffer->text);
     set_progress_title(title.buffer->text);
@@ -189,12 +192,14 @@ int Level::ReadLnd(Stream *stream, const GUID *id, int width, int height,
     header.land_width = width;
     header.land_height = height;
     header.header_flags |= 1;
+    if (!stream->good() || width <= 0 || width + x > 256 || height <= 0 || height + y > 256
+        || width & 0xf || height & 0xf || x & 0xf || y & 0xf) {
+        moon_fault("the land's size or start isn't right");
+        return 0;
+    }
     if (!LoadTerrainDat(&tiles))
         return 0;
     daylight = light_now();
-    if (!stream->good() || width <= 0 || width + x > 256 || height <= 0 || height + y > 256
-        || width & 0xf || height & 0xf || x & 0xf || y & 0xf)
-        return 0;
     int right = width + x, bottom = height + y;
     set_edges(edges, x, y, right, bottom);
     int row, i;
@@ -216,8 +221,10 @@ int Level::ReadLnd(Stream *stream, const GUID *id, int width, int height,
         for (i = x; i < right; i++)
             stream->read(&g_water_height[row][i], sizeof(WORD));
     show_loading_step(2);
-    if (!stream->good())
+    if (!stream->good()) {
+        moon_fault("the land isn't whole");
         return 0;
+    }
     is_land_unsaved = 0;
     return 1;
 }

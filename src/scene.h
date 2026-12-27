@@ -132,7 +132,8 @@ inline CameraRecord &view_camera()
 // --- the node's matrix -------------------------------------------------------------------
 
 // The matrices a node's was made from: how many are kept
-extern "C" Matrix g_matrix_stack[15];
+const int MOST_MATRICES = 15;
+extern "C" Matrix g_matrix_stack[MOST_MATRICES];
 extern "C" int g_matrix_stack_size;
 extern "C" Matrix g_node_to_map;        // the node's to the map
 extern "C" Matrix g_map_to_camera;      // the map's to the camera
@@ -150,12 +151,22 @@ extern "C" float g_depth_step;          // and how near depths can be to each ot
 
 static inline void push_matrix()
 {
-    g_matrix_stack[g_matrix_stack_size++] = g_node_to_map;
+    if (g_matrix_stack_size < MOST_MATRICES)    // (meshes on meshes may be deeper than any of the game's)
+        g_matrix_stack[g_matrix_stack_size] = g_node_to_map;
+    g_matrix_stack_size++;
 }
 
 static inline void pop_matrix()
 {
-    g_node_to_map = g_matrix_stack[--g_matrix_stack_size];
+    if (--g_matrix_stack_size < MOST_MATRICES)
+        g_node_to_map = g_matrix_stack[g_matrix_stack_size];
+}
+
+// The one kept last
+static inline const Matrix &last_matrix()
+{
+    int last = g_matrix_stack_size - 1;
+    return g_matrix_stack[last < MOST_MATRICES ? last : MOST_MATRICES - 1];
 }
 
 // A rotation from three angles' sines and cosines: how far it's tilted,
@@ -223,7 +234,7 @@ static inline void turn_to(const MapObject *part)
 
 static inline void from_the_last()
 {
-    Matrix matrix = g_matrix_stack[g_matrix_stack_size - 1];
+    Matrix matrix = last_matrix();
     matrix.multiply(&g_node_to_map);
     g_node_to_map = matrix;
 }

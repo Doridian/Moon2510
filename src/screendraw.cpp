@@ -316,7 +316,8 @@ extern "C" void load_banner(ByteText *name, int colour)
 {
     Texture *texture = find_texture(name->chars());
     if (texture) {
-        {
+        const TextureImage &first = *image(texture, 0, 0, 0);
+        if (first.width * first.height >= BANNER * BANNER) {
             HeldImage banner(g_banner_texture, BANNER_NUMBER(colour));
             HeldImage from(texture, 0);
             for (int i = 0; i < BANNER * BANNER; i++)
@@ -410,7 +411,7 @@ static inline Texture *draw_zoomed(int below, int lines, float at)
 extern "C" void draw_cursor_image(float x, float y, float width, float height, int cursor, int once)
 {
     g_cursors_texture->use(cursor, 0x1000);
-    const TextureImage *image = &g_cursors_texture->texture_images.elements[cursor];
+    const TextureImage *image = &g_cursors_texture->texture_images.elements[g_cursors_texture->image((unsigned)cursor)];
     int ticks = image->extra_numbers[3];
     int back = image->extra_numbers[2];
     if (!ticks)

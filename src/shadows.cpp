@@ -305,6 +305,8 @@ extern "C" void draw_shadows()
         return;
     for (int i = 0; i < g_seen_objects.count; i++) {
         MapObject *object = g_seen_objects.elements[i];
+        if (!object->mesh || object->mesh->mesh_kind)
+            continue;                   // a mod's tree in its place
         GeometryMesh *mesh = (GeometryMesh *)object->mesh;
         switch (object->get_shadow_kind()) {
         case ON_GROUND:
@@ -364,7 +366,7 @@ extern "C" void draw_shadows()
         if (!carrier)
             continue;
         MapObject *carried = carrier->mounted_object(0);
-        if (!carried)
+        if (!carried || !carried->mesh || carried->mesh->mesh_kind)
             continue;
         place_object(object, height_of(object) - g_shadow_flying_height);
         draw_shape_shadow(LAID, 0.0f, object->heading, (GeometryMesh *)carried->mesh);

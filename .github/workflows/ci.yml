@@ -86,6 +86,19 @@ jobs:
           python3 tools/turns_check.py --if-changed --runs 300 -j 4
           python3 tools/turns_check.py --if-changed --mends --runs 300 -j 4
 
+  # The whole program is built for it once more, by the sanitizers
+  files:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: The libraries whose headers the port takes
+        uses: ./.github/actions/packages
+        with:
+          names: g++ zlib1g-dev libfreetype-dev
+      - name: Files that mods and players bring, good and changed (docs/PORT.md, "Damaged files")
+        run: python3 tools/files_check.py -j 4
+
   # The linters' work is that of the C++ files that a change has looked at again. For
   # most changes the job `lint` does it alone, with what main's found before; for
   # one to a header that everybody takes, these share it first
