@@ -59,6 +59,7 @@ typedef double KeptFloat;
 
 // A constant worked out from floats, 1 / 30.0f, is a float to VC6 and gcc and a
 // double to clang, as the standard has it. Where that isn't the same number,
-// it's written with its type: (float)(1 / 30.0f).
+// it's written with its type: (float)(1 / 30.0f). VC6 keeps a double, too, where
+// one is compared with a double: (double)0.2f + 0.05f in src/missionwindow.cpp
 
 #endif

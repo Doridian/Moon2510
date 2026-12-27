@@ -580,7 +580,7 @@ extern "C" void move_globe(Dialog *window)
         across += g_mark_step_across;
         g_globe_mark_across = across;
         wrap(g_globe_mark_across);
-        if (fabs(g_wanted_mark_across - g_globe_mark_across) < 0.2f + 0.05f) {
+        if (fabs(g_wanted_mark_across - g_globe_mark_across) < (double)0.2f + 0.05f) {
             g_globe_mark_across = g_wanted_mark_across;
             g_mission_window_state &= ~MISSION_MARK_X;
         }
@@ -591,7 +591,7 @@ extern "C" void move_globe(Dialog *window)
     }
     if (g_mission_window_state & MISSION_MARK_Y) {
         g_globe_mark_up += g_mark_step_up;
-        if (fabs(g_wanted_mark_up - g_globe_mark_up) < 0.2f + 0.05f) {
+        if (fabs(g_wanted_mark_up - g_globe_mark_up) < (double)0.2f + 0.05f) {
             g_globe_mark_up = g_wanted_mark_up;
             g_mission_window_state &= ~MISSION_MARK_Y;
         }
@@ -604,7 +604,7 @@ extern "C" void move_globe(Dialog *window)
         g_globe_angle_across += g_globe_step_across;
         g_space_angle_across += g_globe_step_across;
         wrap(g_globe_angle_across);
-        if (fabs(g_globe_angle_across - g_wanted_globe_across) < 0.2f + 0.05f) {
+        if (fabs(g_globe_angle_across - g_wanted_globe_across) < (double)0.2f + 0.05f) {
             g_globe_angle_across = g_wanted_globe_across;
             g_space_angle_across = g_globe_angle_across;
             g_mission_window_state &= ~MISSION_GLOBE_X;
@@ -614,7 +614,7 @@ extern "C" void move_globe(Dialog *window)
     }
     if (g_mission_window_state & MISSION_GLOBE_Y) {
         g_globe_angle_up += g_globe_step_up;
-        if (fabs(g_globe_angle_up - g_wanted_globe_up) < 0.2f + 0.05f) {
+        if (fabs(g_globe_angle_up - g_wanted_globe_up) < (double)0.2f + 0.05f) {
             g_globe_angle_up = g_wanted_globe_up;
             g_mission_window_state &= ~MISSION_GLOBE_Y;
         }
