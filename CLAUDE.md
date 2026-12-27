@@ -93,7 +93,9 @@ make port-facts-check  # what the port's link knows of the layout (config/port-*
 tools/exe.py FUNCTION  # a function of the original's: its instructions, with names (docs/ANALYSIS.md)
 tools/vtable.py CLASS ROOT  # C++ declarations of a class chain's vtable slots, from the executable
 make appimage       # the port as one file for others, its compiler in a container: build/appimage/ (docs/PORT.md)
-make release-check  # before a tag: the AppImage built where the game isn't, then compared with the game (docs/PORT.md)
+make windows-zip    # the port for Windows as a zip for others, with Nix: build/windows/ (docs/PORT.md)
+make windows-check  # that zip and the port's tests without the game, in Wine, as GitHub runs them on Windows (docs/PORT.md)
+make release-check  # before a tag: the AppImage and the zip built where the game isn't, then compared with the game (docs/PORT.md)
 tools/recording.py show DIR  # what the player did in a recorded game, by tick; tools/port_replay.py --recording DIR plays it (docs/REPLAY.md)
 make port-replay    # the recorded games by the port, against the original's traces, tick for tick (GAME=skirmish; docs/REPLAY.md)
 make render-check   # the drawing by Vulkan tried without the game, on the card or in software (ON=software, as CI does; docs/PORT.md)

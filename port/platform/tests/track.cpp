@@ -1,10 +1,10 @@
 #include "test.h"
 #include "../track.h"
+#include "../system.h"
 #include <algorithm>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-#include <sys/stat.h>
 
 using namespace platform;
 
@@ -171,9 +171,9 @@ void test_track()
 
     // A file, with something before its first frame, at another rate
     std::string install = test_directory;
-    mkdir((install + "/Music").c_str(), 0777);
+    os::make_directory(install + "/Music");
     CHECK(files_start(install, test_directory + "/user"));
-    FILE *file = fopen((install + "/Music/a.track").c_str(), "wb");
+    FILE *file = os::open_stream(install + "/Music/a.track", "wb");
     fwrite("xyz\xff\xfd", 1, 5, file);
     for (int i = 0; i < 20; i++)
         fwrite(joint.data(), 1, joint.size(), file);

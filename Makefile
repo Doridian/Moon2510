@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check maths-check port-slots port-types port-replay port-play appimage release-check platform-check render-check imports names-check port-width hub hub-check net-check net-check-windows turns-check setup-check orders-check same-check underground-check lint lint-baseline mends-check pictures-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check maths-check port-slots port-types port-replay port-play appimage windows-zip windows-check release-check platform-check render-check imports names-check port-width hub hub-check net-check net-check-windows turns-check setup-check orders-check same-check underground-check lint lint-baseline mends-check pictures-check
 
 all: check
 
@@ -157,8 +157,20 @@ appimage:
 	@if test -f orig-lostsouls/LostSouls.exe; then $(PY) tools/game_in.py "$$(ls -t build/appimage/*.AppImage | head -1)"; \
 	else echo "appimage: the game isn't here to compare it with: make release-check where it is"; fi
 
-# before a tag: the AppImage built from the commit where the game isn't, then compared with the game;
-# FILE=x.AppImage: one that GitHub built (docs/PORT.md, "Built on GitHub")
+# the port for Windows as a zip for others, build/windows/: Nix (docs/PORT.md, "The zip for Windows")
+windows-zip:
+	$(PY) tools/windows_zip.py
+	@if test -f orig-lostsouls/LostSouls.exe; then $(PY) tools/game_in.py build/windows/moon2510-windows-x86_64.zip; \
+	else echo "windows-zip: the game isn't here to compare it with: make release-check where it is"; fi
+
+# that zip and the port's tests in Wine, without the game, as GitHub runs them on Windows itself: Nix, Wine,
+# Xvfb; PART="zip program platform desktop hub maths": some of it
+windows-check:
+	nix develop .#windows -c python3 -I tools/windows_check.py build
+	xvfb-run -a $(PY) tools/windows_check.py run --zip build/windows/moon2510-windows-x86_64.zip $(PART)
+
+# before a tag: the AppImage and the zip for Windows built from the commit where the game isn't, then compared
+# with the game; FILE=x.AppImage or x.zip: one that GitHub built (docs/PORT.md, "Built on GitHub")
 release-check:
 	tools/release_check.sh $(if $(FILE),"$(FILE)")
 

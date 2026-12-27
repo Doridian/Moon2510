@@ -1,5 +1,6 @@
 #include "test.h"
 #include "../settings.h"
+#include "../system.h"
 #include <stdio.h>
 
 using namespace platform;
@@ -7,7 +8,7 @@ using namespace platform;
 static std::string text_of(const std::string &path)
 {
     std::string text;
-    if (FILE *file = fopen(path.c_str(), "rb")) {
+    if (FILE *file = os::open_stream(path, "rb")) {
         int c;
         while ((c = fgetc(file)) != EOF)
             text += (char)c;
@@ -32,7 +33,7 @@ void test_settings()
 
     // What's written by hand, and stays
     std::string mine = "; mine\r\n\n[ Sound ]\nRate = 0x10\nodd line\nName=\"x\"\nBad=12z\n\n[Empty]\n";
-    FILE *file = fopen(path.c_str(), "wb");
+    FILE *file = os::open_stream(path, "wb");
     fputs(mine.c_str(), file);
     fclose(file);
     CHECK(settings_start(path));

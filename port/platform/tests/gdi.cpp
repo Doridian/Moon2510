@@ -1,6 +1,7 @@
 // The texts' characters, as the game asks Windows for them. What they look
 // like is the font's; here it's that they are where they should be
 #include "test.h"
+#include "around.h"
 #include "../font.h"
 #include "../windows_objects.h"
 #include <memory>
@@ -8,8 +9,28 @@
 
 using namespace platform;
 
+// The same font as Windows has it. The game places its texts by these numbers. (The widths of Windows' own
+// Arial are left out: they're by its hinting, ours aren't, docs/PORT.md, "The text")
+static void compare_with_system(const FontWanted &wanted)
+{
+    std::unique_ptr<Font> font(make_font(wanted));
+    FontMetrics theirs;
+    std::vector<int> widths(0x80);
+    if (!font || !system_font(wanted, &theirs, &widths))
+        return;
+    const FontMetrics &ours = font->metrics();
+    if (ours.height == theirs.height && ours.ascent == theirs.ascent && ours.descent == theirs.descent)
+        return;
+    auto said = [](const FontMetrics &one) {
+        return std::to_string(one.height) + " (" + std::to_string(one.ascent) + " and " + std::to_string(one.descent) + ")";
+    };
+    failed(__FILE__, __LINE__, (wanted.face + (wanted.bold ? " bold " : " ") + std::to_string(wanted.height) + " is " + said(ours)
+                                + " high, and " + said(theirs) + " in Windows").c_str());
+}
+
 void test_font()
 {
+
     std::unique_ptr<Font> font(make_font({"Arial", -12, 0, false, false}));
     if (!font) {
         printf("no font here: its tests are left out\n");
@@ -39,8 +60,16 @@ void test_font()
     font->draw('H', &picture, -5, -5);
     font->draw('H', &picture, 38, 38);
 
+    // The game's texts are 10 to 16 high, enlarged as the screen is
+    for (bool bold : {false, true}) {
+        for (int height = 10; height <= 72; height++)
+            compare_with_system({"Arial", -height, 0, bold, false});
+        compare_with_system({"Arial", 30, 0, bold, false});
+    }
     std::unique_ptr<Font> line(make_font({"Arial", 30, 0, true, false}));
-    CHECK(line && line->metrics().height >= 29 && line->metrics().height <= 31);
+    CHECK(line);
+    if (line)
+        CHECK_BETWEEN(line->metrics().height, 29, 31);
     std::unique_ptr<Font> fixed(make_font({"FIXEDSYS", -16, -8, false, false}));
     CHECK(!fixed || (fixed->advance('i') == 8 && fixed->advance('W') == 8));
 }

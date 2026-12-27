@@ -1,8 +1,8 @@
 # Moon2510
 
-A native Linux port of *Earth 2150: Lost Souls* (TopWare/Reality Pump,
-Windows), built from a decompilation of its executable: the same game from
-readable C++, without Wine, with a Vulkan renderer and modern multiplayer.
+A native port of *Earth 2150: Lost Souls* (TopWare/Reality Pump, 2004) for
+Linux and Windows, built from a decompilation of its executable: the same game from
+readable C++, with a Vulkan renderer and modern multiplayer.
 
 **You need your own copy of the game** (Steam: *Earth 2150: Lost Souls*, app
 259300, part of the Trilogy). None of the game's code or data is in this
@@ -12,13 +12,13 @@ repository, and none ever will be: the port reads the player's own install.
 
 | | |
 | --- | --- |
-| Skirmishes, campaigns, saved games | work on Linux |
-| Multiplayer | works, tested on one computer so far: host from the menu, others join with an invite. Not for the internet yet: its security review isn't finished |
+| Skirmishes, campaigns, saved games | work on Linux, and with the Windows version in Wine |
+| Multiplayer | works, also between Linux and Windows, tested on one computer so far: host from the menu, others join with an invite. Not for the internet yet: its security review isn't finished |
 | Picture | drawn with Vulkan, in any size, with anti-aliasing and texture filtering |
 | Map editor | opens, hardly tested |
 | Films, and the credits | skipped |
-| Windows | planned, not built yet |
-| A package to install | `make appimage` makes one file that runs on most Linux distributions; none is published yet |
+| Windows 10 and 11 (64 bits) | a zip with all it needs. Each build is started and tested on Windows by GitHub, but without the game. Nobody has played it on Windows yet, only in Wine on Linux: expect trouble there, and please report it |
+| Downloads | not published yet. `make appimage` makes one file that runs on most Linux distributions, `make windows-zip` the zip for Windows |
 
 93.5 % of the game's functions (89.5 % by size) are decompiled. About 4,900
 compile to exactly the original's code; the others were compared with it in an
@@ -29,9 +29,24 @@ The original decides what's right: 17 recorded games and a person's 98-minute
 match play tick for tick the same in the port. Expect bugs all the same:
 few people have played it.
 
-## Playing it
+## Playing it on Windows
 
-On Linux, with an install of Lost Souls and these:
+1. Install Lost Souls from Steam.
+2. Unpack the whole zip to where you want it. There's no installer.
+3. Start `moon2510.exe` in the folder. It isn't signed, so Windows may say that it
+   protected your PC: choose "More info", then "Run anyway".
+4. It finds the game in Steam's libraries, and asks for its folder if it doesn't.
+
+You need a graphics card whose driver has Vulkan 1.3. When you host a game for others,
+Windows asks whether to let Moon2510 through: allow it for private networks. Settings, saved games
+and the log are in `%LOCALAPPDATA%\moon2510-player`. `README.txt` in the folder has more.
+
+There's no download yet. The zip is made on Linux, with Nix: `make windows-zip`
+([docs/PORT.md](docs/PORT.md), "The zip for Windows").
+
+## Playing it on Linux
+
+With an install of Lost Souls and these:
 
 - gcc with the C library's headers for 32 bits (`gcc-multilib` or `lib32-glibc`; the
   build asks the compiler how the original, a 32-bit program, lays things out), and

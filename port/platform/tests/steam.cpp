@@ -1,12 +1,11 @@
 // Where the game is found, over directories made up here
 #include "test.h"
+#include "around.h"
 #include "../steam.h"
+#include "../system.h"
 #include "../../runtime/findgame.h"
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 using namespace platform;
 
@@ -16,8 +15,8 @@ static const int APP = 259300;
 static void put(const std::string &path, const std::string &text)
 {
     for (size_t at = 1; (at = path.find('/', at)) != std::string::npos; at++)
-        mkdir(path.substr(0, at).c_str(), 0777);
-    FILE *file = fopen(path.c_str(), "wb");
+        os::make_directory(path.substr(0, at));
+    FILE *file = os::open_stream(path, "wb");
     CHECK(file);
     if (file) {
         fputs(text.c_str(), file);
@@ -41,7 +40,7 @@ static std::string libraries(const std::string &first, const std::string &second
 bool moon_is_known(const char *executable)
 {
     char text[8] = "";
-    FILE *file = fopen(executable, "rb");
+    FILE *file = os::open_stream(executable, "rb");
     if (file) {
         fgets(text, sizeof text, file);
         fclose(file);
@@ -51,16 +50,14 @@ bool moon_is_known(const char *executable)
 
 static void test_choices()
 {
-    const std::string home = test_directory + "/another home", steam = home + "/.local/share/Steam/steamapps/";
+    const std::string home = test_directory + "/another home", own = steam_place(home, SteamPlace::Own), steam = own + "/steamapps/";
     const std::string kept = test_directory + "/kept", game = "common/Lost Souls";
-    const char *was = getenv("HOME");
-    std::string home_was = was ? was : "";
-    setenv("HOME", home.c_str(), 1);
+    change_home(home);
     FoundGame found;
     // (nobody to ask here: the answer is that there's none)
     CHECK(!moon_find_game(nullptr, "", &found) && found.executable.empty());
 
-    put_app(home + "/.local/share/Steam", "Lost Souls");
+    put_app(own, "Lost Souls");
     put(steam + game + "/Made.exe", "other");
     CHECK(!moon_find_game(nullptr, "", &found));
     put(steam + game + "/Made.exe", "known");
@@ -76,33 +73,33 @@ static void test_choices()
     // What was named is the only one that's looked at
     CHECK(!moon_find_game(kept.c_str(), "", &found) && !moon_find_game((kept + "/gone").c_str(), "", &found));
     CHECK(moon_find_game((steam + game).c_str(), kept, &found));
-    setenv("HOME", home_was.c_str(), 1);
+    change_home("");
 }
 
 void test_steam()
 {
     test_choices();
     const std::string home = test_directory + "/home", drive = test_directory + "/a drive";
+    const std::string own = steam_place(home, SteamPlace::Own);
     CHECK(steam_installs(home, APP).empty());
 
-    // Its own library, reached by the link that Steam makes too: one, not two
-    std::string own = home + "/.local/share/Steam", game = "/steamapps/common/Lost Souls";
+    // Its own library, reached by another path too: one, not two
+    std::string game = "/steamapps/common/Lost Souls";
     put(own + "/steamapps/libraryfolders.vdf", libraries(own, drive));
     put_app(own, "Lost Souls");
     CHECK(steam_installs(home, APP).empty());           // the manifest is there and the files aren't
     put(own + game + "/LostSouls.exe", "one");
-    mkdir((home + "/.steam").c_str(), 0777);
-    CHECK(!symlink(own.c_str(), (home + "/.steam/steam").c_str()));
+    name_steam_twice(home);
     std::vector<std::string> found = steam_installs(home, APP);
     CHECK(found.size() == 1 && found[0].size() > game.size()
           && !found[0].compare(found[0].size() - game.size(), game.size(), game));
     CHECK(steam_installs(home, APP + 1).empty());
 
-    // Another drive's, and a Flatpak's whose list is as it was years ago
+    // Another drive's, and another Steam's whose list is as it was years ago
     put_app(drive, "Lost Souls");
     put(drive + game + "/Game/Earth Universe/Earth 2150/lostsouls.EXE", "two");
-    std::string flatpak = home + "/.var/app/com.valvesoftware.Steam/.local/share/Steam", old = test_directory + "/old";
-    put(flatpak + "/steamapps/libraryfolders.vdf",
+    std::string other = steam_place(home, SteamPlace::Other), old = test_directory + "/old";
+    put(other + "/steamapps/libraryfolders.vdf",
         "\"LibraryFolders\"\n{\n\t\"TimeNextStatsReport\"\t\t\"1\"\n\t\"1\"\t\t\"" + old + "\"\n}\n");
     put_app(old, "Other name");
     put(old + "/steamapps/common/Other name/LostSouls.exe", "three");

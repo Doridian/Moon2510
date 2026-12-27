@@ -23,12 +23,12 @@ import re
 import shutil
 import subprocess
 import sys
-from collections.abc import Sequence
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import port  # noqa: E402
 import windows  # noqa: E402
+from hub_programs import WINE, alone, session  # noqa: E402
 
 HUB = port.PORT / "net" / "hub"
 NAME = "libmoon2510-net.so"
@@ -144,12 +144,18 @@ def own_tests(if_changed: bool) -> bool:
     return True
 
 
-def test_programs(cxx: str) -> Path | None:
+def own_tests_for(program: Path, cxx: str) -> bool:
+    """The hub's own tests as a program that another system runs. (Without what's for debugging from the
+    start: stripped of it afterwards, Windows doesn't take it.)"""
+    return go(["test", "-c", "-trimpath", "-ldflags=-s -w", "-o", str(program), "."], cxx)
+
+
+def test_programs(cxx: str, to: Path | None = None) -> Path | None:
     """tests/hublink.cpp with the library beside it, and in directories beside that without one and
     with one of another version."""
     tests = port.PORT / "net" / "tests"
-    out = port.ROOT / "build" / "hub" / Path(cxx).name
-    for name in ("whole", "without", "other"):
+    out = to or port.ROOT / "build" / "hub" / Path(cxx).name
+    for name in ("whole", "without", "other", "objects"):
         (out / name).mkdir(parents=True, exist_ok=True)
     on_windows = windows.made_by(cxx)
     system = port.system_of(cxx)
@@ -162,7 +168,7 @@ def test_programs(cxx: str) -> Path | None:
         ["-rdynamic", "-pthread", "-ldl"]
     made = []
     for source in sources:
-        made.append(out / f"{source.parent.name}.{source.stem}.o")
+        made.append(out / "objects" / f"{source.parent.name}.{source.stem}.o")
         compiled([cxx, *port.all_flags(cxx, source), "-O1", "-g", "-c", source, "-o", made[-1]])
     compiled([cxx, *made, *libraries, "-o", program])
     if not library(out / "whole", cxx):
@@ -214,68 +220,15 @@ def check_on_windows(cxx: str) -> int:
     if not program or not other:
         return 1
     tests = port.ROOT / "build" / "hub" / "hub-test.exe"
-    good = go(["test", "-c", "-o", str(tests), "."], cxx) and subprocess.run(
-        ["wine", tests, f"-test.parallel={WAITING}"], check=False).returncode == 0
+    good = own_tests_for(tests, cxx) and subprocess.run([*WINE, tests, f"-test.parallel={WAITING}"], check=False).returncode == 0
     print(f"  {'its own tests':44} {'good' if good else 'BAD'}")
-    good = alone(program) and good
-    for name, host, guest in (("Windows with Windows", ["wine", program], ["wine", program]),
-                              ("Windows hosts, Linux joins", ["wine", program], [other]),
-                              ("Linux hosts, Windows joins", [other], ["wine", program])):
+    good = alone(program, WINE) and good
+    for name, host, guest in (("Windows with Windows", [*WINE, program], [*WINE, program]),
+                              ("Windows hosts, Linux joins", [*WINE, program], [other]),
+                              ("Linux hosts, Windows joins", [other], [*WINE, program])):
         good = session(host, guest, name) and good
     print("hub: " + ("all as it should be" if good else "NOT as it should be"))
     return 0 if good else 1
-
-
-def alone(program: Path) -> bool:
-    """What a program does by itself: without the library, with one that doesn't fit,
-    and with faults of its own while a session runs."""
-    good = True
-    on_windows = program.suffix == ".exe"
-
-    def expect(what: str, where: Path, mode: str, status: int, *says: str) -> None:
-        nonlocal good
-        done = subprocess.run([*(["wine"] if on_windows else []), where, mode], capture_output=True, text=True, check=False, timeout=60)
-        text = done.stdout + done.stderr
-        missed = [s for s in says if text.count(s) != 1]
-        fits = done.returncode == status and not missed
-        print(f"  {what:44} {'good' if fits else f'BAD: ended with {done.returncode}, not said once: {missed}'}")
-        if not fits:
-            print(text)
-        good = good and fits
-
-    expect("no library beside the program", program.parents[1] / "without" / program.name, "refused", 0,
-           "isn't in this build")
-    expect("a library of another version", program.parents[1] / "other" / program.name, "refused", 0,
-           "is of another version than the program")
-    expect("nothing of Go's before a session", program, "before", 0)
-    if on_windows:                      # (the last byte of an exception's code is what Wine ends with)
-        # Wine leaves the report no room on a stack that has run out (SetThreadStackGuarantee)
-        print("  the game's own report: overflow              not tried: Wine can't")
-        for mode, code, name in (("fault", 0xc0000005, "access violation"), ("fault-thread", 0xc0000005, "access violation"),
-                                 ("division", 0xc0000094, "division by zero")):
-            expect(f"the game's own report: {mode}", program, mode, code & 0xff, f"moon2510: exception {code:#x} ({name})", "the way back:")
-        expect("the game's own report: abort", program, "abort", 3, "moon2510: ended by abort", "the way back:")
-        return good
-    for mode, signal in (("fault", 11), ("fault-thread", 11), ("overflow", 11), ("division", 8), ("abort", 6)):
-        expect(f"the game's own report: {mode}", program, mode, -signal, f"moon2510: signal {signal} ", "the way back:")
-    expect("told to end (SIGQUIT)", program, "quit", 3, "told to end (SIGQUIT)")
-    return good
-
-
-def session(host: Sequence[str | Path], guest: Sequence[str | Path], name: str = "two programs") -> bool:
-    """Two programs and their sessions; the invites go by pipes, not by arguments that
-    others see."""
-    first = subprocess.Popen([*host, "host"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-    second = subprocess.Popen([*guest, "guest"], stdin=first.stdout, stdout=subprocess.DEVNULL)
-    try:
-        ends = second.wait(60), first.wait(60)
-    except subprocess.TimeoutExpired:
-        ends = (-1, -1)
-        for one in (first, second):
-            one.kill()
-            one.wait()
-    print(f"  {name + ', four sessions':44} {'good' if ends == (0, 0) else f'BAD: guest {ends[0]}, host {ends[1]}'}")
-    return ends == (0, 0)
 
 
 def main() -> int:

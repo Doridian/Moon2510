@@ -16,9 +16,10 @@ Always: `make selftest typecheck lint`. Then by what changed:
 | `port/render/underground.cpp`, who sees whom | `make underground-check` too |
 | `port/platform/`, window, input, files | `make platform-check`, `play-hidden`, and natively under Wayland |
 | `art/pictures/` | `make pictures-check` where the game is (CI does it without), and a look with `play-hidden` |
+| `port/platform/windows/`, `tools/windows*.py` | `make windows-zip windows-check`; `port_replay.py --windows` where the simulation may be touched |
 | `port/net/`, turns, setup | `make hub-check turns-check setup-check same-check net-check orders-check` |
 | `port/runtime/eco_*`, scripts | `make eco-c-test`, and the replays |
-| the build, `flake.nix`, CI | a build from nothing (`MOON_CACHE=off`), `make port-facts-check`; the AppImage if it's concerned |
+| the build, `flake.nix`, CI | a build from nothing (`MOON_CACHE=off`), `make port-facts-check`; the AppImage or the zip for Windows if it's concerned (`make windows-zip windows-check`) |
 
 - **The replays, fast and in full.** While you work: `make port-replay FAST=1` (all the games in a minute or two; `GAME=skirmish,lc` for some). Before a merge: the same without `FAST=1`, which is the run that counts (docs/REPLAY.md, "Fast, and what counts"): it draws, and needs a graphics card with Vulkan; the fast one needs none, but for `goals` and `mouse`. Say which one ran.
 - **Independent checks run side by side**, heavy ones under `nice -n 10`. A long one is split (games, seeds) rather than left out.
