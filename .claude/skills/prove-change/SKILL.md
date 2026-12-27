@@ -15,6 +15,7 @@ Always: `make selftest typecheck lint`. Then by what changed:
 | `port/render/`, drawing | `make platform-check render-check`, the second with `ON=software` too; `tools/port_replay.py --pictures` before and after; a look with the skill `play-hidden` |
 | `port/render/underground.cpp`, who sees whom | `make underground-check` too |
 | `port/platform/`, window, input, files | `make platform-check`, `play-hidden`, and natively under Wayland |
+| `art/pictures/` | `make pictures-check` where the game is (CI does it without), and a look with `play-hidden` |
 | `port/net/`, turns, setup | `make hub-check turns-check setup-check same-check net-check orders-check` |
 | `port/runtime/eco_*`, scripts | `make eco-c-test`, and the replays |
 | the build, `flake.nix`, CI | a build from nothing (`MOON_CACHE=off`), `make port-facts-check`; the AppImage if it's concerned |

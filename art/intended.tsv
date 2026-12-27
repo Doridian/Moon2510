@@ -1,0 +1,24 @@
+# Pictures of art/pictures/ that are meant to be otherwise than tools/pictures.py expects (art/README.md,
+# "Checking a pack"): the picture, the kind of fault, the reason; tabs between
+ED/Interface/dial32ed_015.png	clear	round lamps and boxes with round corners: the window shows beside them, where the original has a square of its own ground
+ED/Interface/dial32ed_024.png	clear	as image 015: the same lamps and boxes in their other states
+ED/Interface/dial64ed_002_16x1.png	clear	the slider's thin groove and its handle: the window shows above and below, where the original has a bar of its own ground
+ED/Interface/dial32eds_015.png	clear	round lamps and boxes with round corners: the window shows beside them, where the original has a square of its own ground
+ED/Interface/dial32eds_024.png	clear	as image 015: the same lamps and boxes in their other states
+ED/Interface/dial64eds_002_16x1.png	clear	the slider's thin groove and its handle: the window shows above and below, where the original has a bar of its own ground
+LC/Interface/dial32lc_015.png	clear	round lamps and boxes with round corners: the window shows beside them, where the original has a square of its own ground
+LC/Interface/dial32lc_024.png	clear	as image 015: the same lamps and boxes in their other states
+LC/Interface/dial64lc_002_16x1.png	clear	the slider's thin groove and its handle: the window shows above and below, where the original has a bar of its own ground
+LC/Interface/dial32lcs_015.png	clear	round lamps and boxes with round corners: the window shows beside them, where the original has a square of its own ground
+LC/Interface/dial32lcs_024.png	clear	as image 015: the same lamps and boxes in their other states
+LC/Interface/dial64lcs_002_16x1.png	clear	the slider's thin groove and its handle: the window shows above and below, where the original has a bar of its own ground
+UCS/Interface/dial32ucs_015.png	clear	round lamps and boxes with round corners: the window shows beside them, where the original has a square of its own ground
+UCS/Interface/dial32ucs_024.png	clear	as image 015: the same lamps and boxes in their other states
+UCS/Interface/dial64ucs_002_16x1.png	clear	the slider's thin groove and its handle: the window shows above and below, where the original has a bar of its own ground
+UCS/Interface/dial32ucss_015.png	clear	round lamps and boxes with round corners: the window shows beside them, where the original has a square of its own ground
+UCS/Interface/dial32ucss_024.png	clear	as image 015: the same lamps and boxes in their other states
+UCS/Interface/dial64ucss_002_16x1.png	clear	the slider's thin groove and its handle: the window shows above and below, where the original has a bar of its own ground
+Menu/Interface/dial32_024.png	clear	a place that no control takes anything from, left empty
+Menu/Interface/dial64_002.png	clear	the last four rows and the place beside the first piece, which no control takes anything from, left empty
+Menu/Interface/dial128_002.png	clear	the gaps between the pipes of the menus' frame: the picture behind shows, as in the original's image of the lit state
+Menu/Interface/dial128_003.png	clear	as image 002: the same pipes the other way up

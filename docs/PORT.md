@@ -1380,6 +1380,8 @@ and right edges should join, and its upper and lower ones.
   it is where the game has drawn on an image since it was read.
 
 `port/platform/png.cpp` reads the files; its tests are in `make platform-check`.
+`tools/pictures.py check DIR` looks a whole pack through before it's played with (art/README.md,
+"Checking a pack").
 `tools/port_replay.py --own-pictures DIR` plays with such a directory.
 
 For tests: `MOON_VULKAN_CHECK=1` has the validation layers look on, with their

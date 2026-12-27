@@ -17,8 +17,6 @@ jobs:
     runs-on: ubuntu-26.04            # its g++ tells of the classes' tables (tools/port_facts.py form)
     steps:
       - uses: actions/checkout@v7
-      - name: Nothing of the game in the repository, the tools parse
-        run: make selftest
       - uses: actions/cache/restore@v6
         with:
           path: build/vulkan-headers
@@ -29,6 +27,10 @@ jobs:
           names: >-
             g++ pkg-config libsdl3-dev libfreetype-dev zlib1g-dev xvfb
             libvulkan1 mesa-vulkan-drivers vulkan-validationlayers
+      - name: Nothing of the game in the repository, the tools parse
+        run: make selftest
+      - name: The redrawn pictures, without the game's to compare with (art/README.md, "Checking a pack")
+        run: make pictures-check PY='python3 -I'
       - name: The drawing by Vulkan, without the game or a graphics card (docs/PORT.md, "Vulkan")
         run: python3 -I tools/render_check.py --on software --cxx g++
 

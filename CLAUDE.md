@@ -74,6 +74,7 @@ make script-usage   # natives' call sites across all scripts, build/lostsouls/ma
 make eco-c          # the scripts translated to C for the port, build/lostsouls/eco/, each compiled (tools/eco_c.py)
 make eco-c-test     # each translation run beside the script's original code and compared (cc -m32)
 make tex-check      # every .tex parsed and written back byte for byte (tools/tex.py png: PNGs to dump/)
+make pictures-check # art/pictures/, or a pack in DIR=: names, sizes, edges, players' colours, against the game's where it's here (art/README.md)
 make par-check      # every .par parsed and written back byte for byte (tools/par.py dump: JSON to dump/)
 make lan-check      # the .lan parsed and written back byte for byte (tools/lan.py dump: JSON to dump/)
 make wpk-check      # every .wpk sound pack parsed and written back byte for byte
