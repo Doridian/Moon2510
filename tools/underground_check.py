@@ -143,6 +143,7 @@ def net(name: str, second: str) -> None:
                 netplay.wait(programs, "a program at the hub", partial(are_there, hub, i + 1), 60)
             netplay.wait(programs, "the game", lambda: traces.same >= TICKS or bool(traces.difference), 600)
         finally:
+            traces.finish()             # what one still does while the other ends isn't compared
             for program in programs:
                 program.stop()
     if traces.difference:

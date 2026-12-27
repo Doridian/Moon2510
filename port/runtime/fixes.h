@@ -18,6 +18,8 @@ enum Mend {
     // The computer player's (src/aiplan.cpp)
     MEND_BUILDER_WAY,                   // it builds only where a builder can come, and sends that one
     MEND_FIRST_TARGET,                  // the first building it's to attack comes before the kinds of building
+    MEND_HERO_AT_HOME,                  // it sees that a hero stands at its starting point, and fetches others
+    MEND_SHADOW_UNITS,                  // it makes the units that hide its groups
     MENDS
 };
 

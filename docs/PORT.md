@@ -950,6 +950,8 @@ replays and `make net-check` go on comparing with the original.
 | `formation` | a platoon told by its script to keep its places keeps those that its units have. No script of the game's asks for it: it's for mods |
 | `builder-way` | the computer player plans a building only where one of its builders can come, and sends that one. The original also sends its first builder where it has no way, or has built itself in, and then builds nothing more |
 | `first-target` | a building it's told to attack comes before the kinds of building it's told to (no script of the game's gives it both) |
+| `hero-at-home` | in "capture the flag" the computer player sees that a hero stands at its starting point already, and sends its transporters for another. In the original they fetch the same one again and again |
+| `shadow-units` | the UCS's computer player makes the units that hide its groups from others, one a group, once it has the research. In the original their turn never comes |
 
 `MOON_MENDS` chooses others, in the harness and for players: `all`, `none`,
 `formation,held-research`, `all,-formation`. All players of a network game need the
@@ -968,7 +970,7 @@ with the original's way beside it, and in
 `make mends-check` plays it both ways (`tools/mends_check.py`). The computer player's show in
 whole games of its own, `tools/computers.py`: every place of a skirmish is the computer's, and
 the log says how each does, what it's sent to do and what fails. `--seed 2` is another game,
-the same seed the same one.
+the same seed the same one. How to have one played to its end is in the tool's own help.
 
 ### Behind the two seams
 

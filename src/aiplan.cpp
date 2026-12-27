@@ -1704,11 +1704,19 @@ int PartAi::is_at_starting_point(MapObject *unit)
     Level *level = part->get_level();
     int x = start_x(level, part->player_number);
     int y = start_y(level, part->player_number);
-    // (the original's: the unit's place is made 256 times as large, not the tile's)
-    x = unit->position.x * 256 - x;
+    if (is_mended(MEND_HERO_AT_HOME)) {
+        if (unit->position.z >> 13)             // in the tunnels below
+            return 0;
+        x = high_byte(unit->position.x) - x;
+        y = high_byte(unit->position.y) - y;
+    } else {
+        // The original's slip: the unit's place, in 256ths of a tile, is made 256 times as
+        // large instead of as small, so no unit is ever there
+        x = unit->position.x * 256 - x;
+        y = unit->position.y * 256 - y;
+    }
     if (x < 0)
         x = -x;
-    y = unit->position.y * 256 - y;
     if (y < 0)
         y = -y;
     int far_off = x < y ? x / 2 + y : y / 2 + x;
@@ -2346,7 +2354,9 @@ void PartAi::send_attack()
                 && (fetched = send_transporters_for_heroes(i)) != 0)
                 break;
         }
-        if (fetched)
+        // Then the original sends them on for the first hero there is, an ally's too. It hardly
+        // ever came here, as for it no hero was at home
+        if (fetched && !is_mended(MEND_HERO_AT_HOME))
             for (i = 0; i < 16; i++) {
                 Player *player = g_players[i];
                 if (player && player->part_in(level_index(part->get_level()))
@@ -2550,8 +2560,9 @@ void PartAi::tick_computer_player()
         int room = room_in(&air_attack_groups, air_attack_group_units);
         want_up_to(this, ROLE_ARMED_FLIER, room + room_in(&air_defence_groups, air_attack_group_units));
     }
-    // What goes with them (the original's: the first of these never has its turn)
-    if (its_turn(part, 10, 10) && features & FEATURE_SHADOWS
+    // What goes with them. The original's slip: the first of these never has its turn, as no
+    // tick divided by 10 leaves 10; the others have one in 20
+    if (its_turn(part, is_mended(MEND_SHADOW_UNITS) ? 20 : 10, 10) && features & FEATURE_SHADOWS
         && may_make(this, ROLE_SHADOW, AI_PART_SHADOWS)) {
         LACKING(lacking, ROLE_SHADOW, hides_friends)
         want_up_to(this, ROLE_SHADOW, lacking);
