@@ -269,12 +269,13 @@ static std::string with_port(const std::string &address)
 
 // What comes with the program: fonts, though a player's own Arial is still taken
 // before them (port/platform/font.cpp), and pictures. Beside its directory, or in it
-// where all of the port is in one folder, as on Windows
+// where all of the port is in one folder, as on Windows; a Mac's app has a directory for it
 static std::string shipped()
 {
     std::string program = platform::os::program_path();
     std::string directory = program.substr(0, program.rfind('/') + 1), inside = directory + "share/moon2510";
-    return platform::os::exists(inside) ? inside : directory + "../share/moon2510";
+    std::string in_app = directory + "../Resources/share/moon2510";
+    return platform::os::exists(inside) ? inside : platform::os::exists(in_app) ? in_app : directory + "../share/moon2510";
 }
 
 static int cannot_use(const std::string &user)

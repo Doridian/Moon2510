@@ -8,6 +8,8 @@
 -fwrapv
 -fno-delete-null-pointer-checks
 -ffp-contract=off
+# char has a sign, as on every x86; ARM's compilers think otherwise
+-fsigned-char
 gnu: -fno-lifetime-dse
 # src/ goes through tables of rows by their first row's index, table[0][n]: no
 # loop ends where that row does
@@ -25,6 +27,8 @@ clang: -Werror=pointer-to-int-cast
 clang: -Werror=void-pointer-to-int-cast
 clang: -Werror=int-to-pointer-cast
 gnu: -Werror=int-to-pointer-cast
+# An address field (src/address.h) given to a function with "..." stays its 4 bytes: it takes a cast
+clang: -Werror=class-varargs
 -Wall
 # VC6's own pragmas (auto_inline, optimize), and a & b | c without
 # parentheses, which is how src/ is written

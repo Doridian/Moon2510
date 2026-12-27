@@ -1,10 +1,11 @@
 // What the tests need of the system besides what the port asks of it (../system.h):
-// linux/around.cpp and windows/around.cpp
+// around.cpp in linux/, mac/, posix/ (what these two have alike) and windows/
 #pragma once
 #include "../font.h"
 #include <string>
 #include <vector>
 
+bool make_link(const std::string &to, const std::string &at);  // false on Windows, where it takes rights
 std::string new_directory(const std::string &in);       // with a name nobody has; empty: it can't be made
 
 // Steam's directories for a player with this home, which the system knows of from then on

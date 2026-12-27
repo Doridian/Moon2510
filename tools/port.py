@@ -8,6 +8,7 @@
         list.
   port.py link [--cxx g++] [--again] [--window sdl|headless]
                [--harness] [--readers] [--sanitize address] [--target windows]
+               [--layouts-to|--layouts-from FILE]
         the program, build/lostsouls/port/<cxx>/moon2510, from src/,
         port/runtime/, port/platform/ and the tables tools/port_link.py
         makes. What isn't written says its name and stops when it's called
@@ -22,7 +23,10 @@
         compiler's checks, in a directory of its own. --target windows: for
         Windows, moon2510.exe in the directory of its compiler, by
         MinGW-w64's GCC from `nix develop .#windows` (docs/PORT.md, "For
-        Windows"); without a network game yet.
+        Windows"); without a network game yet. --layouts-to: keeps where the
+        original's globals have their parts, which takes a compiler for i386
+        and gdb. --layouts-from: takes that from such a file, on a Mac, which
+        has neither (tools/mac.py; docs/PORT.md, "On a Mac").
   port.py slots
         the vtables' slots as src/ declares them against the functions there
         (tools/port_slots.py): slots.tsv.
@@ -43,6 +47,7 @@ from __future__ import annotations
 import argparse
 import functools
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -56,6 +61,8 @@ from typing import NamedTuple
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
 import heavy  # noqa: E402
+import mac  # noqa: E402
+import macho  # noqa: E402
 import names  # noqa: E402
 import objcache  # noqa: E402
 import port_layout  # noqa: E402
@@ -93,6 +100,8 @@ def flags(cxx: str, original: bool = False) -> list[str]:
         found += ["-mfpmath=387", "-msse3"]
     else:                               # floats computed as doubles, on any processor
         found.append("-ffp-eval-method=double")
+    if mac.HERE and not original:
+        found += mac.FLAGS
     if windows.made_by(cxx):            # bit fields where they are on Linux
         found.append("-mno-ms-bitfields")
     elif not original:                  # what most distributions' compilers do unasked: the tables' linking counts on it
@@ -119,7 +128,8 @@ def own_flags(source: Path, cxx: str = "g++") -> list[str]:
     more = ["-include", str(PORT / "harness" / "windows_more.h")] if source.parent.name == "play" else []
     if found:
         return [*found, f"{found[0]}/freetype2", *more]
-    asked = subprocess.run(["pkg-config", "--cflags", "freetype2"], capture_output=True, text=True, check=False)
+    asked = subprocess.run(["pkg-config", "--cflags", "freetype2", *(["sdl3"] if mac.HERE else [])],
+                           env=mac.environment(), capture_output=True, text=True, check=False)
     return [*asked.stdout.split(), *more]
 
 
@@ -219,14 +229,18 @@ def sources(side: str = "headless", harness: bool = False, net: str = "", system
             "port/net/session.cpp", "port/net/pages.cpp", NETS[net_of(harness, net, system)]]
     render = ["port/render/*.cpp", f"port/render/{'vulkan' if vulkan() else 'without'}/*.cpp"]
     left_out = {ROOT / one for one in (LINUX_ONLY if on_windows else [])}
-    return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", f"port/platform/{system}/*.cpp",
+    return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", *(f"port/platform/{one}/*.cpp" for one in SYSTEMS[system]),
                                 *render, *of_side, *more)
             for s in sorted(ROOT.glob(pattern)) if s not in left_out]
 
 
+# The directories in port/platform/ that a system's side is in
+SYSTEMS = {"linux": ("posix", "linux"), "mac": ("posix", "mac"), "windows": ("windows",)}
+
+
 def system_of(cxx: str) -> str:
     """The directory in port/platform/ of the system a compiler makes programs for."""
-    return "windows" if windows.made_by(cxx) else "linux"
+    return "windows" if windows.made_by(cxx) else "mac" if mac.HERE else "linux"
 
 
 def object_of(out: Path, source: Path) -> Path:
@@ -323,7 +337,8 @@ def nm(obj: Path, cxx: str = "g++") -> list[tuple[str, str]]:
     """(kind, symbol) for an object's names."""
     lines = subprocess.run([windows.tool(cxx, "nm"), str(obj)], capture_output=True, text=True, check=True).stdout.splitlines()
     # (without those of Windows' objects that are a section's or the compiler's own: .refptr.g_tiles)
-    return [(c[-2], c[-1]) for c in (line.split() for line in lines) if not c[-1].startswith(".")]
+    before = "_" if mac.HERE else ""    # what Apple's compiler puts before each
+    return [(c[-2], c[-1].removeprefix(before)) for c in (line.split() for line in lines) if len(c) > 1 and not c[-1].startswith(".")]
 
 
 def source_named(file: str) -> Path:
@@ -374,7 +389,7 @@ def types_probe(cxx: str, source: Path, names: list[str], original: bool) -> Pat
 
 def demangled(symbols: list[str]) -> dict[str, str]:
     """{a symbol: what it names, by address names}"""
-    lines = subprocess.run(["c++filt"], input="\n".join(symbols), capture_output=True, text=True, check=True).stdout
+    lines = subprocess.run(["c++filt", *mac.AS_ON_LINUX], input="\n".join(symbols), capture_output=True, text=True, check=True).stdout
     return dict(zip(symbols, map(names.names().old_text, lines.splitlines())))
 
 
@@ -510,6 +525,36 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
     return {f"class {names.old(k.removeprefix('class '))}" if k.startswith("class ") else k: v for k, v in found.items()}
 
 
+def layouts_sum() -> str:
+    """The sha1 of all that says how the original's globals are laid out: kept layouts are only for the same."""
+    said = hashlib.sha1()
+    files = [f for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")]
+    files += [f for f in PORT.rglob("*") if f.suffix in (".h", ".cpp")
+              and not {"platform", "tests", "hub"} & set(f.relative_to(PORT).parts)]
+    files += [PORT / "flags.txt", ROOT / "tools" / "port_layout.py", Path(__file__).resolve()]
+    for file in sorted(files):
+        said.update(file.relative_to(ROOT).as_posix().encode() + b"\0" + file.read_bytes() + b"\0")
+    return said.hexdigest()
+
+
+def keep_layouts(path: Path, sizes: dict[str, int], layouts: dict[str, port_layout.Layout]) -> None:
+    path.write_text(json.dumps({"of": layouts_sum(), "sizes": sizes, "layouts": layouts}))
+
+
+def are_current(path: Path) -> bool:
+    """Whether there are kept layouts, of the sources as they are."""
+    return path.exists() and json.loads(path.read_text())["of"] == layouts_sum()
+
+
+def kept_layouts(path: Path) -> tuple[dict[str, int], dict[str, port_layout.Layout]]:
+    """What keep_layouts wrote."""
+    if not are_current(path):
+        raise SystemExit(f"port: {path} isn't there or is of other sources than these: tools/mac.py build makes it again")
+    kept = json.loads(path.read_text())
+    return kept["sizes"], {name: port_layout.Layout(size32, size64, [port_layout.Part(*p) for p in parts], *more)
+                           for name, (size32, size64, parts, *more) in kept["layouts"].items()}
+
+
 def cmd_link(args: argparse.Namespace) -> int:
     SANITIZE[:] = [s for s in args.sanitize.split(",") if s]
     if wrong := windows.cannot_build(args.net) if windows.made_by(args.cxx) else "":
@@ -529,7 +574,7 @@ def cmd_link(args: argparse.Namespace) -> int:
     out = objects(args.cxx)
     objs = [object_of(out, d.source) for d in done
             if d.good and not (d.source.name in known and d.source.parent.name == "src")]
-    if "clang" in args.cxx:
+    if "clang" in args.cxx and not mac.HERE:
         # Its tables give way to the original's, as gcc's do that are weak already
         for obj in objs:
             stamp = obj.stat()
@@ -556,12 +601,18 @@ def cmd_link(args: argparse.Namespace) -> int:
         for user in users[name]:
             wanted.setdefault(user, []).append(name)
     sizes: dict[str, int] = {}          # as the original has them
-    objects(args.cxx, original=True).mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor(game.JOBS) as pool:
-        for found in pool.map(lambda w: sizes_of(args.cxx, source_named(w[0]), w[1]),
-                              wanted.items()):
-            for name, size in found.items():
-                sizes[name] = max(size, sizes.get(name, 0))
+    if args.layouts_from:
+        sizes, layouts = kept_layouts(args.layouts_from)
+    else:
+        objects(args.cxx, original=True).mkdir(parents=True, exist_ok=True)
+        with ThreadPoolExecutor(game.JOBS) as pool:
+            for found in pool.map(lambda w: sizes_of(args.cxx, source_named(w[0]), w[1]),
+                                  wanted.items()):
+                for name, size in found.items():
+                    sizes[name] = max(size, sizes.get(name, 0))
+        layouts = layouts_of(args.cxx, wanted, sizes)
+    if args.layouts_to:
+        keep_layouts(args.layouts_to, sizes, layouts)
     object_first = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
                 for name in re.findall(r"OBJECT_FIRST (\w+)\(", names.source(f))}
     on_windows = windows.made_by(args.cxx)
@@ -570,8 +621,9 @@ def cmd_link(args: argparse.Namespace) -> int:
         return 1
     program = out / ("moon2510-readers" if args.readers else "moon2510" + ("-headless" if args.window == "headless" else "") + ("-harness" if args.harness else "")
                      + ("-hub" if args.harness and args.net == "hub" else "") + (".exe" if on_windows else ""))
-    wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS, *COMPUTER_TOLD, *UNITS_GIVEN]] if args.harness else []
-    wrapped += [f"-Wl,--wrap={name}" for name in READERS_WRAPPED] if args.readers else []
+    probed = [*map(names.shown, PROBED), *ARRIVALS, *COMPUTER_TOLD, *UNITS_GIVEN] if args.harness else []
+    probed += READERS_WRAPPED if args.readers else []
+    wrapped = [f"-Wl,--wrap={name}" for name in probed]
     if gone := [name for name in [*ARRIVALS, *COMPUTER_TOLD, *UNITS_GIVEN] if args.harness and name not in defined]:
         print(f"port: the harness wraps methods with other names by now: {' '.join(gone)}")
         return 1
@@ -585,16 +637,24 @@ def cmd_link(args: argparse.Namespace) -> int:
     # them: g_resource_load is GLib's too, which SDL's window borders (libdecor, GTK) then called
     private = out / "private.ver"
     private.write_text("{ local: g_*; };\n")
-    if not on_windows:
+    if mac.HERE:
+        changed = out / "changed"
+        changed.mkdir(exist_ok=True)
+        for obj in objs:
+            macho.change(obj, changed / obj.name, "_ZTV", probed)
+        objs, wrapped = [changed / obj.name for obj in objs], []
+        libraries = [*sanitizing(), "-lz", *mac.libraries_of("freetype2"), *(mac.libraries_of("sdl3") if args.window == "sdl" else [])]
+    elif not on_windows:
         libraries = [*sanitizing(), "-rdynamic", f"-Wl,--version-script={private}", "-lz", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1]]
     try:
-        linker = port_link.Linker(args.cxx, out, sizes, sorted(defined, key=port_link.by_address), object_first,
-                                  layouts_of(args.cxx, wanted, sizes))
+        linker = port_link.Linker(args.cxx, out, sizes, sorted(defined, key=port_link.by_address), object_first, layouts)
         linker.link(objs, [*libraries, *wrapped, *os.environ.get("MOON_LDFLAGS", "").split()], program)
     except (port_link.LinkError, port_facts.FactsError) as e:
         print(f"port: {e}")
         return 1
     building().end()
+    if mac.HERE:
+        mac.beside(program)
     # The pictures that come with the program, where it looks for them (port/runtime/main.cpp, shipped)
     shared = OUT / "share" / "moon2510"
     shared.mkdir(parents=True, exist_ok=True)
@@ -660,7 +720,7 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("compile", "missing", "link", "slots", "types"):
         sub = commands.add_parser(name)
-        sub.add_argument("--cxx", default="g++" if name in ("link", "types") else "clang++")
+        sub.add_argument("--cxx", default="g++" if name in ("link", "types") and not mac.HERE else "clang++")
         if name == "link":
             sub.add_argument("--again", action="store_true", help="as without it: only what changed is compiled")
             sub.add_argument("--sanitize", default="", help="gcc's and clang's -fsanitize, e.g. address")
@@ -669,6 +729,8 @@ def main() -> int:
             sub.add_argument("--readers", action="store_true")
             sub.add_argument("--net", choices=NETS, default="", help="what's behind port/net/link.h (NETS)")
             sub.add_argument("--target", choices=("linux", "windows"), default="linux")
+            sub.add_argument("--layouts-to", type=Path, metavar="FILE")
+            sub.add_argument("--layouts-from", type=Path, metavar="FILE", default=mac.LAYOUTS if mac.HERE else None)
     args = parser.parse_args()
     if args.command == "link" and args.target == "windows":
         args.cxx = windows.CXX

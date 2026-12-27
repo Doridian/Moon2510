@@ -27,7 +27,7 @@ SUMS := lostsouls.sha1
 # the import is there and matches its sha1s
 check:
 	@test -f $(ORIG)/.ok || { echo "no $(ORIG)/: run make import" >&2; exit 1; }
-	@cd $(ORIG) && grep -v '^#' $(CURDIR)/$(SUMS) | sha1sum -c --quiet && echo "$(ORIG)/: every file matches $(SUMS)"
+	@cd $(ORIG) && grep -v '^#' $(CURDIR)/$(SUMS) | "$$(command -v shasum || echo sha1sum)" -c --quiet && echo "$(ORIG)/: every file matches $(SUMS)"
 
 # the Ghidra project from orig-lostsouls/ and config/, and the map in build/lostsouls/map/ (FRESH=1 re-imports)
 analyze:
@@ -274,6 +274,7 @@ selftest: guard names-check symbols-check objects-check
 	python3 -I tools/eco_machine_test.py
 	python3 -I tools/heavy_test.py
 	python3 -I tools/pictures_test.py
+	python3 -I tools/macho_test.py
 	python3 -I tools/shaders.py check
 	python3 -I tools/port_facts.py form
 

@@ -11,6 +11,10 @@
 extern "C" ByteText *resource_name(ByteText *out, unsigned number,
                                    const char *format, ...);
 
+// What the index has for such a name: 0 when there's no such file, else the first half of its id.
+// (0x1701: the films; 0x1607: the menu's images)
+extern "C" __int64 find_file_stamp(unsigned number, const char *format, ...);
+
 // A path's file name, without its directory and its extension
 static inline void bare(ByteText *name)
 {

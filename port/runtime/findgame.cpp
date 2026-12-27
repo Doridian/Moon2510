@@ -12,8 +12,9 @@
 static const int STEAM_APP = 259300;
 
 // How far below Steam's directory for it the game is looked for: it's in it, or
-// under "Game" where Steam's wrapper for other systems is there too
-static const int WRAPPED = 4;
+// under "Game" where Steam's wrapper for other systems is there too; Steam's game for the
+// Mac is an app with a Windows drive in it, and there it's 7 below
+static const int WRAPPED = 7;
 // And below a folder the player chose, which may be the one it's in
 static const int CHOSEN = 1;
 

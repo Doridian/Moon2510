@@ -1,6 +1,6 @@
 // What the port asks of the operating system (docs/PLATFORM.md, "The system"):
 // all there is, with an implementation for each system in a directory of its own
-// (linux/, windows/). It only does what it's told. The rules, such as the three drives and
+// (linux/, mac/, windows/; posix/ is what the first two have in common). It only does what it's told. The rules, such as the three drives and
 // that a file takes its place only when it's whole, are its callers'.
 //
 // Paths are UTF-8, with "/" between the names, those given back too.

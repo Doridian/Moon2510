@@ -48,6 +48,8 @@ static void say_steam(HKEY root, const wchar_t *name, const std::wstring &path)
     RegCloseKey(key);
 }
 
+bool make_link(const std::string &, const std::string &) { return false; }
+
 std::string steam_place(const std::string &home, SteamPlace which)
 {
     std::string place = home + (which == SteamPlace::Own ? "/Steam" : "/Other Steam");

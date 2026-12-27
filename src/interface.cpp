@@ -6,6 +6,7 @@
 #include <windows.h>
 #include <string.h>
 #include "game.h"
+#include "names.h"
 #include "player.h"
 #include "unit.h"
 #include "building.h"
@@ -339,8 +340,6 @@ void GameInterface::vehicle_removed(CActive *vehicle)
         vehicles_page->vehicle_removed(vehicle);
 }
 
-// A file of the kind 0x1701 found by a name: its number, or 0
-extern "C" __int64 find_file_stamp(int kind, const char *directory, const char *name);
 extern "C" int add_seen_film(const ByteText *name);
 class FilmNameQueue;
 extern "C" FilmNameQueue g_film_names;

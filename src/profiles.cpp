@@ -6,6 +6,7 @@
 #include <windows.h>
 #include <string.h>
 #include "address.h"
+#include "names.h"
 #include "string.h"
 #include "array.h"
 #include "arrays.h"
@@ -61,7 +62,6 @@ extern "C" const char g_this_directory_name[];
 
 extern "C" void write_options(Stream *stream);                      // the settings written,
 extern "C" void read_player_options(Stream *stream);                // and read
-extern "C" __int64 find_file_stamp(int kind, const char *directory, const char *name);
 
 extern "C" ByteText *find_profile_file(ByteText *out, const WCHAR *name, int kind);
 extern "C" int list_players(ListControl *list, int kind);
@@ -618,7 +618,7 @@ extern "C" int create_profile(const WCHAR *name, int kind)
     if (kind >= KIND_UCS && kind <= KIND_LC) {
         ADDRESS_FIELD(const char) *video = (ADDRESS_FIELD(const char) *)g_parameters.values(
             (g_parameters.special_entry_id(0x10) & 0xffff0000) + kind);
-        if (video && *video && find_file_stamp(0x1701, g_empty_text, *video)) {
+        if (video && *video && find_file_stamp(0x1701, g_empty_text, (const char *)*video)) {
             ByteText made;
             made.make(*video);
             add(g_film_names, made);

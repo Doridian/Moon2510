@@ -1,0 +1,3 @@
+# Text is the same on every system: scripts, checksums and hashes of files count on it,
+# whatever core.autocrlf says
+* text=auto eol=lf

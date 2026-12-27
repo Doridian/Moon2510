@@ -34,6 +34,7 @@ static void remove_all(const std::string &path)
 // main DIRECTORY: where the tests make a directory of their own
 int main(int count, char **arguments)
 {
+    setvbuf(stdout, nullptr, _IOLBF, BUFSIZ);   // (what's been said is seen if a test stands still)
     platform::os::take_arguments(&count, &arguments);
     std::string made = new_directory(count > 1 ? platform::os::as_path(arguments[1]) : platform::os::current_directory());
     if (made.empty()) {

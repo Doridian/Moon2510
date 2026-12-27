@@ -846,8 +846,8 @@ void MapEditor::do_button(Dialog *window, int id)
         int apart = kinds_brush + 4;
         for (y = edges.top; y < edges.bottom - 1; y += apart)
             for (x = edges.left; x < edges.right - 1; x += apart) {
-                int at_x = x + (int)(land_random() * (float)apart * (1 / 32767.0f));
-                int at_y = y + (int)(land_random() * (float)apart * (1 / 32767.0f));
+                int at_x = x + (int)(land_random() * (float)apart * (float)(1 / 32767.0f));
+                int at_y = y + (int)(land_random() * (float)apart * (float)(1 / 32767.0f));
                 if (at_x < edges.right - 1 && at_y < edges.bottom - 1)
                     lay_corner_kind(-1, 1, at_x, at_y);
             }

@@ -245,7 +245,8 @@ def gnu(cxx: str, flags: tuple[str, ...]) -> Tool:
     if image := os.environ.get("MOON_COMPILER"):
         return Tool(said + image, tuple(filter(ours, quoted)), tuple(filter(ours, system)), ("stdc-predef.h",))
     parted = [shutil.which(ask(f"-print-prog-name={p}").strip()) for p in ("cc1plus", "as")]
-    return Tool(said + programs([shutil.which(cxx), *parted]), quoted, system, ("stdc-predef.h",))
+    # (the second is read by Apple's clang, beside the headers of its SDK)
+    return Tool(said + programs([shutil.which(cxx), *parted]), quoted, system, ("stdc-predef.h", "../../SDKSettings.json"))
 
 
 # --- the cache ------------------------------------------------------------------

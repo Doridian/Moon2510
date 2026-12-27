@@ -58,16 +58,16 @@ FILES = {
 }
 
 
-def download(url: str) -> bytes:
+def download(url: str, seconds: int = 30) -> bytes:
     """What's at the address; OSError if it can't be had."""
     # curl where there is one: it uses the system's certificates where Python's
     # may not find them (uv's Python on NixOS)
     if shutil.which("curl"):
-        got = subprocess.run(["curl", "-sSfL", "--max-time", "30", "--retry", "4", "--retry-all-errors", url], capture_output=True)
+        got = subprocess.run(["curl", "-sSfL", "--max-time", str(seconds), "--retry", "4", "--retry-all-errors", url], capture_output=True)
         if got.returncode:
             raise OSError(got.stderr.decode(errors="replace").strip())
         return got.stdout
-    with urllib.request.urlopen(url, timeout=30) as answer:
+    with urllib.request.urlopen(url, timeout=seconds) as answer:
         return answer.read()
 
 

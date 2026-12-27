@@ -559,10 +559,10 @@ extern "C" void move_globe(Dialog *window)
         if (PtInRect(&rect, mouse)) {
             x -= g_last_drag_x;
             y -= g_last_drag_y;
-            KeptFloat turn = x * g_pi * (1.0f / 600);
+            KeptFloat turn = x * g_pi * (float)(1.0f / 600);
             g_globe_angle_across += turn;
             g_space_angle_across += turn;
-            g_globe_angle_up += y * g_pi * (1.0f / 600);
+            g_globe_angle_up += y * g_pi * (float)(1.0f / 600);
             if (g_globe_angle_up < g_pi * -0.25f)
                 g_globe_angle_up = g_pi * -0.25f;
             else if (g_globe_angle_up > g_pi * 0.25f)
@@ -627,8 +627,8 @@ extern "C" void move_globe(Dialog *window)
 
 extern "C" void choose_mission_on_globe(Dialog *window)
 {
-    KeptFloat x = g_pi * 2 - g_mission_entries[g_chosen_mission].longitude * g_pi * (1.0f / 180);
-    float y = g_mission_entries[g_chosen_mission].latitude * g_pi * (1.0f / 180);
+    KeptFloat x = g_pi * 2 - g_mission_entries[g_chosen_mission].longitude * g_pi * (float)(1.0f / 180);
+    float y = g_mission_entries[g_chosen_mission].latitude * g_pi * (float)(1.0f / 180);
     if (x >= g_pi * 2)
         x -= g_pi * 2;
     else if (x < 0.0f)
@@ -655,8 +655,8 @@ extern "C" void choose_mission_on_globe(Dialog *window)
         old.take(g_mission_mark_mesh);
         globe->add_mesh(g_last_chosen_mission, old.mesh,
                         g_pi * 2
-                                - g_mission_entries[g_last_chosen_mission].longitude * g_pi * (1.0f / 180),
-                        g_mission_entries[g_last_chosen_mission].latitude * g_pi * (1.0f / 180), 0.0f,
+                                - g_mission_entries[g_last_chosen_mission].longitude * g_pi * (float)(1.0f / 180),
+                        g_mission_entries[g_last_chosen_mission].latitude * g_pi * (float)(1.0f / 180), 0.0f,
                         0.0f, 0.0f, 0.0f);
         // Ten steps, the shorter way round
         double across = g_mark_step_across - g_globe_mark_across;
@@ -734,8 +734,8 @@ extern "C" const char g_mission_mark_mesh_3[];  // NEXMISSION4
 extern "C" const char g_mission_mark_mesh_1[];  // NEXMISSION5
 
 // Widths and heights of the screen's, by those they have at 640 by 480
-#define ACROSS(width) ((int)(g_screen_width * (width) * (1.0f / 640)))
-#define DOWN(height) ((int)(g_screen_height * (height) * (1.0f / 480)))
+#define ACROSS(width) ((int)(g_screen_width * (width) * (float)(1.0f / 640)))
+#define DOWN(height) ((int)(g_screen_height * (height) * (float)(1.0f / 480)))
 
 // A text of the program's
 static inline void load_text(ByteText &text, unsigned id, char *buffer)
@@ -930,8 +930,8 @@ extern "C" void fill_mission_window(Dialog *window)
             }
             globe->add_mesh(i, marks[mark].mesh,
                             g_pi * 2
-                                    - g_mission_entries[i].longitude * g_pi * (1.0f / 180),
-                            g_mission_entries[i].latitude * g_pi * (1.0f / 180), 0.0f,
+                                    - g_mission_entries[i].longitude * g_pi * (float)(1.0f / 180),
+                            g_mission_entries[i].latitude * g_pi * (float)(1.0f / 180), 0.0f,
                             0.0f, 0.0f, 0.0f);
         }
         make_mission_lists(window);

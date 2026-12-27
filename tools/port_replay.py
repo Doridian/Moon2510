@@ -67,13 +67,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import frames  # noqa: E402
 import game as which  # noqa: E402
 import heavy  # noqa: E402
+import mac  # noqa: E402
 import recording  # noqa: E402
 import replay  # noqa: E402
 import trace  # noqa: E402
 import windows  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-PROGRAM = which.BUILD / "port" / "g++" / "moon2510-harness"
+PROGRAM = which.BUILD / "port" / (mac.CXX if mac.HERE else "g++") / "moon2510-harness"
 FOR_WINDOWS = which.BUILD / "port" / windows.CXX / "moon2510-harness.exe"
 OUT = which.BUILD / "port" / "replay"
 ORIGINALS = which.BUILD / "port" / "original"
@@ -85,6 +86,11 @@ BY_MOUSE = ["goals", "mouse"]     # whose menus are gone through with the mouse 
 DRAWN = os.environ.get("MOON_DRAWN", "1000")      # milliseconds between two pictures of a game that isn't played by input
 CLOCK = os.environ.get("MOON_CLOCK", "16")         # how many times as fast its clock runs, on top of --speed
 RUN = os.environ.get("E2150_RUN", "native")
+# A directory with Liberation's fonts, for traces that are compared with ones made where Arial is these:
+# what the windows show is in the ticks' hash, and Apple's Arial isn't the same to the pixel
+FONTS = os.environ.get("MOON_FONTS", "")
+LIKE_ARIAL = {f"LiberationSans-{style}.ttf": f"arial{ending}.ttf" for style, ending in
+              (("Regular", ""), ("Bold", "bd"), ("Italic", "i"), ("BoldItalic", "bi"))}
 
 
 def on_the_card(wide: str, high: str, *, in_wine: bool = False) -> list[str]:
@@ -170,15 +176,24 @@ class Native:
             shutil.copytree(self.own_sounds, user / "Sounds")
         if self.in_wine:
             (user / "fonts").symlink_to(windows.fonts())
-        if not self.card and not self.in_wine:
+        elif FONTS:
+            (user / "fonts").mkdir()
+            for font in Path(FONTS).glob("Liberation*.ttf"):
+                shutil.copyfile(font, user / "fonts" / font.name)
+                if named := LIKE_ARIAL.get(font.name):          # before the system's own Arial
+                    shutil.copyfile(font, user / "fonts" / named)
+        if self.card and mac.HERE and "--start" not in given:
+            raise replay.ReplayError("on a Mac there's no hidden screen to use the mouse on: --fast, and not goals or mouse")
+        in_gamescope = self.card and not mac.HERE           # (a Mac shows the window, for as long as it lasts)
+        if not self.card and not self.in_wine and not mac.HERE:
             self.start_screen()
         place = windows.path if self.in_wine else str       # a path as the program has it
-        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": place(user),
+        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11" if not mac.HERE else "cocoa" if self.card else "dummy", "MOON_USER": place(user),
              "E2150_TRACE": place(given["--trace"]), "E2150_HOOK_LOG": place(directory / "hook.log"),
              "E2150_SPEED": given.get("--speed", "1"), "MOON_GO_ON": "1"}
         # (gamescope's layer adds an extension to the program's device without
         # what that needs, which the validation layers would hold against us)
-        e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"} if self.card else {"MOON_DRAW_NOTHING": "1"}
+        e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"} if in_gamescope else {} if self.card else {"MOON_DRAW_NOTHING": "1"}
         if start := given.get("--start"):
             e["MOON_START"] = start
             if not self.card:
@@ -216,7 +231,7 @@ class Native:
             e |= windows.environment()
             if self.card:
                 e |= windows.own_prefix(directory / "wine")
-        if self.card:
+        if in_gamescope:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours
                 e.pop(screen)
             wide, high = self.size.split("x")
@@ -225,7 +240,7 @@ class Native:
             command = [*on_the_card(wide, high, in_wine=self.in_wine), *under, *command]
         with open(directory / "log.txt", "wb") as log:
             self.program = subprocess.Popen(command, env=e, stdout=log, stderr=log, start_new_session=True)
-        if self.card:
+        if in_gamescope:
             self.display = self.display_made()
 
     def is_seen(self) -> bool:

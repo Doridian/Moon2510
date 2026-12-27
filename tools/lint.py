@@ -55,6 +55,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
 import heavy  # noqa: E402
 import objcache  # noqa: E402
+import mac  # noqa: E402
 import port  # noqa: E402
 
 ROOT = port.ROOT
@@ -105,8 +106,10 @@ def tracked(*patterns: str) -> list[Path]:
 
 def sources() -> list[Path]:
     """What the port is made of, by any of its options, and its tests. Not what's written
-    against Windows' own headers, which aren't here."""
-    blocked = {*(ROOT / "src" / name for name in port.blocked()), *tracked(*(f"{d.relative_to(ROOT)}/*.cpp" for d in port.WITH_WINDOWS))}
+    against another system's own headers, which aren't here."""
+    other = "linux" if mac.HERE else "mac"
+    others = [*port.WITH_WINDOWS, port.PORT / "platform" / other, port.PORT / "platform" / "tests" / other]
+    blocked = {*(ROOT / "src" / name for name in port.blocked()), *tracked(*(f"{d.relative_to(ROOT)}/*.cpp" for d in others))}
     found = [f for side in port.SIDES for net in port.NETS for f in port.sources(side, True, net)]
     return [f for f in dict.fromkeys([*found, *tracked("port/*.cpp")]) if f not in blocked]
 

@@ -57,4 +57,8 @@ inline float in_memory(float value)
 // one, gcc on the x87 only where it puts it into memory, which optimising decides. A double has them
 typedef double KeptFloat;
 
+// A constant worked out from floats, 1 / 30.0f, is a float to VC6 and gcc and a
+// double to clang, as the standard has it. Where that isn't the same number,
+// it's written with its type: (float)(1 / 30.0f).
+
 #endif

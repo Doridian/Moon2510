@@ -470,7 +470,7 @@ def references() -> set[Ref]:
         n = min(24, len(files))         # in pieces, the long files spread among them
         jobs = [[str(program), str(ROOT), "-", *files[i::n], "--", *flags] for i in range(n)]
         lines: set[str] = set()
-        with concurrent.futures.ThreadPoolExecutor(min(12, len(os.sched_getaffinity(0)))) as pool:
+        with concurrent.futures.ThreadPoolExecutor(min(12, len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1)) as pool:
             for found in pool.map(one, jobs):
                 lines.update(found)
         refs = {Ref(c[0], int(c[1]), c[2], c[3], c[4], c[5], c[6]) for c in (line.split("\t") for line in lines)}

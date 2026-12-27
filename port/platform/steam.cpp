@@ -87,8 +87,11 @@ std::string find_file(const std::string &directory, const std::string &name, int
         os::PathInfo info;
         if (!os::path_info(path, &info))
             continue;
-        if (info.directory)
-            below.push_back(path);
+        if (info.directory) {
+            // (the game's app for the Mac has Wine in it, with links to the whole disk and the player's folders)
+            if (path.find(".app/") == std::string::npos || !os::is_link(path))
+                below.push_back(path);
+        }
         else if (info.file && !strcasecmp(one.c_str(), name.c_str()))
             files.push_back(path);
     }

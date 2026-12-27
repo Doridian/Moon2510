@@ -293,6 +293,8 @@ static void tell_limits()
     good(SDL_SetWindowAspectRatio(window, shape, shape));
 }
 
+static SDL_MetalView metal;             // what's drawn on on a Mac, once it was asked for
+
 // Hidden, and none of SDL's own drawing on it: the renderer draws on it by itself (under
 // Wayland both would hang their pictures on it)
 static SDL_Window *make_window(const char *title, int width, int height)
@@ -302,10 +304,18 @@ static SDL_Window *make_window(const char *title, int width, int height)
     SDL_SetStringProperty(asked, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title);
     SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width);
     SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height);
-    SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER,
-                          (Sint64)(SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY));
+    SDL_WindowFlags flags = SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+#ifdef SDL_PLATFORM_MACOS               // (there it's drawn on through a view of Metal's, native_window)
+    flags |= SDL_WINDOW_METAL;
+#else
     SDL_SetBooleanProperty(asked, SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN, true);
+#endif
+    SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, (Sint64)flags);
     SDL_Window *made = SDL_CreateWindowWithProperties(asked);
+    if (!made && flags & SDL_WINDOW_METAL) {        // (a test's display has none of it)
+        SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, (Sint64)(flags & ~SDL_WINDOW_METAL));
+        made = SDL_CreateWindowWithProperties(asked);
+    }
     SDL_DestroyProperties(asked);
     return made;
 }
@@ -340,6 +350,8 @@ void close_window()
 {
     if (!window)
         return;
+    SDL_Metal_DestroyView(metal);
+    metal = nullptr;
     SDL_DestroyWindow(window);
     window = nullptr;
     full = held = let_go = false;
@@ -567,6 +579,12 @@ NativeWindow native_window()
     if (void *handle = SDL_GetPointerProperty(of, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr))
         return {NativeWindow::Windows, SDL_GetPointerProperty(of, SDL_PROP_WINDOW_WIN32_INSTANCE_POINTER, nullptr),
                 (uintptr_t)handle};
+    if (SDL_GetPointerProperty(of, SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr)) {
+        if (!metal)
+            metal = SDL_Metal_CreateView(window);
+        if (void *layer = metal ? SDL_Metal_GetLayer(metal) : nullptr)
+            return {NativeWindow::Metal, nullptr, (uintptr_t)layer};
+    }
     return {NativeWindow::Nothing, nullptr, 0};
 }
 
