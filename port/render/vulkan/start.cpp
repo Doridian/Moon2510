@@ -466,11 +466,18 @@ bool VulkanDevice::make_scene_pipelines()
     VkShaderModule of_model = make_shader(model_vert, sizeof model_vert);
     VkShaderModule fragment = make_shader(scene_frag, sizeof scene_frag);
     VkShaderModule laid = make_shader(shape_frag, sizeof shape_frag);
+    VkShaderModule of_water = make_shader(water_frag, sizeof water_frag);
     const Look laid_look = {Blend::Alpha, false, false, false, false};
     vkDestroyPipeline(device, shapes_laid, nullptr);
     shapes_laid = vertex && laid
         ? make_pipeline(vertex, laid, scene_layout, &laid_look, PICTURE_FORMAT, has.samples) : VK_NULL_HANDLE;
-    bool all = vertex && of_model && fragment && shapes_laid != VK_NULL_HANDLE;
+    bool all = vertex && of_model && fragment && of_water && shapes_laid != VK_NULL_HANDLE;
+    for (int i = 0; i < 2 && all; i++) {
+        const Look look = {Blend::Alpha, i != 0, true, true, true};
+        vkDestroyPipeline(device, waters[i], nullptr);
+        waters[i] = make_pipeline(vertex, of_water, scene_layout, &look, PICTURE_FORMAT, has.samples);
+        all = waters[i] != VK_NULL_HANDLE;
+    }
     for (int i = 0; i < LOOKS && all; i++) {
         Look look = {(Blend)(i / 4), (i & 1) != 0, (i & 2) != 0, false, false};
         vkDestroyPipeline(device, looks[i], nullptr);
@@ -482,6 +489,7 @@ bool VulkanDevice::make_scene_pipelines()
     vkDestroyShaderModule(device, vertex, nullptr);
     vkDestroyShaderModule(device, of_model, nullptr);
     vkDestroyShaderModule(device, laid, nullptr);
+    vkDestroyShaderModule(device, of_water, nullptr);
     vkDestroyShaderModule(device, fragment, nullptr);
     return all;
 }
@@ -569,6 +577,8 @@ VulkanDevice::~VulkanDevice()
         vkDestroyPipeline(device, shown, nullptr);
         vkDestroyPipeline(device, shape, nullptr);
         vkDestroyPipeline(device, shapes_laid, nullptr);
+        for (VkPipeline one : waters)
+            vkDestroyPipeline(device, one, nullptr);
         for (VkSampler one : samplers)
             vkDestroySampler(device, one, nullptr);
         vkDestroyPipelineLayout(device, scene_layout, nullptr);

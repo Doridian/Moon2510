@@ -164,6 +164,7 @@ private:
     VkPipeline looks[LOOKS] = {}, model_looks[LOOKS] = {};
     VkPipeline shown = VK_NULL_HANDLE;
     VkPipeline shape = VK_NULL_HANDLE, shapes_laid = VK_NULL_HANDLE;
+    VkPipeline waters[2] = {};                          // without the depth written, and with
     VkSampler samplers[SAMPLINGS + 1] = {};             // the last: the window's
     VkDescriptorSet sampler_sets[SAMPLINGS + 1] = {};
     VkDescriptorPool own_pool = VK_NULL_HANDLE;         // of the sets that are always there

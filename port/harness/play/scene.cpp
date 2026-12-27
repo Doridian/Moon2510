@@ -1,5 +1,7 @@
 // The harness's own orders that make something to draw (port/harness/play/scene.h).
 #include "scene.h"
+#include <stdio.h>
+#include "../../../src/console.h"
 #include "../../../src/objects.h"
 #include "../../../src/player.h"
 #include "../../../src/terrain.h"
@@ -128,6 +130,18 @@ static void bury(const RECT &area, int across, int down, int layer)
         }
 }
 
+// The console takes the name with its cheats on, which a game has to be told once
+static void make_unit(int x, int y, int angle, const char *name)
+{
+    static bool can_cheat;
+    if (!can_cheat)
+        g_console.run_line("cheater");
+    can_cheat = true;
+    char line[64];
+    snprintf(line, sizeof line, "NewOne %d, %d, %d %.14s", x, y, angle, name);
+    g_console.run_line(line);
+}
+
 static bool unit_order(WORD type, const short *p, MapObject *const *objects, int count)
 {
     int i;
@@ -193,6 +207,9 @@ bool scene_order(WORD type, const BYTE *params, MapObject *const *objects, int c
         return true;
     case SHOT:
         shoot(p[0] << 16 | p[1], above(p[2], p[3], p[4]), above(p[5], p[6], 0));
+        return true;
+    case MADE:
+        make_unit(p[0], p[1], p[2], (const char *)(p + 3));
         return true;
     case ALLIED:
         for (int i = 0; i < 2; i++) {

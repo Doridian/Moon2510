@@ -292,11 +292,18 @@ bool VulkanDevice::make_picture(Size size, Quality quality)
     return true;
 }
 
-// The shaders' numbers that whole draws have in common (scene.vert)
+// The shaders' numbers that whole draws have in common (scene.vert, water.frag)
 struct Common {
     float to_screen[4];
     float fog_colour[4];
+    WaterLook water;                    // if the draws have one
 };
+
+// Whether a draw needs another Common than the one before it
+static bool differs(const Draw &draw, const Draw &before)
+{
+    return memcmp(draw.fog_colour, before.fog_colour, sizeof draw.fog_colour) != 0 || (draw.water && draw.water != before.water);
+}
 
 // A buffer of this submission's made larger if what comes is. What was in it is gone
 bool VulkanDevice::grow(Buffer *buffer, VkDeviceSize size, VkBufferUsageFlags usage)
@@ -378,11 +385,12 @@ bool VulkanDevice::draw(const Pass &pass)
     Submission *submission = start_submission();
     if (!submission)
         return false;
-    // How many times the fog's colour changes: a Common for each
+    // How many times the fog's colour or the water changes: a Common for each
     uint32_t commons = 1;
     for (uint32_t i = 1; i < pass.draw_count; i++)
-        commons += memcmp(pass.draws[i].fog_colour, pass.draws[i - 1].fog_colour, sizeof pass.draws->fog_colour) != 0;
-    VkDeviceSize step = std::max<VkDeviceSize>(sizeof(Common), properties.limits.minUniformBufferOffsetAlignment);
+        commons += differs(pass.draws[i], pass.draws[i - 1]);
+    const VkDeviceSize apart = std::max<VkDeviceSize>(1, properties.limits.minUniformBufferOffsetAlignment);
+    const VkDeviceSize step = (sizeof(Common) + apart - 1) / apart * apart;
     VkDeviceSize vertices = pass.vertex_count * sizeof(Vertex);
     VkDeviceSize common_had = submission->common.size;
     if (!grow(&submission->vertices, std::max<VkDeviceSize>(vertices, 1 << 16), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT)
@@ -471,7 +479,7 @@ bool VulkanDevice::draw(const Pass &pass)
         const Look &look = draw.look;
         if (submission->times && (!i || draw.part != pass.draws[i - 1].part))
             stamp_time(submission, draw.part);
-        VkPipeline wanted = draw.lays_shapes ? shapes_laid
+        VkPipeline wanted = draw.lays_shapes ? shapes_laid : draw.water ? waters[look.writes_depth]
             : (draw.model ? model_looks : looks)[(int)look.blend * 4 + look.tests_depth * 2 + look.writes_depth];
         if (wanted != pipeline)
             vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline = wanted);
@@ -483,12 +491,13 @@ bool VulkanDevice::draw(const Pass &pass)
         if (sampler != sampling)
             vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, scene_layout, 1, 1,
                                     &(sampling = sampler), 0, nullptr);
-        if (!i || memcmp(draw.fog_colour, pass.draws[i - 1].fog_colour, sizeof draw.fog_colour)) {
+        if (!i || differs(draw, pass.draws[i - 1])) {
             // The picture's first row is the lowest: an edge on the middle of a row
             // is then given to the same one of the two beside it as by OpenGL,
             // whose windows count from below
             Common common = {{pass.scale[0], pass.scale[1], pass.offset[0], pass.offset[1]},
-                             {draw.fog_colour[0], draw.fog_colour[1], draw.fog_colour[2], 1}};
+                             {draw.fog_colour[0], draw.fog_colour[1], draw.fog_colour[2], 1},
+                             draw.water ? pass.waters[draw.water - 1] : WaterLook{}};
             memcpy((char *)submission->common.mapped + place, &common, sizeof common);
             vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, scene_layout, 2, 1,
                                     &submission->common_set, 1, &place);

@@ -283,6 +283,15 @@ over buildings and vehicles, and 300 cameras over a base, by chance, stay in it 
 than 3 side by side), on cards by NVIDIA and AMD. The pointer finds the same object both ways:
 `tools/frames.py pictures` compares that as well.
 
+### Water
+
+With "Better water" (docs/PORT.md) the water's triangles have a pipeline of their own, `scene.vert` with
+`water.frag`. Their u and v are the depth and the height of the water there, in tiles, their colour is the light on it and
+their alpha the fog of war's brightness. What's the same for a whole view is in a `WaterLook` (`device.h`): the camera's
+place, what a pixel looks along, the sun, the sky and the water's colour. The shader works out each pixel's
+place on the map from where its ray meets the water. By the corners it would be bent, as they're on the screen already,
+with a w of 1.
+
 ### Shapes of models
 
 The units underground (docs/PORT.md, "Units underground") are models of which only the outline is drawn.

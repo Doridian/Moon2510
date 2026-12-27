@@ -42,7 +42,7 @@ import port_replay  # noqa: E402
 import game as which  # noqa: E402
 
 (OPTIONS, RESOLUTION, WHOLE_SCREEN, FRAME_LIMIT, ANTI_ALIASING, TEXTURE_FILTERING, TEXTURE_DETAIL,
- DISPLAY_SAID, KEY_SEARCH, KEYS_SAID, KEY_BY_PRESSING, SHOWS_UNDERGROUND) = range(0x5d0, 0x5dc)
+ DISPLAY_SAID, KEY_SEARCH, KEYS_SAID, KEY_BY_PRESSING, SHOWS_UNDERGROUND, BETTER_WATER) = range(0x5d0, 0x5dd)
 OK, CANCEL, YES, NO = 1, 2, 6, 7
 NAMES, KEYS, FIRST_KEYS = 0x537, 0x51b, 0x538
 KEYS_TAB = 3
@@ -239,6 +239,7 @@ def part_menu(player: Player) -> None:
     player.choose_text(TEXTURE_FILTERING, "16x")
     player.choose(TEXTURE_DETAIL, 1)
     player.click(SHOWS_UNDERGROUND, "box")
+    player.click(BETTER_WATER, "box")
     player.choose_text(FRAME_LIMIT, "120")
     player.choose_text(RESOLUTION, "800 x 600")
     player.click(WHOLE_SCREEN, "box")
@@ -254,15 +255,16 @@ def part_menu(player: Player) -> None:
     player.shot("kept")
     now = player.picture()
     expected = {"Size": '"800x600"', "FullScreen": "1", "Frames": "120",
-                "AntiAliasing": "4", "TextureFiltering": "16", "TextureDetail": "1", "NoUnderground": "1"}
+                "AntiAliasing": "4", "TextureFiltering": "16", "TextureDetail": "1", "NoUnderground": "1",
+                "NoBetterWater": "1"}
     expect(player, "the settings file", player.settings(), expected)
     player.stop()
     player.start()
     expect(player, "after a new start", player.picture(), now)
     player.open()
     shown = [player.chosen(c) for c in (RESOLUTION, WHOLE_SCREEN, FRAME_LIMIT, ANTI_ALIASING, TEXTURE_FILTERING,
-                                          SHOWS_UNDERGROUND)]
-    expect(player, "the page after a new start", shown, ["800 x 600", "1", "120 fps", "4x", "16x", "0"])
+                                          SHOWS_UNDERGROUND, BETTER_WATER)]
+    expect(player, "the page after a new start", shown, ["800 x 600", "1", "120 fps", "4x", "16x", "0", "0"])
     player.shot("after-start")
     # Nothing changed: nothing happens
     player.click(OK, "box")
@@ -344,6 +346,7 @@ NONSENSE = {
     "TextureFiltering": ["5", "17", '"all"'],
     "TextureDetail": ["9", '"full"'],
     "NoUnderground": ['"yes"', '""'],
+    "NoBetterWater": ['"yes"', '""'],
 }
 
 
@@ -370,8 +373,8 @@ def part_nonsense(player: Player) -> None:
         player.start()
         expect(player, f"with {lines}", player.display(), usual)
         player.open()
-        shown = [player.chosen(c) for c in (WHOLE_SCREEN, FRAME_LIMIT, ANTI_ALIASING, TEXTURE_FILTERING, SHOWS_UNDERGROUND)]
-        expect(player, f"the page with {lines}", shown, ["0", limit, "Off", "Normal", "1"])
+        shown = [player.chosen(c) for c in (WHOLE_SCREEN, FRAME_LIMIT, ANTI_ALIASING, TEXTURE_FILTERING, SHOWS_UNDERGROUND, BETTER_WATER)]
+        expect(player, f"the page with {lines}", shown, ["0", limit, "Off", "Normal", "1", "1"])
         player.stop()
     ini.write_text(good)
     said(f"{player.size}: settings that can't be are as if they weren't there")

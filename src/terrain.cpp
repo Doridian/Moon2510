@@ -13,6 +13,7 @@
 #include "liquid.h"
 #include "terrain.h"
 #include "port.h"
+#include "../port/render/water.h"
 
 // --- the cells' arrays -------------------------------------------------------
 
@@ -2567,9 +2568,63 @@ static inline void choose_water_picture(int wet, int across, int &turn, int &pic
     }
 }
 
-// The water, or ice, drawn: the cells with a corner under it. Pictures of the
-// texture's rows, four frames each: 0 all water, then the shores, by which of
-// the corners are wet, turned as the shore goes.
+// A cell of the water as the original has it: pictures of the texture's rows, four
+// frames each: 0 all water, then the shores, by which of the corners are wet, turned
+// as the shore goes. The corners: left top, left bottom, right top, right bottom
+static void draw_water_pictures(int at, int below, unsigned x, unsigned y,
+                                const ScreenPoint *const (&corners)[4], int wet, int across)
+{
+    static const TurnedTextureCorners turned(g_texture_scale * (1 / 64.0f), g_texture_scale * (63 / 64.0f));
+    int tick = g_frame_count;
+    int turn = 0, picture = 0;
+    choose_water_picture(wet, across, turn, picture);
+    if (picture)
+        picture += tick / 4 % 4;
+    else
+        picture = (g_random_bytes[(int)((y + 1) * x + y) % 256] + tick / 4) % 4;
+    g_water_texture->use(picture, 0x1000 - g_mip_map_level);
+#define WATER(at) AS_COLOR(g_water_colours.elements[at])
+#define LEFT_TOP                                                                \
+    corners[0], WATER(at), turned.left_top_u[turn], turned.left_top_v[turn], CELL(at).fog
+#define LEFT_BOTTOM                                                             \
+    corners[1], WATER(below), turned.left_bottom_u[turn], turned.left_bottom_v[turn], CELL(below).fog
+#define RIGHT_TOP                                                               \
+    corners[2], WATER(at + 1), turned.right_top_u[turn], turned.right_top_v[turn], CELL(at + 1).fog
+#define RIGHT_BOTTOM                                                            \
+    corners[3], WATER(below + 1), turned.right_bottom_u[turn], turned.right_bottom_v[turn], CELL(below + 1).fog
+    if (!across) {
+        if (WET(x, y + 1) || WET(x + 1, y + 1) || WET(x, y))
+            g_draw_coloured_triangle(LEFT_BOTTOM, RIGHT_BOTTOM, LEFT_TOP);
+        if (WET(x, y) || WET(x + 1, y + 1) || WET(x + 1, y))
+            g_draw_coloured_triangle(LEFT_TOP, RIGHT_BOTTOM, RIGHT_TOP);
+    } else {
+        if (WET(x, y + 1) || WET(x + 1, y + 1) || WET(x + 1, y))
+            g_draw_coloured_triangle(LEFT_BOTTOM, RIGHT_BOTTOM, RIGHT_TOP);
+        if (WET(x, y + 1) || WET(x + 1, y) || WET(x, y))
+            g_draw_coloured_triangle(LEFT_BOTTOM, RIGHT_TOP, LEFT_TOP);
+    }
+#undef LEFT_TOP
+#undef LEFT_BOTTOM
+#undef RIGHT_TOP
+#undef RIGHT_BOTTOM
+#undef WATER
+}
+
+// The same by the port, with waves and soft shores (port/render/water.h)
+static void draw_better_water(int at, int below, unsigned x, unsigned y,
+                              const ScreenPoint *const (&corners)[4], int wet, int across)
+{
+    auto corner = [&](int which, int cell, unsigned column, unsigned row) {
+        const float height = (g_water_height[row][column] & 0x1fff) * (1 / 256.0f);
+        return render::WaterCorner{corners[which], g_water_colours.elements[cell].colour.parts,
+                                   CELL(cell).brightness, CELL(cell).fog, height,
+                                   height - g_ground_height[row][column] * (1 / 256.0f)};
+    };
+    render::draw_water_cell({corner(0, at, x, y), corner(1, below, x, y + 1), corner(2, at + 1, x + 1, y),
+                             corner(3, below + 1, x + 1, y + 1)}, wet, across != 0);
+}
+
+// The water, or ice, drawn: the cells with a corner under it
 extern "C" void draw_water()
 {
     if (!g_has_terrain
@@ -2578,9 +2633,7 @@ extern "C" void draw_water()
         return;
     srand(g_drawn_bottom * g_drawn_right * g_drawn_left * g_drawn_top);
     int arrows = are_arrow_keys_down() || g_draws_web;
-    TurnedTextureCorners turned(g_texture_scale * (1 / 64.0f), g_texture_scale * (63 / 64.0f));
     g_set_textured(0);
-    int tick = g_frame_count;
     WaterColour color;
     color.alpha = g_water_alpha;
     double blue = light_level_ground(color.colour);
@@ -2622,6 +2675,7 @@ extern "C" void draw_water()
             g_water_colours.elements[cell].alpha = g_colour_scale;
         }
 
+    const bool is_better = render::begin_water(g_water_texture);
     for (y = g_drawn_top; y < (unsigned)g_drawn_bottom; y++) {
         int first = 1;
         ScreenPoint left_top, left_bottom, right_top, right_bottom;
@@ -2661,6 +2715,7 @@ extern "C" void draw_water()
                 && g_mouse_screen_y < bottom)
                 look(left_top, left_bottom, right_top, right_bottom, x, y);
 
+            const ScreenPoint *const corners[4] = {&left_top, &left_bottom, &right_top, &right_bottom};
             int wet = WET(x, y);
             if (WET(x + 1, y))
                 wet |= 2;
@@ -2669,41 +2724,10 @@ extern "C" void draw_water()
             if (WET(x + 1, y + 1))
                 wet |= 8;
             int across = g_cell_tiles[y][x] & 0x8000;
-            int turn = 0, picture = 0;
-            choose_water_picture(wet, across, turn, picture);
-            if (picture)
-                picture += tick / 4 % 4;
+            if (is_better)
+                draw_better_water(at, below, x, y, corners, wet, across);
             else
-                picture = (g_random_bytes[(int)((y + 1) * x + y) % 256] + tick / 4) % 4;
-            g_water_texture->use(picture, 0x1000 - g_mip_map_level);
-#define WATER(at) AS_COLOR(g_water_colours.elements[at])
-#define LEFT_TOP                                                                \
-    &left_top, WATER(at), turned.left_top_u[turn], turned.left_top_v[turn], CELL(at).fog
-#define LEFT_BOTTOM                                                             \
-    &left_bottom, WATER(below), turned.left_bottom_u[turn], turned.left_bottom_v[turn], \
-        CELL(below).fog
-#define RIGHT_TOP                                                               \
-    &right_top, WATER(at + 1), turned.right_top_u[turn], turned.right_top_v[turn], \
-        CELL(at + 1).fog
-#define RIGHT_BOTTOM                                                            \
-    &right_bottom, WATER(below + 1), turned.right_bottom_u[turn], turned.right_bottom_v[turn], \
-        CELL(below + 1).fog
-            if (!across) {
-                if (WET(x, y + 1) || WET(x + 1, y + 1) || WET(x, y))
-                    g_draw_coloured_triangle(LEFT_BOTTOM, RIGHT_BOTTOM, LEFT_TOP);
-                if (WET(x, y) || WET(x + 1, y + 1) || WET(x + 1, y))
-                    g_draw_coloured_triangle(LEFT_TOP, RIGHT_BOTTOM, RIGHT_TOP);
-            } else {
-                if (WET(x, y + 1) || WET(x + 1, y + 1) || WET(x + 1, y))
-                    g_draw_coloured_triangle(LEFT_BOTTOM, RIGHT_BOTTOM, RIGHT_TOP);
-                if (WET(x, y + 1) || WET(x + 1, y) || WET(x, y))
-                    g_draw_coloured_triangle(LEFT_BOTTOM, RIGHT_TOP, LEFT_TOP);
-            }
-#undef LEFT_TOP
-#undef LEFT_BOTTOM
-#undef RIGHT_TOP
-#undef RIGHT_BOTTOM
-#undef WATER
+                draw_water_pictures(at, below, x, y, corners, wet, across);
             // On whichever is above, the ground or the water
             draw_marks(arrows, x, y, &g_shown_corners.elements[at].screen_point,
                        &g_shown_corners.elements[below].screen_point,

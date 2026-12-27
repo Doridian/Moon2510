@@ -115,6 +115,8 @@ public:
         made.shapes = shapes.data();
         made.shape_views = shape_views.data();
         made.shape_view_count = (uint32_t)shape_views.size();
+        made.waters = waters.data();
+        made.water_count = (uint32_t)waters.size();
         return made;
     }
 
@@ -134,6 +136,7 @@ public:
     std::vector<ModelCell> cells;
     std::vector<Shape> shapes;
     std::vector<ShapeView> shape_views;
+    std::vector<WaterLook> waters;
 
 private:
     Size size;
@@ -523,6 +526,47 @@ void test_shapes(Device *device, bool smooth)
     device->let_go_model(square);
 }
 
+// Water without waves, looked at from straight above, on grey ground
+void test_water(Device *device)
+{
+    const uint32_t none = 0x80808080, flat = device->make_texture({1, 1}, 1, &none);
+    CHECK(flat);
+    Drawing drawing(SIZE);
+    WaterLook look = {};
+    look.camera[2] = 10;
+    look.across[0] = look.up[1] = 0.01f;
+    look.ahead[2] = -1;
+    look.sun[2] = -1;                               // below the ground: no glint
+    for (int i = 0; i < 3; i++) {
+        look.sky_above[i] = look.sky_beside[i] = 0;
+        look.own_colour[i] = 0.4f;
+        look.level_light[i] = 1;
+    }
+    look.own_colour[3] = 0.5f;
+    drawing.waters.push_back(look);
+    look.own_colour[0] = 0.8f;
+    drawing.waters.push_back(look);
+    auto water = [&](Box at, float deep, uint32_t which) {
+        drawing.box({Blend::Alpha, false, false, true, true}, at, 0, WHITE, 1, flat, {deep, 0, deep, 0});
+        drawing.draws.back().water = which;
+    };
+    drawing.box(PLAIN, {0, 0, 64, 48}, 0.5f, {100, 100, 100});
+    water({0, 0, 16, 48}, -0.5f, 1);                // the ground is above it
+    water({16, 0, 32, 48}, 4, 1);
+    water({32, 0, 48, 48}, 4, 2);
+    drawing.fog = BLUE;
+    drawing.not_fog = 0;
+    water({48, 0, 64, 48}, 4, 1);
+    drawing.draw_anew(device);
+    Picture picture(device, SIZE);
+    // 0.46 of it covers the ground, and 0.05 of a black sky that
+    LOOK(picture, 8, 24, {100, 100, 100});
+    LOOK(picture, 24, 24, {83.4f, 91.4f, 103.9f});
+    LOOK(picture, 40, 24, {115.5f, 91.4f, 103.9f});
+    LOOK(picture, 56, 24, {51.3f, 51.3f, 175.5f});
+    device->let_go_texture(flat);
+}
+
 // Several samples a pixel and finer textures, as far as there are any here
 void test_quality(Device *device)
 {
@@ -746,6 +790,7 @@ int main()
         test_letting_go(device.get());
         test_models(device.get());
         test_shapes(device.get(), false);
+        test_water(device.get());
         test_quality(device.get());
         test_window(device.get());
         test_colours(device.get());
