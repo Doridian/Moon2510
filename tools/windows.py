@@ -140,8 +140,8 @@ END
 
 def cannot_build(net: str) -> str:
     """Why a build isn't there for Windows, or nothing."""
-    if net not in ("", "none"):
-        return "the build for Windows has no network game yet: --net none"
+    if net == "test":
+        return "the tests' socket is Linux' own: --net hub, or none"
     if shutil.which(CXX) is None or libraries() is None or shutil.which("rsvg-convert") is None:
         return f"{CXX}, its libraries and rsvg-convert aren't here: nix develop .#windows has them"
     return ""

@@ -1,4 +1,5 @@
 #include "threads.h"
+#include "system.h"
 #include "waiting.h"
 #include <atomic>
 #include <thread>
@@ -98,7 +99,7 @@ bool Thread::start(Function function, void *argument)
     // be another thread)
     std::thread([made] {
         own_id = made->id;
-        made->function(made->argument);
+        os::run_watched([made] { made->function(made->argument); });
         Waiting &all = waiting();
         std::unique_lock<std::mutex> held(all.lock);
         made->ended = true;

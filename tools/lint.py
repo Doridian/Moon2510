@@ -106,7 +106,7 @@ def tracked(*patterns: str) -> list[Path]:
 def sources() -> list[Path]:
     """What the port is made of, by any of its options, and its tests. Not what's written
     against Windows' own headers, which aren't here."""
-    blocked = {*(ROOT / "src" / name for name in port.blocked()), *tracked("port/platform/windows/*.cpp")}
+    blocked = {*(ROOT / "src" / name for name in port.blocked()), *tracked("port/platform/windows/*.cpp"), *tracked("port/net/tests/windows/*.cpp")}
     found = [f for side in port.SIDES for net in port.NETS for f in port.sources(side, True, net)]
     return [f for f in dict.fromkeys([*found, *tracked("port/*.cpp")]) if f not in blocked]
 

@@ -2,7 +2,7 @@
 """Sessions whose players haven't the same game, among native programs on this
 machine (docs/NETPLAY.md, "The same game"), and what's asked of a player's files.
 
-  same_check.py [--only NAME,...] [--shots DIR] [--place NAME]
+  same_check.py [--only NAME,...] [--shots DIR] [--place NAME] [--windows N,...|all]
 
 Each session is of the port's harness (tools/port.py link --harness), on
 hidden displays, over the hub in tools/netplay.py. The first program is the host and
@@ -19,6 +19,7 @@ The third is the one that differs:
   hostmods    the host and one more have a mod on that it hasn't
   mends       it has the original's faults mended, which the others haven't (fixes.h)
   same        nothing differs: all three play, or this check says nothing
+  names       all have the same mod on, but its files' names are written otherwise: all three play
 
 It has to be told why in plain words, and the others too; and the game has to
 begin without it, or it with it. Then files:
@@ -28,6 +29,9 @@ begin without it, or it with it. Then files:
   wanted      a guest that wants the map that it hasn't got gets nothing
   sent        the same as `asked` with files allowed in both: they arrive, so the
               check for them can fail
+
+--windows: these programs are the build for Windows, in Wine, the others Linux'. They
+talk by the port's own hub then, so all of them are linked with --net hub.
 """
 from __future__ import annotations
 
@@ -83,6 +87,7 @@ class Files:
     parameters: dict[str, bytes] = field(default_factory=dict)
     script: dict[str, bytes] = field(default_factory=dict)
     mod: dict[str, bytes] = field(default_factory=dict)
+    renamed_mod: dict[str, bytes] = field(default_factory=dict)
 
     def __init__(self) -> None:
         all_ = {e.path.decode("latin-1").lower(): (e, body) for _, e, body in wd.loaded(
@@ -107,29 +112,38 @@ class Files:
         entry, body = next(v for k, v in all_.items() if k.endswith(".ecomp"))
         self.script = {"Scripts/Units/Own.ecoMP": on_its_own(entry, body, SCRIPT_ID, b"Own")}
         self.mod = {f"mods/Ours/{path}": content for path, content in self.script.items()} | {"moon2510.ini": MODS_ON}
+        self.renamed_mod = {name if name == "moon2510.ini" else f"mods/Ours/{name.removeprefix('mods/Ours/').upper()}": content
+                            for name, content in self.mod.items()}
+
+
+def new_hub(socket: str) -> netplay.Hub | netplay.OwnHub:
+    """The tests' at this place, or the one in the first program."""
+    return netplay.OwnHub(netplay.directory_of(0) / "invite", 1, 0, 0, 0) if netplay.OWN_HUB else netplay.Hub(socket)
 
 
 class Session:
-    def __init__(self, name: str, hub: netplay.Hub, shots: Path | None) -> None:
+    def __init__(self, name: str, hub: netplay.Hub | netplay.OwnHub, shots: Path | None) -> None:
         self.name, self.hub, self.shots = name, hub, shots
         self.programs: list[netplay.Program] = []
 
     def add(self, files: dict[str, bytes], extra: dict[str, str]) -> netplay.Program:
         i = len(self.programs)
-        came = self.came()
+        came = self.came(i)
         netplay.trace_of(i).unlink(missing_ok=True)
-        extra = {"MOON_NET_LINES": "1", "E2150_TRACE": os.devnull, **extra}
+        extra = {"MOON_NET_LINES": "1", "E2150_TRACE": "NUL" if i in netplay.ON_WINDOWS else os.devnull, **extra}
         program = netplay.Program(i, 1,
                                   ["--join", self.hub.invite(i + 1)] if i else ["--host", self.hub.listens],
                                   extra, [], True, files)
         self.programs.append(program)
         # One after the other, so that each has its number
-        netplay.wait(self.programs, f"program {i} at the hub", lambda: self.hub.ready() and self.came() > came, 60)
+        netplay.wait(self.programs, f"program {i} at the hub", lambda: self.hub.ready() and self.came(i) > came, 60)
         return program
 
-    def came(self) -> int:
+    def came(self, i: int) -> int:
         """How many have come so far. One with another game leaves within a tenth of a second, so who's there
         at the moment doesn't tell."""
+        if isinstance(self.hub, netplay.OwnHub):        # (that one's own word for it)
+            return int(i < len(self.programs) and "part in the session is" in self.log(i))
         return len(self.hub.members) + len(self.hub.left)
 
     def log(self, i: int) -> str:
@@ -163,14 +177,14 @@ class Bad(Exception):
 def somebody_differs(it: Session, files: Files) -> None:
     """Three programs, of which the third has another game, or the same."""
     late = {"MOON_NET_MAP_LATE": "1", "MOON_NET_MAP": "6"} if it.name == "late" else {}
-    players = 3 if it.name in ("same", "late") else 2
-    host = files.map | (files.mod if it.name == "hostmods" else {})
+    players = 3 if it.name in ("same", "names", "late") else 2
+    host = files.map | (files.mod if it.name in ("hostmods", "names") else {})
     it.add(host, {"MOON_NET_START": str(players), "MOON_NET_MAP_FILE": MAP, **late})
     others = {"missing": {}, "late": {}, "differs": files.other_map, "parameters": files.map | files.parameters,
-              "scripts": files.map | files.script, "mods": files.map | files.mod}
+              "scripts": files.map | files.script, "mods": files.map | files.mod, "names": files.map | files.renamed_mod}
     # The one that differs comes first: it's there when the others are ready
     it.add(others.get(it.name, files.map), {"program": {"MOON_NET_PROGRAM": "1"}, "mends": {"MOON_MENDS": "all"}}.get(it.name, {}))
-    if it.name != "same" and it.name != "late":
+    if it.name not in ("same", "names", "late"):
         here, told = WORDS[it.name]
         it.says(1, here)
         it.says(0, told)
@@ -184,7 +198,7 @@ def somebody_differs(it: Session, files: Files) -> None:
     it.wait("the game", lambda: it.plays(0) and it.plays(2), 90)
     if "nothing is read of" in it.log(0) + it.log(1):
         raise Bad("files were compared without being read")
-    if it.name == "same":
+    if it.name in ("same", "names"):
         it.wait("the third in the game", lambda: it.plays(1), 30)
         return
     if it.name == "late":
@@ -229,7 +243,7 @@ def files_are_asked_for(it: Session, files: Files) -> None:
     it.programs[0].stop()
     it.programs[1].stop()
     it.programs.clear()
-    it.hub = netplay.Hub(it.hub.listens + "2")
+    it.hub = new_hub(it.hub.listens + "2")
     it.add({second: offered}, {**allowed, "MOON_NET_SENDS": guid(OTHER_ID)})
     it.add({first: asked}, {})
     it.says(1, "the host sends a file: none is taken")
@@ -239,7 +253,7 @@ def files_are_asked_for(it: Session, files: Files) -> None:
 
 
 CHECKS: dict[str, Callable[[Session, Files], None]] = {
-    **dict.fromkeys(("same", "missing", "differs", "late", "parameters", "scripts", "program", "mends", "mods", "hostmods"),
+    **dict.fromkeys(("same", "names", "missing", "differs", "late", "parameters", "scripts", "program", "mends", "mods", "hostmods"),
                     somebody_differs),
     **dict.fromkeys(("asked", "wanted", "sent"), files_are_asked_for)}
 
@@ -249,14 +263,17 @@ def main() -> int:
     ap.add_argument("--only", default=",".join(CHECKS))
     ap.add_argument("--shots", type=Path)
     ap.add_argument("--place", default="same")
+    ap.add_argument("--windows", default="")
     args = ap.parse_args()
     netplay.PLACE, netplay.CARD = args.place, args.shots is not None
+    netplay.choose_windows(args.windows, 3)
+    netplay.OWN_HUB = bool(netplay.ON_WINDOWS)
     netplay.OUT.mkdir(parents=True, exist_ok=True)
     heavy.take("same-check", 2 * heavy.GAME)
     files, bad = Files(), 0
     for name in args.only.split(","):
         with tempfile.TemporaryDirectory(prefix="same") as directory:
-            it = Session(name, netplay.Hub(f"{directory}/hub"), args.shots)
+            it = Session(name, new_hub(f"{directory}/hub"), args.shots)
             try:
                 CHECKS[name](it, files)
                 print(f"same_check: {name}: as it should be", flush=True)

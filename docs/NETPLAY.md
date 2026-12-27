@@ -271,13 +271,15 @@ by `port/net/link.h`, which says what each function promises. Behind that:
 |---|---|
 | `port/net/hublink.cpp` | link.h's functions; opens the library, keeps the caller's thread as it was |
 | `port/net/hub/` | Go: the hub (`hub.go`), the client each program has (`client.go`), what they say to each other (`protocol.go`), WebTransport (`webtransport.go`) |
-| `port/net/hub/library/` | those two as a library, `libmoon2510-net.so` |
+| `port/net/hub/library/` | those two as a library, `libmoon2510-net.so`, for Windows `moon2510-net.dll` |
 | `port/net/hub/server/` | the hub as a program of its own, `moon2510-hub` |
 
 `make hub` builds both, `make hub-check` tests them. `tools/port.py link` puts the
 library beside the program. It needs Go 1.26 or later, and Go's module proxy the
 first time; `go.mod` and `go.sum` pin every module, and two builds from different
-directories are the same byte for byte. Without Go the program is the same, and
+directories are the same byte for byte. `tools/hub.py build --target windows` and `check --target windows` do
+both for Windows, in the shell that has its compiler (docs/PORT.md, "For Windows"); the check runs the hub's own tests in Wine, and has a program for
+Windows and one for Linux in one session, too, each once as the host. Without Go the program is the same, and
 hosting or joining says that it isn't in this build.
 
 **The library is opened by the first `link_host` or `link_join`**, by its path
@@ -549,7 +551,13 @@ of the programs sends a bad one, but with `--garbage`.
 
 `--leave N:TICKS` has program N leave, `--cut N:TICKS` breaks its connection. The others
 have to go on and stay the same. After a cut the two sides decide turns of their own, so that program
-isn't compared any more.
+isn't compared any more, and has to say that its connection is lost. `--cut N:TICKS:SECONDS` mends it after that
+time: with less than 20 seconds all have to go on, and all are compared. `--pause N:TICKS:SECONDS` has program N
+pause the game, in which no world may go on, and let it go on.
+
+`--windows N,...`, or `all`, takes the build for Windows for these programs, in Wine, and Linux' for the others,
+over the port's own hub. `net_pages.py` and `same_check.py` have it too. `make net-check-windows` plays what's
+to hold.
 
 `--give-up N:TICKS` plays a game to its end: program N blows its buildings up and has its
 vehicles attack each other, and the other has to find and destroy the last.

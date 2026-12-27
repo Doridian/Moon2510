@@ -19,7 +19,7 @@ when it comes in.
 | Component | Where it is | Terms |
 | --- | --- | --- |
 | zlib 1.1.3 (Jean-loup Gailly, Mark Adler) | not in the repository: `tools/wd.py` downloads it (pinned sha256) into `build/zlib/` and compiles it there | the zlib license |
-| quic-go 0.66.0, qpack 0.6.0 (the quic-go authors, Google, Marten Seemann) | not in the repository: Go fetches it for `port/net/hub` (pinned by `go.sum`); compiled into `libmoon2510-net.so` and `moon2510-hub` | MIT |
+| quic-go 0.66.0, qpack 0.6.0 (the quic-go authors, Google, Marten Seemann) | not in the repository: Go fetches it for `port/net/hub` (pinned by `go.sum`); compiled into `libmoon2510-net.so` (for Windows `moon2510-net.dll`) and `moon2510-hub` | MIT |
 | webtransport-go 0.14.0 (Marten Seemann) | as quic-go | MIT |
 | httpsfv 1.1.1 (Kévin Dunglas) | as quic-go | BSD, 3 clauses |
 | golang.org/x/crypto 0.61.0, net 0.65.0, sys 0.51.0, text 0.45.0, and Go's own runtime and library (the Go authors) | as quic-go; Go's own from the Go that builds it | BSD, 3 clauses |
@@ -30,5 +30,5 @@ when it comes in.
 | AppImage's type 2 runtime 20251108, with squashfuse, libfuse, zlib, zstd and musl in it (the AppImage, squashfuse and libfuse authors and others) | not in the repository: `tools/appimage.py` downloads it (pinned sha256); it's the start of the AppImage. Its source and all their terms: https://github.com/AppImage/type2-runtime | MIT; libfuse LGPL 2.1; the others BSD, zlib and MIT |
 | the GNU C++ library, parts of it (the Free Software Foundation) | not in the repository: linked into the AppImage's program by its compiler, gcc 14, and into the one for Windows, by MinGW-w64's gcc 16 | GPL 3 or later with the GCC Runtime Library Exception |
 
-Whoever passes on a built `libmoon2510-net.so` or `moon2510-hub` has to pass on
+Whoever passes on a built `libmoon2510-net.so`, `moon2510-net.dll` or `moon2510-hub` has to pass on
 these licences' texts with it (`go mod download` puts each in its module's directory).

@@ -27,6 +27,8 @@
 //                      20 and input in each, as in the player's program
 //   MOON_NET_LEAVE=TICKS  the game is left after so many ticks, as with a yes to the
 //                      question whether to
+//   MOON_NET_PAUSE=TICKS:SECONDS  the game is paused after so many ticks, as with its key, and
+//                      goes on after so many seconds of the real clock
 //   MOON_NET_GIVE_UP=TICKS  after so many ticks each of the player's buildings is
 //                      ordered to destroy itself, and its vehicles to attack each
 //                      other, so that the game comes to its end
@@ -38,6 +40,7 @@
 //                      make no sense. In a single player's game what's given goes to the
 //                      same three functions that it arrives at (PlayerPart's, wrapped here)
 #include <algorithm>                    // (before windows.h, whose max is a macro)
+#include <chrono>
 #include <set>
 #include "../platform/system.h"
 #include <windows.h>
@@ -65,6 +68,7 @@
 extern "C" DWORD g_turn_flags;
 extern "C" PlayersArray g_session_players;
 extern "C" unsigned g_world_tick;
+extern "C" int is_paused();
 extern "C" PlacedObject *object_by_number(int number);            // an object by its number
 extern "C" int g_turn_number, g_next_turn, g_ticks_left_in_turn, g_ticks_to_next_message, g_next_order_number;
 extern "C" int g_next_order_numbers[16];
@@ -657,6 +661,38 @@ static void leave_in_time()
     end_game_with_text(0);
 }
 
+static void pause_in_time()
+{
+    using clock = std::chrono::steady_clock;
+    static const int ticks = number("MOON_NET_PAUSE", 0);
+    static unsigned first;
+    static bool was_paused, over;
+    static clock::time_point since;
+    if (g_view_layout >= 4 || !(g_turn_flags & TURNS_RUNNING) || !(g_turn_flags & TURNS_NETWORK))
+        return;
+    const bool paused = is_paused();
+    if (paused != was_paused) {
+        say(((paused ? "paused at tick " : "on again at tick ") + std::to_string(g_world_tick) + "\n").c_str());
+        was_paused = paused;
+    }
+    if (!ticks || over)
+        return;
+    if (!first)
+        first = g_world_tick;
+    if (since == clock::time_point()) {
+        if (g_world_tick - first < (unsigned)ticks)
+            return;
+        since = clock::now();
+        g_interface->switch_pause();
+        return;
+    }
+    static const int seconds = atoi(strchr(getenv("MOON_NET_PAUSE"), ':') + 1);
+    if (paused && clock::now() - since >= std::chrono::seconds(seconds)) {
+        over = true;
+        g_interface->switch_pause();
+    }
+}
+
 bool net_game_draws()
 {
     static const DWORD between = number("MOON_NET_DRAWN", 0);
@@ -782,6 +818,7 @@ void net_game_frame()
     look_at_effects();
     play_by_chance();
     leave_in_time();
+    pause_in_time();
     give_up_in_time();
     say_how_it_ends();
     static const int wanted = number("MOON_NET_START", 0);

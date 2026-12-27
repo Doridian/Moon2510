@@ -399,8 +399,8 @@ release-check FILE=x.AppImage` does it to one that GitHub built.
 
 ## For Windows
 
-It can be played in Wine, as on Linux but for network games, and plays all the recorded games
-there. It hasn't been tried on Windows itself, and there's no package of it yet.
+It can be played in Wine as on Linux, alone and with others on either system, and plays all the
+recorded games there. It hasn't been tried on Windows itself, and there's no package of it yet.
 
 ```
 nix develop .#windows -c python3 -I tools/port.py link --target windows
@@ -408,6 +408,8 @@ nix develop .#windows -c python3 -I tools/port.py link --harness --target window
 export MOON_WINE=DIR
 python3 -I tools/hidden_play.py start --windows -- --install orig-lostsouls
 python3 -I tools/port_replay.py --windows --original DIR --jobs 5
+nix develop .#windows -c python3 -I tools/hub.py check --target windows
+make net-check-windows
 ```
 
 The first makes `build/lostsouls/port/x86_64-w64-mingw32-g++/moon2510.exe`, on Linux, the
@@ -432,6 +434,12 @@ Wine has no sound device there (`tools/windows.py`): it keeps SDL's variables fr
   the display's scaling, so that Windows doesn't enlarge its picture, and about long paths. It opens
   no console. From one, `moon2510.exe --help` writes there, otherwise into a message. The harness is a
   program of the console.
+- **Network games** need `moon2510-net.dll` beside the program (docs/NETPLAY.md, "The hub"), which the
+  link step puts there, for the harness with `--net hub`. It needs nothing but Windows' own libraries. Without it, hosting
+  and joining say that it's missing. Programs built from the same files count as the same version on both systems.
+- **Windows' firewall** should ask whether to let the program through when a session is first hosted with other computers
+  allowed, as the program listens then. Who says no there can't be joined from another computer; the answer can be changed in
+  Windows' settings. This is from what's known of Windows, and hasn't been seen: Wine has no firewall.
 - **The picture** is Linux' to the pixel on the same card, but for the minimap, where a few edges are a
   point further: `ceilf` is a call here, which rounds what it's given to a float, and an
   instruction on Linux, which doesn't. The game's own code has no such call but for the layout of buttons.
@@ -453,10 +461,12 @@ Wine has no sound device there (`tools/windows.py`): it keeps SDL's variables fr
   Linux' calling convention, but not here, where it's passed by its address.
 - **A crash's report** gives places as `moon2510-harness.exe+0x4f9b3c`, since the
   program lies elsewhere each time. `x86_64-w64-mingw32-addr2line -Cfpe PROGRAM
-  0x1404f9b3c` tells the line: 0x140000000 more.
+  0x1404f9b3c` tells the line: 0x140000000 more. What our threads do goes through `run_watched`
+  (`port/platform/system.h`), since the C++ library ends the program at a fault in one before a report
+  is asked for. Where the stack has run out, there's no report in Wine: it leaves the report no room,
+  though it's asked to (`SetThreadStackGuarantee`). Whether Windows does isn't known.
 
-**Missing**, each said by the program where it's asked for: the hub, so no network games,
-the harness's trials of the script natives and of the menus' pages.
+**Missing**, and said by the program where it's asked for: the harness's trials of the script natives.
 A program that stands still can't be asked for a report, and what's called at the
 end isn't told the exit code.
 

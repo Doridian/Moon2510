@@ -122,10 +122,10 @@ def own_flags(source: Path, cxx: str = "g++") -> list[str]:
 
 
 def all_flags(cxx: str, source: Path) -> list[str]:
-    """What a file of the program is compiled with. Windows' side of the platform layer
-    is the only one with the system's own windows.h, so it hasn't got ours."""
+    """What a file of the program is compiled with. Windows' side of the platform layer, and of
+    the hub's test, are the only ones with the system's own windows.h, so they haven't got ours."""
     found = [*flags(cxx), *own_flags(source, cxx)]
-    if source.parent == PORT / "platform" / "windows":
+    if source.parent in (PORT / "platform" / "windows", PORT / "net" / "tests" / "windows"):
         found = [f for f in found if f not in (f"-I{PORT / 'include'}", "-include", "msvc.h")]
     return found
 
@@ -165,7 +165,7 @@ SIDES = {
 }
 QUIET = ["headless/ask.cpp", "headless/sound.cpp"]
 # What of the harness only Linux has, and the file that says so on Windows
-LINUX_ONLY = ["port/harness/natives.cpp", "port/harness/pages.cpp"]
+LINUX_ONLY = ["port/harness/natives.cpp"]
 MISSING = "port/harness/windows/missing.cpp"
 
 
@@ -195,8 +195,8 @@ NETS = {"hub": "port/net/hublink.cpp", "none": "port/net/nolink.cpp", "test": "p
 
 
 def net_of(harness: bool, net: str, system: str = "linux") -> str:
-    # (Windows has neither the hub's library nor the tests' socket yet)
-    return net or ("none" if system == "windows" else "test" if harness else "hub")
+    # (the tests' socket is Linux')
+    return net or ("hub" if not harness else "none" if system == "windows" else "test")
 
 
 def sources(side: str = "headless", harness: bool = False, net: str = "", system: str = "linux") -> list[Path]:
@@ -595,7 +595,7 @@ def cmd_link(args: argparse.Namespace) -> int:
         print(f"{len(texts):6d} {kind}")
     if net_of(args.harness, args.net, system_of(args.cxx)) == "hub":
         import hub
-        return 0 if hub.library(out) else 1
+        return 0 if hub.library(out, args.cxx) else 1
     return 0
 
 

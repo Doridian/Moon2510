@@ -8,10 +8,3 @@ void moon_try_natives(unsigned)
     static const bool asked = getenv("MOON_TRY_NATIVES") && (say("MOON_TRY_NATIVES: not on Windows\n"), true);
     (void)asked;
 }
-
-// (what they're told comes from a pipe in the file system, pages.cpp)
-void pages_frame()
-{
-    static const bool asked = getenv("MOON_PAGES") && (say("MOON_PAGES: not on Windows\n"), true);
-    (void)asked;
-}
