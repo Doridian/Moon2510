@@ -100,6 +100,7 @@ make render-check   # the drawing by Vulkan tried without the game, on the card 
 make hub            # the network game's hub (port/net/hub, Go): the library beside the native program, moon2510-hub
 make hub-check      # its tests, and two programs in a session by port/net/link.h (docs/NETPLAY.md, "The hub")
 make net-check      # whole network games among native programs here, and the menu's pages for them (docs/NETPLAY.md)
+make net-check-windows  # the same with the build for Windows, in Wine, alone and with Linux' (MOON_WINE=DIR; docs/NETPLAY.md)
 make turns-check    # a network game's turns in the port, several machines natively, each mend shown (docs/NETPLAY.md)
 make setup-check    # the port's checks of what other machines send before a game, with changed messages
 make orders-check   # every order of played games goes through the check of what other machines send: none refused (RECORDINGS=dirs too)

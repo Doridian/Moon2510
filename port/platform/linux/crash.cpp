@@ -121,6 +121,8 @@ static void say_all(int, siginfo_t *, void *)
     _exit(3);
 }
 
+void run_watched(const std::function<void()> &body) { body(); }
+
 void watch_crashes(void (*with)(const char *what, uintptr_t stack))
 {
     report = with;

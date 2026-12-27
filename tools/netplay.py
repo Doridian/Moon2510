@@ -5,10 +5,11 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
   netplay.py [--players N] [--ticks N] [--speed N]
              [--seed N] [--loss P] [--delay MS] [--jitter MS] [--map LINE]
              [--kind N] [--boxes ID:LINE,...] [--give-up N:TICKS] [--orders] [--cheat N] [--draw]
-             [--leave N:TICKS] [--cut N:TICKS] [--hub-goes]
+             [--leave N:TICKS] [--cut N:TICKS[:SECONDS]] [--hub-goes]
+             [--pause N:TICKS:SECONDS]
              [--kinds] [--garbage N] [--program PATH] [--files N]
              [--shot DIR] [--under N:COMMAND] [--hub|--server]
-             [--place NAME]
+             [--place NAME] [--windows N,...|all]
                     N programs (default 2) in one skirmish: each its own process
                     on a hidden display, with its own directory
                     (build/lostsouls/run-net0/ and on). The first is the host. They
@@ -24,11 +25,14 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     whether this check can fail. The programs have to find it out
                     themselves as well. --draw: every frame is drawn, on the
                     graphics card. --leave: program N leaves the game after so
-                    many ticks; --cut: its connection breaks then. The others
+                    many ticks; --cut: its connection breaks then, for so many
+                    seconds (over a hub of the port's), or for good. The others
                     have to go on, and stay the same, under a new host if it was
                     the first. --hub-goes: the hub goes with it, as one in the
                     host's program does: the others have to be told that the host
-                    has left. --garbage: program N gives orders that make no
+                    has left. A break of less than 20 seconds puts nobody out, and
+                    all go on. --pause: program N pauses the game for so many
+                    seconds, in which nobody's world may go on. --garbage: program N gives orders that make no
                     sense, which mustn't harm any program
                     (port/harness/garbage.cpp). --program: another build
                     (link --sanitize). --files: no game: one program sends itself
@@ -50,7 +54,10 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     --server: the same with the hub as a program of its own
                     (make hub), so that the game goes on when the host leaves.
                     --place: another name for the programs' directories (net), so
-                    that two games can be played at once
+                    that two games can be played at once.
+                    --windows: these programs are the build for Windows, in Wine
+                    (docs/PORT.md, "For Windows"), the others Linux'. Needs --hub or
+                    --server
 
 The traces are compared as they're written, and the game ends at the first
 difference: a long one would fill a disk. What's compared is all that's
@@ -91,6 +98,7 @@ import heavy  # noqa: E402
 import port  # noqa: E402
 import port_replay  # noqa: E402
 import trace  # noqa: E402
+import windows  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = which.BUILD / "port" / "net"
@@ -395,6 +403,10 @@ class OwnHub:
         """What a player sends and gets goes nowhere from now on."""
         self.cut_off.add(number)
 
+    def mend(self, number: int) -> None:
+        """It arrives again."""
+        self.cut_off.discard(number)
+
     def between(self, hub: tuple[str, int], number: int) -> str:
         front = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         front.bind(("127.0.0.1", 0))
@@ -500,6 +512,12 @@ PROGRAM: str | None = None                    # --program
 OWN_HUB = False                               # --hub
 CARD: bool = False                                 # drawn, on the graphics card (as in port_replay.py), or not at all
 SIZE: str = "1024x768"                             # of the displays
+ON_WINDOWS: set[int] = set()                       # --windows
+
+
+def choose_windows(said: str, players: int) -> None:
+    """The programs that are the build for Windows: their numbers with commas between, or all."""
+    ON_WINDOWS.update(range(players) if said == "all" else map(int, filter(None, said.split(","))))
 
 
 def trace_of(index: int) -> Path:
@@ -520,24 +538,33 @@ class Program:
         for name, content in (files or {}).items():     # of its player's own
             (user / name).parent.mkdir(parents=True, exist_ok=True)
             (user / name).write_bytes(content)
+        self.in_wine = index in ON_WINDOWS
+        place = windows.path if self.in_wine else str
         self.screen: subprocess.Popen[bytes] | None = None
         self.display = "" if CARD else self.start_screen()
-        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": str(user),
-             "E2150_TRACE": str(self.trace), "E2150_HOOK_LOG": str(self.directory / "hook.log"),
+        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": place(user),
+             "E2150_TRACE": place(self.trace), "E2150_HOOK_LOG": place(self.directory / "hook.log"),
              "E2150_SPEED": str(speed), "MOON_GO_ON": "1", **({} if draw else {"MOON_NET_DRAWN": "1000"}),
-             "MOON_NET_INVITE": str(self.directory / "invite"), **extra}
+             "MOON_NET_INVITE": place(self.directory / "invite"), **extra}
         e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"} if CARD else {"MOON_DRAW_NOTHING": "1"}
         own = "-hub" if OWN_HUB else ""
-        path = Path(PROGRAM) if PROGRAM else which.BUILD / "port" / "g++" / f"moon2510-harness{own}"
+        self.wine = {**windows.environment(), **windows.own_prefix(self.directory / "wine")} if self.in_wine else {}
+        e |= self.wine
+        if self.in_wine:                    # (which has no fonts of its own)
+            (user / "fonts").symlink_to(windows.fonts())
+        made = f"{windows.CXX}/moon2510-harness{own}.exe" if self.in_wine else f"g++/moon2510-harness{own}"
+        path = Path(PROGRAM) if PROGRAM and not self.in_wine else which.BUILD / "port" / made
         if not path.exists():
             raise Failed(f"no {path}: tools/port.py link --harness"
-                         + (" --net hub" if OWN_HUB else ""))
-        command = ["nice", "-n", "10", *under, str(path), "--install", str(which.ORIG), "--size", SIZE,
+                         + (" --net hub" if OWN_HUB else "") + (" --target windows" if self.in_wine else ""))
+        arguments = [place(Path(a)) if a.startswith("/") else a for a in arguments]
+        command = ["nice", "-n", "10", *under, *(["wine"] if self.in_wine else []), str(path), "--install", place(which.ORIG), "--size", SIZE,
                    "--window", "--name", f"player{index + 1}", *arguments]
         if CARD:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours
                 e.pop(screen)
-            command = [*port_replay.on_the_card(*SIZE.split("x")), *command]
+            checked = [f"{name}={value}" for name, value in windows.CHECKED.items()] if self.in_wine else []
+            command = [*port_replay.on_the_card(*SIZE.split("x"), in_wine=self.in_wine), *checked, *command]
         with open(self.directory / "log.txt", "wb") as log:
             self.process = subprocess.Popen(command, env=e, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
                                             start_new_session=True)
@@ -586,6 +613,8 @@ class Program:
                     process.wait(10)
                 except subprocess.TimeoutExpired:
                     os.killpg(ours, signal.SIGKILL) if ours else process.kill()
+        if self.in_wine:                # what Wine has beside the program, in this program's own directory of it
+            subprocess.run(["wineserver", "-k"], env={**os.environ, **self.wine}, check=False)
 
 
 class Comparison:
@@ -712,6 +741,37 @@ def wait(programs: list[Program], what: str, ready: Callable[[], object], limit:
         time.sleep(0.2)
 
 
+def a_break(hub: Hub | OwnHub | ServerHub, programs: list[Program], traces: Comparison, who: int, at: int, seconds: int) -> None:
+    """A player's connection gone for a time that nobody is put out for."""
+    if not isinstance(hub, OwnHub):
+        raise Failed("a break that ends needs --hub or --server")
+    wait(programs, f"tick {at}", lambda: traces.same >= at, 300)
+    hub.cut(who + 1)
+    time.sleep(seconds)
+    had = min(traces.had)
+    hub.mend(who + 1)
+    mended = time.monotonic()
+    wait(programs, "the game after the break", lambda: traces.same > had + 100, 60)
+    print(f"netplay: program {who} was cut off for {seconds} seconds at tick {had}; all go on, "
+          f"100 ticks more {time.monotonic() - mended:.0f} seconds after")
+
+
+def a_pause(programs: list[Program], traces: Comparison, who: int, at: int, seconds: int) -> None:
+    """The game paused by one, and let go on (port/harness/netgame.cpp says both)."""
+    def said(words: str) -> list[str]:
+        return [found[0] if (found := re.findall(words + r" at tick (\d+)", (p.directory / "hook.log").read_text(
+            errors="replace"))) else "" for p in programs]
+    wait(programs, "the pause", lambda: all(said("paused")), 300)
+    time.sleep(1)                       # (a turn that was on its way)
+    had = list(traces.had)
+    time.sleep(max(0, seconds - 3))
+    if traces.had != had:
+        raise Failed(f"a world went on in the pause: from {had} to {traces.had}")
+    wait(programs, "the pause's end", lambda: all(said("on again")), 60)
+    print(f"netplay: program {who} paused the game for {seconds} seconds, at the ticks {', '.join(said('paused'))}; "
+          f"on again at {', '.join(said('on again'))}")
+
+
 def told_of_the_host(programs: list[Program]) -> int:
     """Whether each says that the host has left."""
     def told() -> bool:
@@ -795,6 +855,8 @@ def play(args: argparse.Namespace) -> int:
                 own[args.cheat]["MOON_NET_CHEAT"] = "1"
             if args.leave:
                 own[int(args.leave.split(":")[0])]["MOON_NET_LEAVE"] = args.leave.split(":")[1]
+            if args.pause:
+                own[int(args.pause.split(":")[0])]["MOON_NET_PAUSE"] = args.pause.split(":", 1)[1]
             if args.give_up:
                 loser = own[int(args.give_up.split(":")[0])]
                 loser["MOON_NET_GIVE_UP"] = args.give_up.split(":")[1]
@@ -827,11 +889,16 @@ def play(args: argparse.Namespace) -> int:
                 wanted = 0
                 return failed | traces.tell(wanted)
             last, since = [0], time.monotonic()
-            leaves, leaves_at = (int(n) for n in (args.leave or args.cut or "-1:0").split(":"))
+            leaves, leaves_at, *breaks = (int(n) for n in (args.leave or args.cut or "-1:0").split(":"))
+            if breaks:
+                a_break(hub, programs, traces, leaves, leaves_at, breaks[0])
+                leaves = -1
+            if args.pause:
+                a_pause(programs, traces, *(int(n) for n in args.pause.split(":")))
             while traces.same < wanted and not traces.difference:
                 for program in programs:
                     program.check()
-                cut = args.cut is not None and leaves not in traces.left and traces.same >= leaves_at
+                cut = args.cut is not None and leaves >= 0 and leaves not in traces.left and traces.same >= leaves_at
                 if cut:
                     # From here on both sides decide turns of their own
                     hub.cut(leaves + 1)
@@ -842,6 +909,10 @@ def play(args: argparse.Namespace) -> int:
                     if args.hub_goes or (args.hub and not args.server and leaves == 0):
                         hub.end()
                         return told_of_the_host(programs[1:]) | traces.tell(leaves_at)
+                    if cut:
+                        wait(programs, "the one cut off is told", lambda: "Connection lost." in (
+                            programs[leaves].directory / "log.txt").read_text(errors="replace"), 60)
+                        print(f"netplay: program {leaves} was told that its connection is lost")
                     if len(programs) - 1 < 2:
                         goes_on = traces.had[1 - leaves] + args.ticks - leaves_at
                         wait(programs[1 - leaves:2 - leaves], "the game goes on alone",
@@ -968,6 +1039,7 @@ def main() -> int:
     ap.add_argument("--cheat", type=int)
     ap.add_argument("--leave")
     ap.add_argument("--cut")
+    ap.add_argument("--pause")
     ap.add_argument("--hub-goes", action="store_true")
     ap.add_argument("--kinds", action="store_true")
     ap.add_argument("--draw", action="store_true")
@@ -977,6 +1049,7 @@ def main() -> int:
     ap.add_argument("--shot")
     ap.add_argument("--under", default="")
     ap.add_argument("--place", default="net")
+    ap.add_argument("--windows", default="")
     ap.add_argument("--server", action="store_true")
     ap.add_argument("--hub", action="store_true")
     args = ap.parse_args()
@@ -986,6 +1059,9 @@ def main() -> int:
     OWN_HUB = args.hub
     PLACE = args.place
     PROGRAM = args.program
+    choose_windows(args.windows, args.players)
+    if ON_WINDOWS and not args.hub:
+        ap.error("--windows needs --hub or --server: the tests' own socket is Linux'")
     heavy.take(f"network game of {args.players}", args.players * heavy.GAME)
     if args.files is not None:
         return files(args)

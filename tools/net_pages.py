@@ -1,6 +1,6 @@
 """The menu's pages for playing over a network, used as players use them.
 
-  net_pages.py [--place NAME] [--shots DIR] [--size WxH]
+  net_pages.py [--place NAME] [--shots DIR] [--size WxH] [--windows 0|1|all]
 
 Two native programs (programs linked with --net hub: `tools/port.py link --harness
 --net hub`), each on a hidden display of its own, without
@@ -22,6 +22,7 @@ wrong, and joins:
   whether to, as somebody has joined: the guest is told, and both can begin again
 - the guest's program stands still, though connected: it's put out after the original's 45 seconds
 
+--windows: the host (0), the guest (1) or both are the build for Windows, in Wine.
 --shots: a picture of each page, which needs a graphics card; without it nothing is
 drawn. No invite is ever printed.
 """
@@ -40,6 +41,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import heavy  # noqa: E402
 import netplay  # noqa: E402
+import windows  # noqa: E402
 
 PLAYERS, SESSIONS, SESSIONS_AGAIN, HOSTS, GUESTS = "0x81", "0x84", "0x85", "0x86", "0x87"
 NAME, ENTER = 0x4d9, 0x84                       # on the players' page: a new name, and on
@@ -63,10 +65,10 @@ class Menu:
         for path in (pipe, Path(f"{pipe}.said")):
             path.unlink(missing_ok=True)
             path.parent.mkdir(parents=True, exist_ok=True)
-            os.mkfifo(path, 0o600)
-        self.asks = os.open(pipe, os.O_RDWR)
+        self.asks = os.open(pipe, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        os.mkfifo(f"{pipe}.said", 0o600)
         self.says = os.open(f"{pipe}.said", os.O_RDWR | os.O_NONBLOCK)
-        self.program = netplay.Program(index, 1, [], {"MOON_PAGES": str(pipe)}, [], True)
+        self.program = netplay.Program(index, 1, [], {"MOON_PAGES": windows.path(pipe) if index in netplay.ON_WINDOWS else str(pipe)}, [], True)
 
     def ask(self, what: str) -> str:
         os.write(self.asks, what.encode() + b"\n")
@@ -152,6 +154,9 @@ class Menu:
     def enter(self) -> None:
         """From the menu's start to the page for sessions, as a new player."""
         self.wait("the menu", lambda: self.ask("page") != "-", 120)
+        if self.program.in_wine and not netplay.CARD:       # (nobody else gives a window of Wine's the mouse here)
+            self.input("search", "--onlyvisible", "--class", r"^moon2510", "windowfocus")
+            time.sleep(1)
         self.click(0x81)
         self.page(PLAYERS)
         self.click(NAME)
@@ -397,9 +402,11 @@ def main() -> int:
     ap.add_argument("--place", default="pages")
     ap.add_argument("--shots", type=Path)
     ap.add_argument("--size", default=netplay.SIZE)
+    ap.add_argument("--windows", default="")
     args = ap.parse_args()
     netplay.PLACE, netplay.OWN_HUB, netplay.SIZE = args.place, True, args.size
     netplay.CARD = args.shots is not None
+    netplay.choose_windows(args.windows, 2)
     heavy.take("net_pages", 2 * heavy.GAME)
     netplay.OUT.mkdir(parents=True, exist_ok=True)
     menus: list[Menu] = []

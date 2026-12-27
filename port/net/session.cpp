@@ -854,7 +854,7 @@ static int begin(bool host)
     // It makes what holds the turns, which the page takes at once
     while (!*(HANDLE volatile *)&g_lines_mutex)
         platform::os::sleep_milliseconds(1);
-    g_listener = std::thread([] { listen_to_link(); });
+    g_listener = std::thread([] { platform::os::run_watched(listen_to_link); });
     return 1;
 }
 
@@ -972,9 +972,11 @@ void moon_session_join_begin(const char *invite)
     g_joining->invite = invite;
     g_joining->name = own_name();
     std::thread([its = g_joining] {
-        its->joined = link_join(its->invite.c_str(), its->name.c_str()) != 0;
-        if (!its->joined)
-            its->error = link_error();
+        platform::os::run_watched([&its] {
+            its->joined = link_join(its->invite.c_str(), its->name.c_str()) != 0;
+            if (!its->joined)
+                its->error = link_error();
+        });
         its->over = true;
     }).detach();
 }

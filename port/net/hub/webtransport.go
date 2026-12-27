@@ -14,6 +14,7 @@ import (
 	"net/netip"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"github.com/quic-go/quic-go"
@@ -197,7 +198,7 @@ func Listen(address string, options Options) (*Server, error) {
 		return nil, err
 	}
 	if s.socket, err = net.ListenUDP("udp", at); err != nil {
-		return nil, err
+		return nil, sayTaken(err)
 	}
 	if len(s.addresses) == 0 {
 		s.addresses, err = reachable(s.socket.LocalAddr().(*net.UDPAddr).AddrPort(), ownAddresses())
@@ -381,6 +382,16 @@ func hashChecked(hash certificateHash) *tls.Config {
 		},
 		NextProtos: []string{http3.NextProtoH3},
 	}
+}
+
+// sayTaken gives a port that's taken the same words on Windows as elsewhere: there they
+// are the system's, in the user's language.
+func sayTaken(err error) error {
+	const wsaAddressInUse = syscall.Errno(10048)
+	if errors.Is(err, wsaAddressInUse) {
+		return fmt.Errorf("address already in use: %w", err)
+	}
+	return err
 }
 
 // dial opens the connection to a hub at one address.

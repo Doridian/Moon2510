@@ -1,6 +1,7 @@
 // The menu's pages driven from outside: with MOON_PAGES=FILE the harness takes
-// commands from the pipe FILE, a line each, one each frame, and answers each with a line in
-// FILE.said (tools/net_pages.py makes both, and clicks with the display's mouse).
+// commands from FILE as it grows, a line each, one each frame, and answers each with a line in
+// the pipe FILE.said (tools/net_pages.py makes both, and clicks with the display's mouse).
+// (A program in Wine can write into a pipe of the file system, but not read from one)
 //
 //   page            the page's number, or - without one
 //   text ID         a control's text, or - if it isn't there
@@ -27,14 +28,14 @@
 //   escape at PAGE  Escape as soon as that page shows, before its first tick: a slow machine's player
 //                   can be as quick
 //   stand SECONDS   the program's frames stand still for so long; its connection doesn't
+#include <chrono>
 #include <errno.h>
-#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <string>
-#include <time.h>
-#include <unistd.h>
+#include <thread>
+#include "../platform/system.h"
 #include "../platform/window.h"     // (before windows.h, whose max is a macro)
 
 #include <windows.h>
@@ -237,22 +238,21 @@ static std::string answer(const std::string &asked)
 // Each frame, on the main thread
 void pages_frame()
 {
-    static const char *const asked_in = getenv("MOON_PAGES");
-    static int asks = -1, says = -1;
+    static const char *const asked_in = platform::os::environment("MOON_PAGES");
+    static FILE *asks, *says;
     static std::string came;
     if (!asked_in)
         return;
-    if (asks < 0) {
+    if (!asks) {
         // No test is for other machines, also where the page says that they can join.
         // (A session that netgame.cpp starts has an address given to it)
         if (!getenv("MOON_NET_START"))
             moon_session_listens_only_at = "127.0.0.1:0";
-        // (both ways, so that neither end's closing shows)
-        asks = open(asked_in, O_RDWR | O_NONBLOCK | O_CLOEXEC);
-        says = open((std::string(asked_in) + ".said").c_str(), O_RDWR | O_CLOEXEC);
-        if (asks < 0 || says < 0) {
+        asks = platform::os::open_stream(asked_in, "rb");
+        says = asks ? platform::os::open_stream(std::string(asked_in) + ".said", "wb") : nullptr;
+        if (!says) {
             fprintf(stderr, "harness: MOON_PAGES: %s\n", strerror(errno));
-            _exit(1);
+            platform::os::end_at_once(1);
         }
     }
     if (g_page_to_escape >= 0 && shown_page() == g_page_to_escape) {
@@ -260,18 +260,18 @@ void pages_frame()
         g_main_menu_dialog->message(WM_KEYUP, 0, VK_ESCAPE);
     }
     if (g_stands) {
-        // (sleep can be cut short by a signal of the hub's library)
-        for (time_t end = time(0) + g_stands; time(0) < end;)
-            sleep(1);
+        std::this_thread::sleep_for(std::chrono::seconds(g_stands));
         g_stands = 0;
     }
     char some[4096];
-    for (ssize_t size; (size = read(asks, some, sizeof some)) > 0;)
+    for (size_t size; (size = fread(some, 1, sizeof some, asks)) > 0;)
         came.append(some, size);
+    fseek(asks, 0, SEEK_CUR);           // more may come after what was the end
     size_t end = came.find('\n');
     if (end == std::string::npos)
         return;
     std::string line = came.substr(0, end);
     came.erase(0, end + 1);
-    dprintf(says, "%s\n", answer(line).c_str());
+    fprintf(says, "%s\n", answer(line).c_str());
+    fflush(says);
 }

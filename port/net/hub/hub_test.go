@@ -114,6 +114,23 @@ func text(kind, player, value int, bytes string) Event {
 	return Event{Kind: kind, Player: player, Value: value, Bytes: []byte(bytes)}
 }
 
+// The menu's page knows a port that's taken by these words (port/net/pages.cpp).
+func TestPortTaken(t *testing.T) {
+	first, err := Listen(here, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.End()
+	second, err := Listen(first.socket.LocalAddr().String(), Options{})
+	if err == nil {
+		second.End()
+		t.Fatal("two hubs listen on one port")
+	}
+	if !strings.Contains(err.Error(), "address already in use") {
+		t.Fatalf("a taken port is told as %q", err)
+	}
+}
+
 func TestASession(t *testing.T) {
 	s, a := hosted(t)
 	if err := a.Describe([]byte("a game")); err != nil {

@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check maths-check port-slots port-types port-replay port-play appimage release-check platform-check render-check imports names-check port-width hub hub-check net-check turns-check setup-check orders-check same-check underground-check lint lint-baseline mends-check pictures-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check maths-check port-slots port-types port-replay port-play appimage release-check platform-check render-check imports names-check port-width hub hub-check net-check net-check-windows turns-check setup-check orders-check same-check underground-check lint lint-baseline mends-check pictures-check
 
 all: check
 
@@ -281,6 +281,20 @@ net-check: hub
 	$(NETPLAY) --hub --orders --kind 0 --map 9 --boxes 0x461:0 --ticks 4000
 	$(PY) tools/net_pages.py
 	! $(NETPLAY) --hub --orders --cheat 1 --ticks 1500
+# the same with the build for Windows, in Wine (MOON_WINE=DIR), against itself and Linux'; both
+# harnesses linked with --net hub before (docs/PORT.md, "For Windows")
+net-check-windows: hub
+	$(NETPLAY) --hub --windows 0 --orders --ticks 4000 --map 6 --boxes 0x45e:3,0x461:0,0x52f:3,0x530:3 \
+	    --loss 5 --delay 40 --jitter 60
+	$(NETPLAY) --hub --windows 1 --kinds
+	$(NETPLAY) --server --players 4 --windows 0,2 --map 6 --orders --ticks 3000 --leave 0:800 --loss 2 --delay 20
+	$(NETPLAY) --server --windows 0 --orders --ticks 2500 --cut 0:800
+	$(NETPLAY) --hub --windows 1 --orders --ticks 2500 --cut 1:800:12
+	$(NETPLAY) --hub --windows 1 --orders --ticks 2500 --pause 1:800:10
+	$(NETPLAY) --hub --windows all --orders --kind 0 --map 9 --boxes 0x461:0 --ticks 4000
+	$(PY) tools/same_check.py --windows 1
+	$(PY) tools/net_pages.py --windows all
+	! $(NETPLAY) --hub --windows 1 --orders --cheat 1 --ticks 1500
 
 # the platform layer's tests, headless, and its SDL3 side where SDL3 is (docs/PORT.md)
 platform-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)

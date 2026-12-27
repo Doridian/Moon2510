@@ -10,6 +10,7 @@
 #include <vector>
 #include "../platform/clock.h"
 #include "../platform/error.h"
+#include "../platform/system.h"
 #include "../platform/window.h"     // (before windows.h, whose max is a macro)
 #include "pages.h"
 #include "session.h"
@@ -231,8 +232,8 @@ static std::string for_the_log(const std::string &error)
         } else if (c != ' ') {
             word += quoted ? '.' : c;
         } else if (!quoted) {
-            bool address = word.find("://") != std::string::npos || word.find('[') != std::string::npos
-                || (word.find_first_of(".:") + 1 < word.size() && word.find_first_of("0123456789") != std::string::npos);
+            bool address = word != platform::os::NET_LIBRARY && (word.find("://") != std::string::npos || word.find('[') != std::string::npos
+                || (word.find_first_of(".:") + 1 < word.size() && word.find_first_of("0123456789") != std::string::npos));
             made += (address ? "(address)" : word) + " ";
             word.clear();
         }

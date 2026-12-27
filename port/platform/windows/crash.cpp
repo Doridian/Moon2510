@@ -88,6 +88,31 @@ static LONG WINAPI say_fault(EXCEPTION_POINTERS *fault)
     return EXCEPTION_EXECUTE_HANDLER;               // the program ends, with the exception's code
 }
 
+// Before a thread's outermost frame, which is the library's (mcfgthread's, __MCF_seh_thread_top)
+static EXCEPTION_DISPOSITION fault_in_thread(EXCEPTION_RECORD *record, void *, CONTEXT *context, void *)
+{
+    if (record->ExceptionFlags & (EXCEPTION_UNWINDING | EXCEPTION_EXIT_UNWIND))
+        return ExceptionContinueSearch;             // the thread ends as it's meant to
+    EXCEPTION_POINTERS fault = {record, context};
+    say_fault(&fault);
+    end_at_once((int)record->ExceptionCode);
+}
+
+static void leave_room_for_report()
+{
+    ULONG room = 64 * 1024;                         // where the stack has run out
+    SetThreadStackGuarantee(&room);
+}
+
+__attribute__((noinline)) void run_watched(const std::function<void()> &body)
+{
+    __asm__ __volatile__(".seh_handler %c0, @except" : : "i"(fault_in_thread));
+    leave_room_for_report();
+    body();
+    // (a call that returns to a function's last instructions finds no handler there any more)
+    __asm__ __volatile__("nop");
+}
+
 static void say_abort(int)
 {
     report("moon2510: ended by abort\n", 0);
@@ -98,8 +123,7 @@ static void say_abort(int)
 void watch_crashes(void (*with)(const char *what, uintptr_t stack))
 {
     report = with;
-    ULONG room = 64 * 1024;                         // left for the report where the stack has run out
-    SetThreadStackGuarantee(&room);
+    leave_room_for_report();
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);   // no window of the system's own
     SetUnhandledExceptionFilter(say_fault);
     signal(SIGABRT, say_abort);

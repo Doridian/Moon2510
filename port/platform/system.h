@@ -7,6 +7,7 @@
 #ifndef MOON_PLATFORM_SYSTEM_H
 #define MOON_PLATFORM_SYSTEM_H
 
+#include <functional>
 #include <stdint.h>
 #include <stdio.h>
 #include <string>
@@ -143,6 +144,9 @@ void call_at_exit(void (*call)(int status));            // at exit(), with its n
 // says what it was and where the stack was (0: unknown); then the program ends. Where the
 // system can tell a program that stands still to end, all its threads are written, too
 void watch_crashes(void (*report)(const char *what, uintptr_t stack));
+// All that a thread of the C++ library's does goes through this: on Windows that library
+// ends the program at a fault in one, before the report is asked for
+void run_watched(const std::function<void()> &body);
 // The way back from the function that asks, that one first. How many
 int find_callers(void **callers, int most);
 // To a file by its number, a line for each

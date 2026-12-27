@@ -124,13 +124,13 @@ class Player(net_pages.Menu):
         self.user = self.directory / "user"
         self.user.mkdir(parents=True)
         self.pipe = self.directory / "pages"
-        for path in (self.pipe, Path(f"{self.pipe}.said")):
-            os.mkfifo(path, 0o600)
-        self.asks = os.open(self.pipe, os.O_RDWR)
+        os.mkfifo(f"{self.pipe}.said", 0o600)
+        self.asks = os.open(self.pipe, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
         self.says = os.open(f"{self.pipe}.said", os.O_RDWR | os.O_NONBLOCK)
 
     def start(self, *arguments: str) -> None:
         self.speed = 0.0
+        os.ftruncate(self.asks, 0)      # what the program before was asked
         self.program = Alone(self.size, self.card, self.pipe, list(arguments), self.user)
         self.wait("the menu", lambda: self.ask("page") != "-", 180)
         time.sleep(3)                   # (it slides in)
