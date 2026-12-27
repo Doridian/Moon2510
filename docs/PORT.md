@@ -420,17 +420,20 @@ Written wrong, these fail without a word:
 
 ### Built on GitHub
 
-`.github/workflows/build.yml` makes the AppImage (`make appimage`) and the zip for Windows
-(`make windows-zip`) on each push to `main` and by hand, and keeps them with the run for 30 days.
-What needs nothing of the game is then run on Windows itself ("Tried on Windows"). A tag `v*`
-makes a release with both and their sha256, if that went well. GitHub never has the game, not as a secret or in a cache
+`.github/workflows/build.yml` makes the AppImage (`make appimage`), the zip for Windows
+(`make windows-zip`) and, by `mac.yml`, the one for Macs ("On a Mac") on each push to `main` and by
+hand, and keeps them with the run for 30 days. What needs nothing of the game is then run on Windows
+itself ("Tried on Windows"), and on the Mac that made its zip. A tag `v*` makes a release with all
+three and their sha256, if that went well. GitHub never has the game, not as a secret or in a cache
 either: what the build knows of it is what the repository has.
 
 So nothing there can compare what's made with the game. That's done here, where the
 game is: `make release-check` before a tag is pushed builds both from the
 commit alone, in a clean copy without the game, looks for the game's bytes and texts
 in them (`tools/game_in.py`), and checks `port-*.tsv` against the executable. `make
-release-check FILE=x.AppImage`, or `x.zip`, does it to one that GitHub built.
+release-check FILE=x.AppImage`, or `x.zip`, does it to one that GitHub built. **The Mac's zip** can't be
+built here, so before a tag it's always that: `gh run download RUN -n moon2510-macos-arm64` from the run
+of the same commit on `main`, then `make release-check FILE=` it.
 
 The zip's compiler and libraries come through Nix (`flake.lock`). Nix' own cache has the compiler,
 but not SDL3, FreeType and zlib as `flake.nix` has them: GitHub keeps those, some 10 MB packed, until
@@ -555,7 +558,7 @@ For Apple's own processors, as an app: `tools/mac.py`.
 
 ```
 tools/mac.py build      # what's missing of the libraries and the layouts, then the program
-tools/mac.py pack       # build/mac/Moon2510.app, and a zip of it
+tools/mac.py pack       # build/mac/Moon2510/ with the app and a README, and a zip of it
 ```
 
 It wants Apple's command line tools, Python 3.12, cmake, pkg-config and Go (Homebrew has them), and
@@ -577,6 +580,9 @@ Docker for the layouts. Whoever plays needs none of these.
   (`-Wclass-varargs`, `port/flags.txt`); the first is only found by looking.
 - **The game's files.** Steam's Lost Souls for the Mac is an app with Wine in it, and the game inside is the
   known version, 2.1.0.1, every file the same. The port looks into it by itself, and `make import` too.
+- **The zip** has a folder with the app and `README.txt` (from `port/mac/README`). Packing fails if a
+  program asks for a library that's neither the system's nor in the app. The same commit doesn't give
+  the same bytes: when files were made is in it.
 - **The signature** is one without a developer's name ("ad hoc"), so macOS refuses the app at first when
   it was downloaded: System Settings, Privacy & Security, "Open Anyway"; or
   `xattr -dr com.apple.quarantine Moon2510.app`.
