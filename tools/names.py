@@ -13,9 +13,11 @@
                           run it again after merging code with address names;
                           --renames FILE: other names for what src/ has a name
                           for already, in the same step (lines as for take)
-  names.py proof OLD NEW  whether two directories of objects are the same but
-                          for the names (build/lostsouls/port/g++ before
-                          and after)
+  names.py proof OLD NEW [--before REV]
+                          whether two directories of objects are the same but
+                          for the names (build/lostsouls/port/g++ before and
+                          after). OLD's are those of the table at REV (HEAD, if
+                          the renaming isn't committed yet)
 
 The table is the one place that ties a name of ours to an address. Its first
 column is the address name (FUN_x, Class_x::field_4), which stays the key: the
@@ -129,21 +131,23 @@ HEADER = """\
 
 
 def read(paths: Iterable[Path] = TABLES, errors: list[str] | None = None) -> list[Row]:
+    return parse(((path.name, path.read_text()) for path in paths if path.exists()), errors)
+
+
+def parse(files: Iterable[tuple[str, str]], errors: list[str] | None = None) -> list[Row]:
     out: list[Row] = []
-    for path in paths:
-        if not path.exists():
-            continue
-        for n, line in enumerate(path.read_text().splitlines(), 1):
+    for name, text in files:
+        for n, line in enumerate(text.splitlines(), 1):
             if not line.strip() or line.startswith("#"):
                 continue
             c = line.split("\t")
             if len(c) != 5:
-                message = f"{path.name}:{n}: want 5 tab-separated columns"
+                message = f"{name}:{n}: want 5 tab-separated columns"
                 if errors is None:
                     raise NamesError(message)
                 errors.append(message)
                 continue
-            out.append(Row(*c, n, path.name))
+            out.append(Row(*c, n, name))
     return out
 
 
@@ -1346,15 +1350,41 @@ def elf_pieces(path: Path, known: Names) -> list[Piece]:
     return out
 
 
-def proof(before: Path, after: Path) -> list[str]:
+def at_revision(rev: str) -> Names:
+    """The table as it was; one from before a file of it came has fewer, or none."""
+    paths = [f"config/{name}" for name in FILES]
+    found = subprocess.run(["git", "ls-tree", "--name-only", "--end-of-options", rev, "--", *paths],
+                           cwd=ROOT, capture_output=True, text=True, check=False)
+    if found.returncode:
+        raise NamesError(f"cannot read revision {rev!r}: {found.stderr.strip()}")
+    files: list[tuple[str, str]] = []
+    present = found.stdout.splitlines()
+    for path in paths:
+        if path not in present:
+            continue
+        shown = subprocess.run(["git", "show", "--end-of-options", f"{rev}:{path}", "--"],
+                               cwd=ROOT, capture_output=True, text=True, check=False)
+        if shown.returncode:
+            raise NamesError(shown.stderr.strip())
+        files.append((Path(path).name, shown.stdout))
+    return Names(parse(files))
+
+
+# What the program knows itself by, which every change of the sources changes (tools/port.py):
+# their sum, and main's texts, which have the version
+OF_THE_SOURCES = {("runtime.samegame.o", ".data.moon_program_sum"),
+                  ("runtime.main.o", ".rodata.main.str1.1"), ("runtime.main.o", ".rodata.main.str1.8")}
+
+
+def proof(before: Path, after: Path, rev: str = "HEAD") -> list[str]:
     """What differs between two directories' objects but the names."""
-    nothing, known = Names([]), names()
     pieces: dict[str, list[list[Piece]]] = {}
-    for d in (before, after):
+    for d, known in ((before, at_revision(rev)), (after, names())):
         for f in sorted(d.rglob("*.o")):
             if f.name.endswith((".sizes.o", ".types.o")):    # port.py's questions
                 continue
-            pieces.setdefault(str(f.relative_to(d)), []).append(elf_pieces(f, known if d is after else nothing))
+            pieces.setdefault(str(f.relative_to(d)), []).append(
+                [p for p in elf_pieces(f, known) if (f.name, p.name) not in OF_THE_SOURCES])
     out: list[str] = []
     for name, both in sorted(pieces.items()):
         if len(both) != 2:
@@ -1432,6 +1462,7 @@ def main() -> None:
     p.add_argument("name")
     p.add_argument("basis", nargs="?")
     p = sub.add_parser("proof")
+    p.add_argument("--before", dest="rev", default="HEAD", metavar="REV", help="revision of OLD's table (default HEAD)")
     p.add_argument("before", type=Path)
     p.add_argument("after", type=Path)
     args = ap.parse_args()
@@ -1462,7 +1493,7 @@ def main() -> None:
         names.cache_clear()
         bad = problems(read())
     else:
-        bad = proof(args.before, args.after)
+        bad = proof(args.before, args.after, args.rev)
         if not bad:
             print("names: the objects are the same but for the names")
     if bad:

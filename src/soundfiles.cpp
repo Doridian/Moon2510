@@ -6,6 +6,7 @@
 #include <windows.h>
 #include <stdlib.h>
 #include <string.h>
+#include "fixedtext.h"
 #include "address.h"
 #include "console.h"
 #include "counted.h"
@@ -566,23 +567,23 @@ const DWORD DATA_MARK = 0x61746164;
 // to a whole number of 8 bytes for the mixers
 int SoundSamples::load_file()
 {
-    char path[260];
+    FixedText<260> path;
     if (g_sample_rate == 22050)
-        strcpy(path, "Wave22KH\\");
+        path.add("Wave22KH\\");
     else if (g_sample_rate == 44100)
-        strcpy(path, "Wave44KH\\");
+        path.add("Wave44KH\\");
     else
         return 0;
     // a text's mark may name any (Window::lay_out_text)
-    if (strlen(path) + strlen(file_name.chars()) >= sizeof path)
+    path.add(file_name.chars());
+    if (!path.is_whole())
         return 0;
-    strcat(path, file_name.chars());
     IndexedFile stream;
     stream.construct_called();
     do {
         DWORD mark, size;
         RiffFormat format;
-        if (!stream.open(path, 1))
+        if (!stream.open(path.chars(), 1))
             break;
         READ(mark)
         if (mark != RIFF_MARK)

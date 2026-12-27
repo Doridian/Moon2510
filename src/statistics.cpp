@@ -27,14 +27,14 @@ extern "C" int g_screen_width, g_screen_height;  // the screen's size
 // The players' numbers as the level left them, copied to the dialog
 extern "C" PartStatistics *g_ended_player_records;
 extern "C" int g_ended_player_count;
-extern "C" int g_statistics_race, g_statistics_lost;  // the player's race, and whether it lost
+extern "C" int g_statistics_race, g_statistics_won;   // the player's race, and whether it won
 extern "C" void clear_mission_records();  // and let go of
 
 extern "C" unsigned __int64 game_clock();       // the clock, and its rate measured
 extern "C" int measure_clock_rate();
 
 extern "C" void play_music_command(int value);
-extern "C" void play_result_music(int race, int lost);
+extern "C" void play_result_music(int race, int won);
 extern "C" void show_panel_tips(int shown);
 extern "C" int make_game_screen(int width, int height, const char *interface_name, int keep);
 extern "C" int show_menu_page(int menu);
@@ -227,19 +227,19 @@ extern "C" StatisticsDialog *open_statistics(int paused)
         pause_game(1);
         make_game_screen(g_screen_width, g_screen_height, "Interface", 1);
     }
-    int lost = g_statistics_lost;
+    int won = g_statistics_won;
     int race = g_statistics_race;
     RECT all = { 0, 0, g_screen_width, g_screen_height };
     int picture;
     switch (race) {
     case RACE_UCS:
-        picture = lost ? 0x29 : 0x2f;
+        picture = won ? 0x29 : 0x2f;
         break;
     case RACE_LC:
-        picture = lost ? 0x69 : 0x6f;
+        picture = won ? 0x69 : 0x6f;
         break;
     default:
-        picture = lost ? 0x49 : 0x4f;
+        picture = won ? 0x49 : 0x4f;
         break;
     }
     BackgroundWindow *behind = (BackgroundWindow *)allocate_cleared(sizeof(BackgroundWindow));
@@ -254,7 +254,7 @@ extern "C" StatisticsDialog *open_statistics(int paused)
     dialog->make_dialog(0x10000001, &where, g_looks[68]);
     dialog->set_procedure(statistics_procedure, 0, 1, 0);
     dialog->make_controls();
-    play_result_music(race, lost);
+    play_result_music(race, won);
     clear_mission_records();
     if (behind)
         behind->give_up();

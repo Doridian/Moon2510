@@ -119,7 +119,17 @@ void test_windows()
     // Texts
     set_code_page(1250);
     CHECK(wide_of(0xb3) == 0x142 && byte_of(0x142) == 0xb3 && byte_of(0x410) == -1);
+    CHECK(bytes_of_utf8("łü") == "\xb3\xfc");
+    set_code_page(1251);
+    CHECK(bytes_of_utf8("Аü") == "\xc0?");
     set_code_page(1252);
+    CHECK(bytes_of_utf8("Mods/test.wd") == "Mods/test.wd");
+    CHECK(bytes_of_utf8("łü") == "?\xfc");
+    CHECK(bytes_of_utf8("a\U0001f600b") == "a?b");
+    for (const char *bad : {"\xfc", "ü\xe2\x82", "\xc0\xaf", "\xe0\x80\xaf", "\xf0\x80\x80\xaf",
+                            "\xed\xa0\x80", "\xf4\x90\x80\x80", "\xc3x"})
+        CHECK(bytes_of_utf8(bad) == bad);
+    CHECK(utf8_of_name("ü.wd") == "ü.wd" && utf8_of_name("\xfc.wd") == "ü.wd");
     WCHAR wide[8];
     CHECK(MultiByteToWideChar(CP_ACP, 0, "a\x80", -1, 0, 0) == 3);
     CHECK(MultiByteToWideChar(CP_ACP, 0, "a\x80", -1, wide, 8) == 3 && wide[1] == 0x20ac && !wide[2]);

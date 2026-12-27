@@ -34,7 +34,7 @@ int main(int count, char **arguments)
         {"settings", test_settings}, {"window", test_window}, {"mixer", test_mixer},
         {"track", test_track}, {"ownsounds", test_ownsounds}, {"windows", test_windows}, {"input", test_game_input},
         {"resources", test_resources}, {"font", test_font}, {"gdi", test_gdi}, {"steam", test_steam},
-        {"png", test_png},
+        {"png", test_png}, {"fixedtext", test_fixedtext},
     };
     for (const auto &one : tests) {
         int before = failures;

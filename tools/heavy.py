@@ -26,6 +26,7 @@ eighths of the machine's; MOON_QUEUE=off: no waiting. There's none in CI.
 from __future__ import annotations
 
 import argparse
+import atexit
 import contextlib
 import fcntl
 import itertools
@@ -49,7 +50,6 @@ HELD = "MOON_TURN"      # the environment's: the turn that the programs above ha
 _serial = itertools.count()
 _mine = threading.local()       # .turns: how many this thread has
 _all: list[tuple[Turn, bool]] = []              # this program's, and whether the main thread's: the others go by those
-_kept: list[contextlib.AbstractContextManager[None]] = []       # take's
 
 
 class Turn(NamedTuple):
@@ -156,7 +156,8 @@ def turn(what: str, threads: int = 1) -> Generator[None]:
         print(f"heavy: no queue, {e}", file=sys.stderr)
         yield
         return
-    name = f"{time.time_ns():020d}.{os.getpid()}.{next(_serial)}"
+    pid = os.getpid()
+    name = f"{time.time_ns():020d}.{pid}.{next(_serial)}"
     waits, runs = (directory() / state / name for state in ("waits", "runs"))
     me = Turn(runs, threads, " ".join(what.split()), ROOT.name)
     began, said = time.monotonic(), False
@@ -185,22 +186,27 @@ def turn(what: str, threads: int = 1) -> Generator[None]:
         with holding(me):
             yield
     finally:
-        waits.unlink(missing_ok=True)
-        runs.unlink(missing_ok=True)
+        # (a forked child has the lock too, but the turn is its parent's)
+        if os.getpid() == pid:
+            waits.unlink(missing_ok=True)
+            runs.unlink(missing_ok=True)
         lock.close()
 
 
 @contextlib.contextmanager
 def holding(it: Turn) -> Generator[None]:
     """What this program starts goes by the turn; its other threads only if the main one has it."""
-    one = it, threading.current_thread() is threading.main_thread()
+    owner = threading.current_thread()
+    one = it, owner is threading.main_thread()
     _mine.turns = getattr(_mine, "turns", 0) + 1
     _all.append(one)
     os.environ[HELD] = str(it.path)
     try:
         yield
     finally:
-        _mine.turns -= 1
+        # (at the program's end the main thread gives back the others' turns too)
+        if threading.current_thread() is owner:
+            _mine.turns -= 1
         _all.remove(one)
         os.environ.pop(HELD, None)
         if _all:
@@ -211,7 +217,7 @@ def take(what: str, threads: int = 1) -> None:
     """Waits for a turn and has it until the program ends."""
     it = turn(what, threads)
     it.__enter__()
-    _kept.append(it)
+    atexit.register(it.__exit__, None, None, None)
 
 
 def cmd_status() -> int:

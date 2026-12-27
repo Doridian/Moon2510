@@ -22,7 +22,8 @@ proof (docs/STYLE.md, "The check").
    *Risk*: low with the replays. *Match*: mostly kept; where it isn't, leave the function.
 3. **Paths and texts of a checked length.** 24 buffers of 260 characters, some 75 calls of
    `strcpy`, `strcat` and `sprintf`; two could be written past their end by a text's mark and
-   are mended. One small builder that stops at its end, for the port.
+   are mended. The builder that stops at its end is there, `FixedText` (`src/fixedtext.h`), and
+   used by the search for the index's files, the sounds' files and the settings' program; the others are left.
    *Gain*: high once mods bring their own files. *Effort*: small. *Risk*: low.
 4. **The linters' list worked down** (`config/lint-baseline.tsv`, 738). First what can be a fault
    on another system: 40 of `printf`'s formats, the variables that may be used unset (some 80),

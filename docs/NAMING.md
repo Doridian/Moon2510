@@ -26,7 +26,7 @@ command line take either name (`tools/exe.py Player::part_in`).
 | `tools/names.py apply` | the table's names into `src/`, `port/` and `docs/` |
 | `tools/names.py apply --renames FILE` | the same, and better names for what has one, lines as for `take` |
 | `tools/names.py rename OLD NEW WHY` | a better name for one that has one, in the table and in the code |
-| `tools/names.py proof OLD NEW` | whether two directories of objects are the same but for the names |
+| `tools/names.py proof OLD NEW [--before REV]` | whether two directories of objects are the same but for the names: OLD's are those of the table at REV (HEAD, if the renaming isn't committed yet), NEW's of the table as it is |
 | `make names-check` | the table is well-formed (CI) |
 
 New code may use a new name from the start: give it its line in the table,

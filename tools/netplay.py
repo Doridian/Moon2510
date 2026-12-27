@@ -601,6 +601,7 @@ class Comparison:
         self.last = [0] * len(paths)            # and the last one's number
         self.kept: list[deque[bytes]] = [deque(maxlen=KEPT) for _ in paths]
         self.header = b""
+        self.over = False                       # nothing more is compared
         self.same = 0                           # ticks that all have, and are the same
         self.only_hash = 0                      # of them those where a program's own differs
         self.difference = ""
@@ -639,9 +640,15 @@ class Comparison:
                 self.waiting[world].pop(index, None)
                 self.look(world)
 
+    def finish(self) -> None:
+        """Before the first program is stopped. The others go on while it ends: for them it
+        has left, by a turn that it was past itself, and its last ticks aren't theirs."""
+        with self.changed:
+            self.over = True
+
     def take(self, index: int, tick: trace.Tick, raw: bytes) -> None:
         with self.changed:
-            if self.difference or index in self.left:
+            if self.over or self.difference or index in self.left:
                 return
             if self.had[index] and tick.world != self.last[index] + 1:
                 self.difference = f"program {index} goes from tick {self.last[index]} to {tick.world}"
@@ -858,6 +865,7 @@ def play(args: argparse.Namespace) -> int:
             failed = 1
             time.sleep(2)               # what the programs still say of it
         finally:
+            traces.finish()
             for program in programs:
                 if args.shot:
                     program.picture(Path(args.shot) / f"net{program.index}.png")

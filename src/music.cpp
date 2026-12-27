@@ -18,8 +18,8 @@
 struct MusicValues {
     ADDRESS_FIELD(const char) menu_track;  // the menus'; the rest is for a race:
     ADDRESS_FIELD(const char) race_track;  // the one play_race_music plays
-    ADDRESS_FIELD(const char) lost_track;  // with the statistics of a game that's lost,
-    ADDRESS_FIELD(const char) won_track;  // and of another
+    ADDRESS_FIELD(const char) won_track;  // with the statistics of a game that's won,
+    ADDRESS_FIELD(const char) lost_track;  // and of another
     ADDRESS_FIELD(const char) day_tracks[5];  // TRACKS_DAY
     ADDRESS_FIELD(const char) night_tracks[5];  // TRACKS_NIGHT
     ADDRESS_FIELD(const char) asked_tracks[5];  // TRACKS_ASKED
@@ -316,8 +316,8 @@ extern "C" void play_race_music(int race)
     }
 }
 
-// The same with the track for a game that's lost, or for one that isn't
-extern "C" void play_result_music(int race, int lost)
+// The same with the track for a game that's won, or for one that isn't
+extern "C" void play_result_music(int race, int won)
 {
     if (!g_has_music)
         return;
@@ -325,8 +325,8 @@ extern "C" void play_result_music(int race, int lost)
         g_playing_race = -1;
         const MusicValues *tracks = tracks_of(race);
         g_track_repeats = 1;
-        if (lost ? tracks->lost_track : tracks->won_track)
-            PLAY(lost ? tracks->lost_track : tracks->won_track, (void)0)
+        if (won ? tracks->won_track : tracks->lost_track)
+            PLAY(won ? tracks->won_track : tracks->lost_track, (void)0)
     } else {
         const MusicValues *tracks = menu_tracks();
         g_track_repeats = 1;

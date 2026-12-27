@@ -19,6 +19,7 @@ void failed(const char *file, int line, const char *what);
 void test_clock();
 void test_threads();
 void test_files();
+void test_fixedtext();
 void test_settings();
 void test_window();
 void test_mixer();

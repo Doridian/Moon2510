@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """names.py's own cases: symbols and names back to the address names, edits
 that keep the text in order. Run by `make selftest`."""
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import names  # noqa: E402
 from names import Code, Comments, Edit, Moved, Names, Ref, Row, aligned, old_elf, parameters, problems, wrapped  # noqa: E402
 
 ROWS = [
@@ -56,9 +61,45 @@ NAMES = {
 }
 
 
+def better_names(cases: list[tuple[str, object, object]]) -> None:
+    earlier = {"Building": "House", "pay": "charge", "g_players": "g_people"}
+    before = Names([r._replace(name=earlier.get(r.name, r.name)) for r in ROWS])
+    after = Names(ROWS)
+    for old, new in [("_Z5visitP5House", "_Z5visitP8Building"),
+                     ("_ZN5House6chargeEv", "_ZN8Building3payEv"), ("g_people", "g_players")]:
+        cases.append((old, old_elf(before, old), old_elf(after, new)))
+
+    compiler = shutil.which("g++") or shutil.which("clang++") or shutil.which("c++")
+    if not compiler:
+        print("names-test: no C++ compiler, skipped the proof on objects")
+        return
+
+    def build(folder: Path, owner: str, method: str, players: str, amount: int = 1) -> None:
+        folder.mkdir(exist_ok=True)
+        code = f"""int {players};
+struct {owner} {{ void {method}(); }};
+void {owner}::{method}() {{ {players} += {amount}; }}
+"""
+        subprocess.run([compiler, "-x", "c++", "-c", "-", "-o", str(folder / "test.o")],
+                       input=code, text=True, check=True)
+
+    with (tempfile.TemporaryDirectory() as d,
+          patch.object(names, "at_revision", return_value=before),
+          patch.object(names, "names", return_value=after)):
+        a, b = Path(d) / "before", Path(d) / "after"
+        build(a, "House", "charge", "g_people")
+        build(b, "Building", "pay", "g_players")
+        cases.append(("better names", names.proof(a, b), []))
+        build(a, "Class_00000010", "FUN_00000040", "DAT_00000070")
+        cases.append(("address names", names.proof(a, b), []))
+        build(b, "Building", "pay", "g_players", 2)
+        cases.append(("different code", bool(names.proof(a, b)), True))
+
+
 def main() -> None:
     known = Names(ROWS)
     cases: list[tuple[str, object, object]] = []
+    better_names(cases)
     cases += [(s, known.old_symbol(s), want) for s, want in SYMBOLS.items()]
     cases += [(s, old_elf(known, s), want) for s, want in ELF.items()]
     cases += [(s, known.old(s), want) for s, want in NAMES.items()]

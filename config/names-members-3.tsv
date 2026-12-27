@@ -938,8 +938,8 @@ Type_004b97e0::field_10	day_tracks	field	+10	src/music.cpp: kind 1: by day
 Type_004b97e0::field_24	night_tracks	field	+24	src/music.cpp: kind 2: by night
 Type_004b97e0::field_38	asked_tracks	field	+38	src/music.cpp: kind 3: once asked for
 Type_004b97e0::field_4	race_track	field	+4	the one play_race_music plays (music.cpp)
-Type_004b97e0::field_8	lost_track	field	+8	played with the statistics when the game was lost (music.cpp, statistics.cpp)
-Type_004b97e0::field_c	won_track	field	+c	played with the statistics when the game wasn't lost (music.cpp, statistics.cpp)
+Type_004b97e0::field_8	won_track	field	+8	played with the statistics when the mission's result isn't 0, which the native Victory sets (music.cpp, statistics.cpp)
+Type_004b97e0::field_c	lost_track	field	+c	played with the statistics when the mission's result is 0, as after Defeat or a game given up (music.cpp, statistics.cpp)
 Type_004ba510::Place::field_0	place_flags	field	+0	bits: 1 it takes something, 4 there's something in it (production.h)
 Type_004ba510::Place::field_10	entry_in_equipment	field	+10	the entry in that, or -1 (production.h)
 Type_004ba510::Place::field_4	fitting	field	+4	what fits, by the entry's +0x6c for each place (production.h)

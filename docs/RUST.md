@@ -2,7 +2,7 @@
 
 *Written while `src/` still had to compile with Visual C++ 6 and to match the original's code.
 That ended soon after (tag `vc6-last`): what stands here against Rust for that reason alone
-no longer does, and `equivcheck`, `frames-check` and the like are tools of then.*
+no longer does, and `equivcheck` is a tool of then.*
 
 An evaluation from December 2026 (issue #180), in two rounds: what a port to Rust would give, what stands
 against it, what it would look like in this code, and three ways to go about it. Nothing of
@@ -97,7 +97,7 @@ functions of others it calls. Each of those, each shared variable and each class
 | **The game's other half: only after `src/`** | | | | | | |
 | finding and loading the game | 657 | 20 | 10 | 2 | 2 | starting it |
 | menu pages | 636 | 9 | 26 | 8 | 8 | `make net-check` |
-| renderer | 1,032 | 6 | 41 | 76 | 17 | `make frames-check` |
+| renderer | 1,032 | 6 | 41 | 76 | 17 | `make render-check`, pictures compared |
 | the C runtime, texts | 681 | 68 | 4 | 0 | 2 | everything uses it: replays |
 | same version, sums of the world | 741 | 9 | 37 | 17 | 36 | `make same-check` |
 | the session, 1,186 lines with its queue | 736 | 23 | 55 | 25 | 12 | `make net-check` |
@@ -128,7 +128,7 @@ the session's are for all of it.
 | players, research, commands | 17,081 | 316 | 442 | 103 | 110 | 76 | 20 |
 | windows, pages | 55,572 | 364 | 791 | 345 | 121 | 158 | 20 |
 
-For all of them the proof is the same: replays tick for tick, and `make frames-check` for what's drawn. No group has a test of its own.
+For all of them the proof is the same: replays tick for tick, and pictures before and after (`tools/port_replay.py --pictures`) for what's drawn. No group has a test of its own.
 
 **There's no first file.** Only 22 files call no other file, with 2,443 lines. 306 files, 282 of them in `src/` and 24 in `port/`,
 with 203,474 lines together, reach each other by calls. So "from the bottom up" isn't a way through `src/`.

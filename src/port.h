@@ -53,7 +53,8 @@ inline float in_memory(float value)
 #define STORED(value) in_memory(value)
 
 // And the other way: a local float that VC6's code keeps on the x87, with all
-// its bits. The port's compilers round whatever is stored in a float
+// its bits. In a float of ours they may be lost or not: clang always rounds what's stored in
+// one, gcc on the x87 only where it puts it into memory, which optimising decides. A double has them
 typedef double KeptFloat;
 
 #endif

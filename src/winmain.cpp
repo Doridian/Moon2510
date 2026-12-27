@@ -6,6 +6,7 @@
 #include <windows.h>
 #include <objbase.h>
 #include <stdio.h>
+#include "fixedtext.h"
 #include "globals.h"
 #include "string.h"
 #include "index.h"
@@ -473,17 +474,22 @@ static inline void forget_object()
 // what the settings say
 static inline void run_setup()
 {
-    char path[0x104];
-    char program[0x104];
-    GetModuleFileNameA(GetModuleHandleA(0), path, sizeof(path));
-    ByteText command;
-    command.make(path);
-    int end = strlen(path) - 1;
-    while (end > 0 && path[end] != '\\')
+    char module[MAX_PATH];
+    DWORD length = GetModuleFileNameA(GetModuleHandleA(0), module, sizeof module);
+    if (!length || length >= sizeof module)
+        return;
+    int end = length - 1;
+    while (end > 0 && module[end] != '\\')
         end--;
-    path[end + 1] = 0;
-    LoadStringA(0, 0x2080, program, sizeof(program));
-    strcat(path, program);
+    char program[MAX_PATH];
+    if (LoadStringA(0, 0x2080, program, sizeof program) <= 0)
+        return;
+    FixedText<MAX_PATH> path;
+    path.add(module, end + 1).add(program);
+    if (!path.is_whole())
+        return;
+    ByteText command;
+    command.make(module);
     STARTUPINFOA start;
     PROCESS_INFORMATION process;
     memset(&start, 0, sizeof(start));
@@ -495,7 +501,7 @@ static inline void run_setup()
         ByteText second;
         ByteText third;
         ByteText fourth;
-        join_byte_texts(&first, &quote, path);
+        join_byte_texts(&first, &quote, path.chars());
         join_byte_texts(&second, &first, g_quote_blank_quote_text);
         join_strings(&third, &second, &command);
         command.ref(join_byte_texts(&fourth, &third, g_quote_text));

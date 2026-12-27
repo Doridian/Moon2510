@@ -1890,7 +1890,7 @@ DAT_00788c30	g_current_level	global	00788c30	the level being ticked or shown
 DAT_00788c38	g_parameters	global	00788c38	the .par's groups and items
 DAT_00788ca0	g_is_one_level_file	global	00788ca0	levels.cpp: is_one_level_file returns it
 DAT_00788ca4	g_statistics_race	global	00788ca4	statistics.cpp: the race whose picture the statistics have
-DAT_00788ca8	g_statistics_lost	global	00788ca8	statistics.cpp: whether the picture is that of a game lost
+DAT_00788ca8	g_statistics_won	global	00788ca8	statistics.cpp, results.cpp: the mission's result as it ended (natives Victory 1, Defeat 0); 0 for a game given up, too; the picture and the track go by it
 DAT_00788cac	g_all_due_next_tick	global	00788cac	src/levels.cpp: set for a tick in which all that's done now and then is done
 DAT_00788cb4	g_keeps_progress	global	00788cb4	1: the progress window stays after a level's read
 DAT_00788cb8	g_hides_progress_after_level	global	00788cb8	1: the progress window goes after any level

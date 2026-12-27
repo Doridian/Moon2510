@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -325,9 +326,16 @@ def unwritten() -> None:
         print(f"port_replay: without {name}")
 
 
+def card_lost(text: list[str]) -> list[str]:
+    """What a log says of the graphics card lost while the program ran (port/render/renderer.cpp,
+    port/render/vulkan/picture.cpp): it goes on with the card started again, as if nothing had been."""
+    return [line for line in text if re.search(
+        r"Vulkan: .* failed \(-?\d+\)|the graphics card is started again|The graphics card was lost", line)]
+
+
 def drawn_wrong(native: Native) -> int:
-    """Whether a game that was to be drawn wasn't, or the validation layers have
-    something to say of how; and says so."""
+    """Whether a game that was to be drawn wasn't, the card was lost, or the validation
+    layers have something to say of how; and says so."""
     if not native.card:
         return 0
     text = (replay.run_dir() / "log.txt").read_text(errors="replace").splitlines()
@@ -339,7 +347,10 @@ def drawn_wrong(native: Native) -> int:
         print("port_replay: Vulkan didn't draw, or not checked: " + " / ".join(
             line for line in text if "ulkan" in line))
     print(f"port_replay: the validation layers said {len(said)} things")
-    return int(bool(said) or not checked)
+    lost = card_lost(text)
+    for line in lost[:6]:
+        print(f"port_replay: the card was lost: {line}")
+    return int(bool(said) or not checked or bool(lost))
 
 
 def play_scenes(native: Native, scenes: list[str], to: Path) -> int:
@@ -495,7 +506,8 @@ def play_recording(native: Native, directory: Path, ticks: int) -> int:
             print(f"port_replay: {line}")
     unwritten()
     ours = trace.load(path)[:len(recorded)] if n else []
-    return 0 if recording.same(recorded, ours, f"{directory.name}, recorded / native") is None else 1
+    differs = recording.same(recorded, ours, f"{directory.name}, recorded / native") is not None
+    return int(differs) | drawn_wrong(native)
 
 
 def native_log() -> Path:
