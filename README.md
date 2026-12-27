@@ -19,7 +19,7 @@ repository, and none ever will be: the port reads the player's own install.
 | Films, and the credits | skipped |
 | macOS | on Apple's processors, new: whole recorded games play, few people have tried it. `tools/mac.py` builds the app (docs/PORT.md, "On a Mac") |
 | Windows 10 and 11 (64 bits) | a zip with all it needs. Each build is started and tested on Windows by GitHub, but without the game. Nobody has played it on Windows yet, only in Wine on Linux: expect trouble there, and please report it |
-| Downloads | not published yet. `make appimage` makes one file that runs on most Linux distributions, `make windows-zip` the zip for Windows |
+| Downloads | not published yet. `make appimage` makes one file that runs on most Linux distributions, `make windows-zip` the zip for Windows, `tools/mac.py` the app on a Mac |
 
 93.5 % of the game's functions (89.5 % by size) are decompiled. About 4,900
 compile to exactly the original's code; the others were compared with it in an

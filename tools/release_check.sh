@@ -6,7 +6,8 @@
 #                            clean copy where the game isn't, as GitHub does it; then looked through.
 #                            The copy is a new directory in build/release-check/ each time,
 #                            and stays there
-#   release_check.sh FILE    one that GitHub built, looked through
+#   release_check.sh FILE    one that GitHub built, looked through. The Mac's zip is only made
+#                            there, on a Mac: it's always checked this way
 #
 # Looked through: whether bytes or texts of the game's are in it (tools/game_in.py), and
 # whether what the repository says of the executable is so (tools/port_facts.py).

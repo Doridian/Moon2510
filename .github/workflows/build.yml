@@ -1,6 +1,6 @@
-# The port as files for players: an AppImage, and a zip for Windows, which is then tried on
-# Windows itself. For each push to main and by hand they're kept with the run, for a tag v* they
-# become a release. GitHub has nothing of the game, and the builds need nothing of it
+# The port as files for players: an AppImage, a zip for Windows, which is then tried on
+# Windows itself, and one for Macs (mac.yml). For each push to main and by hand they're kept
+# with the run, for a tag v* they become a release. GitHub has nothing of the game, and the builds need nothing of it
 # (docs/PORT.md, "Built on GitHub")
 name: build
 
@@ -144,9 +144,12 @@ jobs:
         timeout-minutes: 12
         run: $CHECK maths
 
+  mac:
+    uses: ./.github/workflows/mac.yml
+
   release:
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: [appimage, windows-zip, windows]
+    needs: [appimage, windows-zip, windows, mac]
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
@@ -168,8 +171,9 @@ jobs:
 
           - **Windows 10 and 11** (64 bits): `moon2510-windows-x86_64.zip`. Unpack the whole folder and start `moon2510.exe` in it. It isn't signed, so Windows warns at the first start: "More info", then "Run anyway". README.txt in the folder has the rest.
           - **Linux** (x86-64): the AppImage. Make the file executable and start it.
+          - **macOS 13 or later**, on Apple's own processors (M1 and later): the zip with `macos` in its name. It isn't signed with a developer's name, so macOS refuses it at first: try to open it once, then System Settings, Privacy & Security, "Open Anyway". Few people have played it yet. README.txt beside the app has the rest.
 
-          Players on Windows and Linux can play together if both have this version.
+          Players on Windows and Linux can play together if both have this version. With a Mac that has hardly been tried.
           END
           gh release create "$TAG" --verify-tag --title "Moon2510 $TAG" --generate-notes --notes-file notes.md \
             -- *.AppImage *.zip SHA256SUMS

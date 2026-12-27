@@ -9,7 +9,7 @@ pkg-config and Go (brew install cmake pkgconf go).
   mac.py build [WORDS]
                      the libraries where they're missing, the layouts where src/ has changed since,
                      and the program: tools/port.py link WORDS
-  mac.py pack        Moon2510.app of it, and build/mac/Moon2510-VERSION-macos-ARCH.zip
+  mac.py pack        Moon2510.app of it with a README, and build/mac/Moon2510-VERSION-macos-ARCH.zip
 """
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ HERE = sys.platform == "darwin"         # whether this is one: what the tools bu
 ROOT = Path(__file__).resolve().parent.parent
 MADE = ROOT / "build" / "mac"
 LAYOUTS = MADE / "layouts.json"
+README = ROOT / "port" / "mac" / "README"
 OLDEST = "13.0"                         # macOS
 CXX = "clang++"
 # What clang takes more there: the oldest system to run on, and no word about sprintf, which the game is full of
@@ -170,18 +171,32 @@ def icon(to: Path) -> bool:
     return subprocess.run(["iconutil", "-c", "icns", sizes, "-o", to], check=False).returncode == 0
 
 
+def not_every_macs(program: Path) -> list[str]:
+    """The libraries that a program asks for and that are neither the system's nor in the app."""
+    asked = subprocess.run(["otool", "-L", program], capture_output=True, text=True, check=True).stdout
+    names = {line.split(" (")[0].strip() for line in asked.splitlines() if line.startswith("\t")}
+    ours = {file.name for file in program.parent.iterdir()}
+    return sorted(name for name in names if not name.startswith(("/usr/lib/", "/System/Library/"))
+                  and not (name.rsplit("/", 1)[-1] in ours and (name.startswith("@") or "/" not in name)))
+
+
 def pack() -> int:
     import hub
     import licences
     import port
     out = port.objects(CXX)
-    app = MADE / "Moon2510.app"
-    shutil.rmtree(app, ignore_errors=True)
+    folder = MADE / "Moon2510"
+    app = folder / "Moon2510.app"
+    shutil.rmtree(folder, ignore_errors=True)
     code, resources = app / "Contents" / "MacOS", app / "Contents" / "Resources"
     code.mkdir(parents=True)
     resources.mkdir()
     for file in (out / "moon2510", out / hub.NAME, MOLTENVK):
         shutil.copy2(file, code / file.name)
+    for file in sorted(code.iterdir()):
+        if strange := not_every_macs(file):
+            print(f"mac: {file.name} asks for what not every Mac has: {', '.join(strange)}")
+            return 1
     shutil.copytree(ROOT / "art" / "pictures", resources / "share" / "moon2510" / "pictures")   # port/runtime/main.cpp, shipped
     texts = resources / "licences"
     licences.copy(texts, port.version(), CXX)
@@ -200,9 +215,10 @@ def pack() -> int:
     # (without a developer's name: Apple's processors run nothing that isn't signed at all)
     run("codesign", "--force", "--deep", "--sign", "-", app)
     run("codesign", "--verify", "--deep", "--strict", app)
+    (folder / "README.txt").write_text(README.read_text().replace("@VERSION@", port.version()).replace("@SOURCE@", licences.SOURCE))
     packed = MADE / f"Moon2510-{port.version()}-macos-{platform.machine()}.zip"
     # (files of what else the system knows of them would break the signature, unpacked by others than Apple's)
-    run("ditto", "-c", "-k", "--norsrc", "--noextattr", "--keepParent", app, packed)
+    run("ditto", "-c", "-k", "--norsrc", "--noextattr", "--keepParent", folder, packed)
     print(f"mac: {packed.relative_to(ROOT)}")
     return 0
 

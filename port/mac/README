@@ -1,0 +1,60 @@
+Moon2510 @VERSION@
+
+Earth 2150: Lost Souls as a program of today, for Macs with Apple's own processors
+(M1 and later) and macOS 13 or later. There is no installer: move Moon2510.app to where
+you want it, for example into Applications. To remove it, delete it.
+
+
+You need your own copy of the game
+----------------------------------
+Nothing of Earth 2150: Lost Souls is in this app. Install the game from Steam
+(it is part of the Earth 2150 Trilogy, version 2.1.0.1). Moon2510 only reads it.
+
+It looks for the game in Steam's libraries, and inside Steam's app of the game. If
+it does not find it, it asks you for the folder: the one with LostSouls.exe in it.
+It remembers what you chose.
+
+
+The first start
+---------------
+macOS refuses the app at first, because it is not signed with a developer's name. If
+you have it from the address below, try to open it once, then go to System Settings,
+Privacy & Security, and choose "Open Anyway" there.
+
+Picture, sound and keys are under Options in the main menu. Option+Return changes
+between a window and the whole screen, Control+Option+G lets go of the mouse.
+
+
+Playing with others
+-------------------
+One of you hosts a game from the menu and sends the others the invite. They need
+the same version of Moon2510. Between a Mac and Windows or Linux this has hardly
+been tried yet.
+
+macOS may ask whether Moon2510 may reach other devices in your network. Allow it, or
+you cannot play with other computers there.
+
+For now play only with people you trust, in your own network: Moon2510 has not
+been checked for games over the internet yet.
+
+
+Your files
+----------
+Settings, players, saved games and the log are in the folder
+
+    ~/Library/Application Support/moon2510-player
+
+In the Finder choose Go, Go to Folder, and paste that line. The log is moon2510.log.
+If something goes wrong, please send it with your report. It has the names of folders
+and players in it.
+
+
+More
+----
+Source, help and reports: @SOURCE@
+Licence: GNU Affero General Public License, version 3 or later. It and the licences
+of all that Moon2510 is made with are in the app: Control-click it, choose "Show
+Package Contents", then Contents, Resources, licences.
+
+Earth 2150 is a trademark of its owners. This project is not affiliated with or
+endorsed by them.

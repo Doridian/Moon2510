@@ -1,10 +1,10 @@
 # The port on a Mac with Apple's own processor (docs/PORT.md, "On a
-# Mac"). GitHub has nothing of the game
+# Mac"). GitHub has nothing of the game. For main and for a tag build.yml calls this, so that
+# the zip gets into the release
 name: mac
 
 on:
-  push:
-    branches: ['main']
+  workflow_call:
   pull_request:
     paths: ['src/**', 'port/**', 'tools/**', '.github/workflows/mac.yml']
   workflow_dispatch:
@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: mac-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
 jobs:
   # What only a compiler for i386 and gdb can tell: where the original's globals have their parts.
@@ -59,6 +59,13 @@ jobs:
       - run: python3 -I tools/mac.py build
       - run: build/lostsouls/port/clang++/moon2510 --version
       - run: python3 -I tools/mac.py pack
+      - name: The app out of its zip, as somebody else unpacks it
+        run: |
+          ditto -x -k build/mac/Moon2510-*.zip ../unpacked
+          cd ../unpacked/Moon2510
+          test -s README.txt
+          codesign --verify --deep --strict Moon2510.app
+          Moon2510.app/Contents/MacOS/moon2510 --version
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: moon2510-macos-arm64
