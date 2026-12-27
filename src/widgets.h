@@ -57,6 +57,9 @@ struct GameFont {
     // Made as a file with fonts has it, its name's length read already: 0 if
     // the file's bad
     int load(class Stream *stream, int length);
+    // Made by Windows, so many pixels high; the colours and the shadow are set
+    int make(const char *name, int height, int weight, int italic);
+    void let_go();                      // it and its textures; it's one of make_font_of_size's
     int put_glyph(Texture *texture, const BYTE *bits, int x, int y, int width, int height,
                   int bits_width, DWORD color);
     // A character at a point, in this colour, cut to a place unless whole: 0
@@ -97,6 +100,8 @@ struct GameFont {
 };
 
 extern "C" GameFont **g_font_list;
+// A font that no file with looks has, of this height in pixels (src/lookfiles.cpp)
+extern "C" GameFont *make_font_of_size(const char *name, int height, int weight, DWORD colour, DWORD shadow);
 
 // A state's font, or 0
 inline GameFont *Look::called_font_first(WORD state)

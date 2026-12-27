@@ -34,6 +34,7 @@ extern "C" int commands_are_blocked();
 
 // Where a dialog of a size goes: the middle of the part of the screen the
 // panels leave
+extern "C" void free_screen(RECT *place);      // what the panels leave of the screen
 extern "C" void middle_of_free_screen(int width, int height, POINT *out);
 
 // What a dialog's procedure leaves to the library

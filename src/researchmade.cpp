@@ -10,6 +10,7 @@
 #include "player.h"
 #include "unitbase.h"
 #include "turnflags.h"
+#include "../port/runtime/researchcards.h"
 
 #pragma inline_depth(255)
 
@@ -574,6 +575,8 @@ extern "C" int research_tree_message(Dialog *window, unsigned message, int id,
 
 int ResearchTree::open_tree(int paused, int page, int item)
 {
+    if (!moon_shows_original_research())
+        return moon_open_research(this, paused, page, item);
     first_item = item;
     MADE(paused_game, research_tree_message, g_open_tree_statics,
          g_researches_dialog_title_in_researchmade_2_text,

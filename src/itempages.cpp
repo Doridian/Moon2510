@@ -663,13 +663,13 @@ void ProductionPage::set_group_number(int id, int index, int group)
 
 // --- the screen -------------------------------------------------------------
 
-// Where something of a size goes to be in the middle of what the panels
-// leave of the screen
-extern "C" void middle_of_free_screen(int width, int height, POINT *place)
+// What the panels leave of the screen
+extern "C" void free_screen(RECT *place)
 {
     OutOfLineRect screen;
     screen.construct(0, 0, g_screen_width, g_screen_height);
-    RECT room = screen;
+    RECT &room = *place;
+    room = screen;
     if (g_top_bar) {
         RECT panel = g_top_bar->screen_place;
         if (g_panels_shown & 8)
@@ -715,6 +715,13 @@ extern "C" void middle_of_free_screen(int width, int height, POINT *place)
             break;
         }
     }
+}
+
+// Where something of a size goes to be in the middle of that
+extern "C" void middle_of_free_screen(int width, int height, POINT *place)
+{
+    RECT room;
+    free_screen(&room);
     place->x = (room.right - room.left - width) / 2 + room.left;
     place->y = (room.bottom - room.top - height) / 2 + room.top;
 }
