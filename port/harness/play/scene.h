@@ -49,6 +49,14 @@ const WORD JOINED = 0xFFEE;
 // a height in 1/256ths of a tile, to a tile's x and y on the ground
 const WORD SHOT = 0xFFED;
 
+// The vehicles that stand on an area's tiles put in tunnels, dug for them: the area
+// (left, top, right, bottom), then where its corner is there (x, y);
+// 1: those that are in tunnels already, instead of those on the ground
+const WORD BURIED = 0xFFEC;
+
+// Two players, by their numbers, made allies (1) or enemies (0)
+const WORD ALLIED = 0xFFEB;
+
 // Whether it was one of these; its units are the objects, count of them
 bool scene_order(WORD type, const BYTE *params, MapObject *const *objects, int count);
 

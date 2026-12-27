@@ -41,6 +41,19 @@ bool draw_on_card(const MeshNode *node, Texture *snow, bool *near_pointer);
 bool draw_kept_models(int before_face);  // false: there were none
 void drop_kept_models();                // all have been drawn
 
+// While the game's own code draws vehicles, only their shapes are taken, each in one colour, on
+// a part of the picture (in pixels from its upper left corner; underground.cpp). They're laid on
+// what's drawn there at the scope's end. It has nothing to do with MOON_MODELS_ON_CARD
+class ShapesTaken {
+public:
+    ShapesTaken(int left, int top, int right, int bottom);
+    ~ShapesTaken();
+    ShapesTaken(const ShapesTaken &) = delete;
+    ShapesTaken &operator=(const ShapesTaken &) = delete;
+
+    void next(const float *colour);     // from here on it's another's, over those before
+};
+
 void forget_node(const MeshNode *node); // it's about to go. On any thread
 
 // --- between models.cpp and renderer.cpp ---------------------------------------------------
@@ -54,6 +67,11 @@ void drop_model(uint32_t model);
 void set_scene(const ModelScene *scene, const ModelCell *cells, uint32_t cell_count);
 // One drawn with the texture and the states that are set (a place's scene and fog are filled in here)
 void draw_model(uint32_t model, const ModelPlace &place);
+// One among the shapes of a part of the picture (device.h's Shape, which says what's in its place), after
+// that part was begun: left, bottom, width and height in pixels, y up. Then they're laid on, where there are any
+void begin_shapes(int left, int bottom, int width, int height);
+void draw_shape(uint32_t model, const ModelPlace &place);
+void lay_shapes(float left, float bottom, float right, float top, int line, int rim);
 
 }
 

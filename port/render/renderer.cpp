@@ -16,6 +16,7 @@
 #include "models.h"
 #include "options.h"
 #include "times.h"
+#include "underground.h"
 #include "../platform/clock.h"
 #include "../platform/error.h"
 #include "../platform/threads.h"
@@ -110,6 +111,8 @@ std::vector<ModelCell> cells;
 const ModelScene *scene_now;            // the one that's drawn, 0: none,
 const ModelCell *cells_now;
 uint32_t cell_count_now;
+std::vector<Shape> shapes;
+std::vector<ShapeView> shape_views;
 bool scene_is_in_pass;                  // and whether it's the last of scenes
 bool frame_clears;                      // the next pass starts by clearing, with this:
 float clear_colour[4];
@@ -122,6 +125,18 @@ Look look_now(const Picture *picture)
 {
     return {state.blend, state.writes_depth, state.tests_depth, picture && picture->smooth,
             picture && picture->repeats};
+}
+
+// The scene that's drawn put into the pass, if it isn't there yet: which one it is of those
+uint32_t scene_in_pass()
+{
+    if (!scene_is_in_pass) {
+        scenes.push_back(*scene_now);
+        scenes.back().first_cell = (uint32_t)cells.size();
+        cells.insert(cells.end(), cells_now, cells_now + cell_count_now);
+        scene_is_in_pass = true;
+    }
+    return (uint32_t)scenes.size() - 1;
 }
 
 // A draw begun, as things are now
@@ -141,7 +156,7 @@ Vertex *next_triangle()
     uint32_t texture = picture ? picture->texture : 0;
     Look look = look_now(picture);
     Draw *last = draws.empty() ? nullptr : &draws.back();
-    if (!last || last->model || last->texture != texture || !(last->look == look) || (times_asked && last->part != part_now())
+    if (!last || last->model || last->lays_shapes || last->texture != texture || !(last->look == look) || (times_asked && last->part != part_now())
         || memcmp(last->fog_colour, state.fog_colour, sizeof state.fog_colour))
         last = next_draw(look, texture, (uint32_t)vertices.size(), 0);
     last->count += 3;
@@ -196,6 +211,20 @@ void take_corner(const float *place, const float *colour, int has_alpha, float f
 // right of it or below, as Direct3D does
 const float PIXEL_MIDDLE = 63 / 128.0f;
 
+// The next pass is empty again
+void forget_pass()
+{
+    vertices.clear();
+    draws.clear();
+    scenes.clear();
+    places.clear();
+    cells.clear();
+    shapes.clear();
+    shape_views.clear();
+    scene_is_in_pass = false;
+    frame_clears = false;
+}
+
 // What has gathered drawn
 void draw_pass()
 {
@@ -207,16 +236,10 @@ void draw_pass()
                  {2 / width, 2 / height}, {2 * PIXEL_MIDDLE / width - 1, -2 * PIXEL_MIDDLE / height - 1},
                  vertices.data(), (uint32_t)vertices.size(), draws.data(), (uint32_t)draws.size(),
                  scenes.data(), (uint32_t)scenes.size(), places.data(), (uint32_t)places.size(),
-                 cells.data(), (uint32_t)cells.size()};
+                 cells.data(), (uint32_t)cells.size(), shapes.data(), shape_views.data(), (uint32_t)shape_views.size()};
     if (!lost && !device->draw(pass))
         lost = true;
-    vertices.clear();
-    draws.clear();
-    scenes.clear();
-    places.clear();
-    cells.clear();
-    scene_is_in_pass = false;
-    frame_clears = false;
+    forget_pass();
 }
 
 void show()
@@ -847,18 +870,13 @@ void stop()
     g_renderer_running = 0;
     moon_draw_with(nullptr);
     moon_take_corner = nullptr;
-    vertices.clear();
-    draws.clear();
+    forget_pass();
     pictures.clear();
     free_pictures.clear();
     left_pictures.clear();
     taken = 0;
-    scenes.clear();
-    places.clear();
-    cells.clear();
-    scene_is_in_pass = false;
     forget_models();
-    frame_clears = lost = false;
+    lost = false;
     device.reset();
 }
 
@@ -870,6 +888,7 @@ void render::use_options(const Options &wanted)
     bool other_detail = wanted.full_textures != options.full_textures;
     options = wanted;
     use_own_pictures(wanted.own_pictures);
+    show_underground(wanted.shows_underground);
     if (!device || lost || !g_renderer_running)
         return;                         // (its start takes them)
     if (other_detail)
@@ -900,17 +919,51 @@ void render::set_scene(const ModelScene *scene, const ModelCell *all, uint32_t c
 
 void render::draw_model(uint32_t model, const ModelPlace &place)
 {
-    if (!scene_is_in_pass) {
-        scenes.push_back(*scene_now);
-        scenes.back().first_cell = (uint32_t)cells.size();
-        cells.insert(cells.end(), cells_now, cells_now + cell_count_now);
-        scene_is_in_pass = true;
-    }
+    uint32_t scene = scene_in_pass();
     const Picture *picture = state.textured ? taken_picture() : nullptr;
     next_draw(look_now(picture), picture ? picture->texture : 0, (uint32_t)places.size(), model)->count = 1;
     places.push_back(place);
-    places.back().scene = (uint32_t)scenes.size() - 1;
+    places.back().scene = scene;
     places.back().is_fogged = state.fogged;
+}
+
+void render::begin_shapes(int left, int bottom, int width, int height)
+{
+    shape_views.push_back({left, bottom, width, height, (uint32_t)shapes.size(), 0});
+}
+
+void render::draw_shape(uint32_t model, const ModelPlace &place)
+{
+    shapes.push_back({model, (uint32_t)places.size()});
+    shape_views.back().count++;
+    places.push_back(place);
+    places.back().scene = scene_in_pass();
+}
+
+void render::lay_shapes(float left, float bottom, float right, float top, int line, int rim)
+{
+    const ShapeView &part = shape_views.back();
+    if (!part.count) {
+        shape_views.pop_back();
+        return;
+    }
+    const float beside = (float)rim + 1, width = (float)line, rim_width = (float)rim;
+    left = std::max<float>(std::floor(left - beside), (float)part.left);
+    right = std::min<float>(std::ceil(right + beside), (float)(part.left + part.width));
+    bottom = std::max<float>(std::floor(bottom - beside), (float)part.bottom);
+    top = std::min<float>(std::ceil(top + beside), (float)(part.bottom + part.height));
+    if (left >= right || bottom >= top) {
+        shape_views.pop_back();
+        return;
+    }
+    const float INSIDE = 0.34f, LINE = 0.94f, RIM = 0.56f;      // how much of each is seen
+    const bool is_smooth = device && device->quality().samples > 1;
+    const float corners[6][2] = {{left, bottom}, {left, top}, {right, top}, {left, bottom}, {right, top}, {right, bottom}};
+    Draw *draw = next_draw({Blend::Alpha, false, false, false, false}, 0, (uint32_t)vertices.size(), 0);
+    draw->lays_shapes = true;
+    draw->count = 6;
+    for (const float *corner : corners)
+        vertices.push_back({{corner[0], corner[1], 0}, {INSIDE, LINE, RIM, 1}, {width, rim_width}, is_smooth ? NO_FOG : 0});
 }
 
 void render::draw_nothing() { draws_nothing = true; }

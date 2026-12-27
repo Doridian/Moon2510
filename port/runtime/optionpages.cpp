@@ -45,9 +45,11 @@ static void make_display_page(Template &page)
     };
     page.start_page(WIDTH, 290);
     page.put(BUTTON, FRAME, -1, 7, 7, WIDTH - 14, 87, "translateDialogVideoMode");
-    page.put(BUTTON, FRAME, -1, 7, 105, WIDTH - 14, 118, "translateSetupGraphics");
-    page.put(LABEL, 0, DISPLAY_SAID, LEFT, 193, 398, 26, "");
+    page.put(BUTTON, FRAME, -1, 7, 105, WIDTH - 14, 136, "translateSetupGraphics");
+    page.put(LABEL, 0, DISPLAY_SAID, LEFT, 211, 398, 26, "");
     page.put(BUTTON, REACHED_BY_KEYS | CHECK_BOX, WHOLE_SCREEN, LEFT, 47, 398, 14, "translateDialogFullScreen");
+    page.put(BUTTON, REACHED_BY_KEYS | CHECK_BOX, SHOWS_UNDERGROUND, LEFT, 192, 398, 14,
+             "Show underground units from the surface");
     for (auto &one : choices)
         page.put(LABEL, 0, -1, LEFT, one.top + 2, BOX - LEFT - 8, 12, one.label);
     // What comes later is above: a list drops down over the boxes below it
@@ -182,6 +184,7 @@ static DisplaySettings chosen_on(Dialog *window)
     take(ANTI_ALIASING, [&](int line) { chosen.picture.anti_aliasing = SAMPLES[line]; });
     take(TEXTURE_FILTERING, [&](int line) { chosen.picture.texture_filtering = FILTERING[line]; });
     take(TEXTURE_DETAIL, [&](int line) { chosen.picture.full_textures = line == 1; });
+    chosen.picture.shows_underground = ((Button *)window->control(SHOWS_UNDERGROUND))->is_checked() != 0;
     return chosen;
 }
 
@@ -236,6 +239,7 @@ static void fill_display_page(Dialog *window)
     add_line(window, TEXTURE_DETAIL, "translateOptionsSelectionNormal");
     add_line(window, TEXTURE_DETAIL, "translateGameMenuResourcesHigh");
     box(window, TEXTURE_DETAIL)->select_line(g_shown.picture.full_textures);
+    ((Button *)window->control(SHOWS_UNDERGROUND))->set_checked(g_shown.picture.shows_underground);
     show_automatic_size(window);
     say_what_card_has(window);
 }

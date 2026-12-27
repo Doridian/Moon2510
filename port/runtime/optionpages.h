@@ -20,7 +20,8 @@ enum {
     DISPLAY_SAID,                       // what isn't as chosen, and why
     KEY_SEARCH,                         // on the page of keys: what's searched,
     KEYS_SAID,                          // what became of a key,
-    KEY_BY_PRESSING                     // and the button to search one by pressing it
+    KEY_BY_PRESSING,                    // and the button to search one by pressing it
+    SHOWS_UNDERGROUND                   // on the display's page
 };
 
 // A dialog's template by its number: the port's, or the one given

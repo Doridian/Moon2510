@@ -148,6 +148,12 @@ Kept keep(const MeshNode *node)
     return made;
 }
 
+Kept &kept_of(const MeshNode *node)
+{
+    auto found = kept.find(node);
+    return (found == kept.end() ? kept.emplace(node, keep(node)).first : found)->second;
+}
+
 // The faces that snow lies on, by themselves: their corners are the node's, so they come to
 // lie exactly on it, but the texture is laid on them from above
 bool keep_snow(const MeshNode *node, Kept *of_node)
@@ -190,6 +196,13 @@ struct Rectangle {
         nearest = std::min(nearest, away);
         farthest = std::max(farthest, away);
     }
+    void take(const Rectangle &other)
+    {
+        left = std::min(left, other.left);
+        right = std::max(right, other.right);
+        bottom = std::min(bottom, other.bottom);
+        top = std::max(top, other.top);
+    }
     // Whether it's nowhere farther than that outside the picture
     bool is_within(float outside) const
     {
@@ -204,6 +217,20 @@ struct Rectangle {
 
     static constexpr float ROUNDED = 1;         // a pixel for what's rounded another way
 };
+
+// The one about a node, by the corners of its box: what's between them in the model is between
+// them on the picture
+Rectangle rectangle_of(const Kept &node, const ModelPlace &place)
+{
+    Rectangle box;
+    for (int i = 0; i < 8; i++)
+        box.take(place, i & 1 ? node.most[0] : node.least[0], i & 2 ? node.most[1] : node.least[1],
+                 i & 4 ? node.most[2] : node.least[2]);
+    return box;
+}
+
+// How near and how far a node may be: outside of it the original leaves faces out
+bool is_in_depth(const Rectangle &box) { return box.nearest > 0.0011f && box.farthest < 0.9999f; }
 
 // The original leaves out each face with a corner so far outside the picture (src/meshproject.cpp, CLIP)
 const float LEFT_OUT = 200 - Rectangle::ROUNDED;
@@ -233,14 +260,11 @@ bool misses_a_face(const MeshNode *node, const Kept &kept_node, const ModelPlace
 }
 
 // Whether the card draws of a node what the original's way does, and whether the pointer is near
-// it. By the corners of its box: what's between them in the model is between them on the picture
+// it
 bool is_plain_to_see(const MeshNode *node, const Kept &kept_node, const ModelPlace &place, bool *near_pointer)
 {
-    Rectangle box;
-    for (int i = 0; i < 8; i++)
-        box.take(place, i & 1 ? kept_node.most[0] : kept_node.least[0], i & 2 ? kept_node.most[1] : kept_node.least[1],
-                 i & 4 ? kept_node.most[2] : kept_node.least[2]);
-    if (!(box.nearest > 0.0011f && box.farthest < 0.9999f))
+    const Rectangle box = rectangle_of(kept_node, place);
+    if (!is_in_depth(box))
         return false;
     if (!box.is_within(LEFT_OUT) && misses_a_face(node, kept_node, place, box.nearest))
         return false;
@@ -250,14 +274,66 @@ bool is_plain_to_see(const MeshNode *node, const Kept &kept_node, const ModelPla
     return true;
 }
 
+// --- vehicles as shapes ------------------------------------------------------------------------
+
+struct Shapes {
+    bool are_taken;                     // of what's drawn, and nothing else
+    float colour[3];                    // the vehicle's,
+    int number;                         // and which one it is
+    Rectangle about;                    // all of them
+};
+Shapes shapes;
+
+void take_shape(const MeshNode *node)
+{
+    // Flames and lights' glow have none
+    if (!node->vertices || !node->faces.count || node->texture->texture_flags & (TEXTURE_HAS_ALPHA | TEXTURE_IS_UNLIT))
+        return;
+    Timed timed(Part::Underground);
+    const Kept &of_node = kept_of(node);
+    ModelPlace place;
+    moon_model_place(node, &place);
+    const Rectangle box = rectangle_of(of_node, place);
+    if (!of_node.model || !is_in_depth(box) || !box.touches_picture())
+        return;
+    shapes.about.take(box);
+    std::copy_n(shapes.colour, 3, place.ambient);
+    place.u_moved = (float)shapes.number / 255;
+    draw_shape(of_node.model, place);
 }
+
+}
+}
+
+render::ShapesTaken::ShapesTaken(int left, int top, int right, int bottom)
+{
+    drop_gone();
+    moon_model_scene(&scene);
+    set_scene(&scene, nullptr, 0);
+    shapes = {};
+    shapes.are_taken = true;
+    begin_shapes(left, (int)g_screen_height_float - bottom, right - left, bottom - top);
+}
+
+render::ShapesTaken::~ShapesTaken()
+{
+    shapes.are_taken = false;
+    // As thick on a large picture as on a small one
+    int line = std::max((int)std::lround(g_screen_height_float / 600), 1);
+    lay_shapes(shapes.about.left, shapes.about.bottom, shapes.about.right, shapes.about.top, line, std::max(line / 2, 1));
+}
+
+void render::ShapesTaken::next(const float *colour)
+{
+    std::copy_n(colour, 3, shapes.colour);
+    shapes.number = shapes.number % 255 + 1;
 }
 
 render::ObjectsDrawn::ObjectsDrawn()
 {
+    drop_gone();
     if (!is_wanted())
         return;
-    drop_gone();
     draws_objects = g_project_vertices == g_project_near_lights && g_shade_smoothly;
     if (!draws_objects)
         return;
@@ -274,28 +350,31 @@ render::ObjectsDrawn::~ObjectsDrawn()
 
 bool render::draw_on_card(const MeshNode *node, Texture *snow, bool *near_pointer)
 {
+    if (shapes.are_taken) {
+        take_shape(node);
+        *near_pointer = false;          // a click finds what's on the ground
+        return true;
+    }
     if (!draws_objects || !node->vertices || !node->faces.count)
         return false;
     DWORD flags = node->texture->texture_flags;
     if (flags & TEXTURE_IS_UNLIT && !g_draws_unlit_faces)
         return false;
     Timed timed(Part::ModelsOnCard);
-    auto found = kept.find(node);
-    if (found == kept.end())
-        found = kept.emplace(node, keep(node)).first;
-    if (!found->second.model)
+    Kept &of_node = kept_of(node);
+    if (!of_node.model)
         return false;
     ModelPlace place;
     moon_model_place(node, &place);
-    if (snow && !keep_snow(node, &found->second))
+    if (snow && !keep_snow(node, &of_node))
         return false;
-    if (!is_plain_to_see(node, found->second, place, near_pointer))
+    if (!is_plain_to_see(node, of_node, place, near_pointer))
         return false;
     g_triangles_asked += node->faces.count;
     g_triangles_drawn += node->faces.count;     // (which of them face away only the card knows)
-    draw_or_keep(found->second.model, place, node->texture, g_texture_image_index);
-    if (snow && found->second.snow)
-        draw_or_keep(found->second.snow, place, snow, g_image_over_view);
+    draw_or_keep(of_node.model, place, node->texture, g_texture_image_index);
+    if (snow && of_node.snow)
+        draw_or_keep(of_node.snow, place, snow, g_image_over_view);
     return true;
 }
 
@@ -319,8 +398,6 @@ void render::drop_kept_models()
 
 void render::forget_node(const MeshNode *node)
 {
-    if (!is_wanted())
-        return;
     std::lock_guard<std::mutex> held(gone_lock);
     gone.push_back(node);
 }

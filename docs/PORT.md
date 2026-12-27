@@ -1270,6 +1270,7 @@ the setting `Renderer`, went in December 2026; a settings file that still has it
 | `vulkan/` | that by Vulkan, whose library is looked for as the program runs |
 | `without/` | that where Vulkan's headers can't be had: it says so, and such a program only plays the tests that draw nothing |
 | `models.cpp` | the models that the card puts on the screen itself (docs/RENDERER.md, "The models on the card") |
+| `underground.cpp` | the vehicles in the tunnels, seen from the surface ("Units underground") |
 | `times.cpp` | where a frame's time goes |
 | `shaders/` | in GLSL, and `shaders.h`, which `tools/shaders.py` makes of them |
 
@@ -1296,6 +1297,7 @@ What the original doesn't have is off until it's asked for, and kept then:
 | `--texture-filtering 16`, `2`, `4`, `8`, `standard` | anisotropic: ground and walls seen at a slant are sharper (`TextureFiltering`) |
 | `--own-pictures on`, `off` | the redrawn pictures that come with the port, and the player's own, in place of the game's (below); on at first (`NoOwnPictures`) |
 | `--texture-detail full`, `standard` | each texture is uploaded in its full detail, whatever the game asks for by the distance (`TextureDetail`) |
+| `--show-underground on`, `off` | the vehicles in the tunnels are seen from the surface (below); on at first (`NoUnderground`) |
 
 - With several samples a pixel, rectangles are put on whole pixels
   (`put_on_borders`): they're the interface's, whose edges are on the middle of
@@ -1304,6 +1306,31 @@ What the original doesn't have is off until it's asked for, and kept then:
   blended, so nothing else is needed for them (no alpha to coverage).
 - A card that has fewer samples, or no room for them, takes what it can, and
   the log says so.
+
+### Units underground
+
+The original draws the surface or the tunnels, whichever the camera is in, and nothing of the
+other. With the camera on the surface the port also shows the vehicles in the tunnels, as flat
+shapes with a line round them, in their player's colour on the map (`port/render/underground.cpp`).
+"Show underground units from the surface" on the Video page turns it off.
+
+- **Whom**: those that `is_seen_by` gives to the player. The game asks the same to draw them when
+  the camera is in the tunnels (`gather_objects`), so whoever isn't drawn there isn't shown here, and
+  nobody learns more than by changing the view. The console's cheat that draws
+  what isn't seen isn't followed.
+- **Where**: at their place on the map, on the ground or the water above them. The tunnels' floor is
+  at one height everywhere, so at its own height a unit would seem to be under another tile.
+- **What covers them**: all that stands on the ground. They're drawn after the ground and before the objects.
+  Water comes later still and lies over them, so there they're fainter.
+- **The pointer doesn't find them**: a click on one is a click on the ground.
+- Only what's below the ground. What's behind buildings and hills stays hidden.
+- Not in the editor, nor with `MOON_ORIGINAL_PIXELS=1`.
+
+How it's drawn is in docs/RENDERER.md ("Shapes of models"). `tools/underground_check.py`
+(`make underground-check`) shows that nobody is given away: in a battle with units of both sides
+below, seen and not, also as allies, and in a network game of two, where the setting may differ between the
+players and the worlds stay the same. It also has the pointer over a shape, where nothing is found. Who sees whom it takes from what the ticks keep in each unit
+(`port/harness/underground.cpp`).
 
 ### Pictures of the player's own
 

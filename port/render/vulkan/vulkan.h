@@ -4,6 +4,7 @@
 //   start.cpp       the instance, the card, the pipelines; what the checks say
 //   surface.cpp     the platform's window as it's drawn on
 //   picture.cpp     the picture, passes, reading it back
+//   shapes.cpp      the picture of flat shapes, which a pass lays on
 //   textures.cpp    textures, and the memory they share (memory_pool.cpp)
 //   window.cpp      the picture on the window
 #ifndef MOON_RENDER_VULKAN_H
@@ -130,6 +131,10 @@ private:
     void bind_common(VkCommandBuffer commands, const Submission *submission, const float *fog_colour,
                      const Pass &pass, VkDeviceSize *place);
 
+    // shapes.cpp
+    bool make_shapes_pipeline();
+    bool draw_shapes(const Submission *submission, const Pass &pass);   // false: there's no room for their picture
+
     // textures.cpp
     bool take_set(Texture *texture);
     void drop_texture(uint32_t texture);
@@ -158,6 +163,7 @@ private:
     VkPipelineLayout scene_layout = VK_NULL_HANDLE, shown_layout = VK_NULL_HANDLE;
     VkPipeline looks[LOOKS] = {}, model_looks[LOOKS] = {};
     VkPipeline shown = VK_NULL_HANDLE;
+    VkPipeline shape = VK_NULL_HANDLE, shapes_laid = VK_NULL_HANDLE;
     VkSampler samplers[SAMPLINGS + 1] = {};             // the last: the window's
     VkDescriptorSet sampler_sets[SAMPLINGS + 1] = {};
     VkDescriptorPool own_pool = VK_NULL_HANDLE;         // of the sets that are always there
@@ -178,6 +184,8 @@ private:
     VkAccessFlags2 picture_written = 0;                 // and wrote it
     bool depth_made = false;                            // something is in it, and in the samples
     VkDescriptorSet picture_set = VK_NULL_HANDLE;
+    Image shapes = {};                                  // as large as the picture, made as there are the first
+    VkDescriptorSet shapes_set = VK_NULL_HANDLE;
     Buffer read_back = {};
 
     MemoryPool pool;

@@ -102,6 +102,7 @@ make net-check      # whole network games among native programs here, and the me
 make turns-check    # a network game's turns in the port, several machines natively, each mend shown (docs/NETPLAY.md)
 make setup-check    # the port's checks of what other machines send before a game, with changed messages
 make orders-check   # every order of played games goes through the check of what other machines send: none refused (RECORDINGS=dirs too)
+make underground-check  # nobody is shown through the ground whom the player doesn't see, alone and in a network game (docs/PORT.md)
 make same-check     # players with other maps, data or versions are told so and don't play; no file is sent (docs/NETPLAY.md)
 ```
 

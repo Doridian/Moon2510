@@ -22,6 +22,7 @@ enum class Part : uint8_t {
     MeshPointer,                        // whether the pointer is on its faces
     MeshFaces,                          // its faces gathered for the card
     ModelsOnCard,                       // nodes that the card puts on the screen itself (models.h)
+    Underground,                        // vehicles in the tunnels, through the ground (underground.h)
     KeptFaces,                          // those that are partly clear, at the frame's end
     Giving,                             // the draws given to the card
     Waiting,                            // for the card to be done with an earlier frame

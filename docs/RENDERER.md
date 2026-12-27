@@ -282,3 +282,24 @@ fault, as the lamps were: that's the limit for a comparison. Deep snow, vehicles
 over buildings and vehicles, and 300 cameras over a base, by chance, stay in it too (0.24 % at most, never more
 than 3 side by side), on cards by NVIDIA and AMD. The pointer finds the same object both ways:
 `tools/frames.py pictures` compares that as well.
+
+### Shapes of models
+
+The units underground (docs/PORT.md, "Units underground") are models of which only the outline is drawn.
+The game's code goes through their nodes as always, and while a `ShapesTaken` (`models.h`) is there,
+`draw_on_card` only takes down the model that the card keeps and its place, for the shape
+that the nodes belong to. The card does the rest (`vulkan/shapes.cpp`):
+
+1. Before the frame's picture it draws them in one colour each into a picture of its own
+   (`shape.vert`, `flat.frag`): the colour, and the shape's number, by which shapes that overlap are told apart.
+2. In the frame's picture, where the ground has just been drawn, a rectangle over the view lays it
+   on (`shape.frag`): 0.34 of the colour inside, a line of 0.94 along the edge, and a dark rim outside.
+
+- The picture for them is made as the first shape is drawn. With the setting off, or nobody
+  below, the card gets what it got before.
+- Nothing is looked for under the pointer, so nothing is found there.
+- Models are kept for this with `MOON_MODELS_ON_CARD=0` too.
+- What it costs a frame, with over 40 vehicles below at 1920x1200: 0.04 ms on a Ryzen 9 9950X3D and 0.01 on its
+  RTX 5090; 0.1 ms on a laptop's processor, with 0.03 on its Radeon RX 7700S or 0.1 on its Radeon 780M.
+- A view within a view shares the picture for them: where a shape touches the inner one's border, the outer one may
+  have a rim of up to 3 pixels there.

@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check maths-check port-slots port-types port-replay port-play appimage release-check platform-check render-check imports names-check port-width hub hub-check net-check turns-check setup-check orders-check same-check lint lint-baseline mends-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check maths-check port-slots port-types port-replay port-play appimage release-check platform-check render-check imports names-check port-width hub hub-check net-check turns-check setup-check orders-check same-check underground-check lint lint-baseline mends-check
 
 all: check
 
@@ -193,6 +193,11 @@ setup-check:
 # after tools/port.py link --harness
 same-check:
 	$(PY) tools/same_check.py
+
+# nobody is shown through the ground whom the player doesn't see (docs/PORT.md, "Units underground"); needs a
+# graphics card for its battle; after tools/port.py link --harness
+underground-check:
+	$(PY) tools/underground_check.py
 
 # the faults that a switch mends, each shown without it and gone with it (docs/PORT.md, "Mended faults");
 # after tools/port.py link --harness

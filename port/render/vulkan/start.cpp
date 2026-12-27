@@ -277,19 +277,20 @@ bool VulkanDevice::make_layouts()
     if (vkCreatePipelineLayout(device, &make, nullptr, &shown_layout) != VK_SUCCESS)
         return false;
 
-    VkDescriptorPoolSize sizes[] = {{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1},
+    VkDescriptorPoolSize sizes[] = {{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 2},
                                     {VK_DESCRIPTOR_TYPE_SAMPLER, SAMPLINGS + 1},
                                     {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, SUBMISSIONS},
                                     {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 3 * SUBMISSIONS}};
     VkDescriptorPoolCreateInfo about = {VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
-    about.maxSets = 1 + SAMPLINGS + 1 + 2 * SUBMISSIONS;
+    about.maxSets = 2 + SAMPLINGS + 1 + 2 * SUBMISSIONS;
     about.poolSizeCount = 4;
     about.pPoolSizes = sizes;
     if (vkCreateDescriptorPool(device, &about, nullptr, &own_pool) != VK_SUCCESS)
         return false;
     VkDescriptorSetAllocateInfo take = {VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO, nullptr, own_pool, 1,
                                         &picture_layout};
-    if (vkAllocateDescriptorSets(device, &take, &picture_set) != VK_SUCCESS)
+    if (vkAllocateDescriptorSets(device, &take, &picture_set) != VK_SUCCESS
+        || vkAllocateDescriptorSets(device, &take, &shapes_set) != VK_SUCCESS)
         return false;
     take.pSetLayouts = &sampler_layout;
     for (VkDescriptorSet &one : sampler_sets)
@@ -387,10 +388,10 @@ VkPipeline VulkanDevice::make_pipeline(VkShaderModule vertex, VkShaderModule fra
         {2, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(ModelCorner, in_texture)},
     };
     VkPipelineVertexInputStateCreateInfo input = {VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
-    if (look) {
+    if (look || of_models) {
         input.vertexBindingDescriptionCount = 1;
         input.pVertexBindingDescriptions = of_models ? &model_binding : &binding;
-        input.vertexAttributeDescriptionCount = of_models ? 3 : 4;
+        input.vertexAttributeDescriptionCount = !of_models ? 4 : look ? 3 : 1;
         input.pVertexAttributeDescriptions = of_models ? model_parts : parts;
     }
     VkPipelineInputAssemblyStateCreateInfo assembly = {VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO};
@@ -414,6 +415,8 @@ VkPipeline VulkanDevice::make_pipeline(VkShaderModule vertex, VkShaderModule fra
     }
     VkPipelineColorBlendAttachmentState blend = {};
     blend.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT;
+    if (of_models && !look)
+        blend.colorWriteMask |= VK_COLOR_COMPONENT_A_BIT;       // (a shape's number)
     if (look && look->blend != Blend::None) {
         bool add = look->blend == Blend::Add;
         blend.blendEnable = VK_TRUE;
@@ -457,7 +460,12 @@ bool VulkanDevice::make_scene_pipelines()
     VkShaderModule vertex = make_shader(scene_vert, sizeof scene_vert);
     VkShaderModule of_model = make_shader(model_vert, sizeof model_vert);
     VkShaderModule fragment = make_shader(scene_frag, sizeof scene_frag);
-    bool all = vertex && of_model && fragment;
+    VkShaderModule laid = make_shader(shape_frag, sizeof shape_frag);
+    const Look laid_look = {Blend::Alpha, false, false, false, false};
+    vkDestroyPipeline(device, shapes_laid, nullptr);
+    shapes_laid = vertex && laid
+        ? make_pipeline(vertex, laid, scene_layout, &laid_look, PICTURE_FORMAT, has.samples) : VK_NULL_HANDLE;
+    bool all = vertex && of_model && fragment && shapes_laid != VK_NULL_HANDLE;
     for (int i = 0; i < LOOKS && all; i++) {
         Look look = {(Blend)(i / 4), (i & 1) != 0, (i & 2) != 0, false, false};
         vkDestroyPipeline(device, looks[i], nullptr);
@@ -468,6 +476,7 @@ bool VulkanDevice::make_scene_pipelines()
     }
     vkDestroyShaderModule(device, vertex, nullptr);
     vkDestroyShaderModule(device, of_model, nullptr);
+    vkDestroyShaderModule(device, laid, nullptr);
     vkDestroyShaderModule(device, fragment, nullptr);
     return all;
 }
@@ -502,7 +511,7 @@ bool VulkanDevice::open(std::string *why)
     if (!make_instance(why) || !make_surface(why) || !choose_card(why))
         return false;
     static const uint32_t one_white = 0xffffffff;
-    if (!make_device() || !make_layouts() || !make_submissions() || !make_scene_pipelines()
+    if (!make_device() || !make_layouts() || !make_submissions() || !make_scene_pipelines() || !make_shapes_pipeline()
         || !(white = make_texture({1, 1}, 1, &one_white))) {
         *why = "the Vulkan driver of " + std::string(properties.deviceName) + " can't make what's needed";
         return false;
@@ -544,6 +553,7 @@ VulkanDevice::~VulkanDevice()
         drop_image(&picture);
         drop_image(&depth);
         drop_image(&samples);
+        drop_image(&shapes);
         for (VkDescriptorPool one : texture_pools)
             vkDestroyDescriptorPool(device, one, nullptr);
         vkDestroyDescriptorPool(device, own_pool, nullptr);
@@ -552,6 +562,8 @@ VulkanDevice::~VulkanDevice()
         for (VkPipeline one : model_looks)
             vkDestroyPipeline(device, one, nullptr);
         vkDestroyPipeline(device, shown, nullptr);
+        vkDestroyPipeline(device, shape, nullptr);
+        vkDestroyPipeline(device, shapes_laid, nullptr);
         for (VkSampler one : samplers)
             vkDestroySampler(device, one, nullptr);
         vkDestroyPipelineLayout(device, scene_layout, nullptr);
