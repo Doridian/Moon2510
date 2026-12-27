@@ -121,11 +121,14 @@ def own_flags(source: Path, cxx: str = "g++") -> list[str]:
     return [*asked.stdout.split(), *more]
 
 
+# The only files with the system's own windows.h: Windows' side of the platform layer, and of the tests
+WITH_WINDOWS = tuple(PORT / d for d in ("platform/windows", "platform/tests/windows", "net/tests/windows", "tests/windows"))
+
+
 def all_flags(cxx: str, source: Path) -> list[str]:
-    """What a file of the program is compiled with. Windows' side of the platform layer, and of
-    the hub's test, are the only ones with the system's own windows.h, so they haven't got ours."""
+    """What a file of the program is compiled with. WITH_WINDOWS' haven't got our windows.h."""
     found = [*flags(cxx), *own_flags(source, cxx)]
-    if source.parent in (PORT / "platform" / "windows", PORT / "net" / "tests" / "windows"):
+    if source.parent in WITH_WINDOWS:
         found = [f for f in found if f not in (f"-I{PORT / 'include'}", "-include", "msvc.h")]
     return found
 

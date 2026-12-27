@@ -6,8 +6,8 @@
 #include "../../window.h"
 #include <stdio.h>
 #include <string.h>
-#include <sys/wait.h>
-#include <unistd.h>
+#include <string>
+#include "../around.h"
 #include "clipboard.h"
 
 using namespace platform;
@@ -16,22 +16,12 @@ static const char SHORT[] = "https://10.0.0.1:2510/moon2510#k\xc3\xa4y";
 
 static std::string text_of(size_t size) { return std::string(size, 'x') + SHORT; }
 
-static pid_t started(const char *program, const char *what, size_t size)
-{
-    pid_t child = fork();
-    if (!child) {
-        execl(program, program, what, std::to_string(size).c_str(), nullptr);
-        _exit(9);
-    }
-    return child;
-}
-
 // Another program reads what this one has, which goes on as the game does
 static bool other_reads(const char *program, size_t size)
 {
-    pid_t child = started(program, "read", size);
+    Again child(program, "read", size);
     int status = 0;
-    while (!waitpid(child, &status, WNOHANG)) {
+    while (!child.is_over(&status)) {
         pump_events();
         clock_sleep(1);
     }
@@ -65,7 +55,7 @@ int test_clipboard(int count, char **arguments)
     good = good && set_clipboard_text(SHORT) && clipboard_text() == SHORT && other_reads(arguments[0], 0);
     good = good && set_clipboard_text(text_of(100000)) && other_reads(arguments[0], 100000)
         && other_reads(arguments[0], 100000);
-    pid_t child = started(arguments[0], "copy", 0);
+    Again child(arguments[0], "copy", 0);
     std::string there;
     for (int i = 0; i < 100 && there != SHORT; i++) {
         clock_sleep(20);
@@ -73,7 +63,9 @@ int test_clipboard(int count, char **arguments)
         there = clipboard_text();
     }
     good = there == SHORT && good;
-    waitpid(child, nullptr, 0);
+    int status = 0;
+    while (!child.is_over(&status))
+        clock_sleep(1);
     printf("sdl      the clipboard: %s\n", good ? "ok" : "FAILED");
     return good ? 0 : 1;
 }

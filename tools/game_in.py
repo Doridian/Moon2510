@@ -4,11 +4,11 @@
   game_in.py PATH...     every run of 32 bytes or more that's also in the executable's
                          sections, and every text of 12 characters or more that's also one
                          of the executable's or the language file's, in 8 or 16 bits a
-                         character. An AppImage is unpacked first.
+                         character. An AppImage and a zip are unpacked first.
 
 Runs of a few different bytes, or that count up evenly, are nobody's. Texts that src/ and
 port/ have in their code, names and formats that the game's files go by, are public there
-and only counted, and so is what KNOWN explains. Each other hit is for a person to look
+and only counted, and so are the names of Windows' functions, and what KNOWN explains. Each other hit is for a person to look
 at: it's told with where it is in both, and the end is 1. --all tells the counted ones too.
 """
 from __future__ import annotations
@@ -18,6 +18,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import zipfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import NamedTuple
@@ -36,7 +37,9 @@ TEXT = 12
 KNOWN = {
     range(0x00457180, 0x004571E0): "functions that only give back 8, 9, 10 and so on",
     range(0x0075AD80, 0x0075AF80): "deflate's lengths and distances (zlib's; SDL has them for PNG)",
+    range(0x0075B0C0, 0x0075B5C0): "deflate's fixed codes (zlib's, which the program for Windows has in it)",
     range(0x0075B5C0, 0x0075B7C0): "deflate's codes of distances (the same)",
+    range(0x0075B7C0, 0x0075B8F0): "deflate's codes of lengths (the same)",
     range(0x0075B8F0, 0x0075B940): "MPEG-1's bit rates",
     range(0x0075BE30, 0x0075BE70): "the C library's names of the months",
     range(0x00768180, 0x007681C0): "small numbers in order",
@@ -101,6 +104,15 @@ class Sections:
         return why_known(places[0]) if places else None
 
 
+def of_windows() -> bytes:
+    """Names of Windows' that the game asks for as well: whoever calls it has them. And OpenGL's,
+    which SDL has for Windows."""
+    pe = pefile.PE(str(game.EXE))
+    imports = getattr(pe, "DIRECTORY_ENTRY_IMPORT")
+    names = [one.dll for one in imports] + [f.name for one in imports for f in one.imports if f.name]
+    return b"\n".join([*names, b"opengl32.dll", b"glGetIntegerv"])
+
+
 def why_known(address: int) -> str | None:
     return next((why for place, why in KNOWN.items() if address in place), None)
 
@@ -135,6 +147,11 @@ def files_of(path: Path, to: Path) -> Iterator[Path]:
         yield path                              # as it is, too: what isn't packed
         subprocess.run([path.resolve(), "--appimage-extract"], cwd=to, check=True, stdout=subprocess.DEVNULL)
         path = to / "squashfs-root"
+    if path.suffix == ".zip":
+        yield path
+        with zipfile.ZipFile(path) as packed:
+            packed.extractall(to / "zip")
+        path = to / "zip"
     yield from (sorted(f for f in path.rglob("*") if f.is_file() and not f.is_symlink()) if path.is_dir() else [path])
 
 
@@ -143,7 +160,7 @@ def main() -> int:
     parser.add_argument("path", type=Path, nargs="+")
     parser.add_argument("--all", action="store_true")
     args = parser.parse_args()
-    ours = public()
+    ours = public() + b"\n" + of_windows()
     sections = Sections(game.EXE)
     known = sections.texts()
     for file in game.ORIG.rglob("*"):

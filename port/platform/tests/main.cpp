@@ -1,10 +1,11 @@
 #include "test.h"
+#include "around.h"
 #include "../clock.h"
+#include "../system.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <ftw.h>
-#include <sys/stat.h>
+#include <vector>
 
 int failures;
 std::string test_directory;
@@ -16,17 +17,27 @@ void failed(const char *file, int line, const char *what)
     failures++;
 }
 
-static int remove_one(const char *path, const struct stat *, int, struct FTW *)
+static void remove_all(const std::string &path)
 {
-    return remove(path);
+    namespace os = platform::os;
+    std::vector<std::string> names;
+    os::PathInfo info;
+    if (!os::is_link(path) && os::path_info(path, &info) && info.directory && os::list_names(path, &names)) {
+        for (const std::string &name : names)
+            remove_all(std::string(path).append("/").append(name));
+        os::remove_directory(path);
+    } else {
+        os::remove_file(path);
+    }
 }
 
 // main DIRECTORY: where the tests make a directory of their own
 int main(int count, char **arguments)
 {
-    std::string made = std::string(count > 1 ? arguments[1] : ".") + "/platform-XXXXXX";
-    if (!mkdtemp(&made[0])) {
-        perror(made.c_str());
+    platform::os::take_arguments(&count, &arguments);
+    std::string made = new_directory(count > 1 ? platform::os::as_path(arguments[1]) : platform::os::current_directory());
+    if (made.empty()) {
+        perror(count > 1 ? arguments[1] : ".");
         return 2;
     }
     static const struct { const char *name; void (*test)(); } tests[] = {
@@ -39,11 +50,11 @@ int main(int count, char **arguments)
     for (const auto &one : tests) {
         int before = failures;
         test_directory = made + "/" + one.name;
-        mkdir(test_directory.c_str(), 0777);
+        platform::os::make_directory(test_directory);
         platform::clock_mode(platform::ClockMode::Real);
         one.test();
         printf("%-9s %s\n", one.name, failures == before ? "ok" : "FAILED");
     }
-    nftw(made.c_str(), remove_one, 16, FTW_DEPTH | FTW_PHYS);
+    remove_all(made);
     return failures != 0;
 }

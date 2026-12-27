@@ -2,6 +2,7 @@
 #include "error.h"
 #include "system.h"
 #include <algorithm>
+#include <cmath>
 #include <map>
 #include <mutex>
 #include <stdlib.h>
@@ -111,7 +112,7 @@ public:
 
 private:
     int fixed_width(int pixels);
-    bool read_vdmx(int pixels, int *ascent, int *descent);
+    bool read_vdmx(int height, int *pixels, int *ascent, int *descent);
 
     FT_Face face;
     std::string path;
@@ -128,8 +129,9 @@ int FreeTypeFont::fixed_width(int pixels)
 }
 
 // The table some fonts have of how high they are at each size, which Windows
-// takes before their general numbers
-bool FreeTypeFont::read_vdmx(int pixels, int *ascent, int *descent)
+// takes before their general numbers. A line's height (positive) gets the largest
+// size that isn't higher
+bool FreeTypeFont::read_vdmx(int height, int *pixels, int *ascent, int *descent)
 {
     FT_ULong size = 0;
     if (FT_Load_Sfnt_Table(face, FT_MAKE_TAG('V', 'D', 'M', 'X'), 0, nullptr, &size) || size < 6
@@ -150,17 +152,20 @@ bool FreeTypeFont::read_vdmx(int pixels, int *ascent, int *descent)
             continue;
         size_t group = half(6 + ratios * 4 + i * 2);
         int count = half(group);
+        bool found = false;
         for (int j = 0; j < count; j++) {
             size_t line = group + 4 + j * 6;
             if (line + 6 > size)
                 return false;
-            if (half(line) == pixels) {
-                *ascent = (int16_t)half(line + 2);
-                *descent = -(int16_t)half(line + 4);
-                return *ascent > 0 && *descent >= 0;
-            }
+            int above = (int16_t)half(line + 2), below = -(int16_t)half(line + 4);
+            if (height < 0 ? half(line) != -height : above + below > height)
+                continue;
+            *pixels = half(line);
+            *ascent = above;
+            *descent = below;
+            found = above > 0 && below >= 0;
         }
-        return false;
+        return found;
     }
     return false;
 }
@@ -179,14 +184,18 @@ bool FreeTypeFont::size(const FontWanted &wanted)
         pixels = 12;
     pixels = std::min(std::max(pixels, 1), 1000);
     // A fixed font of a width: the largest size that isn't wider
-    if (wanted.width && FT_IS_FIXED_WIDTH(face))
+    bool by_width = wanted.width && FT_IS_FIXED_WIDTH(face);
+    if (by_width)
         while (pixels > 1 && fixed_width(pixels) > abs(wanted.width))
             pixels--;
+    bool in_table = read_vdmx(wanted.height > 0 && !by_width ? wanted.height : -pixels, &pixels, &sizes.ascent, &sizes.descent);
     if (FT_Set_Pixel_Sizes(face, 0, pixels))
         return false;
-    FT_Fixed scale = face->size->metrics.y_scale;
-    auto scaled = [scale](int units) { return rounded(FT_MulFix(units, scale)); };
-    if (!read_vdmx(pixels, &sizes.ascent, &sizes.descent)) {
+    // (rounded once: FreeType's own scale goes by 64ths, which are rounded themselves)
+    auto scaled = [pixels, em = (int)face->units_per_EM](int units) {
+        return (int)std::floor((double)units * pixels / em + 0.5);
+    };
+    if (!in_table) {
         sizes.ascent = scaled(os2->usWinAscent);
         sizes.descent = scaled(os2->usWinDescent);
     }

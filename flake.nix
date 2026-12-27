@@ -34,9 +34,28 @@
           "-DSDL_JOYSTICK=OFF" "-DSDL_HAPTIC=OFF" "-DSDL_HIDAPI=OFF" "-DSDL_SENSOR=OFF" ];
         postInstall = "";
       });
+      # The licences' texts of all that ends in the program, for who gets it (tools/windows_zip.py)
+      licences = pkgs.runCommand "moon2510-for-windows-licences" { } ''
+        to=$out/share/licences
+        take() {        # NAME SOURCE FILE...: files of a source, an archive or a directory
+          name=$1 source=$2
+          shift 2
+          mkdir -p "$to/$name" unpacked
+          if [ -d "$source" ]; then cp -r --no-preserve=mode "$source" unpacked/source
+          else tar xf "$source" -C unpacked --no-same-owner $(printf -- '--wildcards */%s ' "$@"); fi
+          for file in "$@"; do cp unpacked/*/"$file" "$to/$name/"; done
+          rm -rf unpacked
+        }
+        take SDL3 ${sdl.src} LICENSE.txt
+        take FreeType ${freetype.src} LICENSE.TXT docs/FTL.TXT
+        take zlib ${zlib.src} LICENSE
+        take mcfgthread ${threads.src} LICENSE.md licenses/{gcc-exception-3.1,gpl-3.0,lgpl-3.0}.txt
+        take MinGW-w64 ${windows.windows.mingw_w64.src} COPYING COPYING.MinGW-w64-runtime/COPYING.MinGW-w64-runtime.txt
+        take GCC ${windows.stdenv.cc.cc.src} COPYING3 COPYING.RUNTIME
+      '';
       forWindows = pkgs.symlinkJoin {
         name = "moon2510-for-windows";
-        paths = [ zlib zlib.dev freetype freetype.dev threads threads.dev sdl.lib sdl.dev ];
+        paths = [ zlib zlib.dev freetype freetype.dev threads threads.dev sdl.lib sdl.dev licences ];
       };
       tools = [ pkgs.gdb pkgs.go pkgs.pkg-config pkgs.git
         (pkgs.python3.withPackages (p: [ p.capstone p.pefile p.unicorn ])) ];
@@ -64,5 +83,8 @@
         hardeningDisable = [ "all" ];
         MOON_WINDOWS = "${forWindows}";
       };
+
+      # Those libraries by themselves, which nobody else has built: GitHub keeps them (build.yml)
+      packages.x86_64-linux.for-windows = forWindows;
     };
 }

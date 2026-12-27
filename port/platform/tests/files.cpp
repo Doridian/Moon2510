@@ -1,14 +1,14 @@
 #include "test.h"
 #include "../files.h"
+#include "../system.h"
 #include <stdio.h>
 #include <string.h>
-#include <sys/stat.h>
 
 using namespace platform;
 
 static void put(const std::string &path, const char *text)
 {
-    FILE *file = fopen(path.c_str(), "wb");
+    FILE *file = os::open_stream(path, "wb");
     CHECK(file);
     if (file) {
         fputs(text, file);
@@ -20,9 +20,9 @@ void test_files()
 {
     std::string install = test_directory + "/install", user = test_directory + "/a/user";
     CHECK(!files_start(install, user));
-    mkdir(install.c_str(), 0777);
-    mkdir((install + "/Data").c_str(), 0777);
-    mkdir((install + "/Data/Sub").c_str(), 0777);
+    os::make_directory(install);
+    os::make_directory(install + "/Data");
+    os::make_directory(install + "/Data/Sub");
     put(install + "/Data/One.txt", "one!");
     put(install + "/Data/_two.TXT", "2");
     put(install + "/Data/a.txt", "a");

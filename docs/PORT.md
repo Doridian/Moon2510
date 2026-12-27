@@ -386,21 +386,28 @@ Written wrong, these fail without a word:
 
 ### Built on GitHub
 
-`.github/workflows/build.yml` makes the AppImage (`make appimage`) on each push to
-`main` and by hand, and keeps it with the run for 30 days. A tag `v*` makes a release
-with it and its sha256. GitHub never has the game, not as a secret or in a cache
+`.github/workflows/build.yml` makes the AppImage (`make appimage`) and the zip for Windows
+(`make windows-zip`) on each push to `main` and by hand, and keeps them with the run for 30 days.
+What needs nothing of the game is then run on Windows itself ("Tried on Windows"). A tag `v*`
+makes a release with both and their sha256, if that went well. GitHub never has the game, not as a secret or in a cache
 either: what the build knows of it is what the repository has.
 
 So nothing there can compare what's made with the game. That's done here, where the
-game is: `make release-check` before a tag is pushed builds the AppImage from the
+game is: `make release-check` before a tag is pushed builds both from the
 commit alone, in a clean copy without the game, looks for the game's bytes and texts
-in it (`tools/game_in.py`), and checks `port-*.tsv` against the executable. `make
-release-check FILE=x.AppImage` does it to one that GitHub built.
+in them (`tools/game_in.py`), and checks `port-*.tsv` against the executable. `make
+release-check FILE=x.AppImage`, or `x.zip`, does it to one that GitHub built.
+
+The zip's compiler and libraries come through Nix (`flake.lock`). Nix' own cache has the compiler,
+but not SDL3, FreeType and zlib as `flake.nix` has them: GitHub keeps those, some 10 MB packed, until
+one of the two files changes, and builds them then. With 4 threads on a busy machine here and nothing
+kept, the libraries and the compiler's download took 3 minutes, the zip 6 and the tests 1.
 
 ## For Windows
 
 It can be played in Wine as on Linux, alone and with others on either system, and plays all the
-recorded games there. It hasn't been tried on Windows itself, and there's no package of it yet.
+recorded games there. On Windows itself GitHub tries what needs nothing of the game ("Tried on
+Windows"). Nobody has played there yet.
 
 ```
 nix develop .#windows -c python3 -I tools/port.py link --target windows
@@ -464,9 +471,47 @@ Wine has no sound device there (`tools/windows.py`): it keeps SDL's variables fr
   0x1404f9b3c` tells the line: 0x140000000 more. What our threads do goes through `run_watched`
   (`port/platform/system.h`), since the C++ library ends the program at a fault in one before a report
   is asked for. Where the stack has run out, there's no report in Wine: it leaves the report no room,
-  though it's asked to (`SetThreadStackGuarantee`). Whether Windows does isn't known.
+  though it's asked to (`SetThreadStackGuarantee`). Windows does.
 
-**Missing**, and said by the program where it's asked for: the harness's trials of the script natives.
+### The zip for Windows
+
+`make windows-zip` (`tools/windows_zip.py`) makes `build/windows/moon2510-windows-x86_64.zip` on
+Linux, with Nix, for somebody who has the game and nothing of ours: unpacked anywhere, `moon2510.exe`
+is started, and nothing is installed.
+
+- **What's in it**: one folder, `Moon2510`, with the program (SDL3, FreeType, zlib and the C++ library
+  in it), `moon2510-net.dll`, the redrawn pictures (`share/moon2510/pictures`), the licences with where the
+  source is, and `README.txt` (from `port/windows/README`). No fonts: Windows has Arial, and Consolas
+  for the console.
+- **It needs nothing beside it** but what Windows 10 and 11 have. The build asks each program which
+  libraries it wants and fails for one that isn't Windows' own (`windows_zip.py needs FILE`); each
+  function is looked for on Windows itself. It also fails for a file that Windows would not load but Wine does:
+  one for Linux, or one with a hole between its sections, as GNU's `strip` leaves in Go's programs.
+- **It isn't signed**, so Windows warns at the first start. The README says what to choose.
+- **The same commit gives the same bytes**, wherever it's built. So a crash's places in a
+  published program are looked up in one built from its commit, which has the names.
+- `make windows-zip` fails, too, if there's something of the game in it, where the game is there to compare.
+
+### Tried on Windows
+
+`tools/windows_check.py run` starts what was built on Windows itself, on GitHub's machine for each
+push to `main`, or in Wine here (`make windows-check`). It takes Python alone, and nothing of the game:
+
+| Part | What it shows |
+| --- | --- |
+| `zip` | it's packed as it should be; Windows has every library and function that its programs ask for |
+| `program` | `moon2510.exe` from a path with a space and an umlaut: `--version`, `--help` in a terminal and from the desktop, what it says where the game isn't, and Windows' own window for choosing a folder. Its windows are answered (`port/tests/windows/starter.cpp`) |
+| `platform` | the platform layer's tests; what they say to the registry goes to a key of their own |
+| `desktop` | SDL3's side without a screen, and the clipboard between two programs |
+| `hub` | the network library's own tests, two programs in a session, a crash's report |
+| `maths` | sines, cosines and slopes as Linux has them ("Numbers"), the numbers for addresses, what other machines send |
+
+Each program has its time and is ended after it, so nothing waits for ever. What only a player's
+Windows can show: the picture, sound, the game itself, Windows' warning and the firewall's question.
+
+### What's missing there
+
+Said by the program where it's asked for: the harness's trials of the script natives.
 A program that stands still can't be asked for a report, and what's called at the
 end isn't told the exit code.
 
@@ -1038,7 +1083,14 @@ sizes from 10 to 32, regular and bold: the height, ascent and descent are
 the same, so are the widths of characters 0 to 0x4ff but one (0x7f), and so
 is every dot of 319 characters. Seven texts of the original's menus, in
 pictures taken under Wine at 1024x768, are the same dots at the same
-distances. The real Arial, and Windows itself, haven't been compared.
+distances.
+
+With the real Arial on Windows Server 2025, at all 126 sizes from 10 to 72, regular and bold: the height,
+ascent and descent are the same (the platform layer's tests look at that there). Between 3 and 20 of 100
+characters are wider or narrower mostly by one to three points, never more than 4: Windows takes the widths
+that Arial's own hinting makes, the port the outline's. All letters together are between 1 % narrower and
+4 % wider than there, so a text can be a little longer than the original's on Windows, or break
+elsewhere. The dots haven't been compared.
 
 A width is the outline's, rounded, not what the hinting makes of it. The game
 keeps widths in files (`FontsCache`); the port turns that off
@@ -1492,7 +1544,9 @@ it, no loop variable used after its loop. `tools/port.py compile` tells.
 make port-check      # every file of src/ compiled, against port/blocked.tsv (CXX=g++)
 make port-play       # the native game built and started ("Playing it")
 make appimage        # the port as one file for others ("The AppImage")
-make release-check   # that one built without the game, then compared with it ("Built on GitHub")
+make windows-zip     # the port for Windows as a zip for others ("The zip for Windows")
+make windows-check   # that zip and the tests for Windows in Wine, without the game ("Tried on Windows")
+make release-check   # both files built without the game, then compared with it ("Built on GitHub")
 make port-replay     # the replay's games by the native build, against the original's traces
 make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
 make maths-check     # whether another C library's sines could change a game, without the game ("Numbers")

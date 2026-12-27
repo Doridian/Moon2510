@@ -2,10 +2,10 @@
 #include "../files.h"
 #include "../ownsounds.h"
 #include "../sound.h"
+#include "../system.h"
 #include <math.h>
 #include <set>
 #include <string.h>
-#include <sys/stat.h>
 #include <vector>
 
 using namespace platform;
@@ -75,8 +75,8 @@ bool refused(const std::vector<uint8_t> &file)
 void write(const std::string &path, const std::vector<uint8_t> &data)
 {
     for (size_t at = path.find('/', test_directory.size() + 1); at != std::string::npos; at = path.find('/', at + 1))
-        mkdir(path.substr(0, at).c_str(), 0777);
-    FILE *file = fopen(path.c_str(), "wb");
+        os::make_directory(path.substr(0, at));
+    FILE *file = os::open_stream(path, "wb");
     CHECK(file);
     if (!file)
         return;
@@ -140,7 +140,7 @@ void test_ownsounds()
 
     // Found by the game's names: what's in no collection first, then the first of those
     std::string user = test_directory + "/user", sounds = user + "/Sounds/";
-    mkdir((test_directory + "/install").c_str(), 0777);
+    os::make_directory(test_directory + "/install");
     auto made = [](uint32_t value) { return wave_file(48000, 1, 1, 16, {value}); };
     write(sounds + "Sht/One.WAV", made(0x1000));
     write(sounds + "Better/Sht/one.wav", made(0x2000));

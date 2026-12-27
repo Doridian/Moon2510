@@ -9,7 +9,7 @@ port: the player gives the port their own install (docs/LAYOUT.md).
 The pictures in `art/pictures/` are the exception to the licence above. They were redrawn
 from the artwork of the game's interface, whose rights are its rights
 holder's, and nobody here can give a licence for them (art/README.md). They're
-in the AppImage, too.
+in the AppImage and in the zip for Windows, too.
 Nothing of Microsoft's, Intel's or 3dfx's is here either: `ijl10.dll`, Glide
 and the C runtime stay on the player's machine.
 
@@ -30,5 +30,7 @@ when it comes in.
 | AppImage's type 2 runtime 20251108, with squashfuse, libfuse, zlib, zstd and musl in it (the AppImage, squashfuse and libfuse authors and others) | not in the repository: `tools/appimage.py` downloads it (pinned sha256); it's the start of the AppImage. Its source and all their terms: https://github.com/AppImage/type2-runtime | MIT; libfuse LGPL 2.1; the others BSD, zlib and MIT |
 | the GNU C++ library, parts of it (the Free Software Foundation) | not in the repository: linked into the AppImage's program by its compiler, gcc 14, and into the one for Windows, by MinGW-w64's gcc 16 | GPL 3 or later with the GCC Runtime Library Exception |
 
+The AppImage (`usr/share/doc/moon2510`) and the zip for Windows (`licences`) have the texts of all that's in
+them (`tools/licences.py`, `flake.nix`).
 Whoever passes on a built `libmoon2510-net.so`, `moon2510-net.dll` or `moon2510-hub` has to pass on
 these licences' texts with it (`go mod download` puts each in its module's directory).

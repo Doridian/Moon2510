@@ -1,0 +1,61 @@
+Moon2510 @VERSION@
+
+Earth 2150: Lost Souls as a program of today, for Windows 10 and 11 (64 bits).
+There is no installer: unpack the whole folder to where you want it, and start
+moon2510.exe in it. To remove it, delete the folder.
+
+
+You need your own copy of the game
+----------------------------------
+Nothing of Earth 2150: Lost Souls is in this folder. Install the game from Steam
+(it is part of the Earth 2150 Trilogy, version 2.1.0.1). Moon2510 only reads it.
+
+It looks for the game in its own folder and in Steam's libraries, on any drive.
+If it does not find it, it asks you for the folder: the one with LostSouls.exe in
+it. It remembers what you chose.
+
+
+The first start
+---------------
+Windows may say that it protected your PC, because this program is not signed. If
+you have it from the address below, choose "More info", then "Run anyway".
+
+You need a graphics card whose driver has Vulkan 1.3. If Moon2510 says that it
+does not find Vulkan, install the newest driver from the card's maker.
+
+Picture, sound and keys are under Options in the main menu. Alt+Enter changes
+between a window and the whole screen, Ctrl+Alt+G lets go of the mouse.
+
+
+Playing with others
+-------------------
+One of you hosts a game from the menu and sends the others the invite. They need
+the same version of Moon2510; it does not matter who has Windows and who has Linux.
+
+When you host, Windows asks whether other computers may reach Moon2510. Allow it
+for private networks, or nobody can join from another computer. You can change
+the answer in Windows' settings, under "Allow an app through firewall".
+
+For now play only with people you trust, in your own network: Moon2510 has not
+been checked for games over the internet yet.
+
+
+Your files
+----------
+Settings, players, saved games and the log are in the folder
+
+    %LOCALAPPDATA%\moon2510-player
+
+Copy that line into the address bar of the Explorer to get there. The log is
+moon2510.log. If something goes wrong, please send it with your report. It has the
+names of folders and players in it.
+
+
+More
+----
+Source, help and reports: @SOURCE@
+Licence: GNU Affero General Public License, version 3 or later. It and the
+licences of all that Moon2510 is made with are in the folder "licences".
+
+Earth 2150 is a trademark of its owners. This project is not affiliated with or
+endorsed by them.

@@ -21,6 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import heavy  # noqa: E402
 import hub  # noqa: E402
+import licences as common  # noqa: E402
 import port  # noqa: E402
 import vulkan_headers  # noqa: E402
 
@@ -28,7 +29,6 @@ ROOT = port.ROOT
 MADE = ROOT / "build" / "appimage"
 PARTS = port.PORT / "appimage"
 IMAGE = "localhost/moon2510-appimage"
-SOURCE = "https://github.com/Doridian/Moon2510"
 FONTS = ("liberation-sans/LiberationSans-Regular.ttf", "liberation-sans/LiberationSans-Bold.ttf",
          "liberation-mono/LiberationMono-Regular.ttf")
 # AppImage's own: what makes the file, and what the file starts with
@@ -118,27 +118,7 @@ def build(container: Container, again: bool, *more: str) -> Path:
 
 def licences(container: Container, to: Path, version: str) -> None:
     """The texts of the licences of all that's in the file, and where its source is."""
-    to.mkdir(parents=True)
-    shutil.copy2(ROOT / "LICENSE", to / "LICENSE")
-    shutil.copy2(ROOT / "NOTICES.md", to)
-    (to / "SOURCE").write_text(f"Moon2510 {version}\n\nIts source: {SOURCE}\n"
-                               f"The commit: {run('git', '-C', ROOT, 'rev-parse', 'HEAD')}")
-    asked = run("go", "list", "-deps", "-f", "{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}", "./library",
-                cwd=hub.HUB, env=hub.environment())
-    texts = {f"go/{line.split()[0].replace('/', '_')}": Path(line.split()[1]) for line in asked.splitlines() if line}
-    texts["go/go"] = Path(run("go", "env", "GOROOT").strip())
-    for name, directory in texts.items():
-        found = [f for f in directory.glob("*") if f.name.split(".")[0] in ("LICENSE", "COPYING", "PATENTS", "NOTICE")]
-        if name == "go/go" and not found:       # (some distributions keep it elsewhere)
-            found = [f for f in Path("/usr/share/licenses/go").glob("LICENSE*")]
-        if not found:
-            raise SystemExit(f"appimage: {name} has no licence in {directory}")
-        (to / name).mkdir(parents=True)
-        for file in found:
-            shutil.copyfile(file, to / name / file.name)
-    vulkan = port.vulkan()
-    assert vulkan
-    shutil.copy2(vulkan.parent / "LICENSE.md", to / "Vulkan-Headers.md")
+    common.copy(to, version)
     for name, file in (("Liberation-fonts", "liberation-fonts-common/LICENSE"), ("SDL3.txt", "SDL3/LICENSE.txt")):
         (to / name).write_text(container.do("cat", f"/usr/share/licenses/{file}"))
 
@@ -167,8 +147,7 @@ def make(again: bool) -> Path:
         container.do(tool("appimagetool"), "--appimage-extract-and-run", "--no-appstream", "--runtime-file", tool("runtime"), tree, made,
                      env={"ARCH": "x86_64", "VERSION": version, "SOURCE_DATE_EPOCH": seconds})
     made.chmod(0o755)
-    if not run("git", "-C", ROOT, "branch", "-r", "--contains", "HEAD").strip() or "changed" in version:
-        print("appimage: its source isn't on GitHub as it is: whoever gets the file has a right to it (AGPL)")
+    common.warn_unpublished("appimage", version)
     print(f"appimage: {made}: {made.stat().st_size} bytes")
     return made
 
