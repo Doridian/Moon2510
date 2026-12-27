@@ -1357,7 +1357,8 @@ and right edges should join, and its upper and lower ones.
 
 For tests: `MOON_VULKAN_CHECK=1` has the validation layers look on, with their
 check of what's done at the same time; each thing they say is a line of the
-log, `vulkan check: ...`. `MOON_LOSE_DEVICE=N` loses the card with the Nth frame,
+log, `vulkan check: ...`. `MOON_LOSE_DEVICE=N` loses the card with the Nth frame
+(`tools/port_replay.py` says that it was lost, and fails),
 `MOON_VULKAN_MEMORY=N` leaves N MB for textures, and
 `MOON_VULKAN_LIBRARY=FILE` looks for another library. In Wine it's `MOON_VULKAN_CHECK=2`, with
 `VK_INSTANCE_LAYERS` naming the layers of the system under it, as Wine's Vulkan lists none

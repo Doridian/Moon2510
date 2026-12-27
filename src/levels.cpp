@@ -13,7 +13,7 @@
 extern "C" int g_level_in_file;
 extern "C" int g_is_one_level_file;
 extern "C" int g_statistics_race;
-extern "C" int g_statistics_lost;
+extern "C" int g_statistics_won;
 extern "C" int g_all_due_next_tick;
 
 extern "C" int is_one_level_file()
@@ -81,7 +81,7 @@ extern "C" int place_level(Level *level, int index, int number)
     g_all_due_next_tick = 1;
     g_mission_records.set_size(0, -1, 1);
     g_statistics_race = 0;
-    g_statistics_lost = 0;
+    g_statistics_won = 0;
     if (g_levels[index])
         return 0;
     RECT whole = level->edges;

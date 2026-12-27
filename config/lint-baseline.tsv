@@ -94,7 +94,6 @@ bugprone-macro-parentheses	port/platform/windows_programs.cpp	1
 bugprone-macro-parentheses	port/render/vulkan/calls.cpp	3
 bugprone-narrowing-conversions	port/harness/files.cpp	1
 bugprone-narrowing-conversions	port/harness/garbage.cpp	3
-bugprone-narrowing-conversions	port/harness/harness.cpp	2
 bugprone-narrowing-conversions	port/harness/pages.cpp	2
 bugprone-narrowing-conversions	port/net/session.cpp	1
 bugprone-narrowing-conversions	port/net/testlink.cpp	1
@@ -131,8 +130,6 @@ clang-analyzer-core.DivideZero	port/net/tests/hublink.cpp	1
 clang-analyzer-core.DivideZero	src/editorland.cpp	1
 clang-analyzer-core.DivideZero	src/mapdraw.cpp	3
 clang-analyzer-core.DivideZero	src/regionways.cpp	2
-clang-analyzer-core.NonNullParamChecker	port/harness/files.cpp	1
-clang-analyzer-core.NonNullParamChecker	port/harness/netgame.cpp	1
 clang-analyzer-core.NonNullParamChecker	port/net/tests/hublink.cpp	2
 clang-analyzer-core.NonNullParamChecker	port/tests/turns/machine.cpp	1
 clang-analyzer-core.NullDereference	port/net/tests/hublink.cpp	1
@@ -172,7 +169,6 @@ clang-analyzer-optin.core.FixedAddressDereference	src/meshbutton.cpp	1
 clang-analyzer-optin.core.FixedAddressDereference	src/soundfiles.cpp	1
 clang-analyzer-optin.cplusplus.VirtualCall	port/platform/tests/mixer.cpp	1
 clang-analyzer-optin.portability.UnixAPI	port/runtime/unwritten.cpp	1
-clang-analyzer-optin.taint.GenericTaint	port/render/vulkan/calls.cpp	1
 clang-analyzer-security.ArrayBound	port/harness/netgame.cpp	1
 clang-analyzer-security.ArrayBound	port/net/tests/hublink.cpp	1
 clang-analyzer-security.ArrayBound	port/runtime/main.cpp	1
@@ -200,15 +196,9 @@ clang-analyzer-security.ArrayBound	src/vehiclenext.cpp	1
 clang-analyzer-security.ArrayBound	src/view.h	1
 clang-analyzer-security.PointerSub	port/tests/turns/machine.cpp	1
 clang-analyzer-unix.BlockInCriticalSection	port/net/testlink.cpp	1
-clang-analyzer-unix.Malloc	port/runtime/data.cpp	1
 clang-analyzer-unix.Malloc	port/tests/turns/machine.cpp	1
-clang-analyzer-unix.StdCLibraryFunctions	port/harness/harness.cpp	1
-clang-analyzer-unix.StdCLibraryFunctions	port/harness/netgame.cpp	1
-clang-analyzer-unix.Stream	port/harness/files.cpp	2
-clang-analyzer-unix.Stream	port/platform/settings.cpp	2
 clang-analyzer-unix.cstring.UninitializedRead	src/string.h	2
 clang-diagnostic-array-bounds	src/levelstatics.cpp	1
-clang-diagnostic-conditional-uninitialized	port/platform/font.cpp	1
 clang-diagnostic-conditional-uninitialized	src/airways.cpp	3
 clang-diagnostic-conditional-uninitialized	src/builder.cpp	1
 clang-diagnostic-conditional-uninitialized	src/console.cpp	1
@@ -337,9 +327,9 @@ gcc-Wsign-compare	port/harness/netgame.cpp	1
 gcc-Wstringop-overflow	port/net/session.cpp	1
 gcc-Wstringop-overflow	src/aibuild.cpp	1
 gcc-Wstringop-overflow	src/array.h	2
-gcc-Wstringop-overflow	src/index.cpp	4
+gcc-Wstringop-overflow	src/index.cpp	1
 gcc-Wstringop-overflow	src/texturekeep.cpp	1
-gcc-Wstringop-truncation	src/index.cpp	4
+gcc-Wstringop-truncation	src/index.cpp	2
 gcc-Wtype-limits	src/console.cpp	1
 gcc-Wtype-limits	src/looks.cpp	1
 gcc-Wtype-limits	src/maps.cpp	1

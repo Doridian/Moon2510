@@ -161,8 +161,8 @@ filled by Glide only, and nothing calls them.
   (OpenGL), 0x5c56a0 for 0x62d6e0 (Direct3D), 0x5ebd50 and 0x5ea690 for
   0x62ac60 and 0x629390 (Glide). 0x609db0 takes it when `Graph.Katmai` is on
   and there's SSE, which the game looks for on Intel's processors only: on
-  AMD's they never run (`frames.py --sse` makes them). OpenGL's two are in
-  `src/meshproject.cpp`, and equal to the last bit (`make hand-check`): 0x62c690
+  AMD's they never run. OpenGL's two are in `src/meshproject.cpp`, and were
+  equal to the last bit when the original's code still ran beside ours: 0x62c690
   does nodes of under 16 vertices in the FPU, and 0x627ca0 puts the others on
   the screen in SSE's single precision, then lights them in the FPU. SSE's
   additions, multiplications and divisions are IEEE's, the same on any

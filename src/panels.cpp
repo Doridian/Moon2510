@@ -115,7 +115,7 @@ extern "C" void take_other_lines(WideTextArray *out);             // the lines c
 extern "C" int show_message(const WCHAR *text);                  // a line shown
 extern "C" void close_mission_window_state();
 extern "C" void send_game_line(int result);
-extern "C" void take_mission_records(int lost, int number);            // the mission ended
+extern "C" void take_mission_records(int won, int number);             // the mission ended
 extern "C" void set_game_state(int state);                      // the game's state set
 extern "C" void open_options_window();
 extern "C" void open_briefing(int text);

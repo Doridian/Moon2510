@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
+#include "fixedtext.h"
 #include "globals.h"
 #include "stream.h"
 
@@ -118,68 +119,65 @@ void moon_add_mods(NameIndex *index);
 bool moon_is_left_out(const char *directory, const char *below, const char *name);
 uint64_t moon_stamp(uint64_t stamp);
 
+static void start_path(FixedText<260> &path, const char *directory)
+{
+    path.assign(directory);
+    if (path.length() && path.chars()[path.length() - 1] != '\\')
+        path.add("\\");
+}
+
 void NameIndex::add_matching_files(const char *directory, const char *pattern)
 {
-    char path[260];
-    char rest[260];
-    char name[260];
-    char part[260];
-    char next[260];
-    strncpy(path, pattern, 260);
-    char *wild = strchr(path, '*');
-    char *c = strchr(path, '>');
-    if (c && (!wild || c < wild))
-        wild = c;
-    c = strchr(path, '?');
-    if (c && (!wild || c < wild))
-        wild = c;
+    FixedText<260> path;
+    path.add(pattern);
+    if (!path.is_whole() || !*directory)
+        return;
+    const char *wild = strpbrk(path.chars(), "*>?");
     if (wild) {
         // the directory part with the first wildcard; what follows it is
         // the rest
-        char *separator = strchr(wild, '\\');
+        FixedText<260> rest;
+        const char *separator = strchr(wild, '\\');
         if (separator) {
-            strcpy(rest, separator);
-            *separator = 0;
-        } else {
-            rest[0] = 0;
+            rest.add(separator);
+            path.cut(separator - path.chars());
         }
-        separator = strrchr(path, '\\');
-        if (separator) {
-            strcpy(name, separator + 1);
-            separator[1] = 0;
-        } else {
-            strcpy(name, path);
-            path[0] = 0;
-        }
+        separator = strrchr(path.chars(), '\\');
+        FixedText<260> name;
+        name.add(separator ? separator + 1 : path.chars());
+        path.cut(path.length() - name.length());
+
         // each ">" in it: the directories below, then a "*" there
-        for (c = strchr(name, '>'); c; c = strchr(name, '>')) {
-            part[0] = 0;
-            strncpy(part, name, c - name);
-            strcat(part, "*");
-            strcpy(next, "\\>");
-            strcat(next, c + 1);
-            strcat(next, rest);
-            add_matching_in_directory(directory, path, part, next);
-            *c = '*';
+        FixedText<260> part;
+        const char *from = name.chars();
+        while (const char *c = strchr(from, '>')) {
+            part.add(from, c - from).add("*");
+            from = c + 1;
+            FixedText<260> next;
+            next.add("\\>").add(from).add(rest.chars());
+            if (next.is_whole())
+                add_matching_in_directory(directory, path.chars(), part.chars(), next.chars());
         }
-        add_matching_in_directory(directory, path, name, rest);
+        part.add(from);
+        add_matching_in_directory(directory, path.chars(), part.chars(), rest.chars());
     } else {
-        add_file(directory, pattern);
+        // add_file puts the two together in a buffer of the same size.
+        start_path(path, directory);
+        if (path.add(pattern).is_whole())
+            add_file(directory, pattern);
     }
 }
 
 void NameIndex::add_matching_in_directory(const char *directory, const char *prefix, const char *name,
                                           const char *rest)
 {
-    char path[260];
+    FixedText<260> path;
+    start_path(path, directory);
+    path.add(prefix).add("*");
+    if (!path.is_whole())
+        return;
     WIN32_FIND_DATAA found;
-    char next[260];
-    strcpy(path, directory);
-    if (directory[strlen(directory) - 1] != '\\')
-        strncat(path, "\\", 260);
-    strcat(path, prefix);
-    strcat(path, "*");
-    HANDLE find = FindFirstFileA(path, &found);
+    HANDLE find = FindFirstFileA(path.chars(), &found);
     if (find == INVALID_HANDLE_VALUE)
         return;
     do {
@@ -191,10 +189,10 @@ void NameIndex::add_matching_in_directory(const char *directory, const char *pre
             && matches(found.cFileName, name)) {
             if (moon_is_left_out(directory, prefix, found.cFileName))
                 continue;
-            strcpy(next, prefix);
-            strncat(next, found.cFileName, 260);
-            strncat(next, rest, 260);
-            add_matching_files(directory, next);
+            FixedText<260> next;
+            next.add(prefix).add(found.cFileName).add(rest);
+            if (next.is_whole())
+                add_matching_files(directory, next.chars());
         }
     } while (FindNextFileA(find, &found));
     FindClose(find);

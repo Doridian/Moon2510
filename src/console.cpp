@@ -396,9 +396,25 @@ int ConsoleEntry::tell_result(const ConsoleValue *result, const ConsoleValue *ar
     }
 }
 
+// A value as it's shown with a command, "" for none, written into the text
+static const char *shown_value(char (&text)[0x104], int kind, const ConsoleValue &value)
+{
+    if (kind == KIND_NONE)
+        text[0] = 0;
+    else if (kind == KIND_FLOAT)
+        _snprintf(text, sizeof text, g_variable_formats[kind], value.as_float);
+    else if (kind == KIND_TEXT)
+        _snprintf(text, sizeof text, g_variable_formats[kind], value.as_text);
+    else
+        _snprintf(text, sizeof text, g_variable_formats[kind], value.as_int);
+    text[sizeof text - 1] = 0;
+    return text;
+}
+
+// (the original writes the values' formats into the description first, and gives the console
+// all of them, shown or not: with one limit of a float's they aren't what the formats ask for)
 void ConsoleEntry::tell_use()
 {
-    char format[0x104];
     int function = entry_flags & COMMAND_FUNCTION;
     int argument_kind, result_kind;
     if (!function) {
@@ -417,37 +433,18 @@ void ConsoleEntry::tell_use()
     int lowest_kind = limit[0].as_int != lowest.as_int ? argument_kind : KIND_NONE;
     int highest_kind = limit[1].as_int != highest.as_int ? argument_kind : KIND_NONE;
     int limited = !(lowest_kind == KIND_NONE && highest_kind == KIND_NONE);
-    _snprintf(format, sizeof format, function ? g_function_use_format : g_variable_use_format,
+    char default_text[0x104], lowest_text[0x104], highest_text[0x104], help_text[0x104], said[0x104];
+    _snprintf(help_text, sizeof help_text, help.is_empty() ? g_string_format : g_help_format, help.buffer->text);
+    help_text[sizeof help_text - 1] = 0;
+    _snprintf(said, sizeof said, function ? g_function_use_format : g_variable_use_format,
               g_console_kind_names[result_kind], name.buffer->text, g_console_kind_names[argument_kind],
               has_default ? g_default_sign_text : g_empty_text,
-              has_default ? g_variable_formats[argument_kind] : g_variable_formats[KIND_NONE],
-              limited ? g_limits_start_text : g_empty_text, g_variable_formats[lowest_kind],
-              limited ? g_limits_comma_text : g_empty_text, g_variable_formats[highest_kind],
-              limited ? g_limits_end_text : g_empty_text,
-              help.is_empty() ? g_string_format : g_help_format);
-    if (argument_kind == KIND_FLOAT) {
-        if (has_default) {
-            if (limited)
-                g_console.write(format, default_argument.as_float, lowest.as_float,
-                                highest.as_float, help.buffer->text);
-            else
-                g_console.write(format, default_argument.as_float, g_empty_text, g_empty_text,
-                                help.buffer->text);
-        } else {
-            if (limited)
-                g_console.write(format, g_empty_text, lowest.as_float,
-                                highest.as_float, help.buffer->text);
-            else
-                g_console.write(format, g_empty_text, g_empty_text, g_empty_text,
-                                help.buffer->text);
-        }
-    } else if (argument_kind == KIND_TEXT) {
-        g_console.write(format, default_argument.as_text, lowest.as_int, highest.as_int,
-                        help.buffer->text);
-    } else {
-        g_console.write(format, default_argument.as_int, lowest.as_int, highest.as_int,
-                        help.buffer->text);
-    }
+              shown_value(default_text, has_default ? argument_kind : KIND_NONE, default_argument),
+              limited ? g_limits_start_text : g_empty_text, shown_value(lowest_text, lowest_kind, lowest),
+              limited ? g_limits_comma_text : g_empty_text, shown_value(highest_text, highest_kind, highest),
+              limited ? g_limits_end_text : g_empty_text, help_text);
+    said[sizeof said - 1] = 0;
+    g_console.write(g_string_format, said);
 }
 
 // --- the console ------------------------------------------------------------

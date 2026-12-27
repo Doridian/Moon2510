@@ -23,7 +23,7 @@ extern "C" int stop_track_at_once();
 extern "C" void play_music_command(int on);
 // The track of a race (1 to 3), or the menus' (0), again and again
 extern "C" void play_race_music(int race);
-// The same with the race's track for a game that's lost, or for one that isn't
-extern "C" void play_result_music(int race, int lost);
+// The same with the race's track for a game that's won, or for one that isn't
+extern "C" void play_result_music(int race, int won);
 
 #endif

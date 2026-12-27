@@ -36,6 +36,10 @@ std::string utf8_of(const WCHAR *text);
 // Asked when the player closes the window, if it's set: 1, and it stays open for now
 extern int (*ask_before_closing)();
 std::string utf8_of_bytes(const char *text);
+// A file's name or path, which the system has in UTF-8, for a text of the game's ('?' for what the
+// page hasn't got), and for the log. One that isn't UTF-8 is taken to be in bytes of the page
+std::string bytes_of_utf8(const std::string &text);
+std::string utf8_of_name(const std::string &name);
 
 }
 

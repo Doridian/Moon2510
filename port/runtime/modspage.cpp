@@ -71,19 +71,16 @@ static std::string clash_of(const Mod &chosen)
 {
     if (!chosen.is_on)
         return "";
-    const Mod *last = &chosen;
     std::vector<std::string> names;
     for (const Mod &mod : g_shown) {
         bool shares = mod.is_on && !mod.is_fixed
             && std::any_of(mod.units.begin(), mod.units.end(), [&](const std::string &unit) {
                    return std::find(chosen.units.begin(), chosen.units.end(), unit) != chosen.units.end();
                });
-        if (shares || &mod == &chosen) {
-            names.push_back(mod.name);
-            last = &mod;
-        }
+        if (shares || &mod == &chosen)
+            names.push_back(platform::bytes_of_utf8(mod.name));
     }
-    return names.size() < 2 ? "" : " " + listed(names) + " change the same units: those of " + last->name + " are used.";
+    return names.size() < 2 ? "" : " " + listed(names) + " change the same units: those of " + names.back() + " are used.";
 }
 
 static std::string said_of(const Mod &mod)
@@ -159,7 +156,8 @@ static void fill_list(Dialog *window, int line)
     ListControl *list = list_of(window);
     list->clear();
     for (const Mod &mod : g_shown)
-        list->add_last(moon_wide(((mod.fault ? "Can't be used - " : mod.is_on ? "On - " : "Off - ") + mod.name + " (" + size_of(mod.size) + ")").c_str()).data());
+        list->add_last(moon_wide(((mod.fault ? "Can't be used - " : mod.is_on ? "On - " : "Off - ")
+            + platform::bytes_of_utf8(mod.name) + " (" + size_of(mod.size) + ")").c_str()).data());
     if (line >= 0 && line < (int)g_shown.size()) {
         list->select_line(line);
         list->scroll_to_line(line);
@@ -216,7 +214,8 @@ static int mods_message(Dialog *window, unsigned message, int id, int param)
         g_shown = moon_mods();
         g_before = names_on();
         fill_list(window, g_shown.empty() ? -1 : 0);
-        std::string place = "Copy mods (.wd files or folders) to " + platform::os::shown_path(moon_mods_directory())
+        std::string place = "Copy mods (.wd files or folders) to "
+            + platform::bytes_of_utf8(platform::os::shown_path(moon_mods_directory()))
             + ". A mod lower in the list replaces files of those above it. Only use mods from sources you trust.";
         put_wrapped(window, MODS_PLACE, place);
         return 1;

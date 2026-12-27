@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tools/heavy.py's queue, by programs of its own in a queue of its own: never more
 threads than there's room for, first come first served, nothing waits for itself,
-and a program that's killed gives its turn back."""
+and a program gives its turn back on exit or when killed."""
 from __future__ import annotations
 
 import os
@@ -148,11 +148,32 @@ def threads_take_their_own() -> None:
     assert (most, now) == (2, 0), (most, now)
 
 
+def taken_until_exit() -> None:
+    start = f"""import sys, threading
+sys.path.insert(0, {str(HEAVY.parent)!r})
+import heavy
+"""
+    for code, status in [
+        ("heavy.take('work')", 0),
+        ("heavy.take('work'); sys.exit(3)", 3),
+        ("heavy.take('work'); raise RuntimeError('done')", 1),
+        ("t = threading.Thread(target=heavy.take, args=('work',)); t.start(); t.join()", 0),
+    ]:
+        done = subprocess.run([sys.executable, "-I", "-c", start + code], capture_output=True, text=True, timeout=30,
+                              check=False)
+        assert done.returncode == status, done.stderr
+        assert "Exception ignored" not in done.stderr and "AttributeError" not in done.stderr, done.stderr
+        # turns() would clear away a file the program left behind.
+        for folder in ("runs", "waits"):
+            assert not any((heavy.directory() / folder).iterdir()), code
+
+
 def main() -> int:
     for name in (heavy.HELD, "CI"):
         os.environ.pop(name, None)
     with tempfile.TemporaryDirectory() as d:
         os.environ |= {"MOON_QUEUE": "4", "MOON_QUEUE_DIR": f"{d}/queue"}
+        taken_until_exit()
         for i, check in enumerate((never_too_many, in_order, killed, long_ones)):
             log = Path(d) / f"log{i}"
             log.touch()
@@ -163,7 +184,7 @@ def main() -> int:
         os.environ["MOON_QUEUE"] = "off"
         with heavy.turn("off", 100):
             assert state() == ([], [])
-    print("heavy_test: the queue holds, in order; long jobs leave room; the killed and the nested don't stop it")
+    print("heavy_test: the queue holds, in order; long jobs leave room; the killed, the nested and the ended don't stop it")
     return 0
 
 

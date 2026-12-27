@@ -334,7 +334,7 @@ bool moon_is_left_out(const char *directory, const char *below, const char *name
     if (!fault && platform::file_info(path.c_str(), &info) && !info.directory)
         fault = moon_file_fault(path.c_str(), ends_in(name, ".wd"));
     if (fault)
-        platform::log_line("%s can't be used: %s", platform::utf8_of_bytes(path.c_str()).c_str(), fault);
+        platform::log_line("%s can't be used: %s", platform::utf8_of_name(path).c_str(), fault);
     return fault;
 }
 
@@ -351,10 +351,10 @@ void moon_add_mods(NameIndex *index)
     std::vector<Mod> mods = moon_mods();
     for (const Mod &mod : mods) {
         if (mod.fault)
-            platform::log_line("the mod %s can't be used: %s", platform::utf8_of_bytes(mod.name.c_str()).c_str(), mod.fault);
+            platform::log_line("the mod %s can't be used: %s", platform::utf8_of_name(mod.name).c_str(), mod.fault);
         if (!mod.is_on)
             continue;
-        platform::log_line("the mod %s is on%s", platform::utf8_of_bytes(mod.name.c_str()).c_str(),
+        platform::log_line("the mod %s is on%s", platform::utf8_of_name(mod.name).c_str(),
                            mod.is_fixed ? ", in CustomWDFiles" : "");
         if (mod.is_fixed)
             continue;                   // (it's in the index already)
@@ -370,7 +370,7 @@ void moon_add_mods(NameIndex *index)
     }
     for (const std::string &name : chosen())
         if (std::none_of(mods.begin(), mods.end(), [&](const Mod &mod) { return !strcasecmp(mod.name.c_str(), name.c_str()); }))
-            platform::log_line("the mod %s is on, but isn't there", platform::utf8_of_bytes(name.c_str()).c_str());
+            platform::log_line("the mod %s is on, but isn't there", platform::utf8_of_name(name).c_str());
 }
 
 std::vector<std::string> moon_mod_directories()
@@ -407,7 +407,8 @@ std::string moon_names_of_mods(const std::string &mods)
 {
     std::string names;
     for (const auto &mod : read_noted(mods))
-        names += (names.empty() ? "" : ", ") + (ends_in(mod.first, ".wd") ? mod.first.substr(0, mod.first.size() - 3) : mod.first);
+        names += (names.empty() ? "" : ", ")
+            + platform::bytes_of_utf8(ends_in(mod.first, ".wd") ? mod.first.substr(0, mod.first.size() - 3) : mod.first);
     return names;
 }
 

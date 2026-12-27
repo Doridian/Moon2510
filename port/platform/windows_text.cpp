@@ -83,6 +83,44 @@ std::string platform::utf8_of_bytes(const char *text)
     return utf8_of((const WCHAR *)wide.c_str());
 }
 
+// The bytes of a text in UTF-8, '?' for what the code page hasn't got. False: it's no UTF-8
+static bool read_utf8(const std::string &text, std::string *bytes)
+{
+    bytes->clear();
+    for (size_t i = 0; i < text.size();) {
+        uint32_t c = (unsigned char)text[i++];
+        if (c >= 0x80) {
+            if (c < 0xc2 || c > 0xf4)
+                return false;
+            int more = c < 0xe0 ? 1 : c < 0xf0 ? 2 : 3;
+            c &= 0x3f >> more;
+            for (int j = 0; j < more; j++, i++) {
+                if (i == text.size() || (text[i] & 0xc0) != 0x80)
+                    return false;
+                c = c << 6 | (text[i] & 0x3f);
+            }
+            if ((more == 2 && c < 0x800) || (more == 3 && c < 0x10000) || (c >= 0xd800 && c < 0xe000) || c > 0x10ffff)
+                return false;
+        }
+        int byte = c <= 0xffff ? byte_of((char16_t)c) : -1;
+        *bytes += byte < 0 ? '?' : (char)byte;
+    }
+    return true;
+}
+
+// The game itself gives files names in bytes of its code page: those stay as they are
+std::string platform::bytes_of_utf8(const std::string &text)
+{
+    std::string bytes;
+    return read_utf8(text, &bytes) ? bytes : text;
+}
+
+std::string platform::utf8_of_name(const std::string &name)
+{
+    std::string bytes;
+    return read_utf8(name, &bytes) ? name : utf8_of_bytes(name.c_str());
+}
+
 int platform::byte_of(char16_t c)
 {
     if (c < 0x80)
