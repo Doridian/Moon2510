@@ -111,6 +111,9 @@ public:
     // counted in *line
     Stream *read_source_line(char *text, int size, unsigned char flags, int *line);
     Stream *read(void *data, unsigned size);                  // reads (182 callers)
+    // Whether so many things of a size can still come: asked of each count that's read from a
+    // file, before there's memory for them or they're gone through
+    bool holds(unsigned count, unsigned size);
     Stream *write_byte(char c);            // writes a byte
     Stream *write(const void *data, unsigned size);                 // writes
     Stream *read_number(int &value);            // a number read, and

@@ -40,23 +40,22 @@ extern "C" int read_font_widths(int *widths, short height, short weight, int ita
             ByteText text;
             text.buffer = 0;
             text.init();
-            int magic;
+            int magic = 0;
             stream.read(&magic, 4);
             if (magic == MAGIC_WIDTHS) {
-                short its_height;
-                short its_weight;
-                int its_italic;
+                short its_height = 0;
+                short its_weight = 0;
+                int its_italic = 0;
                 int its_charset;        // not compared
-                char its_font[512];
                 stream.read(&its_height, 2);
                 stream.read(&its_weight, 2);
                 stream.read(&its_italic, 4);
                 stream.read(&its_charset, 4);
                 read_string(&stream, &text);
-                strcpy(its_font, text.buffer->text);
+                bool is_its_font = strcmp(text.buffer->text, font) == 0;
                 text.release();
                 if (its_height == height && its_weight == weight && its_italic == italic
-                    && strcmp(its_font, font) == 0) {
+                    && is_its_font && stream.holds(CHARACTERS, sizeof *widths)) {
                     stream.read(widths, CHARACTERS * sizeof *widths);
                     stream.destruct_called();
                     name.release();

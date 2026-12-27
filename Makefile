@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check maths-check port-slots port-types port-replay port-play appimage windows-zip windows-check release-check platform-check render-check imports names-check port-width hub hub-check net-check net-check-windows turns-check setup-check orders-check same-check underground-check lint lint-baseline mends-check pictures-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check maths-check port-slots port-types port-replay port-play appimage windows-zip windows-check release-check platform-check render-check imports names-check port-width hub hub-check net-check net-check-windows turns-check setup-check files-check orders-check same-check underground-check lint lint-baseline mends-check pictures-check
 
 all: check
 
@@ -205,6 +205,11 @@ turns-check:
 # what other machines send before a game and in its turns, good and changed, looked through by the port's checks (docs/NETPLAY.md)
 setup-check:
 	$(PY) tools/setup_check.py
+
+# the readers of the game's files, of mods' and of the player's own, given good files and changed ones (docs/PORT.md,
+# "Damaged files"); MORE="--game", "--seconds 600 -j 6"
+files-check:
+	$(PY) tools/files_check.py $(MORE)
 
 # sessions whose players haven't the same game, and files asked for (docs/NETPLAY.md, "The same game");
 # after tools/port.py link --harness

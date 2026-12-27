@@ -96,6 +96,16 @@ static inline Texture *load_texture(unsigned id, char *directory, char *name)
     return texture;
 }
 
+// So many colours as there are and have room, from a texture's first image
+template <class Colour>
+static void copy_colours(Colour *to, size_t room, Texture *texture)
+{
+    const TextureImage &image = texture->texture_images.elements[texture->image(0u)];
+    static_assert(sizeof *to == sizeof *image.pixels);
+    size_t there = (size_t)image.width * image.height;
+    memcpy(to, image.pixels, (there < room ? there : room) * sizeof *to);
+}
+
 // The colours of the map, and the players': two textures, by the numbers of
 // their names' resources
 extern "C" int load_map_colours(unsigned colours, unsigned players)
@@ -106,7 +116,7 @@ extern "C" int load_map_colours(unsigned colours, unsigned players)
     if (!texture)
         return 0;
     texture->writers++;
-    memcpy(g_map_shades, texture->texture_images.elements[texture->image(0u)].pixels, sizeof g_map_shades);
+    copy_colours(g_map_shades[0], sizeof g_map_shades / sizeof(DWORD), texture);
     if (--texture->writers == 0)
         texture->texture_images.elements[texture->image(0u)].forget_upload();
     texture->release_reference();
@@ -114,11 +124,8 @@ extern "C" int load_map_colours(unsigned colours, unsigned players)
     texture = load_texture(players, first, second);
     if (!texture)
         return 0;
-    int size = texture->texture_images.elements[0].width
-        * texture->texture_images.elements[texture->image(0u)].height;
     texture->writers++;
-    memcpy(g_map_mark_colours, texture->texture_images.elements[texture->image(0u)].pixels, size
-           * sizeof(DWORD));
+    copy_colours(g_map_mark_colours[0], sizeof g_map_mark_colours / sizeof(DWORD), texture);
     if (--texture->writers == 0)
         texture->texture_images.elements[texture->image(0u)].forget_upload();
     texture->release_reference();
@@ -127,8 +134,9 @@ extern "C" int load_map_colours(unsigned colours, unsigned players)
         for (int i = 0; i < SHADES; i++)
             g_map_shades[row][i] = (DWORD)g_map_shades[row][i] >> 1 & 0x7f7f7f | 0xff000000;
     }
-    for (int n = 0; n < sizeof g_map_mark_colours / sizeof(DWORD); n++)
-        g_map_mark_colours[0][n] = g_map_mark_colours[0][n] & 0xf0f0f0 | 0xf0000000;
+    for (auto &row : g_map_mark_colours)
+        for (auto &colour : row)
+            colour = colour & 0xf0f0f0 | 0xf0000000;
     return 1;
 }
 

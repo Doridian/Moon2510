@@ -49,6 +49,9 @@ enum {
     ENTRY_ELSEWHERE = 0x40              // another archive holds the data: its name follows
 };
 
+// Through how many files held in others one is looked for
+const int MOST_LINKS = 8;
+
 // An archive's header value (value): "WD", 0, 2
 #define VALUE_ARCHIVE 0x2004457
 
@@ -643,12 +646,13 @@ public:
     // The file holding a name (an archive, or the file itself) and where in
     // it, or 0. A name held in another archive is looked up by the
     // archive's name; one held under an id, through the ids.
-    const char *find_file(const char *name, IndexRecord *entry);
+    // (links: how many files it went through that are held in others, which is only for itself)
+    const char *find_file(const char *name, IndexRecord *entry, int links = 0);
 
     // The name held under an id, into out; and what stamp_of finds for a
     // name: 64 bits, 0 when there's none
     ByteText *name_of_id(ByteText *out, const GUID *id);
-    __int64 stamp_of(const char *name);
+    __int64 stamp_of(const char *name, int links = 0);
     // A search for the names matching a pattern: its number, or less than 0
     // if none does, with the first in out; the next, 0 if there was one; and
     // its end

@@ -12,6 +12,7 @@
 #include "stream.h"
 #include "string.h"
 #include "port.h"
+#include "../port/runtime/filefaults.h"
 
 extern "C" int g_level_in_file;         // the number of the level read or written, and
 extern "C" int g_is_one_level_file;     // whether one is
@@ -40,6 +41,14 @@ static inline bool same_version(unsigned magic, unsigned &version)
     return true;
 }
 
+// Why a map isn't loaded, in the log
+static void refuse_map(const GUID *id)
+{
+    ByteText name;
+    moon_file_refused(g_index.name_of_id(&name, id)->buffer->text);
+    name.release();
+}
+
 // A mission and its land, as the level of a number: 0 the surface, beside
 // the levels there are, or 1 to 3 a tunnel of 64 by 80 tiles. number is the
 // player who sees it from the start. The players its header has starting
@@ -56,6 +65,7 @@ extern "C" int LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned ver
         show_progress(g_empty_wide_text, 0);
     ObjectStream stream;
     stream.construct_on(open(id));
+    moon_no_fault();
     unsigned magic = value_of(id);
     unsigned land_magic;
     int width;
@@ -113,6 +123,7 @@ extern "C" int LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned ver
     if (!level || !(level = level->construct(&header, script))
         || !level->ReadLnd(&land, &header.land_id, width, height,
                            (land_magic & 0xffff0000) | version, x, y, index)) {
+        refuse_map(id);
         change(4, CALLS_DESTROY);
         hide_progress();
         stream.destruct_called();
@@ -129,6 +140,8 @@ extern "C" int LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned ver
     if (i)
         loaded = 1;
 end:
+    if (!loaded)
+        refuse_map(id);
     if (g_hides_progress_after_level || ((index == 0 || index == 3) && !g_keeps_progress))
         hide_progress();
     stream.destruct_called();
@@ -249,6 +262,7 @@ extern "C" int LoadLnd(const GUID *id, unsigned version)
         && stream.read(&height, sizeof height)->good()) {
         destroy_level(0, 0);
         Level *level = (Level *)allocate_cleared(sizeof(Level));
+        moon_no_fault();
         if (level && (level = level->construct(0, 0))
             && level->ReadLnd(&stream, id, width, height, (magic & 0xffff0000) | version, 0, 0, 0)) {
             place_level(level, 0, -1);
@@ -258,6 +272,7 @@ extern "C" int LoadLnd(const GUID *id, unsigned version)
         }
         change(4, CALLS_DESTROY);
     }
+    refuse_map(id);
     stream.destruct_called();
     return 0;
 }

@@ -123,6 +123,13 @@ static inline void set_point(PointTable &points, unsigned key, unsigned value)
     entry->value = value;
 }
 
+// Whether a tile is one of a level's
+static inline bool is_on_level(const Level *level, int x, int y)
+{
+    return x >= level->edges.left && x < level->edges.right && y >= level->edges.top
+        && y < level->edges.bottom;
+}
+
 // What a mission has besides its header (docs/FORMATS.md, ".mis"): the ground and the tunnels as
 // they differ from the .lnd, and what stands there; the objects that go together are joined last
 int Level::ReadMisBody(Stream *stream, unsigned version)
@@ -132,8 +139,8 @@ int Level::ReadMisBody(Stream *stream, unsigned version)
     int left = edges.left, top = edges.top;
     int width = edges.right - edges.left, height = edges.bottom - edges.top;
     int x, y;
-    WORD count;
-    BYTE more;
+    WORD count = 0;
+    BYTE more = 0;
     stream->read(&count, sizeof count);
     if (count) {
         for (y = top; y < height + top; y++)
@@ -171,9 +178,14 @@ int Level::ReadMisBody(Stream *stream, unsigned version)
     stream->read(&count, sizeof count);
     int i;
     for (i = 0; i < count; i++) {
-        unsigned key, value;
+        unsigned key = 0, value = 0;
         stream->read(&key, sizeof key);
         stream->read(&value, sizeof value);
+        if (!stream->good())
+            break;
+        // Beside the level there's nothing a script could ask for
+        if ((int)(value & 0xff) >= width || (int)(value >> 8 & 0xff) >= height)
+            continue;
         set_point(points, key, value);
     }
     unsigned resources = version & MIS_RESOURCES;
@@ -235,7 +247,7 @@ int Level::ReadMisBody(Stream *stream, unsigned version)
         int to_x, to_y, linked;
         CountedObject *object = read_object_line(line.buffer->text, version & MIS_SCENERY,
                                                  &to_x, &to_y, &linked);
-        if (to_x != -1 && object) {
+        if (to_x != -1 && object && is_on_level(this, to_x, to_y)) {
             add(&g_unlinked_objects, object);
             Position to(to_x, to_y, linked);
             int size = g_unlinked_tiles.count;
@@ -494,7 +506,7 @@ extern "C" int read_map_header(const GUID *id, FullMissionHeader *header, unsign
             if (g_index.find_file(path, &entry))
                 chars = entry.entry_name.buffer->text;      // the index keeps it
             else
-                chars = 0;
+                chars = g_empty_text;   // (a mod's tile set can say that a file holds it which isn't there)
             entry.destruct();
             found.release();
             header->tile_set_file.assign(chars);

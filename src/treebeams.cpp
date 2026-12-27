@@ -456,6 +456,8 @@ void TreeMesh::draw_scaleable_object(const TimedEffect *effect)
             this->mesh->release_reference();
         this->mesh = mesh;
     }
+    if (!mesh || mesh->mesh_kind)
+        return;                         // a tree itself: it has no node
     float alone = -1.0f;
     Progress progress;
     take_progress(this, effect, progress);

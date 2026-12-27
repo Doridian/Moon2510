@@ -45,6 +45,8 @@ extern "C" int keep_clear_faces(Texture *texture, const MeshFaceArray *faces, in
                 < (b->screen_point.y() - a->screen_point.y()) * (c->screen_point.x() - b->screen_point.x())
             || a->is_off_screen || b->is_off_screen || c->is_off_screen)
             continue;
+        if (g_kept_face_count >= MOST_KEPT_FACES)
+            break;
         ScreenVertex *kept = &g_kept_vertices.elements[g_kept_face_count * 3];
         kept[0] = *a;
         kept[1] = *b;

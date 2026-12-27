@@ -668,7 +668,7 @@ extern "C" void remove_scenery_at(int x, int y)
     }
 }
 
-// The tunnels' walls again, by which of the tiles around have a tunnel
+// The tunnels' walls again, by which of the tiles around have a tunnel (off the map there's none)
 extern "C" int make_tunnel_walls(int left, int top, int right, int bottom)
 {
     for (int y = top; y < bottom; y++)
@@ -679,13 +679,13 @@ extern "C" int make_tunnel_walls(int left, int top, int right, int bottom)
                     tile[1] |= 0x200;
                 else
                     tile[1] &= ~0x200;
-                if (g_tiles[y - 1][x] & TUNNEL) {
+                if (y > 0 && g_tiles[y - 1][x] & TUNNEL) {
                     tile[0] |= 0x100;
                     if (tile[1] & TUNNEL && g_tiles[y - 1][x + 1] & TUNNEL)
                         tile[0] |= 0x800;
                     else
                         tile[0] &= ~0x800;
-                    if (tile[-1] & TUNNEL && g_tiles[y - 1][x - 1] & TUNNEL)
+                    if (x > 0 && tile[-1] & TUNNEL && g_tiles[y - 1][x - 1] & TUNNEL)
                         tile[0] |= 0x400;
                     else
                         tile[0] &= ~0x400;

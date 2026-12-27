@@ -43,12 +43,14 @@ static inline int read_entry(Stream *stream)
 {
     int length = 0;
     read_value(stream, length);
-    if (length) {
+    if (length && !stream->holds((unsigned)length, 1)) {
+        stream->status = STATUS_FAILED;
+    } else if (length) {
         char *name = (char *)allocate_cleared(length + 1);
-        if (!stream->read(name, length)->good())
+        if (!stream->read(name, length)->good()) {
             deallocate(name);
-        name[length] = 0;
-        if (name) {
+        } else {
+            name[length] = 0;
             int id = g_parameters.find_entry(name);
             deallocate(name);
             return id;
@@ -87,12 +89,14 @@ static inline void read_entry(Stream *stream, unsigned &to)
 {
     int length = 0;
     read_value(stream, length);
-    if (length) {
+    if (length && !stream->holds((unsigned)length, 1)) {
+        stream->status = STATUS_FAILED;
+    } else if (length) {
         char *name = (char *)allocate_cleared(length + 1);
-        if (!stream->read(name, length)->good())
+        if (!stream->read(name, length)->good()) {
             deallocate(name);
-        name[length] = 0;
-        if (name) {
+        } else {
+            name[length] = 0;
             to = g_parameters.find_entry(name);
             deallocate(name);
             return;
@@ -958,6 +962,12 @@ extern "C" CountedObject *make_object_from_text(const char *text)
         release(found);                                                         \
     }
 
+// Whether a tile is on the map there's room for, off its edge
+static inline bool is_on_map(int x, int y)
+{
+    return x > 0 && x < 255 && y > 0 && y < 255;
+}
+
 // The same from what write_object_line writes: tiles counted from the level's corner,
 // the layer with them, and the tiles of what it's linked to. The link of one
 // that can't be made yet is given back, linked 0 then; without units and
@@ -976,13 +986,17 @@ extern "C" CountedObject *read_object_line(const char *text, int scenery, int *l
     for (kind = 0; kind < 5; kind++)
         names[kind][0] = 0;
     int x, y, angle, layer;
-    if (sscanf(text, "bridge %s %d, %d, %d, %d, %d", names[0], &x, &y, &angle, &layer, &kind)
+    if (sscanf(text, "bridge %255s %d, %d, %d, %d, %d", names[0], &x, &y, &angle, &layer, &kind)
         == 6) {
         int id = g_parameters.find_entry(names[0]);
         if (id == -1)
             MADE_NONE
+        const ParameterValue *values = g_parameters.values_by_id(id);
         x += g_current_level->edges.left;
         y += g_current_level->edges.top;
+        if (!MAKES_A(values, OBJECT_SCENERY) || !(values[0x54 / 4].word & 0x100)
+            || !is_on_map(x, y) || layer & ~0x1fff)     // (its height, here: above that are the layer's bits)
+            MADE_NONE
         Scenery *bridge = make_bridge();
         bridge->make_from_entry(id);
         bridge->put_bridge_part(x, y, angle, layer, kind);
@@ -991,11 +1005,11 @@ extern "C" CountedObject *read_object_line(const char *text, int scenery, int *l
         return bridge;
     }
     int number, strength, destroyed, electronics, shield;
-    if (sscanf(text, "%d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d %s # %s %s %s %s", &x,
+    if (sscanf(text, "%d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d %255s # %255s %255s %255s %255s", &x,
                &y, &layer, &angle, &number, &strength, &destroyed, &electronics, &shield, &x1,
                &y1, &x2, &y2, names[0], names[1], names[2], names[3], names[4]) < 14) {
         x1 = -1, y1 = -1, x2 = -1, y2 = -1;
-        if (sscanf(text, "%d, %d, %d, %d, %d, %d, %d, %d, %d %s # %s %s %s %s", &x, &y, &layer,
+        if (sscanf(text, "%d, %d, %d, %d, %d, %d, %d, %d, %d %255s # %255s %255s %255s %255s", &x, &y, &layer,
                    &angle, &number, &strength, &destroyed, &electronics, &shield, names[0],
                    names[1], names[2], names[3], names[4]) < 10)
             MADE_NONE
@@ -1012,6 +1026,9 @@ extern "C" CountedObject *read_object_line(const char *text, int scenery, int *l
     y += g_current_level->edges.top;
     if (layer > 1)
         layer = 1;
+    if (layer < 0 || !is_on_map(x, y) || x1 != -1 && !is_on_map(x1, y1)
+        || x2 != -1 && !is_on_map(x2, y2))
+        MADE_NONE
     keep_within(strength, 0, 100);
     keep_within(destroyed, 0, 1020);
     keep_within(electronics, 0, 100);
@@ -1039,6 +1056,8 @@ extern "C" CountedObject *read_object_line(const char *text, int scenery, int *l
     }
     CActive *made = (CActive *)make_from_record(
         &record, MAKES_A(values, OBJECT_ACTIVE) ? part : 0);
+    if (!made)
+        MADE_NONE
     Building *building = (Building *)made;
     if (IS_A(made, OBJECT_BUILDING)) {
         if (building->entry_values[0x7c / 4] == 0x19)

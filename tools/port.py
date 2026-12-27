@@ -7,7 +7,7 @@
         Fails when a file doesn't compile that port/blocked.tsv doesn't
         list.
   port.py link [--cxx g++] [--again] [--window sdl|headless]
-               [--harness] [--sanitize address] [--target windows]
+               [--harness] [--readers] [--sanitize address] [--target windows]
         the program, build/lostsouls/port/<cxx>/moon2510, from src/,
         port/runtime/, port/platform/ and the tables tools/port_link.py
         makes. What isn't written says its name and stops when it's called
@@ -16,7 +16,9 @@
         headless: there's none, and no picture, moon2510-headless then;
         else SDL3 makes it. --harness: the replay harness's
         probes in it (docs/REPLAY.md), moon2510-harness: E2150_TRACE,
-        E2150_ORDERS_IN and E2150_SPEED as port/harness/play/ has them. --sanitize: with the
+        E2150_ORDERS_IN and E2150_SPEED as port/harness/play/ has them. --readers: a
+        program that gives the readers of files changed ones, moon2510-readers
+        (tools/files_check.py). --sanitize: with the
         compiler's checks, in a directory of its own. --target windows: for
         Windows, moon2510.exe in the directory of its compiler, by
         MinGW-w64's GCC from `nix develop .#windows` (docs/PORT.md, "For
@@ -202,12 +204,18 @@ def net_of(harness: bool, net: str, system: str = "linux") -> str:
     return net or ("hub" if not harness else "none" if system == "windows" else "test")
 
 
-def sources(side: str = "headless", harness: bool = False, net: str = "", system: str = "linux") -> list[Path]:
+# The program that tries the readers of files (link --readers): what's the game's or its
+# window's own is left to port/tests/files/
+READERS = "port/tests/files/*.cpp"
+READERS_WRAPPED = ["main", "LoadStringA", "construct_install_check", "set_progress_title", "show_loading_step", "show_only_interface"]
+
+
+def sources(side: str = "headless", harness: bool = False, net: str = "", system: str = "linux", readers: bool = False) -> list[Path]:
     """src/'s files, and the port's own."""
     of_side = [f"port/platform/{pattern}" for pattern in
                (["sdl/window.cpp", *QUIET] if harness and side == "sdl" else SIDES[side][0])]
     on_windows = system == "windows"
-    more = [*(HARNESS if harness else []), *([MISSING] if harness and on_windows else []),
+    more = [*(HARNESS if harness else []), *([READERS] if readers else []), *([MISSING] if harness and on_windows else []),
             "port/net/session.cpp", "port/net/pages.cpp", NETS[net_of(harness, net, system)]]
     render = ["port/render/*.cpp", f"port/render/{'vulkan' if vulkan() else 'without'}/*.cpp"]
     left_out = {ROOT / one for one in (LINUX_ONLY if on_windows else [])}
@@ -267,7 +275,7 @@ def building() -> objcache.Build:
 MAPPED = f"-ffile-prefix-map={ROOT}=."
 
 
-def compile_all(cxx: str, side: str = "headless", harness: bool = False, net: str = "") -> list[Done]:
+def compile_all(cxx: str, side: str = "headless", harness: bool = False, net: str = "", readers: bool = False) -> list[Done]:
     """Every file's object, compiled where something it's made from changed (tools/objcache.py)."""
     out = objects(cxx)
     out.mkdir(parents=True, exist_ok=True)
@@ -285,7 +293,7 @@ def compile_all(cxx: str, side: str = "headless", harness: bool = False, net: st
         return Done(source, got.good, got.log)
 
     with ThreadPoolExecutor(game.JOBS) as pool:
-        done = list(pool.map(one, sources(side, harness, net, system_of(cxx))))
+        done = list(pool.map(one, sources(side, harness, net, system_of(cxx), readers)))
     print(f"port: {cxx}: {building().end()}")
     return done
 
@@ -509,7 +517,7 @@ def cmd_link(args: argparse.Namespace) -> int:
         return 1
     import port_facts
     import port_link
-    done = compile_all(args.cxx, args.window, args.harness, args.net)
+    done = compile_all(args.cxx, args.window, args.harness, args.net, args.readers)
     known = blocked()
     bad = [d for d in done if not d.good and not (d.source.name in known and d.source.parent.name == "src")]
     for d in bad:
@@ -560,9 +568,10 @@ def cmd_link(args: argparse.Namespace) -> int:
     if on_windows and (taken := windows.names_taken(args.cxx, defined)):
         print(f"port: Windows has functions of these names, port/include/windows_names.h is where ours get others: {' '.join(taken)}")
         return 1
-    program = out / ("moon2510" + ("-headless" if args.window == "headless" else "") + ("-harness" if args.harness else "")
+    program = out / ("moon2510-readers" if args.readers else "moon2510" + ("-headless" if args.window == "headless" else "") + ("-harness" if args.harness else "")
                      + ("-hub" if args.harness and args.net == "hub" else "") + (".exe" if on_windows else ""))
     wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS, *COMPUTER_TOLD, *UNITS_GIVEN]] if args.harness else []
+    wrapped += [f"-Wl,--wrap={name}" for name in READERS_WRAPPED] if args.readers else []
     if gone := [name for name in [*ARRIVALS, *COMPUTER_TOLD, *UNITS_GIVEN] if args.harness and name not in defined]:
         print(f"port: the harness wraps methods with other names by now: {' '.join(gone)}")
         return 1
@@ -657,6 +666,7 @@ def main() -> int:
             sub.add_argument("--sanitize", default="", help="gcc's and clang's -fsanitize, e.g. address")
             sub.add_argument("--window", choices=SIDES, default="", help="sdl if nothing is said")
             sub.add_argument("--harness", action="store_true")
+            sub.add_argument("--readers", action="store_true")
             sub.add_argument("--net", choices=NETS, default="", help="what's behind port/net/link.h (NETS)")
             sub.add_argument("--target", choices=("linux", "windows"), default="linux")
     args = parser.parse_args()

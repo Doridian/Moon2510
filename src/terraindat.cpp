@@ -7,6 +7,7 @@
 #include "landfile.h"
 #include "stream.h"
 #include "mapview.h"
+#include "../port/runtime/filefaults.h"
 
 extern "C" TileTable g_tile_table;              // the terrain's tiles
 extern "C" GUID g_terrain_file_id;              // the id of the file they're from
@@ -25,6 +26,7 @@ enum {
     MAGIC_TERRAIN_5 = 0x05004454,
     NAME_TERRAIN_TEXTURES = 0x1103,
     TERRAIN_TILES = 0x201,
+    TERRAIN_TYPES = 8,                  // the tile sets the game has its light for
     TERRAIN_BUCKETS = 113
 };
 
@@ -93,7 +95,7 @@ static inline bool open_terrain(ObjectStream &stream, const GUID *id)
             if (g_index.find_file(file, &entry))
                 name = entry.entry_name.buffer->text;       // the index keeps it
             else
-                name = 0;
+                name = g_empty_text;
             entry.destruct();
             path.release();
         }
@@ -116,19 +118,29 @@ extern "C" int LoadTerrainDat(const GUID *id)
         return 1;
     }
     empty_tiles();
+    g_terrain_file_id = g_no_guid;      // until they're another's
     ObjectStream stream;
     IndexedFile *file = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
     stream.construct_on(file ? file->construct_by_id(id, MODE_READ) : 0);
     if (!open_terrain(stream, id)) {
         stream.destruct_called();
         textures.release();
+        moon_fault("its tile set isn't there");
         return 0;
     }
-    stream.read(&g_terrain_type, 1);
+    BYTE type = TERRAIN_TYPES;
+    stream.read(&type, 1);
+    if (type >= TERRAIN_TYPES) {
+        stream.destruct_called();
+        textures.release();
+        moon_fault("there's no such kind of terrain");
+        return 0;
+    }
+    g_terrain_type = (g_terrain_type & ~0xffu) | type;
     for (int tile = 0; tile < TERRAIN_TILES; tile++) {
         if (!stream.good())
             break;
-        WORD key;
+        WORD key = 0xffff;
         stream.read(&key, sizeof key);
         if (key == 0xffff)
             break;
@@ -155,6 +167,7 @@ extern "C" int LoadTerrainDat(const GUID *id)
     if (!stream.good()) {
         stream.destruct_called();
         textures.release();
+        moon_fault("the tile set isn't whole");
         return 0;
     }
     stream.own_finish();

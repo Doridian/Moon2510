@@ -6,6 +6,7 @@
 #include "array.h"
 #include "renderer.h"
 #include "stream.h"
+#include "../port/runtime/filefaults.h"
 
 const int TEX = 0x584554;               // "TEX"
 
@@ -62,71 +63,63 @@ struct TextureStart {
 // The player's pictures in place of the images', noted in them (port/render/larger.h)
 extern "C" void moon_find_larger(TextureImageArray *images, const char *name);
 
-static int read_images(TextureImageArray *images, const char *name, int *sides, int *second_count, int *first_count);
+static int read_images(TextureImageArray *images, Stream *file, int *sides, int *second_count, int *first_count);
 
 extern "C" int read_texture_file(TextureImageArray *images, const char *name, int *sides,
                                  int *second_count, int *first_count)
 {
-    if (!read_images(images, name, sides, second_count, first_count))
-        return 0;
-    moon_find_larger(images, name);
-    return 1;
-}
-
-static int read_images(TextureImageArray *images, const char *name, int *sides, int *second_count, int *first_count)
-{
-    TextureStart start;
     IndexedFile file;
     file.construct_opened(name, 1);
-    if (!file.good()) {
-        file.destruct_called();
-        return 0;
+    int result = 0;
+    if (file.good()) {
+        moon_no_fault();
+        result = read_images(images, &file, sides, second_count, first_count);
+        if (!result)
+            moon_file_refused(name);
     }
-    if (!file.read(&start, sizeof start)->good()) {
-        file.destruct_called();
+    file.destruct_called();
+    if (result)
+        moon_find_larger(images, name);
+    return result;
+}
+
+static bool read_start(Stream *file, TextureStart *start)
+{
+    return file->read(start, sizeof *start)->good()
+        && (start->magic == TEX && start->version == 1 || moon_fault("it isn't a texture"));
+}
+
+static int read_images(TextureImageArray *images, Stream *file, int *sides, int *second_count, int *first_count)
+{
+    TextureStart start;
+    if (!read_start(file, &start))
         return 0;
-    }
-    if (start.magic != TEX) {
-        file.destruct_called();
-        return 0;
-    }
-    if (start.version != 1) {
-        file.destruct_called();
-        return 0;
-    }
     *sides = 1;
-    if (start.flags & 0x80000000 && !file.read(sides, 4)->good()) {
-        file.destruct_called();
+    if (start.flags & 0x80000000 && !file->read(sides, 4)->good())
         return 0;
-    }
     *first_count = 1;
-    if (start.flags & 0x40000000 && !file.read(first_count, 4)->good()) {
-        file.destruct_called();
+    if (start.flags & 0x40000000 && !file->read(first_count, 4)->good())
         return 0;
-    }
     *second_count = 1;
-    if (start.flags & 0x10000000 && !file.read(second_count, 4)->good()) {
-        file.destruct_called();
+    if (start.flags & 0x10000000 && !file->read(second_count, 4)->good())
         return 0;
-    }
+    // A number's bits have room for so many (Texture::image_index)
+    if (*sides < 0 || *sides > 0x1000 || *second_count < 0 || *second_count > 0x1000
+        || *first_count < 0 || *first_count > 16)
+        return moon_fault("it has too many images");
     unsigned count = *sides * *second_count * *first_count;
     if (count <= 1) {
         images->set_size(1, -1, 1);
-        int result = images->elements->read(start.flags, &file);
-        file.destruct_called();
-        return result;
+        return images->elements->read(start.flags, file);
     }
+    if (!file->holds(count, sizeof(TextureStart)))
+        return moon_fault("it has fewer images than it says");
     array_set_size(images, count);
     for (unsigned i = 0; i < count; i++) {
         TextureStart one;
-        TextureImage *image = &images->elements[i];
-        if (!file.read(&one, sizeof one)->good() || one.magic != TEX || one.version != 1
-            || !image->read(one.flags, &file)) {
-            file.destruct_called();
+        if (!read_start(file, &one) || !images->elements[i].read(one.flags, file))
             return 0;
-        }
     }
-    file.destruct_called();
     return 1;
 }
 
@@ -164,6 +157,9 @@ int TextureImage::read(DWORD flags, Stream *stream)
         return 0;
     if (flags & 0x80000 && !stream->read(&extra_numbers[3], 4)->good())
         return 0;
+    const unsigned LARGEST = 0x4000;    // a side
+    if (!width || width > LARGEST || !height || height > LARGEST || level_count > 32)
+        return moon_fault("an image of no size that there can be");
     unsigned level = height * width;
     unsigned pixels = level;
     for (unsigned i = 1; i < level_count; i++) {
@@ -174,25 +170,31 @@ int TextureImage::read(DWORD flags, Stream *stream)
     int result = 0;
     switch (file_format) {
     case 8:
-        room(this, pixels);
+        if (!stream->holds(pixels, 1))
+            return moon_fault("an image is larger than what's there of it");
+        room(this, pixels * 4);         // (what draws it takes 4 bytes a pixel)
         result = stream->read(this->pixels, pixels)->good();
         break;
     case 0x8888:
+        if (!stream->holds(pixels, 4))
+            return moon_fault("an image is larger than what's there of it");
         room(this, pixels * 4);
         result = stream->read(this->pixels, pixels * 4)->good();
         break;
     case 0x20000888: {
         int size;
+        if (!load_image_library())
+            return moon_fault("an image is a JPEG picture");
         room(this, pixels * 4);
-        if (!stream->read(&size, 4)->good())
+        if (!stream->read(&size, 4)->good() || !stream->holds((unsigned)size, 1))
             return 0;
         BYTE *data = (BYTE *)allocate_cleared(size + 1);
-        if (!stream->read(data, size)->good())
-            return 0;
-        result = read_jpeg(data, size);
+        result = stream->read(data, size)->good() && read_jpeg(data, size);
         deallocate(data);
         break;
     }
+    default:
+        return moon_fault("an image of an unknown format");
     }
     detail_to_upload = 0;
     return result;
@@ -212,6 +214,10 @@ int TextureImage::read_jpeg(BYTE *data, int size)
     if (g_read_with_image_library(&image, 1)) {
         g_end_image_library(&image);
         return 0;
+    }
+    if (image.JPGWidth < width || image.JPGHeight < height || image.JPGWidth > 0x4000 || image.JPGHeight > 0x4000) {
+        g_end_image_library(&image);
+        return moon_fault("a JPEG picture is of another size than its image");
     }
     BYTE *pixels = (BYTE *)allocate_cleared(image.JPGWidth * image.JPGHeight * 3);
     if (!pixels) {

@@ -49,6 +49,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import heavy  # noqa: E402
 import mis  # noqa: E402
 import netplay  # noqa: E402
+import par  # noqa: E402
 import wd  # noqa: E402
 
 MAP = "Made for a test"
@@ -106,9 +107,9 @@ class Files:
         level.resources += 1
         self.other_map = {**self.map, f"Levels/{MAP}.mis": on_its_own(entry, level.pack(), MAP_ID, name)}
         entry, body = next(v for k, v in all_.items() if k.endswith(".par"))
-        at = len(body) - 5                  # (somewhere in the last entry)
-        self.parameters = {"Parameters/EARTH2150.par": on_its_own(entry, body[:at] + bytes([body[at] ^ 1]) + body[at + 1:],
-                                                                  entry.id or bytes(16))}
+        changed = par.parse(body)
+        changed.items[-1].head[3] ^= 1      # (what the last research costs in a skirmish)
+        self.parameters = {"Parameters/EARTH2150.par": on_its_own(entry, changed.pack(), entry.id or bytes(16))}
         entry, body = next(v for k, v in all_.items() if k.endswith(".ecomp"))
         self.script = {"Scripts/Units/Own.ecoMP": on_its_own(entry, body, SCRIPT_ID, b"Own")}
         self.mod = {f"mods/Ours/{path}": content for path, content in self.script.items()} | {"moon2510.ini": MODS_ON}

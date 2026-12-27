@@ -3,7 +3,8 @@
 The game's file formats, each from the code that reads it. Tools that read
 and write them live in `tools/`. Their output, which is the game's data,
 goes in ignored directories (`dump/`, `build/`), never in the repository
-(CLAUDE.md, "Nothing of the game").
+(CLAUDE.md, "Nothing of the game"). What the port does with a file that isn't
+as it says here: docs/PORT.md, "Damaged files".
 
 So far: the streams every file goes through, the `.wd` archives, the
 compiled scripts (`.ecoMP`), the textures (`.tex`), the parameters

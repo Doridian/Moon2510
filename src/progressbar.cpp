@@ -159,7 +159,7 @@ int ProgressThumb::own_make_frame_images(WindowLook *made, const WindowLook *of)
         piece.bottom = (int)(__int64)((piece.bottom - piece.top) * shown_share + piece.top);
     float part[4];
     part[0] = (g_texture_edge_near * 32.0f + piece.left)
-        / (int)texture->texture_images.elements[number].width;
+        / (int)texture->image_at(number).width;
     int tall = texture->texture_images.elements[texture->image_index(number)].height;
     part[2] = (g_texture_edge_near * 32.0f + piece.top) / tall;
     int across = place.right - place.left;
@@ -167,7 +167,7 @@ int ProgressThumb::own_make_frame_images(WindowLook *made, const WindowLook *of)
     if (across > 1)
         step = (across - piece.right + piece.left) / (across - 1);
     part[1] = (g_texture_edge_far * 32.0f + (step + piece.right))
-              / (int)texture->texture_images.elements[number].width;
+              / (int)texture->image_at(number).width;
     int down = place.bottom - place.top;
     step = 0;
     if (down > 1)

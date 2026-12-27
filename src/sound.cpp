@@ -149,7 +149,9 @@ struct Channel {
     // Where it's done, or goes on from its start
     inline unsigned end() const
     {
-        return sample.object->sample_count - (is_repeated == 1 ? sample.object->loop_margin : 0);
+        // (a mod's sound can be shorter than what's left out of it)
+        int end = sample.object->sample_count - (is_repeated == 1 ? sample.object->loop_margin : 0);
+        return end > 0 ? end : 0;
     }
 
     int right_volume;                   // how loud on the right, of 127,

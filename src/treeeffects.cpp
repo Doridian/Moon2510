@@ -21,16 +21,42 @@ static inline void take_color(Colour &color, const float *from)
     color.parts[3] = g_colour_scale;
 }
 
+static inline bool is_timed(const MapObject *object)
+{
+    return (((MapObject *)object)->class_bits() & 0x401) == 0x401;
+}
+
+// Whether an object has what a tree is drawn by: how far through its ticks it is. One whose
+// pictures go by the world's needs the object's direction at most
+static inline bool can_draw(const TreeMesh *tree, const MapObject *object)
+{
+    if (object && is_timed(object) && ((const TimedEffect *)object)->all_ticks > 0)
+        return true;
+    switch (tree->effect) {
+    case 6:
+    case 7:
+    case 10:
+    case 11:
+    case 12:
+        return false;
+    case 2:
+    case 4:
+        if (!object)
+            return false;
+    }
+    return tree->ticks_per_frame && !tree->alpha_by_ticks;
+}
+
 // An effect that's over before it began is nothing
 static inline int is_over(const MapObject *object)
 {
-    return (((MapObject *)object)->class_bits() & 0x401) == 0x401
+    return is_timed(object)
         && ((const TimedEffect *)object)->ticks_left > ((const TimedEffect *)object)->all_ticks;
 }
 
 unsigned TreeMesh::draw_effect(MapObject *object)
 {
-    if (object && is_over(object))
+    if (object && is_over(object) || !can_draw(this, object))
         return 0;
     const TimedEffect *effect = (const TimedEffect *)object;
     switch (this->effect) {
@@ -64,6 +90,8 @@ unsigned TreeMesh::draw_effect(MapObject *object)
                 mesh->release_reference();
             mesh = sphere;
         }
+        if (!mesh || mesh->mesh_kind)
+            break;
         int image = (effect->all_ticks - effect->ticks_left) * 16 / effect->all_ticks;
         if (image > 15)
             image = 15;
@@ -165,7 +193,7 @@ KeptFloat TreeMesh::light_now(const TimedEffect *effect)
 
 void TreeMesh::add_light(const MapObject *object)
 {
-    if (is_over(object))
+    if (is_over(object) || !is_timed(object) || ((const TimedEffect *)object)->all_ticks <= 0)
         return;
     switch (effect) {
     case 1:

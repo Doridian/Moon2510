@@ -388,6 +388,11 @@ extern "C" Stream *read_wide_string(Stream *stream, WideText *string)
 {
     int length = 0;
     stream->read(&length, 4);
+    if (!stream->holds((unsigned)length, sizeof(WCHAR))) {
+        if (stream->good())
+            stream->status = STATUS_FAILED;
+        length = 0;
+    }
     new_room(string, length);
     stream->read(string->buffer->text, length * sizeof(WCHAR));
     string->buffer->length = length;

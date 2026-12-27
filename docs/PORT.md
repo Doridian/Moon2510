@@ -248,6 +248,40 @@ game fills its index then.
   (`port/runtime/samegame.cpp`), and who has others is told so and leaves. Mods
   with only graphics, sounds or texts don't count.
 
+### Damaged files
+
+A file that's damaged, or made to do harm, must not end the program or write past
+a buffer. Whoever reads one looks at each count, size and number where it's
+read, before there's memory for it (`Stream::holds`: whether that much can still come).
+A file that isn't right isn't used:
+
+- The log has a line `files: NAME isn't used: WHY` for each of the first 50
+  (`port/runtime/filefaults.h`). In its place there's what the game has for a file that isn't there:
+  the stand-in for a model or a texture, no sound, no map.
+- Without parameters there's no game, and a campaign's script takes its maps for
+  loaded. If one of those can't be read, the program says so, and where the mods are,
+  and ends. A skirmish goes back to the main menu.
+- A line of a mission that says an object where there's no tile is left out, as the
+  original leaves out one whose object it doesn't know.
+
+`make files-check` (`tools/files_check.py`, `port/tests/files/`) shows it. The
+port's own readers, built with the address and undefined-behaviour sanitizers, get small files that the
+tool makes, and changed ones: `.wd` archives, meshes, trees, textures,
+parameters, texts, sounds and their packs, tile sets, lands and missions, and the player's PNG
+and WAV files. What comes of a file is used, too: a mesh is drawn, a map loaded.
+None may end the program or take more than 10 seconds, and the good ones have to be taken.
+
+- The same number gives the same files (`--first`). A changed file that leads
+  somewhere new in the code is kept and changed further.
+- It needs nothing of the game. `--game` begins with the game's files as well, and with its data.
+- `--from DIR` begins with a mod's files, in archives or loose. With `--every --runs 0`
+  each is read once as it is, and all have to be taken.
+- `--seconds 600 -j 6 --each 2` runs for longer, with other files in each program.
+- What ends it is left in `build/files/KIND/PART/faults/` with what the sanitizer says, and
+  `--one FILE KIND` reads that file again.
+- Not covered: the scripts (`.ecoMP`, `make eco-c-test`), saved games, and the texts that the
+  original makes meshes of (`.aod`), which nobody has.
+
 ## The AppImage
 
 `make appimage` makes `build/appimage/Moon2510-DAY-COMMIT-x86_64.AppImage`: the

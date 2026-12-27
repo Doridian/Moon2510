@@ -76,7 +76,7 @@ static inline void gather(PlacedObject *object)
                                 (WORD)object->position.y >> 8)) {
         if (!mesh->mesh_kind && !IS(object, 0x80401))
             g_seen_objects.add(object);
-        else if (((TreeMesh *)mesh)->is_drawn_first())
+        else if (mesh->mesh_kind && ((TreeMesh *)mesh)->is_drawn_first())
             g_seen_first_effects.add(object);
         else
             g_seen_effects.add(object);
@@ -249,7 +249,7 @@ static inline unsigned draw_part(MapObject *part, const float *place)
     Mesh *mesh = part->mesh;
     put_at(place);
     turn_to(part);
-    Matrix matrix = g_matrix_stack[g_matrix_stack_size - 1];
+    Matrix matrix = last_matrix();
     g_barrel_tilt = part->tilt;
     matrix.multiply(&g_node_to_map);
     g_node_to_map = matrix;
@@ -341,7 +341,7 @@ extern "C" void draw_objects(MapObject **under)
         turn_node(g_forced_mesh_direction != -1 ? g_forced_mesh_direction : object->heading,
                   -object->tilt & 0xff, object->roll);
         set_looks(object, texture);
-        if (!((GeometryMesh *)mesh)->first_node.texture)
+        if (!mesh->mesh_kind && !((GeometryMesh *)mesh)->first_node.texture)
             MessageBoxA(0, g_untextured_mesh_caption, mesh->name.chars(), 0);
         if (mesh->draw(object) && g_looks_under_mouse && object->is_numbered())
             UNDER_MOUSE(object_depth(object));

@@ -8,6 +8,7 @@
 #include "serial.h"
 #include "names.h"
 #include "console.h"
+#include "../port/runtime/filefaults.h"
 
 extern "C" int g_ai_start_mission;      // the mission chosen; -1 for none
 extern "C" int g_last_mission_result;   // EndMission's value, kept
@@ -394,10 +395,15 @@ extern "C" void load_mission_as_level(int level, int index, int number)
     }
     g_mission_of_level[level] = index;
     ByteText file;
-    LoadMisAndLnd(&file_id(resource_name(&file, 0x1302, g_empty_text,
-                                         g_mission_entries[index].mission_name.buffer->text)
-                               ->buffer->text, true),
-                  copy, 0xf, level, number);
+    const char *map = resource_name(&file, 0x1302, g_empty_text,
+                                    g_mission_entries[index].mission_name.buffer->text)->buffer->text;
+    if (!LoadMisAndLnd(&file_id(map, true), copy, 0xf, level, number)) {
+        IndexRecord there;
+        there.construct();
+        if (g_index.find_file(map, &there))
+            moon_end_without("The map of a mission");       // the campaign's script takes it for loaded
+        there.destruct();
+    }
     file.release();
     if (script)
         script->release_reference();

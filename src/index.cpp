@@ -5,6 +5,7 @@
 #include "fixedtext.h"
 #include "globals.h"
 #include "stream.h"
+#include "../port/runtime/filefaults.h"
 
 // --- the ids as text --------------------------------------------------------
 
@@ -200,9 +201,10 @@ void NameIndex::add_matching_in_directory(const char *directory, const char *pre
 
 // --- the lookup -------------------------------------------------------------
 
-const char *NameIndex::find_file(const char *name, IndexRecord *entry)
+const char *NameIndex::find_file(const char *name, IndexRecord *entry, int links)
 {
-    if (!names.lookup(name, entry))
+    // Files can say that each is held in the other
+    if (links > MOST_LINKS || !names.lookup(name, entry))
         return 0;
     if (entry->entry_flags & ENTRY_ELSEWHERE) {
         // held in another archive: by its id (">" and the id), or by its
@@ -225,7 +227,7 @@ const char *NameIndex::find_file(const char *name, IndexRecord *entry)
                 held.release();
                 held.buffer = named->name.buffer;
                 held.buffer->references++;
-                result = find_file(held.buffer->text, entry);
+                result = find_file(held.buffer->text, entry, links + 1);
                 held.release();
             } else {
                 held.release();
@@ -237,7 +239,7 @@ const char *NameIndex::find_file(const char *name, IndexRecord *entry)
             ByteText path;
             path.buffer = files.elements[entry->file_index].path.buffer;
             path.buffer->references++;
-            const char *result = find_file(path.buffer->text, entry);
+            const char *result = find_file(path.buffer->text, entry, links + 1);
             path.release();
             return result;
         }
@@ -564,7 +566,7 @@ static inline void alias(ByteText *out, const ArchiveId *id)
 // no memory)
 static inline ArchiveId *read_id(FileStream *stream)
 {
-    GUID id;
+    GUID id = g_no_guid;
     stream->read(&id, sizeof id);
     ArchiveId *held = (ArchiveId *)allocate_cleared(sizeof(ArchiveId));
     if (held)
@@ -573,21 +575,13 @@ static inline ArchiveId *read_id(FileStream *stream)
 }
 
 // The name in front of an entry's field: a byte of length, then the text,
-// into text (length is the caller's: a failed read leaves the one before)
+// into text, which has room for 256 characters
 static inline void read_text(FileStream *stream, char *text, BYTE &length)
 {
-    stream->read(&length, 1);
+    if (!stream->read(&length, 1)->good())
+        length = 0;
     stream->read(text, length);
     text[length] = 0;
-}
-
-// A file's path (260 characters): its directory's, a backslash and its name
-static inline void make_path(char *path, const char *directory, const char *name)
-{
-    strncpy(path, directory, 260);
-    if (directory[strlen(directory) - 1] != '\\')
-        strncat(path, "\\", 260);
-    strncat(path, name, 260);
 }
 
 // A file added to the index: under its own name, or under its id if a copy at
@@ -608,22 +602,27 @@ void NameIndex::add_file(const char *directory, const char *name)
     file.path.init();
     FileStream stream;
     stream.construct();
-    char path[260];
+    FixedText<260> path;                // the file's; then the name it, or a member, gets
+    char member[260];
     char text[260];
     WIN32_FIND_DATAA found;
-    unsigned magic;
+    HANDLE find;
+    unsigned magic = 0;
     BYTE size;          // of a text, of the header; the pass
     int added;
     int i;
 
-    make_path(path, directory, name);
-    HANDLE find = FindFirstFileA(path, &found);
+    start_path(path, directory);
+    if (!path.add(name).is_whole())
+        goto done;                      // cut short it may be another file's
+    moon_no_fault();
+    find = FindFirstFileA(path.chars(), &found);
     if (find == INVALID_HANDLE_VALUE || !FindClose(find)
         || (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
         goto done;
 
     // a file the index has already: the names it held taken out first
-    i = files.find(path);
+    i = files.find(path.chars());
     if (i < files.count) {
         removed.set_size(0, -1, 1);
         NameEntry *position = names.count ? (NameEntry *)-1 : 0;
@@ -648,7 +647,7 @@ void NameIndex::add_file(const char *directory, const char *name)
     // opened inflating, and as it is if the tag isn't there
     {
         for (size = 0; size < 2; size++) {
-            stream.open(path, size ? MODE_READ : MODE_READ | 0x6000, 0, -1);
+            stream.open(path.chars(), size ? MODE_READ : MODE_READ | 0x6000, 0, -1);
             if (!stream.good()) {
                 if (!(stream.mode & 0x6000))
                     goto done;
@@ -691,6 +690,10 @@ void NameIndex::add_file(const char *directory, const char *name)
         header.offset = size;
         if ((header.entry_flags & ENTRY_COMPRESSED) != ((stream.mode & MODE_LEVEL) != 0))
             goto done;
+        if (!stream.good()) {
+            moon_fault("its header isn't whole");
+            moon_file_refused(name);
+        }
     }
     if (unsigned level = stream.mode & MODE_LEVEL) {
         // the data starts after the header as stored: deflated, its size
@@ -723,9 +726,9 @@ void NameIndex::add_file(const char *directory, const char *name)
             goto add_file;
         }
     } else {
-        i = files.find(path);
+        i = files.find(path.chars());
         if (i == files.count) {
-            file.path.assign(path);
+            file.path.assign(path.chars());
 add_file:
             file.stamp = (unsigned __int64)found.ftLastWriteTime.dwHighDateTime << 32
                            | found.ftLastWriteTime.dwLowDateTime;
@@ -743,7 +746,7 @@ add_file:
     stream.close();
 
     // the file's own name ("Which copy wins", docs/FORMATS.md)
-    strcpy(path, name);
+    path.assign(name);
     if (names.lookup(name, &old)) {
         if (files.elements[old.file_index].stamp >= file.stamp) {
             // the copy there is at least as new: this one is kept under
@@ -763,17 +766,17 @@ add_file:
                 goto done;
             }
             alias(&other, header.archive_id);
-            strcpy(path, other.buffer->text);
+            path.assign(other.buffer->text);
             other.release();
             if (there) {
                 if (old.archive_id)
                     ids.remove(old.archive_id->id);
-                names.remove(path);
+                names.remove(path.chars());
             }
         } else if (other_ids(&header, &old)) {
             // this one is newer: the old copy kept under its id
             ids.remove(old.archive_id->id);
-            names.remove(path);
+            names.remove(path.chars());
             ByteText other;
             alias(&other, old.archive_id);
             IndexRecord copy;
@@ -784,23 +787,24 @@ add_file:
         } else {
             if (old.archive_id)
                 ids.remove(old.archive_id->id);
-            names.remove(path);
+            names.remove(path.chars());
         }
     }
     {
         IndexRecord copy;
         copy.copy_construct(&header);
-        names.set(path, &copy, true);
+        names.set(path.chars(), &copy, true);
         if (header.archive_id)
-            ids.at(header.archive_id->id)->assign(path);
+            ids.at(header.archive_id->id)->assign(path.chars());
     }
     if (header.value != VALUE_ARCHIVE)
         goto done;
 
     // an archive: its directory, from the trailer at its end
     {
-        make_path(path, directory, name);
-        stream.open(path, MODE_READ | MODE_SEEK, 0, -1);
+        start_path(path, directory);
+        path.add(name);
+        stream.open(path.chars(), MODE_READ | MODE_SEEK, 0, -1);
         if (!stream.good())
             goto forget;
         stream.seek(0, 2);
@@ -811,23 +815,27 @@ add_file:
         int length;
         if (!stream.read(&length, 4)->good())
             goto forget;
+        if (length <= 4 || length > end)
+            goto forget;                // it isn't in the file
         stream.close();
-        if (!stream.open(path, header.entry_flags & ENTRY_COMPRESSED ? MODE_READ | 0x6000
+        if (!stream.open(path.chars(), header.entry_flags & ENTRY_COMPRESSED ? MODE_READ | 0x6000
                                                                          : MODE_READ,
                          end - length, length))
             goto forget;
         int archive = header.file_index;
-        unsigned __int64 stamp;
+        unsigned __int64 stamp = 0;
         stream.read(&stamp, 8);
         stamp = moon_stamp(stamp);
         files.elements[archive].stamp = stamp;
-        WORD count;
-        stream.read(&count, 2);
+        WORD count = 0;
+        if (!stream.read(&count, 2)->good())
+            goto forget;
 
         // each member. A member held elsewhere leaves its file's index in the
         // count: the original's own slip, kept
         for (i = 0; i < count; i++) {
-            read_text(&stream, path, size);
+            read_text(&stream, member, size);
+            path.assign(member);
             stream.read(&header.entry_flags, 1);
             stream.read(&header.offset, 4);
             stream.read(&header.size, 4);
@@ -865,7 +873,7 @@ add_file:
             if (!stream.good())
                 goto forget;
 
-            if (names.lookup(path, &old)) {
+            if (names.lookup(path.chars(), &old)) {
                 if (files.elements[old.file_index].stamp
                     >= files.elements[header.file_index].stamp) {
                     if (!other_ids(&header, &old)) {
@@ -884,16 +892,16 @@ add_file:
                         continue;
                     }
                     alias(&other, header.archive_id);
-                    strcpy(path, other.buffer->text);
+                    path.assign(other.buffer->text);
                     other.release();
                     if (there) {
                         if (old.archive_id)
                             ids.remove(old.archive_id->id);
-                        names.remove(path);
+                        names.remove(path.chars());
                     }
                 } else if (other_ids(&header, &old)) {
                     ids.remove(old.archive_id->id);
-                    names.remove(path);
+                    names.remove(path.chars());
                     ByteText other;
                     alias(&other, old.archive_id);
                     IndexRecord copy;
@@ -904,17 +912,17 @@ add_file:
                 } else {
                     if (old.archive_id)
                         ids.remove(old.archive_id->id);
-                    names.remove(path);
+                    names.remove(path.chars());
                 }
             }
             IndexRecord copy;
             copy.copy_construct(&header);
-            names.set(path, &copy);
+            names.set(path.chars(), &copy);
             if (header.archive_id)
-                ids.at(header.archive_id->id)->assign(path);
+                ids.at(header.archive_id->id)->assign(path.chars());
         }
         if (!stream.good())
-            remove_file(name);
+            goto forget;
     }
 done:
     stream.destruct();
@@ -926,6 +934,8 @@ done:
     removed.destruct();
     return;
 forget:
+    moon_fault("it's no whole archive");
+    moon_file_refused(name);
     remove_file(name);
     goto done;
 }

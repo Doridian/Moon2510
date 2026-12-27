@@ -14,6 +14,7 @@
 #include "names.h"
 #include "console.h"
 #include "serial.h"
+#include "../port/runtime/filefaults.h"
 
 #pragma inline_depth(255)
 
@@ -81,6 +82,7 @@ extern "C" const char g_white_flare_texture_name[];
 extern "C" const char g_light_flare_texture_name[];
 extern "C" const char g_beam_texture_name[];
 extern "C" const char g_mesh_colour_texture_name[];
+extern "C" const char g_default_texture_name[];
 extern "C" const char g_default_mesh_name[];  // the mesh for those that aren't there
 extern "C" const char g_dynamic_name[];  // a tree's first line
 
@@ -500,8 +502,41 @@ static inline int kind_of(const char *name)
     return kind;
 }
 
+// A mesh without anything in it, for one that can't be read
+static Mesh *empty_mesh(const char *name)
+{
+    GeometryMesh *made = new_geometry();
+    made->name.assign(name);
+    made->first_node.texture = find_texture(g_default_texture_name);
+    made->closed_levels = 1;
+    keep(made, false);
+    return made;
+}
+
+// The default mesh as this one, or an empty one
+static Mesh *mesh_instead(const char *name)
+{
+    moon_file_refused(name);
+    IndexedFile file;
+    file.construct_called();
+    Mesh *made = 0;
+    if (open_mesh(file, 0x1201, g_default_mesh_name, 1)) {
+        made = new_geometry();
+        made->name.assign(name);
+        if (made->ReadMeshHeader(&file))
+            keep(made, false);
+        else {
+            made->deleting_destructor(1);
+            made = 0;
+        }
+    }
+    file.destruct_called();
+    return made ? made : empty_mesh(name);
+}
+
 extern "C" Mesh *read_mesh_file(const char *name)
 {
+    moon_no_fault();
     int is_text = 0;
     IndexedFile file;
     file.construct_called();
@@ -531,7 +566,7 @@ extern "C" Mesh *read_mesh_file(const char *name)
             if (!tree->read_text(&file)) {
                 tree->deleting_destructor(1);
                 file.destruct_called();
-                return 0;
+                return mesh_instead(name);
             }
             keep(tree, false);
             file.destruct_called();
@@ -541,10 +576,10 @@ extern "C" Mesh *read_mesh_file(const char *name)
         geometry->footprint = 0;
         memset(geometry->footprint_heights, 0, sizeof geometry->footprint_heights);
         geometry->name.assign(name);
-        if (!geometry->read_text(&file)) {
+        if (!geometry->read_text(&file) || !geometry->is_whole()) {
             geometry->deleting_destructor(1);
             file.destruct_called();
-            return 0;
+            return mesh_instead(name);
         }
         if (!geometry->footprint) {
             geometry->footprint = 0x8000;
@@ -567,7 +602,7 @@ extern "C" Mesh *read_mesh_file(const char *name)
     if (!mesh->ReadMeshHeader(&file)) {
         mesh->deleting_destructor(1);
         file.destruct_called();
-        return 0;
+        return mesh_instead(name);
     }
     keep(mesh, true);
     file.destruct_called();
@@ -576,6 +611,8 @@ extern "C" Mesh *read_mesh_file(const char *name)
 
 extern "C" Mesh *load_mesh(const char *name)
 {
+    if (!name)
+        name = g_default_mesh_name;     // a mod's file that says none
     MeshTable::Entry *found = g_mesh_table.entry(name, hash_ignoring_case(name) % g_mesh_table.bucket_count);
     if (found) {
         Mesh *mesh = found->value;
