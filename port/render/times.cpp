@@ -15,7 +15,7 @@ namespace {
 using Clock = std::chrono::steady_clock;
 
 const char *const NAMES[FRAME_PARTS] = {"rest", "view", "minimap", "ground", "on ground", "mesh walk", "mesh corners", "mesh pointer",
-                                  "mesh faces", "on the card", "kept faces", "giving", "waiting", "showing"};
+                                  "mesh faces", "on the card", "underground", "kept faces", "giving", "waiting", "showing"};
 
 struct Sum {
     double processor, card;             // milliseconds

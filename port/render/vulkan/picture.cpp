@@ -267,6 +267,7 @@ bool VulkanDevice::make_picture(Size size, Quality quality)
     if (lost)
         return false;
     drop_image(&picture);
+    drop_image(&shapes);
     drop_buffer(&read_back);
     picture_size = size;
     picture_is = VK_IMAGE_LAYOUT_UNDEFINED;
@@ -403,6 +404,12 @@ bool VulkanDevice::draw(const Pass &pass)
     stamp_time(submission, Part::Giving);
     record_uploads(commands);
     submission->uploads.swap(waiting_buffers);
+    bool has_shapes = false;
+    if (pass.shape_view_count) {
+        stamp_time(submission, Part::Underground);
+        has_shapes = draw_shapes(submission, pass);
+        stamp_time(submission, Part::Giving);
+    }
     change_picture(commands, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                    VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
                    VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
@@ -464,10 +471,11 @@ bool VulkanDevice::draw(const Pass &pass)
         const Look &look = draw.look;
         if (submission->times && (!i || draw.part != pass.draws[i - 1].part))
             stamp_time(submission, draw.part);
-        VkPipeline wanted = (draw.model ? model_looks : looks)[(int)look.blend * 4 + look.tests_depth * 2 + look.writes_depth];
+        VkPipeline wanted = draw.lays_shapes ? shapes_laid
+            : (draw.model ? model_looks : looks)[(int)look.blend * 4 + look.tests_depth * 2 + look.writes_depth];
         if (wanted != pipeline)
             vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline = wanted);
-        VkDescriptorSet its = textures[(draw.texture ? draw.texture : white) - 1].set;
+        VkDescriptorSet its = draw.lays_shapes ? shapes_set : textures[(draw.texture ? draw.texture : white) - 1].set;
         if (its != texture)
             vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, scene_layout, 0, 1, &(texture = its), 0,
                                     nullptr);
@@ -494,6 +502,8 @@ bool VulkanDevice::draw(const Pass &pass)
             if (draw.model)
                 vkCmdBindIndexBuffer(commands, corners, 0, VK_INDEX_TYPE_UINT32);
         }
+        if (draw.lays_shapes && !has_shapes)
+            continue;
         if (draw.model) {
             const Model &model = models[draw.model - 1];
             vkCmdDrawIndexed(commands, model.index_count, draw.count, model.first_index, model.first_corner, draw.first);

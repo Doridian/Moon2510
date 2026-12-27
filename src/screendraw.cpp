@@ -23,6 +23,7 @@
 #include "state.h"
 #include "wide.h"
 #include "../port/render/times.h"
+#include "../port/render/underground.h"
 #include "../port/runtime/smooth.h"
 
 extern "C" int start_graphics_device(int device, HWND window);            // the backend started,
@@ -624,6 +625,8 @@ static inline void draw_view(int view, int first, int current, MapObject **objec
             draw_ground();
         }
         draw_lava();
+        if (g_objects_drawn && !view_camera().layer)
+            render::draw_underground();
         if (g_objects_drawn)
             draw_objects(object);
         if (!view_camera().layer)

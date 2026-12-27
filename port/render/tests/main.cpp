@@ -112,6 +112,9 @@ public:
         made.place_count = (uint32_t)places.size();
         made.cells = cells.data();
         made.cell_count = (uint32_t)cells.size();
+        made.shapes = shapes.data();
+        made.shape_views = shape_views.data();
+        made.shape_view_count = (uint32_t)shape_views.size();
         return made;
     }
 
@@ -129,6 +132,8 @@ public:
     std::vector<ModelScene> scenes;
     std::vector<ModelPlace> places;
     std::vector<ModelCell> cells;
+    std::vector<Shape> shapes;
+    std::vector<ShapeView> shape_views;
 
 private:
     Size size;
@@ -454,6 +459,70 @@ void test_models(Device *device)
     device->let_go_texture(texture);
 }
 
+// Squares as flat shapes, laid on a grey picture; its edges are smooth where it has several samples a pixel
+void test_shapes(Device *device, bool smooth)
+{
+    const ModelCorner corners[] = {{{-0.5f, -0.5f, 0}, {}, {}}, {{-0.5f, 0.5f, 0}, {}, {}},
+                                   {{0.5f, 0.5f, 0}, {}, {}}, {{0.5f, -0.5f, 0}, {}, {}}};
+    const uint32_t facing[] = {0, 1, 2, 0, 2, 3};
+    const uint32_t square = device->make_model(corners, 4, facing, 6);
+    CHECK(square);
+    Drawing drawing(SIZE);
+    ModelScene scene = {};
+    scene.tile_pixels = 8;                          // at the depth of 0.5 a tile is 16 pixels
+    drawing.scenes.push_back(scene);
+    auto view = [&drawing](int left, int bottom, int width, int height) {
+        drawing.shape_views.push_back({left, bottom, width, height, (uint32_t)drawing.shapes.size(), 0});
+    };
+    auto shape = [&](float x, float y, Colour colour) {
+        ModelPlace place = {};
+        place.across[0] = place.up[1] = 1;
+        place.across[3] = x / 16;
+        place.up[3] = y / 16;
+        place.away[3] = 0.5f;
+        place.ambient[0] = colour.red / 255;
+        place.ambient[1] = colour.green / 255;
+        place.ambient[2] = colour.blue / 255;
+        place.u_moved = (float)(drawing.shapes.size() + 1) / 255;
+        drawing.shapes.push_back({square, (uint32_t)drawing.places.size()});
+        drawing.places.push_back(place);
+        drawing.shape_views.back().count++;
+    };
+    auto lay = [&](float left, float bottom, float right, float top) {
+        drawing.not_fog = smooth ? 255.0f : 0.0f;
+        drawing.box({Blend::Alpha, false, false, false, false}, {left, bottom, right, top}, 0,
+                    {0.34f * 255, 0.94f * 255, 0.56f * 255}, 1, 0, {1, 1, 1, 1});
+        drawing.draws.back().lays_shapes = true;
+    };
+    drawing.box(PLAIN, {0, 0, 64, 48}, 0.5f, {100, 100, 100});
+    view(0, 0, 64, 48);
+    shape(16, 16, RED);
+    shape(28, 16, GREEN);                           // over its right part
+    shape(60, 8, WHITE);                            // where the next view is
+    view(40, 0, 24, 24);
+    shape(40, 8, BLUE);                             // and its left half is outside
+    lay(0, 0, 40, 48);
+    lay(40, 0, 64, 24);
+    drawing.draw_anew(device);
+    Picture picture(device, SIZE);
+    LOOK(picture, 12, 16, {152.7f, 66, 66});
+    LOOK(picture, 28, 16, {66, 152.7f, 66});
+    LOOK(picture, 4, 16, {100, 100, 100});
+    LOOK(picture, 60, 8, {100, 100, 100});
+    LOOK(picture, 44, 8, {66, 66, 152.7f});
+    LOOK(picture, 37, 4, {100, 100, 100});
+    if (smooth) {
+        LOOK(picture, 7, 16, {76.2f, 46.3f, 46.3f});
+    } else {
+        LOOK(picture, 7, 16, {44, 44, 44});         // the rim, the line, and where one ends at the other
+        LOOK(picture, 8, 16, {245.7f, 6, 6});
+        LOOK(picture, 19, 16, {245.7f, 6, 6});
+        LOOK(picture, 20, 16, {6, 245.7f, 6});
+        LOOK(picture, 6, 16, {100, 100, 100});
+    }
+    device->let_go_model(square);
+}
+
 // Several samples a pixel and finer textures, as far as there are any here
 void test_quality(Device *device)
 {
@@ -481,6 +550,7 @@ void test_quality(Device *device)
     if (has.samples == 4)
         LOOK(second, 24, 16, {100, 50, 147.5f});
     device->let_go_texture(texture);
+    test_shapes(device, true);
     CHECK(device->make_picture(SIZE, {1, 1}));
     CHECK(device->quality() == (Quality{1, 1}));
 }
@@ -675,6 +745,7 @@ int main()
         test_depth(device.get());
         test_letting_go(device.get());
         test_models(device.get());
+        test_shapes(device.get(), false);
         test_quality(device.get());
         test_window(device.get());
         test_colours(device.get());

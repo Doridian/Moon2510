@@ -13,6 +13,7 @@ Always: `make selftest typecheck lint`. Then by what changed:
 | `src/`, what a function does | the original read where it's in question (`tools/exe.py NAME`), then the replays |
 | anything the simulation may touch | `make port-replay GAME=skirmish`, `mission`, `lc`, `savelc`, `battle`, `battle2`: tick for tick the original's |
 | `port/render/`, drawing | `make platform-check render-check`, the second with `ON=software` too; `tools/port_replay.py --pictures` before and after; a look with the skill `play-hidden` |
+| `port/render/underground.cpp`, who sees whom | `make underground-check` too |
 | `port/platform/`, window, input, files | `make platform-check`, `play-hidden`, and natively under Wayland |
 | `port/net/`, turns, setup | `make hub-check turns-check setup-check same-check net-check orders-check` |
 | `port/runtime/eco_*`, scripts | `make eco-c-test`, and the replays |

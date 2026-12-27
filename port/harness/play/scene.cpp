@@ -8,6 +8,8 @@
 #include "../../../src/lists.h"
 #include "../../../src/unit.h"
 #include "../../../src/shot.h"
+#include "../../../src/objectflags.h"
+#include "../../../src/objectkind.h"
 
 extern "C" void native_put_camera(int x, int y, int height, int a, int b, int tunnels, int level);
 
@@ -94,6 +96,38 @@ static void state(CActive *unit, int which, short value)
     }
 }
 
+extern "C" BYTE g_tunnel_tile_looks[256][256];
+extern "C" int g_draws_unseen_objects;  // a cheat's
+const DWORD TUNNEL = 0x80000;           // of g_tiles
+
+// Each is put on the tile it had, moved by so many
+static void bury(const RECT &area, int across, int down, int layer)
+{
+    g_draws_unseen_objects = 0;         // (the battle's console has it on: who sees whom is to count)
+    for (int y = area.top - 1 + down; y <= area.bottom + 1 + down; y++)
+        for (int x = area.left - 1 + across; x <= area.right + 1 + across; x++) {
+            g_tiles[y][x] |= TUNNEL;
+            g_tunnel_tile_looks[y][x] = 0;
+        }
+    for (int y = area.top; y <= area.bottom; y++)
+        for (int x = area.left; x <= area.right; x++) {
+            CellArray *cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
+            for (int i = 0; cell && i < cell->count; i++) {
+                MapObject *there = (MapObject *)cell->elements[i];
+                if (!there || (there->class_bits() & OBJECT_VEHICLE) != OBJECT_VEHICLE)
+                    continue;
+                PlacedObject *unit = (PlacedObject *)there->vehicle();
+                if (unit && unit->position.z >> 13 == layer && unit->position.x >> 8 == x && unit->position.y >> 8 == y) {
+                    unit->move_to_tile(x + across, y + down, 1, unit->heading);
+                    unit->flags |= FLAG_EXISTS;     // (moved like this it counts as gone, which nothing in the
+                                                    // game does to a unit that stays: its group would drop it
+                                                    // and leave it pointing there)
+                    break;              // (the cell has changed; one stands on a tile)
+                }
+            }
+        }
+}
+
 static bool unit_order(WORD type, const short *p, MapObject *const *objects, int count)
 {
     int i;
@@ -160,6 +194,20 @@ bool scene_order(WORD type, const BYTE *params, MapObject *const *objects, int c
     case SHOT:
         shoot(p[0] << 16 | p[1], above(p[2], p[3], p[4]), above(p[5], p[6], 0));
         return true;
+    case ALLIED:
+        for (int i = 0; i < 2; i++) {
+            const WORD other = (WORD)g_players[p[1 - i]]->player_bit;
+            if (p[2])
+                g_players[p[i]]->make_allies(other);
+            else
+                g_players[p[i]]->make_enemies(other);
+        }
+        return true;
+    case BURIED: {
+        RECT area = {p[0], p[1], p[2], p[3]};
+        bury(area, p[4] - p[0], p[5] - p[1], p[6]);
+        return true;
+    }
     case SETTING:
         if (p[0] == FOG_OF_WAR)
             set_fog_mode(p[1]);

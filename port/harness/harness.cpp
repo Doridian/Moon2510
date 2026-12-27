@@ -168,6 +168,7 @@ extern "C" void __wrap_tick_view_controls(int ticks)
 }
 
 void pictures_before_frame();           // pictures.cpp
+void underground_install();             // underground.cpp
 
 static double milliseconds()
 {
@@ -266,6 +267,7 @@ extern "C" void moon_harness_start()
     if (getenv("MOON_DRAW_NOTHING"))
         render::draw_nothing();
     install();
+    underground_install();
     moon_mouse_counts = true;           // tools/replay.py's motions are the original's
     log_file();                         // there from the start: tools/replay.py reads it
     const char *text = getenv("E2150_SPEED");

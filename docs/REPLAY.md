@@ -557,8 +557,9 @@ Scenes play what the base's five frames don't. `--scene NAME` takes
 given with the game's own ("Orders" above). Those of the harness's own that
 make something to draw are in `port/harness/play/scene.h`: 0xfff7 puts the camera (in the
 tunnels too), 0xfff6 makes weather, 0xfff5 switches a drawing setting or the
-fog of war, 0xfff4 makes a mark or an explosion of a parameter entry, and 0xfff3
-puts the clock on, to have it night.
+fog of war, 0xfff4 makes a mark or an explosion of a parameter entry, 0xfff3
+puts the clock on, to have it night, 0xffec puts vehicles into tunnels, and 0xffeb makes two players
+allies or enemies.
 
 | scene | game | frames | shows |
 | --- | --- | --- | --- |
@@ -569,6 +570,7 @@ puts the clock on, to have it night.
 | `night` | skirmish | 6 | the base with its lights, a storm, the other base |
 | `bars`, `site` | skirmish | 15 | the units' bars |
 | `beams` | skirmish | | a builder's light, a laser wall, an electrical cannon's flashes |
+| `tunnels` | battle | 14 | units in the tunnels, seen from the surface and from below: ours, enemies that are seen or not, and as allies |
 | `weather` | skirmish | 14 | wind, rain and snow over each other, a meteor rain, a storm, the base burning |
 
 The game makes tracks (0x4b4390) only on ground of kinds 1 and 3 (sand gives

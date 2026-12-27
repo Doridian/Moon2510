@@ -53,7 +53,7 @@ static bool same_size(WindowSize a, WindowSize b) { return a.width == b.width &&
 static bool same_picture(const render::Options &a, const render::Options &b)
 {
     return a.anti_aliasing == b.anti_aliasing && a.texture_filtering == b.texture_filtering
-        && a.full_textures == b.full_textures;
+        && a.full_textures == b.full_textures && a.shows_underground == b.shows_underground;
 }
 
 bool operator==(const DisplaySettings &a, const DisplaySettings &b)

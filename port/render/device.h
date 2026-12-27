@@ -57,6 +57,24 @@ struct Draw {
     uint32_t first, count;              // of the pass's vertices, three a triangle
     uint32_t model;                     // or make_model's, count times, from the pass's places at first on. 0: none
     Part part;                          // whose time it is on the card (times.h)
+    bool lays_shapes = false;           // of vertices: the pass's shapes are laid on the picture there (Shape)
+};
+
+// A model as a flat shape, seen through what's before it. Shapes are drawn on a picture of their
+// own before the pass, the later over the earlier. A draw then lays them on (shaders/shape.frag), with a
+// line along each one's edge and a dark rim around that. Its corners say how, all of them the same: how much is
+// seen of the inside, the line and the rim by their red, green and blue, how wide the line and the rim are
+// by u and v, in pixels, and by not_fog whether edges are smoothed, 255, or not, 0
+struct Shape {
+    uint32_t model;                     // make_model's
+    uint32_t place;                     // of the pass's places. Its ambient is the shape's colour here, and
+                                        // u_moved its number, 1 to 255 of 255: where that changes there's an edge
+};
+
+// The shapes of a part of the picture, which are nowhere else. In pixels, y up
+struct ShapeView {
+    int left, bottom, width, height;
+    uint32_t first, count;              // of the pass's shapes
 };
 
 // Draws in their order, which decides what's seen: a device may not change it
@@ -75,6 +93,9 @@ struct Pass {
     uint32_t place_count;
     const ModelCell *cells;
     uint32_t cell_count;
+    const Shape *shapes;
+    const ShapeView *shape_views;
+    uint32_t shape_view_count;
 };
 
 struct Size { int width, height; };
