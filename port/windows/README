@@ -32,9 +32,10 @@ Playing with others
 One of you hosts a game from the menu and sends the others the invite. They need
 the same version of Moon2510; it does not matter who has Windows and who has Linux.
 
-When you host, Windows asks whether other computers may reach Moon2510. Allow it
-for private networks, or nobody can join from another computer. You can change
-the answer in Windows' settings, under "Allow an app through firewall".
+When you host, Windows asks whether networks may access Moon2510. Choose "Allow",
+or nobody can join from another computer. If they still can't, look in Windows'
+settings under "Allow an app through firewall": both "Private" and "Public" should
+be ticked for Moon2510, as Windows counts many home networks as public.
 
 For now play only with people you trust, in your own network: Moon2510 has not
 been checked for games over the internet yet.

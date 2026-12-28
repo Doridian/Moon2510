@@ -39,7 +39,7 @@ few people have played it.
 4. It finds the game in Steam's libraries, and asks for its folder if it doesn't.
 
 You need a graphics card whose driver has Vulkan 1.3. When you host a game for others,
-Windows asks whether to let Moon2510 through: allow it for private networks. Settings, saved games
+Windows asks whether to let Moon2510 through: choose "Allow". Settings, saved games
 and the log are in `%LOCALAPPDATA%\moon2510-player`. `README.txt` in the folder has more.
 
 There's no download yet. The zip is made on Linux, with Nix: `make windows-zip`

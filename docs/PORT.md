@@ -481,9 +481,10 @@ Wine has no sound device there (`tools/windows.py`): it keeps SDL's variables fr
 - **Network games** need `moon2510-net.dll` beside the program (docs/NETPLAY.md, "The hub"), which the
   link step puts there, for the harness with `--net hub`. It needs nothing but Windows' own libraries. Without it, hosting
   and joining say that it's missing. Programs built from the same files count as the same version on both systems.
-- **Windows' firewall** should ask whether to let the program through when a session is first hosted with other computers
-  allowed, as the program listens then. Who says no there can't be joined from another computer; the answer can be changed in
-  Windows' settings. This is from what's known of Windows, and hasn't been seen: Wine has no firewall.
+- **Windows' firewall** asks whether to let the program through when a session is first hosted with other computers
+  allowed, as the program listens then (seen on Windows 11 26H2). Who says no there can't be joined from another computer; the
+  answer can be changed in Windows' settings. It allows the kind of network the computer is in at that moment, public or
+  private; a network that Windows counts as the other kind later is blocked again.
 - **The picture** is Linux' to the pixel on the same card, but for the minimap, where a few edges are a
   point further: `ceilf` is a call here, which rounds what it's given to a float, and an
   instruction on Linux, which doesn't. The game's own code has no such call but for the layout of buttons.
