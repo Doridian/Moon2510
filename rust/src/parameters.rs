@@ -7,6 +7,9 @@ use crate::world::{
 };
 use std::{collections::BTreeMap, io, sync::Arc};
 
+mod lc;
+pub use lc::{LC_DEFENDER, LC_DEFENDER_GUN};
+
 const BUILDING: u32 = 0x0001_0101;
 const VEHICLE: u32 = 0x00c0_0101;
 const BUILDER: u32 = 0x02c0_0101;
@@ -51,6 +54,7 @@ pub struct Parameters {
     // Campaign reinforcements use a specified design, including components
     // normally gated by research.
     ucs: Vec<Design>,
+    lc: Vec<Design>,
 }
 
 struct Design {
@@ -62,6 +66,7 @@ struct Design {
     demand: u32,
     capacity: u32,
     reach: u32,
+    facility: Option<Box<lc::Facility>>,
 }
 
 impl Design {
@@ -144,14 +149,15 @@ impl<'a> Reader<'a> {
         group: u32,
         name: &str,
         designs: Option<&mut Vec<Design>>,
-        include_locked: bool,
+        side: u32,
         shields: &mut Vec<Option<Shield>>,
     ) -> io::Result<Option<Object>> {
         let prerequisites = self.words()?;
         let kinds = self.string()?;
-        let mut values = [None; 59];
+        let mut values = [None; 66];
         let mut mesh = None;
         let mut reference = None;
+        let mut integral = [None; 4];
         for (index, &tag) in kinds.iter().enumerate() {
             if tag != 0 {
                 let name = self.string()?;
@@ -159,6 +165,8 @@ impl<'a> Reader<'a> {
                     mesh = Some(name);
                 } else if index == 24 {
                     reference = Some(name);
+                } else if matches!(index, 34 | 36 | 38 | 40) {
+                    integral[(index - 34) / 2] = Some(name);
                 }
             } else {
                 let value = self.word()?;
@@ -290,7 +298,7 @@ impl<'a> Reader<'a> {
             Stats::Other
         };
         if let Some(designs) = designs
-            && (prerequisites == 0 || include_locked)
+            && (prerequisites == 0 || side == 1 || (side == 3 && group == 4))
             && matches!(group, 1..=4 | 6)
         {
             // src/building.h BuildingValues, src/unitvalues.h UnitValue.
@@ -304,6 +312,9 @@ impl<'a> Reader<'a> {
                 demand: values[53].unwrap_or_default(),
                 capacity: values[57].unwrap_or_default(),
                 reach: values[58].unwrap_or_default(),
+                facility: (side == 3 && group == 4 && kind & BUILDING == BUILDING)
+                    .then(|| lc::Facility::read(integral, &values))
+                    .transpose()?,
             });
         }
         Ok(Some(Object {
@@ -332,6 +343,7 @@ impl Parameters {
         let mut shields = BTreeMap::new();
         let mut ed = Vec::new();
         let mut ucs = Vec::new();
+        let mut lc = Vec::new();
         for _ in 0..groups {
             let side = r.word()?;
             let group = r.word()?;
@@ -353,9 +365,10 @@ impl Parameters {
                 let designs = match (side, group, level) {
                     (2, _, 0) | (0, 3, 0) => Some(&mut ed),
                     (1, 1 | 2 | 4, _) => Some(&mut ucs),
+                    (3, 1 | 2, 0) | (3, 4, _) => Some(&mut lc),
                     _ => None,
                 };
-                let object = r.object(group, &key, designs, side == 1, &mut generators)?;
+                let object = r.object(group, &key, designs, side, &mut generators)?;
                 if group == 7 {
                     names.push(key.clone());
                 }
@@ -391,6 +404,7 @@ impl Parameters {
             shields,
             ed,
             ucs,
+            lc,
         })
     }
 

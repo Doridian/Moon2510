@@ -29,6 +29,9 @@ impl Unit {
     pub fn production(&self) -> Option<(u8, u16)> {
         match &self.role {
             Role::Producer(_, q) => Some((q.queued, q.remaining)),
+            Role::Lc(site, state) if site.kind == 33 => {
+                Some((state.queue.queued, state.queue.remaining))
+            }
             _ => None,
         }
     }
@@ -36,7 +39,7 @@ impl Unit {
 
 impl World {
     pub fn spawn_factory(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
-        if self.ed_campaign() || self.recipe_for(player).is_some() {
+        if self.lc() || self.ed_campaign() || self.recipe_for(player).is_some() {
             return Err(Error::WrongUnitType);
         }
         self.require_spare_id()?;
@@ -74,7 +77,7 @@ impl World {
         if unit.player != player {
             return Err(Error::WrongOwner);
         }
-        let Role::Producer(kind, q) = &mut unit.role else {
+        let Some((kind, q)) = unit.producer_mut() else {
             return Err(Error::WrongUnitType);
         };
         if !powered {
@@ -92,9 +95,8 @@ impl World {
         }
         q.queued += 1;
         if tracked {
-            self.accounts[usize::from(player.0)].production
-                [usize::from(*kind == Building::Base)]
-            .paid += 1;
+            self.accounts[usize::from(player.0)].production[usize::from(kind == Building::Base)]
+                .paid += 1;
         }
         Ok(())
     }
@@ -112,49 +114,53 @@ impl World {
             if unpowered.contains(&unit.id) {
                 continue;
             }
-            if let Role::Producer(kind, q) = &mut unit.role
+            let origin = unit.pos;
+            let id = unit.id;
+            if let Some((kind, q)) = unit.producer_mut()
                 && q.queued > 0
             {
                 q.remaining = q.remaining.saturating_sub(1);
                 if q.remaining == 0 {
-                    ready.push((unit.id, unit.player, unit.pos, *kind == Building::Base));
+                    ready.push((id, unit.player, origin, kind == Building::Base));
                 }
             }
         }
         // A vehicle occupies its exit immediately, giving the lower producer ID
         // first choice. A blocked door retains the paid vehicle for next tick.
         for (id, player, at, carrier) in ready {
-            for (dx, dy) in DIRECTIONS {
-                let Some(x) = at.x.checked_add_signed(dx) else {
-                    continue;
-                };
-                let Some(y) = at.y.checked_add_signed(dy) else {
-                    continue;
-                };
-                // This queue entry already reserved capacity for one ID.
-                if let Ok(vehicle) = self.place_vehicle(player, Pos { x, y }, carrier) {
-                    let ticks = self.vehicle_ticks(id);
-                    if let Some(product) = self.production_plan(id) {
-                        self.apply_profile(vehicle, product.combat);
-                    }
-                    if self.has_account(player) {
-                        self.accounts[usize::from(player.0)].production[usize::from(carrier)]
-                            .launched += 1;
-                    }
-
-                    let Role::Producer(_, q) = &mut self
-                        .units
-                        .get_mut(&id)
-                        .expect("producer present throughout production")
-                        .role
-                    else {
-                        unreachable!("only producers can have a ready vehicle");
+            let footprint = self.units[&id].footprint();
+            'exits: for origin in footprint.tiles(at) {
+                for (dx, dy) in DIRECTIONS {
+                    let at = origin;
+                    let Some(x) = at.x.checked_add_signed(dx) else {
+                        continue;
                     };
-                    q.queued -= 1;
-                    if q.queued != 0 {
-                        q.remaining = ticks;
+                    let Some(y) = at.y.checked_add_signed(dy) else {
+                        continue;
+                    };
+                    // This queue entry already reserved capacity for one ID.
+                    if let Ok(vehicle) = self.place_vehicle(player, Pos { x, y }, carrier) {
+                        let ticks = self.vehicle_ticks(id);
+                        if let Some(product) = self.production_plan(id) {
+                            self.apply_profile(vehicle, product.combat);
+                        }
+                        if self.has_account(player) {
+                            self.accounts[usize::from(player.0)].production
+                                [usize::from(carrier)]
+                            .launched += 1;
+                        }
+
+                        let (_, q) = self
+                            .units
+                            .get_mut(&id)
+                            .and_then(Unit::producer_mut)
+                            .expect("producer present throughout production");
+                        q.queued -= 1;
+                        if q.queued != 0 {
+                            q.remaining = ticks;
+                        }
+                        break 'exits;
                     }
-                    break;
                 }
             }
         }

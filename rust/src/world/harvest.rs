@@ -26,7 +26,7 @@ impl Unit {
 
 impl World {
     pub fn cargo_capacity(&self) -> u8 {
-        if self.ed_campaign() {
+        if self.ed_campaign() || self.lc() {
             super::ed1::LOAD
         } else {
             CARGO_CAPACITY

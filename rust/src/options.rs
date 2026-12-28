@@ -16,6 +16,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-ucs2 WDFILES  Check UCS defense waves and outcome
   moon2510 verify-ed1 WDFILES   Check the ED assault and mining mission
   moon2510 verify-ed2 WDFILES   Check the ED attack on the UCS base
+  moon2510 verify-lc WDFILES    Check the LC research defense
   moon2510 verify-ucs3 WDFILES  Check UCS capture, production and mission results
 
   --players N                   Participants, 2 to 16 (default 2)
@@ -28,6 +29,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --tutorial WDFILES            ED construction, scouting and combat
   --ucs WDFILES                 UCS mission 1, surface route
   --ucs2 WDFILES                UCS mission 2, surface defense
+  --lc WDFILES                  LC mission 1, defend three research centers
   --ed1 WDFILES                 ED mission 1, assault and mining
   --ed2 WDFILES                 ED mission 2, attack the UCS base
   --ucs3 WDFILES                UCS mission 3, capture and build
@@ -130,6 +132,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--builders" if !opts.builders => opts.builders = true,
             "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
             "--after" if opts.after.len() < 3 => opts.after.push(value()?.into()),
+            "--lc" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Lc)
+            }
             "--ed2" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ed2)
             }
@@ -269,6 +274,8 @@ mod tests {
             &["--ucs3", "data", "--players", "3"],
             &["--ucs3", "data", "--builders"],
             &["--ed1", "data", "--builders"],
+            &["--lc", "data", "--players", "3"],
+            &["--lc", "data", "--builders"],
             &["--ed2", "data", "--players", "4"],
             &["--ed2", "data", "--ed1", "data"],
             &["--ed1", "data", "--ucs3", "data"],

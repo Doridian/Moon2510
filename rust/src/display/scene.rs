@@ -4,6 +4,7 @@ mod conquest;
 mod defense;
 mod ed1;
 mod ed2;
+mod lc;
 mod minimap;
 mod waypoint;
 
@@ -203,9 +204,9 @@ impl Camera {
     pub fn home(state: &crate::Match, index: usize) -> Self {
         let world = state.game.frame(index);
         let mut camera = Self::new(world, state.player);
-        if (world.conquest() || world.ed_campaign())
-            && state.player == Player(1)
-            && let Some(tank) = conquest::army(world).next()
+        if ((world.conquest() || world.ed_campaign()) && state.player == Player(1)
+            || world.lc() && state.player == Player(0))
+            && let Some(tank) = conquest::army(world, state.player).next()
         {
             camera.focus = [f32::from(tank.pos().x) + 0.5, f32::from(tank.pos().y) + 0.5];
         }
@@ -219,7 +220,11 @@ impl Camera {
             camera.mission_unit = Some(id);
             camera.focus = [f32::from(unit.pos().x) + 0.5, f32::from(unit.pos().y) + 0.5];
         }
-        if state.auto && state.game.frame_objective_text(index).is_some() {
+        if world.lc() && state.player == Player(1) {
+            if let Some(lab) = lc::labs(world).next() {
+                camera.focus = symbol(lab).0;
+            }
+        } else if state.auto && state.game.frame_objective_text(index).is_some() {
             camera.following = Some(state.player);
         }
         camera
@@ -742,13 +747,16 @@ impl super::App {
                 c,
                 world,
                 unit,
-                at,
-                size,
+                player,
+                (at, size),
                 self.selected.contains(&unit.id()),
                 modeled,
             );
         }
         view.orders(c, world, &orders);
+        if world.lc() && player == Player(1) {
+            view.mark_labs(c, world);
+        }
         let seen = |at| world.visible(player, at) || world.visible_unit_at(player, at).is_some();
         for &(from, to) in world.shots() {
             if seen(from) && seen(to) {
@@ -807,7 +815,7 @@ impl super::App {
             self.builder_header(c, world, player);
             12.
         } else if let Some(guide) = &guide {
-            self.mission_header(c, world, guide);
+            self.mission_header(c, world, guide, player);
             12.
         } else if defense.is_some() && player == Player(1) {
             c.defense_header(world.tick(), command);
@@ -868,7 +876,7 @@ impl super::App {
         let status = if at_limit && !done {
             "TURN LIMIT".into()
         } else if done && objective.is_some() {
-            if state.game.frame_complete(self.frame_index) {
+            if state.game.frame_complete(self.frame_index) != (world.lc() && player == Player(0)) {
                 "GOAL COMPLETE".into()
             } else {
                 "GOAL FAILED".into()
@@ -955,7 +963,7 @@ impl super::App {
             self.build_panel(c, world, player, state.peer.is_none(), action);
             return;
         }
-        if (world.builder_skirmish() || world.conquest() || world.ed_campaign())
+        if (world.builder_skirmish() || world.conquest() || world.ed_campaign() || world.lc())
             && !state.auto
             && let Some(producer) = selected.filter(|u| u.production().is_some())
         {
@@ -964,6 +972,10 @@ impl super::App {
         }
         let mut help = if state.auto {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
+        } else if world.lc() && player == Player(0) {
+            "2 ARMY   4 ATTACK POINT   RMB MOVE OR ATTACK   S STOP".into()
+        } else if world.lc() {
+            "3 CYCLE FACTORIES   B ADD DEFENDER   2 ARMY   RMB MOVE OR ATTACK".into()
         } else if world.ed2() && guide.is_some() {
             ed2::help(selected).into()
         } else if let Objective::Ed1(goal) = state.game.frame_objective(self.frame_index)
@@ -1057,6 +1069,13 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         } else {
             format!("{name}  {queue} QUEUED  {left} TICKS")
         }
+    } else if let Some(kind) = u.lc_kind() {
+        let status = if w.powered(u.id()) {
+            "POWERED"
+        } else {
+            "OFFLINE"
+        };
+        format!("{}  {status}", crate::terminal::lc_site_name(kind))
     } else if u.is_outpost() {
         if u.is_dormant() {
             "DORMANT OUTPOST"

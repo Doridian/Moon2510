@@ -1,0 +1,386 @@
+//! LC scenario. Sites are fixed at deployment. A controller connects a
+//! limited number of solar panels to one daylight grid, drawn in ID order.
+use super::production::Production;
+use super::*;
+use crate::mesh::Footprint;
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct LcSite {
+    pub footprint: Footprint,
+    pub kind: i32,
+    pub guns: u8,
+    pub generation: u16,
+    pub demand: u16,
+    pub panels: u16,
+    pub loading_ticks: u16,
+    pub sale_ticks: u16,
+}
+
+#[derive(Clone, Debug, Default)]
+pub(super) struct PlantState {
+    pub queue: Production,
+    pub reload: u8,
+    pub mining: u16,
+    pub selling: u16,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct LcKit {
+    pub profiles: [Combat; 6],
+    pub initial: u32,
+    pub factories: u16,
+    pub mines: u16,
+}
+
+impl LcSite {
+    pub(super) fn valid(self, c: Combat) -> bool {
+        c.valid(self.guns == 0)
+            && self.guns <= 2
+            && (self.guns != 0) == c.weapon.is_some()
+            && (self.guns == 0 || self.kind == 0)
+            && (self.generation != 0) == (self.kind == 23)
+            && (self.panels != 0) == (self.kind == 2)
+            && if self.kind == 31 {
+                self.sale_ticks > 0 && self.loading_ticks > self.sale_ticks
+            } else {
+                self.sale_ticks == 0 && self.loading_ticks == 0
+            }
+    }
+}
+
+impl Unit {
+    pub fn lc_kind(&self) -> Option<i32> {
+        if let Role::Lc(site, _) = self.role {
+            Some(site.kind)
+        } else {
+            None
+        }
+    }
+
+    pub(super) fn producer_mut(&mut self) -> Option<(Building, &mut Production)> {
+        match &mut self.role {
+            Role::Producer(k, q) => Some((*k, q)),
+            Role::Lc(site, state) if site.kind == 33 => Some((Building::Factory, &mut state.queue)),
+            _ => None,
+        }
+    }
+}
+
+impl World {
+    pub fn lc(&self) -> bool {
+        self.scenario == Scenario::Lc
+    }
+    pub fn last_issued(&self) -> u32 {
+        self.last_id
+    }
+    pub fn research_centers(&self) -> u32 {
+        self.units().filter(|u| u.lc_kind() == Some(12)).count() as u32
+    }
+
+    pub(crate) fn lc_structure(
+        &mut self,
+        at: Pos,
+        site: LcSite,
+        combat: Combat,
+    ) -> Result<UnitId, Error> {
+        if self.tick != 0 || self.scenario != Scenario::Skirmish || !site.valid(combat) {
+            return Err(Error::InvalidProfile);
+        }
+        let id = self.place(Player(1), at, Role::Lc(site, PlantState::default()))?;
+        self.apply_profile(id, combat);
+        self.refresh_vision();
+        Ok(id)
+    }
+
+    pub(crate) fn set_lc(&mut self, defender: Product, profiles: [Combat; 6]) -> Result<(), Error> {
+        if self.tick != 0
+            || self.scenario != Scenario::Skirmish
+            || self.participants != 3
+            || self.recipe.is_some()
+        {
+            return Err(Error::InvalidProfile);
+        }
+        self.scenario = Scenario::Lc;
+        self.defender = Some(defender);
+        let count = |kind| self.units().filter(|u| u.lc_kind() == Some(kind)).count() as u16;
+        self.lc_kit = Some(LcKit {
+            profiles,
+            initial: self.last_id,
+            factories: count(33),
+            mines: count(31),
+        });
+        self.credits[0] = 0;
+        self.credits[1] = 0;
+        self.validate_lc(0)
+    }
+
+    pub(crate) fn lc_attack(&mut self, target: Pos, origins: [Pos; 2], repeats: u8) {
+        let Some(kit) = self.lc_kit else { return };
+        for _ in 0..repeats {
+            for at in origins {
+                for (at, combat) in self.shore_tiles(at, 6).into_iter().zip(kit.profiles) {
+                    if self.require_spare_id().is_err() {
+                        break;
+                    }
+                    let Ok(id) = self.place_vehicle(Player(0), at, false) else {
+                        break;
+                    };
+                    self.apply_profile(id, combat);
+                }
+            }
+        }
+        for u in self.units.values_mut().filter(|u| u.player == Player(0)) {
+            if let Role::Vehicle { order, .. } = &mut u.role {
+                *order = Order::Rally(target);
+            }
+        }
+        self.refresh_vision();
+    }
+
+    pub(crate) fn lc_clear_ed(&mut self) {
+        self.units.retain(|_, u| {
+            if u.player == Player(0) {
+                return false;
+            }
+            if let Role::Vehicle { order, .. } = &mut u.role
+                && matches!(order, Order::Attack(_))
+            {
+                *order = Order::Idle;
+            }
+            true
+        });
+        self.refresh_vision();
+    }
+
+    pub(super) fn lc_power(&self) -> (BTreeSet<UnitId>, u16) {
+        let sites = || {
+            self.units().filter_map(|u| match u.role {
+                Role::Lc(s, _) => Some((u.id, s)),
+                _ => None,
+            })
+        };
+        let panels = sites().map(|(_, s)| usize::from(s.panels)).sum();
+        let mut spare: u32 = sites()
+            .filter(|(_, s)| s.generation != 0)
+            .take(panels)
+            .map(|(_, s)| u32::from(s.generation))
+            .sum();
+        let mut powered = BTreeSet::new();
+        for (id, s) in sites() {
+            if let Some(left) = spare.checked_sub(u32::from(s.demand)) {
+                spare = left;
+                powered.insert(id);
+            }
+        }
+        (powered, u16::try_from(spare).unwrap_or(u16::MAX))
+    }
+
+    pub(super) fn lc_target(&self, tower: &Unit) -> Option<(UnitId, Pos)> {
+        self.units()
+            .filter(|u| u.player == Player(0) && self.visible_unit(Player(1), u))
+            .filter_map(|u| {
+                let from = tower.closest_tile(u.pos);
+                tower.reaches_from(from, u.pos).then_some((
+                    WeaponRange::half_distance(from, u.pos),
+                    u.id,
+                    from,
+                ))
+            })
+            .min()
+            .map(|(_, id, from)| (id, from))
+    }
+
+    // Building::find_resource_tile searches x before y within three tiles.
+    // A load is sold over multiple powered ticks, with any integer remainder
+    // paid on the following tick (Building::sell).
+    pub(super) fn tick_lc_mines(&mut self) {
+        let powered = self.lc_power().0;
+        for u in self.units.values_mut() {
+            let Role::Lc(site, state) = &mut u.role else {
+                continue;
+            };
+            if site.kind != 31 || !powered.contains(&u.id) {
+                continue;
+            }
+            if state.selling != 0 {
+                state.selling -= 1;
+                let sale = u32::from(site.sale_ticks);
+                let credit = if state.selling == 0 {
+                    ed1::SALE % sale
+                } else {
+                    ed1::SALE / sale
+                };
+                self.credits[1] += credit;
+                self.income[1] += credit;
+            }
+            state.mining += 1;
+            if state.mining != site.loading_ticks {
+                continue;
+            }
+            state.mining = 0;
+            let p = u.pos;
+            'ore: for x in p.x.saturating_sub(3)..=p.x + 3 {
+                for y in p.y.saturating_sub(3)..=p.y + 3 {
+                    let at = Pos { x, y };
+                    let Some(point) = self.land.point(x, y) else {
+                        continue;
+                    };
+                    let left = self.remaining.get(&at).copied().unwrap_or(point.resources);
+                    if left == 0 {
+                        continue;
+                    }
+                    self.remaining.insert(at, left.saturating_sub(ed1::LOAD));
+                    state.selling = site.sale_ticks + 1;
+                    break 'ore;
+                }
+            }
+        }
+    }
+}
+
+impl World {
+    pub(crate) fn lc_arrivals(&self) -> Option<u32> {
+        self.last_id
+            .checked_sub(self.lc_kit?.initial)?
+            .checked_sub(self.accounts[1].production[0].launched)
+    }
+
+    pub(super) fn validate_lc(&self, deaths: u32) -> Result<(), Error> {
+        let bad = Error::InvalidSnapshot;
+        let kit = self.lc_kit.ok_or(bad)?;
+        let d = self.defender.ok_or(bad)?;
+        let a = &self.accounts[1];
+        let ledger = a.production[0];
+        let lost_labs = 3u32.checked_sub(self.research_centers()).ok_or(bad)?;
+        if kit.initial as usize > self.land.points().len()
+            || 4 + u32::from(kit.factories) + u32::from(kit.mines) > kit.initial
+            || d.price == 0
+            || d.ticks == 0
+            || !d.combat.valid(false)
+            || d.combat.weapon.is_none()
+            || !kit
+                .profiles
+                .iter()
+                .all(|p| p.valid(false) && p.weapon.is_some())
+            || a.cancelled.is_some()
+            || a.building_orders != [0; 5]
+            || a.production[1].paid != 0
+            || a.production[1].launched != 0
+            || self.lc_arrivals().is_none_or(|n| n > 288)
+        {
+            return Err(bad);
+        }
+        let mut factories = 0;
+        let mut mines = 0;
+        let mut queued = 0u32;
+        let mut survivors = 0;
+        for u in self.units() {
+            match (u.player, &u.role) {
+                (Player(1), Role::Lc(s, state)) => {
+                    if !s.valid(u.combat)
+                        || u.id.get() > kit.initial
+                        || state.reload > u.fire_delay()
+                        || self.tick == 0 && state.reload != 0
+                    {
+                        return Err(bad);
+                    }
+                    let q = &state.queue;
+                    if q.queued > production::QUEUE_LIMIT
+                        || q.queued == 0 && q.remaining != 0
+                        || q.remaining > d.ticks
+                        || q.queued > 0
+                            && (s.kind != 33 || u64::from(d.ticks - q.remaining) > self.tick)
+                    {
+                        return Err(bad);
+                    }
+                    queued += u32::from(q.queued);
+                    factories += u32::from(s.kind == 33);
+                    mines += u32::from(s.kind == 31);
+                    if s.kind == 31 {
+                        if state.mining >= s.loading_ticks
+                            || u64::from(state.mining) > self.tick
+                            || state.selling != 0
+                                && (u32::from(state.mining) + u32::from(state.selling)
+                                    != u32::from(s.sale_ticks) + 1
+                                    || self.tick
+                                        < u64::from(s.loading_ticks) + u64::from(state.mining))
+                        {
+                            return Err(bad);
+                        }
+                    } else if state.selling != 0 || state.mining != 0 {
+                        return Err(bad);
+                    }
+                }
+                (
+                    Player(1),
+                    Role::Vehicle {
+                        carrier: false,
+                        cargo: 0,
+                        ..
+                    },
+                ) if u.id.get() > kit.initial && u.combat == d.combat => survivors += 1,
+                (
+                    Player(0),
+                    Role::Vehicle {
+                        carrier: false,
+                        cargo: 0,
+                        ..
+                    },
+                ) if u.combat.weapon.is_some()
+                    && (u.id.get() <= kit.initial || kit.profiles.contains(&u.combat)) => {}
+                _ => return Err(bad),
+            }
+        }
+        let lost_factories = u32::from(kit.factories).checked_sub(factories).ok_or(bad)?;
+        let lost_mines = u32::from(kit.mines).checked_sub(mines).ok_or(bad)?;
+        let canceled = ledger
+            .paid
+            .checked_sub(ledger.launched)
+            .and_then(|n| n.checked_sub(queued))
+            .ok_or(bad)?;
+        if ledger.launched < survivors
+            || ledger.launched - survivors
+                > deaths.saturating_sub(lost_factories + lost_mines + lost_labs)
+            || lost_factories + lost_mines + lost_labs > deaths
+            || canceled > lost_factories * u32::from(production::QUEUE_LIMIT)
+            || u64::from(ledger.launched) * u64::from(d.ticks)
+                > self.tick.saturating_mul(u64::from(kit.factories))
+        {
+            return Err(bad);
+        }
+        Ok(())
+    }
+
+    pub(super) fn validate_lc_income(&self, loads: u32) -> Result<(), Error> {
+        let mut lost = u32::from(self.lc_kit.ok_or(Error::InvalidSnapshot)?.mines);
+        let mut unpaid = 0u32;
+        for u in self.units() {
+            if let Role::Lc(site, state) = &u.role
+                && site.kind == 31
+            {
+                lost -= 1;
+                if state.selling != 0 {
+                    let rate = ed1::SALE / u32::from(site.sale_ticks);
+                    unpaid += ed1::SALE - rate * u32::from(site.sale_ticks + 1 - state.selling);
+                }
+            }
+        }
+        let available = u64::from(self.starting_credits(1)) + u64::from(self.income[1]);
+        let paid = u64::from(self.accounts[1].production[0].paid);
+        let charge = u64::from(self.defender.ok_or(Error::InvalidSnapshot)?.price);
+        if loads
+            .checked_mul(ed1::SALE)
+            .and_then(|v| v.checked_sub(unpaid))
+            .and_then(|v| v.checked_sub(self.income[1]))
+            .is_none_or(|v| v > lost * ed1::SALE)
+            || available.checked_sub(paid * charge) != Some(u64::from(self.credits[1]))
+            || (0..16).any(|i| i != 1 && (self.credits[i] != 0 || self.income[i] != 0))
+        {
+            return Err(Error::InvalidSnapshot);
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests;

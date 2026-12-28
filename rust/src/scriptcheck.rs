@@ -2,8 +2,10 @@
 //! adding the player's script bytes to any save, recording or network turn.
 pub(crate) mod conquest;
 pub(crate) mod defense;
+mod lc;
 mod raid;
 use super::{Archive, Deployment, Player, Result, automatic_orders, local_turn};
+pub(crate) use lc::lc;
 use moon2510::eco::{ed::Lesson, ucs::Route};
 use moon2510::objective::EdLesson;
 pub(crate) use raid::{assault, raid};

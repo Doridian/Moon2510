@@ -46,7 +46,7 @@ impl World {
     }
 
     pub(super) fn has_account(&self, player: Player) -> bool {
-        self.recipe_for(player).is_some() || self.conquest() && player == Player(1)
+        self.recipe_for(player).is_some() || (self.lc() || self.conquest()) && player == Player(1)
     }
 
     pub(crate) fn conquest_counts(&self, player: Player) -> (u32, u32) {

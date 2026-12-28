@@ -24,7 +24,7 @@ fn contains([x, y, w, h]: [f32; 4], [u, v]: [f32; 2]) -> bool {
 
 fn matches_key(u: &Unit, key: KeyCode, ed_campaign: bool) -> bool {
     match key {
-        KeyCode::Digit1 => u.is_builder(),
+        KeyCode::Digit1 => u.is_builder() || u.lc_kind() == Some(12),
         KeyCode::Digit2 => u.building() == Some(Building::Base),
         KeyCode::Digit3 if ed_campaign => u.building() == Some(Building::Base),
         KeyCode::Digit3 | KeyCode::Digit6 => u.is_factory(),
@@ -77,7 +77,7 @@ impl App {
             .and_then(|id| choices.find(|u| u.id() > id))
             .unwrap_or(first);
         self.selected = [next.id()].into();
-        self.camera.focus = [f32::from(next.pos().x) + 0.5, f32::from(next.pos().y) + 0.5];
+        self.camera.focus = super::symbol(next).0;
         self.camera.following = None;
         self.placing = None;
         self.drag_start = None;
@@ -98,7 +98,11 @@ impl App {
             return Some(KeyCode::Digit5);
         }
         for (i, &(key, _)) in SHORTCUTS.iter().enumerate() {
-            if contains(shortcut_box(i), cursor) {
+            if contains(shortcut_box(i), cursor)
+                && !(world.lc()
+                    && state.player == Player(0)
+                    && matches!(key, KeyCode::Digit1 | KeyCode::Digit3))
+            {
                 return Some(key);
             }
         }
@@ -159,6 +163,10 @@ impl App {
         guide: Option<&super::conquest::Guide>,
     ) {
         for (i, &(key, label)) in SHORTCUTS.iter().enumerate() {
+            if world.lc() && player == Player(0) && matches!(key, KeyCode::Digit1 | KeyCode::Digit3)
+            {
+                continue;
+            }
             let [x, y, w, h] = shortcut_box(i);
             let available = world
                 .units()
@@ -168,8 +176,9 @@ impl App {
                 .and_then(|id| world.unit(id))
                 .is_some_and(|u| matches_key(u, key, world.ed_campaign()));
             let (label, available, active) = match (guide, key) {
+                (Some(_), KeyCode::Digit1) if world.lc() => ("1 LABS", available, active),
                 (Some(_), KeyCode::Digit2) => {
-                    let mut army = super::conquest::army(world).peekable();
+                    let mut army = super::conquest::army(world, player).peekable();
                     let available = army.peek().is_some();
                     (
                         "2 ARMY",
@@ -178,6 +187,9 @@ impl App {
                     )
                 }
                 (Some(_), KeyCode::Digit3) if world.ed_campaign() => ("3 BASE", available, active),
+                (Some(goal), KeyCode::Digit4) if world.lc() && player == Player(1) => {
+                    ("4 THREAT", goal.target.is_some(), false)
+                }
                 (Some(goal), KeyCode::Digit4) if !world.ed_campaign() => {
                     ("4 TARGET", goal.target.is_some(), false)
                 }
@@ -202,7 +214,13 @@ impl App {
         let Some((queued, _)) = u.production() else {
             return;
         };
-        let item = if u.is_factory() { "VEHICLE" } else { "CARRIER" };
+        let item = if world.lc() {
+            "DEFENDER"
+        } else if u.is_factory() {
+            "VEHICLE"
+        } else {
+            "CARRIER"
+        };
         let pending = self
             .inputs
             .iter()
@@ -262,13 +280,15 @@ impl App {
             1.08,
             if undo { GOLD } else { MUTED },
         );
-        let hint = if !world.powered(id) {
+        let hint = if !world.powered(id) && world.lc() {
+            "GRID OFFLINE"
+        } else if !world.powered(id) {
             "POWER PLANT NEEDED NEARBY"
         } else if total >= usize::from(QUEUE_LIMIT) {
             "QUEUE FULL"
         } else if !enabled {
             "INSUFFICIENT CREDITS"
-        } else if world.conquest() {
+        } else if world.conquest() || world.lc() {
             "3 NEXT FACTORY   2 ARMY   RMB MOVE OR ATTACK"
         } else if u.is_factory() {
             "SELECT VEHICLES THEN RMB TO MOVE OR ATTACK"

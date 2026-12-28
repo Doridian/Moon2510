@@ -106,6 +106,12 @@ impl Unit {
         match self.role {
             Role::Producer(kind, _) | Role::Building(kind) => Some(kind),
             Role::Outpost { .. } => Some(Building::Base),
+            Role::Lc(site, _) => Some(match site.kind {
+                33 => Building::Factory,
+                2 => Building::PowerPlant,
+                31 => Building::Mine,
+                _ => Building::Base,
+            }),
             _ => None,
         }
     }
@@ -258,7 +264,7 @@ impl World {
         {
             return Some(kit.vehicle);
         }
-        if self.is_defense() && unit.player == Player(1) {
+        if (self.is_defense() || self.lc()) && unit.player == Player(1) {
             return self.defender;
         }
         Some(
@@ -281,10 +287,16 @@ impl World {
         let Some(unit) = self.unit(id).filter(|u| u.building().is_some()) else {
             return false;
         };
+        if self.lc() {
+            return self.lc_power().0.contains(&id);
+        }
         !self.has_account(unit.player) || self.power_grid(unit.player, Some(id)).0
     }
 
     pub fn spare_power(&self, player: Player) -> Option<u16> {
+        if self.lc() {
+            return (player == Player(1)).then(|| self.lc_power().1);
+        }
         self.has_account(player)
             .then(|| self.power_grid(player, None).1)
     }
@@ -526,6 +538,12 @@ impl World {
     }
 
     pub(super) fn validate_construction(&self, deaths: u32) -> Result<(), Error> {
+        if self.lc() {
+            return self.validate_lc(deaths);
+        }
+        if self.units().any(|u| u.lc_kind().is_some()) {
+            return Err(Error::InvalidSnapshot);
+        }
         if let Some(kit) = self.kit {
             return self.validate_conquest(kit);
         }

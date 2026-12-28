@@ -177,6 +177,9 @@ fn connect(
 }
 
 fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
+    if let Objective::Lc(l) = game.objective() {
+        return skirmish::lc_orders(game.world(), player, l);
+    }
     if game.objective().is_ed1() || game.objective().is_ed2() {
         return skirmish::mission_bot(game, player);
     }
@@ -342,8 +345,8 @@ fn run() -> Result<()> {
             println!("{HELP}");
             return Ok(());
         }
-        "scripts" | "verify-ed" | "verify-ucs" | "verify-ucs2" | "verify-ed1" | "verify-ed2"
-        | "verify-ucs3" | "campaigns" => {
+        "scripts" | "verify-ed" | "verify-ucs" | "verify-ucs2" | "verify-ed1" | "verify-lc"
+        | "verify-ed2" | "verify-ucs3" | "campaigns" => {
             let path = args.next().ok_or("expected a data path")?;
             if args.next().is_some() {
                 return Err("expected a single data path".into());
@@ -352,6 +355,7 @@ fn run() -> Result<()> {
                 "scripts" => scriptcheck::list(&archive(path)?),
                 "campaigns" => campaigns::list(&Archive::open(Path::new(&path))?),
                 "verify-ucs2" => scriptcheck::defense::verify(Path::new(&path)),
+                "verify-lc" => scriptcheck::lc(Path::new(&path)),
                 "verify-ed2" => scriptcheck::assault(Path::new(&path)),
                 "verify-ed1" => scriptcheck::raid(Path::new(&path)),
                 "verify-ucs3" => scriptcheck::conquest::verify(Path::new(&path)),
@@ -546,6 +550,7 @@ fn run() -> Result<()> {
         _ if game.objective().is_ucs()
             || game.objective().is_ed1()
             || game.objective().is_ed2()
+            || game.objective().is_lc()
             || game.objective().complete() =>
         {
             game.objective_text().ok_or("missing mission description")?

@@ -60,10 +60,17 @@ pub(super) fn choose(
     let script = data.script(name)?;
     let mut run = CampaignRuntime::start(&script)?;
     run.advance_to_choice(200)?;
+    // Lost Souls ED and UCS begin at slot one. The LC campaign begins
+    // at slot zero even though its level file is named mission one.
+    let first = u32::from(
+        !run.campaign()
+            .mission(0)
+            .is_some_and(|entry| entry.mission_name.eq_ignore_ascii_case("!ds_lcmission1")),
+    );
     for (i, path) in after.iter().enumerate() {
         // Results are supplied in mission order. Some surfaces are
         // activated automatically and others must first be selected.
-        let slot = u32::try_from(i + 1)?;
+        let slot = first + u32::try_from(i)?;
         if run.can_choose() {
             run.select(slot)?;
         }
@@ -235,6 +242,10 @@ mod tests {
         assert!(matches!(
             launch("campaignED_LS", Some(1), false).unwrap(),
             Map::Surface(_, Surface::Ed1)
+        ));
+        assert!(matches!(
+            launch("campaignlc_ds", Some(0), false).unwrap(),
+            Map::Surface(_, Surface::Lc)
         ));
         for (campaign, slot, name) in [
             ("campaignED_LS", 1, "!ds_edmission1"),

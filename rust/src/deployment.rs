@@ -14,6 +14,7 @@ mod campaign;
 mod conquest;
 mod ed1;
 mod ed2;
+mod lc;
 pub use campaign::CampaignDeployment;
 
 /// Local parameter keys, kept separate from the world and session. The

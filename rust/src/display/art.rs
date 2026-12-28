@@ -426,8 +426,8 @@ pub(super) fn unit(
     canvas: &mut Canvas,
     world: &World,
     unit: &Unit,
-    center: [f32; 2],
-    size: f32,
+    viewer: Player,
+    (center, size): ([f32; 2], f32),
     selected: bool,
     modeled: bool,
 ) {
@@ -454,6 +454,10 @@ pub(super) fn unit(
         if let Some((charge, max)) = unit.shield() {
             icon.shield(charge, max);
         }
+    }
+    // Seeing a building in fog does not expose the owner's grid or queue.
+    if unit.player() != viewer && world.fog_enabled() {
+        return;
     }
     if unit
         .building()

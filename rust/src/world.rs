@@ -13,6 +13,8 @@ mod defense;
 mod ed1;
 mod ed2;
 mod harvest;
+mod lc;
+pub(crate) use lc::LcSite;
 mod outpost;
 mod path;
 mod range;
@@ -127,6 +129,7 @@ enum Role {
         order: Order,
     },
     Producer(Building, Production),
+    Lc(LcSite, lc::PlantState),
     Outpost {
         dormant: bool,
         footprint: crate::mesh::Footprint,
@@ -142,7 +145,9 @@ impl Role {
     fn max_hp(&self) -> u16 {
         match self {
             Self::Vehicle { .. } | Self::Builder { .. } => VEHICLE_HP,
-            Self::Producer(_, _) | Self::Building(_) | Self::Outpost { .. } => FACTORY_HP,
+            Self::Lc(..) | Self::Producer(_, _) | Self::Building(_) | Self::Outpost { .. } => {
+                FACTORY_HP
+            }
         }
     }
 }
@@ -223,7 +228,9 @@ impl Unit {
     }
 
     pub fn range(&self) -> u16 {
-        if !matches!(self.role, Role::Vehicle { carrier: false, .. }) {
+        if !matches!(self.role, Role::Vehicle { carrier: false, .. })
+            && !(self.lc_kind().is_some() && self.combat.weapon.is_some())
+        {
             0
         } else {
             self.combat.weapon.map_or(RANGE, |w| w.range.tiles())
@@ -231,7 +238,9 @@ impl Unit {
     }
 
     pub fn fire_delay(&self) -> u8 {
-        if !matches!(self.role, Role::Vehicle { carrier: false, .. }) {
+        if !matches!(self.role, Role::Vehicle { carrier: false, .. })
+            && !(self.lc_kind().is_some() && self.combat.weapon.is_some())
+        {
             0
         } else {
             self.combat.weapon.map_or(RELOAD, |w| w.delay)
@@ -248,13 +257,15 @@ impl Unit {
     }
 
     pub fn is_factory(&self) -> bool {
-        matches!(self.role, Role::Producer(Building::Factory, _))
+        matches!(self.role, Role::Producer(Building::Factory, _)) || self.lc_kind() == Some(33)
     }
 
     fn order(&self) -> Order {
         match self.role {
             Role::Vehicle { order, .. } | Role::Builder { order, .. } => order,
-            Role::Producer(_, _) | Role::Building(_) | Role::Outpost { .. } => Order::Idle,
+            Role::Lc(..) | Role::Producer(_, _) | Role::Building(_) | Role::Outpost { .. } => {
+                Order::Idle
+            }
         }
     }
 
@@ -362,6 +373,7 @@ enum Scenario {
     UcsConquest,
     Ed1,
     Ed2,
+    Lc,
 }
 
 #[derive(Clone, Debug)]
@@ -375,6 +387,7 @@ pub struct World {
     scenario: Scenario,
     reinforcements: Option<[Combat; 3]>,
     defender: Option<Product>,
+    lc_kit: Option<lc::LcKit>,
     kit: Option<ConquestKit>,
     constructor_id: Option<UnitId>,
     recipe: Option<Recipe>,
@@ -398,6 +411,7 @@ impl World {
             scenario: Scenario::Skirmish,
             reinforcements: None,
             defender: None,
+            lc_kit: None,
             kit: None,
             constructor_id: None,
             recipe: None,
@@ -504,6 +518,8 @@ impl World {
             (Scenario::Ed1, 0) => 60_000,
             (Scenario::Ed2, 0) => 50_000,
             (Scenario::Ed2, 1) => 16_000,
+            (Scenario::Lc, 1) if self.tick > 0 => 3000,
+            (Scenario::Lc, _) => 0,
             (Scenario::TutorialEd, 0) => 0,
             (Scenario::TutorialEd, 1) => 20_000,
             _ => STARTING_CREDITS,
@@ -565,7 +581,7 @@ impl World {
 
     pub fn spawn(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
         self.require_spare_id()?;
-        if self.ed_campaign() || self.recipe_for(player).is_some() {
+        if self.lc() || self.ed_campaign() || self.recipe_for(player).is_some() {
             return Err(Error::WrongUnitType);
         }
         // At tick zero, only a prefix of the deployment may be present.
@@ -602,6 +618,7 @@ impl World {
                     | Scenario::UcsConquest
                     | Scenario::Ed1
                     | Scenario::Ed2
+                    | Scenario::Lc
             ) && player.0 > 1
         {
             return Err(Error::InvalidPlayer);
@@ -650,12 +667,15 @@ impl World {
         if self.tick != 0
             || self.builder_skirmish()
             || self.ed_campaign()
+            || self.lc()
             || !(1..=100).contains(&percent)
         {
             return Err(Error::InvalidInitialHp);
         }
         let placed = self.units.get_mut(&unit).ok_or(Error::UnknownUnit)?;
-        if !combat.valid(!matches!(placed.role, Role::Vehicle { .. })) {
+        if !combat.valid(!matches!(placed.role, Role::Vehicle { .. } | Role::Lc(..)))
+            || matches!(placed.role,Role::Lc(site,_) if !site.valid(combat))
+        {
             return Err(Error::InvalidProfile);
         }
         placed.equip(combat);
@@ -684,6 +704,7 @@ impl World {
             Order::Harvest(_)
                 if unit.is_builder()
                     || self.conquest()
+                    || self.lc()
                     || (self.recipe_for(unit.player).is_some() && !unit.is_carrier()) =>
             {
                 Err(Error::WrongUnitType)
@@ -691,9 +712,10 @@ impl World {
             Order::Rally(_)
                 if unit.player != Player(0)
                     || self.ed_campaign() && unit.combat.weapon.is_none()
-                    || self
-                        .reinforcements
-                        .is_none_or(|p| !p.contains(&unit.combat)) =>
+                    || !self.lc()
+                        && self
+                            .reinforcements
+                            .is_none_or(|p| !p.contains(&unit.combat)) =>
             {
                 Err(Error::WrongUnitType)
             }
@@ -755,7 +777,7 @@ impl World {
     /// Only contested skirmishes can end. If every vehicle has been lost and
     /// no factory can replace one, the remaining bases have fought to a draw.
     pub fn finished(&self) -> bool {
-        if self.is_ucs() || self.ed_campaign() || self.participants.count_ones() < 2 {
+        if self.lc() || self.is_ucs() || self.ed_campaign() || self.participants.count_ones() < 2 {
             return false;
         }
         if self.winner().is_some() {
@@ -798,7 +820,7 @@ impl World {
     }
 
     pub fn winner(&self) -> Option<Player> {
-        if self.is_ucs() || self.ed_campaign() || self.participants.count_ones() < 2 {
+        if self.lc() || self.is_ucs() || self.ed_campaign() || self.participants.count_ones() < 2 {
             return None;
         }
         let player = self.units().next()?.player;
@@ -812,6 +834,9 @@ impl World {
     pub(crate) fn advance_clock(&mut self) -> Result<(), Error> {
         self.tick = self.tick.checked_add(1).ok_or(Error::TicksExhausted)?;
         self.shots.clear();
+        if self.lc() && self.tick == 1 {
+            self.credits[1] = self.starting_credits(1);
+        }
         if self.scenario == Scenario::UcsDefense && self.tick == 40_000 {
             // The LC attackers have no surface production or harvesting.
             self.credits[0] = self.starting_credits(0);
@@ -828,7 +853,11 @@ impl World {
                 self.refresh_vision();
             }
             self.fire();
-            self.tick_harvest();
+            if self.lc() {
+                self.tick_lc_mines();
+            } else {
+                self.tick_harvest();
+            }
             if !self.finished() {
                 self.tick_construction();
                 self.tick_factories();
@@ -845,17 +874,28 @@ impl World {
         }
         let mut hits = Vec::new();
         let mut shooters = BTreeSet::new();
+        let powered = (self.lc() && self.tick >= 94).then(|| self.lc_power().0);
         for (&id, unit) in &self.units {
-            let Role::Vehicle {
-                reload,
-                order: Order::Attack(target),
-                ..
-            } = unit.role
-            else {
-                continue;
+            let (target, from, guns) = match unit.role {
+                Role::Vehicle {
+                    reload,
+                    order: Order::Attack(target),
+                    ..
+                } if reload <= 1 => (target, unit.pos, 1),
+                Role::Lc(site, ref state)
+                    if site.guns > 0
+                        && state.reload <= 1
+                        && powered.as_ref().is_some_and(|p| p.contains(&id)) =>
+                {
+                    let Some((target, from)) = self.lc_target(unit) else {
+                        continue;
+                    };
+                    (target, from, site.guns)
+                }
+                _ => continue,
             };
-            let impact = self.units[&target].closest_tile(unit.pos);
-            if reload > 1 || !unit.has_ammo() || !unit.reaches_from(unit.pos, impact) {
+            let impact = self.units[&target].closest_tile(from);
+            if !unit.has_ammo() || !unit.reaches_from(from, impact) {
                 continue;
             }
             let (amount, harm) = if let Some(weapon) = unit.combat.weapon {
@@ -864,9 +904,13 @@ impl World {
                 // Random() in src/natives_mission.cpp. One draw per generic shot.
                 (24 + Self::next_random(&mut self.random) % 8, 2)
             };
-            hits.push((target, amount, harm));
+            // Identical integral mounts share aim and recharge, but shields
+            // and armor absorb each hit separately.
+            for _ in 0..guns {
+                hits.push((target, amount, harm));
+                self.shots.push((from, impact));
+            }
             shooters.insert(id);
-            self.shots.push((unit.pos, impact));
         }
         // All shots are committed before casualties. Resolve individual hits
         // in shooter ID order so shield depletion and armor rounding agree.
@@ -890,7 +934,9 @@ impl World {
                 unit.spend_ammo();
             }
             let delay = unit.fire_delay();
-            if let Role::Vehicle { reload, .. } = &mut unit.role {
+            if let Role::Vehicle { reload, .. } | Role::Lc(_, lc::PlantState { reload, .. }) =
+                &mut unit.role
+            {
                 *reload = if fired {
                     delay
                 } else {

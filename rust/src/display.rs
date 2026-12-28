@@ -318,7 +318,8 @@ impl App {
                         u.player() == state.player && u.building() == Some(Building::Mine)
                     })
                 } else {
-                    world.spare_power(state.player).is_none()
+                    !world.lc()
+                        && world.spare_power(state.player).is_none()
                         && selected.building().is_none()
                         && world.visible(state.player, pos)
                         && (world.resources(pos) > 0

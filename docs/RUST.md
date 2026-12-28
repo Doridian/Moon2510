@@ -4,7 +4,7 @@
 
 The [Rust handoff log](../rust/PROGRESS.md) tracks tested commits, remaining
 gaps and validation commands. The [client guide](../rust/README.md) covers the
-ED tutorial, two ED missions, three UCS surface missions, fog,
+ED tutorial, two ED missions, three UCS surface missions, LC base defense, fog,
 group orders and multiplayer recovery.
 Use `demo --builders --players 4 --fog --window` with the graphics build
 for a four-player economy and combat demo without installed assets.
@@ -17,6 +17,8 @@ a loss at tick 54,118. UCS3 now supports scouting, base construction
 with several factories, scripted reinforcements and a victory payout. The first ED mission
 combines a base assault, scripted constructor, mining quota and evacuation.
 The second ED mission adds an assault on a UCS base with timed reinforcements.
+The LC opener adds powered defenses and solar generation. Protect all
+three research centers through six waves of ED reinforcements.
 Campaign victory saves unlock the next surface where supported.
 General mission callbacks, underground play and
 later campaign transitions remain open.

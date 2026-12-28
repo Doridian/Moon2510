@@ -5,9 +5,11 @@ pub use builders::{builders, installed_builders};
 mod conquest;
 mod defense;
 mod formation;
+mod lc;
 pub use conquest::conquest_orders;
 pub use defense::defense_orders;
 pub use formation::formation;
+pub use lc::lc_orders;
 
 use crate::land::Land;
 use crate::objective::{EdLesson, Objective};
@@ -315,6 +317,13 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
             .min_by_key(|u| {
                 (
                     ed && u.weapon_damage().is_none(),
+                    // Focus on enemies already in reach before chasing
+                    // the next position in the UCS base.
+                    if objective.is_ed2() && player == Player(1) {
+                        actor.firing_gap(u)
+                    } else {
+                        0
+                    },
                     actor.pos().distance(u.closest_tile(actor.pos())),
                     u.building().is_some(),
                     u.id(),

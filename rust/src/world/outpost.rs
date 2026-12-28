@@ -7,6 +7,7 @@ impl Role {
     fn footprint(&self) -> Footprint {
         match self {
             Role::Outpost { footprint, .. } => *footprint,
+            Role::Lc(site, _) => site.footprint,
             _ => Footprint::SINGLE,
         }
     }
@@ -18,7 +19,7 @@ impl Unit {
     }
 
     pub fn is_outpost(&self) -> bool {
-        matches!(self.role, Role::Outpost { .. })
+        matches!(self.role, Role::Outpost { .. } | Role::Lc(..))
     }
 
     pub fn footprint(&self) -> Footprint {

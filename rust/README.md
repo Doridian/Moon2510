@@ -102,6 +102,7 @@ The ED and UCS modes use the directory, including updated unit parameters.
 cargo run --locked --release -- scripts /path/to/WDFiles
 cargo run --locked --release -- campaigns /path/to/WDFiles
 cargo run --locked --release -- verify-ed /path/to/WDFiles
+cargo run --locked --release -- verify-lc /path/to/WDFiles
 cargo run --locked --release -- verify-ed1 /path/to/WDFiles
 cargo run --locked --release -- verify-ed2 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs /path/to/WDFiles
@@ -119,7 +120,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first two ED missions and first three UCS missions rebuild model assignments for placed
+The ED tutorial, first two ED missions, first three UCS missions and LC defense rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers.
@@ -165,12 +166,12 @@ cargo run --release --locked -- campaigns "$WD"
 cargo run --release --locked -- demo --campaign "$WD" TutorialED --fog
 cargo run --release --locked -- demo --campaign "$WD" campaignUCS_LS --fog
 cargo run --release --locked -- demo --campaign "$WD" campaignED_LS --select 1 --fog
-cargo run --release --locked -- demo --campaign "$WD" campaignlc_ds --select 0 --builders --fog
+cargo run --release --locked -- demo --campaign "$WD" campaignlc_ds --select 0 --fog
 cargo run --release --locked -- demo --mission "$WD" '!TutorialED' --builders --players 3
 cargo run --release --locked -- audit "$WD" '!dS_EDmission1'
 ```
 
-The first three demos play the supported ED and UCS objectives. The
+The first four demos play the ED, UCS and LC objectives. The
 `--builders` option starts a separate economic skirmish on the selected
 terrain. All sides use the installed ED design and 20,000 starting credits.
 Starts can move to keep the builders on connected ground near ore.
@@ -295,6 +296,29 @@ the factory. The enemy receives reinforcements every 6,688 ticks until
 the base is sufficiently damaged. Remaining ED credits transfer to
 the campaign on victory. The third map supports builder skirmishes.
 
+## LC mission 1
+
+```sh
+cargo run --locked --release --features graphics -- play --lc "$WD" --fog --window
+cargo run --locked --release -- demo --campaign "$WD" campaignlc_ds --select 0 --fog
+cargo run --locked --release -- verify-lc "$WD"
+```
+
+Keep all three research centers intact. Press Space for the first turn
+and starting credits. Use 1 to cycle centers, 2 to select your army,
+3 to cycle factories, B to order a rocket vehicle and 4 to center on a
+threat. Towers fire automatically. Protect the two controllers that supply
+power to the towers, mines and factories. Each controller connects up to
+ten solar panels. The simulation assumes daylight and omits batteries.
+
+Clear the opening ED attack to start six reinforcement waves, spaced
+7,000 ticks apart. The original mission automatically clears ED forces
+at the first goal check after the sixth wave if the labs survive.
+Production currently offers one design at 700 credits and 1,200 powered
+ticks per vehicle. In a network match, player 0 commands ED and player
+1 defends the labs. A victory opens the next terrain with
+`--campaign "$WD" campaignlc_ds --after lc.save --select 1 --builders`.
+
 ## UCS mission 1
 
 Point both commands at your local WDFiles directory.
@@ -345,8 +369,8 @@ The selection panel shows rounds and time to replenishment. External
 resupply is still open.
 The defense uses one fixed factory design, with research and campaign
 resource transfers still open. The demo can lose before the deadline.
-To continue the campaign, try `demo --ucs2 "$WD" --seed 12 --save second.save`
-with the open map. Fog changes what the scouts can see and can alter the outcome.
+Use `--save second.save` on a successful defense to continue the campaign.
+Fog changes what the scouts can see and can alter the outcome.
 
 ## UCS mission 3
 
@@ -464,18 +488,22 @@ cargo test --locked
 cargo test --locked --features graphics
 cargo test --locked --features graphics offscreen_triangle -- --ignored
 MOON_WD=/path/to/WDFiles cargo test --locked --features graphics installed_builder -- --ignored
+MOON_WD=/path/to/WDFiles cargo test --locked --release --test campaign_cli -- --ignored
 MOON_ARCHIVES=/path/to/WDFiles/Levels.wd MOON_PARAMETERS=/path/to/WDFiles/Parameters.wd cargo test --release --locked --test installed -- --ignored --nocapture
 ```
 
-The offscreen test needs a GPU or software Vulkan. The final two checks
+The offscreen test needs a GPU or software Vulkan. The final three checks
 use the player's installation. For multiple archives use the platform path separator.
 Omit `MOON_PARAMETERS` to test only terrain and player starts.
 
 The [Rust workflow](../.github/workflows/rust.yml) runs native builds and
 compares every line of the trace as well as the binary recording and saves.
 It checks a three-player battle, a delivery interrupted while the vehicle
-holds cargo, a synthetic tutorial from construction through goal completion
-and a UCS route that continues after the enemy is eliminated.
+holds cargo, a four-player base game, fog, disconnect recovery and synthetic
+versions of the ED, LC and UCS missions. The Linux comparison job then
+replays each platform's recordings from another platform's checkpoints.
+Three peers reconnect over loopback with recovery files from all three
+builds, testing a host swap with a one-turn discrepancy.
 Columns are tick, dynamic world checksum and committed order checksum.
 The latter includes terrain identity, rules, sequence counters and the exact
 turn bytes. Checksums use FNV-1a over explicit little-endian encodings.

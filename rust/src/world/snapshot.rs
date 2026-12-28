@@ -9,7 +9,7 @@ use crate::land::Land;
 use crate::mesh::Footprint;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x14";
+const VERSION: &[u8; 4] = b"M25\x15";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -46,6 +46,25 @@ impl World {
                 } => {
                     bytes.extend([if *carrier { 5 } else { 0 }, *reload, *cargo]);
                     *order
+                }
+                Role::Lc(site, state) => {
+                    bytes.push(8);
+                    bytes.extend(site.footprint.raw().to_le_bytes());
+                    bytes.extend(site.kind.to_le_bytes());
+                    bytes.extend([site.guns, state.reload, state.queue.queued]);
+                    for word in [
+                        site.generation,
+                        site.demand,
+                        site.panels,
+                        site.loading_ticks,
+                        site.sale_ticks,
+                        state.mining,
+                        state.selling,
+                        state.queue.remaining,
+                    ] {
+                        bytes.extend(word.to_le_bytes());
+                    }
+                    continue;
                 }
                 Role::Outpost { dormant, footprint } => {
                     bytes.push(if *dormant { 7 } else { 6 });
@@ -132,11 +151,20 @@ impl World {
             Scenario::UcsConquest => 6,
             Scenario::Ed1 => 7,
             Scenario::Ed2 => 8,
+            Scenario::Lc => 9,
         });
         if let Some(profiles) = self.reinforcements {
             for combat in profiles {
                 write_combat(&mut bytes, combat);
             }
+        }
+        if let Some(kit) = self.lc_kit {
+            for profile in kit.profiles {
+                write_combat(&mut bytes, profile);
+            }
+            bytes.extend(kit.initial.to_le_bytes());
+            bytes.extend(kit.factories.to_le_bytes());
+            bytes.extend(kit.mines.to_le_bytes());
         }
         if let Some(product) = self.defender {
             write_combat(&mut bytes, product.combat);
@@ -212,7 +240,7 @@ impl World {
                 || bit & world.participants == 0
                 || !unit
                     .combat
-                    .valid(!matches!(unit.role, Role::Vehicle { .. }))
+                    .valid(!matches!(unit.role, Role::Vehicle { .. }|Role::Lc(..)))
                 || !(1..=unit.max_hp()).contains(&unit.hp)
                 || !unit.valid_charge(world.tick)
                 || !unit.valid_ammo(world.tick)
@@ -225,8 +253,8 @@ impl World {
             {
                 return Err(Error::InvalidSnapshot);
             }
-            if let Role::Producer(_, q) = &unit.role {
-                pending[usize::from(unit.player.0)] += u32::from(q.queued);
+            if let Some((queued, _)) = unit.production() {
+                pending[usize::from(unit.player.0)] += u32::from(queued);
             }
             last = unit.id.get();
             eliminated &= !bit;
@@ -286,6 +314,23 @@ impl World {
             [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
             [1] if self.participants == 3 => Scenario::TutorialEd,
             [2] if self.participants == 3 && self.recipe.is_none() => Scenario::Ucs,
+            [9] if self.participants == 3 && self.recipe.is_none() => {
+                self.lc_kit = Some(super::lc::LcKit {
+                    profiles: [
+                        input.combat()?,
+                        input.combat()?,
+                        input.combat()?,
+                        input.combat()?,
+                        input.combat()?,
+                        input.combat()?,
+                    ],
+                    initial: u32::from_le_bytes(input.take()?),
+                    factories: u16::from_le_bytes(input.take()?),
+                    mines: u16::from_le_bytes(input.take()?),
+                });
+                self.defender = Some(input.product()?);
+                Scenario::Lc
+            }
             [tag @ (7 | 8)] if self.participants == 3 && self.recipe.is_some() => {
                 let profiles = [input.combat()?, input.combat()?, input.combat()?];
                 let valid = if tag == 7 {
@@ -372,7 +417,7 @@ impl World {
             return Err(Error::InvalidSnapshot);
         }
         // The ED campaign accounts in full or partial loads. Other scenarios pay per ore unit.
-        let per_load = self.ed_campaign();
+        let per_load = self.ed_campaign() || self.lc();
         let capacity = self.cargo_capacity();
         let mut extracted = 0u32;
         let mut loads = [0u32; CARGO_CAPACITY as usize + 1];
@@ -385,7 +430,7 @@ impl World {
                 .ok_or(Error::InvalidSnapshot)?
                 .resources;
             if left >= original
-                || !self.standable(at)
+                || !self.lc() && !self.standable(at)
                 || self
                     .remaining
                     .last_key_value()
@@ -409,6 +454,9 @@ impl World {
                 removed
             });
             self.remaining.insert(at, left);
+        }
+        if self.lc() {
+            return self.validate_lc_income(extracted);
         }
         // Ore leaves the map exactly once. Any cargo missing from the living
         // fleet and the players' accounts must have gone down with a vehicle.
@@ -698,6 +746,33 @@ impl Reader<'_> {
                         order: self.order()?,
                         site,
                     }
+                }
+                [8] => {
+                    let footprint = Footprint::decode(u32::from_le_bytes(self.take()?))
+                        .map_err(|_| Error::InvalidSnapshot)?;
+                    let kind = i32::from_le_bytes(self.take()?);
+                    let [guns, reload, queued] = self.take()?;
+                    let mut word = || self.take().map(u16::from_le_bytes);
+                    let site = super::LcSite {
+                        footprint,
+                        kind,
+                        guns,
+                        generation: word()?,
+                        demand: word()?,
+                        panels: word()?,
+                        loading_ticks: word()?,
+                        sale_ticks: word()?,
+                    };
+                    let state = super::lc::PlantState {
+                        reload,
+                        mining: word()?,
+                        selling: word()?,
+                        queue: Production {
+                            queued,
+                            remaining: word()?,
+                        },
+                    };
+                    Role::Lc(site, state)
                 }
                 [tag @ (6 | 7)] => Role::Outpost {
                     dormant: tag == 7,

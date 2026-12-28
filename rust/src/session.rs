@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 19;
+pub const RULES: u32 = 20;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -68,6 +68,7 @@ impl Session {
             || world.players().any(|p| p.0 >= machines)
             || world.builder_skirmish() && world.players().count() != usize::from(machines)
             || world.ed_campaign()
+            || world.lc()
             || world.is_ucs()
             || world.tutorial_credits()
         {
@@ -138,6 +139,20 @@ impl Session {
         self.objective = Objective::ucs(&self.world, tracked, first, exit)?;
         self.world.set_ucs();
         Ok(self)
+    }
+
+    pub(crate) fn start_lc(
+        world: World,
+        defender: crate::world::Product,
+        profiles: [crate::world::Combat; 6],
+        points: [Pos; 5],
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 2)?;
+        game.world
+            .set_lc(defender, profiles)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Lc(crate::objective::Lc::new(&game.world, points)?);
+        Ok(game)
     }
 
     pub(crate) fn start_ed2(
@@ -318,7 +333,9 @@ impl Session {
             self.objective.step(&self.world);
             let lost = self.objective.before_battle(&mut self.world);
             let before = self.objective.reinforce(&mut self.world);
-            if (self.objective.is_ucs() || self.world.ed_campaign()) && self.finished() {
+            if (self.objective.is_ucs() || self.world.ed_campaign() || self.world.lc())
+                && self.finished()
+            {
                 self.world.advance_clock()
             } else {
                 self.world.step()
@@ -401,6 +418,7 @@ impl Session {
             || objective.is_ucs() != world.is_ucs()
             || objective.is_ed1() != world.ed1()
             || objective.is_ed2() != world.ed2()
+            || objective.is_lc() != world.lc()
             || objective.is_defense() != world.is_defense()
             || objective.is_conquest() != world.conquest()
             || world.tracks_exploration()

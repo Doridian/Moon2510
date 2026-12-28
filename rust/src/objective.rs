@@ -2,6 +2,8 @@
 //! from the scouting and elimination timer. UCS follows the surface route.
 mod ed;
 mod ed1;
+mod lc;
+pub use lc::Lc;
 mod ed2;
 pub use ed1::Ed1;
 pub use ed2::Ed2;
@@ -38,6 +40,7 @@ pub enum Objective {
     Conquest(Conquest),
     Ed1(Ed1),
     Ed2(Ed2),
+    Lc(Lc),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -126,6 +129,10 @@ impl Objective {
         matches!(self, Self::Ucs(_) | Self::Defense(_) | Self::Conquest(_))
     }
 
+    pub fn is_lc(self) -> bool {
+        matches!(self, Self::Lc(_))
+    }
+
     pub fn is_ed2(self) -> bool {
         matches!(self, Self::Ed2(_))
     }
@@ -143,6 +150,7 @@ impl Objective {
             Self::Conquest(c) => c.step(w),
             Self::Ed1(e) => e.step(w),
             Self::Ed2(e) => e.step(w),
+            Self::Lc(e) => e.step(w),
             _ => return 0,
         }
         w.lost_units()
@@ -225,6 +233,7 @@ impl Objective {
             Self::Conquest(c) => c.outcome() == Some(true),
             Self::Ed1(e) => e.outcome() == Some(true),
             Self::Ed2(e) => e.outcome() == Some(true),
+            Self::Lc(e) => e.outcome() == Some(true),
         }
     }
 
@@ -238,6 +247,7 @@ impl Objective {
             Self::Conquest(c) => c.outcome().is_some(),
             Self::Ed1(e) => e.outcome().is_some(),
             Self::Ed2(e) => e.outcome().is_some(),
+            Self::Lc(e) => e.outcome().is_some(),
             Self::TutorialEd { complete } | Self::EdScout { complete, .. } => {
                 complete || (world.finished() && world.winner() != Some(HUMAN))
             }
@@ -252,6 +262,7 @@ impl Objective {
             Self::Conquest(c) => Some(c.description()),
             Self::Ed1(e) => Some(e.description()),
             Self::Ed2(e) => Some(e.description()),
+            Self::Lc(e) => Some(e.description()),
             Self::TutorialEd { complete: false } => {
                 Some("ED goal 9 - destroy all enemy vehicles (checked every 100 ticks)".into())
             }
@@ -301,6 +312,7 @@ impl Objective {
             Self::Conquest(c) => c.encode(),
             Self::Ed1(e) => e.encode(),
             Self::Ed2(e) => e.encode(),
+            Self::Lc(e) => e.encode(),
             Self::Ucs(ucs) => {
                 let mut bytes = vec![3];
                 ucs.encode(&mut bytes);
@@ -312,6 +324,7 @@ impl Objective {
     pub fn decode(data: &[u8], world: &World) -> io::Result<Self> {
         let objective = match data {
             [0] => return Ok(Self::None),
+            [9, rest @ ..] => return Lc::decode(rest, world).map(Self::Lc),
             [8, rest @ ..] => return Ed2::decode(rest, world).map(Self::Ed2),
             [7, rest @ ..] => return Ed1::decode(rest, world).map(Self::Ed1),
             [6, rest @ ..] => return Conquest::decode(rest, world).map(Self::Conquest),

@@ -33,11 +33,31 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 19, world snapshot 20, save format 3 and TCP protocol 5 are in use.
-The [native matrix at f4bd8eb3](https://github.com/Doridian/Moon2510/actions/runs/52285096241)
+Rules 20, world snapshot 21, save format 3 and TCP protocol 5 are in use.
+The [native matrix at e42bd21c](https://github.com/Doridian/Moon2510/actions/runs/52295983050)
 passed on all three platforms.
 
-### Static building occupancy
+### LC research base defense
+
+`--lc "$WD"` and `--campaign "$WD" campaignlc_ds --select 0` start the
+same mission. ED has slot 0 and LC has slot 1. LC must keep three research
+centers alive. The base has 20 towers with 29 guns, four mines, three
+factories, two power controllers and 20 solar panels. Power uses fixed
+daylight and no batteries. Towers have unlimited external ammunition.
+Only the 700-credit LC rocket vehicle can be built.
+
+Run `verify-lc "$WD"` to compare the two bots with the installed script.
+With fog at seed 12, ED destroyed both power controllers by tick 465 and
+won at 3,060. Replay, 22 restarts and a TCP host change at 1,205 matched
+every tick and the final save. The ignored test
+`installed_verify_lc_with_scripted_rallies` gives ED only the script's
+movement orders. It checked all 288 reinforcements, restored after each
+wave and won at 47,229 with 31,250 credits. The original script clears
+ED on the first goal check after wave six. A victory unlocks map 1 in
+builder mode. The campaign CLI test checks entry, replay, resume and
+rejection of unfinished or wrong-map saves. CI adds a synthetic LC wave.
+
+### Static building occupancy at `e42bd21c`
 
 Placed structures on ED1, ED2 and UCS3 now use a rotated collision
 mask. The save stores occupied cells and the anchor separately from
@@ -418,7 +438,8 @@ cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked
 cargo test --locked --features graphics
 MOON_WD="$WD" cargo test --locked --release --test builder_saves -- --ignored --nocapture
-MOON_WD="$WD" cargo test --locked --features graphics --bin moon2510 -- --ignored
+MOON_WD="$WD" cargo test --locked --release --features graphics --bin moon2510 -- --ignored
+MOON_WD="$WD" cargo test --locked --release --test campaign_cli -- --ignored
 MOON_WD="$WD" cargo test --locked --release --lib -- --ignored
 MOON_ECO="$WD" cargo test --locked --release --test eco_reference -- --ignored --nocapture
 MOON_PARAMETERS="$WD/Parameters.wd" MOON_ARCHIVES="$WD/Levels.wd" cargo test --locked --release --test installed -- --ignored --nocapture

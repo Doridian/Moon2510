@@ -8,6 +8,20 @@ pub fn prompt(world: &World, player: Player) -> io::Result<Option<Vec<Command>>>
     read_turn(world, player, io::stdin().lock(), io::stdout().lock())
 }
 
+pub(crate) fn lc_site_name(kind: i32) -> &'static str {
+    match kind {
+        0 => "DEFENSE TOWER",
+        2 => "SOLAR CONTROLLER",
+        4 => "BATTERY",
+        12 => "RESEARCH CENTER",
+        23 => "SOLAR PANEL",
+        27 => "LASER WALL",
+        31 => "AUTOMATIC MINE",
+        33 => "FACTORY",
+        _ => "INSTALLATION",
+    }
+}
+
 fn read_turn(
     world: &World,
     player: Player,
@@ -15,7 +29,26 @@ fn read_turn(
     mut out: impl Write,
 ) -> io::Result<Option<Vec<Command>>> {
     draw(world, player, &mut out)?;
-    if let Some(spare) = world.spare_power(player) {
+    if world.lc() && player == Player(1) {
+        writeln!(
+            out,
+            "Protect all three research centers. Spare power {}",
+            world.spare_power(player).unwrap_or_default()
+        )?;
+        if world.tick() == 0 {
+            writeln!(out, "Press Enter for starting credits.")?;
+        } else if let Some(factory) = world
+            .units()
+            .find(|u| u.is_factory() && u.player() == player)
+        {
+            writeln!(
+                out,
+                "build FACTORY_ID queues a defender for {} credits in {} ticks.",
+                world.vehicle_cost(factory.id()),
+                world.vehicle_ticks(factory.id())
+            )?;
+        }
+    } else if let Some(spare) = world.spare_power(player) {
         writeln!(
             out,
             "Power available {spare}    Place next to the builder with plant ID X Y"
@@ -31,10 +64,17 @@ fn read_turn(
             "build BASE_ID for a carrier, then harvest CARRIER_ID MINE_X MINE_Y"
         )?;
     }
-    writeln!(
-        out,
-        "move ID X Y    attack ID TARGET    harvest ID X Y    stop ID    build ID"
-    )?;
+    if world.lc() {
+        if player == Player(0) {
+            writeln!(out, "Destroy a research center before the last wave ends.")?;
+        }
+        writeln!(out, "move ID X Y    attack ID TARGET    stop ID")?;
+    } else {
+        writeln!(
+            out,
+            "move ID X Y    attack ID TARGET    harvest ID X Y    stop ID    build ID"
+        )?;
+    }
     writeln!(
         out,
         "Separate commands with commas. Enter passes. Type quit to leave."
@@ -250,6 +290,24 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
             if let ticks @ 1.. = u.ammo_timer() {
                 write!(out, "+1 in {ticks}t  ")?;
             }
+        }
+        if let Some(kind) = u.lc_kind()
+            && world.fog_enabled()
+            && u.player() != player
+        {
+            writeln!(out, "{}", lc_site_name(kind))?;
+            continue;
+        }
+        if let Some(kind) = u.lc_kind()
+            && u.production().is_none()
+        {
+            let state = if world.powered(u.id()) {
+                "powered"
+            } else {
+                "offline"
+            };
+            writeln!(out, "{} {state}", lc_site_name(kind))?;
+            continue;
         }
         match u.production() {
             None if u.is_dormant() => writeln!(out, "Dormant outpost")?,

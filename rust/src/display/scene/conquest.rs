@@ -7,9 +7,13 @@ use moon2510::world::Unit;
 
 const HUMAN: Player = Player(1);
 
-pub(super) fn army(w: &World) -> impl Iterator<Item = &Unit> {
-    w.units()
-        .filter(|u| u.player() == HUMAN && u.range() > 0 && u.weapon_damage().is_some())
+pub(super) fn army(w: &World, player: Player) -> impl Iterator<Item = &Unit> {
+    w.units().filter(move |u| {
+        u.player() == player
+            && u.building().is_none()
+            && u.range() > 0
+            && u.weapon_damage().is_some()
+    })
 }
 
 pub(in crate::display) struct Guide {
@@ -54,7 +58,7 @@ impl Guide {
     }
 
     fn assault(w: &World) -> Self {
-        let origin = army(w)
+        let origin = army(w, HUMAN)
             .next()
             .or_else(|| w.units().find(|u| u.player() == HUMAN))
             .map(Unit::pos);
@@ -76,26 +80,36 @@ impl Guide {
 
 impl App {
     pub(in crate::display) fn mission_guide(&self, state: &Match) -> Option<Guide> {
-        if state.player != HUMAN {
+        let world = self.visible_world(state);
+        if state.player != HUMAN && !world.lc() {
             return None;
         }
-        let world = self.visible_world(state);
         match state.game.frame_objective(self.frame_index) {
             Objective::Conquest(goal) if goal.outcome().is_none() => Some(Guide::new(world, goal)),
             Objective::Ed2(goal) if goal.goals()[0] == 0 => Some(Guide::ed2(world, goal)),
             Objective::Ed1(goal) if goal.goals()[1] == 0 => Some(Guide::ed1(world, goal)),
+            Objective::Lc(goal) if goal.outcome().is_none() => {
+                Some(Guide::lc(world, goal, state.player))
+            }
             _ => None,
         }
     }
 
-    pub(super) fn mission_header(&self, c: &mut Canvas, w: &World, guide: &Guide) {
+    pub(super) fn mission_header(&self, c: &mut Canvas, w: &World, guide: &Guide, player: Player) {
         if w.ed_campaign() {
             guide.draw_ed_target(c, w);
             if w.ed2() {
                 super::ed2::factory_button(c, w);
             }
         } else {
-            let line = format!("UCS 3   {}", guide.label);
+            let mode = if w.lc() && player != HUMAN {
+                "ED"
+            } else if w.lc() {
+                "LC"
+            } else {
+                "UCS 3"
+            };
+            let line = format!("{mode}   {}", guide.label);
             c.text(
                 45.,
                 41.,
@@ -104,7 +118,7 @@ impl App {
                 GOLD,
             );
         }
-        self.shortcuts(c, w, HUMAN, Some(guide));
+        self.shortcuts(c, w, player, Some(guide));
     }
 
     pub(super) fn focus_mission(&mut self, key: KeyCode, guide: &Guide) -> Result<bool> {
@@ -113,7 +127,7 @@ impl App {
         };
         let at = match key {
             KeyCode::Digit2 => {
-                let mut units = army(self.visible_world(state)).peekable();
+                let mut units = army(self.visible_world(state), state.player).peekable();
                 let at = units.peek().ok_or("No armed vehicles available")?.pos();
                 self.selected = units.map(Unit::id).collect();
                 at
@@ -280,7 +294,7 @@ mod tests {
         let restored = crate::Session::restore(game.world().land().clone(), &save)?;
         let rebuilt = crate::display::models::Models::load(&data, &restored, &mission)?;
         assert_eq!(restored.save(), save);
-        assert!(army(restored.world()).any(|u| u.id() > previous));
+        assert!(army(restored.world(), HUMAN).any(|u| u.id() > previous));
         for unit in restored.world().units() {
             let before = models.index(unit);
             if unit.player() == HUMAN || unit.is_outpost() {
