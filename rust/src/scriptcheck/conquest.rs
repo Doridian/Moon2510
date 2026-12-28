@@ -11,6 +11,7 @@ use moon2510::eco::{
 use moon2510::mission::{Layer, Location};
 use moon2510::parameters::Parameters;
 use moon2510::world::{Unit, UnitId, World};
+use std::io::{Write, stdout};
 use std::path::Path;
 
 const HUMAN: Player = Player(1);
@@ -117,7 +118,11 @@ fn arrivals(t: u64, requests: &[Request], world: &World, previous: UnitId) -> Re
         return Err(format!("extra UCS3 arrival at tick {t}").into());
     }
     if !requests.is_empty() {
-        println!("Tick {t}   Scripted arrivals matched ({})", requests.len());
+        writeln!(
+            stdout(),
+            "Tick {t}   Scripted arrivals matched ({})",
+            requests.len()
+        )?;
     }
     Ok(())
 }
@@ -143,14 +148,15 @@ pub(crate) fn verify(dir: &Path) -> Result<()> {
         }
     }
     let mut inputs = observe(w, initial.base(), initial.contact(), &towers);
-    println!(
+    writeln!(
+        stdout(),
         "UCS3 deployment   Vehicles / buildings   Player {} / {}   Enemy {} / {}   Dormant {}",
         inputs.human.vehicles,
         inputs.human.buildings,
         inputs.enemy.vehicles,
         inputs.enemy.buildings,
         towers.len()
-    );
+    )?;
     let funding = [w.credits(HUMAN), w.credits(ENEMY)];
     let mut roster: Vec<_> = w
         .units()
@@ -203,10 +209,11 @@ pub(crate) fn verify(dir: &Path) -> Result<()> {
                 }
             }
             if !effects.transfers.is_empty() {
-                println!(
+                writeln!(
+                    stdout(),
                     "Tick {t}   {} outposts transferred",
                     effects.transfers.len()
-                );
+                )?;
             }
             inputs = observe(world, initial.base(), initial.contact(), &towers);
             for &(id, building) in &roster {
@@ -238,7 +245,7 @@ pub(crate) fn verify(dir: &Path) -> Result<()> {
                     reference.goals(),reference.enabled(), reference.campaign_message()).into());
             }
             if before != reference.goals() {
-                println!("Tick {t}   UCS3 goals {:?}", reference.goals());
+                writeln!(stdout(), "Tick {t}   UCS3 goals {:?}", reference.goals())?;
             }
         }
     }
@@ -249,9 +256,10 @@ pub(crate) fn verify(dir: &Path) -> Result<()> {
     } else {
         "defeat"
     };
-    println!(
+    writeln!(
+        stdout(),
         "UCS3 {result} at tick {t}. Goals, {losses} losses and campaign result matched. Script forwarded {cash} credits"
-    );
+    )?;
     Ok(())
 }
 

@@ -43,7 +43,18 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Fog patrols and recovery during takeoff
+### CLI output errors
+
+Closing a pipe during `campaigns`, `scripts`, `audit` or mission verification
+now returns an I/O error. The original `campaigns "$WD" | head -46` run
+panicked. The installed reproduction and synthetic listing regression pass,
+along with strict Clippy, both client suites and the installed-data checks.
+
+### Fog patrols and recovery during takeoff at aaf9babe
+
+The [full native workflow](https://github.com/Doridian/Moon2510/actions/runs/52354052600)
+passed on Windows MSVC, Linux and Apple silicon. The comparison job passed
+with all 108 files per build and both mixed-platform recovery tests.
 
 Generic skirmish bots revisit explored ground when the entire playable
 surface has been seen. Every 100 ticks, groups select reachable patrol

@@ -9,6 +9,7 @@ use moon2510::eco::{
 };
 use moon2510::mission::Location;
 use moon2510::world::World;
+use std::io::{Write, stdout};
 use std::path::Path;
 
 const ED: Player = Player(1);
@@ -136,7 +137,7 @@ pub(crate) fn assault(dir: &Path) -> Result<()> {
     let [3, amount, 0, 0] = reference.finish(game.world().credits(ED))? else {
         return Err("unexpected ED2 payout".into());
     };
-    println!("Script forwarded {amount} credits");
+    writeln!(stdout(), "Script forwarded {amount} credits")?;
     Ok(())
 }
 
@@ -154,7 +155,7 @@ fn run_raid(dir: &Path, wait_for_wave: bool) -> Result<()> {
     let [3, amount @ 10_000, 0, 0] = reference.finish()? else {
         return Err("unexpected ED1 payout".into());
     };
-    println!("Script forwarded {amount} credits");
+    writeln!(stdout(), "Script forwarded {amount} credits")?;
     Ok(())
 }
 
@@ -245,26 +246,28 @@ fn compare<const N: usize>(
             }
             if effects.attack.is_some() {
                 waves += 1;
-                println!(
+                writeln!(
+                    stdout(),
                     "Tick {t}   Wave {waves} with {} arrivals and {} failed requests",
                     effects.spawns.len() - effects.failed.len(),
                     effects.failed.len()
-                );
+                )?;
             }
             if waves > 0 && contact.is_none() && !after.shots().is_empty() {
                 contact = Some(t);
-                println!("Tick {t}   First shots after reinforcements");
+                writeln!(stdout(), "Tick {t}   First shots after reinforcements")?;
             }
             if effects.clear_human {
                 evacuated = true;
-                println!("Tick {t}   ED evacuation");
+                writeln!(stdout(), "Tick {t}   ED evacuation")?;
             }
             if goals != reference.goals() {
-                println!(
+                writeln!(
+                    stdout(),
                     "Tick {t}   ED{slot} goals {:?}   {} credits",
                     reference.goals(),
                     before.credits(ED)
-                );
+                )?;
             }
         }
     }
@@ -279,7 +282,10 @@ fn compare<const N: usize>(
     } else {
         "defeat"
     };
-    println!("ED{slot} {outcome} at tick {t}. Goals, {waves} waves and campaign result matched.");
+    writeln!(
+        stdout(),
+        "ED{slot} {outcome} at tick {t}. Goals, {waves} waves and campaign result matched."
+    )?;
     Ok(())
 }
 

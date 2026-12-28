@@ -19,6 +19,7 @@ pub(crate) use lc::lc;
 use moon2510::eco::ed::Lesson;
 use moon2510::objective::EdLesson;
 pub(crate) use raid::{assault, raid};
+use std::io::{Write, stderr, stdout};
 use std::path::Path;
 
 pub(super) fn list(data: &Archive) -> Result<()> {
@@ -26,17 +27,18 @@ pub(super) fn list(data: &Archive) -> Result<()> {
     for name in data.scripts() {
         let script = data.script(name)?;
         let active = |entries: &[u32]| entries.iter().filter(|&&pc| pc != 0).count();
-        println!(
+        writeln!(
+            stdout(),
             "{} states, {} events, {} handlers, {} calls   {}",
             script.states().len(),
             active(script.events()),
             active(script.handlers()),
             script.links().len(),
             name.replace('\\', "/").escape_default()
-        );
+        )?;
         count += 1;
     }
-    eprintln!("{count} scripts validated");
+    let _ = writeln!(stderr(), "{count} scripts validated");
     Ok(())
 }
 
@@ -95,7 +97,11 @@ pub(super) fn ed(dir: &Path) -> Result<()> {
             }
             for (index, done) in completed.iter_mut().enumerate() {
                 if !*done && goals[index] == 1 {
-                    println!("Tick {}   script completed goal {index}", tick.number);
+                    writeln!(
+                        stdout(),
+                        "Tick {}   script completed goal {index}",
+                        tick.number
+                    )?;
                     *done = true;
                 }
             }
@@ -104,10 +110,11 @@ pub(super) fn ed(dir: &Path) -> Result<()> {
     if !game.objective().complete() || !completed.into_iter().all(|done| done) {
         return Err("ED demonstration did not finish".into());
     }
-    println!(
+    writeln!(
+        stdout(),
         "All ten ED goals matched on all {} ticks",
         game.world().tick()
-    );
+    )?;
     Ok(())
 }
 

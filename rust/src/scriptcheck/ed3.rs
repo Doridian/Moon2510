@@ -5,6 +5,7 @@ use crate::{Command, Objective, Pos, Session};
 use moon2510::eco::ed3::{Effects, Escort, Inputs, Site};
 use moon2510::mission::{Layer, Location};
 use moon2510::world::{UnitId, World};
+use std::io::{Write, stdout};
 use std::path::Path;
 
 const ED: Player = Player(1);
@@ -180,15 +181,16 @@ fn compare_ed3(dir: &Path, send_repairers: bool) -> Result<(bool, [u8; 4])> {
             if let Some(p) = effects.attack {
                 target = Some(pos(p));
                 waves += 1;
-                println!(
+                writeln!(
+                    stdout(),
                     "Tick {t}   LC wave {waves}   {} vehicles to {},{}",
                     effects.spawns.len(),
                     p.x,
                     p.y
-                );
+                )?;
             }
             if !combat && !world.shots().is_empty() {
-                println!("Tick {t}   First exchange of fire");
+                writeln!(stdout(), "Tick {t}   First exchange of fire")?;
                 combat = true;
                 checkpoint = true;
             }
@@ -221,7 +223,7 @@ fn compare_ed3(dir: &Path, send_repairers: bool) -> Result<(bool, [u8; 4])> {
                 return Err(format!("ED3 tick {t} expected goals {:?}, enabled {:?}, AI {ai}, timer {}, target {target:?}, outcome {outcome:?} at {result:?} with {inputs:?}. Observed {actual:?}",reference.goals(),reference.enabled(),reference.wave_period()).into());
             }
             if previous != reference.goals() {
-                println!("Tick {t}   ED goals {:?}", reference.goals());
+                writeln!(stdout(), "Tick {t}   ED goals {:?}", reference.goals())?;
                 checkpoint = true;
             }
             inputs = after;
@@ -247,8 +249,11 @@ fn compare_ed3(dir: &Path, send_repairers: bool) -> Result<(bool, [u8; 4])> {
     }
     let won = reference.outcome().ok_or("missing ED3 result")?;
     let label = if won { "victory" } else { "defeat" };
-    println!("ED3 {label} at tick {at}. Goals, {waves} waves and campaign result matched.");
-    println!("Script forwarded {cash} credits");
+    writeln!(
+        stdout(),
+        "ED3 {label} at tick {at}. Goals, {waves} waves and campaign result matched."
+    )?;
+    writeln!(stdout(), "Script forwarded {cash} credits")?;
     Ok((won, reference.goals()))
 }
 

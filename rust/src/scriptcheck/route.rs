@@ -5,6 +5,7 @@ use crate::{Command, Objective, Session};
 use moon2510::eco::ucs::{Design, Request, Route};
 use moon2510::mission::{Layer, Location};
 use moon2510::world::{UnitId, World};
+use std::io::{Write, stdout};
 use std::path::Path;
 
 const UCS: Player = Player(1);
@@ -132,10 +133,11 @@ fn compare(dir: &Path, tunnels: bool, depart: u64) -> Result<()> {
                     if route.wave().len() != 40 || count != 20 {
                         return Err("unexpected UCS reinforcement wave".into());
                     }
-                    println!(
+                    writeln!(
+                        stdout(),
                         "Tick {}   {count} LC reinforcements from 40 requests",
                         tick.number
-                    );
+                    )?;
                     checkpoint = true;
                 }
                 let attack = if period != 0 && tick.number.is_multiple_of(u64::from(period)) {
@@ -167,11 +169,15 @@ fn compare(dir: &Path, tunnels: bool, depart: u64) -> Result<()> {
             if current.zip(next).is_some_and(|(a, b)| a.layer != b.layer) {
                 crossings += 1;
                 checkpoint = true;
-                println!("Tick {}   Gate transfer {crossings}", tick.number);
+                writeln!(stdout(), "Tick {}   Gate transfer {crossings}", tick.number)?;
             }
             if !prior && route.discovered() {
                 checkpoint = true;
-                println!("Tick {}   Script detected tunnel exploration", tick.number);
+                writeln!(
+                    stdout(),
+                    "Tick {}   Script detected tunnel exploration",
+                    tick.number
+                )?;
             }
             current = next;
             seen = explored(world);
@@ -195,10 +201,11 @@ fn compare(dir: &Path, tunnels: bool, depart: u64) -> Result<()> {
     {
         return Err("UCS demonstration did not finish on the requested route".into());
     }
-    println!(
+    writeln!(
+        stdout(),
         "All three UCS goals complete. Route and outcome matched on all {} ticks",
         game.world().tick()
-    );
+    )?;
     Ok(())
 }
 

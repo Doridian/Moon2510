@@ -6,6 +6,7 @@ use moon2510::eco::lc::{Defense, Effects};
 use moon2510::mission::Location;
 use moon2510::parameters::Raider;
 use moon2510::world::World;
+use std::io::{Write, stdout};
 use std::path::Path;
 
 const ED: Player = Player(0);
@@ -116,7 +117,7 @@ fn verify(dir: &Path, scripted_ed: bool) -> Result<()> {
                     .any(|&(from, _)| world.unit_at(from).is_some_and(|u| u.lc_kind() == Some(0)))
             {
                 tower_fire = Some(t);
-                println!("Tick {t}   LC base defenses opened fire");
+                writeln!(stdout(), "Tick {t}   LC base defenses opened fire")?;
             }
             before = observe(world);
             if effects.funding != (t == 1).then_some(world.credits(LC))
@@ -138,7 +139,7 @@ fn verify(dir: &Path, scripted_ed: bool) -> Result<()> {
                 wave = n;
                 let count = effects.spawns.len();
                 arrivals_total += count;
-                println!("Tick {t}   Wave {n} with {count} arrivals");
+                writeln!(stdout(), "Tick {t}   Wave {n} with {count} arrivals")?;
             }
             let outcome = reference.outcome();
             if outcome.is_some() {
@@ -164,10 +165,11 @@ fn verify(dir: &Path, scripted_ed: bool) -> Result<()> {
                 ).into());
             }
             if goals != reference.goals() {
-                println!(
+                writeln!(
+                    stdout(),
                     "Tick {t}   LC goals {:?}   {centers} research centers",
                     reference.goals()
-                );
+                )?;
             }
         }
         if scripted_ed && (previous_wave != wave || result.is_some()) {
@@ -198,10 +200,11 @@ fn verify(dir: &Path, scripted_ed: bool) -> Result<()> {
     } else {
         "defeat"
     };
-    println!(
+    writeln!(
+        stdout(),
         "LC {outcome} at tick {t}. Goals, {wave} waves, {arrivals_total} arrivals and campaign result matched."
-    );
-    println!("Script forwarded {cash} credits");
+    )?;
+    writeln!(stdout(), "Script forwarded {cash} credits")?;
     Ok(())
 }
 

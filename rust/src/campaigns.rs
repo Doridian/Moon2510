@@ -4,6 +4,7 @@ use moon2510::eco::{
     campaign::{Campaign, CampaignRuntime, Entry},
     startup,
 };
+use std::io::{Write, stderr, stdout};
 
 pub(super) fn list(data: &Archive) -> Result<()> {
     let mut count = 0;
@@ -16,7 +17,7 @@ pub(super) fn list(data: &Archive) -> Result<()> {
         let mut run = CampaignRuntime::start(&script)?;
         run.advance_to_choice(200)?;
         let campaign = run.campaign();
-        println!("{}", name.replace('\\', "/").escape_default());
+        writeln!(stdout(), "{}", name.replace('\\', "/").escape_default())?;
         for entry in campaign.missions() {
             let (_, land) = data.mission(&format!("Levels/{}", entry.mission_name))?;
             let logic = data.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
@@ -31,19 +32,23 @@ pub(super) fn list(data: &Archive) -> Result<()> {
                 }
                 None => String::from("registered"),
             };
-            println!(
+            writeln!(
+                stdout(),
                 "  {:2}  {:3}x{:<3}  {:16} {}",
                 entry.slot,
                 land.width(),
                 land.height(),
                 status,
                 entry.mission_name.escape_default()
-            );
+            )?;
             missions += 1;
         }
         count += 1;
     }
-    eprintln!("{count} campaigns, {missions} registered missions");
+    let _ = writeln!(
+        stderr(),
+        "{count} campaigns, {missions} registered missions"
+    );
     Ok(())
 }
 
@@ -97,7 +102,8 @@ pub(super) fn resolve(
             .iter()
             .find(|b| b.player == player)
             .ok_or("missing campaign home base")?;
-        eprintln!(
+        let _ = writeln!(
+            stderr(),
             "Home base script balance {} credits, {} grants, {} messages handled",
             base.cash,
             base.grants.len(),
@@ -120,7 +126,8 @@ pub(super) fn resolve(
         .mission(level.slot)
         .ok_or("missing active mission registration")?;
     let map = &entry.mission_name;
-    eprintln!(
+    let _ = writeln!(
+        stderr(),
         "Campaign tick {}, slot {} opened {}",
         run.ticks(),
         entry.slot,
@@ -131,7 +138,10 @@ pub(super) fn resolve(
         if logic.events().len() != 22 {
             return Err("expected mission script for campaign surface".into());
         }
-        eprintln!("Using the campaign terrain for a separate builder skirmish");
+        let _ = writeln!(
+            stderr(),
+            "Using the campaign terrain for a separate builder skirmish"
+        );
         return Ok(Launch::Active(Map::Mission(dir, format!("Levels/{map}"))));
     }
     Ok(Launch::Active(Map::Surface(
@@ -163,7 +173,7 @@ pub(super) fn audit(data: &Archive, only: Option<&str>) -> Result<()> {
                 Ok(report) => report,
                 Err(error) => {
                     failures += 1;
-                    println!("{map}    error {error}");
+                    writeln!(stdout(), "{map}    error {error}")?;
                     continue;
                 }
             };
@@ -180,12 +190,13 @@ pub(super) fn audit(data: &Archive, only: Option<&str>) -> Result<()> {
                     )
                 }
             };
-            println!(
+            writeln!(
+                stdout(),
                 "{map}    {} calls, {} goals, {} spawn requests, {outcome}",
                 report.calls.len(),
                 report.goals.len(),
                 report.spawns.len()
-            );
+            )?;
             if only.is_some() {
                 for call in report
                     .calls
@@ -193,35 +204,53 @@ pub(super) fn audit(data: &Archive, only: Option<&str>) -> Result<()> {
                     .filter(|c| matches!(c.native, 542 | 1093 | 1094))
                 {
                     if let Some(value) = call.result {
-                        println!("  query {} {:?} returned {value}", call.native, call.args);
+                        writeln!(
+                            stdout(),
+                            "  query {} {:?} returned {value}",
+                            call.native,
+                            call.args
+                        )?;
                     }
                 }
                 for (goal, key) in report.goals {
-                    println!("  goal {goal}  {}", key.escape_default());
+                    writeln!(stdout(), "  goal {goal}  {}", key.escape_default())?;
                 }
                 for (index, timer) in report.timers.iter().enumerate().filter(|(_, t)| **t > 0) {
-                    println!("  timer {index}  every {timer} ticks");
+                    writeln!(stdout(), "  timer {index}  every {timer} ticks")?;
                 }
                 for (index, pos) in report.positions {
-                    println!("  point {index}  {},{} {:?}", pos.x, pos.y, pos.layer);
+                    writeln!(
+                        stdout(),
+                        "  point {index}  {},{} {:?}",
+                        pos.x,
+                        pos.y,
+                        pos.layer
+                    )?;
                 }
                 for (slot, pos) in report.starts {
-                    println!("  player {slot} start  {},{} {:?}", pos.x, pos.y, pos.layer);
+                    writeln!(
+                        stdout(),
+                        "  player {slot} start  {},{} {:?}",
+                        pos.x,
+                        pos.y,
+                        pos.layer
+                    )?;
                 }
                 for (slot, amount) in report.funding {
-                    println!("  player {slot} funding request  {amount}");
+                    writeln!(stdout(), "  player {slot} funding request  {amount}")?;
                 }
                 for request in report.spawns {
-                    println!(
+                    writeln!(
+                        stdout(),
                         "  player {} requests {} at {},{} {:?}",
                         request.player,
                         request.hull.escape_default(),
                         request.at.x,
                         request.at.y,
                         request.at.layer
-                    );
+                    )?;
                     for part in request.parts.into_iter().flatten() {
-                        println!("    equipment  {}", part.escape_default());
+                        writeln!(stdout(), "    equipment  {}", part.escape_default())?;
                     }
                 }
             }
@@ -230,10 +259,14 @@ pub(super) fn audit(data: &Archive, only: Option<&str>) -> Result<()> {
     if total == 0 {
         return Err("no matching campaign registration".into());
     }
-    eprintln!(
+    let _ = writeln!(
+        stderr(),
         "{observed}/{total} first states returned. Stops by native {blocked:?}. Errors {failures}"
     );
-    eprintln!("Observed startup requests only. Unit handles assume successful placement.");
+    let _ = writeln!(
+        stderr(),
+        "Observed startup requests only. Unit handles assume successful placement."
+    );
     if failures > 0 {
         return Err("errors during mission startup audit".into());
     }

@@ -6,6 +6,7 @@ use crate::{
 use moon2510::eco::ucs4::{Inputs, Siege};
 use moon2510::mission::{Layer, Location, PlacementKind};
 use moon2510::world::{UnitId, World};
+use std::io::{Write, stdout};
 use std::path::Path;
 
 const UCS: Player = Player(1);
@@ -149,10 +150,12 @@ pub(crate) fn verify(dir: &Path) -> Result<()> {
     {
         return Err("UCS4 opening forces or gate differ from mission".into());
     }
-    println!(
+    writeln!(
+        stdout(),
         "UCS4 deployment   {} UCS constructor   {vehicles} ED vehicles   {} ED buildings   {dormant} dormant",
-        inputs.human.vehicles, inputs.ed_buildings
-    );
+        inputs.human.vehicles,
+        inputs.ed_buildings
+    )?;
     game.capture_frames();
     while !game.finished() && game.world().tick() < 100_000 {
         let mut checkpoint = false;
@@ -181,7 +184,12 @@ pub(crate) fn verify(dir: &Path) -> Result<()> {
             if let Some(at) = effects.attack {
                 target = Some(pos(at));
                 attacks += 1;
-                println!("Tick {t}   ED attack {attacks} at {},{}", at.x, at.y);
+                writeln!(
+                    stdout(),
+                    "Tick {t}   ED attack {attacks} at {},{}",
+                    at.x,
+                    at.y
+                )?;
             }
             if let Some(slot) = effects.clear {
                 match slot {
@@ -189,7 +197,7 @@ pub(crate) fn verify(dir: &Path) -> Result<()> {
                     5 if !cleared => cleared = true,
                     _ => return Err(format!("unexpected UCS4 area kill at tick {t}").into()),
                 }
-                println!("Tick {t}   Clear slot {slot}");
+                writeln!(stdout(), "Tick {t}   Clear slot {slot}")?;
                 checkpoint = true;
             }
             if !effects.spawns.is_empty() {
@@ -207,7 +215,7 @@ pub(crate) fn verify(dir: &Path) -> Result<()> {
                     return Err(format!("unexpected UCS4 arrival at tick {t}").into());
                 }
                 escorts = arrivals(world, last, entry, gate)?;
-                println!("Tick {t}   16 escorts ordered into the tunnel");
+                writeln!(stdout(), "Tick {t}   16 escorts ordered into the tunnel")?;
                 checkpoint = true;
             }
             let next = observe(world, gate, escorts);
@@ -256,7 +264,7 @@ pub(crate) fn verify(dir: &Path) -> Result<()> {
             }
             if old != reference.goals() {
                 checkpoint = true;
-                println!("Tick {t}   UCS4 goals {:?}", reference.goals());
+                writeln!(stdout(), "Tick {t}   UCS4 goals {:?}", reference.goals())?;
             }
             inputs = next;
         }
@@ -283,9 +291,10 @@ pub(crate) fn verify(dir: &Path) -> Result<()> {
     } else {
         "defeat"
     };
-    println!(
+    writeln!(
+        stdout(),
         "UCS4 {result} at tick {at}. Goals, {attacks} attacks, {losses} losses and campaign result matched. Script forwarded {cash} credits"
-    );
+    )?;
     Ok(())
 }
 

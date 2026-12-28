@@ -4,6 +4,7 @@ use super::{Archive, Player, Result, automatic_orders, local_turn};
 use crate::{Command, Objective, Pos, Session};
 use moon2510::eco::lc2::Assault;
 use moon2510::world::World;
+use std::io::{Write, stdout};
 use std::path::Path;
 
 const ED: Player = Player(0);
@@ -94,12 +95,12 @@ pub fn verify_lc2(dir: &Path) -> Result<()> {
                 target = Some(to);
                 attacks += 1;
                 checkpoint = true;
-                println!("Tick {t}   ED attack at {},{}", to.x, to.y);
+                writeln!(stdout(), "Tick {t}   ED attack at {},{}", to.x, to.y)?;
             }
             if !combat && !world.shots().is_empty() {
                 combat = true;
                 checkpoint = true;
-                println!("Tick {t}   First exchange of fire");
+                writeln!(stdout(), "Tick {t}   First exchange of fire")?;
             }
             let outcome = reference.outcome();
             let result = reference.result_tick().map(u64::from);
@@ -122,10 +123,11 @@ pub fn verify_lc2(dir: &Path) -> Result<()> {
                 ).into());
             }
             if previous != reference.goal() {
-                println!(
+                writeln!(
+                    stdout(),
                     "Tick {t}   LC goal {}   {lc} LC buildings   {ed} ED buildings",
                     reference.goal()
-                );
+                )?;
             }
             before = buildings(world);
         }
@@ -156,8 +158,11 @@ pub fn verify_lc2(dir: &Path) -> Result<()> {
     } else {
         "defeat"
     };
-    println!("LC2 {result} at tick {t}. Goal, {attacks} attacks and campaign result matched.");
-    println!("Script forwarded {cash} credits");
+    writeln!(
+        stdout(),
+        "LC2 {result} at tick {t}. Goal, {attacks} attacks and campaign result matched."
+    )?;
+    writeln!(stdout(), "Script forwarded {cash} credits")?;
     Ok(())
 }
 

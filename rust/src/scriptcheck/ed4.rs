@@ -6,6 +6,7 @@ use moon2510::eco::ed4::{Effects, Inputs, Siege};
 use moon2510::mission::{Layer, Location};
 use moon2510::parameters::Raider;
 use moon2510::world::World;
+use std::io::{Write, stdout};
 use std::{collections::BTreeSet, path::Path};
 
 const ED: Player = Player(1);
@@ -173,10 +174,14 @@ fn compare(dir: &Path, orders: impl Fn(&Session) -> Vec<Command>) -> Result<(boo
     let mut ai = false;
     let mut losses = 0;
     let mut result = None;
-    println!(
+    writeln!(
+        stdout(),
         "ED4 deployment   Vehicles / buildings   ED {} / {}   UCS {} / {}",
-        input.human.vehicles, input.human.buildings, input.enemy.vehicles, input.enemy.buildings
-    );
+        input.human.vehicles,
+        input.human.buildings,
+        input.enemy.vehicles,
+        input.enemy.buildings
+    )?;
     game.capture_frames();
     while !game.finished() && game.world().tick() < LIMIT {
         let turn = local_turn(&game, ED, orders(&game))?;
@@ -216,12 +221,13 @@ fn compare(dir: &Path, orders: impl Fn(&Session) -> Vec<Command>) -> Result<(boo
             if let Some(at) = effects.attack {
                 waves += 1;
                 target = Some(pos(at));
-                println!(
+                writeln!(
+                    stdout(),
                     "Tick {t}   UCS wave {waves}   {} vehicles to {},{}",
                     effects.spawns.len(),
                     at.x,
                     at.y
-                );
+                )?;
                 checkpoint = true;
             }
             if world.last_issued() != last || !effects.spawns.is_empty() {
@@ -260,7 +266,7 @@ fn compare(dir: &Path, orders: impl Fn(&Session) -> Vec<Command>) -> Result<(boo
                 return Err(format!("ED4 tick {t} expected goals {:?}, enabled {:?}, AI {ai}, timers {:?}, target {target:?}, outcome {outcome:?} at {result:?}. Observed {actual:?}",reference.goals(),reference.enabled(),reference.timers()).into());
             }
             if previous != reference.goals() {
-                println!("Tick {t}   ED4 goals {:?}", reference.goals());
+                writeln!(stdout(), "Tick {t}   ED4 goals {:?}", reference.goals())?;
                 checkpoint = true;
             }
             input = next;
@@ -286,9 +292,10 @@ fn compare(dir: &Path, orders: impl Fn(&Session) -> Vec<Command>) -> Result<(boo
     } else {
         "defeat"
     };
-    println!(
+    writeln!(
+        stdout(),
         "ED4 {label} at tick {at}. Goals, {waves} waves, {losses} losses and campaign result matched. Script forwarded {cash} credits"
-    );
+    )?;
     Ok((reference.outcome() == Some(true), waves))
 }
 

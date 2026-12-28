@@ -4,6 +4,7 @@ use super::{Archive, Player, Result, automatic_orders, local_turn};
 use crate::{Objective, Pos, Session};
 use moon2510::eco::lc3::{Assault, Inputs};
 use moon2510::world::World;
+use std::io::{Write, stdout};
 use std::path::Path;
 
 const ED: Player = Player(0);
@@ -137,18 +138,19 @@ pub fn verify_lc3(dir: &Path) -> Result<()> {
                 return Err(format!("LC3 tick {t} expected goals {:?}, enabled {:?}, AI {}, outcome {outcome:?} at {result:?} with {before:?}. Observed {actual:?}",reference.goals(),reference.enabled(),reference.enemy_ai()).into());
             }
             if previous != reference.goals() {
-                println!(
+                writeln!(
+                    stdout(),
                     "Tick {t}   LC goals {:?}   {} occupied sites   {} ED buildings",
                     reference.goals(),
                     before.occupied.count_ones(),
                     before.ed_buildings
-                );
+                )?;
                 checkpoint = true;
             }
             if !combat && !world.shots().is_empty() {
                 combat = true;
                 checkpoint = true;
-                println!("Tick {t}   First exchange of fire");
+                writeln!(stdout(), "Tick {t}   First exchange of fire")?;
             }
             before = observations(world, &sites);
         }
@@ -179,8 +181,11 @@ pub fn verify_lc3(dir: &Path) -> Result<()> {
     } else {
         "defeat"
     };
-    println!("LC3 {result} at tick {t}. Goals, site checks and campaign result matched.");
-    println!("Script forwarded {cash} credits");
+    writeln!(
+        stdout(),
+        "LC3 {result} at tick {t}. Goals, site checks and campaign result matched."
+    )?;
+    writeln!(stdout(), "Script forwarded {cash} credits")?;
     Ok(())
 }
 

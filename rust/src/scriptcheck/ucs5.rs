@@ -9,6 +9,7 @@ use moon2510::{
     parameters::Raider,
     world::World,
 };
+use std::io::{Write, stdout};
 use std::{
     collections::{BTreeSet, VecDeque},
     path::Path,
@@ -242,10 +243,13 @@ fn compare(
     let mut requests = 0;
     let mut result = None;
     let (mut ai, mut lc, mut mouse, mut clicks, mut clear) = (false, false, false, false, false);
-    println!(
+    writeln!(
+        stdout(),
         "UCS5 deployment   {} tunnel escorts   {} rebel buildings   {} LC buildings",
-        input.human.vehicles, input.rebel_buildings, input.lc_buildings
-    );
+        input.human.vehicles,
+        input.rebel_buildings,
+        input.lc_buildings
+    )?;
     game.capture_frames();
     let limit = if await_intervention { 40_000 } else { 160_000 };
     while !game.finished() && game.world().tick() < limit {
@@ -302,7 +306,7 @@ fn compare(
                 if count > 0 {
                     requests += count;
                     checkpoint = true;
-                    println!("Tick {t}   {count} scripted arrivals");
+                    writeln!(stdout(), "Tick {t}   {count} scripted arrivals")?;
                 }
             }
             let next = observe(w, &points);
@@ -339,7 +343,7 @@ fn compare(
             }
             if previous != m.goals() {
                 checkpoint = true;
-                println!("Tick {t}   UCS5 goals {:?}", m.goals());
+                writeln!(stdout(), "Tick {t}   UCS5 goals {:?}", m.goals())?;
             }
             input = next;
         }
@@ -371,9 +375,10 @@ fn compare(
     } else {
         "defeat"
     };
-    println!(
+    writeln!(
+        stdout(),
         "UCS5 {state} at tick {t}. Matched goals, timers, {requests} arrivals, {loss} losses and campaign result."
-    );
+    )?;
     Ok(oracle.outcome())
 }
 

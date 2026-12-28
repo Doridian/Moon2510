@@ -9,6 +9,7 @@ use moon2510::{
     parameters::{ED_BUILDER, Raider},
     world::World,
 };
+use std::io::{Write, stdout};
 use std::{collections::BTreeSet, path::Path};
 
 const HUMAN: Player = Player(1);
@@ -222,7 +223,8 @@ fn compare(dir: &Path, orders: impl Fn(&Session) -> Vec<Command>) -> Result<bool
     let (mut waves, mut vehicles, mut buildings, mut simultaneous) = (0, 0, 0, 0);
     let mut target = None;
     let mut result = None;
-    println!(
+    writeln!(
+        stdout(),
         "ED5 deployment   Vehicles / buildings   Human {} / {}   Allied {} / {}   Enemy {} / {}",
         input.human.vehicles,
         input.human.buildings,
@@ -230,7 +232,7 @@ fn compare(dir: &Path, orders: impl Fn(&Session) -> Vec<Command>) -> Result<bool
         input.ally.buildings,
         input.enemy.vehicles,
         input.enemy.buildings
-    );
+    )?;
     game.capture_frames();
     while !game.finished() && game.world().tick() < LIMIT {
         let turn = local_turn(&game, HUMAN, orders(&game))?;
@@ -281,7 +283,7 @@ fn compare(dir: &Path, orders: impl Fn(&Session) -> Vec<Command>) -> Result<bool
                         waves += 1;
                         target = Some(pos(at));
                     }
-                    println!("Tick {t}   {} ED5 arrivals", fx.spawns.len());
+                    writeln!(stdout(), "Tick {t}   {} ED5 arrivals", fx.spawns.len())?;
                 } else if world.last_issued() != last
                     && world
                         .units()
@@ -371,7 +373,7 @@ fn compare(dir: &Path, orders: impl Fn(&Session) -> Vec<Command>) -> Result<bool
                 ).into());
             }
             if previous != oracle.goals() {
-                println!("Tick {t}   ED5 goals {:?}", oracle.goals());
+                writeln!(stdout(), "Tick {t}   ED5 goals {:?}", oracle.goals())?;
                 checkpoint = true;
             }
             checkpoint |= fx.controls.is_some();
@@ -395,9 +397,10 @@ fn compare(dir: &Path, orders: impl Fn(&Session) -> Vec<Command>) -> Result<bool
         return Err("ED5 payout mismatch".into());
     }
     let status = if won { "victory" } else { "defeat" };
-    println!(
+    writeln!(
+        stdout(),
         "ED5 {status} at tick {at}. Matched goals, diplomacy, {waves} waves, {vehicles} vehicle and {buildings} building losses ({simultaneous} mixed volleys), and campaign result. Script forwarded {cash} credits"
-    );
+    )?;
     Ok(won)
 }
 

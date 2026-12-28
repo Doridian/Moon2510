@@ -6,6 +6,7 @@ use crate::{
 use moon2510::eco::ucs2::{Defense, Order, Request};
 use moon2510::mission::Layer;
 use moon2510::world::{Unit, World};
+use std::io::{Write, stdout};
 use std::path::Path;
 
 const HUMAN: Player = Player(1);
@@ -73,10 +74,11 @@ fn arrivals<'a>(
         }
     }
     if count > 0 {
-        println!(
+        writeln!(
+            stdout(),
             "Tick {tick}   {} surface and {tunnel} tunnel arrivals matched",
             count - tunnel
-        );
+        )?;
     }
     Ok(())
 }
@@ -198,9 +200,10 @@ pub(crate) fn verify(dir: &Path) -> Result<()> {
     } else {
         "defeat"
     };
-    println!(
+    writeln!(
+        stdout(),
         "UCS2 {result} at tick {end}. Both layers, {losses} vehicle losses and campaign result matched"
-    );
+    )?;
     Ok(())
 }
 
