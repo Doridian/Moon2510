@@ -18,6 +18,29 @@ fn advance(world: &mut World, ticks: u32) {
 }
 
 #[test]
+fn public_placements_update_fog_before_the_next_tick_or_save() {
+    let mut w = world();
+    w.spawn(RED, pos(0, 0)).unwrap();
+    w.enable_fog().unwrap();
+    w.step().unwrap();
+    for (factory, at) in [(false, pos(15, 0)), (true, pos(0, 15))] {
+        assert!(!w.explored(RED, at));
+        let id = if factory {
+            w.spawn_factory(RED, at)
+        } else {
+            w.spawn(RED, at)
+        }
+        .unwrap();
+        assert_eq!(w.unit(id).unwrap().sight(), 2);
+        assert!(w.visible(RED, at));
+        assert!(w.explored(RED, at));
+        let bytes = w.snapshot();
+        w = World::restore(w.land().clone(), &bytes).unwrap();
+        assert_eq!(w.snapshot(), bytes);
+    }
+}
+
+#[test]
 fn invalid_commands_do_not_cancel_a_previous_move() {
     let mut w = world();
     let unit = w.spawn(RED, pos(0, 0)).unwrap();
@@ -202,12 +225,13 @@ fn corrupted_snapshots_never_install_partial_state() {
         (35, 0),   // dead unit
         (37, 1),   // max health below current hit points
         (39, 101), // invalid armor
-        (40, 2),   // unknown weapon profile
-        (42, 6),   // impossible reload timer
-        (43, 101), // overloaded vehicle
-        (44, 9),   // unknown order
-        (45, 3),   // attack on missing unit
-        (49, 1),   // duplicate ID
+        (40, 32),  // sight radius outside circle table
+        (41, 2),   // unknown weapon profile
+        (43, 6),   // impossible reload timer
+        (44, 101), // overloaded vehicle
+        (45, 9),   // unknown order
+        (46, 3),   // attack on missing unit
+        (50, 1),   // duplicate ID
     ] {
         let mut changed = bytes.clone();
         changed[offset] = value;
@@ -222,6 +246,7 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
     let profile = Combat {
         max_hp: u16::MAX,
         armor: 10,
+        sight: 31,
         weapon: Some(Weapon {
             damage: 40,
             range: 7,
@@ -233,13 +258,14 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
     let bytes = w.snapshot();
     let restored = World::restore(w.land().clone(), &bytes).unwrap();
     assert_eq!(restored.unit(unit).unwrap().hp(), u16::MAX);
+    assert_eq!(restored.unit(unit).unwrap().sight(), 31);
     for (offset, value) in [
-        (41, 0),  // no damage
-        (43, 0),  // no range
-        (44, 1),  // range exceeds largest possible grid span
-        (45, 0),  // no delay
-        (46, 2),  // invalid bypass flag
-        (48, 10), // reload longer than this weapon's delay
+        (42, 0),  // no damage
+        (44, 0),  // no range
+        (45, 1),  // range exceeds largest possible grid span
+        (46, 0),  // no delay
+        (47, 2),  // invalid bypass flag
+        (49, 10), // reload longer than this weapon's delay
     ] {
         let mut changed = bytes.clone();
         changed[offset] = value;
@@ -412,11 +438,11 @@ fn inconsistent_factory_saves_cannot_grant_unpaid_units() {
     w.issue(RED, Command::Produce { unit: factory }).unwrap();
     let bytes = w.snapshot();
     for (offset, value) in [
-        (42, 0),    // idle queue with a live timer
-        (42, 2),    // two vehicles, only one paid for
-        (43, 21),   // too many ticks
-        (43, 0),    // instant completion on the initial tick
-        (45, 0xf4), // restored balance of 500 with one paid vehicle queued
+        (43, 0),    // idle queue with a live timer
+        (43, 2),    // two vehicles, only one paid for
+        (44, 21),   // too many ticks
+        (44, 0),    // instant completion on the initial tick
+        (46, 0xf4), // restored balance of 500 with one paid vehicle queued
     ] {
         let mut changed = bytes.clone();
         changed[offset] = value;
@@ -734,7 +760,9 @@ fn tutorial_wallets_are_fixed_at_setup_and_validated_on_restore() {
     let restored = World::restore(w.land().clone(), &bytes).unwrap();
     assert!(restored.tutorial_credits());
     assert_eq!((restored.credits(RED), restored.credits(BLUE)), (0, 19_900));
-    let flag = bytes.len() - 5;
+    let mut vision = Vec::new();
+    w.write_vision(&mut vision);
+    let flag = bytes.len() - vision.len() - 5;
     for forged in [0, 2] {
         bytes[flag] = forged;
         assert!(World::restore(w.land().clone(), &bytes).is_err());
@@ -751,6 +779,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
     let plant = Combat {
         max_hp: 1,
         armor: 0,
+        sight: 2,
         weapon: None,
     };
     let recipe = Recipe {
@@ -762,6 +791,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
         vehicle: Combat {
             max_hp: 240,
             armor: 15,
+            sight: 3,
             weapon: Some(Weapon {
                 damage: 29,
                 range: 4,
@@ -887,7 +917,7 @@ fn loss_of_power_pauses_paid_production_across_resume() {
     advance(&mut w, 1_196);
     assert_eq!(w.unit(factory).unwrap().production(), Some((0, 0)));
     let tank = w.units().find(|u| u.weapon_damage() == Some(29)).unwrap();
-    assert_eq!((tank.hp(), tank.armor()), (240, 15));
+    assert_eq!((tank.hp(), tank.armor(), tank.sight()), (240, 15, 3));
     let tank_id = tank.id();
     let mut forged = w.clone();
     forged.units.get_mut(&tank_id).unwrap().combat.armor += 1;

@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 5;
+pub const RULES: u32 = 6;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -111,6 +111,22 @@ impl Session {
         Ok(self)
     }
 
+    pub fn with_ed_scout(self, slots: &[u8], enemy_start: Pos) -> io::Result<Self> {
+        let mut game = self.with_ed_tutorial(slots)?;
+        game.world
+            .start_exploration(false)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::ed_scout(slots, &game.world, enemy_start)?;
+        Ok(game)
+    }
+
+    pub fn with_fog(mut self) -> io::Result<Self> {
+        self.world
+            .enable_fog()
+            .map_err(|e| invalid(e.to_string()))?;
+        Ok(self)
+    }
+
     pub fn with_ucs(mut self, tracked: UnitId, first: Pos, exit: Pos) -> io::Result<Self> {
         if self.next_sequences().len() != 2 || self.objective != Objective::None {
             return Err(invalid(
@@ -158,6 +174,10 @@ impl Session {
 
     pub fn frame_destination(&self, index: usize) -> Option<(UnitId, Pos)> {
         self.presentation(index).1.destination()
+    }
+
+    pub fn frame_scout_target(&self, index: usize) -> Option<Pos> {
+        self.presentation(index).1.scout_target()
     }
 
     pub fn frame_complete(&self, index: usize) -> bool {
@@ -296,6 +316,7 @@ impl Session {
         let objective = Objective::decode(state, &world)?;
         if objective.is_ed() != world.tutorial_credits()
             || objective.is_ucs() != world.is_ucs()
+            || world.tracks_exploration() != (objective.is_scout() || world.fog_enabled())
             || (objective != Objective::None && machines != 2)
         {
             return Err(invalid("inconsistent mission setup"));

@@ -9,6 +9,7 @@ mod harvest;
 mod path;
 mod production;
 mod snapshot;
+mod vision;
 
 use crate::land::Land;
 use production::{Production, STARTING_CREDITS};
@@ -132,6 +133,7 @@ impl Role {
 pub(crate) struct Combat {
     pub max_hp: u16,
     pub armor: u8,
+    pub sight: u8,
     pub weapon: Option<Weapon>,
 }
 
@@ -147,6 +149,7 @@ impl Combat {
     fn valid(self, factory: bool) -> bool {
         self.max_hp != 0
             && self.armor <= 100
+            && self.sight <= 31
             && self.weapon.is_none_or(|w| {
                 !factory && w.damage > 0 && (1..=255).contains(&w.range) && w.delay > 0
             })
@@ -170,6 +173,11 @@ impl Unit {
 
     pub fn armor(&self) -> u8 {
         self.combat.armor
+    }
+
+    /// Base sight radius in cells of four by four tiles.
+    pub fn sight(&self) -> u8 {
+        self.combat.sight
     }
 
     pub fn range(&self) -> u16 {
@@ -241,6 +249,7 @@ pub enum Error {
     InvalidPlayer,
     InvalidInitialHp,
     InvalidProfile,
+    InvalidVisionSetup,
     InvalidTutorialCredits,
     Blocked,
     Occupied,
@@ -266,6 +275,7 @@ impl fmt::Display for Error {
         f.write_str(match self {
             Self::InvalidInitialHp => "initial health must be 1 to 100 percent at tick zero",
             Self::InvalidProfile => "invalid combat profile",
+            Self::InvalidVisionSetup => "fog must be initialized at the start of the match",
             Self::InvalidTutorialCredits => {
                 "tutorial credits require untouched starting wallets for players 0 and 1"
             }
@@ -303,6 +313,7 @@ enum Scenario {
 #[derive(Clone, Debug)]
 pub struct World {
     land: Arc<Land>,
+    vision: vision::Vision,
     tick: u64,
     random: u32,
     last_id: u32,
@@ -321,6 +332,7 @@ impl World {
     pub fn new(land: Land, seed: u64) -> Self {
         Self {
             land: Arc::new(land),
+            vision: vision::Vision::default(),
             tick: 0,
             random: (seed ^ (seed >> 32)) as u32,
             last_id: 0,
@@ -436,7 +448,9 @@ impl World {
         if self.recipe_for(player).is_some() {
             return Err(Error::WrongUnitType);
         }
-        self.place_vehicle(player, at)
+        let id = self.place_vehicle(player, at)?;
+        self.refresh_vision();
+        Ok(id)
     }
 
     fn place_vehicle(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
@@ -490,6 +504,7 @@ impl World {
                 combat: Combat {
                     max_hp: role.max_hp(),
                     armor: 0,
+                    sight: 2,
                     weapon: None,
                 },
                 role,
@@ -514,6 +529,7 @@ impl World {
         placed.combat = combat;
         // A live placement with a low percentage still has one hit point.
         placed.hp = ((u32::from(combat.max_hp) * u32::from(percent) / 100) as u16).max(1);
+        self.refresh_vision();
         Ok(())
     }
 
@@ -533,6 +549,9 @@ impl World {
                 if unit.player == enemy.player {
                     return Err(Error::FriendlyTarget);
                 }
+                if !self.visible(unit.player, enemy.pos) {
+                    return Err(Error::UnknownUnit);
+                }
                 Ok(())
             }
             _ => Ok(()),
@@ -549,6 +568,9 @@ impl World {
                 return self.construct(player, unit, building, at);
             }
             Command::Produce { unit } => return self.queue_vehicle(player, unit),
+            Command::Harvest { at, .. } if !self.visible(player, at) => {
+                return Err(Error::NoResources);
+            }
             Command::Harvest { unit, at } => (unit, Order::Harvest(at)),
             Command::Stop { unit } => (unit, Order::Idle),
             Command::Move { unit, to } => (unit, Order::Move(to)),
@@ -635,6 +657,9 @@ impl World {
         self.advance_clock()?;
         if !self.finished() {
             self.move_units();
+            if self.fog_enabled() {
+                self.refresh_vision();
+            }
             self.fire();
             self.tick_harvest();
             if !self.finished() {
@@ -642,6 +667,7 @@ impl World {
                 self.tick_factories();
             }
         }
+        self.refresh_vision();
         Ok(())
     }
 

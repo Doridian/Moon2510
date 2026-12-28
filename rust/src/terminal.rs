@@ -106,6 +106,27 @@ fn commands(world: &World, player: Player, line: &str) -> Result<Vec<Command>, S
             ));
         }
         let order = command(text).map_err(|e| format!("Command {n}, {e}"))?;
+        if preview.fog_enabled() {
+            // Do not reveal hidden IDs through distinct owner/lookup errors.
+            let unit = match order {
+                Command::Move { unit, .. }
+                | Command::Stop { unit }
+                | Command::Attack { unit, .. }
+                | Command::Harvest { unit, .. }
+                | Command::Produce { unit }
+                | Command::Construct { unit, .. } => unit,
+            };
+            if preview.unit(unit).is_none_or(|u| u.player() != player) {
+                return Err(format!("Command {n}, unknown player unit"));
+            }
+            if let Command::Attack { target, .. } = order
+                && preview
+                    .unit(target)
+                    .is_none_or(|u| !preview.visible(player, u.pos()))
+            {
+                return Err(format!("Command {n}, target not visible"));
+            }
+        }
         preview
             .issue(player, order)
             .map_err(|e| format!("Command {n}, {e}"))?;
@@ -126,7 +147,7 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
         });
     let mut cells = BTreeMap::new();
     let mut width = map.width().to_string().len() + 1;
-    for unit in world.units() {
+    for unit in world.visible_units(player) {
         let base = if unit.is_factory() || unit.is_power_plant() {
             b'A'
         } else {
@@ -155,6 +176,12 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
         out,
         "a/A P0, b/B P1, ...    Uppercase factories    ~ water  # border  + ore"
     )?;
+    if world.fog_enabled() {
+        writeln!(
+            out,
+            "Fog    ? unexplored    , previously seen ground    . visible ground"
+        )?;
+    }
     write!(out, " y\\x")?;
     for x in xs.clone() {
         write!(out, "{x:>width$}")?;
@@ -163,12 +190,16 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
     for y in top..top + rows {
         write!(out, "{y:>4}")?;
         for x in xs.clone() {
+            let at = Pos { x, y };
+            let visible = world.visible(player, at);
             let label = match cells.get(&(x, y)) {
                 Some(id) => id.as_str(),
+                None if !visible && !world.explored(player, at) => "?",
                 None => match map.point(x, y) {
                     Some(p) if p.water > p.height => "~",
-                    _ if !world.standable(Pos { x, y }) => "#",
-                    Some(_) if world.resources(Pos { x, y }) > 0 => "+",
+                    _ if !world.standable(at) => "#",
+                    _ if !visible => ",",
+                    Some(_) if world.resources(at) > 0 => "+",
                     _ => ".",
                 },
             };
@@ -177,7 +208,7 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
         writeln!(out)?;
     }
     writeln!(out, "  ID   Side    X   Y    HP   Unit")?;
-    for u in world.units() {
+    for u in world.visible_units(player) {
         write!(
             out,
             "{:>4}     P{}  {:>3} {:>3}   {:>3}   ",
@@ -190,12 +221,16 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
         match u.production() {
             None if u.is_power_plant() => writeln!(out, "Power plant")?,
             None if u.is_builder() => match u.construction() {
-                Some((building, at, ticks)) => writeln!(
-                    out,
-                    "Builder, {building:?} at {},{} in {ticks} ticks",
-                    at.x, at.y
-                )?,
-                None => writeln!(out, "Builder")?,
+                Some((building, at, ticks))
+                    if u.player() == player || world.visible(player, at) =>
+                {
+                    writeln!(
+                        out,
+                        "Builder, {building:?} at {},{} in {ticks} ticks",
+                        at.x, at.y
+                    )?
+                }
+                _ => writeln!(out, "Builder")?,
             },
             None => writeln!(out, "Vehicle, cargo {}", u.cargo())?,
             Some(_) if !world.powered(u.id()) => writeln!(out, "Factory without power")?,
@@ -218,6 +253,29 @@ mod tests {
         w.spawn_factory(Player(0), Pos { x: 2, y: 4 }).unwrap();
         w.spawn(Player(1), Pos { x: 8, y: 4 }).unwrap();
         w
+    }
+
+    #[test]
+    fn fog_hides_roster_map_and_guessed_ids_but_allows_exploration() {
+        let mut w = World::new(Land::flat(32, 16).unwrap(), 2);
+        let player = Player(0);
+        w.spawn(player, Pos { x: 0, y: 3 }).unwrap();
+        w.spawn(Player(1), Pos { x: 8, y: 3 }).unwrap();
+        w.spawn(Player(1), Pos { x: 16, y: 3 }).unwrap();
+        w.enable_fog().unwrap();
+        let mut out = Vec::new();
+        draw(&w, player, &mut out).unwrap();
+        let view = String::from_utf8(out).unwrap();
+        assert!(view.contains("a1") && view.contains("b2"));
+        assert!(!view.contains("b3"));
+        assert_eq!(view.matches("Vehicle, cargo").count(), 2);
+        assert!(view.lines().any(|s| s.contains("  ?  ?")));
+        for cmd in ["attack 1", "stop"] {
+            let error = |id| commands(&w, player, &format!("{cmd} {id}")).unwrap_err();
+            assert_eq!(error(3), error(999));
+        }
+        assert!(commands(&w, player, "attack 1 2").is_ok());
+        assert!(commands(&w, player, "move 1 16 3").is_ok());
     }
 
     #[test]

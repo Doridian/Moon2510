@@ -23,6 +23,7 @@ pub struct Deployment {
     world: World,
     slots: Vec<u8>,
     spawns: Vec<Spawn>,
+    slot_one_start: Option<Pos>,
 }
 
 impl Deployment {
@@ -67,6 +68,11 @@ impl Deployment {
             world,
             slots: owners.into_iter().collect(),
             spawns,
+            slot_one_start: mission
+                .starts()
+                .iter()
+                .find(|s| s.slot == 1)
+                .map(|s| Pos { x: s.x, y: s.y }),
         })
     }
 
@@ -90,7 +96,7 @@ impl Deployment {
         seed: u64,
     ) -> io::Result<Session> {
         let mut deployment = Self::read(land, mission, params, seed)?;
-        if !mission.starts().iter().any(|s| s.slot == 1) || !deployment.slots.contains(&3) {
+        if deployment.slot_one_start.is_none() || !deployment.slots.contains(&3) {
             return Err(invalid("expected UCS mission 1 human and opponent slots"));
         }
         // Player 1 controls UCS. Slot 6 owns the tunnel entrance at the exit.
@@ -105,10 +111,9 @@ impl Deployment {
                 .ok_or_else(|| invalid(format!("invalid UCS surface point {number}")))
         };
         let (start, first, exit) = (surface(0)?, surface(1)?, surface(3)?);
-        // These are the script's parameter keys. The banner and shield
-        // have no representation in the surface combat model.
+        // The script's hull, weapon and equipment parameter keys.
         let hull = "UCSU4L1";
-        let combat = params.combat(hull, &["UCSWDHP2".into()])?;
+        let combat = params.combat(hull, &["UCSWDHP2".into(), "UCSBANNER".into()])?;
         if !params.drives_on_land(hull) || params.is_builder(hull) || combat.weapon.is_none() {
             return Err(invalid("invalid UCS command vehicle or weapon"));
         }
@@ -125,6 +130,9 @@ impl Deployment {
     /// Resolve the build options once, so remote peers agree on the recipe too.
     pub fn start_ed_tutorial(self, params: &Parameters) -> io::Result<Session> {
         let slots = self.slots.clone();
+        let enemy_start = self
+            .slot_one_start
+            .ok_or_else(|| invalid("missing ED enemy start"))?;
         let mut human = self.spawns.iter().filter(|s| s.owner == 2);
         if slots != [1, 2] || !human.next().is_some_and(|s| s.builder) || human.next().is_some() {
             return Err(invalid(
@@ -140,7 +148,7 @@ impl Deployment {
         world
             .set_construction(id, params.ed_recipe()?)
             .map_err(|e| invalid(e.to_string()))?;
-        Session::new(world, 2)?.with_ed_tutorial(&slots)
+        Session::new(world, 2)?.with_ed_scout(&slots, enemy_start)
     }
 
     fn into_world(mut self, players: u8) -> io::Result<World> {

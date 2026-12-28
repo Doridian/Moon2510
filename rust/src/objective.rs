@@ -1,5 +1,5 @@
-//! Hand-ported mission objectives. ED timer 1 checks goal 9 independently
-//! of the earlier lessons. UCS tracks the mission vehicle on the surface.
+//! Hand-ported mission objectives. ED timer 1 checks goals 8 and 9
+//! independently. UCS tracks the mission vehicle on the surface.
 mod ucs;
 use crate::session::invalid;
 use crate::world::{Player, Pos, UnitId, World};
@@ -17,6 +17,11 @@ pub enum Objective {
     TutorialEd {
         complete: bool,
     },
+    EdScout {
+        start: Pos,
+        found: bool,
+        complete: bool,
+    },
     Ucs(Ucs),
 }
 
@@ -29,12 +34,47 @@ impl Objective {
         Self::decode(&[1], world)
     }
 
+    /// Mission starts and world positions share the same level-local origin.
+    pub fn ed_scout(slots: &[u8], world: &World, enemy_start: Pos) -> io::Result<Self> {
+        Self::tutorial_ed(slots, world)?;
+        if !world.tracks_exploration() {
+            return Err(invalid("ED scouting requires exploration history"));
+        }
+        if world.land().point(enemy_start.x, enemy_start.y).is_none() {
+            return Err(invalid("ED enemy start outside level"));
+        }
+        Ok(Self::EdScout {
+            start: enemy_start,
+            found: false,
+            complete: false,
+        })
+    }
+
     pub fn ucs(world: &World, tracked: UnitId, first: Pos, exit: Pos) -> io::Result<Self> {
         Ucs::new(world, tracked, first, exit).map(Self::Ucs)
     }
 
     pub fn is_ed(self) -> bool {
-        matches!(self, Self::TutorialEd { .. })
+        matches!(self, Self::TutorialEd { .. } | Self::EdScout { .. })
+    }
+
+    pub fn is_scout(self) -> bool {
+        matches!(self, Self::EdScout { .. })
+    }
+
+    pub fn scout_target(self) -> Option<Pos> {
+        match self {
+            Self::EdScout {
+                start,
+                found: false,
+                ..
+            } => Some(start),
+            _ => None,
+        }
+    }
+
+    pub fn found_base(self) -> bool {
+        matches!(self, Self::EdScout { found: true, .. })
     }
 
     pub fn is_ucs(self) -> bool {
@@ -55,13 +95,20 @@ impl Objective {
             ucs.step(world);
             return;
         }
-        if let Self::TutorialEd { complete } = self
-            && !*complete
-            && world.tick() % PERIOD == PERIOD - 1
-            // Turn padding can cross a timer after a draw. The exercise
-            // already ended when the last human vehicle was destroyed.
-            && world.units().any(|u| u.player() == HUMAN)
+        // Turn padding can cross a timer after a draw.
+        if !self.is_ed()
+            || self.complete()
+            || world.tick() % PERIOD != PERIOD - 1
+            || !world.units().any(|u| u.player() == HUMAN)
         {
+            return;
+        }
+        // IsPointLocated_531 tests remembered exploration. Finding the base
+        // enables goal 9 in the UI but never gates its completion check.
+        if let Self::EdScout { start, found, .. } = self {
+            *found |= world.explored(HUMAN, *start);
+        }
+        if let Self::TutorialEd { complete } | Self::EdScout { complete, .. } = self {
             // GetNumberOfUnits_542 counts vehicles, excluding buildings.
             *complete = !world
                 .units()
@@ -80,7 +127,7 @@ impl Objective {
     pub fn complete(self) -> bool {
         match self {
             Self::None => false,
-            Self::TutorialEd { complete } => complete,
+            Self::TutorialEd { complete } | Self::EdScout { complete, .. } => complete,
             Self::Ucs(ucs) => ucs.complete(),
         }
     }
@@ -91,7 +138,7 @@ impl Objective {
         match self {
             Self::None => world.finished(),
             Self::Ucs(ucs) => ucs.finished(),
-            Self::TutorialEd { complete } => {
+            Self::TutorialEd { complete } | Self::EdScout { complete, .. } => {
                 complete || (world.finished() && world.winner() != Some(HUMAN))
             }
         }
@@ -105,6 +152,23 @@ impl Objective {
                 Some("ED goal 9 - destroy all enemy vehicles (checked every 100 ticks)".into())
             }
             Self::TutorialEd { complete: true } => Some("ED goal 9 complete".into()),
+            Self::EdScout {
+                start,
+                found,
+                complete,
+            } => {
+                let base = if found {
+                    "base found".into()
+                } else {
+                    format!("scout ({}, {})", start.x, start.y)
+                };
+                let vehicles = if complete {
+                    "complete"
+                } else {
+                    "destroy enemy vehicles"
+                };
+                Some(format!("ED goal 8 - {base} | goal 9 - {vehicles}"))
+            }
         }
     }
 
@@ -113,6 +177,16 @@ impl Objective {
             Self::None => vec![0],
             Self::TutorialEd { complete: false } => vec![1],
             Self::TutorialEd { complete: true } => vec![2],
+            Self::EdScout {
+                start,
+                found,
+                complete,
+            } => {
+                let mut bytes = vec![4, u8::from(found) | (u8::from(complete) << 1)];
+                bytes.extend(start.x.to_le_bytes());
+                bytes.extend(start.y.to_le_bytes());
+                bytes
+            }
             Self::Ucs(ucs) => {
                 let mut bytes = vec![3];
                 ucs.encode(&mut bytes);
@@ -122,10 +196,32 @@ impl Objective {
     }
 
     pub fn decode(data: &[u8], world: &World) -> io::Result<Self> {
-        let tag = match data {
+        let objective = match data {
             [0] => return Ok(Self::None),
             [3, rest @ ..] => return Ucs::decode(rest, world).map(Self::Ucs),
-            &[tag @ (1 | 2)] => tag,
+            &[tag @ (1 | 2)] => Self::TutorialEd { complete: tag == 2 },
+            &[4, bits @ 0..=3, x0, x1, y0, y1] => {
+                let start = Pos {
+                    x: u16::from_le_bytes([x0, x1]),
+                    y: u16::from_le_bytes([y0, y1]),
+                };
+                let found = bits & 1 != 0;
+                let complete = bits & 2 != 0;
+                // Movement after a poll may reveal the cell on that same
+                // tick. A completed elimination already froze movement.
+                if !world.tracks_exploration()
+                    || world.land().point(start.x, start.y).is_none()
+                    || (found && world.tick() < PERIOD)
+                    || ((found || complete) && found != world.explored(HUMAN, start))
+                {
+                    return Err(invalid("invalid ED exploration state"));
+                }
+                Self::EdScout {
+                    start,
+                    found,
+                    complete,
+                }
+            }
             _ => return Err(invalid("invalid mission objective encoding")),
         };
         // Both sides start with vehicles. Only the human can construct buildings.
@@ -136,17 +232,14 @@ impl Objective {
         {
             return Err(invalid("invalid tutorial deployment"));
         }
-        let complete = match tag {
-            1 => false,
-            2 if world.tick() > 0
-                && world.tick().is_multiple_of(PERIOD)
-                && world.winner() == Some(HUMAN) =>
-            {
-                true
-            }
-            _ => return Err(invalid("invalid mission objective state")),
-        };
-        Ok(Self::TutorialEd { complete })
+        if objective.complete()
+            && (world.tick() == 0
+                || !world.tick().is_multiple_of(PERIOD)
+                || world.winner() != Some(HUMAN))
+        {
+            return Err(invalid("invalid mission objective state"));
+        }
+        Ok(objective)
     }
 }
 
@@ -162,6 +255,7 @@ mod tests {
         let human = world.spawn(HUMAN, Pos { x: 3, y: 2 }).unwrap();
         let fragile = Combat {
             max_hp: 1,
+            sight: 2,
             armor: 0,
             weapon: None,
         };

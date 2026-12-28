@@ -171,7 +171,7 @@ impl App {
         let Some(pos) = view.pick(&c, world, cursor) else {
             return Ok(());
         };
-        let hit = world.units().find(|u| u.pos() == pos);
+        let hit = world.visible_units(state.player).find(|u| u.pos() == pos);
         if button == MouseButton::Left {
             self.placing = None;
             self.selected = hit.filter(|u| u.player() == state.player).map(|u| u.id());
@@ -189,12 +189,14 @@ impl App {
                     unit,
                     target: enemy.id(),
                 }
-            } else if world.resources(pos) > 0 && !world.unit(unit).is_some_and(|u| u.is_builder())
-                || (world.unit(unit).is_some_and(|u| u.cargo() > 0)
-                    && world
-                        .land()
-                        .point(pos.x, pos.y)
-                        .is_some_and(|p| p.resources > 0))
+            } else if world.visible(state.player, pos)
+                && !world.unit(unit).is_some_and(|u| u.is_builder())
+                && (world.resources(pos) > 0
+                    || (world.unit(unit).is_some_and(|u| u.cargo() > 0)
+                        && world
+                            .land()
+                            .point(pos.x, pos.y)
+                            .is_some_and(|p| p.resources > 0)))
             {
                 Command::Harvest { unit, at: pos }
             } else {
@@ -576,6 +578,68 @@ mod tests {
     }
 
     #[test]
+    fn fog_masks_hidden_combat_and_clicks_until_the_scout_reaches_sight_range() {
+        let enemy = Pos { x: 19, y: 45 };
+        let setup = |firing: bool| {
+            let mut w = World::new(Land::flat(96, 96).unwrap(), 9);
+            let scout = w.spawn(Player(0), Pos { x: 3, y: 45 }).unwrap();
+            let gun = w
+                .spawn(Player(1), if firing { enemy } else { Pos { x: 26, y: 45 } })
+                .unwrap();
+            let target = w.spawn(Player(2), Pos { x: 20, y: 45 }).unwrap();
+            w.enable_fog().unwrap();
+            w.issue(
+                Player(0),
+                Command::Move {
+                    unit: scout,
+                    to: Pos { x: 12, y: 45 },
+                },
+            )
+            .unwrap();
+            if firing {
+                w.issue(Player(1), Command::Attack { unit: gun, target })
+                    .unwrap();
+            }
+            let mut state = client().state.unwrap();
+            state.game = crate::Session::new(w, 3).unwrap();
+            let mut app = App::new(state);
+            let game = &mut app.state.as_mut().unwrap().game;
+            game.advance(crate::Host::new(3).unwrap().seal().unwrap())
+                .unwrap();
+            app.frame_index = 0;
+            app
+        };
+        let mut app = setup(true);
+        let hidden = setup(false);
+        let canvas = |a: &App| {
+            let mut c = Canvas::new(1200, 740);
+            a.frame(&mut c, a.state.as_ref().unwrap());
+            c.vertices.into_iter().map(|v| (v.pos, v.color, v.uv))
+        };
+        let state = app.state.as_ref().unwrap();
+        let world = app.visible_world(state);
+        assert!(!world.visible(state.player, enemy));
+        assert!(!world.shots().is_empty());
+        assert!(state.game.world().visible(state.player, enemy));
+        // A changed enemy position, shot and damaged target behind fog must
+        // leave all geometry identical, including team dots on the minimap.
+        assert!(canvas(&app).eq(canvas(&hidden)));
+        let size = PhysicalSize::new(1200, 740);
+        let unit = app.selected.unwrap();
+        let target = world.units().find(|u| u.pos() == enemy).unwrap().id();
+        app.cursor = app
+            .camera
+            .view(&Canvas::new(size.width, size.height), world)
+            .center(enemy);
+        app.click(size, MouseButton::Right).unwrap();
+        assert_eq!(app.inputs, [Command::Move { unit, to: enemy }]);
+        app.inputs.clear();
+        app.frame_index = TICKS_PER_TURN - 1;
+        app.click(size, MouseButton::Right).unwrap();
+        assert_eq!(app.inputs, [Command::Attack { unit, target }]);
+    }
+
+    #[test]
     fn fast_presentation_keeps_all_committed_ticks() {
         let mut app = client();
         let normal = app.frame_time();
@@ -702,6 +766,62 @@ mod tests {
         assert_eq!(app.camera.focus, start);
     }
 
+    // Gold on this flat board comes only from the two goal markers.
+    fn markers(app: &App) -> (bool, bool) {
+        let state = app.state.as_ref().unwrap();
+        let mut c = Canvas::new(1200, 740);
+        let view = app.camera.view(&c, app.visible_world(state));
+        app.frame(&mut c, state);
+        let mut board = false;
+        let mut map = false;
+        for v in c.vertices {
+            if v.color != [1., 204. / 255., 89. / 255., 1.] {
+                continue;
+            }
+            let x = (v.pos[0] + 1.) * c.w / 2.;
+            let y = (1. - v.pos[1]) * c.h / 2.;
+            if view.over_minimap([x, y]) {
+                map = true;
+            } else if (70. ..640.).contains(&y) {
+                board = true;
+            }
+        }
+        (board, map)
+    }
+
+    #[test]
+    fn scout_objective_is_visible_even_before_the_enemy_is_seen() {
+        let start = Pos { x: 23, y: 45 };
+        let mut w = World::new(Land::flat(96, 96).unwrap(), 7);
+        let target = w.spawn(Player(0), start).unwrap();
+        let unit = w.spawn(Player(1), Pos { x: 4, y: 45 }).unwrap();
+        for fog in [false, true] {
+            let game = crate::Session::new(w.clone(), 2)
+                .unwrap()
+                .with_ed_scout(&[1, 2], start)
+                .unwrap();
+            let mut state = client().state.unwrap();
+            state.game = if fog { game.with_fog().unwrap() } else { game };
+            state.player = Player(1);
+            let mut app = App::new(state);
+            let world = app.state.as_ref().unwrap().game.world();
+            assert!(!world.explored(Player(1), start));
+            assert_eq!(markers(&app), (true, true));
+            app.cursor = app
+                .camera
+                .view(&Canvas::new(1200, 740), world)
+                .center(start);
+            app.click(PhysicalSize::new(1200, 740), MouseButton::Right)
+                .unwrap();
+            let expected = if fog {
+                Command::Move { unit, to: start }
+            } else {
+                Command::Attack { unit, target }
+            };
+            assert_eq!(app.inputs, [expected]);
+        }
+    }
+
     #[test]
     fn waypoint_markers_follow_the_visible_tick_through_mission_completion() {
         let mut world = World::new(Land::flat(96, 96).unwrap(), 9);
@@ -723,28 +843,6 @@ mod tests {
         app.key(KeyCode::Home).unwrap();
         assert_eq!(app.camera.focus, [48.5, 48.5]);
 
-        // Gold on this flat board comes only from the two goal markers.
-        let markers = |app: &App| {
-            let state = app.state.as_ref().unwrap();
-            let mut c = Canvas::new(1200, 740);
-            let view = app.camera.view(&c, app.visible_world(state));
-            app.frame(&mut c, state);
-            let mut board = false;
-            let mut map = false;
-            for v in c.vertices {
-                if v.color != [1., 204. / 255., 89. / 255., 1.] {
-                    continue;
-                }
-                let x = (v.pos[0] + 1.) * c.w / 2.;
-                let y = (1. - v.pos[1]) * c.h / 2.;
-                if view.over_minimap([x, y]) {
-                    map = true;
-                } else if (70. ..640.).contains(&y) {
-                    board = true;
-                }
-            }
-            (board, map)
-        };
         assert_eq!(markers(&app), (true, true));
         while !app.state.as_ref().unwrap().finished() {
             app.submit().unwrap();

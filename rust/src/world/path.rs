@@ -1,6 +1,6 @@
 //! Breadth-first search over the surface, one tile per tick. Replan from the
 //! current occupancy each tick so there is no cached route to invalidate or save.
-use super::{Order, Pos, Role, World};
+use super::{Order, Pos, Role, Unit, World};
 use std::collections::VecDeque;
 
 // Prefer cardinal steps over diagonals, clockwise within each group.
@@ -29,6 +29,36 @@ impl World {
         if goals.is_empty() || reached(from) || (range == 0 && occupied[self.index(goals[0])]) {
             return None;
         }
+        self.search(from, occupied, reached).map(|(first, _)| first)
+    }
+
+    /// Find a route using only occupancy the player can see. Prefer the
+    /// mission marker, then the closest reachable unexplored square.
+    pub(crate) fn scout(&self, unit: &Unit, marker: Option<Pos>, claimed: &[Pos]) -> Option<Pos> {
+        let player = unit.player();
+        let mut occupied = vec![false; self.land.points().len()];
+        for other in self.visible_units(player) {
+            occupied[self.index(other.pos)] = true;
+            if let Some((_, at, _)) = other.construction() {
+                occupied[self.index(at)] = true;
+            }
+        }
+        let available = |at: Pos| !claimed.contains(&at) && !self.explored(player, at);
+        if let Some(goal) = marker.filter(|&p| available(p))
+            && let Some((_, end)) = self.search(unit.pos, &occupied, |p| p == goal)
+        {
+            return Some(end);
+        }
+        self.search(unit.pos, &occupied, available)
+            .map(|(_, end)| end)
+    }
+
+    fn search(
+        &self,
+        from: Pos,
+        occupied: &[bool],
+        reached: impl Fn(Pos) -> bool,
+    ) -> Option<(Pos, Pos)> {
         let mut seen = vec![false; occupied.len()];
         let mut queue = VecDeque::from([(from, from)]);
         while let Some((pos, first)) = queue.pop_front() {
@@ -53,7 +83,7 @@ impl World {
                 }
                 let first = if pos == from { next } else { first };
                 if reached(next) {
-                    return Some(first);
+                    return Some((first, next));
                 }
                 seen[self.index(next)] = true;
                 queue.push_back((next, first));

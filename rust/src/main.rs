@@ -36,6 +36,7 @@ const HELP: &str = "Moon2510 | Rust skirmish
   --slot N                      Guest player ID (default first non-host)
   --host-slot N                 Host player ID on all peers (default 0)
   --arena                       Synthetic map with water and deposits
+  --fog                         Limit visibility to friendly sight on a new map
   --tutorial WDFILES            ED tutorial combat exercise, goal 9
   --ucs WDFILES                 UCS mission 1, surface route
   --mission ARCHIVE NAME        Use the first N active mission starts
@@ -79,6 +80,7 @@ struct Options {
     host_slot: Option<u8>,
     placements: Option<String>,
     auto: bool,
+    fog: bool,
     record: Option<String>,
     save: Option<String>,
     load: Option<String>,
@@ -106,6 +108,7 @@ fn parse(first: String, mut args: impl Iterator<Item = String>) -> Result<Option
         host_slot: None,
         placements: None,
         auto: false,
+        fog: false,
         record: None,
         save: None,
         load: None,
@@ -139,6 +142,7 @@ fn parse(first: String, mut args: impl Iterator<Item = String>) -> Result<Option
             "--trace" => opts.trace = true,
             "--window" => opts.window = true,
             "--auto" => opts.auto = true,
+            "--fog" => opts.fog = true,
             _ => return Err(format!("unknown or conflicting option {flag}").into()),
         }
     }
@@ -179,6 +183,9 @@ fn parse(first: String, mut args: impl Iterator<Item = String>) -> Result<Option
     }
     if opts.load.is_some() && opts.seed.is_some() {
         return Err("a checkpoint already contains the random state".into());
+    }
+    if opts.fog && (opts.load.is_some() || matches!(opts.mode, Mode::Replay(_))) {
+        return Err("the checkpoint or replay already defines fog of war".into());
     }
     Ok(opts)
 }
@@ -301,7 +308,7 @@ fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
             Vec::new()
         }
     } else {
-        skirmish::bot(game.world(), player)
+        skirmish::bot_with_marker(game.world(), player, game.objective().scout_target())
     }
 }
 
@@ -467,7 +474,14 @@ fn run() -> Result<()> {
             });
             skirmish::start_match(land, players, starts.as_deref(), seed)?
         };
-        (session, None)
+        (
+            if opts.fog {
+                session.with_fog()?
+            } else {
+                session
+            },
+            None,
+        )
     };
     if game.next_sequences().len() < 2 && playback.is_none() {
         return Err("skirmish requires at least two machines".into());

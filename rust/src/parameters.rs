@@ -32,6 +32,7 @@ struct Design {
 
 struct Object {
     kind: u32,
+    sight: u8,
     // src/unitvalues.h, fields 31 (building purpose) and 38 (vehicle movement).
     purpose: Option<u32>,
     moves: Option<u32>,
@@ -122,6 +123,18 @@ impl<'a> Reader<'a> {
         let word =
             |i: usize| values[i].ok_or_else(|| invalid(format!("missing numeric parameter {i}")));
         let kind = word(0)?;
+        // CActive::own_sight_range and Mount::own_sight_range. The circle
+        // table has 32 rows, indexed in cells of four tiles.
+        let sight = if kind & VEHICLE == VEHICLE || kind & BUILDING == BUILDING {
+            word(21)?
+        } else if matches!(kind, WEAPON | 0x202 | 0x402 | 0x802 | 0x2002) {
+            word(14)?
+        } else {
+            0
+        };
+        if sight > 31 {
+            return Err(invalid("invalid sight radius"));
+        }
         let purpose = values[31];
         let moves = values[38];
         // tools/par.py KIND_SIZES. Derived classes inherit the whole prefix,
@@ -214,6 +227,7 @@ impl<'a> Reader<'a> {
         }
         Ok(Some(Object {
             kind,
+            sight: sight as u8,
             purpose,
             moves,
             stats,
@@ -383,16 +397,18 @@ impl Parameters {
         let mut profile = Combat {
             max_hp,
             armor,
+            sight: object.sight,
             weapon: None,
         };
-        if object.kind & VEHICLE == VEHICLE {
-            for part in parts.iter().flat_map(|slot| slot.split('@')) {
-                if let Some(mount) = self.object(part)
-                    && let Some(weapon) = self.weapon(&mount.stats)?
-                {
-                    profile.weapon = Some(weapon);
-                    break;
-                }
+        // Rank zero adds no bonus. Sight still considers every attachment
+        // after the first supported weapon, including radar and equipment.
+        for part in parts.iter().flat_map(|slot| slot.split('@')) {
+            let Some(mount) = self.object(part).filter(|o| o.kind & 2 != 0) else {
+                continue;
+            };
+            profile.sight = profile.sight.max(mount.sight);
+            if object.kind & VEHICLE == VEHICLE && profile.weapon.is_none() {
+                profile.weapon = self.weapon(&mount.stats)?;
             }
         }
         Ok(profile)
@@ -509,6 +525,7 @@ pub(crate) mod tests {
             let mut fields = vec![0u32; width];
             fields[0] = kind;
             fields[14] = if kind == BUILDING { 200 } else { 100 };
+            fields[21] = 2;
             fields[31] = purpose;
             fields[38] = moves;
             entry(&mut bytes, name, &fields, None);
@@ -525,15 +542,18 @@ pub(crate) mod tests {
         hull[0] = VEHICLE;
         hull[14] = 32000;
         hull[16] = 25;
+        hull[21] = 2;
         entry(&mut bytes, b"hull", &hull, None);
         let mut base = [0; 82];
         base[0] = BUILDING;
         base[14] = 900;
         base[16] = 50;
+        base[21] = 2;
         base[31] = 6;
         entry(&mut bytes, b"base", &base, None);
         let mut gun = [0; 37];
         gun[0] = WEAPON;
+        gun[14] = 3;
         gun[23] = 4;
         gun[25..32].copy_from_slice(&[u32::MAX, 8, 1, 6, 7, 2, 8]);
         entry(&mut bytes, b"gun", &gun, Some(ammo));
@@ -587,6 +607,7 @@ pub(crate) mod tests {
         building[4] = 83;
         building[5] = 400;
         building[14] = 300;
+        building[21] = 2;
         building[31] = 1;
         building[57] = 14;
         building[58] = 7;
@@ -604,12 +625,14 @@ pub(crate) mod tests {
         hull[4] = 51;
         hull[5] = 201;
         hull[14] = 150;
+        hull[21] = 2;
         add(2, 1, b"builder", &hull, None, false);
         hull[0] = VEHICLE;
         hull[27] = 12;
         add(2, 1, b"hull", &hull, None, false);
         let mut gun = [0; 37];
         gun[0] = WEAPON;
+        gun[14] = 3;
         gun[4] = 22;
         gun[5] = 120;
         gun[15] = 5;
@@ -645,6 +668,7 @@ pub(crate) mod tests {
         );
         assert_eq!((r.capacity, r.reach, r.demand), (14, 7, 12));
         assert_eq!(r.vehicle.weapon.unwrap().damage, 18);
+        assert_eq!((r.vehicle.sight, r.factory.sight, r.plant.sight), (3, 2, 2));
     }
 
     #[test]
@@ -673,8 +697,28 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn sight_uses_the_longest_range_even_after_the_first_weapon() {
+        let mut bytes = armed_fixture(false, 18, b"round");
+        bytes.truncate(bytes.len() - 8);
+        bytes[24..28].copy_from_slice(&5u32.to_le_bytes());
+        let mut radar = [0; 25];
+        radar[0] = 0x802;
+        radar[14] = 6;
+        entry(&mut bytes, b"radar", &radar, None);
+        bytes.extend([0; 8]);
+        let params = Parameters::parse(&bytes).unwrap();
+        let player = params.combat("hull", &["gun@radar".into()]).unwrap();
+        assert_eq!(player.sight, 6);
+        assert_eq!(player.weapon.unwrap().damage, 50);
+        assert_eq!(params.combat("base", &["radar".into()]).unwrap().sight, 6);
+        let sight = bytes.len() - 8 - (25 - 14) * 4;
+        bytes[sight] = 32;
+        assert!(Parameters::parse(&bytes).is_err());
+    }
+
+    #[test]
     fn reject_impossible_hulls_and_bad_ammunition() {
-        for (i, value) in [(14, 0), (14, 65536), (16, 101)] {
+        for (i, value) in [(14, 0), (14, 65536), (16, 101), (21, 32)] {
             let mut hull = [0; 49];
             hull[0] = VEHICLE;
             hull[14] = 100;

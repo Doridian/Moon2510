@@ -8,13 +8,13 @@ use super::{
 use crate::land::Land;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x07";
+const VERSION: &[u8; 4] = b"M25\x08";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
     pub fn snapshot(&self) -> Vec<u8> {
         let mut bytes =
-            Vec::with_capacity(31 + 16 * 8 + self.units.len() * 23 + 5 * self.remaining.len());
+            Vec::with_capacity(32 + 16 * 8 + self.units.len() * 24 + 5 * self.remaining.len());
         bytes.extend(VERSION);
         bytes.extend(self.tick.to_le_bytes());
         bytes.extend(self.random.to_le_bytes());
@@ -119,6 +119,7 @@ impl World {
             bytes.extend(at.y.to_le_bytes());
             bytes.push(*left);
         }
+        self.write_vision(&mut bytes);
         bytes
     }
 
@@ -168,6 +169,7 @@ impl World {
         }
         let deaths = world.last_id - count;
         world.restore_economy(&mut input, pending, deaths)?;
+        world.read_vision(&mut input.0)?;
         if !input.0.is_empty()
             || world.spare_ids().is_none()
             || eliminated.count_ones() > deaths
@@ -365,6 +367,7 @@ impl Reader<'_> {
         Ok(Combat {
             max_hp: u16::from_le_bytes(self.take()?),
             armor: self.take::<1>()?[0],
+            sight: self.take::<1>()?[0],
             weapon: match self.take()? {
                 [0] => None,
                 [1] => Some(Weapon {
@@ -449,6 +452,7 @@ impl Reader<'_> {
 fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
     bytes.extend(combat.max_hp.to_le_bytes());
     bytes.push(combat.armor);
+    bytes.push(combat.sight);
     if let Some(w) = combat.weapon {
         bytes.push(1);
         bytes.extend(w.damage.to_le_bytes());

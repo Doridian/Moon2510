@@ -32,14 +32,9 @@ impl World {
             return Err(Error::WrongUnitType);
         }
         self.require_spare_id()?;
-        self.place(
-            player,
-            at,
-            Role::Factory(Production {
-                queued: 0,
-                remaining: 0,
-            }),
-        )
+        let id = self.place(player, at, Role::Factory(Production::default()))?;
+        self.refresh_vision();
+        Ok(id)
     }
 
     pub fn credits(&self, player: Player) -> u32 {

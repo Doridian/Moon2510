@@ -173,7 +173,12 @@ fn build_order(world: &World, builder: &Unit, budget: u32) -> Option<(Command, u
 /// Queue one reinforcement per idle factory. Attack the nearest enemy,
 /// preferring vehicles and then the lowest ID on ties.
 pub fn bot(world: &World, player: Player) -> Vec<Command> {
+    bot_with_marker(world, player, None)
+}
+
+pub fn bot_with_marker(world: &World, player: Player, marker: Option<Pos>) -> Vec<Command> {
     let mut commands = Vec::new();
+    let mut claimed = Vec::new();
     if world.finished() {
         return commands;
     }
@@ -197,7 +202,7 @@ pub fn bot(world: &World, player: Player) -> Vec<Command> {
                 budget -= cost;
             }
         } else if let Some(enemy) = world
-            .units()
+            .visible_units(player)
             .filter(|u| u.player() != player)
             .min_by_key(|u| {
                 (
@@ -211,6 +216,16 @@ pub fn bot(world: &World, player: Player) -> Vec<Command> {
                 unit,
                 target: enemy.id(),
             });
+        } else if world.fog_enabled() {
+            if let Some(Command::Move { to, .. }) = actor.command()
+                && !world.explored(player, to)
+                && !world.tick().is_multiple_of(100)
+            {
+                claimed.push(to);
+            } else if let Some(to) = world.scout(actor, marker, &claimed) {
+                claimed.push(to);
+                commands.push(Command::Move { unit, to });
+            }
         }
     }
     commands
@@ -220,6 +235,24 @@ pub fn bot(world: &World, player: Player) -> Vec<Command> {
 mod tests {
     use super::*;
     use crate::turns::{Host, MachineId, OrderNo, OrderSource};
+
+    #[test]
+    fn scouts_choose_the_same_route_when_unseen_enemies_change_position() {
+        let orders = |at| {
+            let mut world = World::new(Land::flat(32, 32).unwrap(), 7);
+            world.spawn(Player(0), Pos { x: 4, y: 4 }).unwrap();
+            world.spawn(Player(1), at).unwrap();
+            world.enable_fog().unwrap();
+            bot(&world, Player(0))
+        };
+        let opening = orders(Pos { x: 16, y: 4 });
+        assert!(matches!(opening.as_slice(), [Command::Move { .. }]));
+        assert_eq!(opening, orders(Pos { x: 30, y: 25 }));
+        assert!(matches!(
+            orders(Pos { x: 9, y: 4 }).as_slice(),
+            [Command::Attack { .. }]
+        ));
+    }
 
     #[test]
     fn large_armies_stay_within_the_turn_budget() {

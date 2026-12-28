@@ -94,14 +94,27 @@ The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
 Visual assets never affect the match checksum.
 
-## ED tutorial combat exercise
+## Fog of war
+
+Add `--fog` when starting a match, including on each network peer.
+For example, try `cargo run --locked --release --features graphics -- demo --arena --players 3 --fog --window`.
+The checkpoint or recording remembers the setting when you resume.
+
+Friendly units reveal 4×4 squares of tiles. Explored ground remains dim
+when units leave. Hidden enemies disappear from the board, roster and
+minimap. Losing sight cancels target tracking. New attack and harvest
+orders require current sight. The bot explores when no enemies are visible.
+This uses daytime sight radii without weather, promotion or obstruction
+modifiers. Every trusted lockstep peer holds the whole world in memory.
+
+## ED tutorial scouting and combat
 
 ```sh
 cargo run --locked --release --features graphics -- demo --tutorial /path/to/WDFiles --window
 cargo run --locked --release --features graphics -- play --tutorial /path/to/WDFiles --window
 ```
 
-This runs goal 9 of the ED tutorial using the installed terrain and placements.
+This runs goals 8 and 9 of the ED tutorial using the installed terrain and placements.
 The human controls player 1. Player 0 starts with stationary targets.
 Select your builder, press P and right click an adjacent tile. Press Enter
 to run. When the plant is complete, press F and place a factory nearby.
@@ -114,7 +127,9 @@ single-tile footprints. Placement charges once, reserves the tile and
 keeps the builder busy. Losing power pauses vehicle production. The game
 selects one compatible hull and gun from the local ED parameter table.
 
-The goal checks for surviving enemy vehicles every 100 ticks before units act.
+Scout the marked enemy start to complete goal 8. Exploration is remembered
+even with fog disabled. Every 100 ticks before units act, each goal checks
+independently for discovery of the base or elimination of all enemy vehicles.
 The exercise ends on completion without advancing the campaign. This mode
 allows construction without completing the earlier lessons. It defaults to
 4,000 turns. The default host is player 1 and the default guest is player 0.

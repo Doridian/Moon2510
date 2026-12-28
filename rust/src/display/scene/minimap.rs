@@ -1,5 +1,5 @@
 //! A second projection of the same visible tick as the board.
-use super::{BOTTOM, Canvas, INK, MUTED, PAPER, TOP, View, World, art};
+use super::{BOTTOM, Canvas, INK, MUTED, PAPER, Player, TOP, UNSEEN, View, Visibility, World, art};
 use moon2510::{land::Land, world::Pos};
 
 const PAD: f32 = 6.;
@@ -52,10 +52,11 @@ impl Minimap {
             .then_some([(x - self.x) / self.scale, (y - self.y) / self.scale])
     }
 
-    fn terrain(&self, c: &mut Canvas, land: &Land) {
+    fn terrain(&self, c: &mut Canvas, world: &World, player: Player) {
+        let land = world.land();
         // Bound the sampling cost on large levels. Merge equal neighbours
         // along each scanline to avoid drawing a quad for every tile.
-        let shade = |x: u16, y: u16| {
+        let ground = |x: u16, y: u16| {
             let b = land.border();
             if x < b || y < b || x >= land.width() - b || y >= land.height() - b {
                 return 0x192932;
@@ -69,7 +70,17 @@ impl Minimap {
             ];
             base[usize::from(p.terrain & 7)] + u32::from(p.height / 512) * 0x030303
         };
-        let step = land.width().max(land.height()).div_ceil(96);
+        let shade = |x, y| match Visibility::at(world, player, Pos { x, y }) {
+            Visibility::Unseen => UNSEEN,
+            Visibility::Explored => (ground(x, y) & 0xfefefe) >> 1,
+            Visibility::Visible => ground(x, y),
+        };
+        // Keep every sample inside a single four-tile vision cell.
+        let step = land
+            .width()
+            .max(land.height())
+            .div_ceil(96)
+            .next_power_of_two();
         for y in (0..land.height()).step_by(usize::from(step)) {
             let mut x = 0;
             while x < land.width() {
@@ -97,7 +108,7 @@ impl Minimap {
         [x(0.), y(TOP), x(c.w), y(c.h - BOTTOM)]
     }
 
-    pub(super) fn draw(&self, c: &mut Canvas, world: &World, view: &View) {
+    pub(super) fn draw(&self, c: &mut Canvas, world: &World, player: Player, view: &View) {
         for (pad, color) in [(PAD, MUTED), (PAD - 1.5, INK)] {
             c.rect(
                 self.x - pad,
@@ -107,7 +118,7 @@ impl Minimap {
                 color,
             );
         }
-        self.terrain(c, world.land());
+        self.terrain(c, world, player);
         let [left, top, right, bottom] = self.viewport(c, view);
         for y in [top, bottom] {
             c.line([left, y], [right, y], 1.6, PAPER);
@@ -117,7 +128,7 @@ impl Minimap {
         }
         // Draw outlines first so one vehicle never erases a neighbour.
         for outline in [true, false] {
-            for unit in world.units() {
+            for unit in world.visible_units(player) {
                 let [x, y] = self.center(unit.pos());
                 let (r, color) = if outline {
                     (3.5, INK)
@@ -162,7 +173,7 @@ mod tests {
                 assert!(l >= map.x && l < r && b > t && b <= map.y + map.h);
                 assert_eq!((t, r), (map.y, map.x + map.w));
                 c.vertices.clear();
-                map.draw(&mut c, &world, &view);
+                map.draw(&mut c, &world, Player(0), &view);
                 assert!(c.vertices.iter().all(|v| {
                     let y = (1. - v.pos[1]) * c.h * 0.5;
                     (-1. ..=1.).contains(&v.pos[0]) && (TOP..c.h - BOTTOM).contains(&y)
@@ -183,7 +194,7 @@ mod tests {
         let view = camera.view(&c, &world);
         let map = view.minimap.as_ref().unwrap();
         assert_eq!(map.w, map.h * 2.);
-        map.draw(&mut c, &world, &view);
+        map.draw(&mut c, &world, Player(0), &view);
         for rgb in [0x23618c, art::team(Player(0)), art::team(Player(1))] {
             let color = [16, 8, 0].map(|shift| ((rgb >> shift) & 255u32) as f32 / 255.);
             assert!(c.vertices.iter().any(|v| v.color[..3] == color));

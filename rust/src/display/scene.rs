@@ -14,6 +14,27 @@ const MUTED: u32 = 0x93aebd;
 const GOLD: u32 = 0xffcc59;
 const TOP: f32 = 64.;
 const BOTTOM: f32 = 90.;
+const UNSEEN: u32 = 0x0f1b27;
+
+#[derive(PartialEq, Eq)]
+enum Visibility {
+    Unseen,
+    Explored,
+    Visible,
+}
+
+impl Visibility {
+    fn at(world: &World, player: Player, at: Pos) -> Self {
+        // Missions can track exploration even while fog is disabled.
+        if world.visible(player, at) {
+            Self::Visible
+        } else if world.explored(player, at) {
+            Self::Explored
+        } else {
+            Self::Unseen
+        }
+    }
+}
 
 impl Canvas {
     pub(super) fn new(width: u32, height: u32) -> Self {
@@ -206,7 +227,13 @@ impl View {
         world.land().point(p.x, p.y).map(|_| p)
     }
 
-    fn terrain(&self, c: &mut Canvas, w: &World, terrain: Option<&terrain::Terrain>) {
+    fn terrain(
+        &self,
+        c: &mut Canvas,
+        w: &World,
+        player: Player,
+        terrain: Option<&terrain::Terrain>,
+    ) {
         let s = self.size;
         let first_x = (-self.x / s).floor() as u16;
         let first_y = ((TOP - self.y) / s).floor() as u16;
@@ -220,11 +247,22 @@ impl View {
                 if left >= c.w {
                     break;
                 }
+                let at = Pos { x, y };
+                let visibility = Visibility::at(w, player, at);
+                if visibility == Visibility::Unseen {
+                    c.rect(left, top, s, s, UNSEEN);
+                    continue;
+                }
+                let start = c.vertices.len();
                 let mut point = w
                     .land()
                     .point(x, y)
                     .expect("coordinates within the land dimensions");
-                point.resources = w.resources(Pos { x, y });
+                point.resources = if visibility == Visibility::Visible {
+                    w.resources(at)
+                } else {
+                    0
+                };
                 let b = w.land().border();
                 let border =
                     x < b || y < b || x >= w.land().width() - b || y >= w.land().height() - b;
@@ -238,6 +276,14 @@ impl View {
                     }
                 } else {
                     art::tile(c, point, [left, top], s, border, x, y);
+                }
+                if visibility == Visibility::Explored {
+                    // Tint the same way for atlas tiles, procedural terrain and water.
+                    for vertex in &mut c.vertices[start..] {
+                        for channel in &mut vertex.color[..3] {
+                            *channel *= 0.5;
+                        }
+                    }
                 }
             }
         }
@@ -310,6 +356,7 @@ impl View {
 // order. A pending stop suppresses the old marker immediately.
 fn visible_orders(
     world: &World,
+    player: Player,
     selected: Option<UnitId>,
     inputs: &[Command],
 ) -> BTreeMap<UnitId, Command> {
@@ -331,16 +378,30 @@ fn visible_orders(
             Command::Produce { .. } => {}
         }
     }
+    // Filter after merging so a hidden target never revives the prior order.
+    orders.retain(|&id, order| {
+        world.unit(id).is_some_and(|u| u.player() == player)
+            && match *order {
+                Command::Attack { target, .. } => world
+                    .unit(target)
+                    .is_some_and(|u| world.visible(player, u.pos())),
+                _ => true,
+            }
+    });
     orders
 }
 
 impl super::App {
     pub(super) fn frame(&self, c: &mut Canvas, state: &crate::Match) {
         let world = self.visible_world(state);
+        let player = state.player;
+        let selected = self
+            .selected
+            .filter(|&id| world.unit(id).is_some_and(|u| u.player() == player));
         let team = art::team(state.player);
         let view = self.camera.view(c, world);
         c.rect(0., 0., c.w, c.h, INK);
-        view.terrain(c, world, self.terrain.as_deref());
+        view.terrain(c, world, player, self.terrain.as_deref());
         for site in self.sites(state) {
             let [x, y] = view.center(site);
             let r = view.size * 0.33;
@@ -350,9 +411,10 @@ impl super::App {
                 c.line(corner, [corner[0], y + r * dy * 0.4], 1.6, GOLD);
             }
         }
-        let orders = visible_orders(world, self.selected, &self.inputs);
-        for unit in world.units() {
+        let orders = visible_orders(world, player, selected, &self.inputs);
+        for unit in world.visible_units(player) {
             if let Some((building, at, left)) = unit.construction()
+                && (unit.player() == player || world.visible(player, at))
                 && let Some(total) = world.construction_ticks(building)
             {
                 art::site(
@@ -369,21 +431,29 @@ impl super::App {
                 unit,
                 view.center(unit.pos()),
                 view.size,
-                Some(unit.id()) == self.selected,
+                Some(unit.id()) == selected,
             );
         }
         view.orders(c, world, &orders);
         for &(from, to) in world.shots() {
-            art::shot(c, view.center(from), view.center(to), view.size);
+            if world.visible(player, from) && world.visible(player, to) {
+                art::shot(c, view.center(from), view.center(to), view.size);
+            }
         }
         let done = state.game.frame_finished(self.frame_index);
-        let destination = state.game.frame_destination(self.frame_index);
-        if !done && let Some((_, at)) = destination {
+        // Mission guidance stays visible without disclosing units at the goal.
+        let destination = state
+            .game
+            .frame_destination(self.frame_index)
+            .map(|(_, at)| at)
+            .or_else(|| state.game.frame_scout_target(self.frame_index))
+            .filter(|_| !done);
+        if let Some(at) = destination {
             view.waypoint(c, at);
         }
         if let Some(map) = &view.minimap {
-            map.draw(c, world, &view);
-            if !done && let Some((_, at)) = destination {
+            map.draw(c, world, player, &view);
+            if let Some(at) = destination {
                 c.waypoint_ring(map.center(at), 5.);
             }
         }
@@ -393,14 +463,19 @@ impl super::App {
         let title = if let Some(objective) = &objective {
             let mut line = objective.to_ascii_uppercase();
             if !done {
-                if destination.is_some() {
+                if destination.is_some() && view.minimap.is_some() {
                     line.push_str("   |   MAP PAN   HOME CENTER");
-                } else {
+                } else if destination.is_none() {
                     let targets = world
-                        .units()
+                        .visible_units(player)
                         .filter(|u| u.player() != state.player && u.range() > 0)
                         .count();
-                    line.push_str(&format!("   |   {targets} HOSTILE   HOME CENTER"));
+                    let label = if world.fog_enabled() {
+                        "HOSTILE IN SIGHT"
+                    } else {
+                        "HOSTILE"
+                    };
+                    line.push_str(&format!("   |   {targets} {label}   HOME CENTER"));
                 }
             }
             c.text(
@@ -417,6 +492,9 @@ impl super::App {
         c.rect(25., title - 6., 5., 26., team);
         c.text(45., title - 3., "MOON2510", 2.8, PAPER);
         let mut resources = format!("P{}  {} CR", state.player.0, world.credits(state.player));
+        if world.fog_enabled() {
+            resources.push_str("  FOG");
+        }
         if let Some(power) = world.spare_power(state.player) {
             resources.push_str(&format!("  {power} SPARE POWER"));
         }
@@ -472,8 +550,8 @@ impl super::App {
         let y = c.h - BOTTOM;
         c.rect(0., y, c.w, BOTTOM, INK);
         c.rect(0., y, c.w, 2., 0x304653);
-        let action = self.selected.and_then(|id| orders.get(&id)).copied();
-        let details = selected_text(world, self.selected, action);
+        let action = selected.and_then(|id| orders.get(&id)).copied();
+        let details = selected_text(world, selected, action);
         let scale = (630. / (9. * details.len() as f32)).min(1.65);
         c.text(24., y + 19., &details, scale, PAPER);
         if at_limit || done {
@@ -495,7 +573,7 @@ impl super::App {
             team,
         );
         c.text(c.w - 256., y + 19., "SPACE  NEXT TURN", 1.6, GOLD);
-        let selected = self.selected.and_then(|id| world.unit(id));
+        let selected = selected.and_then(|id| world.unit(id));
         let mut help = if state.auto {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
         } else if let Some(building) = self.placing {
@@ -568,6 +646,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
                 format!("{} QUEUED", building_name(building))
             }
             Some(Command::Harvest { .. }) if u.cargo() > 0 => "RETURNING".into(),
+            Some(Command::Harvest { at, .. }) if !w.visible(u.player(), at) => "HARVEST".into(),
             Some(Command::Harvest { at, .. }) => format!("HARVEST {} ORE", w.resources(at)),
             Some(Command::Stop { .. }) => "STOP".into(),
             _ => "IDLE".into(),
@@ -587,6 +666,50 @@ mod tests {
     use moon2510::land::Land;
 
     #[test]
+    fn lost_sight_keeps_dim_terrain_and_hides_pending_attack_details() {
+        let mut world = World::new(Land::flat(64, 16).unwrap(), 9);
+        let player = Player(0);
+        let at = Pos { x: 0, y: 4 };
+        let unit = world.spawn(player, Pos { x: 0, y: 0 }).unwrap();
+        let target = world.spawn(Player(1), at).unwrap();
+        world.enable_fog().unwrap();
+        let mut c = Canvas::new(1200, 740);
+        let view = Camera::new(&world, player).view(&c, &world);
+        let sample = |c: &mut Canvas, w: &World| {
+            c.vertices.clear();
+            view.terrain(c, w, player, None);
+            c.vertices[0].color
+        };
+        let lit = sample(&mut c, &world);
+        let attack = Command::Attack { unit, target };
+        assert_eq!(
+            visible_orders(&world, player, Some(unit), &[attack])[&unit],
+            attack
+        );
+        world
+            .issue(
+                player,
+                Command::Move {
+                    unit,
+                    to: Pos { x: 24, y: 0 },
+                },
+            )
+            .unwrap();
+        for _ in 0..16 {
+            world.step().unwrap();
+        }
+        assert_eq!(world.unit(unit).unwrap().pos().x, 16);
+        assert!(Visibility::at(&world, player, at) == Visibility::Explored);
+        assert!(Visibility::at(&world, player, Pos { x: 63, y: 15 }) == Visibility::Unseen);
+        let dim = sample(&mut c, &world);
+        for i in 0..3 {
+            assert_eq!(dim[i], lit[i] * 0.5);
+        }
+        assert!(visible_orders(&world, player, Some(unit), &[attack]).is_empty());
+        assert_eq!(visible_orders(&world, player, Some(unit), &[]).len(), 1);
+    }
+
+    #[test]
     fn pending_orders_replace_the_active_marker_and_stop_clears_it() {
         let mut world = World::new(Land::flat(16, 16).unwrap(), 9);
         let unit = world.spawn(Player(0), Pos { x: 3, y: 4 }).unwrap();
@@ -594,15 +717,18 @@ mod tests {
         let attack = Command::Attack { unit, target };
         world.issue(Player(0), attack).unwrap();
         let selected = Some(unit);
-        assert_eq!(visible_orders(&world, selected, &[])[&unit], attack);
+        assert_eq!(
+            visible_orders(&world, Player(0), selected, &[])[&unit],
+            attack
+        );
         let next = Command::Move {
             unit,
             to: Pos { x: 2, y: 5 },
         };
-        let queued = visible_orders(&world, selected, &[attack, next]);
+        let queued = visible_orders(&world, Player(0), selected, &[attack, next]);
         assert_eq!(queued.len(), 1);
         assert_eq!(queued[&unit], next);
-        let stopped = visible_orders(&world, selected, &[next, Command::Stop { unit }]);
+        let stopped = visible_orders(&world, Player(0), selected, &[next, Command::Stop { unit }]);
         let mut canvas = Canvas::new(1200, 740);
         Camera::new(&world, Player(0))
             .view(&canvas, &world)

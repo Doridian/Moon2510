@@ -15,6 +15,8 @@ The [client guide](README.md) covers controls and command lines.
 | `20d9f681` | Added armor, hull HP, the first supported ground weapon, textured terrain and the ED goal 9 timer. Tested 149 mission/land pairs, 131 skirmish resumes and 3,392 placements in 99 deployments. A local ED run, replay and resume at tick 250 matched through tick 1,700. | This checkpoint gives the unarmed builder a generic weapon. The run verifies timing and persistence only. |
 | `1ac43322` | The builder now builds power and production facilities. Added strict Clippy rules, controls and synthetic exercise coverage. | One plant, one factory, one armed design and one combat goal. |
 | `cdad738c` | Added the clickable minimap and rejected inconsistent construction, production and cargo saves. Reran the full installed ED exercise, replay, six restarts and host handoff. | The minimap shows all units. Save checks cover known invariants and cannot prove an arbitrary snapshot was reachable. |
+| `cde3ca21` | The [native comparison](https://github.com/Doridian/Moon2510/actions/runs/52276221263) passed on Linux, Windows MSVC and Apple silicon, including the factory save fault test. | Synthetic maps only. |
+| `b8f6b4e7` | UCS mission 1 reaches timed victory and handles vehicle loss. | Surface route only. No tunnel diversion, cutscenes or reinforcements. |
 
 The [native comparison at 20d9f681](https://github.com/Doridian/Moon2510/actions/runs/52273651766)
 passed on Linux, native Windows and Apple silicon. It covered the synthetic
@@ -25,7 +27,14 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 5, world snapshot 7, save format 3 and TCP protocol 4 are in use.
+Rules 6, world snapshot 8, save format 3 and TCP protocol 4 are in use.
+Start with `--fog` to activate sight checks and terrain memory. Installed
+daylight radii match the raw tables for all 3,392 deployed units. The ED
+demo with fog discovered the base (goal 8) and finished goal 9 at tick
+5,500. A two-peer loopback run changed hosts at tick 4,900 and matched
+the offline trace and final save exactly. The three-player synthetic fog
+run with seed 12 ended at tick 170, including after resume at tick 40.
+
 The UCS mission 1 surface route now supports a scripted vehicle, two
 waypoints, timed victory, loss on vehicle destruction and camera guidance.
 The installed seed 12 demo completed at tick 400 with 58 units. Replay and
@@ -57,7 +66,7 @@ Track related C++ findings and potential regressions in
 [issue #266](https://github.com/Doridian/Moon2510/issues/266). Reproduce
 failures independently in C++ before marking them confirmed there.
 
-The local graphics suite passed 134 tests. The three opt-in checks for
+The local graphics suite passed 147 tests. The three opt-in checks for
 Metal, tutorial controls and installed levels also passed. An isolated
 negative test confirmed Clippy rejects hash collections, clock reads,
 floating-point arithmetic and unchecked unwraps in the library.
@@ -69,8 +78,8 @@ gameplay step is the earlier ED lesson sequence. Read the event ordering
 in [the script notes](../docs/SCRIPTS.md) before adding new conditions.
 The present exercise jumps directly to the combat objective.
 
-The ED exercise covers one independent combat goal. The full tutorial,
-general script execution, fog of war and campaign progression are open.
+The ED exercise covers two independent goals. The full tutorial,
+general script execution, night vision and campaign progression are open.
 Networking uses trusted TCP peers. Disconnect recovery requires a checkpoint
 everyone shares. The renderer uses a tactical view and procedural units.
 

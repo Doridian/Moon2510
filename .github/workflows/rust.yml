@@ -96,6 +96,19 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib ed_construction_to_goal
       - name: Replay and resume the UCS surface route at every turn
         run: MOON_TEST_OUTPUT=verified cargo test --locked --test waypoints
+      - name: Exchange scouting knowledge through a checkpoint
+        run: |
+          play_fog() {
+            cargo run --locked --release --bin moon2510 -- demo --arena --trace "$@"
+          }
+          play_fog --players 3 --fog --seed 12 --record verified/fog.rec --save verified/fog.save > verified/fog.txt
+          play_fog --players 3 --fog --seed 12 --turns 8 --save verified/fog-mid.save > fog-resume.txt
+          play_fog --load verified/fog-mid.save --save fog-resume.save >> fog-resume.txt
+          cmp verified/fog.save fog-resume.save
+          diff -u verified/fog.txt fog-resume.txt
+          cargo run --locked --release --bin moon2510 -- replay verified/fog.rec --arena --trace --save fog-playback.save > fog-playback.txt
+          cmp verified/fog.save fog-playback.save
+          diff -u verified/fog.txt fog-playback.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rust-${{ matrix.host }}
@@ -133,4 +146,8 @@ jobs:
             cmp "$linux/route-mid.save" "$peer/route-mid.save"
             cmp "$linux/route.rec" "$peer/route.rec"
             cmp "$linux/route.save" "$peer/route.save"
+            cmp "$linux/fog-mid.save" "$peer/fog-mid.save"
+            cmp "$linux/fog.rec" "$peer/fog.rec"
+            cmp "$linux/fog.save" "$peer/fog.save"
+            diff -U0 "$linux/fog.txt" "$peer/fog.txt"
           done
