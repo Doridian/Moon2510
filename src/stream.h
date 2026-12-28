@@ -496,6 +496,9 @@ public:
 
     bool good() const { return (mode & (MODE_READ | MODE_WRITE)) && status == 0; }
 
+    // One that has been read already: anything else than its number is a fault, and 0
+    CountedObject *read_known_object();
+
     Stream *stream;                     // the other
     StreamObjectArray written_objects;  // written
     ReadObjectArray read_objects;       // read

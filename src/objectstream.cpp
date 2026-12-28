@@ -288,6 +288,22 @@ read:
     return this;
 }
 
+CountedObject *ObjectStream::read_known_object()
+{
+    unsigned number = 0;
+    read(&number, 4);
+    if (!good())
+        return 0;
+    ObjectKey key(number, 0);
+    const int at = find(&read_objects, key);
+    set_vftable(&key, &ArrayRoot::vftable);
+    if (at < 0) {
+        status = STATUS_MISUSE;
+        return 0;
+    }
+    return read_objects.elements[at].object;
+}
+
 // --- the stream ----------------------------------------------------------------------
 
 inline void ObjectStream::construct()

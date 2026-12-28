@@ -30,6 +30,7 @@
 #include "race.h"
 #include "gamestate.h"
 #include "objectkind.h"
+#include "../port/runtime/savedplay.h"
 
 #pragma inline_depth(255)
 
@@ -884,7 +885,7 @@ static inline void open_units_script(GameInterface *game)
 
 static inline void open_save_dialog(GameInterface *game, int loads)
 {
-    if (!(g_turn_flags & TURNS_NETWORK) && !dialog_open(game)) {
+    if ((loads ? !(g_turn_flags & TURNS_NETWORK) : moon_may_save()) && !dialog_open(game)) {
         game->close_building_tip();
         show_dialog(game, open_files_dialog(loads, -1, 0));
     }
@@ -892,7 +893,12 @@ static inline void open_save_dialog(GameInterface *game, int loads)
 
 static inline void save_quickly()
 {
-    if (!(g_turn_flags & TURNS_NETWORK) && save_quick_game()) {
+    if (g_turn_flags & TURNS_NETWORK) {
+        if (moon_may_save())            // (told once it's done, on every machine)
+            moon_ask_for_save(SAVED_QUICKLY, 0);
+        return;
+    }
+    if (save_quick_game()) {
         START_STATIC(g_console_quick_save_message_text, g_do_interface_command_statics, 1,
                      destruct_console_quick_save_message_text)
         if (g_console_quick_save_message_text.buffer->length == 0)

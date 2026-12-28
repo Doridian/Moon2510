@@ -562,6 +562,14 @@ to hold.
 `--give-up N:TICKS` plays a game to its end: program N blows its buildings up and has its
 vehicles attack each other, and the other has to find and destroy the last.
 
+`--save TICKS` has the host save after so many ticks. The game is played on, all programs end, start anew, go
+on with the save and have to play the same ticks again. `--absent N`: program N doesn't come back, and a computer plays for
+it; `--other-name N`: it comes as another player, with a copy of the save; `--mends NAMES`: the game is
+begun with these faults mended, and the programs that go on with it aren't told so.
+
+`tools/save_pages.py` clicks through saving, the page of saved games and going on with one, for a guest without the save
+or with a damaged one, too.
+
 `tools/net_pages.py` clicks through the menu's pages with two programs: every wrong
 invite, a good one, long ones, one changed by single keys, a guest that leaves before its
 page's first tick, a player put out, the new invite, the host that leaves, a guest that
@@ -819,6 +827,123 @@ harness). With one in every 8 turns that's less than two thousandths of the time
 
 Which part of a level isn't the same the sums don't say: compare the
 machines' traces for that (`tools/netplay.py`).
+
+## Saved and gone on with
+
+The original can't save a network game: its menu has nothing for it there, and the keys do nothing. The
+port's can be saved by the host, for everybody, and gone on with later (#242).
+
+**How it's used**
+
+- The host has "Save" in the game's menu, and the key for a quick save. A guest is told that only
+  the host can save. Everybody is told that the game is saved, as in a game alone.
+- The game saves itself too, by the settings that there are for a game alone (every 5 minutes, if they
+  weren't changed): the host's count. The last three of each game are kept, and twelve in all; the same goes for
+  quick saves. Those saved by hand stay until they're deleted, or another gets the same title.
+- "Continue saved game", on the page for network games, lists what this player has: title, map, time, who
+  played, and whether it can be gone on with here. The host opens one as a session, and the others join by
+  the invite. The map and the choices are the save's and can't be changed.
+- Everybody gets the side back that had their name: a name is all that a player is known by. Somebody else
+  gets the next open side. The host can give a side to itself, to a computer player, or leave it open, in the box
+  that has the places in any session.
+- **A computer takes over a side that's open at the start**, and all are told so. The side keeps its
+  units, money and research, and gets one of the computer players' scripts that the game was made with. The next save still has
+  the name of who's missing, who gets the side back when they come the next time: the script ends then.
+- **Who leaves a running game, or loses the connection, loses all they have**: the original destroys everything of
+  theirs (`clear_player_from_level`), and has no computer take over. So such a player gets a side back only from a save
+  that was made before. The last ones that the game made by itself are there for that.
+- Saves belong to a player's name on a computer, as those of a game alone do. Under another name one hasn't got them.
+
+**How it's done.** The save is an order in the turns (its first byte is 4; `port/runtime/savedplay.cpp`), which only the
+machine that decides may give. So it comes to all at the same tick, and each writes its own file as that tick is
+over. The files are numbered from 200000 on, where the original's lists don't look. A file is one of the original's
+saved games, with two things more behind what the original reads: what it leaves out (`port/runtime/wholesave.cpp`), and a note
+(`port/runtime/savenote.cpp`) with the game's id, the tick, the sums of the world, the kind of game, the map, the
+players, the mended faults and the file's own SHA-1. The page reads only the notes.
+
+All wait while it's written: 20 to 30 ms in a game of eight with 5,000 objects, less than a tick. For that these saves are packed
+less than the original's, with zlib's level 1 instead of 6 (880 KB instead of 620, and half the time). Only the file's header
+keeps the usual level: the index packs it again at that level to know where it ends (`NameIndex::add_file`).
+
+### Is a game that's loaded the same as one that played on?
+
+**Not in the original, and now it is.** After a load the original's worlds part within a few ticks. What it
+leaves out, or makes anew in another way:
+
+| what | what it did |
+|---|---|
+| the random numbers | all three start from what the program happens to have |
+| the ground, by tile and cell | worked out again from the objects, all at once. In a game it's changed a few tiles at a time, which isn't always the same: how wide the ground is, for one, which the ways found go by |
+| the regions that ways are found through | made again, in another order and with other neighbours first |
+| the ways under way | a vehicle's route through those regions, and the numbers of the last searches |
+| how many ways were looked for lately | says how many may be in the next ticks |
+| where things stand | put on the ground as it is by then |
+| what a building's gun aims at | gone |
+| what a computer's research costs | how fast a weapon fires is written twice, the second time in the cost's place; after a load the cost is whatever was there |
+| the clouds | each drifts on by a step at the load, so it rains in other places from then on |
+| the objects' numbers | given anew at the load. A network game's orders name objects by them |
+
+The saves of network games have all of that. **Orders under way are lost**: what a player ordered in the last
+moment before the save and what wasn't carried out by its tick isn't in it.
+
+Shown with `tools/save_check.py trial`, in which a skirmish of computer players is saved, played on, loaded and played
+again, with recordings of people's games (`MOON_SAVE_TRIAL`, port/harness/savetrial.cpp), in which tunnels are dug
+and supplies flown, and with `tools/netplay.py --save`, which does it with whole network games and compares
+all machines with the game that went on (the numbers are in the pull request).
+
+**A game played alone is saved as before**, and has nothing more in it: the same size, and it goes on after a load
+as the original's does.
+
+**Campaigns** weren't followed up, as they can't be played over the network yet (#171). In two early trials, when less
+was saved, the worlds were others after 1 tick and after 9. With all that's saved now, four saves in each of two missions
+that a person played went on the same for 300 ticks. More wasn't tried, such as a save shortly before a mission's end.
+
+### Does each machine write the same save by itself?
+
+**The same world, not the same bytes.** A file has addresses for its objects' numbers, the time,
+the title in the player's language and what the machine's own interface shows. But each machine can go on with its own, Linux and
+Windows together, and all have the same worlds from the first tick on. So **nothing is sent**. The host's state names
+the game's id, the tick and the world's sums, and each guest looks for its own save with those. One that hasn't got
+it, or whose file isn't what its note says, is told so on the page, and the others too: it has to be copied by hand from
+another player's computer, which works as any player's file is good for all. Version, mods and map are compared as
+before any game ("The same game").
+
+**The mended faults** (`MOON_MENDS`, docs/PORT.md) are the save's, not the machines': the note names those that the game was
+begun with, everybody goes on with them, and gets their own back with the next game. So a save still plays the same after
+an update that mends more. One with a name that this program doesn't have isn't gone on with, as another version's.
+
+### What a player could learn from a save
+
+Everything. It has the whole world, as every machine has it in lockstep anyway: all units and buildings, everybody's money,
+research and orders, and what the fog hides. Loaded in a changed program, or as another side in a session of
+one's own, it shows all that. It also lets somebody go back and play a part again knowing what comes. Not
+prevented for now: it's cheating of the kind in "What isn't prevented".
+
+**A damaged file** isn't loaded. Its sum is looked at before the session is made and before a guest is ready; and before any
+saved game is loaded, also one of a game alone, it's unpacked to its end once, which finds what's cut off or changed by accident
+(the original starts to load it, and may end the program in the middle). What the port adds is read with every number
+looked at that it goes by, and every count (`Stream::holds`). The log says why a save isn't used, as of any file (docs/PORT.md,
+"Damaged files"). `tools/save_check.py damaged` loads copies that are cut off, changed, and changed with their sums
+put right. **The original's own part** isn't hardened against a file that somebody made on purpose: one from a stranger
+is as good as a stranger's map. Nobody gets one over the network.
+
+### Coming back after a lost connection
+
+The second half of #242 isn't built. What's known for it:
+
+- The state can be a save, from which the world goes on the same. In a game of eight with 5,000 objects it takes 20 to 30 ms
+  to write and has 880 KB, some seconds to send for a player with a slow upload (it can be packed to two thirds).
+- It has to be sent then, as who was away hasn't got it. A save from another machine is read by the original's loader, which believes
+  what's in it. So either that is hardened, or only the host's is taken, whom one trusts already.
+- Orders between the save's tick and the turn that who comes back starts with must be kept by the machine that
+  decides and sent after it; or the game waits at the save's tick until they have loaded, which is simpler.
+- Everything of who's gone is destroyed at once today (`clear_player_from_level`, by order 0xae). That has to wait until the
+  others have decided to go on without them, or a computer has to take over then.
+- `Turns` takes a player out for good (a bit in every turn). It needs the opposite: a player in again from a turn on, with
+  the numbers of its orders begun anew.
+- The hub lets a player in again by the same invite, if nobody was put out since, but as a new one with a new number. So who
+  comes back is known by the name alone; something that only that player's machine has should tell.
+- A side that a computer plays is given back already as a save is gone on with (`give_player`); in a running game that would have to be an order.
 
 ## Several maps in one game
 

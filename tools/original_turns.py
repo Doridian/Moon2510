@@ -41,6 +41,7 @@ THREAD = ["FUN_006aee30", "FUN_006af190"]       # that receives, and what sends
 # addresses
 RECEIVE = 0x6AEE30              # the thread
 STATE, TRANSPORT, OWN, DECIDER, ABSENT = 0xA61A38, 0xA61A28, 0xA61A3C, 0xA61A40, 0xA61A44
+ORDER_SAVE = 4                  # the port's own (port/runtime/savedplay.h)
 MACHINES, ORDERS, TURNS_KEPT = 0xA61A10, 0xA618BC, 0xA618D0
 CALLBACKS = 0xA61928            # seven, the last first
 FOLLOWS = [0x6B14E0, 0x6B1BF0, 0x6B23E0, 0x4EDE90, 0x6B2AF0, 0x6B2D30, 0x6B2F00]
@@ -596,6 +597,8 @@ class Network:
         if what == "order":
             r = random.Random(value)
             data = bytes(r.randrange(256) for _ in range(r.choice((1, 4, 12, 30, 200))))
+            if data[0] == ORDER_SAVE:   # as the port's games have it, where a guest may not give it
+                data = bytes([ORDER_SAVE + 1]) + data[1:]
             who.call("FUN_006b0f80", 0, who.give(data), len(data))
         elif what == "pause":
             who.call("FUN_006b11f0", 0, value)

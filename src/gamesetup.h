@@ -20,6 +20,9 @@
 
 struct BlockLink;
 struct SessionSettings;
+struct SavedGame;
+const SavedGame *moon_goes_on_with();   // a save, if the session goes on with one (port/runtime/savedgame.h)
+bool moon_host_goes_on();               // whether a guest's host goes on with one (port/runtime/samegame.h)
 
 // An array of ids let go of
 static inline void destruct_ids(IdArray *ids)
@@ -382,7 +385,7 @@ public:
 
     inline int races_open()             // whether the kind of game lets the races be chosen
     {
-        return game_script && call_script_event(game_script, 9);
+        return !moon_goes_on_with() && !moon_host_goes_on() && game_script && call_script_event(game_script, 9);
     }
     inline void close_transfer()            // its window
     {

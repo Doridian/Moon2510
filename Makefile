@@ -297,7 +297,12 @@ net-check: hub
 	$(NETPLAY) --server --players 4 --map 6 --orders --ticks 3000 --leave 0:800 --loss 2 --delay 20
 	$(NETPLAY) --server --orders --ticks 2500 --cut 0:800
 	$(NETPLAY) --hub --orders --kind 0 --map 9 --boxes 0x461:0 --ticks 4000
+	$(NETPLAY) --hub --orders --players 3 --map 20 --boxes 0x530:3 --save 1000 --ticks 1000 --mends all
+	$(NETPLAY) --hub --orders --players 3 --map 20 --boxes 0x530:3 --save 1000 --ticks 1000 --absent 2
+	$(PY) tools/save_check.py trial --map Providence --boxes 0x52f:1,0x530:1,0x540:3
+	$(PY) tools/save_check.py damaged --map Providence --boxes 0x52f:1,0x530:1,0x540:3
 	$(PY) tools/net_pages.py
+	$(PY) tools/save_pages.py
 	! $(NETPLAY) --hub --orders --cheat 1 --ticks 1500
 # the same with the build for Windows, in Wine (MOON_WINE=DIR), against itself and Linux'; both
 # harnesses linked with --net hub before (docs/PORT.md, "For Windows")
@@ -311,7 +316,9 @@ net-check-windows: hub
 	$(NETPLAY) --hub --windows 1 --orders --ticks 2500 --pause 1:800:10
 	$(NETPLAY) --hub --windows all --orders --kind 0 --map 9 --boxes 0x461:0 --ticks 4000
 	$(PY) tools/same_check.py --windows 1
+	$(NETPLAY) --hub --windows 1,3 --orders --players 4 --map 20 --boxes 0x530:3 --save 1000 --ticks 1000
 	$(PY) tools/net_pages.py --windows all
+	$(PY) tools/save_pages.py --windows 1
 	! $(NETPLAY) --hub --windows 1 --orders --cheat 1 --ticks 1500
 
 # the platform layer's tests, headless, and its SDL3 side where SDL3 is (docs/PORT.md)

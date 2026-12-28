@@ -53,6 +53,8 @@ bool orders_before_tick();      // on the tick thread, before each world tick; f
 // every tick's hash after it
 void orders_answer(const void *data, DWORD size);
 DWORD orders_hash();
+DWORD orders_place();           // how far those to give have been given,
+void orders_go_back(DWORD place);   // and from where they're given again (savetrial.cpp)
 void orders_close();
 
 #endif

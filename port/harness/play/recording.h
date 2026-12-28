@@ -58,5 +58,7 @@ void recording_frame();             // on the main thread, as a frame begins
 DWORD recording_hash();             // what the ticks' hashes start from: orders_hash, but for a recording,
                                     // whose interface isn't there when it's played
 void recording_close();
+DWORD recording_place();            // how far the events of a game played have been done,
+void recording_goes_back(DWORD place);  // and from where they're done again (savetrial.cpp)
 
 #endif

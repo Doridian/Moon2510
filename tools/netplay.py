@@ -6,7 +6,7 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
              [--seed N] [--loss P] [--delay MS] [--jitter MS] [--map LINE]
              [--kind N] [--boxes ID:LINE,...] [--give-up N:TICKS] [--orders] [--cheat N] [--draw]
              [--leave N:TICKS] [--cut N:TICKS[:SECONDS]] [--hub-goes]
-             [--pause N:TICKS:SECONDS]
+             [--pause N:TICKS:SECONDS] [--save TICKS [--absent N] [--other-name N] [--mends NAMES]]
              [--kinds] [--garbage N] [--program PATH] [--files N]
              [--shot DIR] [--under N:COMMAND] [--hub|--server]
              [--place NAME] [--windows N,...|all]
@@ -32,7 +32,17 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     host's program does: the others have to be told that the host
                     has left. A break of less than 20 seconds puts nobody out, and
                     all go on. --pause: program N pauses the game for so many
-                    seconds, in which nobody's world may go on. --garbage: program N gives orders that make no
+                    seconds, in which nobody's world may go on. --save: the
+                    host saves the game for all after so many ticks. It's played
+                    on for --ticks more, and ended; then all programs start
+                    anew, go on with the save, and have to play the same ticks
+                    again. --absent: program N doesn't come back, so a computer
+                    plays for it, and --other-name: it comes under another
+                    name. The first is compared only among those there, and
+                    with --orders they give orders again.
+                    --mends: the game is begun with these faults mended
+                    ($MOON_MENDS), and gone on with without being asked to
+                    --garbage: program N gives orders that make no
                     sense, which mustn't harm any program
                     (port/harness/garbage.cpp). --program: another build
                     (link --sanitize). --files: no game: one program sends itself
@@ -73,6 +83,7 @@ a graphics card.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import heapq
 import itertools
 import os
@@ -529,13 +540,23 @@ class Program:
     """A native program in the game."""
 
     def __init__(self, index: int, speed: int, arguments: list[str], extra: dict[str, str],
-                 under: list[str], draw: bool, files: dict[str, bytes] | None = None) -> None:
+                 under: list[str], draw: bool, files: dict[str, bytes] | None = None, *,
+                 goes_on: bool = False, player: str = "") -> None:
         self.index = index
         self.directory = directory_of(index)
         self.trace = trace_of(index)
-        shutil.rmtree(self.directory, ignore_errors=True)
         user = self.directory / "out"
-        user.mkdir(parents=True)
+        if goes_on:                     # with what its player has saved, and nothing else
+            for old in self.directory.iterdir():
+                if old != user and old.is_file():
+                    old.unlink()
+            if player:                  # each player has their own saves: this one gets a copy, as by hand
+                for save in list(user.glob("Players/*/2?????.sav")):
+                    (user / "Players" / f"{player}{save.parent.suffix}").mkdir(exist_ok=True)
+                    shutil.copyfile(save, user / "Players" / f"{player}{save.parent.suffix}" / save.name)
+        else:
+            shutil.rmtree(self.directory, ignore_errors=True)
+            user.mkdir(parents=True)
         for name, content in (files or {}).items():     # of its player's own
             (user / name).parent.mkdir(parents=True, exist_ok=True)
             (user / name).write_bytes(content)
@@ -551,7 +572,7 @@ class Program:
         own = "-hub" if OWN_HUB else ""
         self.wine = {**windows.environment(), **windows.own_prefix(self.directory / "wine")} if self.in_wine else {}
         e |= self.wine
-        if self.in_wine:                    # (which has no fonts of its own)
+        if self.in_wine and not goes_on:    # (which has no fonts of its own)
             (user / "fonts").symlink_to(windows.fonts())
         made = f"{windows.CXX}/moon2510-harness{own}.exe" if self.in_wine else f"{mac.CXX if mac.HERE else 'g++'}/moon2510-harness{own}"
         path = Path(PROGRAM) if PROGRAM and not self.in_wine else which.BUILD / "port" / made
@@ -560,7 +581,7 @@ class Program:
                          + (" --net hub" if OWN_HUB else "") + (" --target windows" if self.in_wine else ""))
         arguments = [place(Path(a)) if a.startswith("/") else a for a in arguments]
         command = ["nice", "-n", "10", *under, *(["wine"] if self.in_wine else []), str(path), "--install", place(which.ORIG), "--size", SIZE,
-                   "--window", "--name", f"player{index + 1}", *arguments]
+                   "--window", "--name", player or f"player{index + 1}", *arguments]
         if CARD:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours
                 e.pop(screen)
@@ -621,8 +642,10 @@ class Program:
 class Comparison:
     """The programs' traces, read as they're written and compared tick for tick."""
 
-    def __init__(self, paths: list[Path]) -> None:
+    def __init__(self, paths: list[Path], before: dict[int, bytes] | None = None) -> None:
         self.paths = paths
+        self.before = before                    # what each tick was in the game that went on
+        self.sums: dict[int, bytes] = {}
         self.changed = threading.Condition()
         self.waiting: dict[int, dict[int, tuple[trace.Tick, bytes]]] = {}   # by tick and program
         self.reading = set(range(len(paths)))
@@ -705,6 +728,11 @@ class Comparison:
                 return
             self.only_hash += a.object_hash != b.object_hash
         self.same += 1
+        self.sums[world] = hashlib.sha1(repr(a._replace(random1=0, object_hash=0)[:-1]).encode() + a.body).digest()
+        if self.before and self.before.get(world, self.sums[world]) != self.sums[world]:
+            self.difference = f"tick {world} isn't as it was in the game that went on"
+            self.keep()
+            return
         self.watch(a)
 
     def watch(self, tick: trace.Tick) -> None:
@@ -823,21 +851,57 @@ def kinds_arrive(programs: list[Program]) -> int:
     return int(bool(wrong) or not given or not designs)
 
 
-def play(args: argparse.Namespace) -> int:
+def saved_at(index: int) -> int:
+    """The tick at which a program has saved the game, or 0."""
+    log = directory_of(index) / "log.txt"
+    said = re.findall(r"the network game was saved at tick (\d+), in (\d+) ms", log.read_text(errors="replace"))
+    return int(said[-1][0]) if said else 0
+
+
+def save_and_go_on(args: argparse.Namespace) -> int:
+    """A game that's saved and played on, then the same ticks again from the save."""
+    ticks = args.ticks
+    args.ticks = args.save + ticks
+    first: dict[int, bytes] = {}
+    if play(args, sums=first):
+        return 1
+    at = [saved_at(i) for i in range(args.players)]
+    print(f"netplay: saved at the ticks {at}")
+    if not at[0] or len(set(at)) != 1:
+        print("netplay: not all have saved the game at the same tick")
+        return 1
+    args.ticks = ticks - 40
+    who = [i for i in range(args.players) if i != args.absent]
+    before = None if args.absent is not None else {tick: value for tick, value in first.items() if tick > at[0]}
+    second: dict[int, bytes] = {}
+    failed = play(args, sums=second, before=before, who=who)
+    if args.mends and not all("mended that it was begun with" in (directory_of(i) / "log.txt").read_text(errors="replace") for i in who):
+        print("netplay: not all go on with the faults mended that the game was begun with")
+        failed = 1
+    print(f"netplay: gone on with from tick {min(second, default=0)}: "
+          + (f"{len(second.keys() & before.keys())} ticks beside those of the game that went on" if before else "a computer for one"))
+    return failed or int(not second or min(second) != at[0] + 1)
+
+
+def play(args: argparse.Namespace, sums: dict[int, bytes] | None = None, before: dict[int, bytes] | None = None,
+         who: list[int] | None = None) -> int:
+    """who: those who come back to a game that was saved, of its players."""
     global CARD
+    goes_on = who is not None
+    who = who or list(range(args.players))
     CARD = bool(args.draw or args.shot)
     OUT.mkdir(parents=True, exist_ok=True)
     programs: list[Program] = []
     wanted = args.ticks
     with tempfile.TemporaryDirectory(prefix="netplay") as directory:
-        traces = Comparison([trace_of(i) for i in range(args.players)])
+        traces = Comparison([trace_of(i) for i in who], before)
         how = args.seed, args.loss, args.delay, args.jitter
         hub = (ServerHub(*how) if args.server else OwnHub(directory_of(0) / "invite", *how) if args.hub
                else Hub(f"{directory}/hub", *how))
         try:
             which_one, _, command = args.under.partition(":")
             under = {int(which_one): shlex.split(command)} if command else {}
-            extra = {"MOON_NET_START": str(args.players)}
+            extra = {"MOON_NET_START": str(len(who))}
             if args.map is not None:
                 extra["MOON_NET_MAP"] = str(args.map)
             if args.kind is not None:
@@ -858,6 +922,15 @@ def play(args: argparse.Namespace) -> int:
                 own[int(args.leave.split(":")[0])]["MOON_NET_LEAVE"] = args.leave.split(":")[1]
             if args.pause:
                 own[int(args.pause.split(":")[0])]["MOON_NET_PAUSE"] = args.pause.split(":", 1)[1]
+            if args.mends and not goes_on:
+                extra["MOON_MENDS"] = args.mends
+                own = [{**of_program, "MOON_MENDS": args.mends} for of_program in own]
+            if goes_on:
+                extra["MOON_NET_GO_ON"] = "1"
+                own = own if args.absent is not None else [{} for _ in own]
+            elif args.save is not None:
+                for of_program in own:
+                    of_program["MOON_NET_SAVE"] = str(args.save)
             if args.give_up:
                 loser = own[int(args.give_up.split(":")[0])]
                 loser["MOON_NET_GIVE_UP"] = args.give_up.split(":")[1]
@@ -871,20 +944,21 @@ def play(args: argparse.Namespace) -> int:
                 wait(programs, "the host at the hub", programs[0].is_host, 60)
             else:
                 programs.append(Program(0, args.speed, ["--host", hub.listens], extra,
-                                        under.get(0, []), args.draw))
+                                        under.get(0, []), args.draw, goes_on=goes_on))
                 wait(programs, "the host at the hub", hub.ready, 60)
-            for i in range(1, args.players):
+            for i in who[1:]:
                 programs.append(Program(i, args.speed, ["--join", hub.invite(i + 1)], own[i],
-                                        under.get(i, []), args.draw))
-            wait(programs, "all at the hub", lambda: hub.everybody(args.players), 60)
+                                        under.get(i, []), args.draw, goes_on=goes_on,
+                                        player="another" if goes_on and i == args.other_name else ""))
+            wait(programs, "all at the hub", lambda: hub.everybody(len(who)), 60)
 
             def begun() -> bool:
-                if not hub.everybody(args.players):
+                if not hub.everybody(len(who)):
                     raise Failed("a program left before the game")
                 return all(traces.had)
 
             wait(programs, "the game", begun, 180)
-            print(f"netplay: {args.players} programs play")
+            print(f"netplay: {len(who)} programs play")
             if args.kinds:
                 failed = kinds_arrive(programs)
                 wanted = 0
@@ -950,6 +1024,8 @@ def play(args: argparse.Namespace) -> int:
             if isinstance(hub, OwnHub):
                 for line in hub.rates():
                     print(f"netplay: {line}")
+    if sums is not None:
+        sums.update(traces.sums)
     effects(args)
     return failed | ended(args) | refused(args) | traces.tell(wanted)
 
@@ -1041,6 +1117,10 @@ def main() -> int:
     ap.add_argument("--leave")
     ap.add_argument("--cut")
     ap.add_argument("--pause")
+    ap.add_argument("--save", type=int)
+    ap.add_argument("--absent", type=int)
+    ap.add_argument("--other-name", type=int)
+    ap.add_argument("--mends")
     ap.add_argument("--hub-goes", action="store_true")
     ap.add_argument("--kinds", action="store_true")
     ap.add_argument("--draw", action="store_true")
@@ -1066,6 +1146,8 @@ def main() -> int:
     heavy.take(f"network game of {args.players}", args.players * heavy.GAME)
     if args.files is not None:
         return files(args)
+    if args.save is not None:
+        return save_and_go_on(args)
     return play(args)
 
 

@@ -6,6 +6,7 @@
 #include "sessionstream.h"
 #include "network.h"
 #include "turns.h"
+#include "../port/runtime/savedplay.h"
 
 extern "C" DWORD g_turn_flags;          // bits: 0-3 what the machine is: 0xc the host's game, 0xd
                                         // a guest's
@@ -187,6 +188,10 @@ extern "C" int start_network_game(GameStart *start, int host)
     int index = g_last_message_time.turns.count;
     array_set_size(&g_last_message_time.turns, index + 1);
     g_last_message_time.turns.elements[index] = first;
-    start_game(start);
+    if (moon_goes_on_with())
+        moon_start_saved_game(start);
+    else
+        start_game(start);
+    moon_note_start(start);
     return 1;
 }

@@ -55,6 +55,8 @@ const int MENU_ALONE = 0x2001;
 const int MENU_MACHINES = 0x2002;
 const int MENU_CAMPAIGN = 0x2003;
 
+const int MENU_SAVE = 0x2002;           // an item of theirs (src/gamepanel.cpp)
+
 // A counted object let go of, its variable emptied
 template <class T>
 static inline void let_go_slot(T *&slot)
@@ -169,12 +171,24 @@ static inline MenuWindow *make_menu(int id)
     return menu ? menu->construct(LoadMenuA(0, MAKEINTRESOURCE(id))) : 0;
 }
 
+// The network games' has nothing to save by in the executable: it was made for games that can't be
+static MenuWindow *network_menu()
+{
+    MenuWindow *menu = make_menu(MENU_MACHINES);
+    if (menu && menu->items.count > 0) {
+        MenuWindow *main = (MenuWindow *)menu->items.elements[0];
+        main->insert_item(0, MF_BYPOSITION | MF_SEPARATOR, 0, 0);
+        main->insert_item(0, MF_BYPOSITION, MENU_SAVE, L"translateMenuSave");
+    }
+    return menu;
+}
+
 static inline MenuWindow *game_menu()
 {
     if (levels_open() >= 2 || other_levels())
         return make_menu(MENU_LEVELS);
     if (g_turn_flags & TURNS_NETWORK)
-        return make_menu(MENU_MACHINES);
+        return network_menu();
     if (g_campaign_script)
         return make_menu(MENU_CAMPAIGN);
     return make_menu(MENU_ALONE);

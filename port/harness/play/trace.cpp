@@ -7,6 +7,7 @@
 #include "pins.h"
 #include "input.h"
 #include "recording.h"
+#include "../savetrial.h"
 #include "world.h"
 #include "../../../src/player.h"
 #include "../../../src/research.h"
@@ -323,6 +324,7 @@ extern "C" int probe_world_tick(unsigned flags)
 {
     if (!orders_before_tick())
         return 0;
+    savetrial_before_tick();
     recording_before_tick();
     pins_before_tick();
     int result = tick_world(flags);
@@ -347,5 +349,6 @@ extern "C" int probe_world_tick(unsigned flags)
         trace_write(g_objects, r.objects * sizeof(ObjectRecord));
     }
     input_after_tick();
+    savetrial_tick(r, g_player_records, g_objects);
     return result;
 }

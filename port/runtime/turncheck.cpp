@@ -8,6 +8,7 @@
 #include <string.h>
 #include "received.h"
 #include "received_bytes.h"
+#include "savedplay.h"
 #include "../../src/network.h"
 #include "../../src/turnflags.h"
 #include "../../src/turnlink.h"
@@ -45,12 +46,13 @@ bool turn_is_good(Bytes orders)
     return count > 0;
 }
 
-// Orders one after the other, each as its size and its bytes: from `least` bytes on
+// Orders one after the other, each as its size and its bytes: from `least` bytes on. None that
+// only the machine that decides may give
 bool orders_are_good(Bytes orders, int least)
 {
     Bytes order(0, 0);
     for (int count = 0; orders.left; count++)
-        if (count == ORDERS_MOST || !orders.take_sized(4 + least, &order))
+        if (count == ORDERS_MOST || !orders.take_sized(4 + least, &order) || (order.left && *order.at == ORDER_SAVE))
             return false;
     return true;
 }

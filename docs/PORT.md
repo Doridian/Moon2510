@@ -18,7 +18,8 @@ tools at the end give its numbers again.
 - **It can be played** ("Playing it"), in a window or on the whole screen. Not
   yet: films and JPEG pictures.
 - **Games of several over a network** work, hosted and joined from the menu
-  (docs/NETPLAY.md, "The port's connection").
+  (docs/NETPLAY.md, "The port's connection"), and can be saved and gone on with later ("Saved and gone on with"
+  there).
 - It's built for 64 bits only. Until December 2026 there was a 32-bit build beside
   it, which told the port's mistakes from those of 64 bits.
 
@@ -279,8 +280,9 @@ None may end the program or take more than 10 seconds, and the good ones have to
 - `--seconds 600 -j 6 --each 2` runs for longer, with other files in each program.
 - What ends it is left in `build/files/KIND/PART/faults/` with what the sanitizer says, and
   `--one FILE KIND` reads that file again.
-- Not covered: the scripts (`.ecoMP`, `make eco-c-test`), saved games, and the texts that the
-  original makes meshes of (`.aod`), which nobody has.
+- Not covered: the scripts (`.ecoMP`, `make eco-c-test`), and the texts that the
+  original makes meshes of (`.aod`), which nobody has. Saved games have `tools/save_check.py damaged`
+  instead (docs/NETPLAY.md, "What a player could learn from a save").
 
 ## The AppImage
 

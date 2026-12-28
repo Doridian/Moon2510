@@ -18,6 +18,7 @@
 #include "turnflags.h"
 #include "objectkind.h"
 #include "../port/runtime/received.h"
+#include "../port/runtime/savedplay.h"
 #include "../port/runtime/worldsum.h"
 
 #pragma inline_depth(255)
@@ -402,6 +403,9 @@ void GameInterface::message_received(const BYTE *bytes, int size, int player)
         break;
     case 3:
         player_files_received(message, size, player);
+        break;
+    case ORDER_SAVE:
+        moon_save_ordered(message, size);
         break;
     }
 }

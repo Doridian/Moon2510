@@ -17,6 +17,7 @@
 #include "windowmessages.h"
 #include "../port/runtime/received.h"
 #include "../port/runtime/samegame.h"
+#include "../port/runtime/savedplay.h"
 
 extern "C" int end_session(int a);              // the session left (port/net/session.cpp)
 void moon_left_because(const char *why);
@@ -162,9 +163,13 @@ BYTE GameSetup::make_session_page(Dialog *page)
         flags = 0x200;
         return 0;
     }
-    ((ListControl *)page->control(MAPS_ID))->select_line(0);
-    if (!host_map_changed(page, 0))
-        return 0;
+    if (moon_goes_on_with()) {
+        moon_show_saved_game(this, page);
+    } else {
+        ((ListControl *)page->control(MAPS_ID))->select_line(0);
+        if (!host_map_changed(page, 0))
+            return 0;
+    }
     // The host's own files, those with a name, are the first player's
     IdArray ids;
     construct_ids(&ids);
@@ -891,7 +896,10 @@ void GameSetup::show_places(Dialog *page, int missing)
         ComboBox *race = box(page, RACES_ID + i);
         int who = place_owners[i];
         if (who == 0) {
-            page->set_wide_text(PLAYERS_ID + i, &player_box_lines.elements[0]);
+            if (const WCHAR *text = moon_open_side_text(this, i))
+                page->set_text(PLAYERS_ID + i, text);
+            else
+                page->set_wide_text(PLAYERS_ID + i, &player_box_lines.elements[0]);
             race->set_shown(0);
         } else if (who == 1) {
             page->set_wide_text(PLAYERS_ID + i, &player_box_lines.elements[1]);
@@ -1426,7 +1434,9 @@ int GameSetup::send_state(Dialog *page, DWORD what, int more)
     int size = 0;
     MemoryStream stream(&bytes, &size, WRITE_BYTES);
 
+    moon_seat_players(this);
     match_places(this, page, what);
+    moon_show_sides(this, page);
     drop_silent(this);
     drop_files_of_gone(this);
 
@@ -1671,6 +1681,7 @@ int GameSetup::start_hosted_game(Dialog *page)
     text.release();
     int state = STATE_CANCELLED;
     flags = 0;
+    moon_fill_sides(this);
     for (i = 0; i < PLACES && place_owners[i] >= 0; i++) {
         if (place_owners[i] == 0x100) {
             j = player_index(place_numbers[i]);
@@ -1703,6 +1714,7 @@ int GameSetup::start_hosted_game(Dialog *page)
         MemoryStream stream(&bytes, &size, WRITE_BYTES);
         SessionGame game;
         fill_session_game(&game, page);
+        moon_note_session(game);
         game.session_state |= state;
         memcpy(game.players_values, place_owners, sizeof place_owners);
         game.write_settings(&stream);
@@ -2032,6 +2044,7 @@ int GameSetup::begin_session_game(Dialog *page, const SessionSettings *game, int
             flags = 0x200;
         } else {
             flags = 0x40;
+            moon_note_session(*game);
             g_ticks_between_messages = ticks_between_messages;
             set_ticks_a_turn(ticks_a_turn);
             set_tick_rate(rate);
@@ -2218,6 +2231,7 @@ BYTE GameSetup::leave_page(Dialog *page)
         start_network_game(&game_start, (g_turn_flags & 0xf) == 4);
         ReleaseSemaphore(g_turns_mutex, 1, 0);
     }
+    moon_go_on_with(0);
     if (message_buffer) {
         deallocate(message_buffer);
         message_buffer = 0;
@@ -2267,6 +2281,7 @@ BYTE GameSetup::show_joined_session(Dialog *page)
     }
     script_count = 0;
     guest_race = 0;
+    moon_joined_session();
     // The first lines of the places' names: free, closed and one's own
     look_up_text(&text, g_interface_player_none_key);
     int index = player_box_lines.count;
@@ -2375,6 +2390,10 @@ BYTE GameSetup::tell_session_opened(Dialog *page)
 
 BYTE GameSetup::choose_place_box(Dialog *page, int place, int choice)
 {
+    if (moon_goes_on_with()) {
+        moon_give_side(this, page, place, choice);
+        return 1;
+    }
     int i;
     ComboBox *who = box(page, PLAYERS_ID + place);
     int fixed = game_script && !call_script_event(game_script, 9);

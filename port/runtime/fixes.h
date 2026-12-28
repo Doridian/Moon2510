@@ -31,7 +31,17 @@ static inline bool is_mended(Mend mend) { return moon_mends >> mend & 1; }
 // $MOON_MENDS names: "all", "none", "formation,held-research", "all,-formation".
 // Whether it could be read
 bool moon_choose_mends(bool all);
-// The names of those that differ, for the log: "formation, held-research"
+// The names of those that differ from the program's own, for the log: "formation, held-research"
 const char *moon_mends_that_differ(unsigned others);
+
+// Those chosen when the program started, whatever game is played
+unsigned moon_own_mends();
+// A saved network game goes on by those that it was begun with, on every machine, until
+// another game begins (savedstart.cpp)
+void moon_adopt_mends(unsigned mends);
+void moon_own_mends_again();
+// Their names, as a save's note has them, "none" for none; and back: false if one of them isn't known
+const char *moon_names_of_mends(unsigned mends);
+bool moon_mends_named(const char *names, unsigned *mends);
 
 #endif

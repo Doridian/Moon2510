@@ -24,6 +24,8 @@
 #include "../runtime/template.h"
 #include "../runtime/modspage.h"
 #include "../runtime/optionpages.h"
+#include "../runtime/savedgame.h"
+#include "../runtime/savespage.h"
 
 extern "C" Dialog *g_main_menu_dialog;
 extern "C" int g_view_layout;               // the menu is shown from 4 on
@@ -71,7 +73,7 @@ static void make_network_page(Template &page, const WCHAR *original)
     page.words[OF_COUNT] = 0;
     page.words[OF_STYLE] &= ~HAS_FONT;     // no font follows
     page.words[OF_HEIGHT - 1] = 312;
-    page.words[OF_HEIGHT] = 280;
+    page.words[OF_HEIGHT] = 302;
     page.words.insert(page.words.end(), 3, 0);              // no menu, class or title
     struct {
         int kind;
@@ -82,14 +84,15 @@ static void make_network_page(Template &page, const WCHAR *original)
         {BUTTON, REACHED_BY_KEYS | CHECK_BOX, REACHABLE, 14, 20, 284, 14, "&Allow players from other computers"},
         {LABEL, 0, REACH_SAID, 14, 36, 284, 24, ONLY_HERE},
         {BUTTON, REACHED_BY_KEYS, HOST, 14, 67, 284, 18, "&Host game"},
-        {BUTTON, FRAME, -1, 7, 7, 298, 85, "Host game"},
-        {LABEL, 0, -1, 14, 112, 284, 12, "Invite:"},
-        {EDIT, REACHED_BY_KEYS, INVITE, 14, 125, 284, 63, ""},
-        {BUTTON, REACHED_BY_KEYS, PASTE, 14, 193, 139, 18, "&Paste"},
-        {BUTTON, REACHED_BY_KEYS | DEFAULT, JOIN, 159, 193, 139, 18, "translateNetwork2Join"},
-        {LABEL, 0, SAID, 14, 216, 284, 24, ""},
-        {BUTTON, FRAME, -1, 7, 99, 298, 145, "Join game"},
-        {BUTTON, REACHED_BY_KEYS, PLAYERS_PAGE, 7, 252, 298, 20, "translateNetworkBack"},
+        {BUTTON, REACHED_BY_KEYS, MENU_SAVES, 14, 89, 284, 18, "&Continue saved game"},
+        {BUTTON, FRAME, -1, 7, 7, 298, 107, "Host game"},
+        {LABEL, 0, -1, 14, 134, 284, 12, "Invite:"},
+        {EDIT, REACHED_BY_KEYS, INVITE, 14, 147, 284, 63, ""},
+        {BUTTON, REACHED_BY_KEYS, PASTE, 14, 215, 139, 18, "&Paste"},
+        {BUTTON, REACHED_BY_KEYS | DEFAULT, JOIN, 159, 215, 139, 18, "translateNetwork2Join"},
+        {LABEL, 0, SAID, 14, 238, 284, 24, ""},
+        {BUTTON, FRAME, -1, 7, 121, 298, 145, "Join game"},
+        {BUTTON, REACHED_BY_KEYS, PLAYERS_PAGE, 7, 274, 298, 20, "translateNetworkBack"},
     };
     for (auto &one : controls) {
         page.add_control(one.kind, one.style, one.id, one.left, one.top, one.width, one.height, one.text);
@@ -172,7 +175,7 @@ const void *moon_page_template(const char *name, const void *original, unsigned 
     static Template network, host, menu;
     const WCHAR *words = (const WCHAR *)original;
     if ((uintptr_t)name >> 16 == 0)         // (a number, as a briefing's page has)
-        return moon_mods_template((int)(uintptr_t)name, moon_option_template((int)(uintptr_t)name, original, size));
+        return moon_saves_template((int)(uintptr_t)name, moon_mods_template((int)(uintptr_t)name, moon_option_template((int)(uintptr_t)name, original, size)));
     if (size < 2 * OF_REST || words[1] != 0xffff)
         return original;
     if (!strcasecmp(name, "DIALOG84") || !strcasecmp(name, "DIALOG85")) {
@@ -384,13 +387,18 @@ static void paste_invite(Dialog *page)
     show_invite(page, invite, invite.size());
 }
 
+const char *moon_make_session()
+{
+    return moon_session_host(g_reachable ? REACHABLE_AT : THIS_MACHINE_ONLY) ? "" : moon_words_for(moon_session_error());
+}
+
 static void host_a_game(Dialog *page)
 {
-    if (!moon_session_host(g_reachable ? REACHABLE_AT : THIS_MACHINE_ONLY)) {
-        say(moon_words_for(moon_session_error()));
+    moon_go_on_with(0);
+    const char *why = moon_make_session();
+    say(why);
+    if (*why)
         return;
-    }
-    say("");
     page->close(HOST_PAGE);
 }
 
@@ -426,6 +434,7 @@ static int network_page(Dialog *page, unsigned message, int id, int param)
         ((EditControl *)page->control(INVITE))->set_wrapped(1);
         page->set_focus_child(page->control(INVITE), 0);
         put_text(page, SAID, g_said.c_str());
+        ((Control *)page->control(MENU_SAVES))->enable(!moon_saved_games().empty());
         return 1;
     }
     if (message != 0)
@@ -446,6 +455,8 @@ static int network_page(Dialog *page, unsigned message, int id, int param)
         if (!moon_session_joining())
             join_a_game(page);
         return 0;
+    case MENU_SAVES:
+        return !moon_session_joining();
     case PLAYERS_PAGE:
         moon_session_join_give_up();
         g_said.clear();

@@ -8,6 +8,7 @@
 #include <string.h>
 #include <windows.h>
 #include "received.h"
+#include "savedplay.h"
 #include "../../src/command.h"
 #include "../../src/commandnumbers.h"
 #include "../../src/interface.h"
@@ -205,6 +206,8 @@ const char *moon_wrong_in_order(const BYTE *order, int size, int player)
         return "empty, or nobody's";
     if (*order == ORDER_FILES)          // (they may come before the player is there)
         return wrong_in_files(order, size);
+    if (*order == ORDER_SAVE)
+        return moon_wrong_in_save_order(order, size);
     if (!is_player(player))
         return "the player isn't there";
     switch (*order) {

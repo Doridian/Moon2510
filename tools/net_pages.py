@@ -58,7 +58,7 @@ class Bad(Exception):
 class Menu:
     """A program whose menu is used."""
 
-    def __init__(self, index: int, shots: Path | None) -> None:
+    def __init__(self, index: int, shots: Path | None, goes_on: bool = False) -> None:
         directory = netplay.directory_of(index)
         pipe = directory.with_name(directory.name + ".pages")
         self.name, self.shots, self.speed = ("host", "guest")[index], shots, 0.0
@@ -68,7 +68,8 @@ class Menu:
         self.asks = os.open(pipe, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
         os.mkfifo(f"{pipe}.said", 0o600)
         self.says = os.open(f"{pipe}.said", os.O_RDWR | os.O_NONBLOCK)
-        self.program = netplay.Program(index, 1, [], {"MOON_PAGES": windows.path(pipe) if index in netplay.ON_WINDOWS else str(pipe)}, [], True)
+        self.program = netplay.Program(index, 1, [], {"MOON_PAGES": windows.path(pipe) if index in netplay.ON_WINDOWS else str(pipe)}, [], True,
+                                       goes_on=goes_on)
 
     def ask(self, what: str) -> str:
         os.write(self.asks, what.encode() + b"\n")
@@ -164,6 +165,18 @@ class Menu:
         self.click(ENTER)
         self.page(SESSIONS)
         time.sleep(3)                   # (it slides in)
+
+    def returns(self) -> None:
+        """The same for a player who was here before, and is the one chosen."""
+        time.sleep(1)
+        if self.program.in_wine and not netplay.CARD:
+            self.input("search", "--onlyvisible", "--class", r"^moon2510", "windowfocus")
+            time.sleep(1)
+        self.click(0x81)
+        self.page(PLAYERS)
+        self.click(ENTER)
+        self.page(SESSIONS)
+        time.sleep(3)
 
     def says_of(self, invite: str, expected: str) -> None:
         self.paste(invite)

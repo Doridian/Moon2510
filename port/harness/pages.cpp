@@ -16,6 +16,7 @@
 //   box lines ID    how many lines there are
 //   display         the picture's size, the window's, whether it's over the whole screen, and what draws
 //   options         the options of a game opened, as its bar's button does
+//   menu ID         the middle of an item of the game's menu, or - if it isn't open; 0: of the menu on the bar
 //   ticks           the world's ticks so far, and whether it's paused, 1 or 0
 //   mouse           where the game's own pointer is
 //   clipboard       what's in the clipboard
@@ -46,6 +47,8 @@
 #include "../../src/gamesetup.h"
 #include "../../src/looks.h"
 #include "../../src/state.h"
+#include "../../src/game.h"
+#include "../../src/menu.h"
 #include "../platform/windows_objects.h"
 #include "../net/session.h"
 
@@ -167,6 +170,20 @@ static std::string player_at(int index, bool put_out)
     return name;
 }
 
+static std::string place_in_menu(int id)
+{
+    MenuWindow *menu = g_interface ? g_interface->menu_window : 0;
+    if (!menu || !menu->items.count)
+        return "-";
+    MenuWindow *main = (MenuWindow *)menu->items.elements[0];
+    if (!id)
+        return middle_of(main);
+    for (int i = 0; i < main->items.count; i++)
+        if (main->items.elements[i]->id == id && main->items.elements[i]->is_window_open())
+            return middle_of(main->items.elements[i]);
+    return "-";
+}
+
 static int g_page_to_escape = -1;
 static int g_stands;                    // seconds
 
@@ -199,6 +216,8 @@ static std::string answer(const std::string &asked)
         open_options_window();
         return "opened";
     }
+    if (what == "menu")
+        return place_in_menu((int)strtol(rest.c_str(), 0, 0));
     if (what == "ticks")
         return std::to_string(g_world_tick) + (is_paused() ? " 1" : " 0");
     if (what == "mouse")
