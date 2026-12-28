@@ -28,6 +28,10 @@ struct TextureImage;
 // What there is for a texture's images, noted in them as its file has been read
 extern "C" void moon_find_larger(TextureImageArray *images, const char *name);
 
+// Whether an image's picture has been unpacked since the image was uploaded without it: those of the
+// world's textures are unpacked beside the game, as that takes longer than a frame has
+extern "C" int moon_larger_has_come(const TextureImage *image);
+
 // How many of a texture's image its picture has across and down: 1 by 1 if there's none
 extern "C" void moon_larger_repeats(const TextureImage *image, int *across, int *down);
 
@@ -42,7 +46,7 @@ struct Larger {
 void use_own_pictures(bool used);
 
 // What to upload for an image; false: its own pixels, since there's nothing
-// for it, or that couldn't be used (the log says why, once), or the game has
+// for it, or it isn't unpacked yet, or that couldn't be used (the log says why, once), or the game has
 // drawn on the image since
 bool read_larger(TextureImage *image, Larger *larger);
 

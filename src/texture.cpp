@@ -11,6 +11,7 @@
 
 extern "C" int g_textures_on;           // Graph.Textures
 extern "C" int g_drawn_image_pixels;    // the pixels of the images drawn this frame
+extern "C" int moon_larger_has_come(const TextureImage *image);     // port/render/larger.h
 extern "C" int g_shows_reloading;       // Graph.ShowReloading: say on the console when one drawn
                                         // this frame has to go
 
@@ -184,7 +185,7 @@ inline void hold(TextureImage *texture)
 
 void TextureImage::upload(unsigned detail)
 {
-    if (uploaded_detail >= detail)
+    if (uploaded_detail >= detail && !moon_larger_has_come(this))
         return;
     int sorted = 0;
     for (;;) {
