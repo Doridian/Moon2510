@@ -713,6 +713,24 @@ inline int cell_in_sight(double x, double y, float z, float &farthest)
     return on_screen(screen_x, screen_y);
 }
 
+extern "C" int is_box_in_sight(float x, float y, float z, float around, float height)
+{
+    const CameraRecord &camera = g_camera_record;
+    int beyond = 0xf;                   // the edges that all corners so far are beyond
+    for (int corner = 0; corner < 8; corner++) {
+        float dx = x + (corner & 1 ? around : -around) + camera.offset[0];
+        float dy = y + (corner & 2 ? around : -around) + camera.offset[1];
+        float up = z + (corner & 4 ? height : 0.0f);
+        float ahead = camera.row_factors[0] * dx + camera.row_factors[1] * dy;
+        float depth = camera.offset[2] - (camera.depth_factors[0] * up + camera.depth_factors[1] * ahead);
+        float across = (camera.screen_x_factors[0] * dx + camera.screen_x_factors[1] * dy) * camera.scale;
+        up = (camera.screen_y_factors[0] * up + camera.screen_y_factors[1] * ahead) * camera.scale;
+        float edge = depth * g_current_view.height_over_width;
+        beyond &= (across < -depth) | (across > depth) << 1 | (up < -edge) << 2 | (up > edge) << 3;
+    }
+    return !beyond;
+}
+
 inline void widen(int x, int y)
 {
     if (x > g_last_seen_column)

@@ -412,6 +412,8 @@ extern "C" int find_seen_tunnels(WORD x, BYTE y);
 // The frame's cells: the ones in sight found, the arrays made as large, and
 // each cell's fog of war, shadow and ground light. 0 with none.
 extern "C" int prepare_seen_cells();
+// Whether something of a box on the map can be in sight: of a place, in tiles, so far around it and up
+extern "C" int is_box_in_sight(float x, float y, float z, float around, float height);
 
 // The lights put on the cells in sight, places in 1/256 of a tile. Around a
 // place on the map, as bright as given there, out to 5 cells, or 2 in the

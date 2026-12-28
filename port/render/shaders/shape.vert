@@ -16,8 +16,7 @@ struct Scene {
     float unlit_brightness;
     uint first_cell;
     vec4 sun, sun_in_water, ambient_in_water;
-    int cell_offset, cells_in_row, cell_count;
-    int unused;
+    int first_column, first_row, cells_in_row, cell_count;
 };
 
 struct Place {

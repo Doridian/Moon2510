@@ -270,6 +270,11 @@ How each thing stays as it is:
   mesh, smoke, what's put down before it's built (`project_node_one_colour`), pictures of single meshes
   (`project_node_sun_alone`). They're few corners: some 300 in a battle, 0.01 ms a frame.
 
+**Which objects are drawn.** The original draws an object if a corner of a tile that it stands on
+is in the picture (`gather_objects`, 0x5de290), however tall it is: a tower at the lower edge went as soon as
+its foot was out. The port also draws a building whose box, 3 tiles around it and 4 up, reaches into the
+view (`reaches_into_sight`). It's lit as the nearest drawn cell is, and can't be clicked, as in the original.
+
 **The card's memory.** The blocks lie in the card's own memory where the program can write to it, and
 else in the computer's. With the second forced on a card that has the first, the pictures were the same to the last
 bit and the times too.

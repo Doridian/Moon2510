@@ -18,8 +18,7 @@ struct Scene {
     float unlit_brightness;
     uint first_cell;
     vec4 sun, sun_in_water, ambient_in_water;
-    int cell_offset, cells_in_row, cell_count;
-    int unused;
+    int first_column, first_row, cells_in_row, cell_count;
 };
 
 struct Place {
@@ -86,7 +85,9 @@ void main()
     // The map's lights, brightness and fog, between the middles of the four cells about it
     vec2 on_map = vec2(dot(model.map_x, from), dot(model.map_y, from));
     vec2 cell = roundEven(on_map - 0.5);
-    int at = clamp(int(cell.y) * scene.cells_in_row + int(cell.x) - scene.cell_offset, 0, scene.cell_count - 1);
+    int column = clamp(int(cell.x) - scene.first_column, 0, scene.cells_in_row - 1);
+    int row = clamp(int(cell.y) - scene.first_row, 0, scene.cell_count / scene.cells_in_row - 1);
+    int at = row * scene.cells_in_row + column;
     Cell here = cell_at(at);
     vec2 part = on_map - cell;
     if ((here.alike_sides & 1) != 0)
