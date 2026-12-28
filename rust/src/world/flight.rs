@@ -121,6 +121,8 @@ impl World {
         let Some(f) = u.flight else { return true };
         let scripted = self.ed7()
             && (u.player == Player(1) || f.rotor && self.ed7_arrival(u) == Some(2))
+            || self.ed8() && f.rotor && self.ed8_arrival(u) == Some(1)
+            || self.lc8()
             || self.lc7() && u.player == Player(0)
             || (matches!(self.lc4_arrival(u), Some(0 | 1))
                 || self.lc5_arrival(u) == Some(5)

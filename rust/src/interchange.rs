@@ -149,6 +149,9 @@ fn interchange_native_recordings() {
             (Land::basin(), "blockade"),
             (Land::flat(32, 32).unwrap(), "orbital"),
             (Land::flat(32, 32).unwrap(), "fortification"),
+            (Land::flat(32, 32).unwrap(), "centers"),
+            (Land::flat(32, 32).unwrap(), "vanguard"),
+            (invasion_land(), "invasion"),
             (Land::arena(), "flight"),
             (Land::flat(32, 32).unwrap(), "alliance"),
             (Land::arena(), "fog"),
@@ -165,4 +168,58 @@ fn interchange_native_recordings() {
         }
         builds.rotate_left(1);
     }
+}
+
+pub(crate) fn invasion_land() -> Land {
+    (1..=22).fold(Land::flat(32, 32).unwrap(), |land, x| {
+        land.with_tunnel(x, 12)
+    })
+}
+
+/// Record the same scenario on every native target. The comparison job
+/// restores the mid-game save using a different target's recording.
+pub(crate) fn mission(mut game: Session, name: &str, checkpoint: u64) -> Session {
+    use crate::{
+        replay::{self, Recorder},
+        turns::Host,
+    };
+    let land = game.world().land().clone();
+    let mut tape = Recorder::start(Vec::new(), &game).unwrap();
+    let mut log = Vec::new();
+    let mut mid = None;
+    while game.world().tick() < checkpoint + 25 {
+        assert!(!game.finished());
+        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        let orders = host.seal().unwrap();
+        let ticks = game.advance(orders.clone()).unwrap();
+        tape.record(&orders, &ticks).unwrap();
+        for t in ticks {
+            writeln!(log, "{t}").unwrap();
+        }
+        if game.world().tick() == checkpoint {
+            let bytes = game.save();
+            game = Session::restore(land.clone(), &bytes).unwrap();
+            assert!(bytes == game.save());
+            mid = Some(bytes);
+        }
+    }
+    let recording = tape.finish().unwrap();
+    let mut played = Vec::new();
+    let end = replay::play(land, &recording[..], |t| writeln!(played, "{t}").unwrap()).unwrap();
+    assert!(log == played && game.save() == end.save());
+    let mid = mid.unwrap();
+    if let Some(dir) = std::env::var_os("MOON_TEST_OUTPUT") {
+        for (suffix, bytes) in [
+            (".txt", log),
+            (".rec", recording),
+            ("-mid.save", mid),
+            (".save", end.save()),
+        ] {
+            fs::File::create_new(PathBuf::from(&dir).join(format!("{name}{suffix}")))
+                .unwrap()
+                .write_all(&bytes)
+                .unwrap();
+        }
+    }
+    end
 }

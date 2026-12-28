@@ -12,6 +12,7 @@ pub(super) fn army(w: &World, player: Player) -> impl Iterator<Item = &Unit> {
         u.player() == player
             && u.building().is_none()
             && w.lc4_arrival(u) != Some(0)
+            && !(w.ucs8() && w.ucs8_heroes().contains(&Some(u.id())))
             && u.range() > 0
             && u.weapon_damage().is_some()
     })
@@ -87,9 +88,11 @@ impl App {
             && !world.ucs5()
             && !world.ucs6()
             && !world.ucs7()
+            && !world.ucs8()
             && !world.ed5()
             && !world.ed6()
             && !world.ed7()
+            && !world.ed8()
         {
             return None;
         }
@@ -99,6 +102,9 @@ impl App {
             }
             Objective::Ucs6(goal) if goal.outcome().is_none() => {
                 Some(Guide::ucs6(world, goal, state.player))
+            }
+            Objective::Ucs8(goal) if goal.outcome().is_none() => {
+                Some(Guide::ucs8(world, goal, state.player))
             }
             Objective::Ucs7(goal) if goal.outcome().is_none() => {
                 Some(Guide::ucs7(world, goal, state.player))
@@ -129,6 +135,36 @@ impl App {
             }
             Objective::Conquest(goal) if goal.outcome().is_none() => Some(Guide::new(world, goal)),
             Objective::Ed4(goal) if goal.outcome().is_none() => Some(Guide::ed4(world, goal)),
+            Objective::Ed8(g) if g.outcome().is_none() => {
+                let (target, task) = if !g.may_order(state.player) {
+                    (None, "ORDERS PAUSED".to_owned())
+                } else if state.player != Player(1) {
+                    (None, "DEFEND THE BASE".to_owned())
+                } else if g.enabled()[2] {
+                    let (mut taken, mut next) = (0, None);
+                    for at in (10..14).filter_map(|i| world.ed8_point(i)) {
+                        if world
+                            .visible_unit_at(state.player, at)
+                            .is_some_and(|u| u.player() == state.player)
+                        {
+                            taken += 1;
+                        } else if next.is_none() {
+                            next = Some(at);
+                        }
+                    }
+                    (next, format!("PARK SUPPORT BESIDE RCC   {taken}/4"))
+                } else {
+                    let target = world
+                        .visible_units(state.player)
+                        .filter(|u| u.player() == Player(0) && u.building().is_some())
+                        .find_map(|u| u.tiles().find(|&p| world.visible(state.player, p)));
+                    (target, "DESTROY P0 BUILDINGS".to_owned())
+                };
+                Some(Guide {
+                    target,
+                    label: format!("ED 8   {task}   {} TICKS", g.countdown()),
+                })
+            }
             Objective::Ed6(goal) if goal.outcome().is_none() => {
                 Some(Guide::ed6(world, goal, state.player))
             }
@@ -148,6 +184,9 @@ impl App {
             }
             Objective::Lc7(goal) if goal.outcome().is_none() => {
                 Some(Guide::lc7(world, goal, state.player))
+            }
+            Objective::Lc8(goal) if goal.outcome().is_none() => {
+                Some(Guide::lc8(world, goal, state.player))
             }
             Objective::Lc5(goal) if goal.outcome().is_none() => {
                 Some(Guide::lc5(world, goal, state.player))
@@ -187,6 +226,12 @@ impl App {
                 "ED"
             } else if w.lc() {
                 "LC"
+            } else if w.ucs8() {
+                match player {
+                    Player(0) => "GOLAN",
+                    Player(2) => "LC",
+                    _ => "UCS 8",
+                }
             } else if w.ucs6() || w.ucs7() {
                 match player {
                     Player(0) => "ED",

@@ -484,6 +484,26 @@ fn installed_ed7_defense_recovery() {
     recover_mission::<3>("--ed7", 6875);
 }
 
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ed8_capture_recovery() {
+    // Restore just before the first command center changes hands.
+    recover_mission::<3>("--ed8", 25195);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ucs8_reinforcement_recovery() {
+    // Cross the first random reinforcement at tick 8,000.
+    recover_mission::<3>("--ucs8", 7995);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_lc8_underground_recovery() {
+    recover_mission::<2>("--lc8", 7995);
+}
+
 fn recover_mission<const N: usize>(flag: &str, frontier: u32) {
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("moon{flag}-reconnect-{}", std::process::id()));

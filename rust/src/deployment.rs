@@ -19,15 +19,19 @@ mod ed4;
 mod ed5;
 mod ed6;
 mod ed7;
+mod ed8;
 mod lc;
 mod lc4;
 mod lc5;
 mod lc6;
 mod lc7;
+mod lc8;
+pub use lc8::lc8_design;
 mod siege;
 mod ucs5;
 mod ucs6;
 mod ucs7;
+mod ucs8;
 pub use campaign::CampaignDeployment;
 
 /// Local parameter keys, kept separate from the world and session. The

@@ -46,7 +46,7 @@ impl LcSite {
             && self.guns <= 2
             && (self.guns != 0) == c.weapon.is_some()
             && (self.guns == 0 || self.kind == 0)
-            && (self.generation != 0) == (self.kind == 23)
+            && (self.generation != 0) == matches!(self.kind, 1 | 23)
             && (self.panels != 0) == (self.kind == 2)
             && (self.battery_room != 0) == (self.kind == 4)
             && if self.kind == 31 {
@@ -102,7 +102,7 @@ impl World {
         matches!(self.scenario, Scenario::Lc4 | Scenario::Lc5 | Scenario::Lc6)
     }
     pub fn lc2(&self) -> bool {
-        self.lc_kit.is_some_and(|k| k.profiles.is_none())
+        !self.lc8() && self.lc_kit.is_some_and(|k| k.profiles.is_none())
     }
     pub fn last_issued(&self) -> u32 {
         self.last_id
@@ -211,6 +211,7 @@ impl World {
 
     pub(super) fn lc_target(&self, tower: &Unit) -> Option<(UnitId, Pos)> {
         if let Some(target) = tower.check.and_then(|c| self.unit(c.target))
+            && tower.layer == target.layer
             && tower.can_attack(target)
             && self.visible_unit(tower.player, target)
         {
@@ -221,7 +222,10 @@ impl World {
         }
         self.units()
             .filter(|u| {
-                u.player == Player(0) && tower.can_attack(u) && self.visible_unit(Player(1), u)
+                u.player == Player(0)
+                    && tower.layer == u.layer
+                    && tower.can_attack(u)
+                    && self.visible_unit(Player(1), u)
             })
             .filter_map(|u| {
                 let from = tower.closest_tile(u.pos);
@@ -330,6 +334,8 @@ impl World {
     pub(super) fn validate_lc(&self, deaths: u32) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
         let orbit = self.lc7();
+        let mixed = self.lc2() || self.lc8();
+        self.validate_lc8()?;
         let (initial, plants, mine_count, profiles) = if orbit {
             let (initial, plants, mine_count) = self.validate_lc7()?;
             (initial, plants, mine_count, None)
@@ -345,13 +351,13 @@ impl World {
         let d = self.defender.ok_or(bad)?;
         let a = &self.accounts[1];
         let ledger = a.production[0];
-        let lost_labs = if self.lc2() || orbit {
+        let lost_labs = if mixed || orbit {
             0
         } else {
             3u32.checked_sub(self.research_centers()).ok_or(bad)?
         };
         if initial as usize > self.land.points().len()
-            || !orbit && (if self.lc2() { 2 } else { 4 }) + plants + mine_count > initial
+            || !orbit && (if mixed { 2 } else { 4 }) + plants + mine_count > initial
             || d.price == 0
             || d.ticks == 0
             || !d.combat.valid(false)
@@ -362,6 +368,7 @@ impl World {
             || a.production[1].paid != 0
             || a.production[1].launched != 0
             || !orbit
+                && !self.lc8()
                 && self
                     .lc_arrivals()
                     .is_none_or(|n| n > 288 || (self.lc2() && n != 0))
@@ -423,9 +430,10 @@ impl World {
                         return Err(bad);
                     }
                 }
+                (Player(0), Role::Vehicle { .. }) if self.lc8() && u.id.get() > initial => {}
                 (Player(0 | 2), _) if orbit => {}
                 (Player(0), Role::Outpost { dormant: false, .. })
-                    if self.lc2() && u.id.get() <= initial => {}
+                    if mixed && u.id.get() <= initial => {}
                 (
                     Player(0 | 1),
                     Role::Vehicle {
@@ -433,7 +441,7 @@ impl World {
                         cargo: 0,
                         ..
                     },
-                ) if self.lc2() && u.id.get() <= initial => {}
+                ) if mixed && u.id.get() <= initial => {}
                 (
                     Player(1),
                     Role::Vehicle {

@@ -21,6 +21,7 @@ mod tunnels;
 mod ucs5;
 mod ucs6;
 mod ucs7;
+mod ucs8;
 mod waypoint;
 
 use super::{Canvas, KeyCode, Speed, Vertex, art, terrain};
@@ -1122,13 +1123,13 @@ impl super::App {
         let at_limit = state.finished() && world.tick() == state.game.world().tick();
         let status = if at_limit && !done {
             "TURN LIMIT".into()
-        } else if done && (world.ucs5() || world.ucs6() || world.ucs7()) {
+        } else if done && (world.ucs5() || world.ucs6() || world.ucs7() || world.ucs8()) {
             if state.game.frame_complete(self.frame_index) {
                 "UCS VICTORY".into()
             } else {
                 "UCS DEFEAT".into()
             }
-        } else if done && (world.ed6() || world.ed7()) {
+        } else if done && (world.ed6() || world.ed7() || world.ed8()) {
             if state.game.frame_complete(self.frame_index) == (player == Player(1)) {
                 "VICTORY".into()
             } else {
@@ -1264,10 +1265,23 @@ impl super::App {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
         } else if let Objective::Ucs5(goal) = state.game.frame_objective(self.frame_index) {
             ucs5::help(goal, player).into()
+        } else if let Objective::Ucs8(goal) = state.game.frame_objective(self.frame_index) {
+            ucs8::help(goal, player).into()
         } else if let Objective::Ucs7(goal) = state.game.frame_objective(self.frame_index) {
             ucs7::help(goal, player).into()
         } else if let Objective::Ucs6(goal) = state.game.frame_objective(self.frame_index) {
             ucs6::help(goal, player).into()
+        } else if let Objective::Ed8(goal) = state.game.frame_objective(self.frame_index) {
+            if !goal.may_order(player) {
+                "BRIEFING   ORDERS PAUSED"
+            } else if player != Player(1) {
+                "DEFEND YOUR BASE"
+            } else if goal.enabled()[2] {
+                "RIGHT CLICK BESIDE EACH CENTER WITH A BUILDER OR CARRIER"
+            } else {
+                "6 FACTORY   B PRODUCE   2 ARMY   PROTECT ALL FOUR CENTERS"
+            }
+            .into()
         } else if let Objective::Ed6(goal) = state.game.frame_objective(self.frame_index) {
             ed6::help(goal, player, selected).into()
         } else if let Objective::Ed7(goal) = state.game.frame_objective(self.frame_index) {
@@ -1515,6 +1529,10 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             format!("SHAFT {},{}   {left} TICKS LEFT", at.x, at.y)
         } else if w.repairer(u) {
             format!("REPAIRER  {task}")
+        } else if w.ucs8() && w.ucs8_heroes()[0] == Some(u.id()) {
+            format!("COMMANDER  {task}")
+        } else if w.ucs8() && w.ucs8_heroes()[1] == Some(u.id()) {
+            format!("FANG  {task}")
         } else if w.lc6_target() == Some(u.id()) {
             format!("UNARMED RADAR VEHICLE  {task}")
         } else if w.lc4_hacker() == Some(u.id()) {

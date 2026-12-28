@@ -235,6 +235,9 @@ fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
     if let Objective::Lc7(m) = game.objective() {
         return skirmish::lc7_orders(game.world(), player, m);
     }
+    if let Objective::Lc8(m) = game.objective() {
+        return skirmish::lc8_orders(game.world(), player, m);
+    }
     if let Objective::Lc6(l) = game.objective() {
         return skirmish::lc6_orders(game.world(), player, l);
     }
@@ -253,6 +256,9 @@ fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
     if let Objective::Ed7(m) = game.objective() {
         return skirmish::ed7_orders(game.world(), player, m);
     }
+    if let Objective::Ed8(m) = game.objective() {
+        return skirmish::ed8_orders(game.world(), player, m);
+    }
     if let Objective::Ed6(m) = game.objective() {
         return skirmish::ed6_orders(game.world(), player, m);
     }
@@ -267,6 +273,9 @@ fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
     }
     if game.objective().is_ed1() || game.objective().is_ed2() {
         return skirmish::mission_bot(game, player);
+    }
+    if let Objective::Ucs8(c) = game.objective() {
+        return skirmish::ucs8_orders(game.world(), player, c);
     }
     if let Objective::Ucs7(c) = game.objective() {
         return skirmish::ucs7_orders(game.world(), player, c);
@@ -487,9 +496,10 @@ fn run() -> Result<()> {
         }
         "scripts" | "verify-ed" | "verify-ucs-tunnels" | "verify-ucs" | "verify-ucs2"
         | "verify-ed1" | "verify-lc" | "verify-lc2" | "verify-lc3" | "verify-lc4"
-        | "verify-lc5" | "verify-lc6" | "verify-lc7" | "verify-ed2" | "verify-ed6"
-        | "verify-ed7" | "verify-ed5" | "verify-ed4" | "verify-ed3" | "verify-ucs3"
-        | "verify-ucs4" | "verify-ucs5" | "verify-ucs6" | "verify-ucs7" | "campaigns" => {
+        | "verify-lc5" | "verify-lc6" | "verify-lc7" | "verify-lc8" | "verify-ed2"
+        | "verify-ed6" | "verify-ed7" | "verify-ed8" | "verify-ed5" | "verify-ed4"
+        | "verify-ed3" | "verify-ucs3" | "verify-ucs4" | "verify-ucs5" | "verify-ucs6"
+        | "verify-ucs7" | "verify-ucs8" | "campaigns" => {
             let path = args.next().ok_or("expected a data path")?;
             if args.next().is_some() {
                 return Err("expected a single data path".into());
@@ -503,9 +513,11 @@ fn run() -> Result<()> {
                 "verify-lc4" => scriptcheck::verify_lc4(Path::new(&path)),
                 "verify-lc6" => scriptcheck::verify_lc6(Path::new(&path)),
                 "verify-lc7" => scriptcheck::verify_lc7(Path::new(&path)),
+                "verify-lc8" => scriptcheck::verify_lc8(Path::new(&path)),
                 "verify-lc5" => scriptcheck::verify_lc5(Path::new(&path)),
                 "verify-lc2" => scriptcheck::verify_lc2(Path::new(&path)),
                 "verify-ed4" => scriptcheck::ed4::verify(Path::new(&path)),
+                "verify-ed8" => scriptcheck::verify_ed8(Path::new(&path)),
                 "verify-ed6" => scriptcheck::verify_ed6(Path::new(&path)),
                 "verify-ed7" => scriptcheck::verify_ed7(Path::new(&path)),
                 "verify-ed5" => scriptcheck::ed5::verify(Path::new(&path)),
@@ -513,6 +525,7 @@ fn run() -> Result<()> {
                 "verify-ed2" => scriptcheck::assault(Path::new(&path)),
                 "verify-ed1" => scriptcheck::raid(Path::new(&path)),
                 "verify-ucs7" => scriptcheck::verify_ucs7(Path::new(&path)),
+                "verify-ucs8" => scriptcheck::verify_ucs8(Path::new(&path)),
                 "verify-ucs6" => scriptcheck::ucs6::verify(Path::new(&path)),
                 "verify-ucs5" => scriptcheck::ucs5::verify(Path::new(&path)),
                 "verify-ucs4" => scriptcheck::siege::verify(Path::new(&path)),
@@ -574,7 +587,10 @@ fn run() -> Result<()> {
             || game.objective().is_ed3()
             || game.objective().is_ed4()
             || game.objective().is_ed5()
-            || matches!(game.objective(), Objective::Ed6(_) | Objective::Ed7(_))
+            || matches!(
+                game.objective(),
+                Objective::Ed6(_) | Objective::Ed7(_) | Objective::Ed8(_)
+            )
             || game.objective().is_lc()
             || game.objective().complete() =>
         {

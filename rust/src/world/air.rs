@@ -105,6 +105,11 @@ impl Unit {
         if self.air.weapon == AirWeapon::None {
             return true;
         }
+        if let Role::Lc(site, _) = self.role {
+            return site.guns > 0
+                && self.air.weapon == AirWeapon::Shared
+                && self.combat.weapon.is_some();
+        }
         // Ground vehicles carry their mounts through tunnel gates.
         // Only flight itself is restricted to the surface.
         if !matches!(

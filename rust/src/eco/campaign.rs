@@ -477,6 +477,8 @@ mod tests {
             ("ucs", 6),
             ("ed", 4),
             ("ed", 7),
+            ("ed", 8),
+            ("lc", 7),
             ("lc", 3),
             ("lc", 4),
             ("lc", 5),
@@ -494,10 +496,12 @@ mod tests {
             ("ucs", 6) => game.finish_ucs6(amount),
             ("ed", 4) => game.finish_ed4(amount),
             ("ed", 7) => game.finish_ed7(amount),
+            ("ed", 8) => game.finish_ed8(amount),
             ("lc", 3) => game.finish_lc4(amount),
             ("lc", 4) => game.finish_lc5(amount),
             ("lc", 5) => game.finish_lc6(amount),
             ("lc", 6) => game.finish_lc7(amount),
+            ("lc", 7) => game.finish_lc8(amount),
             _ => unreachable!(),
         };
         let (number, key) = if faction == "lc" {
@@ -1105,6 +1109,26 @@ mod tests {
         assert_eq!(run.outcome(7), Some(1));
         assert!(run.choices().map(|e| e.slot).eq([8]));
         assert_eq!(run.bases(archive)?[1].cash, 47107 + 2142);
+        let mut run = run;
+        run.select(8)?;
+        run.advance_to_choice(200)?;
+        assert!(run.finish_ed8(1025).is_err());
+        for _ in 0..28330 {
+            run.tick()?;
+        }
+        run.tell_campaign(8, 1)?;
+        assert!(run.finish_surface(true).is_err());
+        run.finish_ed8(1025)?;
+        assert!(run.finish_ed8(1025).is_err());
+        run.advance_to_choice(200)?;
+        let run = CampaignRuntime::restore(campaign, &run.save())?;
+        assert_eq!(run.outcome(8), Some(1));
+        assert_eq!(run.bases(archive)?[1].cash, 47107 + 2142 + 1025);
+        assert!(
+            run.choices().map(|e| e.slot).eq([9]),
+            "ED8 levels {:?}",
+            run.levels()
+        );
         Ok(())
     }
 
@@ -1450,6 +1474,46 @@ mod tests {
         assert_eq!(run.outcome(6), Some(1));
         assert!(run.choices().map(|e| e.slot).eq([7]));
         assert_eq!(run.bases(archive)?[2].cash, 23500 + 14123);
+        check_lc8(archive, script, run)
+    }
+    fn check_lc8(
+        archive: &crate::archive::Archive,
+        script: &Script,
+        mut run: CampaignRuntime<'_>,
+    ) -> io::Result<()> {
+        use crate::eco::lc8::{Inputs, MissionRun};
+        run.select(7)?;
+        let map = archive.mission("!ds_lcmission8")?.0;
+        let code = archive.script("ds_lc_m0801")?;
+        let mut mission = MissionRun::new(&code, &map)?;
+        let mut loss = run.clone();
+        loss.tell_campaign(7, 2)?;
+        assert!(loss.ended());
+        assert!(loss.finish_lc8(100).is_err());
+        assert!(run.finish_lc8(100).is_err());
+        while mission.tick() < 90093 {
+            run.tick()?;
+            if mission.tick() == 90092 {
+                mission.casualty(false)?;
+            }
+            mission.step(Inputs {
+                lc_buildings: 1,
+                ..Inputs::default()
+            })?;
+        }
+        let msg = mission.campaign_message().unwrap();
+        assert_eq!(msg, (7, 1));
+        run.tell_campaign(msg.0, msg.1)?;
+        let mut run = CampaignRuntime::restore(script, &run.save())?;
+        let payout = mission.finish(10000)?;
+        assert!(run.finish_lc7(10000).is_err());
+        run.finish_lc8(payout[1] as u32)?;
+        assert!(run.finish_lc8(10000).is_err());
+        run.advance_to_choice(200)?;
+        let run = CampaignRuntime::restore(script, &run.save())?;
+        assert_eq!(run.outcome(7), Some(1));
+        assert!(run.choices().map(|e| e.slot).eq([8]));
+        assert_eq!(run.bases(archive)?[2].cash, 23500 + 14123 + 10000);
         Ok(())
     }
 
@@ -1834,6 +1898,39 @@ mod tests {
             args: [5, 0, 0, 0],
         });
         assert_eq!(&game.messages()[offset..], expected);
+        assert_eq!(game.bases(data)?[0].grants, [1800, 1234, 99]);
+
+        let mut game = game;
+        game.select(8)?;
+        let map = data.mission("!ds_ucsmission8")?.0;
+        let script = data.script("ls_ucs_m08")?;
+        let mut mission =
+            crate::eco::ucs8::MissionRun::new(&script, &map, &data.parameters()?, data)?;
+        for t in 1..=2098 {
+            game.tick()?;
+            mission.step(crate::eco::ucs8::Inputs {
+                human_units: 1,
+                lc_buildings: 1,
+                ..Default::default()
+            })?;
+            if t == 2096 {
+                mission.casualty(crate::eco::ucs8::Loss::Building)?;
+            }
+        }
+        let (slot, status) = mission.campaign_message().expect("UCS8 campaign callback");
+        assert_eq!((slot, status), (8, 1));
+        game.tell_campaign(slot, status)?;
+        let mut game = CampaignRuntime::restore(campaign, &game.save())?;
+        game.finish_surface(true)?;
+        game.advance_to_choice(200)?;
+        let game = CampaignRuntime::restore(campaign, &game.save())?;
+        assert_eq!(game.outcome(8), Some(1));
+        assert!(
+            game.levels()
+                .iter()
+                .any(|l| l.level == 0 && l.slot == 9 && l.active)
+        );
+        assert!(!game.can_choose());
         assert_eq!(game.bases(data)?[0].grants, [1800, 1234, 99]);
         Ok(())
     }

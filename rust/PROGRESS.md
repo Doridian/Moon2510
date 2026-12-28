@@ -9,16 +9,16 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 28 December 2026
 
-About **45%** of the full port is playable and tested, with a rough range
-of **40–50%**. This estimate weighs shared systems, campaign coverage and
+About **50%** of the full port is playable and tested, with a rough range
+of **45–55%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52395527810) passed at rules 47. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | 21 of 30 numbered missions, ED, UCS and LC 1–7. The ED tutorial is separate. | 9 numbered missions, remaining tutorials, research, base logistics and transfers. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52406576553) passed at rules 48. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Campaign | 24 of 30 numbered missions, ED, UCS and LC 1–8. The ED tutorial is separate. | 6 numbered missions, remaining tutorials, research, base logistics and transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 48, world snapshot 48, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 47 are incompatible.
+Rules 49, world snapshot 49, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 48 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -64,7 +64,26 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### ED7 defend the dam
+### Mission 8 in all three campaigns
+
+Run `verify-ed8 "$WD"`, `verify-lc8 "$WD"` and `verify-ucs8 "$WD"`
+to check the installed scripts. The [controls](README.md) and
+[drift log](DRIFT.md) cover adaptations and known limitations.
+
+| Mission | Fog demo at seed 12 | Recovery exercise |
+| --- | --- | --- |
+| ED8 | Cleared 604 buildings and captured four centers at 28,330. | Roll back during capture. The synthetic centers recording crosses the briefing. |
+| LC8 | Survived 14 waves, won at 100,404 and returned 41,350 credits. | Reconnect before the first underground attack. The invasion recording crosses tick 8,000. |
+| UCS8 | Took control of Fang and won at 23,207 after 59 arrivals. | Reconnect before a random reinforcement. The vanguard recording crosses the transfer. |
+
+On Apple silicon and Foxcompute Linux x86-64, all 152 generated files
+matched byte for byte. Strict Clippy passed on Rust 1.101 and 1.100.1.
+The installed Mac runs passed 97 client and graphics checks and 113 library
+checks. All four campaign tests and the three new recovery tests passed.
+Run `MOON_WD="$WD" cargo test --release --test campaign_cli -- --ignored`
+and use `--test recovery_cli` for peer handoffs.
+
+### ED7 defend the dam at 3cc43d30
 
 Use `demo --ed7 "$WD" --fog --seed 12` or `verify-ed7 "$WD"`.
 Slot 1 starts with 75 buildings, 11 support vehicles and 45 defenders.

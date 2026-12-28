@@ -57,6 +57,7 @@ impl World {
             || self.ed_campaign()
             || self.ucs6()
             || self.ucs7()
+            || self.ucs8()
             || self.recipe_for(player).is_some()
         {
             return Err(Error::WrongUnitType);
@@ -167,6 +168,9 @@ impl World {
                     }
                     if self.ed7() && !carrier {
                         self.ed7_equip(vehicle);
+                    }
+                    if self.ed8() && !carrier {
+                        self.ed8_equip(vehicle);
                     }
                     if self.has_account(player) {
                         self.accounts[usize::from(player.0)].production[usize::from(carrier)]

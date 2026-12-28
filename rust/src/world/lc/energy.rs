@@ -66,11 +66,18 @@ impl World {
         let panels = sites().map(|(_, s, _)| usize::from(s.panels)).sum();
         let percent = u64::from(self.solar_percent());
         // Building::set_sunlight rounds each panel separately.
-        let supply: u64 = sites()
-            .filter(|(_, s, _)| s.generation != 0)
+        let mut supply: u64 = sites()
+            .filter(|(_, s, _)| s.kind == 23)
             .take(panels)
             .map(|(_, s, _)| u64::from(s.generation) * percent / 100)
             .sum();
+        // LC8 has both ordinary generators and solar controllers.
+        if self.lc8() {
+            supply += sites()
+                .filter(|(_, s, _)| s.kind == 1)
+                .map(|(_, s, _)| u64::from(s.generation))
+                .sum::<u64>();
+        }
         let mut remaining = supply;
         let mut powered = BTreeSet::new();
         if panels != 0 {

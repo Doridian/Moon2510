@@ -46,16 +46,20 @@ enum Product {
     Ucs5(usize),
     Ucs6(usize, Player),
     Ucs7(usize),
+    Ucs8(usize, Player),
     Bomber,
     Lc4(usize),
     Lc5(usize),
     Lc6(usize),
     Lc7(usize),
+    Lc8(usize),
     Orbit(Orbital),
     CapturedHq,
     Ed5(usize),
     Ed6(usize),
     Ed7(usize),
+    Ed8(usize),
+    Center,
     Builder,
     Carrier,
     Vehicle,
@@ -98,12 +102,14 @@ impl Models {
         let roster = match objective {
             Objective::Lc6(_) => Session::lc6_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc7(_) => Session::lc7_with_roster(land, mission, &params, data, 0)?.1,
+            Objective::Lc8(_) => Session::lc8_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc5(_) => Session::lc5_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc4(_) => Session::lc4_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc3(_) => Session::lc3_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc2(_) => Session::lc2_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc(_) => Session::lc_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed4(_) => Session::ed4_with_roster(land, mission, &params, data, 0)?.1,
+            Objective::Ed8(_) => Session::ed8_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed6(_) => Session::ed6_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed7(_) => Session::ed7_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed5(_) => Session::ed5_with_roster(land, mission, &params, data, 0)?.1,
@@ -120,6 +126,7 @@ impl Models {
             Objective::Ucs5(_) => Session::ucs5_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ucs6(_) => Session::ucs6_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ucs7(_) => Session::ucs7_with_roster(land, mission, &params, data, 0)?.1,
+            Objective::Ucs8(_) => Session::ucs8_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Conquest(_) => {
                 Session::ucs_conquest_with_roster(land, mission, &params, data, 0)?.1
             }
@@ -136,7 +143,13 @@ impl Models {
             _ => return Err("no visual roster for this scenario".into()),
         };
         let mut products = Vec::new();
-        if game.world().lc7() {
+        if game.world().lc8() {
+            products.push((Product::Vehicle, design("LCUHT1", Some("LCWHC1"))));
+            for i in 0..14 {
+                let d = moon2510::deployment::lc8_design(i).ok_or("missing UCS design")?;
+                products.push((Product::Lc8(i), d));
+            }
+        } else if game.world().lc7() {
             for kind in Orbital::ALL {
                 products.push((Product::Orbit(kind), params.orbital_appearance(kind)?));
             }
@@ -297,6 +310,14 @@ impl Models {
                         },
                     ));
                 }
+            } else if game.world().ed8() {
+                let mut tank = design("EDUBT2", Some("EDWHL3"));
+                tank.parts[1] = Some("EDWHL3".into());
+                tank.parts[2] = Some("EDWSI2".into());
+                tank.parts[3] = Some("EDBANNER".into());
+                products.push((Product::Ed8(0), tank));
+                products.push((Product::Ed8(1), design("EDUA41", Some("EDWAMR2"))));
+                products.push((Product::Center, design("EDBBC", None)));
             } else if game.world().ed6() {
                 for (i, (hull, gun, turret)) in [
                     ("EDUHT3", "EDWHC2", Some("EDBANNER")),
@@ -334,7 +355,7 @@ impl Models {
                 }
             }
             for carrier in [false, true] {
-                if game.world().ed7() && !carrier {
+                if (game.world().ed7() || game.world().ed8()) && !carrier {
                     let mut heavy = design(ED7_TANK, Some(ED7_GUN));
                     heavy.parts[2] = Some(ED7_ROCKET.into());
                     products.push((Product::Vehicle, heavy));
@@ -355,7 +376,11 @@ impl Models {
             vehicle.parts[2] = Some("LCBANNER".into());
             products.push((Product::Raider(raider), vehicle));
         } else if objective.is_defense() || game.world().conquest() {
-            let (hull, gun) = if game.world().ucs5() || game.world().ucs6() || game.world().ucs7() {
+            let (hull, gun) = if game.world().ucs5()
+                || game.world().ucs6()
+                || game.world().ucs7()
+                || game.world().ucs8()
+            {
                 (UCS5_GUARD, UCS5_GUN)
             } else {
                 (UCS_DEFENDER, UCS_DEFENDER_GUN)
@@ -378,6 +403,35 @@ impl Models {
                     let mut vehicle = design("UCSUHL3", Some("UCSWBHP3"));
                     vehicle.parts[2] = Some(part.into());
                     products.push((Product::Escort(i), vehicle));
+                }
+            }
+            if game.world().ucs8() {
+                for (slot, (hull, parts)) in [
+                    ("LCUHERO", ["LCWHC1", "", "", ""]),
+                    ("LCUCU3", ["LCWHL2", "LCWHS2", "LCBANNER", ""]),
+                    ("UCSUHL3", ["UCSWBHC2", "", "UCSBANNER", ""]),
+                    ("UCSUBL2", ["UCSWBHP3", "UCSBANNER", "UCSBANNER", ""]),
+                    ("UCSUBL2", ["UCSWBHP3", "UCSBANNER", "UCSWSH3", ""]),
+                    ("UCSUBL2", ["UCSWBHC2", "UCSWSSR3", "UCSBANNER", ""]),
+                    ("UCSUBL2", ["UCSWBHG2", "UCSWSSR3", "UCSWSH3", ""]),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    let owners: &[Player] = if slot < 2 {
+                        &[Player(3), Player(1)]
+                    } else {
+                        &[Player(0)]
+                    };
+                    for &owner in owners {
+                        products.push((
+                            Product::Ucs8(slot, owner),
+                            Appearance {
+                                hull: hull.into(),
+                                parts: parts.map(|p| (!p.is_empty()).then(|| p.to_owned())),
+                            },
+                        ));
+                    }
                 }
             }
             if game.world().ucs7() {
@@ -493,19 +547,22 @@ impl Models {
         }
         for (product, design) in products {
             let owner = match product {
-                Product::Ucs6(_, owner) => owner,
+                Product::Ucs6(_, owner) | Product::Ucs8(_, owner) => owner,
                 Product::Ucs7(0..=2) | Product::Ed6(2) | Product::Ed7(3..) | Product::Ucs5(2..) => {
                     Player(2)
                 }
-                Product::Lc4(0..=4) | Product::Lc5(2..) | Product::Lc6(_) | Product::Lc7(_) => {
-                    Player(0)
-                }
+                Product::Lc4(0..=4)
+                | Product::Lc5(2..)
+                | Product::Lc6(_)
+                | Product::Lc7(_)
+                | Product::Lc8(_) => Player(0),
                 Product::Raider(_)
                 | Product::Escort(3..)
                 | Product::Ucs5(_)
                 | Product::Ed5(_)
                 | Product::Ed6(_)
                 | Product::Ed7(_)
+                | Product::Ed8(_)
                 | Product::Ucs7(_) => Player(0),
                 _ => Player(1),
             };
@@ -538,6 +595,11 @@ impl Models {
                     .ucs6_arrival(unit)
                     .map(|i| Product::Ucs6(i, unit.player()))
             })
+            .or_else(|| {
+                world
+                    .ucs8_arrival(unit)
+                    .map(|i| Product::Ucs8(i, unit.player()))
+            })
             .or_else(|| world.ucs7_arrival(unit).map(Product::Ucs7))
             .or_else(|| {
                 (world.ucs7()
@@ -548,6 +610,7 @@ impl Models {
             })
             .or_else(|| world.ucs5_arrival(unit).map(Product::Ucs5))
             .or_else(|| world.lc7_arrival(unit).map(Product::Lc7))
+            .or_else(|| world.lc8_arrival(unit).map(Product::Lc8))
             .or_else(|| {
                 if world.lc7() && unit.player() == Player(1) {
                     Orbital::ALL
@@ -564,6 +627,11 @@ impl Models {
             .or_else(|| {
                 (world.lc4_hq() == Some(unit.id()) && unit.player() == Player(1))
                     .then_some(Product::CapturedHq)
+            })
+            .or_else(|| world.ed8_arrival(unit).map(Product::Ed8))
+            .or_else(|| {
+                (world.ed8() && unit.player() == Player(1) && unit.is_outpost())
+                    .then_some(Product::Center)
             })
             .or_else(|| world.ed5_arrival(unit).map(Product::Ed5))
             .or_else(|| world.ed7_arrival(unit).map(Product::Ed7))
@@ -1008,12 +1076,14 @@ mod tests {
             ("!ds_lcmission5", 169),
             ("!ds_lcmission6", 359),
             ("!ds_lcmission7", 256),
+            ("!ds_lcmission8", 153),
             ("!ds_ucsmission1", 58),
             ("!ds_ucsmission2", 31),
             ("!ds_ucsmission3", 144),
             ("!ds_ucsmission5", 164),
             ("!ds_ucsmission6", 452),
             ("!ds_ucsmission7", 554),
+            ("!ds_ucsmission8", 471),
         ] {
             let (mission, land) = data.mission(name)?;
             let game = match name {
@@ -1029,6 +1099,7 @@ mod tests {
                 "!ds_edmission7" => Session::ed7(land, &mission, &params, &data, 2510)?,
                 "!ds_edmission5" => Session::ed5(land, &mission, &params, &data, 2510)?,
                 "!ds_lcmission7" => Session::lc7(land, &mission, &params, &data, 2510)?,
+                "!ds_lcmission8" => Session::lc8(land, &mission, &params, &data, 2510)?,
                 "!ds_lcmission6" => {
                     Session::lc6_with_roster(land, &mission, &params, &data, 2510)?.0
                 }
@@ -1050,6 +1121,7 @@ mod tests {
                 "!ds_ucsmission3" => Session::ucs_conquest(land, &mission, &params, &data, 2510)?,
                 "!ds_ucsmission5" => Session::ucs5(land, &mission, &params, &data, 2510)?,
                 "!ds_ucsmission7" => Session::ucs7(land, &mission, &params, &data, 2510)?,
+                "!ds_ucsmission8" => Session::ucs8(land, &mission, &params, &data, 2510)?,
                 "!ds_ucsmission6" => Session::ucs6(land, &mission, &params, &data, 2510)?,
                 _ => Session::ucs_defense(
                     land,
@@ -1083,7 +1155,9 @@ mod tests {
             if game.world().lc() {
                 assert_eq!(
                     models.products.len(),
-                    if game.world().lc7() {
+                    if game.world().lc8() {
+                        15
+                    } else if game.world().lc7() {
                         10
                     } else if game.world().lc6() {
                         7

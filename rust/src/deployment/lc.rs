@@ -14,6 +14,7 @@ enum Opening {
     Defense,
     Assault,
     Artillery,
+    Invasion,
 }
 
 impl Session {
@@ -57,6 +58,25 @@ impl Session {
         Self::lc_map(land, mission, params, data, seed, Opening::Artillery)
     }
 
+    pub fn lc8(
+        land: Land,
+        mission: &Mission,
+        params: &Parameters,
+        data: &Archive,
+        seed: u64,
+    ) -> io::Result<Self> {
+        Self::lc8_with_roster(land, mission, params, data, seed).map(|(s, _)| s)
+    }
+    pub fn lc8_with_roster(
+        land: Land,
+        mission: &Mission,
+        params: &Parameters,
+        data: &Archive,
+        seed: u64,
+    ) -> io::Result<(Self, Roster)> {
+        Self::lc_map(land, mission, params, data, seed, Opening::Invasion)
+    }
+
     fn lc_map(
         land: Land,
         mission: &Mission,
@@ -74,6 +94,7 @@ impl Session {
                 .ok_or_else(|| invalid(format!("missing LC surface point {n}")))
         };
         let (script, funding, arrivals) = match opening {
+            Opening::Invasion => ("ds_lc_m0801", [(LC, 10000)].into(), 0),
             Opening::Defense => ("ds_lc_m0101", [(LC, 3000)].into(), 0),
             Opening::Assault => ("ds_lc_m0201", [(ED, 20_000), (LC, 2000)].into(), 0),
             Opening::Artillery => ("ds_lc_m0301", [(ED, 20_000), (LC, 3000)].into(), 4),
@@ -91,8 +112,12 @@ impl Session {
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();
         let install = |e: crate::world::Error| invalid(e.to_string());
+        let enemy = if opening == Opening::Invasion { 1 } else { ED };
         for (kind, unit) in mission.units_by_kind(|key| params.kind(key)) {
-            if unit.hp == 0 || unit.at.layer != Layer::Surface || !matches!(unit.player, ED | LC) {
+            if unit.hp == 0
+                || unit.at.layer != Layer::Surface
+                || ![enemy, LC].contains(&unit.player)
+            {
                 continue;
             }
             let at = Pos {
@@ -111,7 +136,7 @@ impl Session {
                         d.parts,
                     )
                 }
-                (ED, PlacementKind::Building) if opening != Opening::Defense => (
+                (_, PlacementKind::Building) if opening != Opening::Defense => (
                     world.outpost(at, false, shape(unit)?).map_err(install)?,
                     params.placed_combat(unit)?,
                     std::array::from_fn(|i| unit.parts.get(i).cloned()),
@@ -136,6 +161,15 @@ impl Session {
             world
                 .set_initial_profile(id, combat, unit.hp)
                 .map_err(|e| invalid(format!("{}: {e}", unit.entry)))?;
+            if opening == Opening::Invasion && kind == PlacementKind::Vehicle {
+                world
+                    .configure_aviation(
+                        id,
+                        params.aircraft_rotor(&unit.entry),
+                        params.air_weapon(&unit.parts)?,
+                    )
+                    .map_err(install)?;
+            }
             roster.push((
                 id,
                 player,
@@ -144,6 +178,9 @@ impl Session {
                     parts,
                 },
             ));
+        }
+        if opening == Opening::Invasion {
+            return Ok((super::lc8::invasion(world, mission, params)?, roster));
         }
         if opening == Opening::Artillery {
             for request in &report.spawns {

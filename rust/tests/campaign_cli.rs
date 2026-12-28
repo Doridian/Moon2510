@@ -112,7 +112,7 @@ fn surface_entries_and_incomplete_results() {
 /// orders. Let both bots take over in the next mission.
 #[test]
 #[ignore = "set MOON_WD to the installed WDFiles directory"]
-fn lc_victories_unlock_the_eighth_map() -> Result<(), Box<dyn std::error::Error>> {
+fn lc_victories_unlock_the_ninth_map() -> Result<(), Box<dyn std::error::Error>> {
     use moon2510::{
         archive::Archive,
         objective::Objective,
@@ -330,13 +330,38 @@ fn lc_victories_unlock_the_eighth_map() -> Result<(), Box<dyn std::error::Error>
     assert!(matches!(won.objective(), Objective::Lc7(g) if g.outcome()==Some(true)));
     assert_eq!(won.next_sequences().len(), 2);
     cash += won.world().credits(Player(1));
-    let eighth = resume("through7.journal", "7", &["--builders", "--turns", "1"])?;
+    let eighth = resume(
+        "through7.journal",
+        "7",
+        &[
+            "--save",
+            "eighth.save",
+            "--save-journal",
+            "through8.journal",
+        ],
+    )?;
     let log = String::from_utf8_lossy(&eighth.stderr);
     assert!(eighth.status.success(), "{log}");
     assert!(log.to_ascii_lowercase().contains("!ds_lcmission8"), "{log}");
     assert!(
         log.contains(&format!(
             "Home base script balance {cash} credits, 7 grants"
+        )),
+        "{log}"
+    );
+    let (_, land) = archive.mission("!ds_lcmission8")?;
+    let won = Session::restore(land, &fs::read(dir.join("eighth.save"))?)?;
+    assert!(matches!(won.objective(),Objective::Lc8(g) if g.outcome()==Some(true)));
+    assert_eq!(won.next_sequences().len(), 2);
+    assert_eq!(won.world().lc8_waves().count(), 14);
+    cash += won.world().credits(Player(1));
+    let ninth = resume("through8.journal", "8", &["--builders", "--turns", "1"])?;
+    let log = String::from_utf8_lossy(&ninth.stderr);
+    assert!(ninth.status.success(), "{log}");
+    assert!(log.to_ascii_lowercase().contains("!ds_lcmission9"), "{log}");
+    assert!(
+        log.contains(&format!(
+            "Home base script balance {cash} credits, 8 grants"
         )),
         "{log}"
     );
@@ -357,13 +382,13 @@ fn lc_victories_unlock_the_eighth_map() -> Result<(), Box<dyn std::error::Error>
 
 #[test]
 #[ignore = "release only, set MOON_WD to the installed WDFiles directory"]
-fn seven_ucs_results_open_the_eighth_map() -> Result<(), Box<dyn std::error::Error>> {
+fn eight_ucs_results_open_the_ninth_map() -> Result<(), Box<dyn std::error::Error>> {
     play_missions("UCS")
 }
 
 #[test]
 #[ignore = "release only, set MOON_WD to the installed WDFiles directory"]
-fn seven_ed_results_open_the_eighth_map() -> Result<(), Box<dyn std::error::Error>> {
+fn eight_ed_results_open_the_ninth_map() -> Result<(), Box<dyn std::error::Error>> {
     play_missions("ED")
 }
 
@@ -549,18 +574,43 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
         assert!(end.world().ed7());
         cash += end.world().credits(Player(1));
     }
-    let next = run(&[
+    let eighth = run(&[
         "--journal",
         "seven.journal",
         "--select",
         "8",
-        "--builders",
-        "--turns",
-        "1",
+        "--save-journal",
+        "eight.journal",
+        "--save",
+        "eight.save",
     ])?;
     assert!(
-        next.to_ascii_lowercase()
+        eighth
+            .to_ascii_lowercase()
             .contains(&format!("slot 8 opened !ds_{faction_id}mission8")),
+        "{eighth}"
+    );
+    assert!(
+        eighth.contains(&format!("Home base script balance {cash} credits")),
+        "{eighth}"
+    );
+    assert!(eighth.contains(&format!("{faction} victory")), "{eighth}");
+    let (_, land) = archive.mission(&format!("!ds_{faction_id}mission8"))?;
+    let end = Session::restore(land, &fs::read(dir.join("eight.save"))?)?;
+    assert_eq!(end.next_sequences().len(), 3);
+    let mut ninth = vec!["--journal", "eight.journal"];
+    if faction == "ED" {
+        assert!(end.world().ed8());
+        cash += end.world().credits(Player(1));
+        ninth.extend(["--select", "9"]);
+    } else {
+        assert!(end.world().ucs8());
+    }
+    ninth.extend(["--builders", "--turns", "1"]);
+    let next = run(&ninth)?;
+    assert!(
+        next.to_ascii_lowercase()
+            .contains(&format!("slot 9 opened !ds_{faction_id}mission9")),
         "{next}"
     );
     assert!(

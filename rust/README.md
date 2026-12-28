@@ -158,6 +158,7 @@ cargo run --locked --release -- verify-lc4 /path/to/WDFiles
 cargo run --locked --release -- verify-lc5 /path/to/WDFiles
 cargo run --locked --release -- verify-lc6 /path/to/WDFiles
 cargo run --locked --release -- verify-lc7 /path/to/WDFiles
+cargo run --locked --release -- verify-lc8 /path/to/WDFiles
 cargo run --locked --release -- verify-ed1 /path/to/WDFiles
 cargo run --locked --release -- verify-ed2 /path/to/WDFiles
 cargo run --locked --release -- verify-ed3 /path/to/WDFiles
@@ -165,6 +166,7 @@ cargo run --locked --release -- verify-ed4 /path/to/WDFiles
 cargo run --locked --release -- verify-ed5 /path/to/WDFiles
 cargo run --locked --release -- verify-ed6 /path/to/WDFiles
 cargo run --locked --release -- verify-ed7 /path/to/WDFiles
+cargo run --locked --release -- verify-ed8 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs /path/to/WDFiles
 cargo run --locked --release -- verify-ucs2 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs3 /path/to/WDFiles
@@ -172,6 +174,7 @@ cargo run --locked --release -- verify-ucs4 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs5 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs6 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs7 /path/to/WDFiles
+cargo run --locked --release -- verify-ucs8 /path/to/WDFiles
 ```
 
 The first command validates the installed ECO images. The second runs each
@@ -184,7 +187,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial and the first seven missions of each campaign rebuild model assignments for placed
+The ED tutorial and the first eight missions of each campaign rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -504,6 +507,22 @@ plant, mine and refinery. The demo builds all three, then splits the
 army between the west and southeast approaches. TCP uses three peers.
 Slot 1 defends against slots 0 and 2. After victory select slot 8.
 
+## ED mission 8
+
+```sh
+cargo run --locked --release --features graphics -- play --ed8 "$WD" --window --fog
+cargo run --locked --release -- demo --ed8 "$WD" --fog --seed 12 --save ed8.save
+cargo run --locked --release -- verify-ed8 "$WD"
+```
+
+Destroy the enemy ED buildings before tick 72,000. Keep all four RCCs
+intact. After the camera sequence, select a carrier with 4 or choose
+your builder. Right-click a free tile alongside a center, then wait for
+the capture check. Take all four before tick 82,000. The terminal lists
+their coordinates during capture. Use 6 for a factory and B to produce
+laser tanks. TCP uses three slots. Slot 1 attacks and slot 0 defends.
+Slot 2 owns the neutral sites and accepts no orders.
+
 ## LC mission 1
 
 ```sh
@@ -660,6 +679,20 @@ installed script. The fog demo waits until after the flyover.
 Use two peers for TCP. Slot 1 commands LC and slot 0 commands ED.
 The script controls the research team. This mission occupies campaign
 slot 6 and sends the remaining credits home.
+
+## LC mission 8
+
+```sh
+cargo run --locked --release --features graphics -- play --lc8 "$WD" --window --fog
+cargo run --locked --release -- demo --lc8 "$WD" --fog --seed 12 --save lc8.save
+cargo run --locked --release -- verify-lc8 "$WD"
+```
+
+Keep the LC base alive through tick 90,000. Use E at a known gate and L
+to switch layers. Intercept the quake tanks underground before their
+automatic attacks reach the base. Use `build FACTORY_ID` in the terminal
+to produce a heavy tank. Destroy all UCS structures and leave fewer than
+five UCS vehicles. TCP uses two peers. Slot 1 defends the base.
 
 ## UCS mission 1
 
@@ -836,6 +869,21 @@ pays no credits to the campaign.
 
 For TCP play use three peers with `--ucs7 "$WD" --seed 12 --fog`.
 Slot 1 commands UCS, slot 0 ED and slot 2 LC.
+
+## UCS mission 8
+
+```sh
+cargo run --locked --release --features graphics -- play --ucs8 "$WD" --window --fog
+cargo run --locked --release -- demo --ucs8 "$WD" --fog --seed 12 --save ucs8.save
+cargo run --locked --release -- verify-ucs8 "$WD"
+```
+
+Press 5 to find the commander and 6 for Fang. Keep the commander alive
+and protect Fang while the LC base stands. The vanguard joins your
+army at tick 2,096. Press 2 for your army and 4 to cycle visible targets.
+Leave Golan with fewer than ten buildings and vehicles combined.
+TCP uses three peers. Slot 1 leads UCS, slot 2 is the LC ally, and
+slot 0 controls Golan. The campaign starts mission 9 automatically.
 
 ## Record, inspect and resume
 

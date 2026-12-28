@@ -140,6 +140,9 @@ impl World {
     // A single builder serializes construction. A factory can be lost with
     // paid orders, so aggregate queues by owner before comparing its ledger.
     pub(super) fn validate_conquest(&self, kit: ConquestKit) -> Result<(), Error> {
+        if self.ucs8() {
+            self.validate_ucs8()?;
+        }
         if self.ucs7() {
             self.validate_ucs7(kit)?;
         }
@@ -161,12 +164,17 @@ impl World {
         let mut builder = false;
         let bad = Error::InvalidSnapshot;
         if self.constructor_id.is_some_and(|id| {
-            self.tick == 0 && !self.siege() && !self.ucs6() && !self.ucs7() || !self.has_issued(id)
+            self.tick == 0 && !self.siege() && !self.ucs6() && !self.ucs7() && !self.ucs8()
+                || !self.has_issued(id)
         }) || self.income.iter().enumerate().any(|(slot, &n)| {
             n != 0
-                && (!(self.siege() || self.ucs5() || self.ucs6() || self.ucs7())
+                && (!(self.siege() || self.ucs5() || self.ucs6() || self.ucs7() || self.ucs8())
                     || slot != 1
-                    || !self.ucs5() && !self.ucs6() && !self.ucs7() && vehicle.launched == 0)
+                    || !self.ucs5()
+                        && !self.ucs6()
+                        && !self.ucs7()
+                        && !self.ucs8()
+                        && vehicle.launched == 0)
         }) || self.credits[0] != self.starting_credits(0)
             || self.units().filter(|u| u.is_dormant()).count() > if self.siege() { 42 } else { 3 }
             || !self.ucs7() && account.production[1].paid != 0
@@ -182,7 +190,7 @@ impl World {
         }
         for u in self.units() {
             if u.cargo() != 0
-                && (!(self.siege() || self.ucs5() || self.ucs6() || self.ucs7())
+                && (!(self.siege() || self.ucs5() || self.ucs6() || self.ucs7() || self.ucs8())
                     || u.player != Player(1))
                 || u.is_carrier()
                 || (self.constructor_id == Some(u.id)) != u.is_builder()
@@ -191,14 +199,15 @@ impl World {
             }
             match (u.player.0, &u.role) {
                 (2, Role::Vehicle { .. } | Role::Outpost { .. })
-                    if self.ucs5() || self.ucs6() || self.ucs7() => {}
+                    if self.ucs5() || self.ucs6() || self.ucs7() || self.ucs8() => {}
                 (3, Role::Vehicle { .. }) | (1, Role::Outpost { .. })
-                    if self.ucs6() || self.ucs7() => {}
+                    if self.ucs6() || self.ucs7() || self.ucs8() => {}
                 (0, Role::Vehicle { .. } | Role::Outpost { .. }) => {}
                 (1, Role::Vehicle { .. }) => {
                     if self.ucs7() && u.is_aircraft()
                         || self.siege_escort(u.id).is_some()
                         || self.ucs6_arrival(u) == Some(0)
+                        || self.ucs8_arrival(u).is_some()
                     {
                         continue;
                     }

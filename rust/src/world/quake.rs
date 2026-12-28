@@ -53,9 +53,11 @@ impl Gun {
 
 impl World {
     pub(super) fn quake_gun(&self, id: UnitId) -> bool {
-        self.quake
-            .as_ref()
-            .is_some_and(|q| q.guns.iter().flatten().any(|g| g.id == id))
+        self.lc8_quake(id)
+            || self
+                .quake
+                .as_ref()
+                .is_some_and(|q| q.guns.iter().flatten().any(|g| g.id == id))
     }
 
     pub(super) fn valid_quake(&self) -> bool {
@@ -97,64 +99,77 @@ impl World {
                 || g.id.get() > self.last_id
                 || i > 0
                     && q.guns[i - 1].is_none_or(|p| p.id.get().checked_add(1) != Some(g.id.get()))
-                || g.skip > SKIP
-                || !g.pending && g.skip != 0
-                // The first request starts with a full magazine. No second
-                // request can be pending until the tank script polls again.
-                || g.pending && self.tick < ARRIVAL + POLL
+                || !self.valid_gun(*g, q.profiles[0], q.target, ARRIVAL)
             {
-                return false;
-            }
-            let in_range =
-                |p| WeaponRange::half_distance(p, q.target) <= u32::from(weapon.range.half_tiles());
-            if let Some((at, age)) = g.blast
-                && (age >= DURATION
-                    || age == 0 && g.pending
-                    || u64::from(age) > self.tick - ARRIVAL
-                    || !self.standable_on(Layer::Tunnel, at)
-                    || !in_range(at))
-            {
-                return false;
-            }
-            let Some(u) = self.unit(g.id) else { continue };
-            if u.layer != Layer::Tunnel
-                || u.player != Player(0)
-                || u.combat != q.profiles[0]
-                || !matches!(
-                    u.role,
-                    Role::Vehicle {
-                        kind: super::VehicleKind::Profiled,
-                        cargo: 0,
-                        ..
-                    }
-                )
-                || !(u.order() == Order::Idle || u.order() == Order::Move(q.target))
-                || (g.pending || g.blast.is_some())
-                    && (!in_range(u.pos) || u.order() != Order::Idle)
-            {
-                return false;
-            }
-            let elapsed = weapon.delay.saturating_sub(u.reload_ticks());
-            if g.blast != (elapsed < DURATION).then_some((u.pos, elapsed)) {
                 return false;
             }
         }
         true
     }
 
+    pub(super) fn valid_gun(&self, g: Gun, combat: Combat, target: Pos, arrival: u64) -> bool {
+        let Some(weapon) = combat.weapon else {
+            return false;
+        };
+        if self.tick<arrival                || g.skip > SKIP
+                || !g.pending && g.skip != 0
+                // The first request starts with a full magazine. No second
+                // request can be pending until the tank script polls again.
+                || g.pending && self.tick < arrival + POLL
+        {
+            return false;
+        }
+        let in_range =
+            |p| WeaponRange::half_distance(p, target) <= u32::from(weapon.range.half_tiles());
+        if let Some((at, age)) = g.blast
+            && (age >= DURATION
+                || age == 0 && g.pending
+                || u64::from(age) > self.tick - arrival
+                || !self.standable_on(Layer::Tunnel, at)
+                || !in_range(at))
+        {
+            return false;
+        }
+        let Some(u) = self.unit(g.id) else {
+            return true;
+        };
+        if u.layer != Layer::Tunnel
+            || u.player != Player(0)
+            || u.combat != combat
+            || !matches!(
+                u.role,
+                Role::Vehicle {
+                    kind: super::VehicleKind::Profiled,
+                    cargo: 0,
+                    ..
+                }
+            )
+            || !(u.order() == Order::Idle || u.order() == Order::Move(target))
+            || (g.pending || g.blast.is_some()) && (!in_range(u.pos) || u.order() != Order::Idle)
+        {
+            return false;
+        }
+        let elapsed = weapon.delay.saturating_sub(u.reload_ticks());
+        g.blast == (elapsed < DURATION).then_some((u.pos, elapsed))
+    }
     pub(super) fn tick_quake(
         &mut self,
         hits: &mut Vec<super::Volley>,
         shooters: &mut BTreeSet<UnitId>,
     ) {
-        let Some(q) = self.quake.as_mut() else { return };
-        let Some(elapsed) = self.tick.checked_sub(ARRIVAL) else {
-            return;
-        };
-        let weapon = q.profiles[0].weapon.expect("validated quake profile");
-        let range = u32::from(weapon.range.half_tiles());
-        let reach = 2 * u32::from(q.radius);
-        for gun in q.guns.iter_mut().flatten() {
+        let t = self.tick;
+        let defense = self.quake.iter_mut().flat_map(|q| {
+            let target = q.target;
+            let weapon = q.profiles[0].weapon.expect("validated quake profile");
+            q.guns
+                .iter_mut()
+                .flatten()
+                .map(move |gun| (gun, t.saturating_sub(ARRIVAL), target, weapon))
+        });
+        let raids = self.invasion.iter_mut().flat_map(|i| i.quakes(t));
+        for (gun, elapsed, target, weapon) in defense.chain(raids) {
+            let range = u32::from(weapon.range.half_tiles());
+            let reach = 2 * u32::from(RADIUS);
             // Shot::spread_blast advances 64/256 tile, hitting strictly inside
             // the front. A half-tile sample at distance d is hit on tick 2d+1.
             if let Some((origin, age)) = gun.blast {
@@ -188,16 +203,16 @@ impl World {
             // request one shot, or keep moving. Rechecking an active target
             // never restarts Weapon::fire_when_ready's eleven-tick cycle.
             if elapsed.is_multiple_of(POLL) {
-                if WeaponRange::half_distance(u.pos, q.target) <= range {
+                if WeaponRange::half_distance(u.pos, target) <= range {
                     *order = Order::Idle;
                     u.travel_progress = 0;
                     gun.pending = true;
                 } else {
-                    *order = Order::Move(q.target);
+                    *order = Order::Move(target);
                 }
             } else if gun.pending
                 || gun.blast.is_some()
-                || matches!(order, Order::Move(p) if *p != q.target)
+                || matches!(order, Order::Move(p) if *p != target)
             {
                 // Don't let a friendly request to make room displace a gun
                 // stationed on the firing line between script polls.

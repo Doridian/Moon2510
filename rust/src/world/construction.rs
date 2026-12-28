@@ -569,6 +569,8 @@ impl World {
                 self.validate_ed6()?;
             } else if self.ed7() {
                 self.validate_ed7()?;
+            } else if self.ed8() {
+                self.validate_ed8()?;
             }
             if self.ed2() && !self.has_constructor() {
                 return Err(Error::InvalidSnapshot);
@@ -577,6 +579,7 @@ impl World {
                 self.tick == 0
                     && !self.ed6()
                     && !self.ed7()
+                    && !self.ed8()
                     && (!(self.ed2() || self.ed4()) || self.last_id != id.get())
                     || !self.has_issued(id)
                     || self
@@ -630,10 +633,15 @@ impl World {
                     .as_ref()
                     .is_some_and(|d| d.free_unit(unit.id))
                     || self.dam.as_ref().is_some_and(|d| d.free_unit(unit.id))
+                    || self.rcc.as_ref().is_some_and(|d| d.free_unit(unit.id))
                 {
                     continue;
                 }
-                if self.opening.is_some_and(|s| s.shape(unit.id).is_some())
+                if self
+                    .rcc
+                    .as_ref()
+                    .is_some_and(|d| d.shape(unit.id).is_some())
+                    || self.opening.is_some_and(|s| s.shape(unit.id).is_some())
                     || self
                         .demolition
                         .as_ref()
@@ -654,7 +662,8 @@ impl World {
                     if !(player == Player(0)
                         || self.ed5() && player == Player(2)
                         || self.ed6()
-                        || self.ed7())
+                        || self.ed7()
+                        || self.ed8())
                         || unit.is_dormant()
                         || self.constructor_id.is_some_and(|id| unit.id >= id)
                     {
@@ -673,7 +682,7 @@ impl World {
                             ..
                         }
                     ) && (unit.combat.weapon.is_some()
-                        || (self.ed5() || self.ed6()) && player != Player(1)
+                        || (self.ed5() || self.ed6() || self.ed8()) && player != Player(1)
                         || (self.ed2() || self.ed4())
                             && player == Player(0)
                             && self.constructor_id.is_some_and(|id| unit.id < id));
@@ -753,6 +762,7 @@ impl World {
             let supplied = match kind {
                 Building::Base if self.ed4() => 2,
                 Building::PowerPlant if self.ed4() => 1,
+                _ if self.ed8() => ed8::supplied(kind),
                 _ if self.ed6() => ed6::Ed6::supplied(kind),
                 _ if self.ed7() => ed7::supplied(kind),
                 _ => 0,
@@ -791,9 +801,11 @@ impl World {
             let work = u128::from(ledger.launched) * u128::from(ticks) + u128::from(progress);
             let setup = u128::from(r.plan(kind).ticks);
             let now = u128::from(self.tick);
-            let capacity = if self.ed6() || self.ed7() {
+            let capacity = if self.ed6() || self.ed7() || self.ed8() {
                 let free = u128::from(if self.ed7() {
                     ed7::supplied(kind)
+                } else if self.ed8() {
+                    ed8::supplied(kind)
                 } else {
                     ed6::Ed6::supplied(kind)
                 });

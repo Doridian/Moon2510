@@ -66,6 +66,34 @@ pub(crate) fn lc7_artifact(w: &World, player: Player) -> Option<Pos> {
 
 pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Command>>> {
     let mut out = io::stdout().lock();
+    if let crate::Objective::Ucs8(goal) = game.objective() {
+        if !goal.may_order(player) {
+            writeln!(out, "Scripted sequence. Pass to advance.")?;
+        } else if player == Player(1) {
+            for (name, id) in ["Commander", "Fang"]
+                .into_iter()
+                .zip(game.world().ucs8_heroes())
+            {
+                if let Some(unit) = id
+                    .and_then(|id| game.world().unit(id))
+                    .filter(|u| u.player() == player)
+                {
+                    writeln!(
+                        out,
+                        "{name} #{} at {},{}   hull {}",
+                        unit.id().get(),
+                        unit.pos().x,
+                        unit.pos().y,
+                        unit.hp()
+                    )?;
+                }
+            }
+            writeln!(
+                out,
+                "Reduce Golan to fewer than ten structures and vehicles combined."
+            )?;
+        }
+    }
     if let crate::Objective::Ucs7(goal) = game.objective() {
         let world = game.world();
         if !goal.may_order(player) {
@@ -125,6 +153,29 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
             )?;
         }
     }
+    if let crate::Objective::Ed8(goal) = game.objective() {
+        let world = game.world();
+        if !goal.may_order(player) {
+            writeln!(out, "Orders paused during briefing")?;
+        } else if player == Player(1) && goal.enabled()[2] {
+            for i in 10..14 {
+                if let Some(p) = world.ed8_point(i) {
+                    writeln!(
+                        out,
+                        "RCC {} at {},{}   {}",
+                        i - 9,
+                        p.x,
+                        p.y,
+                        if world.unit_at(p).is_some_and(|u| u.player() == Player(1)) {
+                            "captured"
+                        } else {
+                            "park an idle carrier or builder alongside"
+                        }
+                    )?;
+                }
+            }
+        }
+    }
     if let crate::Objective::Ed6(goal) = game.objective() {
         let world = game.world();
         if !goal.may_order(player) {
@@ -158,6 +209,21 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
     }
     if let crate::Objective::Lc3(goal) = game.objective() {
         lc3_briefing(game.world(), player, goal, &mut out)?;
+    }
+    if let crate::Objective::Lc8(goal) = game.objective() {
+        if !goal.may_order(player) {
+            writeln!(out, "Scripted sequence. Pass to advance.")?;
+        } else if player == Player(0) {
+            writeln!(
+                out,
+                "Destroy the LC base. Underground quake tanks fire automatically."
+            )?;
+        } else {
+            writeln!(
+                out,
+                "Build defenders with build FACTORY_ID and enter the tunnels to intercept quake tanks."
+            )?;
+        }
     }
     if let crate::Objective::Lc7(goal) = game.objective() {
         let w = game.world();
@@ -1012,7 +1078,8 @@ fn draw_on(
                 || world.lc_outposts()
                 || world.ed3()
                 || world.ed6()
-                || world.ed7())
+                || world.ed7()
+                || world.ed8())
                 && unarmed(u) =>
             {
                 writeln!(out, "Unarmed vehicle, move or stop")?
@@ -1021,7 +1088,8 @@ fn draw_on(
                 || world.lc_outposts()
                 || world.ed3()
                 || world.ed6()
-                || world.ed7() =>
+                || world.ed7()
+                || world.ed8() =>
             {
                 writeln!(out, "Armed vehicle")?
             }

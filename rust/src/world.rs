@@ -17,6 +17,7 @@ mod ed4;
 mod ed5;
 mod ed6;
 mod ed7;
+mod ed8;
 pub(crate) use ed3::Ed3Kit;
 mod air;
 use air::AirDefense;
@@ -33,6 +34,7 @@ mod lc4;
 mod lc5;
 mod lc6;
 mod lc7;
+mod lc8;
 pub(crate) use lc::LcSite;
 pub(crate) use lc7::OrbitPlan;
 pub use lc7::Orbital;
@@ -55,6 +57,7 @@ mod tunnels;
 mod ucs5;
 mod ucs6;
 mod ucs7;
+mod ucs8;
 use crate::mission::Layer;
 mod vision;
 
@@ -499,6 +502,7 @@ enum Scenario {
     Ed5,
     Ed6,
     Ed7,
+    Ed8,
     Lc,
     Lc3,
     Lc4,
@@ -523,12 +527,15 @@ pub struct World {
     defection: Option<ed5::Defection>,
     demolition: Option<ed6::Ed6>,
     dam: Option<ed7::Dam>,
+    rcc: Option<ed8::CommandCenters>,
     convoy: Option<siege::Convoy>,
     fleet: Option<ucs7::Fleet>,
+    vanguard: Option<ucs8::Vanguard>,
     rescue: Option<ucs6::Rescue>,
     raid: Option<lc4::Lc4>,
     pact: Option<lc5::Lc5>,
     orbit: Option<lc7::Lc7>,
+    invasion: Option<lc8::Invasion>,
     extract: Option<lc6::Lc6>,
     rebellion: Option<ucs5::Rebellion>,
     kit: Option<ConquestKit>,
@@ -565,13 +572,16 @@ impl World {
             defection: None,
             demolition: None,
             dam: None,
+            rcc: None,
             convoy: None,
             rebellion: None,
             fleet: None,
+            vanguard: None,
             rescue: None,
             raid: None,
             pact: None,
             orbit: None,
+            invasion: None,
             extract: None,
             kit: None,
             constructor_id: None,
@@ -679,6 +689,9 @@ impl World {
                 }
             }
             (Scenario::UcsDefense, 1) => 4_000,
+            (Scenario::UcsConquest, slot) if self.ucs8() => {
+                [9999999, 20000, 150000, 0].get(slot).copied().unwrap_or(0)
+            }
             (Scenario::UcsConquest, 0) if self.ucs6() => 50_000,
             (Scenario::UcsConquest, 1) if self.ucs6() => 20_000,
             (Scenario::UcsConquest, 3) if self.ucs6() => 0,
@@ -689,8 +702,9 @@ impl World {
             (Scenario::Ed1, 0) => 60_000,
             (Scenario::Ed2, 0) => 50_000,
             (Scenario::Ed2, 1) => 16_000,
-            (Scenario::Ed4 | Scenario::Ed5 | Scenario::Ed6, 0) => 500_000,
-            (Scenario::Ed5, 1) => 10_000,
+            (Scenario::Ed4 | Scenario::Ed5 | Scenario::Ed6 | Scenario::Ed8, 0) => 500_000,
+            (Scenario::Ed8, 2) => 0,
+            (Scenario::Ed5 | Scenario::Ed8, 1) => 10_000,
             (Scenario::Ed5 | Scenario::Ed6, 2) => 200_000,
             (Scenario::Ed4 | Scenario::Ed6, 1) => 15_000,
             (Scenario::Ed3, 0) => 100_000,
@@ -698,6 +712,13 @@ impl World {
             (Scenario::Ed7, 1) => 10000,
             (Scenario::Ed7, _) => 0,
             (Scenario::Ed3, _) => 0,
+            (Scenario::Lc, slot) if self.lc8() => {
+                if slot == 1 && self.tick > 0 {
+                    10000
+                } else {
+                    0
+                }
+            }
             (Scenario::Lc, slot) if self.lc7() => {
                 [120000, 30000, 300000].get(slot).copied().unwrap_or(0)
             }
@@ -786,6 +807,7 @@ impl World {
             || self.ed_campaign()
             || self.ucs6()
             || self.ucs7()
+            || self.ucs8()
             || self.recipe_for(player).is_some()
         {
             return Err(Error::WrongUnitType);
@@ -891,13 +913,14 @@ impl World {
                     | Scenario::Ed5
                     | Scenario::Ed6
                     | Scenario::Ed7
+                    | Scenario::Ed8
                     | Scenario::Lc
                     | Scenario::Lc3
                     | Scenario::Lc4
                     | Scenario::Lc5
                     | Scenario::Lc6
             ) && player.0
-                > if self.ucs6() {
+                > if self.ucs6() || self.ucs8() {
                     3
                 } else if self.ucs5()
                     || self.ucs7()
@@ -1008,7 +1031,11 @@ impl World {
                     || unit.is_aircraft()
                     || unit.is_builder()
                     || self.conquest()
-                        && (!(self.siege() || self.ucs5() || self.ucs6() || self.ucs7())
+                        && (!(self.siege()
+                            || self.ucs5()
+                            || self.ucs6()
+                            || self.ucs7()
+                            || self.ucs8())
                             || unit.player != Player(1)
                             || self.siege_escort(unit.id).is_some())
                     || self.ed3()
@@ -1020,7 +1047,13 @@ impl World {
             Order::Rally(to) if self.ed7() && !self.ed7_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
+            Order::Rally(to) if self.ed8() && !self.ed8_can_rally(unit, to) => {
+                Err(Error::WrongUnitType)
+            }
             Order::Rally(to) if self.ed6() && !self.ed6_can_rally(unit, to) => {
+                Err(Error::WrongUnitType)
+            }
+            Order::Rally(to) if self.lc8() && !self.lc8_rally_valid(unit, to) => {
                 Err(Error::WrongUnitType)
             }
             Order::Rally(to) if self.lc7() && !self.lc7_can_rally(unit, to) => {
@@ -1035,6 +1068,9 @@ impl World {
             Order::Rally(to) if self.lc4() && !self.lc4_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
+            Order::Rally(to) if self.ucs8() && !self.ucs8_can_rally(unit, to) => {
+                Err(Error::WrongUnitType)
+            }
             Order::Rally(to) if self.ucs7() && !self.ucs7_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
@@ -1047,9 +1083,11 @@ impl World {
             Order::Rally(_)
                 if !self.ucs5()
                     && !self.ucs7()
+                    && !self.ucs8()
                     && !self.ucs6()
                     && !self.ed6()
                     && !self.ed7()
+                    && !self.ed8()
                     && !self.lc_scripted_side()
                     && (unit.player != Player(0)
                         || self.lc3()

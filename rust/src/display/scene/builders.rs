@@ -23,16 +23,17 @@ fn contains([x, y, w, h]: [f32; 4], [u, v]: [f32; 2]) -> bool {
 }
 
 pub(super) fn ed_factory(world: &World, player: Player) -> bool {
-    player == Player(1) && (world.ed2() || world.ed4() || world.ed5() || world.ed6() || world.ed7())
+    player == Player(1)
+        && (world.ed2() || world.ed4() || world.ed5() || world.ed6() || world.ed7() || world.ed8())
 }
 
 // Drawing and hit testing must agree for all three command sides.
 fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
-    if (world.ed5() || world.ed6() || world.ed7()) && player != Player(1) {
+    if (world.ed5() || world.ed6() || world.ed7() || world.ed8()) && player != Player(1) {
         return matches!(key, KeyCode::Digit2 | KeyCode::Digit3);
     }
     if (super::lc::research_defense(world) || world.lc7()) && player == Player(0)
-        || (world.ucs5() || world.ucs6() || world.ucs7()) && player != Player(1)
+        || (world.ucs5() || world.ucs6() || world.ucs7() || world.ucs8()) && player != Player(1)
     {
         return !matches!(key, KeyCode::Digit1 | KeyCode::Digit3);
     }
@@ -40,6 +41,9 @@ fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
 }
 
 fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
+    if world.ucs8() && matches!(key, KeyCode::Digit5 | KeyCode::Digit6) {
+        return world.ucs8_heroes()[usize::from(key == KeyCode::Digit6)] == Some(u.id());
+    }
     if world.ucs7() && key == KeyCode::Digit5 {
         return world.ucs7_airfield() == Some(u.id());
     }
@@ -78,7 +82,9 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
             _ => false,
         };
     }
-    if world.lc3() || (world.ed5() || world.ed6() || world.ed7()) && u.player() != Player(1) {
+    if world.lc3()
+        || (world.ed5() || world.ed6() || world.ed7() || world.ed8()) && u.player() != Player(1)
+    {
         return key == KeyCode::Digit3 && u.building().is_none() && u.weapon_damage().is_none();
     }
     if world.lc7() && key == KeyCode::Digit1 {
@@ -135,9 +141,9 @@ impl App {
             self.orbital = None;
             return Ok(true);
         }
-        let air = world.ucs7() && state.player == Player(1);
-        if key == KeyCode::Digit5 && !(world.ed_campaign() || world.lc2() || air)
-            || key == KeyCode::Digit6 && !ed_factory(world, state.player) && !air
+        let extra_keys = (world.ucs7() || world.ucs8()) && state.player == Player(1);
+        if key == KeyCode::Digit5 && !(world.ed_campaign() || world.lc2() || extra_keys)
+            || key == KeyCode::Digit6 && !ed_factory(world, state.player) && !extra_keys
             || key == KeyCode::Digit7 && !(world.ed6() && state.player == Player(1))
         {
             return Ok(false);
@@ -394,7 +400,8 @@ impl App {
                 (Some(_), KeyCode::Digit3)
                     if world.lc3()
                         || world.lc2() && player == Player(0)
-                        || (world.ed5() || world.ed6() || world.ed7()) && player != Player(1) =>
+                        || (world.ed5() || world.ed6() || world.ed7() || world.ed8())
+                            && player != Player(1) =>
                 {
                     ("3 SUPPORT", available, active)
                 }

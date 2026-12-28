@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x30";
+const VERSION: &[u8; 4] = b"M25\x31";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -219,6 +219,7 @@ impl World {
             Scenario::InstalledBuilders => 4,
             Scenario::UcsDefense if self.shaft.is_some() => 14,
             Scenario::UcsDefense => 5,
+            Scenario::UcsConquest if self.ucs8() => 27,
             Scenario::UcsConquest if self.ucs7() => 24,
             Scenario::UcsConquest if self.ucs6() => 19,
             Scenario::UcsConquest if self.ucs5() => 17,
@@ -226,6 +227,7 @@ impl World {
             Scenario::UcsConquest => 6,
             Scenario::Ed1 => 7,
             Scenario::Ed2 => 8,
+            Scenario::Lc if self.lc8() => 28,
             Scenario::Lc if self.lc7() => 25,
             Scenario::Lc if self.lc2() => 10,
             Scenario::Lc => 9,
@@ -238,12 +240,18 @@ impl World {
             Scenario::Ed5 => 18,
             Scenario::Ed6 => 23,
             Scenario::Ed7 => 26,
+            Scenario::Ed8 => 29,
         });
         if self.ed7() {
             self.write_ed7(&mut bytes);
         }
         if self.ed6() {
             self.write_ed6(&mut bytes);
+        } else if self.ed8() {
+            self.write_ed8(&mut bytes);
+        }
+        if self.lc8() {
+            self.write_lc8(&mut bytes);
         }
         if self.lc7() {
             self.write_lc7(&mut bytes);
@@ -325,6 +333,9 @@ impl World {
                 write_combat(&mut bytes, p);
             }
             bytes.extend(c.first.map_or(0, UnitId::get).to_le_bytes());
+        }
+        if self.ucs8() {
+            self.write_ucs8(&mut bytes);
         }
         if self.ucs7() {
             self.write_ucs7(&mut bytes);
@@ -519,14 +530,15 @@ impl World {
                 && (!matches!(world.scenario, Scenario::Skirmish | Scenario::Ucs)
                     && world.shaft.is_none()
                     && !world.siege()
+                    && !world.lc8()
                     && !world.ucs5()
                     || world.recipe.is_some())
         {
             return Err(Error::InvalidSnapshot);
         }
         world.read_vision(&mut input.0)?;
-        // The neutral convoy or radar truck can change hands without a death.
-        if world.rescue.as_ref().is_some_and(|r| r.transferred) {
+        // The neutral convoy, vanguard or radar truck can change hands without a death.
+        if world.rescue.as_ref().is_some_and(|r| r.transferred) || world.ucs8_transferred() {
             eliminated &= !Player(3).bit()?;
         }
         if world.ed7() {
@@ -553,6 +565,8 @@ impl World {
                     && !world.generic_skirmish()
                     && !world.lc7()
                     && !world.ed7()
+                    && !world.ed8()
+                    && !world.lc8()
                 || unit.is_ship()
                     && (world.scenario != Scenario::Skirmish && !world.ucs7()
                         || !matches!(
@@ -625,6 +639,10 @@ impl World {
                 self.read_ed7(input)?;
                 Scenario::Ed7
             }
+            [29] if self.participants == 7 && self.recipe.is_some() => {
+                self.read_ed8(input)?;
+                Scenario::Ed8
+            }
             [23] if self.participants == 7 && self.recipe.is_some() => {
                 self.read_ed6(input)?;
                 Scenario::Ed6
@@ -647,7 +665,10 @@ impl World {
                 Scenario::Lc4
             }
             [11] if self.participants == 3 && self.recipe.is_none() => Scenario::Lc3,
-            [tag @ (9 | 10)] if self.participants == 3 && self.recipe.is_none() => {
+            [tag @ (9 | 10 | 28)] if self.participants == 3 && self.recipe.is_none() => {
+                if tag == 28 {
+                    self.read_lc8(input)?;
+                }
                 self.lc_kit = Some(super::lc::LcKit {
                     profiles: if tag == 9 {
                         Some([
@@ -719,13 +740,15 @@ impl World {
                     Scenario::Ed2
                 }
             }
-            [tag @ (6 | 15 | 17 | 19 | 24)]
+            [tag @ (6 | 15 | 17 | 19 | 24 | 27)]
                 if matches!(
                     (tag, self.participants),
-                    (6 | 15, 3) | (17 | 24, 7) | (19, 7 | 15)
+                    (6 | 15, 3) | (17 | 24, 7) | (19 | 27, 7 | 15)
                 ) && self.recipe.is_none() =>
             {
-                if tag == 24 {
+                if tag == 27 {
+                    self.read_ucs8(input)?;
+                } else if tag == 24 {
                     self.read_ucs7(input)?;
                 } else if tag == 19 {
                     let profiles = [
@@ -861,7 +884,8 @@ impl World {
                         && !self.siege()
                         && !self.ucs5()
                         && !self.ucs6()
-                        && !self.ucs7()))
+                        && !self.ucs7()
+                        && !self.ucs8()))
         {
             return Err(Error::InvalidSnapshot);
         }
@@ -933,7 +957,8 @@ impl World {
             let income = self.income[slot];
             let sold = if per_load {
                 if !income.is_multiple_of(super::ed1::SALE)
-                    || (slot == 0 || (self.ed5() || self.ed6() || self.ed7()) && slot != 1)
+                    || (slot == 0
+                        || (self.ed5() || self.ed6() || self.ed7() || self.ed8()) && slot != 1)
                         && income != 0
                 {
                     return Err(Error::InvalidSnapshot);
@@ -971,6 +996,7 @@ impl World {
                 let account = &self.accounts[slot];
                 if !self.ed6()
                     && !self.ed7()
+                    && !self.ed8()
                     && (income != 0 || carrying[slot])
                     && (account.production[1].launched == 0
                         || self.completed_buildings(player, Building::Mine) == Some(0)
@@ -1010,6 +1036,7 @@ impl World {
                 if (self.ed5()
                     || self.ed6()
                     || self.ed7()
+                    || self.ed8()
                     || (self.is_defense() || per_load) && slot == 0)
                     && spent != 0
                     || !spent.is_multiple_of(price)
@@ -1029,7 +1056,9 @@ impl World {
                 .sum();
             // ED6 supplies eight carriers before the first production order.
             (launched
-                + if self.ed6() {
+                + if self.ed8() {
+                    4
+                } else if self.ed6() {
                     8
                 } else if self.ed7() {
                     6

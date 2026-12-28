@@ -9,7 +9,7 @@ use moon2510::{
 const HUMAN: Player = Player(1);
 
 pub(super) fn research_defense(world: &World) -> bool {
-    world.lc() && !world.lc2() && !world.lc_outposts() && !world.lc7()
+    world.lc() && !world.lc2() && !world.lc_outposts() && !world.lc7() && !world.lc8()
 }
 
 pub(super) fn labs(world: &World) -> impl Iterator<Item = &Unit> {
@@ -29,6 +29,30 @@ pub(super) fn colony(world: &World, player: Player) -> Option<super::Pos> {
 }
 
 impl Guide {
+    pub(super) fn lc8(world: &World, goal: moon2510::objective::Lc8, player: Player) -> Self {
+        let (target, label) = if !goal.may_order(player) {
+            (None, "SCRIPTED SEQUENCE   ORDERS PAUSED")
+        } else if player != HUMAN {
+            (
+                visible_site(world, player, HUMAN),
+                "DESTROY LC   QUAKE TANKS FIRE AUTOMATICALLY",
+            )
+        } else if goal.enabled()[1] {
+            (
+                visible_site(world, player, Player(0)),
+                "DESTROY UCS BUILDINGS   LEAVE UNDER FIVE VEHICLES",
+            )
+        } else {
+            (
+                None,
+                "DEFEND LC TO TICK 90000   INTERCEPT QUAKE TANKS BELOW",
+            )
+        };
+        Self {
+            target,
+            label: label.into(),
+        }
+    }
     pub(super) fn lc7(world: &World, goal: Lc7, player: Player) -> Self {
         let (target, label) = if !goal.may_order(player) {
             (None, "SCRIPTED SEQUENCE   ORDERS PAUSED")

@@ -64,6 +64,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "1 builder   2 army   5 target   6 factory",
         ),
+        Surface::Ed8 => (
+            "ED 8  Command centers",
+            [
+                "Destroy enemy structures before time runs out.",
+                "Park carriers beside all four neutral centers.",
+            ],
+            "1 builder   2 army   5 target   6 factory",
+        ),
         Surface::Ed6 => (
             "ED 6  Destroy the dam",
             [
@@ -136,6 +144,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "F factory   P controller   V panel",
         ),
+        Surface::Lc8 => (
+            "LC 8  Defend the colony",
+            [
+                "Stop quake tanks underground.",
+                "Hold out, then defeat UCS.",
+            ],
+            "B build   E enter gate   L layer",
+        ),
         Surface::Ucs1 => (
             "UCS 1  Command route",
             [
@@ -159,6 +175,14 @@ fn briefing(surface: Surface) -> Briefing {
                 "Build a base. Defeat rebels and LC.",
             ],
             "L layer   1 builder   2 army   4 target",
+        ),
+        Surface::Ucs8 => (
+            "UCS 8  Golan",
+            [
+                "Protect your commander and Fang.",
+                "Leave under 10 units and sites total.",
+            ],
+            "2 army   4 target   5 commander   6 Fang",
         ),
         Surface::Ucs7 => (
             "UCS 7  Repel the fleet",

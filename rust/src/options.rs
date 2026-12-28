@@ -16,6 +16,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-ucs WDFILES   Compare the UCS surface route with the installed script
   moon2510 verify-ucs2 WDFILES  Check UCS defense waves and outcome
   moon2510 verify-ed1 WDFILES   Check the ED assault and mining mission
+  moon2510 verify-ed8 WDFILES   Check command center capture
   moon2510 verify-ed6 WDFILES   Check the ED dam mission
   moon2510 verify-ed7 WDFILES   Check the ED dam defense
   moon2510 verify-ed5 WDFILES   Check the ED alliance and relief force
@@ -25,10 +26,12 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-lc WDFILES    Check the LC research defense
   moon2510 verify-lc6 WDFILES   Check the LC radar escort
   moon2510 verify-lc7 WDFILES   Check the LC artifact recovery
+  moon2510 verify-lc8 WDFILES   Check the LC surface and tunnel defense
   moon2510 verify-lc5 WDFILES   Check the LC colony rescue
   moon2510 verify-lc4 WDFILES   Check the LC headquarters capture
   moon2510 verify-lc3 WDFILES   Check the LC artillery assault
   moon2510 verify-lc2 WDFILES   Check the LC assault on ED
+  moon2510 verify-ucs8 WDFILES  Verify the Golan mission
   moon2510 verify-ucs7 WDFILES  Verify the naval mission
   moon2510 verify-ucs6 WDFILES  Verify the convoy rescue and scouting loss
   moon2510 verify-ucs5 WDFILES  Verify the three-sided UCS breakout
@@ -50,17 +53,20 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --lc WDFILES                  LC mission 1, defend three research centers
   --lc6 WDFILES                 LC mission 6, rescue the radar vehicle
   --lc7 WDFILES                 LC mission 7, recover the artifact
+  --lc8 WDFILES                 LC mission 8, defend against UCS
   --lc5 WDFILES                 LC mission 5, protect the colony
   --lc4 WDFILES                 LC mission 4, capture the UCS headquarters
   --lc3 WDFILES                 LC mission 3, clear artillery and destroy ED buildings
   --lc2 WDFILES                 LC mission 2, destroy the ED base
   --ed1 WDFILES                 ED mission 1, assault and mining
+  --ed8 WDFILES                 ED mission 8, capture four command centers
   --ed6 WDFILES                 ED mission 6, destroy the dam
   --ed7 WDFILES                 ED mission 7, defend the dam
   --ed5 WDFILES                 ED mission 5, defend the allied base
   --ed4 WDFILES                 ED mission 4, expand and destroy the UCS base
   --ed3 WDFILES                 ED mission 3, repair the base and escort the trucks
   --ed2 WDFILES                 ED mission 2, attack the UCS base
+  --ucs8 WDFILES                UCS mission 8, protect both commanders
   --ucs7 WDFILES                UCS mission 7, repel the fleet
   --ucs6 WDFILES                UCS mission 6, intercept and protect the convoy
   --ucs5 WDFILES                UCS mission 5, breakout against two rivals
@@ -210,6 +216,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--lc7" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Lc7)
             }
+            "--lc8" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Lc8)
+            }
             "--lc3" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Lc3)
             }
@@ -218,6 +227,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             }
             "--ed5" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ed5)
+            }
+            "--ed8" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Ed8)
             }
             "--ed6" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ed6)
@@ -239,6 +251,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             }
             "--ucs6" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ucs6)
+            }
+            "--ucs8" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Ucs8)
             }
             "--ucs7" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ucs7)
@@ -350,16 +365,18 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                 Surface::Ucs5
                 | Surface::Ucs6
                 | Surface::Ucs7
+                | Surface::Ucs8
                 | Surface::Ed5
                 | Surface::Ed6
-                | Surface::Ed7,
+                | Surface::Ed7
+                | Surface::Ed8,
             ) => n != 3,
             Map::Campaign(..) => !(2..=3).contains(&n),
             _ => n != 2,
         })
     {
         return Err(
-            "UCS5, UCS6, UCS7, ED5 and ED6 have three players, other scripted missions have two"
+            "UCS5, UCS6, UCS7, ED5, ED6 and ED8 have three players, other scripted missions have two"
                 .into(),
         );
     }
@@ -451,6 +468,7 @@ mod tests {
             ("--lc5", Surface::Lc5),
             ("--lc6", Surface::Lc6),
             ("--lc7", Surface::Lc7),
+            ("--lc8", Surface::Lc8),
         ] {
             let launch = |n: &str| {
                 parse(
@@ -470,7 +488,9 @@ mod tests {
 
     #[test]
     fn three_sided_script_requires_its_own_peer_count() {
-        for flag in ["--ucs5", "--ucs6", "--ucs7", "--ed5", "--ed6", "--ed7"] {
+        for flag in [
+            "--ucs5", "--ucs6", "--ucs7", "--ucs8", "--ed5", "--ed6", "--ed7", "--ed8",
+        ] {
             let check = |n: &str| {
                 parse(
                     "host".to_owned(),

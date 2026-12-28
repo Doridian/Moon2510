@@ -9,7 +9,9 @@ pub const LC7_DEFENDER: &str = "LCULU3";
 pub const LC7_GUN: &str = "LCWSR3";
 
 pub(super) fn campaign_part(name: &str) -> bool {
-    name.eq_ignore_ascii_case(LC7_DEFENDER) || name.eq_ignore_ascii_case(LC7_GUN)
+    [LC7_DEFENDER, LC7_GUN, "LCUHT1", "LCWHC1"]
+        .iter()
+        .any(|n| name.eq_ignore_ascii_case(n))
 }
 
 fn orbital_design(building: Orbital) -> &'static str {
@@ -86,6 +88,11 @@ impl Parameters {
     // Use the upgraded rocket vehicle deployed earlier in this campaign.
     pub(crate) fn lc7_defender(&self) -> io::Result<Product> {
         self.lc_product(LC7_DEFENDER, LC7_GUN)
+    }
+
+    // Retain the siege tank available from the earlier LC relief column.
+    pub(crate) fn lc8_defender(&self) -> io::Result<Product> {
+        self.lc_product("LCUHT1", "LCWHC1")
     }
 
     fn lc_product(&self, hull: &str, gun: &str) -> io::Result<Product> {
