@@ -33,7 +33,7 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 35, world snapshot 35, save format 3 and TCP protocol 7 are in use.
+Rules 36, world snapshot 36, save format 3 and TCP protocol 7 are in use.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -42,7 +42,23 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Amphibious movement
+### Naval placements
+
+Use `--placements` with `!TutorialLC` or `!ds_lcmission10`. Ships need four
+submerged corners and a nonzero speed at that depth. They cannot use a
+bridge, mixed shore, lava or a tunnel. Ships can fire at targets on land.
+The factory and scripted arrival lists still use ground-capable designs.
+
+The 83 unique mission files contain 27 ships. The sweep over all 149
+mission/terrain pairs also includes archive overrides. It resumed 99 deployed
+games with 3,443 units and factories including 51 ships. The new fleet
+interchange exercise restores a ship eight ticks into an eleven-tick move
+and verifies its attack on shore. The local comparison covered 100 files.
+
+### Amphibious movement at acd47d98
+
+All 96 Windows MSVC and Linux files from [this run](https://github.com/Doridian/Moon2510/actions/runs/52322715268)
+matched the local Apple silicon build. Mixed-file recovery passed.
 
 Hovercraft can cross water. The current tile selects the straight and
 diagonal step time. A zero speed blocks that depth. Mixed shores with wet

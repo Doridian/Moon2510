@@ -11,6 +11,18 @@ impl Land {
     /// Classify surface cells for amphibious travel. The caller checks
     /// the vehicle's speed for the returned depth.
     pub(crate) fn water_depth(&self, x: u16, y: u16) -> Option<WaterDepth> {
+        // Keep dry anchors on the existing land path. Wet shore anchors use
+        // the shallow time, equal to the shore time for LC hovercraft.
+        self.classify_water(x, y, Some(WaterDepth::Shallow))
+    }
+
+    /// Boats can stand only on water kinds 8, 9 and 10. Mixed cells count
+    /// as shore (kind 6), even when three corners are deeply submerged.
+    pub(crate) fn ship_depth(&self, x: u16, y: u16) -> Option<WaterDepth> {
+        self.classify_water(x, y, None)
+    }
+
+    fn classify_water(&self, x: u16, y: u16, shore: Option<WaterDepth>) -> Option<WaterDepth> {
         if self.is_lava()
             || !(self.border..self.width - self.border).contains(&x)
             || !(self.border..self.height - self.border).contains(&y)
@@ -29,12 +41,12 @@ impl Land {
             self.point(x, y + 1)?,
             self.point(x + 1, y + 1)?,
         ];
-        // groundtiles.cpp assigns mixed cells to SHORE. Keep dry anchors
-        // on the existing land path. Wet anchors use the shallow time,
-        // which equals the shore time for water-capable LC hovercraft.
+        // groundtiles.cpp takes the deepest corner of a fully wet tile.
         let depths = corners.map(|p| p.water.saturating_sub(p.height));
         const DEEP_WATER_DEPTH: u16 = 256;
-        if !depths.contains(&0) && depths.iter().any(|&d| d >= DEEP_WATER_DEPTH) {
+        if depths.contains(&0) {
+            shore
+        } else if depths.iter().any(|&d| d >= DEEP_WATER_DEPTH) {
             Some(WaterDepth::Deep)
         } else {
             Some(WaterDepth::Shallow)
@@ -70,6 +82,7 @@ mod tests {
         for y in 0..lava.height() {
             for x in 0..lava.width() {
                 assert_eq!(lava.water_depth(x, y), None);
+                assert_eq!(lava.ship_depth(x, y), None);
             }
         }
         assert!(water.water_depth(10, 3).is_some());
@@ -86,8 +99,10 @@ mod tests {
         for offset in [0, 1, 32, 33] {
             let mut land = submerged(255);
             assert_eq!(land.water_depth(20, 3), Some(Shallow));
+            assert_eq!(land.ship_depth(20, 3), Some(Shallow));
             land.points[3 * 32 + 20 + offset].height -= 1;
             assert_eq!(land.water_depth(20, 3), Some(Deep));
+            assert_eq!(land.ship_depth(20, 3), Some(Deep));
         }
     }
 
@@ -97,8 +112,10 @@ mod tests {
         let corner = &mut land.points[33];
         corner.water = corner.height;
         assert_eq!(land.water_depth(1, 1), None);
+        assert_eq!(land.ship_depth(1, 1), None);
         for (x, y) in [(0, 0), (0, 1), (1, 0)] {
             assert_eq!(land.water_depth(x, y), Some(Shallow));
+            assert_eq!(land.ship_depth(x, y), None);
         }
         assert_eq!(land.water_depth(2, 1), Some(Deep));
     }
@@ -115,6 +132,8 @@ mod tests {
         }]);
         assert_eq!(land.water_depth(4, 5), None);
         assert_eq!(land.water_depth(3, 5), Some(Deep));
+        assert_eq!(land.ship_depth(4, 5), None);
+        assert_eq!(land.ship_depth(3, 5), Some(Deep));
     }
 
     #[test]
@@ -123,10 +142,12 @@ mod tests {
         assert_eq!(land.water_depth(30, 14), Some(Shallow));
         for (x, y) in [(31, 14), (30, 15), (u16::MAX, 0), (0, u16::MAX)] {
             assert_eq!(land.water_depth(x, y), None);
+            assert_eq!(land.ship_depth(x, y), None);
         }
         land.border = 2;
         for (x, y) in [(1, 2), (2, 1), (30, 13), (29, 14)] {
             assert_eq!(land.water_depth(x, y), None);
+            assert_eq!(land.ship_depth(x, y), None);
         }
         assert_eq!(land.water_depth(2, 2), Some(Shallow));
         assert_eq!(land.water_depth(29, 13), Some(Shallow));
@@ -158,6 +179,12 @@ mod tests {
                         !dry && complete && !mission.is_lava(),
                         "{name} ({x}, {y})"
                     );
+                    let sea = depth.filter(|_| {
+                        [(x + 1, y), (x, y + 1), (x + 1, y + 1)]
+                            .into_iter()
+                            .all(|(a, b)| land.point(a, b).is_some_and(|p| p.water > p.height))
+                    });
+                    assert_eq!(land.ship_depth(x, y), sea, "{name} ({x}, {y})");
                     match depth {
                         Some(Shallow) => shallow += 1,
                         Some(Deep) => deep += 1,

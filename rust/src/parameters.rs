@@ -247,39 +247,36 @@ impl<'a> Reader<'a> {
             // with corner kind 3 maps to ground 0 (src/editorland.cpp).
             let flags = word(38)?;
             let domain = (flags >> 3) & 7;
-            let ticks = match domain {
-                0 | 1 => word(31)?,
-                2 => word(35)?,
-                3..=5 => word(37)?,
+            let time = |n| u16::try_from(n).map_err(|_| invalid("vehicle travel overflow"));
+            // Zero disables a depth. LCUTD has the hover class but neither
+            // speed, so it uses the ordinary dry profile.
+            let (shallow, deep) = if matches!(domain, 1 | 2) {
+                (time(word(35)?)?, time(word(36)?)?)
+            } else {
+                (0, 0)
+            };
+            let travel = match domain {
+                1 if shallow != 0 || deep != 0 => Travel::Amphibious {
+                    straight: time(word(31)?)?,
+                    shallow,
+                    deep,
+                },
+                2 => Travel::Ship { shallow, deep },
+                0 | 1 => Travel::Vehicle {
+                    straight: time(word(31)?)?,
+                },
+                3..=5 => Travel::Vehicle {
+                    straight: time(word(37)?)?,
+                },
                 _ => return Err(invalid("unknown vehicle movement class")),
             };
-            if ticks == 0 && flags & 0x1000 != 0 {
-                // MOVES_PUT_ANYWHERE is used for stationary flags. Keep
-                // the entry in the index but never deploy it as a mover.
+            if matches!(travel, Travel::Vehicle { straight: 0 }) && flags & 0x1000 != 0 {
+                // MOVES_PUT_ANYWHERE also marks stationary flags.
                 None
+            } else if travel.valid() {
+                Some(travel)
             } else {
-                let time = |n| u16::try_from(n).map_err(|_| invalid("vehicle travel overflow"));
-                let straight = time(ticks)?;
-                // A zero water speed prohibits that depth. LCUTD has the
-                // hover class but cannot cross either kind of water.
-                let (shallow, deep) = if domain == 1 {
-                    (time(word(35)?)?, time(word(36)?)?)
-                } else {
-                    (0, 0)
-                };
-                let profile = if shallow == 0 && deep == 0 {
-                    Travel::Vehicle { straight }
-                } else {
-                    Travel::Amphibious {
-                        straight,
-                        shallow,
-                        deep,
-                    }
-                };
-                if !profile.valid() {
-                    return Err(invalid("invalid vehicle travel time"));
-                }
-                Some(profile)
+                return Err(invalid("invalid vehicle travel time"));
             }
         } else {
             Some(Travel::Instant)
@@ -1026,6 +1023,16 @@ impl Parameters {
             .is_some_and(|o| o.kind & BUILDING == BUILDING && matches!(o.purpose, Some(6 | 0x21)))
     }
 
+    pub fn is_ship(&self, name: &str) -> bool {
+        matches!(
+            self.object(name).map(|o| &o.stats),
+            Some(Stats::Hull {
+                travel: Some(Travel::Ship { .. }),
+                ..
+            })
+        )
+    }
+
     pub fn drives_on_land(&self, name: &str) -> bool {
         self.object(name).is_some_and(|o| {
             o.kind & VEHICLE == VEHICLE
@@ -1053,7 +1060,7 @@ pub(crate) mod tests {
         ])
     }
 
-    fn group(count: u32) -> Vec<u8> {
+    pub(crate) fn group(count: u32) -> Vec<u8> {
         let mut bytes = b"PAR\0".to_vec();
         for n in [0u32, 1, u32::MAX, 0, 1, count] {
             bytes.extend(n.to_le_bytes());
@@ -1061,7 +1068,7 @@ pub(crate) mod tests {
         bytes
     }
 
-    fn entry(bytes: &mut Vec<u8>, name: &[u8], fields: &[u32], ammo: Option<&[u8]>) {
+    pub(crate) fn entry(bytes: &mut Vec<u8>, name: &[u8], fields: &[u32], ammo: Option<&[u8]>) {
         named_entry(bytes, name, fields, None, ammo);
     }
 
@@ -1583,7 +1590,7 @@ pub(crate) mod tests {
             bytes.extend([0; 8]);
             Parameters::parse(&bytes)
         };
-        for (flags, straight) in [(0x101, 10), (16, 15), (26, 7), (36, 7), (44, 7)] {
+        for (flags, straight) in [(0x101, 10), (26, 7), (36, 7), (44, 7)] {
             let params = parse(flags, 10, 15, 12).unwrap();
             let profile = params.combat("unit", &[]).unwrap();
             assert_eq!(profile.travel, Travel::Vehicle { straight });
@@ -1592,7 +1599,15 @@ pub(crate) mod tests {
             assert!(parse(flags, normal, 15, 12).is_err());
         }
         for (shallow, deep) in [(15, 12), (0, 12), (15, 0)] {
+            let ship = parse(16, 0, shallow.into(), deep.into()).unwrap();
+            assert!(ship.is_ship("UNIT"));
+            assert!(!ship.drives_on_land("unit"));
+            assert_eq!(
+                ship.combat("unit", &[]).unwrap().travel,
+                Travel::Ship { shallow, deep }
+            );
             let params = parse(0x108, 10, shallow.into(), deep.into()).unwrap();
+            assert!(!params.is_ship("unit"));
             assert_eq!(
                 params.combat("unit", &[]).unwrap().travel,
                 Travel::Amphibious {
@@ -1602,6 +1617,7 @@ pub(crate) mod tests {
                 }
             );
         }
+        assert!(parse(16, 10, 0, 0).is_err());
         let dry = parse(8, 10, 0, 0).unwrap();
         assert_eq!(
             dry.combat("unit", &[]).unwrap().travel,
@@ -1609,6 +1625,7 @@ pub(crate) mod tests {
         );
         for (shallow, deep) in [(50_000, 0), (0, 50_000), (65_536, 1), (1, 65_536)] {
             assert!(parse(8, 10, shallow, deep).is_err());
+            assert!(parse(16, 0, shallow, deep).is_err());
         }
         let flag = parse(0x1100, 0, 15, 12).unwrap();
         assert!(flag.kind("unit").is_some());
@@ -1637,6 +1654,31 @@ pub(crate) mod tests {
             params.combat("LCUTD", &[])?.travel,
             Travel::Vehicle { straight: 12 }
         );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ship_profiles() -> io::Result<()> {
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        let params = crate::archive::Archive::open(std::path::Path::new(&dir))?.parameters()?;
+        // The two placed UCS designs, plus examples at each speed limit.
+        for (name, ticks) in [
+            ("UCSUBS2", 14),
+            ("UCSUSS1", 12),
+            ("EDUSS3", 9),
+            ("EDUSM1", 15),
+        ] {
+            assert!(params.is_ship(name));
+            assert!(!params.drives_on_land(name));
+            assert_eq!(
+                params.combat(name, &[])?.travel,
+                Travel::Ship {
+                    shallow: ticks,
+                    deep: ticks
+                }
+            );
+        }
         Ok(())
     }
 

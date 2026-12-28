@@ -11,9 +11,10 @@ use super::{Layer, Travel};
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x23";
+const VERSION: &[u8; 4] = b"M25\x24";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
+const SHIP: u8 = 64;
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -397,7 +398,7 @@ impl World {
                 || bit & world.participants == 0
                 || !unit
                     .combat
-                    .valid(!matches!(unit.role, Role::Vehicle { .. } | Role::Lc(..)))
+                    .valid_placed(!matches!(unit.role, Role::Vehicle { .. } | Role::Lc(..)))
                 || !(1..=unit.max_hp()).contains(&unit.hp)
                 || !unit.valid_charge(world.tick)
                 || !unit.valid_ammo(world.tick)
@@ -436,7 +437,18 @@ impl World {
             return Err(Error::InvalidSnapshot);
         }
         for unit in world.units() {
-            if !world.valid_fire_check(unit) {
+            if !world.valid_fire_check(unit)
+                || unit.is_ship()
+                    && (world.scenario != Scenario::Skirmish
+                        || !matches!(
+                            unit.role,
+                            Role::Vehicle {
+                                carrier: false,
+                                cargo: 0,
+                                ..
+                            }
+                        ))
+            {
                 return Err(Error::InvalidSnapshot);
             }
             world
@@ -968,13 +980,17 @@ impl Reader<'_> {
     fn combat(&mut self) -> Result<Combat, Error> {
         let max_hp = u16::from_le_bytes(self.take()?);
         let [armor, sight, flags] = self.take()?;
-        if flags > 63 || flags & 1 == 0 && flags & (4 | 16) != 0 {
+        if flags > 127 || flags & 1 == 0 && flags & (4 | 16) != 0 {
             return Err(Error::InvalidSnapshot);
         }
-        let travel = match flags & (VEHICLE | AMPHIBIOUS) {
+        let travel = match flags & (VEHICLE | AMPHIBIOUS | SHIP) {
             0 => Travel::Instant,
             VEHICLE => Travel::Vehicle {
                 straight: u16::from_le_bytes(self.take()?),
+            },
+            SHIP => Travel::Ship {
+                shallow: u16::from_le_bytes(self.take()?),
+                deep: u16::from_le_bytes(self.take()?),
             },
             AMPHIBIOUS => Travel::Amphibious {
                 straight: u16::from_le_bytes(self.take()?),
@@ -1203,6 +1219,7 @@ fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
         Travel::Instant => 0,
         Travel::Vehicle { .. } => VEHICLE,
         Travel::Amphibious { .. } => AMPHIBIOUS,
+        Travel::Ship { .. } => SHIP,
     };
     bytes.push(
         u8::from(combat.weapon.is_some())
@@ -1214,6 +1231,10 @@ fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
     match combat.travel {
         Travel::Instant => {}
         Travel::Vehicle { straight } => bytes.extend(straight.to_le_bytes()),
+        Travel::Ship { shallow, deep } => {
+            bytes.extend(shallow.to_le_bytes());
+            bytes.extend(deep.to_le_bytes());
+        }
         Travel::Amphibious {
             straight,
             shallow,
@@ -1248,37 +1269,57 @@ mod tests {
     use super::*;
 
     #[test]
-    fn amphibious_profile_has_one_canonical_encoding_per_depth_pair() {
+    fn ship_and_amphibious_profiles_have_one_encoding_per_depth_pair() {
         for (shallow, deep) in [(0, 16), (9, 0), (9, 16)] {
-            let profile = Combat {
-                max_hp: 300,
-                armor: 25,
-                sight: 3,
-                travel: Travel::Amphibious {
-                    straight: 8,
-                    shallow,
-                    deep,
-                },
-                shield: None,
-                weapon: None,
-            };
-            let mut bytes = Vec::new();
-            write_combat(&mut bytes, profile);
-            let mut input = Reader(&bytes);
-            assert_eq!(input.combat().unwrap(), profile);
-            assert!(input.0.is_empty());
-            for n in 0..bytes.len() {
-                assert!(Reader(&bytes[..n]).combat().is_err());
+            for (travel, tag) in [
+                (Travel::Ship { shallow, deep }, SHIP),
+                (
+                    Travel::Amphibious {
+                        straight: 8,
+                        shallow,
+                        deep,
+                    },
+                    AMPHIBIOUS,
+                ),
+            ] {
+                let profile = Combat {
+                    max_hp: 300,
+                    armor: 25,
+                    sight: 3,
+                    travel,
+                    shield: None,
+                    weapon: None,
+                };
+                let mut bytes = Vec::new();
+                write_combat(&mut bytes, profile);
+                assert_eq!(bytes[4], tag);
+                let mut input = Reader(&bytes);
+                assert_eq!(input.combat().unwrap(), profile);
+                assert!(input.0.is_empty());
+                for n in 0..bytes.len() {
+                    assert!(Reader(&bytes[..n]).combat().is_err());
+                }
+                // Reject mixed travel flags, zero land speed on hovercraft,
+                // and any travel time whose diagonal would overflow.
+                for flags in [tag | VEHICLE, AMPHIBIOUS | SHIP, 128] {
+                    let mut bad = bytes.clone();
+                    bad[4] = flags;
+                    assert!(Reader(&bad).combat().is_err());
+                }
+                for offset in (5..bytes.len()).step_by(2) {
+                    let mut bad = bytes.clone();
+                    bad[offset + 1] = 255;
+                    assert!(Reader(&bad).combat().is_err());
+                }
+                if tag == AMPHIBIOUS {
+                    let mut bad = bytes.clone();
+                    bad[5] = 0;
+                    assert!(Reader(&bad).combat().is_err());
+                }
+                let water = bytes.len() - 4;
+                bytes[water..].fill(0);
+                assert!(Reader(&bytes).combat().is_err());
             }
-            // Both travel tags, zero land speed, no usable water depth,
-            // and depth times whose diagonal would overflow.
-            for (offset, value) in [(4, AMPHIBIOUS | VEHICLE), (5, 0), (8, 255), (10, 255)] {
-                let mut bad = bytes.clone();
-                bad[offset] = value;
-                assert!(Reader(&bad).combat().is_err());
-            }
-            bytes[7..].fill(0);
-            assert!(Reader(&bytes).combat().is_err());
         }
     }
 }

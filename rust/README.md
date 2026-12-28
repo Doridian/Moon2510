@@ -103,14 +103,17 @@ cargo run --locked --features graphics -- play --window --mission /path/to/WDFil
 ```
 
 This mode takes the first N active owners with usable units in slot order.
-It keeps live surface vehicles and vehicle factories on dry tiles, using each
-unit's position and health percentage. The first usable object on a tile wins.
+It keeps surface vehicles on terrain their hull supports and vehicle
+factories on dry land, using each unit's position and health percentage.
+The first usable object on a tile wins.
 Placed units get hull strength and armor from the parameter table. Vehicles
 use their first supported ground weapon, with range, damage and reload time
 resolved from the mount and ammunition. A burst lands as one hit. Vehicles
 without a supported weapon use skirmish fire outside the tutorial.
-This generic deployment skips air, water and underground units and other
-buildings. Mission bridges are walkable. The terminal shows decks as
+This generic deployment skips aircraft, underground units and other
+buildings. Try `!TutorialLC` or `!ds_lcmission10` for ships. Ships need
+four submerged corners, can attack shore targets and cannot mine or use
+gates. Mission bridges are walkable. The terminal shows decks as
 `=`. A bridge cannot support a new building. Amphibious vehicles use
 the current tile's land, shallow or deep travel time. A zero speed blocks
 that depth. Lava blocks water travel.

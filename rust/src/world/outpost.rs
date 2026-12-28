@@ -95,10 +95,15 @@ impl World {
         Ok(id)
     }
 
-    pub(super) fn check_placement(&self, at: Pos, role: &Role) -> Result<(), Error> {
+    pub(super) fn check_placement(
+        &self,
+        at: Pos,
+        role: &Role,
+        domain: super::Domain,
+    ) -> Result<(), Error> {
         let shape = role.footprint();
         // The anchor must be traversable. A coastal platform may extend over water.
-        if !self.standable(at)
+        if !self.traversable(domain, at)
             || !shape.fits(
                 at,
                 self.land.width(),

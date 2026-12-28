@@ -98,26 +98,36 @@ impl Deployment {
             }
             let factory = match kind {
                 PlacementKind::Building if params.is_factory(&object.entry) => true,
-                PlacementKind::Vehicle if params.drives_on_land(&object.entry) => false,
+                PlacementKind::Vehicle
+                    if params.drives_on_land(&object.entry)
+                        || campaign.is_none() && params.is_ship(&object.entry) =>
+                {
+                    false
+                }
                 _ => continue,
             };
             let at = Pos {
                 x: object.at.x,
                 y: object.at.y,
             };
-            // Units have single-tile footprints. First usable record wins.
-            if !world.standable(at)
+            // A generic vehicle may start in water if its actual hull can
+            // traverse that depth. Keep scripted ground deployments dry.
+            if used.contains(&at)
+                || (factory || campaign.is_some()) && !world.standable(at)
                 || factory && world.land().bridge(at.x, at.y).is_some()
-                || used.contains(&at)
             {
                 continue;
             }
             let combat = params.placed_combat(object)?;
+            if !factory && !world.can_place_combat(combat, at) {
+                continue;
+            }
             // A vehicle with no imported weapon would otherwise receive
             // the default skirmish gun, even on a construction chassis.
             if campaign.is_some() && !factory && combat.weapon.is_none() {
                 continue;
             }
+            // Only an accepted placement may claim the tile or owner slot.
             used.insert(at);
             owners.insert(object.player);
             spawns.push(Spawn {
@@ -351,15 +361,18 @@ impl Deployment {
                 continue;
             };
             let player = Player(slot as u8);
+            let setup = |e: crate::world::Error| invalid(e.to_string());
             let id = if spawn.factory {
-                self.world.spawn_factory(player, spawn.at)
+                let id = self.world.spawn_factory(player, spawn.at).map_err(setup)?;
+                self.world
+                    .set_initial_profile(id, spawn.combat, spawn.hp)
+                    .map_err(setup)?;
+                id
             } else {
-                self.world.spawn(player, spawn.at)
-            }
-            .map_err(|e| invalid(e.to_string()))?;
-            self.world
-                .set_initial_profile(id, spawn.combat, spawn.hp)
-                .map_err(|e| invalid(e.to_string()))?;
+                self.world
+                    .spawn_profile(player, spawn.at, spawn.combat, spawn.hp)
+                    .map_err(setup)?
+            };
             roster.push((id, player, spawn.design));
         }
         Ok((self.world, roster))
@@ -537,6 +550,109 @@ mod tests {
         let session = deploy(3);
         assert_eq!(session.world().units().count(), 3);
         assert!(!session.world().finished());
+    }
+
+    #[test]
+    fn mixed_placement_depths_keep_ids_and_motion_on_restore()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use crate::parameters::tests::{entry, group};
+        use crate::turns::{Host, MachineId, OrderNo, OrderSource};
+        use crate::world::Command;
+
+        let mut bytes = group(5);
+        for (name, flags, dry, shallow, deep) in [
+            (b"ground".as_slice(), 0, 3, 0, 0),
+            (b"hover", 8, 3, 6, 7),
+            (b"boat", 16, 0, 7, 8),
+            (b"shoal", 16, 0, 9, 0),
+            (b"plane", 24, 0, 0, 0),
+        ] {
+            let mut hull = [0; 49];
+            hull[0] = 0x00c0_0101;
+            hull[14] = 100;
+            hull[31] = dry;
+            hull[35..39].copy_from_slice(&[shallow, deep, 4, flags]);
+            entry(&mut bytes, name, &hull, None);
+        }
+        bytes.extend([0; 8]);
+        let params = Parameters::parse(&bytes)?;
+        const AREA: usize = 32 * 64;
+        let mut water = vec![0; 32 + 7 * AREA + 4];
+        water[0] = 32;
+        water[4] = 64;
+        for y in 6..=9 {
+            for x in 10..=16 {
+                let offset = 32 + 5 * AREA + 4 + 2 * (y * 32 + x);
+                let level: u16 = if x < 14 { 500 } else { 100 };
+                water[offset..offset + 2].copy_from_slice(&level.to_le_bytes());
+            }
+        }
+        let land = Land::parse(&water, None)?;
+        let body = fixture_with_body(
+            false,
+            &[],
+            &[
+                b"10,6,0,0,2,100,0,0,-1 ground", // submerged
+                b"10,6,0,0,2,75,0,0,-1 hover",
+                b"11,6,0,0,2,100,0,0,-1 plane",
+                b"11,6,0,0,15,60,0,0,-1 boat",
+                b"12,6,0,0,15,100,0,0,-1 shoal", // too deep
+                b"14,6,0,0,15,100,0,0,-1 shoal",
+                b"14,6,0,0,2,100,0,0,-1 boat",  // claimed
+                b"15,6,1,0,15,100,0,0,-1 boat", // underground
+                b"15,6,0,0,4,100,0,0,-1 boat",  // inactive owner
+                b"16,6,0,0,15,100,0,0,-1 boat", // partly dry shore
+                b"18,6,0,0,15,100,0,0,-1 boat", // dry
+                b"18,6,0,0,2,100,0,0,-1 ground",
+                b"19,6,0,0,15,100,0,0,-1 plane",
+            ],
+        );
+        let mission = Mission::parse(&body, None)?;
+        let read = |terrain| Deployment::read(terrain, &mission, &params, 42);
+        assert_eq!(read(land.clone().with_lava(true))?.slots(), &[2]);
+        let deployed = read(land.clone())?;
+        assert_eq!(deployed.slots(), &[2, 15]);
+        let roster = read(land.clone())?.roster(2)?;
+        assert_eq!(
+            roster
+                .iter()
+                .map(|(_, _, a)| a.hull.as_str())
+                .collect::<Vec<_>>(),
+            ["hover", "boat", "shoal", "ground"]
+        );
+        let mut game = deployed.start(2)?;
+        let world = game.world();
+        assert_eq!(
+            world
+                .units()
+                .map(|u| (
+                    u.player(),
+                    u.pos().x,
+                    u.hp(),
+                    u.is_ship(),
+                    world.step_ticks(u)
+                ))
+                .collect::<Vec<_>>(),
+            [
+                (Player(0), 10, 75, false, 7),
+                (Player(1), 11, 60, true, 8),
+                (Player(1), 14, 100, true, 9),
+                (Player(0), 18, 100, false, 3)
+            ]
+        );
+        let mut host = Host::new(2)?;
+        let mut source = OrderSource::new(MachineId(1), OrderNo(0))?;
+        let unit = roster[1].0;
+        let to = Pos { x: 11, y: 7 };
+        host.submit(source.issue(Command::Move { unit, to })?)?;
+        game.advance(host.seal()?)?;
+        assert_eq!(game.world().unit(unit).unwrap().pos().y, 6);
+        let mut resumed = Session::restore(land, &game.save())?;
+        let turn = host.seal()?;
+        assert_eq!(game.advance(turn.clone())?, resumed.advance(turn)?);
+        assert_eq!(game.save(), resumed.save());
+        assert_eq!(resumed.world().unit(unit).unwrap().pos(), to);
+        Ok(())
     }
 
     #[test]

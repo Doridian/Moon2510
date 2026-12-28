@@ -9,6 +9,10 @@ pub(crate) enum Travel {
     Vehicle {
         straight: u16,
     },
+    Ship {
+        shallow: u16,
+        deep: u16,
+    },
     Amphibious {
         straight: u16,
         shallow: u16,
@@ -17,10 +21,11 @@ pub(crate) enum Travel {
 }
 
 /// Vehicles with the same reachable terrain share a formation. Speeds
-/// need not match. Keep dry-only groups first when assigning destinations.
+/// need not match. Assign land-only and water-only groups before hovercraft.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Domain {
     Ground,
+    Ship { shallow: bool, deep: bool },
     Water { shallow: bool, deep: bool },
     Tunnel,
 }
@@ -36,11 +41,29 @@ impl Domain {
 }
 
 impl Travel {
+    pub(crate) fn domain(self, layer: Layer) -> Domain {
+        match (layer, self) {
+            (_, Self::Ship { shallow, deep }) => Domain::Ship {
+                shallow: shallow != 0,
+                deep: deep != 0,
+            },
+            (Layer::Tunnel, _) => Domain::Tunnel,
+            (_, Self::Amphibious { shallow, deep, .. }) => Domain::Water {
+                shallow: shallow != 0,
+                deep: deep != 0,
+            },
+            _ => Domain::Ground,
+        }
+    }
+
     pub(crate) fn valid(self) -> bool {
         let valid = |n: u16| u32::from(n) * 11 / 8 <= u32::from(u16::MAX);
         match self {
             Self::Instant => true,
             Self::Vehicle { straight } => straight != 0 && valid(straight),
+            Self::Ship { shallow, deep } => {
+                (shallow != 0 || deep != 0) && valid(shallow) && valid(deep)
+            }
             Self::Amphibious {
                 straight,
                 shallow,
@@ -59,15 +82,12 @@ fn diagonal(straight: u16) -> u16 {
 }
 
 impl Unit {
+    pub fn is_ship(&self) -> bool {
+        matches!(self.combat.travel, Travel::Ship { .. })
+    }
+
     pub(crate) fn domain(&self) -> Domain {
-        match (self.layer, self.combat.travel) {
-            (Layer::Tunnel, _) => Domain::Tunnel,
-            (_, Travel::Amphibious { shallow, deep, .. }) => Domain::Water {
-                shallow: shallow != 0,
-                deep: deep != 0,
-            },
-            _ => Domain::Ground,
-        }
+        self.combat.travel.domain(self.layer)
     }
 
     /// Elapsed ticks toward the next step. The destination is re-evaluated
@@ -76,10 +96,13 @@ impl Unit {
         self.travel_progress
     }
 
-    /// Straight time on normal ground. See World::step_ticks for this tile.
+    /// Straight time on normal ground or the first supported ship depth.
+    /// See World::step_ticks for the actual tile.
     pub fn travel_ticks(&self) -> u16 {
         match self.combat.travel {
             Travel::Instant => 1,
+            Travel::Ship { shallow: 0, deep } => deep,
+            Travel::Ship { shallow, .. } => shallow,
             Travel::Vehicle { straight } | Travel::Amphibious { straight, .. } => straight,
         }
     }
@@ -90,6 +113,7 @@ impl Unit {
 
     pub(super) fn valid_travel(&self, world: &World) -> bool {
         self.combat.travel.valid()
+            && self.domain().layer() == self.layer
             && (self.combat.travel == Travel::Instant || self.building().is_none())
             && (self.travel_progress == 0
                 || self.order() != Order::Idle
@@ -99,14 +123,21 @@ impl Unit {
 }
 
 impl World {
-    pub(super) fn traversable(&self, domain: Domain, at: Pos) -> bool {
-        if self.standable_on(domain.layer(), at) {
-            return true;
+    fn travel_depth(&self, domain: Domain, at: Pos) -> Option<WaterDepth> {
+        match domain {
+            Domain::Ship { .. } => self.land.ship_depth(at.x, at.y),
+            Domain::Water { .. } => self.land.water_depth(at.x, at.y),
+            Domain::Ground | Domain::Tunnel => None,
         }
-        let Domain::Water { shallow, deep } = domain else {
-            return false;
+    }
+
+    pub(super) fn traversable(&self, domain: Domain, at: Pos) -> bool {
+        let (shallow, deep) = match domain {
+            Domain::Ground | Domain::Tunnel => return self.standable_on(domain.layer(), at),
+            Domain::Water { .. } if self.standable(at) => return true,
+            Domain::Water { shallow, deep } | Domain::Ship { shallow, deep } => (shallow, deep),
         };
-        match self.land.water_depth(at.x, at.y) {
+        match self.travel_depth(domain, at) {
             Some(WaterDepth::Shallow) => shallow,
             Some(WaterDepth::Deep) => deep,
             None => false,
@@ -115,13 +146,15 @@ impl World {
 
     /// Static terrain only. Structures, moving traffic and fog are separate.
     pub fn can_stand(&self, unit: &Unit, at: Pos) -> bool {
-        self.traversable(unit.domain(), at)
+        let domain = unit.domain();
+        domain.layer() == unit.layer && self.traversable(domain, at)
     }
 
     pub fn step_ticks(&self, unit: &Unit) -> u16 {
         if unit.layer == Layer::Surface
-            && let Travel::Amphibious { shallow, deep, .. } = unit.combat.travel
-            && let Some(depth) = self.land.water_depth(unit.pos.x, unit.pos.y)
+            && let Travel::Amphibious { shallow, deep, .. } | Travel::Ship { shallow, deep } =
+                unit.combat.travel
+            && let Some(depth) = self.travel_depth(unit.domain(), unit.pos)
         {
             match depth {
                 WaterDepth::Shallow => shallow,
@@ -134,5 +167,72 @@ impl World {
 
     pub fn diagonal_ticks(&self, unit: &Unit) -> u16 {
         diagonal(self.step_ticks(unit))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        land::Land,
+        mission::Bridge,
+        world::{Combat, Player},
+    };
+
+    #[test]
+    fn ship_requires_surface_water_of_a_supported_depth() {
+        let shallow = Pos { x: 9, y: 4 };
+        let deep = Pos { x: 10, y: 4 };
+        let shore = Pos { x: 8, y: 4 };
+        let dry = Pos { x: 7, y: 4 };
+        let profile = Combat {
+            max_hp: 100,
+            armor: 20,
+            sight: 2,
+            travel: Travel::Ship {
+                shallow: 8,
+                deep: 13,
+            },
+            weapon: None,
+            shield: None,
+        };
+        let land = Land::arena();
+        let mut w = World::new(land.clone(), 12);
+        for (shallow_ticks, deep_ticks) in [(8, 0), (0, 13), (8, 13)] {
+            let travel = Travel::Ship {
+                shallow: shallow_ticks,
+                deep: deep_ticks,
+            };
+            let domain = travel.domain(Layer::Surface);
+            assert_eq!(w.traversable(domain, shallow), shallow_ticks != 0);
+            assert_eq!(w.traversable(domain, deep), deep_ticks != 0);
+            assert!(!w.traversable(domain, shore));
+            assert!(!w.traversable(domain, dry));
+        }
+        let id = w.spawn_profile(Player(0), shallow, profile, 100).unwrap();
+        let other = w.spawn_profile(Player(1), deep, profile, 100).unwrap();
+        let vessel = w.unit(id).unwrap();
+        assert!(vessel.is_ship());
+        assert_eq!(w.step_ticks(vessel), 8);
+        assert_eq!(w.step_ticks(w.unit(other).unwrap()), 13);
+        let save = w.snapshot();
+        assert_eq!(
+            World::restore(land.clone(), &save).unwrap().snapshot(),
+            save
+        );
+        assert!(World::restore(land.clone().with_lava(true), &save).is_err());
+        let bridge = Bridge {
+            entry: "deck".into(),
+            x: shallow.x,
+            y: shallow.y,
+            facing: 0,
+            height: 0x800,
+            kind: 0,
+        };
+        assert!(World::restore(land.with_bridges(&[bridge]), &save).is_err());
+        w.units.get_mut(&id).unwrap().layer = Layer::Tunnel;
+        let impossible = w.unit(id).unwrap();
+        assert!(!w.can_stand(impossible, shallow));
+        assert!(!impossible.valid_travel(&w));
     }
 }

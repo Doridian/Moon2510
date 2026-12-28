@@ -204,7 +204,12 @@ pub(crate) struct Weapon {
 }
 
 impl Combat {
+    // Recipes and scripted arrivals deploy on dry land or in tunnels.
     fn valid(self, factory: bool) -> bool {
+        !matches!(self.travel, Travel::Ship { .. }) && self.valid_placed(factory)
+    }
+
+    fn valid_placed(self, factory: bool) -> bool {
         self.max_hp != 0
             && self.armor <= 100
             && self.sight <= 31
@@ -248,6 +253,12 @@ impl Unit {
         self.shield_ticks = 0;
         self.rounds = combat.magazine().map_or(0, |m| m.capacity);
         self.ammo_ticks = 0;
+    }
+
+    fn equip_initial(&mut self, combat: Combat, percent: u8) {
+        self.equip(combat);
+        // A live placement with a low percentage still has one hit point.
+        self.hp = ((u32::from(combat.max_hp) * u32::from(percent) / 100) as u16).max(1);
     }
 
     pub fn max_hp(&self) -> u16 {
@@ -661,6 +672,44 @@ impl World {
         Ok(id)
     }
 
+    pub(crate) fn can_place_combat(&self, combat: Combat, at: Pos) -> bool {
+        self.traversable(combat.travel.domain(Layer::Surface), at)
+    }
+
+    /// Admit the hull before assigning an ID. A ship cannot be placed as
+    /// a default ground vehicle and then retrofitted with its water speeds.
+    pub(crate) fn spawn_profile(
+        &mut self,
+        player: Player,
+        at: Pos,
+        combat: Combat,
+        percent: u8,
+    ) -> Result<UnitId, Error> {
+        if self.tick != 0 || self.scenario != Scenario::Skirmish || self.recipe.is_some() {
+            return Err(Error::InvalidProfile);
+        }
+        if !(1..=100).contains(&percent) {
+            return Err(Error::InvalidInitialHp);
+        }
+        if !combat.valid_placed(false) {
+            return Err(Error::InvalidProfile);
+        }
+        self.require_spare_id()?;
+        let role = Role::Vehicle {
+            carrier: false,
+            reload: 0,
+            cargo: 0,
+            order: Order::Idle,
+        };
+        let id = self.place_with_travel(player, at, role, Layer::Surface, combat.travel)?;
+        self.units
+            .get_mut(&id)
+            .expect("new vehicle")
+            .equip_initial(combat, percent);
+        self.refresh_vision();
+        Ok(id)
+    }
+
     fn place_vehicle(&mut self, player: Player, at: Pos, carrier: bool) -> Result<UnitId, Error> {
         self.place(
             player,
@@ -684,6 +733,17 @@ impl World {
         role: Role,
         layer: Layer,
     ) -> Result<UnitId, Error> {
+        self.place_with_travel(player, at, role, layer, Travel::Instant)
+    }
+
+    fn place_with_travel(
+        &mut self,
+        player: Player,
+        at: Pos,
+        role: Role,
+        layer: Layer,
+        travel: Travel,
+    ) -> Result<UnitId, Error> {
         let bit = player.bit()?;
         if self.builder_skirmish() && self.participants & bit == 0
             || matches!(
@@ -703,7 +763,7 @@ impl World {
             return Err(Error::InvalidPlayer);
         }
         if layer == Layer::Surface {
-            self.check_placement(at, &role)?;
+            self.check_placement(at, &role, travel.domain(layer))?;
         } else if !self.standable_on(layer, at) {
             return Err(Error::Blocked);
         } else if self.unit_at_on(layer, at).is_some() {
@@ -768,9 +828,10 @@ impl World {
         {
             return Err(Error::InvalidProfile);
         }
-        placed.equip(combat);
-        // A live placement with a low percentage still has one hit point.
-        placed.hp = ((u32::from(combat.max_hp) * u32::from(percent) / 100) as u16).max(1);
+        if placed.is_ship() {
+            return Err(Error::InvalidProfile);
+        }
+        placed.equip_initial(combat, percent);
         self.refresh_vision();
         Ok(())
     }
@@ -793,6 +854,7 @@ impl World {
             }
             Order::Harvest(_)
                 if unit.layer == Layer::Tunnel
+                    || unit.is_ship()
                     || unit.is_builder()
                     || self.conquest()
                         && (!(self.siege() || self.ucs5())

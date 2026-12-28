@@ -192,22 +192,85 @@ fn flooded_tiles_require_the_deployed_hull_and_matching_liquid() {
 #[test]
 fn shoreline_interchange() {
     let (w, unit) = shore_world();
+    water_run(
+        "shore",
+        65,
+        w,
+        unit,
+        |tick| {
+            match tick {
+                0 => Some(Pos { x: 12, y: 4 }),
+                50 => Some(Pos { x: 13, y: 5 }),
+                70 => Some(Pos { x: 18, y: 5 }),
+                _ => None,
+            }
+            .map(|to| Command::Move { unit, to })
+        },
+        |w, u| {
+            let status = (u.pos.x, u.pos.y, w.step_ticks(u), u.travel_progress());
+            match w.tick() {
+                5 => assert_eq!(status, (8, 4, 8, 0)),
+                10 => assert_eq!(status, (8, 4, 8, 5)),
+                30 => assert_eq!(status, (10, 4, 13, 9)),
+                50 => assert_eq!(status, (12, 4, 13, 0)),
+                65 => {
+                    assert_eq!(status, (12, 4, 13, 15));
+                    assert_eq!(w.diagonal_ticks(u), 17);
+                }
+                70 => assert_eq!((u.pos.x, u.pos.y), (13, 5)),
+                110 => assert_eq!(status, (18, 5, 5, 0)),
+                _ => (),
+            }
+        },
+    );
+}
+
+#[test]
+fn fleet_interchange() {
+    let mut w = World::new(Land::arena(), 12);
+    let unit = w
+        .spawn_profile(Player(0), Pos { x: 9, y: 4 }, gunboat(), 100)
+        .unwrap();
+    let target = w.spawn(Player(1), Pos { x: 15, y: 4 }).unwrap();
+    water_run(
+        "fleet",
+        15,
+        w,
+        unit,
+        |tick| (tick == 0).then_some(Command::Attack { unit, target }),
+        |w, u| {
+            assert!(w.land().ship_depth(u.pos.x, u.pos.y).is_some());
+            if w.tick() == 15 {
+                assert_eq!(
+                    (u.pos.x, u.pos.y, w.step_ticks(u), u.travel_progress()),
+                    (10, 4, 11, 8)
+                );
+            }
+            if w.tick() >= 75 || w.finished() {
+                assert_eq!(u.pos, Pos { x: 13, y: 4 });
+                assert!(w.unit(target).is_none());
+            }
+        },
+    );
+}
+
+fn water_run(
+    name: &str,
+    checkpoint: u64,
+    w: World,
+    unit: UnitId,
+    command: impl Fn(u64) -> Option<Command>,
+    check: impl Fn(&World, &Unit),
+) {
     let mut g = Session::new(w, 2).unwrap().with_fog().unwrap();
     let mut tape = Recorder::start(Vec::new(), &g).unwrap();
     let mut log = Vec::new();
     let mut mid = None;
-    while g.world().tick() < 110 {
+    while g.world().tick() < 110 && !g.world().finished() {
         let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
-        let to = match g.world().tick() {
-            0 => Some(Pos { x: 12, y: 4 }),
-            50 => Some(Pos { x: 13, y: 5 }),
-            70 => Some(Pos { x: 18, y: 5 }),
-            _ => None,
-        };
-        if let Some(to) = to {
+        if let Some(cmd) = command(g.world().tick()) {
             let mut src = OrderSource::new(MachineId(0), g.next_sequences()[0]).unwrap();
-            host.submit(src.issue(Command::Move { unit, to }).unwrap())
-                .unwrap();
+            host.submit(src.issue(cmd).unwrap()).unwrap();
         }
         let turn = host.seal().unwrap();
         let ticks = g.advance(turn.clone()).unwrap();
@@ -217,20 +280,9 @@ fn shoreline_interchange() {
         }
         let w = g.world();
         let u = w.unit(unit).unwrap();
-        let status = (u.pos.x, u.pos.y, w.step_ticks(u), u.travel_progress());
-        match w.tick() {
-            5 => assert_eq!(status, (8, 4, 8, 0)),
-            10 => assert_eq!(status, (8, 4, 8, 5)),
-            30 => assert_eq!(status, (10, 4, 13, 9)),
-            50 => assert_eq!(status, (12, 4, 13, 0)),
-            65 => {
-                assert_eq!(status, (12, 4, 13, 15));
-                assert_eq!(w.diagonal_ticks(u), 17);
-                mid = Some(g.save());
-            }
-            70 => assert_eq!((u.pos.x, u.pos.y), (13, 5)),
-            110 => assert_eq!(status, (18, 5, 5, 0)),
-            _ => (),
+        check(w, u);
+        if w.tick() == checkpoint {
+            mid = Some(g.save());
         }
         let save = g.save();
         g = Session::restore(Land::arena(), &save).unwrap();
@@ -241,10 +293,10 @@ fn shoreline_interchange() {
     assert!(played.save() == g.save());
     if let Some(dir) = std::env::var_os("MOON_TEST_OUTPUT") {
         for (name, bytes) in [
-            ("shore.rec", recording),
-            ("shore.txt", log),
-            ("shore-mid.save", mid.unwrap()),
-            ("shore.save", g.save()),
+            (format!("{name}.rec"), recording),
+            (format!("{name}.txt"), log),
+            (format!("{name}-mid.save"), mid.unwrap()),
+            (format!("{name}.save"), g.save()),
         ] {
             std::fs::File::create_new(std::path::Path::new(&dir).join(name))
                 .unwrap()
@@ -252,4 +304,78 @@ fn shoreline_interchange() {
                 .unwrap();
         }
     }
+}
+
+fn gunboat() -> Combat {
+    Combat {
+        max_hp: 80,
+        armor: 5,
+        sight: 4,
+        travel: Travel::Ship {
+            shallow: 7,
+            deep: 11,
+        },
+        shield: None,
+        weapon: Some(Weapon {
+            burst_hold: None,
+            damage: 40,
+            delay: 9,
+            range: 2.into(),
+            harm: 2,
+            magazine: None,
+        }),
+    }
+}
+
+#[test]
+fn wet_spawn_checks_precede_id_allocation_and_survive_restore() {
+    let mut w = World::new(Land::arena(), 12);
+    let water = Pos { x: 9, y: 4 };
+    let dry = Pos { x: 7, y: 4 };
+    let mixed = Pos { x: 8, y: 4 };
+    let ship = gunboat();
+    let mut hover = ship;
+    hover.travel = Travel::Amphibious {
+        straight: 5,
+        shallow: 7,
+        deep: 11,
+    };
+    let before = w.snapshot();
+    assert_eq!(w.spawn(Player(0), water), Err(Error::Blocked));
+    for at in [dry, mixed] {
+        assert_eq!(
+            w.spawn_profile(Player(0), at, ship, 100),
+            Err(Error::Blocked)
+        );
+    }
+    assert_eq!(
+        w.spawn_profile(Player(0), water, ship, 0),
+        Err(Error::InvalidInitialHp)
+    );
+    assert_eq!(before, w.snapshot());
+    let unit = w.spawn_profile(Player(0), water, ship, 1).unwrap();
+    assert_eq!(unit.get(), 1);
+    assert_eq!(w.unit(unit).unwrap().hp, 1);
+    assert_eq!(
+        w.spawn_profile(Player(1), water, hover, 100),
+        Err(Error::Occupied)
+    );
+    w.spawn_profile(Player(1), mixed, hover, 100).unwrap();
+    assert!(!w.unit(unit).unwrap().can_enter());
+    assert_eq!(
+        w.issue(Player(0), Command::Move { unit, to: mixed }),
+        Err(Error::Blocked)
+    );
+    assert_eq!(
+        w.issue(Player(0), Command::Harvest { unit, at: dry }),
+        Err(Error::WrongUnitType)
+    );
+    let good = w.snapshot();
+    assert!(World::restore(Land::arena().with_lava(true), &good).is_err());
+    assert_eq!(
+        World::restore(Land::arena(), &good).unwrap().snapshot(),
+        good
+    );
+    w.units.get_mut(&unit).unwrap().pos = dry;
+    assert!(World::restore(Land::arena(), &w.snapshot()).is_err());
 }

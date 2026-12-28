@@ -16,6 +16,8 @@ fn installed_missions() -> Result<(), Box<dyn Error>> {
     let mut bridge_tiles = 0;
     let mut deployed = 0;
     let mut spawned = 0;
+    let mut ships = 0;
+    let mut wet_hovercraft = 0;
     let params = match env::var_os("MOON_PARAMETERS") {
         Some(path) => Some(Archive::parse(fs::read(path)?)?.parameters()?),
         None => None,
@@ -49,8 +51,21 @@ fn installed_missions() -> Result<(), Box<dyn Error>> {
                     let count = deployment.slots().len() as u8;
                     let n = deployment.unit_count();
                     let mut deployed_game = deployment.start(count)?;
-                    assert_eq!(deployed_game.world().units().count(), n);
-                    assert_eq!(deployed_game.world().players().count(), usize::from(count));
+                    let world = deployed_game.world();
+                    assert_eq!(world.units().count(), n);
+                    assert_eq!(world.players().count(), usize::from(count));
+                    for unit in world.units().filter(|u| !u.is_factory()) {
+                        assert!(
+                            world.can_stand(unit, unit.pos()),
+                            "initial terrain in {name}"
+                        );
+                        if unit.is_ship() {
+                            assert!(!world.standable(unit.pos()), "dry ship in {name}");
+                            ships += 1;
+                        } else if !world.standable(unit.pos()) {
+                            wet_hovercraft += 1;
+                        }
+                    }
                     check_resume(&mut deployed_game, count)?;
                     deployed += 1;
                     spawned += n;
@@ -65,7 +80,9 @@ fn installed_missions() -> Result<(), Box<dyn Error>> {
         "Checked {pairs} mission and terrain pairs, {bridge_tiles} bridge tiles, resumed {skirmishes} skirmishes"
     );
     if params.is_some() {
-        eprintln!("Loaded {spawned} vehicles and factories in {deployed} mission deployments");
+        eprintln!(
+            "Loaded {spawned} vehicles and factories in {deployed} deployments, including {ships} ships and {wet_hovercraft} hovercraft on water"
+        );
     }
     assert!(skirmishes > 0, "no playable starting positions found");
     Ok(())

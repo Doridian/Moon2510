@@ -7,14 +7,15 @@ impl Unit {
         self.layer
     }
     pub(super) fn can_enter(&self) -> bool {
-        matches!(
-            self.role,
-            Role::Vehicle {
-                carrier: false,
-                cargo: 0,
-                ..
-            }
-        )
+        !self.is_ship()
+            && matches!(
+                self.role,
+                Role::Vehicle {
+                    carrier: false,
+                    cargo: 0,
+                    ..
+                }
+            )
     }
 }
 

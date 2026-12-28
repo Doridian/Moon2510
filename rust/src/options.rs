@@ -52,7 +52,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --save-journal FILE           Create a new journal after a campaign victory
   --after SAVE                  Follow a result, repeat in mission order
   --mission ARCHIVE NAME        Use the first N active mission starts
-  --placements PARAMS.wd        Start from placed ground vehicles and factories
+  --placements PARAMS.wd        Start from placed vehicles, ships and factories
   --land FILE                   Use a loose .lnd with generated starts
   --seed N                      Initial seed (default 2510)
   --detour                      Have the UCS mission 1 bot scout underground

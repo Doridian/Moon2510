@@ -341,6 +341,7 @@ impl App {
                                 && state.player == crate::Player(1)
                                 && world.siege_escort(unit).is_none())
                         && !selected.is_builder()
+                        && !selected.is_ship()
                         && selected.building().is_none()
                         && world.visible(state.player, pos)
                         && (world.resources(pos) > 0
