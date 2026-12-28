@@ -1,0 +1,124 @@
+# Where Rust and C++ behave differently
+
+Reviewed 28 December 2026 against [C++ main at 6440754e](https://github.com/Doridian/Moon2510/tree/6440754e)
+and [Rust at a8b0e9f6](https://github.com/Doridian/Moon2510/tree/a8b0e9f6/rust),
+simulation rules 39. Both trees contain the same C++ baseline. Features
+in that source still need a separate implementation in the Rust client.
+
+The target is deterministic play among Rust machines across operating
+systems. C++ is a reference for behavior. Cross-client connections,
+identical C++ tick counts and loading C++ saves are outside that target.
+Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
+A difference alone does not establish a defect in either client.
+
+## Reviewing the next C++ changes
+
+From the repository root, list everything merged since the reviewed
+revision. These commands leave the current checkout in place.
+
+```sh
+git fetch origin main
+git log --first-parent --oneline 6440754e..FETCH_HEAD
+git diff --stat 6440754e FETCH_HEAD
+```
+
+For each player-visible change, record the C++ commit or PR, the observed
+Rust result, whether the difference is intentional or still open, and a
+test or scenario that would detect a regression. Distinguish a source
+reading, a controlled script run and a full match. Update the baseline
+after reviewing the range. Keep the check when a difference closes.
+
+For a simulation change, record the rules version and the first affected
+turn if known. Compare the same orders on all Rust platforms, including
+replay and a save spanning that turn. For display changes, check that
+the simulation trace stays identical. See [verification commands](PROGRESS.md#before-pushing-a-checkpoint).
+
+## Network play and saves
+
+The [C++ networking guide](../docs/NETPLAY.md#saved-and-gone-on-with)
+and [Rust connection guide](README.md#play-between-machines) describe
+different ways to resume a game. A live handoff and replaying another
+platform's file exercise different paths.
+
+| Behavior | C++ at the reviewed revision | Rust at rules 39 and how to check |
+| --- | --- | --- |
+| Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. Lobby and invite support are open. |
+| Host leaves | With an external hub still running, the remaining players can continue under a new host. | The connection ends. Reconnect all slots using `--recover` and `--host-slot`. At most one confirmed turn rolls back. Check `reconnect_after_disconnect_with_a_different_host`. |
+| Network saves [#260](https://github.com/Doridian/Moon2510/pull/260) | A host order makes every machine save on the same tick. A saved session can restore names and assign computers to missing players. | Each player can save at exit or keep a rotating checkpoint per confirmed turn. Players reconnect by slot. An absent seat needs an explicit peer, which can use `--auto`. Test a different host and one stale file in `interchange_recovery`. |
+| Detecting drift | C++ compares world sums every eighth turn and warns while play continues. Saved games retain their chosen C++ fixes. | Rust compares command and world results for each tick of a five-tick turn before proceeding. A mismatch stops progress. A different rules version or terrain is refused. Keep these checks even as lobby features change. Run `cargo test --locked --lib peer::`. |
+| Damaged routes [#263](https://github.com/Doridian/Moon2510/pull/263) | The loader rejects invalid references in a saved region graph. | Rust stores movement state and reconstructs routes against current occupancy. There is no saved region graph to import. Test a blocked exit and a saved chase across liftoff. |
+
+Relevant code includes [the C++ save reader](../port/runtime/wholesave.cpp),
+[Rust turn confirmation](src/peer.rs), [recovery](src/peer/recovery.rs)
+and [cross-platform fixtures](tests/recovery_cli.rs).
+
+## Combat, movement and data
+
+These are source comparisons. The examples in the right column are
+checks to run when the corresponding feature changes. The simulation
+currently supports one selected gun per target type, with a separate
+exception for duplicate integral LC mounts.
+
+| Area and C++ reference | Rust behavior | Check |
+| --- | --- | --- |
+| Mounted weapons in [vehicle.cpp](../src/vehicle.cpp#L1020-L1037) | C++ can fire several compatible guns. Rust selects the first supported ground gun and shares it for air if possible, otherwise the first supported AA gun. Additional mounts remain open. | Equip two cannons and a child launcher. Save after one fires and inspect each reload and magazine. |
+| Unarmed hulls in [deployment.rs](src/deployment.rs) | In generic placements an unarmed ground vehicle can receive the synthetic skirmish attack, drawing 24–31 damage from the game RNG. C++ needs an installed weapon. Aircraft and AA-only units are excluded from the fallback. This is a gameplay gap. | Order an empty truck to attack. Compare with an unarmed aircraft and a synthetic arena unit. Check the next RNG draw. |
+| First shot and supply in [weapon.cpp](../src/weapon.cpp#L1658-L1676) | C++ initializes loading and requests external ammunition. Rust starts ready, tracks self-refilling magazines and assumes external supplies are available. | Compare first-hit ticks for a new reinforcement and an initial unit. Fire a 100-round EDWAA1 without resupply and check the 26th four-round volley. |
+| Impact in [weapon.cpp](../src/weapon.cpp#L1314-L1351) and [unitbase.cpp](../src/unitbase.cpp#L647-L676) | C++ can check intervening units, heat and electronics. Rust resolves direct hits immediately with armor and shields. Beam duration, obstruction and general electronic disablement remain open. | Place a friendly unit in a straight shot's path. Separately try an electronics-only hit on an unshielded vehicle. |
+| Armor per projectile | **Corrected in rules 39.** The earlier Rust combined hit gave EDWAA1 75 damage against 25% armor. Four hits now deal 72. Each gun still starts one reload. | Run `installed_anti_air_damage_uses_per_projectile_rounding` and `aviation_interchange`. The latter saves between takeoff and the next burst. |
+| Dry terrain in [vehicleway.cpp](../src/vehicleway.cpp) | Rust uses one dry speed and separate shallow and deep water timings. C++ can vary speed or block passage by terrain class. | Cross adjacent dry classes with different costs, including one with zero speed. Compare the route and arrival tick. |
+| Aircraft in [vehicleflight.cpp](../src/vehicleflight.cpp) and [weapon.cpp](../src/weapon.cpp#L1533-L1549) | C++ has multiple height bands and most weapons use height in range checks. Rust permits one airborne slot above one surface slot, uses planar range and only flies in generic deployments. Scripted bombers follow surface routes. | Fly over a moving vehicle, abort a landing, save on ascent and approach the AA range boundary at two heights. Check [flight tests](src/world/flight/tests.rs). |
+| Duplicate keys in [paramfile.cpp](../src/paramfile.cpp#L969-L989) | C++ can stop indexing early and continue loading. Rust deliberately rejects the table. Keep this guardrail. | Parse two keys differing only by ASCII case followed by a unique entry. See [#266](https://github.com/Doridian/Moon2510/issues/266). |
+
+## Campaign behavior
+
+Rust uses mission-specific objectives and bots. The installed ECO script
+runs separately in the verifier. A result that agrees on that path does
+not prove every C++ callback or AI decision agrees. The following script
+observations still need independent C++ playthroughs where indicated.
+
+- **ED1, intentional.** If the entire human force dies before the builder
+  arrives while LC buildings survive, Rust schedules defeat at the next
+  objective poll. The script kept waiting through tick 65,536 in a controlled
+  run. If the final LC building also falls, keep the builder grant.
+  See [the early wipe test](src/objective/ed1/tests.rs).
+- **UCS2, intentional.** Rust remembers the casualty trigger while more
+  than ten enemies remain. The installed script can consume it and stop
+  checking. Rust retries every 101 ticks from 60,098. If only one to six
+  underground enemies survive and no builder or gate remains, Rust can
+  also award victory. Losing the command vehicle takes precedence. See the
+  [cleanup regressions](src/objective/ucs2/tests.rs).
+- **UCS3, simplified.** Rust accepts the enabled End button immediately.
+  The script's wait for player input is skipped. Check the campaign payout
+  when the enemy falls before first contact in [the objective tests](src/objective/ucs3.rs).
+- **Orders and AI, intentional.** A scripted wave can approach an occupied
+  marker while a human move still targets an exact tile. Generic fog bots
+  revisit explored terrain every 100 ticks once the whole surface has been
+  seen. These are Rust choices. Test a blocked wave destination and compare
+  patrol commands with an enemy moved between two unseen tiles.
+- **UCS1, unresolved.** At tick 54,000 Rust brings in twenty cruisers.
+  The script also requests twenty aircraft with a questionable loadout.
+  Verify the accepted C++ spawns before deciding whether to add them.
+  The Rust mission advances the timer RNG without the C++ AI's attack
+  groups. The 17 underground opponents start stationary.
+- **Logistics, partial.** The ED3 builder can move but cannot start
+  production. UCS4 and UCS5 combat vehicles harvest directly. LC2 omits
+  the eight scripted hauling routes. Recheck deliveries, armor losses and
+  time to victory when adding [C++ supply planning](../src/aiplan.cpp).
+- **ED5, preserved pending confirmation.** The ambush records an enemy
+  vehicle count. The subsequent loss test compares the allied building
+  count to that value. At a baseline of 48, 38 buildings survive the
+  check and 37 fail it. Recheck event ordering before changing the rule.
+  See [the controlled script test](src/eco/ed5.rs) and [#266](https://github.com/Doridian/Moon2510/issues/266).
+
+## Other recent C++ work to revisit
+
+| Change on main | Rust status and next check |
+| --- | --- |
+| [Research tree #248](https://github.com/Doridian/Moon2510/pull/248) | Open. The journal advances wins and credits. Auxiliary base scripts receive messages, but research and units do not transfer. Test research persistence at the next mission boundary before porting the UI. |
+| [Hero retrieval and UCS camouflage #255](https://github.com/Doridian/Moon2510/pull/255) | Open. Rust skirmish bots have no corresponding hero transport or hidden group planning. Preserve the C++ home-position and research prerequisites if these modes are added. |
+| [Damaged file checks #250](https://github.com/Doridian/Moon2510/pull/250) | Partial. The Rust loaders validate the supported formats independently. Recheck malformed data for each newly supported format before placing objects or advancing a tick. |
+| [Surface view of tunnels #244](https://github.com/Doridian/Moon2510/pull/244), [water #254](https://github.com/Doridian/Moon2510/pull/254) | Rust switches layers explicitly and uses tactical water rendering. Check fog and selection separately on each layer. Visual water changes must leave path costs unchanged. |
+| [Building clipping #264](https://github.com/Doridian/Moon2510/pull/264), [texture unpacking #265](https://github.com/Doridian/Moon2510/pull/265) | Different renderer. Test a tall model with its anchor below the viewport and first use of a large texture. The C++ fixes alone do not establish Rust behavior. |
+| [Crash notice #261](https://github.com/Doridian/Moon2510/pull/261) | Open. Rust reports CLI errors and recovers from a file selected by the player. It lacks the C++ next-launch crash notice and log location. |
+| [Asset review tools #257](https://github.com/Doridian/Moon2510/pull/257) and [#258](https://github.com/Doridian/Moon2510/pull/258) | Shared repository tooling. These do not add an in-game Rust feature. Keep asset inspection separate from simulation inputs. |

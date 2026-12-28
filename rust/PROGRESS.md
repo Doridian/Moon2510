@@ -4,6 +4,8 @@ Work on [`rust-port`](https://github.com/Doridian/Moon2510/tree/rust-port).
 The C++ port remains playable on `main`. Check `git status -sb` before
 editing. Other agents may be changing files in this worktree.
 The [client guide](README.md) covers controls and command lines.
+The [behavior drift log](DRIFT.md) tracks C++ changes, intentional
+differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 28 December 2026
 
@@ -62,7 +64,14 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Armor and shield damage per round
+### Armor and shield damage per round at a8b0e9f6
+
+The [native Windows MSVC and Linux artifacts](https://github.com/Doridian/Moon2510/actions/runs/52358488799)
+matched all 108 local Apple silicon files. Playback, the mixed-file recovery
+test and the two flight handoffs passed locally. The installed ED5 run
+matched replay and 48 restarts through 27,565 ticks. UCS5 matched replay
+and 47 restarts through 26,460 ticks. Three local TCP peers changed hosts
+twice in each mission and reproduced both traces and final saves.
 
 Of 200 installed direct weapons, 122 fire one round, 65 fire two, four
 fire three and nine fire four. Rust keeps a total damage value and an
@@ -995,6 +1004,10 @@ connections. The renderer uses a tactical view with local 3D models and fallback
 | Clients | `src/main.rs`, `terminal.rs`, `display.rs`, `display/` | Both clients submit the same commands. Frame histories, artwork and GUI timing stay out of checksums. |
 
 ## Before pushing a checkpoint
+
+For behavior changes, update [DRIFT.md](DRIFT.md#reviewing-the-next-c-changes)
+with the reference revision and a way to exercise the difference.
+Keep intentional departures separate from C++ defects and pending features.
 
 Run from `rust/` on stable Rust. Loopback sockets are needed for peer tests.
 Set `WD` to the local WDFiles directory for the installed-data checks.

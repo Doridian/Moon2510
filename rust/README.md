@@ -1,7 +1,7 @@
 # Rust client
 
-See [port progress and handoff notes](PROGRESS.md) for tested checkpoints,
-current limits and the next integration checks.
+See [port progress and handoff notes](PROGRESS.md) for tested checkpoints
+and [behavior differences](DRIFT.md) for the comparison with C++.
 
 The Rust client runs skirmishes and selected ED, UCS and LC missions.
 It reads installed maps, vehicle parameters and artwork from the player's
