@@ -137,6 +137,8 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib shoreline_interchange
       - name: Restore a ship approaching a coastal target
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib fleet_interchange
+      - name: Restore the ED alliance change and relief force
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib alliance_interchange
       - name: Cross the gate and fight two independent rivals
         run: MOON_TEST_OUTPUT=verified cargo test --locked --release --lib breakout_interchange -- --ignored
       - name: Resume two ED bases before the first UCS attack
@@ -214,7 +216,7 @@ jobs:
             cmp "$linux/conquest.rec" "$peer/conquest.rec"
             cmp "$linux/defense.save" "$peer/defense.save"
             cmp "$linux/conquest.save" "$peer/conquest.save"
-            for scenario in raid siege escort lc assault artillery daylight travel capacity sites tunnel quake convoy expansion breakout shore fleet; do
+            for scenario in raid siege escort lc assault artillery daylight travel capacity sites tunnel quake convoy expansion breakout shore fleet alliance; do
               for suffix in .rec .txt -mid.save .save; do
                 cmp "$linux/$scenario$suffix" "$peer/$scenario$suffix"
               done

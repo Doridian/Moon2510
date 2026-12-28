@@ -115,6 +115,7 @@ enum Payout {
     Ed3 = 9,
     Ucs4 = 10,
     Ed4 = 11,
+    Ed5 = 12,
 }
 
 // A mission can have an empty event 13. It still needs an immediate
@@ -327,6 +328,10 @@ impl<'s> CampaignRuntime<'s> {
         self.apply(Input::Payout(Payout::Ed4, cash))
     }
 
+    pub fn finish_ed5(&mut self, cash: u32) -> io::Result<()> {
+        self.apply(Input::Payout(Payout::Ed5, cash))
+    }
+
     /// Slot zero is the opening LC defense, with its own end handler.
     pub fn finish_lc(&mut self, cash: u32) -> io::Result<()> {
         self.apply(Input::Payout(Payout::Lc, cash))
@@ -354,6 +359,7 @@ impl<'s> CampaignRuntime<'s> {
             (2, "!ds_edmission2", "ls_ed_m02", Transfer(Payout::Ed2)),
             (3, "!ds_edmission3", "ls_ed_m03", Transfer(Payout::Ed3)),
             (4, "!ds_edmission4", "ls_ed_m04", Transfer(Payout::Ed4)),
+            (5, "!ds_edmission5", "ls_ed_m05", Transfer(Payout::Ed5)),
             (1, "!ds_ucsmission1", "ls_ucs_m01", NoPayout),
             (2, "!ds_ucsmission2", "ls_ucs_m02", NoPayout),
             (5, "!ds_ucsmission5", "ls_ucs_m05", NoPayout),
@@ -582,6 +588,7 @@ impl<'s> CampaignRuntime<'s> {
                     [3] => game.finish_ucs3(u32::from_le_bytes(take(&mut path)?))?,
                     [10] => game.finish_ucs4(u32::from_le_bytes(take(&mut path)?))?,
                     [11] => game.finish_ed4(u32::from_le_bytes(take(&mut path)?))?,
+                    [12] => game.finish_ed5(u32::from_le_bytes(take(&mut path)?))?,
                     _ => return Err(invalid("unknown campaign input")),
                 }
             }

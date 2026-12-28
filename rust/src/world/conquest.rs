@@ -99,6 +99,7 @@ impl World {
         let Some(builder) = self
             .kit
             .map(|kit| kit.builder)
+            .or_else(|| self.defection.map(|d| d.builder))
             .or_else(|| self.reinforcements.filter(|_| self.ed1()).map(|p| p[2]))
         else {
             return;

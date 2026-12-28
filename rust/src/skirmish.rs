@@ -9,6 +9,8 @@ pub use ucs5::ucs5_orders;
 mod conquest;
 mod defense;
 mod ed4;
+mod ed5;
+pub use ed5::ed5_orders;
 mod escort;
 pub use ed4::ed4_orders;
 mod formation;

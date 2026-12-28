@@ -152,7 +152,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first four ED missions, first five UCS missions and first three LC missions rebuild model assignments for placed
+The ED tutorial, first five ED and UCS missions and first three LC missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -401,8 +401,28 @@ Build a mine and refinery and right-click the mine with a carrier selected.
 
 The eighth building starts the timer for recurring attacks. Scout first
 and protect the rear of your base. Destroy all UCS structures. Surviving
-enemy vehicles do not prevent victory. To play a skirmish on map 5, append
-`--after expansion.save` to the previous results and use `--select 5 --builders`.
+enemy vehicles do not prevent victory. Append `--after expansion.save`
+to the previous results and use `--select 5` to begin the next mission.
+
+## ED mission 5
+
+```sh
+cargo run --locked --release --features graphics -- play --ed5 "$WD" --window --fog
+cargo run --locked --release -- demo --ed5 "$WD" --seed 12 --fog --save relief.save
+cargo run --locked --release -- verify-ed5 "$WD"
+```
+
+Press 2 to select your twenty tanks when the briefing ends. Scout south
+toward (70, 159). When the alliance changes, intercept the attackers and
+defend the allied buildings. Destroy thirteen enemy vehicles to receive a
+constructor. Orders pause during briefings. Press 1 to select the builder
+and 5 to locate the objective. Destroy the rebel base while at least one
+allied building survives. The campaign receives your remaining credits.
+
+For TCP play use three peers. Slot 1 commands the relief force, slot 0 the
+rebels and slot 2 the allies. Each slot has its own sight and command timing.
+Aircraft use surface movement. The opposition follows scripted arrival
+points and uses bot targeting in local play.
 
 ## LC mission 1
 

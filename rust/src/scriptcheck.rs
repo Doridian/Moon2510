@@ -4,6 +4,7 @@ pub(crate) mod conquest;
 pub(crate) mod defense;
 mod ed3;
 pub(crate) mod ed4;
+pub(crate) mod ed5;
 pub(crate) mod siege;
 pub(crate) mod ucs5;
 pub(crate) use ed3::verify_ed3;

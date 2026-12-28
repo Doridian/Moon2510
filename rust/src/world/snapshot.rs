@@ -11,7 +11,7 @@ use super::{Layer, Travel};
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x24";
+const VERSION: &[u8; 4] = b"M25\x25";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -198,6 +198,7 @@ impl World {
             Scenario::Lc3 => 11,
             Scenario::Ed3 => 12,
             Scenario::Ed4 => 16,
+            Scenario::Ed5 => 18,
         });
         if let Some(shaft) = self.shaft {
             bytes.extend(shaft.builder.get().to_le_bytes());
@@ -282,6 +283,17 @@ impl World {
                 bytes.extend(p.y.to_le_bytes());
             }
         }
+        if let Some(d) = self.defection {
+            for p in d.profiles {
+                write_combat(&mut bytes, p);
+            }
+            write_combat(&mut bytes, d.builder);
+            for id in d.hq {
+                bytes.extend(id.get().to_le_bytes());
+            }
+            bytes.extend(d.initial.to_le_bytes());
+            bytes.push(u8::from(d.switched));
+        }
         if let Some(start) = self.opening {
             for p in start.profiles {
                 write_combat(&mut bytes, p);
@@ -324,7 +336,7 @@ impl World {
             bytes.extend(k.vehicle.price.to_le_bytes());
             bytes.extend(k.vehicle.ticks.to_le_bytes());
         }
-        if self.conquest() || self.ed1() || self.ed2() || self.ed4() {
+        if self.conquest() || self.ed1() || self.ed2() || self.ed4() || self.ed5() {
             bytes.extend(self.constructor_id.map_or(0, UnitId::get).to_le_bytes());
         }
         // One shared recipe. Even eliminated players retain individual
@@ -527,6 +539,23 @@ impl World {
                 });
                 self.defender = Some(input.product()?);
                 Scenario::Lc
+            }
+            [18] if self.participants == 7 && self.recipe.is_some() => {
+                self.defection = Some(super::ed5::Defection {
+                    profiles: [
+                        input.combat()?,
+                        input.combat()?,
+                        input.combat()?,
+                        input.combat()?,
+                    ],
+                    builder: input.combat()?,
+                    hq: [input.id()?, input.id()?],
+                    initial: u32::from_le_bytes(input.take()?),
+                    switched: input.flag()?,
+                    losses: (false, false),
+                });
+                self.constructor_id = UnitId::new(u32::from_le_bytes(input.take()?));
+                Scenario::Ed5
             }
             [16] if self.participants == 3 && self.recipe.is_some() => {
                 let profiles = [input.combat()?, input.combat()?];
@@ -745,7 +774,9 @@ impl World {
         for (slot, queued) in pending.into_iter().enumerate() {
             let income = self.income[slot];
             let sold = if per_load {
-                if !income.is_multiple_of(super::ed1::SALE) || slot == 0 && income != 0 {
+                if !income.is_multiple_of(super::ed1::SALE)
+                    || (slot == 0 || self.ed5() && slot != 1) && income != 0
+                {
                     return Err(Error::InvalidSnapshot);
                 }
                 income / super::ed1::SALE
@@ -815,7 +846,7 @@ impl World {
                         spent
                     };
                 let price = self.defender.map_or(super::VEHICLE_COST, |p| p.price);
-                if (self.is_defense() || per_load) && slot == 0 && spent != 0
+                if (self.ed5() || (self.is_defense() || per_load) && slot == 0) && spent != 0
                     || !spent.is_multiple_of(price)
                     || spent / price < queued
                 {

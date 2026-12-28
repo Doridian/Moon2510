@@ -81,7 +81,7 @@ impl Guide {
 impl App {
     pub(in crate::display) fn mission_guide(&self, state: &Match) -> Option<Guide> {
         let world = self.visible_world(state);
-        if state.player != HUMAN && !world.lc() && !world.ucs5() {
+        if state.player != HUMAN && !world.lc() && !world.ucs5() && !world.ed5() {
             return None;
         }
         match state.game.frame_objective(self.frame_index) {
@@ -114,6 +114,9 @@ impl App {
             }
             Objective::Conquest(goal) if goal.outcome().is_none() => Some(Guide::new(world, goal)),
             Objective::Ed4(goal) if goal.outcome().is_none() => Some(Guide::ed4(world, goal)),
+            Objective::Ed5(goal) if goal.outcome().is_none() => {
+                Some(Guide::ed5(world, goal, state.player))
+            }
             Objective::Ed3(goal) if goal.outcome().is_none() && !goal.goals().contains(&2) => {
                 Some(Guide::ed3(world, goal))
             }
@@ -135,7 +138,7 @@ impl App {
     pub(super) fn mission_header(&self, c: &mut Canvas, w: &World, guide: &Guide, player: Player) {
         if w.ed_campaign() {
             guide.draw_ed_target(c, w);
-            if w.ed2() || w.ed4() {
+            if super::builders::ed_factory(w, player) {
                 super::ed2::factory_button(c, w);
             }
         } else {

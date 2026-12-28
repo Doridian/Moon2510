@@ -16,6 +16,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-ucs WDFILES   Compare the UCS surface route with the installed script
   moon2510 verify-ucs2 WDFILES  Check UCS defense waves and outcome
   moon2510 verify-ed1 WDFILES   Check the ED assault and mining mission
+  moon2510 verify-ed5 WDFILES   Check the ED alliance and relief force
   moon2510 verify-ed4 WDFILES   Check the ED expansion and UCS assault
   moon2510 verify-ed3 WDFILES   Check the ED repair and escort mission
   moon2510 verify-ed2 WDFILES   Check the ED attack on the UCS base
@@ -42,6 +43,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --lc3 WDFILES                 LC mission 3, clear artillery and destroy ED buildings
   --lc2 WDFILES                 LC mission 2, destroy the ED base
   --ed1 WDFILES                 ED mission 1, assault and mining
+  --ed5 WDFILES                 ED mission 5, defend the allied base
   --ed4 WDFILES                 ED mission 4, expand and destroy the UCS base
   --ed3 WDFILES                 ED mission 3, repair the base and escort the trucks
   --ed2 WDFILES                 ED mission 2, attack the UCS base
@@ -186,6 +188,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--lc2" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Lc2)
             }
+            "--ed5" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Ed5)
+            }
             "--ed4" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ed4)
             }
@@ -300,12 +305,12 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             Map::Surface(..) | Map::Campaign(..) | Map::Browse(_)
         )
         && opts.players.is_some_and(|n| match opts.map {
-            Map::Surface(_, Surface::Ucs5) => n != 3,
+            Map::Surface(_, Surface::Ucs5 | Surface::Ed5) => n != 3,
             Map::Campaign(..) => !(2..=3).contains(&n),
             _ => n != 2,
         })
     {
-        return Err("UCS5 has three players, other scripted missions have two".into());
+        return Err("UCS5 and ED5 have three players, other scripted missions have two".into());
     }
     if opts.window && !cfg!(feature = "graphics") {
         return Err("--window needs a build with --features graphics".into());

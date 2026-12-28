@@ -42,7 +42,7 @@ fn observe(world: &World) -> Inputs {
 // Check the requested cell and then each successive ring in the order
 // used by PartAi::put_on_map_near. Both ED4 profiles need more than one
 // tick to move, so the first presented position is the placement itself.
-fn placement(w: &World, at: Pos, occupied: &BTreeSet<Pos>) -> Option<Pos> {
+pub(super) fn placement(w: &World, at: Pos, occupied: &BTreeSet<Pos>) -> Option<Pos> {
     let mut ring = vec![at];
     let mut seen = BTreeSet::from([at]);
     while !ring.is_empty() {

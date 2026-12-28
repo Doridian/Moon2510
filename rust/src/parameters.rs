@@ -761,6 +761,26 @@ impl Parameters {
         Ok([tank, self.raider("UCSUA32", "UCSWAMR2", 1)?])
     }
 
+    /// ED5 uses the first two designs in its opening assault and the
+    /// first, third and fourth in the later reinforcements.
+    pub fn ed5_raiders(&self) -> io::Result<[Raider; 4]> {
+        let tank = |gun: &'static str, secondary: &str| -> io::Result<Raider> {
+            // A missing primary must not silently select the second gun.
+            let mut tank = self.raider("EDUHT3", gun, 3)?;
+            if self.kind(secondary).is_none() {
+                return Err(invalid("unsupported ED5 tank equipment"));
+            }
+            tank.combat = self.combat_with_shield(tank.hull, &[gun.into(), secondary.into()], 3)?;
+            Ok(tank)
+        };
+        Ok([
+            tank("EDWHC2", "EDBANNER")?,
+            self.raider("EDUA32", "EDWAMR2", 3)?,
+            tank("EDWHL3", "EDWSR3")?,
+            self.raider("EDUA41", "EDWAMR2", 3)?,
+        ])
+    }
+
     pub fn ucs5_raiders(&self) -> io::Result<[Raider; 4]> {
         let rebel = |third: &str| -> io::Result<Raider> {
             let mut tank = self.raider("UCSUBL2", "UCSWBHP3", 3)?;

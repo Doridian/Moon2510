@@ -33,7 +33,7 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 36, world snapshot 36, save format 3 and TCP protocol 7 are in use.
+Rules 37, world snapshot 37, save format 3 and TCP protocol 7 are in use.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -42,7 +42,30 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Replay recovery when an autosave fails
+### ED5 relief force and change of allegiance
+
+Run `demo --ed5 "$WD" --seed 12 --fog` or `verify-ed5 "$WD"`. All 376
+opening entities load. Player 1 scouts until tick 1,288, changes sides at
+1,309 and receives a builder at 2,735. The installed script matched four
+counterattacks, 78 vehicle and 306 building losses including two mixed
+volleys, and a 300-credit payout at 27,562. With no relief the mission
+failed at 4,574. The open run won at 28,471. The script compares allied
+buildings to the earlier enemy vehicle count. See [#266](https://github.com/Doridian/Moon2510/issues/266).
+
+Replay, 48 restarts and three local TCP peers matched through 27,565 ticks.
+Host changes at 1,305 and 2,730 precede the alliance change and builder
+arrival. The journal test plays five ED victories, checks the home balance
+and starts a builder skirmish on map 6. Aircraft still use surface paths.
+Bots handle targets after the scripted approaches. The synthetic alliance
+test restores at tick 395 and switches allegiance at tick 400.
+
+A separate live three-player builder match ran on Apple silicon, x86-64
+Linux and Windows GNU under Wine. Each peer hosted one segment. Recovery at
+ticks 275 and 750 used each machine's own file. All recordings, traces and
+saves agreed, including all 1,600 ticks against an uninterrupted run.
+Native Windows live play remains untested.
+
+### Replay recovery when an autosave fails at 2d213a64
 
 A failed autosave update after confirmation now closes the recording with
 the committed turn intact. The three-peer regression reconnects on a new

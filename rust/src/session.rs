@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 36;
+pub const RULES: u32 = 37;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -217,6 +217,22 @@ impl Session {
             .set_ed3(kit)
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::Ed3(crate::objective::Ed3::new(&game.world, points)?);
+        Ok(game)
+    }
+
+    pub(crate) fn start_ed5(
+        world: World,
+        recipe: crate::world::Recipe,
+        profiles: [crate::world::Combat; 4],
+        builder: crate::world::Combat,
+        hq: [UnitId; 2],
+        points: [Pos; 25],
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 3)?;
+        game.world
+            .set_ed5(recipe, profiles, builder, hq)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Ed5(crate::objective::Ed5::new(&game.world, points)?);
         Ok(game)
     }
 
@@ -438,7 +454,9 @@ impl Session {
             let MachineId(id) = order.key.machine;
             // A unit can die between command submission and execution.
             // All peers consume the sequence even when the action is a no-op.
-            if !matches!(self.objective,Objective::Ucs5(m) if !m.controls()) {
+            if !matches!(self.objective,Objective::Ucs5(m) if !m.controls())
+                && !matches!(self.objective, Objective::Ed5(m) if !m.may_order(Player(id)))
+            {
                 let _ = self.world.issue(Player(id), order.command);
             }
         }
@@ -547,6 +565,7 @@ impl Session {
             || objective.is_ed1() != world.ed1()
             || objective.is_ed2() != world.ed2()
             || objective.is_ed4() != world.ed4()
+            || objective.is_ed5() != world.ed5()
             || objective.is_ed3() != world.ed3()
             || objective.is_lc() != world.lc()
             || matches!(objective, Objective::Lc2(_)) != world.lc2()
@@ -562,7 +581,8 @@ impl Session {
                     || world.ed_campaign()
                     || world.lc3()
                     || world.fog_enabled())
-            || (objective != Objective::None && machines != if world.ucs5() { 3 } else { 2 })
+            || (objective != Objective::None
+                && machines != if world.ucs5() || world.ed5() { 3 } else { 2 })
         {
             return Err(invalid("inconsistent mission setup"));
         }

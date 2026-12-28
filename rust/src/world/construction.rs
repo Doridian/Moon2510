@@ -543,6 +543,8 @@ impl World {
         if self.ed_campaign() {
             if self.ed4() {
                 self.validate_opening()?;
+            } else if self.ed5() {
+                self.validate_ed5()?;
             }
             if self.ed2() && !self.has_constructor() {
                 return Err(Error::InvalidSnapshot);
@@ -602,10 +604,10 @@ impl World {
                     }
                     continue;
                 }
-                // Only the enemy's starting structures are outposts. A base
+                // Only the other factions' starting structures are outposts. A base
                 // constructed later must retain its producer and plan mask.
                 if unit.is_outpost() {
-                    if player != Player(0)
+                    if !(player == Player(0) || self.ed5() && player == Player(2))
                         || unit.is_dormant()
                         || self.constructor_id.is_some_and(|id| unit.id >= id)
                     {
@@ -615,7 +617,7 @@ impl World {
                 }
                 // All ED vehicles preceding the constructor were
                 // deployed by the script. Only later ones cost credits.
-                if player == Player(0) || self.constructor_id.is_none_or(|id| unit.id < id) {
+                if player != Player(1) || self.constructor_id.is_none_or(|id| unit.id < id) {
                     let soldier = matches!(
                         unit.role,
                         Role::Vehicle {
@@ -624,6 +626,7 @@ impl World {
                             ..
                         }
                     ) && (unit.combat.weapon.is_some()
+                        || self.ed5() && player != Player(1)
                         || (self.ed2() || self.ed4())
                             && player == Player(0)
                             && self.constructor_id.is_some_and(|id| unit.id < id));
@@ -691,7 +694,8 @@ impl World {
         if builder && account.cancelled.is_some() {
             return Err(Error::InvalidSnapshot);
         }
-        let mut lost = u64::from(!builder && (!self.ed1() || self.has_constructor()));
+        let mut lost =
+            u64::from(!builder && (!(self.ed1() || self.ed5()) || self.has_constructor()));
         let mut completed = [0; Building::ALL.len()];
         for kind in Building::ALL {
             let i = kind as usize;
@@ -737,7 +741,7 @@ impl World {
             let work = u128::from(ledger.launched) * u128::from(ticks) + u128::from(progress);
             let setup = u128::from(r.plan(kind).ticks);
             let now = u128::from(self.tick);
-            let capacity = if self.ed4() {
+            let capacity = if self.ed4() || self.ed5() && kind == Building::Factory {
                 // Free bases can work from tick zero. Paid factories can
                 // start no earlier than setup, 2*setup, ..., count*setup.
                 // Use wide arithmetic even for forged counts and dates.
@@ -745,7 +749,12 @@ impl World {
                     now * 2
                 } else {
                     let count = u128::from(completed[kind as usize]);
-                    count * now - count * (count + 1) * setup / 2
+                    let power = if self.ed5() {
+                        u128::from(r.plan(Building::PowerPlant).ticks)
+                    } else {
+                        0
+                    };
+                    (count * now - count * (count + 1) * setup / 2).saturating_sub(count * power)
                 }
             } else {
                 now.saturating_sub(setup + u128::from(r.plan(Building::PowerPlant).ticks))

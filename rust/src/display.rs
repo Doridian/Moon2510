@@ -149,9 +149,15 @@ impl App {
         if state.auto || state.finished() {
             return Ok(());
         }
-        if matches!(state.game.frame_objective(self.frame_index), crate::Objective::Ucs5(g) if !g.controls())
-        {
-            return Err("Automatic opening. Advance the turn to continue".into());
+        let paused = |objective| match objective {
+            crate::Objective::Ucs5(g) => !g.controls(),
+            crate::Objective::Ed5(g) => !g.may_order(state.player),
+            _ => false,
+        };
+        // ED5 can pause or reopen command input partway through a turn.
+        // The next batch will be checked against the confirmed boundary.
+        if paused(state.game.frame_objective(self.frame_index)) || paused(state.game.objective()) {
+            return Err("Scripted sequence. Advance the turn to continue".into());
         }
         if commands.is_empty() {
             return Err("No eligible vehicles or reachable destinations".into());
@@ -286,6 +292,13 @@ impl App {
         };
         let hit = world.visible_unit_at_on(state.player, self.camera.layer, pos);
         if button == MouseButton::Right
+            && hit.is_some_and(|u| {
+                u.player() != state.player && !world.hostile(state.player, u.player())
+            })
+        {
+            return Err("Cannot attack an allied unit".into());
+        }
+        if button == MouseButton::Right
             && world.ed3()
             && let Some(target) = hit.filter(|u| u.player() == state.player && u.is_outpost())
             && self
@@ -316,7 +329,7 @@ impl App {
                     building,
                 }
             } else if let Some(enemy) = hit.filter(|u| u.player() != state.player) {
-                if (world.lc2() || world.lc3() || world.ed3() || world.ucs5())
+                if (world.lc2() || world.lc3() || world.ed3() || world.ucs5() || world.ed5())
                     && selected.weapon_damage().is_none()
                 {
                     return Err("Unarmed unit. Select the army with 2 to attack".into());
@@ -336,6 +349,7 @@ impl App {
                     self.camera.layer == moon2510::mission::Layer::Surface
                         && !world.lc()
                         && !world.ed3()
+                        && !world.ed5()
                         && (world.spare_power(state.player).is_none() && !world.ucs5()
                             || (world.siege() || world.ucs5())
                                 && state.player == crate::Player(1)

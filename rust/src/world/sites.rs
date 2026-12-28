@@ -48,7 +48,8 @@ impl World {
 
     pub fn can_repeat(&self, building: Building) -> bool {
         self.conquest() && building == Building::Factory
-            || self.ed4() && matches!(building, Building::Factory | Building::PowerPlant)
+            || (self.ed4() || self.ed5())
+                && matches!(building, Building::Factory | Building::PowerPlant)
     }
 
     fn site_from(

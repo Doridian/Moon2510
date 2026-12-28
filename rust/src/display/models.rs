@@ -41,6 +41,7 @@ enum Product {
     Raider(Raider),
     Escort(usize),
     Ucs5(usize),
+    Ed5(usize),
     Builder,
     Carrier,
     Vehicle,
@@ -81,6 +82,7 @@ impl Models {
             Objective::Lc2(_) => Session::lc2_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc(_) => Session::lc_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed4(_) => Session::ed4_with_roster(land, mission, &params, data, 0)?.1,
+            Objective::Ed5(_) => Session::ed5_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed3(_) => Session::ed3_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed2(_) => Session::ed2_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed1(_) => Session::ed1_with_roster(land, mission, &params, data, 0)?.1,
@@ -159,6 +161,17 @@ impl Models {
                         unit.parts[2] = Some("UCSBANNER".into());
                     }
                     products.push((Product::Raider(raider), unit));
+                }
+            } else if game.world().ed5() {
+                products.push((Product::Builder, design(ED_BUILDER, None)));
+                for (i, raider) in params.ed5_raiders()?.into_iter().enumerate() {
+                    let mut unit = design(raider.hull, Some(raider.gun));
+                    unit.parts[2] = match i {
+                        0 => Some("EDBANNER".into()),
+                        2 => Some("EDWSR3".into()),
+                        _ => None,
+                    };
+                    products.push((Product::Ed5(i), unit));
                 }
             }
             for b in [
@@ -295,7 +308,9 @@ impl Models {
         for (product, design) in products {
             let owner = match product {
                 Product::Ucs5(2..) => Player(2),
-                Product::Raider(_) | Product::Escort(3..) | Product::Ucs5(_) => Player(0),
+                Product::Raider(_) | Product::Escort(3..) | Product::Ucs5(_) | Product::Ed5(_) => {
+                    Player(0)
+                }
                 _ => Player(1),
             };
             if let Some(index) = resolve(design, owner) {
@@ -311,6 +326,7 @@ impl Models {
             .or_else(|| world.siege_escort(unit.id()).map(|n| (n % 4) / 2))
             .map(Product::Escort)
             .or_else(|| world.ucs5_arrival(unit).map(Product::Ucs5))
+            .or_else(|| world.ed5_arrival(unit).map(Product::Ed5))
         {
             return self
                 .products
@@ -711,6 +727,7 @@ mod tests {
             ("!ds_edmission2", 143),
             ("!ds_edmission3", 261),
             ("!ds_edmission4", 368),
+            ("!ds_edmission5", 376),
             ("!ds_lcmission1", 92),
             ("!ds_lcmission2", 251),
             ("!ds_lcmission3", 180),
@@ -729,6 +746,7 @@ mod tests {
                 }
                 "!ds_edmission2" => Session::ed2(land, &mission, &params, &data, 2510)?,
                 "!ds_edmission4" => Session::ed4(land, &mission, &params, &data, 2510)?,
+                "!ds_edmission5" => Session::ed5(land, &mission, &params, &data, 2510)?,
                 "!ds_lcmission3" => {
                     Session::lc3_with_roster(land, &mission, &params, &data, 2510)?.0
                 }
@@ -762,6 +780,8 @@ mod tests {
                         5
                     } else if game.world().ed4() {
                         9
+                    } else if game.world().ed5() {
+                        12
                     } else {
                         10
                     }

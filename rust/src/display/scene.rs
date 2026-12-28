@@ -8,6 +8,7 @@ mod ed1;
 mod ed2;
 mod ed3;
 mod ed4;
+mod ed5;
 mod lc;
 pub(super) mod minimap;
 mod sites;
@@ -1004,7 +1005,7 @@ impl super::App {
                 } else if destination.is_none() {
                     let targets = world
                         .visible_units_on(player, view.layer)
-                        .filter(|u| u.player() != state.player && u.range() > 0)
+                        .filter(|u| world.hostile(state.player, u.player()) && u.range() > 0)
                         .count();
                     let label = if world.fog_enabled() {
                         "HOSTILE IN SIGHT"
@@ -1052,6 +1053,12 @@ impl super::App {
                 "UCS VICTORY".into()
             } else {
                 "UCS DEFEAT".into()
+            }
+        } else if done && world.ed5() {
+            if state.game.frame_complete(self.frame_index) {
+                "ALLIANCE VICTORY".into()
+            } else {
+                "ALLIANCE DEFEAT".into()
             }
         } else if done && objective.is_some() {
             if state.game.frame_complete(self.frame_index) != (world.lc() && player == Player(0)) {
@@ -1167,6 +1174,8 @@ impl super::App {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
         } else if let Objective::Ucs5(goal) = state.game.frame_objective(self.frame_index) {
             ucs5::help(goal, player).into()
+        } else if let Objective::Ed5(goal) = state.game.frame_objective(self.frame_index) {
+            ed5::help(goal, player, selected).into()
         } else if defense.is_some() && world.tunnels_enabled() {
             tunnels::defense_hint(world, player, selected)
         } else if world.gates().next().is_some() {
@@ -1299,6 +1308,8 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
     } else if u.is_outpost() {
         if w.ed4() && u.player() == Player(1) {
             "LANDING ZONE"
+        } else if w.ed5_hq().is_some_and(|hq| hq.contains(&u.id())) {
+            "HEADQUARTERS"
         } else if w.ed3_allied(u) {
             if w.disabled(u) {
                 "ALLY DISABLED"

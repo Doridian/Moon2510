@@ -14,6 +14,7 @@ mod ed1;
 mod ed2;
 mod ed3;
 mod ed4;
+mod ed5;
 pub(crate) use ed3::Ed3Kit;
 mod firing;
 use firing::FireCheck;
@@ -423,6 +424,7 @@ enum Scenario {
     Ed2,
     Ed3,
     Ed4,
+    Ed5,
     Lc,
     Lc3,
 }
@@ -441,6 +443,7 @@ pub struct World {
     lc_kit: Option<lc::LcKit>,
     escort: Option<ed3::Escort>,
     opening: Option<ed4::Opening>,
+    defection: Option<ed5::Defection>,
     convoy: Option<siege::Convoy>,
     rebellion: Option<ucs5::Rebellion>,
     kit: Option<ConquestKit>,
@@ -474,6 +477,7 @@ impl World {
             lc_kit: None,
             escort: None,
             opening: None,
+            defection: None,
             convoy: None,
             rebellion: None,
             kit: None,
@@ -588,7 +592,9 @@ impl World {
             (Scenario::Ed1, 0) => 60_000,
             (Scenario::Ed2, 0) => 50_000,
             (Scenario::Ed2, 1) => 16_000,
-            (Scenario::Ed4, 0) => 500_000,
+            (Scenario::Ed4 | Scenario::Ed5, 0) => 500_000,
+            (Scenario::Ed5, 1) => 10_000,
+            (Scenario::Ed5, 2) => 200_000,
             (Scenario::Ed4, 1) => 15_000,
             (Scenario::Ed3, 0) => 100_000,
             (Scenario::Ed3, 1) => 5000,
@@ -756,9 +762,10 @@ impl World {
                     | Scenario::Ed2
                     | Scenario::Ed3
                     | Scenario::Ed4
+                    | Scenario::Ed5
                     | Scenario::Lc
                     | Scenario::Lc3
-            ) && player.0 > if self.ucs5() { 2 } else { 1 }
+            ) && player.0 > if self.ucs5() || self.ed5() { 2 } else { 1 }
         {
             return Err(Error::InvalidPlayer);
         }
@@ -879,6 +886,7 @@ impl World {
                         || !self.lc()
                             && !self.ed3()
                             && !self.ed4()
+                            && !self.ed5()
                             && !self.siege()
                             && self
                                 .reinforcements
@@ -893,11 +901,11 @@ impl World {
             Order::Harvest(at) => self.validate_harvest(unit, at),
             Order::Attack(target) => {
                 let enemy = self.unit(target).ok_or(Error::UnknownUnit)?;
-                if unit.player == enemy.player {
-                    return Err(Error::FriendlyTarget);
-                }
                 if unit.layer != enemy.layer || !self.visible_unit(unit.player, enemy) {
                     return Err(Error::UnknownUnit);
+                }
+                if !self.hostile(unit.player, enemy.player) {
+                    return Err(Error::FriendlyTarget);
                 }
                 Ok(())
             }
@@ -1005,6 +1013,9 @@ impl World {
         // where the clock advances without another movement or firing pass.
         if night != self.night() {
             self.refresh_vision();
+        }
+        if let Some(d) = &mut self.defection {
+            d.losses = (false, false);
         }
         self.shots.clear();
         self.underground_shots.clear();
@@ -1114,6 +1125,10 @@ impl World {
             if unit.hp == 0 {
                 if let Some((kind, _, _)) = unit.construction() {
                     self.accounts[usize::from(unit.player.0)].cancelled = Some(kind);
+                }
+                if let Some(d) = &mut self.defection {
+                    d.losses.0 |= unit.building().is_none();
+                    d.losses.1 |= unit.building().is_some();
                 }
                 dead.insert(*id);
                 return false;

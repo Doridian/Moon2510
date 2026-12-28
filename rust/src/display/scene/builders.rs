@@ -22,6 +22,23 @@ fn contains([x, y, w, h]: [f32; 4], [u, v]: [f32; 2]) -> bool {
     (x..x + w).contains(&u) && (y..y + h).contains(&v)
 }
 
+pub(super) fn ed_factory(world: &World, player: Player) -> bool {
+    player == Player(1) && (world.ed2() || world.ed4() || world.ed5())
+}
+
+// Drawing and hit testing must agree for all three command sides.
+fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
+    if world.ed5() && player != Player(1) {
+        return matches!(key, KeyCode::Digit2 | KeyCode::Digit3);
+    }
+    if super::lc::research_defense(world) && player == Player(0)
+        || world.ucs5() && player != Player(1)
+    {
+        return !matches!(key, KeyCode::Digit1 | KeyCode::Digit3);
+    }
+    true
+}
+
 fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
     if world.ed3() {
         return match key {
@@ -31,7 +48,7 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
             _ => false,
         };
     }
-    if world.lc3() {
+    if world.lc3() || world.ed5() && u.player() != Player(1) {
         return key == KeyCode::Digit3 && u.building().is_none() && u.weapon_damage().is_none();
     }
     if world.lc2() {
@@ -69,7 +86,7 @@ impl App {
         };
         let world = self.visible_world(state);
         if key == KeyCode::Digit5 && !(world.ed_campaign() || world.lc2())
-            || key == KeyCode::Digit6 && !(world.ed2() || world.ed4())
+            || key == KeyCode::Digit6 && !ed_factory(world, state.player)
         {
             return Ok(false);
         }
@@ -149,18 +166,14 @@ impl App {
         cursor: [f32; 2],
     ) -> Option<KeyCode> {
         let world = self.visible_world(state);
-        if (world.ed2() || world.ed4()) && contains(super::ed2::FACTORY_BOX, cursor) {
+        if ed_factory(world, state.player) && contains(super::ed2::FACTORY_BOX, cursor) {
             return Some(KeyCode::Digit6);
         }
         if world.ed_campaign() && contains(super::ed1::target_box(world), cursor) {
             return Some(KeyCode::Digit5);
         }
         for (i, &(key, _)) in SHORTCUTS.iter().enumerate() {
-            if contains(shortcut_box(i), cursor)
-                && !((super::lc::research_defense(world) && state.player == Player(0)
-                    || world.ucs5() && state.player != Player(1))
-                    && matches!(key, KeyCode::Digit1 | KeyCode::Digit3))
-            {
+            if shortcut_visible(world, state.player, key) && contains(shortcut_box(i), cursor) {
                 return Some(key);
             }
         }
@@ -221,10 +234,7 @@ impl App {
         guide: Option<&super::conquest::Guide>,
     ) {
         for (i, &(key, label)) in SHORTCUTS.iter().enumerate() {
-            if (super::lc::research_defense(world) && player == Player(0)
-                || world.ucs5() && player != Player(1))
-                && matches!(key, KeyCode::Digit1 | KeyCode::Digit3)
-            {
+            if !shortcut_visible(world, player, key) {
                 continue;
             }
             let [x, y, w, h] = shortcut_box(i);
@@ -265,7 +275,11 @@ impl App {
                     available,
                     active,
                 ),
-                (Some(_), KeyCode::Digit3) if world.lc3() || world.lc2() && player == Player(0) => {
+                (Some(_), KeyCode::Digit3)
+                    if world.lc3()
+                        || world.lc2() && player == Player(0)
+                        || world.ed5() && player != Player(1) =>
+                {
                     ("3 SUPPORT", available, active)
                 }
                 (Some(_), KeyCode::Digit1) if world.lc() => ("1 LABS", available, active),

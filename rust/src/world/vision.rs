@@ -234,7 +234,9 @@ impl World {
         let (&mode, rest) = input.split_first().ok_or(Error::InvalidSnapshot)?;
         *input = rest;
         self.vision.fog = match mode {
-            0 if !self.lc3() && !self.ed3() && !self.tunnels_enabled() => return Ok(()),
+            0 if !self.lc3() && !self.ed3() && !self.ed5() && !self.tunnels_enabled() => {
+                return Ok(());
+            }
             1 if self.tunnels_enabled()
                 || self.tutorial_credits()
                 || self.conquest()

@@ -5,7 +5,7 @@ use moon2510::{objective::Ed1, world::Unit};
 
 const HUMAN: Player = Player(1);
 pub(super) fn target_box(world: &World) -> [f32; 4] {
-    let right = if world.ed2() || world.ed4() {
+    let right = if world.ed2() || world.ed4() || world.ed5() {
         super::ed2::FACTORY_BOX[0] - 8.
     } else {
         630.
@@ -78,7 +78,7 @@ pub(super) fn next_build_step(world: &World) -> &'static str {
     };
     if !built(Building::PowerPlant) {
         "P POWER NEAR ORE"
-    } else if world.ed2() && !built(Building::Factory) {
+    } else if (world.ed2() || world.ed5()) && !built(Building::Factory) {
         "F FACTORY NEAR POWER"
     } else if !built(Building::Base) {
         "H BASE NEAR POWER"

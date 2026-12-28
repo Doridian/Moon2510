@@ -1333,7 +1333,7 @@ fn ore_requires_a_complete_load_and_a_later_delivery() {
     assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
 }
 
-fn builder_recipe() -> Recipe {
+pub(super) fn builder_recipe() -> Recipe {
     let mut recipe = construction_world().0.recipe.unwrap();
     for plan in &mut recipe.buildings {
         plan.price = 100;

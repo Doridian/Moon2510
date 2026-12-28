@@ -56,6 +56,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "1 builder   2 army   5 UCS   6 factory",
         ),
+        Surface::Ed5 => (
+            "ED 5  Defend the alliance",
+            [
+                "Protect the allied base and destroy",
+                "the rebel ED buildings.",
+            ],
+            "1 builder   2 army   5 target   6 factory",
+        ),
         Surface::Lc => (
             "LC 1  Research defense",
             [
