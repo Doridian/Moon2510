@@ -72,7 +72,7 @@ impl World {
 
     pub fn visible_units(&self, viewer: Player) -> impl Iterator<Item = &Unit> {
         self.units()
-            .filter(move |unit| unit.player == viewer || self.visible(viewer, unit.pos))
+            .filter(move |unit| self.visible_unit(viewer, unit))
     }
 
     pub fn enable_fog(&mut self) -> Result<(), Error> {
@@ -139,7 +139,7 @@ impl World {
             if let Order::Attack(id) = unit.order()
                 && !self
                     .unit(id)
-                    .is_some_and(|target| self.visible(unit.player, target.pos))
+                    .is_some_and(|target| self.visible_unit(unit.player, target))
             {
                 lost.push(unit.id);
             }

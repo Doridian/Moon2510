@@ -6,9 +6,10 @@ use super::{
     Role, Scenario, Shield, Unit, UnitId, Weapon, World,
 };
 use crate::land::Land;
+use crate::mesh::Footprint;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x13";
+const VERSION: &[u8; 4] = b"M25\x14";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -46,8 +47,9 @@ impl World {
                     bytes.extend([if *carrier { 5 } else { 0 }, *reload, *cargo]);
                     *order
                 }
-                Role::Outpost { dormant } => {
+                Role::Outpost { dormant, footprint } => {
                     bytes.push(if *dormant { 7 } else { 6 });
+                    bytes.extend(footprint.raw().to_le_bytes());
                     continue;
                 }
                 Role::Building(kind) => {
@@ -216,7 +218,10 @@ impl World {
                 || !unit.valid_ammo(world.tick)
                 || matches!(unit.role, Role::Vehicle { reload, .. } if reload > unit.fire_delay() || world.tick == 0 && reload != 0)
                 || !world.standable(unit.pos)
-                || !positions.insert((unit.pos.x, unit.pos.y))
+                // Validate every signed offset before calling tiles(). The
+                // anchor must be dry, but platforms can extend over water.
+                || !unit.footprint().fits(unit.pos, world.land.width(), world.land.height(), world.land.border())
+                || !unit.tiles().all(|p| positions.insert(p))
             {
                 return Err(Error::InvalidSnapshot);
             }
@@ -694,7 +699,11 @@ impl Reader<'_> {
                         site,
                     }
                 }
-                [tag @ (6 | 7)] => Role::Outpost { dormant: tag == 7 },
+                [tag @ (6 | 7)] => Role::Outpost {
+                    dormant: tag == 7,
+                    footprint: Footprint::decode(u32::from_le_bytes(self.take()?))
+                        .map_err(|_| Error::InvalidSnapshot)?,
+                },
                 [3] => match Self::building(self.take::<1>()?[0])? {
                     Building::Factory | Building::Base => return Err(Error::InvalidSnapshot),
                     kind => Role::Building(kind),

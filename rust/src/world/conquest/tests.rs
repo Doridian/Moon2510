@@ -43,8 +43,16 @@ fn opening() -> Session {
     };
     let human = w.spawn(Player(1), Pos { x: 6, y: 8 }).unwrap();
     w.set_initial_profile(human, soldier, 100).unwrap();
-    w.outpost(Pos { x: 27, y: 27 }, false).unwrap();
-    let dormant = [3, 4, 5].map(|x| w.outpost(Pos { x, y: 2 }, true).unwrap());
+    w.outpost(
+        Pos { x: 27, y: 27 },
+        false,
+        crate::mesh::Footprint::decode(0xc800).unwrap(),
+    )
+    .unwrap();
+    let dormant = [3, 4, 5].map(|x| {
+        w.outpost(Pos { x, y: 2 }, true, crate::mesh::Footprint::SINGLE)
+            .unwrap()
+    });
     Session::start_conquest(
         w,
         kit,
@@ -258,4 +266,45 @@ fn occupied_contact_still_activates_ucs3_enemy_sight() {
     }
     assert_eq!(w.snapshot(), resumed.snapshot());
     assert!(w.explored(Player(0), contact));
+}
+
+#[test]
+fn saved_outposts_check_signed_offsets_and_overlap_before_using_geometry() {
+    use crate::mesh::Footprint;
+    let w = opening().world().clone();
+    let restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    let wing = Pos { x: 28, y: 27 };
+    assert_eq!(restored.unit_at(wing).unwrap().pos(), Pos { x: 27, y: 27 });
+    for (pos, mask) in [
+        (Pos { x: 0, y: 0 }, 0xf000_0013),
+        (Pos { x: 2, y: 2 }, 0xc800),
+    ] {
+        let mut forged = w.clone();
+        let target = forged
+            .units
+            .values_mut()
+            .find(|u| u.is_outpost() && !u.is_dormant())
+            .unwrap();
+        target.pos = pos;
+        target.role = Role::Outpost {
+            dormant: false,
+            footprint: Footprint::decode(mask).unwrap(),
+        };
+        // The second anchor is free but the east wing covers a dormant outpost.
+        assert!(World::restore(w.land().clone(), &forged.snapshot()).is_err());
+    }
+    let mut building = w;
+    building.deploy_constructor(Pos { x: 29, y: 27 });
+    let unit = building.units().find(|u| u.is_builder()).unwrap().id();
+    assert_eq!(
+        building.issue(
+            Player(1),
+            Command::Construct {
+                unit,
+                building: Building::PowerPlant,
+                at: wing
+            }
+        ),
+        Err(Error::Occupied)
+    );
 }

@@ -13,6 +13,7 @@ mod defense;
 mod ed1;
 mod ed2;
 mod harvest;
+mod outpost;
 mod path;
 mod range;
 pub(crate) use range::WeaponRange;
@@ -128,6 +129,7 @@ enum Role {
     Producer(Building, Production),
     Outpost {
         dormant: bool,
+        footprint: crate::mesh::Footprint,
     },
     Building(Building),
     Builder {
@@ -604,15 +606,7 @@ impl World {
         {
             return Err(Error::InvalidPlayer);
         }
-        if !self.standable(at) {
-            return Err(Error::Blocked);
-        }
-        if self
-            .units()
-            .any(|u| u.pos == at || u.construction().is_some_and(|(_, site, _)| site == at))
-        {
-            return Err(Error::Occupied);
-        }
+        self.check_placement(at, &role)?;
         let id = self
             .last_id
             .checked_add(1)
@@ -710,7 +704,7 @@ impl World {
                 if unit.player == enemy.player {
                     return Err(Error::FriendlyTarget);
                 }
-                if !self.visible(unit.player, enemy.pos) {
+                if !self.visible_unit(unit.player, enemy) {
                     return Err(Error::UnknownUnit);
                 }
                 Ok(())
@@ -776,7 +770,11 @@ impl World {
         }
         // Only immobile bases remain. An obstructed exit can never clear
         // unless some other base can deploy a vehicle first.
-        let occupied: BTreeSet<_> = self.units().map(|u| (u.pos.x, u.pos.y)).collect();
+        let occupied: BTreeSet<_> = self
+            .units()
+            .flat_map(Unit::reserved_tiles)
+            .map(|p| (p.x, p.y))
+            .collect();
         let spare = self.require_spare_id().is_ok();
         !self.units().any(|unit| {
             let Some((queued, _)) = unit.production() else {
@@ -856,7 +854,7 @@ impl World {
             else {
                 continue;
             };
-            let impact = self.units[&target].pos;
+            let impact = self.units[&target].closest_tile(unit.pos);
             if reload > 1 || !unit.has_ammo() || !unit.reaches_from(unit.pos, impact) {
                 continue;
             }

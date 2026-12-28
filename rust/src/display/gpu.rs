@@ -675,7 +675,7 @@ fn installed_conquest_offscreen() -> Result<()> {
         assert_eq!(
             drawn,
             w.units()
-                .filter(|u| view.on_board(&c, view.center(u.pos())))
+                .filter(|u| view.on_board(&c, view.unit_symbol(u).0))
                 .count()
         );
         batched |= drawn > c.placements.instances.len();
@@ -683,9 +683,9 @@ fn installed_conquest_offscreen() -> Result<()> {
         let base = read_frame(&renderer, &target)?;
         renderer.draw(&target, &c.vertices, Some(&c.placements))?;
         let frame = read_frame(&renderer, &target)?;
-        let [x, y] = view.center(unit.pos()).map(|v| v * c.scale);
-        let radius =
-            c.placements.instances.values().next().unwrap()[0][2] * target.width() as f32 * 0.25;
+        let (center, size) = view.unit_symbol(unit);
+        let [x, y] = center.map(|v| v * c.scale);
+        let radius = size * c.scale / 2.;
         let changed = base
             .as_chunks::<4>()
             .0

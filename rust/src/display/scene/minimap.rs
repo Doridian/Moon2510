@@ -136,7 +136,8 @@ impl Minimap {
         // Draw outlines first so one vehicle never erases a neighbour.
         for outline in [true, false] {
             for unit in world.visible_units(player) {
-                let [x, y] = self.center(unit.pos());
+                let ([u, v], _) = super::symbol(unit);
+                let [x, y] = [self.x + u * self.scale, self.y + v * self.scale];
                 let building =
                     (world.builder_skirmish() || world.conquest() || world.ed_campaign())
                         && unit.building().is_some();

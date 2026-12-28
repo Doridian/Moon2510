@@ -10,8 +10,9 @@ mod waypoint;
 use super::{Canvas, KeyCode, Speed, Vertex, art, terrain};
 use font8x8::{BASIC_FONTS, UnicodeFonts};
 use minimap::Minimap;
+use moon2510::mesh::Footprint;
 use moon2510::objective::Objective;
-use moon2510::world::{Building, Command, Player, Pos, UnitId, World};
+use moon2510::world::{Building, Command, Player, Pos, Unit, UnitId, World};
 use std::collections::BTreeMap;
 
 const INK: u32 = 0x0a111b;
@@ -270,7 +271,86 @@ pub(super) struct View {
     minimap: Option<Minimap>,
 }
 
+/// A rectangular foundation can carry a larger model. Keep irregular
+/// silhouettes over a solid tile near the centroid, clear of walkable gaps.
+fn symbol(unit: &Unit) -> ([f32; 2], f32) {
+    let centered = |tile: Pos| ([f32::from(tile.x) + 0.5, f32::from(tile.y) + 0.5], 1.);
+    let p = unit.pos();
+    if unit.footprint() == Footprint::SINGLE {
+        return centered(p);
+    }
+    let (mut left, mut right, mut top, mut bottom) = (p.x, p.x, p.y, p.y);
+    let (mut sx, mut sy, mut n) = (0, 0, 0);
+    for tile in unit.tiles() {
+        left = left.min(tile.x);
+        right = right.max(tile.x);
+        top = top.min(tile.y);
+        bottom = bottom.max(tile.y);
+        sx += i32::from(tile.x);
+        sy += i32::from(tile.y);
+        n += 1;
+    }
+    let (w, h) = (right - left + 1, bottom - top + 1);
+    if i32::from(w * h) == n {
+        return (
+            [
+                f32::from(left) + f32::from(w) / 2.,
+                f32::from(top) + f32::from(h) / 2.,
+            ],
+            f32::from(w.min(h)),
+        );
+    }
+    let center = unit
+        .tiles()
+        .min_by_key(|tile| {
+            (i32::from(tile.x) * n - sx).pow(2) + (i32::from(tile.y) * n - sy).pow(2)
+        })
+        .unwrap_or(p);
+    centered(center)
+}
+
 impl View {
+    pub(super) fn unit_symbol(&self, unit: &Unit) -> ([f32; 2], f32) {
+        let ([x, y], scale) = symbol(unit);
+        (
+            [self.x + x * self.size, self.y + y * self.size],
+            scale * self.size,
+        )
+    }
+
+    fn foundations(&self, c: &mut Canvas, world: &World, player: Player) {
+        let s = self.size;
+        let radius = s * 0.5;
+        let stroke = (s * 0.06).clamp(1., 3.);
+        for unit in world
+            .visible_units(player)
+            .filter(|u| u.footprint() != Footprint::SINGLE)
+        {
+            for tile in unit.tiles() {
+                let [x, y] = self.center(tile);
+                if !self.intersects(c, [x, y]) {
+                    continue;
+                }
+                c.rect(x - radius, y - radius, s, s, INK);
+                c.rect(x - radius + 1., y - radius + 1., s - 2., s - 2., 0x263642);
+                for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
+                    if let (Some(x), Some(y)) =
+                        (tile.x.checked_add_signed(dx), tile.y.checked_add_signed(dy))
+                        && unit.occupies(Pos { x, y })
+                    {
+                        continue;
+                    }
+                    let dx = f32::from(dx);
+                    let dy = f32::from(dy);
+                    let offset = radius - stroke;
+                    let start = [x + dx * offset - dy * radius, y + dy * offset - dx * radius];
+                    let end = [x + dx * offset + dy * radius, y + dy * offset + dx * radius];
+                    c.line(start, end, stroke, art::unit_color(unit));
+                }
+            }
+        }
+    }
+
     pub(super) fn over_minimap(&self, cursor: [f32; 2]) -> bool {
         self.minimap
             .as_ref()
@@ -397,7 +477,7 @@ impl View {
                     let Some(t) = world.unit(target) else {
                         continue;
                     };
-                    (t.pos(), 0xff806b)
+                    (t.closest_tile(unit.pos()), 0xff806b)
                 }
                 Command::Stop { .. } | Command::Produce { .. } => continue,
             };
@@ -475,7 +555,7 @@ fn visible_orders(
             && match *order {
                 Command::Attack { target, .. } => world
                     .unit(target)
-                    .is_some_and(|u| world.visible(player, u.pos())),
+                    .is_some_and(|u| world.visible_unit(player, u)),
                 _ => true,
             }
     });
@@ -607,6 +687,7 @@ impl super::App {
             }
         }
         let orders = visible_orders(world, player, self.selected.iter().copied(), &self.inputs);
+        view.foundations(c, world, player);
         let visual = |u: &moon2510::world::Unit| {
             if view.size < 16. {
                 return None;
@@ -615,12 +696,11 @@ impl super::App {
         };
         if self.model.is_some() && view.size >= 16. {
             for unit in world.visible_units(player) {
-                let [x, y] = view.center(unit.pos());
+                let ([x, y], size) = view.unit_symbol(unit);
                 if !view.on_board(c, [x, y]) {
                     continue;
                 }
                 let Some(index) = visual(unit) else { continue };
-                let size = view.size;
                 c.rect(x - size * 0.375, y, size * 0.75, size * 0.375, INK);
                 c.rect(
                     x - size * 0.28,
@@ -653,7 +733,7 @@ impl super::App {
                     1. - f32::from(left) / f32::from(total),
                 );
             }
-            let at = view.center(unit.pos());
+            let (at, size) = view.unit_symbol(unit);
             if !view.intersects(c, at) {
                 continue;
             }
@@ -663,14 +743,15 @@ impl super::App {
                 world,
                 unit,
                 at,
-                view.size,
+                size,
                 self.selected.contains(&unit.id()),
                 modeled,
             );
         }
         view.orders(c, world, &orders);
+        let seen = |at| world.visible(player, at) || world.visible_unit_at(player, at).is_some();
         for &(from, to) in world.shots() {
-            if world.visible(player, from) && world.visible(player, to) {
+            if seen(from) && seen(to) {
                 art::shot(c, view.center(from), view.center(to), view.size);
             }
         }

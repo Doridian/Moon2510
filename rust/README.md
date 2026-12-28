@@ -123,7 +123,10 @@ The ED tutorial, first two ED missions and first three UCS missions rebuild mode
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers.
-Visual assets never affect the match checksum.
+Textures and rendered geometry never affect the match checksum. For
+stationary outposts the rotated collision mask is gameplay data. Click
+any occupied tile to attack the building, including tiles over water.
+Newly constructed buildings still occupy one tile.
 
 ## Multiplayer base building
 

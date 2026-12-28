@@ -1,5 +1,5 @@
 //! The UCS3 surface branch keeps the two opposing armies. Map installations
-//! are static, single-tile targets. Slot six outposts join the enemy later.
+//! occupy their rotated mesh cells. Slot six outposts join the enemy later.
 use super::{
     Appearance, Land, Layer, Mission, Parameters, PlacementKind, Player, Pos, Roster, Session,
     World, invalid,
@@ -58,6 +58,7 @@ impl Session {
         let outposts = [position(10)?, position(11)?, position(12)?];
         let mut ids = [None; 3];
         let mut world = World::new(land, seed);
+        let mut shape = super::structure_shapes(data, params);
         for (kind, unit) in mission.units_by_kind(|key| params.kind(key)) {
             if unit.hp == 0 || unit.at.layer != Layer::Surface || !matches!(unit.player, 1 | 5 | 6)
             {
@@ -74,22 +75,12 @@ impl Session {
                 }
                 PlacementKind::Building if unit.player != 1 => {
                     let dormant = unit.player == 6;
-                    let id = world.outpost(at, dormant).map_err(placement)?;
+                    let footprint = shape(unit)?;
+                    let id = world.outpost(at, dormant, footprint).map_err(placement)?;
                     if dormant {
-                        let mesh = data.mesh(
-                            params
-                                .mesh_name(&unit.entry)
-                                .ok_or_else(|| invalid("missing outpost mesh"))?,
-                        )?;
                         let index = outposts
                             .iter()
-                            .position(|p| {
-                                mesh.occupies(
-                                    unit.facing,
-                                    i32::from(p.x) - i32::from(at.x),
-                                    i32::from(p.y) - i32::from(at.y),
-                                )
-                            })
+                            .position(|&p| footprint.contains(at, p))
                             .ok_or_else(|| invalid("no transfer point for outpost"))?;
                         if ids[index].replace(id).is_some() {
                             return Err(invalid("ambiguous UCS3 outpost"));

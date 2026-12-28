@@ -49,7 +49,9 @@ fn opening(ambush: bool) -> (Session, Command) {
         land = land.with_deposit(x, 9, 255);
     }
     let mut w = World::new(land, 12);
-    let target = w.outpost(Pos { x: 1, y: 2 }, false).unwrap();
+    let target = w
+        .outpost(Pos { x: 1, y: 2 }, false, crate::mesh::Footprint::SINGLE)
+        .unwrap();
     let unit = w.spawn(HUMAN, Pos { x: 1, y: 1 }).unwrap();
     let plain = Combat {
         max_hp: 150,

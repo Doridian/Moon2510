@@ -285,7 +285,7 @@ impl App {
         let Some(pos) = view.pick(&c, world, cursor) else {
             return Ok(());
         };
-        let hit = world.visible_units(state.player).find(|u| u.pos() == pos);
+        let hit = world.visible_unit_at(state.player, pos);
         if button == MouseButton::Left {
             self.placing = None;
             let friendly = hit.filter(|u| u.player() == state.player);

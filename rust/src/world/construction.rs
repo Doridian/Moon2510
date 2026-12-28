@@ -337,7 +337,7 @@ impl World {
             return Err(Error::Blocked);
         }
         if self.units().any(|u| {
-            u.pos == at
+            u.occupies(at)
                 || u.id != builder.id && u.construction().is_some_and(|(_, site, _)| site == at)
         }) {
             return Err(Error::Occupied);
@@ -474,7 +474,7 @@ impl World {
                 self.standable(exit)
                     && !self
                         .units()
-                        .any(|u| u.pos == exit && u.building().is_some())
+                        .any(|u| u.occupies(exit) && u.building().is_some())
             })
         {
             return false;

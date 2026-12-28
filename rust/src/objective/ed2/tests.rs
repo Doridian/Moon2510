@@ -13,7 +13,8 @@ const ENTRY: Pos = Pos { x: 27, y: 27 };
 fn opening() -> Session {
     let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
     for x in 1..=9 {
-        w.outpost(Pos { x, y: 2 }, false).unwrap();
+        w.outpost(Pos { x, y: 2 }, false, crate::mesh::Footprint::SINGLE)
+            .unwrap();
     }
     // An unarmed UCS transport at the landing marker counts toward
     // victory thresholds but can neither fire nor block the entire wave.

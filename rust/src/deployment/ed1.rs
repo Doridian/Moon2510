@@ -61,6 +61,7 @@ impl Session {
         };
         let points = [point(4)?, point(13)?, point(14)?, point(15)?];
         let mut world = World::new(land, seed);
+        let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();
         for (kind, unit) in mission.units_by_kind(|key| params.kind(key)) {
             if unit.hp == 0 || unit.at.layer != Layer::Surface || !matches!(unit.player, ED | LC) {
@@ -73,7 +74,9 @@ impl Session {
             };
             let combat = params.placed_combat(unit)?;
             let id = match kind {
-                PlacementKind::Building if unit.player == LC => world.outpost(at, false),
+                PlacementKind::Building if unit.player == LC => {
+                    world.outpost(at, false, shape(unit)?)
+                }
                 PlacementKind::Vehicle
                     if params.drives_on_land(&unit.entry) && combat.weapon.is_some() =>
                 {

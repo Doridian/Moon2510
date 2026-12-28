@@ -3,6 +3,9 @@
 use crate::session::invalid;
 use std::io;
 
+mod footprint;
+pub use footprint::Footprint;
+
 const HEADER: usize = 0x368;
 const FACINGS: usize = 0x1a8;
 

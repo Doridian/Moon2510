@@ -140,7 +140,7 @@ fn commands(world: &World, player: Player, line: &str) -> Result<Vec<Command>, S
             if let Command::Attack { target, .. } = order
                 && preview
                     .unit(target)
-                    .is_none_or(|u| !preview.visible(player, u.pos()))
+                    .is_none_or(|u| !preview.visible_unit(player, u))
             {
                 return Err(format!("Command {n}, target not visible"));
             }
@@ -174,7 +174,9 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
         let letter = char::from(base + unit.player().0);
         let label = format!("{letter}{}", unit.id().get());
         width = width.max(label.len() + 1);
-        cells.insert((unit.pos().x, unit.pos().y), label);
+        for at in unit.tiles() {
+            cells.insert((at.x, at.y), label.clone());
+        }
     }
     let cols = map.width().min((74 / width) as u16);
     let rows = map.height().min(16);

@@ -53,7 +53,7 @@ pub fn conquest_orders(world: &World, player: Player, mission: Conquest) -> Vec<
         if let Some(target) = enemies.iter().min_by_key(|e| {
             (
                 e.weapon_damage().is_none(),
-                u.pos().distance(e.pos()).saturating_sub(u.range()),
+                u.firing_gap(e),
                 e.building().is_some(),
                 e.hp(),
                 e.id(),

@@ -235,7 +235,7 @@ fn defend(world: &World, mission: Defense, u: &Unit, enemies: &[&Unit]) -> Optio
     let command_range = world.unit(mission.tracked()).map_or(0, Unit::range);
     enemies
         .iter()
-        .filter(|e| unit != mission.tracked() || u.pos().distance(e.pos()) <= u.range())
+        .filter(|e| unit != mission.tracked() || u.firing_gap(e) == 0)
         .min_by_key(|e| {
             // Prefer a shot now to chasing a distant unit. Close an extra
             // three tiles for artillery. Focus fire on high damage rates,
@@ -243,7 +243,7 @@ fn defend(world: &World, mission: Defense, u: &Unit, enemies: &[&Unit]) -> Optio
             let damage = e.weapon_damage().unwrap_or(0);
             let rate = u32::from(damage) * 100 / u32::from(e.fire_delay().max(1));
             let hp = u32::from(e.hp()) + u32::from(e.shield().map_or(0, |s| s.0));
-            let gap = u.pos().distance(e.pos()).saturating_sub(u.range());
+            let gap = u.firing_gap(e);
             (
                 gap + if e.range() > command_range { 0 } else { 3 },
                 Reverse(rate),

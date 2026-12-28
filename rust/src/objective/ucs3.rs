@@ -370,7 +370,10 @@ mod tests {
         for id in [human, enemy] {
             w.set_initial_profile(id, armed(1), 100).unwrap();
         }
-        let dormant = [2, 3, 4].map(|x| w.outpost(Pos { x, y: 2 }, true).unwrap());
+        let dormant = [2, 3, 4].map(|x| {
+            w.outpost(Pos { x, y: 2 }, true, crate::mesh::Footprint::SINGLE)
+                .unwrap()
+        });
         w.set_conquest(kit, [armed(2), armed(3), armed(4)]).unwrap();
         let c = Conquest::new(
             &w,

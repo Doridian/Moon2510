@@ -27,6 +27,25 @@ pub struct Appearance {
 /// Successful placements in unit-ID order. Rebuild locally on load.
 pub type Roster = Vec<(UnitId, Player, Appearance)>;
 
+/// A mission usually repeats the same wall or tower dozens of times.
+/// Decode its header once, then pick the rotation for each placement.
+fn structure_shapes<'a>(
+    data: &'a crate::archive::Archive,
+    params: &'a Parameters,
+) -> impl FnMut(&crate::mission::Placement) -> io::Result<crate::mesh::Footprint> + 'a {
+    let mut meshes = std::collections::BTreeMap::new();
+    move |unit| {
+        let name = params
+            .mesh_name(&unit.entry)
+            .ok_or_else(|| invalid("missing outpost mesh"))?;
+        let mesh = match meshes.entry(name) {
+            std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
+            std::collections::btree_map::Entry::Vacant(e) => e.insert(data.mesh(name)?),
+        };
+        mesh.footprint(unit.facing)
+    }
+}
+
 struct Spawn {
     owner: u8,
     at: Pos,

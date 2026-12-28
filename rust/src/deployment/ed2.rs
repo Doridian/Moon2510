@@ -69,6 +69,7 @@ impl Session {
             return Err(invalid("unexpected ED2 opening state"));
         }
         let mut world = World::new(land, seed);
+        let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();
         let mut builder = None;
         for (kind, unit) in mission.units_by_kind(|name| params.kind(name)) {
@@ -89,7 +90,7 @@ impl Session {
                     builder = Some((at, unit, combat));
                     continue;
                 }
-                (UCS, PlacementKind::Building) => world.outpost(at, false),
+                (UCS, PlacementKind::Building) => world.outpost(at, false, shape(unit)?),
                 (UCS, PlacementKind::Vehicle)
                     if params.kind(&unit.entry) == Some(SUPPLY_VEHICLE)
                         && combat.weapon.is_none() =>
@@ -158,15 +159,24 @@ mod tests {
                 .count(),
             6
         );
-        // Check the simplified one-cell deployment against all rotated
-        // footprints, including cells away from building anchors.
+        // Compare simulation occupancy with an independent lookup in the
+        // rotated mesh, including cells away from building anchors.
         let mut occupied = BTreeSet::new();
         for (kind, unit) in mission.units_by_kind(|name| params.kind(name)) {
             let mesh = data.mesh(params.mesh_name(&unit.entry).unwrap())?;
+            let placed = w
+                .units()
+                .find(|u| u.pos().x == unit.at.x && u.pos().y == unit.at.y)
+                .unwrap();
             let mut count = 0;
             for y in -3..=3 {
                 for x in -3..=3 {
                     if mesh.occupies(unit.facing, x, y) {
+                        let pos = Pos {
+                            x: (i32::from(unit.at.x) + x).try_into().unwrap(),
+                            y: (i32::from(unit.at.y) + y).try_into().unwrap(),
+                        };
+                        assert!(placed.occupies(pos));
                         assert!(
                             occupied.insert((i32::from(unit.at.x) + x, i32::from(unit.at.y) + y))
                         );
@@ -174,6 +184,7 @@ mod tests {
                     }
                 }
             }
+            assert_eq!(placed.tiles().count(), count);
             if kind == PlacementKind::Vehicle {
                 assert_eq!(count, 1);
             }

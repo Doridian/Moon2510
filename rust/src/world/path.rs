@@ -35,7 +35,9 @@ impl World {
         let mut blocked = vec![false; self.land.points().len()];
         for unit in self.visible_units(player) {
             if !movers.contains_key(&unit.pos) {
-                blocked[self.index(unit.pos)] = true;
+                for p in unit.tiles() {
+                    blocked[self.index(p)] = true;
+                }
             }
             if let Some((_, at, _)) = unit.construction() {
                 blocked[self.index(at)] = true;
@@ -83,11 +85,8 @@ impl World {
     pub(crate) fn scout(&self, unit: &Unit, marker: Option<Pos>, claimed: &[Pos]) -> Option<Pos> {
         let player = unit.player();
         let mut occupied = vec![false; self.land.points().len()];
-        for other in self.visible_units(player) {
-            occupied[self.index(other.pos)] = true;
-            if let Some((_, at, _)) = other.construction() {
-                occupied[self.index(at)] = true;
-            }
+        for at in self.visible_units(player).flat_map(Unit::reserved_tiles) {
+            occupied[self.index(at)] = true;
         }
         let available = |at: Pos| !claimed.contains(&at) && !self.explored(player, at);
         if let Some(goal) = marker.filter(|&p| available(p))
@@ -154,11 +153,8 @@ impl World {
                 0
             }
         };
-        for unit in self.units() {
-            occupied[self.index(unit.pos)] = true;
-            if let Some((_, site, _)) = unit.construction() {
-                occupied[self.index(site)] = true;
-            }
+        for at in self.units().flat_map(Unit::reserved_tiles) {
+            occupied[self.index(at)] = true;
         }
         // Reserve the start and end of each move for this whole tick. Smaller
         // IDs get first choice. All chasers see the target's start position.
@@ -192,11 +188,11 @@ impl World {
                     self.next_step(unit.pos, &[to], 0, &occupied)
                 }
                 Order::Attack(target) => {
-                    let at = self.units[&target].pos;
-                    if unit.reaches_from(unit.pos, at) {
+                    let enemy = &self.units[&target];
+                    if unit.reaches_target_from(unit.pos, enemy) {
                         None
                     } else {
-                        self.search(unit.pos, &occupied, |p| unit.reaches_from(p, at))
+                        self.search(unit.pos, &occupied, |p| unit.reaches_target_from(p, enemy))
                             .map(|(first, _)| first)
                     }
                 }

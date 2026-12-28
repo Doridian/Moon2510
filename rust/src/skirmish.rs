@@ -309,12 +309,13 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
             // one outpost does not send every guard across the map.
             .filter(|u| {
                 !ed || player == Player(1)
-                    || actor.pos().distance(u.pos()) <= actor.range().max(u16::from(actor.sight()))
+                    || actor.firing_gap(u) == 0
+                    || actor.pos().distance(u.closest_tile(actor.pos())) <= u16::from(actor.sight())
             })
             .min_by_key(|u| {
                 (
                     ed && u.weapon_damage().is_none(),
-                    actor.pos().distance(u.pos()),
+                    actor.pos().distance(u.closest_tile(actor.pos())),
                     u.building().is_some(),
                     u.id(),
                 )

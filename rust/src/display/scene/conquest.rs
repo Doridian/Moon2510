@@ -63,7 +63,7 @@ impl Guide {
             .visible_units(HUMAN)
             .filter(|u| u.player() != HUMAN && !u.is_dormant())
             .inspect(|_| count += 1)
-            .map(Unit::pos)
+            .map(|u| origin.map_or(u.pos(), |at| u.closest_tile(at)))
             .min_by_key(|p| origin.map(|o| o.x.abs_diff(p.x).max(o.y.abs_diff(p.y))));
         let label = if target.is_some() {
             format!("DESTROY ENEMY FORCE   {count} IN SIGHT")

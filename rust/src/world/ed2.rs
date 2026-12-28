@@ -83,11 +83,8 @@ impl World {
         }
         let index = |p: Pos| usize::from(p.y) * usize::from(width) + usize::from(p.x);
         let mut occupied = vec![false; self.land.points().len()];
-        for u in self.units() {
-            occupied[index(u.pos)] = true;
-            if let Some((_, at, _)) = u.construction() {
-                occupied[index(at)] = true;
-            }
+        for at in self.units().flat_map(Unit::reserved_tiles) {
+            occupied[index(at)] = true;
         }
         let mut seen = vec![false; occupied.len()];
         seen[index(entry)] = true;

@@ -33,11 +33,28 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 18, world snapshot 19, save format 3 and TCP protocol 5 are in use.
+Rules 19, world snapshot 20, save format 3 and TCP protocol 5 are in use.
 The [native matrix at f4bd8eb3](https://github.com/Doridian/Moon2510/actions/runs/52285096241)
 passed on all three platforms.
 
-### Firing range and blocked rally points
+### Static building occupancy
+
+Placed structures on ED1, ED2 and UCS3 now use a rotated collision
+mask. The save stores occupied cells and the anchor separately from
+local artwork. A shot hits the closest occupied tile in the firing
+metric, breaking ties by row then column. A sighting of any occupied
+tile reveals the building. Only the anchor has to be on dry land.
+Construction sites and player-built structures still use one tile.
+
+With fog, UCS3 won at 13,398. Replay, 25 restarts and the TCP host swap
+matched through 13,400. ED2 without fog won at 25,435 and matched replay
+and 22 restarts. The installed click test targets an ED2 platform across
+water. Synthetic coverage includes an L-shaped outpost, blocked construction,
+negative tile offsets and two masks with overlapping cells. The [native
+comparison at b7fcbf3b](https://github.com/Doridian/Moon2510/actions/runs/52294873007)
+passed on all three targets with the ED2 siege.
+
+### Firing range and blocked rally points at `15f4d794`
 
 The range calculation now uses integer half tiles, including the
 three-quarter range modifier for firing kinds 8 and 17. Pursuit

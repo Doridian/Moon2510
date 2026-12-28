@@ -37,16 +37,6 @@ impl ConquestKit {
     }
 }
 
-impl Unit {
-    pub fn is_dormant(&self) -> bool {
-        matches!(self.role, Role::Outpost { dormant: true })
-    }
-
-    pub fn is_outpost(&self) -> bool {
-        matches!(self.role, Role::Outpost { .. })
-    }
-}
-
 impl World {
     pub(crate) fn has_constructor(&self) -> bool {
         self.constructor_id.is_some()
@@ -76,13 +66,6 @@ impl World {
 
     pub(crate) fn lost_units(&self) -> u32 {
         self.last_id - self.units.len() as u32
-    }
-
-    pub(crate) fn outpost(&mut self, at: Pos, dormant: bool) -> Result<UnitId, Error> {
-        if self.tick != 0 || self.scenario != Scenario::Skirmish || self.recipe.is_some() {
-            return Err(Error::InvalidProfile);
-        }
-        self.place(Player(0), at, Role::Outpost { dormant })
     }
 
     pub(crate) fn set_conquest(
@@ -139,7 +122,7 @@ impl World {
     pub(crate) fn activate_outposts(&mut self, ids: [UnitId; 3]) {
         for id in ids {
             if let Some(Unit {
-                role: Role::Outpost { dormant },
+                role: Role::Outpost { dormant, .. },
                 ..
             }) = self.units.get_mut(&id)
             {

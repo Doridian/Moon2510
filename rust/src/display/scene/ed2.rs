@@ -58,6 +58,45 @@ mod tests {
         },
     };
     use moon2510::world::{Building, Command};
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ed2_right_click_on_a_platform_over_water() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_edmission2")?;
+        let mut state = client().state.unwrap();
+        state.game = crate::Session::ed2(land, &mission, &data.parameters()?, &data, 12)?;
+        state.player = HUMAN;
+        let world = state.game.world();
+        let (target, at) = world
+            .units()
+            .filter(|unit| unit.is_outpost())
+            .find_map(|unit| {
+                unit.tiles()
+                    .find(|&p| !world.standable(p))
+                    .map(|p| (unit.id(), p))
+            })
+            .unwrap();
+        assert_ne!(at, world.unit(target).unwrap().pos());
+        let mut app = App::new(state);
+        app.key(KeyCode::Digit2)?;
+        app.camera.following = None;
+        app.camera.focus = [at.x as f32 + 0.5, at.y as f32 + 0.5];
+        let mut c = Canvas::new(1200, 740);
+        let world = app.state.as_ref().unwrap().game.world();
+        let view = app.camera.view(&c, world);
+        view.foundations(&mut c, world, HUMAN);
+        assert!(!c.vertices.is_empty());
+        app.cursor = view.center(at);
+        app.click(PhysicalSize::new(1200, 740), MouseButton::Right)?;
+        assert_eq!(app.inputs.len(), 6);
+        assert!(app.inputs.iter().all(|input| matches!(
+            input, Command::Attack {target: id, ..} if *id == target
+        )));
+        Ok(())
+    }
+
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_ed2_builder_army_and_factory() -> Result<()> {
