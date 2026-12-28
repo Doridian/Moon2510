@@ -6,7 +6,8 @@ use moon2510::deployment::{Appearance, Deployment, Roster};
 use moon2510::mission::Mission;
 use moon2510::objective::Objective;
 use moon2510::parameters::{
-    Parameters, UCS_BUILDER, UCS_DEFENDER, UCS_DEFENDER_GUN, UCS_FACTORY, UCS_PLANT,
+    ED_BUILDER, Ed1Raider, Parameters, UCS_BUILDER, UCS_DEFENDER, UCS_DEFENDER_GUN, UCS_FACTORY,
+    UCS_PLANT,
 };
 use moon2510::session::Session;
 use moon2510::world::{Building, Player, Unit, UnitId};
@@ -33,6 +34,7 @@ pub(super) struct Placements {
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Product {
     Structure(Building),
+    Raider(Ed1Raider),
     Builder,
     Carrier,
     Vehicle,
@@ -69,6 +71,7 @@ impl Models {
         // seed cannot change initial unit IDs. Existing damage and movement
         // must not participate in visual design resolution.
         let roster = match objective {
+            Objective::Ed1(_) => Session::ed1_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ucs(_) => Deployment::ucs_with_roster(land, mission, &params, 0)?.1,
             Objective::Conquest(_) => {
                 Session::ucs_conquest_with_roster(land, mission, &params, data, 0)?.1
@@ -86,7 +89,16 @@ impl Models {
             _ => return Err("no visual roster for this scenario".into()),
         };
         let mut products = Vec::new();
-        if objective.is_ed() {
+        if objective.is_ed() || objective.is_ed1() {
+            if objective.is_ed1() {
+                products.push((Product::Builder, design(ED_BUILDER, None)));
+                for raider in params.ed1_raiders()? {
+                    products.push((
+                        Product::Raider(raider),
+                        design(raider.hull, Some(raider.gun)),
+                    ));
+                }
+            }
             for b in [
                 Building::Factory,
                 Building::Base,
@@ -179,7 +191,12 @@ impl Models {
             }
         }
         for (product, design) in products {
-            if let Some(index) = resolve(design, Player(1)) {
+            let owner = if matches!(product, Product::Raider(_)) {
+                Player(0)
+            } else {
+                Player(1)
+            };
+            if let Some(index) = resolve(design, owner) {
                 models.products.push((product, index));
             }
         }
@@ -191,8 +208,15 @@ impl Models {
             let (owner, index) = self.initial.get(&unit.id())?;
             return (*owner == unit.player()).then_some(*index);
         }
-        // Enemy waves have different weapon fits. Keep the tactical
-        // fallback when a role does not identify a single design.
+        // Never guess a wave's weapon from unit ID or arrival order.
+        if unit.player() == Player(0) {
+            let mut matches = self.products.iter().filter_map(|(kind, index)| match kind {
+                Product::Raider(raider) if raider.matches(unit) => Some(*index),
+                _ => None,
+            });
+            let first = matches.next()?;
+            return matches.next().is_none().then_some(first);
+        }
         if unit.player() != Player(1) {
             return None;
         }
@@ -461,6 +485,7 @@ mod tests {
         let params = data.parameters()?;
         for (name, expected) in [
             ("!TutorialED", 8),
+            ("!ds_edmission1", 130),
             ("!ds_ucsmission1", 58),
             ("!ds_ucsmission2", 30),
             ("!ds_ucsmission3", 144),
@@ -470,6 +495,7 @@ mod tests {
                 "!TutorialED" => {
                     Deployment::read(land, &mission, &params, 2510)?.start_ed_tutorial(&params)?
                 }
+                "!ds_edmission1" => Session::ed1(land, &mission, &params, &data, 2510)?,
                 "!ds_ucsmission1" => Deployment::ucs(land, &mission, &params, 2510)?,
                 "!ds_ucsmission3" => Session::ucs_conquest(land, &mission, &params, &data, 2510)?,
                 _ => Session::ucs_defense(
@@ -487,6 +513,9 @@ mod tests {
                 .units()
                 .filter(|u| models.index(u).is_some())
                 .count();
+            if game.objective().is_ed1() {
+                assert_eq!(models.products.len(), 10);
+            }
             if game.objective().is_conquest() {
                 assert!(models.meshes.len() < count / 2);
                 assert_eq!(game.world().units().filter(|u| u.is_dormant()).count(), 3);

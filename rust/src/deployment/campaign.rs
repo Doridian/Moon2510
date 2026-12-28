@@ -3,7 +3,7 @@
 use super::{
     Appearance, Deployment, Land, Layer, Mission, Parameters, Player, Pos, Roster, World, invalid,
 };
-use crate::eco::startup::Report;
+use crate::eco::startup::{Report, Spawn};
 use crate::world::UnitId;
 use std::io;
 
@@ -49,42 +49,15 @@ impl Deployment {
                 .iter()
                 .position(|&slot| slot == spawn.player)
                 .ok_or_else(|| invalid("unmapped campaign spawn owner"))?;
-            if spawn.at.layer != Layer::Surface
-                || spawn.at.x >= mission.width()
-                || spawn.at.y >= mission.height()
-                || !params.drives_on_land(&spawn.hull)
-                || params.is_builder(&spawn.hull)
-            {
-                return Err(invalid("unsupported campaign vehicle or location"));
-            }
-            let parts: Vec<_> = spawn.parts.iter().flatten().cloned().collect();
-            let combat = params.combat_with_shield(&spawn.hull, &parts, spawn.shield)?;
-            if combat.weapon.is_none() {
-                return Err(invalid("campaign vehicle has no supported weapon"));
-            }
-            let at = world
-                .arrival_tiles(Pos {
-                    x: spawn.at.x,
-                    y: spawn.at.y,
-                })
-                .into_iter()
-                .next()
-                .ok_or_else(|| invalid("no vacant campaign spawn tile"))?;
-            let id = world
-                .spawn(Player(owner as u8), at)
-                .map_err(|e| invalid(e.to_string()))?;
-            world
-                .set_initial_profile(id, combat, 100)
-                .map_err(|e| invalid(e.to_string()))?;
-            spawned.push(id);
-            roster.push((
-                id,
+            let id = place_request(
+                &mut world,
+                &mut roster,
+                mission,
+                params,
+                spawn,
                 Player(owner as u8),
-                Appearance {
-                    hull: spawn.hull.clone(),
-                    parts: spawn.parts.clone(),
-                },
-            ));
+            )?;
+            spawned.push(id);
         }
         if world.players().count() != slots.len() {
             return Err(invalid("campaign player has no usable units"));
@@ -98,10 +71,56 @@ impl Deployment {
     }
 }
 
+/// Script-created vehicles use the same nearest-free-tile search as waves.
+/// Record the actual ID only after the placement and its profile succeeded.
+pub(super) fn place_request(
+    world: &mut World,
+    roster: &mut Roster,
+    mission: &Mission,
+    params: &Parameters,
+    spawn: &Spawn,
+    owner: Player,
+) -> io::Result<UnitId> {
+    if spawn.at.layer != Layer::Surface
+        || spawn.at.x >= mission.width()
+        || spawn.at.y >= mission.height()
+        || !params.drives_on_land(&spawn.hull)
+        || params.is_builder(&spawn.hull)
+    {
+        return Err(invalid("unsupported campaign vehicle or location"));
+    }
+    let parts: Vec<_> = spawn.parts.iter().flatten().cloned().collect();
+    let combat = params.combat_with_shield(&spawn.hull, &parts, spawn.shield)?;
+    if combat.weapon.is_none() {
+        return Err(invalid("campaign vehicle has no supported weapon"));
+    }
+    let at = world
+        .arrival_tiles(Pos {
+            x: spawn.at.x,
+            y: spawn.at.y,
+        })
+        .into_iter()
+        .next()
+        .ok_or_else(|| invalid("no vacant campaign spawn tile"))?;
+    let id = world.spawn(owner, at).map_err(|e| invalid(e.to_string()))?;
+    world
+        .set_initial_profile(id, combat, 100)
+        .map_err(|e| invalid(e.to_string()))?;
+
+    roster.push((
+        id,
+        owner,
+        Appearance {
+            hull: spawn.hull.clone(),
+            parts: spawn.parts.clone(),
+        },
+    ));
+    Ok(id)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::eco::startup::Spawn;
     use crate::mission::{Location, tests::fixture_with_body};
     use crate::parameters::tests::armed_fixture;
 

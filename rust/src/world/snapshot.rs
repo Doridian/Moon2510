@@ -8,7 +8,7 @@ use super::{
 use crate::land::Land;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x10";
+const VERSION: &[u8; 4] = b"M25\x11";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -75,8 +75,12 @@ impl World {
             };
             match order {
                 Order::Idle => bytes.push(5),
-                Order::Move(to) => {
-                    bytes.push(7);
+                Order::Move(to) | Order::Rally(to) => {
+                    bytes.push(if matches!(order, Order::Rally(_)) {
+                        9
+                    } else {
+                        7
+                    });
                     bytes.extend(to.x.to_le_bytes());
                     bytes.extend(to.y.to_le_bytes());
                 }
@@ -124,6 +128,7 @@ impl World {
             Scenario::InstalledBuilders => 4,
             Scenario::UcsDefense => 5,
             Scenario::UcsConquest => 6,
+            Scenario::Ed1 => 7,
         });
         if let Some(profiles) = self.reinforcements {
             for combat in profiles {
@@ -148,6 +153,8 @@ impl World {
             write_combat(&mut bytes, k.vehicle.combat);
             bytes.extend(k.vehicle.price.to_le_bytes());
             bytes.extend(k.vehicle.ticks.to_le_bytes());
+        }
+        if self.conquest() || self.ed1() {
             bytes.extend(self.constructor_id.map_or(0, UnitId::get).to_le_bytes());
         }
         // One shared recipe. Even eliminated players retain individual
@@ -273,6 +280,15 @@ impl World {
             [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
             [1] if self.participants == 3 => Scenario::TutorialEd,
             [2] if self.participants == 3 && self.recipe.is_none() => Scenario::Ucs,
+            [7] if self.participants == 3 && self.recipe.is_some() => {
+                let profiles = [input.combat()?, input.combat()?, input.combat()?];
+                if !Self::ed1_profiles(profiles) {
+                    return Err(Error::InvalidSnapshot);
+                }
+                self.reinforcements = Some(profiles);
+                self.constructor_id = UnitId::new(u32::from_le_bytes(input.take()?));
+                Scenario::Ed1
+            }
             [6] if self.participants == 3 && self.recipe.is_none() => {
                 let profiles = [input.combat()?, input.combat()?, input.combat()?];
                 let kit = super::ConquestKit {
@@ -340,6 +356,9 @@ impl World {
         if count > self.land.points().len() || (count != 0 && (self.tick == 0 || self.conquest())) {
             return Err(Error::InvalidSnapshot);
         }
+        // ED1 accounts in full or partial loads. Other scenarios pay per ore unit.
+        let ed1 = self.ed1();
+        let capacity = self.cargo_capacity();
         let mut extracted = 0u32;
         let mut loads = [0u32; CARGO_CAPACITY as usize + 1];
         for _ in 0..count {
@@ -361,15 +380,19 @@ impl World {
             }
             // Extraction always fills a load unless it empties the deposit.
             let removed = original - left;
-            let partial = removed % CARGO_CAPACITY;
+            let partial = removed % capacity;
             if partial != 0 {
                 if left != 0 {
                     return Err(Error::InvalidSnapshot);
                 }
                 loads[usize::from(partial)] += 1;
             }
-            loads[usize::from(CARGO_CAPACITY)] += u32::from(removed / CARGO_CAPACITY);
-            extracted += u32::from(removed);
+            loads[usize::from(capacity)] += u32::from(removed / capacity);
+            extracted += u32::from(if ed1 {
+                removed.div_ceil(capacity)
+            } else {
+                removed
+            });
             self.remaining.insert(at, left);
         }
         // Ore leaves the map exactly once. Any cargo missing from the living
@@ -391,13 +414,21 @@ impl World {
                 let count = &mut loads[usize::from(unit.cargo())];
                 *count = count.checked_sub(1).ok_or(Error::InvalidSnapshot)?;
                 carrying[slot] = true;
-                unaccounted -= u32::from(unit.cargo());
+                unaccounted -= if ed1 { 1 } else { u32::from(unit.cargo()) };
             }
         }
         for (slot, queued) in pending.into_iter().enumerate() {
             let income = self.income[slot];
+            let sold = if ed1 {
+                if !income.is_multiple_of(super::ed1::SALE) || slot == 0 && income != 0 {
+                    return Err(Error::InvalidSnapshot);
+                }
+                income / super::ed1::SALE
+            } else {
+                income
+            };
             unaccounted = unaccounted
-                .checked_sub(income)
+                .checked_sub(sold)
                 .ok_or(Error::InvalidSnapshot)?;
             let active = self.participants & (1 << slot) != 0;
             // Delivery takes a later tick than loading. Either party may
@@ -451,7 +482,7 @@ impl World {
                 }
             } else {
                 let price = self.defender.map_or(super::VEHICLE_COST, |p| p.price);
-                if self.is_defense() && slot == 0 && spent != 0
+                if (self.is_defense() || ed1) && slot == 0 && spent != 0
                     || !spent.is_multiple_of(price)
                     || spent / price < queued
                 {
@@ -461,7 +492,7 @@ impl World {
         }
         // In a builder match only lost carriers could have taken ore
         // with them. Deaths of builders or structures cannot explain it.
-        let possible_losses = if self.builder_skirmish() {
+        let possible_losses = if self.builder_skirmish() || ed1 {
             let launched: u64 = self
                 .accounts
                 .iter()
@@ -471,7 +502,9 @@ impl World {
         } else {
             u64::from(deaths)
         };
-        if u64::from(unaccounted) > possible_losses * u64::from(CARGO_CAPACITY) {
+        if u64::from(unaccounted)
+            > possible_losses * if ed1 { 1 } else { u64::from(CARGO_CAPACITY) }
+        {
             return Err(Error::InvalidSnapshot);
         }
         Ok(())
@@ -566,6 +599,7 @@ impl Reader<'_> {
         Ok(match self.take()? {
             [5] => Order::Idle,
             [7] => Order::Move(self.pos()?),
+            [9] => Order::Rally(self.pos()?),
             [8] => Order::Attack(self.id()?),
             [0x0d] => Order::Harvest(self.pos()?),
             _ => return Err(Error::InvalidSnapshot),

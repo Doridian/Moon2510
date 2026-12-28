@@ -10,6 +10,7 @@ mod construction;
 pub use construction::Building;
 pub(crate) use construction::{Plan, Product, Recipe};
 mod defense;
+mod ed1;
 mod harvest;
 mod path;
 mod production;
@@ -107,6 +108,8 @@ pub enum Command {
 enum Order {
     Idle,
     Move(Pos),
+    // The LC reinforcement script targets a base, not a parking space.
+    Rally(Pos),
     Attack(UnitId),
     Harvest(Pos),
 }
@@ -259,7 +262,7 @@ impl Unit {
         }
         match self.order() {
             Order::Idle => None,
-            Order::Move(to) => Some(Command::Move { unit, to }),
+            Order::Move(to) | Order::Rally(to) => Some(Command::Move { unit, to }),
             Order::Attack(target) => Some(Command::Attack { unit, target }),
             Order::Harvest(at) => Some(Command::Harvest { unit, at }),
         }
@@ -352,6 +355,7 @@ enum Scenario {
     InstalledBuilders,
     UcsDefense,
     UcsConquest,
+    Ed1,
 }
 
 #[derive(Clone, Debug)]
@@ -398,6 +402,19 @@ impl World {
             units: BTreeMap::new(),
             shots: Vec::new(),
         }
+    }
+
+    pub fn random_state(&self) -> u32 {
+        self.random
+    }
+
+    fn next_random(state: &mut u32) -> u16 {
+        *state = state.wrapping_mul(214013).wrapping_add(2531011);
+        ((*state >> 16) & 0x7fff) as u16
+    }
+
+    pub(crate) fn draw_random(&mut self) -> u16 {
+        Self::next_random(&mut self.random)
     }
 
     pub fn land(&self) -> &Land {
@@ -465,7 +482,8 @@ impl World {
             }
             (Scenario::UcsDefense, 1) => 4_000,
             (Scenario::UcsConquest, 0) => 100_000,
-            (Scenario::UcsConquest, 1) => 15_000,
+            (Scenario::UcsConquest | Scenario::Ed1, 1) => 15_000,
+            (Scenario::Ed1, 0) => 60_000,
             (Scenario::TutorialEd, 0) => 0,
             (Scenario::TutorialEd, 1) => 20_000,
             _ => STARTING_CREDITS,
@@ -527,7 +545,7 @@ impl World {
 
     pub fn spawn(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
         self.require_spare_id()?;
-        if self.recipe_for(player).is_some() {
+        if self.ed1() || self.recipe_for(player).is_some() {
             return Err(Error::WrongUnitType);
         }
         // At tick zero, only a prefix of the deployment may be present.
@@ -558,7 +576,11 @@ impl World {
         if self.builder_skirmish() && self.participants & bit == 0
             || matches!(
                 self.scenario,
-                Scenario::TutorialEd | Scenario::Ucs | Scenario::UcsDefense | Scenario::UcsConquest
+                Scenario::TutorialEd
+                    | Scenario::Ucs
+                    | Scenario::UcsDefense
+                    | Scenario::UcsConquest
+                    | Scenario::Ed1
             ) && player.0 > 1
         {
             return Err(Error::InvalidPlayer);
@@ -612,7 +634,8 @@ impl World {
         combat: Combat,
         percent: u8,
     ) -> Result<(), Error> {
-        if self.tick != 0 || self.builder_skirmish() || !(1..=100).contains(&percent) {
+        if self.tick != 0 || self.builder_skirmish() || self.ed1() || !(1..=100).contains(&percent)
+        {
             return Err(Error::InvalidInitialHp);
         }
         let placed = self.units.get_mut(&unit).ok_or(Error::UnknownUnit)?;
@@ -637,7 +660,7 @@ impl World {
             Order::Attack(_)
                 if unit.is_builder()
                     || unit.is_carrier()
-                    || self.conquest() && unit.weapon_damage().is_none() =>
+                    || (self.conquest() || self.ed1()) && unit.weapon_damage().is_none() =>
             {
                 Err(Error::WrongUnitType)
             }
@@ -648,7 +671,16 @@ impl World {
             {
                 Err(Error::WrongUnitType)
             }
-            Order::Move(to) if !self.standable(to) => Err(Error::Blocked),
+            Order::Rally(_)
+                if !self.ed1()
+                    || unit.player != Player(0)
+                    || self
+                        .reinforcements
+                        .is_none_or(|p| !p[..2].contains(&unit.combat)) =>
+            {
+                Err(Error::WrongUnitType)
+            }
+            Order::Move(to) | Order::Rally(to) if !self.standable(to) => Err(Error::Blocked),
             Order::Harvest(at) => self.validate_harvest(unit, at),
             Order::Attack(target) => {
                 let enemy = self.unit(target).ok_or(Error::UnknownUnit)?;
@@ -706,7 +738,7 @@ impl World {
     /// Only contested skirmishes can end. If every vehicle has been lost and
     /// no factory can replace one, the remaining bases have fought to a draw.
     pub fn finished(&self) -> bool {
-        if self.is_ucs() || self.participants.count_ones() < 2 {
+        if self.is_ucs() || self.ed1() || self.participants.count_ones() < 2 {
             return false;
         }
         if self.winner().is_some() {
@@ -745,7 +777,7 @@ impl World {
     }
 
     pub fn winner(&self) -> Option<Player> {
-        if self.is_ucs() || self.participants.count_ones() < 2 {
+        if self.is_ucs() || self.ed1() || self.participants.count_ones() < 2 {
             return None;
         }
         let player = self.units().next()?.player;
@@ -809,8 +841,7 @@ impl World {
                 (weapon.damage, weapon.harm)
             } else {
                 // Random() in src/natives_mission.cpp. One draw per generic shot.
-                self.random = self.random.wrapping_mul(214013).wrapping_add(2531011);
-                (24 + ((self.random >> 16) & 0x7fff) as u16 % 8, 2)
+                (24 + Self::next_random(&mut self.random) % 8, 2)
             };
             hits.push((target, amount, harm));
             shooters.insert(id);

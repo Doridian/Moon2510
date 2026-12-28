@@ -1,0 +1,139 @@
+//! Keep direct launch, campaign selection and save validation on the same
+//! mission definition. A campaign entry must match both terrain and script.
+use crate::{Archive, Deployment, Land, Mission, Objective, Result, Session};
+use moon2510::eco::campaign::{CampaignRuntime, Entry};
+use moon2510::world::Player;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Surface {
+    Tutorial,
+    Ed1,
+    Ucs1,
+    Ucs2,
+    Ucs3,
+}
+
+impl Surface {
+    const ALL: [Self; 5] = [
+        Self::Tutorial,
+        Self::Ed1,
+        Self::Ucs1,
+        Self::Ucs2,
+        Self::Ucs3,
+    ];
+
+    fn registration(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Tutorial => ("!TutorialED", "TutorialEDmis"),
+            Self::Ed1 => ("!ds_edmission1", "ls_ed_m01"),
+            Self::Ucs1 => ("!ds_ucsmission1", "ls_ucs_m01"),
+            Self::Ucs2 => ("!ds_ucsmission2", "ls_ucs_m02"),
+            Self::Ucs3 => ("!ds_ucsmission3", "ls_ucs_m03"),
+        }
+    }
+
+    pub(super) fn name(self) -> &'static str {
+        self.registration().0
+    }
+
+    pub(super) fn lookup(data: &Archive, entry: &Entry) -> Result<Self> {
+        let logic = data.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
+        for surface in Self::ALL {
+            let (name, script) = surface.registration();
+            if entry.mission_name.eq_ignore_ascii_case(name)
+                && logic.id() == data.script(script)?.id()
+            {
+                return Ok(surface);
+            }
+        }
+        Err(format!(
+            "{} has no playable objective yet. Add --builders to play a skirmish on its terrain",
+            entry.mission_name.escape_default()
+        )
+        .into())
+    }
+
+    pub(super) fn start(
+        self,
+        data: &Archive,
+        land: Land,
+        mission: &Mission,
+        seed: u64,
+    ) -> Result<Session> {
+        let p = data.parameters()?;
+        Ok(match self {
+            Self::Tutorial => Deployment::read(land, mission, &p, seed)?.start_ed_tutorial(&p)?,
+            Self::Ed1 => Session::ed1(land, mission, &p, data, seed)?,
+            Self::Ucs1 => Deployment::ucs(land, mission, &p, seed)?,
+            Self::Ucs2 => Session::ucs_defense(
+                land,
+                mission,
+                &p,
+                &data.script(self.registration().1)?,
+                seed,
+            )?,
+            Self::Ucs3 => Session::ucs_conquest(land, mission, &p, data, seed)?,
+        })
+    }
+
+    pub(super) fn accepts(self, objective: Objective) -> bool {
+        match self {
+            Self::Tutorial => objective.is_ed(),
+            Self::Ed1 => objective.is_ed1(),
+            Self::Ucs1 => matches!(objective, Objective::Ucs(_)),
+            Self::Ucs2 => objective.is_defense(),
+            Self::Ucs3 => objective.is_conquest(),
+        }
+    }
+
+    pub(super) fn turns(self) -> u32 {
+        match self {
+            Self::Tutorial | Self::Ucs1 => 4000,
+            Self::Ed1 | Self::Ucs2 | Self::Ucs3 => 14_000,
+        }
+    }
+
+    pub(super) fn report(
+        self,
+        run: &mut CampaignRuntime<'_>,
+        slot: u32,
+        previous: &Session,
+    ) -> Result<()> {
+        let mission = previous.objective();
+        if !self.accepts(mission) {
+            return Err(format!("expected a {} result", self.name()).into());
+        }
+        // Stop at TellCampaign. A final committed turn can include several
+        // ticks of padding which must not advance the campaign clock.
+        let at = match (slot, mission) {
+            (1, Objective::Ed1(e)) => e.result_tick(),
+            (1, Objective::Ucs(route)) => route.result_tick(),
+            (2, Objective::Defense(d)) => d.result_tick(),
+            (3, Objective::Conquest(c)) => c.result_tick(),
+            _ => return Err("unsupported campaign result".into()),
+        }
+        .ok_or("the previous mission is still running")?;
+        for _ in 0..at {
+            run.tick()?;
+        }
+        let won = mission.complete();
+        run.tell_campaign(slot as i32, if won { 1 } else { 2 })?;
+        if run.ended() || !won {
+            return Err("the campaign ended in defeat".into());
+        }
+        let count = run.messages().len();
+        match self {
+            Self::Ed1 => run.finish_ed1()?,
+            Self::Ucs3 => run.finish_ucs3(previous.world().credits(Player(1)))?,
+            _ => run.finish_surface(true)?,
+        }
+        if run.messages().len() > count {
+            eprintln!(
+                "Campaign queued {} level messages. Auxiliary bases are not simulated.",
+                run.messages().len() - count
+            );
+        }
+        run.advance_to_choice(200)?;
+        Ok(())
+    }
+}

@@ -166,12 +166,8 @@ impl<'s> Route<'s> {
         if !host.spawned {
             return Err(invalid("expected UCS command vehicle spawn"));
         }
-        for timer in 0..8 {
-            let period = host.timers[timer];
-            if period != 0 && host.tick.is_multiple_of(period) {
-                instance.event(timer, &[], &mut host)?;
-            }
-        }
+        let tick = host.tick;
+        instance.mission_timers(&mut host, tick.into(), |h| &h.timers)?;
         self.instance = instance;
         self.host = host;
         Ok(())

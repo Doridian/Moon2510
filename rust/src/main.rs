@@ -6,7 +6,9 @@ mod display;
 mod geometry;
 mod recovery_file;
 mod scriptcheck;
+mod surface;
 mod terminal;
+use surface::Surface;
 
 use moon2510::archive::Archive;
 use moon2510::deployment::Deployment;
@@ -92,7 +94,7 @@ fn terrain(map: Map) -> Result<(Land, Option<Mission>)> {
             let (mission, land) = archive(&path)?.mission(&name)?;
             (land, Some(mission))
         }
-        Map::Tutorial(_) | Map::Ucs(_) | Map::Defense(_) | Map::Conquest(_) | Map::Campaign(..) => {
+        Map::Surface(..) | Map::Campaign(..) => {
             return Err("expected a mission library".into());
         }
     })
@@ -175,6 +177,9 @@ fn connect(
 }
 
 fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
+    if game.objective().is_ed1() {
+        return skirmish::mission_bot(game, player);
+    }
     if let Objective::Conquest(c) = game.objective() {
         return skirmish::conquest_orders(game.world(), player, c);
     }
@@ -337,7 +342,8 @@ fn run() -> Result<()> {
             println!("{HELP}");
             return Ok(());
         }
-        "scripts" | "verify-ed" | "verify-ucs" | "verify-ucs2" | "verify-ucs3" | "campaigns" => {
+        "scripts" | "verify-ed" | "verify-ucs" | "verify-ucs2" | "verify-ed1" | "verify-ucs3"
+        | "campaigns" => {
             let path = args.next().ok_or("expected a data path")?;
             if args.next().is_some() {
                 return Err("expected a single data path".into());
@@ -346,6 +352,7 @@ fn run() -> Result<()> {
                 "scripts" => scriptcheck::list(&archive(path)?),
                 "campaigns" => campaigns::list(&Archive::open(Path::new(&path))?),
                 "verify-ucs2" => scriptcheck::defense::verify(Path::new(&path)),
+                "verify-ed1" => scriptcheck::raid(Path::new(&path)),
                 "verify-ucs3" => scriptcheck::conquest::verify(Path::new(&path)),
                 "verify-ucs" => scriptcheck::ucs(Path::new(&path)),
                 _ => scriptcheck::ed(Path::new(&path)),
@@ -381,58 +388,32 @@ fn run() -> Result<()> {
     let wd_dir = match &opts.map {
         Map::Mission(path, _) if Path::new(path).is_dir() => Some(path.into()),
         Map::Mission(path, _) => Path::new(path).parent().map(|p| p.to_owned()),
-        Map::Tutorial(dir) | Map::Ucs(dir) | Map::Defense(dir) | Map::Conquest(dir) => {
-            Some(dir.clone())
-        }
+        Map::Surface(dir, _) => Some(dir.clone()),
         _ => None,
     };
     let builders = opts.builders;
-    let tutorial = matches!(opts.map, Map::Tutorial(_));
-    let ucs = matches!(opts.map, Map::Ucs(_));
-    let defense = matches!(opts.map, Map::Defense(_));
-    let conquest = matches!(opts.map, Map::Conquest(_));
-    let mut conquest_data = None;
+    let surface = match opts.map {
+        Map::Surface(_, kind) => Some(kind),
+        _ => None,
+    };
     #[cfg(feature = "graphics")]
-    let want_visuals =
-        tutorial || ucs || defense || conquest || (!builders && opts.placements.is_some());
-    let mut defense_script = None;
-    let placement_path = opts.placements.map(PathBuf::from);
-    let (land, mission, params) = match opts.map {
-        Map::Flat if builders => (Land::basin(), None, None),
-        map if tutorial || ucs || builders || defense || conquest => {
-            let (dir, name) = match map {
-                Map::Tutorial(dir) => (dir, String::from("Levels/!TutorialED.mis")),
-                Map::Ucs(dir) => (dir, String::from("Levels/!ds_ucsmission1.mis")),
-                Map::Defense(dir) => (dir, String::from("Levels/!ds_ucsmission2.mis")),
-                Map::Conquest(dir) => (dir, String::from("Levels/!ds_ucsmission3.mis")),
-                Map::Mission(path, name) => (PathBuf::from(path), name),
-                _ => return Err("expected a mission and its WDFiles directory".into()),
-            };
+    let want_visuals = surface.is_some() || opts.placements.is_some();
+    let mut library = None;
+    let (land, mission) = match opts.map {
+        Map::Flat if builders => (Land::basin(), None),
+        Map::Surface(dir, kind) => {
             let data = Archive::open(&dir)?;
-            let (mission, land) = data.mission(&name)?;
-            let params = if opts.load.is_some()
-                || opts.recover.is_some()
-                || matches!(opts.mode, Mode::Replay(_))
-            {
-                None
-            } else {
-                if defense {
-                    defense_script = Some(data.script("ls_ucs_m02")?);
-                }
-                Some(data.parameters()?)
-            };
-            if conquest && params.is_some() {
-                conquest_data = Some(data);
-            }
-            (land, Some(mission), params)
+            let (m, land) = data.mission(kind.name())?;
+            library = Some(data);
+            (land, Some(m))
         }
-        other => {
-            let (land, mission) = terrain(other)?;
-            let params = placement_path
-                .map(|path| -> Result<_> { Ok(archive(path)?.parameters()?) })
-                .transpose()?;
-            (land, mission, params)
+        Map::Mission(dir, name) if builders => {
+            let data = Archive::open(Path::new(&dir))?;
+            let (m, land) = data.mission(&name)?;
+            library = Some(data);
+            (land, Some(m))
         }
+        other => terrain(other)?,
     };
     let (start, playback) = if let Some(path) = opts.recover {
         let bytes = read_file(path, MAX_RECOVERY)?;
@@ -454,23 +435,14 @@ fn run() -> Result<()> {
     } else {
         let seed = opts.seed.unwrap_or(2510);
         let players = opts.players.unwrap_or(2);
-        let session = if let (Some(params), Some(m)) = (params, &mission) {
-            if let Some(data) = conquest_data {
-                Session::ucs_conquest(land, m, &params, &data, seed)?
-            } else if let Some(script) = defense_script {
-                Session::ucs_defense(land, m, &params, &script, seed)?
-            } else if builders {
-                skirmish::installed_builders(land, m, &params, players, seed)?
-            } else if ucs {
-                Deployment::ucs(land, m, &params, seed)?
+        let session = if let (Some(data), Some(m)) = (&library, &mission) {
+            if let Some(kind) = surface {
+                kind.start(data, land, m, seed)?
             } else {
-                let deployment = Deployment::read(land, m, &params, seed)?;
-                if tutorial {
-                    deployment.start_ed_tutorial(&params)?
-                } else {
-                    deployment.start(players)?
-                }
+                skirmish::installed_builders(land, m, &data.parameters()?, players, seed)?
             }
+        } else if let (Some(path), Some(m)) = (opts.placements, &mission) {
+            Deployment::read(land, m, &archive(path)?.parameters()?, seed)?.start(players)?
         } else if builders {
             skirmish::builders(players, seed)?
         } else {
@@ -498,18 +470,12 @@ fn run() -> Result<()> {
     if builders && !game.world().builder_skirmish() {
         return Err("expected a builder skirmish recording or checkpoint".into());
     }
-    if conquest && !game.objective().is_conquest() {
-        return Err("expected UCS mission 3".into());
+    if let Some(kind) = surface
+        && !kind.accepts(game.objective())
+    {
+        return Err(format!("expected a {} recording or checkpoint", kind.name()).into());
     }
-    if defense && !game.objective().is_defense() {
-        return Err("expected UCS mission 2".into());
-    }
-    if ucs && !matches!(game.objective(), Objective::Ucs(_)) {
-        return Err("expected a UCS mission 1 recording or checkpoint".into());
-    }
-    if tutorial && !game.objective().is_ed() {
-        return Err("expected a tutorial recording or checkpoint".into());
-    }
+    drop(library);
     let default_slot = u8::from(game.objective() != Objective::None);
     let host = MachineId(opts.host_slot.unwrap_or(default_slot));
     let player = Player(if matches!(opts.mode, Mode::Join(_)) {
@@ -540,12 +506,15 @@ fn run() -> Result<()> {
         remaining: if playback.is_some() {
             u32::MAX
         } else {
-            opts.turns.unwrap_or(if defense || conquest {
-                14_000
-            } else if default_slot == 1 || builders {
-                4000
-            } else {
-                200
+            opts.turns.unwrap_or_else(|| {
+                surface.map_or(
+                    if default_slot == 1 || builders {
+                        4000
+                    } else {
+                        200
+                    },
+                    Surface::turns,
+                )
             })
         },
         auto: playback.is_some() || opts.auto || matches!(opts.mode, Mode::Demo),
@@ -573,7 +542,10 @@ fn run() -> Result<()> {
     }
     let world = game.world();
     let result = match world.winner() {
-        _ if game.objective().is_ucs() || game.objective().complete() => {
+        _ if game.objective().is_ucs()
+            || game.objective().is_ed1()
+            || game.objective().complete() =>
+        {
             game.objective_text().ok_or("missing mission description")?
         }
         _ if !game.finished() => "in progress".into(),

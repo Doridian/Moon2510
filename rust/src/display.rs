@@ -260,7 +260,7 @@ impl App {
             return Ok(());
         }
         if button == MouseButton::Left
-            && (world.builder_skirmish() || self.conquest_guide(state).is_some())
+            && (world.builder_skirmish() || self.mission_guide(state).is_some())
             && let Some(key) = self.builder_hud_hit(&c, state, cursor)
         {
             return self.key(key);

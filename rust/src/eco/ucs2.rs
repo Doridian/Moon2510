@@ -225,13 +225,8 @@ impl<'s> Defense<'s> {
         if host.tick == 1 && !host.command_alive {
             return Err(invalid("missing UCS2 command vehicle"));
         }
-        // Earlier timers can disable a later one on its own firing tick.
-        for i in 0..8 {
-            let period = host.timers[i];
-            if period != 0 && host.tick.is_multiple_of(period) {
-                next.instance.event(i, &[], host)?;
-            }
-        }
+        next.instance
+            .mission_timers(host, host.tick.into(), |h| &h.timers)?;
         let requests = std::mem::take(&mut host.requests);
         host.first_handle = host
             .first_handle

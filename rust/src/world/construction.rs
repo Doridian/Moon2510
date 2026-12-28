@@ -529,7 +529,23 @@ impl World {
         if let Some(kit) = self.kit {
             return self.validate_conquest(kit);
         }
-        if self.units().any(Unit::is_outpost) {
+        if self.ed1() {
+            if self.constructor_id.is_some_and(|id| {
+                self.tick == 0
+                    || !self.has_issued(id)
+                    || self
+                        .unit(id)
+                        .is_some_and(|u| u.player != Player(1) || !u.is_builder())
+            }) {
+                return Err(Error::InvalidSnapshot);
+            }
+            if self.constructor_id.is_none()
+                && (self.accounts[1].building_orders != [0; 5]
+                    || self.accounts[1].cancelled.is_some())
+            {
+                return Err(Error::InvalidSnapshot);
+            }
+        } else if self.units().any(Unit::is_outpost) {
             return Err(Error::InvalidSnapshot);
         }
         let mut lost = 0u64;
@@ -553,6 +569,33 @@ impl World {
             if let Some((queued, remaining)) = unit.production() {
                 let ticks = self.vehicle_ticks(unit.id);
                 if remaining > ticks || queued > 0 && u64::from(ticks - remaining) > self.tick {
+                    return Err(Error::InvalidSnapshot);
+                }
+            }
+            if self.ed1() {
+                // All ED vehicles preceding the granted constructor were
+                // deployed by the script. Only later ones cost credits.
+                if player == Player(0) || self.constructor_id.is_none_or(|id| unit.id < id) {
+                    let soldier = matches!(
+                        unit.role,
+                        Role::Vehicle {
+                            carrier: false,
+                            cargo: 0,
+                            ..
+                        }
+                    ) && unit.combat.weapon.is_some();
+                    if !(soldier || player == Player(0) && unit.is_outpost() && !unit.is_dormant())
+                    {
+                        return Err(Error::InvalidSnapshot);
+                    }
+                    continue;
+                }
+                if unit.is_builder() != (self.constructor_id == Some(unit.id))
+                    || unit.is_builder()
+                        && self
+                            .reinforcements
+                            .is_none_or(|p| !unit.matches_combat(p[2]))
+                {
                     return Err(Error::InvalidSnapshot);
                 }
             }
@@ -608,7 +651,7 @@ impl World {
         if builder && account.cancelled.is_some() {
             return Err(Error::InvalidSnapshot);
         }
-        let mut lost = u64::from(!builder);
+        let mut lost = u64::from(!builder && (!self.ed1() || self.has_constructor()));
         let mut completed = [0; Building::ALL.len()];
         for kind in Building::ALL {
             let i = kind as usize;

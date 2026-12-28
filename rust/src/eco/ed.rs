@@ -157,12 +157,8 @@ impl<'s> Lesson<'s> {
             .ok_or_else(|| invalid("mission clock exhausted"))?;
         let mut instance = self.instance.clone();
         instance.tick(&mut host)?;
-        for timer in 0..8 {
-            let period = u64::from(host.state.timers[timer]);
-            if period != 0 && host.state.tick.is_multiple_of(period) {
-                instance.event(timer, &[], &mut host)?;
-            }
-        }
+        let tick = host.state.tick;
+        instance.mission_timers(&mut host, tick, |h| &h.state.timers)?;
         self.instance = instance;
         self.state = host.state;
         Ok(())

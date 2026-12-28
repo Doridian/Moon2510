@@ -4,7 +4,8 @@
 
 The [Rust handoff log](../rust/PROGRESS.md) tracks tested commits, remaining
 gaps and validation commands. The [client guide](../rust/README.md) covers the
-ED tutorial, three UCS surface missions, fog, group orders and multiplayer recovery.
+ED tutorial, the first ED mission, three UCS surface missions, fog,
+group orders and multiplayer recovery.
 Use `demo --builders --players 4 --fog --window` with the graphics build
 for a four-player economy and combat demo without installed assets.
 The Rust interpreter runs installed campaign startup scripts and compares
@@ -13,8 +14,10 @@ against gameplay. The demonstrations at
 `01ded485` matched the observed script events for 10,400, 400 and 60,080
 ticks respectively. After adding shields the UCS defense test matched
 a loss at tick 54,118. UCS3 now supports scouting, base construction
-with several factories, scripted reinforcements and a victory payout. A UCS victory save can
-unlock the defense. General mission callbacks, underground play and
+with several factories, scripted reinforcements and a victory payout. The first ED mission
+combines a base assault, scripted constructor, mining quota and evacuation.
+Campaign victory saves unlock the next surface where supported.
+General mission callbacks, underground play and
 later campaign transitions remain open.
 
 ## First playable milestone, 28 December 2026

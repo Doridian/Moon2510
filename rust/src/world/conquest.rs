@@ -109,7 +109,13 @@ impl World {
     }
 
     pub(crate) fn deploy_constructor(&mut self, at: Pos) {
-        let Some(kit) = self.kit else { return };
+        let Some(builder) = self
+            .kit
+            .map(|kit| kit.builder)
+            .or_else(|| self.reinforcements.filter(|_| self.ed1()).map(|p| p[2]))
+        else {
+            return;
+        };
         if self.constructor_id.is_some() || self.require_spare_id().is_err() {
             return;
         }
@@ -122,7 +128,7 @@ impl World {
                     site: None,
                 },
             ) {
-                self.apply_profile(id, kit.builder);
+                self.apply_profile(id, builder);
                 self.constructor_id = Some(id);
                 self.refresh_vision();
                 break;

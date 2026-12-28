@@ -1,5 +1,5 @@
 //! Command line validation happens before any archive or socket is opened.
-use super::{PathBuf, Result};
+use super::{PathBuf, Result, Surface};
 
 pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 demo                 Run bots to victory or the turn limit
@@ -14,6 +14,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-ed WDFILES    Compare the ED lessons with the installed script
   moon2510 verify-ucs WDFILES   Compare the UCS surface route with the installed script
   moon2510 verify-ucs2 WDFILES  Check UCS defense waves and outcome
+  moon2510 verify-ed1 WDFILES   Check the ED assault and mining mission
   moon2510 verify-ucs3 WDFILES  Check UCS capture, production and mission results
 
   --players N                   Participants, 2 to 16 (default 2)
@@ -26,14 +27,15 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --tutorial WDFILES            ED construction, scouting and combat
   --ucs WDFILES                 UCS mission 1, surface route
   --ucs2 WDFILES                UCS mission 2, surface defense
+  --ed1 WDFILES                 ED mission 1, assault and mining
   --ucs3 WDFILES                UCS mission 3, capture and build
-  --after SAVE                  Follow a UCS result, repeat in mission order
+  --after SAVE                  Follow a result, repeat in mission order
   --mission ARCHIVE NAME        Use the first N active mission starts
   --placements PARAMS.wd        Start from placed ground vehicles and factories
   --land FILE                   Use a loose .lnd with generated starts
   --seed N                      Initial seed (default 2510)
   --auto                        Have a bot issue local network commands
-  --turns N                     Stop after N more turns (200, scripted 4000)
+  --turns N                     Stop after N more turns (default depends on mission)
   --record FILE                 Write a new recording
   --save FILE                   Write a new checkpoint on exit
   --load FILE                   Resume a checkpoint using the same terrain
@@ -58,10 +60,7 @@ pub(super) enum Map {
     Loose(String),
     Mission(String, String),
     Campaign(String, String),
-    Tutorial(PathBuf),
-    Ucs(PathBuf),
-    Defense(PathBuf),
-    Conquest(PathBuf),
+    Surface(PathBuf, Surface),
 }
 
 pub(super) struct Options {
@@ -129,11 +128,20 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--builders" if !opts.builders => opts.builders = true,
             "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
             "--after" if opts.after.len() < 3 => opts.after.push(value()?.into()),
-            "--ucs3" if matches!(opts.map, Map::Flat) => opts.map = Map::Conquest(value()?.into()),
-            "--ucs2" if matches!(opts.map, Map::Flat) => opts.map = Map::Defense(value()?.into()),
-            "--ucs" if matches!(opts.map, Map::Flat) => opts.map = Map::Ucs(value()?.into()),
+            "--ed1" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Ed1)
+            }
+            "--ucs3" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Ucs3)
+            }
+            "--ucs2" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Ucs2)
+            }
+            "--ucs" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Ucs1)
+            }
             "--tutorial" if matches!(opts.map, Map::Flat) => {
-                opts.map = Map::Tutorial(value()?.into())
+                opts.map = Map::Surface(value()?.into(), Surface::Tutorial)
             }
             "--select" if opts.selected.is_none() => opts.selected = Some(value()?.parse()?),
             "--campaign" if matches!(opts.map, Map::Flat) => {
@@ -188,10 +196,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         return Err("--placements needs a new match with --mission".into());
     }
     if !opts.builders
-        && matches!(
-            opts.map,
-            Map::Tutorial(_) | Map::Ucs(_) | Map::Defense(_) | Map::Conquest(_) | Map::Campaign(..)
-        )
+        && matches!(opts.map, Map::Surface(..) | Map::Campaign(..))
         && opts.players.is_some_and(|n| n != 2)
     {
         return Err("scripted missions use exactly two players".into());
@@ -258,6 +263,9 @@ mod tests {
             &["--select", "2"],
             &["--ucs3", "data", "--players", "3"],
             &["--ucs3", "data", "--builders"],
+            &["--ed1", "data", "--builders"],
+            &["--ed1", "data", "--ucs3", "data"],
+            &["--ed1", "data", "--players", "3"],
             &["--after", "file"],
             &[
                 "--campaign",

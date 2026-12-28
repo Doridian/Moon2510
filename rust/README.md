@@ -102,6 +102,7 @@ The ED and UCS modes use the directory, including updated unit parameters.
 cargo run --locked --release -- scripts /path/to/WDFiles
 cargo run --locked --release -- campaigns /path/to/WDFiles
 cargo run --locked --release -- verify-ed /path/to/WDFiles
+cargo run --locked --release -- verify-ed1 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs /path/to/WDFiles
 cargo run --locked --release -- verify-ucs2 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs3 /path/to/WDFiles
@@ -117,7 +118,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial and first three UCS missions rebuild model assignments for placed
+The ED tutorial, first ED mission and first three UCS missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers.
@@ -159,13 +160,13 @@ slot. A registered mission may be locked or waiting for an earlier event.
 cargo run --release --locked -- campaigns "$WD"
 cargo run --release --locked -- demo --campaign "$WD" TutorialED --fog
 cargo run --release --locked -- demo --campaign "$WD" campaignUCS_LS --fog
-cargo run --release --locked -- demo --campaign "$WD" campaignED_LS --select 1 --builders --fog
+cargo run --release --locked -- demo --campaign "$WD" campaignED_LS --select 1 --fog
 cargo run --release --locked -- demo --campaign "$WD" campaignlc_ds --select 0 --builders --fog
 cargo run --release --locked -- demo --mission "$WD" '!TutorialED' --builders --players 3
 cargo run --release --locked -- audit "$WD" '!dS_EDmission1'
 ```
 
-The first two demos play the supported ED and UCS objectives. The
+The first three demos play the supported ED and UCS objectives. The
 `--builders` option starts a separate economic skirmish on the selected
 terrain. All sides use the installed ED design and 20,000 starting credits.
 Starts can move to keep the builders on connected ground near ore.
@@ -253,6 +254,28 @@ shows the current view. Clicking the minimap or using the arrow keys stops
 camera tracking in the demo. Home resumes tracking.
 Use the same `--tutorial` option to resume or replay. Older prototype saves
 and recordings are incompatible with the new combat and objective state.
+
+## ED mission 1
+
+```sh
+cargo run --locked --release --features graphics -- play --ed1 "$WD" --fog --window
+cargo run --locked --release -- demo --ed1 "$WD" --fog --seed 12 --save assault.save
+cargo run --locked --release -- demo --campaign "$WD" campaignED_LS --after assault.save --select 2 --builders
+```
+
+Press 2 to select the army and 5 to center on the LC stronghold. Destroy
+the LC buildings. The script grants a constructor near the ore field at
+the next goal check. Press 1 to select it and build a power plant, base,
+mine and refinery with P, H, M and R on separate adjacent tiles. Select
+the base with 3, then B to order a carrier. Press 4 to cycle carriers
+and right click the mine. The fifth shortcut now centers on the mine.
+
+Reach 50,000 credits to evacuate. Each trip delivers up to eight ore
+for 250 credits, including the final partial load. Reinforcements attack
+if you take too long. Losing the whole army while LC buildings remain
+ends in defeat. The installed script can stall in this case. The campaign
+requests a 10,000-credit transfer on victory and offers the second map.
+Only the skirmish on that map is available at this checkpoint.
 
 ## UCS mission 1
 

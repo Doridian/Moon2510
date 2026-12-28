@@ -10,6 +10,7 @@ mod arity;
 pub use arity::native_args;
 pub mod campaign;
 pub mod ed;
+pub mod ed1;
 pub mod machine;
 mod runtime;
 pub mod startup;

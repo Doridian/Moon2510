@@ -99,6 +99,7 @@ enum Input {
     Tell(i32, i32),
     Finish(bool),
     Ucs3Payout(u32),
+    Ed1Payout,
 }
 
 /// Live campaign interpreter. The caller runs the surface mission and
@@ -181,8 +182,8 @@ impl<'s> CampaignRuntime<'s> {
     }
 
     pub fn tick(&mut self) -> io::Result<()> {
-        if self.awaiting_payout() {
-            return Err(invalid("missing UCS3 end event"));
+        if self.pending_payout().is_some() {
+            return Err(invalid("missing mission payout"));
         }
         self.advance_clock()
     }
@@ -264,26 +265,46 @@ impl<'s> CampaignRuntime<'s> {
         self.apply(Input::Ucs3Payout(cash))
     }
 
-    fn has_ucs3(&self) -> bool {
-        self.campaign().mission(3).is_some_and(|m| {
-            m.mission_name.eq_ignore_ascii_case("!ds_ucsmission3")
+    /// ED1 always sends the same credit message, regardless of how much
+    /// the mine produced between the last two goal polls.
+    pub fn finish_ed1(&mut self) -> io::Result<()> {
+        self.apply(Input::Ed1Payout)
+    }
+
+    fn pays_on_victory(&self, slot: u32) -> bool {
+        let (level, script) = match slot {
+            1 => ("!ds_edmission1", "ls_ed_m01"),
+            3 => ("!ds_ucsmission3", "ls_ucs_m03"),
+            _ => return false,
+        };
+        self.campaign().mission(slot).is_some_and(|m| {
+            m.mission_name.eq_ignore_ascii_case(level)
                 && m.script_name
                     .rsplit(['/', '\\'])
                     .next()
-                    .is_some_and(|key| key.eq_ignore_ascii_case("ls_ucs_m03"))
+                    .is_some_and(|key| key.eq_ignore_ascii_case(script))
         })
     }
 
-    fn awaiting_payout(&self) -> bool {
-        matches!(self.history.last(), Some((_, Input::Tell(3, 1)))) && self.has_ucs3()
+    fn pending_payout(&self) -> Option<u32> {
+        let (_, Input::Tell(slot, 1)) = self.history.last()? else {
+            return None;
+        };
+        let slot = u32::try_from(*slot).ok()?;
+        self.pays_on_victory(slot).then_some(slot)
     }
 
     fn apply(&mut self, input: Input) -> io::Result<()> {
         if self.ended() || self.history.len() >= MAX_EVENTS {
             return Err(invalid("campaign ended or event limit reached"));
         }
-        if self.awaiting_payout() != matches!(input, Input::Ucs3Payout(_)) {
-            return Err(invalid("out-of-order UCS3 payout"));
+        let payout = match input {
+            Input::Ucs3Payout(_) => Some(3),
+            Input::Ed1Payout => Some(1),
+            _ => None,
+        };
+        if self.pending_payout() != payout {
+            return Err(invalid("out-of-order mission payout"));
         }
         let mut next = self.clone();
         match input {
@@ -296,15 +317,14 @@ impl<'s> CampaignRuntime<'s> {
                 }
             }
             Input::Tell(first, second) => {
-                if self.has_ucs3()
-                    && first == 3
+                if self.pays_on_victory(first as u32)
                     && (!matches!(second, 1 | 2)
                         || !self
                             .levels()
                             .iter()
-                            .any(|l| l.level == 0 && l.active && l.slot == 3))
+                            .any(|l| l.level == 0 && l.active && l.slot == first as u32))
                 {
-                    return Err(invalid("unexpected UCS3 result"));
+                    return Err(invalid("unexpected campaign result"));
                 }
                 // A loaded auxiliary level may talk to the campaign before
                 // a surface is loaded. g_first_level_mission starts at -1.
@@ -313,6 +333,7 @@ impl<'s> CampaignRuntime<'s> {
             }
             Input::Finish(won) => next.finish(won, None)?,
             Input::Ucs3Payout(cash) => next.finish(true, Some(cash))?,
+            Input::Ed1Payout => next.finish(true, Some(10_000))?,
         }
         next.history.push((self.ticks, input));
         *self = next;
@@ -328,13 +349,13 @@ impl<'s> CampaignRuntime<'s> {
             .find(|l| l.level == 0 && l.active)
             .ok_or_else(|| invalid("no active campaign surface"))?
             .slot;
-        if (slot == 3 && self.has_ucs3()) != payout.is_some() {
-            return Err(invalid("missing or unexpected UCS3 payout"));
+        if (won && self.pays_on_victory(slot)) != payout.is_some() {
+            return Err(invalid("missing or unexpected mission payout"));
         }
         self.advance_clock()?;
         if self.levels().len() == 1 {
             if payout.is_some() {
-                return Err(invalid("missing UCS3 auxiliary levels"));
+                return Err(invalid("missing auxiliary levels"));
             }
             // tick_campaign ends a single-level game directly.
             self.host.ended = true;
@@ -343,7 +364,7 @@ impl<'s> CampaignRuntime<'s> {
         if let Some(cash) = payout {
             // tick_campaign invokes mission event 13 while the surface
             // still exists, before campaign events 1 and 2.
-            let cash = i32::try_from(cash).map_err(|_| invalid("invalid UCS3 balance"))?;
+            let cash = i32::try_from(cash).map_err(|_| invalid("invalid mission balance"))?;
             let args = [3, cash, 0, 0];
             self.host.begin_broadcast()?;
             self.vm.event(12, &args, &mut self.host)?;
@@ -386,6 +407,7 @@ impl<'s> CampaignRuntime<'s> {
                         bytes.extend(second.to_le_bytes());
                     }
                     Input::Finish(won) => bytes.extend([2, u8::from(won)]),
+                    Input::Ed1Payout => bytes.push(4),
                     Input::Ucs3Payout(cash) => {
                         bytes.push(3);
                         bytes.extend(cash.to_le_bytes());
@@ -399,7 +421,7 @@ impl<'s> CampaignRuntime<'s> {
         if self
             .history
             .iter()
-            .any(|(_, input)| matches!(input, Input::Ucs3Payout(_)))
+            .any(|(_, input)| matches!(input, Input::Ucs3Payout(_) | Input::Ed1Payout))
         {
             for m in self.messages() {
                 state.extend([m.level, m.event as u8]);
@@ -465,6 +487,7 @@ impl<'s> CampaignRuntime<'s> {
                         [won @ 0..=1] => game.finish_surface(won != 0)?,
                         _ => return Err(invalid("invalid mission result")),
                     },
+                    [4] => game.finish_ed1()?,
                     [3] => game.finish_ucs3(u32::from_le_bytes(take(&mut path)?))?,
                     _ => return Err(invalid("unknown campaign input")),
                 }

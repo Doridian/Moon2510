@@ -113,6 +113,8 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib resume_and_replay_first_defense_wave
       - name: Compare four concurrent factories and the UCS3 reinforcement wave
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib replay_concurrent_ucs_factories_and_reinforcements
+      - name: Haul ED ore through a reinforcement wave and evacuate
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib raid_hauls_ore_and_evacuates_across_a_wave
       - name: Reconnect three participants on a different host after a disconnect
         run: MOON_TEST_OUTPUT=verified cargo test --locked --test recovery_cli
       - name: Exchange scouting knowledge through a checkpoint
@@ -180,6 +182,9 @@ jobs:
             cmp "$linux/conquest.rec" "$peer/conquest.rec"
             cmp "$linux/defense.save" "$peer/defense.save"
             cmp "$linux/conquest.save" "$peer/conquest.save"
+            for file in raid.rec raid.txt raid-mid.save raid.save; do
+              cmp "$linux/$file" "$peer/$file"
+            done
             cmp "$linux/fog-mid.save" "$peer/fog-mid.save"
             cmp "$linux/fog.rec" "$peer/fog.rec"
             cmp "$linux/fog.save" "$peer/fog.save"

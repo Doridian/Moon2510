@@ -86,6 +86,24 @@ impl<'s> Instance<'s> {
         Ok(())
     }
 
+    /// Mission::tick (src/script.cpp) checks each timer after the state.
+    /// Read the period afresh as an earlier event can cancel a later one.
+    /// The caller stages the entire tick, including state and host effects.
+    pub(super) fn mission_timers<H: Natives>(
+        &mut self,
+        host: &mut H,
+        tick: u64,
+        periods: fn(&H) -> &[u32],
+    ) -> io::Result<()> {
+        for i in 0..periods(host).len() {
+            let period = u64::from(periods(host)[i]);
+            if period != 0 && tick.is_multiple_of(period) {
+                self.event(i, &[], host)?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn event(
         &mut self,
         event: usize,

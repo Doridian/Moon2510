@@ -33,11 +33,38 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 15, world snapshot 16, save format 3 and TCP protocol 5 are in use.
+Rules 16, world snapshot 17, save format 3 and TCP protocol 5 are in use.
 The [native matrix at f4bd8eb3](https://github.com/Doridian/Moon2510/actions/runs/52285096241)
 passed on all three platforms.
 
-### Ammunition, tactics and platform interchange
+### ED Lost Souls mission 1
+
+The ED1 surface starts with 12 tanks plus eight scripted reinforcements
+and faces 24 vehicles and 86 LC buildings. The installed model test
+covers all 130 starting objects and both LC reinforcement designs.
+`src/surface.rs` centralizes the terrain, script, objective, launcher
+and result checks shared by the command line and campaign selection.
+`--after` consumes an ED victory, forwards the fixed 10,000 credits
+to campaign event 12, records four level broadcasts and opens slot 2
+for a builder skirmish. No auxiliary economy runs yet.
+
+Seed 12 with fog granted the builder at 10,166. The 50,000-credit
+poll passed at 12,590 with 62,750. ED evacuated at 12,611 and won at
+12,862. All 12,865 ticks including turn padding matched replay, 25
+restarts and a two-peer host swap at the last credit poll. Waiting
+to harvest produced 12 attackers at 14,966, combat at 15,016 and a
+win at 16,296. Both outcomes matched the installed mission script.
+The ED1 wave approaches within weapon range of a blocked target.
+Ordinary move orders still request an exact tile.
+
+The installed script kept waiting through tick 65,536 after all ED
+vehicles were lost before the builder grant. Rust deliberately takes
+the loss branch at the next casualty poll if LC buildings remain.
+If both sides fall together, the constructor still arrives. The
+synthetic raid covers loading cargo, a wave, evacuation and replay.
+The native comparison now includes 36 files per platform.
+
+### Ammunition, tactics and platform interchange at `9a5660df`
 
 Autonomous magazines spend rounds per volley. Each missing round takes
 `shot_ticks + 1` ticks to recover, independently of the reload delay.

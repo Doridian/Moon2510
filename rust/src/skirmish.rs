@@ -217,7 +217,16 @@ pub fn mission_bot(game: &Session, player: Player) -> Vec<Command> {
 }
 
 fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
-    let marker = objective.scout_target();
+    let raid = match objective {
+        Objective::Ed1(e) => {
+            if player == Player(0) && !e.enemy_ai() || e.goals()[1] != 0 {
+                return Vec::new();
+            }
+            Some(e)
+        }
+        _ => None,
+    };
+    let marker = raid.map(|e| e.base()).or_else(|| objective.scout_target());
     let waiting = |goal| {
         matches!(
             objective.ed_lesson(goal),
@@ -247,7 +256,7 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
         let unit = actor.id();
         if actor.is_builder() {
             if let Some((cmd, cost)) = build_order(world, actor, budget) {
-                if waiting(5)
+                if (waiting(5) || raid.is_some())
                     && matches!(
                         cmd,
                         Command::Construct {
@@ -282,24 +291,40 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
                     at: mine.pos(),
                 });
             }
-        } else if actor.building().is_some() || waiting(7) {
+        } else if actor.building().is_some()
+            || waiting(7)
+            || raid.is_some() && actor.weapon_damage().is_none()
+        {
             continue;
         } else if let Some(enemy) = world
             .visible_units(player)
             .filter(|u| u.player() != player)
+            // The garrison defends each position. Seeing an intruder from
+            // one outpost does not send every guard across the map.
+            .filter(|u| {
+                raid.is_none()
+                    || player == Player(1)
+                    || actor.pos().distance(u.pos()) <= actor.range().max(u16::from(actor.sight()))
+            })
             .min_by_key(|u| {
                 (
+                    raid.is_some() && u.weapon_damage().is_none(),
                     actor.pos().distance(u.pos()),
                     u.building().is_some(),
                     u.id(),
                 )
             })
         {
-            commands.push(Command::Attack {
+            let cmd = Command::Attack {
                 unit,
                 target: enemy.id(),
-            });
-        } else if world.fog_enabled() {
+            };
+            if raid.is_none() || actor.command() != Some(cmd) {
+                commands.push(cmd);
+            }
+        } else if world.fog_enabled()
+            && (raid.is_none() || player == Player(1) && raid.is_some_and(|e| e.goals()[0] == 0))
+        {
             if let Some(Command::Move { to, .. }) = actor.command()
                 && !world.explored(player, to)
                 && !world.tick().is_multiple_of(100)

@@ -2,6 +2,7 @@
 mod builders;
 mod conquest;
 mod defense;
+mod ed1;
 mod minimap;
 mod waypoint;
 
@@ -9,7 +10,7 @@ use super::{Canvas, KeyCode, Speed, Vertex, art, terrain};
 use font8x8::{BASIC_FONTS, UnicodeFonts};
 use minimap::Minimap;
 use moon2510::objective::Objective;
-use moon2510::world::{Building, CARGO_CAPACITY, Command, Player, Pos, UnitId, World};
+use moon2510::world::{Building, Command, Player, Pos, UnitId, World};
 use std::collections::BTreeMap;
 
 const INK: u32 = 0x0a111b;
@@ -200,7 +201,7 @@ impl Camera {
     pub fn home(state: &crate::Match, index: usize) -> Self {
         let world = state.game.frame(index);
         let mut camera = Self::new(world, state.player);
-        if world.conquest()
+        if (world.conquest() || world.ed1())
             && state.player == Player(1)
             && let Some(tank) = conquest::army(world).next()
         {
@@ -545,6 +546,8 @@ impl super::App {
             "RMB ADJACENT TILE"
         } else if current.is_some() {
             "BUILDER BUSY"
+        } else if world.ed1() {
+            ed1::next_build_step(world)
         } else {
             "CLICK BUILD   RMB MOVE"
         };
@@ -672,7 +675,7 @@ impl super::App {
         }
         let done = state.game.frame_finished(self.frame_index);
         // Mission guidance stays visible without disclosing units at the goal.
-        let guide = self.conquest_guide(state);
+        let guide = self.mission_guide(state);
         let destination = state
             .game
             .frame_destination(self.frame_index)
@@ -722,7 +725,7 @@ impl super::App {
             self.builder_header(c, world, player);
             12.
         } else if let Some(guide) = &guide {
-            self.conquest_header(c, world, guide);
+            self.mission_header(c, world, guide);
             12.
         } else if defense.is_some() && player == Player(1) {
             c.defense_header(world.tick(), command);
@@ -870,7 +873,7 @@ impl super::App {
             self.build_panel(c, world, player, state.peer.is_none(), action);
             return;
         }
-        if (world.builder_skirmish() || world.conquest())
+        if (world.builder_skirmish() || world.conquest() || world.ed1())
             && !state.auto
             && let Some(producer) = selected.filter(|u| u.production().is_some())
         {
@@ -879,6 +882,10 @@ impl super::App {
         }
         let mut help = if state.auto {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
+        } else if let Objective::Ed1(goal) = state.game.frame_objective(self.frame_index)
+            && guide.is_some()
+        {
+            ed1::help(world, selected, goal).into()
         } else if guide.is_some() {
             "2 ARMY   4 TARGET   RMB MOVE/ATTACK   S STOP   HOME CENTER".into()
         } else if group {
@@ -1014,13 +1021,13 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         if u.is_builder() {
             format!("BUILDER  {task}")
         } else if u.is_carrier() {
-            format!("CARRIER {}/{CARGO_CAPACITY}  {task}", u.cargo())
+            format!("CARRIER {}/{}  {task}", u.cargo(), w.cargo_capacity())
         } else if u.shield().is_some() && u.cargo() == 0 {
             task
         } else if w.spare_power(u.player()).is_some() {
             format!("VEHICLE  {task}")
         } else {
-            format!("CARGO {}/{CARGO_CAPACITY}  {task}", u.cargo())
+            format!("CARGO {}/{}  {task}", u.cargo(), w.cargo_capacity())
         }
     };
     let mut details = format!("#{}  HULL {}/{}", u.id().get(), u.hp(), u.max_hp());

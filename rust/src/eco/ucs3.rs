@@ -306,12 +306,8 @@ impl<'s> Conquest<'s> {
             .ok_or_else(|| invalid("UCS3 tick overflow"))?;
         host.inputs = inputs;
         next.instance.tick(host)?;
-        for i in 0..host.timers.len() {
-            let period = host.timers[i];
-            if period != 0 && host.tick.is_multiple_of(period) {
-                next.instance.event(i, &[], host)?;
-            }
-        }
+        next.instance
+            .mission_timers(host, host.tick.into(), |h| &h.timers)?;
         let effects = std::mem::take(&mut host.effects);
         *self = next;
         Ok(effects)

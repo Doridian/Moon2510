@@ -769,6 +769,43 @@ mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ed1_payout() -> io::Result<()> {
+        let root = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+        let archive = Library::open(&root)?;
+        let campaign = archive.script("campaignED_LS")?;
+        let mut game = CampaignRuntime::start(&campaign)?;
+        game.advance_to_choice(200)?;
+        assert!(game.tell_campaign(1, 1).is_err());
+        game.select(1)?;
+        assert!(game.finish_ed1().is_err());
+        let mut loss = game.clone();
+        loss.tell_campaign(1, 2)?;
+        assert!(loss.ended() && loss.finish_ed1().is_err());
+        game.tell_campaign(1, 1)?;
+        let pending = game.save();
+        let mut game = CampaignRuntime::restore(&campaign, &pending)?;
+        assert!(game.finish_surface(true).is_err());
+        assert!(game.finish_ucs3(10_000).is_err());
+        assert!(game.tick().is_err());
+        assert_eq!(game.save(), pending);
+        game.finish_ed1()?;
+        assert!(game.finish_ed1().is_err());
+        assert_eq!(game.outcome(1), Some(1));
+        assert_eq!(game.messages().len(), 4);
+        for (level, message) in game.messages().iter().enumerate() {
+            assert_eq!(message.level as usize, level);
+            assert_eq!(message.event, 14);
+            assert_eq!(message.args, [3, 10_000, 0, 0]);
+        }
+        game.advance_to_choice(200)?;
+        assert!(game.choices().map(|e| e.slot).eq([2]));
+        let resumed = CampaignRuntime::restore(&campaign, &game.save())?;
+        assert_eq!(game.messages(), resumed.messages());
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_ucs3_payout() -> io::Result<()> {
         use crate::eco::ucs3::{Conquest, Inputs};
         let root = std::path::PathBuf::from(std::env::var_os("MOON_WD").expect("set MOON_WD"));

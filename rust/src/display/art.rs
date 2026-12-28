@@ -2,7 +2,7 @@
 use super::Canvas;
 use moon2510::{
     land::Point,
-    world::{Building, CARGO_CAPACITY, Player, Unit, World},
+    world::{Building, Player, Unit, World},
 };
 
 const INK: u32 = 0x09171e;
@@ -467,7 +467,7 @@ pub(super) fn unit(
     if unit.cargo() > 0 {
         icon.bar(
             29,
-            f32::from(unit.cargo()) / f32::from(CARGO_CAPACITY),
+            f32::from(unit.cargo()) / f32::from(world.cargo_capacity()),
             0xffc33d,
         );
     } else if let Some((queued, ticks)) = unit.production()

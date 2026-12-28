@@ -12,6 +12,7 @@ use std::io;
 
 mod campaign;
 mod conquest;
+mod ed1;
 pub use campaign::CampaignDeployment;
 
 /// Local parameter keys, kept separate from the world and session. The

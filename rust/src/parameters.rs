@@ -20,6 +20,24 @@ pub const UCS_BUILDER: &str = "UCSUBU1";
 pub const UCS_PLANT: &str = "UCSBPP";
 pub const UCS_FACTORY: &str = "UCSBFA";
 
+/// Construction vehicle awarded by the first ED Lost Souls mission.
+pub const ED_BUILDER: &str = "EDUBU1";
+
+/// The LC reinforcements in ED1 use two fits on the same chassis. Saved
+/// vehicles retain their resolved combat profile, not parameter names.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Ed1Raider {
+    pub hull: &'static str,
+    pub gun: &'static str,
+    pub(crate) combat: Combat,
+}
+
+impl Ed1Raider {
+    pub fn matches(self, unit: &crate::world::Unit) -> bool {
+        unit.matches_combat(self.combat)
+    }
+}
+
 pub struct Parameters {
     // Data entries reserve their names in the same index (src/paramfile.cpp).
     entries: BTreeMap<String, Option<Object>>,
@@ -528,6 +546,18 @@ impl Parameters {
                     })
             })
             .ok_or_else(|| invalid(format!("missing ED building kind {purpose}")))
+    }
+
+    pub fn ed1_raiders(&self) -> io::Result<[Ed1Raider; 2]> {
+        let raider = |gun: &'static str| -> io::Result<_> {
+            let hull = "LCUMO2";
+            let combat = self.combat_with_shield(hull, &[gun.to_owned()], 2)?;
+            if combat.weapon.is_none() {
+                return Err(invalid("unsupported ED1 reinforcement weapon"));
+            }
+            Ok(Ed1Raider { hull, gun, combat })
+        };
+        Ok([raider("LCWSR3")?, raider("LCWSL2")?])
     }
 
     pub(crate) fn ed_recipe(&self) -> io::Result<Recipe> {

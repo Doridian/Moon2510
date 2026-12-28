@@ -1,5 +1,5 @@
 //! Resolve a playable surface through the campaign's own offer and load events.
-use super::{Archive, Map, Path, Result};
+use super::{Archive, Map, Path, Result, Surface};
 use moon2510::eco::{
     campaign::{Campaign, CampaignRuntime},
     startup,
@@ -61,65 +61,23 @@ pub(super) fn choose(
     let mut run = CampaignRuntime::start(&script)?;
     run.advance_to_choice(200)?;
     for (i, path) in after.iter().enumerate() {
-        let slot = match i {
-            0 => 1,
-            1 => 2,
-            2 => {
-                // The second victory offers slot 3. Reproduce the choice
-                // made before starting the third saved surface.
-                run.select(3)?;
-                3
-            }
-            _ => return Err("only the first three UCS results are supported".into()),
-        };
+        // Results are supplied in mission order. Some surfaces are
+        // activated automatically and others must first be selected.
+        let slot = u32::try_from(i + 1)?;
+        if run.can_choose() {
+            run.select(slot)?;
+        }
         let entry = run
             .levels()
             .iter()
             .find(|l| l.active && l.level == 0 && l.slot == slot)
             .and_then(|l| run.campaign().mission(l.slot))
             .ok_or("no matching active mission for --after")?;
-        let expected = format!("!ds_ucsmission{slot}");
-        if !entry.mission_name.eq_ignore_ascii_case(&expected)
-            || data
-                .script(&format!("Scripts/Campaigns/{}", entry.script_name))?
-                .id()
-                != data.script(&format!("ls_ucs_m0{slot}"))?.id()
-        {
-            return Err(format!("expected UCS mission {slot} for --after").into());
-        }
-        let (_, land) = data.mission(&expected)?;
+        let surface = Surface::lookup(&data, entry)?;
+        let (_, land) = data.mission(surface.name())?;
         let previous =
             crate::Session::restore(land, &crate::read_file(path, crate::replay::MAX_SAVE)?)?;
-        let at = match (slot, previous.objective()) {
-            (1, crate::Objective::Ucs(route)) => route.result_tick(),
-            (2, crate::Objective::Defense(d)) => d.result_tick(),
-            (3, crate::Objective::Conquest(c)) => c.result_tick(),
-            _ => return Err(format!("expected a UCS mission {slot} result").into()),
-        }
-        .ok_or("the previous mission is still running")?;
-        let won = previous.objective().complete();
-        // Preserve actual mission time. The last network turn may include
-        // padding after TellCampaign and before the next campaign tick.
-        for _ in 0..at {
-            run.tick()?;
-        }
-        run.tell_campaign(slot as i32, if won { 1 } else { 2 })?;
-        if run.ended() || !won {
-            return Err("the UCS campaign ended in defeat".into());
-        }
-        let count = run.messages().len();
-        if slot == 3 {
-            run.finish_ucs3(previous.world().credits(crate::Player(1)))?;
-        } else {
-            run.finish_surface(true)?;
-        }
-        if run.messages().len() > count {
-            eprintln!(
-                "Campaign queued {} base messages. Auxiliary bases are not simulated.",
-                run.messages().len() - count
-            );
-        }
-        run.advance_to_choice(200)?;
+        surface.report(&mut run, slot, &previous)?;
     }
     if let Some(slot) = slot {
         if !run.can_choose() || !run.choices().any(|m| m.slot == slot) {
@@ -140,10 +98,6 @@ pub(super) fn choose(
         .mission(level.slot)
         .ok_or("missing active mission registration")?;
     let map = &entry.mission_name;
-    let logic = data.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
-    if logic.events().len() != 22 {
-        return Err("expected mission script for campaign surface".into());
-    }
     eprintln!(
         "Campaign tick {}, slot {} opened {}",
         run.ticks(),
@@ -151,29 +105,14 @@ pub(super) fn choose(
         map.escape_default()
     );
     if builders {
+        let logic = data.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
+        if logic.events().len() != 22 {
+            return Err("expected mission script for campaign surface".into());
+        }
         eprintln!("Using the campaign terrain for a separate builder skirmish");
         return Ok(Map::Mission(dir, format!("Levels/{map}")));
     }
-    if map.eq_ignore_ascii_case("!TutorialED") && logic.id() == data.script("TutorialEDmis")?.id() {
-        return Ok(Map::Tutorial(dir.into()));
-    }
-    if map.eq_ignore_ascii_case("!ds_ucsmission1") && logic.id() == data.script("ls_ucs_m01")?.id()
-    {
-        return Ok(Map::Ucs(dir.into()));
-    }
-    if map.eq_ignore_ascii_case("!ds_ucsmission2") && logic.id() == data.script("ls_ucs_m02")?.id()
-    {
-        return Ok(Map::Defense(dir.into()));
-    }
-    if map.eq_ignore_ascii_case("!ds_ucsmission3") && logic.id() == data.script("ls_ucs_m03")?.id()
-    {
-        return Ok(Map::Conquest(dir.into()));
-    }
-    Err(format!(
-        "{} has no playable objective yet. Add --builders to play a skirmish on its terrain",
-        map.escape_default()
-    )
-    .into())
+    Ok(Map::Surface(dir.into(), Surface::lookup(&data, entry)?))
 }
 
 pub(super) fn audit(data: &Archive, only: Option<&str>) -> Result<()> {
@@ -287,11 +226,15 @@ mod tests {
         let launch = |name: &str, slot, builders| choose(dir.clone(), name, slot, builders, &[]);
         assert!(matches!(
             launch("TutorialED", None, false).unwrap(),
-            Map::Tutorial(_)
+            Map::Surface(_, Surface::Tutorial)
         ));
         assert!(matches!(
             launch("campaignUCS_LS", None, false).unwrap(),
-            Map::Ucs(_)
+            Map::Surface(_, Surface::Ucs1)
+        ));
+        assert!(matches!(
+            launch("campaignED_LS", Some(1), false).unwrap(),
+            Map::Surface(_, Surface::Ed1)
         ));
         for (campaign, slot, name) in [
             ("campaignED_LS", 1, "!ds_edmission1"),

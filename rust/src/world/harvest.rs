@@ -25,6 +25,14 @@ impl Unit {
 }
 
 impl World {
+    pub fn cargo_capacity(&self) -> u8 {
+        if self.ed1() {
+            super::ed1::LOAD
+        } else {
+            CARGO_CAPACITY
+        }
+    }
+
     /// The shared level is immutable. Only visited deposits need overrides.
     pub fn resources(&self, at: Pos) -> u8 {
         self.remaining
@@ -108,6 +116,8 @@ impl World {
         if !self.units().any(|u| matches!(u.order(), Order::Harvest(_))) {
             return;
         }
+        let ed1 = self.ed1();
+        let capacity = self.cargo_capacity();
         let factories = self.factories();
         let docks = self.all_docks();
         // Read the route in ID order. Look up ore again for each vehicle,
@@ -145,8 +155,12 @@ impl World {
                 unreachable!("only vehicles can collect ore");
             };
             if deliver {
-                // At most 256 × 256 × 255 credits can come off one map.
-                let delivered = u32::from(std::mem::take(cargo));
+                let load = std::mem::take(cargo);
+                let delivered = if ed1 {
+                    super::ed1::SALE
+                } else {
+                    u32::from(load)
+                };
                 self.income[slot] += delivered;
                 self.credits[slot] += delivered;
             } else if let Some(source) = collect {
@@ -156,7 +170,7 @@ impl World {
                         .expect("valid deposit")
                         .resources
                 });
-                *cargo = (*left).min(CARGO_CAPACITY);
+                *cargo = (*left).min(capacity);
                 *left -= *cargo;
             }
         }

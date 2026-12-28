@@ -1,4 +1,4 @@
-//! UCS3 guidance reads the same presented tick as the units on the board.
+//! Mission guidance reads the same presented tick as the units on the board.
 //! Script landmarks remain visible in fog. Assault markers require sight.
 use super::{Canvas, GOLD, KeyCode, Objective, Player, Pos, World};
 use crate::{Match, Result, display::App};
@@ -14,7 +14,7 @@ pub(super) fn army(w: &World) -> impl Iterator<Item = &Unit> {
 
 pub(in crate::display) struct Guide {
     pub(super) target: Option<Pos>,
-    label: String,
+    pub(super) label: String,
 }
 
 impl Guide {
@@ -75,27 +75,35 @@ impl Guide {
 }
 
 impl App {
-    pub(in crate::display) fn conquest_guide(&self, state: &Match) -> Option<Guide> {
-        let Objective::Conquest(goal) = state.game.frame_objective(self.frame_index) else {
+    pub(in crate::display) fn mission_guide(&self, state: &Match) -> Option<Guide> {
+        if state.player != HUMAN {
             return None;
-        };
-        (state.player == HUMAN && goal.outcome().is_none())
-            .then(|| Guide::new(self.visible_world(state), goal))
+        }
+        let world = self.visible_world(state);
+        match state.game.frame_objective(self.frame_index) {
+            Objective::Conquest(goal) if goal.outcome().is_none() => Some(Guide::new(world, goal)),
+            Objective::Ed1(goal) if goal.goals()[1] == 0 => Some(Guide::ed1(world, goal)),
+            _ => None,
+        }
     }
 
-    pub(super) fn conquest_header(&self, c: &mut Canvas, w: &World, guide: &Guide) {
-        let line = format!("UCS 3   {}", guide.label);
-        c.text(
-            45.,
-            41.,
-            &line,
-            (580. / (line.len() as f32 * 9.)).min(1.45),
-            GOLD,
-        );
+    pub(super) fn mission_header(&self, c: &mut Canvas, w: &World, guide: &Guide) {
+        if w.ed1() {
+            guide.draw_ed_target(c);
+        } else {
+            let line = format!("UCS 3   {}", guide.label);
+            c.text(
+                45.,
+                41.,
+                &line,
+                (580. / (line.len() as f32 * 9.)).min(1.45),
+                GOLD,
+            );
+        }
         self.shortcuts(c, w, HUMAN, Some(guide));
     }
 
-    pub(super) fn focus_conquest(&mut self, key: KeyCode, guide: &Guide) -> Result<bool> {
+    pub(super) fn focus_mission(&mut self, key: KeyCode, guide: &Guide) -> Result<bool> {
         let Some(state) = &self.state else {
             return Ok(false);
         };
@@ -106,7 +114,7 @@ impl App {
                 self.selected = units.map(Unit::id).collect();
                 at
             }
-            KeyCode::Digit4 => guide.target.ok_or("No objective in sight")?,
+            KeyCode::Digit4 | KeyCode::Digit5 => guide.target.ok_or("No objective in sight")?,
             _ => return Ok(false),
         };
         self.camera.focus = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
@@ -204,7 +212,7 @@ mod tests {
         let builder = app.single().ok_or("builder did not arrive")?;
         let state = app.state.as_ref().unwrap();
         assert_eq!(
-            app.conquest_guide(state).unwrap().target,
+            app.mission_guide(state).unwrap().target,
             Some(state.game.world().unit(builder).unwrap().pos())
         );
         assert!(app.choose_building(Building::Mine).is_err());
@@ -243,7 +251,7 @@ mod tests {
         }
         let state = app.state.as_ref().unwrap();
         assert_eq!(
-            app.conquest_guide(state).unwrap().target,
+            app.mission_guide(state).unwrap().target,
             Some(goal.contact())
         );
         let world = state.game.world();

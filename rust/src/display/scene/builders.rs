@@ -22,10 +22,11 @@ fn contains([x, y, w, h]: [f32; 4], [u, v]: [f32; 2]) -> bool {
     (x..x + w).contains(&u) && (y..y + h).contains(&v)
 }
 
-fn matches_key(u: &Unit, key: KeyCode) -> bool {
+fn matches_key(u: &Unit, key: KeyCode, ed1: bool) -> bool {
     match key {
         KeyCode::Digit1 => u.is_builder(),
         KeyCode::Digit2 => u.building() == Some(Building::Base),
+        KeyCode::Digit3 if ed1 => u.building() == Some(Building::Base),
         KeyCode::Digit3 => u.is_factory(),
         KeyCode::Digit4 => u.is_carrier(),
         _ => false,
@@ -34,16 +35,24 @@ fn matches_key(u: &Unit, key: KeyCode) -> bool {
 
 impl App {
     pub(in crate::display) fn focus_builder_unit(&mut self, key: KeyCode) -> Result<bool> {
-        if !SHORTCUTS.iter().any(|&(k, _)| key == k) {
+        if key != KeyCode::Digit5 && !SHORTCUTS.iter().any(|&(k, _)| key == k) {
             return Ok(false);
         }
         let Some(state) = &self.state else {
             return Ok(false);
         };
         let world = self.visible_world(state);
-        if let Some(guide) = self.conquest_guide(state) {
-            if matches!(key, KeyCode::Digit2 | KeyCode::Digit4) {
-                return self.focus_conquest(key, &guide);
+        if key == KeyCode::Digit5 && !world.ed1() {
+            return Ok(false);
+        }
+        if let Some(guide) = self.mission_guide(state) {
+            let target = if world.ed1() {
+                KeyCode::Digit5
+            } else {
+                KeyCode::Digit4
+            };
+            if key == KeyCode::Digit2 || key == target {
+                return self.focus_mission(key, &guide);
             }
         } else if !world.builder_skirmish() {
             return Ok(false);
@@ -51,13 +60,17 @@ impl App {
         // Cycle carriers or factories in stable unit ID order.
         let mut choices = world
             .units()
-            .filter(|u| u.player() == state.player && matches_key(u, key));
+            .filter(|u| u.player() == state.player && matches_key(u, key, world.ed1()));
         let Some(first) = choices.next() else {
             return Err("No matching unit available".into());
         };
         let next = self
             .single()
-            .filter(|&id| world.unit(id).is_some_and(|u| matches_key(u, key)))
+            .filter(|&id| {
+                world
+                    .unit(id)
+                    .is_some_and(|u| matches_key(u, key, world.ed1()))
+            })
             .and_then(|id| choices.find(|u| u.id() > id))
             .unwrap_or(first);
         self.selected = [next.id()].into();
@@ -74,6 +87,9 @@ impl App {
         state: &Match,
         cursor: [f32; 2],
     ) -> Option<KeyCode> {
+        if self.visible_world(state).ed1() && contains(super::ed1::TARGET_BOX, cursor) {
+            return Some(KeyCode::Digit5);
+        }
         for (i, &(key, _)) in SHORTCUTS.iter().enumerate() {
             if contains(shortcut_box(i), cursor) {
                 return Some(key);
@@ -139,11 +155,11 @@ impl App {
             let [x, y, w, h] = shortcut_box(i);
             let available = world
                 .units()
-                .any(|u| u.player() == player && matches_key(u, key));
+                .any(|u| u.player() == player && matches_key(u, key, world.ed1()));
             let active = self
                 .single()
                 .and_then(|id| world.unit(id))
-                .is_some_and(|u| matches_key(u, key));
+                .is_some_and(|u| matches_key(u, key, world.ed1()));
             let (label, available, active) = match (guide, key) {
                 (Some(_), KeyCode::Digit2) => {
                     let mut army = super::conquest::army(world).peekable();
@@ -154,7 +170,10 @@ impl App {
                         available && army.map(Unit::id).eq(self.selected.iter().copied()),
                     )
                 }
-                (Some(goal), KeyCode::Digit4) => ("4 TARGET", goal.target.is_some(), false),
+                (Some(_), KeyCode::Digit3) if world.ed1() => ("3 BASE", available, active),
+                (Some(goal), KeyCode::Digit4) if !world.ed1() => {
+                    ("4 TARGET", goal.target.is_some(), false)
+                }
                 _ => (label, available, active),
             };
             c.rect(x, y, w, h, if active { 0x304653 } else { 0x172833 });

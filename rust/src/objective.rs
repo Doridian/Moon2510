@@ -1,6 +1,8 @@
 //! Hand-ported mission objectives. ED production lessons run separately
 //! from the scouting and elimination timer. UCS follows the surface route.
 mod ed;
+mod ed1;
+pub use ed1::Ed1;
 mod ucs;
 mod ucs2;
 mod ucs3;
@@ -32,6 +34,7 @@ pub enum Objective {
     Ucs(Ucs),
     Defense(Defense),
     Conquest(Conquest),
+    Ed1(Ed1),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -120,22 +123,28 @@ impl Objective {
         matches!(self, Self::Ucs(_) | Self::Defense(_) | Self::Conquest(_))
     }
 
+    pub fn is_ed1(self) -> bool {
+        matches!(self, Self::Ed1(_))
+    }
+
     pub fn is_conquest(self) -> bool {
         matches!(self, Self::Conquest(_))
     }
 
-    pub(crate) fn before_conquest(&mut self, w: &mut World) -> u32 {
-        if let Self::Conquest(c) = self {
-            c.step(w);
-            w.lost_units()
-        } else {
-            0
+    pub(crate) fn before_battle(&mut self, w: &mut World) -> u32 {
+        match self {
+            Self::Conquest(c) => c.step(w),
+            Self::Ed1(e) => e.step(w),
+            _ => return 0,
         }
+        w.lost_units()
     }
 
-    pub(crate) fn after_conquest(&mut self, w: &World, before: u32) {
-        if let Self::Conquest(c) = self {
-            c.after_step(w, w.lost_units() > before);
+    pub(crate) fn after_battle(&mut self, w: &World, before: u32) {
+        match self {
+            Self::Conquest(c) => c.after_step(w, w.lost_units() > before),
+            Self::Ed1(e) => e.after_step(w.lost_units() > before),
+            _ => (),
         }
     }
 
@@ -206,6 +215,7 @@ impl Objective {
             Self::Ucs(ucs) => ucs.complete(),
             Self::Defense(d) => d.outcome() == Some(true),
             Self::Conquest(c) => c.outcome() == Some(true),
+            Self::Ed1(e) => e.outcome() == Some(true),
         }
     }
 
@@ -217,6 +227,7 @@ impl Objective {
             Self::Ucs(ucs) => ucs.finished(),
             Self::Defense(d) => d.outcome().is_some(),
             Self::Conquest(c) => c.outcome().is_some(),
+            Self::Ed1(e) => e.outcome().is_some(),
             Self::TutorialEd { complete } | Self::EdScout { complete, .. } => {
                 complete || (world.finished() && world.winner() != Some(HUMAN))
             }
@@ -229,6 +240,7 @@ impl Objective {
             Self::Ucs(ucs) => Some(ucs.description()),
             Self::Defense(d) => Some(d.description()),
             Self::Conquest(c) => Some(c.description()),
+            Self::Ed1(e) => Some(e.description()),
             Self::TutorialEd { complete: false } => {
                 Some("ED goal 9 - destroy all enemy vehicles (checked every 100 ticks)".into())
             }
@@ -276,6 +288,7 @@ impl Objective {
             }
             Self::Defense(d) => d.encode(),
             Self::Conquest(c) => c.encode(),
+            Self::Ed1(e) => e.encode(),
             Self::Ucs(ucs) => {
                 let mut bytes = vec![3];
                 ucs.encode(&mut bytes);
@@ -287,6 +300,7 @@ impl Objective {
     pub fn decode(data: &[u8], world: &World) -> io::Result<Self> {
         let objective = match data {
             [0] => return Ok(Self::None),
+            [7, rest @ ..] => return Ed1::decode(rest, world).map(Self::Ed1),
             [6, rest @ ..] => return Conquest::decode(rest, world).map(Self::Conquest),
             [5, rest @ ..] => return Defense::decode(rest, world).map(Self::Defense),
             [3, rest @ ..] => return Ucs::decode(rest, world).map(Self::Ucs),

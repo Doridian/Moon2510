@@ -175,6 +175,10 @@ impl World {
                     1,
                     &occupied,
                 ),
+                // ED1 sends an entire wave to the builder's position. The
+                // base and adjacent factories often cover the centre. Close
+                // to within firing range, keeping enough space for the wave.
+                Order::Rally(to) => self.next_step(unit.pos, &[to], unit.range().min(4), &occupied),
                 Order::Move(to) | Order::Harvest(to) => {
                     self.next_step(unit.pos, &[to], 0, &occupied)
                 }
@@ -197,8 +201,13 @@ impl World {
                 .pos = next;
         }
         for unit in self.units.values_mut() {
-            if let Role::Vehicle { order, .. } | Role::Builder { order, .. } = &mut unit.role
-                && *order == Order::Move(unit.pos)
+            let arrived = match unit.order() {
+                Order::Move(to) => unit.pos == to,
+                Order::Rally(to) => unit.pos.distance(to) <= unit.range().min(4),
+                _ => false,
+            };
+            if arrived
+                && let Role::Vehicle { order, .. } | Role::Builder { order, .. } = &mut unit.role
             {
                 *order = Order::Idle;
             }

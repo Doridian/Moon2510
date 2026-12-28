@@ -36,7 +36,7 @@ impl Unit {
 
 impl World {
     pub fn spawn_factory(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
-        if self.recipe_for(player).is_some() {
+        if self.ed1() || self.recipe_for(player).is_some() {
             return Err(Error::WrongUnitType);
         }
         self.require_spare_id()?;

@@ -90,6 +90,24 @@ impl World {
         Ok(())
     }
 
+    // ShowArea records explored cells, independent of live unit sight.
+    pub(crate) fn show_ed_area(&mut self, at: Pos) {
+        let width = self.land.width().div_ceil(CELL);
+        let x = at.x / CELL;
+        let y = at.y / CELL;
+        let reach = 6u16.div_ceil(CELL);
+        for row in y.saturating_sub(reach)..=(y + reach).min(self.land.height().div_ceil(CELL) - 1)
+        {
+            for col in x.saturating_sub(reach)..=(x + reach).min(width - 1) {
+                let dx = x.abs_diff(col);
+                let dy = y.abs_diff(row);
+                if dx.max(dy) + dx.min(dy) / 2 <= reach {
+                    self.vision.seen[usize::from(row * width + col)] |= 1 << 1;
+                }
+            }
+        }
+    }
+
     fn current_vision(&mut self) {
         let width = self.land.width().div_ceil(CELL);
         let height = self.land.height().div_ceil(CELL);
@@ -153,7 +171,7 @@ impl World {
         *input = rest;
         self.vision.fog = match mode {
             0 => return Ok(()),
-            1 if self.tutorial_credits() || self.conquest() => false,
+            1 if self.tutorial_credits() || self.conquest() || self.ed1() => false,
             2 => true,
             _ => return Err(Error::InvalidSnapshot),
         };

@@ -62,14 +62,14 @@ pub struct Report {
     pub wait: Option<u32>,
 }
 
-fn text(script: &Script, address: i32) -> io::Result<String> {
+pub(super) fn text(script: &Script, address: i32) -> io::Result<String> {
     let offset = address
         .checked_sub(TEXTS_AT)
         .and_then(|n| u32::try_from(n).ok())
-        .ok_or_else(|| invalid("invalid startup string address"))?;
+        .ok_or_else(|| invalid("invalid mission string address"))?;
     let bytes = script.string(offset)?;
     if bytes.len() > 255 || bytes.iter().any(u8::is_ascii_control) {
-        return Err(invalid("invalid startup resource key"));
+        return Err(invalid("invalid mission resource key"));
     }
     Ok(bytes.iter().copied().map(char::from).collect())
 }
@@ -90,6 +90,28 @@ fn location(mission: &Mission, x: i32, y: i32, layer: Layer) -> io::Result<Locat
         return Err(invalid("startup position outside mission"));
     }
     Ok(Location { x, y, layer })
+}
+
+/// Both creation variants share the same parameter keys and coordinates.
+/// Decoding is independent of occupancy and the caller's handle allocation.
+pub(super) fn decode_spawn(script: &Script, mission: &Mission, args: &[i32]) -> io::Result<Spawn> {
+    let [player, x, y, z, ai, hull, a, b, c, d, shield @ ..] = args else {
+        return Err(invalid("short unit creation request"));
+    };
+    let layer = match z {
+        0 => Layer::Surface,
+        1 => Layer::Tunnel,
+        _ => return Err(invalid("invalid unit creation layer")),
+    };
+    let part = |address: &i32| (*address != 0).then(|| text(script, *address)).transpose();
+    Ok(Spawn {
+        player: slot(*player)?,
+        at: location(mission, *x, *y, layer)?,
+        hull: text(script, *hull)?,
+        parts: [part(a)?, part(b)?, part(c)?, part(d)?],
+        script: part(ai)?,
+        shield: shield.first().copied().unwrap_or(-1),
+    })
 }
 
 impl Report {
@@ -174,23 +196,9 @@ impl Report {
             (1113, [OWNER, timer @ 0..=7, period]) if *period >= 0 => {
                 self.timers[*timer as usize] = *period as u32;
             }
-            (462 | 463, [player, x, y, z @ (0 | 1), ai, hull, a, b, c, d, shield @ ..]) => {
-                let layer = if *z == 0 {
-                    Layer::Surface
-                } else {
-                    Layer::Tunnel
-                };
-                let part =
-                    |address: &i32| (*address != 0).then(|| text(script, *address)).transpose();
+            (462 | 463, _) => {
                 let handle = UNIT + self.spawns.len() as i32;
-                self.spawns.push(Spawn {
-                    player: slot(*player)?,
-                    at: location(mission, *x, *y, layer)?,
-                    hull: text(script, *hull)?,
-                    parts: [part(a)?, part(b)?, part(c)?, part(d)?],
-                    script: part(ai)?,
-                    shield: shield.first().copied().unwrap_or(-1),
-                });
+                self.spawns.push(decode_spawn(script, mission, args)?);
                 return Ok(handle);
             }
             // CreateDefaultUnit and KillArea change occupancy. A later query
@@ -203,7 +211,7 @@ impl Report {
             | (549 | 550 | 552..=554 | 558 | 560 | 561 | 811 | 938, _)
             | (1070 | 1071 | 1073 | 1076 | 1077 | 1083 | 1084 | 1097, _)
             | (1102..=1106 | 1108 | 1109 | 1198 | 1199 | 1201 | 1212 | 1236 | 1243 | 1244, _) => {}
-            (462 | 463 | 1072 | 1079..=1081 | 1089..=1094 | 1110 | 1113, _) => {
+            (1072 | 1079..=1081 | 1089..=1094 | 1110 | 1113, _) => {
                 return Err(invalid(format!("invalid startup arguments to #{native}")));
             }
             _ => return self.stop(native),

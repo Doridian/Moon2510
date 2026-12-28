@@ -72,6 +72,11 @@ impl World {
         if wave.is_empty() {
             return;
         }
+        let advance = if self.ed1() {
+            Order::Rally(destination)
+        } else {
+            Order::Move(destination)
+        };
         for (at, &index) in self.arrival_tiles(at).into_iter().zip(wave) {
             if self.require_spare_id().is_err() {
                 break;
@@ -83,7 +88,7 @@ impl World {
             if let Role::Vehicle { order, .. } =
                 &mut self.units.get_mut(&id).expect("new arrival").role
             {
-                *order = Order::Move(destination);
+                *order = advance;
             }
         }
         self.refresh_vision();
