@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x2e";
+const VERSION: &[u8; 4] = b"M25\x2f";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -226,6 +226,7 @@ impl World {
             Scenario::UcsConquest => 6,
             Scenario::Ed1 => 7,
             Scenario::Ed2 => 8,
+            Scenario::Lc if self.lc7() => 25,
             Scenario::Lc if self.lc2() => 10,
             Scenario::Lc => 9,
             Scenario::Lc3 => 11,
@@ -239,6 +240,9 @@ impl World {
         });
         if self.ed6() {
             self.write_ed6(&mut bytes);
+        }
+        if self.lc7() {
+            self.write_lc7(&mut bytes);
         }
         if self.lc6() {
             self.write_lc6(&mut bytes);
@@ -521,6 +525,9 @@ impl World {
         if world.rescue.as_ref().is_some_and(|r| r.transferred) {
             eliminated &= !Player(3).bit()?;
         }
+        if world.lc7() && !world.lc7_landed() {
+            eliminated &= !Player(1).bit()?;
+        }
         if world.lc6_released() {
             eliminated &= !Player(2).bit()?;
         }
@@ -535,7 +542,7 @@ impl World {
         for unit in world.units() {
             if !world.valid_fire_check(unit)
                 || !world.valid_flight(unit)
-                || unit.air.weapon != AirWeapon::None && !world.generic_skirmish()
+                || unit.air.weapon != AirWeapon::None && !world.generic_skirmish() && !world.lc7()
                 || unit.is_ship()
                     && (world.scenario != Scenario::Skirmish && !world.ucs7()
                         || !matches!(
@@ -607,6 +614,11 @@ impl World {
             [23] if self.participants == 7 && self.recipe.is_some() => {
                 self.read_ed6(input)?;
                 Scenario::Ed6
+            }
+            [25] if self.participants == 7 && self.recipe.is_none() => {
+                self.read_lc7(input)?;
+                self.defender = Some(input.product()?);
+                Scenario::Lc
             }
             [22] if self.participants == 7 && self.recipe.is_none() => {
                 self.read_lc6(input)?;

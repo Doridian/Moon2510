@@ -1,7 +1,7 @@
 //! A turn at a time. Only the commands leave this terminal.
 use moon2510::mission::Layer;
 use moon2510::turns::ORDERS_PER_MACHINE;
-use moon2510::world::{Building, Command, FlightPhase, Player, Pos, Unit, UnitId, World};
+use moon2510::world::{Building, Command, FlightPhase, Orbital, Player, Pos, Unit, UnitId, World};
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
 
@@ -54,6 +54,14 @@ pub(crate) fn blocking_guard(world: &World) -> Option<UnitId> {
     let guard = world.unit(world.lc6_guard()?)?;
     (world.visible_unit(Player(1), guard) && guard.pos() == world.lc6_point(2)?)
         .then_some(guard.id())
+}
+
+// A stationary artifact remains known once explored. On open maps
+// it is already visible when the mission creates it on the first tick.
+pub(crate) fn lc7_artifact(w: &World, player: Player) -> Option<Pos> {
+    w.lc7_point(10).filter(|&p| {
+        w.tick() > 0 && player == Player(1) && (w.visible(player, p) || w.explored(player, p))
+    })
 }
 
 pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Command>>> {
@@ -118,6 +126,24 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
     }
     if let crate::Objective::Lc3(goal) = game.objective() {
         lc3_briefing(game.world(), player, goal, &mut out)?;
+    }
+    if let crate::Objective::Lc7(goal) = game.objective() {
+        let w = game.world();
+        if !goal.may_order(player) {
+            writeln!(out, "Scripted sequence. Pass to advance.")?;
+        } else if player == Player(0) {
+            writeln!(out, "Defend your base and defeat LC.")?;
+        } else if goal.goals()[1] == 0 {
+            writeln!(
+                out,
+                "Protect the labs. Search the northeast for the artifact and defeat ED."
+            )?;
+            if let Some(at) = lc7_artifact(w, player) {
+                writeln!(out, "Collect it with move ID {} {}.", at.x, at.y)?;
+            }
+        } else {
+            writeln!(out, "Artifact secured. Destroy the remaining ED buildings.")?;
+        }
     }
     if let crate::Objective::Lc6(goal) = game.objective() {
         let world = game.world();
@@ -406,7 +432,35 @@ fn read_at(
     let mut layer = command.map_or(Layer::Surface, |u| u.layer());
     draw_on(world, player, layer, command.map(|u| u.pos()), &mut out)?;
     if world.lc() && !world.lc_outposts() && player == Player(1) {
-        if !world.lc2() {
+        if world.lc7() {
+            if let Some(at) = world.lc7_point(11) {
+                writeln!(
+                    out,
+                    "Landing zone {} {}. Land by tick 6000. Start with a controller, solar panels and a factory.",
+                    at.x, at.y
+                )?;
+            }
+            for building in Orbital::ALL {
+                if let (Some(cost), Some(time)) =
+                    (world.orbital_cost(building), world.orbital_ticks(building))
+                {
+                    writeln!(
+                        out,
+                        "orbit {} X Y    {cost} credits, {time} ticks",
+                        orbital_name(building)
+                    )?;
+                }
+            }
+            for (kind, at, ticks) in world.orbiting() {
+                writeln!(
+                    out,
+                    "{} at {} {} lands in {ticks} ticks",
+                    orbital_name(kind),
+                    at.x,
+                    at.y
+                )?;
+            }
+        } else if !world.lc2() {
             writeln!(out, "Protect all three research centers.")?;
         }
         let (stored, capacity) = world.lc_energy();
@@ -416,7 +470,7 @@ fn read_at(
             world.spare_power(player).unwrap_or_default(),
             world.solar_percent()
         )?;
-        if world.tick() == 0 {
+        if world.tick() == 0 && !world.lc7() {
             writeln!(out, "Press Enter for starting credits.")?;
         } else if let Some(factory) = world
             .units()
@@ -495,7 +549,7 @@ fn read_at(
                 .filter(|u| u.player() != player && u.building().is_some())
                 .count();
             writeln!(out, "Destroy all {opponent} buildings. {visible} in sight.")?;
-        } else if !world.lc_outposts() && player == Player(0) {
+        } else if !world.lc7() && !world.lc_outposts() && player == Player(0) {
             writeln!(out, "Destroy a research center before the last wave ends.")?;
         }
         writeln!(out, "move ID X Y    attack ID TARGET    stop ID")?;
@@ -540,6 +594,17 @@ const SITES: [(&str, Building); 5] = [
     ("factory", Building::Factory),
 ];
 
+fn orbital_name(building: Orbital) -> &'static str {
+    match building {
+        Orbital::Factory => "factory",
+        Orbital::Controller => "controller",
+        Orbital::Panel => "panel",
+        Orbital::Battery => "battery",
+        Orbital::Mine => "mine",
+        Orbital::Tower => "tower",
+    }
+}
+
 fn command(input: &str) -> Result<Command, &'static str> {
     let id = |s: &str| {
         s.parse()
@@ -550,6 +615,16 @@ fn command(input: &str) -> Result<Command, &'static str> {
     let coord = |s: &str| s.parse().map_err(|_| "expected a map coordinate");
     Ok(
         match input.split_whitespace().collect::<Vec<_>>().as_slice() {
+            ["orbit", kind, x, y] => Command::Orbit {
+                building: Orbital::ALL
+                    .into_iter()
+                    .find(|&k| orbital_name(k) == *kind)
+                    .ok_or("unknown orbital building")?,
+                at: Pos {
+                    x: coord(x)?,
+                    y: coord(y)?,
+                },
+            },
             ["stop", unit] => Command::Stop { unit: id(unit)? },
             ["build", unit] => Command::Produce { unit: id(unit)? },
             ["attack", unit, target] => Command::Attack {
@@ -637,11 +712,13 @@ fn commands_on(
                 | Command::Attack { unit, .. }
                 | Command::Harvest { unit, .. }
                 | Command::Produce { unit }
-                | Command::Construct { unit, .. } => unit,
+                | Command::Construct { unit, .. } => Some(unit),
+                Command::Orbit { .. } => None,
             };
-            if preview
-                .unit(unit)
-                .is_none_or(|u| u.player() != player || u.layer() != layer)
+            if let Some(unit) = unit
+                && preview
+                    .unit(unit)
+                    .is_none_or(|u| u.player() != player || u.layer() != layer)
             {
                 return Err(format!("Command {n}, unknown player unit"));
             }
@@ -681,6 +758,7 @@ fn draw_on(
                 .find(|u| u.player() == player && u.layer() == layer)
                 .map(|u| u.pos())
         })
+        .or_else(|| world.lc7_point(11).filter(|_| player == Player(1)))
         .unwrap_or(Pos {
             x: map.width() / 2,
             y: map.height() / 2,
@@ -1043,6 +1121,19 @@ mod tests {
                 .any(|line| line.contains("AA ONLY") && line.contains("Unarmed"))
         );
         Ok(())
+    }
+
+    #[test]
+    fn orbital_orders_have_no_builder_id() {
+        let at = Pos { x: 7, y: 2 };
+        for building in Orbital::ALL {
+            assert_eq!(
+                command(&format!("orbit {} 7 2", orbital_name(building))),
+                Ok(Command::Orbit { building, at })
+            );
+        }
+        assert!(command("orbit panel 1 2 3").is_err());
+        assert!(command("orbit plant 1 2").is_err());
     }
 
     #[test]

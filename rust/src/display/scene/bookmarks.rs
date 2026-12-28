@@ -150,6 +150,7 @@ impl App {
                 self.headings.clone_from(&b.headings);
                 self.selected.clone_from(&b.selected);
                 self.placing = None;
+                self.orbital = None;
                 self.undo.clear();
                 self.running = false;
                 self.next = presentation_time() + self.frame_time();

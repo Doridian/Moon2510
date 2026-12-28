@@ -120,6 +120,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "1 radar   2 army   3 HQ   4 drop-off",
         ),
+        Surface::Lc7 => (
+            "LC 7  Recover the artifact",
+            [
+                "Land a base before tick 6000.",
+                "Protect the labs and defeat ED.",
+            ],
+            "F factory   P controller   V panel",
+        ),
         Surface::Ucs1 => (
             "UCS 1  Command route",
             [

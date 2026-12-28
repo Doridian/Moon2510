@@ -2,14 +2,14 @@
 //! first-tick credit grant and scripted attacks.
 use super::{Canvas, GOLD, INK, Player, View, World, conquest::Guide};
 use moon2510::{
-    objective::{Lc, Lc2, Lc3, Lc4, Lc5, Lc6},
+    objective::{Lc, Lc2, Lc3, Lc4, Lc5, Lc6, Lc7},
     world::Unit,
 };
 
 const HUMAN: Player = Player(1);
 
 pub(super) fn research_defense(world: &World) -> bool {
-    world.lc() && !world.lc2() && !world.lc_outposts()
+    world.lc() && !world.lc2() && !world.lc_outposts() && !world.lc7()
 }
 
 pub(super) fn labs(world: &World) -> impl Iterator<Item = &Unit> {
@@ -29,6 +29,35 @@ pub(super) fn colony(world: &World, player: Player) -> Option<super::Pos> {
 }
 
 impl Guide {
+    pub(super) fn lc7(world: &World, goal: Lc7, player: Player) -> Self {
+        let (target, label) = if !goal.may_order(player) {
+            (None, "SCRIPTED SEQUENCE   ORDERS PAUSED")
+        } else if player != HUMAN {
+            (visible_site(world, player, HUMAN), "DEFEND ED   DESTROY LC")
+        } else if world.tick() < 6000 && !world.units().any(|u| u.player() == HUMAN) {
+            (
+                world.lc7_point(11),
+                "LAND BEFORE TICK 6000   P CONTROLLER   V PANELS",
+            )
+        } else if goal.goals()[1] == 0 {
+            let at = crate::terminal::lc7_artifact(world, player);
+            if at.is_some() {
+                (at, "MOVE ONTO ARTIFACT   PROTECT THE LABS")
+            } else {
+                (None, "SEARCH NORTHEAST FOR ARTIFACT   PROTECT LABS")
+            }
+        } else {
+            (
+                visible_site(world, player, Player(0)),
+                "ARTIFACT SECURED   DESTROY ED BUILDINGS",
+            )
+        };
+        Self {
+            target,
+            label: label.into(),
+        }
+    }
+
     pub(super) fn lc6(world: &World, goal: Lc6, player: Player) -> Self {
         let (target, label) = if !goal.may_order(player) {
             (None, "SCRIPTED SEQUENCE   ORDERS PAUSED")

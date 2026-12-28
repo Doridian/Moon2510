@@ -479,6 +479,7 @@ mod tests {
             ("lc", 3),
             ("lc", 4),
             ("lc", 5),
+            ("lc", 6),
         ] {
             check_payout(faction, slot)?;
         }
@@ -494,6 +495,7 @@ mod tests {
             ("lc", 3) => game.finish_lc4(amount),
             ("lc", 4) => game.finish_lc5(amount),
             ("lc", 5) => game.finish_lc6(amount),
+            ("lc", 6) => game.finish_lc7(amount),
             _ => unreachable!(),
         };
         let (number, key) = if faction == "lc" {
@@ -556,6 +558,9 @@ mod tests {
         }
         if (faction, slot) != ("lc", 5) {
             assert!(game.finish_lc6(75).is_err());
+        }
+        if (faction, slot) != ("lc", 6) {
+            assert!(game.finish_lc7(75).is_err());
         }
         assert!(finish(&mut game, u32::MAX).is_err());
         assert_eq!(game.save(), pending);
@@ -1287,6 +1292,87 @@ mod tests {
         assert_eq!(run.outcome(5), Some(1));
         assert!(run.choices().map(|e| e.slot).eq([6]));
         assert_eq!(run.bases(archive)?[2].cash, 23500);
+        check_lc7(archive, script, run)
+    }
+
+    fn check_lc7(
+        archive: &crate::archive::Archive,
+        script: &Script,
+        mut run: CampaignRuntime<'_>,
+    ) -> io::Result<()> {
+        use crate::eco::lc7::{Event, Inputs, MissionRun};
+        let map = archive.mission("!ds_lcmission7")?.0;
+        let code = archive.script("ds_lc_M0701")?;
+        let mut mission = MissionRun::new(&code, &map)?;
+        run.select(6)?;
+        let mut loss = run.clone();
+        let mut empty = mission.clone();
+        for _ in 0..6075 {
+            loss.tick()?;
+            empty.step(Inputs::default())?;
+        }
+        let lost = empty.campaign_message().unwrap();
+        assert_eq!(lost, (6, 2));
+        loss.tell_campaign(lost.0, lost.1)?;
+        assert!(loss.ended());
+        assert!(loss.finish_lc7(30000).is_err());
+
+        // The script can also finish directly when the artifact is
+        // collected after the last enemy building was destroyed.
+        let mut input = Inputs {
+            lc_units: 1,
+            lc_buildings: 1,
+            ed_buildings: 1,
+            ed_cash: 3000,
+            labs: [true; 3],
+            scout: map.point(2),
+            ..Inputs::default()
+        };
+        run.tick()?;
+        let artifact = mission
+            .step(input)?
+            .into_iter()
+            .find_map(|e| match e {
+                Event::Artefact(p) => Some(p),
+                _ => None,
+            })
+            .unwrap();
+        for _ in 2..=6137 {
+            run.tick()?;
+            mission.step(input)?;
+        }
+        mission.casualty(true)?;
+        input.ed_buildings = 0;
+        for _ in 0..201 {
+            run.tick()?;
+            mission.step(input)?;
+        }
+        assert_eq!(mission.goals()[0], 1);
+        assert!(mission.pickup(3, artifact)?);
+        let won = mission.campaign_message().unwrap();
+        assert_eq!(won, (6, 1));
+        assert!(run.finish_lc7(14123).is_err());
+        run.tell_campaign(won.0, won.1)?;
+        let mut run = CampaignRuntime::restore(script, &run.save())?;
+        assert!(run.finish_lc6(5000).is_err());
+        assert!(run.finish_surface(true).is_err());
+        let offset = run.messages().len();
+        let payout = mission.finish(14123)?;
+        assert_eq!(payout, [3, 14123, 0, 0]);
+        run.finish_lc7(payout[1] as u32)?;
+        assert!(run.finish_lc7(14123).is_err());
+        run.advance_to_choice(200)?;
+        let run = CampaignRuntime::restore(script, &run.save())?;
+        let expected = [(0, 6), (1, 30), (2, 31), (3, 32)].map(|(level, slot)| MissionMessage {
+            level,
+            slot,
+            event: 14,
+            args: [3, 14123, 0, 0],
+        });
+        assert_eq!(&run.messages()[offset..], expected);
+        assert_eq!(run.outcome(6), Some(1));
+        assert!(run.choices().map(|e| e.slot).eq([7]));
+        assert_eq!(run.bases(archive)?[2].cash, 23500 + 14123);
         Ok(())
     }
 

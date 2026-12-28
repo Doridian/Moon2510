@@ -146,6 +146,7 @@ impl App {
             return self.click(size, MouseButton::Left);
         };
         self.placing = None;
+        self.orbital = None;
         self.selected
             .retain(|&id| self.shift && world.unit(id).is_some_and(vehicle));
         let stacks = view.stacks(world, state.player);

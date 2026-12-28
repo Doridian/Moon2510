@@ -142,6 +142,9 @@ impl App {
             Objective::Lc6(goal) if goal.outcome().is_none() => {
                 Some(Guide::lc6(world, goal, state.player))
             }
+            Objective::Lc7(goal) if goal.outcome().is_none() => {
+                Some(Guide::lc7(world, goal, state.player))
+            }
             Objective::Lc5(goal) if goal.outcome().is_none() => {
                 Some(Guide::lc5(world, goal, state.player))
             }
@@ -168,7 +171,9 @@ impl App {
                 super::ed2::factory_button(c, w);
             }
         } else {
-            let mode = if w.lc6() {
+            let mode = if w.lc7() {
+                if player == HUMAN { "LC 7" } else { "ED" }
+            } else if w.lc6() {
                 if player == HUMAN { "LC 6" } else { "UCS" }
             } else if w.lc5() {
                 if player == HUMAN { "LC 5" } else { "UCS" }
@@ -228,6 +233,7 @@ impl App {
         self.camera.following = None;
         self.drag_start = None;
         self.placing = None;
+        self.orbital = None;
         Ok(true)
     }
 }

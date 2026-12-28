@@ -51,7 +51,7 @@ impl World {
     }
 
     pub fn hostile(&self, a: Player, b: Player) -> bool {
-        if self.ed6() {
+        if self.ed6() || self.lc7() {
             return matches!((a.0, b.0), (1, 0 | 2) | (0 | 2, 1));
         }
         if self.lc6() {

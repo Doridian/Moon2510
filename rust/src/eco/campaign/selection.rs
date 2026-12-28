@@ -120,6 +120,7 @@ enum Payout {
     Lc4 = 14,
     Lc5 = 15,
     Lc6 = 16,
+    Lc7 = 17,
 }
 
 // A mission can have an empty event 13. It still needs an immediate
@@ -371,6 +372,11 @@ impl<'s> CampaignRuntime<'s> {
         self.apply(Input::Payout(Payout::Lc6, cash))
     }
 
+    /// Event 13 returns the LC balance on accepting the artifact mission.
+    pub fn finish_lc7(&mut self, cash: u32) -> io::Result<()> {
+        self.apply(Input::Payout(Payout::Lc7, cash))
+    }
+
     fn victory(&self, slot: u32) -> Option<Victory> {
         use Victory::{NoPayout, Transfer};
         let mission = self.campaign().mission(slot)?;
@@ -382,6 +388,7 @@ impl<'s> CampaignRuntime<'s> {
             (3, "!ds_lcmission4", "ds_lc_M0401", Transfer(Payout::Lc4)),
             (4, "!ds_lcmission5", "ds_lc_M0501", Transfer(Payout::Lc5)),
             (5, "!ds_lcmission6", "ds_lc_M0601", Transfer(Payout::Lc6)),
+            (6, "!ds_lcmission7", "ds_lc_M0701", Transfer(Payout::Lc7)),
             (1, "!ds_edmission1", "ls_ed_m01", Transfer(Payout::Ed1)),
             (2, "!ds_edmission2", "ls_ed_m02", Transfer(Payout::Ed2)),
             (3, "!ds_edmission3", "ls_ed_m03", Transfer(Payout::Ed3)),
@@ -628,6 +635,7 @@ impl<'s> CampaignRuntime<'s> {
                     [14] => game.finish_lc4(u32::from_le_bytes(take(&mut path)?))?,
                     [15] => game.finish_lc5(u32::from_le_bytes(take(&mut path)?))?,
                     [16] => game.finish_lc6(u32::from_le_bytes(take(&mut path)?))?,
+                    [17] => game.finish_lc7(u32::from_le_bytes(take(&mut path)?))?,
                     _ => return Err(invalid("unknown campaign input")),
                 }
             }

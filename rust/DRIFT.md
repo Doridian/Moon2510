@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 46. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 47. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -39,7 +39,7 @@ and [Rust connection guide](README.md#play-between-machines) describe
 different ways to resume a game. A live handoff and replaying another
 platform's file exercise different paths.
 
-| Behavior | C++ at the reviewed revision | Rust at rules 46 and how to check |
+| Behavior | C++ at the reviewed revision | Rust at rules 47 and how to check |
 | --- | --- | --- |
 | Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. Lobby and invite support are open. |
 | Host leaves | With an external hub still running, the remaining players can continue under a new host. | The connection ends. Reconnect all slots using `--recover` and `--host-slot`. At most one confirmed turn rolls back. Check `reconnect_after_disconnect_with_a_different_host`. |
@@ -90,6 +90,20 @@ observations still need independent C++ playthroughs where indicated.
 - **UCS3, simplified.** Rust accepts the enabled End button immediately.
   The script's wait for player input is skipped. Check the campaign payout
   when the enemy falls before first contact in [the objective tests](src/objective/ucs3.rs).
+- **LC7, rules 47.** The [installed verifier](src/scriptcheck/lc7.rs)
+  checks the normal flyover, pickup before the flyover and defeat
+  without a landing. Picking up the artifact early skips the scout,
+  ED activation and later attacks in both implementations. If pickup
+  happens during the flyover, the installed script can skip the input
+  unlock. Rust restores input in that case. See the
+  [script trace in #266](https://github.com/Doridian/Moon2510/issues/266#issuecomment-8165611292).
+  The script uses the original slot numbers. Rust maps ED to player 0,
+  LC to player 1 and the scripted labs to player 2.
+  [Orbital construction](src/world/lc7.rs) charges on order, uses the
+  installed build times and six transport slots, and refunds blocked
+  deliveries. There is no physical transport flight. The available
+  buildings and factory product are fixed. The research tree, returning
+  home for additional units and ED carrier logistics remain open.
 - **UCS7, rules 46.** The [installed script](src/eco/ucs7.rs) checks
   building counts after a loss. When the last ED and LC buildings fall
   before the same poll, it clears LC and waits for another building

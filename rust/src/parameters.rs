@@ -10,7 +10,7 @@ use crate::world::{
 use std::{collections::BTreeMap, io, sync::Arc};
 
 mod lc;
-pub use lc::{LC_DEFENDER, LC_DEFENDER_GUN};
+pub use lc::{LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN};
 
 const BUILDING: u32 = 0x0001_0101;
 const VEHICLE: u32 = 0x00c0_0101;
@@ -369,7 +369,9 @@ impl<'a> Reader<'a> {
             Stats::Other
         };
         if let Some(designs) = designs
-            && (prerequisites == 0 || side == 1 || (side == 3 && group == 4))
+            && (prerequisites == 0
+                || side == 1
+                || (side == 3 && (group == 4 || lc::campaign_part(name))))
             && matches!(group, 1..=4 | 6)
         {
             // src/building.h BuildingValues, src/unitvalues.h UnitValue.
@@ -437,6 +439,7 @@ impl Parameters {
                     (2, _, 0) | (0, 3, 0) => Some(&mut ed),
                     (1, 1 | 2 | 4, _) => Some(&mut ucs),
                     (3, 1 | 2, 0) | (3, 4, _) => Some(&mut lc),
+                    (3, 1 | 2, _) if lc::campaign_part(&key) => Some(&mut lc),
                     _ => None,
                 };
                 let object = r.object(group, &key, designs, side, &mut generators)?;

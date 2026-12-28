@@ -157,6 +157,7 @@ cargo run --locked --release -- verify-lc3 /path/to/WDFiles
 cargo run --locked --release -- verify-lc4 /path/to/WDFiles
 cargo run --locked --release -- verify-lc5 /path/to/WDFiles
 cargo run --locked --release -- verify-lc6 /path/to/WDFiles
+cargo run --locked --release -- verify-lc7 /path/to/WDFiles
 cargo run --locked --release -- verify-ed1 /path/to/WDFiles
 cargo run --locked --release -- verify-ed2 /path/to/WDFiles
 cargo run --locked --release -- verify-ed3 /path/to/WDFiles
@@ -182,7 +183,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first six ED, seven UCS and six LC missions rebuild model assignments for placed
+The ED tutorial, first six ED, seven UCS and seven LC missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -610,6 +611,34 @@ the radar truck and 4 to find the drop-off. Order the truck to a clear
 tile inside the marked area, for example (76, 29). Press 3 to check
 headquarters. Slot 1 commands LC and slot 0 commands UCS. The campaign
 uses slot 5 for this mission.
+
+## LC mission 7
+
+```sh
+cargo run --locked --release --features graphics -- play --lc7 "$WD" --fog --window
+cargo run --locked --release -- demo --lc7 "$WD" --fog --seed 12 --save artifact.save
+cargo run --locked --release -- verify-lc7 "$WD"
+```
+
+You start with 30,000 credits and no units. **Land a building before tick
+6,000.** When controls return, place a controller (P), a factory (F)
+and solar panels (V) around the landing zone at (28, 115). Add a battery
+(A) for night production. M orders a mine and T orders a tower. The
+terminal accepts commands such as `orbit controller 25 115`.
+
+Only six transport slots are available. A panel uses one and a larger
+building uses three. Orders reserve credits and the landing area. If a
+unit blocks touchdown, you get the credits back. Select a powered
+factory and press B to produce vehicles.
+
+Send one vehicle onto the exact artifact tile at (161, 35). Protect
+the three research labs until pickup. Destroy all main ED buildings.
+Collecting the artifact before the flyover skips enemy activation in the
+installed script. The fog demo waits until after the flyover.
+
+Use two peers for TCP. Slot 1 commands LC and slot 0 commands ED.
+The script controls the research team. This mission occupies campaign
+slot 6 and sends the remaining credits home.
 
 ## UCS mission 1
 

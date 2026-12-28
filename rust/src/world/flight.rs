@@ -119,10 +119,11 @@ impl World {
 
     pub(super) fn valid_flight(&self, u: &Unit) -> bool {
         let Some(f) = u.flight else { return true };
-        let scripted = (matches!(self.lc4_arrival(u), Some(0 | 1))
-            || self.lc5_arrival(u) == Some(5)
-            || self.ucs7() && u.player == Player(1))
-            && !f.rotor;
+        let scripted = self.lc7() && u.player == Player(0)
+            || (matches!(self.lc4_arrival(u), Some(0 | 1))
+                || self.lc5_arrival(u) == Some(5)
+                || self.ucs7() && u.player == Player(1))
+                && !f.rotor;
         if self.scenario != Scenario::Skirmish && !scripted
             || u.layer != Layer::Surface
             || !matches!(

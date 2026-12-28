@@ -2,7 +2,7 @@
 //! All integers are little-endian, with no alignment padding.
 use crate::session::{invalid, take};
 use crate::turns::{MachineId, Order, OrderKey, OrderNo, Turn, TurnNo};
-use crate::world::{Building, Command, Pos, UnitId};
+use crate::world::{Building, Command, Orbital, Pos, UnitId};
 use std::io;
 
 const MAX_ORDERS: usize = crate::turns::MACHINES * crate::turns::ORDERS_PER_MACHINE as usize;
@@ -20,6 +20,12 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
         data.push(order.key.machine.0);
         data.extend(order.key.sequence.0.to_le_bytes());
         match order.command {
+            // Orbit is a player order. There may be no units yet.
+            Command::Orbit { building, at } => {
+                data.extend([12, building as u8]);
+                data.extend(at.x.to_le_bytes());
+                data.extend(at.y.to_le_bytes());
+            }
             Command::Produce { unit } => {
                 data.push(3);
                 data.extend(unit.get().to_le_bytes());
@@ -82,39 +88,51 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
             sequence: OrderNo(u32::from_le_bytes(take(&mut data)?)),
         };
         let [kind] = take(&mut data)?;
-        let unit = id(&mut data)?;
-        let command = match kind {
-            0 => Command::Stop { unit },
-            1 | 4..=11 => {
-                let at = Pos {
-                    x: u16::from_le_bytes(take(&mut data)?),
-                    y: u16::from_le_bytes(take(&mut data)?),
-                };
-                match kind {
-                    1 => Command::Move { unit, to: at },
-                    4 => Command::Harvest { unit, at },
-                    11 => Command::Shaft { unit, at },
-                    10 => Command::Enter { unit, to: at },
-                    _ => Command::Construct {
-                        unit,
-                        at,
-                        building: match kind {
-                            5 => Building::PowerPlant,
-                            6 => Building::Factory,
-                            7 => Building::Base,
-                            8 => Building::Mine,
-                            9 => Building::Refinery,
-                            _ => unreachable!(),
+        let command = if kind == 12 {
+            let [index] = take(&mut data)?;
+            let building = *Orbital::ALL
+                .get(usize::from(index))
+                .ok_or_else(|| invalid("unknown orbital building"))?;
+            let at = Pos {
+                x: u16::from_le_bytes(take(&mut data)?),
+                y: u16::from_le_bytes(take(&mut data)?),
+            };
+            Command::Orbit { building, at }
+        } else {
+            let unit = id(&mut data)?;
+            match kind {
+                0 => Command::Stop { unit },
+                1 | 4..=11 => {
+                    let at = Pos {
+                        x: u16::from_le_bytes(take(&mut data)?),
+                        y: u16::from_le_bytes(take(&mut data)?),
+                    };
+                    match kind {
+                        1 => Command::Move { unit, to: at },
+                        4 => Command::Harvest { unit, at },
+                        11 => Command::Shaft { unit, at },
+                        10 => Command::Enter { unit, to: at },
+                        _ => Command::Construct {
+                            unit,
+                            at,
+                            building: match kind {
+                                5 => Building::PowerPlant,
+                                6 => Building::Factory,
+                                7 => Building::Base,
+                                8 => Building::Mine,
+                                9 => Building::Refinery,
+                                _ => unreachable!(),
+                            },
                         },
-                    },
+                    }
                 }
+                2 => Command::Attack {
+                    unit,
+                    target: id(&mut data)?,
+                },
+                3 => Command::Produce { unit },
+                _ => return Err(invalid("unknown command")),
             }
-            2 => Command::Attack {
-                unit,
-                target: id(&mut data)?,
-            },
-            3 => Command::Produce { unit },
-            _ => return Err(invalid("unknown command")),
         };
         orders.push(Order { key, command });
     }
@@ -128,6 +146,60 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
 mod tests {
     use super::*;
     use crate::turns::OrderSource;
+
+    #[test]
+    fn orbital_orders_have_no_unit_id() {
+        let mut source = OrderSource::new(MachineId(1), OrderNo(0)).unwrap();
+        let mut turn = Turn {
+            number: TurnNo(1),
+            orders: vec![],
+        };
+        for (i, building) in [
+            Orbital::Factory,
+            Orbital::Controller,
+            Orbital::Panel,
+            Orbital::Battery,
+            Orbital::Mine,
+            Orbital::Tower,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            turn.orders.push(
+                source
+                    .issue(Command::Orbit {
+                        building,
+                        at: Pos {
+                            x: 0x1234,
+                            y: 0x5678,
+                        },
+                    })
+                    .unwrap(),
+            );
+            let bytes = encode(&turn).unwrap();
+            assert_eq!(
+                &bytes[HEADER + 11 * i..],
+                &[1, i as u8, 0, 0, 0, 12, i as u8, 0x34, 0x12, 0x78, 0x56]
+            );
+            assert_eq!(decode(&bytes).unwrap(), turn);
+        }
+        turn.orders.push(
+            source
+                .issue(Command::Stop {
+                    unit: UnitId::new(1).unwrap(),
+                })
+                .unwrap(),
+        );
+        let mut bytes = encode(&turn).unwrap();
+        assert_eq!(decode(&bytes).unwrap(), turn);
+        for end in 0..bytes.len() {
+            assert!(decode(&bytes[..end]).is_err());
+        }
+        for invalid in [6, 255] {
+            bytes[HEADER + 6] = invalid;
+            assert!(decode(&bytes).is_err());
+        }
+    }
 
     #[test]
     fn portable_bytes() {
@@ -148,7 +220,7 @@ mod tests {
             0, 2, 0, 0, 1, 0, 3, 10, 0, 0, 0, 1, 1, 1, 0, 0, 17, 0, 83, 0,
         ];
         assert_eq!(encode(&turn).unwrap(), expected);
-        for (i, value) in [(4, 0), (5, 255), (11, 12)] {
+        for (i, value) in [(4, 0), (5, 255), (11, 255)] {
             let mut bad = expected;
             bad[i] = value;
             assert!(decode(&bad).is_err());

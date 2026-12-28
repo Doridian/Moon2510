@@ -470,6 +470,13 @@ fn installed_ucs7_fleet_recovery() {
     recover_mission::<3>("--ucs7", 38_270);
 }
 
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_lc7_artifact_recovery() {
+    // The first squad reaches the artifact at 7,827 under fog.
+    recover_mission::<2>("--lc7", 7825);
+}
+
 fn recover_mission<const N: usize>(flag: &str, frontier: u32) {
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("moon{flag}-reconnect-{}", std::process::id()));

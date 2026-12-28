@@ -31,7 +31,10 @@ mod lc3;
 mod lc4;
 mod lc5;
 mod lc6;
+mod lc7;
 pub(crate) use lc::LcSite;
+pub(crate) use lc7::OrbitPlan;
+pub use lc7::Orbital;
 mod outpost;
 mod path;
 mod range;
@@ -114,6 +117,10 @@ impl UnitId {
 /// Stop, move, attack, produce and set a harvest point (src/commandnumbers.h).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Command {
+    Orbit {
+        building: Orbital,
+        at: Pos,
+    },
     Shaft {
         unit: UnitId,
         at: Pos,
@@ -518,6 +525,7 @@ pub struct World {
     rescue: Option<ucs6::Rescue>,
     raid: Option<lc4::Lc4>,
     pact: Option<lc5::Lc5>,
+    orbit: Option<lc7::Lc7>,
     extract: Option<lc6::Lc6>,
     rebellion: Option<ucs5::Rebellion>,
     kit: Option<ConquestKit>,
@@ -559,6 +567,7 @@ impl World {
             rescue: None,
             raid: None,
             pact: None,
+            orbit: None,
             extract: None,
             kit: None,
             constructor_id: None,
@@ -683,6 +692,9 @@ impl World {
             (Scenario::Ed3, 0) => 100_000,
             (Scenario::Ed3, 1) => 5000,
             (Scenario::Ed3, _) => 0,
+            (Scenario::Lc, slot) if self.lc7() => {
+                [120000, 30000, 300000].get(slot).copied().unwrap_or(0)
+            }
             (Scenario::Lc6, 0) if self.tick > 0 => 40_000,
             (Scenario::Lc6, 1) if self.tick > 0 => 10_000,
             (Scenario::Lc6, _) => 0,
@@ -748,7 +760,8 @@ impl World {
             })
             .sum();
         // Leave room for the mission's two non-cancellable arrivals.
-        let reserved = self.ucs6_pending_arrivals() + self.ucs7_pending();
+        let reserved =
+            self.ucs6_pending_arrivals() + self.ucs7_pending() + self.orbiting().count() as u32;
         (u32::MAX - self.last_id)
             .checked_sub(pending)?
             .checked_sub(reserved)
@@ -999,6 +1012,9 @@ impl World {
             Order::Rally(to) if self.ed6() && !self.ed6_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
+            Order::Rally(to) if self.lc7() && !self.lc7_can_rally(unit, to) => {
+                Err(Error::WrongUnitType)
+            }
             Order::Rally(to) if self.lc6() && !self.lc6_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
@@ -1066,10 +1082,13 @@ impl World {
         if self.finished() {
             return Err(Error::Finished);
         }
-        if self.ucs6() && player == ucs6::TRUCKS || self.lc_scripted_side() && player == Player(2) {
+        if self.ucs6() && player == ucs6::TRUCKS
+            || (self.lc_scripted_side() || self.lc7()) && player == Player(2)
+        {
             return Err(Error::WrongUnitType);
         }
         let (id, order) = match command {
+            Command::Orbit { building, at } => return self.orbit_order(player, building, at),
             Command::Shaft { unit, at } => return self.start_shaft(player, unit, at),
             Command::Construct { unit, at, building } => {
                 return self.construct(player, unit, building, at);
@@ -1191,7 +1210,7 @@ impl World {
         }
         self.shots.clear();
         self.underground_shots.clear();
-        if self.lc() && self.tick == 1 {
+        if self.lc() && !self.lc7() && self.tick == 1 {
             self.credits[0] = self.starting_credits(0);
             self.credits[1] = self.starting_credits(1);
             if self.lc5() {
@@ -1229,6 +1248,9 @@ impl World {
                 if !self.finished() {
                     self.tick_construction();
                     self.tick_factories();
+                    if self.lc7() {
+                        self.tick_orbit();
+                    }
                 }
             }
         }
@@ -1344,6 +1366,9 @@ impl World {
                 }
                 if let Some(p) = &mut self.pact {
                     p.loss |= unit.building().is_some();
+                }
+                if let Some(orbit) = &mut self.orbit {
+                    orbit.waves.remove(id);
                 }
                 dead.insert(*id);
                 return false;

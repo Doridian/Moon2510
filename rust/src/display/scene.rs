@@ -14,6 +14,7 @@ mod ed5;
 mod ed6;
 mod lc;
 pub(super) mod minimap;
+pub(super) mod orbit;
 mod sites;
 mod tunnels;
 mod ucs5;
@@ -267,7 +268,12 @@ impl Camera {
             camera.mission_unit = Some(id);
             camera.focus = [f32::from(unit.pos().x) + 0.5, f32::from(unit.pos().y) + 0.5];
         }
-        if lc::research_defense(world) && state.player == Player(1) {
+        if world.lc7()
+            && state.player == Player(1)
+            && let Some(p) = world.lc7_point(11)
+        {
+            camera.focus = [f32::from(p.x) + 0.5, f32::from(p.y) + 0.5];
+        } else if lc::research_defense(world) && state.player == Player(1) {
             if let Some(lab) = lc::labs(world).next() {
                 camera.focus = symbol(lab).0;
             }
@@ -611,7 +617,7 @@ impl View {
                     };
                     (t.closest_tile(unit.pos()), 0xff806b)
                 }
-                Command::Stop { .. } | Command::Produce { .. } => continue,
+                Command::Stop { .. } | Command::Produce { .. } | Command::Orbit { .. } => continue,
             };
             let [a, b] = self.placement(unit, stacks).0;
             let ([x, y], size) = match order {
@@ -688,7 +694,7 @@ fn visible_orders(
             | Command::Stop { unit } => {
                 orders.insert(unit, input);
             }
-            Command::Produce { .. } => {}
+            Command::Produce { .. } | Command::Orbit { .. } => {}
         }
     }
     // Filter after merging so a hidden target never revives the prior order.
@@ -949,6 +955,7 @@ impl super::App {
         }
         view.orders(c, world, &orders, &stacks);
         self.placement(c, &view, state);
+        self.orbital_sites(c, &view, state);
         if lc::research_defense(world) && player == Player(1) {
             view.mark_labs(c, world);
         }
@@ -1224,6 +1231,10 @@ impl super::App {
             }
         }
         c.text(c.w - 256., y + 19., "SPACE  NEXT TURN", 1.6, GOLD);
+        if self.orbital_menu(state) {
+            self.orbital_panel(c, world);
+            return;
+        }
         let selected = selected.and_then(|id| world.unit(id));
         if !state.auto
             && selected.is_some_and(|u| u.is_builder() && world.shaft_builder() != Some(u.id()))
@@ -1266,6 +1277,8 @@ impl super::App {
             "RMB MOVE   E ENTER NEAREST KNOWN GATE   L SWITCH VIEW   HOME FIND UNIT".into()
         } else if world.ed3() {
             ed3::help(world, player, &self.selected).into()
+        } else if world.lc7() {
+            "2 ARMY   4 TARGET   RMB MOVE OR ATTACK   S STOP".into()
         } else if world.lc6() {
             if player == Player(1) {
                 "1 RADAR   2 ARMY   3 HQ   4 DROP-OFF   RMB MOVE OR ATTACK".into()

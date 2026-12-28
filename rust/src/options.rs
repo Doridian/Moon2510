@@ -23,6 +23,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-ed2 WDFILES   Check the ED attack on the UCS base
   moon2510 verify-lc WDFILES    Check the LC research defense
   moon2510 verify-lc6 WDFILES   Check the LC radar escort
+  moon2510 verify-lc7 WDFILES   Check the LC artifact recovery
   moon2510 verify-lc5 WDFILES   Check the LC colony rescue
   moon2510 verify-lc4 WDFILES   Check the LC headquarters capture
   moon2510 verify-lc3 WDFILES   Check the LC artillery assault
@@ -47,6 +48,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --ucs2 WDFILES                UCS mission 2, surface defense
   --lc WDFILES                  LC mission 1, defend three research centers
   --lc6 WDFILES                 LC mission 6, rescue the radar vehicle
+  --lc7 WDFILES                 LC mission 7, recover the artifact
   --lc5 WDFILES                 LC mission 5, protect the colony
   --lc4 WDFILES                 LC mission 4, capture the UCS headquarters
   --lc3 WDFILES                 LC mission 3, clear artillery and destroy ED buildings
@@ -202,6 +204,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             }
             "--lc6" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Lc6)
+            }
+            "--lc7" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Lc7)
             }
             "--lc3" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Lc3)
@@ -435,6 +440,7 @@ mod tests {
             ("--lc4", Surface::Lc4),
             ("--lc5", Surface::Lc5),
             ("--lc6", Surface::Lc6),
+            ("--lc7", Surface::Lc7),
         ] {
             let launch = |n: &str| {
                 parse(

@@ -14,7 +14,7 @@ mod terrain;
 use crate::{Match, Result};
 use moon2510::session::TICKS_PER_TURN;
 use moon2510::turns::ORDERS_PER_MACHINE;
-use moon2510::world::{Building, Command, TICKS_PER_SECOND, UnitId, World};
+use moon2510::world::{Building, Command, Orbital, TICKS_PER_SECOND, UnitId, World};
 use selection::GroupOrder;
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -78,6 +78,7 @@ struct App {
     shift: bool,
     drag_start: Option<[f32; 2]>,
     placing: Option<Building>,
+    orbital: Option<Orbital>,
     inputs: Vec<Command>,
     undo: Vec<usize>,
     bookmarks: scene::bookmarks::Bookmarks,
@@ -127,6 +128,7 @@ impl App {
             shift: false,
             drag_start: None,
             placing: None,
+            orbital: None,
             inputs: Vec::new(),
             undo: Vec::new(),
             bookmarks: Default::default(),
@@ -159,6 +161,7 @@ impl App {
             crate::Objective::Ed6(g) => !g.may_order(state.player),
             crate::Objective::Ed5(g) => !g.may_order(state.player),
             crate::Objective::Lc6(g) => !g.may_order(state.player),
+            crate::Objective::Lc7(g) => !g.may_order(state.player),
             crate::Objective::Lc5(g) => !g.may_order(state.player),
             crate::Objective::Lc4(g) => !g.may_order(state.player),
             _ => false,
@@ -198,6 +201,7 @@ impl App {
             .map(|input| match *input {
                 Command::Produce { unit } => world.vehicle_cost(unit),
                 Command::Shaft { .. } => World::SHAFT_PRICE,
+                Command::Orbit { building, .. } => world.orbital_cost(building).unwrap_or_default(),
                 Command::Construct { building, .. } => {
                     world.construction_cost(building).unwrap_or_default()
                 }
@@ -220,6 +224,7 @@ impl App {
             return Ok(());
         }
         self.placing = None;
+        self.orbital = None;
         let world = state.game.world();
         let builder = self
             .single()
@@ -274,6 +279,12 @@ impl App {
             return Ok(());
         }
         if button == MouseButton::Left
+            && self.orbital_menu(state)
+            && let Some(key) = scene::orbit::button(&c, cursor)
+        {
+            return self.key(key);
+        }
+        if button == MouseButton::Left
             && (world.builder_skirmish() || self.mission_guide(state).is_some())
             && let Some(key) = self.builder_hud_hit(&c, state, cursor)
         {
@@ -299,6 +310,13 @@ impl App {
         let Some(pos) = view.pick(&c, world, cursor) else {
             return Ok(());
         };
+        if button == MouseButton::Right
+            && let Some(building) = self.orbital
+        {
+            self.queue(&[Command::Orbit { building, at: pos }])?;
+            self.orbital = None;
+            return Ok(());
+        }
         let hit = self.click_unit(
             world,
             state.player,
@@ -339,6 +357,7 @@ impl App {
         }
         if button == MouseButton::Left {
             self.placing = None;
+            self.orbital = None;
             let friendly = hit.filter(|u| u.player() == state.player);
             selection::toggle(&mut self.selected, world, friendly, self.shift);
         } else if button == MouseButton::Right && self.selected.len() > 1 {
@@ -409,6 +428,7 @@ impl App {
             };
             self.queue(&[command])?;
             self.placing = None;
+            self.orbital = None;
         }
         Ok(())
     }
@@ -439,6 +459,9 @@ impl App {
             KeyCode::KeyL | KeyCode::KeyE | KeyCode::Digit1 | KeyCode::KeyG
         ) && self.layer_key(key)?
         {
+            return Ok(());
+        }
+        if self.orbital_key(key)? {
             return Ok(());
         }
         if self.focus_builder_unit(key)? {
@@ -491,6 +514,7 @@ impl App {
                     requested
                 });
             }
+            KeyCode::Backspace if self.orbital.is_some() => self.orbital = None,
             KeyCode::Backspace if self.placing.is_some() => self.placing = None,
             KeyCode::Backspace => {
                 if let Some(start) = self.undo.pop() {
@@ -523,6 +547,7 @@ impl App {
             }
             KeyCode::KeyS => {
                 self.placing = None;
+                self.orbital = None;
                 if let Some(unit) = self.single() {
                     self.queue(&[Command::Stop { unit }])?;
                 } else if !self.selected.is_empty() {
@@ -790,12 +815,12 @@ impl ApplicationHandler for App {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = [position.x as f32, position.y as f32];
-                if self.drag_start.is_some() || self.placing.is_some() {
+                if self.drag_start.is_some() || self.placing.is_some() || self.orbital.is_some() {
                     window.request_redraw();
                 }
                 return;
             }
-            WindowEvent::CursorLeft { .. } if self.placing.is_some() => {
+            WindowEvent::CursorLeft { .. } if self.placing.is_some() || self.orbital.is_some() => {
                 self.cursor = [-1.; 2];
                 window.request_redraw();
                 return;

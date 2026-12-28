@@ -26,9 +26,11 @@ mod lc;
 mod lc4;
 mod lc5;
 mod lc6;
+mod lc7;
 pub use lc4::lc4_orders;
 pub use lc5::lc5_orders;
 pub use lc6::lc6_orders;
+pub use lc7::lc7_orders;
 mod patrol;
 #[cfg(test)]
 mod targeting;

@@ -31,7 +31,7 @@ fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
     if (world.ed5() || world.ed6()) && player != Player(1) {
         return matches!(key, KeyCode::Digit2 | KeyCode::Digit3);
     }
-    if super::lc::research_defense(world) && player == Player(0)
+    if (super::lc::research_defense(world) || world.lc7()) && player == Player(0)
         || (world.ucs5() || world.ucs6() || world.ucs7()) && player != Player(1)
     {
         return !matches!(key, KeyCode::Digit1 | KeyCode::Digit3);
@@ -81,6 +81,9 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
     if world.lc3() || (world.ed5() || world.ed6()) && u.player() != Player(1) {
         return key == KeyCode::Digit3 && u.building().is_none() && u.weapon_damage().is_none();
     }
+    if world.lc7() && key == KeyCode::Digit1 {
+        return u.lc_kind() == Some(2);
+    }
     if world.lc2() {
         return match key {
             KeyCode::Digit1 if u.player() == Player(0) => u.is_outpost(),
@@ -129,6 +132,7 @@ impl App {
             self.camera.following = None;
             self.drag_start = None;
             self.placing = None;
+            self.orbital = None;
             return Ok(true);
         }
         let air = world.ucs7() && state.player == Player(1);
@@ -149,6 +153,7 @@ impl App {
                 self.camera.following = None;
                 self.drag_start = None;
                 self.placing = None;
+                self.orbital = None;
                 self.selected = units.into_iter().map(Unit::id).collect();
                 return Ok(true);
             }
@@ -211,6 +216,7 @@ impl App {
         self.camera.focus = super::symbol(next).0;
         self.camera.following = None;
         self.placing = None;
+        self.orbital = None;
         self.drag_start = None;
         Ok(true)
     }
@@ -375,6 +381,7 @@ impl App {
                 (Some(_), KeyCode::Digit1) if world.lc3() => {
                     ("1 GUNS", !self.known_guns().is_empty(), false)
                 }
+                (Some(_), KeyCode::Digit1) if world.lc7() => ("1 GRID", available, active),
                 (Some(_), KeyCode::Digit1) if world.lc2() => (
                     if player == Player(0) {
                         "1 OUTPOST"

@@ -3,7 +3,7 @@
 use super::*;
 
 impl LcSite {
-    pub(super) fn capacity(self) -> u32 {
+    pub(in crate::world) fn capacity(self) -> u32 {
         u32::from(self.battery_room) << 14
     }
 }

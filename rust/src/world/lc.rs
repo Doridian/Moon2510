@@ -6,7 +6,7 @@ use super::production::Production;
 use super::*;
 use crate::mesh::Footprint;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct LcSite {
     pub footprint: Footprint,
     pub kind: i32,
@@ -211,6 +211,7 @@ impl World {
 
     pub(super) fn lc_target(&self, tower: &Unit) -> Option<(UnitId, Pos)> {
         if let Some(target) = tower.check.and_then(|c| self.unit(c.target))
+            && tower.can_attack(target)
             && self.visible_unit(tower.player, target)
         {
             let from = tower.closest_tile(target.pos);
@@ -219,7 +220,9 @@ impl World {
             }
         }
         self.units()
-            .filter(|u| u.player == Player(0) && self.visible_unit(Player(1), u))
+            .filter(|u| {
+                u.player == Player(0) && tower.can_attack(u) && self.visible_unit(Player(1), u)
+            })
             .filter_map(|u| {
                 let from = tower.closest_tile(u.pos);
                 tower.reaches_from(from, u.pos).then_some((
@@ -326,32 +329,42 @@ impl World {
 
     pub(super) fn validate_lc(&self, deaths: u32) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
-        let kit = self.lc_kit.ok_or(bad)?;
+        let orbit = self.lc7();
+        let (initial, plants, mine_count, profiles) = if orbit {
+            let (initial, plants, mine_count) = self.validate_lc7()?;
+            (initial, plants, mine_count, None)
+        } else {
+            let kit = self.lc_kit.ok_or(bad)?;
+            (
+                kit.initial,
+                u32::from(kit.factories),
+                u32::from(kit.mines),
+                kit.profiles,
+            )
+        };
         let d = self.defender.ok_or(bad)?;
         let a = &self.accounts[1];
         let ledger = a.production[0];
-        let lost_labs = if self.lc2() {
+        let lost_labs = if self.lc2() || orbit {
             0
         } else {
             3u32.checked_sub(self.research_centers()).ok_or(bad)?
         };
-        if kit.initial as usize > self.land.points().len()
-            || (if self.lc2() { 2 } else { 4 }) + u32::from(kit.factories) + u32::from(kit.mines)
-                > kit.initial
+        if initial as usize > self.land.points().len()
+            || !orbit && (if self.lc2() { 2 } else { 4 }) + plants + mine_count > initial
             || d.price == 0
             || d.ticks == 0
             || !d.combat.valid(false)
             || d.combat.weapon.is_none()
-            || kit
-                .profiles
-                .is_some_and(|ps| ps.iter().any(|p| !p.valid(false) || p.weapon.is_none()))
+            || profiles.is_some_and(|ps| ps.iter().any(|p| !p.valid(false) || p.weapon.is_none()))
             || a.cancelled.is_some()
             || a.building_orders != [0; 5]
             || a.production[1].paid != 0
             || a.production[1].launched != 0
-            || self
-                .lc_arrivals()
-                .is_none_or(|n| n > 288 || (self.lc2() && n != 0))
+            || !orbit
+                && self
+                    .lc_arrivals()
+                    .is_none_or(|n| n > 288 || (self.lc2() && n != 0))
         {
             return Err(bad);
         }
@@ -366,7 +379,7 @@ impl World {
                 (Player(1), Role::Lc(s, state)) => {
                     if !s.valid(u.combat)
                         || !state.valid_energy(*s, self.tick)
-                        || u.id.get() > kit.initial
+                        || !orbit && u.id.get() > initial
                         || state.reload > u.fire_delay()
                         || self.tick == 0 && state.reload != 0
                     {
@@ -410,8 +423,9 @@ impl World {
                         return Err(bad);
                     }
                 }
+                (Player(0 | 2), _) if orbit => {}
                 (Player(0), Role::Outpost { dormant: false, .. })
-                    if self.lc2() && u.id.get() <= kit.initial => {}
+                    if self.lc2() && u.id.get() <= initial => {}
                 (
                     Player(0 | 1),
                     Role::Vehicle {
@@ -419,7 +433,7 @@ impl World {
                         cargo: 0,
                         ..
                     },
-                ) if self.lc2() && u.id.get() <= kit.initial => {}
+                ) if self.lc2() && u.id.get() <= initial => {}
                 (
                     Player(1),
                     Role::Vehicle {
@@ -427,7 +441,7 @@ impl World {
                         cargo: 0,
                         ..
                     },
-                ) if u.id.get() > kit.initial && u.combat == d.combat => survivors += 1,
+                ) if u.id.get() > initial && u.combat == d.combat => survivors += 1,
                 (
                     Player(0),
                     Role::Vehicle {
@@ -436,16 +450,16 @@ impl World {
                         ..
                     },
                 ) if u.combat.weapon.is_some()
-                    && (u.id.get() <= kit.initial
-                        || kit.profiles.is_some_and(|ps| ps.contains(&u.combat))) => {}
+                    && (u.id.get() <= initial
+                        || profiles.is_some_and(|ps| ps.contains(&u.combat))) => {}
                 _ => return Err(bad),
             }
         }
-        let lost_factories = u32::from(kit.factories).checked_sub(factories).ok_or(bad)?;
+        let lost_factories = plants.checked_sub(factories).ok_or(bad)?;
         // Lost factories may have been active right up to this tick.
         launch_capacity = launch_capacity
             .saturating_add((self.tick / period).saturating_mul(u64::from(lost_factories)));
-        let lost_mines = u32::from(kit.mines).checked_sub(mines).ok_or(bad)?;
+        let lost_mines = mine_count.checked_sub(mines).ok_or(bad)?;
         let canceled = ledger
             .paid
             .checked_sub(ledger.launched)
@@ -455,7 +469,7 @@ impl World {
             || ledger.launched - survivors
                 > deaths.saturating_sub(lost_factories + lost_mines + lost_labs)
             || lost_factories + lost_mines + lost_labs > deaths
-            || canceled > lost_factories * u32::from(production::QUEUE_LIMIT)
+            || canceled > lost_factories.saturating_mul(u32::from(production::QUEUE_LIMIT))
             || u64::from(ledger.launched) > launch_capacity
         {
             return Err(bad);
@@ -464,7 +478,11 @@ impl World {
     }
 
     pub(super) fn validate_lc_income(&self, loads: u32) -> Result<(), Error> {
-        let mut lost = u32::from(self.lc_kit.ok_or(Error::InvalidSnapshot)?.mines);
+        let mut lost = if let Some(kit) = self.lc_kit {
+            u32::from(kit.mines)
+        } else {
+            self.orbital_mines()?
+        };
         let mut unpaid = 0u32;
         for u in self.units() {
             if let Role::Lc(site, state) = &u.role
@@ -484,8 +502,11 @@ impl World {
             .checked_mul(ed1::SALE)
             .and_then(|v| v.checked_sub(unpaid))
             .and_then(|v| v.checked_sub(self.income[1]))
-            .is_none_or(|v| v > lost * ed1::SALE)
-            || available.checked_sub(paid * charge) != Some(u64::from(self.credits[1]))
+            .is_none_or(|v| v > lost.saturating_mul(ed1::SALE))
+            || available
+                .checked_sub(paid * charge)
+                .and_then(|v| v.checked_sub(self.orbital_cost_total()?))
+                != Some(u64::from(self.credits[1]))
             || (0..16).any(|i| {
                 i != 1 && (self.credits[i] != self.starting_credits(i) || self.income[i] != 0)
             })

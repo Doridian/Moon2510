@@ -8,11 +8,12 @@ use moon2510::deployment::{Appearance, Deployment, Roster};
 use moon2510::mission::Mission;
 use moon2510::objective::Objective;
 use moon2510::parameters::{
-    ED_BUILDER, LC_DEFENDER, LC_DEFENDER_GUN, Parameters, Raider, UCS_BUILDER, UCS_DEFENDER,
-    UCS_DEFENDER_GUN, UCS_FACTORY, UCS_PLANT, UCS5_GUARD, UCS5_GUN, UCS7_BOMB, UCS7_BOMBER,
+    ED_BUILDER, LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN, Parameters, Raider,
+    UCS_BUILDER, UCS_DEFENDER, UCS_DEFENDER_GUN, UCS_FACTORY, UCS_PLANT, UCS5_GUARD, UCS5_GUN,
+    UCS7_BOMB, UCS7_BOMBER,
 };
 use moon2510::session::Session;
-use moon2510::world::{Building, Player, Unit, UnitId};
+use moon2510::world::{Building, Orbital, Player, Unit, UnitId};
 use replacements::Artwork;
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -49,6 +50,8 @@ enum Product {
     Lc4(usize),
     Lc5(usize),
     Lc6(usize),
+    Lc7(usize),
+    Orbit(Orbital),
     CapturedHq,
     Ed5(usize),
     Ed6(usize),
@@ -93,6 +96,7 @@ impl Models {
         // must not participate in visual design resolution.
         let roster = match objective {
             Objective::Lc6(_) => Session::lc6_with_roster(land, mission, &params, data, 0)?.1,
+            Objective::Lc7(_) => Session::lc7_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc5(_) => Session::lc5_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc4(_) => Session::lc4_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc3(_) => Session::lc3_with_roster(land, mission, &params, data, 0)?.1,
@@ -130,7 +134,20 @@ impl Models {
             _ => return Err("no visual roster for this scenario".into()),
         };
         let mut products = Vec::new();
-        if game.world().lc6() {
+        if game.world().lc7() {
+            for kind in Orbital::ALL {
+                products.push((Product::Orbit(kind), params.orbital_appearance(kind)?));
+            }
+            products.push((Product::Vehicle, design(LC7_DEFENDER, Some(LC7_GUN))));
+            products.push((Product::Lc7(0), design("EDUA22", Some("EDWAR2"))));
+            for (i, second) in ["EDBANNER", "EDWHC1"].into_iter().enumerate() {
+                let mut vehicle = design("EDUBT2", Some("EDWHC1"));
+                vehicle.parts[1] = Some(second.into());
+                vehicle.parts[2] = Some("EDWSR3".into());
+                vehicle.parts[3] = (i == 1).then(|| "EDSCREAMER3".into());
+                products.push((Product::Lc7(i + 1), vehicle));
+            }
+        } else if game.world().lc6() {
             // First the guard, then the two possible UCS attack groups.
             for (i, (gun, turret)) in [
                 ("UCSWBHP3", Some("UCSWSSP1")),
@@ -438,7 +455,9 @@ impl Models {
             let owner = match product {
                 Product::Ucs6(_, owner) => owner,
                 Product::Ucs7(0..=2) | Product::Ed6(2) | Product::Ucs5(2..) => Player(2),
-                Product::Lc4(0..=4) | Product::Lc5(2..) | Product::Lc6(_) => Player(0),
+                Product::Lc4(0..=4) | Product::Lc5(2..) | Product::Lc6(_) | Product::Lc7(_) => {
+                    Player(0)
+                }
                 Product::Raider(_)
                 | Product::Escort(3..)
                 | Product::Ucs5(_)
@@ -485,6 +504,17 @@ impl Models {
                 .then_some(Product::Bomber)
             })
             .or_else(|| world.ucs5_arrival(unit).map(Product::Ucs5))
+            .or_else(|| world.lc7_arrival(unit).map(Product::Lc7))
+            .or_else(|| {
+                if world.lc7() && unit.player() == Player(1) {
+                    Orbital::ALL
+                        .into_iter()
+                        .find(|k| Some(k.kind()) == unit.lc_kind())
+                        .map(Product::Orbit)
+                } else {
+                    None
+                }
+            })
             .or_else(|| world.lc6_arrival(unit).map(Product::Lc6))
             .or_else(|| world.lc5_arrival(unit).map(Product::Lc5))
             .or_else(|| world.lc4_arrival(unit).map(Product::Lc4))
@@ -932,6 +962,7 @@ mod tests {
             ("!ds_lcmission4", 216),
             ("!ds_lcmission5", 169),
             ("!ds_lcmission6", 359),
+            ("!ds_lcmission7", 256),
             ("!ds_ucsmission1", 58),
             ("!ds_ucsmission2", 31),
             ("!ds_ucsmission3", 144),
@@ -951,6 +982,7 @@ mod tests {
                 "!ds_edmission4" => Session::ed4(land, &mission, &params, &data, 2510)?,
                 "!ds_edmission6" => Session::ed6(land, &mission, &params, &data, 2510)?,
                 "!ds_edmission5" => Session::ed5(land, &mission, &params, &data, 2510)?,
+                "!ds_lcmission7" => Session::lc7(land, &mission, &params, &data, 2510)?,
                 "!ds_lcmission6" => {
                     Session::lc6_with_roster(land, &mission, &params, &data, 2510)?.0
                 }
@@ -1005,7 +1037,9 @@ mod tests {
             if game.world().lc() {
                 assert_eq!(
                     models.products.len(),
-                    if game.world().lc6() {
+                    if game.world().lc7() {
+                        10
+                    } else if game.world().lc6() {
                         7
                     } else if game.world().lc4() || game.world().lc5() {
                         9

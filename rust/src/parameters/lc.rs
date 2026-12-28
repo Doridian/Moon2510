@@ -3,7 +3,25 @@
 use super::{Parameters, Product, ShieldLevel, WEAPON, invalid, io};
 use crate::mesh::Footprint;
 use crate::mission::Placement;
-use crate::world::{Combat, LcSite};
+use crate::world::{Combat, LcSite, OrbitPlan, Orbital};
+
+pub const LC7_DEFENDER: &str = "LCULU3";
+pub const LC7_GUN: &str = "LCWSR3";
+
+pub(super) fn campaign_part(name: &str) -> bool {
+    name.eq_ignore_ascii_case(LC7_DEFENDER) || name.eq_ignore_ascii_case(LC7_GUN)
+}
+
+fn orbital_design(building: Orbital) -> &'static str {
+    match building {
+        Orbital::Factory => "LCBBF",
+        Orbital::Controller => "LCBPP",
+        Orbital::Panel => "LCBSB",
+        Orbital::Battery => "LCBBA",
+        Orbital::Mine => "LCBMR",
+        Orbital::Tower => "LCBDE",
+    }
+}
 
 pub const LC_DEFENDER: &str = "LCUMO1";
 pub const LC_DEFENDER_GUN: &str = "LCWSR1";
@@ -62,14 +80,23 @@ impl Parameters {
     /// The second LC ground chassis carries more armor than the scout.
     /// Its light rocket launcher is compatible without research.
     pub(crate) fn lc_defender(&self) -> io::Result<Product> {
+        self.lc_product(LC_DEFENDER, LC_DEFENDER_GUN)
+    }
+
+    // Use the upgraded rocket vehicle deployed earlier in this campaign.
+    pub(crate) fn lc7_defender(&self) -> io::Result<Product> {
+        self.lc_product(LC7_DEFENDER, LC7_GUN)
+    }
+
+    fn lc_product(&self, hull: &str, gun: &str) -> io::Result<Product> {
         let design = |group, name: &str| {
             self.lc
                 .iter()
                 .find(|d| d.group == group && d.name.eq_ignore_ascii_case(name))
                 .ok_or_else(|| invalid(format!("missing unlocked LC component {name}")))
         };
-        let hull = design(1, LC_DEFENDER)?;
-        let gun = design(2, LC_DEFENDER_GUN)?;
+        let hull = design(1, hull)?;
+        let gun = design(2, gun)?;
         if !self.drives_on_land(&hull.name)
             || !hull.accepts(gun)
             || self.kind(&gun.name) != Some(WEAPON)
@@ -102,12 +129,70 @@ impl Parameters {
         placement: &Placement,
         footprint: Footprint,
     ) -> io::Result<FacilityDesign> {
-        let name = &placement.entry;
-        let design = self
-            .lc
+        if !placement.parts.is_empty() {
+            return Err(invalid("unexpected equipment on LC installation"));
+        }
+        self.facility_design(&placement.entry, placement.shield, footprint)
+    }
+
+    pub fn orbital_appearance(
+        &self,
+        building: Orbital,
+    ) -> io::Result<crate::deployment::Appearance> {
+        let name = orbital_design(building);
+        let facility = self
+            .facility(name)?
+            .facility
+            .as_ref()
+            .ok_or_else(|| invalid("missing LC facility"))?;
+        Ok(crate::deployment::Appearance {
+            hull: name.into(),
+            parts: facility.parts.clone(),
+        })
+    }
+
+    pub(crate) fn lc7_plans(&self, data: &crate::archive::Archive) -> io::Result<[OrbitPlan; 6]> {
+        let plan = |building| {
+            let name = orbital_design(building);
+            let design = self.facility(name)?;
+            let mesh = self
+                .mesh_name(name)
+                .ok_or_else(|| invalid("missing orbital building mesh"))?;
+            let footprint = data.mesh(mesh)?.footprint(0)?;
+            let facility = self.facility_design(name, -1, footprint)?;
+            let ticks = u16::try_from(design.ticks)
+                .map_err(|_| invalid("invalid orbital construction time"))?;
+            if facility.site.kind != building.kind()
+                || ticks == 0
+                || !(1..=i32::MAX as u32).contains(&design.price)
+            {
+                return Err(invalid("invalid orbital construction plan"));
+            }
+            Ok(OrbitPlan {
+                site: facility.site,
+                combat: facility.combat,
+                price: design.price,
+                ticks,
+            })
+        };
+        let [a, b, c, d, e, f] = Orbital::ALL.map(plan);
+        Ok([a?, b?, c?, d?, e?, f?])
+    }
+
+    fn facility(&self, name: &str) -> io::Result<&super::Design> {
+        self.lc
             .iter()
             .find(|d| d.group == 4 && d.name.eq_ignore_ascii_case(name))
-            .ok_or_else(|| invalid("missing LC building design"))?;
+            .ok_or_else(|| invalid("missing LC building design"))
+    }
+
+    fn facility_design(
+        &self,
+        name: &str,
+        shield: i8,
+        footprint: Footprint,
+    ) -> io::Result<FacilityDesign> {
+        let design = self.facility(name)?;
         let facility = design
             .facility
             .as_ref()
@@ -117,15 +202,11 @@ impl Parameters {
             .and_then(|o| o.purpose)
             .and_then(|n| i32::try_from(n).ok())
             .ok_or_else(|| invalid("invalid LC building purpose"))?;
-        if !placement.parts.is_empty() {
-            return Err(invalid("unexpected equipment on LC installation"));
-        }
-
         // Building::own_set_up mounts the resolved references at fields
         // 35/37/39/41 (src/buildingticks.cpp). Solar panels have a
         // non-weapon component in the same array.
         let parts: Vec<_> = facility.parts.iter().flatten().cloned().collect();
-        let mut combat = self.profile(name, &parts, ShieldLevel::Installed(placement.shield))?;
+        let mut combat = self.profile(name, &parts, ShieldLevel::Installed(shield))?;
         let mut guns = 0;
         for key in &parts {
             let mount = self
@@ -173,6 +254,23 @@ mod tests {
         let dir = std::env::var_os("MOON_WD").unwrap();
         let data = crate::archive::Archive::open(std::path::Path::new(&dir))?;
         let params = data.parameters()?;
+        let plans = params.lc7_plans(&data)?;
+        assert_eq!(
+            plans.map(|p| (p.site.kind, p.price, p.ticks)),
+            [
+                (33, 2800, 440),
+                (2, 1000, 300),
+                (23, 80, 200),
+                (4, 1000, 440),
+                (31, 1500, 440),
+                (0, 600, 300)
+            ]
+        );
+        assert_eq!(plans[5].site.guns, 2);
+        assert!(plans[5].combat.weapon.is_some());
+        let heavy = params.lc7_defender()?;
+        assert_eq!((heavy.price, heavy.ticks), (500, 800));
+        assert_eq!(heavy.combat.weapon.unwrap().damage, 40);
         let defender = params.lc_defender()?;
         assert_eq!((defender.price, defender.ticks), (700, 1200));
         assert_eq!((defender.combat.max_hp, defender.combat.armor), (300, 50));
