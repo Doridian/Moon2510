@@ -44,6 +44,7 @@ struct Larger {
 
 // Whether they're used, as it's in force; said before the first texture is read
 void use_own_pictures(bool used);
+bool own_pictures_are_used();
 
 // What to upload for an image; false: its own pixels, since there's nothing
 // for it, or it isn't unpacked yet, or that couldn't be used (the log says why, once), or the game has

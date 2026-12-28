@@ -314,7 +314,7 @@ int main(int count, char **arguments)
     }
     moon_watch_faults();
     platform::add_font_directory(shipped() + "/fonts");
-    if (!moon_harness_start)            // what it compares is the game's own
+    if (!moon_harness_start || platform::os::environment("MOON_SHIPPED"))       // what it compares is the game's own
         platform::files_of_port(shipped());
     const char *own = platform::os::environment("MOON_USER");
     std::string user = own ? platform::os::as_path(own) : platform::user_directory();

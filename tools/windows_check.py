@@ -155,7 +155,7 @@ def check_zip(check: Check) -> None:
         check.say("every file in it is whole", file.testzip() is None)
     check.say("all of it is in one folder", all(n.startswith(FOLDER + "/") for n in names), "\n".join(names[:20]))
     folder = check.folder()
-    wanted = [PROGRAM, LIBRARY, "README.txt", "licences/LICENSE.txt", "licences/NOTICES.md", "share/moon2510/pictures"]
+    wanted = [PROGRAM, LIBRARY, "README.txt", "licences/LICENSE.txt", "licences/NOTICES.md", "share/moon2510/pictures", "share/moon2510/models/meshes"]
     missed = [n for n in wanted if not (folder / n).exists()]
     check.say("what a player needs is there", not missed, f"not there: {missed}")
     ended, text = check.run([check.tests / "starter.exe", "has", path(folder / PROGRAM), path(folder / LIBRARY)], 60)

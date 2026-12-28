@@ -138,6 +138,7 @@ def make() -> int:
     subprocess.run([windows.tool(windows.CXX, "strip"), "-o", folder / PROGRAM, built / PROGRAM], check=True)
     shutil.copyfile(built / LIBRARY, folder / LIBRARY)
     shutil.copytree(ROOT / "art" / "pictures", folder / "share" / "moon2510" / "pictures")
+    shutil.copytree(port.models.MADE, folder / "share" / "moon2510" / "models")
     put_licences(folder / "licences", version)
     (folder / "README.txt").write_bytes(readme(version))
     ours = [folder / PROGRAM, folder / LIBRARY]

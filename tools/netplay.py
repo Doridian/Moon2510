@@ -9,7 +9,7 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
              [--pause N:TICKS:SECONDS] [--save TICKS [--absent N] [--other-name N] [--mends NAMES]]
              [--kinds] [--garbage N] [--program PATH] [--files N]
              [--shot DIR] [--under N:COMMAND] [--hub|--server]
-             [--place NAME] [--windows N,...|all]
+             [--place NAME] [--windows N,...|all] [--shipped N,...]
                     N programs (default 2) in one skirmish: each its own process
                     on a hidden display, with its own directory
                     (build/lostsouls/run-net0/ and on). The first is the host. They
@@ -65,6 +65,8 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     (make hub), so that the game goes on when the host leaves.
                     --place: another name for the programs' directories (net), so
                     that two games can be played at once.
+                    --shipped: these programs show the pictures and the models that come
+                    with the port, the others the original's
                     --windows: these programs are the build for Windows, in Wine
                     (docs/PORT.md, "For Windows"), the others Linux'. Needs --hub or
                     --server
@@ -918,6 +920,8 @@ def play(args: argparse.Namespace, sums: dict[int, bytes] | None = None, before:
                 own[args.garbage]["MOON_NET_GARBAGE"] = str(args.seed)
             if args.cheat is not None:
                 own[args.cheat]["MOON_NET_CHEAT"] = "1"
+            for one in args.shipped.split(",") if args.shipped else []:
+                own[int(one)]["MOON_SHIPPED"] = "1"
             if args.leave:
                 own[int(args.leave.split(":")[0])]["MOON_NET_LEAVE"] = args.leave.split(":")[1]
             if args.pause:
@@ -1131,6 +1135,7 @@ def main() -> int:
     ap.add_argument("--under", default="")
     ap.add_argument("--place", default="net")
     ap.add_argument("--windows", default="")
+    ap.add_argument("--shipped", default="")
     ap.add_argument("--server", action="store_true")
     ap.add_argument("--hub", action="store_true")
     args = ap.parse_args()

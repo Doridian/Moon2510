@@ -39,7 +39,8 @@
                     --options='--anti-aliasing 4'
                     --own-pictures: this directory's PNG files as the player's
                     in place of the game's (docs/PORT.md, "Pictures of the
-                    player's own"); --own-sounds: its WAV files
+                    player's own"); --shipped: with the pictures and the models that
+                    come with the port; --own-sounds: its WAV files
                     ("Sounds of the
                     player's own"); the traces must be the same as without
                     --recording: a person's game (tools/recording.py) instead,
@@ -135,6 +136,7 @@ class Native:
     shot: str | None = None
     recorded: Path | None = None
     own_pictures: Path | None = None    # to be the player's Pictures
+    shipped = False                     # with what comes with the port: its pictures and models
     own_sounds: Path | None = None      # to be the player's Sounds
     options: list[str] = []             # the picture's, as the program takes them
     asks_card = False                   # --card
@@ -194,6 +196,8 @@ class Native:
         # (gamescope's layer adds an extension to the program's device without
         # what that needs, which the validation layers would hold against us)
         e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"} if in_gamescope else {} if self.card else {"MOON_DRAW_NOTHING": "1"}
+        if self.shipped:
+            e["MOON_SHIPPED"] = "1"
         if start := given.get("--start"):
             e["MOON_START"] = start
             if not self.card:
@@ -246,7 +250,7 @@ class Native:
     def is_seen(self) -> bool:
         """Whether somebody asks for what's drawn; else the ticks can go as fast as they
         like. A build of its own (--program) may be there to find faults in the drawing."""
-        return bool(self.asks_card or self.pictures or self.own_pictures or self.shot or self.options
+        return bool(self.asks_card or self.pictures or self.own_pictures or self.shipped or self.shot or self.options
                     or self.path not in (PROGRAM.resolve(), FOR_WINDOWS.resolve()))
 
     def start_screen(self) -> None:
@@ -581,6 +585,7 @@ def main() -> int:
     ap.add_argument("--options", default="", metavar="TEXT",
                     help="the picture's options as the program takes them, --options='--anti-aliasing 4'")
     ap.add_argument("--own-pictures", type=Path, metavar="DIR")
+    ap.add_argument("--shipped", action="store_true")
     ap.add_argument("--own-sounds", type=Path, metavar="DIR")
     ap.add_argument("--card", action="store_true")
     ap.add_argument("--size", default="1024x768")
@@ -598,6 +603,7 @@ def main() -> int:
     native.asks_card, native.size = args.card, args.size
     native.options = args.options.split()
     native.own_pictures = args.own_pictures
+    native.shipped = args.shipped
     native.own_sounds = args.own_sounds
     native.in_wine = args.windows
     native.path = (args.program or (FOR_WINDOWS if args.windows else PROGRAM)).resolve()

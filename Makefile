@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check maths-check port-slots port-types port-replay port-play appimage windows-zip windows-check release-check platform-check render-check imports names-check port-width hub hub-check net-check net-check-windows turns-check setup-check files-check orders-check same-check underground-check lint lint-baseline mends-check pictures-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check maths-check port-slots port-types port-replay port-play appimage windows-zip windows-check release-check platform-check render-check imports names-check port-width hub hub-check net-check net-check-windows turns-check setup-check files-check orders-check same-check underground-check lint lint-baseline mends-check pictures-check models-check
 
 all: check
 
@@ -101,6 +101,11 @@ tex-check:
 # whether they fit its own (art/README.md, "Checking a pack")
 pictures-check:
 	$(PY) tools/pictures.py check $(if $(DIR),"$(DIR)")
+
+# the port's own models, art/models/: whole, all of them used, and, where the game is, none of the game's
+# files, and with what the simulation reads as in the game's (art/README.md, "The models")
+models-check:
+	$(PY) tools/models.py check
 
 par-check:
 	$(PY) tools/par.py check

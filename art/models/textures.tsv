@@ -1,0 +1,25 @@
+# The textures that the models here name and that are the game's own: "game". One that has a picture in
+# Textures/ is shown by it, the others as the game has them.
+# Or the flags that the small .tex of one of ours has besides the usual (docs/FORMATS.md, the textures).
+EDBBA	game
+EDBFA	game
+EDBHQ	game
+EDBPP	game
+EDBT	game
+EDBUX	game
+EDLD	game
+EDLS	game
+EDSLOT	game
+LCLS	game
+SideColor	game
+SideColorB	game
+UCSB	game
+UCSBBU	game
+UCSBFO	game
+UCSBPP	game
+UCSBRC	game
+UCSBW	game
+UCSLD	game
+UCSLS	game
+UCSSLOT	game
+UCSBSHG	0x500

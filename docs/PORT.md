@@ -1557,6 +1557,25 @@ for each cell with another picture.
 
 `--scene water` of `tools/port_replay.py` has pictures of it (docs/REPLAY.md).
 
+### The port's own models
+
+`art/models/` has buildings made anew (art/README.md, "The models"). They're shown in place of the game's by
+themselves; `--own-pictures off` brings the original's back, together with the pictures, from the next start on.
+
+- The game's mesh is read as ever, then the port's of the same name (`own_model`, src/meshes.cpp), which takes its place only
+  if all that the simulation reads is the same: the whole header (where guns, gates and exits are, footprint, heights, extent,
+  lamps, how long each animation lasts) and each node's barrel. Nodes, their kinds and how many keys each has must be the original's, too, and
+  every texture there. Else the original's is shown, and `moon2510.log` says why.
+- So nothing that's played can differ: a game can be saved with them and loaded without, or the other way round, and those who
+  play together needn't both have them. They're no mod, and in none of the sums that are compared.
+- A mod's mesh of that name, or one in `CustomWDFiles`, comes first (`moon_model_file`, port/runtime/models.cpp).
+- `tools/models.py make`, which `tools/port.py link` does as well, makes `share/moon2510/models` from `art/models/`: the pictures with no side
+  over 1024 (`MOST`), while the repository keeps them in full size, and for each texture that the game hasn't got a small
+  `.tex`, an eighth of the picture. That one is drawn until the picture has been unpacked. Only what has changed is made again, and the same pixels come
+  out each time (the files' bytes are up to the zlib that's there). The AppImage and the zip for Windows have that directory.
+- `tools/port_replay.py --shipped` plays the recorded games with the port's pictures and models, `tools/netplay.py --shipped 1` a network game in which
+  one has them and the other hasn't.
+
 ### Pictures of the player's own
 
 A PNG file in the directory `Pictures` of the player's directory takes the
