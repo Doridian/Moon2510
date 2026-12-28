@@ -47,8 +47,10 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
     }
     match key {
         KeyCode::Digit1 => u.is_builder() || u.lc_kind() == Some(12),
-        KeyCode::Digit2 => u.building() == Some(Building::Base),
-        KeyCode::Digit3 if world.ed_campaign() => u.building() == Some(Building::Base),
+        KeyCode::Digit2 => !u.is_outpost() && u.building() == Some(Building::Base),
+        KeyCode::Digit3 if world.ed_campaign() => {
+            !u.is_outpost() && u.building() == Some(Building::Base)
+        }
         KeyCode::Digit3 | KeyCode::Digit6 => u.is_factory(),
         KeyCode::Digit4 => u.is_carrier(),
         _ => false,
@@ -67,7 +69,7 @@ impl App {
         };
         let world = self.visible_world(state);
         if key == KeyCode::Digit5 && !(world.ed_campaign() || world.lc2())
-            || key == KeyCode::Digit6 && !world.ed2()
+            || key == KeyCode::Digit6 && !(world.ed2() || world.ed4())
         {
             return Ok(false);
         }
@@ -142,7 +144,7 @@ impl App {
         cursor: [f32; 2],
     ) -> Option<KeyCode> {
         let world = self.visible_world(state);
-        if world.ed2() && contains(super::ed2::FACTORY_BOX, cursor) {
+        if (world.ed2() || world.ed4()) && contains(super::ed2::FACTORY_BOX, cursor) {
             return Some(KeyCode::Digit6);
         }
         if world.ed_campaign() && contains(super::ed1::target_box(world), cursor) {

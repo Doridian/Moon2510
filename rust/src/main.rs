@@ -226,6 +226,9 @@ fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
     if let Objective::Lc2(l) = game.objective() {
         return skirmish::lc2_orders(game.world(), player, l);
     }
+    if let Objective::Ed4(m) = game.objective() {
+        return skirmish::ed4_orders(game.world(), player, m);
+    }
     if let Objective::Ed3(m) = game.objective() {
         return skirmish::escort_orders(game.world(), player, m);
     }
@@ -392,7 +395,7 @@ fn run() -> Result<()> {
         }
         "scripts" | "verify-ed" | "verify-ucs-tunnels" | "verify-ucs" | "verify-ucs2"
         | "verify-ed1" | "verify-lc" | "verify-lc2" | "verify-lc3" | "verify-ed2"
-        | "verify-ed3" | "verify-ucs3" | "verify-ucs4" | "campaigns" => {
+        | "verify-ed4" | "verify-ed3" | "verify-ucs3" | "verify-ucs4" | "campaigns" => {
             let path = args.next().ok_or("expected a data path")?;
             if args.next().is_some() {
                 return Err("expected a single data path".into());
@@ -404,6 +407,7 @@ fn run() -> Result<()> {
                 "verify-lc" => scriptcheck::lc(Path::new(&path)),
                 "verify-lc3" => scriptcheck::verify_lc3(Path::new(&path)),
                 "verify-lc2" => scriptcheck::verify_lc2(Path::new(&path)),
+                "verify-ed4" => scriptcheck::ed4::verify(Path::new(&path)),
                 "verify-ed3" => scriptcheck::verify_ed3(Path::new(&path)),
                 "verify-ed2" => scriptcheck::assault(Path::new(&path)),
                 "verify-ed1" => scriptcheck::raid(Path::new(&path)),
@@ -454,6 +458,7 @@ fn run() -> Result<()> {
             || game.objective().is_ed1()
             || game.objective().is_ed2()
             || game.objective().is_ed3()
+            || game.objective().is_ed4()
             || game.objective().is_lc()
             || game.objective().complete() =>
         {

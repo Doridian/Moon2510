@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 32;
+pub const RULES: u32 = 33;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -212,6 +212,21 @@ impl Session {
             .set_ed3(kit)
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::Ed3(crate::objective::Ed3::new(&game.world, points)?);
+        Ok(game)
+    }
+
+    pub(crate) fn start_ed4(
+        world: World,
+        recipe: crate::world::Recipe,
+        profiles: [crate::world::Combat; 2],
+        builder: UnitId,
+        points: [Pos; 10],
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 2)?;
+        game.world
+            .set_ed4(recipe, profiles, builder)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Ed4(crate::objective::Ed4::new(&game.world, points)?);
         Ok(game)
     }
 
@@ -510,6 +525,7 @@ impl Session {
             || objective.is_ucs() != world.is_ucs()
             || objective.is_ed1() != world.ed1()
             || objective.is_ed2() != world.ed2()
+            || objective.is_ed4() != world.ed4()
             || objective.is_ed3() != world.ed3()
             || objective.is_lc() != world.lc()
             || matches!(objective, Objective::Lc2(_)) != world.lc2()

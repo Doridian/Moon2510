@@ -471,24 +471,24 @@ mod tests {
 
     #[test]
     fn payout_order_and_replay_are_checked_even_if_the_vm_ignores_the_balance() -> io::Result<()> {
-        for slot in [3, 4] {
-            check_ucs_payout(slot)?;
+        for (faction, slot) in [("ucs", 3), ("ucs", 4), ("ed", 4)] {
+            check_payout(faction, slot)?;
         }
         Ok(())
     }
 
-    fn check_ucs_payout(slot: i32) -> io::Result<()> {
-        let finish = |game: &mut CampaignRuntime<'_>, amount| {
-            if slot == 3 {
-                game.finish_ucs3(amount)
-            } else {
-                game.finish_ucs4(amount)
-            }
+    fn check_payout(faction: &str, slot: i32) -> io::Result<()> {
+        let finish = |game: &mut CampaignRuntime<'_>, amount| match (faction, slot) {
+            ("ucs", 3) => game.finish_ucs3(amount),
+            ("ucs", 4) => game.finish_ucs4(amount),
+            ("ed", 4) => game.finish_ed4(amount),
+            _ => unreachable!(),
         };
+        let level = format!("!ds_{faction}mission{slot}\0");
         let mut entry = ADD;
         entry[0] = slot;
         entry[1] = TEXTS_AT + 19;
-        entry[2] = entry[1] + 16;
+        entry[2] = entry[1] + level.len() as i32;
         let mut script = setup(&[
             (451, &ADD),
             (451, &entry),
@@ -499,7 +499,7 @@ mod tests {
         assert_eq!(script.strings.len(), 19);
         script
             .strings
-            .extend(format!("!ds_ucsmission{slot}\0ls_ucs_m0{slot}\0").bytes());
+            .extend(format!("{level}ls_{faction}_m0{slot}\0").bytes());
         let delay = script.code.len() - 7;
         script.code[delay] = 12;
         // Distinguish the nested callback, the pre-destruction campaign
@@ -518,10 +518,12 @@ mod tests {
         assert!(game.tick().is_err());
         assert!(game.tell_campaign(slot, 1).is_err());
         assert!(game.finish_surface(true).is_err());
-        if slot == 3 {
-            assert!(game.finish_ucs4(75).is_err());
-        } else {
+        // Slot 4 belongs to both campaigns. Check the active registration too.
+        if faction == "ucs" && slot == 4 {
             assert!(game.finish_ucs3(75).is_err());
+            assert!(game.finish_ed4(75).is_err());
+        } else {
+            assert!(game.finish_ucs4(75).is_err());
         }
         assert!(finish(&mut game, u32::MAX).is_err());
         assert_eq!(game.save(), pending);
@@ -846,6 +848,81 @@ mod tests {
         assert!(game.choices().map(|e| e.slot).eq([3]));
         let resumed = CampaignRuntime::restore(&campaign, &game.save())?;
         assert_eq!(game.messages(), resumed.messages());
+        game.select(3)?;
+        game.tell_campaign(3, 1)?;
+        game.finish_ed3(3250)?;
+        game.advance_to_choice(200)?;
+        game.select(4)?;
+        ed4_payout(&archive, &campaign, game)
+    }
+
+    fn ed4_payout(
+        archive: &Library,
+        campaign: &Script,
+        mut game: CampaignRuntime<'_>,
+    ) -> io::Result<()> {
+        use crate::eco::ed4::{Counts, Inputs, Siege};
+        let entry = game.campaign().mission(4).unwrap();
+        let logic = archive.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
+        let (mission, _) = archive.mission(&entry.mission_name)?;
+        let mut siege = Siege::new(&logic, &mission)?;
+        // Synthetic counts for a built base. Destroy the last enemy building
+        // during the intro so both goals can resolve on the first polls.
+        let mut input = Inputs {
+            human: Counts {
+                buildings: 8,
+                vehicles: 1,
+            },
+            enemy: Counts {
+                buildings: 1,
+                vehicles: 29,
+            },
+            ..Inputs::default()
+        };
+        for tick in 1..=1200 {
+            game.tick()?;
+            siege.step(input)?;
+            if tick == 100 {
+                input.enemy.buildings = 0;
+                siege.casualty(true, input.human)?;
+            }
+            if siege.outcome().is_some() {
+                break;
+            }
+        }
+        assert_eq!(siege.outcome(), Some(true));
+        assert!(game.finish_ed4(1234).is_err());
+        let mut lost = game.clone();
+        lost.tell_campaign(4, 2)?;
+        assert!(lost.ended() && lost.finish_ed4(1234).is_err());
+        let (slot, status) = siege.campaign_message().unwrap();
+        game.tell_campaign(slot, status)?;
+        let mut game = CampaignRuntime::restore(campaign, &game.save())?;
+        assert!(game.finish_ucs4(1234).is_err());
+        let start = game.messages().len();
+        let args = siege.finish(1234)?;
+        game.finish_ed4(1234)?;
+        assert!(game.finish_ed4(1234).is_err());
+        let payouts = &game.messages()[start..];
+        assert_eq!(payouts.len(), 4);
+        for (level, m) in payouts.iter().enumerate() {
+            assert_eq!((m.level as usize, m.event, m.args), (level, 14, args));
+        }
+        assert_eq!(game.outcome(4), Some(1));
+        game.advance_to_choice(200)?;
+        assert_eq!(game.choices().map(|e| e.slot).collect::<Vec<_>>(), [5]);
+        let mut resumed = CampaignRuntime::restore(campaign, &game.save())?;
+        assert_eq!(game.messages(), resumed.messages());
+        let bases = resumed.bases(archive)?;
+        assert_eq!(bases[1].grants, [10_000, 2500, 3250, 1234]);
+        assert_eq!(bases[1].cash, 46_984);
+        resumed.select(5)?;
+        assert!(
+            resumed
+                .levels()
+                .iter()
+                .any(|l| l.active && l.level == 0 && l.slot == 5)
+        );
         Ok(())
     }
 

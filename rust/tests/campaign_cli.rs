@@ -244,15 +244,28 @@ fn lc_victories_unlock_the_fourth_map() -> Result<(), Box<dyn std::error::Error>
 #[test]
 #[ignore = "release only, set MOON_WD to the installed WDFiles directory"]
 fn four_ucs_results_open_the_fifth_map() -> Result<(), Box<dyn std::error::Error>> {
+    four_results_open_the_fifth_map("UCS")
+}
+
+#[test]
+#[ignore = "release only, set MOON_WD to the installed WDFiles directory"]
+fn four_ed_results_open_the_fifth_map() -> Result<(), Box<dyn std::error::Error>> {
+    four_results_open_the_fifth_map("ED")
+}
+
+fn four_results_open_the_fifth_map(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
+    use moon2510::{archive::Archive, session::Session, world::Player};
+
     let data = fs::canonicalize(std::env::var("MOON_WD")?)?;
-    let dir = std::env::temp_dir().join(format!("moon-ucs-{}", std::process::id()));
+    let archive = Archive::open(&data)?;
+    let dir = std::env::temp_dir().join(format!("moon-{faction}-{}", std::process::id()));
     fs::create_dir(&dir)?;
     let run = |args: &[&str]| -> Result<String, Box<dyn std::error::Error>> {
         let result = Command::new(env!("CARGO_BIN_EXE_moon2510"))
             .current_dir(&dir)
             .args(["demo", "--campaign"])
             .arg(&data)
-            .arg("campaignUCS_LS")
+            .arg(format!("campaign{faction}_LS"))
             .args(["--seed", "12", "--fog"])
             .args(args)
             .output()?;
@@ -261,25 +274,38 @@ fn four_ucs_results_open_the_fifth_map() -> Result<(), Box<dyn std::error::Error
         Ok(messages)
     };
     let mut history = Vec::new();
+    // ED starts with 30,000 in the home base. Its first mission sends a
+    // fixed 10,000. Missions 2..4 each transfer the remaining credits.
+    let mut cash = if faction == "ED" { 40_000 } else { 22_310 };
     for (slot, name) in [("1", "one"), ("2", "two"), ("3", "three"), ("4", "four")] {
         let mut args = history.clone();
-        if matches!(slot, "3" | "4") {
+        if faction == "ED" || matches!(slot, "3" | "4") {
             args.extend(["--select", slot]);
         }
         args.extend(["--save", name]);
         let log = run(&args)?;
-        assert!(log.contains("UCS victory"), "{log}");
+        assert!(log.contains(&format!("{faction} victory")), "{log}");
+        if faction == "ED" && slot != "1" {
+            let (_, land) = archive.mission(&format!("!ds_edmission{slot}"))?;
+            let result = Session::restore(land, &fs::read(dir.join(name))?)?;
+            cash += result.world().credits(Player(1));
+        }
         history.extend(["--after", name]);
+    }
+    if faction == "ED" {
+        history.extend(["--select", "5"]);
     }
     history.extend(["--builders", "--turns", "1"]);
     let log = run(&history)?;
     assert!(
-        log.to_ascii_lowercase()
-            .contains("slot 5 opened !ds_ucsmission5"),
+        log.to_ascii_lowercase().contains(&format!(
+            "slot 5 opened !ds_{}mission5",
+            faction.to_ascii_lowercase()
+        )),
         "{log}"
     );
     assert!(
-        log.contains("Home base script balance 22310 credits"),
+        log.contains(&format!("Home base script balance {cash} credits")),
         "{log}"
     );
     fs::remove_dir_all(dir)?;

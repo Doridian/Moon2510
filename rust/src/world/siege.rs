@@ -171,7 +171,7 @@ impl World {
         }
     }
 
-    pub(crate) fn siege_attack(&mut self, to: Pos) {
+    pub(crate) fn rally_armed(&mut self, to: Pos) {
         for u in self.units.values_mut() {
             if u.player == Player(0)
                 && u.layer == Layer::Surface

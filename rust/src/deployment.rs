@@ -15,6 +15,7 @@ mod conquest;
 mod ed1;
 mod ed2;
 mod ed3;
+mod ed4;
 mod lc;
 mod siege;
 pub use campaign::CampaignDeployment;

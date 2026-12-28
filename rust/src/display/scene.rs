@@ -7,6 +7,7 @@ mod defense;
 mod ed1;
 mod ed2;
 mod ed3;
+mod ed4;
 mod lc;
 pub(super) mod minimap;
 mod sites;
@@ -41,10 +42,10 @@ const BUILD_MENU: [(KeyCode, &str, Building); 5] = [
 ];
 
 pub(super) fn already_built(world: &World, player: Player, building: Building) -> bool {
-    !(world.conquest() && building == Building::Factory)
+    !world.can_repeat(building)
         && world
             .units()
-            .any(|u| u.player() == player && u.building() == Some(building))
+            .any(|u| u.player() == player && !u.is_outpost() && u.building() == Some(building))
 }
 
 const BUTTON_WIDTH: f32 = 162.;
@@ -715,6 +716,8 @@ impl super::App {
             "HOVER GOLD ANCHORS"
         } else if current.is_some() {
             "BUILDER BUSY"
+        } else if world.ed4() {
+            ed4::build_hint(world)
         } else if world.ed_campaign() {
             ed1::next_build_step(world)
         } else {
@@ -1173,6 +1176,8 @@ impl super::App {
             "2 ARMY   4 ATTACK POINT   RMB MOVE OR ATTACK   S STOP".into()
         } else if world.lc() {
             "3 CYCLE FACTORIES   B ADD DEFENDER   2 ARMY   RMB MOVE OR ATTACK".into()
+        } else if world.ed4() && guide.is_some() {
+            ed4::help(selected).into()
         } else if world.ed2() && guide.is_some() {
             ed2::help(selected).into()
         } else if let Objective::Ed1(goal) = state.game.frame_objective(self.frame_index)
@@ -1277,7 +1282,9 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         };
         format!("{}  {status}", crate::terminal::lc_site_name(kind))
     } else if u.is_outpost() {
-        if w.ed3_allied(u) {
+        if w.ed4() && u.player() == Player(1) {
+            "LANDING ZONE"
+        } else if w.ed3_allied(u) {
             if w.disabled(u) {
                 "ALLY DISABLED"
             } else {

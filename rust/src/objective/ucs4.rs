@@ -152,7 +152,7 @@ impl Siege {
         if t == self.timer {
             let index = (w.draw_random() % 4) as u8;
             self.target = Some(index);
-            w.siege_attack(self.points[usize::from(index) + 2]);
+            w.rally_armed(self.points[usize::from(index) + 2]);
             self.timer += ATTACK;
         }
     }

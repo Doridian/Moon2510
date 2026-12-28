@@ -1,4 +1,4 @@
-//! Shared LS_ED_M01 through LS_ED_M03 mission oracles. Run the installed script
+//! Shared LS_ED_M01 through LS_ED_M04 mission oracles. Run the installed script
 //! with observations before object actions, then send the losses. Effects
 //! are requests only. Movies, camera, AI configuration and research are
 //! ignored. Campaign messages are returned to the caller, never dispatched.
@@ -24,6 +24,7 @@ pub(super) enum Scenario<'s> {
     Raid,
     Assault(&'s Parameters),
     Escort,
+    Siege,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -46,7 +47,7 @@ pub struct Effects {
     pub failed: Vec<usize>,
     pub attack: Option<Location>,
     pub clear_human: bool,
-    /// ED ShowArea calls, all object kinds, radius six for ED1 and seven for ED2.
+    /// ED ShowArea calls, all object kinds, radius six for ED1 and seven for ED2 and ED4.
     pub show: Vec<Location>,
     pub random: Option<u32>,
     pub funding: BTreeMap<u8, u32>,
@@ -105,6 +106,7 @@ impl<const N: usize> Natives for Host<'_, N> {
             Scenario::Raid => (1, LC, 2, 3),
             Scenario::Assault(_) => (2, UCS, 1, 2),
             Scenario::Escort => (3, LC, 1, 3),
+            Scenario::Siege => (4, UCS, 1, 4),
         };
         match (native, args) {
             (404, []) => return Ok(1),
@@ -128,7 +130,7 @@ impl<const N: usize> Natives for Host<'_, N> {
             (1112, [OWNER, result @ 0..=1]) if self.outcome.is_none() => {
                 self.outcome = Some(*result == 1)
             }
-            (1088, [OWNER, 1]) if mission != 1 && self.outcome.is_none() => {
+            (1088, [OWNER, 1]) if matches!(mission, 2 | 3) && self.outcome.is_none() => {
                 self.outcome = Some(true)
             }
             (403, [0, 3, cash, 0, 0]) if self.ending && self.payout.is_none() && *cash >= 0 => {
@@ -155,6 +157,9 @@ impl<const N: usize> Natives for Host<'_, N> {
             }
             (1096, [OWNER, 4, x, y, 0, 7, 7]) if mission == 2 && self.effects.show.len() < 5 => {
                 self.effects.show.push(self.target(*x, *y, 0..=4)?);
+            }
+            (1096, [OWNER, 4, x, y, 0, 7, 7]) if mission == 4 && self.effects.show.len() < 4 => {
+                self.effects.show.push(self.target(*x, *y, 0..=3)?);
             }
             (1099, [OWNER, 4, x, y, 0, 200])
                 if mission == 1
@@ -202,6 +207,7 @@ impl<const N: usize> Natives for Host<'_, N> {
                 let points = match mission {
                     1 => 14..=14,
                     2 => 7..=8,
+                    4 => 6..=9,
                     _ => 4..=6,
                 };
                 self.effects.attack = Some(self.target(*x, *y, points)?)
@@ -257,6 +263,7 @@ impl<'s, const N: usize> EdMission<'s, N> {
             Scenario::Raid => (12, 2),
             Scenario::Assault(_) => (7, 1),
             Scenario::Escort => (9, 1),
+            Scenario::Siege => (8, 1),
         };
         if script.events().len() != 22
             || script.states().len() != states
@@ -312,8 +319,8 @@ impl<'s, const N: usize> EdMission<'s, N> {
     /// Both loss handlers mark the force counts dirty. Neither reads the
     /// object, its owner or its remaining hit points.
     pub fn lost(&mut self, building: bool) -> io::Result<()> {
-        if matches!(self.host.scenario, Scenario::Escort) {
-            return Err(invalid("ED3 loss requires updated player counts"));
+        if matches!(self.host.scenario, Scenario::Escort | Scenario::Siege) {
+            return Err(invalid("ED loss requires updated player counts"));
         }
         self.lost_at(building, self.host.inputs.human)
     }
@@ -360,13 +367,14 @@ impl<'s, const N: usize> EdMission<'s, N> {
             Scenario::Raid => 1,
             Scenario::Assault(_) => 2,
             Scenario::Escort => 3,
+            Scenario::Siege => 4,
         }
     }
 
     pub fn wave_period(&self) -> u32 {
         match self.host.scenario {
             Scenario::Raid => self.host.timers[2],
-            Scenario::Assault(_) | Scenario::Escort => self.host.timers[1],
+            Scenario::Assault(_) | Scenario::Escort | Scenario::Siege => self.host.timers[1],
         }
     }
 

@@ -110,6 +110,7 @@ impl App {
                 })
             }
             Objective::Conquest(goal) if goal.outcome().is_none() => Some(Guide::new(world, goal)),
+            Objective::Ed4(goal) if goal.outcome().is_none() => Some(Guide::ed4(world, goal)),
             Objective::Ed3(goal) if goal.outcome().is_none() && !goal.goals().contains(&2) => {
                 Some(Guide::ed3(world, goal))
             }
@@ -131,7 +132,7 @@ impl App {
     pub(super) fn mission_header(&self, c: &mut Canvas, w: &World, guide: &Guide, player: Player) {
         if w.ed_campaign() {
             guide.draw_ed_target(c, w);
-            if w.ed2() {
+            if w.ed2() || w.ed4() {
                 super::ed2::factory_button(c, w);
             }
         } else {

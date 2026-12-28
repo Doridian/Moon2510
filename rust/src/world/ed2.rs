@@ -9,7 +9,7 @@ impl World {
     }
 
     pub fn ed_campaign(&self) -> bool {
-        self.ed1() || self.ed2() || self.ed3()
+        self.ed1() || self.ed2() || self.ed3() || self.ed4()
     }
 
     pub(crate) fn set_ed2(
@@ -18,12 +18,25 @@ impl World {
         profiles: [Combat; 3],
         builder: UnitId,
     ) -> Result<(), Error> {
+        if !Self::ed2_profiles(profiles) {
+            return Err(Error::InvalidProfile);
+        }
+        self.start_ed_construction(recipe, builder)?;
+        self.scenario = Scenario::Ed2;
+        self.reinforcements = Some(profiles);
+        self.finish_ed_setup()
+    }
+
+    pub(super) fn start_ed_construction(
+        &mut self,
+        recipe: Recipe,
+        builder: UnitId,
+    ) -> Result<(), Error> {
         if self.tick != 0
             || self.scenario != Scenario::Skirmish
             || self.participants != 3
             || self.recipe.is_some()
             || !recipe.valid()
-            || !Self::ed2_profiles(profiles)
             || builder.get() != self.last_id
         {
             return Err(Error::InvalidProfile);
@@ -49,9 +62,11 @@ impl World {
             site: None,
         };
         self.constructor_id = Some(builder);
-        self.scenario = Scenario::Ed2;
-        self.reinforcements = Some(profiles);
         self.recipe = Some(recipe);
+        Ok(())
+    }
+
+    pub(super) fn finish_ed_setup(&mut self) -> Result<(), Error> {
         self.credits[0] = self.starting_credits(0);
         self.credits[1] = self.starting_credits(1);
         self.start_exploration(false)?;

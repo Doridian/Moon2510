@@ -1,4 +1,4 @@
-//! Each participating builder can maintain one building of each supported kind.
+//! The scenario controls which types of structures can be repeated.
 //! A site reserves its footprint and one future ID until completion or builder loss.
 use super::*;
 
@@ -310,36 +310,52 @@ impl World {
             .then(|| self.power_grid(player, None).1)
     }
 
-    // A single plant supplies in-range consumers in ascending unit ID order.
+    // Consumers draw from the nearest plant with room in ascending unit ID order.
     // Return whether the requested building has power and the remaining supply.
     fn power_grid(&self, player: Player, query: Option<UnitId>) -> (bool, u16) {
-        let Some(plant) = self
-            .units()
-            .find(|u| u.player == player && u.is_power_plant())
-        else {
-            return (false, 0);
-        };
-        let (mut spare, reach) = if let Some(kit) = self.kit {
+        let (capacity, reach) = if let Some(kit) = self.kit {
             (kit.capacity, kit.reach)
         } else if let Some(recipe) = self.recipe_for(player) {
             (recipe.capacity, recipe.reach)
         } else {
             return (false, 0);
         };
+        let mut plants: Vec<_> = self
+            .units()
+            .filter(|u| u.player == player && u.is_power_plant())
+            .map(|u| (u, capacity))
+            .collect();
+        if plants.is_empty() {
+            return (false, 0);
+        }
         let mut powered = false;
-        for unit in self.units().filter(|u| u.player == player) {
+        for unit in self
+            .units()
+            .filter(|u| u.player == player && !u.is_outpost())
+        {
             let Some(building) = unit.building() else {
                 continue;
             };
             let Some(Plan { demand, .. }) = self.plan(building) else {
                 continue;
             };
-            if power_distance(plant.pos, unit.pos) <= reach && demand <= spare {
-                spare -= demand;
+            if let Some((_, spare)) = plants
+                .iter_mut()
+                .filter(|(plant, spare)| {
+                    demand <= *spare && power_distance(plant.pos, unit.pos) <= reach
+                })
+                .min_by_key(|(plant, _)| (power_distance(plant.pos, unit.pos), plant.id))
+            {
+                *spare -= demand;
                 powered |= query == Some(unit.id);
             }
         }
-        (powered, spare)
+        (
+            powered,
+            plants
+                .into_iter()
+                .fold(0u16, |sum, (_, n)| sum.saturating_add(n)),
+        )
     }
 
     pub(super) fn construct(
@@ -525,11 +541,14 @@ impl World {
             return self.validate_conquest(kit);
         }
         if self.ed_campaign() {
+            if self.ed4() {
+                self.validate_opening()?;
+            }
             if self.ed2() && !self.has_constructor() {
                 return Err(Error::InvalidSnapshot);
             }
             if self.constructor_id.is_some_and(|id| {
-                self.tick == 0 && (!self.ed2() || self.last_id != id.get())
+                self.tick == 0 && (!(self.ed2() || self.ed4()) || self.last_id != id.get())
                     || !self.has_issued(id)
                     || self
                         .unit(id)
@@ -560,7 +579,8 @@ impl World {
         let mut builder = false;
         let mut buildings = [0u32; Building::ALL.len()];
         let mut construction_ticks = 0u64;
-        let mut queues = [(0, 0); 2];
+        let mut preplaced = [0u32; Building::ALL.len()];
+        let mut queues = [(0u32, 0u64); 2];
         let mut live = [0u32; 2];
         let recipe = self.recipe_for(player);
         for unit in self.units().filter(|u| u.player == player) {
@@ -569,8 +589,19 @@ impl World {
                 if remaining > ticks || queued > 0 && u64::from(ticks - remaining) > self.tick {
                     return Err(Error::InvalidSnapshot);
                 }
+                if queued > 0 {
+                    let queue = &mut queues[usize::from(unit.building() == Some(Building::Base))];
+                    queue.0 += u32::from(queued);
+                    queue.1 += u64::from(ticks - remaining);
+                }
             }
             if self.ed_campaign() {
+                if self.opening.is_some_and(|s| s.shape(unit.id).is_some()) {
+                    if !unit.is_outpost() {
+                        preplaced[unit.building().ok_or(Error::InvalidSnapshot)? as usize] += 1;
+                    }
+                    continue;
+                }
                 // Only the enemy's starting structures are outposts. A base
                 // constructed later must retain its producer and plan mask.
                 if unit.is_outpost() {
@@ -593,7 +624,7 @@ impl World {
                             ..
                         }
                     ) && (unit.combat.weapon.is_some()
-                        || self.ed2()
+                        || (self.ed2() || self.ed4())
                             && player == Player(0)
                             && self.constructor_id.is_some_and(|id| unit.id < id));
                     if !soldier {
@@ -646,9 +677,6 @@ impl World {
                 if unit.combat != r.plan(kind).combat {
                     return Err(Error::InvalidSnapshot);
                 }
-                if let Some(queue) = unit.production() {
-                    queues[usize::from(kind == Building::Base)] = queue;
-                }
             } else {
                 if unit.combat != r.product(unit.is_carrier()).combat
                     || (!unit.is_carrier() && unit.cargo() != 0)
@@ -670,23 +698,33 @@ impl World {
             let count = self
                 .completed_buildings(player, kind)
                 .ok_or(Error::InvalidSnapshot)?;
-            if buildings[i] > 1 || buildings[i] > count {
+            let supplied = match kind {
+                Building::Base if self.ed4() => 2,
+                Building::PowerPlant if self.ed4() => 1,
+                _ => 0,
+            };
+            completed[i] = count.checked_add(supplied).ok_or(Error::InvalidSnapshot)?;
+            // A replacement base can only be built after both original
+            // bases fall. Never charge a new facility to a missing map ID.
+            if buildings[i] > count
+                || !self.can_repeat(kind) && (buildings[i] > 1 || preplaced[i] != 0 && count > 0)
+            {
                 return Err(Error::InvalidSnapshot);
             }
-            lost += u64::from(count - buildings[i]);
+            buildings[i] += preplaced[i];
+            lost += u64::from(completed[i] - buildings[i]);
             construction_ticks += u64::from(count) * u64::from(r.plan(kind).ticks);
-            completed[i] = count;
         }
         if construction_ticks > self.tick {
             return Err(Error::InvalidSnapshot);
         }
         for (i, kind) in [Building::Factory, Building::Base].into_iter().enumerate() {
             let ledger = account.production[i];
-            let (queued, remaining) = queues[i];
+            let (queued, progress) = queues[i];
             let cancelled = ledger
                 .paid
                 .checked_sub(ledger.launched)
-                .and_then(|n| n.checked_sub(u32::from(queued)))
+                .and_then(|n| n.checked_sub(queued))
                 .ok_or(Error::InvalidSnapshot)?;
             let destroyed = completed[kind as usize] - buildings[kind as usize];
             if ledger.launched < live[i]
@@ -696,15 +734,26 @@ impl World {
             }
             lost += u64::from(ledger.launched - live[i]);
             let ticks = r.product(kind == Building::Base).ticks;
-            let progress = if queued > 0 { ticks - remaining } else { 0 };
-            let earliest = u64::from(r.plan(Building::PowerPlant).ticks)
-                + u64::from(r.plan(kind).ticks)
-                + u64::from(ledger.launched) * u64::from(ticks)
-                + u64::from(progress);
+            let work = u128::from(ledger.launched) * u128::from(ticks) + u128::from(progress);
+            let setup = u128::from(r.plan(kind).ticks);
+            let now = u128::from(self.tick);
+            let capacity = if self.ed4() {
+                // Free bases can work from tick zero. Paid factories can
+                // start no earlier than setup, 2*setup, ..., count*setup.
+                // Use wide arithmetic even for forged counts and dates.
+                if kind == Building::Base {
+                    now * 2
+                } else {
+                    let count = u128::from(completed[kind as usize]);
+                    count * now - count * (count + 1) * setup / 2
+                }
+            } else {
+                now.saturating_sub(setup + u128::from(r.plan(Building::PowerPlant).ticks))
+            };
             if ledger.paid != 0
                 && (completed[kind as usize] == 0
                     || completed[Building::PowerPlant as usize] == 0
-                    || earliest > self.tick)
+                    || work > capacity)
             {
                 return Err(Error::InvalidSnapshot);
             }

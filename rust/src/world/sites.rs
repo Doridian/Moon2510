@@ -46,6 +46,11 @@ impl World {
         self.site_from(builder, builder.pos, building, at, false)
     }
 
+    pub fn can_repeat(&self, building: Building) -> bool {
+        self.conquest() && building == Building::Factory
+            || self.ed4() && matches!(building, Building::Factory | Building::PowerPlant)
+    }
+
     fn site_from(
         &self,
         builder: &Unit,
@@ -80,10 +85,10 @@ impl World {
         {
             return Err(Error::Occupied);
         }
-        if !(self.conquest() && building == Building::Factory)
-            && self
-                .units()
-                .any(|u| u.player == builder.player && u.building() == Some(building))
+        if !self.can_repeat(building)
+            && self.units().any(|u| {
+                u.player == builder.player && !u.is_outpost() && u.building() == Some(building)
+            })
         {
             return Err(Error::Busy);
         }
@@ -113,7 +118,10 @@ impl World {
             }
             match &mut unit.role {
                 Role::Building(k, shape) | Role::Producer(k, _, shape) => {
-                    *shape = shapes[*k as usize]
+                    *shape = self
+                        .opening
+                        .and_then(|s| s.shape(unit.id))
+                        .unwrap_or(shapes[*k as usize])
                 }
                 Role::Builder {
                     site: Some((k, at, _, shape)),

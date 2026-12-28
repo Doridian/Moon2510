@@ -728,6 +728,14 @@ impl Parameters {
         Ok([self.ucs1_raider()?, self.cruiser("LCWHS2", "LCWSR3", 3)?])
     }
 
+    pub fn ed4_raiders(&self) -> io::Result<[Raider; 2]> {
+        let mut tank = self.raider("UCSUHL3", "UCSWBHP3", 3)?;
+        // The banner occupies a secondary mount and may affect sight.
+        tank.combat =
+            self.combat_with_shield(tank.hull, &[tank.gun.into(), "UCSBANNER".into()], 3)?;
+        Ok([tank, self.raider("UCSUA32", "UCSWAMR2", 1)?])
+    }
+
     /// set_strength in src/objectfiles.cpp disables on strict excess over
     /// the hull's limit. Repair only needs to remove this excess.
     pub(crate) fn disabled_excess(&self, name: &str, percent: u8) -> io::Result<u16> {

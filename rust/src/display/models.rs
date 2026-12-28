@@ -79,6 +79,7 @@ impl Models {
             Objective::Lc3(_) => Session::lc3_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc2(_) => Session::lc2_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc(_) => Session::lc_with_roster(land, mission, &params, data, 0)?.1,
+            Objective::Ed4(_) => Session::ed4_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed3(_) => Session::ed3_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed2(_) => Session::ed2_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed1(_) => Session::ed1_with_roster(land, mission, &params, data, 0)?.1,
@@ -148,6 +149,14 @@ impl Models {
             } else if objective.is_ed2() {
                 for raider in params.ed2_raiders()? {
                     wave(raider);
+                }
+            } else if game.world().ed4() {
+                for (i, raider) in params.ed4_raiders()?.into_iter().enumerate() {
+                    let mut unit = design(raider.hull, Some(raider.gun));
+                    if i == 0 {
+                        unit.parts[2] = Some("UCSBANNER".into());
+                    }
+                    products.push((Product::Raider(raider), unit));
                 }
             }
             for b in [
@@ -681,6 +690,7 @@ mod tests {
             ("!ds_edmission1", 130),
             ("!ds_edmission2", 143),
             ("!ds_edmission3", 261),
+            ("!ds_edmission4", 368),
             ("!ds_lcmission1", 92),
             ("!ds_lcmission2", 251),
             ("!ds_lcmission3", 180),
@@ -697,6 +707,7 @@ mod tests {
                     Session::ed3_with_roster(land, &mission, &params, &data, 2510)?.0
                 }
                 "!ds_edmission2" => Session::ed2(land, &mission, &params, &data, 2510)?,
+                "!ds_edmission4" => Session::ed4(land, &mission, &params, &data, 2510)?,
                 "!ds_lcmission3" => {
                     Session::lc3_with_roster(land, &mission, &params, &data, 2510)?.0
                 }
@@ -725,7 +736,13 @@ mod tests {
             if game.world().ed_campaign() {
                 assert_eq!(
                     models.products.len(),
-                    if game.world().ed3() { 5 } else { 10 }
+                    if game.world().ed3() {
+                        5
+                    } else if game.world().ed4() {
+                        9
+                    } else {
+                        10
+                    }
                 );
             }
             if game.world().lc() {

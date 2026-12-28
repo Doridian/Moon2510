@@ -33,7 +33,7 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 32, world snapshot 32, save format 3 and TCP protocol 7 are in use.
+Rules 33, world snapshot 33, save format 3 and TCP protocol 7 are in use.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -42,7 +42,36 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### UCS4 siege and evacuation
+### ED4 expansion and counterattack
+
+Use `verify-ed4 "$WD"` or `demo --ed4 "$WD" --seed 12 --fog`.
+The constructor starts with a landing zone, plant and two independent
+carrier bases. Preserve rotated masks, initial IDs, total paid orders
+and concurrent work on restore. Additional plants and factories are
+permitted. Consumers in ID order draw from the nearest plant with room.
+Break equal distances by plant ID. The landing zone counts for the
+objective and takes no power.
+
+At seed 12 the fog demo completed eight structures at 79,209, carried
+ore by 80,420 and survived 26 reinforcements at 89,209. It won at
+89,713 with 2,450 credits. The two peers exchanged hosts at 89,205.
+All 89,715 ticks and final saves matched uninterrupted play, replay
+and 37 restarts. The open map won at 85,875. The early expansion
+test lost at 14,872 after four arrivals, forwarding 13,000 credits.
+The installed script checks cover both outcomes and all 30 arrivals.
+Four saved wins open slot 5 for a builder match. The native expansion
+test covers both queues and restores immediately before an attack.
+
+Aircraft use ground movement, the UCS structures have no active guns,
+and the enemy has no autonomous resupply or construction. Comparable
+aircraft and weapon gaps apply to earlier missions.
+
+### UCS4 siege and evacuation at ddcc811c
+
+The local Apple silicon build matched all 84 files from
+[Windows MSVC and Linux](https://github.com/Doridian/Moon2510/actions/runs/52315942064).
+Replaying across builds and recovering from mixed saves both passed.
+
 
 Run `verify-ucs4 "$WD"` and `demo --ucs4 "$WD" --fog --seed 12`.
 The installed script agrees through victory at 58,235 with fog and

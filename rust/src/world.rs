@@ -13,6 +13,7 @@ mod defense;
 mod ed1;
 mod ed2;
 mod ed3;
+mod ed4;
 pub(crate) use ed3::Ed3Kit;
 mod firing;
 use firing::FireCheck;
@@ -409,6 +410,7 @@ enum Scenario {
     Ed1,
     Ed2,
     Ed3,
+    Ed4,
     Lc,
     Lc3,
 }
@@ -426,6 +428,7 @@ pub struct World {
     defender: Option<Product>,
     lc_kit: Option<lc::LcKit>,
     escort: Option<ed3::Escort>,
+    opening: Option<ed4::Opening>,
     convoy: Option<siege::Convoy>,
     kit: Option<ConquestKit>,
     constructor_id: Option<UnitId>,
@@ -457,6 +460,7 @@ impl World {
             defender: None,
             lc_kit: None,
             escort: None,
+            opening: None,
             convoy: None,
             kit: None,
             constructor_id: None,
@@ -569,6 +573,8 @@ impl World {
             (Scenario::Ed1, 0) => 60_000,
             (Scenario::Ed2, 0) => 50_000,
             (Scenario::Ed2, 1) => 16_000,
+            (Scenario::Ed4, 0) => 500_000,
+            (Scenario::Ed4, 1) => 15_000,
             (Scenario::Ed3, 0) => 100_000,
             (Scenario::Ed3, 1) => 5000,
             (Scenario::Ed3, _) => 0,
@@ -685,6 +691,7 @@ impl World {
                     | Scenario::Ed1
                     | Scenario::Ed2
                     | Scenario::Ed3
+                    | Scenario::Ed4
                     | Scenario::Lc
                     | Scenario::Lc3
             ) && player.0 > 1
@@ -801,6 +808,7 @@ impl World {
                     || self.ed3() && !self.ed3_arrival(unit).is_some_and(|n| n >= 3)
                     || !self.lc()
                         && !self.ed3()
+                        && !self.ed4()
                         && !self.siege()
                         && self
                             .reinforcements

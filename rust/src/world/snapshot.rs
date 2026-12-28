@@ -11,7 +11,7 @@ use super::{Layer, Travel};
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x20";
+const VERSION: &[u8; 4] = b"M25\x21";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -193,6 +193,7 @@ impl World {
             Scenario::Lc => 9,
             Scenario::Lc3 => 11,
             Scenario::Ed3 => 12,
+            Scenario::Ed4 => 16,
         });
         if let Some(shaft) = self.shaft {
             bytes.extend(shaft.builder.get().to_le_bytes());
@@ -263,6 +264,15 @@ impl World {
             }
             bytes.extend(c.first.map_or(0, UnitId::get).to_le_bytes());
         }
+        if let Some(start) = self.opening {
+            for p in start.profiles {
+                write_combat(&mut bytes, p);
+            }
+            for (id, mask) in start.sites {
+                bytes.extend(id.get().to_le_bytes());
+                bytes.extend(mask.raw().to_le_bytes());
+            }
+        }
         if let Some(profiles) = self.reinforcements {
             for combat in profiles {
                 write_combat(&mut bytes, combat);
@@ -296,7 +306,7 @@ impl World {
             bytes.extend(k.vehicle.price.to_le_bytes());
             bytes.extend(k.vehicle.ticks.to_le_bytes());
         }
-        if self.conquest() || self.ed1() || self.ed2() {
+        if self.conquest() || self.ed1() || self.ed2() || self.ed4() {
             bytes.extend(self.constructor_id.map_or(0, UnitId::get).to_le_bytes());
         }
         // One shared recipe. Even eliminated players retain individual
@@ -487,6 +497,22 @@ impl World {
                 });
                 self.defender = Some(input.product()?);
                 Scenario::Lc
+            }
+            [16] if self.participants == 3 && self.recipe.is_some() => {
+                let profiles = [input.combat()?, input.combat()?];
+                let mut site = || -> Result<_, Error> {
+                    Ok((
+                        input.id()?,
+                        Footprint::decode(u32::from_le_bytes(input.take()?))
+                            .map_err(|_| Error::InvalidSnapshot)?,
+                    ))
+                };
+                self.opening = Some(super::ed4::Opening {
+                    profiles,
+                    sites: [site()?, site()?, site()?, site()?],
+                });
+                self.constructor_id = Some(input.id()?);
+                Scenario::Ed4
             }
             [tag @ (7 | 8)] if self.participants == 3 && self.recipe.is_some() => {
                 let profiles = [input.combat()?, input.combat()?, input.combat()?];

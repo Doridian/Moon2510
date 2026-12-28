@@ -133,6 +133,8 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib tunnel_interchange
       - name: Restore a UCS defense during a tunnel earthquake
         run: MOON_TEST_OUTPUT=verified cargo test --locked --release --lib quake_interchange -- --ignored
+      - name: Resume two ED bases before the first UCS attack
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --release --lib expansion_interchange -- --ignored
       - name: Resume the UCS siege convoy en route to the tunnel gate
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib convoy_interchange
       - name: Exchange the largest legal turn from sixteen players
@@ -206,7 +208,7 @@ jobs:
             cmp "$linux/conquest.rec" "$peer/conquest.rec"
             cmp "$linux/defense.save" "$peer/defense.save"
             cmp "$linux/conquest.save" "$peer/conquest.save"
-            for scenario in raid siege escort lc assault artillery daylight travel capacity sites tunnel quake convoy; do
+            for scenario in raid siege escort lc assault artillery daylight travel capacity sites tunnel quake convoy expansion; do
               for suffix in .rec .txt -mid.save .save; do
                 cmp "$linux/$scenario$suffix" "$peer/$scenario$suffix"
               done

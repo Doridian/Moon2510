@@ -5,7 +5,7 @@ use moon2510::{objective::Ed1, world::Unit};
 
 const HUMAN: Player = Player(1);
 pub(super) fn target_box(world: &World) -> [f32; 4] {
-    let right = if world.ed2() {
+    let right = if world.ed2() || world.ed4() {
         super::ed2::FACTORY_BOX[0] - 8.
     } else {
         630.

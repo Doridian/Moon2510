@@ -147,7 +147,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first three ED missions, first four UCS missions and first three LC missions rebuild model assignments for placed
+The ED tutorial, first four ED missions, first four UCS missions and first three LC missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -362,7 +362,26 @@ Get at least four trucks across the bridges to the exit near (25, 227).
 
 The builder only moves. There is no production or spending on this map.
 Player 0 controls LC and player 1 controls ED. Use the three victory saves
-in order with `--select 4 --builders` for a skirmish on the next map.
+in order with `--select 4` for the fourth mission.
+
+## ED mission 4
+
+```sh
+cargo run --locked --release --features graphics -- play --ed4 "$WD" --window --fog
+cargo run --locked --release -- demo --campaign "$WD" campaignED_LS --after assault.save --after siege.save --after escort.save --select 4 --seed 12 --fog --save expansion.save
+cargo run --locked --release -- verify-ed4 "$WD"
+```
+
+You have four buildings, including two bases. Press 3 to cycle bases
+and B to order a carrier. Select the constructor with 1. Build factories
+with F and add power with P. Press 6 to select a factory and B to order
+a tank. Press 2 to select your army and 5 to locate the objective.
+Build a mine and refinery and right-click the mine with a carrier selected.
+
+The eighth building starts the timer for recurring attacks. Scout first
+and protect the rear of your base. Destroy all UCS structures. Surviving
+enemy vehicles do not prevent victory. To play a skirmish on map 5, append
+`--after expansion.save` to the previous results and use `--select 5 --builders`.
 
 ## LC mission 1
 
