@@ -26,7 +26,7 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 demo                 Run bots to victory or the turn limit
-  moon2510 play                 Command player 0 against bots
+  moon2510 play                 Command your side against bots
   moon2510 host IP:PORT         Accept trusted peers
   moon2510 join IP:PORT         Connect to a host
   moon2510 replay FILE          Verify every tick of a recording
@@ -37,12 +37,13 @@ const HELP: &str = "Moon2510 | Rust skirmish
   --host-slot N                 Host player ID on all peers (default 0)
   --arena                       Synthetic map with water and deposits
   --tutorial WDFILES            ED tutorial combat exercise, goal 9
+  --ucs WDFILES                 UCS mission 1, surface route
   --mission ARCHIVE NAME        Use the first N active mission starts
   --placements PARAMS.wd        Start from placed ground vehicles and factories
   --land FILE                   Use a loose .lnd with generated starts
   --seed N                      Initial seed (default 2510)
   --auto                        Have a bot issue local network commands
-  --turns N                     Stop after N more turns (200, tutorial 4000)
+  --turns N                     Stop after N more turns (200, scripted 4000)
   --record FILE                 Write a new recording
   --save FILE                   Write a new checkpoint on exit
   --load FILE                   Resume a checkpoint using the same terrain
@@ -65,6 +66,7 @@ enum Map {
     Loose(String),
     Mission(String, String),
     Tutorial(PathBuf),
+    Ucs(PathBuf),
 }
 
 struct Options {
@@ -118,6 +120,7 @@ fn parse(first: String, mut args: impl Iterator<Item = String>) -> Result<Option
         match flag.as_str() {
             "--host-slot" => opts.host_slot = Some(value()?.parse()?),
             "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
+            "--ucs" if matches!(opts.map, Map::Flat) => opts.map = Map::Ucs(value()?.into()),
             "--tutorial" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Tutorial(value()?.into())
             }
@@ -146,8 +149,8 @@ fn parse(first: String, mut args: impl Iterator<Item = String>) -> Result<Option
     {
         return Err("--placements needs a new match with --mission".into());
     }
-    if matches!(opts.map, Map::Tutorial(_)) && opts.players.is_some_and(|n| n != 2) {
-        return Err("the tutorial uses exactly two players".into());
+    if matches!(opts.map, Map::Tutorial(_) | Map::Ucs(_)) && opts.players.is_some_and(|n| n != 2) {
+        return Err("scripted missions use exactly two players".into());
     }
     if opts.window && !cfg!(feature = "graphics") {
         return Err("--window needs a build with --features graphics".into());
@@ -241,6 +244,11 @@ fn terrain(map: Map) -> Result<(Land, Option<Mission>)> {
                 archive(dir.join("Levels.wd"))?.mission("Levels/!TutorialED.mis")?;
             (land, Some(mission))
         }
+        Map::Ucs(dir) => {
+            let (mission, land) =
+                archive(dir.join("update002.wd"))?.mission("Levels/!ds_ucsmission1.mis")?;
+            (land, Some(mission))
+        }
     })
 }
 
@@ -275,10 +283,23 @@ fn connect(mode: &Mode, player: Player, host: MachineId, game: &Session) -> Resu
 }
 
 fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
-    // This exercise starts with stationary targets. Only the human's side
-    // receives automated attack orders when watching a demonstration.
+    // The scripted scenarios start with stationary opponents.
     if game.objective() != Objective::None && player == Player(0) {
         Vec::new()
+    } else if game.objective().is_ucs() {
+        let Some((unit, to)) = game.objective().destination() else {
+            return Vec::new();
+        };
+        let command = Command::Move { unit, to };
+        if game
+            .world()
+            .unit(unit)
+            .is_some_and(|u| u.player() == player && u.pos() != to && u.command() != Some(command))
+        {
+            vec![command]
+        } else {
+            Vec::new()
+        }
     } else {
         skirmish::bot(game.world(), player)
     }
@@ -404,12 +425,13 @@ fn run() -> Result<()> {
     #[cfg(feature = "graphics")]
     let wd_dir = match &opts.map {
         Map::Mission(path, _) => std::path::Path::new(path).parent().map(|p| p.to_owned()),
-        Map::Tutorial(dir) => Some(dir.clone()),
+        Map::Tutorial(dir) | Map::Ucs(dir) => Some(dir.clone()),
         _ => None,
     };
     let tutorial = matches!(opts.map, Map::Tutorial(_));
+    let ucs = matches!(opts.map, Map::Ucs(_));
     let placements = match &opts.map {
-        Map::Tutorial(dir) => Some(dir.join("Parameters.wd")),
+        Map::Tutorial(dir) | Map::Ucs(dir) => Some(dir.join("Parameters.wd")),
         _ => opts.placements.map(PathBuf::from),
     };
     let (land, mission) = terrain(opts.map)?;
@@ -426,11 +448,15 @@ fn run() -> Result<()> {
         let players = opts.players.unwrap_or(2);
         let session = if let (Some(path), Some(m)) = (placements, &mission) {
             let params = archive(&path)?.parameters()?;
-            let deployment = Deployment::read(land, m, &params, seed)?;
-            if tutorial {
-                deployment.start_ed_tutorial(&params)?
+            if ucs {
+                Deployment::ucs(land, m, &params, seed)?
             } else {
-                deployment.start(players)?
+                let deployment = Deployment::read(land, m, &params, seed)?;
+                if tutorial {
+                    deployment.start_ed_tutorial(&params)?
+                } else {
+                    deployment.start(players)?
+                }
             }
         } else {
             let starts = mission.map(|m| {
@@ -446,7 +472,10 @@ fn run() -> Result<()> {
     if game.next_sequences().len() < 2 && playback.is_none() {
         return Err("skirmish requires at least two machines".into());
     }
-    if tutorial && game.objective() == Objective::None {
+    if ucs && !game.objective().is_ucs() {
+        return Err("expected a UCS mission 1 recording or checkpoint".into());
+    }
+    if tutorial && !game.objective().is_ed() {
         return Err("expected a tutorial recording or checkpoint".into());
     }
     let default_slot = u8::from(game.objective() != Objective::None);
@@ -493,7 +522,9 @@ fn run() -> Result<()> {
     }
     let world = game.world();
     let result = match world.winner() {
-        _ if game.objective().complete() => "ED goal 9 complete".into(),
+        _ if game.objective().is_ucs() || game.objective().complete() => {
+            game.objective_text().ok_or("missing mission description")?
+        }
         _ if !game.finished() => "in progress".into(),
         Some(p) => format!("player {} won", p.0),
         None => "draw".into(),

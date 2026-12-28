@@ -1,9 +1,10 @@
-//! The combat exercise in !TutorialED, limited to goal 9. The installed
-//! mission's timer event 1 checks that goal independently of goals 0–8.
-//! Earlier lesson triggers, fog and campaign progression remain separate.
+//! Hand-ported mission objectives. ED timer 1 checks goal 9 independently
+//! of the earlier lessons. UCS tracks the mission vehicle on the surface.
+mod ucs;
 use crate::session::invalid;
-use crate::world::{Player, World};
+use crate::world::{Player, Pos, UnitId, World};
 use std::io;
+pub use ucs::Ucs;
 
 const PERIOD: u64 = 100;
 const ENEMY: Player = Player(0);
@@ -16,6 +17,7 @@ pub enum Objective {
     TutorialEd {
         complete: bool,
     },
+    Ucs(Ucs),
 }
 
 impl Objective {
@@ -24,12 +26,35 @@ impl Objective {
         if slots != [1, 2] || world.tick() != 0 {
             return Err(invalid("expected a new ED tutorial with slots 1 and 2"));
         }
-        Self::decode(1, world)
+        Self::decode(&[1], world)
+    }
+
+    pub fn ucs(world: &World, tracked: UnitId, first: Pos, exit: Pos) -> io::Result<Self> {
+        Ucs::new(world, tracked, first, exit).map(Self::Ucs)
+    }
+
+    pub fn is_ed(self) -> bool {
+        matches!(self, Self::TutorialEd { .. })
+    }
+
+    pub fn is_ucs(self) -> bool {
+        matches!(self, Self::Ucs(_))
+    }
+
+    pub fn destination(self) -> Option<(UnitId, Pos)> {
+        match self {
+            Self::Ucs(ucs) => ucs.destination(),
+            _ => None,
+        }
     }
 
     /// Call immediately before World::step. Level::tick increments the
     /// mission clock and calls Mission::tick before any objects act.
     pub fn step(&mut self, world: &World) {
+        if let Self::Ucs(ucs) = self {
+            ucs.step(world);
+            return;
+        }
         if let Self::TutorialEd { complete } = self
             && !*complete
             && world.tick() % PERIOD == PERIOD - 1
@@ -44,8 +69,20 @@ impl Objective {
         }
     }
 
+    /// Dispatch world events after object actions, including on the last
+    /// tick of a turn, before recording that tick's checksum.
+    pub fn after_step(&mut self, world: &World) {
+        if let Self::Ucs(ucs) = self {
+            ucs.after_step(world);
+        }
+    }
+
     pub fn complete(self) -> bool {
-        matches!(self, Self::TutorialEd { complete: true })
+        match self {
+            Self::None => false,
+            Self::TutorialEd { complete } => complete,
+            Self::Ucs(ucs) => ucs.complete(),
+        }
     }
 
     /// Stop this standalone exercise on goal completion or a lost/drawn
@@ -53,6 +90,7 @@ impl Objective {
     pub fn finished(self, world: &World) -> bool {
         match self {
             Self::None => world.finished(),
+            Self::Ucs(ucs) => ucs.finished(),
             Self::TutorialEd { complete } => {
                 complete || (world.finished() && world.winner() != Some(HUMAN))
             }
@@ -62,6 +100,7 @@ impl Objective {
     pub fn description(self) -> Option<String> {
         match self {
             Self::None => None,
+            Self::Ucs(ucs) => Some(ucs.description()),
             Self::TutorialEd { complete: false } => {
                 Some("ED goal 9 - destroy all enemy vehicles (checked every 100 ticks)".into())
             }
@@ -69,18 +108,26 @@ impl Objective {
         }
     }
 
-    pub fn encode(self) -> u8 {
+    pub fn encode(self) -> Vec<u8> {
         match self {
-            Self::None => 0,
-            Self::TutorialEd { complete: false } => 1,
-            Self::TutorialEd { complete: true } => 2,
+            Self::None => vec![0],
+            Self::TutorialEd { complete: false } => vec![1],
+            Self::TutorialEd { complete: true } => vec![2],
+            Self::Ucs(ucs) => {
+                let mut bytes = vec![3];
+                ucs.encode(&mut bytes);
+                bytes
+            }
         }
     }
 
-    pub fn decode(tag: u8, world: &World) -> io::Result<Self> {
-        if tag == 0 {
-            return Ok(Self::None);
-        }
+    pub fn decode(data: &[u8], world: &World) -> io::Result<Self> {
+        let tag = match data {
+            [0] => return Ok(Self::None),
+            [3, rest @ ..] => return Ucs::decode(rest, world).map(Self::Ucs),
+            &[tag @ (1 | 2)] => tag,
+            _ => return Err(invalid("invalid mission objective encoding")),
+        };
         // Both sides start with vehicles. Only the human can construct buildings.
         if !world.players().eq([ENEMY, HUMAN])
             || world.units().any(|u| {
@@ -128,7 +175,126 @@ mod tests {
     fn until(world: &mut World, objective: &mut Objective, tick: u64) {
         while world.tick() < tick {
             objective.step(world);
-            world.step().unwrap();
+            if objective.is_ucs() && objective.finished(world) {
+                world.advance_clock().unwrap();
+            } else {
+                world.step().unwrap();
+            }
+            objective.after_step(world);
+            if world.tick().is_multiple_of(5) {
+                *objective = Objective::decode(&objective.encode(), world).unwrap();
+            }
+        }
+    }
+
+    const FIRST: Pos = Pos { x: 7, y: 2 };
+    const EXIT: Pos = Pos { x: 10, y: 12 };
+
+    fn escort() -> (World, Objective, UnitId, UnitId) {
+        let (mut world, _, enemy, human) = setup();
+        // Another friendly vehicle cannot substitute for the tracked one.
+        world.spawn(HUMAN, Pos { x: 7, y: 3 }).unwrap();
+        let escort = Objective::ucs(&world, human, FIRST, EXIT).unwrap();
+        world.set_ucs();
+        (world, escort, enemy, human)
+    }
+
+    #[test]
+    fn ucs_polls_before_movement_and_rechecks_the_exit() {
+        let (mut world, mut goal, _, unit) = escort();
+        until(&mut world, &mut goal, 85);
+        world
+            .issue(HUMAN, Command::Move { unit, to: FIRST })
+            .unwrap();
+        until(&mut world, &mut goal, 186);
+        assert_eq!(goal.destination(), Some((unit, FIRST)));
+        until(&mut world, &mut goal, 187);
+        assert_eq!(goal.destination(), Some((unit, EXIT)));
+        world
+            .issue(HUMAN, Command::Move { unit, to: EXIT })
+            .unwrap();
+        until(&mut world, &mut goal, 288);
+        world
+            .issue(HUMAN, Command::Move { unit, to: FIRST })
+            .unwrap();
+        until(&mut world, &mut goal, 299);
+        assert!(!goal.finished(&world));
+        world
+            .issue(HUMAN, Command::Move { unit, to: EXIT })
+            .unwrap();
+        until(&mut world, &mut goal, 399);
+        assert!(!goal.complete());
+        until(&mut world, &mut goal, 400);
+        assert!(goal.complete());
+        assert!(goal.finished(&world));
+        assert_eq!(goal.destination(), None);
+    }
+
+    #[test]
+    fn ucs_waypoints_use_native_distance_and_require_a_recent_win() {
+        let (mut world, mut goal, _, unit) = escort();
+        // dx=3, dy=2 gives distance four, just outside the trigger.
+        let to = Pos { x: 4, y: 4 };
+        world.issue(HUMAN, Command::Move { unit, to }).unwrap();
+        until(&mut world, &mut goal, 86);
+        assert_eq!(goal.destination(), Some((unit, FIRST)));
+        // dx=3, dy=1 gives distance three, inside the trigger.
+        let to = Pos { x: 4, y: 3 };
+        world.issue(HUMAN, Command::Move { unit, to }).unwrap();
+        until(&mut world, &mut goal, 187);
+        assert_eq!(goal.destination(), Some((unit, EXIT)));
+        world
+            .issue(HUMAN, Command::Move { unit, to: EXIT })
+            .unwrap();
+        until(&mut world, &mut goal, 300);
+        assert!(goal.complete());
+        let bytes = goal.encode();
+        for _ in 0..5 {
+            world.advance_clock().unwrap();
+        }
+        assert!(Objective::decode(&bytes, &world).is_err());
+    }
+
+    #[test]
+    fn ucs_destruction_event_preserves_the_state_wait() {
+        for (death, result) in [(1, 3), (5, 84), (85, 86), (86, 187)] {
+            let (mut world, mut goal, unit, target) = escort();
+            until(&mut world, &mut goal, death - 1);
+            world
+                .issue(ENEMY, Command::Attack { unit, target })
+                .unwrap();
+            until(&mut world, &mut goal, result - 1);
+            assert_eq!(goal.destination(), None);
+            assert!(!goal.finished(&world));
+            until(&mut world, &mut goal, result.next_multiple_of(5));
+            assert!(goal.finished(&world));
+            assert!(!goal.complete());
+            let mut bad_id = goal.encode();
+            bad_id[2..6].copy_from_slice(&99u32.to_le_bytes());
+            assert!(Objective::decode(&bad_id, &world).is_err());
+        }
+    }
+
+    #[test]
+    fn ucs_rejects_invalid_targets_schedules_and_lengths() {
+        let (mut world, goal, enemy, unit) = escort();
+        let factory = world.spawn_factory(HUMAN, Pos { x: 12, y: 12 }).unwrap();
+        for id in [enemy, factory] {
+            assert!(Objective::ucs(&world, id, FIRST, EXIT).is_err());
+        }
+        assert!(Objective::ucs(&world, unit, FIRST, FIRST).is_err());
+        let data = goal.encode();
+        for n in 0..data.len() {
+            assert!(Objective::decode(&data[..n], &world).is_err());
+        }
+        for (idx, value) in [(1, 1), (1, 4), (1, 5), (1, 6), (6, 99), (14, 87)] {
+            let mut forged = data.clone();
+            forged[idx] = value;
+            assert!(Objective::decode(&forged, &world).is_err());
+        }
+        for mut data in [data, vec![0], vec![1], vec![2]] {
+            data.push(0);
+            assert!(Objective::decode(&data, &world).is_err());
         }
     }
 
@@ -143,14 +309,14 @@ mod tests {
         assert_eq!(world.winner(), Some(HUMAN));
         assert!(Objective::None.finished(&world));
         assert!(!goal.finished(&world));
-        let mut restored = Objective::decode(goal.encode(), &world).unwrap();
+        let mut restored = Objective::decode(&goal.encode(), &world).unwrap();
         until(&mut world, &mut restored, 199);
         assert!(!restored.complete());
         until(&mut world, &mut restored, 200);
         assert!(restored.complete());
         assert!(restored.finished(&world));
         assert_eq!(
-            Objective::decode(restored.encode(), &world).unwrap(),
+            Objective::decode(&restored.encode(), &world).unwrap(),
             restored
         );
     }
@@ -160,20 +326,20 @@ mod tests {
         let (mut world, goal, _, _) = setup();
         world.spawn_factory(ENEMY, Pos { x: 4, y: 2 }).unwrap();
         assert!(Objective::tutorial_ed(&[1, 2], &world).is_err());
-        assert!(Objective::decode(goal.encode(), &world).is_err());
+        assert!(Objective::decode(&goal.encode(), &world).is_err());
     }
 
     #[test]
     fn completion_requires_elimination_and_a_timer_boundary() {
         let (mut world, mut goal, target, unit) = setup();
         until(&mut world, &mut goal, 100);
-        assert!(Objective::decode(2, &world).is_err());
+        assert!(Objective::decode(&[2], &world).is_err());
         world
             .issue(HUMAN, Command::Attack { unit, target })
             .unwrap();
         until(&mut world, &mut goal, 105);
         assert_eq!(world.winner(), Some(HUMAN));
-        assert!(Objective::decode(2, &world).is_err());
+        assert!(Objective::decode(&[2], &world).is_err());
     }
 
     #[test]
@@ -200,17 +366,17 @@ mod tests {
         assert_eq!(world.units().count(), 0);
         assert!(goal.finished(&world));
         assert!(!goal.complete());
-        assert_eq!(Objective::decode(goal.encode(), &world).unwrap(), goal);
+        assert_eq!(Objective::decode(&goal.encode(), &world).unwrap(), goal);
     }
 
     #[test]
     fn reject_wrong_slots_or_impossible_tags() {
         let (mut world, goal, _, _) = setup();
         assert!(Objective::tutorial_ed(&[2, 1], &world).is_err());
-        assert!(Objective::decode(2, &world).is_err());
-        assert!(Objective::decode(3, &world).is_err());
+        assert!(Objective::decode(&[2], &world).is_err());
+        assert!(Objective::decode(&[3], &world).is_err());
         world.spawn(Player(2), Pos { x: 6, y: 2 }).unwrap();
-        assert!(Objective::decode(goal.encode(), &world).is_err());
-        assert_eq!(Objective::decode(0, &world).unwrap(), Objective::None);
+        assert!(Objective::decode(&goal.encode(), &world).is_err());
+        assert_eq!(Objective::decode(&[0], &world).unwrap(), Objective::None);
     }
 }

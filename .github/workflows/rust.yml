@@ -3,9 +3,9 @@ name: rust
 on:
   push:
     branches: [main, rust-port]
-    paths: ['rust/**', '.github/workflows/rust.yml']
+    paths: ['rust/**', '!rust/**/*.md', '.github/workflows/rust.yml']
   pull_request:
-    paths: ['rust/**', '.github/workflows/rust.yml']
+    paths: ['rust/**', '!rust/**/*.md', '.github/workflows/rust.yml']
   workflow_dispatch:
 
 permissions:
@@ -13,7 +13,8 @@ permissions:
 
 concurrency:
   group: rust-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+  # Let a checkpoint reach the macOS runner even during frequent port pushes.
+  cancel-in-progress: ${{ github.ref_type == 'branch' && github.ref_name != 'rust-port' }}
 
 jobs:
   native:
@@ -93,6 +94,8 @@ jobs:
           cmp harvest-replay.save verified/delivered.save
       - name: Record synthetic construction and tutorial objectives
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib ed_construction_to_goal
+      - name: Replay and resume the UCS surface route at every turn
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --test waypoints
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rust-${{ matrix.host }}
@@ -127,4 +130,7 @@ jobs:
             cmp "$linux/delivered.save" "$peer/delivered.save"
             cmp "$linux/tutorial.rec" "$peer/tutorial.rec"
             cmp "$linux/tutorial.save" "$peer/tutorial.save"
+            cmp "$linux/route-mid.save" "$peer/route-mid.save"
+            cmp "$linux/route.rec" "$peer/route.rec"
+            cmp "$linux/route.save" "$peer/route.save"
           done

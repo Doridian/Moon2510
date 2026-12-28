@@ -293,6 +293,13 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Scenario {
+    Skirmish,
+    TutorialEd,
+    Ucs,
+}
+
 #[derive(Clone, Debug)]
 pub struct World {
     land: Arc<Land>,
@@ -300,7 +307,7 @@ pub struct World {
     random: u32,
     last_id: u32,
     credits: [u32; 16],
-    tutorial_credits: bool,
+    scenario: Scenario,
     recipe: Option<Recipe>,
     building_orders: [u32; 2],
     income: [u32; 16],
@@ -318,7 +325,7 @@ impl World {
             random: (seed ^ (seed >> 32)) as u32,
             last_id: 0,
             credits: [0; 16],
-            tutorial_credits: false,
+            scenario: Scenario::Skirmish,
             recipe: None,
             building_orders: [0; 2],
             income: [0; 16],
@@ -341,18 +348,30 @@ impl World {
         if self.tick != 0 || self.participants != 3 || self.credits[..2] != [STARTING_CREDITS; 2] {
             return Err(Error::InvalidTutorialCredits);
         }
-        self.tutorial_credits = true;
+        self.scenario = Scenario::TutorialEd;
         self.credits[0] = self.starting_credits(0);
         self.credits[1] = self.starting_credits(1);
         Ok(())
     }
 
     pub(crate) fn tutorial_credits(&self) -> bool {
-        self.tutorial_credits
+        self.scenario == Scenario::TutorialEd
+    }
+
+    pub(crate) fn set_ucs(&mut self) {
+        self.scenario = Scenario::Ucs;
+    }
+
+    pub(crate) fn is_ucs(&self) -> bool {
+        self.scenario == Scenario::Ucs
+    }
+
+    pub(crate) fn has_issued(&self, id: UnitId) -> bool {
+        id.get() <= self.last_id
     }
 
     fn starting_credits(&self, slot: usize) -> u32 {
-        match (self.tutorial_credits, slot) {
+        match (self.tutorial_credits(), slot) {
             (true, 0) => 0,
             (true, 1) => 20_000,
             _ => STARTING_CREDITS,
@@ -434,7 +453,7 @@ impl World {
 
     fn place(&mut self, player: Player, at: Pos, role: Role) -> Result<UnitId, Error> {
         let bit = player.bit()?;
-        if self.tutorial_credits && player.0 > 1 {
+        if self.scenario != Scenario::Skirmish && player.0 > 1 {
             return Err(Error::InvalidPlayer);
         }
         // At tick zero, only a prefix of the deployment may be present.
@@ -559,7 +578,7 @@ impl World {
     /// Only contested skirmishes can end. If every vehicle has been lost and
     /// no factory can replace one, the remaining bases have fought to a draw.
     pub fn finished(&self) -> bool {
-        if self.participants.count_ones() < 2 {
+        if self.is_ucs() || self.participants.count_ones() < 2 {
             return false;
         }
         if self.winner().is_some() {
@@ -594,7 +613,7 @@ impl World {
     }
 
     pub fn winner(&self) -> Option<Player> {
-        if self.participants.count_ones() < 2 {
+        if self.is_ucs() || self.participants.count_ones() < 2 {
             return None;
         }
         let player = self.units().next()?.player;
@@ -603,10 +622,17 @@ impl World {
             .then_some(player)
     }
 
-    /// Keep consuming ticks after victory so peers can finish the same turn.
-    pub fn step(&mut self) -> Result<(), Error> {
+    /// A terminal mission event may occur in the middle of a network turn.
+    /// Pad the turn without moving a vehicle away from the mission exit.
+    pub(crate) fn advance_clock(&mut self) -> Result<(), Error> {
         self.tick = self.tick.checked_add(1).ok_or(Error::TicksExhausted)?;
         self.shots.clear();
+        Ok(())
+    }
+
+    /// Keep consuming ticks after victory so peers can finish the same turn.
+    pub fn step(&mut self) -> Result<(), Error> {
+        self.advance_clock()?;
         if !self.finished() {
             self.move_units();
             self.fire();

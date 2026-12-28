@@ -1,4 +1,4 @@
-# Rust skirmish
+# Rust client
 
 See [port progress and handoff notes](PROGRESS.md) for tested checkpoints,
 current limits and the next integration checks.
@@ -35,7 +35,7 @@ display effects and stay out of saves and tick checksums.
 | Space | Commit one turn and pause |
 | Enter | Run or pause |
 | Tab | Toggle 8× playback in a local game or replay |
-| Home | Resume camera tracking in the tutorial |
+| Home | Recenter on your side or follow the mission vehicle in a demo |
 | Arrows and scroll wheel or +/- | Pan and zoom |
 | Escape | Close the window |
 
@@ -124,6 +124,26 @@ camera tracking in the demo. Home resumes tracking.
 Use the same `--tutorial` option to resume or replay. Older prototype saves
 and recordings are incompatible with the new combat and objective state.
 
+## UCS mission 1
+
+Use the local `update002.wd` and `Parameters.wd` in your WDFiles directory.
+
+```sh
+cargo run --locked --release --features graphics -- demo --ucs /path/to/WDFiles --window
+cargo run --locked --release --features graphics -- play --ucs /path/to/WDFiles --window
+```
+
+The command vehicle starts selected. Right click the gold waypoint, press
+Enter to run and wait for the destination to change. Move the same vehicle
+to the exit and keep it there until the mission confirms victory. Losing
+that vehicle ends the mission in defeat even when other allies survive.
+You can use `--ucs` with host, join, replay and checkpoint loading too.
+Player 1 controls UCS and player 0 controls the opposing side.
+
+This implements the surface route and its timed win and loss conditions
+directly in Rust. Automated opponents remain stationary. The tunnel branch,
+films, reinforcement waves and campaign transition remain open.
+
 ## Record, inspect and resume
 
 Use fresh output names. Saves and recordings are local files. Keep them out of git.
@@ -202,7 +222,8 @@ Omit `MOON_PARAMETERS` to test only terrain and player starts.
 The [Rust workflow](../.github/workflows/rust.yml) runs native builds and
 compares every line of the trace as well as the binary recording and saves.
 It checks a three-player battle, a delivery interrupted while the vehicle
-holds cargo and a synthetic tutorial from construction through goal completion.
+holds cargo, a synthetic tutorial from construction through goal completion
+and a UCS route that continues after the enemy is eliminated.
 Columns are tick, dynamic world checksum and committed order checksum.
 The latter includes terrain identity, rules, sequence counters and the exact
 turn bytes. Checksums use FNV-1a over explicit little-endian encodings.

@@ -25,7 +25,16 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 4, world snapshot 6, save format 2 and TCP protocol 4 are in use.
+Rules 5, world snapshot 7, save format 3 and TCP protocol 4 are in use.
+The UCS mission 1 surface route now supports a scripted vehicle, two
+waypoints, timed victory, loss on vehicle destruction and camera guidance.
+The installed seed 12 demo completed at tick 400 with 58 units. Replay and
+a run restarted at ticks 85, 185, 190, 385, 390 and 395 matched all ticks
+and the final save. Two loopback peers swapped hosts at 395 and matched too.
+The synthetic route in `tests/waypoints.rs` eliminates the enemy, continues
+to the exit and checks the final turn after victory on tick 198. Run
+`cargo test --locked --test waypoints` without installed data.
+
 The ED builder is unarmed. It builds a plant and a factory. The factory
 uses power and produces armed vehicles. The local seed 12 exercise finished
 at tick 5,500. The full recording, a run restarted at ticks 250, 750, 1,400,
@@ -48,7 +57,7 @@ Track related C++ findings and potential regressions in
 [issue #266](https://github.com/Doridian/Moon2510/issues/266). Reproduce
 failures independently in C++ before marking them confirmed there.
 
-The local graphics suite passed 125 tests. The three opt-in checks for
+The local graphics suite passed 134 tests. The three opt-in checks for
 Metal, tutorial controls and installed levels also passed. An isolated
 negative test confirmed Clippy rejects hash collections, clock reads,
 floating-point arithmetic and unchecked unwraps in the library.

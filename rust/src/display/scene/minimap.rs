@@ -1,6 +1,6 @@
 //! A second projection of the same visible tick as the board.
 use super::{BOTTOM, Canvas, INK, MUTED, PAPER, TOP, View, World, art};
-use moon2510::land::Land;
+use moon2510::{land::Land, world::Pos};
 
 const PAD: f32 = 6.;
 const EXTENT: f32 = 168.;
@@ -29,6 +29,17 @@ impl Minimap {
 
     pub(super) fn frame_width(&self) -> f32 {
         self.w + 2. * PAD
+    }
+
+    pub(super) fn lower_left(&self) -> [f32; 2] {
+        [self.x - PAD, self.y + self.h + PAD]
+    }
+
+    pub(super) fn center(&self, p: Pos) -> [f32; 2] {
+        [
+            self.x + (f32::from(p.x) + 0.5) * self.scale,
+            self.y + (f32::from(p.y) + 0.5) * self.scale,
+        ]
     }
 
     pub(super) fn contains(&self, [x, y]: [f32; 2]) -> bool {
@@ -107,8 +118,7 @@ impl Minimap {
         // Draw outlines first so one vehicle never erases a neighbour.
         for outline in [true, false] {
             for unit in world.units() {
-                let x = self.x + (f32::from(unit.pos().x) + 0.5) * self.scale;
-                let y = self.y + (f32::from(unit.pos().y) + 0.5) * self.scale;
+                let [x, y] = self.center(unit.pos());
                 let (r, color) = if outline {
                     (3.5, INK)
                 } else {

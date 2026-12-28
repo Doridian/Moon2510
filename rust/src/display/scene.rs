@@ -1,5 +1,6 @@
 //! Pixel-space geometry, converted to clip space only at the draw boundary.
 mod minimap;
+mod waypoint;
 
 use super::{Canvas, Vertex, art, terrain};
 use font8x8::{BASIC_FONTS, UnicodeFonts};
@@ -93,6 +94,7 @@ pub(super) struct Camera {
     pub focus: [f32; 2],
     pub zoom: f32,
     pub following: Option<Player>,
+    pub mission_unit: Option<UnitId>,
 }
 
 impl Camera {
@@ -109,15 +111,31 @@ impl Camera {
             focus,
             zoom: 1.,
             following: None,
+            mission_unit: None,
         }
+    }
+
+    pub fn home(state: &crate::Match, index: usize) -> Self {
+        let world = state.game.frame(index);
+        let mut camera = Self::new(world, state.player);
+        if let Some((id, _)) = state.game.frame_destination(index)
+            && let Some(unit) = world.unit(id).filter(|u| u.player() == state.player)
+        {
+            camera.mission_unit = Some(id);
+            camera.focus = [f32::from(unit.pos().x) + 0.5, f32::from(unit.pos().y) + 0.5];
+        }
+        if state.auto && state.game.frame_objective_text(index).is_some() {
+            camera.following = Some(state.player);
+        }
+        camera
     }
 
     pub fn position(&self, world: &World) -> [f32; 2] {
         self.following
             .and_then(|p| {
-                world
-                    .units()
-                    .find(|u| u.player() == p && u.range() > 0)
+                self.mission_unit
+                    .and_then(|id| world.unit(id))
+                    .or_else(|| world.units().find(|u| u.player() == p && u.range() > 0))
                     .or_else(|| world.units().find(|u| u.player() == p && u.is_builder()))
             })
             .map(|u| [f32::from(u.pos().x) + 0.5, f32::from(u.pos().y) + 0.5])
@@ -358,21 +376,33 @@ impl super::App {
         for &(from, to) in world.shots() {
             art::shot(c, view.center(from), view.center(to), view.size);
         }
+        let done = state.game.frame_finished(self.frame_index);
+        let destination = state.game.frame_destination(self.frame_index);
+        if !done && let Some((_, at)) = destination {
+            view.waypoint(c, at);
+        }
         if let Some(map) = &view.minimap {
             map.draw(c, world, &view);
+            if !done && let Some((_, at)) = destination {
+                c.waypoint_ring(map.center(at), 5.);
+            }
         }
         c.rect(0., 0., c.w, TOP, INK);
         c.rect(0., TOP - 2., c.w, 2., 0x304653);
-        let title = if let Some(objective) = state.game.frame_objective_text(self.frame_index) {
-            let targets = world
-                .units()
-                .filter(|u| u.player() != state.player && u.range() > 0)
-                .count();
-            let line = format!(
-                "{}   |   {} HOSTILE   HOME CENTER",
-                objective.to_ascii_uppercase(),
-                targets
-            );
+        let objective = state.game.frame_objective_text(self.frame_index);
+        let title = if let Some(objective) = &objective {
+            let mut line = objective.to_ascii_uppercase();
+            if !done {
+                if destination.is_some() {
+                    line.push_str("   |   MAP PAN   HOME CENTER");
+                } else {
+                    let targets = world
+                        .units()
+                        .filter(|u| u.player() != state.player && u.range() > 0)
+                        .count();
+                    line.push_str(&format!("   |   {targets} HOSTILE   HOME CENTER"));
+                }
+            }
             c.text(
                 45.,
                 41.,
@@ -404,10 +434,15 @@ impl super::App {
             1.65,
             MUTED,
         );
-        let done = state.game.frame_finished(self.frame_index);
         let at_limit = state.finished() && world.tick() == state.game.world().tick();
         let status = if at_limit && !done {
             "TURN LIMIT".into()
+        } else if done && objective.is_some() {
+            if state.game.frame_complete(self.frame_index) {
+                "GOAL COMPLETE".into()
+            } else {
+                "GOAL FAILED".into()
+            }
         } else if world.finished() && !done {
             "AWAITING GOAL".into()
         } else if let Some(p) = world.winner() {
@@ -446,7 +481,7 @@ impl super::App {
             c.text(
                 24.,
                 y + 55.,
-                "MATCH COMPLETE   ARROWS PAN   +/- ZOOM",
+                "MATCH ENDED   ARROWS PAN   +/- ZOOM",
                 1.32,
                 MUTED,
             );

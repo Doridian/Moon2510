@@ -2,13 +2,13 @@
 //! The enclosing session identifies the immutable terrain and rules.
 use super::production::{Production, QUEUE_LIMIT};
 use super::{
-    Building, CARGO_CAPACITY, Combat, Error, Order, Player, Pos, Recipe, Role, Unit, UnitId,
-    Weapon, World,
+    Building, CARGO_CAPACITY, Combat, Error, Order, Player, Pos, Recipe, Role, Scenario, Unit,
+    UnitId, Weapon, World,
 };
 use crate::land::Land;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x06";
+const VERSION: &[u8; 4] = b"M25\x07";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -108,7 +108,11 @@ impl World {
         } else {
             bytes.push(0);
         }
-        bytes.push(u8::from(self.tutorial_credits()));
+        bytes.push(match self.scenario {
+            Scenario::Skirmish => 0,
+            Scenario::TutorialEd => 1,
+            Scenario::Ucs => 2,
+        });
         bytes.extend((self.remaining.len() as u32).to_le_bytes());
         for (at, left) in &self.remaining {
             bytes.extend(at.x.to_le_bytes());
@@ -216,9 +220,10 @@ impl World {
             _ => return Err(Error::InvalidSnapshot),
         }
         self.validate_construction(deaths)?;
-        self.tutorial_credits = match input.take()? {
-            [0] => false,
-            [1] if self.participants == 3 => true,
+        self.scenario = match input.take()? {
+            [0] => Scenario::Skirmish,
+            [1] if self.participants == 3 => Scenario::TutorialEd,
+            [2] if self.participants == 3 && self.recipe.is_none() => Scenario::Ucs,
             _ => return Err(Error::InvalidSnapshot),
         };
         let count = u32::from_le_bytes(input.take()?) as usize;

@@ -1,6 +1,7 @@
 //! Import the subset of mission objects that can act in the skirmish.
 //! Class bits and building purposes come from the selected parameter file.
-//! A mission owner keeps its relative slot order even if some slots are absent.
+//! Generic skirmishes compact owners in slot order. Scripted scenarios may
+//! assign specific slots to the human and opponent.
 use crate::land::Land;
 use crate::mission::{Layer, Mission, PlacementKind};
 use crate::parameters::Parameters;
@@ -80,6 +81,46 @@ impl Deployment {
         Session::new(self.into_world(players)?, players)
     }
 
+    /// LS_UCS_M01 creates a separate command vehicle at point 0 after the
+    /// level objects load. The nearby placed vehicles are not the tracked unit.
+    pub fn ucs(
+        land: Land,
+        mission: &Mission,
+        params: &Parameters,
+        seed: u64,
+    ) -> io::Result<Session> {
+        let mut deployment = Self::read(land, mission, params, seed)?;
+        if !mission.starts().iter().any(|s| s.slot == 1) || !deployment.slots.contains(&3) {
+            return Err(invalid("expected UCS mission 1 human and opponent slots"));
+        }
+        // Player 1 controls UCS. Slot 6 owns the tunnel entrance at the exit.
+        deployment.slots = vec![3, 1];
+        let mut world = deployment.into_world(2)?;
+        let surface = |number| {
+            mission
+                .point(number)
+                .filter(|p| p.layer == Layer::Surface)
+                .map(|p| Pos { x: p.x, y: p.y })
+                .filter(|&at| world.standable(at))
+                .ok_or_else(|| invalid(format!("invalid UCS surface point {number}")))
+        };
+        let (start, first, exit) = (surface(0)?, surface(1)?, surface(3)?);
+        // These are the script's parameter keys. The banner and shield
+        // have no representation in the surface combat model.
+        let hull = "UCSU4L1";
+        let combat = params.combat(hull, &["UCSWDHP2".into()])?;
+        if !params.drives_on_land(hull) || params.is_builder(hull) || combat.weapon.is_none() {
+            return Err(invalid("invalid UCS command vehicle or weapon"));
+        }
+        let tracked = world
+            .spawn(Player(1), start)
+            .map_err(|e| invalid(e.to_string()))?;
+        world
+            .set_initial_profile(tracked, combat, 100)
+            .map_err(|e| invalid(e.to_string()))?;
+        Session::new(world, 2)?.with_ucs(tracked, first, exit)
+    }
+
     /// The mission gives its human side a single unarmed construction vehicle.
     /// Resolve the build options once, so remote peers agree on the recipe too.
     pub fn start_ed_tutorial(self, params: &Parameters) -> io::Result<Session> {
@@ -114,7 +155,7 @@ impl Deployment {
         // all initial placements before enforcing a terminal result.
         self.spawns.sort_by_key(|s| s.factory);
         for spawn in self.spawns {
-            let Ok(slot) = self.slots.binary_search(&spawn.owner) else {
+            let Some(slot) = self.slots.iter().position(|&owner| owner == spawn.owner) else {
                 continue;
             };
             let player = Player(slot as u8);
@@ -139,6 +180,51 @@ mod tutorial_test;
 mod tests {
     use super::*;
     use crate::{mission::tests::fixture_with_body, parameters::tests::fixture};
+
+    #[test]
+    fn ucs_tracks_a_new_vehicle_and_maps_mission_owners() {
+        let land = Land::flat(32, 64).unwrap();
+        let params = crate::parameters::tests::ucs_fixture();
+        let deploy = |start, first, params: &Parameters| {
+            let mut bytes = fixture_with_body(
+                true,
+                &[(0, start), (1, first), (3, 0x3410)],
+                &[
+                    b"5,5,0,0,1,25,0,0,-1 UCSU4L1 # UCSWDHP2",
+                    b"6,6,0,0,3,100,0,0,-1 UCSU4L1 # UCSWDHP2",
+                    b"7,7,1,0,3,100,0,0,-1 UCSU4L1",
+                ],
+            );
+            // Map the fixture's original active slots 2 and 15 onto 1 and 3.
+            let slots = 4 + 16 + 13;
+            for (from, to) in [(2, 1), (15, 3)] {
+                let offset = slots + from * 6;
+                bytes.copy_within(offset..offset + 6, slots + to * 6);
+                bytes[offset] = 0;
+            }
+            let mission = Mission::parse(&bytes, None).unwrap();
+            Deployment::ucs(land.clone(), &mission, params, 17)
+        };
+        let game = deploy(0x0504, 0x1018, &params).unwrap();
+        let (tracked, first) = game.objective().destination().unwrap();
+        assert_eq!(first, Pos { x: 24, y: 16 });
+        let world = game.world();
+        let unit = world.unit(tracked).unwrap();
+        assert_eq!(unit.pos(), Pos { x: 4, y: 5 });
+        assert_eq!(unit.weapon_damage(), Some(50));
+        assert_eq!(
+            world
+                .units()
+                .map(|u| (u.player(), u.hp()))
+                .collect::<Vec<_>>(),
+            [(Player(1), 8000), (Player(0), 32000), (Player(1), 32000)]
+        );
+        let resumed = Session::restore(land.clone(), &game.save()).unwrap();
+        assert_eq!(resumed.save(), game.save());
+        assert!(deploy(0x0505, 0x1018, &params).is_err()); // occupied start
+        assert!(deploy(0x0504, 0x11018, &params).is_err()); // tunnel waypoint
+        assert!(deploy(0x0504, 0x1018, &Parameters::parse(&fixture()).unwrap()).is_err());
+    }
 
     #[test]
     fn placed_weapon_and_hull_survive_resume_during_reload() {

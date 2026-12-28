@@ -61,14 +61,13 @@ impl App {
     fn new(mut state: Match) -> Self {
         state.game.capture_frames();
         let world = state.game.world();
-        let selected = world
-            .units()
-            .find(|u| u.player() == state.player && (u.is_builder() || u.range() > 0))
-            .map(|u| u.id());
-        let mut camera = scene::Camera::new(world, state.player);
-        if state.auto && state.game.objective_text().is_some() {
-            camera.following = Some(state.player);
-        }
+        let camera = scene::Camera::home(&state, TICKS_PER_TURN);
+        let selected = camera.mission_unit.or_else(|| {
+            world
+                .units()
+                .find(|u| u.player() == state.player && (u.is_builder() || u.range() > 0))
+                .map(|u| u.id())
+        });
         Self {
             window: None,
             gpu: None,
@@ -234,11 +233,8 @@ impl App {
         match key {
             KeyCode::Home => {
                 if let Some(state) = &self.state {
-                    let mut camera = scene::Camera::new(self.visible_world(state), state.player);
+                    let mut camera = scene::Camera::home(state, self.frame_index);
                     camera.zoom = self.camera.zoom;
-                    if state.auto && state.game.objective_text().is_some() {
-                        camera.following = Some(state.player);
-                    }
                     self.camera = camera;
                 }
             }
@@ -704,6 +700,69 @@ mod tests {
         assert_eq!(app.state.as_ref().unwrap().game.save(), before);
         app.key(KeyCode::Home).unwrap();
         assert_eq!(app.camera.focus, start);
+    }
+
+    #[test]
+    fn waypoint_markers_follow_the_visible_tick_through_mission_completion() {
+        let mut world = World::new(Land::flat(96, 96).unwrap(), 9);
+        world.spawn(Player(0), Pos { x: 0, y: 0 }).unwrap();
+        world.spawn(Player(1), Pos { x: 10, y: 10 }).unwrap();
+        let tracked = world.spawn(Player(1), Pos { x: 48, y: 48 }).unwrap();
+        let first = Pos { x: 51, y: 48 };
+        let exit = Pos { x: 66, y: 56 };
+        let mut state = client().state.unwrap();
+        state.player = Player(1);
+        state.auto = true;
+        state.game = crate::Session::new(world, 2)
+            .unwrap()
+            .with_ucs(tracked, first, exit)
+            .unwrap();
+        let mut app = App::new(state);
+        assert_eq!(app.selected, Some(tracked));
+        app.key(KeyCode::ArrowDown).unwrap();
+        app.key(KeyCode::Home).unwrap();
+        assert_eq!(app.camera.focus, [48.5, 48.5]);
+
+        // Gold on this flat board comes only from the two goal markers.
+        let markers = |app: &App| {
+            let state = app.state.as_ref().unwrap();
+            let mut c = Canvas::new(1200, 740);
+            let view = app.camera.view(&c, app.visible_world(state));
+            app.frame(&mut c, state);
+            let mut board = false;
+            let mut map = false;
+            for v in c.vertices {
+                if v.color != [1., 204. / 255., 89. / 255., 1.] {
+                    continue;
+                }
+                let x = (v.pos[0] + 1.) * c.w / 2.;
+                let y = (1. - v.pos[1]) * c.h / 2.;
+                if view.over_minimap([x, y]) {
+                    map = true;
+                } else if (70. ..640.).contains(&y) {
+                    board = true;
+                }
+            }
+            (board, map)
+        };
+        assert_eq!(markers(&app), (true, true));
+        while !app.state.as_ref().unwrap().finished() {
+            app.submit().unwrap();
+        }
+        let state = app.state.as_ref().unwrap();
+        assert!(!state.game.world().finished());
+        // Success is verified halfway through the final committed turn.
+        let end = (1..TICKS_PER_TURN)
+            .find(|&i| state.game.frame_complete(i))
+            .unwrap();
+        app.frame_index = end - 1;
+        assert_eq!(
+            state.game.frame_destination(app.frame_index),
+            Some((tracked, exit))
+        );
+        assert_eq!(markers(&app), (true, true));
+        app.frame_index = end;
+        assert_eq!(markers(&app), (false, false));
     }
 
     #[test]

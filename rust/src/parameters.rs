@@ -548,6 +548,15 @@ pub(crate) mod tests {
         bytes
     }
 
+    pub(crate) fn ucs_fixture() -> Parameters {
+        let mut params = Parameters::parse(&armed_fixture(false, 18, b"round")).unwrap();
+        for (from, to) in [("hull", "ucsu4l1"), ("gun", "ucswdhp2")] {
+            let entry = params.entries.remove(from).unwrap();
+            params.entries.insert(to.into(), entry);
+        }
+        params
+    }
+
     pub(crate) fn ed_fixture() -> Vec<u8> {
         let mut bytes = b"PAR\0".to_vec();
         bytes.extend([0; 12]);

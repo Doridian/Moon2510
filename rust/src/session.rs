@@ -3,13 +3,13 @@
 use crate::land::Land;
 use crate::objective::Objective;
 use crate::turns::{MachineId, OrderNo, Replica, Turn, TurnNo};
-use crate::world::{Command, Player, World};
+use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 4;
+pub const RULES: u32 = 5;
 const SAVE: &[u8; 4] = b"M25S";
-const SAVE_VERSION: u16 = 2;
+const SAVE_VERSION: u16 = 3;
 
 pub(crate) fn invalid(reason: impl Into<String>) -> io::Error {
     io::Error::new(ErrorKind::InvalidData, reason.into())
@@ -64,7 +64,11 @@ pub struct Session {
 
 impl Session {
     pub fn new(world: World, machines: u8) -> io::Result<Self> {
-        if world.tick() != 0 || world.players().any(|p| p.0 >= machines) {
+        if world.tick() != 0
+            || world.players().any(|p| p.0 >= machines)
+            || world.is_ucs()
+            || world.tutorial_credits()
+        {
             return Err(invalid("invalid initial tick or player"));
         }
         Ok(Self {
@@ -97,13 +101,24 @@ impl Session {
     }
 
     pub fn with_ed_tutorial(mut self, slots: &[u8]) -> io::Result<Self> {
-        if self.next_sequences().len() != 2 {
+        if self.next_sequences().len() != 2 || self.objective != Objective::None {
             return Err(invalid("the ED tutorial requires two slots"));
         }
         self.objective = Objective::tutorial_ed(slots, &self.world)?;
         self.world
             .set_tutorial_credits()
             .map_err(|e| invalid(e.to_string()))?;
+        Ok(self)
+    }
+
+    pub fn with_ucs(mut self, tracked: UnitId, first: Pos, exit: Pos) -> io::Result<Self> {
+        if self.next_sequences().len() != 2 || self.objective != Objective::None {
+            return Err(invalid(
+                "UCS mission 1 requires a new two-player deployment",
+            ));
+        }
+        self.objective = Objective::ucs(&self.world, tracked, first, exit)?;
+        self.world.set_ucs();
         Ok(self)
     }
 
@@ -141,6 +156,14 @@ impl Session {
         self.presentation(index).1.description()
     }
 
+    pub fn frame_destination(&self, index: usize) -> Option<(UnitId, Pos)> {
+        self.presentation(index).1.destination()
+    }
+
+    pub fn frame_complete(&self, index: usize) -> bool {
+        self.presentation(index).1.complete()
+    }
+
     pub fn frame_finished(&self, index: usize) -> bool {
         let (world, objective) = self.presentation(index);
         objective.finished(world)
@@ -158,7 +181,7 @@ impl Session {
     /// turn. Player identity comes from the machine that submitted the order.
     pub fn advance(&mut self, turn: Turn<Command>) -> io::Result<[Tick; TICKS_PER_TURN]> {
         if self.objective != Objective::None && self.finished() {
-            return Err(invalid("tutorial has ended"));
+            return Err(invalid("mission has ended"));
         }
         if turn.number != self.next_turn() {
             return Err(invalid(format!(
@@ -194,11 +217,17 @@ impl Session {
         }
         for (i, tick) in ticks.iter_mut().enumerate() {
             self.objective.step(&self.world);
-            self.world.step().map_err(|e| invalid(e.to_string()))?;
+            if self.objective.is_ucs() && self.finished() {
+                self.world.advance_clock()
+            } else {
+                self.world.step()
+            }
+            .map_err(|e| invalid(e.to_string()))?;
+            self.objective.after_step(&self.world);
             tick.number = self.world.tick();
             let mut state = self.world.snapshot();
             if self.objective != Objective::None {
-                state.push(self.objective.encode());
+                state.extend(self.objective.encode());
             }
             tick.world = checksum(&state);
             if i + 1 < TICKS_PER_TURN
@@ -221,7 +250,9 @@ impl Session {
         for seq in self.next_sequences() {
             bytes.extend(seq.0.to_le_bytes());
         }
-        bytes.push(self.objective.encode());
+        let objective = self.objective.encode();
+        bytes.extend((objective.len() as u32).to_le_bytes());
+        bytes.extend(objective);
         bytes
     }
 
@@ -257,13 +288,17 @@ impl Session {
             sequences.push(OrderNo(u32::from_le_bytes(take(&mut data)?)));
         }
         let replica = Replica::resume(next, &sequences).map_err(invalid_queue)?;
-        let [tag] = take(&mut data)?;
-        let world = World::restore(land, data).map_err(|e| invalid(e.to_string()))?;
-        let objective = Objective::decode(tag, &world)?;
-        if (objective != Objective::None) != world.tutorial_credits()
+        let length = u32::from_le_bytes(take(&mut data)?) as usize;
+        let (state, snapshot) = data
+            .split_at_checked(length)
+            .ok_or_else(|| invalid("truncated objective"))?;
+        let world = World::restore(land, snapshot).map_err(|e| invalid(e.to_string()))?;
+        let objective = Objective::decode(state, &world)?;
+        if objective.is_ed() != world.tutorial_credits()
+            || objective.is_ucs() != world.is_ucs()
             || (objective != Objective::None && machines != 2)
         {
-            return Err(invalid("inconsistent tutorial setup"));
+            return Err(invalid("inconsistent mission setup"));
         }
         if world.tick() != u64::from(next.0) * TICKS_PER_TURN as u64
             || world.players().any(|p| p.0 >= machines)
