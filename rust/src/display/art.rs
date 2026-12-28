@@ -376,6 +376,7 @@ pub(super) fn unit(
     center: [f32; 2],
     size: f32,
     selected: bool,
+    modeled: bool,
 ) {
     let color = team(unit.player());
     let origin = center.map(|v| v - size / 2.0);
@@ -385,7 +386,21 @@ pub(super) fn unit(
         scale: size / 32.0,
         flip: false,
     };
-    if size < 16.0 {
+    if modeled {
+        // A dark contact shadow separates the mesh from textured ground.
+        icon.box_at(4, 16, 24, 12, INK);
+        icon.box_at(7, 28, 18, 2, color);
+        let c = &mut icon.canvas;
+        c.placement = Some(super::models::Placement {
+            split: c.vertices.len(),
+            rect: [
+                2. * center[0] / c.w - 1.,
+                1. - 2. * center[1] / c.h,
+                2. * size / c.w,
+                -2. * size / c.h,
+            ],
+        });
+    } else if size < 16.0 {
         icon.box_at(2, 3, 28, 26, INK);
         icon.box_at(5, 6, 22, 20, color);
         if let Some(building) = unit.building() {

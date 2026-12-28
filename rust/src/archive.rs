@@ -214,7 +214,16 @@ fn directory(
             {
                 (".dat", 64 * 1024)
             }
-            Some(ext) if terrain && ext.eq_ignore_ascii_case(b".tex") => (".tex", 32 * 1024 * 1024),
+            Some(ext)
+                if (terrain
+                    || path.get(..9).is_some_and(|p| {
+                        p.eq_ignore_ascii_case(b"textures\\")
+                            || p.eq_ignore_ascii_case(b"textures/")
+                    }))
+                    && ext.eq_ignore_ascii_case(b".tex") =>
+            {
+                (".tex", 32 * 1024 * 1024)
+            }
             Some(ext) if ext.eq_ignore_ascii_case(b".lnd") => (".lnd", MAX_LAND),
             Some(ext) if ext.eq_ignore_ascii_case(b".msh") => (".msh", 16 * 1024 * 1024),
             Some(ext) if ext.eq_ignore_ascii_case(b".mis") => (".mis", MAX_MISSION),
@@ -274,6 +283,25 @@ impl Archive {
     pub fn parameters(&self) -> Result<Parameters> {
         let member = self.find("Parameters/Earth2150.par", ".par")?;
         Parameters::parse(&self.contents(member)?)
+    }
+
+    /// The raw node stream is for presentation. Simulation lookups use
+    /// only the fixed header returned by mesh().
+    pub fn mesh_bytes(&self, name: &str) -> Result<Vec<u8>> {
+        let member = self.find(name, ".msh")?;
+        Ok(self.contents(member)?.into_owned())
+    }
+
+    /// Node names can contain paths and source image extensions. Only the
+    /// texture stem is used, always within the Textures archive namespace.
+    pub fn texture(&self, name: &str) -> Result<Vec<u8>> {
+        let file = name.rsplit(['/', '\\']).next().unwrap_or_default();
+        let stem = file.rsplit_once('.').map_or(file, |(s, _)| s);
+        if stem.is_empty() || stem == "." || stem == ".." {
+            return Err(invalid("empty texture key"));
+        }
+        let member = self.find(&format!("Textures\\{stem}.tex"), ".tex")?;
+        Ok(self.contents(member)?.into_owned())
     }
 
     pub fn meshes(&self) -> impl Iterator<Item = &str> {

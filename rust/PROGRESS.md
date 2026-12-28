@@ -37,7 +37,24 @@ Rules 13, world snapshot 14, save format 3 and TCP protocol 5 are in use.
 The [native matrix at f4bd8eb3](https://github.com/Doridian/Moon2510/actions/runs/52285096241)
 passed on all three platforms.
 
-### Shields and startup lookups
+### First 3D model
+
+The tactical viewer draws the marked UCS command hull at its original
+model-space proportions using local texture data. Its hull has no MI
+attachment anchors, so no gun is attached. The renderer uses the final
+pose and an independent depth buffer. The geometry decoder lives in
+the graphics binary. Floating-point transforms never enter a game save.
+The installed sweep read 957 models with 3,093 nodes, 155,437 vertices,
+86,230 triangles and 367 mount positions. Offscreen Metal tests passed
+at two zoom settings. The six tunnel requests and auxiliary bases remain
+outside the surface simulation.
+
+`src/eco/ucs3.rs` now runs a third mission script comparison with
+synthetic observations for both outcomes. It checks building counts,
+exploration, ownership changes, attack requests and the cash broadcast.
+The game driver still needs to supply these observations.
+
+### Shields and startup lookups at `07f2405b`
 
 [The previous native run](https://github.com/Doridian/Moon2510/actions/runs/52287670908)
 passed on macOS, Linux and Windows MSVC, including the UCS2 reinforcement

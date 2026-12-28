@@ -89,7 +89,7 @@ resolved from the mount and ammunition. A burst lands as one hit. Vehicles
 without a supported weapon use skirmish fire outside the tutorial.
 Air, water and underground units, bridges and other buildings are skipped.
 Skirmishes read script points and ignore scripted events. The loader
-rejects terrain deltas. Audio and 3D unit models remain open.
+rejects terrain deltas. Audio remains open. The first 3D model is the UCS mission command hull.
 
 ## Installed archives and scripts
 
@@ -116,6 +116,8 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
+The UCS command vehicle uses its installed mesh and texture if available.
+The other unit markers stay visible on machines without model data.
 Visual assets never affect the match checksum.
 
 ## Multiplayer base building

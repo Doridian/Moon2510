@@ -2,6 +2,7 @@
 //! TCP exchange runs off the event thread. No GPU or wall time enters a tick.
 mod art;
 mod gpu;
+mod models;
 mod scene;
 mod selection;
 mod terrain;
@@ -58,12 +59,14 @@ struct Canvas {
     h: f32,
     scale: f32,
     vertices: Vec<Vertex>,
+    placement: Option<models::Placement>,
 }
 
 struct App {
     window: Option<Arc<Window>>,
     gpu: Option<gpu::Gpu>,
     terrain: Option<Arc<terrain::Terrain>>,
+    model: Option<Arc<models::Model>>,
     camera: scene::Camera,
     cursor: [f32; 2],
     selected: BTreeSet<UnitId>,
@@ -97,6 +100,7 @@ impl App {
             window: None,
             gpu: None,
             terrain: None,
+            model: None,
             camera,
             cursor: [0.; 2],
             selected: selected.into_iter().collect(),
@@ -602,7 +606,11 @@ impl App {
             .with_inner_size(LogicalSize::new(1200, 740))
             .with_min_inner_size(LogicalSize::new(800, 500));
         let window = Arc::new(events.create_window(attributes)?);
-        self.gpu = Some(gpu::Gpu::new(window.clone(), self.terrain.clone())?);
+        self.gpu = Some(gpu::Gpu::new(
+            window.clone(),
+            self.terrain.clone(),
+            self.model.clone(),
+        )?);
         window.request_redraw();
         self.window = Some(window);
         Ok(())
@@ -613,7 +621,7 @@ impl App {
             let mut c = Canvas::new(size.width, size.height);
             self.frame(&mut c, state);
             if let Some(gpu) = &mut self.gpu {
-                gpu.draw(&c.vertices)?;
+                gpu.draw(&c)?;
             }
         }
         Ok(())
@@ -730,18 +738,41 @@ impl ApplicationHandler for App {
 }
 
 pub(super) fn run(state: Match, wd_dir: Option<&std::path::Path>) -> Result<Match> {
-    let terrain =
-        wd_dir.and_then(
-            |dir| match terrain::Terrain::load(dir, state.game.world().land()) {
-                Ok(tiles) => Some(Arc::new(tiles)),
-                Err(error) => {
-                    eprintln!("Using procedural terrain: {error}");
-                    None
-                }
-            },
-        );
+    let data = wd_dir.and_then(|dir| match crate::Archive::open(dir) {
+        Ok(data) => Some(data),
+        Err(error) => {
+            eprintln!("Using procedural art: {error}");
+            None
+        }
+    });
+    let terrain = data.as_ref().and_then(|data| {
+        match terrain::Terrain::load(data, state.game.world().land()) {
+            Ok(tiles) => Some(Arc::new(tiles)),
+            Err(error) => {
+                eprintln!("Using procedural terrain: {error}");
+                None
+            }
+        }
+    });
+    let objective = state.game.objective();
+    let tracked = match objective {
+        moon2510::objective::Objective::Defense(d) => Some(d.tracked()),
+        _ => objective.destination().map(|(id, _)| id),
+    };
+    let model = data.as_ref().and_then(|data| {
+        let unit = state.game.world().unit(tracked?)?;
+        match models::Model::load(data, objective, unit.id(), unit.player()) {
+            Ok(model) => Some(Arc::new(model)),
+            Err(error) => {
+                eprintln!("Using command vehicle symbol: {error}");
+                None
+            }
+        }
+    });
+    drop(data);
     let mut app = App::new(state);
     app.terrain = terrain;
+    app.model = model;
     EventLoop::new()?.run_app(&mut app)?;
     if let Some(e) = app.error {
         return Err(e);
@@ -1263,9 +1294,7 @@ mod tests {
         }
     }
 
-    #[test]
-    #[ignore = "set MOON_WD to the installed WDFiles directory"]
-    fn installed_defense_home_and_markers_track_the_command_vehicle() -> Result<()> {
+    pub(super) fn installed_defense() -> Result<App> {
         let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
         let data = crate::Archive::open(&wd)?;
         let (mission, land) = data.mission("!ds_ucsmission2")?;
@@ -1279,12 +1308,30 @@ mod tests {
         )?
         .with_fog()?;
         state.player = Player(1);
+        let mut app = App::new(state);
+        let state = app.state.as_ref().unwrap();
+        let world = state.game.world();
+        let unit = world.unit(app.single().unwrap()).unwrap();
+        app.model = Some(Arc::new(models::Model::load(
+            &data,
+            state.game.objective(),
+            unit.id(),
+            unit.player(),
+        )?));
+        app.terrain = Some(Arc::new(terrain::Terrain::load(&data, world.land())?));
+        Ok(app)
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_defense_home_and_markers_track_the_command_vehicle() -> Result<()> {
+        let mut app = installed_defense()?;
+        let state = app.state.as_ref().unwrap();
         let moon2510::objective::Objective::Defense(d) = state.game.objective() else {
             panic!("expected defense mission");
         };
         let pos = state.game.world().unit(d.tracked()).unwrap().pos();
         let focus = [f32::from(pos.x) + 0.5, f32::from(pos.y) + 0.5];
-        let mut app = App::new(state);
         assert_eq!(app.camera.focus, focus);
         assert_eq!(app.single(), Some(d.tracked()));
         let state = app.state.as_ref().unwrap();
@@ -1294,12 +1341,26 @@ mod tests {
         let mut canvas = Canvas::new(1200, 740);
         let [x, y] = app.camera.view(&canvas, world).center(command.pos());
         app.frame(&mut canvas, state);
-        let strip = canvas.vertices.iter().filter(|v| {
+        let placement = canvas.placement.unwrap();
+        let strip = canvas.vertices[placement.split..].iter().filter(|v| {
             v.color == [85. / 255., 187. / 255., 1., 1.]
                 && ((v.pos[0] + 1.) * canvas.w * 0.5 - x).abs() < 11.
                 && ((1. - v.pos[1]) * canvas.h * 0.5 - y).abs() < 11.
         });
         assert_eq!(strip.count(), 6);
+        for zoom in [0.4, 3.] {
+            app.camera.zoom = zoom;
+            let mut canvas = Canvas::new(1200, 740);
+            app.frame(&mut canvas, state);
+            if zoom < 1. {
+                assert!(canvas.placement.is_none());
+            } else {
+                assert!(
+                    (canvas.placement.unwrap().rect[2] - 3. * placement.rect[2]).abs() < 1.0e-5
+                );
+            }
+        }
+        app.camera.zoom = 1.;
         app.selected.clear();
         assert_eq!(markers(&app), (true, true));
         app.key(KeyCode::ArrowDown)?;

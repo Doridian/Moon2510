@@ -3,7 +3,6 @@
 use crate::Result;
 use moon2510::land::Land;
 use std::collections::BTreeMap;
-use std::path::Path;
 
 const SIDE: usize = 64;
 const COLUMNS: usize = 32;
@@ -19,8 +18,7 @@ pub(super) struct Terrain {
 }
 
 impl Terrain {
-    pub fn load(dir: &Path, land: &Land) -> Result<Self> {
-        let sets = crate::Archive::open(dir)?;
+    pub fn load(sets: &crate::Archive, land: &Land) -> Result<Self> {
         let (value, data) = if let Some(id) = land.tiles_id() {
             sets.terrain_dat(id)?
         } else {
@@ -104,25 +102,25 @@ fn corners(index: usize, own: usize, transform: usize) -> Corners {
     uv
 }
 
-struct Reader<'a>(&'a [u8]);
+pub(super) struct Reader<'a>(pub(super) &'a [u8]);
 
 impl<'a> Reader<'a> {
-    fn take(&mut self, count: usize) -> Result<&'a [u8]> {
+    pub(super) fn take(&mut self, count: usize) -> Result<&'a [u8]> {
         let (bytes, rest) = self
             .0
             .split_at_checked(count)
-            .ok_or("truncated terrain data")?;
+            .ok_or("truncated graphics data")?;
         self.0 = rest;
         Ok(bytes)
     }
 
-    fn word(&mut self) -> Result<u32> {
+    pub(super) fn word(&mut self) -> Result<u32> {
         Ok(u32::from_le_bytes(self.take(4)?.try_into()?))
     }
 
-    fn texture_header(&mut self) -> Result<u32> {
+    pub(super) fn texture_header(&mut self) -> Result<u32> {
         if self.take(4)? != b"TEX\0" || self.word()? != 1 {
-            return Err("unsupported terrain texture version".into());
+            return Err("unsupported texture version".into());
         }
         self.word()
     }

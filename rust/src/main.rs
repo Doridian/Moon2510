@@ -2,6 +2,8 @@
 mod campaigns;
 #[cfg(feature = "graphics")]
 mod display;
+#[cfg(feature = "graphics")]
+mod geometry;
 mod recovery_file;
 mod scriptcheck;
 mod terminal;

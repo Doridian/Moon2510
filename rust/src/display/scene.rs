@@ -97,6 +97,7 @@ impl Canvas {
             h: h / scale,
             scale,
             vertices: Vec::new(),
+            placement: None,
         }
     }
 
@@ -580,13 +581,18 @@ impl super::App {
                     1. - f32::from(left) / f32::from(total),
                 );
             }
+            let at = view.center(unit.pos());
+            let modeled = view.size >= 16.
+                && self.model.as_ref().is_some_and(|m| m.unit == unit.id())
+                && view.on_board(c, at);
             art::unit(
                 c,
                 world,
                 unit,
-                view.center(unit.pos()),
+                at,
                 view.size,
                 self.selected.contains(&unit.id()),
+                modeled,
             );
         }
         view.orders(c, world, &orders);
@@ -749,7 +755,8 @@ impl super::App {
         } else {
             selected_text(world, selected, action)
         };
-        let scale = (630. / (9. * details.len() as f32)).min(1.65);
+        // Leave a gutter between the command vehicle's status and queue.
+        let scale = (600. / (9. * details.len() as f32)).min(1.65);
         c.text(24., y + 19., &details, scale, PAPER);
         if at_limit || done {
             c.text(c.w - 160., y + 19., "ESC EXIT", 1.65, GOLD);
@@ -766,7 +773,7 @@ impl super::App {
             660.,
             y + 19.,
             &format!("{} QUEUED", self.inputs.len()),
-            1.32,
+            1.25,
             team,
         );
         if state.peer.is_none() {
