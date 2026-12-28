@@ -30,7 +30,7 @@ display effects and stay out of saves and tick checksums.
 | Shift and left click or drag | Toggle a vehicle or add vehicles to the selection |
 | Left click on the minimap | Pan to that part of the map without changing selection or issuing an order |
 | Right click | Move a formation, attack an enemy or harvest an orange deposit with one vehicle |
-| B | Queue one vehicle at the selected factory |
+| B | Queue a carrier at an ED base or a combat vehicle at a factory |
 | P, H, M, R or F, then right click | With the ED builder selected, place a power plant, base, mine, refinery or factory on a highlighted tile |
 | S | Stop selected vehicles |
 | Backspace | Cancel placement or undo the last unsent gesture, including a whole group order |
@@ -137,7 +137,7 @@ cargo run --locked --release --features graphics -- demo --tutorial /path/to/WDF
 cargo run --locked --release --features graphics -- play --tutorial /path/to/WDFiles --window
 ```
 
-This runs goals 0–3, 8 and 9 using installed terrain and placements.
+This runs all ten ED tutorial goals using installed terrain and placements.
 You control player 1. Player 0 starts with stationary targets.
 Select the unarmed builder and click a building in the construction menu
 or use its hotkey. Right click an adjacent tile and press Enter to run.
@@ -155,17 +155,33 @@ There is room for one of each type. Placement charges once, reserves
 the tile and keeps the builder busy. The power lesson starts at tick 703.
 The first check comes 101 ticks after each lesson opens. A missed check
 repeats every 61 ticks for power and base, every 101 for mine and refinery.
-You can build ahead. The mine and refinery do not yet process ore.
+You can build ahead. Place the mine within four tiles of the ore to the
+south of your builder. Green markers show visible deposits in range.
+
+For goal 4, select the powered base and press B twice. Wait for the credit
+target in goal 5, select a carrier and right click the mine. The carrier
+moves between the mine and refinery while ore remains. The mine draws
+from the nearest deposit in range, preferring the lowest row and then
+column on ties. Each trip carries up to 100 ore. The receiving refinery
+credits it immediately. There are no building stockpiles. Loss of power
+pauses transfer. S stops a carrier and preserves its cargo. In the terminal
+use `build BASE_ID` and `harvest CARRIER_ID MINE_X MINE_Y`.
+
+The script compares your balance with the amount when goal 4 completed.
+Wait for goal 5 to finish before spending more. Build the factory for
+goal 6 and queue five armed vehicles for goal 7.
 
 The plant powers nearby buildings in unit ID order. Select the factory
-and press B to order an armed vehicle. Losing power pauses production.
+and press B once per vehicle. Losing power pauses production.
 The game selects a compatible hull and gun from the ED parameter table.
 Select the new vehicle and right click an enemy.
 
-Scout the marked enemy start to complete goal 8. Exploration is remembered
+Scout the marked enemy start to complete goal 8. Eliminate all enemy
+vehicles for goal 9. Exploration is remembered
 even with fog disabled. Every 100 ticks before units act, each goal checks
 independently for discovery of the base or elimination of all enemy vehicles.
-The exercise ends on completion without advancing the campaign. This mode
+Goal 9 ends the exercise even if earlier goals are unfinished. The
+campaign does not advance. This mode
 allows construction without completing the earlier lessons. It defaults to
 4,000 turns. The default host is player 1 and the default guest is player 0.
 The minimap appears when the terrain extends beyond the window. Its outline

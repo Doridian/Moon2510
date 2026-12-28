@@ -42,11 +42,17 @@ pub(crate) struct Plan {
 }
 
 #[derive(Clone, Copy, Debug)]
+pub(crate) struct Product {
+    pub combat: Combat,
+    pub price: u32,
+    pub ticks: u16,
+}
+
+#[derive(Clone, Copy, Debug)]
 pub(crate) struct Recipe {
     pub buildings: [Plan; Building::ALL.len()],
-    pub vehicle: Combat,
-    pub vehicle_price: u32,
-    pub vehicle_ticks: u16,
+    pub vehicle: Product,
+    pub carrier: Product,
     pub capacity: u16,
     pub reach: u16,
 }
@@ -56,12 +62,17 @@ impl Recipe {
         self.buildings[kind as usize]
     }
 
+    pub(super) fn product(&self, carrier: bool) -> Product {
+        if carrier { self.carrier } else { self.vehicle }
+    }
+
     pub(crate) fn valid(&self) -> bool {
         let prices = 1..=i32::MAX as u32;
-        self.vehicle.valid(false)
-            && self.vehicle.weapon.is_some()
-            && prices.contains(&self.vehicle_price)
-            && self.vehicle_ticks > 0
+        self.vehicle.combat.weapon.is_some()
+            && self.carrier.combat.weapon.is_none()
+            && [self.vehicle, self.carrier].into_iter().all(|product| {
+                product.combat.valid(false) && prices.contains(&product.price) && product.ticks > 0
+            })
             && self.reach > 0
             && Building::ALL.into_iter().all(|kind| {
                 let plan = self.plan(kind);
@@ -77,8 +88,7 @@ impl Recipe {
 impl Unit {
     pub fn building(&self) -> Option<Building> {
         match self.role {
-            Role::Factory(_) => Some(Building::Factory),
-            Role::Building(kind) => Some(kind),
+            Role::Producer(kind, _) | Role::Building(kind) => Some(kind),
             _ => None,
         }
     }
@@ -153,22 +163,26 @@ impl World {
         self.building_orders[kind as usize] > u32::from(pending)
     }
 
-    pub(super) fn recipe_for(&self, player: Player) -> Option<&Recipe> {
+    pub(crate) fn recipe_for(&self, player: Player) -> Option<&Recipe> {
         self.recipe.as_ref().filter(|_| player == Player(1))
     }
 
-    fn factory_recipe(&self, id: UnitId) -> Option<&Recipe> {
-        self.recipe_for(self.unit(id)?.player)
+    fn production_plan(&self, id: UnitId) -> Option<Product> {
+        let unit = self.unit(id)?;
+        Some(
+            self.recipe_for(unit.player)?
+                .product(unit.building() == Some(Building::Base)),
+        )
     }
 
-    pub fn vehicle_ticks(&self, factory: UnitId) -> u16 {
-        self.factory_recipe(factory)
-            .map_or(BUILD_TICKS, |r| r.vehicle_ticks)
+    pub fn vehicle_ticks(&self, producer: UnitId) -> u16 {
+        self.production_plan(producer)
+            .map_or(BUILD_TICKS, |p| p.ticks)
     }
 
-    pub fn vehicle_cost(&self, factory: UnitId) -> u32 {
-        self.factory_recipe(factory)
-            .map_or(VEHICLE_COST, |r| r.vehicle_price)
+    pub fn vehicle_cost(&self, producer: UnitId) -> u32 {
+        self.production_plan(producer)
+            .map_or(VEHICLE_COST, |p| p.price)
     }
 
     pub fn powered(&self, id: UnitId) -> bool {
@@ -284,7 +298,9 @@ impl World {
         }
         let combat = recipe.plan(*building).combat;
         let role = match *building {
-            Building::Factory => Role::Factory(Production::default()),
+            kind @ (Building::Factory | Building::Base) => {
+                Role::Producer(kind, Production::default())
+            }
             kind => Role::Building(kind),
         };
         let (player, at) = (builder.player, *at);
@@ -302,12 +318,11 @@ impl World {
     pub(super) fn validate_construction(&self, deaths: u32) -> Result<(), Error> {
         let mut builders = 0;
         let mut buildings = [0; Building::ALL.len()];
-        // One builder and one production queue. Lost assets may have cost
-        // additional time, but the surviving work cannot have run in parallel
-        // with other work of the same kind.
+        // A single builder constructs sequentially. The two production
+        // queues may overlap one another and further construction.
         let mut construction_ticks = 0u64;
-        let mut production_ticks = 0u64;
-        let mut producing = false;
+        let mut queues = [(0, 0); 2];
+        let mut live = [0u32; 2];
         for unit in self.units() {
             if let Some((queued, remaining)) = unit.production() {
                 let ticks = self.vehicle_ticks(unit.id);
@@ -316,7 +331,14 @@ impl World {
                 }
             }
             let Some(r) = self.recipe_for(unit.player) else {
-                if matches!(unit.role, Role::Building(_) | Role::Builder { .. }) {
+                if unit.is_carrier()
+                    || matches!(
+                        unit.role,
+                        Role::Producer(Building::Base, _)
+                            | Role::Building(_)
+                            | Role::Builder { .. }
+                    )
+                {
                     return Err(Error::InvalidSnapshot);
                 }
                 continue;
@@ -345,30 +367,16 @@ impl World {
                 if unit.combat != plan.combat {
                     return Err(Error::InvalidSnapshot);
                 }
-                if let Some((queued, remaining)) = unit.production()
-                    && queued != 0
-                {
-                    producing = true;
-                    production_ticks += u64::from(r.vehicle_ticks - remaining);
+                if let Some(queue) = unit.production() {
+                    queues[usize::from(kind == Building::Base)] = queue;
                 }
-            } else if unit.combat != r.vehicle {
-                return Err(Error::InvalidSnapshot);
             } else {
-                production_ticks += u64::from(r.vehicle_ticks);
-            }
-        }
-        if let Some(r) = self.recipe {
-            // Progress includes the current queue head. Otherwise a timer
-            // could finish before its vehicle can legally appear in a save.
-            let first_queue = u64::from(r.plan(Building::PowerPlant).ticks)
-                + u64::from(r.plan(Building::Factory).ticks);
-            if self.participants & 2 == 0
-                || builders == 0 && deaths == 0
-                || construction_ticks > self.tick
-                || (producing || production_ticks != 0)
-                    && first_queue + production_ticks > self.tick
-            {
-                return Err(Error::InvalidSnapshot);
+                if unit.combat != r.product(unit.is_carrier()).combat
+                    || (!unit.is_carrier() && unit.cargo() != 0)
+                {
+                    return Err(Error::InvalidSnapshot);
+                }
+                live[usize::from(unit.is_carrier())] += 1;
             }
         }
         let mut lost = 0u64;
@@ -378,6 +386,45 @@ impl World {
             }
             // A lost site consumes a builder death, a lost building its own.
             lost += u64::from(orders - count);
+        }
+        if let Some(r) = self.recipe {
+            if self.participants & 2 == 0
+                || builders == 0 && deaths == 0
+                || construction_ticks > self.tick
+            {
+                return Err(Error::InvalidSnapshot);
+            }
+            for (i, kind) in [Building::Factory, Building::Base].into_iter().enumerate() {
+                let ledger = self.production[i];
+                let (queued, remaining) = queues[i];
+                let cancelled = ledger
+                    .paid
+                    .checked_sub(ledger.launched)
+                    .and_then(|n| n.checked_sub(u32::from(queued)))
+                    .ok_or(Error::InvalidSnapshot)?;
+                let destroyed = self.building_orders[kind as usize] - buildings[kind as usize];
+                if ledger.launched < live[i]
+                    || cancelled > destroyed.saturating_mul(u32::from(production::QUEUE_LIMIT))
+                {
+                    return Err(Error::InvalidSnapshot);
+                }
+                lost += u64::from(ledger.launched - live[i]);
+                // Every paid vehicle requires both buildings. Include the
+                // queue head's progress, even while waiting for an exit.
+                let ticks = r.product(kind == Building::Base).ticks;
+                let progress = if queued > 0 { ticks - remaining } else { 0 };
+                let earliest = u64::from(r.plan(Building::PowerPlant).ticks)
+                    + u64::from(r.plan(kind).ticks)
+                    + u64::from(ledger.launched) * u64::from(ticks)
+                    + u64::from(progress);
+                if ledger.paid != 0
+                    && (!self.ordered_building(kind)
+                        || !self.ordered_building(Building::PowerPlant)
+                        || earliest > self.tick)
+                {
+                    return Err(Error::InvalidSnapshot);
+                }
+            }
         }
         if lost > u64::from(deaths) {
             return Err(Error::InvalidSnapshot);

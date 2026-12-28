@@ -798,19 +798,29 @@ fn construction_world() -> (World, UnitId, UnitId) {
                 demand,
             }
         }),
-        vehicle: Combat {
-            max_hp: 240,
-            armor: 15,
-            sight: 3,
-            weapon: Some(Weapon {
-                damage: 29,
-                range: 4,
-                delay: 7,
-                bypass: false,
-            }),
+        vehicle: Product {
+            combat: Combat {
+                max_hp: 240,
+                armor: 15,
+                sight: 3,
+                weapon: Some(Weapon {
+                    damage: 29,
+                    range: 4,
+                    delay: 7,
+                    bypass: false,
+                }),
+            },
+            price: 625,
+            ticks: 1_200,
         },
-        vehicle_price: 625,
-        vehicle_ticks: 1_200,
+        carrier: Product {
+            combat: Combat {
+                max_hp: 175,
+                ..plant
+            },
+            price: 50,
+            ticks: 6,
+        },
         capacity: 80,
         reach: 2,
     };
@@ -822,7 +832,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
 fn construction_reserves_site_and_id_and_only_charges_once() {
     let (mut w, unit, target) = construction_world();
     let mut forged = w.clone();
-    forged.recipe.as_mut().unwrap().vehicle.weapon = None;
+    forged.recipe.as_mut().unwrap().vehicle.combat.weapon = None;
     assert!(World::restore(forged.land().clone(), &forged.snapshot()).is_err());
     let at = pos(4, 3);
     let build = Command::Construct {
@@ -1043,10 +1053,15 @@ fn lesson_buildings_reserve_charge_resume_and_share_power() {
             ),
             Err(Error::WrongUnitType)
         );
-        assert_eq!(
-            w.issue(BLUE, Command::Produce { unit: id }),
-            Err(Error::WrongUnitType)
-        );
+        if building == Building::Base {
+            assert_eq!(w.unit(id).unwrap().production(), Some((0, 0)));
+            assert!(!w.unit(id).unwrap().is_factory());
+        } else {
+            assert_eq!(
+                w.issue(BLUE, Command::Produce { unit: id }),
+                Err(Error::WrongUnitType)
+            );
+        }
         assert_eq!(
             w.issue(
                 BLUE,
@@ -1075,6 +1090,147 @@ fn lesson_buildings_reserve_charge_resume_and_share_power() {
         .unwrap();
     assert!(!w.powered(refinery.id()));
     assert_eq!(w.spare_power(BLUE), Some(25 - 1));
+}
+
+fn both_producers() -> (World, UnitId, UnitId) {
+    let mut w = first_powered_factory();
+    let unit = w.units().find(|u| u.is_builder()).unwrap().id();
+    w.issue(
+        BLUE,
+        Command::Construct {
+            unit,
+            at: pos(4, 3),
+            building: Building::Base,
+        },
+    )
+    .unwrap();
+    advance(&mut w, 4);
+    let factory = w.units().find(|u| u.is_factory()).unwrap().id();
+    let base = w
+        .units()
+        .find(|u| u.building() == Some(Building::Base))
+        .unwrap()
+        .id();
+    (w, base, factory)
+}
+
+#[test]
+fn powered_base_and_factory_pause_and_resume_both_queues() {
+    let (mut w, base, factory) = both_producers();
+    let plant = w.units().find(|u| u.is_power_plant()).unwrap().id();
+    let builder = w.units().find(|u| u.is_builder()).unwrap().id();
+    let enemy = w.units().find(|u| u.player() == RED).unwrap().id();
+    assert_eq!((w.vehicle_cost(base), w.vehicle_ticks(base)), (50, 6));
+    let credits = w.credits(BLUE);
+    for unit in [base, factory] {
+        w.issue(BLUE, Command::Produce { unit }).unwrap();
+    }
+    advance(&mut w, 5);
+    w.issue(
+        RED,
+        Command::Attack {
+            unit: enemy,
+            target: plant,
+        },
+    )
+    .unwrap();
+    advance(&mut w, 12);
+    assert_eq!(w.unit(base).unwrap().production(), Some((1, 1)));
+    assert_eq!(w.unit(factory).unwrap().production(), Some((1, 1195)));
+    assert_eq!(
+        w.issue(BLUE, Command::Produce { unit: base }),
+        Err(Error::NoPower)
+    );
+    assert_eq!(w.credits(BLUE), credits - 625 - 50);
+    let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    w.issue(
+        BLUE,
+        Command::Construct {
+            unit: builder,
+            at: pos(3, 4),
+            building: Building::PowerPlant,
+        },
+    )
+    .unwrap();
+    advance(&mut w, 2);
+    let truck = w.units().find(|u| u.is_carrier()).unwrap();
+    assert_eq!(
+        (truck.range(), truck.fire_delay(), truck.command()),
+        (0, 0, None)
+    );
+    let id = truck.id();
+    assert_eq!(
+        w.issue(
+            BLUE,
+            Command::Attack {
+                unit: id,
+                target: enemy
+            }
+        ),
+        Err(Error::WrongUnitType)
+    );
+    assert_eq!(
+        w.issue(
+            BLUE,
+            Command::Harvest {
+                unit: id,
+                at: pos(4, 4)
+            }
+        ),
+        Err(Error::NoRefinery)
+    );
+    advance(&mut w, 1194);
+    let tank = w
+        .units()
+        .find(|u| u.weapon_damage().is_some())
+        .unwrap()
+        .id();
+    assert_eq!(
+        w.issue(
+            BLUE,
+            Command::Harvest {
+                unit: tank,
+                at: pos(4, 4)
+            }
+        ),
+        Err(Error::WrongUnitType)
+    );
+    assert_eq!(w.credits(BLUE), credits - 625 - 50 - 900);
+    let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    w.production[1].launched = 0;
+    assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
+}
+
+#[test]
+fn destroyed_base_cancels_all_reservations_without_recording_launches() {
+    let (mut w, base, factory) = both_producers();
+    let enemy = w.units().find(|u| u.player() == RED).unwrap().id();
+    w.units.get_mut(&base).unwrap().hp = 1;
+    w.last_id = u32::MAX - 2;
+    let initial = w.credits(BLUE);
+    let order = Command::Produce { unit: base };
+    w.issue(BLUE, order).unwrap();
+    w.issue(BLUE, order).unwrap();
+    assert_eq!(
+        w.issue(BLUE, Command::Produce { unit: factory }),
+        Err(Error::UnitIdsExhausted)
+    );
+    w.issue(
+        RED,
+        Command::Attack {
+            unit: enemy,
+            target: base,
+        },
+    )
+    .unwrap();
+    w.step().unwrap();
+    let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    assert_eq!(w.credits(BLUE), initial - 100);
+    assert!(!w.produced_at_least(Building::Base, 1));
+    w.issue(BLUE, Command::Produce { unit: factory }).unwrap();
+    assert!(World::restore(w.land().clone(), &w.snapshot()).is_ok());
+    w.production[1].paid = 0;
+    assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
 }
 
 fn before_first_vehicle() -> World {

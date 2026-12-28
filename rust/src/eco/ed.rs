@@ -80,9 +80,18 @@ impl Natives for Host<'_> {
             (541, [n, mask]) => {
                 return Ok(party(*n)?
                     .filter(|u| {
-                        u.building().is_none()
-                            && mask & 1 != 0
-                            && mask & if u.is_builder() { 0x200 } else { 0x2000 } != 0
+                        // GetNumberOfUnits_541 in src/natives_count.cpp.
+                        // The tutorial has ground vehicles only.
+                        let class = if u.is_builder() {
+                            0x200
+                        } else if u.is_carrier() {
+                            0x20000
+                        } else if u.weapon_damage().is_some() {
+                            0x2000
+                        } else {
+                            0x1000
+                        };
+                        u.building().is_none() && mask & 1 != 0 && mask & class != 0
                     })
                     .count() as i32);
             }

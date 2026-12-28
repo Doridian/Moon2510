@@ -377,7 +377,7 @@ fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
             Vec::new()
         }
     } else {
-        skirmish::bot_with_marker(game.world(), player, game.objective().scout_target())
+        skirmish::mission_bot(game, player)
     }
 }
 

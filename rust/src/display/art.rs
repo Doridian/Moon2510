@@ -173,6 +173,28 @@ impl Sprite<'_> {
         self.box_at(24, 15, 6, 5, 0xffce46);
     }
 
+    fn carrier(&mut self, color: u32, loaded: bool) {
+        // Low, open ore bed with an offset cab and three axles.
+        self.box_at(2, 10, 28, 14, INK);
+        for x in [4, 12, 22] {
+            for y in [6, 21] {
+                self.box_at(x, y, 6, 6, INK);
+                self.box_at(x + 1, y + 1, 4, 3, 0x74858c);
+            }
+        }
+        self.box_at(3, 9, 16, 13, color);
+        self.box_at(4, 10, 14, 10, INK);
+        self.box_at(5, 12, 12, 7, 0x46515b);
+        if loaded {
+            self.face([4, 18], [10, 8], [18, 18], 0xe58529);
+            self.face([4, 18], [10, 8], [9, 18], 0xffdc66);
+        }
+        self.box_at(20, 9, 9, 13, color);
+        self.box_at(22, 11, 5, 7, 0x16303f);
+        self.box_at(25, 11, 2, 7, 0x8edaff);
+        self.box_at(28, 12, 2, 5, 0xffea68);
+    }
+
     fn bolt(&mut self) {
         self.face([17, 7], [10, 18], [18, 18], 0xffea68);
         self.face([15, 14], [22, 14], [14, 26], 0xffc73a);
@@ -349,6 +371,11 @@ pub(super) fn unit(
         } else if unit.is_builder() {
             icon.box_at(12, 6, 15, 10, INK);
             icon.stroke([13, 17], [26, 6], 0xffd551);
+        } else if unit.is_carrier() {
+            icon.box_at(7, 9, 12, 14, INK);
+            if unit.cargo() > 0 {
+                icon.box_at(9, 11, 8, 10, 0xffc33d);
+            }
         }
     } else if let Some(building) = unit.building() {
         match building {
@@ -360,6 +387,10 @@ pub(super) fn unit(
         }
     } else if unit.is_builder() {
         icon.builder(color);
+    } else if unit.is_carrier() {
+        icon.flip = unit.player().0 % 2 == 1;
+        icon.carrier(color, unit.cargo() > 0);
+        icon.flip = false;
     } else {
         icon.flip = unit.player().0 % 2 == 1;
         icon.vehicle(color);
@@ -400,11 +431,12 @@ pub(super) fn unit(
         );
     } else if let Some((queued, ticks)) = unit.production()
         && queued > 0
+        && let total @ 1.. = world.vehicle_ticks(unit.id())
     {
         icon.bar(
             29,
-            1.0 - f32::from(ticks) / f32::from(world.vehicle_ticks(unit.id())),
-            0x8edaff,
+            1.0 - f32::from(ticks) / f32::from(total),
+            if ticks == 0 { 0xff7964 } else { 0x8edaff },
         );
     }
     if selected {

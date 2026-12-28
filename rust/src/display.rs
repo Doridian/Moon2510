@@ -243,6 +243,7 @@ impl App {
         } else if button == MouseButton::Right
             && let Some(unit) = self.single()
         {
+            let selected = world.unit(unit).ok_or("Selected unit unavailable")?;
             let command = if let Some(building) = self.placing {
                 Command::Construct {
                     unit,
@@ -254,18 +255,29 @@ impl App {
                     unit,
                     target: enemy.id(),
                 }
-            } else if world.visible(state.player, pos)
-                && !world.unit(unit).is_some_and(|u| u.is_builder())
-                && (world.resources(pos) > 0
-                    || (world.unit(unit).is_some_and(|u| u.cargo() > 0)
-                        && world
-                            .land()
-                            .point(pos.x, pos.y)
-                            .is_some_and(|p| p.resources > 0)))
-            {
-                Command::Harvest { unit, at: pos }
             } else {
-                Command::Move { unit, to: pos }
+                // ED carriers target a friendly mine. Only skirmish vehicles
+                // collect directly or resume a final load at an empty deposit.
+                let harvest = if selected.is_carrier() {
+                    hit.is_some_and(|u| {
+                        u.player() == state.player && u.building() == Some(Building::Mine)
+                    })
+                } else {
+                    world.spare_power(state.player).is_none()
+                        && selected.building().is_none()
+                        && world.visible(state.player, pos)
+                        && (world.resources(pos) > 0
+                            || (selected.cargo() > 0
+                                && world
+                                    .land()
+                                    .point(pos.x, pos.y)
+                                    .is_some_and(|p| p.resources > 0)))
+                };
+                if harvest {
+                    Command::Harvest { unit, at: pos }
+                } else {
+                    Command::Move { unit, to: pos }
+                }
             };
             self.queue(&[command])?;
             self.placing = None;
@@ -329,7 +341,20 @@ impl App {
             KeyCode::Equal => self.zoom(1.25),
             KeyCode::Minus => self.zoom(0.8),
             KeyCode::KeyB => {
-                if let Some(unit) = self.single() {
+                if let Some(state) = &self.state
+                    && !state.auto
+                    && !state.finished()
+                {
+                    let unit = self
+                        .single()
+                        .filter(|&id| {
+                            state
+                                .game
+                                .world()
+                                .unit(id)
+                                .is_some_and(|u| u.production().is_some())
+                        })
+                        .ok_or("Select a factory or base first")?;
                     self.queue(&[Command::Produce { unit }])?;
                 }
             }
@@ -776,8 +801,19 @@ mod tests {
             assert_eq!(app.single(), Some(unit));
             assert_eq!(app.placing, Some(building));
             let state = app.state.as_ref().unwrap();
-            let at = app.sites(state)[0];
             let old = state.game.world();
+            let sites = app.sites(state);
+            let at = if building == Building::Mine {
+                let builder = old.unit(unit).unwrap().pos();
+                let south = Pos {
+                    x: builder.x,
+                    y: builder.y + 1,
+                };
+                assert!(sites.contains(&south) && old.mine_deposit(south).is_some());
+                south
+            } else {
+                sites[0]
+            };
             let view = app.camera.view(&canvas, old);
             app.cursor = view.center(old.unit(unit).unwrap().pos());
             assert!(app.click(size, MouseButton::Right).is_err());
@@ -839,6 +875,75 @@ mod tests {
                 f32::from(armed.pos().y) + 0.5
             ]
         );
+        app.camera.following = None;
+        app.frame_index = TICKS_PER_TURN;
+        let base = w
+            .units()
+            .find(|u| u.building() == Some(Building::Base))
+            .unwrap();
+        let mine = w
+            .units()
+            .find(|u| u.building() == Some(Building::Mine))
+            .unwrap();
+        let view = app.camera.view(&canvas, &w);
+        // Armed ED units can move across a deposit without harvesting.
+        app.cursor = view.center(armed.pos());
+        app.click(size, MouseButton::Left)?;
+        let ore = w.mine_deposit(mine.pos()).unwrap();
+        app.cursor = view.center(ore);
+        app.click(size, MouseButton::Right)?;
+        assert_eq!(
+            app.inputs,
+            [Command::Move {
+                unit: armed.id(),
+                to: ore
+            }]
+        );
+        app.key(KeyCode::Backspace)?;
+
+        app.cursor = view.center(base.pos());
+        app.click(size, MouseButton::Left)?;
+        app.key(KeyCode::KeyB)?;
+        assert_eq!(app.inputs, [Command::Produce { unit: base.id() }]);
+        for _ in (0..w.vehicle_ticks(base.id())).step_by(TICKS_PER_TURN) {
+            app.submit()?;
+        }
+        app.frame_index = TICKS_PER_TURN;
+        let produced = world(&app);
+        let credits = produced.credits(Player(1));
+        assert_eq!(credits + w.vehicle_cost(base.id()), w.credits(Player(1)));
+        let carrier = produced.units().find(|u| u.is_carrier()).unwrap();
+        app.cursor = view.center(carrier.pos());
+        app.click(size, MouseButton::Left)?;
+        app.cursor = view.center(mine.pos());
+        app.click(size, MouseButton::Right)?;
+        let route = Command::Harvest {
+            unit: carrier.id(),
+            at: mine.pos(),
+        };
+        assert_eq!(app.inputs, [route]);
+        for _ in 0..10 {
+            app.submit()?;
+            if world(&app).unit(carrier.id()).unwrap().cargo() > 0 {
+                break;
+            }
+        }
+        app.frame_index = TICKS_PER_TURN;
+        let loaded = world(&app);
+        let cargo = loaded.unit(carrier.id()).unwrap().cargo();
+        assert!(cargo > 0);
+        app.frame(
+            &mut Canvas::new(size.width, size.height),
+            app.state.as_ref().unwrap(),
+        );
+        app.key(KeyCode::KeyS)?;
+        app.submit()?;
+        app.frame_index = TICKS_PER_TURN;
+        assert_eq!(world(&app).unit(carrier.id()).unwrap().cargo(), cargo);
+        app.click(size, MouseButton::Right)?;
+        assert_eq!(app.inputs, [route]);
+        app.submit()?;
+        assert!(world(&app).credits(Player(1)) >= loaded.credits(Player(1)) + u32::from(cargo));
         Ok(())
     }
 

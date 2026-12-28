@@ -12,6 +12,7 @@ const INK: u32 = 0x0a111b;
 const PAPER: u32 = 0xe0efed;
 const MUTED: u32 = 0x93aebd;
 const GOLD: u32 = 0xffcc59;
+const ORE_IN_RANGE: u32 = 0x76e9ac;
 const TOP: f32 = 64.;
 const BOTTOM: f32 = 90.;
 const UNSEEN: u32 = 0x0f1b27;
@@ -329,8 +330,17 @@ impl View {
     fn orders(&self, c: &mut Canvas, world: &World, orders: &BTreeMap<UnitId, Command>) {
         for (&id, &order) in orders {
             let Some(unit) = world.unit(id) else { continue };
+            let returning = matches!(order, Command::Harvest { .. }) && unit.cargo() > 0;
             let (to, color) = match order {
                 Command::Move { to, .. } => (to, 0x75efff),
+                Command::Harvest { .. } if returning && unit.is_carrier() => {
+                    let Some(refinery) = world.units().find(|u| {
+                        u.player() == unit.player() && u.building() == Some(Building::Refinery)
+                    }) else {
+                        continue;
+                    };
+                    (refinery.pos(), GOLD)
+                }
                 Command::Harvest { at, .. } => (at, GOLD),
                 Command::Construct { at, building, .. } => {
                     if unit.construction().is_none() {
@@ -350,10 +360,9 @@ impl View {
             let [x, y] = self.center(to);
             let (dx, dy) = (x - a, y - b);
             let distance = dx.hypot(dy);
-            // While carrying ore the vehicle heads for a factory. The
-            // highlighted deposit remains its collection point.
-            let returning = matches!(order, Command::Harvest { .. }) && unit.cargo() > 0;
-            if !returning && distance > self.size {
+            // Skirmish vehicles can choose among several factories. Keep
+            // their deposit highlighted without predicting a return path.
+            if (!returning || unit.is_carrier()) && distance > self.size {
                 let at = |d: f32| [a + d * dx / distance, b + d * dy / distance];
                 let mut d = self.size * 0.5;
                 let end = distance - d;
@@ -472,7 +481,9 @@ impl super::App {
             c.text(x + 36., y + 8., building_name(building), 1.22, PAPER);
             c.text(x + 36., y + 25., &cost, 1.16, color);
         }
-        let primary = if self.placing.is_some() {
+        let primary = if self.placing == Some(Building::Mine) {
+            "GREEN WITHIN 4 OF ORE"
+        } else if self.placing.is_some() {
             "RMB ADJACENT TILE"
         } else if current.is_some() {
             "BUILDER BUSY"
@@ -480,7 +491,7 @@ impl super::App {
             "CLICK BUILD   RMB MOVE"
         };
         let secondary = if self.placing.is_some() {
-            "BACKSPACE CANCEL"
+            "RMB PLACE   BACKSPACE CANCEL"
         } else if !local {
             "ENTER RUN/PAUSE"
         } else if self.fast {
@@ -496,7 +507,13 @@ impl super::App {
             (295. / (9. * text.len() as f32)).min(1.32),
             GOLD,
         );
-        c.text(880., c.h - 24., secondary, 1.25, MUTED);
+        c.text(
+            880.,
+            c.h - 24.,
+            secondary,
+            (295. / (9. * secondary.len() as f32)).min(1.25),
+            MUTED,
+        );
     }
 
     pub(super) fn frame(&self, c: &mut Canvas, state: &crate::Match) {
@@ -512,10 +529,19 @@ impl super::App {
         for site in self.sites(state) {
             let [x, y] = view.center(site);
             let r = view.size * 0.33;
+            let paint = if self.placing == Some(Building::Mine)
+                && world
+                    .mine_deposit(site)
+                    .is_some_and(|at| world.visible(player, at))
+            {
+                ORE_IN_RANGE
+            } else {
+                GOLD
+            };
             for [dx, dy] in [[1., 1.], [1., -1.], [-1., 1.], [-1., -1.]] {
                 let corner = [x + r * dx, y + r * dy];
-                c.line(corner, [x + r * dx * 0.4, corner[1]], 1.6, GOLD);
-                c.line(corner, [corner[0], y + r * dy * 0.4], 1.6, GOLD);
+                c.line(corner, [x + r * dx * 0.4, corner[1]], 1.6, paint);
+                c.line(corner, [corner[0], y + r * dy * 0.4], 1.6, paint);
             }
         }
         let orders = visible_orders(world, player, self.selected.iter().copied(), &self.inputs);
@@ -713,14 +739,28 @@ impl super::App {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
         } else if group {
             "SHIFT CLICK TOGGLE   RMB MOVE/ATTACK   S STOP   BACKSPACE UNDO".into()
-        } else if let Some(u) = selected.filter(|u| u.is_factory()) {
+        } else if let Some(u) = selected.filter(|u| u.production().is_some()) {
+            let product = if u.building() == Some(Building::Base) {
+                "CARRIER"
+            } else {
+                "VEHICLE"
+            };
             format!(
-                "B VEHICLE {} CR / {} TICKS   LMB SELECT",
+                "B {product} {} CR / {} TICKS   LMB SELECT",
                 world.vehicle_cost(u.id()),
                 world.vehicle_ticks(u.id())
             )
+        } else if selected.is_some_and(|u| u.is_carrier()) {
+            "RMB MINE TO HAUL TO REFINERY   S STOP   RMB GROUND MOVE".into()
+        } else if selected
+            .is_some_and(|u| matches!(u.building(), Some(Building::Mine | Building::Refinery)))
+        {
+            "SELECT CARRIER   RMB MINE   POWER MINE AND REFINERY TO TRANSFER".into()
         } else if selected.is_some_and(|u| u.building().is_some()) {
             "LMB SELECT   DRAG VEHICLES   ARROWS PAN   +/- ZOOM".into()
+        } else if world.spare_power(player).is_some() {
+            "LMB CLICK/DRAG   SHIFT TOGGLE   RMB MOVE/ATTACK   S STOP   ARROWS PAN   +/- ZOOM"
+                .into()
         } else {
             "LMB CLICK/DRAG   SHIFT TOGGLE   RMB MOVE/ATTACK/HARVEST   S STOP   ARROWS PAN   +/- ZOOM".into()
         };
@@ -760,21 +800,37 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
     let kind = if let Some((building, _, left)) = u.construction() {
         format!("BUILDING {}  {left} TICKS LEFT", building_name(building))
     } else if let Some((queue, left)) = u.production() {
-        if !w.powered(u.id()) {
-            format!("FACTORY  NO POWER  {queue} QUEUED")
-        } else if queue == 0 {
-            "FACTORY  IDLE".into()
+        let name = if u.building() == Some(Building::Base) {
+            "BASE"
         } else {
-            format!("FACTORY  {queue} QUEUED  {left} TICKS")
+            "FACTORY"
+        };
+        if !w.powered(u.id()) {
+            format!("{name}  NO POWER  {queue} QUEUED")
+        } else if queue == 0 {
+            format!("{name}  IDLE")
+        } else if left == 0 {
+            format!("{name}  EXIT BLOCKED  {queue} QUEUED")
+        } else {
+            format!("{name}  {queue} QUEUED  {left} TICKS")
         }
     } else if let Some(building) = u.building() {
         let name = building_name(building);
         if building == Building::PowerPlant {
             name.into()
-        } else if w.powered(u.id()) {
-            format!("{name}  POWERED")
-        } else {
+        } else if !w.powered(u.id()) {
             format!("{name}  NO POWER")
+        } else if building == Building::Mine {
+            if let Some(at) = w
+                .mine_deposit(u.pos())
+                .filter(|&at| w.visible(u.player(), at))
+            {
+                format!("MINE  ORE AT {},{}", at.x, at.y)
+            } else {
+                "MINE  NO ORE IN SIGHT".into()
+            }
+        } else {
+            format!("{name}  POWERED")
         }
     } else {
         let task = match order {
@@ -782,6 +838,13 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             Some(Command::Move { to, .. }) => format!("MOVE {},{}", to.x, to.y),
             Some(Command::Construct { building, .. }) => {
                 format!("{} QUEUED", building_name(building))
+            }
+            Some(Command::Harvest { .. }) if u.is_carrier() => {
+                if u.cargo() > 0 {
+                    "TO REFINERY".into()
+                } else {
+                    "TO MINE".into()
+                }
             }
             Some(Command::Harvest { .. }) if u.cargo() > 0 => "RETURNING".into(),
             Some(Command::Harvest { at, .. }) if !w.visible(u.player(), at) => "HARVEST".into(),
@@ -791,6 +854,10 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         };
         if u.is_builder() {
             format!("BUILDER  {task}")
+        } else if u.is_carrier() {
+            format!("CARRIER {}/{CARGO_CAPACITY}  {task}", u.cargo())
+        } else if w.spare_power(u.player()).is_some() {
+            format!("VEHICLE  {task}")
         } else {
             format!("CARGO {}/{CARGO_CAPACITY}  {task}", u.cargo())
         }
@@ -888,6 +955,22 @@ mod tests {
             .orders(&mut canvas, &world, &stopped);
         assert!(canvas.vertices.is_empty());
         assert_eq!(world.unit(unit).unwrap().command(), Some(attack));
+    }
+
+    #[test]
+    fn blocked_exit_is_distinct_from_an_idle_queue() {
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 1);
+        let player = Player(0);
+        let unit = w.spawn_factory(player, Pos { x: 0, y: 0 }).unwrap();
+        for (x, y) in [(0, 1), (1, 0), (1, 1)] {
+            w.spawn(player, Pos { x, y }).unwrap();
+        }
+        assert!(selected_text(&w, Some(unit), None).contains("IDLE"));
+        w.issue(player, Command::Produce { unit }).unwrap();
+        for _ in 0..w.vehicle_ticks(unit) {
+            w.step().unwrap();
+        }
+        assert!(selected_text(&w, Some(unit), None).contains("EXIT BLOCKED  1 QUEUED"));
     }
 
     #[test]

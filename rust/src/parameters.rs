@@ -2,13 +2,14 @@
 //! tools/par.py. Skip data groups and fields the current simulation cannot use.
 //! All names use the same byte-preserving conversion as the mission reader.
 use crate::session::{invalid, take};
-use crate::world::{Building, Combat, Plan, Recipe, Weapon};
+use crate::world::{Building, Combat, Plan, Product, Recipe, Weapon};
 use std::{collections::BTreeMap, io};
 
 const BUILDING: u32 = 0x0001_0101;
 const VEHICLE: u32 = 0x00c0_0101;
 const BUILDER: u32 = 0x02c0_0101;
 const WEAPON: u32 = 0x102;
+const WORKING_MOUNT: u32 = 0x402;
 const AMMUNITION: u32 = 0x10401;
 
 pub struct Parameters {
@@ -127,7 +128,7 @@ impl<'a> Reader<'a> {
         // table has 32 rows, indexed in cells of four tiles.
         let sight = if kind & VEHICLE == VEHICLE || kind & BUILDING == BUILDING {
             word(21)?
-        } else if matches!(kind, WEAPON | 0x202 | 0x402 | 0x802 | 0x2002) {
+        } else if matches!(kind, WEAPON | 0x202 | WORKING_MOUNT | 0x802 | 0x2002) {
             word(14)?
         } else {
             0
@@ -139,6 +140,9 @@ impl<'a> Reader<'a> {
         let moves = values[38];
         // tools/par.py KIND_SIZES. Derived classes inherit the whole prefix,
         // including the fields beyond those used in a skirmish.
+        if kind == WORKING_MOUNT && kinds.len() < 23 {
+            return Err(invalid("short working mount"));
+        }
         if kind & BUILDING == BUILDING {
             if kinds.len() < 82 {
                 return Err(invalid("short building entry"));
@@ -210,7 +214,7 @@ impl<'a> Reader<'a> {
         };
         if let Some(name) = initial
             && prerequisites == 0
-            && matches!(group, 1..=4)
+            && matches!(group, 1..=4 | 6)
         {
             // src/building.h BuildingValues, src/unitvalues.h UnitValue.
             // Missing numeric fields cannot supply a usable recipe.
@@ -219,7 +223,7 @@ impl<'a> Reader<'a> {
                 group,
                 price: values[4].unwrap_or_default(),
                 ticks: values[5].unwrap_or_default(),
-                mask: values[if group == 2 { 15 } else { 27 }].unwrap_or_default(),
+                mask: values[if matches!(group, 2 | 6) { 15 } else { 27 }].unwrap_or_default(),
                 demand: values[53].unwrap_or_default(),
                 capacity: values[57].unwrap_or_default(),
                 reach: values[58].unwrap_or_default(),
@@ -298,34 +302,55 @@ impl Parameters {
             .is_some_and(|kind| kind & BUILDER == BUILDER)
     }
 
-    fn ed_vehicle(&self) -> io::Result<(&Design, &Design, Combat)> {
-        // One weapon on the first mount. fits_together in src/production.cpp
-        // requires matching low bits and at least one shared higher bit.
+    fn ed_product(&self, carrier: bool) -> io::Result<Product> {
+        // PlayerResearch::list_fitting_equipment checks the hull's first
+        // mount against unlocked weapons (2) and equipment (6), in ID order.
+        let group = if carrier { 6 } else { 2 };
         for hull in self.ed.iter().filter(|d| d.group == 1 && d.mask != 0) {
             if !self.drives_on_land(&hull.name) || self.is_builder(&hull.name) {
                 continue;
             }
-            for gun in self.ed.iter().filter(|d| d.group == 2) {
-                if (gun.mask ^ hull.mask) & 1 != 0 || gun.mask & hull.mask & !1 == 0 {
+            for part in self.ed.iter().filter(|d| d.group == group) {
+                if (part.mask ^ hull.mask) & 1 != 0 || part.mask & hull.mask & !1 == 0 {
                     continue;
                 }
-                let Some(Stats::Mount { ammo, .. }) = self.object(&gun.name).map(|o| &o.stats)
-                else {
+                let Some(object) = self.object(&part.name) else {
                     continue;
                 };
-                if !self
-                    .ed
-                    .iter()
-                    .any(|d| d.group == 3 && d.name.eq_ignore_ascii_case(ammo))
-                {
-                    continue;
+                if carrier {
+                    if object.kind != WORKING_MOUNT {
+                        continue;
+                    }
+                } else {
+                    let Stats::Mount { ammo, .. } = &object.stats else {
+                        continue;
+                    };
+                    if !self
+                        .ed
+                        .iter()
+                        .any(|d| d.group == 3 && d.name.eq_ignore_ascii_case(ammo))
+                    {
+                        continue;
+                    }
                 }
-                let vehicle = self.combat(&hull.name, std::slice::from_ref(&gun.name))?;
-                return Ok((hull, gun, vehicle));
+                if [hull, part].iter().any(|d| d.price == 0 || d.ticks == 0) {
+                    return Err(invalid("invalid ED component cost or build time"));
+                }
+                // PlayerResearch::add_up_costs sums both hull and equipment.
+                let sum = |a: u32, b| {
+                    a.checked_add(b)
+                        .ok_or_else(|| invalid("ED production overflow"))
+                };
+                return Ok(Product {
+                    combat: self.combat(&hull.name, std::slice::from_ref(&part.name))?,
+                    price: sum(hull.price, part.price)?,
+                    ticks: u16::try_from(sum(hull.ticks, part.ticks)?)
+                        .map_err(|_| invalid("ED production time overflow"))?,
+                });
             }
         }
         Err(invalid(
-            "no available ED ground vehicle with a matching weapon",
+            "no available ED ground vehicle with matching equipment",
         ))
     }
 
@@ -343,16 +368,7 @@ impl Parameters {
                 .ok_or_else(|| invalid(format!("missing ED building kind {purpose}")))
         };
         let plant = building(Building::PowerPlant)?;
-        let (hull, gun, vehicle) = self.ed_vehicle()?;
-        if [hull, gun].iter().any(|d| d.price == 0 || d.ticks == 0) {
-            return Err(invalid("invalid ED component cost or build time"));
-        }
         let narrow = |value| u16::try_from(value).map_err(|_| invalid("ED recipe field overflow"));
-        // PlayerResearch::add_up_costs sums both hull and equipment.
-        let sum = |a: u32, b| {
-            a.checked_add(b)
-                .ok_or_else(|| invalid("ED production overflow"))
-        };
         let plan = |kind| -> io::Result<Plan> {
             let d = building(kind)?;
             Ok(Plan {
@@ -370,9 +386,8 @@ impl Parameters {
                 plan(Building::Mine)?,
                 plan(Building::Refinery)?,
             ],
-            vehicle,
-            vehicle_price: sum(hull.price, gun.price)?,
-            vehicle_ticks: narrow(sum(hull.ticks, gun.ticks)?)?,
+            vehicle: self.ed_product(false)?,
+            carrier: self.ed_product(true)?,
             capacity: narrow(plant.capacity)?,
             reach: narrow(plant.reach)?,
         };
@@ -634,6 +649,20 @@ pub(crate) mod tests {
         hull[0] = VEHICLE;
         hull[27] = 12;
         add(2, 1, b"hull", &hull, None, false);
+        hull[4] = 35;
+        hull[5] = 100;
+        hull[14] = 180;
+        hull[27] = 512;
+        add(2, 1, b"truck", &hull, None, false);
+        let mut arm = [0; 23];
+        arm[0] = WORKING_MOUNT;
+        arm[4] = 15;
+        arm[5] = 50;
+        arm[14] = 3;
+        arm[15] = 513;
+        add(2, 6, b"air_arm", &arm, None, false);
+        arm[15] = 512;
+        add(2, 6, b"arm", &arm, None, false);
         let mut gun = [0; 37];
         gun[0] = WEAPON;
         gun[14] = 3;
@@ -668,15 +697,22 @@ pub(crate) mod tests {
             let plan = r.plan(kind);
             assert_eq!((plan.price, plan.ticks, plan.demand), (40, 100, 1));
         }
-        assert_eq!((plant.price, factory.price, r.vehicle_price), (83, 94, 73));
+        assert_eq!((plant.price, factory.price, r.vehicle.price), (83, 94, 73));
         assert_eq!(
-            (plant.ticks, factory.ticks, r.vehicle_ticks),
+            (plant.ticks, factory.ticks, r.vehicle.ticks),
             (400, 400, 321)
         );
         assert_eq!((r.capacity, r.reach, factory.demand), (17, 7, 12));
-        assert_eq!(r.vehicle.weapon.unwrap().damage, 18);
+        assert_eq!(r.vehicle.combat.weapon.unwrap().damage, 18);
+        assert_eq!((r.carrier.price, r.carrier.ticks), (50, 150));
+        assert_eq!((r.carrier.combat.max_hp, r.carrier.combat.sight), (180, 3));
+        assert!(r.carrier.combat.weapon.is_none());
         assert_eq!(
-            (r.vehicle.sight, factory.combat.sight, plant.combat.sight),
+            (
+                r.vehicle.combat.sight,
+                factory.combat.sight,
+                plant.combat.sight
+            ),
             (3, 2, 2)
         );
     }
@@ -684,12 +720,14 @@ pub(crate) mod tests {
     #[test]
     fn reject_incomplete_or_unusable_recipes() {
         let load = || Parameters::parse(&ed_fixture()).unwrap();
-        for group in 1..=4 {
+        for group in [1, 2, 3, 4, 6] {
             let mut p = load();
             p.ed.retain(|d| d.group != group);
             assert!(p.ed_recipe().is_err());
         }
-        for name in ["gun", "factory", "plant", "base", "mine", "refinery"] {
+        for name in [
+            "gun", "factory", "plant", "base", "mine", "refinery", "truck", "arm",
+        ] {
             let mut p = load();
             let design = p.ed.iter_mut().find(|d| d.name == name).unwrap();
             design.ticks = u16::MAX as u32 + 1;
@@ -790,6 +828,12 @@ pub(crate) mod tests {
         for (kind, width) in [(BUILDING, 81), (VEHICLE, 48), (0x4c00101, 48)] {
             assert!(Parameters::parse(&table(&[(b"x", kind, width, 6, 0)])).is_err());
         }
+        let mut arm = [0; 22];
+        arm[0] = WORKING_MOUNT;
+        let mut bytes = group(1);
+        entry(&mut bytes, b"arm", &arm, None);
+        bytes.extend([0; 8]);
+        assert!(Parameters::parse(&bytes).is_err());
         let derived = table(&[(b"h", 0x4c00101, 60, 0, 8)]);
         assert!(Parameters::parse(&derived).unwrap().drives_on_land("H"));
     }

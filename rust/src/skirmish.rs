@@ -4,6 +4,7 @@ mod formation;
 pub use formation::formation;
 
 use crate::land::Land;
+use crate::objective::{EdLesson, Objective};
 use crate::session::{Session, invalid};
 use crate::turns::ORDERS_PER_MACHINE;
 use crate::world::{Building, Command, Player, Pos, Unit, World};
@@ -168,6 +169,9 @@ fn build_order(world: &World, builder: &Unit, budget: u32) -> Option<(Command, u
             at: Pos { x, y },
             building,
         };
+        if building == Building::Mine && world.mine_deposit(Pos { x, y }).is_none() {
+            continue;
+        }
         if world.clone().issue(builder.player(), cmd).is_ok() {
             return Some((cmd, cost));
         }
@@ -178,10 +182,33 @@ fn build_order(world: &World, builder: &Unit, budget: u32) -> Option<(Command, u
 /// Queue one reinforcement per idle factory. Attack the nearest enemy,
 /// preferring vehicles and then the lowest ID on ties.
 pub fn bot(world: &World, player: Player) -> Vec<Command> {
-    bot_with_marker(world, player, None)
+    orders(world, player, Objective::None)
 }
 
-pub fn bot_with_marker(world: &World, player: Player, marker: Option<Pos>) -> Vec<Command> {
+/// Wait for the credit comparison to start before moving ore, and finish
+/// the training quota before attacking. Only the mission demo waits.
+pub fn mission_bot(game: &Session, player: Player) -> Vec<Command> {
+    orders(game.world(), player, game.objective())
+}
+
+fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
+    let marker = objective.scout_target();
+    let waiting = |goal| {
+        matches!(
+            objective.ed_lesson(goal),
+            Some(EdLesson::Waiting | EdLesson::Active)
+        )
+    };
+    let carriers = world
+        .units()
+        .filter(|u| u.player() == player && u.is_carrier())
+        .count();
+    let mine = world
+        .units()
+        .find(|u| u.player() == player && u.building() == Some(Building::Mine));
+    let refinery = world
+        .units()
+        .any(|u| u.player() == player && u.building() == Some(Building::Refinery));
     let mut commands = Vec::new();
     let mut claimed = Vec::new();
     if world.finished() {
@@ -195,16 +222,42 @@ pub fn bot_with_marker(world: &World, player: Player, marker: Option<Pos>) -> Ve
         let unit = actor.id();
         if actor.is_builder() {
             if let Some((cmd, cost)) = build_order(world, actor, budget) {
+                if waiting(5)
+                    && matches!(
+                        cmd,
+                        Command::Construct {
+                            building: Building::Factory,
+                            ..
+                        }
+                    )
+                {
+                    continue;
+                }
                 commands.push(cmd);
                 budget -= cost;
             }
         } else if let Some((queued, _)) = actor.production() {
+            if actor.building() == Some(Building::Base) && carriers >= 2 {
+                continue;
+            }
             let cost = world.vehicle_cost(unit);
             if queued == 0 && budget >= cost && world.powered(unit) {
                 commands.push(Command::Produce { unit });
                 budget -= cost;
             }
-        } else if actor.building().is_some() {
+        } else if actor.is_carrier() {
+            if !waiting(4)
+                && refinery
+                && let Some(mine) = mine
+                && actor.command().is_none()
+                && (actor.cargo() > 0 || world.mine_deposit(mine.pos()).is_some())
+            {
+                commands.push(Command::Harvest {
+                    unit,
+                    at: mine.pos(),
+                });
+            }
+        } else if actor.building().is_some() || waiting(7) {
             continue;
         } else if let Some(enemy) = world
             .visible_units(player)

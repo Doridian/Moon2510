@@ -1,12 +1,20 @@
-//! Factory queue from src/buildingorder.cpp and Building::make_units in
-//! src/buildingticks.cpp. Our first recipe costs one up-front payment. There
-//! is no second charge on completion, retry, or save/resume.
-use super::{Error, Player, Pos, Role, Unit, UnitId, World, path::DIRECTIONS};
+//! Vehicle queues from src/buildingorder.cpp and Building::make_units in
+//! src/buildingticks.cpp. Charge once on acceptance. Blocked exits retry
+//! on subsequent powered ticks without another payment.
+use super::{Building, Error, Player, Pos, Role, Unit, UnitId, World, path::DIRECTIONS};
 
 pub(super) const STARTING_CREDITS: u32 = 500;
 pub(super) const QUEUE_LIMIT: u8 = 5;
 pub(super) const PRICE: u32 = 100;
 pub(super) const BUILD_TICKS: u16 = 20;
+
+// Tutorial production has two products. Keep payments distinct from
+// launches because a destroyed producer cancels its outstanding queue.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Ledger {
+    pub(super) paid: u32,
+    pub(super) launched: u32,
+}
 
 // Every entry makes the same vehicle. Only the head needs a countdown.
 #[derive(Clone, Debug, Default)]
@@ -20,7 +28,7 @@ impl Unit {
     /// at zero is waiting for a free exit.
     pub fn production(&self) -> Option<(u8, u16)> {
         match &self.role {
-            Role::Factory(q) => Some((q.queued, q.remaining)),
+            Role::Producer(_, q) => Some((q.queued, q.remaining)),
             _ => None,
         }
     }
@@ -32,9 +40,18 @@ impl World {
             return Err(Error::WrongUnitType);
         }
         self.require_spare_id()?;
-        let id = self.place(player, at, Role::Factory(Production::default()))?;
+        let id = self.place(
+            player,
+            at,
+            Role::Producer(Building::Factory, Production::default()),
+        )?;
         self.refresh_vision();
         Ok(id)
+    }
+
+    pub(crate) fn produced_at_least(&self, kind: Building, count: u32) -> bool {
+        matches!(kind, Building::Base | Building::Factory)
+            && self.production[usize::from(kind == Building::Base)].launched >= count
     }
 
     pub fn credits(&self, player: Player) -> u32 {
@@ -49,11 +66,12 @@ impl World {
         let price = self.vehicle_cost(id);
         let ticks = self.vehicle_ticks(id);
         let powered = self.powered(id);
+        let tracked = self.recipe_for(player).is_some();
         let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
         if unit.player != player {
             return Err(Error::WrongOwner);
         }
-        let Role::Factory(q) = &mut unit.role else {
+        let Role::Producer(kind, q) = &mut unit.role else {
             return Err(Error::WrongUnitType);
         };
         if !powered {
@@ -70,31 +88,37 @@ impl World {
             q.remaining = ticks;
         }
         q.queued += 1;
+        if tracked {
+            self.production[usize::from(*kind == Building::Base)].paid += 1;
+        }
         Ok(())
     }
 
     pub(super) fn tick_factories(&mut self) {
         let mut ready = Vec::new();
-        let unpowered = self
+        let unpowered: Vec<_> = self
             .units()
-            .find(|u| u.is_factory() && !self.powered(u.id))
-            .map(Unit::id);
+            .filter(|u| {
+                u.production().is_some_and(|(queued, _)| queued != 0) && !self.powered(u.id)
+            })
+            .map(Unit::id)
+            .collect();
         for unit in self.units.values_mut() {
-            if Some(unit.id) == unpowered {
+            if unpowered.contains(&unit.id) {
                 continue;
             }
-            if let Role::Factory(q) = &mut unit.role
+            if let Role::Producer(kind, q) = &mut unit.role
                 && q.queued > 0
             {
                 q.remaining = q.remaining.saturating_sub(1);
                 if q.remaining == 0 {
-                    ready.push((unit.id, unit.player, unit.pos));
+                    ready.push((unit.id, unit.player, unit.pos, *kind == Building::Base));
                 }
             }
         }
-        // A vehicle occupies its exit immediately, giving the lower factory ID
+        // A vehicle occupies its exit immediately, giving the lower producer ID
         // first choice. A blocked door retains the paid vehicle for next tick.
-        for (id, player, at) in ready {
+        for (id, player, at, carrier) in ready {
             for (dx, dy) in DIRECTIONS {
                 let Some(x) = at.x.checked_add_signed(dx) else {
                     continue;
@@ -103,18 +127,19 @@ impl World {
                     continue;
                 };
                 // This queue entry already reserved capacity for one ID.
-                if let Ok(vehicle) = self.place_vehicle(player, Pos { x, y }) {
+                if let Ok(vehicle) = self.place_vehicle(player, Pos { x, y }, carrier) {
                     let ticks = self.vehicle_ticks(id);
                     if let Some(recipe) = self.recipe_for(player) {
-                        self.apply_profile(vehicle, recipe.vehicle);
+                        self.apply_profile(vehicle, recipe.product(carrier).combat);
+                        self.production[usize::from(carrier)].launched += 1;
                     }
-                    let Role::Factory(q) = &mut self
+                    let Role::Producer(_, q) = &mut self
                         .units
                         .get_mut(&id)
-                        .expect("factory present throughout production")
+                        .expect("producer present throughout production")
                         .role
                     else {
-                        unreachable!("only factories can have a ready vehicle");
+                        unreachable!("only producers can have a ready vehicle");
                     };
                     q.queued -= 1;
                     if q.queued != 0 {

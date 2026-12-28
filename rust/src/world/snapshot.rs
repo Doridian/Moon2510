@@ -2,13 +2,13 @@
 //! The enclosing session identifies the immutable terrain and rules.
 use super::production::{Production, QUEUE_LIMIT};
 use super::{
-    Building, CARGO_CAPACITY, Combat, Error, Order, Plan, Player, Pos, Recipe, Role, Scenario,
-    Unit, UnitId, Weapon, World,
+    Building, CARGO_CAPACITY, Combat, Error, Order, Plan, Player, Pos, Product, Recipe, Role,
+    Scenario, Unit, UnitId, Weapon, World,
 };
 use crate::land::Land;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x09";
+const VERSION: &[u8; 4] = b"M25\x0a";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -30,11 +30,12 @@ impl World {
             write_combat(&mut bytes, unit.combat);
             let order = match &unit.role {
                 Role::Vehicle {
+                    carrier,
                     reload,
                     order,
                     cargo,
                 } => {
-                    bytes.extend([0, *reload, *cargo]);
+                    bytes.extend([if *carrier { 5 } else { 0 }, *reload, *cargo]);
                     *order
                 }
                 Role::Building(kind) => {
@@ -54,8 +55,8 @@ impl World {
                     }
                     *order
                 }
-                Role::Factory(q) => {
-                    bytes.extend([1, q.queued]);
+                Role::Producer(kind, q) => {
+                    bytes.extend([if *kind == Building::Base { 4 } else { 1 }, q.queued]);
                     bytes.extend(q.remaining.to_le_bytes());
                     continue;
                 }
@@ -92,9 +93,14 @@ impl World {
                 bytes.extend(plan.ticks.to_le_bytes());
                 bytes.extend(plan.demand.to_le_bytes());
             }
-            write_combat(&mut bytes, r.vehicle);
-            bytes.extend(r.vehicle_price.to_le_bytes());
-            for n in [r.vehicle_ticks, r.capacity, r.reach] {
+            for (product, ledger) in [r.vehicle, r.carrier].into_iter().zip(self.production) {
+                write_combat(&mut bytes, product.combat);
+                bytes.extend(product.price.to_le_bytes());
+                bytes.extend(product.ticks.to_le_bytes());
+                bytes.extend(ledger.paid.to_le_bytes());
+                bytes.extend(ledger.launched.to_le_bytes());
+            }
+            for n in [r.capacity, r.reach] {
                 bytes.extend(n.to_le_bytes());
             }
             for orders in self.building_orders {
@@ -155,7 +161,7 @@ impl World {
             {
                 return Err(Error::InvalidSnapshot);
             }
-            if let Role::Factory(q) = &unit.role {
+            if let Role::Producer(_, q) = &unit.role {
                 pending[usize::from(unit.player.0)] += u32::from(q.queued);
             }
             last = unit.id.get();
@@ -200,9 +206,8 @@ impl World {
                         input.plan()?,
                         input.plan()?,
                     ],
-                    vehicle: input.combat()?,
-                    vehicle_price: u32::from_le_bytes(input.take()?),
-                    vehicle_ticks: u16::from_le_bytes(input.take()?),
+                    vehicle: input.product(&mut self.production[0])?,
+                    carrier: input.product(&mut self.production[1])?,
                     capacity: u16::from_le_bytes(input.take()?),
                     reach: u16::from_le_bytes(input.take()?),
                 };
@@ -262,13 +267,18 @@ impl World {
         // Ore leaves the map exactly once. Any cargo missing from the living
         // fleet and the players' accounts must have gone down with a vehicle.
         let mut unaccounted = extracted;
-        let mut factories = [false; 16];
+        let mut receivers = [false; 16];
         let mut vehicles = [false; 16];
         let mut carrying = [false; 16];
         for unit in self.units() {
             let slot = usize::from(unit.player.0);
-            factories[slot] |= unit.is_factory();
-            vehicles[slot] |= matches!(unit.role, Role::Vehicle { .. });
+            if self.recipe_for(unit.player).is_some() {
+                receivers[slot] |= unit.building() == Some(Building::Refinery);
+                vehicles[slot] |= unit.is_carrier();
+            } else {
+                receivers[slot] |= unit.is_factory();
+                vehicles[slot] |= matches!(unit.role, Role::Vehicle { .. });
+            }
             if unit.cargo() != 0 {
                 let count = &mut loads[usize::from(unit.cargo())];
                 *count = count.checked_sub(1).ok_or(Error::InvalidSnapshot)?;
@@ -287,7 +297,7 @@ impl World {
             if income != 0 && (!active || self.tick < 2)
                 || deaths == 0
                     && (income != 0 || carrying[slot])
-                    && !(vehicles[slot] && factories[slot])
+                    && !(vehicles[slot] && receivers[slot])
             {
                 return Err(Error::InvalidSnapshot);
             }
@@ -299,38 +309,36 @@ impl World {
             let spent = available
                 .checked_sub(self.credits[slot])
                 .ok_or(Error::InvalidSnapshot)?;
-            let (spent, price) = match self.recipe_for(Player(slot as u8)) {
-                Some(r) => {
-                    let mut balance = spent;
-                    for (count, price) in self
-                        .building_orders
-                        .into_iter()
-                        .zip(r.buildings.map(|p| p.price))
-                    {
-                        balance = count
-                            .checked_mul(price)
-                            .and_then(|n| balance.checked_sub(n))
-                            .ok_or(Error::InvalidSnapshot)?;
-                    }
-                    // The tutorial starts with only a builder. Every surviving
-                    // armed vehicle and every queue entry must be paid for.
-                    let live = self
-                        .units()
-                        .filter(|u| u.player == Player(1) && matches!(u.role, Role::Vehicle { .. }))
-                        .count() as u32;
-                    if balance / r.vehicle_price < queued + live
-                        || balance != 0
-                            && [Building::PowerPlant, Building::Factory]
-                                .iter()
-                                .any(|&kind| !self.ordered_building(kind))
-                    {
-                        return Err(Error::InvalidSnapshot);
-                    }
-                    (balance, r.vehicle_price)
+            if let Some(r) = self.recipe_for(Player(slot as u8)) {
+                if (income != 0 || carrying[slot])
+                    && (!self.produced_at_least(Building::Base, 1)
+                        || !self.ordered_building(Building::Mine)
+                        || !self.ordered_building(Building::Refinery))
+                {
+                    return Err(Error::InvalidSnapshot);
                 }
-                None => (spent, super::VEHICLE_COST),
-            };
-            if !spent.is_multiple_of(price) || spent / price < queued {
+                let buildings = self
+                    .building_orders
+                    .into_iter()
+                    .zip(r.buildings.map(|p| p.price));
+                let products = self
+                    .production
+                    .into_iter()
+                    .map(|l| l.paid)
+                    .zip([r.vehicle.price, r.carrier.price]);
+                let mut balance = spent;
+                for (count, price) in buildings.chain(products) {
+                    balance = count
+                        .checked_mul(price)
+                        .and_then(|n| balance.checked_sub(n))
+                        .ok_or(Error::InvalidSnapshot)?;
+                }
+                if balance != 0 {
+                    return Err(Error::InvalidSnapshot);
+                }
+            } else if !spent.is_multiple_of(super::VEHICLE_COST)
+                || spent / super::VEHICLE_COST < queued
+            {
                 return Err(Error::InvalidSnapshot);
             }
         }
@@ -359,6 +367,17 @@ impl Reader<'_> {
             x: u16::from_le_bytes(self.take()?),
             y: u16::from_le_bytes(self.take()?),
         })
+    }
+
+    fn product(&mut self, ledger: &mut super::production::Ledger) -> Result<Product, Error> {
+        let product = Product {
+            combat: self.combat()?,
+            price: u32::from_le_bytes(self.take()?),
+            ticks: u16::from_le_bytes(self.take()?),
+        };
+        ledger.paid = u32::from_le_bytes(self.take()?);
+        ledger.launched = u32::from_le_bytes(self.take()?);
+        Ok(product)
     }
 
     fn plan(&mut self) -> Result<Plan, Error> {
@@ -417,25 +436,33 @@ impl Reader<'_> {
             hp: u16::from_le_bytes(self.take()?),
             combat: self.combat()?,
             role: match self.take()? {
-                [0] => {
+                [tag @ (0 | 5)] => {
                     let [reload, cargo] = self.take()?;
                     if cargo > CARGO_CAPACITY {
                         return Err(Error::InvalidSnapshot);
                     }
                     let order = self.order()?;
                     Role::Vehicle {
+                        carrier: tag == 5,
                         reload,
                         order,
                         cargo,
                     }
                 }
-                [1] => {
+                [tag @ (1 | 4)] => {
                     let [queued] = self.take()?;
                     let remaining = u16::from_le_bytes(self.take()?);
                     if queued > QUEUE_LIMIT || (queued == 0 && remaining != 0) {
                         return Err(Error::InvalidSnapshot);
                     }
-                    Role::Factory(Production { queued, remaining })
+                    Role::Producer(
+                        if tag == 4 {
+                            Building::Base
+                        } else {
+                            Building::Factory
+                        },
+                        Production { queued, remaining },
+                    )
                 }
                 [2] => {
                     let site = match self.take()? {
@@ -452,7 +479,7 @@ impl Reader<'_> {
                     }
                 }
                 [3] => match Self::building(self.take::<1>()?[0])? {
-                    Building::Factory => return Err(Error::InvalidSnapshot),
+                    Building::Factory | Building::Base => return Err(Error::InvalidSnapshot),
                     kind => Role::Building(kind),
                 },
                 _ => return Err(Error::InvalidSnapshot),

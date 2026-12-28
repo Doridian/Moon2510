@@ -34,7 +34,29 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-The builder menu and keyboard now support the base, mine and refinery.
+Rules 9, world snapshot 10, save format 3 and TCP protocol 5 are in use.
+The installed ED exercise completed all ten goals at seed 12. The ECO
+script and Rust agreed on all 10,400 ticks. The factory and base have
+independent queues. The base produces ground carriers from a hull and
+working mount. Powered mines supply nearby ore directly to carriers and
+refineries credit deliveries. There is no intermediate stockpile.
+
+| Goal | First successful poll |
+| --- | --- |
+| 0–3, plant through refinery | 804, 1,027, 1,532, 2,037 |
+| 4 and 5, two carriers and a higher balance | 2,441, 2,542 |
+| 6 and 7, factory and five armed units | 3,047, 9,098 |
+| 8 and 9, discovery and combat | 9,200, 10,400 |
+
+The installed replay, 16 restarts and two local TCP peers swapping hosts
+at 2,450 with fog enabled matched their uninterrupted runs. The synthetic
+tutorial now includes fog, both queues, all ten goals and a restore at
+each turn boundary. The stopped-carrier test restores the final partial
+load from an exhausted mine and checks that it pays out exactly once.
+
+### Earlier checks
+
+At `5ae84081` the builder menu and keyboard gained support for the base, mine and refinery.
 One power plant can supply all four nearby consumers in the installed ED
 tutorial. Supply is assigned by unit ID. With seed 12 and fog, goals 0–3
 completed at ticks 804, 1,027, 1,532 and 2,037. Goals 8 and 9 passed at
@@ -45,8 +67,6 @@ Both runs and a replay matched their offline traces and final saves.
 The synthetic tutorial now restores one peer every turn through all five
 construction jobs. The local window test places all five with both mouse
 and keyboard controls.
-
-### Earlier checks
 
 The ECO interpreter and WD library at `1c0a3794` power `scripts`, `campaigns`,
 `verify-ed` and `verify-ucs`. The local install has 17 archives, 83 effective
@@ -65,7 +85,6 @@ route and outcome matched across all 400 ticks. The script checks observe
 the world without controlling it. C++ registration arities are checked
 with `python3 tools/check_rust_eco.py` from the repository root.
 
-Rules 8, world snapshot 9, save format 3 and TCP protocol 5 are in use.
 Recovery bundle 1 stores a checkpoint and up to one turn. In a live
 three-player fog match a guest left at tick 35. Linux x86-64 and macOS
 arm64 exchanged bundles, moved hosting from Linux to Mac, then matched the
@@ -122,13 +141,11 @@ floating-point arithmetic and unchecked unwraps in the library.
 The only approved clock read is for window presentation deadlines.
 
 Next, check the latest [native workflow](https://github.com/Doridian/Moon2510/actions/workflows/rust.yml?query=branch%3Arust-port).
-Run a live match on native Windows alongside Linux and macOS. For ED
-lessons 4–7, add carrier production at the base, ore delivery to the
-refinery, a credit increase and the armed unit count. See
-[the script notes](../docs/SCRIPTS.md) for event ordering.
-
-The ED exercise covers goals 0–3, 8 and 9. Mine and refinery production,
-general gameplay callbacks, night vision and campaign progression are open.
+Run a live match on native Windows alongside Linux and macOS. Useful next
+steps include campaign selection, scripted rewards and a replacement
+builder if the original is destroyed. See [the script notes](../docs/SCRIPTS.md)
+for event ordering. General gameplay callbacks, night vision and campaign
+progression are open.
 Networking uses trusted TCP peers. Recovery needs all slots on fresh
 connections. The renderer uses a tactical view and procedural units.
 

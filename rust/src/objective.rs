@@ -1,4 +1,4 @@
-//! Hand-ported mission objectives. ED construction lessons run separately
+//! Hand-ported mission objectives. ED production lessons run separately
 //! from the scouting and elimination timer. UCS follows the surface route.
 mod ed;
 mod ucs;
@@ -29,11 +29,13 @@ pub enum Objective {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum PowerLesson {
+pub enum EdLesson {
     Waiting,
     Active,
     Complete,
 }
+
+pub type PowerLesson = EdLesson;
 
 impl Objective {
     /// Deployment compacts the original mission slots in ascending order.
@@ -92,10 +94,18 @@ impl Objective {
         self.ed_lesson(0)
     }
 
-    /// TutorialEDmis goals 0 to 3, in construction order.
-    pub fn ed_lesson(self, goal: usize) -> Option<PowerLesson> {
+    /// TutorialEDmis goals 0 to 7. Scouting and elimination are independent.
+    pub fn ed_lesson(self, goal: usize) -> Option<EdLesson> {
         match self {
             Self::EdScout { lessons, .. } => lessons.status(goal),
+            _ => None,
+        }
+    }
+
+    /// Smallest balance that will pass the next goal 5 check.
+    pub fn ed_credit_target(self) -> Option<u32> {
+        match self {
+            Self::EdScout { lessons, .. } => lessons.credit_target(),
             _ => None,
         }
     }
@@ -125,11 +135,7 @@ impl Objective {
         } = self
             && let Some(tick) = world.tick().checked_add(1)
         {
-            lessons.step(tick, |kind| {
-                world
-                    .units()
-                    .any(|u| u.player() == HUMAN && u.building() == Some(kind))
-            });
+            lessons.step(tick, world);
         }
         // Turn padding can cross a timer after a draw.
         if !self.is_ed()
@@ -195,7 +201,7 @@ impl Objective {
                 complete,
             } => {
                 if !complete && let Some(text) = lessons.description() {
-                    return Some(text.into());
+                    return Some(text);
                 }
                 let base = if found {
                     "base found".into()

@@ -4,7 +4,7 @@
 
 mod construction;
 pub use construction::Building;
-pub(crate) use construction::{Plan, Recipe};
+pub(crate) use construction::{Plan, Product, Recipe};
 mod harvest;
 mod path;
 mod production;
@@ -106,11 +106,12 @@ enum Order {
 #[derive(Clone, Debug)]
 enum Role {
     Vehicle {
+        carrier: bool,
         reload: u8,
         cargo: u8,
         order: Order,
     },
-    Factory(Production),
+    Producer(Building, Production),
     Building(Building),
     Builder {
         order: Order,
@@ -122,7 +123,7 @@ impl Role {
     fn max_hp(&self) -> u16 {
         match self {
             Self::Vehicle { .. } | Self::Builder { .. } => VEHICLE_HP,
-            Self::Factory(_) | Self::Building(_) => FACTORY_HP,
+            Self::Producer(_, _) | Self::Building(_) => FACTORY_HP,
         }
     }
 }
@@ -181,7 +182,7 @@ impl Unit {
     }
 
     pub fn range(&self) -> u16 {
-        if !matches!(self.role, Role::Vehicle { .. }) {
+        if !matches!(self.role, Role::Vehicle { carrier: false, .. }) {
             0
         } else {
             self.combat.weapon.map_or(RANGE, |w| w.range)
@@ -189,7 +190,7 @@ impl Unit {
     }
 
     pub fn fire_delay(&self) -> u8 {
-        if !matches!(self.role, Role::Vehicle { .. }) {
+        if !matches!(self.role, Role::Vehicle { carrier: false, .. }) {
             0
         } else {
             self.combat.weapon.map_or(RELOAD, |w| w.delay)
@@ -201,14 +202,18 @@ impl Unit {
         self.combat.weapon.map(|w| w.damage)
     }
 
+    pub fn is_carrier(&self) -> bool {
+        matches!(self.role, Role::Vehicle { carrier: true, .. })
+    }
+
     pub fn is_factory(&self) -> bool {
-        matches!(self.role, Role::Factory(_))
+        matches!(self.role, Role::Producer(Building::Factory, _))
     }
 
     fn order(&self) -> Order {
         match self.role {
             Role::Vehicle { order, .. } | Role::Builder { order, .. } => order,
-            Role::Factory(_) | Role::Building(_) => Order::Idle,
+            Role::Producer(_, _) | Role::Building(_) => Order::Idle,
         }
     }
 
@@ -259,6 +264,7 @@ pub enum Error {
     InsufficientCredits,
     QueueFull,
     NoFactory,
+    NoRefinery,
     NoPower,
     Busy,
     NoResources,
@@ -287,9 +293,10 @@ impl fmt::Display for Error {
             Self::InsufficientCredits => "insufficient credits for production",
             Self::WrongOwner => "player does not own this unit",
             Self::FriendlyTarget => "cannot attack a friendly unit",
-            Self::QueueFull => "factory queue is full",
-            Self::NoPower => "factory requires a nearby power plant",
+            Self::QueueFull => "production queue is full",
+            Self::NoPower => "production requires power",
             Self::Busy => "builder is busy or building already exists",
+            Self::NoRefinery => "a friendly refinery is required",
             Self::NoFactory => "no friendly factory to unload at",
             Self::NoResources => "no resources to collect here",
             Self::Finished => "skirmish has ended",
@@ -321,6 +328,7 @@ pub struct World {
     scenario: Scenario,
     recipe: Option<Recipe>,
     building_orders: [u32; Building::ALL.len()],
+    production: [production::Ledger; 2],
     income: [u32; 16],
     remaining: BTreeMap<Pos, u8>,
     participants: u16, // includes eliminated players, even after a save
@@ -340,6 +348,7 @@ impl World {
             scenario: Scenario::Skirmish,
             recipe: None,
             building_orders: [0; Building::ALL.len()],
+            production: [production::Ledger::default(); 2],
             income: [0; 16],
             remaining: BTreeMap::new(),
             participants: 0,
@@ -382,7 +391,11 @@ impl World {
         id.get() <= self.last_id
     }
 
-    fn starting_credits(&self, slot: usize) -> u32 {
+    pub fn income(&self, player: Player) -> u32 {
+        self.income.get(usize::from(player.0)).copied().unwrap_or(0)
+    }
+
+    pub(crate) fn starting_credits(&self, slot: usize) -> u32 {
         match (self.tutorial_credits(), slot) {
             (true, 0) => 0,
             (true, 1) => 20_000,
@@ -448,16 +461,17 @@ impl World {
         if self.recipe_for(player).is_some() {
             return Err(Error::WrongUnitType);
         }
-        let id = self.place_vehicle(player, at)?;
+        let id = self.place_vehicle(player, at, false)?;
         self.refresh_vision();
         Ok(id)
     }
 
-    fn place_vehicle(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
+    fn place_vehicle(&mut self, player: Player, at: Pos, carrier: bool) -> Result<UnitId, Error> {
         self.place(
             player,
             at,
             Role::Vehicle {
+                carrier,
                 reload: 0,
                 cargo: 0,
                 order: Order::Idle,
@@ -541,7 +555,13 @@ impl World {
 
     fn validate_order(&self, unit: &Unit, order: Order) -> Result<(), Error> {
         match order {
-            Order::Attack(_) | Order::Harvest(_) if unit.is_builder() => Err(Error::WrongUnitType),
+            Order::Attack(_) if unit.is_builder() || unit.is_carrier() => Err(Error::WrongUnitType),
+            Order::Harvest(_)
+                if unit.is_builder()
+                    || (self.recipe_for(unit.player).is_some() && !unit.is_carrier()) =>
+            {
+                Err(Error::WrongUnitType)
+            }
             Order::Move(to) if !self.standable(to) => Err(Error::Blocked),
             Order::Harvest(at) => self.validate_harvest(unit, at),
             Order::Attack(target) => {

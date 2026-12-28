@@ -26,6 +26,10 @@ fn read_turn(
             }
         }
         writeln!(out)?;
+        writeln!(
+            out,
+            "build BASE_ID for a carrier, then harvest CARRIER_ID MINE_X MINE_Y"
+        )?;
     }
     writeln!(
         out,
@@ -234,11 +238,12 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
         )?;
         match u.production() {
             None if u.is_power_plant() => writeln!(out, "Power plant")?,
-            None if u.building().is_some() => {
-                if let Some(kind) = u.building() {
-                    writeln!(out, "{kind:?}")?;
-                }
+            None if u.is_carrier() => writeln!(out, "Carrier, cargo {}", u.cargo())?,
+            None if u.building() == Some(Building::Mine) => {
+                let next = world.mine_deposit(u.pos());
+                writeln!(out, "Mine, next deposit {next:?}")?;
             }
+            None if u.building() == Some(Building::Refinery) => writeln!(out, "Refinery")?,
             None if u.is_builder() => match u.construction() {
                 Some((building, at, ticks))
                     if u.player() == player || world.visible(player, at) =>
@@ -252,6 +257,14 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
                 _ => writeln!(out, "Builder")?,
             },
             None => writeln!(out, "Vehicle, cargo {}", u.cargo())?,
+            Some((n, t)) if u.building() == Some(Building::Base) => {
+                let status = if world.powered(u.id()) {
+                    "powered"
+                } else {
+                    "without power"
+                };
+                writeln!(out, "Base {status}, {n} carriers queued, {t} ticks left")?;
+            }
             Some(_) if !world.powered(u.id()) => writeln!(out, "Factory without power")?,
             Some((0, _)) => writeln!(out, "Factory idle")?,
             Some((n, 0)) => writeln!(out, "Factory waiting for exit, {n} queued")?,

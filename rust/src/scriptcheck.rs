@@ -2,7 +2,7 @@
 //! adding the player's script bytes to any save, recording or network turn.
 use super::{Archive, Deployment, Player, Result, automatic_orders, local_turn};
 use moon2510::eco::{campaign::Campaign, ed::Lesson, ucs::Route};
-use moon2510::objective::PowerLesson;
+use moon2510::objective::EdLesson;
 use std::path::Path;
 
 pub(super) fn list(data: &Archive) -> Result<()> {
@@ -115,7 +115,15 @@ pub(super) fn ed(dir: &Path) -> Result<()> {
     let mut completed = [false; 10];
     while !game.finished() && game.world().tick() < 20000 {
         let turn = local_turn(&game, player, automatic_orders(&game, player))?;
-        lesson.step(game.world())?;
+        // The first script poll of each turn sees all committed orders,
+        // including their up-front charges, before any object can move.
+        let mut start = game.world().clone();
+        for order in &turn.orders {
+            start
+                .issue(Player(order.key.machine.0), order.command)
+                .map_err(|e| format!("invalid demo order at tick {}: {e}", start.tick()))?;
+        }
+        lesson.step(&start)?;
         let ticks = game.advance(turn)?;
         for (i, tick) in ticks.iter().enumerate() {
             if i > 0 {
@@ -123,13 +131,13 @@ pub(super) fn ed(dir: &Path) -> Result<()> {
             }
             let actual = game.frame_objective(i);
             let goals = lesson.goals();
-            for (index, &status) in goals[..4].iter().enumerate() {
+            for (index, &status) in goals[..8].iter().enumerate() {
                 let expected = if status == 1 {
-                    PowerLesson::Complete
+                    EdLesson::Complete
                 } else if lesson.enabled()[index] {
-                    PowerLesson::Active
+                    EdLesson::Active
                 } else {
-                    PowerLesson::Waiting
+                    EdLesson::Waiting
                 };
                 let observed = actual.ed_lesson(index);
                 if observed != Some(expected) {
@@ -151,11 +159,11 @@ pub(super) fn ed(dir: &Path) -> Result<()> {
             }
         }
     }
-    if !game.objective().complete() || ![0, 1, 2, 3, 8, 9].into_iter().all(|i| completed[i]) {
+    if !game.objective().complete() || !completed.into_iter().all(|done| done) {
         return Err("ED demonstration did not finish".into());
     }
     println!(
-        "Goals 0 through 3, 8 and 9 matched on all {} ticks",
+        "All ten ED goals matched on all {} ticks",
         game.world().tick()
     );
     Ok(())

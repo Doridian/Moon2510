@@ -1,7 +1,17 @@
 //! Surface harvesting from src/harvester.cpp. The first vehicle design takes
 //! one load per visit. Cargo survives a change of orders, so it alone decides
 //! whether the next leg is to the deposit or to a friendly unloading point.
-use super::{CARGO_CAPACITY, Error, Order, Pos, Role, Unit, World};
+use super::{Building, CARGO_CAPACITY, Error, Order, Player, Pos, Role, Unit, World};
+
+// The ED builder can maintain one mine and one refinery. A carrier moves
+// between adjacent docking tiles. Transfer pauses when its dock loses power.
+#[derive(Clone, Copy)]
+pub(super) struct Docks {
+    pub mine: Pos,
+    pub refinery: Pos,
+    loading: bool,
+    unloading: bool,
+}
 
 impl Unit {
     pub fn cargo(&self) -> u8 {
@@ -21,9 +31,45 @@ impl World {
             .unwrap_or_else(|| self.land.point(at.x, at.y).map_or(0, |p| p.resources))
     }
 
+    /// Next accessible ore vein for a mine placed here. The small surface
+    /// model consumes one vehicle load at a time without a separate stockpile.
+    pub fn mine_deposit(&self, at: Pos) -> Option<Pos> {
+        const REACH: u16 = 4;
+        let xs = at.x.saturating_sub(REACH)..=at.x.saturating_add(REACH).min(self.land.width() - 1);
+        let ys =
+            at.y.saturating_sub(REACH)..=at.y.saturating_add(REACH).min(self.land.height() - 1);
+        ys.flat_map(|y| xs.clone().map(move |x| Pos { x, y }))
+            .filter(|&p| self.resources(p) != 0 && self.standable(p))
+            .min_by_key(|&p| (at.distance(p), p.y, p.x))
+    }
+
+    pub(super) fn carrier_docks(&self) -> Option<Docks> {
+        self.recipe_for(Player(1))?;
+        let find = |kind| {
+            self.units()
+                .find(|u| u.player == Player(1) && u.building() == Some(kind))
+        };
+        let mine = find(Building::Mine)?;
+        let refinery = find(Building::Refinery)?;
+        Some(Docks {
+            mine: mine.pos,
+            refinery: refinery.pos,
+            loading: self.powered(mine.id),
+            unloading: self.powered(refinery.id),
+        })
+    }
+
     pub(super) fn validate_harvest(&self, unit: &Unit, at: Pos) -> Result<(), Error> {
         if !self.standable(at) {
             return Err(Error::Blocked);
+        }
+        if unit.is_carrier() {
+            let docks = self.carrier_docks().ok_or(Error::NoRefinery)?;
+            return if at == docks.mine && (unit.cargo() != 0 || self.mine_deposit(at).is_some()) {
+                Ok(())
+            } else {
+                Err(Error::NoResources)
+            };
         }
         // A stopped vehicle may still need to deliver a deposit's final load.
         if self.resources(at) == 0 && (unit.cargo() == 0 || !self.remaining.contains_key(&at)) {
@@ -51,39 +97,69 @@ impl World {
             return;
         }
         let factories = self.factories();
-        for unit in self.units.values_mut() {
-            let Role::Vehicle { cargo, order, .. } = &mut unit.role else {
-                continue;
+        let docks = self.carrier_docks();
+        // Read the route in ID order. Look up ore again for each vehicle,
+        // since a previous collection can exhaust or change the active vein.
+        let routes: Vec<_> = self
+            .units()
+            .filter_map(|u| match u.order() {
+                Order::Harvest(at) => Some((u.id, u.player, u.pos, u.is_carrier(), u.cargo(), at)),
+                _ => None,
+            })
+            .collect();
+        for &(id, player, pos, carrier, load, at) in &routes {
+            let slot = usize::from(player.0);
+            let (deliver, collect) = if carrier {
+                let Some(d) = docks else { continue };
+                (
+                    load != 0 && d.unloading && pos.distance(d.refinery) <= 1,
+                    if load == 0 && d.loading && pos.distance(d.mine) <= 1 {
+                        self.mine_deposit(d.mine)
+                    } else {
+                        None
+                    },
+                )
+            } else {
+                (
+                    load != 0 && factories[slot].iter().any(|p| p.distance(pos) <= 1),
+                    (load == 0 && pos == at && !factories[slot].is_empty()).then_some(at),
+                )
             };
-            let Order::Harvest(at) = *order else { continue };
-            let slot = usize::from(unit.player.0);
-            if factories[slot].is_empty() {
-                *order = Order::Idle;
-            } else if *cargo != 0 {
-                if factories[slot].iter().any(|p| p.distance(unit.pos) <= 1) {
-                    // At most 256 × 256 × 255 credits can come off one map.
-                    let delivered = u32::from(std::mem::take(cargo));
-                    self.income[slot] += delivered;
-                    self.credits[slot] += delivered;
-                }
-            } else if unit.pos == at {
-                let left = self.remaining.entry(at).or_insert_with(|| {
+            let unit = self
+                .units
+                .get_mut(&id)
+                .expect("no casualties during transfer");
+            let Role::Vehicle { cargo, .. } = &mut unit.role else {
+                unreachable!("only vehicles can collect ore");
+            };
+            if deliver {
+                // At most 256 × 256 × 255 credits can come off one map.
+                let delivered = u32::from(std::mem::take(cargo));
+                self.income[slot] += delivered;
+                self.credits[slot] += delivered;
+            } else if let Some(source) = collect {
+                let left = self.remaining.entry(source).or_insert_with(|| {
                     self.land
-                        .point(at.x, at.y)
-                        .expect("occupied tile")
+                        .point(source.x, source.y)
+                        .expect("valid deposit")
                         .resources
                 });
                 *cargo = (*left).min(CARGO_CAPACITY);
                 *left -= *cargo;
             }
         }
-        // The last load may have been taken by a later ID in this same tick.
-        for unit in self.units.values_mut() {
-            if let Role::Vehicle {
-                cargo: 0, order, ..
-            } = &mut unit.role
-                && matches!(*order, Order::Harvest(at) if self.remaining.get(&at) == Some(&0))
-            {
+        // A later ID may have collected the last load. Losing either dock
+        // cancels a route but leaves its cargo available for a new order.
+        let depleted = docks.is_some_and(|d| self.mine_deposit(d.mine).is_none());
+        for (id, player, _, carrier, _, at) in routes {
+            let unit = self.units.get_mut(&id).expect("vehicle still present");
+            let stop = if carrier {
+                docks.is_none() || unit.cargo() == 0 && depleted
+            } else {
+                factories[usize::from(player.0)].is_empty()
+                    || unit.cargo() == 0 && self.remaining.get(&at) == Some(&0)
+            };
+            if stop && let Role::Vehicle { order, .. } = &mut unit.role {
                 *order = Order::Idle;
             }
         }
