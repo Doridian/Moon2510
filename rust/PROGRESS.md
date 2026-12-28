@@ -33,11 +33,21 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 23, world snapshot 24, save format 3 and TCP protocol 5 are in use.
-The [native matrix at 3955f275](https://github.com/Doridian/Moon2510/actions/runs/52298507833)
+Rules 24, world snapshot 24, save format 3 and TCP protocol 5 are in use.
+The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
-### LC assault
+### Friendly traffic
+
+An exact move that cannot find a path can now ask an idle friendly
+vehicle to step aside. Oncoming vehicles can pass in a straight lane
+with a free bay. Existing orders, vision and normal step times apply.
+This does not move busy builders or push a chain of units. Narrow lanes
+without a bay can still deadlock. Tests include repeated orders, loading
+mid-step, a hidden blocker and two opposing vehicles. The installed
+script comparisons and campaign CLI tests passed for all eight surfaces.
+
+### LC assault at `c5df650f`
 
 `--lc2` deploys 55 ED vehicles, 116 ED buildings, 11 LC vehicles and
 69 LC buildings. All 251 starting models resolved. LC uses its existing

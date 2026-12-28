@@ -1,5 +1,6 @@
 //! Breadth-first search over the surface. Replan when a step can finish
 //! using current occupancy. No cached route or reservation needs saving.
+mod room;
 use super::{Order, Player, Pos, Role, Unit, World};
 use std::collections::{BTreeMap, VecDeque};
 
@@ -188,6 +189,7 @@ impl World {
             }
         }
         let mut steps = Vec::new();
+        let mut requests = BTreeMap::new();
         for unit in self.units() {
             let order = unit.order();
             if order == Order::Idle {
@@ -229,7 +231,10 @@ impl World {
                 Order::Rally(to) => {
                     self.next_step(unit.pos, &[to], rally_range(unit, to, known), known)
                 }
-                Order::Move(to) | Order::Harvest(to) => self.next_step(unit.pos, &[to], 0, known),
+                Order::Move(to) => self
+                    .next_step(unit.pos, &[to], 0, known)
+                    .or_else(|| self.make_room(unit, to, known, &mut requests)),
+                Order::Harvest(to) => self.next_step(unit.pos, &[to], 0, known),
                 Order::Attack(target) => {
                     let enemy = &self.units[&target];
                     self.search(unit.pos, known, |p| unit.reaches_target_from(p, enemy))
@@ -252,6 +257,7 @@ impl World {
                 steps.push((unit.id, unit.pos, 0));
             }
         }
+        self.ask_to_move(requests, &occupied);
         for (id, next, elapsed) in steps {
             let unit = self
                 .units
