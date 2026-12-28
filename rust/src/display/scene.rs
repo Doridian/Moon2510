@@ -533,6 +533,10 @@ impl View {
             }
             let returning = matches!(order, Command::Harvest { .. }) && unit.cargo() > 0;
             let (to, color) = match order {
+                Command::Shaft { at, .. } => {
+                    self.reservation(c, unit.player(), std::iter::once(at));
+                    continue;
+                }
                 Command::Move { to, .. } => (to, 0x75efff),
                 Command::Enter { to, .. } => (to, tunnels::ACCESS),
                 Command::Harvest { .. } if returning && unit.is_carrier() => {
@@ -620,6 +624,7 @@ fn visible_orders(
     for &input in inputs {
         match input {
             Command::Attack { unit, .. }
+            | Command::Shaft { unit, .. }
             | Command::Enter { unit, .. }
             | Command::Move { unit, .. }
             | Command::Construct { unit, .. }
@@ -763,6 +768,32 @@ impl super::App {
                 && Visibility::on(world, player, view.layer, at) != Visibility::Unseen
             {
                 tunnels::gate(c, pos, view.size, view.layer);
+            }
+        }
+        if view.layer == Layer::Surface {
+            if let Some((at, left)) = world.shaft_progress()
+                && (player == Player(1) || world.visible(player, at))
+            {
+                view.reservation(c, Player(1), std::iter::once(at));
+                let [x, y] = view.center(at);
+                let span = view.size * 0.85;
+                c.rect(x - span * 0.5, y + span * 0.4, span, 3., INK);
+                c.rect(
+                    x - span * 0.5,
+                    y + span * 0.4,
+                    span * (1. - f32::from(left) / f32::from(World::SHAFT_TICKS)),
+                    3.,
+                    GOLD,
+                );
+            } else if let Some(unit) = selected
+                && world.shaft_builder() == Some(unit)
+                && !orders
+                    .get(&unit)
+                    .is_some_and(|o| matches!(o, Command::Shaft { .. }))
+            {
+                for at in world.shaft_tiles(unit) {
+                    view.site_cell(c, view.center(at), tunnels::ACCESS);
+                }
             }
         }
         view.foundations(c, world, player);
@@ -910,7 +941,7 @@ impl super::App {
         let command = defense
             .and_then(|d| world.unit(d.tracked()))
             .filter(|u| u.player() == player);
-        if let Some(unit) = command {
+        if let Some(unit) = command.filter(|u| u.layer() == view.layer) {
             view.command_marker(c, unit.pos());
         }
         if let Some([l, t, r, b]) = self.selection_box(c) {
@@ -934,7 +965,7 @@ impl super::App {
             if let Some(at) = destination {
                 c.waypoint_ring(map.center(at), 5.);
             }
-            if let Some(unit) = command {
+            if let Some(unit) = command.filter(|u| u.layer() == view.layer) {
                 c.waypoint_ring(map.center(unit.pos()), 7.);
             }
         }
@@ -948,7 +979,7 @@ impl super::App {
             self.mission_header(c, world, guide, player);
             12.
         } else if defense.is_some() && player == Player(1) {
-            c.defense_header(world.tick(), command);
+            c.defense_header(world.tick(), command, view.layer);
             12.
         } else if let Some(objective) = &objective {
             let mut line = objective.to_ascii_uppercase();
@@ -1103,7 +1134,9 @@ impl super::App {
         }
         c.text(c.w - 256., y + 19., "SPACE  NEXT TURN", 1.6, GOLD);
         let selected = selected.and_then(|id| world.unit(id));
-        if !state.auto && selected.is_some_and(|u| u.is_builder()) {
+        if !state.auto
+            && selected.is_some_and(|u| u.is_builder() && world.shaft_builder() != Some(u.id()))
+        {
             self.build_panel(c, world, player, state.peer.is_none(), action);
             return;
         }
@@ -1116,6 +1149,8 @@ impl super::App {
         }
         let mut help = if state.auto {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
+        } else if defense.is_some() && world.tunnels_enabled() {
+            tunnels::defense_hint(world, player, selected)
         } else if world.gates().next().is_some() {
             "RMB MOVE   E ENTER NEAREST KNOWN GATE   L SWITCH VIEW   HOME FIND UNIT".into()
         } else if world.ed3() {
@@ -1279,6 +1314,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             Some(Command::Attack { target, .. }) => format!("ATTACK #{}", target.get()),
             Some(Command::Move { to, .. }) => format!("MOVE {},{}", to.x, to.y),
             Some(Command::Enter { to, .. }) => format!("ENTER {},{}", to.x, to.y),
+            Some(Command::Shaft { at, .. }) => format!("SHAFT {},{} QUEUED", at.x, at.y),
             Some(Command::Construct { building, .. }) => {
                 format!("{} QUEUED", building_name(building))
             }
@@ -1295,7 +1331,11 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             Some(Command::Stop { .. }) => "STOP".into(),
             _ => "IDLE".into(),
         };
-        if w.repairer(u) {
+        if w.shaft_builder() == Some(u.id())
+            && let Some((at, left)) = w.shaft_progress()
+        {
+            format!("SHAFT {},{}   {left} TICKS LEFT", at.x, at.y)
+        } else if w.repairer(u) {
             format!("REPAIRER  {task}")
         } else if w.truck(u) {
             format!("TRUCK  {task}")

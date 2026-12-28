@@ -13,6 +13,12 @@ pub(crate) fn tunnel_land() -> Land {
     })
 }
 
+pub(crate) fn quake_land() -> Land {
+    (1..=14).fold(Land::flat(16, 16).unwrap(), |land, x| {
+        land.with_tunnel(x, 8)
+    })
+}
+
 fn native_outputs() -> Option<[PathBuf; 3]> {
     let root = PathBuf::from(std::env::var_os("MOON_INTERCHANGE")?);
     Some(
@@ -63,7 +69,8 @@ fn interchange_native_recordings() {
                 "final state {name}"
             );
             if let Some(path) = trace {
-                // The defense recording starts just before the first wave.
+                // Defense scenarios record the trace from tick zero, but
+                // their replay files begin just before the featured wave.
                 let full = fs::read(results.join(path)).unwrap();
                 let suffix = full
                     .split_inclusive(|&b| b == b'\n')
@@ -115,6 +122,7 @@ fn interchange_native_recordings() {
             (Land::flat(32, 32).unwrap(), "artillery"),
             (Land::flat(32, 32).unwrap(), "daylight"),
             (tunnel_land(), "tunnel"),
+            (quake_land(), "quake"),
             (Land::flat(32, 32).unwrap(), "travel"),
             (Land::flat(16, 16).unwrap(), "capacity"),
             (Land::flat(16, 16).unwrap(), "sites"),

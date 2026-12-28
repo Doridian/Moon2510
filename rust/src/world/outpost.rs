@@ -105,10 +105,13 @@ impl World {
             return Err(Error::Blocked);
         }
         if self
-            .units()
-            .filter(|u| u.layer == super::Layer::Surface)
-            .flat_map(Unit::reserved_tiles)
-            .any(|tile| shape.contains(at, tile))
+            .shaft_site()
+            .is_some_and(|tile| shape.contains(at, tile))
+            || self
+                .units()
+                .filter(|u| u.layer == super::Layer::Surface)
+                .flat_map(Unit::reserved_tiles)
+                .any(|tile| shape.contains(at, tile))
         {
             return Err(Error::Occupied);
         }

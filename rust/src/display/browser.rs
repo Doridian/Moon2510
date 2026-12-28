@@ -83,10 +83,10 @@ fn briefing(surface: Surface) -> Briefing {
         Surface::Ucs2 => (
             "UCS 2  Hold the line",
             [
-                "Keep the command unit alive until",
-                "the defense timer expires.",
+                "Protect the commander. Build a shaft",
+                "and stop the guns below your base.",
             ],
-            "Home command unit   Drag to select",
+            "1 builder   G place shaft   E enter",
         ),
         Surface::Ucs3 => (
             "UCS 3  Capture and build",

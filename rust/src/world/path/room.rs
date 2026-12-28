@@ -38,6 +38,8 @@ impl World {
                         && u.pos == to
                         && u.building().is_none()
                         && u.construction().is_none()
+                        && !self.shaft_busy(u.id())
+                        && !self.quake_gun(u.id())
                         && (u.order() == Order::Idle || going_to(u, from))
                 })
             {
@@ -68,6 +70,8 @@ impl World {
                 && u.player == unit.player
                 && u.building().is_none()
                 && u.construction().is_none()
+                && !self.shaft_busy(u.id())
+                && !self.quake_gun(u.id())
         })?;
         let idle = match other.order() {
             Order::Idle => true,

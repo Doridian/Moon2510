@@ -248,7 +248,34 @@ fn read_at(
             "build BASE_ID for a carrier, then harvest CARRIER_ID MINE_X MINE_Y"
         )?;
     }
-    if world.gates().next().is_some() {
+    if world.tunnels_enabled() {
+        if let Some(id) = world.shaft_builder().filter(|_| player == Player(1)) {
+            if let Some((at, left)) = world.shaft_progress() {
+                writeln!(out, "Shaft {},{} opens in {left} ticks.", at.x, at.y)?;
+            } else if world.gates().next().is_none() {
+                write!(
+                    out,
+                    "shaft {} X Y costs {} and takes {} ticks. Available sites",
+                    id.get(),
+                    World::SHAFT_PRICE,
+                    World::SHAFT_TICKS
+                )?;
+                for at in world.shaft_tiles(id) {
+                    write!(out, "  {},{}", at.x, at.y)?;
+                }
+                writeln!(out)?;
+            }
+        }
+        if let Some(f) = world
+            .units()
+            .find(|u| u.player() == player && u.is_factory())
+        {
+            writeln!(
+                out,
+                "build FACTORY_ID for {} credits    harvest ID X Y",
+                world.vehicle_cost(f.id())
+            )?;
+        }
         writeln!(
             out,
             "enter ID X Y changes layer at a gate. Type layer to switch views. A move stays on this layer."
@@ -285,7 +312,7 @@ fn read_at(
         if input.read_line(&mut line)? == 0 || line.trim() == "quit" {
             return Ok(None);
         }
-        if line.trim() == "layer" && world.gates().next().is_some() {
+        if line.trim() == "layer" && world.tunnels_enabled() {
             layer = if layer == Layer::Tunnel {
                 Layer::Surface
             } else {
@@ -326,6 +353,13 @@ fn command(input: &str) -> Result<Command, &'static str> {
                 target: id(target)?,
             },
             ["harvest", unit, x, y] => Command::Harvest {
+                unit: id(unit)?,
+                at: Pos {
+                    x: coord(x)?,
+                    y: coord(y)?,
+                },
+            },
+            ["shaft", unit, x, y] => Command::Shaft {
                 unit: id(unit)?,
                 at: Pos {
                     x: coord(x)?,
@@ -389,10 +423,11 @@ fn commands_on(
             ));
         }
         let order = command(text).map_err(|e| format!("Command {n}, {e}"))?;
-        if preview.fog_enabled() || world.gates().next().is_some() {
+        if preview.fog_enabled() || world.tunnels_enabled() {
             // Do not reveal hidden IDs through distinct owner/lookup errors.
             let unit = match order {
                 Command::Move { unit, .. }
+                | Command::Shaft { unit, .. }
                 | Command::Enter { unit, .. }
                 | Command::Stop { unit }
                 | Command::Attack { unit, .. }
@@ -480,7 +515,7 @@ fn draw_on(
         out,
         "a/A P0, b/B P1, ...    Uppercase buildings    ~ water  # border  + ore"
     )?;
-    if world.gates().next().is_some() {
+    if world.tunnels_enabled() {
         writeln!(out, "{layer:?}   G gate   # impassable")?;
     }
     if world.fog_enabled() {
@@ -502,6 +537,12 @@ fn draw_on(
             let label = match cells.get(&(x, y)) {
                 Some(id) => id.as_str(),
                 None if !visible && !world.explored_on(player, layer, at) => "?",
+                None if layer == Layer::Surface
+                    && world.shaft_site() == Some(at)
+                    && (player == Player(1) || visible) =>
+                {
+                    "*"
+                }
                 None if gates.contains(&at) => "G",
                 None if layer == Layer::Tunnel => {
                     if !world.standable_on(layer, at) {
@@ -656,6 +697,14 @@ pub(crate) fn tunnel_fixture() -> World {
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    #[test]
+    fn shaft_order_is_distinct_from_gate_crossing() {
+        let unit = UnitId::new(7).unwrap();
+        let at = Pos { x: 11, y: 4 };
+        assert_eq!(command("shaft 7 11 4"), Ok(Command::Shaft { unit, at }));
+        assert_eq!(command("enter 7 11 4"), Ok(Command::Enter { unit, to: at }));
+    }
 
     #[test]
     fn layer_switch_is_local_and_scopes_orders_and_visibility() {

@@ -3,7 +3,10 @@
 use super::{Canvas, INK, KeyCode, Layer, Player, Pos, Visibility, World};
 use crate::Result;
 use crate::display::App;
-use moon2510::{objective::Ucs, world::Command};
+use moon2510::{
+    objective::Ucs,
+    world::{Command, Unit},
+};
 
 pub(super) const ACCESS: u32 = 0x68e4da;
 const FLOOR: u32 = 0x59626c;
@@ -121,17 +124,80 @@ fn distance(a: Pos, b: Pos) -> u16 {
     dx.max(dy) + dx.min(dy) / 2
 }
 
+pub(super) fn defense_hint(w: &World, player: Player, selected: Option<&Unit>) -> String {
+    if let Some(f) = selected.filter(|u| u.is_factory()) {
+        return format!(
+            "B ADD DEFENDER   {} CREDITS   {} TICKS   HOME COMMANDER",
+            w.vehicle_cost(f.id()),
+            w.vehicle_ticks(f.id())
+        );
+    }
+    if player == Player(1) && w.gates().next().is_none() {
+        if let Some((at, left)) = w.shaft_progress() {
+            return format!(
+                "SHAFT {},{}   READY IN {left} TICKS   L VIEW   HOME COMMANDER",
+                at.x, at.y
+            );
+        }
+        if let Some(id) = w.shaft_builder() {
+            if selected.is_some_and(|u| u.id() == id) {
+                return format!(
+                    "G OVER CYAN TILE TO BUILD SHAFT   {} CREDITS   {} TICKS   RMB MOVE",
+                    World::SHAFT_PRICE,
+                    World::SHAFT_TICKS
+                );
+            }
+            return "1 FIND SHAFT BUILDER   B PRODUCE   L SWITCH VIEW   HOME COMMANDER".into();
+        }
+    }
+    "E ENTER NEAREST KNOWN GATE   L SWITCH VIEW   HOME COMMANDER".into()
+}
+
 impl App {
     pub(in crate::display) fn layer_key(&mut self, key: KeyCode) -> Result<bool> {
         let Some(state) = &self.state else {
             return Ok(false);
         };
         let w = self.visible_world(state);
-        if w.gates().next().is_none() {
+        if !w.tunnels_enabled() {
             return Ok(false);
         }
         let layer = self.camera.layer;
         match key {
+            KeyCode::Digit1 if state.game.objective().is_defense() && state.player == Player(1) => {
+                let builder = w
+                    .shaft_builder()
+                    .and_then(|id| w.unit(id))
+                    .ok_or("Constructor lost")?;
+                self.camera.layer = Layer::Surface;
+                self.camera.following = None;
+                self.camera.focus = super::symbol(builder).0;
+                self.selected = [builder.id()].into();
+                self.drag_start = None;
+                self.placing = None;
+                self.headings.observe(w, state.player, self.camera.layer);
+            }
+            KeyCode::KeyG if state.game.objective().is_defense() && state.player == Player(1) => {
+                let unit = self
+                    .single()
+                    .filter(|&id| Some(id) == w.shaft_builder())
+                    .ok_or("Press 1 to select the constructor")?;
+                if w.shaft_busy(unit) || w.gates().next().is_some() {
+                    return Err("Shaft already ordered".into());
+                }
+                let size = self
+                    .window
+                    .as_ref()
+                    .map_or(winit::dpi::PhysicalSize::new(1200, 740), |win| {
+                        win.inner_size()
+                    });
+                let (c, view, cursor) = self.pointer(size, w);
+                let at = view
+                    .pick(&c, w, cursor)
+                    .filter(|&p| w.can_start_shaft(unit, p))
+                    .ok_or("Hover a cyan tile beside the constructor")?;
+                self.queue(&[Command::Shaft { unit, at }])?;
+            }
             KeyCode::KeyL => {
                 self.camera.focus = self.camera.position(w);
                 self.camera.following = None;
@@ -150,9 +216,16 @@ impl App {
                     .single()
                     .and_then(|id| w.unit(id))
                     .filter(|u| {
-                        u.layer() == layer && u.player() == state.player && u.building().is_none()
+                        u.layer() == layer
+                            && u.player() == state.player
+                            && u.building().is_none()
+                            && !u.is_builder()
+                            && !u.is_carrier()
                     })
                     .ok_or("Select one vehicle on this layer")?;
+                if u.cargo() != 0 {
+                    return Err("Unload the vehicle before entering a gate".into());
+                }
                 let to = w
                     .gates()
                     .filter(|&at| known(w, state.player, layer, at))
@@ -234,6 +307,44 @@ mod tests {
                 .id(),
             tunnel
         );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ucs2_shaft_uses_the_map_constructor_and_a_paid_order() -> Result<()> {
+        let mut app = crate::display::tests::installed_defense()?;
+        app.key(KeyCode::KeyL)?;
+        assert_eq!(app.camera.layer, Layer::Tunnel);
+        let mut c = Canvas::new(1200, 740);
+        let state = app.state.as_ref().unwrap();
+        app.frame(&mut c, state);
+        app.key(KeyCode::Digit1)?;
+        assert_eq!(app.camera.layer, Layer::Surface);
+        let unit = app.single().unwrap();
+        let state = app.state.as_ref().unwrap();
+        let w = state.game.world();
+        assert_eq!(w.shaft_builder(), Some(unit));
+        let u = w.unit(unit).unwrap();
+        assert!(app.model.as_ref().unwrap().resolve(u, w).is_some());
+        assert_eq!(u.pos(), Pos { x: 80, y: 59 });
+        let at = Pos { x: 81, y: 60 };
+        assert!(w.shaft_tiles(unit).any(|p| p == at));
+        let v = app.camera.view(&c, w);
+        app.cursor = v.center(u.pos());
+        assert!(app.key(KeyCode::KeyG).is_err());
+        app.cursor = v.center(at);
+        app.key(KeyCode::KeyG)?;
+        assert_eq!(app.inputs, [Command::Shaft { unit, at }]);
+        app.key(KeyCode::Backspace)?;
+        app.key(KeyCode::KeyG)?;
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        let state = app.state.as_ref().unwrap();
+        let w = state.game.world();
+        assert_eq!(w.credits(Player(1)), 3500);
+        assert_eq!(w.shaft_progress(), Some((at, 500 - TICKS_PER_TURN as u16)));
+        app.frame(&mut c, state);
         Ok(())
     }
 

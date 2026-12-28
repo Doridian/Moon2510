@@ -1,6 +1,8 @@
 //! Canonical dynamic state, also the input to the per-tick world checksum.
 //! The enclosing session identifies the immutable terrain and rules.
 use super::production::{Production, QUEUE_LIMIT};
+use super::quake::{Gun, Quake};
+use super::shaft::{Shaft, ShaftState};
 use super::{
     Building, CARGO_CAPACITY, Combat, Error, Magazine, Order, Plan, Player, Pos, Product, Recipe,
     Role, Scenario, Shield, Unit, UnitId, Weapon, World,
@@ -9,7 +11,7 @@ use super::{Layer, Travel};
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x1e";
+const VERSION: &[u8; 4] = b"M25\x1f";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -23,7 +25,7 @@ impl World {
         bytes.extend(self.participants.to_le_bytes());
         // Counts are at most two 256 by 256 grids. The top bit introduces
         // the shaft table and a layer tag on each subsequent unit.
-        let layered = !self.gates.is_empty();
+        let layered = self.tunnels_enabled();
         bytes.extend((self.units.len() as u32 | (u32::from(layered) << 31)).to_le_bytes());
         if layered {
             bytes.extend((self.gates.len() as u32).to_le_bytes());
@@ -181,6 +183,7 @@ impl World {
             Scenario::Ucs => 2,
             Scenario::Builders => 3,
             Scenario::InstalledBuilders => 4,
+            Scenario::UcsDefense if self.shaft.is_some() => 14,
             Scenario::UcsDefense => 5,
             Scenario::UcsConquest => 6,
             Scenario::Ed1 => 7,
@@ -190,6 +193,41 @@ impl World {
             Scenario::Lc3 => 11,
             Scenario::Ed3 => 12,
         });
+        if let Some(shaft) = self.shaft {
+            bytes.extend(shaft.builder.get().to_le_bytes());
+            match shaft.state {
+                ShaftState::Available => bytes.push(0),
+                ShaftState::Building { at, remaining } => {
+                    bytes.push(1);
+                    for v in [at.x, at.y, remaining] {
+                        bytes.extend(v.to_le_bytes());
+                    }
+                }
+                ShaftState::Open => bytes.push(2),
+                ShaftState::Cancelled => bytes.push(3),
+            }
+            bytes.push(u8::from(self.quake.is_some()));
+            if let Some(q) = self.quake {
+                for v in [q.entry.x, q.entry.y, q.target.x, q.target.y] {
+                    bytes.extend(v.to_le_bytes());
+                }
+                for profile in q.profiles {
+                    write_combat(&mut bytes, profile);
+                }
+                bytes.push(q.radius);
+                for gun in q.guns {
+                    bytes.extend(gun.map_or(0, |g| g.id.get()).to_le_bytes());
+                    if let Some(g) = gun {
+                        bytes.extend([u8::from(g.pending), g.skip, u8::from(g.blast.is_some())]);
+                        if let Some((p, age)) = g.blast {
+                            bytes.extend(p.x.to_le_bytes());
+                            bytes.extend(p.y.to_le_bytes());
+                            bytes.push(age);
+                        }
+                    }
+                }
+            }
+        }
         if let Some(w) = self.scout_wave {
             write_combat(&mut bytes, w.cruiser);
             for (a, b) in w.routes {
@@ -294,7 +332,7 @@ impl World {
         let count = tagged & 0x7fff_ffff;
         if layered {
             let n = u32::from_le_bytes(input.take()?) as usize;
-            if n == 0 || n > world.land.points().len() {
+            if n > world.land.points().len() {
                 return Err(Error::InvalidSnapshot);
             }
             for _ in 0..n {
@@ -345,9 +383,11 @@ impl World {
         }
         let deaths = world.last_id - count;
         world.restore_economy(&mut input, pending, deaths)?;
-        if layered
-            && (!matches!(world.scenario, Scenario::Skirmish | Scenario::Ucs)
-                || world.recipe.is_some())
+        if layered != world.tunnels_enabled()
+            || layered
+                && (!matches!(world.scenario, Scenario::Skirmish | Scenario::Ucs)
+                    && world.shaft.is_none()
+                    || world.recipe.is_some())
         {
             return Err(Error::InvalidSnapshot);
         }
@@ -476,7 +516,13 @@ impl World {
                 self.reinforcements = Some(profiles);
                 Scenario::UcsConquest
             }
-            [5] if self.participants == 3 && self.recipe.is_none() => {
+            [tag @ (5 | 14)] if self.participants == 3 && self.recipe.is_none() => {
+                if tag == 14 {
+                    self.shaft = Some(input.shaft()?);
+                    if input.flag()? {
+                        self.quake = Some(input.quake()?);
+                    }
+                }
                 let profiles = [input.combat()?, input.combat()?, input.combat()?];
                 if !profiles.iter().all(|p| p.valid(false))
                     || self
@@ -519,6 +565,10 @@ impl World {
                 ledger.paid = u32::from_le_bytes(input.take()?);
                 ledger.launched = u32::from_le_bytes(input.take()?);
             }
+        }
+        self.validate_shaft()?;
+        if !self.valid_quake() {
+            return Err(Error::InvalidSnapshot);
         }
         self.restore_sites()?;
         self.validate_construction(deaths)?;
@@ -661,6 +711,14 @@ impl World {
                     return Err(Error::InvalidSnapshot);
                 }
             } else {
+                let spent =
+                    if slot == 1 && self.shaft.is_some_and(|s| s.state != ShaftState::Available) {
+                        spent
+                            .checked_sub(Self::SHAFT_PRICE)
+                            .ok_or(Error::InvalidSnapshot)?
+                    } else {
+                        spent
+                    };
                 let price = self.defender.map_or(super::VEHICLE_COST, |p| p.price);
                 if (self.is_defense() || per_load) && slot == 0 && spent != 0
                     || !spent.is_multiple_of(price)
@@ -703,6 +761,52 @@ impl Reader<'_> {
         let (bytes, rest) = self.0.split_first_chunk().ok_or(Error::InvalidSnapshot)?;
         self.0 = rest;
         Ok(*bytes)
+    }
+
+    fn flag(&mut self) -> Result<bool, Error> {
+        match self.take()? {
+            [0] => Ok(false),
+            [1] => Ok(true),
+            _ => Err(Error::InvalidSnapshot),
+        }
+    }
+
+    fn shaft(&mut self) -> Result<Shaft, Error> {
+        let builder = self.id()?;
+        let state = match self.take()? {
+            [0] => ShaftState::Available,
+            [1] => ShaftState::Building {
+                at: self.pos()?,
+                remaining: u16::from_le_bytes(self.take()?),
+            },
+            [2] => ShaftState::Open,
+            [3] => ShaftState::Cancelled,
+            _ => return Err(Error::InvalidSnapshot),
+        };
+        Ok(Shaft { builder, state })
+    }
+
+    fn quake(&mut self) -> Result<Quake, Error> {
+        let mut q = Quake::new(self.pos()?, self.pos()?, [self.combat()?, self.combat()?]);
+        [q.radius] = self.take()?;
+        for slot in &mut q.guns {
+            if let Some(id) = UnitId::new(u32::from_le_bytes(self.take()?)) {
+                let pending = self.flag()?;
+                let [skip] = self.take()?;
+                let blast = if self.flag()? {
+                    Some((self.pos()?, self.take::<1>()?[0]))
+                } else {
+                    None
+                };
+                *slot = Some(Gun {
+                    id,
+                    pending,
+                    skip,
+                    blast,
+                });
+            }
+        }
+        Ok(q)
     }
 
     fn escort(&mut self, count: usize) -> Result<super::ed3::Escort, Error> {

@@ -24,7 +24,7 @@ use std::io::{self, Read, Write};
 use std::net::{Shutdown, TcpStream};
 use std::time::Duration;
 
-const PROTOCOL: u16 = 6;
+const PROTOCOL: u16 = 7;
 const AGREED: u8 = 0xff; // Every slot, zero included, may be a guest.
 const READY: u8 = 1;
 const HOST: MachineId = MachineId(0);

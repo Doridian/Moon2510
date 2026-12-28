@@ -19,7 +19,12 @@ fn waves(tick: u64) -> (u64, Option<u64>) {
 }
 
 impl Canvas {
-    pub(super) fn defense_header(&mut self, tick: u64, command: Option<&Unit>) {
+    pub(super) fn defense_header(
+        &mut self,
+        tick: u64,
+        command: Option<&Unit>,
+        layer: super::Layer,
+    ) {
         let Some(unit) = command else {
             self.text(
                 45.,
@@ -78,7 +83,11 @@ impl Canvas {
                 self.text(910., 41., &format!("NEXT {}", timer(next)), 1.3, GOLD);
             }
         }
-        self.text(1050., 41., "HOME FOCUS", 1.3, MUTED);
+        let label = match layer {
+            super::Layer::Surface => "SURFACE",
+            super::Layer::Tunnel => "TUNNEL",
+        };
+        self.text(1050., 41., label, 1.3, MUTED);
     }
 }
 

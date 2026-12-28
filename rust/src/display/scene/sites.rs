@@ -95,7 +95,7 @@ impl App {
 }
 
 impl View {
-    fn site_cell(&self, c: &mut Canvas, [x, y]: [f32; 2], color: u32) {
+    pub(super) fn site_cell(&self, c: &mut Canvas, [x, y]: [f32; 2], color: u32) {
         let r = self.size * 0.46;
         let start = c.vertices.len();
         c.rect(x - r, y - r, 2. * r, 2. * r, color);

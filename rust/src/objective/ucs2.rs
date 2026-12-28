@@ -1,4 +1,4 @@
-//! LS_UCS_M02 survival and the surface attack timer. Script waits skip the
+//! LS_UCS_M02 survival and attack timers. Script waits skip the
 //! requested number of whole ticks, then poll on the following tick.
 use super::{ENEMY, HUMAN, Objective};
 use crate::session::{TICKS_PER_TURN, invalid, take};
@@ -31,6 +31,23 @@ fn enemies(w: &World) -> usize {
     w.units()
         .filter(|u| u.player() == ENEMY && u.building().is_none())
         .count()
+}
+
+// Retain the casualty trigger across polls if more than ten survive.
+// Also allow a defended surface to win when the constructor was lost
+// before opening the only entrance. Otherwise the six unreachable units
+// can prevent any further casualty or campaign result.
+fn cleanup(w: &World, casualty: bool) -> bool {
+    if casualty {
+        return enemies(w) <= 10;
+    }
+    w.tunnels_enabled()
+        && w.shaft_builder().is_none()
+        && w.gates().next().is_none()
+        && (1..=6).contains(&enemies(w))
+        && w.units()
+            .filter(|u| u.player() == ENEMY)
+            .all(|u| u.layer() == crate::mission::Layer::Tunnel)
 }
 
 impl Defense {
@@ -84,9 +101,7 @@ impl Defense {
         }
         if w.unit(self.tracked).is_none() {
             self.outcome = Some(false);
-        } else if tick == CHECK && enemies(w) == 0
-            || tick >= CLEANUP && self.casualty && enemies(w) <= 10
-        {
+        } else if tick == CHECK && enemies(w) == 0 || tick >= CLEANUP && cleanup(w, self.casualty) {
             self.outcome = Some(true);
         }
         if self.outcome.is_some() {
@@ -175,7 +190,7 @@ impl Defense {
             Some(true) => {
                 unit.is_some()
                     && (self.end == CHECK && enemies(w) == 0
-                        || self.end >= CLEANUP && self.casualty && enemies(w) <= 10)
+                        || self.end >= CLEANUP && cleanup(w, self.casualty))
             }
             Some(false) => unit.is_none() && self.end >= 3,
         };
@@ -195,6 +210,9 @@ impl Objective {
             return 0;
         }
         let tick = world.tick().saturating_add(1);
+        if tick == 25_000 {
+            world.send_tunnel_wave();
+        }
         if tick < DEADLINE && tick.is_multiple_of(WAVE_INTERVAL) {
             let armed = world
                 .units()
@@ -252,7 +270,7 @@ impl crate::session::Session {
         {
             return Err(invalid("unexpected UCS mission 2 starting orders"));
         }
-        let deploy =
+        let mut deploy =
             crate::deployment::Deployment::campaign(land, mission, params, &setup, &[3, 1], seed)?;
         let point = |n| {
             mission
@@ -269,6 +287,35 @@ impl crate::session::Session {
         if profiles.iter().any(|combat| combat.weapon.is_none()) {
             return Err(invalid("missing surface wave weapon"));
         }
+        let mut builders = mission.placements().iter().filter(|p| {
+            p.player == 1
+                && p.hp > 0
+                && p.at.layer == Layer::Surface
+                && p.entry == crate::parameters::UCS_BUILDER
+        });
+        let builder = builders
+            .next()
+            .ok_or_else(|| invalid("missing UCS2 constructor"))?;
+        if builder.hp != 100 || builders.next().is_some() || !params.is_builder(&builder.entry) {
+            return Err(invalid("invalid UCS2 constructor"));
+        }
+        let tunnel = |n| {
+            mission
+                .point(n)
+                .filter(|p| p.layer == Layer::Tunnel)
+                .map(|p| Pos { x: p.x, y: p.y })
+                .ok_or_else(|| invalid("missing UCS2 tunnel point"))
+        };
+        deploy
+            .world
+            .setup_shaft(
+                Pos {
+                    x: builder.at.x,
+                    y: builder.at.y,
+                },
+                params.placed_combat(builder)?,
+            )
+            .map_err(|e| invalid(format!("UCS2 constructor: {e}")))?;
         let mut game = Self::new(deploy.world, 2)?;
         game.start_defense(
             deploy.spawned[0],
@@ -276,6 +323,11 @@ impl crate::session::Session {
             point(4)?,
             profiles,
             params.ucs_defender()?,
+        )?;
+        game.setup_quake(
+            tunnel(5)?,
+            tunnel(6)?,
+            params.ucs2_tunnel_raiders()?.map(|r| r.combat),
         )?;
         for unit in deploy.spawned.into_iter().skip(1) {
             game.initial_move(ENEMY, unit, point(2)?)?;

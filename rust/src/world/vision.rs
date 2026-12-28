@@ -68,7 +68,7 @@ impl World {
     }
 
     fn cell_count(&self) -> usize {
-        self.plane_size() * if self.gates.is_empty() { 1 } else { 2 }
+        self.plane_size() * if self.tunnels_enabled() { 2 } else { 1 }
     }
     fn plane_size(&self) -> usize {
         usize::from(self.land.width().div_ceil(CELL))
@@ -82,7 +82,7 @@ impl World {
         }
         let index = (at.y / CELL) * self.land.width().div_ceil(CELL) + at.x / CELL;
         let offset = if layer == Layer::Tunnel {
-            if self.gates.is_empty() {
+            if !self.tunnels_enabled() {
                 return false;
             }
             self.plane_size()
@@ -234,8 +234,8 @@ impl World {
         let (&mode, rest) = input.split_first().ok_or(Error::InvalidSnapshot)?;
         *input = rest;
         self.vision.fog = match mode {
-            0 if !self.lc3() && !self.ed3() && self.gates.is_empty() => return Ok(()),
-            1 if !self.gates.is_empty()
+            0 if !self.lc3() && !self.ed3() && !self.tunnels_enabled() => return Ok(()),
+            1 if self.tunnels_enabled()
                 || self.tutorial_credits()
                 || self.conquest()
                 || self.ed_campaign()

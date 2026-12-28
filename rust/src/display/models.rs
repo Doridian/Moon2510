@@ -181,8 +181,19 @@ impl Models {
                 Product::Vehicle,
                 design(UCS_DEFENDER, Some(UCS_DEFENDER_GUN)),
             ));
-            if objective.is_conquest() {
+            if objective.is_conquest() || game.world().tunnels_enabled() {
                 products.push((Product::Builder, design(UCS_BUILDER, None)));
+            }
+            if objective.is_defense() && game.world().tunnels_enabled() {
+                for (i, raider) in params.ucs2_tunnel_raiders()?.into_iter().enumerate() {
+                    let mut vehicle = design(raider.hull, Some(raider.gun));
+                    if i == 1 {
+                        vehicle.parts[2] = Some("LCBANNER".into());
+                    }
+                    products.push((Product::Raider(raider), vehicle));
+                }
+            }
+            if objective.is_conquest() {
                 products.push((
                     Product::Structure(Building::PowerPlant),
                     design(UCS_PLANT, None),
@@ -661,7 +672,7 @@ mod tests {
             ("!ds_lcmission2", 251),
             ("!ds_lcmission3", 180),
             ("!ds_ucsmission1", 58),
-            ("!ds_ucsmission2", 30),
+            ("!ds_ucsmission2", 31),
             ("!ds_ucsmission3", 144),
         ] {
             let (mission, land) = data.mission(name)?;
@@ -725,6 +736,7 @@ mod tests {
             assert_eq!(known, count, "{name}");
             assert!(models.meshes.len() > 1);
             if game.objective().is_defense() {
+                assert_eq!(models.products.len(), 4);
                 assert!(
                     models
                         .products

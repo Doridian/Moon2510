@@ -25,7 +25,9 @@ mod path;
 mod range;
 pub(crate) use range::WeaponRange;
 mod production;
+mod quake;
 mod scout;
+mod shaft;
 mod shield;
 pub(crate) use shield::Shield;
 mod sites;
@@ -96,6 +98,10 @@ impl UnitId {
 /// Stop, move, attack, produce and set a harvest point (src/commandnumbers.h).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Command {
+    Shaft {
+        unit: UnitId,
+        at: Pos,
+    },
     Enter {
         unit: UnitId,
         to: Pos,
@@ -429,6 +435,8 @@ pub struct World {
     units: BTreeMap<UnitId, Unit>,
     shots: Vec<(Pos, Pos)>,
     underground_shots: Vec<(Pos, Pos)>,
+    shaft: Option<shaft::Shaft>,
+    quake: Option<quake::Quake>,
     scout_wave: Option<scout::ScoutWave>,
     gates: BTreeSet<Pos>,
 }
@@ -457,6 +465,8 @@ impl World {
             units: BTreeMap::new(),
             shots: Vec::new(),
             underground_shots: Vec::new(),
+            shaft: None,
+            quake: None,
             scout_wave: None,
             gates: BTreeSet::new(),
         }
@@ -817,6 +827,7 @@ impl World {
             return Err(Error::Finished);
         }
         let (id, order) = match command {
+            Command::Shaft { unit, at } => return self.start_shaft(player, unit, at),
             Command::Construct { unit, at, building } => {
                 return self.construct(player, unit, building, at);
             }
@@ -834,7 +845,7 @@ impl World {
         if unit.player != player {
             return Err(Error::WrongOwner);
         }
-        if unit.construction().is_some() {
+        if unit.construction().is_some() || self.shaft_busy(id) || self.quake_gun(id) {
             return Err(Error::Busy);
         }
         if unit.building().is_some() {
@@ -933,6 +944,7 @@ impl World {
                 self.refresh_vision();
             }
             self.fire();
+            self.tick_shaft();
             if self.ed3() {
                 self.tick_repairs();
             } else if !self.lc3() {
@@ -958,6 +970,7 @@ impl World {
         }
         let mut hits = Vec::new();
         let mut shooters = BTreeSet::new();
+        self.tick_quake(&mut hits, &mut shooters);
         let mut checks = BTreeMap::new();
         let powered = (self.scenario == Scenario::Lc && self.tick >= 94).then(|| self.lc_power().0);
         for (&id, unit) in &self.units {
@@ -1004,8 +1017,8 @@ impl World {
             }
             shooters.insert(id);
         }
-        // All shots are committed before casualties. Resolve individual hits
-        // in shooter ID order so shield depletion and armor rounding agree.
+        // Commit all shots before casualties. Resolve expanding waves first,
+        // then conventional hits in shooter ID order for armor and shields.
         for (target, amount, harm) in hits {
             self.units
                 .get_mut(&target)

@@ -118,6 +118,8 @@ enum Stats {
         auto_refill: Option<(u32, u32)>,
     },
     Shot {
+        kind: Option<u32>,
+        radius: Option<u32>,
         distance: u32,
         damage: u32,
         burst: u32,
@@ -331,6 +333,8 @@ impl<'a> Reader<'a> {
                 return Err(invalid("short ammunition"));
             }
             Stats::Shot {
+                kind: values[21],
+                radius: values[31],
                 distance: word(29)?,
                 damage: word(33)?,
                 burst: word(28)?,
@@ -680,6 +684,42 @@ impl Parameters {
         Ok(Raider { hull, gun, combat })
     }
 
+    pub fn ucs2_tunnel_raiders(&self) -> io::Result<[Raider; 2]> {
+        // The scripted attack requires an expanding earthquake. Other
+        // weapons may also have a short range and an ammunition magazine.
+        let Some(Stats::Mount { kind: 17, ammo, .. }) = self.object("LCWEQ2").map(|o| &o.stats)
+        else {
+            return Err(invalid("missing UCS2 earthquake weapon"));
+        };
+        if !matches!(
+            self.object(ammo).map(|o| &o.stats),
+            Some(Stats::Shot {
+                kind: Some(17),
+                radius: Some(5),
+                ..
+            })
+        ) {
+            return Err(invalid("unsupported UCS2 earthquake ammunition"));
+        }
+        for key in ["UCSBEN1", "UCSBEN2"] {
+            if self.object(key).is_none_or(|o| o.purpose != Some(25))
+                || !self.ucs.iter().any(|d| {
+                    d.name.eq_ignore_ascii_case(key)
+                        && d.group == 4
+                        && d.price == crate::world::World::SHAFT_PRICE
+                        && d.ticks == u32::from(crate::world::World::SHAFT_TICKS)
+                        && d.demand == 0
+                })
+            {
+                return Err(invalid(format!("unsupported UCS2 entrance {key}")));
+            }
+        }
+        Ok([
+            self.raider("LCUCR3", "LCWEQ2", 1)?,
+            self.cruiser("LCWHL2", "LCBANNER", 1)?,
+        ])
+    }
+
     pub fn ucs1_raider(&self) -> io::Result<Raider> {
         self.cruiser("LCWHL2", "LCBANNER", 3)
     }
@@ -859,6 +899,7 @@ impl Parameters {
             damage: hit,
             burst,
             harm,
+            ..
         }) = self.object(ammo).map(|o| &o.stats)
         else {
             return Err(invalid("ground weapon references invalid ammunition"));

@@ -1,5 +1,5 @@
 //! Drive the installed UCS2 script from the same pre-action counts and
-//! post-action vehicle loss events as the deterministic surface game.
+//! post-action vehicle loss events as the deterministic two-layer game.
 use crate::{
     Archive, Command, Objective, Player, Pos, Result, Session, automatic_orders, local_turn,
 };
@@ -14,18 +14,16 @@ const ENEMY: Player = Player(0);
 fn arrivals<'a>(
     tick: u64,
     requests: &[Request],
+    world: &World,
     units: impl Iterator<Item = &'a Unit>,
 ) -> Result<()> {
-    let surface = requests
+    let count = requests.len();
+    let tunnel = requests
         .iter()
-        .filter(|r| r.spawn.at.layer == Layer::Surface);
-    let count = surface.clone().count();
-    let tunnel = requests.len() - count;
+        .filter(|r| r.spawn.at.layer == Layer::Tunnel)
+        .count();
     if tunnel != if tick == 25_000 { 6 } else { 0 } {
         return Err(format!("unexpected UCS2 tunnel wave at tick {tick}: {tunnel}").into());
-    }
-    if tunnel > 0 {
-        println!("Tick {tick}   {tunnel} tunnel requests excluded from surface simulation");
     }
     let actual: Vec<_> = units.collect();
     if count != actual.len() {
@@ -35,7 +33,7 @@ fn arrivals<'a>(
         )
         .into());
     }
-    for (request, unit) in surface.zip(actual) {
+    for (request, unit) in requests.iter().zip(actual) {
         let at = request.spawn.at;
         let owner = if request.spawn.player == 1 {
             HUMAN
@@ -44,16 +42,24 @@ fn arrivals<'a>(
         };
         let order = match request.order {
             None => None,
-            Some(Order::Move(p)) if p.layer == Layer::Surface => Some(Command::Move {
+            Some(Order::Move(p) | Order::Attack(p)) if p.layer == at.layer => Some(Command::Move {
                 unit: unit.id(),
                 to: Pos { x: p.x, y: p.y },
             }),
-            _ => return Err(format!("unsupported UCS2 surface order at tick {tick}").into()),
+            _ => return Err(format!("unsupported UCS2 wave order at tick {tick}").into()),
         };
         // Placement searches eight tiles around the scripted point. Later
         // waves have already moved up to one tile when captured.
         let radius = if tick == 1 { 8 } else { 9 };
-        if unit.player() != owner
+        // Attack-on-point starts with an approach. The gun retains the
+        // script target separately when it stops and begins firing.
+        let target = match request.order {
+            Some(Order::Attack(p)) => Some(Pos { x: p.x, y: p.y }),
+            _ => None,
+        };
+        if unit.layer() != at.layer
+            || world.quake_target(unit.id()) != target
+            || unit.player() != owner
             || unit.building().is_some()
             || unit.pos().x.abs_diff(at.x) > radius
             || unit.pos().y.abs_diff(at.y) > radius
@@ -67,7 +73,10 @@ fn arrivals<'a>(
         }
     }
     if count > 0 {
-        println!("Tick {tick}   {count} surface arrivals matched");
+        println!(
+            "Tick {tick}   {} surface and {tunnel} tunnel arrivals matched",
+            count - tunnel
+        );
     }
     Ok(())
 }
@@ -108,16 +117,31 @@ pub(crate) fn verify(dir: &Path) -> Result<()> {
         for (i, tick) in game.advance(turn)?.iter().enumerate() {
             let t = tick.number;
             let world = game.frame(i);
-            // All human vehicles in this scenario are armed. The factory
-            // can deliver a new one on the same tick another is destroyed.
-            let armed = roster.iter().filter(|(_, owner)| *owner == HUMAN).count() as u32;
-            let wave = reference.step(armed, roster.len() as u32 - armed)?;
+            // The script counts only armed defenders, but losing the
+            // unarmed constructor still sends a vehicle loss event.
+            let enemies = roster.iter().filter(|(_, owner)| *owner == ENEMY).count() as u32;
+            let armed = roster.len() as u32
+                - enemies
+                - u32::from(
+                    roster
+                        .iter()
+                        .any(|(id, _)| Some(*id) == initial.shaft_builder()),
+                );
+            let wave = reference.step(armed, enemies)?;
             if t == 1 {
-                arrivals(t, &wave, initial.units().filter(|u| u.id() >= tracked))?;
+                arrivals(
+                    t,
+                    &wave,
+                    &initial,
+                    initial
+                        .units()
+                        .filter(|u| u.id() >= tracked && !u.is_builder()),
+                )?;
             } else {
                 arrivals(
                     t,
                     &wave,
+                    world,
                     world
                         .units()
                         .filter(|u| u.id() > last_id && u.player() == ENEMY),
@@ -175,7 +199,7 @@ pub(crate) fn verify(dir: &Path) -> Result<()> {
         "defeat"
     };
     println!(
-        "UCS2 {result} at tick {end}. Surface waves, {losses} vehicle losses and campaign result matched"
+        "UCS2 {result} at tick {end}. Both layers, {losses} vehicle losses and campaign result matched"
     );
     Ok(())
 }

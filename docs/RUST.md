@@ -15,7 +15,9 @@ against gameplay. The demonstrations at
 ticks respectively. After adding shields the UCS defense test matched
 a loss at tick 54,118. In UCS1 use `--detour` for the underground route.
 The scout crossed the same shaft twice and won at tick 5,540. A host
-change underground preserved every tick of the replay. UCS3 now supports scouting, base construction
+change underground preserved every tick of the replay. UCS2 now includes
+a paid tunnel entrance, six underground attackers and earthquake damage.
+Both layers matched the script through victory at tick 60,077. UCS3 now supports scouting, base construction
 with several factories, scripted reinforcements and a victory payout. The first ED mission
 combines a base assault, scripted constructor, mining quota and evacuation.
 The second ED mission adds an assault on a UCS base with timed reinforcements.

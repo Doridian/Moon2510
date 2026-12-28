@@ -613,7 +613,7 @@ impl World {
             }
             let Some(r) = recipe else {
                 if unit.is_carrier()
-                    || unit.is_builder()
+                    || unit.is_builder() && self.shaft_builder() != Some(unit.id)
                     || unit.building().is_some() && !unit.is_factory()
                 {
                     return Err(Error::InvalidSnapshot);

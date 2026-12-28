@@ -178,6 +178,7 @@ impl App {
             .iter()
             .map(|input| match *input {
                 Command::Produce { unit } => world.vehicle_cost(unit),
+                Command::Shaft { .. } => World::SHAFT_PRICE,
                 Command::Construct { building, .. } => {
                     world.construction_cost(building).unwrap_or_default()
                 }
@@ -331,6 +332,7 @@ impl App {
                         && !world.lc()
                         && !world.ed3()
                         && world.spare_power(state.player).is_none()
+                        && !selected.is_builder()
                         && selected.building().is_none()
                         && world.visible(state.player, pos)
                         && (world.resources(pos) > 0
@@ -373,7 +375,11 @@ impl App {
         if self.bookmarks.open || matches!(key, KeyCode::F5 | KeyCode::F6 | KeyCode::F9) {
             return self.bookmark_key(key);
         }
-        if matches!(key, KeyCode::KeyL | KeyCode::KeyE) && self.layer_key(key)? {
+        if matches!(
+            key,
+            KeyCode::KeyL | KeyCode::KeyE | KeyCode::Digit1 | KeyCode::KeyG
+        ) && self.layer_key(key)?
+        {
             return Ok(());
         }
         if self.focus_builder_unit(key)? {
@@ -397,7 +403,7 @@ impl App {
                     let mut camera = scene::Camera::home(state, self.frame_index);
                     camera.zoom = self.camera.zoom;
                     self.camera = camera;
-                    if state.game.world().gates().next().is_some() {
+                    if state.game.world().tunnels_enabled() {
                         self.selected = camera.mission_unit.into_iter().collect();
                         self.drag_start = None;
                         self.headings.observe(

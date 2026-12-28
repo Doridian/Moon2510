@@ -1,6 +1,7 @@
-//! Surface tactics for the UCS defense mission. Every action is a normal
+//! Surface and tunnel tactics for the UCS defense mission. Every action is a normal
 //! player order; only visible enemies and ore are considered.
 use super::formation;
+use crate::mission::Layer;
 use crate::objective::{DEADLINE, Defense, WAVE_INTERVAL};
 use crate::turns::ORDERS_PER_MACHINE;
 use crate::world::{Command, Player, Pos, Unit, World};
@@ -10,6 +11,10 @@ const UCS: Player = Player(1);
 const LC: Player = Player(0);
 const MUSTER: u64 = 500;
 const REVIEW: u64 = 50;
+// Cover the tunnel attack at 25,000 and return for the next surface muster.
+const TUNNEL_WATCH: std::ops::Range<u64> = 21_000..25_000;
+const RETURN: u64 = 28_000;
+const SQUAD: usize = 4;
 // The eastern flank is open ground. Look for ore along the route and
 // within a normal scout's eight-tile view beyond the waypoint.
 const SCOUT_RADIUS: u16 = 32;
@@ -19,10 +24,13 @@ const MINING_RADIUS: u16 = SCOUT_RADIUS + 8;
 /// reinforcements before the timed attacks start.
 pub fn defense_orders(world: &World, player: Player, mission: Defense) -> Vec<Command> {
     let enemies: Vec<_> = world
-        .visible_units(player)
+        .visible_units_on(player, Layer::Surface)
         .filter(|u| u.player() != player)
         .collect();
-    let allies: Vec<_> = world.units().filter(|u| u.player() == player).collect();
+    let mut allies: Vec<_> = world
+        .units()
+        .filter(|u| u.player() == player && u.layer() == Layer::Surface && !u.is_builder())
+        .collect();
     if player == LC {
         return advance(world, mission, &allies, &enemies);
     }
@@ -31,6 +39,19 @@ pub fn defense_orders(world: &World, player: Player, mission: Defense) -> Vec<Co
     }
     let mut orders = Vec::new();
     let mut budget = world.credits(UCS);
+    if world.tunnels_enabled() {
+        if let Some(gate) = world.gates().next() {
+            guard_tunnel(world, mission, gate, &mut allies, &mut orders);
+        } else if budget >= World::SHAFT_PRICE
+            && let Some(unit) = world.shaft_builder()
+            && let Some(at) = world.shaft_tiles(unit).max_by_key(|p| (p.y, p.x))
+        {
+            // Commission the southeast landing beside the constructor
+            // before allocating the remaining balance to factories.
+            budget -= World::SHAFT_PRICE;
+            orders.push(Command::Shaft { unit, at });
+        }
+    }
     for f in allies.iter().filter(|u| u.is_factory()) {
         let cost = world.vehicle_cost(f.id());
         if f.production().is_some_and(|(queued, _)| queued == 0) && budget >= cost {
@@ -51,6 +72,88 @@ pub fn defense_orders(world: &World, player: Player, mission: Defense) -> Vec<Co
     }
     orders.truncate(ORDERS_PER_MACHINE as usize);
     orders
+}
+
+/// Send an escort through the paid shaft during a lull. Ownership, current
+/// orders and the visible layer determine membership after a save or reload.
+fn guard_tunnel(
+    world: &World,
+    mission: Defense,
+    gate: Pos,
+    surface: &mut Vec<&Unit>,
+    orders: &mut Vec<Command>,
+) {
+    let lower: Vec<_> = world
+        .units()
+        .filter(|u| u.player() == UCS && u.layer() == Layer::Tunnel)
+        .collect();
+    let mut committed = lower.len();
+    surface.retain(|u| {
+        if matches!(u.command(), Some(Command::Enter { .. })) {
+            committed += 1;
+            return false;
+        }
+        true
+    });
+    if TUNNEL_WATCH.contains(&world.tick()) && committed < SQUAD {
+        let mut escorts = surface
+            .iter()
+            .copied()
+            .filter(|u| u.id() != mission.tracked() && u.building().is_none() && u.cargo() == 0)
+            .collect::<Vec<_>>();
+        escorts.sort_by_key(|u| {
+            let damage = u32::from(u.weapon_damage().unwrap_or_default()) * 100
+                / u32::from(u.fire_delay().max(1));
+            (
+                Reverse(damage),
+                Reverse(u.hp()),
+                u.pos().distance(gate),
+                u.id(),
+            )
+        });
+        escorts.truncate(SQUAD - committed);
+        surface.retain(|u| !escorts.iter().any(|e| e.id() == u.id()));
+        orders.extend(escorts.iter().map(|u| Command::Enter {
+            unit: u.id(),
+            to: gate,
+        }));
+    }
+    let enemies: Vec<_> = world
+        .visible_units_on(UCS, Layer::Tunnel)
+        .filter(|u| u.player() == LC)
+        .collect();
+    for u in lower {
+        let unit = u.id();
+        if let Some(attack) = defend(world, mission, u, &enemies) {
+            if u.command() != Some(attack) {
+                orders.push(attack);
+            }
+        } else if world.tick() >= RETURN {
+            let leave = Command::Enter { unit, to: gate };
+            if u.command() != Some(leave) {
+                orders.push(leave);
+            }
+        } else if u.pos() == gate && u.command().is_none() {
+            // Clear the landing and watch the junction below the factories.
+            let to = Pos {
+                x: gate.x.saturating_add(3),
+                y: gate.y.saturating_sub(2),
+            };
+            orders.extend(formation(world, UCS, &[unit], to));
+        }
+    }
+    // Give the next returning escort a free landing on the surface.
+    if (RETURN..5 * WAVE_INTERVAL - MUSTER).contains(&world.tick()) {
+        surface.retain(|u| {
+            if u.pos() == gate && u.id() != mission.tracked() {
+                if u.command().is_none() {
+                    orders.extend(formation(world, UCS, &[u.id()], mission.target()));
+                }
+                return false;
+            }
+            true
+        });
+    }
 }
 
 fn advance(world: &World, mission: Defense, allies: &[&Unit], enemies: &[&Unit]) -> Vec<Command> {
@@ -77,7 +180,9 @@ fn advance(world: &World, mission: Defense, allies: &[&Unit], enemies: &[&Unit])
         .filter_map(|u| {
             if let Some(Command::Move { to, .. }) = u.command()
                 && u.pos().distance(to) > 2
-                && !world.visible_units(LC).any(|other| other.pos() == to)
+                && !world
+                    .visible_units_on(LC, Layer::Surface)
+                    .any(|other| other.pos() == to)
             {
                 return None;
             }
@@ -262,6 +367,85 @@ mod tests {
     use super::*;
     use crate::land::Land;
     use crate::world::{Combat, Weapon};
+
+    #[test]
+    fn reserve_shaft_payment_before_queueing_a_vehicle() {
+        use crate::world::{Product, Travel};
+        let gate = Pos { x: 9, y: 9 };
+        let entry = Pos { x: 25, y: 28 };
+        let home = Pos { x: 13, y: 12 };
+        let land = Land::flat(32, 32).unwrap().with_tunnel(gate.x, gate.y);
+        let mut world = World::new(land, 12);
+        let unit = world.spawn(UCS, home).unwrap();
+        let factory = world.spawn_factory(UCS, Pos { x: 12, y: 12 }).unwrap();
+        world.spawn(LC, entry).unwrap();
+        let combat = Combat {
+            travel: Travel::Instant,
+            max_hp: 100,
+            armor: 0,
+            sight: 1,
+            shield: None,
+            weapon: None,
+        };
+        let builder = world.setup_shaft(Pos { x: 8, y: 8 }, combat).unwrap();
+        world
+            .set_defense(
+                [combat; 3],
+                Product {
+                    combat,
+                    price: 3600,
+                    ticks: 300,
+                },
+            )
+            .unwrap();
+        world.enable_fog().unwrap();
+        let mission = Defense::new(&world, unit, entry, home).unwrap();
+        let orders = defense_orders(&world, UCS, mission);
+        let build = Command::Shaft {
+            unit: builder,
+            at: gate,
+        };
+        assert!(orders.contains(&build));
+        assert!(!orders.contains(&Command::Produce { unit: factory }));
+        for order in orders {
+            world.issue(UCS, order).unwrap();
+        }
+        assert_eq!(world.credits(UCS), 4000 - World::SHAFT_PRICE);
+        assert!(!defense_orders(&world, UCS, mission).contains(&build));
+    }
+
+    #[test]
+    fn tunnel_contact_only_draws_fire_from_visible_same_layer_escorts() {
+        let gate = Pos { x: 7, y: 7 };
+        let entry = Pos { x: 29, y: 27 };
+        let home = Pos { x: 7, y: 16 };
+        let setup = |x| {
+            let land = (5..=25).fold(Land::flat(32, 32).unwrap(), |l, x| l.with_tunnel(x, 7));
+            let mut world = World::new(land, 12);
+            world.spawn(LC, entry).unwrap();
+            let command = world.spawn(UCS, home).unwrap();
+            world.spawn(UCS, gate).unwrap();
+            world.setup_tunnels(&[gate]).unwrap();
+            let unit = world.spawn_tunnel(UCS, Pos { x: 6, y: 7 }).unwrap();
+            let target = world.spawn_tunnel(LC, Pos { x, y: 7 }).unwrap();
+            world.enable_fog().unwrap();
+            let mission = Defense::new(&world, command, entry, home).unwrap();
+            (world, mission, Command::Attack { unit, target })
+        };
+        let (world, mission, attack) = setup(8);
+        let (hidden, other, _) = setup(23);
+        let mut orders = defense_orders(&hidden, UCS, other);
+        let (far, _, _) = setup(24);
+        assert_eq!(orders, defense_orders(&far, UCS, other));
+        assert!(!orders.contains(&attack));
+        orders.insert(0, attack);
+        assert_eq!(defense_orders(&world, UCS, mission), orders);
+        // The underground column retains its scripted point orders.
+        assert_eq!(
+            defense_orders(&world, LC, mission),
+            defense_orders(&hidden, LC, other)
+        );
+    }
 
     #[test]
     fn hidden_ore_does_not_change_scout_orders_and_visible_ore_funds_production() {

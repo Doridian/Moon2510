@@ -1,7 +1,10 @@
-//! Surface reinforcements. Profiles come from the initial deployment and
+//! Scripted reinforcements. Profiles come from the initial deployment and
 //! remain part of the world checksum across saves and host transfers.
-use super::Product;
 use super::{Combat, Error, Order, Player, Pos, Role, Scenario, World};
+use super::{
+    Layer, Product,
+    quake::{Gun, Quake},
+};
 use std::collections::BTreeSet;
 
 impl World {
@@ -46,22 +49,77 @@ impl World {
     /// Both initial campaign requests and timed waves use the same bounded
     /// search. Ties within a ring resolve by row, then column.
     pub(crate) fn arrival_tiles(&self, at: Pos) -> Vec<Pos> {
+        self.arrival_tiles_on(Layer::Surface, at)
+    }
+
+    fn arrival_tiles_on(&self, layer: Layer, at: Pos) -> Vec<Pos> {
         let occupied: BTreeSet<_> = self
             .units()
-            .filter(|u| u.layer() == super::Layer::Surface)
+            .filter(|u| u.layer() == layer)
             .flat_map(|u| u.reserved_tiles())
             .collect();
         let mut places = Vec::new();
         for y in at.y.saturating_sub(8)..=at.y.saturating_add(8) {
             for x in at.x.saturating_sub(8)..=at.x.saturating_add(8) {
                 let p = Pos { x, y };
-                if self.standable(p) && !occupied.contains(&p) {
+                if self.standable_on(layer, p)
+                    && !occupied.contains(&p)
+                    && (layer == Layer::Tunnel || self.shaft_site() != Some(p))
+                {
                     places.push(p);
                 }
             }
         }
         places.sort_unstable_by_key(|p| (p.distance(at), p.y, p.x));
         places
+    }
+
+    pub(crate) fn setup_quake(
+        &mut self,
+        entry: Pos,
+        target: Pos,
+        profiles: [Combat; 2],
+    ) -> Result<(), Error> {
+        if self.tick != 0 || self.shaft.is_none() || entry == target {
+            return Err(Error::InvalidProfile);
+        }
+        self.quake = Some(Quake::new(entry, target, profiles));
+        if !self.valid_quake() {
+            self.quake = None;
+            return Err(Error::InvalidProfile);
+        }
+        Ok(())
+    }
+
+    pub fn quake_target(&self, id: super::UnitId) -> Option<Pos> {
+        self.quake
+            .filter(|_| self.quake_gun(id) && self.unit(id).is_some())
+            .map(|q| q.target)
+    }
+
+    pub(crate) fn send_tunnel_wave(&mut self) {
+        let Some(mut q) = self.quake else { return };
+        let places = self.arrival_tiles_on(Layer::Tunnel, q.entry);
+        for (i, at) in places.into_iter().take(6).enumerate() {
+            if self.require_spare_id().is_err() {
+                break;
+            }
+            let role = Role::Vehicle {
+                carrier: false,
+                reload: 0,
+                cargo: 0,
+                order: Order::Move(q.target),
+            };
+            let Ok(id) = self.place_on(Player(0), at, role, Layer::Tunnel) else {
+                break;
+            };
+            self.apply_profile(id, q.profiles[usize::from(i >= 3)]);
+            if i < 3 {
+                q.guns[i] = Some(Gun::new(id));
+            }
+        }
+        self.quake = Some(q);
+        self.refresh_vision();
     }
 
     /// Fill the nearest free tiles in stable order. A fully blocked spawn

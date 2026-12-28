@@ -124,6 +124,7 @@ impl App {
                     && u.layer() == self.camera.layer
                     && vehicle(u)
                     && u.construction().is_none()
+                    && !world.shaft_busy(u.id())
             })
             .filter(|u| {
                 !matches!(order, GroupOrder::Attack(_))

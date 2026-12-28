@@ -477,10 +477,18 @@ after 2,400 ticks. The cost is charged upfront. The demo sends scouts east for o
 withdraws the command vehicle when threatened. Shift+Tab
 speeds up the waits between attacks in a local game.
 
-The script requests nine surface waves at 6,000-tick intervals, scaled
-by the number of armed defenders. The installed script check observes
-the six underground requests separately at tick 25,000. They do not
-enter this surface battle. Bombers move on the ground. Shields absorb eligible hits before armor and
+Press 1 to select the builder. Point at an adjacent cyan tile and press G
+to open a permanent shaft. Try (81, 60) near the starting position.
+It costs 500 credits and takes 500 ticks. The terminal command is
+`shaft ID X Y`. Keep the builder alive until work finishes. Send vehicles
+with empty cargo through the gate using E and move them off the landing.
+
+In addition to nine surface waves, six underground attackers arrive at
+tick 25,000. Three carry earthquake weapons that hit buildings above them.
+The demo sends four defenders down before the attack. L switches views.
+Use `verify-ucs2 "$WD"` to compare both layers with the mission script.
+
+Bombers move on the ground. Shields absorb eligible hits before armor and
 recover a point per recharge period. Select a unit to inspect its charge.
 Self-replenishing weapons consume ammunition in addition to reload time.
 The selection panel shows rounds and time to replenishment. External

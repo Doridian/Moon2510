@@ -33,7 +33,7 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 30, world snapshot 30, save format 3 and TCP protocol 6 are in use.
+Rules 31, world snapshot 31, save format 3 and TCP protocol 7 are in use.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -42,7 +42,31 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### UCS1 late reinforcements
+### UCS2 underground attack
+
+The installed defense deploys its UCSUBU1 and all six lower attackers.
+Use `demo --ucs2 "$WD" --fog --seed 12` and `verify-ucs2 "$WD"`. Four
+escorts use a 500-credit paired entrance at (81,60). They clear the tunnel
+by 26,430 and return by 29,000. All nine surface waves, the six requests at
+25,000, 97 vehicle losses and victory at 60,077 agreed with the script.
+Both fog settings won. Replay, 31 restarts and a host change at 25,005
+matched all 60,080 committed ticks under fog. Three victory saves still
+open the fourth campaign map.
+
+Wave guns check the target every 21 ticks. Earthquakes start at the
+gun, expand for 20 ticks and hit hostile buildings through the ground.
+The simulation uses tile centers for the muzzle and footprint samples.
+The new native test saves an active blast, destroys its gun and checks
+that the last damage still lands. Missing gun identities and premature
+fire requests are rejected for the installed profiles.
+
+Rust keeps checking the survivor threshold after a loss. If the constructor
+dies before opening a shaft and only the six underground attackers or
+fewer remain, a clear surface can win at the cleanup poll. These rules
+avoid stalled missions. See [#266](https://github.com/Doridian/Moon2510/issues/266)
+for original script behavior and C++ reproduction cases.
+
+### UCS1 late reinforcements at d7dafb07
 
 The installed mission trace to 69,575 includes 40 vehicle requests at
 tick 54,000. Twenty LCUCR3s head for points 10 and 12. The other design
@@ -77,7 +101,6 @@ Surface IDs stay stable. The 17 underground vehicles can share horizontal
 coordinates with other units. Each layer has its own path reservations,
 target checks, shots, visible cells and exploration. Entrances are static.
 Excavation, destruction, door animation and occlusion by tunnel walls are open.
-UCS2 still needs its paid entrance and underground wave.
 
 ### ED3 convoy and mission bridges at 2f9e0f69
 

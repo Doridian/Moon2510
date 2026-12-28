@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 30;
+pub const RULES: u32 = 31;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -113,7 +113,7 @@ impl Session {
     pub fn with_ed_tutorial(mut self, slots: &[u8]) -> io::Result<Self> {
         if self.next_sequences().len() != 2
             || self.objective != Objective::None
-            || self.world.gates().next().is_some()
+            || self.world.tunnels_enabled()
         {
             return Err(invalid("the ED tutorial requires two slots"));
         }
@@ -280,6 +280,17 @@ impl Session {
             .map_err(|e| invalid(e.to_string()))?;
         self.objective = Objective::Defense(defense);
         Ok(())
+    }
+
+    pub(crate) fn setup_quake(
+        &mut self,
+        entry: Pos,
+        target: Pos,
+        profiles: [crate::world::Combat; 2],
+    ) -> io::Result<()> {
+        self.world
+            .setup_quake(entry, target, profiles)
+            .map_err(|e| invalid(format!("UCS2 quake: {e}")))
     }
 
     pub(crate) fn initial_move(&mut self, player: Player, unit: UnitId, to: Pos) -> io::Result<()> {
@@ -493,7 +504,7 @@ impl Session {
             || world.tracks_exploration()
                 != (objective.is_scout()
                     || objective.is_conquest()
-                    || world.gates().next().is_some()
+                    || world.tunnels_enabled()
                     || world.ed_campaign()
                     || world.lc3()
                     || world.fog_enabled())

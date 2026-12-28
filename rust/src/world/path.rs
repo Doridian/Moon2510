@@ -47,6 +47,7 @@ impl World {
         movers: &BTreeMap<Pos, T>,
     ) -> Vec<Vec<Pos>> {
         let mut blocked = vec![false; self.land.points().len()];
+        self.mark_shaft(&mut blocked, layer, Some(player));
         for unit in self.visible_units_on(player, layer) {
             if !movers.contains_key(&unit.pos) {
                 for p in unit.tiles() {
@@ -118,8 +119,20 @@ impl World {
             .map(|(_, end)| end)
     }
 
+    // The upper pad blocks movement until the gate opens. Path planners
+    // in fog may use only the sites known to the moving player.
+    fn mark_shaft(&self, occupied: &mut [bool], layer: Layer, viewer: Option<Player>) {
+        if layer == Layer::Surface
+            && let Some(at) = self.shaft_site()
+            && viewer.is_none_or(|p| p == Player(1) || self.visible(p, at))
+        {
+            occupied[self.index(at)] = true;
+        }
+    }
+
     fn known_obstacles(&self, player: Player, layer: Layer) -> Vec<bool> {
         let mut occupied = vec![false; self.land.points().len()];
+        self.mark_shaft(&mut occupied, layer, Some(player));
         for at in self
             .visible_units_on(player, layer)
             .flat_map(Unit::reserved_tiles)
@@ -197,6 +210,7 @@ impl World {
     fn move_layer(&mut self, layer: Layer) {
         let width = usize::from(self.land.width());
         let mut occupied = vec![false; width * usize::from(self.land.height())];
+        self.mark_shaft(&mut occupied, layer, None);
         // ED waves screen a base. UCS scripts request the exact marker unless
         // it becomes occupied. Re-evaluate at every step, including reservations.
         let vicinity = self.ed_campaign();

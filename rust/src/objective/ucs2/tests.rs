@@ -349,3 +349,68 @@ fn reject_forged_setup_and_restore_pending_defeat() {
     assert_eq!(defense(game.objective()).end, 404);
     assert_eq!(restored.save(), game.save());
 }
+
+#[test]
+fn losing_the_only_builder_cannot_strand_the_campaign_below_ground() {
+    let land = (1..=14).fold(Land::flat(16, 16).unwrap(), |l, x| l.with_tunnel(x, 8));
+    let mut w = World::new(land, 12);
+    let tracked = w.spawn(HUMAN, Pos { x: 2, y: 3 }).unwrap();
+    let foe = w.spawn(ENEMY, Pos { x: 3, y: 3 }).unwrap();
+    let soldier = combat(1);
+    for id in [tracked, foe] {
+        w.set_initial_profile(id, soldier, 100).unwrap();
+    }
+    let builder = w
+        .setup_shaft(
+            Pos { x: 3, y: 4 },
+            Combat {
+                weapon: None,
+                ..soldier
+            },
+        )
+        .unwrap();
+    let mut game = Session::new(w, 2).unwrap();
+    game.start_defense(
+        tracked,
+        ENTRY,
+        TARGET,
+        [soldier; 3],
+        crate::world::Product {
+            combat: soldier,
+            price: 100,
+            ticks: 20,
+        },
+    )
+    .unwrap();
+    let mut gun = soldier;
+    gun.weapon.as_mut().unwrap().delay = 40;
+    game.setup_quake(Pos { x: 3, y: 8 }, Pos { x: 13, y: 8 }, [gun, soldier])
+        .unwrap();
+    let mut w = game.world().clone();
+    let mut goal = game.objective();
+    w.issue(
+        ENEMY,
+        Command::Attack {
+            unit: foe,
+            target: builder,
+        },
+    )
+    .unwrap();
+    w.step().unwrap();
+    assert!(w.unit(builder).is_none());
+    assert!(!cleanup(&w, false));
+    shoot(&mut w, &mut goal, tracked, foe);
+    skip_to(&mut w, 24_999);
+    goal.reinforce(&mut w);
+    w.step().unwrap();
+    assert_eq!(enemies(&w), 6);
+    skip_to(&mut w, CHECK - 1);
+    goal.step(&w);
+    assert!(!goal.finished(&w));
+    skip_to(&mut w, CLEANUP - 1);
+    goal.step(&w);
+    assert!(goal.complete());
+    skip_to(&mut w, CLEANUP);
+    let world = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    assert_eq!(goal, Objective::decode(&goal.encode(), &world).unwrap());
+}
