@@ -7,6 +7,10 @@ use std::io;
 pub use ucs::Ucs;
 
 const PERIOD: u64 = 100;
+// ED's initial waits end at 703. After the first 100-tick wait,
+// a failed power lesson waits 60 ticks before entering the state again.
+const POWER_ENABLED: u64 = 703;
+const POWER_POLL: u64 = 804;
 const ENEMY: Player = Player(0);
 const HUMAN: Player = Player(1);
 
@@ -19,10 +23,18 @@ pub enum Objective {
     },
     EdScout {
         start: Pos,
+        power: PowerLesson,
         found: bool,
         complete: bool,
     },
     Ucs(Ucs),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PowerLesson {
+    Waiting,
+    Active,
+    Complete,
 }
 
 impl Objective {
@@ -45,6 +57,7 @@ impl Objective {
         }
         Ok(Self::EdScout {
             start: enemy_start,
+            power: PowerLesson::Waiting,
             found: false,
             complete: false,
         })
@@ -77,6 +90,13 @@ impl Objective {
         matches!(self, Self::EdScout { found: true, .. })
     }
 
+    pub fn power_lesson(self) -> Option<PowerLesson> {
+        match self {
+            Self::EdScout { power, .. } => Some(power),
+            _ => None,
+        }
+    }
+
     pub fn is_ucs(self) -> bool {
         matches!(self, Self::Ucs(_))
     }
@@ -94,6 +114,25 @@ impl Objective {
         if let Self::Ucs(ucs) = self {
             ucs.step(world);
             return;
+        }
+        if let Self::EdScout {
+            power,
+            complete: false,
+            ..
+        } = self
+        {
+            let before = world.tick();
+            if before == POWER_ENABLED - 1 {
+                *power = PowerLesson::Active;
+            } else if *power == PowerLesson::Active
+                && before >= POWER_POLL - 1
+                && (before - (POWER_POLL - 1)).is_multiple_of(61)
+                && world
+                    .units()
+                    .any(|u| u.player() == HUMAN && u.is_power_plant())
+            {
+                *power = PowerLesson::Complete;
+            }
         }
         // Turn padding can cross a timer after a draw.
         if !self.is_ed()
@@ -154,9 +193,13 @@ impl Objective {
             Self::TutorialEd { complete: true } => Some("ED goal 9 complete".into()),
             Self::EdScout {
                 start,
+                power,
                 found,
                 complete,
             } => {
+                if power == PowerLesson::Active && !complete {
+                    return Some("ED goal 0 - build a power plant (P)".into());
+                }
                 let base = if found {
                     "base found".into()
                 } else {
@@ -179,10 +222,16 @@ impl Objective {
             Self::TutorialEd { complete: true } => vec![2],
             Self::EdScout {
                 start,
+                power,
                 found,
                 complete,
             } => {
-                let mut bytes = vec![4, u8::from(found) | (u8::from(complete) << 1)];
+                let mut bytes = vec![
+                    4,
+                    u8::from(found)
+                        | (u8::from(complete) << 1)
+                        | (u8::from(power == PowerLesson::Complete) << 2),
+                ];
                 bytes.extend(start.x.to_le_bytes());
                 bytes.extend(start.y.to_le_bytes());
                 bytes
@@ -200,13 +249,27 @@ impl Objective {
             [0] => return Ok(Self::None),
             [3, rest @ ..] => return Ucs::decode(rest, world).map(Self::Ucs),
             &[tag @ (1 | 2)] => Self::TutorialEd { complete: tag == 2 },
-            &[4, bits @ 0..=3, x0, x1, y0, y1] => {
+            &[4, bits @ 0..=7, x0, x1, y0, y1] => {
                 let start = Pos {
                     x: u16::from_le_bytes([x0, x1]),
                     y: u16::from_le_bytes([y0, y1]),
                 };
                 let found = bits & 1 != 0;
                 let complete = bits & 2 != 0;
+                let power = if bits & 4 != 0 {
+                    if world.tick() < POWER_POLL
+                        || world
+                            .construction_ticks(crate::world::Building::PowerPlant)
+                            .is_none()
+                    {
+                        return Err(invalid("invalid ED power state"));
+                    }
+                    PowerLesson::Complete
+                } else if world.tick() >= POWER_ENABLED {
+                    PowerLesson::Active
+                } else {
+                    PowerLesson::Waiting
+                };
                 // Movement after a poll may reveal the cell on that same
                 // tick. A completed elimination already froze movement.
                 if !world.tracks_exploration()
@@ -218,6 +281,7 @@ impl Objective {
                 }
                 Self::EdScout {
                     start,
+                    power,
                     found,
                     complete,
                 }

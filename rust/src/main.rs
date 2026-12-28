@@ -2,6 +2,7 @@
 #[cfg(feature = "graphics")]
 mod display;
 mod recovery_file;
+mod scriptcheck;
 mod terminal;
 
 use moon2510::archive::Archive;
@@ -33,6 +34,10 @@ const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 join IP:PORT         Connect to a host
   moon2510 replay FILE          Verify every tick of a recording
   moon2510 maps ARCHIVE         List missions, starts and terrain fingerprints
+  moon2510 scripts ARCHIVE      Validate ECO scripts and list entry points
+  moon2510 campaigns WDFILES    Show registered missions and initial levels
+  moon2510 verify-ed WDFILES    Compare ED scouting and combat with the installed script
+  moon2510 verify-ucs WDFILES   Compare the UCS surface route with the installed script
 
   --players N                   Participants, 2 to 16 (default 2)
   --slot N                      Guest player ID (default first non-host)
@@ -227,6 +232,9 @@ fn read_file(path: impl AsRef<Path>, limit: usize) -> Result<Vec<u8>> {
 }
 
 fn archive(path: impl AsRef<Path>) -> Result<Archive> {
+    if path.as_ref().is_dir() {
+        return Ok(Archive::open(path.as_ref())?);
+    }
     Ok(Archive::parse(read_file(path, 256 * 1024 * 1024)?)?)
 }
 
@@ -270,16 +278,7 @@ fn terrain(map: Map) -> Result<(Land, Option<Mission>)> {
             let (mission, land) = archive(&path)?.mission(&name)?;
             (land, Some(mission))
         }
-        Map::Tutorial(dir) => {
-            let (mission, land) =
-                archive(dir.join("Levels.wd"))?.mission("Levels/!TutorialED.mis")?;
-            (land, Some(mission))
-        }
-        Map::Ucs(dir) => {
-            let (mission, land) =
-                archive(dir.join("update002.wd"))?.mission("Levels/!ds_ucsmission1.mis")?;
-            (land, Some(mission))
-        }
+        Map::Tutorial(_) | Map::Ucs(_) => return Err("expected a mission library".into()),
     })
 }
 
@@ -516,6 +515,18 @@ fn run() -> Result<()> {
             println!("{HELP}");
             return Ok(());
         }
+        "scripts" | "verify-ed" | "verify-ucs" | "campaigns" => {
+            let path = args.next().ok_or("expected a data path")?;
+            if args.next().is_some() {
+                return Err("expected a single data path".into());
+            }
+            return match first.as_str() {
+                "scripts" => scriptcheck::list(&archive(path)?),
+                "campaigns" => scriptcheck::campaigns(&Archive::open(Path::new(&path))?),
+                "verify-ucs" => scriptcheck::ucs(Path::new(&path)),
+                _ => scriptcheck::ed(Path::new(&path)),
+            };
+        }
         "maps" => {
             let path = args.next().ok_or("maps requires a WD archive")?;
             let params = match args.next().as_deref() {
@@ -533,17 +544,41 @@ fn run() -> Result<()> {
     let opts = parse(first, args)?;
     #[cfg(feature = "graphics")]
     let wd_dir = match &opts.map {
-        Map::Mission(path, _) => std::path::Path::new(path).parent().map(|p| p.to_owned()),
+        Map::Mission(path, _) if Path::new(path).is_dir() => Some(path.into()),
+        Map::Mission(path, _) => Path::new(path).parent().map(|p| p.to_owned()),
         Map::Tutorial(dir) | Map::Ucs(dir) => Some(dir.clone()),
         _ => None,
     };
     let tutorial = matches!(opts.map, Map::Tutorial(_));
     let ucs = matches!(opts.map, Map::Ucs(_));
-    let placements = match &opts.map {
-        Map::Tutorial(dir) | Map::Ucs(dir) => Some(dir.join("Parameters.wd")),
-        _ => opts.placements.map(PathBuf::from),
+    let placement_path = opts.placements.map(PathBuf::from);
+    let (land, mission, params) = match opts.map {
+        Map::Tutorial(dir) | Map::Ucs(dir) => {
+            let data = Archive::open(&dir)?;
+            let name = if tutorial {
+                "Levels/!TutorialED.mis"
+            } else {
+                "Levels/!ds_ucsmission1.mis"
+            };
+            let (mission, land) = data.mission(name)?;
+            let params = if opts.load.is_some()
+                || opts.recover.is_some()
+                || matches!(opts.mode, Mode::Replay(_))
+            {
+                None
+            } else {
+                Some(data.parameters()?)
+            };
+            (land, Some(mission), params)
+        }
+        other => {
+            let (land, mission) = terrain(other)?;
+            let params = placement_path
+                .map(|path| -> Result<_> { Ok(archive(path)?.parameters()?) })
+                .transpose()?;
+            (land, mission, params)
+        }
     };
-    let (land, mission) = terrain(opts.map)?;
     let (start, playback) = if let Some(path) = opts.recover {
         let bytes = read_file(path, MAX_RECOVERY)?;
         (
@@ -564,8 +599,7 @@ fn run() -> Result<()> {
     } else {
         let seed = opts.seed.unwrap_or(2510);
         let players = opts.players.unwrap_or(2);
-        let session = if let (Some(path), Some(m)) = (placements, &mission) {
-            let params = archive(&path)?.parameters()?;
+        let session = if let (Some(params), Some(m)) = (params, &mission) {
             if ucs {
                 Deployment::ucs(land, m, &params, seed)?
             } else {

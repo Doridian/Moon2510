@@ -1,15 +1,22 @@
-//! Read level grids directly from one WD archive (tools/wd.py, docs/FORMATS.md).
+//! Read from one WD archive or a WDFiles overlay (tools/wd.py, docs/FORMATS.md).
 //! Paths are lookup keys only. No files are extracted or opened by member name.
 
+use crate::eco::{MAX_IMAGE, Script};
 use crate::land::Land;
 use crate::mission::{LandRef, Mission};
 use crate::parameters::Parameters;
 use crate::session::{invalid, take};
 use flate2::{Decompress, FlushDecompress, Status};
 use std::borrow::Cow;
-use std::collections::BTreeSet;
 use std::io::{Error, ErrorKind, Result};
 use std::ops::Range;
+
+mod library;
+use library::Source;
+
+/// An index of all supported members in a WDFiles directory. The same
+/// lookup API works for an isolated archive loaded with [Archive::parse].
+pub type Library = Archive;
 
 const TAG: &[u8; 3] = b"\xff\xa1\xd0";
 const MAGIC: u32 = u32::from_le_bytes(*b"WD\0\x02");
@@ -30,16 +37,19 @@ const MAX_LAND: usize = 1024 * 1024;
 const MAX_MISSION: usize = 16 * 1024 * 1024;
 
 pub struct Archive {
-    bytes: Vec<u8>,
-    levels: Vec<Member>,
-    missions: Vec<Member>,
-    parameters: Vec<Member>,
-    tile_sets: Vec<Member>,
-    textures: Vec<Member>,
+    sources: Vec<Source>,
+    members: Vec<Member>,
+    // Named copies superseded by a newer, differently identified member
+    // remain reachable by ID, but must not appear in lists or name lookup.
+    displaced: Vec<Member>,
 }
 
 struct Member {
     path: String,
+    extension: &'static str,
+    source: usize,
+    stamp: u64,
+    link: Option<String>,
     stored: Range<usize>,
     compressed: bool,
     size: usize,
@@ -123,9 +133,6 @@ impl<'a> Reader<'a> {
         } else {
             None
         };
-        if flags & EXTERNAL != 0 {
-            self.string()?;
-        }
         Ok((value, id))
     }
 }
@@ -150,187 +157,177 @@ fn read_header(bytes: &[u8], compressed: bool) -> Result<usize> {
     if (flags & COMPRESSED != 0) != compressed || header.metadata(flags)?.0 != MAGIC {
         return Err(invalid("invalid WD header"));
     }
+    if flags & EXTERNAL != 0 {
+        header.string()?;
+    }
     Ok(bytes.len() - header.0.len())
 }
 
-impl Archive {
-    /// Validate the directory now and inflate each selected level on demand.
-    /// References to members held by other archives are skipped.
-    pub fn parse(bytes: Vec<u8>) -> Result<Self> {
-        let (body, trailer) = bytes
-            .split_last_chunk()
-            .ok_or_else(|| invalid("missing WD trailer"))?;
-        let back = u32::from_le_bytes(*trailer) as usize;
-        let start = bytes
-            .len()
-            .checked_sub(back)
-            .ok_or_else(|| invalid("WD directory outside file"))?;
-        let (members_start, compressed) = header(body)?;
-        if start < members_start || start > body.len() {
-            return Err(invalid("invalid WD directory offset"));
-        }
-        let data = unpack(&body[start..], compressed, MAX_DIRECTORY)?;
-        let mut dir = Reader(&data);
-        let _stamp = dir.array::<8>()?;
-        let count = u16::from_le_bytes(dir.array()?);
-        let mut levels = Vec::new();
-        let mut missions = Vec::new();
-        let mut parameters = Vec::new();
-        let mut tile_sets = Vec::new();
-        let mut textures = Vec::new();
-        let mut seen = BTreeSet::new();
-        for _ in 0..count {
-            let path = dir.string()?;
-            let flags = dir.byte()?;
-            let offset = dir.word()? as usize;
-            let stored = dir.word()? as usize;
-            let size = dir.word()? as usize;
-            let (value, id) = dir.metadata(flags)?;
-            if flags & EXTERNAL != 0 {
-                continue;
-            }
-            let compressed = flags & COMPRESSED != 0;
-            if offset < members_start || offset > start || stored > start - offset {
+// Map Windows filename bytes one-to-one as in tools/wd.py.
+fn path_string(bytes: &[u8]) -> String {
+    bytes
+        .iter()
+        .copied()
+        .map(char::from)
+        .collect::<String>()
+        .replace('/', "\\")
+}
+
+fn directory(
+    source: usize,
+    data: &[u8],
+    compressed: bool,
+    area: Range<usize>,
+) -> Result<Vec<Member>> {
+    let data = unpack(data, compressed, MAX_DIRECTORY)?;
+    let mut dir = Reader(&data);
+    let stamp = u64::from_le_bytes(dir.array()?);
+    let count = u16::from_le_bytes(dir.array()?);
+    let mut entries = Vec::new();
+    for _ in 0..count {
+        let path = dir.string()?;
+        let flags = dir.byte()?;
+        let offset = dir.word()? as usize;
+        let stored = dir.word()? as usize;
+        let size = dir.word()? as usize;
+        let (value, id) = dir.metadata(flags)?;
+        let compressed = flags & COMPRESSED != 0;
+        let (link, stored) = if flags & EXTERNAL != 0 {
+            (Some(path_string(dir.string()?)), 0..0)
+        } else {
+            if offset < area.start || offset > area.end || stored > area.end - offset {
                 return Err(invalid("WD member outside data area"));
             }
             if !compressed && stored != size {
                 return Err(invalid("inconsistent raw WD member size"));
             }
-            let terrain = path.get(..9).is_some_and(|p| {
-                p.eq_ignore_ascii_case(b"terrains\\") || p.eq_ignore_ascii_case(b"terrains/")
-            });
-            let (members, limit) = match path.last_chunk::<4>() {
-                Some(ext)
-                    if terrain
-                        && ext.eq_ignore_ascii_case(b".dat")
-                        && !path[9..].eq_ignore_ascii_case(b"terrains.dat") =>
-                {
-                    (&mut tile_sets, 64 * 1024)
-                }
-                Some(ext) if terrain && ext.eq_ignore_ascii_case(b".tex") => {
-                    (&mut textures, 32 * 1024 * 1024)
-                }
-                Some(ext) if ext.eq_ignore_ascii_case(b".lnd") => (&mut levels, MAX_LAND),
-                Some(ext) if ext.eq_ignore_ascii_case(b".mis") => (&mut missions, MAX_MISSION),
-                Some(ext) if ext.eq_ignore_ascii_case(b".par") => {
-                    (&mut parameters, 16 * 1024 * 1024)
-                }
-                _ => continue,
-            };
-            if size > limit {
-                return Err(invalid("oversized WD level member"));
+            (None, offset..offset + stored)
+        };
+        let terrain = path.get(..9).is_some_and(|p| {
+            p.eq_ignore_ascii_case(b"terrains\\") || p.eq_ignore_ascii_case(b"terrains/")
+        });
+        let (extension, limit) = match path.last_chunk::<4>() {
+            Some(ext)
+                if terrain
+                    && ext.eq_ignore_ascii_case(b".dat")
+                    && !path[9..].eq_ignore_ascii_case(b"terrains.dat") =>
+            {
+                (".dat", 64 * 1024)
             }
-            // Preserve every legacy filename byte as in tools/wd.py. Within
-            // one archive all stamps tie, so the first copy of a path wins.
-            let path = path
-                .iter()
-                .copied()
-                .map(char::from)
-                .collect::<String>()
-                .replace('/', "\\");
-            if seen.insert(path.to_ascii_lowercase()) {
-                members.push(Member {
-                    path,
-                    stored: offset..offset + stored,
-                    compressed,
-                    size,
-                    value,
-                    id,
-                });
+            Some(ext) if terrain && ext.eq_ignore_ascii_case(b".tex") => (".tex", 32 * 1024 * 1024),
+            Some(ext) if ext.eq_ignore_ascii_case(b".lnd") => (".lnd", MAX_LAND),
+            Some(ext) if ext.eq_ignore_ascii_case(b".mis") => (".mis", MAX_MISSION),
+            Some(ext) if ext.eq_ignore_ascii_case(b".par") => (".par", 16 * 1024 * 1024),
+            _ if path
+                .last_chunk::<6>()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case(b".ecomp")) =>
+            {
+                (".ecomp", MAX_IMAGE)
             }
+            _ => continue,
+        };
+        // Bound compressed input independently of its advertised output.
+        if size > limit || stored.len() > limit + 64 * 1024 {
+            return Err(invalid("oversized WD member"));
         }
-        if !dir.0.is_empty() {
-            return Err(invalid("extra bytes in WD directory"));
-        }
-        Ok(Self {
-            bytes,
-            levels,
-            missions,
-            parameters,
-            tile_sets,
-            textures,
-        })
+        entries.push(Member {
+            path: path_string(path),
+            extension,
+            source,
+            stamp,
+            link,
+            stored,
+            compressed,
+            size,
+            value,
+            id,
+        });
+    }
+    if !dir.0.is_empty() {
+        return Err(invalid("extra bytes in WD directory"));
+    }
+    Ok(entries)
+}
+
+impl Archive {
+    fn paths(&self, extension: &'static str) -> impl Iterator<Item = &str> {
+        self.members
+            .iter()
+            .filter(move |m| m.extension == extension)
+            .map(|m| m.path.as_str())
     }
 
-    /// Local .lnd paths in directory order.
+    /// Indexed .lnd paths, in directory order for isolated archives.
     pub fn levels(&self) -> impl Iterator<Item = &str> {
-        self.levels.iter().map(|member| member.path.as_str())
+        self.paths(".lnd")
     }
 
     /// Accept a full archive path or an unambiguous basename, optionally
     /// without the extension. ASCII case folding is independent of locale.
     pub fn land(&self, name: &str) -> Result<Land> {
-        self.read_land(Self::find(&self.levels, name, ".lnd")?)
+        self.read_land(self.find(name, ".lnd")?)
     }
 
-    /// The game object table for this specific archive. Do not silently
+    /// The game object table for this index. Do not silently
     /// fall back to a different edition when the named entry is absent.
     pub fn parameters(&self) -> Result<Parameters> {
-        let member = Self::find(&self.parameters, "Parameters/Earth2150.par", ".par")?;
+        let member = self.find("Parameters/Earth2150.par", ".par")?;
         Parameters::parse(&self.contents(member)?)
     }
 
     pub fn missions(&self) -> impl Iterator<Item = &str> {
-        self.missions.iter().map(|member| member.path.as_str())
+        self.paths(".mis")
+    }
+
+    pub fn scripts(&self) -> impl Iterator<Item = &str> {
+        self.paths(".ecomp")
+    }
+
+    pub fn script(&self, name: &str) -> Result<Script> {
+        let member = self.find(name, ".ecomp")?;
+        Script::parse(&self.contents(member)?)
     }
 
     /// Resolve the artwork separately so headless peers need only the level.
     pub fn terrain_dat(&self, id: [u8; 16]) -> Result<(u32, Vec<u8>)> {
-        let mut matches = self.tile_sets.iter().filter(|m| m.id == Some(id));
-        let member = matches
-            .next()
-            .ok_or_else(|| Error::new(ErrorKind::NotFound, "tile set ID absent from WD archive"))?;
-        if matches.next().is_some() {
-            return Err(invalid("ambiguous tile set ID"));
-        }
+        let member = self.by_id(id, ".dat")?;
         Ok((member.value, self.contents(member)?.into_owned()))
     }
 
     pub fn terrain_dat_by_name(&self, name: &str) -> Result<(u32, Vec<u8>)> {
-        let member = Self::find(&self.tile_sets, &format!("Terrains\\{name}"), ".dat")?;
+        let member = self.find(&format!("Terrains\\{name}"), ".dat")?;
         Ok((member.value, self.contents(member)?.into_owned()))
     }
 
     pub fn terrain_tex(&self, name: &str) -> Result<Vec<u8>> {
-        let member = Self::find(&self.textures, &format!("Terrains\\{name}"), ".tex")?;
+        let member = self.find(&format!("Terrains\\{name}"), ".tex")?;
         Ok(self.contents(member)?.into_owned())
     }
 
     /// A v7 mission selects terrain by ID even if filenames happen to match.
     /// A v6 mission refers to a name in the Levels directory.
     pub fn mission(&self, name: &str) -> Result<(Mission, Land)> {
-        let member = Self::find(&self.missions, name, ".mis")?;
+        let member = self.find(name, ".mis")?;
         let mission = Mission::parse(&self.contents(member)?, Some(member.value))?;
         let level = match mission.land_ref() {
-            LandRef::Name(stem) => {
-                Self::find(&self.levels, &format!("Levels\\{stem}.lnd"), ".lnd")?
-            }
-            LandRef::Id(id) => {
-                let mut matched = self.levels.iter().filter(|m| m.id.as_ref() == Some(id));
-                let level = matched.next().ok_or_else(|| {
-                    Error::new(
-                        ErrorKind::NotFound,
-                        "mission terrain ID absent from WD archive",
-                    )
-                })?;
-                if matched.next().is_some() {
-                    return Err(invalid("ambiguous mission terrain ID"));
-                }
-                level
-            }
+            LandRef::Name(stem) => self.find(&format!("Levels\\{stem}.lnd"), ".lnd")?,
+            LandRef::Id(id) => self.by_id(*id, ".lnd")?,
         };
         let land = self.read_land(level)?;
         mission.validate_land(&land)?;
         Ok((mission, land))
     }
 
-    fn find<'a>(members: &'a [Member], name: &str, extension: &str) -> Result<&'a Member> {
+    fn find(&self, name: &str, extension: &str) -> Result<&Member> {
         let mut key = name.replace('/', "\\").to_ascii_lowercase();
         if !key.ends_with(extension) {
             key.push_str(extension);
         }
         let full = key.contains('\\');
-        let mut matches = members.iter().filter(|member| {
+        let mut matches = self.members.iter().filter(|member| {
+            if member.extension != extension {
+                return false;
+            }
             let path = &member.path;
             let target = if full {
                 path.as_str()
@@ -348,18 +345,21 @@ impl Archive {
         if matches.next().is_some() {
             return Err(Error::new(
                 ErrorKind::InvalidInput,
-                "ambiguous level name, supply its archive path",
+                "ambiguous member name, supply its archive path",
             ));
         }
-        Ok(member)
+        self.resolve(member)
     }
 
     fn contents(&self, member: &Member) -> Result<Cow<'_, [u8]>> {
-        let bytes = unpack(
-            &self.bytes[member.stored.clone()],
-            member.compressed,
-            member.size,
-        )?;
+        let data = self.sources[member.source].read(member.stored.clone())?;
+        let bytes = match data {
+            Cow::Borrowed(data) => unpack(data, member.compressed, member.size)?,
+            Cow::Owned(data) if member.compressed => {
+                Cow::Owned(unpack(&data, true, member.size)?.into_owned())
+            }
+            Cow::Owned(data) => Cow::Owned(data),
+        };
         if bytes.len() != member.size {
             return Err(invalid("incorrect WD member size"));
         }
@@ -390,17 +390,29 @@ mod tests {
     // A level larger than an inflate buffer. Use v3 for entries with no
     // metadata value and v4 when the directory carries the file marker.
     fn fixture(compressed: bool, entries: &[(&str, u8)]) -> Vec<u8> {
+        stamped(compressed, entries, 0, 7, "b.wd")
+    }
+
+    fn stamped(
+        compressed: bool,
+        entries: &[(&str, u8)],
+        stamp: u64,
+        id: u8,
+        link: &str,
+    ) -> Vec<u8> {
         let mut header = TAG.to_vec();
         header.push(VALUE | ID | u8::from(compressed));
         header.extend(b"WD\0\x02");
         header.extend([0; 16]);
         let mut bytes = pack(header, compressed);
-        let mut dir = vec![0; 8];
+        let mut dir = stamp.to_le_bytes().to_vec();
         dir.extend((entries.len() as u16).to_le_bytes());
         for &(path, flags) in entries {
             let mission = path.ends_with(".mis");
             let level = if mission {
                 crate::mission::tests::fixture(flags & VALUE != 0)
+            } else if path.to_ascii_lowercase().ends_with(".ecomp") {
+                crate::eco::tests::fixture()
             } else {
                 let mut grid = Vec::new();
                 if flags & VALUE == 0 {
@@ -428,10 +440,11 @@ mod tests {
                 dir.extend(if mission { b"MD\0\x07" } else { b"LD\0\x04" });
             }
             if flags & ID != 0 {
-                dir.extend([7; 16]);
+                dir.extend([id; 16]);
             }
             if flags & EXTERNAL != 0 {
-                dir.extend(b"\x04b.wd");
+                dir.push(link.len() as u8);
+                dir.extend(link.as_bytes());
             } else {
                 bytes.extend(stored);
             }
@@ -441,6 +454,121 @@ mod tests {
         bytes.extend(dir);
         bytes.extend(back.to_le_bytes());
         bytes
+    }
+
+    #[test]
+    fn overlay_uses_stamps_and_preserves_displaced_ids_across_archives() {
+        use std::fs;
+        let dir = std::env::temp_dir().join(format!("moon-wd-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        // Two different versions of A. The v6 mission uses the winning
+        // name, while the v7 mission still needs the displaced ID 07...07.
+        let old = stamped(true, &[("Levels/A.lnd", ID | COMPRESSED)], 10, 7, "");
+        let new = stamped(
+            false,
+            &[("levels/a.LND", ID | VALUE), ("Tie.lnd", 0)],
+            20,
+            8,
+            "",
+        );
+        let missions = stamped(
+            true,
+            &[("Same.mis", 0), ("Specific.mis", VALUE), ("TIE.LND", VALUE)],
+            20,
+            7,
+            "",
+        );
+        fs::write(dir.join("z.wd"), missions).unwrap();
+        fs::write(dir.join("ignore.txt"), b"not an archive").unwrap();
+        for (first, second) in [(&new, &old), (&old, &new)] {
+            fs::write(dir.join("a.WD"), first).unwrap();
+            fs::write(dir.join("b.wd"), second).unwrap();
+            let lib = Library::open(&dir).unwrap();
+            assert_eq!(
+                lib.levels().collect::<Vec<_>>(),
+                ["levels\\a.LND", "Tie.lnd"]
+            );
+            assert_eq!(lib.land("Tie").unwrap().tiles_id(), None);
+            let current = lib.mission("SAME").unwrap().1;
+            assert_eq!(current, lib.land("LEVELS/A").unwrap());
+            assert_eq!(current.tiles_id(), Some([0; 16]));
+            assert_eq!(lib.mission("specific").unwrap().1.tiles_id(), None);
+        }
+        fs::write(
+            dir.join("other.wd"),
+            fixture(false, &[("elsewhere/a.lnd", ID)]),
+        )
+        .unwrap();
+        let lib = Library::open(&dir).unwrap();
+        assert_eq!(lib.land("a").unwrap_err().kind(), ErrorKind::InvalidInput);
+        assert_eq!(
+            lib.mission("specific").unwrap_err().kind(),
+            ErrorKind::InvalidData
+        );
+        drop(lib);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn overlay_follows_only_bounded_in_index_links() {
+        use std::fs;
+        let dir = std::env::temp_dir().join(format!("moon-links-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        fs::write(
+            dir.join("base.wd"),
+            fixture(false, &[("Levels/A.lnd", ID | VALUE)]),
+        )
+        .unwrap();
+        for (name, target) in [
+            ("alias", "levels/a.LND"),
+            ("guid", ">07070707-0707-0707-0707-070707070707"),
+            ("loop", "loop.lnd"),
+            ("missing", "../outside.lnd"),
+        ] {
+            fs::write(
+                dir.join(format!("{name}.wd")),
+                stamped(false, &[(&format!("{name}.lnd"), EXTERNAL)], 1, 0, target),
+            )
+            .unwrap();
+        }
+        let lib = Library::open(&dir).unwrap();
+        assert_eq!(lib.land("alias").unwrap(), lib.land("guid").unwrap());
+        assert_eq!(lib.land("loop").unwrap_err().kind(), ErrorKind::InvalidData);
+        assert_eq!(lib.land("missing").unwrap_err().kind(), ErrorKind::NotFound);
+        drop(lib);
+        fs::write(dir.join("bad.wd"), [0xff; 4]).unwrap();
+        assert!(Library::open(&dir).is_err());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn scripts_are_local_in_directory_order_and_require_unique_names() {
+        let archive = Archive::parse(fixture(
+            true,
+            &[
+                ("Scripts/Units/A.ecoMP", COMPRESSED),
+                ("Scripts/Units/B.ecomp", 0),
+                ("scripts/units/a.ECOMP", 0),
+                ("Scripts/Campaigns/A.ecoMP", 0),
+                ("Scripts/Units/C.ecoMP", EXTERNAL),
+            ],
+        ))
+        .unwrap();
+        assert_eq!(
+            archive.scripts().collect::<Vec<_>>(),
+            [
+                "Scripts\\Units\\A.ecoMP",
+                "Scripts\\Units\\B.ecomp",
+                "Scripts\\Campaigns\\A.ecoMP",
+            ]
+        );
+        let full = archive.script("scripts/units/A").unwrap();
+        assert_eq!(full.id(), archive.script("b.ecoMP").unwrap().id());
+        assert_eq!(
+            archive.script("a").unwrap_err().kind(),
+            ErrorKind::InvalidInput
+        );
+        assert_eq!(archive.script("c").unwrap_err().kind(), ErrorKind::NotFound);
     }
 
     #[test]

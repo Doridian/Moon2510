@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 6;
+pub const RULES: u32 = 7;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -182,6 +182,10 @@ impl Session {
 
     pub fn frame_complete(&self, index: usize) -> bool {
         self.presentation(index).1.complete()
+    }
+
+    pub fn frame_objective(&self, index: usize) -> Objective {
+        self.presentation(index).1
     }
 
     pub fn frame_finished(&self, index: usize) -> bool {

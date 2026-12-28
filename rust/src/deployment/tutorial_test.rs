@@ -2,6 +2,7 @@
 //! CI can compare the resulting recording and its embedded per-tick reports.
 use super::*;
 use crate::mission::tests::fixture_with_body;
+use crate::objective::PowerLesson;
 use crate::parameters::tests::ed_fixture;
 use crate::replay::{self, Recorder};
 use crate::skirmish;
@@ -28,6 +29,38 @@ fn scenario() -> Session {
         .unwrap()
         .start_ed_tutorial(&params)
         .unwrap()
+}
+
+#[test]
+fn delayed_power_plant_waits_for_the_next_state_call() {
+    let mut game = scenario();
+    let mut host = Host::new(2).unwrap();
+    let mut source = OrderSource::new(MachineId(1), OrderNo(0)).unwrap();
+    while game.world().tick() < 865 {
+        if game.world().tick() == 405 {
+            let command = skirmish::bot(game.world(), Player(1))[0];
+            host.submit(source.issue(command).unwrap()).unwrap();
+        }
+        if game.world().tick() == 805 {
+            assert!(game.world().units().any(|u| u.is_power_plant()));
+            game = Session::restore(game.world().land().clone(), &game.save()).unwrap();
+        }
+        game.capture_frames();
+        for (i, tick) in game
+            .advance(host.seal().unwrap())
+            .unwrap()
+            .iter()
+            .enumerate()
+        {
+            let progress = match tick.number {
+                0..=702 => PowerLesson::Waiting,
+                703..=864 => PowerLesson::Active,
+                _ => PowerLesson::Complete,
+            };
+            assert_eq!(game.frame_objective(i).power_lesson(), Some(progress));
+        }
+    }
+    assert!(Session::restore(game.world().land().clone(), &game.save()).is_ok());
 }
 
 #[test]

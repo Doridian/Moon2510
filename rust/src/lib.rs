@@ -7,6 +7,7 @@
 )]
 pub mod archive;
 pub mod deployment;
+pub mod eco;
 pub mod land;
 pub mod mission;
 pub mod objective;

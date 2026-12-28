@@ -26,9 +26,28 @@ added construction. The local Apple silicon build at `cdad738c` replayed
 all three native Windows MSVC and Linux recordings from that run and resumed
 both tick 40 battle saves. The final saves matched byte for byte.
 
+| `9262a187` | Group orders and reconnect with rollback to a common turn. [The fog comparison](https://github.com/Doridian/Moon2510/actions/runs/52278272498) passed on all three targets. | Manual reconnect. Reissue orders from a rolled-back turn. |
+
 ## Current work
 
-Rules 6, world snapshot 8, save format 3 and TCP protocol 4 are in use.
+The ECO interpreter and WD library now power `scripts`, `campaigns`,
+`verify-ed` and `verify-ucs`. The local install has 17 archives, 83 effective
+mission pairs and 119 active scripts. All 48 registrations across nine
+campaigns resolved. Startup requested 18 levels. Six campaigns activated
+a surface level and three wait for selection. The updated parameters from
+Update21.wd change both starting saves. Replay, six restarts per mission
+and two-peer host swaps still matched each offline run.
+
+The C reference and Rust interpreter agreed on 12,828 invocations of
+190 script versions using four seeds and stub native responses. This
+compares returns, variables and ordered calls. Actual mission queries
+are tested separately. In the installed ED demo, goal 0 opened at tick
+703 and passed at 804. Goals 8 and 9 passed at 2,300 and 5,500. The UCS
+route and outcome matched across all 400 ticks. The script checks observe
+the world without controlling it. C++ registration arities are checked
+with `python3 tools/check_rust_eco.py` from the repository root.
+
+Rules 7, world snapshot 8, save format 3 and TCP protocol 4 are in use.
 Recovery bundle 1 stores a checkpoint and up to one turn. In a live
 three-player fog match a guest left at tick 35. Linux x86-64 and macOS
 arm64 exchanged bundles, moved hosting from Linux to Mac, then matched the
@@ -78,8 +97,8 @@ Track related C++ findings and potential regressions in
 [issue #266](https://github.com/Doridian/Moon2510/issues/266). Reproduce
 failures independently in C++ before marking them confirmed there.
 
-The local graphics suite passed 163 tests. The three opt-in checks for
-Metal, tutorial controls and installed levels also passed. An isolated
+The graphics suite, Metal, tutorial controls, script comparisons and
+installed levels passed locally. An isolated
 negative test confirmed Clippy rejects hash collections, clock reads,
 floating-point arithmetic and unchecked unwraps in the library.
 The only approved clock read is for window presentation deadlines.
@@ -90,8 +109,8 @@ gameplay step is the earlier ED lesson sequence. Read the event ordering
 in [the script notes](../docs/SCRIPTS.md) before adding new conditions.
 The present exercise jumps directly to the combat objective.
 
-The ED exercise covers two independent goals. The full tutorial,
-general script execution, night vision and campaign progression are open.
+The ED exercise covers goals 0, 8 and 9. Lessons 1 through 7, general
+gameplay callbacks, night vision and campaign progression are open.
 Networking uses trusted TCP peers. Recovery needs all slots on fresh
 connections. The renderer uses a tactical view and procedural units.
 
@@ -101,6 +120,7 @@ connections. The renderer uses a tactical view and procedural units.
 | --- | --- | --- |
 | Simulation | `src/world.rs`, `src/world/`, `src/skirmish.rs` | Stable IDs and tie breaks, integer state, no wall clock or graphics input. Bots issue ordinary orders. |
 | Installed levels | `src/archive.rs`, `land.rs`, `mission.rs`, `parameters.rs`, `deployment.rs` | Validate the data before placing units. Select owners in original slot order. |
+| Script checks | `src/eco/`, `src/scriptcheck.rs`, `tests/eco_reference.rs` | Keep native calls explicit and bounded. Compare against installed images locally. |
 | Goals and persistence | `src/objective.rs`, `session.rs`, `world/snapshot.rs`, `replay.rs` | Run mission events before units act. Save every value that can affect future ticks, including the objective. |
 | Multiplayer | `src/turns.rs`, `wire.rs`, `peer.rs` | Preserve machine slots and sequences across resume. Check commands and world state on every tick before accepting a turn. |
 | Clients | `src/main.rs`, `terminal.rs`, `display.rs`, `display/` | Both clients submit the same commands. Frame histories, artwork and GUI timing stay out of checksums. |
@@ -115,8 +135,9 @@ cargo fmt --all --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked
 cargo test --locked --features graphics
-cargo test --locked --features graphics offscreen_triangle -- --ignored
-MOON_WD="$WD" cargo test --locked --features graphics installed_builder -- --ignored
+MOON_WD="$WD" cargo test --locked --features graphics --bin moon2510 -- --ignored
+MOON_WD="$WD" cargo test --locked --release --lib -- --ignored
+MOON_ECO="$WD" cargo test --locked --release --test eco_reference -- --ignored --nocapture
 MOON_PARAMETERS="$WD/Parameters.wd" MOON_ARCHIVES="$WD/Levels.wd" cargo test --locked --release --test installed -- --ignored --nocapture
 ```
 

@@ -20,14 +20,14 @@ pub(super) struct Terrain {
 
 impl Terrain {
     pub fn load(dir: &Path, land: &Land) -> Result<Self> {
-        let sets = crate::archive(dir.join("Terrains.wd"))?;
+        let sets = crate::Archive::open(dir)?;
         let (value, data) = if let Some(id) = land.tiles_id() {
             sets.terrain_dat(id)?
         } else {
             sets.terrain_dat_by_name(land.tiles_name().ok_or("land has no tile set")?)?
         };
         let (keys, texture) = tile_set(value, &data)?;
-        let sheet = crate::archive(dir.join("TerrainsEx.wd"))?.terrain_tex(&texture)?;
+        let sheet = sets.terrain_tex(&texture)?;
         Self::build(land, &keys, &sheet)
     }
 

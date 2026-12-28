@@ -88,9 +88,30 @@ use their first supported ground weapon, with range, damage and reload time
 resolved from the mount and ammunition. A burst lands as one hit. Vehicles
 without a supported weapon use skirmish fire outside the tutorial.
 Air, water and underground units, bridges and other buildings are skipped.
-The loader reads script points but does not execute scripts. It resolves
-terrain within one archive and rejects terrain deltas. Campaign objectives,
-audio and 3D models remain open beyond the standalone exercise below.
+Skirmishes read script points and ignore scripted events. The loader
+rejects terrain deltas. Audio and 3D unit models remain open.
+
+## Installed archives and scripts
+
+Pass the whole WDFiles directory to `maps`, `--mission` and `--placements`
+to resolve updates and cross-archive links. A single WD file still works
+for inspecting an individual release. Use the same data on all peers.
+The ED and UCS modes use the directory, including updated unit parameters.
+
+```sh
+cargo run --locked --release -- scripts /path/to/WDFiles
+cargo run --locked --release -- campaigns /path/to/WDFiles
+cargo run --locked --release -- verify-ed /path/to/WDFiles
+cargo run --locked --release -- verify-ucs /path/to/WDFiles
+```
+
+The first command validates the installed ECO images. The second runs each
+campaign's startup script and resolves its mission registrations. The last
+two run installed mission scripts alongside a demonstration, comparing the
+supported goals each tick. The interpreter uses a bounded stack and
+instruction budget. The demos still use Rust objectives for gameplay.
+The comparison covers specific observations. It does not apply mission
+grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
@@ -116,7 +137,9 @@ cargo run --locked --release --features graphics -- demo --tutorial /path/to/WDF
 cargo run --locked --release --features graphics -- play --tutorial /path/to/WDFiles --window
 ```
 
-This runs goals 8 and 9 of the ED tutorial using the installed terrain and placements.
+This runs goals 0, 8 and 9 of the ED tutorial using the installed terrain and placements.
+The power lesson starts at tick 703 and checks the first plant at tick 804,
+then every 61 ticks until one is present.
 The human controls player 1. Player 0 starts with stationary targets.
 Select your builder, press P and right click an adjacent tile. Press Enter
 to run. When the plant is complete, press F and place a factory nearby.
@@ -143,7 +166,7 @@ and recordings are incompatible with the new combat and objective state.
 
 ## UCS mission 1
 
-Use the local `update002.wd` and `Parameters.wd` in your WDFiles directory.
+Point both commands at your local WDFiles directory.
 
 ```sh
 cargo run --locked --release --features graphics -- demo --ucs /path/to/WDFiles --window

@@ -715,11 +715,12 @@ mod tests {
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_builder_constructs_and_produces_through_clicks() -> Result<()> {
         let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
-        let params = crate::archive(wd.join("Parameters.wd"))?.parameters()?;
-        let (land, mission) = crate::terrain(crate::Map::Tutorial(wd))?;
+        let data = crate::Archive::open(&wd)?;
+        let params = data.parameters()?;
+        let (mission, land) = data.mission("!TutorialED")?;
         let mut state = client().state.unwrap();
-        state.game = crate::Deployment::read(land, &mission.unwrap(), &params, 2510)?
-            .start_ed_tutorial(&params)?;
+        state.game =
+            crate::Deployment::read(land, &mission, &params, 2510)?.start_ed_tutorial(&params)?;
         state.player = Player(1);
         state.remaining = 4000;
         let mut app = App::new(state);

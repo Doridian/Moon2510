@@ -3,11 +3,12 @@
 ## Current Rust work, 28 December 2026
 
 The [Rust handoff log](../rust/PROGRESS.md) tracks tested commits, remaining
-gaps and validation commands. The ED tutorial now supports an unarmed
-builder, a power plant, a powered vehicle factory and one combat objective.
-Two local TCP peers completed that exercise with a planned change of host
-during production. The run matched all 5,500 ticks and the final checkpoint
-of an uninterrupted demonstration. Other scripted lessons remain open.
+gaps and validation commands. The [client guide](../rust/README.md) covers the
+ED tutorial, UCS surface mission, fog, group orders and multiplayer recovery.
+The Rust interpreter runs installed campaign startup scripts and compares
+selected ED and UCS objectives against gameplay. The two demonstrations
+matched these checks for 5,500 and 400 ticks respectively. General mission
+callbacks and campaign progression remain open.
 
 ## First playable milestone, 28 December 2026
 

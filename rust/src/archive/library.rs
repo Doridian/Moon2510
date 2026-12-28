@@ -1,0 +1,191 @@
+//! NameIndex::add_file and find_file, restricted to WD data used by this port.
+
+use super::*;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs::{self, File};
+use std::io::{Read, Seek, SeekFrom};
+use std::path::Path;
+use std::sync::Mutex;
+
+// Keep open handles, never paths supplied by a WD member. Large unrelated
+// archives (sounds, textures) cost only a directory scan.
+pub(super) enum Source {
+    Memory(Vec<u8>),
+    Disk(Mutex<File>),
+}
+
+impl Source {
+    pub(super) fn read(&self, range: Range<usize>) -> Result<Cow<'_, [u8]>> {
+        match self {
+            Self::Memory(bytes) => Ok(Cow::Borrowed(&bytes[range])),
+            Self::Disk(file) => {
+                let mut file = file
+                    .lock()
+                    .map_err(|_| Error::other("WD file lock poisoned"))?;
+                file.seek(SeekFrom::Start(range.start as u64))?;
+                let mut buf = vec![0; range.len()];
+                file.read_exact(&mut buf)?;
+                Ok(Cow::Owned(buf))
+            }
+        }
+    }
+
+    fn entries(&self, index: usize, len: usize) -> Result<Vec<Member>> {
+        let end = len
+            .checked_sub(4)
+            .ok_or_else(|| invalid("missing WD trailer"))?;
+        let back = Reader(&self.read(end..len)?).word()? as usize;
+        let start = len
+            .checked_sub(back)
+            .ok_or_else(|| invalid("WD directory outside file"))?;
+        let (first, compressed) = header(&self.read(0..end.min(MAX_HEADER + 1024))?)?;
+        if start < first || start > end || end - start > MAX_DIRECTORY + 64 * 1024 {
+            return Err(invalid("invalid WD directory offset"));
+        }
+        directory(index, &self.read(start..end)?, compressed, first..start)
+    }
+}
+
+impl Archive {
+    /// Validate the directory now and inflate selected members on demand.
+    /// References to other archives are skipped in isolated mode.
+    pub fn parse(bytes: Vec<u8>) -> Result<Self> {
+        let len = bytes.len();
+        let source = Source::Memory(bytes);
+        let mut seen = BTreeSet::new();
+        let mut members = source.entries(0, len)?;
+        members.retain(|m| m.link.is_none() && seen.insert(m.path.to_ascii_lowercase()));
+        Ok(Self {
+            sources: vec![source],
+            members,
+            displaced: Vec::new(),
+        })
+    }
+
+    /// Index regular *.wd files directly in WDFiles. Newest directory stamp
+    /// wins. Ties retain the first entry in deterministic archive name order.
+    /// Lists use normalized path order across archives.
+    pub fn open(dir: &Path) -> Result<Self> {
+        let mut files = Vec::new();
+        for entry in fs::read_dir(dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            if path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("wd"))
+                && entry.file_type()?.is_file()
+            {
+                if files.len() >= 256 {
+                    return Err(invalid("too many WD archives"));
+                }
+                files.push(path);
+            }
+        }
+        if files.is_empty() {
+            return Err(Error::new(ErrorKind::NotFound, "no WD archives"));
+        }
+        files.sort_by_cached_key(|path| (path.as_os_str().to_ascii_uppercase(), path.clone()));
+        let mut sources = Vec::new();
+        let mut names = BTreeMap::<String, Member>::new();
+        let mut displaced = BTreeMap::<(String, [u8; 16]), Member>::new();
+        let mut count = 0;
+        for path in files {
+            let file = File::open(&path)?;
+            let len = usize::try_from(file.metadata()?.len())
+                .map_err(|_| invalid("WD archive too large"))?;
+            let source = Source::Disk(Mutex::new(file));
+            let members = source
+                .entries(sources.len(), len)
+                .map_err(|e| Error::new(e.kind(), format!("{}: {e}", path.display())))?;
+            count += members.len();
+            if count > 131_072 {
+                return Err(invalid("too many WD members"));
+            }
+            for mut member in members {
+                let key = member.path.to_ascii_lowercase();
+                let Some(named) = names.get_mut(&key) else {
+                    names.insert(key, member);
+                    continue;
+                };
+                if member.stamp > named.stamp {
+                    std::mem::swap(named, &mut member);
+                }
+                // The engine stores an older, distinct ID under >GUID. Keep
+                // its original name here to detect ambiguous IDs safely.
+                if let (Some(a), Some(b)) = (member.id, named.id)
+                    && a != b
+                {
+                    let alt = (key, a);
+                    if displaced
+                        .get(&alt)
+                        .is_none_or(|old| old.stamp < member.stamp)
+                    {
+                        displaced.insert(alt, member);
+                    }
+                }
+            }
+            sources.push(source);
+        }
+        // A later update may restore a previously displaced ID.
+        displaced.retain(|(name, id), _| names[name].id != Some(*id));
+        Ok(Self {
+            sources,
+            members: names.into_values().collect(),
+            displaced: displaced.into_values().collect(),
+        })
+    }
+
+    fn id_member(&self, id: [u8; 16], extension: &str) -> Result<&Member> {
+        let mut matches = self
+            .members
+            .iter()
+            .chain(&self.displaced)
+            .filter(|m| m.extension == extension && m.id == Some(id));
+        let member = matches
+            .next()
+            .ok_or_else(|| Error::new(ErrorKind::NotFound, "WD member ID not found"))?;
+        if matches.next().is_some() {
+            return Err(invalid("ambiguous WD member ID"));
+        }
+        Ok(member)
+    }
+
+    pub(super) fn by_id(&self, id: [u8; 16], extension: &str) -> Result<&Member> {
+        self.resolve(self.id_member(id, extension)?)
+    }
+
+    pub(super) fn resolve<'a>(&'a self, mut member: &'a Member) -> Result<&'a Member> {
+        for _ in 0..8 {
+            let Some(link) = &member.link else {
+                return Ok(member);
+            };
+            member = if let Some(text) = link.strip_prefix('>') {
+                self.id_member(guid(text)?, member.extension)?
+            } else {
+                self.members
+                    .iter()
+                    .find(|m| m.extension == member.extension && m.path.eq_ignore_ascii_case(link))
+                    .ok_or_else(|| Error::new(ErrorKind::NotFound, "WD link target not found"))?
+            };
+        }
+        if member.link.is_some() {
+            return Err(invalid("too many WD links"));
+        }
+        Ok(member)
+    }
+}
+
+// The first three Windows GUID fields are little-endian on disk.
+fn guid(text: &str) -> Result<[u8; 16]> {
+    let hex = text.replace('-', "");
+    if hex.len() != 32 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(invalid("invalid WD GUID"));
+    }
+    let mut id = u128::from_str_radix(&hex, 16)
+        .map_err(|_| invalid("invalid WD GUID"))?
+        .to_be_bytes();
+    id[..4].reverse();
+    id[4..6].reverse();
+    id[6..8].reverse();
+    Ok(id)
+}
