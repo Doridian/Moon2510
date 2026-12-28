@@ -1,0 +1,145 @@
+//! Presentation light follows the visible game tick. None of the rendering
+//! math below affects sight, solar generation or the session clock.
+use super::Canvas;
+use moon2510::world::{Player, World};
+use std::f32::consts::TAU;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct Light {
+    pub direction: [f32; 3],
+    pub ambient: [f32; 3],
+    pub sun: [f32; 3],
+    pub ground: [f32; 3],
+}
+
+impl Default for Light {
+    fn default() -> Self {
+        Self::phase(128)
+    }
+}
+
+impl Light {
+    pub fn phase(hour: u8) -> Self {
+        // Six 86-step keys in scenelight.cpp, sampled once per game phase.
+        let time = (usize::from(hour) * 64 + 43) * 516 / 16384;
+        let i = time / 86;
+        let t = (time % 86) as f32 / 86.;
+        let mix = |colors: [[f32; 3]; 6]| -> [f32; 3] {
+            let (a, b) = (colors[i], colors[(i + 1) % 6]);
+            std::array::from_fn(|j| a[j] + (b[j] - a[j]) * t)
+        };
+        let angle = TAU * time as f32 / 516.;
+        let x = angle.sin();
+        let y = -angle.cos() * (35. * TAU / 256.).sin();
+        let z = (1. - x * x - y * y).max(0.).sqrt();
+        // Adapt the terrainlight.cpp colors for small models. Keep silhouettes
+        // legible against blue night terrain, even on the unlit side.
+        let night = [0.35, 0.42, 0.55];
+        let day = [0.55; 3];
+        let ambient = mix([
+            night,
+            night,
+            [0.49, 0.47, 0.51],
+            day,
+            day,
+            [0.54, 0.42, 0.39],
+        ]);
+        let sun = mix([
+            [0.25, 0.28, 0.36],
+            [0.25, 0.28, 0.36],
+            [0.49, 0.46, 0.42],
+            [0.65, 0.65, 0.55],
+            [0.65, 0.65, 0.55],
+            [0.65, 0.4, 0.35],
+        ]);
+        let dark = [0.43, 0.57, 0.83];
+        let ground = mix([
+            dark,
+            dark,
+            [0.91, 0.84, 0.85],
+            [1.; 3],
+            [1.; 3],
+            [0.93, 0.62, 0.52],
+        ]);
+        Self {
+            direction: [x, y, z],
+            ambient,
+            sun,
+            ground,
+        }
+    }
+}
+
+pub(super) fn resources(world: &World, player: Player) -> String {
+    let time = if world.night() { "NIGHT" } else { "DAY" };
+    let mut line = format!("{time}  P{}  {}CR", player.0, world.credits(player));
+    if world.fog_enabled() {
+        line.push_str("  FOG");
+    }
+    if let Some(power) = world.spare_power(player) {
+        // spare_power is private to the grid owner. Keep storage behind
+        // the same check, even when enemy buildings are in sight.
+        if world.lc() {
+            line.push_str(&format!("  +{power} PWR  SUN {}%", world.solar_percent()));
+            let (energy, capacity) = world.lc_energy();
+            if let Some(percent) = (energy * 100).checked_div(capacity) {
+                line.push_str(&format!("  BAT {percent}%"));
+            }
+        } else {
+            line.push_str(&format!("  {power} SPARE POWER"));
+        }
+    }
+    line
+}
+
+impl Canvas {
+    pub(super) fn light_icon(&mut self, world: &World, top: f32) {
+        let (x, y) = (253., top + 6.);
+        let disc = |c: &mut Canvas, [x, y]: [f32; 2], r: f32, color: u32| {
+            for i in 0..12 {
+                let point = |k: i32| {
+                    let (s, cos) = (k as f32 * TAU / 12.).sin_cos();
+                    [x + r * cos, y + r * s]
+                };
+                c.tri([x, y], point(i), point(i + 1), color);
+            }
+        };
+        if world.night() {
+            disc(self, [x, y], 9., 0xadcaff);
+            disc(self, [x + 4., y - 3.], 8., super::scene::INK);
+        } else {
+            disc(self, [x, y], 5., super::scene::GOLD);
+            for i in 0..8 {
+                let (s, c) = (i as f32 * TAU / 8.).sin_cos();
+                self.line(
+                    [x + 7. * c, y + 7. * s],
+                    [x + 10. * c, y + 10. * s],
+                    1.8,
+                    super::scene::GOLD,
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sun_and_ground_wrap_smoothly_and_keep_night_legible() {
+        let noon = Light::default();
+        let midnight = Light::phase(0);
+        assert!(midnight.ground[0] < noon.ground[0] * 0.5);
+        assert!(midnight.ground[2] > midnight.ground[0]);
+        for h in 0..=u8::MAX {
+            let a = Light::phase(h);
+            let b = Light::phase(h.wrapping_add(1));
+            assert!((a.direction.iter().map(|v| v * v).sum::<f32>() - 1.).abs() < 1.0e-4);
+            assert!(a.ambient.iter().all(|v| *v >= 0.34));
+            for (u, v) in a.ground.into_iter().zip(b.ground) {
+                assert!((u - v).abs() < 0.02 && (0.4..=1.).contains(&u));
+            }
+        }
+    }
+}

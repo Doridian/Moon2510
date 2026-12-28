@@ -5,6 +5,7 @@ mod browser;
 pub(super) use browser::browse;
 mod facing;
 mod gpu;
+mod light;
 mod models;
 mod scene;
 mod selection;

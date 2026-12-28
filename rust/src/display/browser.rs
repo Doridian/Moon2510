@@ -165,6 +165,7 @@ fn load_preview(data: &Archive, row: &Row) -> Result<Land> {
 struct Menu {
     options: Options,
     rows: Vec<Row>,
+    home: Option<u32>,
     library: Option<Archive>,
     preview: std::result::Result<Land, String>,
     selected: usize,
@@ -172,7 +173,7 @@ struct Menu {
 }
 
 impl Menu {
-    fn new(options: Options, entries: Vec<Entry>) -> Result<Self> {
+    fn new(options: Options, entries: Vec<Entry>, home: Option<u32>) -> Result<Self> {
         let dir = match &options.map {
             Map::Browse(path) => path.as_path(),
             Map::Campaign(path, _) if !entries.is_empty() => std::path::Path::new(path),
@@ -199,6 +200,7 @@ impl Menu {
             library: Some(data),
             options,
             rows,
+            home,
             selected: 0,
             preview: Err(String::new()),
             error: None,
@@ -311,13 +313,11 @@ impl Menu {
         c.rect(x + 40., y + 438., 430., 162., PANEL);
         c.text(x + 60., y + 458., &script, 1.53, CYAN);
         let wins = self.options.after.len();
-        c.text(
-            x + 60.,
-            y + 494.,
-            &format!("Prior victories   {wins}"),
-            1.5,
-            PAPER,
-        );
+        let status = match self.home {
+            Some(cash) => format!("Wins {wins}   Base credits {cash}"),
+            None => format!("Prior victories   {wins}"),
+        };
+        c.text(x + 60., y + 494., &status, 1.5, PAPER);
         let help = if self.options.builders {
             ["This skirmish uses the map", "with new starting forces."]
         } else if self.rows[self.selected].surface.is_none() {
@@ -681,7 +681,7 @@ impl ApplicationHandler for Browser {
 }
 
 pub(crate) fn browse(mut options: Options) -> Result<Option<Match>> {
-    let entries = if let Map::Campaign(dir, name) = &options.map {
+    let (entries, home) = if let Map::Campaign(dir, name) = &options.map {
         match campaigns::resolve(
             dir.clone(),
             name,
@@ -693,13 +693,13 @@ pub(crate) fn browse(mut options: Options) -> Result<Option<Match>> {
                 options.map = map;
                 return run(crate::prepare(options)?).map(Some);
             }
-            Launch::Offered(entries) => entries,
+            Launch::Offered(entries, home) => (entries, home),
         }
     } else {
-        Vec::new()
+        (Vec::new(), None)
     };
     let mut browser = Browser {
-        menu: Menu::new(options, entries)?,
+        menu: Menu::new(options, entries, home)?,
         cursor: [0.; 2],
         view: None,
         app: None,
@@ -729,6 +729,7 @@ mod tests {
             options: options("missing"),
             library: None,
             selected: 0,
+            home: None,
             rows: Surface::ALL.into_iter().map(Row::direct).collect(),
             preview: Ok(Land::arena()),
             error: None,
@@ -805,7 +806,7 @@ mod tests {
     #[test]
     #[ignore = "requires MOON_WD"]
     fn direct_missions_share_the_window_launch_path() -> Result<()> {
-        let mut menu = Menu::new(options(&std::env::var("MOON_WD")?), Vec::new())?;
+        let mut menu = Menu::new(options(&std::env::var("MOON_WD")?), Vec::new(), None)?;
         for (index, surface) in Surface::ALL.iter().enumerate() {
             menu.select(index);
             let mut canvas = Canvas::new(800, 500);
@@ -879,13 +880,18 @@ mod tests {
             ("campaignlc_ds", 0, Surface::Lc),
         ] {
             let options = campaign(&dir, name);
-            let Launch::Offered(entries) = campaigns::resolve(dir.clone(), name, None, false, &[])?
+            let Launch::Offered(entries, home) =
+                campaigns::resolve(dir.clone(), name, None, false, &[])?
             else {
                 panic!()
             };
             assert_eq!(entries.len(), 1);
             assert_eq!(entries[0].slot, slot);
-            let menu = Menu::new(options.clone(), entries)?;
+            let menu = Menu::new(options.clone(), entries, home)?;
+            assert_eq!(
+                menu.home,
+                Some(if kind == Surface::Lc { 5000 } else { 30000 })
+            );
             assert_eq!(menu.rows[0].surface, Some(kind));
             let mut explicit = options;
             explicit.selected = Some(slot);

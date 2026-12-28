@@ -43,6 +43,8 @@ fn opening_on(size: u16) -> Session {
         (31, 8, 9, 10),
         (33, 6, 9, 20),
         (0, 10, 10, 15),
+        (4, 3, 2, 0),
+        (4, 4, 2, 0),
     ] {
         let site = LcSite {
             footprint: if kind == 33 || kind == 0 {
@@ -55,6 +57,7 @@ fn opening_on(size: u16) -> Session {
             guns: if kind == 0 { 2 } else { 0 },
             generation: if kind == 23 { 100 } else { 0 },
             panels: u16::from(kind == 2),
+            battery_room: if kind == 4 { 16 } else { 0 },
             loading_ticks: if kind == 31 { 22 } else { 0 },
             sale_ticks: if kind == 31 { 7 } else { 0 },
         };
@@ -199,7 +202,6 @@ fn defend_lc_research_through_first_wave() {
                 let save = game.save();
                 game = Session::restore(land.clone(), &save).unwrap();
                 game.capture_frames();
-                checkpoint = Some(save);
             }
             75 => {
                 assert_eq!(w.resources(Pos { x: 8, y: 8 }), 0);
@@ -217,12 +219,14 @@ fn defend_lc_research_through_first_wave() {
             1205 => assert_eq!(w.units().filter(|u| u.building().is_none()).count(), 1),
             7195 => {
                 assert_eq!(goal.wave(), 1);
+                assert!(w.units().any(Unit::discharging));
                 assert_eq!(goal.timers(), [14195, 9195]);
                 assert_eq!(w.random_state(), 12 * 214013 + 2531011);
                 assert_eq!(w.units().filter(|u| u.player() == Player(0)).count(), 36);
                 let save = game.save();
                 game = Session::restore(land.clone(), &save).unwrap();
                 assert_eq!(save, game.save());
+                checkpoint = Some(save);
             }
             _ => (),
         }
@@ -321,4 +325,79 @@ fn paired_lc_mounts_poll_together_and_forget_evacuated_targets() {
     w.lc_clear_ed();
     assert_eq!(w.unit(tower).unwrap().fire_check_ticks(), 0);
     World::restore(w.land().clone(), &w.snapshot()).unwrap();
+}
+
+fn battery_state(w: &mut World, id: UnitId) -> &mut PlantState {
+    let Role::Lc(_, state) = &mut w.units.get_mut(&id).unwrap().role else {
+        unreachable!()
+    };
+    state
+}
+
+#[test]
+fn storage_balances_in_id_order_and_never_overdraws() {
+    let mut w = opening().world().clone();
+    let ids: Vec<_> = w
+        .units()
+        .filter(|u| u.battery().is_some())
+        .map(Unit::id)
+        .collect();
+    let (a, b) = (ids[0], ids[1]);
+    let energy = |w: &World, id| w.unit(id).unwrap().battery().unwrap().0;
+    let full = 16 << 14;
+    assert_eq!(energy(&w, a), full);
+    assert_eq!(energy(&w, b), full);
+
+    // Last dusk phase, 3 generated against 48 consumed. The two
+    // batteries split 45, including the odd unit from the first.
+    w.tick = 7294;
+    w.step().unwrap();
+    assert_eq!(w.solar_percent(), 3);
+    assert_eq!(energy(&w, a), full - 23);
+    assert_eq!(energy(&w, b), full - 22);
+    assert!(w.unit(a).unwrap().discharging());
+    let factory = w.units().find(|u| u.is_factory()).unwrap().id();
+    battery_state(&mut w, a).energy = 1;
+    battery_state(&mut w, b).energy = 47;
+    assert!(w.powered(factory));
+    assert_eq!(w.lc_energy().0, 48);
+    w.step().unwrap();
+    assert_eq!(w.solar_percent(), 0);
+    assert_eq!(w.lc_energy().0, 0);
+    assert!(!w.powered(factory));
+    assert!(!w.units().any(Unit::discharging));
+    for value in [full / 50, full / 50 + 1] {
+        battery_state(&mut w, a).energy = value;
+        assert_eq!(w.powered(factory), value > full / 50);
+    }
+
+    // A nearly-full battery caps its share. The second receives
+    // the rest of the actual surplus, and both stop at capacity.
+    battery_state(&mut w, a).energy = full - 1;
+    battery_state(&mut w, b).energy = full - 100;
+    w.tick = 16383;
+    w.step().unwrap();
+    assert_eq!(energy(&w, a), full);
+    assert_eq!(energy(&w, b), full - 49);
+    w.step().unwrap();
+    assert_eq!(w.lc_energy(), (2 * u64::from(full), 2 * u64::from(full)));
+}
+
+#[test]
+fn invalid_opening_energy_and_impossible_discharge_are_rejected() {
+    let mut w = opening().world().clone();
+    let id = w.units().find(|u| u.battery().is_some()).unwrap().id();
+    let full = w.unit(id).unwrap().battery().unwrap().1;
+    let decode = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+    battery_state(&mut w, id).energy = full - 1;
+    assert!(decode(&w).is_err());
+    battery_state(&mut w, id).energy = full;
+    w.step().unwrap();
+    assert!(decode(&w).is_ok());
+    battery_state(&mut w, id).energy = full + 1;
+    assert!(decode(&w).is_err());
+    let state = battery_state(&mut w, id);
+    state.energy = 0;
+    state.discharging = true;
+    assert!(decode(&w).is_err());
 }

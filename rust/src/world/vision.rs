@@ -1,4 +1,4 @@
-//! Daylight vision on the original 4 by 4 tile grid. A bit denotes one side,
+//! Surface vision on the original 4 by 4 tile grid. A bit denotes one side,
 //! independent of unit order. Only permanent exploration needs to be saved.
 use super::{Error, Order, Player, Pos, Role, Unit, World};
 
@@ -11,13 +11,16 @@ pub(super) struct Vision {
 
 const CELL: u16 = 4;
 
-fn reveal(cells: &mut [u16], width: u16, height: u16, unit: &Unit) {
+fn reveal(cells: &mut [u16], width: u16, height: u16, unit: &Unit, night: bool) {
     if unit.is_dormant() {
         return;
     }
     let x = unit.pos.x / CELL;
     let y = unit.pos.y / CELL;
-    let r = u16::from(unit.sight());
+    let mut r = u16::from(unit.sight());
+    if night && r > 1 {
+        r -= 1;
+    }
     let mask = 1u16 << unit.player.0;
     // Radius one includes the diagonals. Larger radii use the closed disk.
     for row in y.saturating_sub(r)..=(y + r).min(height - 1) {
@@ -32,6 +35,26 @@ fn reveal(cells: &mut [u16], width: u16, height: u16, unit: &Unit) {
 }
 
 impl World {
+    /// Non-editor games begin at 0x1800. A day is 256 phases of 64 ticks
+    /// each. Reduce before adding the offset even for a maximum saved tick.
+    pub fn day_phase(&self) -> u8 {
+        ((self.tick >> 6) as u8).wrapping_add(96)
+    }
+
+    pub fn night(&self) -> bool {
+        !(81..195).contains(&self.day_phase())
+    }
+
+    /// Clear skies, matching the integer ramps in PlayerPart::light_of_day.
+    pub fn solar_percent(&self) -> u8 {
+        match u16::from(self.day_phase()) {
+            h @ 71..=95 => ((h - 70) * 100 / 25) as u8,
+            96..=180 => 100,
+            h @ 181..=210 => ((210 - h) * 100 / 30) as u8,
+            _ => 0,
+        }
+    }
+
     pub fn fog_enabled(&self) -> bool {
         self.vision.fog
     }
@@ -121,8 +144,9 @@ impl World {
         let height = self.land.height().div_ceil(CELL);
         self.vision.now.resize(self.cell_count(), 0);
         self.vision.now.fill(0);
+        let night = self.night();
         for unit in self.units.values() {
-            reveal(&mut self.vision.now, width, height, unit);
+            reveal(&mut self.vision.now, width, height, unit, night);
         }
     }
 
@@ -223,6 +247,68 @@ mod tests {
         world.spawn(B, Pos { x: 31, y: 31 }).unwrap();
         world.enable_fog().unwrap();
         world
+    }
+
+    #[test]
+    fn solar_ramps_and_night_boundaries_repeat_without_overflow() {
+        let mut w = setup();
+        for (phase, sunlight, dark) in [
+            (70, 0, true),
+            (71, 4, true),
+            (80, 40, true),
+            (81, 44, false),
+            (94, 96, false),
+            (95, 100, false),
+            (180, 100, false),
+            (181, 96, false),
+            (194, 53, false),
+            (195, 50, true),
+            (209, 3, true),
+            (210, 0, true),
+            (255, 0, true),
+            (0, 0, true),
+        ] {
+            let start = u64::from(u8::wrapping_sub(phase, 96)) * 64;
+            for offset in [0, 63, 16384, u64::MAX - 16383] {
+                w.tick = start + offset;
+                assert_eq!(
+                    (w.day_phase(), w.solar_percent(), w.night()),
+                    (phase, sunlight, dark)
+                );
+            }
+        }
+        w.tick = u64::MAX;
+        assert_eq!(w.day_phase(), 95);
+    }
+
+    #[test]
+    fn dusk_cancels_live_attack_before_another_step() {
+        let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
+        let from = Pos { x: 12, y: 12 };
+        let to = Pos { x: 20, y: 12 };
+        let unit = w.spawn(A, from).unwrap();
+        let target = w.spawn(B, to).unwrap();
+        let mut profile = w.unit(target).unwrap().combat;
+        profile.sight = 1;
+        w.set_initial_profile(target, profile, 100).unwrap();
+        w.enable_fog().unwrap();
+        w.tick = 6335;
+        w.issue(A, Command::Attack { unit, target }).unwrap();
+        let mut other = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        w.step().unwrap();
+        other.step().unwrap();
+        assert_eq!(w.snapshot(), other.snapshot());
+        assert_eq!(w.unit(unit).unwrap().pos(), from);
+        assert_eq!(w.unit(unit).unwrap().command(), None);
+        assert!(w.explored(A, to));
+        assert!(!w.visible(A, to));
+        assert!(w.visible(B, Pos { x: 16, y: 8 }));
+        assert_eq!(
+            World::restore(w.land().clone(), &w.snapshot())
+                .unwrap()
+                .snapshot(),
+            w.snapshot()
+        );
     }
 
     #[test]

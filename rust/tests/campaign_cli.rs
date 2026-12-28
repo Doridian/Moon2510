@@ -149,15 +149,22 @@ fn lc_victories_unlock_the_fourth_map() -> Result<(), Box<dyn std::error::Error>
             .args(args)
             .output()
     };
+    let check_base = |output: &Output, cash: u32, grants: u32, messages: u32| {
+        let log = String::from_utf8_lossy(&output.stderr);
+        assert!(log.contains(&format!("Home base script balance {cash} credits, {grants} grants, {messages} messages handled")),"{log}");
+    };
+    let mut cash = 5000 + game.world().credits(Player(1));
     let second = launch(&["--select", "1", "--save", "second.save"])?;
     assert!(
         second.status.success(),
         "{}",
         String::from_utf8_lossy(&second.stderr)
     );
+    check_base(&second, cash, 1, 1);
     let (_, land) = archive.mission("!ds_lcmission2")?;
     let won = Session::restore(land, &fs::read(dir.join("second.save"))?)?;
     assert!(matches!(won.objective(),Objective::Lc2(g) if g.outcome()==Some(true)));
+    cash += won.world().credits(Player(1));
     let next = launch(&[
         "--after",
         "second.save",
@@ -190,11 +197,13 @@ fn lc_victories_unlock_the_fourth_map() -> Result<(), Box<dyn std::error::Error>
         "{}",
         String::from_utf8_lossy(&third.stderr)
     );
+    check_base(&third, cash, 2, 2);
     let (_, land) = archive.mission("!ds_lcmission3")?;
     let won = Session::restore(land, &fs::read(dir.join("third.save"))?)?;
     assert!(
         matches!(won.objective(),Objective::Lc3(g) if g.outcome()==Some(true) && g.goals()==[1,1])
     );
+    cash += won.world().credits(Player(1));
     let fourth = launch(&[
         "--after",
         "second.save",
@@ -216,6 +225,7 @@ fn lc_victories_unlock_the_fourth_map() -> Result<(), Box<dyn std::error::Error>
             .to_ascii_lowercase()
             .contains("!ds_lcmission4")
     );
+    check_base(&fourth, cash, 3, 4);
     let wrong = launch(&[
         "--after",
         "first.save",

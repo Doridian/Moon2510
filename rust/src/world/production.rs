@@ -172,5 +172,10 @@ impl World {
                 }
             }
         }
+        // Apply storage transfers exactly once after the last consumer.
+        // Power queries for mines, towers, queues and UI are read-only.
+        if self.scenario == super::Scenario::Lc {
+            self.tick_lc_storage();
+        }
     }
 }

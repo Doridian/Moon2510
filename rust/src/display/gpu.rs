@@ -35,7 +35,8 @@ fn rotate(p: vec2f, heading: vec2f) -> vec2f {
 @vertex fn model_vertex(@location(0) hull: vec3f, @location(1) normal: vec3f,
                         @location(2) uv: vec2f, @location(3) gun: vec3f,
                         @location(4) rect: vec4f, @location(5) angles: vec4f,
-                        @location(6) bounds: vec4f) -> Varyings {
+                        @location(6) bounds: vec4f, @location(7) direction: vec3f,
+                        @location(8) ambient: vec3f, @location(9) sunlight: vec3f) -> Varyings {
     let p = rotate(hull.xy, angles.xy) + rotate(gun.xy, angles.zw);
     let s = 0.70016196;
     let c = 0.7139841;
@@ -43,8 +44,7 @@ fn rotate(p: vec2f, heading: vec2f) -> vec2f {
     let pos = (projected - bounds.xyz) * bounds.w + vec3f(0.0, 0.09, 0.5);
     let heading = select(angles.xy, angles.zw, gun.z > 0.0);
     let n = vec3f(rotate(normal.xy, heading), normal.z);
-    let sun = clamp(dot(n, vec3f(-0.211, -0.772, 0.6)), 0.0, 1.0);
-    let light = vec3f(0.55) + vec3f(0.65, 0.65, 0.55) * sun;
+    let light = ambient + sunlight * clamp(dot(n, direction), 0.0, 1.0);
     let point = rect.xy + pos.xy * rect.zw;
     return Varyings(vec4f(point, pos.z, 1.0), vec4f(light, 1.0), vec3f(uv, 1.0));
 }
@@ -563,7 +563,8 @@ fn offscreen_triangle() -> Result<()> {
                 pixel
             );
         }
-        let draws = models::Placements {
+        let mut draws = models::Placements {
+            light: Default::default(),
             split: 3,
             instances: [(
                 0,
@@ -582,6 +583,12 @@ fn offscreen_triangle() -> Result<()> {
         let frame = read_frame(&renderer, &target)?;
         assert!(frame[at] > 230);
         assert_eq!(&frame[at + 1..at + 4], [0, 0, 255]);
+        draws.light = super::light::Light::phase(0);
+        let placement = Some(&draws);
+        renderer.draw(&target, &vertices, placement)?;
+        let night = read_frame(&renderer, &target)?;
+        assert!((100..180).contains(&night[at]));
+        assert_eq!(&night[at + 1..at + 4], [0, 0, 255]);
         // A tactical symbol at the same pixel must cover the model.
         for v in &mut vertices[3..] {
             v.color = [0., 0., 1., 1.];

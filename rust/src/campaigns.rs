@@ -49,7 +49,7 @@ pub(super) fn list(data: &Archive) -> Result<()> {
 
 pub(super) enum Launch {
     Active(Map),
-    Offered(Vec<Entry>),
+    Offered(Vec<Entry>, Option<u32>),
 }
 
 /// Campaign selection happens before the match. Every party still verifies
@@ -63,9 +63,12 @@ pub(super) fn choose(
 ) -> Result<Map> {
     match resolve(dir, name, slot, builders, after)? {
         Launch::Active(map) => Ok(map),
-        Launch::Offered(entries) => {
+        Launch::Offered(entries, home) => {
             let choices: Vec<_> = entries.iter().map(|m| m.slot).collect();
-            Err(format!("choose a mission with --select SLOT from {choices:?}").into())
+            let balance = home
+                .map(|cash| format!(" (base credits {cash})"))
+                .unwrap_or_default();
+            Err(format!("choose a mission with --select SLOT from {choices:?}{balance}").into())
         }
     }
 }
@@ -114,8 +117,25 @@ pub(super) fn resolve(
             return Err(format!("campaign does not currently offer slot {slot}").into());
         }
         run.select(slot)?;
-    } else if run.can_choose() {
-        return Ok(Launch::Offered(run.choices().cloned().collect()));
+    }
+    let home = if let Some(player) = run.base_home() {
+        let bases = run.bases(&data)?;
+        let base = bases
+            .iter()
+            .find(|b| b.player == player)
+            .ok_or("missing campaign home base")?;
+        eprintln!(
+            "Home base script balance {} credits, {} grants, {} messages handled",
+            base.cash,
+            base.grants.len(),
+            base.handled
+        );
+        Some(base.cash)
+    } else {
+        None
+    };
+    if run.can_choose() {
+        return Ok(Launch::Offered(run.choices().cloned().collect(), home));
     }
     let level = run
         .levels()

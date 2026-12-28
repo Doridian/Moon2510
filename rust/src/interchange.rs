@@ -106,6 +106,7 @@ fn interchange_native_recordings() {
                 "assault",
             ),
             (Land::flat(32, 32).unwrap(), "artillery"),
+            (Land::flat(32, 32).unwrap(), "daylight"),
             (Land::flat(32, 32).unwrap(), "travel"),
             (Land::flat(16, 16).unwrap(), "capacity"),
             (Land::flat(16, 16).unwrap(), "sites"),

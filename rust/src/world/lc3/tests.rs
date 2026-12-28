@@ -62,6 +62,17 @@ fn only_explored_structures_remain_targetable() {
 
 #[test]
 fn artillery_interchange() {
+    play_artillery(false)
+}
+
+#[test]
+fn daylight_interchange() {
+    // Hold the final gun through the third poll and take the base just
+    // before 898 + 201 + 682*21. Dawn falls inside the padded final turn.
+    play_artillery(true)
+}
+
+fn play_artillery(overnight: bool) {
     let mut w = plain();
     let land = w.land().clone();
     let anchors = std::array::from_fn(|i| Pos {
@@ -73,6 +84,10 @@ fn artillery_interchange() {
         .outpost(Pos { x: 20, y: 20 }, false, Footprint::SINGLE)
         .unwrap();
     let unit = w.spawn(LC, Pos { x: 2, y: 2 }).unwrap();
+    let watch = Pos { x: 10, y: 2 };
+    if overnight {
+        w.spawn(ED, watch).unwrap();
+    }
     let armed = Combat {
         weapon: Some(Weapon {
             damage: 500,
@@ -93,11 +108,17 @@ fn artillery_interchange() {
     let mut tape = Recorder::start(Vec::new(), &game).unwrap();
     let mut mid = Vec::new();
     let mut trace = Vec::new();
-    for tick in (0..500).step_by(5) {
+    let (name, last_gun, checkpoint, finish_base, victory) = if overnight {
+        ("daylight", 705, 6335, 15410, 15421)
+    } else {
+        ("artillery", 80, 295, 295, 496)
+    };
+    for tick in (0..victory).step_by(5) {
         let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
         let target = match tick {
-            5..=80 => Some(guns[tick / 5 - 1]),
-            295 => Some(base),
+            5..=75 => Some(guns[tick / 5 - 1]),
+            t if t == last_gun => Some(guns[15]),
+            t if t == finish_base => Some(base),
             _ => None,
         };
         if let Some(target) = target {
@@ -113,12 +134,21 @@ fn artillery_interchange() {
         let ticks = game.advance(turn.clone()).unwrap();
         tape.record(&turn, &ticks).unwrap();
         trace.extend(ticks);
-        if game.world().tick() == 295 {
+        if overnight && [6335, 6340, 15420, 15425].contains(&game.world().tick()) {
+            let w = game.world();
+            let dark = matches!(w.tick(), 6340 | 15420);
+            assert_eq!(w.night(), dark);
+            assert_eq!(w.visible(LC, watch), !dark);
+            assert!(w.explored(LC, watch));
+            assert_eq!(game.finished(), w.tick() == 15425);
+            game = Session::restore(land.clone(), &game.save()).unwrap();
+        }
+        if game.world().tick() == checkpoint {
             let Objective::Lc3(goal) = game.objective() else {
                 unreachable!()
             };
             assert_eq!(goal.goals(), [1, 0]);
-            assert_eq!(game.world().conquest_counts(ED), (0, 1));
+            assert_eq!(game.world().conquest_counts(ED), (u32::from(overnight), 1));
             mid = game.save();
             game = Session::restore(land.clone(), &mid).unwrap();
             assert_eq!(game.save(), mid);
@@ -128,7 +158,7 @@ fn artillery_interchange() {
         unreachable!()
     };
     assert_eq!(goal.goals(), [1, 1]);
-    assert_eq!(goal.result_tick(), Some(496));
+    assert_eq!(goal.result_tick(), Some(victory as u64));
     let saved = game.save();
     assert_eq!(
         Session::restore(land.clone(), &saved).unwrap().save(),
@@ -144,13 +174,13 @@ fn artillery_interchange() {
         for tick in trace {
             writeln!(log, "{tick}").unwrap();
         }
-        for (name, bytes) in [
-            ("artillery.txt", log),
-            ("artillery.rec", recording),
-            ("artillery-mid.save", mid),
-            ("artillery.save", saved),
+        for (suffix, bytes) in [
+            (".txt", log),
+            (".rec", recording),
+            ("-mid.save", mid),
+            (".save", saved),
         ] {
-            std::fs::File::create_new(std::path::Path::new(&dir).join(name))
+            std::fs::File::create_new(std::path::Path::new(&dir).join(format!("{name}{suffix}")))
                 .unwrap()
                 .write_all(&bytes)
                 .unwrap();

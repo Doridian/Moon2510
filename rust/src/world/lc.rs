@@ -1,5 +1,7 @@
 //! LC scenario. Sites are fixed at deployment. A controller connects a
-//! limited number of solar panels to one daylight grid, drawn in ID order.
+//! limited number of solar panels to one storage grid, drawn in ID order.
+mod energy;
+
 use super::production::Production;
 use super::*;
 use crate::mesh::Footprint;
@@ -12,6 +14,7 @@ pub(crate) struct LcSite {
     pub generation: u16,
     pub demand: u16,
     pub panels: u16,
+    pub battery_room: u16,
     pub loading_ticks: u16,
     pub sale_ticks: u16,
 }
@@ -22,6 +25,8 @@ pub(super) struct PlantState {
     pub reload: u8,
     pub mining: u16,
     pub selling: u16,
+    pub energy: u32,
+    pub discharging: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -43,6 +48,7 @@ impl LcSite {
             && (self.guns == 0 || self.kind == 0)
             && (self.generation != 0) == (self.kind == 23)
             && (self.panels != 0) == (self.kind == 2)
+            && (self.battery_room != 0) == (self.kind == 4)
             && if self.kind == 31 {
                 self.sale_ticks > 0 && self.loading_ticks > self.sale_ticks
             } else {
@@ -92,7 +98,13 @@ impl World {
         if self.tick != 0 || self.scenario != Scenario::Skirmish || !site.valid(combat) {
             return Err(Error::InvalidProfile);
         }
-        let id = self.place(Player(1), at, Role::Lc(site, PlantState::default()))?;
+        // read_object_line (src/objectfiles.cpp) sets placed batteries to
+        // 100% after reset_by_kind sets the construction default of 25%.
+        let state = PlantState {
+            energy: site.capacity(),
+            ..PlantState::default()
+        };
+        let id = self.place(Player(1), at, Role::Lc(site, state))?;
         self.apply_profile(id, combat);
         self.refresh_vision();
         Ok(id)
@@ -173,29 +185,6 @@ impl World {
             true
         });
         self.refresh_vision();
-    }
-
-    pub(super) fn lc_power(&self) -> (BTreeSet<UnitId>, u16) {
-        let sites = || {
-            self.units().filter_map(|u| match u.role {
-                Role::Lc(s, _) => Some((u.id, s)),
-                _ => None,
-            })
-        };
-        let panels = sites().map(|(_, s)| usize::from(s.panels)).sum();
-        let mut spare: u32 = sites()
-            .filter(|(_, s)| s.generation != 0)
-            .take(panels)
-            .map(|(_, s)| u32::from(s.generation))
-            .sum();
-        let mut powered = BTreeSet::new();
-        for (id, s) in sites() {
-            if let Some(left) = spare.checked_sub(u32::from(s.demand)) {
-                spare = left;
-                powered.insert(id);
-            }
-        }
-        (powered, u16::try_from(spare).unwrap_or(u16::MAX))
     }
 
     pub(super) fn lc_target(&self, tower: &Unit) -> Option<(UnitId, Pos)> {
@@ -354,6 +343,7 @@ impl World {
             match (u.player, &u.role) {
                 (Player(1), Role::Lc(s, state)) => {
                     if !s.valid(u.combat)
+                        || !state.valid_energy(*s, self.tick)
                         || u.id.get() > kit.initial
                         || state.reload > u.fire_delay()
                         || self.tick == 0 && state.reload != 0

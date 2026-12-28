@@ -208,6 +208,11 @@ In the campaign picker, Enter launches a supported mission. B starts
 a separate builder skirmish. This option also works for later maps
 with unsupported objectives. Skirmishes cannot unlock further missions.
 Use `--after` with prior victory saves to update the available choices.
+For the ED and UCS Lost Souls campaigns and LC campaign the launcher also
+runs the three auxiliary base scripts to the current campaign tick. The
+picker shows the home base's script balance. The command line also reports
+grants and messages handled. The bases do not yet spend credits, run their
+own armies or transfer units or research into the next mission.
 
 The first four demos play the ED, UCS and LC objectives. The
 `--builders` option starts a separate economic skirmish on the selected
@@ -235,8 +240,11 @@ Friendly units reveal 4×4 squares of tiles. Explored ground remains dim
 when units leave. Hidden enemies disappear from the board, roster and
 minimap. Losing sight cancels target tracking. New attack and harvest
 orders require current sight. The bot explores when no enemies are visible.
-This uses daytime sight radii without weather, promotion or obstruction
-modifiers. Every trusted lockstep peer holds the whole world in memory.
+In LC3, discovered fixed structures remain targetable. Night shortens
+a sight radius above one cell by one cell. The first night lasts from
+tick 6,336 through 15,423. Each day lasts 16,384 ticks. The simulation
+assumes clear skies and omits promotion and obstruction modifiers.
+Every trusted lockstep peer holds the whole world in memory.
 
 ## ED tutorial construction, scouting and combat
 
@@ -347,7 +355,9 @@ and starting credits. Use 1 to cycle centers, 2 to select your army,
 3 to cycle factories, B to order a rocket vehicle and 4 to center on a
 threat. Towers fire automatically. Protect the two controllers that supply
 power to the towers, mines and factories. Each controller connects up to
-ten solar panels. The simulation assumes daylight and omits batteries.
+ten solar panels. Sunlight falls at dusk and returns gradually at dawn.
+Watch the solar and battery readouts. The four installed batteries start
+full. Power is shared on one grid, with consumers served in unit ID order.
 
 Clear the opening ED attack to start six reinforcement waves, spaced
 7,000 ticks apart. The original mission automatically clears ED forces

@@ -325,6 +325,12 @@ mod tests {
         let unit = app.single().unwrap();
         let w = app.state.as_ref().unwrap().game.world();
         assert_eq!(w.credits(HUMAN), 3000);
+        let owner = crate::display::light::resources(w, HUMAN);
+        let enemy = crate::display::light::resources(w, Player(0));
+        assert!(owner.contains("SUN 100%") && owner.contains("BAT 100%"));
+        assert!(!enemy.contains("SUN") && !enemy.contains("BAT"));
+        let battery = w.units().find(|u| u.battery().is_some()).unwrap();
+        assert!(super::super::selected_text(w, Some(battery.id()), None).contains("BATTERY"));
         let ticks = w.vehicle_ticks(unit);
         let factory = w.unit(unit).unwrap();
         assert!(factory.is_factory());

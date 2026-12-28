@@ -11,6 +11,7 @@ pub const LC_DEFENDER_GUN: &str = "LCWSR1";
 pub(super) struct Facility {
     parts: [Option<String>; 4],
     panels: u16,
+    battery_room: u16,
     loading_ticks: u16,
     sale_ticks: u16,
 }
@@ -39,6 +40,11 @@ impl Facility {
         let mine = values[31] == Some(31);
         Ok(Box::new(Self {
             parts,
+            battery_room: if values[31] == Some(4) {
+                number(60)?
+            } else {
+                0
+            },
             panels: if controller { number(56)? } else { 0 },
             loading_ticks: if mine { number(62)? } else { 0 },
             sale_ticks: if mine { number(65)? } else { 0 },
@@ -148,6 +154,7 @@ impl Parameters {
                 demand: narrow(design.demand)?,
                 generation: narrow(design.capacity)?,
                 panels: facility.panels,
+                battery_room: facility.battery_room,
                 loading_ticks: facility.loading_ticks,
                 sale_ticks: facility.sale_ticks,
             },
@@ -173,7 +180,7 @@ mod tests {
         assert!(wave.iter().all(|r| r.combat.weapon.is_some()));
         assert_eq!(wave[3].combat, wave[4].combat);
         let (mission, _) = data.mission("!ds_lcmission1")?;
-        let mut totals = [0u32; 5];
+        let mut totals = [0u32; 6];
         for (_, u) in mission
             .units_by_kind(|key| params.kind(key))
             .filter(|(_, u)| u.player == 3)
@@ -184,6 +191,7 @@ mod tests {
             totals[2] += u32::from(d.site.panels);
             totals[3] += u32::from(d.site.demand);
             totals[4] += u32::from(d.site.guns);
+            totals[5] += u32::from(d.site.battery_room);
             if d.site.guns > 0 {
                 let gun = d.combat.weapon.unwrap();
                 let stats = (gun.damage, gun.delay);
@@ -193,7 +201,7 @@ mod tests {
                 assert_eq!((d.site.loading_ticks, d.site.sale_ticks), (285, 50));
             }
         }
-        assert_eq!(totals, [64, 2000, 20, 1015, 29]);
+        assert_eq!(totals, [64, 2000, 20, 1015, 29, 2000]);
         Ok(())
     }
 }

@@ -434,6 +434,8 @@ impl View {
         terrain: Option<&terrain::Terrain>,
     ) {
         let s = self.size;
+        let light = super::light::Light::phase(w.day_phase());
+        c.placements.light = light;
         let first_x = (-self.x / s).floor() as u16;
         let first_y = ((TOP - self.y) / s).floor() as u16;
         for y in first_y..w.land().height() {
@@ -476,12 +478,16 @@ impl View {
                 } else {
                     art::tile(c, point, [left, top], s, border, x, y);
                 }
-                if visibility == Visibility::Explored {
-                    // Tint the same way for atlas tiles, procedural terrain and water.
-                    for vertex in &mut c.vertices[start..] {
-                        for channel in &mut vertex.color[..3] {
-                            *channel *= 0.5;
-                        }
+                // Keep the hidden-cell fill and the tactical overlay independent
+                // of sky color. Dim remembered ground after lighting it.
+                let fog = if visibility == Visibility::Explored {
+                    0.5
+                } else {
+                    1.
+                };
+                for vertex in &mut c.vertices[start..] {
+                    for (channel, tint) in vertex.color[..3].iter_mut().zip(light.ground) {
+                        *channel *= tint * fog;
                     }
                 }
             }
@@ -914,23 +920,18 @@ impl super::App {
         };
         c.rect(25., title - 6., 5., 26., team);
         c.text(45., title - 3., "MOON2510", 2.8, PAPER);
-        let mut resources = format!("P{}  {} CR", state.player.0, world.credits(state.player));
-        if world.fog_enabled() {
-            resources.push_str("  FOG");
-        }
-        if let Some(power) = world.spare_power(state.player) {
-            resources.push_str(&format!("  {power} SPARE POWER"));
-        }
+        c.light_icon(world, title);
+        let resources = super::light::resources(world, state.player);
         c.text(
             275.,
             title,
             &resources,
-            (380. / (9. * resources.len() as f32)).min(2.),
+            (500. / (9. * resources.len() as f32)).min(2.),
             team,
         );
         let tick = format!("TICK {:05}", world.tick());
         c.text(
-            661.,
+            793.,
             title,
             &tick,
             (146. / (9. * tick.len() as f32)).min(1.6),
@@ -1158,6 +1159,9 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         } else {
             format!("{name}  {queue} QUEUED  {left} TICKS")
         }
+    } else if let Some((stored, capacity)) = u.battery() {
+        let usage = if u.discharging() { "  DISCHARGING" } else { "" };
+        format!("BATTERY  {stored}/{capacity}{usage}")
     } else if let Some(kind) = u.lc_kind() {
         let status = if w.powered(u.id()) {
             "POWERED"
@@ -1258,6 +1262,49 @@ mod tests {
             }
         }
         assert_eq!(build_key(KeyCode::KeyB), None);
+    }
+
+    #[test]
+    fn night_drops_a_distant_contact_without_revealing_new_terrain() {
+        let mut w = World::new(Land::flat(32, 16).unwrap(), 12);
+        let player = Player(0);
+        let edge = Pos { x: 12, y: 4 };
+        w.spawn(player, Pos { x: 4, y: 4 }).unwrap();
+        w.spawn(Player(1), edge).unwrap();
+        w.enable_fog().unwrap();
+        for _ in 0..6335 {
+            w.step().unwrap();
+        }
+        let draw = |world: &World| {
+            let mut c = Canvas::new(1200, 740);
+            let view = Camera::new(world, player).view(&c, world);
+            view.terrain(&mut c, world, player, None);
+            let unknown = view.center(Pos { x: 28, y: 4 });
+            let xy = [2. * unknown[0] / c.w - 1., 1. - 2. * unknown[1] / c.h];
+            let hidden = c
+                .vertices
+                .iter()
+                .filter(|v| {
+                    (v.pos[0] - xy[0]).abs() <= 1.01 * view.size / c.w
+                        && (v.pos[1] - xy[1]).abs() <= 1.01 * view.size / c.h
+                })
+                .map(|v| v.color)
+                .collect::<Vec<_>>();
+            (c.placements.light, hidden)
+        };
+        let day = draw(&w);
+        assert!(!day.1.is_empty());
+        assert!(w.visible_unit_at(player, edge).is_some());
+        w.step().unwrap();
+        let before = w.snapshot();
+        let night = draw(&w);
+        assert_ne!(night.0, day.0);
+        assert_eq!(night.1, day.1);
+        assert_eq!(draw(&w), night);
+        assert_eq!(w.snapshot(), before);
+        assert!(w.visible_unit_at(player, edge).is_none());
+        assert!(Visibility::at(&w, player, edge) == Visibility::Explored);
+        assert!(crate::display::light::resources(&w, player).starts_with("NIGHT"));
     }
 
     #[test]

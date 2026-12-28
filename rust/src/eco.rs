@@ -8,6 +8,7 @@ use std::io::Result;
 
 mod arity;
 pub use arity::native_args;
+pub mod base;
 pub mod campaign;
 pub mod ed;
 pub mod ed1;

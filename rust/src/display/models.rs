@@ -30,6 +30,7 @@ pub(super) struct Picture {
 
 #[derive(Default)]
 pub(super) struct Placements {
+    pub light: super::light::Light,
     pub split: usize,
     pub instances: BTreeMap<usize, Vec<[f32; 12]>>,
 }

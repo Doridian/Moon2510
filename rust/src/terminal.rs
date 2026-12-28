@@ -81,10 +81,12 @@ fn read_turn(
         if !world.lc2() {
             writeln!(out, "Protect all three research centers.")?;
         }
+        let (stored, capacity) = world.lc_energy();
         writeln!(
             out,
-            "Spare power {}",
-            world.spare_power(player).unwrap_or_default()
+            "Spare power {}    Solar {}%    Storage {stored}/{capacity}",
+            world.spare_power(player).unwrap_or_default(),
+            world.solar_percent()
         )?;
         if world.tick() == 0 {
             writeln!(out, "Press Enter for starting credits.")?;

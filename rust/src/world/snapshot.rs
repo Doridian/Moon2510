@@ -9,7 +9,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x1a";
+const VERSION: &[u8; 4] = b"M25\x1b";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -72,6 +72,11 @@ impl World {
                         state.queue.remaining,
                     ] {
                         bytes.extend(word.to_le_bytes());
+                    }
+                    if site.kind == 4 {
+                        bytes.extend(site.battery_room.to_le_bytes());
+                        bytes.extend(state.energy.to_le_bytes());
+                        bytes.push(u8::from(state.discharging));
                     }
                     continue;
                 }
@@ -814,7 +819,8 @@ impl Reader<'_> {
                     let kind = i32::from_le_bytes(self.take()?);
                     let [guns, reload, queued] = self.take()?;
                     let mut word = || self.take().map(u16::from_le_bytes);
-                    let site = super::LcSite {
+                    let mut site = super::LcSite {
+                        battery_room: 0,
                         footprint,
                         kind,
                         guns,
@@ -824,7 +830,9 @@ impl Reader<'_> {
                         loading_ticks: word()?,
                         sale_ticks: word()?,
                     };
-                    let state = super::lc::PlantState {
+                    let mut state = super::lc::PlantState {
+                        energy: 0,
+                        discharging: false,
                         reload,
                         mining: word()?,
                         selling: word()?,
@@ -833,6 +841,15 @@ impl Reader<'_> {
                             remaining: word()?,
                         },
                     };
+                    if kind == 4 {
+                        site.battery_room = word()?;
+                        state.energy = u32::from_le_bytes(self.take()?);
+                        state.discharging = match self.take()? {
+                            [0] => false,
+                            [1] => true,
+                            _ => return Err(Error::InvalidSnapshot),
+                        };
+                    }
                     Role::Lc(site, state)
                 }
                 [tag @ (6 | 7)] => Role::Outpost {

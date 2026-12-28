@@ -57,6 +57,7 @@ fn opening(industry: bool) -> Session {
             guns: 0,
             generation: if kind == 23 { 100 } else { 0 },
             panels: u16::from(kind == 2),
+            battery_room: 0,
             demand: if matches!(kind, 31 | 33) { 10 } else { 0 },
             loading_ticks: if kind == 31 { 22 } else { 0 },
             sale_ticks: if kind == 31 { 7 } else { 0 },

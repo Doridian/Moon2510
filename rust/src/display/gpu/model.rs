@@ -37,9 +37,9 @@ impl Pass {
                         attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2, 3 => Float32x3],
                     }),
                     Some(wgpu::VertexBufferLayout {
-                        array_stride: 48,
+                        array_stride: 84,
                         step_mode: wgpu::VertexStepMode::Instance,
-                        attributes: &wgpu::vertex_attr_array![4 => Float32x4, 5 => Float32x4, 6 => Float32x4],
+                        attributes: &wgpu::vertex_attr_array![4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Float32x3, 8 => Float32x3, 9 => Float32x3],
                     }),
                 ],
             },
@@ -95,7 +95,7 @@ impl Pass {
             pipeline,
             batches,
             mesh,
-            placement: Renderer::buffer(device, 48),
+            placement: Renderer::buffer(device, 84),
             depth: None,
         })
     }
@@ -109,11 +109,13 @@ impl Pass {
         size: wgpu::Extent3d,
         placements: &Placements,
     ) -> Result<()> {
+        let light = placements.light;
+        let sky = [light.direction, light.ambient, light.sun];
         let bytes = placements
             .instances
             .values()
             .flatten()
-            .flatten()
+            .flat_map(|instance| instance.iter().chain(sky.as_flattened()))
             .flat_map(|n| n.to_ne_bytes())
             .collect::<Vec<_>>();
         let len = u64::try_from(bytes.len())?;

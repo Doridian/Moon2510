@@ -146,7 +146,6 @@ impl Surface {
         if run.ended() || !won {
             return Err("the campaign ended in defeat".into());
         }
-        let count = run.messages().len();
         match self {
             Self::Lc => run.finish_lc(previous.world().credits(Player(1)))?,
             Self::Lc2 => run.finish_lc2(previous.world().credits(Player(1)))?,
@@ -155,12 +154,6 @@ impl Surface {
             Self::Ed2 => run.finish_ed2(previous.world().credits(Player(1)))?,
             Self::Ucs3 => run.finish_ucs3(previous.world().credits(Player(1)))?,
             _ => run.finish_surface(true)?,
-        }
-        if run.messages().len() > count {
-            eprintln!(
-                "Campaign queued {} level messages. Auxiliary bases are not simulated.",
-                run.messages().len() - count
-            );
         }
         run.advance_to_choice(200)?;
         Ok(())

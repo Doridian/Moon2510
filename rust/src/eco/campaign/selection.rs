@@ -126,6 +126,9 @@ pub struct CampaignRuntime<'s> {
     ticks: u32,
     /// Campaign time immediately before each external input.
     history: Vec<(u32, Input)>,
+    // Derived from the clock and external inputs on every replay. Keep
+    // dispatch times independent of the existing campaign save format.
+    message_ticks: Vec<u32>,
 }
 
 impl<'s> CampaignRuntime<'s> {
@@ -158,6 +161,7 @@ impl<'s> CampaignRuntime<'s> {
         host.campaign.levels.clone_from(&host.levels);
         Ok(Self {
             vm,
+            message_ticks: vec![0; host.messages.len()],
             host,
             ticks: 0,
             history: Vec::new(),
@@ -176,6 +180,13 @@ impl<'s> CampaignRuntime<'s> {
     /// These are delivery requests, not evidence of a mission-side effect.
     pub fn messages(&self) -> &[MissionMessage] {
         &self.host.messages
+    }
+
+    pub(in crate::eco) fn timed_messages(&self) -> impl Iterator<Item = (u32, MissionMessage)> {
+        self.message_ticks
+            .iter()
+            .copied()
+            .zip(self.messages().iter().copied())
     }
 
     pub fn ticks(&self) -> u32 {
@@ -212,6 +223,8 @@ impl<'s> CampaignRuntime<'s> {
         }
         self.vm.tick(&mut self.host)?;
         self.ticks += 1;
+        self.message_ticks
+            .resize(self.host.messages.len(), self.ticks);
         Ok(())
     }
 
@@ -383,6 +396,8 @@ impl<'s> CampaignRuntime<'s> {
             | Input::Lc3Payout(cash) => next.finish(true, Some(cash))?,
             Input::Ed1Payout => next.finish(true, Some(10_000))?,
         }
+        next.message_ticks
+            .resize(next.host.messages.len(), next.ticks);
         next.history.push((self.ticks, input));
         *self = next;
         Ok(())

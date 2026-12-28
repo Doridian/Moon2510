@@ -853,7 +853,13 @@ impl World {
     /// A terminal mission event may occur in the middle of a network turn.
     /// Pad the turn without moving a vehicle away from the mission exit.
     pub(crate) fn advance_clock(&mut self) -> Result<(), Error> {
+        let night = self.night();
         self.tick = self.tick.checked_add(1).ok_or(Error::TicksExhausted)?;
+        // Update before pathfinding. This also covers mission turn padding
+        // where the clock advances without another movement or firing pass.
+        if night != self.night() {
+            self.refresh_vision();
+        }
         self.shots.clear();
         if self.lc() && self.tick == 1 {
             self.credits[0] = self.starting_credits(0);

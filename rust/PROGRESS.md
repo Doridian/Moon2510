@@ -33,7 +33,7 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 26, world snapshot 26, save format 3 and TCP protocol 5 are in use.
+Rules 27, world snapshot 27, save format 3 and TCP protocol 5 are in use.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -42,7 +42,41 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### LC3 artillery mission
+### Day and night, battery storage and auxiliary scripts
+
+The clock starts at 0x1800. Every 64 ticks advances a phase of the
+16,384-tick day. Night reduces sight radii above one by one cell.
+At a transition refresh sight before movement, even if only padding
+the turn. Synthetic CI records through dusk and dawn, saving at 6,335.
+The result occurs at 15,421 and dawn during turn padding at 15,424.
+Stale attack orders are cancelled. The renderer brightens the darkest
+palette for readability. Only integer values affect play.
+
+LC generation uses the clear-sky integer percentage, rounded down for
+each panel. Placed batteries start full. A discharging battery can
+continue below two percent. The LC1 synthetic save at 7,195 exercises
+discharge and the installed opening has 32,768,000 power-ticks. The
+remaining simplifications include one grid and no weather.
+
+All nine local fog script comparisons passed. With seed 12 and both
+bots active LC1 lost at 6,879. The controlled rally test still wins.
+LC2 won at 39,189 and LC3 at 31,258. ED1 won at 16,195, ED2 at
+65,330, UCS2 at 60,077 and UCS3 at 18,751. New rules change old
+outcomes. Compare recordings only within the same rules version.
+
+`CampaignRuntime::bases` replays all three auxiliary levels, including
+inactive ones, from campaign history and the installed scripts. The
+home base handles event 14. LC3 changes a goal on a later wake. The
+foreign bases ignore these events. The installed CLI test verifies
+the balance, number of grants and handled messages through three LC
+victories. Only script cash and requested permissions are recorded.
+Research, spending and transfers still need simulation.
+
+The local Apple silicon build matched all 64 Windows MSVC and Linux
+files at [c7655c17](https://github.com/Doridian/Moon2510/actions/runs/52304969498)
+and passed mixed recovery. The new local interchange checks cover 68 files.
+
+### LC3 artillery mission at `c7655c17`
 
 `--lc3` and LC slot 2 support 180 units including four script arrivals.
 The first timer requires every artillery point to be empty. It checks
@@ -561,9 +595,9 @@ The only approved clock read is for window presentation deadlines.
 
 Next, check the latest [native workflow](https://github.com/Doridian/Moon2510/actions/workflows/rust.yml?query=branch%3Arust-port).
 Run a live match on native Windows alongside Linux and macOS. Useful next
-steps include running auxiliary bases, scripted rewards and a replacement
+steps include base production and transport, scripted rewards and a replacement
 builder if the original is destroyed. See [the script notes](../docs/SCRIPTS.md)
-for event ordering. General gameplay callbacks, night vision and campaign
+for event ordering. General gameplay callbacks, tunnel travel and campaign
 progression are open.
 Networking uses trusted TCP peers. Recovery needs all slots on fresh
 connections. The renderer uses a tactical view with local 3D models and fallback symbols.
