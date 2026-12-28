@@ -26,6 +26,7 @@ display effects and stay out of saves and tick checksums.
 | Control | Action |
 | --- | --- |
 | Left click | Select one of your vehicles or factories |
+| Left click on the minimap | Pan to that part of the map without changing selection or issuing an order |
 | Right click | Move, attack an enemy or harvest an orange deposit |
 | B | Queue one vehicle at the selected factory |
 | P or F, then right click | With the ED builder selected, place a power plant or factory on a highlighted tile |
@@ -117,7 +118,9 @@ The goal checks for surviving enemy vehicles every 100 ticks before units act.
 The exercise ends on completion without advancing the campaign. This mode
 allows construction without completing the earlier lessons. It defaults to
 4,000 turns. The default host is player 1 and the default guest is player 0.
-Arrow keys interrupt camera tracking in the demo. Home resumes tracking.
+The minimap appears when the terrain extends beyond the window. Its outline
+shows the current view. Clicking the minimap or using the arrow keys stops
+camera tracking in the demo. Home resumes tracking.
 Use the same `--tutorial` option to resume or replay. Older prototype saves
 and recordings are incompatible with the new combat and objective state.
 

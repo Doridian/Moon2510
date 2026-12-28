@@ -149,7 +149,7 @@ impl World {
                     .combat
                     .valid(!matches!(unit.role, Role::Vehicle { .. }))
                 || !(1..=unit.max_hp()).contains(&unit.hp)
-                || matches!(unit.role, Role::Vehicle { reload, .. } if reload > unit.fire_delay())
+                || matches!(unit.role, Role::Vehicle { reload, .. } if reload > unit.fire_delay() || world.tick == 0 && reload != 0)
                 || !world.standable(unit.pos)
                 || !positions.insert((unit.pos.x, unit.pos.y))
             {
@@ -167,7 +167,7 @@ impl World {
         if !input.0.is_empty()
             || world.spare_ids().is_none()
             || eliminated.count_ones() > deaths
-            || (deaths != 0 && world.participants.count_ones() < 2)
+            || (deaths != 0 && (world.tick == 0 || world.participants.count_ones() < 2))
         {
             return Err(Error::InvalidSnapshot);
         }
@@ -226,6 +226,7 @@ impl World {
             return Err(Error::InvalidSnapshot);
         }
         let mut extracted = 0u32;
+        let mut loads = [0u32; CARGO_CAPACITY as usize + 1];
         for _ in 0..count {
             let at = input.pos()?;
             let [left] = input.take()?;
@@ -243,22 +244,49 @@ impl World {
             {
                 return Err(Error::InvalidSnapshot);
             }
-            extracted += u32::from(original - left);
+            // Extraction always fills a load unless it empties the deposit.
+            let removed = original - left;
+            let partial = removed % CARGO_CAPACITY;
+            if partial != 0 {
+                if left != 0 {
+                    return Err(Error::InvalidSnapshot);
+                }
+                loads[usize::from(partial)] += 1;
+            }
+            loads[usize::from(CARGO_CAPACITY)] += u32::from(removed / CARGO_CAPACITY);
+            extracted += u32::from(removed);
             self.remaining.insert(at, left);
         }
         // Ore leaves the map exactly once. Any cargo missing from the living
         // fleet and the players' accounts must have gone down with a vehicle.
-        let carried: u32 = self.units().map(|u| u32::from(u.cargo())).sum();
-        let mut unaccounted = extracted
-            .checked_sub(carried)
-            .ok_or(Error::InvalidSnapshot)?;
+        let mut unaccounted = extracted;
+        let mut factories = [false; 16];
+        let mut vehicles = [false; 16];
+        let mut carrying = [false; 16];
+        for unit in self.units() {
+            let slot = usize::from(unit.player.0);
+            factories[slot] |= unit.is_factory();
+            vehicles[slot] |= matches!(unit.role, Role::Vehicle { .. });
+            if unit.cargo() != 0 {
+                let count = &mut loads[usize::from(unit.cargo())];
+                *count = count.checked_sub(1).ok_or(Error::InvalidSnapshot)?;
+                carrying[slot] = true;
+                unaccounted -= u32::from(unit.cargo());
+            }
+        }
         for (slot, queued) in pending.into_iter().enumerate() {
             let income = self.income[slot];
             unaccounted = unaccounted
                 .checked_sub(income)
                 .ok_or(Error::InvalidSnapshot)?;
             let active = self.participants & (1 << slot) != 0;
-            if !active && income != 0 {
+            // Delivery takes a later tick than loading. Either party may
+            // have been destroyed after accessing the ore.
+            if income != 0 && (!active || self.tick < 2)
+                || deaths == 0
+                    && (income != 0 || carrying[slot])
+                    && !(vehicles[slot] && factories[slot])
+            {
                 return Err(Error::InvalidSnapshot);
             }
             let available = if active {

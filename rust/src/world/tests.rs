@@ -939,3 +939,77 @@ fn destroyed_builder_releases_the_reserved_id_and_cancels_the_site() {
     assert_eq!(w.credits(BLUE), 17_350);
     assert_eq!(w.spawn(RED, at).unwrap().get(), u32::MAX);
 }
+
+#[test]
+fn setup_cannot_have_losses_or_reload_progress() {
+    let (mut w, builder, enemy) = construction_world();
+    let mut forged = w.clone();
+    forged.units.remove(&builder);
+    assert!(World::restore(w.land().clone(), &forged.snapshot()).is_err());
+    let Role::Vehicle { reload, .. } = &mut w.units.get_mut(&enemy).unwrap().role else {
+        unreachable!()
+    };
+    *reload = 1;
+    assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
+}
+
+#[test]
+fn saved_work_cannot_overlap_the_first_construction_and_vehicle_timers() {
+    let (mut w, unit, _) = construction_world();
+    for (building, at, duration) in [
+        (Building::PowerPlant, pos(3, 4), 2),
+        (Building::Factory, pos(5, 4), 3),
+    ] {
+        w.issue(BLUE, Command::Construct { unit, building, at })
+            .unwrap();
+        advance(&mut w, duration);
+    }
+    let restore_at = |w: &World, tick: u64| {
+        let mut state = w.clone();
+        state.tick = tick;
+        World::restore(w.land().clone(), &state.snapshot())
+    };
+    assert!(restore_at(&w, 3).is_err());
+    let factory = w.units().find(|u| u.is_factory()).unwrap().id();
+    w.issue(BLUE, Command::Produce { unit: factory }).unwrap();
+    advance(&mut w, 1199);
+    // Accepting an earlier launch here would leave an unrestorable vehicle
+    // after a single tick. At the exact boundary both saves must work.
+    assert!(restore_at(&w, 1203).is_err());
+    let mut resumed = restore_at(&w, 1204).unwrap();
+    resumed.step().unwrap();
+    assert!(resumed.units().any(|u| u.weapon_damage() == Some(29)));
+    assert!(restore_at(&resumed, 1205).is_ok());
+}
+
+#[test]
+fn ore_requires_a_complete_load_and_a_later_delivery() {
+    let mut w = World::new(Land::arena(), 3);
+    let at = pos(4, 5);
+    let unit = w.spawn(RED, at).unwrap();
+    let income = |world: &World, amount: u8| {
+        let mut state = world.clone();
+        state.remaining.insert(at, state.resources(at) - amount);
+        state.income[0] += u32::from(amount);
+        state.credits[0] += u32::from(amount);
+        World::restore(state.land().clone(), &state.snapshot())
+    };
+    w.tick = 2;
+    assert!(income(&w, 100).is_err()); // never had a factory
+    w.tick = 0;
+    w.spawn_factory(RED, pos(3, 5)).unwrap();
+    w.tick = 1;
+    assert!(income(&w, 100).is_err()); // loading and delivery cannot share a tick
+    w.tick = 2;
+    assert!(income(&w, 1).is_err()); // still ore left on the tile
+    assert!(income(&w, 100).is_ok());
+    w.issue(RED, Command::Harvest { unit, at }).unwrap();
+    w.step().unwrap();
+    let Role::Vehicle { cargo, .. } = &mut w.units.get_mut(&unit).unwrap().role else {
+        unreachable!()
+    };
+    *cargo = 50;
+    w.income[0] += 50;
+    w.credits[0] += 50;
+    assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
+}

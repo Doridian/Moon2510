@@ -1,0 +1,182 @@
+//! A second projection of the same visible tick as the board.
+use super::{BOTTOM, Canvas, INK, MUTED, PAPER, TOP, View, World, art};
+use moon2510::land::Land;
+
+const PAD: f32 = 6.;
+const EXTENT: f32 = 168.;
+
+pub(super) struct Minimap {
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    scale: f32,
+}
+
+impl Minimap {
+    pub(super) fn new(c: &Canvas, land: &Land) -> Self {
+        let scale = EXTENT / f32::from(land.width().max(land.height()));
+        let w = f32::from(land.width()) * scale;
+        let h = f32::from(land.height()) * scale;
+        Self {
+            x: c.w - 20. - PAD - w,
+            y: TOP + 12. + PAD,
+            w,
+            h,
+            scale,
+        }
+    }
+
+    pub(super) fn frame_width(&self) -> f32 {
+        self.w + 2. * PAD
+    }
+
+    pub(super) fn contains(&self, [x, y]: [f32; 2]) -> bool {
+        (self.x - PAD..self.x + self.w + PAD).contains(&x)
+            && (self.y - PAD..self.y + self.h + PAD).contains(&y)
+    }
+
+    pub(super) fn focus(&self, [x, y]: [f32; 2]) -> Option<[f32; 2]> {
+        ((self.x..self.x + self.w).contains(&x) && (self.y..self.y + self.h).contains(&y))
+            .then_some([(x - self.x) / self.scale, (y - self.y) / self.scale])
+    }
+
+    fn terrain(&self, c: &mut Canvas, land: &Land) {
+        // Bound the sampling cost on large levels. Merge equal neighbours
+        // along each scanline to avoid drawing a quad for every tile.
+        let shade = |x: u16, y: u16| {
+            let b = land.border();
+            if x < b || y < b || x >= land.width() - b || y >= land.height() - b {
+                return 0x192932;
+            }
+            let p = land.points()[usize::from(y) * usize::from(land.width()) + usize::from(x)];
+            if p.water > p.height {
+                return 0x23618c;
+            }
+            let base = [
+                0x394944, 0x586064, 0x474f52, 0x34433e, 0x405b43, 0x675e44, 0x554f42, 0x2c5042,
+            ];
+            base[usize::from(p.terrain & 7)] + u32::from(p.height / 512) * 0x030303
+        };
+        let step = land.width().max(land.height()).div_ceil(96);
+        for y in (0..land.height()).step_by(usize::from(step)) {
+            let mut x = 0;
+            while x < land.width() {
+                let color = shade(x, y);
+                let start = x;
+                x += step;
+                while x < land.width() && shade(x, y) == color {
+                    x += step;
+                }
+                c.rect(
+                    self.x + f32::from(start) * self.scale,
+                    self.y + f32::from(y) * self.scale,
+                    f32::from(x.min(land.width()) - start) * self.scale,
+                    f32::from(step.min(land.height() - y)) * self.scale,
+                    color,
+                );
+            }
+        }
+    }
+
+    fn viewport(&self, c: &Canvas, view: &View) -> [f32; 4] {
+        let ratio = self.scale / view.size;
+        let x = |u: f32| self.x + ((u - view.x) * ratio).clamp(0., self.w);
+        let y = |v: f32| self.y + ((v - view.y) * ratio).clamp(0., self.h);
+        [x(0.), y(TOP), x(c.w), y(c.h - BOTTOM)]
+    }
+
+    pub(super) fn draw(&self, c: &mut Canvas, world: &World, view: &View) {
+        for (pad, color) in [(PAD, MUTED), (PAD - 1.5, INK)] {
+            c.rect(
+                self.x - pad,
+                self.y - pad,
+                self.w + 2. * pad,
+                self.h + 2. * pad,
+                color,
+            );
+        }
+        self.terrain(c, world.land());
+        let [left, top, right, bottom] = self.viewport(c, view);
+        for y in [top, bottom] {
+            c.line([left, y], [right, y], 1.6, PAPER);
+        }
+        for x in [left, right] {
+            c.line([x, top], [x, bottom], 1.6, PAPER);
+        }
+        // Draw outlines first so one vehicle never erases a neighbour.
+        for outline in [true, false] {
+            for unit in world.units() {
+                let x = self.x + (f32::from(unit.pos().x) + 0.5) * self.scale;
+                let y = self.y + (f32::from(unit.pos().y) + 0.5) * self.scale;
+                let (r, color) = if outline {
+                    (3.5, INK)
+                } else {
+                    (2.3, art::team(unit.player()))
+                };
+                c.rect(x - r, y - r, 2. * r, 2. * r, color);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::Camera;
+    use super::*;
+    use moon2510::world::{Player, Pos};
+
+    #[test]
+    fn minimum_window_clips_the_viewport_and_keeps_corners_reachable() {
+        let mut c = Canvas::new(800, 500);
+        for (width, height) in [(96, 96), (16, 256), (256, 16), (256, 256)] {
+            let mut world = World::new(Land::flat(width, height).unwrap(), 0);
+            let corner = Pos { x: width - 1, y: 0 };
+            world.spawn(Player(0), corner).unwrap();
+            world
+                .spawn(
+                    Player(1),
+                    Pos {
+                        x: 0,
+                        y: height - 1,
+                    },
+                )
+                .unwrap();
+            let mut camera = Camera::new(&world, Player(0));
+            for zoom in [1., 3.] {
+                camera.zoom = zoom;
+                let view = camera.view(&c, &world);
+                assert_eq!(view.pick(&c, &world, view.center(corner)), Some(corner));
+                let map = view.minimap.as_ref().unwrap();
+                let [l, t, r, b] = map.viewport(&c, &view);
+                assert!(l >= map.x && l < r && b > t && b <= map.y + map.h);
+                assert_eq!((t, r), (map.y, map.x + map.w));
+                c.vertices.clear();
+                map.draw(&mut c, &world, &view);
+                assert!(c.vertices.iter().all(|v| {
+                    let y = (1. - v.pos[1]) * c.h * 0.5;
+                    (-1. ..=1.).contains(&v.pos[0]) && (TOP..c.h - BOTTOM).contains(&y)
+                }));
+            }
+        }
+    }
+
+    #[test]
+    fn zoomed_arena_draws_water_and_both_teams() {
+        let mut c = Canvas::new(1200, 740);
+        let mut world = World::new(Land::arena(), 1);
+        world.spawn(Player(0), Pos { x: 0, y: 8 }).unwrap();
+        world.spawn(Player(1), Pos { x: 31, y: 8 }).unwrap();
+        let mut camera = Camera::new(&world, Player(0));
+        assert!(camera.view(&c, &world).minimap.is_none());
+        camera.zoom = 2.;
+        let view = camera.view(&c, &world);
+        let map = view.minimap.as_ref().unwrap();
+        assert_eq!(map.w, map.h * 2.);
+        map.draw(&mut c, &world, &view);
+        for rgb in [0x23618c, art::team(Player(0)), art::team(Player(1))] {
+            let color = [16, 8, 0].map(|shift| ((rgb >> shift) & 255u32) as f32 / 255.);
+            assert!(c.vertices.iter().any(|v| v.color[..3] == color));
+        }
+    }
+}

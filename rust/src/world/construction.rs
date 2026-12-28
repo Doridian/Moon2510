@@ -259,6 +259,12 @@ impl World {
     pub(super) fn validate_construction(&self, deaths: u32) -> Result<(), Error> {
         let mut builders = 0;
         let mut buildings = [0; 2];
+        // One builder and one production queue. Lost assets may have cost
+        // additional time, but the surviving work cannot have run in parallel
+        // with other work of the same kind.
+        let mut construction_ticks = 0u64;
+        let mut production_ticks = 0u64;
+        let mut producing = false;
         for unit in self.units() {
             if let Some((queued, remaining)) = unit.production() {
                 let ticks = self.vehicle_ticks(unit.id);
@@ -283,40 +289,57 @@ impl World {
                     let total = self
                         .construction_ticks(kind)
                         .ok_or(Error::InvalidSnapshot)?;
-                    if unit.order() != Order::Idle
-                        || !(1..=total).contains(&remaining)
-                        || u64::from(total - remaining) > self.tick
-                    {
+                    if unit.order() != Order::Idle || !(1..=total).contains(&remaining) {
                         return Err(Error::InvalidSnapshot);
                     }
+                    construction_ticks += u64::from(total - remaining);
                     buildings[kind as usize] += 1;
                 }
             } else if unit.is_power_plant() {
                 buildings[0] += 1;
-                if unit.combat != r.plant || self.tick < u64::from(r.plant_ticks) {
+                construction_ticks += u64::from(r.plant_ticks);
+                if unit.combat != r.plant {
                     return Err(Error::InvalidSnapshot);
                 }
-            } else if unit.is_factory() {
+            } else if let Some((queued, remaining)) = unit.production() {
                 buildings[1] += 1;
-                if unit.combat != r.factory || self.tick < u64::from(r.factory_ticks) {
+                construction_ticks += u64::from(r.factory_ticks);
+                if unit.combat != r.factory {
                     return Err(Error::InvalidSnapshot);
                 }
-            } else if unit.combat != r.vehicle
-                || self.tick
-                    < u64::from(r.plant_ticks)
-                        + u64::from(r.factory_ticks)
-                        + u64::from(r.vehicle_ticks)
+                if queued != 0 {
+                    producing = true;
+                    production_ticks += u64::from(r.vehicle_ticks - remaining);
+                }
+            } else if unit.combat != r.vehicle {
+                return Err(Error::InvalidSnapshot);
+            } else {
+                production_ticks += u64::from(r.vehicle_ticks);
+            }
+        }
+        if let Some(r) = self.recipe {
+            // Progress includes the current queue head. Otherwise a timer
+            // could finish before its vehicle can legally appear in a save.
+            let first_queue = u64::from(r.plant_ticks) + u64::from(r.factory_ticks);
+            if self.participants & 2 == 0
+                || builders == 0 && deaths == 0
+                || construction_ticks > self.tick
+                || (producing || production_ticks != 0)
+                    && first_queue + production_ticks > self.tick
             {
                 return Err(Error::InvalidSnapshot);
             }
         }
-        if self.recipe.is_some() && (self.participants & 2 == 0 || builders == 0 && deaths == 0) {
-            return Err(Error::InvalidSnapshot);
-        }
+        let mut lost = 0u64;
         for (count, orders) in buildings.into_iter().zip(self.building_orders) {
-            if count > 1 || count > orders || orders - count > deaths {
+            if count > 1 || count > orders {
                 return Err(Error::InvalidSnapshot);
             }
+            // A lost site consumes a builder death, a lost building its own.
+            lost += u64::from(orders - count);
+        }
+        if lost > u64::from(deaths) {
+            return Err(Error::InvalidSnapshot);
         }
         Ok(())
     }

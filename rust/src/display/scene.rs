@@ -1,6 +1,9 @@
 //! Pixel-space geometry, converted to clip space only at the draw boundary.
+mod minimap;
+
 use super::{Canvas, Vertex, art, terrain};
 use font8x8::{BASIC_FONTS, UnicodeFonts};
+use minimap::Minimap;
 use moon2510::world::{Building, CARGO_CAPACITY, Command, Player, Pos, UnitId, World};
 use std::collections::BTreeMap;
 
@@ -127,18 +130,23 @@ impl Camera {
         let width = c.w - 40.;
         let height = c.h - TOP - BOTTOM - 24.;
         let size = (width / cols).min(height / rows).clamp(22., 64.) * self.zoom;
-        let offset = |space: f32, extent: f32, focus: f32| {
+        let minimap = (size * cols > width + 0.01 || size * rows > height + 0.01)
+            .then(|| Minimap::new(c, w.land()));
+        // Allow scrolling far enough to uncover even the north-east tile.
+        let offset = |space: f32, extent: f32, focus: f32, reserve: f32| {
             let extra = space - extent * size;
-            if extra >= 0. {
-                extra / 2.
+            if extra >= reserve {
+                (extra / 2.).min(extra - reserve)
             } else {
-                (space / 2. - focus * size).clamp(extra, 0.)
+                (space / 2. - focus * size).clamp(extra - reserve, 0.)
             }
         };
+        let reserve = minimap.as_ref().map_or(0., Minimap::frame_width);
         View {
-            x: 20. + offset(width, cols, focus[0]),
-            y: TOP + 12. + offset(height, rows, focus[1]),
+            x: 20. + offset(width, cols, focus[0], reserve),
+            y: TOP + 12. + offset(height, rows, focus[1], 0.),
             size,
+            minimap,
         }
     }
 }
@@ -147,9 +155,20 @@ pub(super) struct View {
     x: f32,
     y: f32,
     size: f32,
+    minimap: Option<Minimap>,
 }
 
 impl View {
+    pub(super) fn over_minimap(&self, cursor: [f32; 2]) -> bool {
+        self.minimap
+            .as_ref()
+            .is_some_and(|map| map.contains(cursor))
+    }
+
+    pub(super) fn minimap_focus(&self, cursor: [f32; 2]) -> Option<[f32; 2]> {
+        self.minimap.as_ref()?.focus(cursor)
+    }
+
     pub(super) fn center(&self, p: Pos) -> [f32; 2] {
         [
             self.x + self.size * (p.x as f32 + 0.5),
@@ -159,7 +178,7 @@ impl View {
 
     pub fn pick(&self, c: &Canvas, world: &World, at: [f32; 2]) -> Option<Pos> {
         let [x, y] = at;
-        if x < self.x || y < self.y || !(TOP..c.h - BOTTOM).contains(&y) {
+        if self.over_minimap(at) || x < self.x || y < self.y || !(TOP..c.h - BOTTOM).contains(&y) {
             return None;
         }
         let p = Pos {
@@ -338,6 +357,9 @@ impl super::App {
         view.orders(c, world, &orders);
         for &(from, to) in world.shots() {
             art::shot(c, view.center(from), view.center(to), view.size);
+        }
+        if let Some(map) = &view.minimap {
+            map.draw(c, world, &view);
         }
         c.rect(0., 0., c.w, TOP, INK);
         c.rect(0., TOP - 2., c.w, 2., 0x304653);

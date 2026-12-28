@@ -146,17 +146,30 @@ impl App {
         sites
     }
 
-    fn click(&mut self, size: PhysicalSize<u32>, button: MouseButton) -> Result<()> {
-        let Some(state) = &self.state else {
-            return Ok(());
-        };
-        let world = self.visible_world(state);
+    fn pointer(&self, size: PhysicalSize<u32>, world: &World) -> (Canvas, scene::View, [f32; 2]) {
         let c = Canvas::new(size.width, size.height);
         let cursor = [
             self.cursor[0] * c.w / size.width.max(1) as f32,
             self.cursor[1] * c.h / size.height.max(1) as f32,
         ];
-        let Some(pos) = self.camera.view(&c, world).pick(&c, world, cursor) else {
+        let view = self.camera.view(&c, world);
+        (c, view, cursor)
+    }
+
+    fn click(&mut self, size: PhysicalSize<u32>, button: MouseButton) -> Result<()> {
+        let Some(state) = &self.state else {
+            return Ok(());
+        };
+        let world = self.visible_world(state);
+        let (c, view, cursor) = self.pointer(size, world);
+        if button == MouseButton::Left
+            && let Some(focus) = view.minimap_focus(cursor)
+        {
+            self.camera.focus = focus;
+            self.camera.following = None;
+            return Ok(());
+        }
+        let Some(pos) = view.pick(&c, world, cursor) else {
             return Ok(());
         };
         let hit = world.units().find(|u| u.pos() == pos);
@@ -196,6 +209,16 @@ impl App {
 
     fn zoom(&mut self, factor: f32) {
         self.camera.zoom = (self.camera.zoom * factor).clamp(0.4, 3.);
+    }
+
+    fn scroll(&mut self, size: PhysicalSize<u32>, dy: f32) {
+        if let Some(state) = &self.state {
+            let (_, view, cursor) = self.pointer(size, self.visible_world(state));
+            if view.over_minimap(cursor) {
+                return;
+            }
+        }
+        self.zoom(1.14f32.powf(dy));
     }
 
     fn key(&mut self, key: KeyCode) -> Result<()> {
@@ -470,7 +493,7 @@ impl ApplicationHandler for App {
                     MouseScrollDelta::LineDelta(_, y) => y,
                     MouseScrollDelta::PixelDelta(p) => p.y as f32 / 40.,
                 };
-                self.zoom(1.14f32.powf(dy));
+                self.scroll(window.inner_size(), dy);
                 Ok(())
             }
             WindowEvent::KeyboardInput { event, .. }
@@ -651,6 +674,36 @@ mod tests {
             ]
         );
         Ok(())
+    }
+
+    #[test]
+    fn minimap_click_pans_without_selecting_or_commanding_the_board_underneath() {
+        let mut app = client_on(Land::flat(96, 96).unwrap());
+        let size = PhysicalSize::new(800, 500);
+        let selected = app.selected;
+        let start = app.camera.focus;
+        app.camera.following = Some(Player(0));
+        let before = app.state.as_ref().unwrap().game.save();
+        // On this window 1200 logical pixels span 800 physical pixels.
+        // The frame is inert, even though the board extends under it.
+        app.cursor = [1002. * 2. / 3., 166. * 2. / 3.];
+        app.click(size, MouseButton::Left).unwrap();
+        assert_eq!(app.camera.following, Some(Player(0)));
+        app.cursor = [1090. * 2. / 3., 166. * 2. / 3.];
+        app.scroll(size, 1.);
+        app.click(size, MouseButton::Right).unwrap();
+        assert_eq!(app.camera.zoom, 1.);
+        assert_eq!(app.camera.focus, start);
+        app.click(size, MouseButton::Left).unwrap();
+        assert_eq!(app.camera.following, None);
+        for axis in app.camera.focus {
+            assert!((axis - 48.).abs() < 0.001);
+        }
+        assert_eq!(app.selected, selected);
+        assert!(app.inputs.is_empty());
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+        app.key(KeyCode::Home).unwrap();
+        assert_eq!(app.camera.focus, start);
     }
 
     #[test]
