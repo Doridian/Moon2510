@@ -216,6 +216,7 @@ fn directory(
             }
             Some(ext) if terrain && ext.eq_ignore_ascii_case(b".tex") => (".tex", 32 * 1024 * 1024),
             Some(ext) if ext.eq_ignore_ascii_case(b".lnd") => (".lnd", MAX_LAND),
+            Some(ext) if ext.eq_ignore_ascii_case(b".msh") => (".msh", 16 * 1024 * 1024),
             Some(ext) if ext.eq_ignore_ascii_case(b".mis") => (".mis", MAX_MISSION),
             Some(ext) if ext.eq_ignore_ascii_case(b".par") => (".par", 16 * 1024 * 1024),
             _ if path
@@ -273,6 +274,15 @@ impl Archive {
     pub fn parameters(&self) -> Result<Parameters> {
         let member = self.find("Parameters/Earth2150.par", ".par")?;
         Parameters::parse(&self.contents(member)?)
+    }
+
+    pub fn meshes(&self) -> impl Iterator<Item = &str> {
+        self.paths(".msh")
+    }
+
+    pub fn mesh(&self, name: &str) -> Result<crate::mesh::Mesh> {
+        let member = self.find(name, ".msh")?;
+        crate::mesh::Mesh::parse(&self.contents(member)?)
     }
 
     pub fn missions(&self) -> impl Iterator<Item = &str> {

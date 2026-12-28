@@ -9,8 +9,10 @@ Use `demo --builders --players 4 --fog --window` with the graphics build
 for a four-player economy and combat demo without installed assets.
 The Rust interpreter runs installed campaign startup scripts and compares
 all ten ED goals, the UCS surface route and the second UCS defense
-against gameplay. The demonstrations matched the observed script events
-for 10,400, 400 and 60,080 ticks respectively. A UCS victory save can
+against gameplay. The demonstrations at
+`01ded485` matched the observed script events for 10,400, 400 and 60,080
+ticks respectively. After adding shields the UCS defense test matched
+a loss at tick 54,118. A UCS victory save can
 unlock the defense. General mission callbacks, underground play and
 later campaign transitions remain open.
 

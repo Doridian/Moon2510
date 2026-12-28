@@ -9,6 +9,8 @@ mod defense;
 mod harvest;
 mod path;
 mod production;
+mod shield;
+pub(crate) use shield::Shield;
 mod snapshot;
 mod vision;
 
@@ -137,6 +139,7 @@ pub(crate) struct Combat {
     pub max_hp: u16,
     pub armor: u8,
     pub sight: u8,
+    pub shield: Option<Shield>,
     pub weapon: Option<Weapon>,
 }
 
@@ -145,7 +148,8 @@ pub(crate) struct Weapon {
     pub damage: u16,
     pub range: u16,
     pub delay: u8,
-    pub bypass: bool,
+    /// Low three harm_kinds bits from AmmunitionValues.
+    pub harm: u8,
 }
 
 impl Combat {
@@ -153,8 +157,13 @@ impl Combat {
         self.max_hp != 0
             && self.armor <= 100
             && self.sight <= 31
+            && self.shield.is_none_or(Shield::valid)
             && self.weapon.is_none_or(|w| {
-                !factory && w.damage > 0 && (1..=255).contains(&w.range) && w.delay > 0
+                !factory
+                    && w.damage > 0
+                    && (1..=255).contains(&w.range)
+                    && w.delay > 0
+                    && w.harm <= 7
             })
     }
 }
@@ -165,6 +174,8 @@ pub struct Unit {
     player: Player,
     pos: Pos,
     hp: u16,
+    charge: u16,
+    shield_ticks: u8,
     combat: Combat,
     role: Role,
 }
@@ -548,10 +559,13 @@ impl World {
                 player,
                 pos: at,
                 hp: role.max_hp(),
+                charge: 0,
+                shield_ticks: 0,
                 combat: Combat {
                     max_hp: role.max_hp(),
                     armor: 0,
                     sight: 2,
+                    shield: None,
                     weapon: None,
                 },
                 role,
@@ -573,7 +587,7 @@ impl World {
         if !combat.valid(!matches!(placed.role, Role::Vehicle { .. })) {
             return Err(Error::InvalidProfile);
         }
-        placed.combat = combat;
+        placed.equip(combat);
         // A live placement with a low percentage still has one hit point.
         placed.hp = ((u32::from(combat.max_hp) * u32::from(percent) / 100) as u16).max(1);
         self.refresh_vision();
@@ -733,7 +747,10 @@ impl World {
     }
 
     fn fire(&mut self) {
-        let mut damage = BTreeMap::<UnitId, u16>::new();
+        for unit in self.units.values_mut() {
+            unit.recharge();
+        }
+        let mut hits = Vec::new();
         let mut shooters = BTreeSet::new();
         for (&id, unit) in &self.units {
             let Role::Vehicle {
@@ -748,36 +765,33 @@ impl World {
             if reload > 1 || unit.pos.distance(impact) > unit.range() {
                 continue;
             }
-            let (amount, bypass) = if let Some(weapon) = unit.combat.weapon {
-                (weapon.damage, weapon.bypass)
+            let (amount, harm) = if let Some(weapon) = unit.combat.weapon {
+                (weapon.damage, weapon.harm)
             } else {
                 // Random() in src/natives_mission.cpp. One draw per generic shot.
                 self.random = self.random.wrapping_mul(214013).wrapping_add(2531011);
-                (24 + ((self.random >> 16) & 0x7fff) as u16 % 8, false)
+                (24 + ((self.random >> 16) & 0x7fff) as u16 % 8, 2)
             };
-            // PlacedObject::take_hit. Truncate each hit before summing the volley.
-            let armor = if bypass {
-                0
-            } else {
-                self.units[&target].armor()
-            };
-            let hit = (u32::from(amount) * u32::from(100 - armor) / 100) as u16;
-            let total = damage.entry(target).or_default();
-            *total = total.saturating_add(hit);
+            hits.push((target, amount, harm));
             shooters.insert(id);
             self.shots.push((unit.pos, impact));
         }
+        // All shots are committed before casualties. Resolve individual hits
+        // in shooter ID order so shield depletion and armor rounding agree.
+        for (target, amount, harm) in hits {
+            self.units
+                .get_mut(&target)
+                .expect("live volley target")
+                .take_hit(amount, harm);
+        }
         let mut dead = BTreeSet::new();
         self.units.retain(|id, unit| {
-            if let Some(&hit) = damage.get(id) {
-                if hit >= unit.hp {
-                    if let Some((kind, _, _)) = unit.construction() {
-                        self.accounts[usize::from(unit.player.0)].cancelled = Some(kind);
-                    }
-                    dead.insert(*id);
-                    return false;
+            if unit.hp == 0 {
+                if let Some((kind, _, _)) = unit.construction() {
+                    self.accounts[usize::from(unit.player.0)].cancelled = Some(kind);
                 }
-                unit.hp -= hit;
+                dead.insert(*id);
+                return false;
             }
             let delay = unit.fire_delay();
             if let Role::Vehicle { reload, .. } = &mut unit.role {

@@ -4,22 +4,31 @@
 //! handle. Do not place objects, run commands, or advance timers. Positions
 //! are relative to the level origin, including camera and spawn requests.
 use super::{Instance, Script, TEXTS_AT, machine, native_args};
+use crate::archive::Archive;
 use crate::mission::{Layer, Location, Mission};
+use crate::parameters::Parameters;
 use crate::session::invalid;
+use placements::Placements;
 use std::collections::BTreeMap;
 use std::io;
+
+mod placements;
 
 const OWNER: i32 = 17;
 const PLAYER: i32 = 0x100;
 const UNIT: i32 = 0x1000;
 const MAX_CALLS: usize = 2048;
+const PLACED: i32 = UNIT + MAX_CALLS as i32;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Call {
     pub native: u32,
     /// Raw ECO words. Owner 17 is the mission, 0x100 + slot a player,
-    /// 0x1000 + index a requested unit. No word is a host address.
+    /// 0x1000 + index a requested unit, 0x1800 + index a .mis placement.
+    /// No word is a host address.
     pub args: Vec<i32>,
+    /// Return word, zero for a void call and absent at an unsupported call.
+    pub result: Option<i32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -72,26 +81,59 @@ fn slot(handle: i32) -> io::Result<u8> {
     Ok((handle - PLAYER) as u8)
 }
 
+fn location(mission: &Mission, x: i32, y: i32, layer: Layer) -> io::Result<Location> {
+    let (x, y) = (u16::try_from(x), u16::try_from(y));
+    let (Ok(x), Ok(y)) = (x, y) else {
+        return Err(invalid("invalid startup position"));
+    };
+    if x >= mission.width() || y >= mission.height() {
+        return Err(invalid("startup position outside mission"));
+    }
+    Ok(Location { x, y, layer })
+}
+
 impl Report {
+    fn stop(&mut self, native: u32) -> io::Result<i32> {
+        self.unsupported = Some(native);
+        Err(io::ErrorKind::Unsupported.into())
+    }
+
     fn call(
         &mut self,
         script: &Script,
         mission: &Mission,
+        placements: &mut Option<Placements>,
         native: u32,
         args: &[i32],
     ) -> io::Result<i32> {
-        if self.calls.len() >= MAX_CALLS {
-            return Err(invalid("too many mission startup calls"));
-        }
-        self.calls.push(Call {
-            native,
-            args: args.to_vec(),
-        });
         match (native, args) {
             // start_campaign in src/campaignscript.cpp initializes difficulty.
             (404, []) => return Ok(1),
             (1110, [OWNER, n @ 0..=15]) => return Ok(PLAYER + n),
             (512, [player]) => return Ok(1 << slot(*player)?),
+            (542, [player]) => {
+                let id = slot(*player)?;
+                if let Some(index) = placements
+                    && let Some(n) = index.count(id, &self.spawns)
+                {
+                    return Ok(n);
+                }
+                return self.stop(native);
+            }
+            (1093 | 1094, [OWNER, x, y, z @ ..]) => {
+                let layer = match z {
+                    [] | [0] => Layer::Surface,
+                    [1] => Layer::Tunnel,
+                    _ => return Err(invalid("invalid startup layer")),
+                };
+                let at = location(mission, *x, *y, layer)?;
+                if let Some(index) = placements
+                    && let Some(handle) = index.lookup(mission, at, &self.spawns)?
+                {
+                    return Ok(handle);
+                }
+                return self.stop(native);
+            }
             (557, [player, amount]) => {
                 self.funding.insert(slot(*player)?, *amount);
             }
@@ -133,13 +175,6 @@ impl Report {
                 self.timers[*timer as usize] = *period as u32;
             }
             (462 | 463, [player, x, y, z @ (0 | 1), ai, hull, a, b, c, d, shield @ ..]) => {
-                let (x, y) = (u16::try_from(*x), u16::try_from(*y));
-                let (Ok(x), Ok(y)) = (x, y) else {
-                    return Err(invalid("invalid startup position"));
-                };
-                if x >= mission.width() || y >= mission.height() {
-                    return Err(invalid("startup position outside mission"));
-                }
                 let layer = if *z == 0 {
                     Layer::Surface
                 } else {
@@ -150,7 +185,7 @@ impl Report {
                 let handle = UNIT + self.spawns.len() as i32;
                 self.spawns.push(Spawn {
                     player: slot(*player)?,
-                    at: Location { x, y, layer },
+                    at: location(mission, *x, *y, layer)?,
                     hull: text(script, *hull)?,
                     parts: [part(a)?, part(b)?, part(c)?, part(d)?],
                     script: part(ai)?,
@@ -158,20 +193,20 @@ impl Report {
                 });
                 return Ok(handle);
             }
-            // Void calls, recorded above. Presentation, commands and AI,
+            // CreateDefaultUnit and KillArea change occupancy. A later query
+            // needs live state rather than the initial placement index.
+            (495 | 1099, _) => *placements = None,
+            // Void calls. Presentation, commands and AI,
             // player options, mission settings and reference bookkeeping.
             (12 | 88 | 399 | 411 | 412 | 416 | 459 | 461 | 471 | 473 | 478..=489, _)
-            | (495 | 498 | 505..=508 | 518 | 519 | 526 | 527 | 534..=536, _)
+            | (498 | 505..=508 | 518 | 519 | 526 | 527 | 534..=536, _)
             | (549 | 550 | 552..=554 | 558 | 560 | 561 | 811 | 938, _)
-            | (1070 | 1071 | 1073 | 1076 | 1077 | 1083 | 1084 | 1097 | 1099, _)
+            | (1070 | 1071 | 1073 | 1076 | 1077 | 1083 | 1084 | 1097, _)
             | (1102..=1106 | 1108 | 1109 | 1198 | 1199 | 1201 | 1212 | 1236 | 1243 | 1244, _) => {}
-            (462 | 463 | 1072 | 1079..=1081 | 1089..=1092 | 1110 | 1113, _) => {
+            (462 | 463 | 1072 | 1079..=1081 | 1089..=1094 | 1110 | 1113, _) => {
                 return Err(invalid(format!("invalid startup arguments to #{native}")));
             }
-            _ => {
-                self.unsupported = Some(native);
-                return Err(io::ErrorKind::Unsupported.into());
-            }
+            _ => return self.stop(native),
         }
         Ok(0)
     }
@@ -180,6 +215,44 @@ impl Report {
 /// Observe exactly one state. Unlike running a gameplay tick, preserve the
 /// prefix if a query would require unavailable runtime or campaign state.
 pub fn audit(script: &Script, mission: &Mission) -> io::Result<Report> {
+    run(script, mission, None)
+}
+
+/// Also resolve vehicle counts and placement anchors. A possible off-anchor
+/// building hit requires the corresponding mesh, so stop at that query.
+pub fn audit_with_parameters(
+    script: &Script,
+    mission: &Mission,
+    params: &Parameters,
+) -> io::Result<Report> {
+    run(
+        script,
+        mission,
+        Some(Placements::new(mission, params, None)),
+    )
+}
+
+/// Use the installed meshes for rotated multi-tile footprints. This is
+/// still a dry run. It assumes valid placed units, ignores scenery, and
+/// stops on ambiguous occupancies or queries requiring live object state.
+pub fn audit_with_assets(
+    script: &Script,
+    mission: &Mission,
+    params: &Parameters,
+    archive: &Archive,
+) -> io::Result<Report> {
+    run(
+        script,
+        mission,
+        Some(Placements::new(mission, params, Some(archive))),
+    )
+}
+
+fn run(
+    script: &Script,
+    mission: &Mission,
+    mut placements: Option<Placements>,
+) -> io::Result<Report> {
     if script.events().len() != 22 {
         return Err(invalid("expected a mission script"));
     }
@@ -193,11 +266,20 @@ pub fn audit(script: &Script, mission: &Mission) -> io::Result<Report> {
         OWNER,
         &[],
         &mut |index, stack, _| {
+            if report.calls.len() >= MAX_CALLS {
+                return Err(invalid("too many mission startup calls"));
+            }
             let count = native_args(index).ok_or_else(|| invalid("unknown startup native"))?;
             let args = stack
                 .get(..count)
                 .ok_or_else(|| invalid("missing startup arguments"))?;
-            Ok((count, report.call(script, mission, index, args)?))
+            let result = report.call(script, mission, &mut placements, index, args);
+            report.calls.push(Call {
+                native: index,
+                args: args.to_vec(),
+                result: result.as_ref().ok().copied(),
+            });
+            Ok((count, result?))
         },
     );
     if report.unsupported.is_none() {
@@ -213,7 +295,6 @@ pub fn audit(script: &Script, mission: &Mission) -> io::Result<Report> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::archive::Archive;
     use crate::eco::campaign::Campaign;
     use crate::mission::tests::fixture_with_body;
 
@@ -226,7 +307,7 @@ mod tests {
             variables_size: 8,
             states: vec![0],
             events: vec![0; 22],
-            strings: b"A\0Hull\0Part\0".to_vec(),
+            strings: b"A\0Hull\0Part\0b\0".to_vec(),
             ..Script::default()
         };
         for &(index, args) in calls {
@@ -291,6 +372,85 @@ mod tests {
     }
 
     #[test]
+    fn counts_live_vehicles_and_resolves_stable_handles_across_layers() {
+        let params = Parameters::parse(&crate::parameters::tests::fixture()).unwrap();
+        let m = Mission::parse(
+            &fixture_with_body(
+                true,
+                &[],
+                &[
+                    b"6,7,0,0,2,100,0,100,-1 a",
+                    b"6,7,1,0,2,100,0,100,-1 b",
+                    b"8,9,0,0,2,100,0,100,-1 c",
+                    b"10,11,0,0,2,0,0,100,-1 b",
+                    b"12,13,0,0,4,100,0,100,-1 b",
+                ],
+            ),
+            None,
+        )
+        .unwrap();
+        let player = PLAYER + 2;
+        let s = state(&[
+            (542, &[player]),
+            (1094, &[OWNER, 6, 7]),
+            (1093, &[OWNER, 6, 7, 1]),
+            (1093, &[OWNER, 6, 7, 0]),
+            (1093, &[OWNER, 21, 21, 0]),
+            (463, &[player, 20, 21, 0, 0, TEXTS_AT + 12, 0, 0, 0, 0]),
+            (542, &[player]),
+            (542, &[PLAYER + 4]),
+            (1094, &[OWNER, 20, 21]),
+        ]);
+        let report = audit_with_parameters(&s, &m, &params).unwrap();
+        assert_eq!(report.unsupported, Some(1094));
+        let values: Vec<_> = report.calls.iter().map(|c| c.result).collect();
+        assert_eq!(
+            values,
+            [
+                Some(2),
+                Some(PLACED),
+                Some(PLACED + 1),
+                Some(PLACED),
+                Some(0),
+                Some(UNIT),
+                Some(3),
+                Some(1),
+                None
+            ]
+        );
+        // A neighboring building may extend beyond its anchor.
+        let s = state(&[(1094, &[OWNER, 7, 7])]);
+        assert_eq!(
+            audit_with_parameters(&s, &m, &params).unwrap().unsupported,
+            Some(1094)
+        );
+    }
+
+    #[test]
+    fn occupancy_effects_and_overlapping_anchors_stop_queries() {
+        let params = Parameters::parse(&crate::parameters::tests::fixture()).unwrap();
+        let m = Mission::parse(
+            &fixture_with_body(
+                true,
+                &[],
+                &[b"6,7,0,0,2,100,0,100,-1 b", b"6,7,0,0,2,100,0,100,-1 c"],
+            ),
+            None,
+        )
+        .unwrap();
+        let s = state(&[(1093, &[OWNER, 6, 7, 0])]);
+        assert_eq!(
+            audit_with_parameters(&s, &m, &params).unwrap().unsupported,
+            Some(1093)
+        );
+        let s = state(&[(495, &[PLAYER + 2, 10, 10, 0]), (542, &[PLAYER + 2])]);
+        assert_eq!(
+            audit_with_parameters(&s, &m, &params).unwrap().unsupported,
+            Some(542)
+        );
+    }
+
+    #[test]
     fn rejects_malformed_requests_and_excessive_traces() {
         for request in [
             (1110, &[OWNER, 16][..]),
@@ -298,6 +458,12 @@ mod tests {
             (1113, &[OWNER, 8, 50]),
             (1072, &[OWNER, 0, i32::MIN]),
             (1080, &[OWNER, 9]),
+            (1093, &[OWNER, 1, 1, -1]),
+            (1093, &[OWNER, 1, 1, 2]),
+            (1094, &[OWNER, -1, 1]),
+            (1094, &[OWNER, 31, 64]),
+            (1094, &[PLAYER, 1, 1]),
+            (542, &[PLAYER + 16]),
             (462, &[PLAYER, 32, 4, 0, 0, TEXTS_AT, 0, 0, 0, 0, 0]),
         ] {
             assert!(audit(&state(&[request]), &map()).is_err());
@@ -311,7 +477,10 @@ mod tests {
     fn installed_mission_startups() -> io::Result<()> {
         let path = std::env::var_os("MOON_WD").expect("set MOON_WD");
         let archive = Archive::open(std::path::Path::new(&path))?;
+        let params = archive.parameters()?;
         let mut outcomes = BTreeMap::new();
+        let mut lookups = 0;
+        let mut counts = Vec::new();
         for name in archive.scripts() {
             let script = archive.script(name)?;
             if script.events().len() != 20 {
@@ -321,10 +490,34 @@ mod tests {
                 let (map, _) = archive.mission(&format!("Levels/{}", entry.mission_name))?;
                 let logic = archive.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
                 let report = audit(&logic, &map)?;
+                let resolved = audit_with_assets(&logic, &map, &params, &archive)?;
+                assert_eq!(resolved.unsupported, None, "{}", entry.mission_name);
+                assert!(resolved.wait.is_some());
+                if report.unsupported.is_none() {
+                    assert_eq!(report, resolved);
+                }
+                for call in &resolved.calls {
+                    match call.native {
+                        542 => counts.push(call.result.unwrap()),
+                        1093 | 1094 => {
+                            let id = call.result.unwrap();
+                            assert!(id >= PLACED);
+                            let p = &map.placements()[(id - PLACED) as usize];
+                            assert_eq!(
+                                i32::from(p.at.layer == Layer::Tunnel),
+                                call.args.get(3).copied().unwrap_or(0)
+                            );
+                            lookups += 1;
+                        }
+                        _ => {}
+                    }
+                }
                 assert_eq!(report.wait.is_none(), report.unsupported.is_some());
                 *outcomes.entry(report.unsupported).or_insert(0) += 1;
             }
         }
+        assert_eq!(counts, [11]);
+        assert_eq!(lookups, 234);
         assert_eq!(
             outcomes,
             BTreeMap::from([(None, 41), (Some(542), 1), (Some(1093), 3), (Some(1094), 3)])

@@ -33,11 +33,35 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 12, world snapshot 13, save format 3 and TCP protocol 5 are in use.
+Rules 13, world snapshot 14, save format 3 and TCP protocol 5 are in use.
 The [native matrix at f4bd8eb3](https://github.com/Doridian/Moon2510/actions/runs/52285096241)
 passed on all three platforms.
 
-### UCS campaign
+### Shields and startup lookups
+
+[The previous native run](https://github.com/Doridian/Moon2510/actions/runs/52287670908)
+passed on macOS, Linux and Windows MSVC, including the UCS2 reinforcement
+comparison. Shields now resolve in attacker ID order. Recharge runs before
+shots, recovers a point each period, and further hits preserve the current
+timer. Installed UCS command hulls start with 1,800 shield points. The
+initial LC attackers have 1,500 each. Electronic disable, rank bonuses
+and continuous beam timing are open.
+
+With shields, seed 12 and fog, the defense demo lost at tick 54,118.
+The ECO comparison matched all nine waves and 65 vehicle losses. Replay,
+12 restarts and a loopback host switch at 53,995 matched through 54,120.
+Passing the defeat save to `--after` terminated the campaign. A scripted
+victory queues event 14 on levels 1 to 3 and offers slot 3. The base
+message queue round-trips, but auxiliary bases do not run yet.
+
+The installed startup audit now returns from all 48 first states. There
+are 234 non-null unit lookups. ED3 counts 11 vehicles after scripted
+spawns. `src/mesh.rs` verifies rotated footprints, with 957 geometry and
+194 tree headers checked in the merged WD index. This audit assumes
+successful spawns, ignores scenery and stops if occupancy is ambiguous.
+It checks placement lookups only, without changing move collision.
+
+### UCS campaign at `01ded485`
 
 Run the commands in [the defense guide](README.md#ucs-mission-2). At
 seed 12 with fog, UCS1 ended at tick 400. Campaign message (1,1) and
@@ -52,8 +76,8 @@ loopback peers switching hosts at tick 53,995. The open map also won.
 Without relocating the command vehicle an earlier demo lost during
 wave eight. Both the goal and the campaign message matched on defeat.
 
-The surface simulation skips six tunnel requests, treats bombers as
-ground units and does not yet resolve shields. The cleanup path keeps
+That checkpoint skips six tunnel requests, treats bombers as
+ground units and predates shields. The cleanup path keeps
 checking the remaining enemy count after a late casualty. The installed
 script can stop checking when more than ten remain. Preserve this
 intentional difference. The synthetic CI case saves at 5,995 and
@@ -206,7 +230,7 @@ The only approved clock read is for window presentation deadlines.
 
 Next, check the latest [native workflow](https://github.com/Doridian/Moon2510/actions/workflows/rust.yml?query=branch%3Arust-port).
 Run a live match on native Windows alongside Linux and macOS. Useful next
-steps include the UCS2 base broadcast, scripted rewards and a replacement
+steps include running auxiliary bases, scripted rewards and a replacement
 builder if the original is destroyed. See [the script notes](../docs/SCRIPTS.md)
 for event ordering. General gameplay callbacks, night vision and campaign
 progression are open.

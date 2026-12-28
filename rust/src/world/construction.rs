@@ -97,6 +97,7 @@ const STOCK: Combat = Combat {
     max_hp: VEHICLE_HP,
     armor: 0,
     sight: 2,
+    shield: None,
     weapon: None,
 };
 
@@ -387,8 +388,7 @@ impl World {
 
     pub(super) fn apply_profile(&mut self, id: UnitId, combat: Combat) {
         let unit = self.units.get_mut(&id).expect("newly placed unit");
-        unit.hp = combat.max_hp;
-        unit.combat = combat;
+        unit.equip(combat);
     }
 
     // Without armed vehicles, a builder or carrier alone cannot win.

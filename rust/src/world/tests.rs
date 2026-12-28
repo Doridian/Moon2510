@@ -226,7 +226,7 @@ fn corrupted_snapshots_never_install_partial_state() {
         (37, 1),   // max health below current hit points
         (39, 101), // invalid armor
         (40, 32),  // sight radius outside circle table
-        (41, 2),   // unknown weapon profile
+        (41, 4),   // unknown combat flag
         (43, 6),   // impossible reload timer
         (44, 101), // overloaded vehicle
         (45, 9),   // unknown order
@@ -247,11 +247,12 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
         max_hp: u16::MAX,
         armor: 10,
         sight: 31,
+        shield: None,
         weapon: Some(Weapon {
             damage: 40,
             range: 7,
             delay: 9,
-            bypass: false,
+            harm: 2,
         }),
     };
     w.set_initial_profile(unit, profile, 100).unwrap();
@@ -264,7 +265,7 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
         (44, 0),  // no range
         (45, 1),  // range exceeds largest possible grid span
         (46, 0),  // no delay
-        (47, 2),  // invalid bypass flag
+        (47, 8),  // unknown harm bit
         (49, 10), // reload longer than this weapon's delay
     ] {
         let mut changed = bytes.clone();
@@ -780,6 +781,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
         max_hp: 1,
         armor: 0,
         sight: 2,
+        shield: None,
         weapon: None,
     };
     let recipe = Recipe {
@@ -803,11 +805,12 @@ fn construction_world() -> (World, UnitId, UnitId) {
                 max_hp: 240,
                 armor: 15,
                 sight: 3,
+                shield: None,
                 weapon: Some(Weapon {
                     damage: 29,
                     range: 4,
                     delay: 7,
-                    bypass: false,
+                    harm: 2,
                 }),
             },
             price: 625,

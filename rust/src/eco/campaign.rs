@@ -4,7 +4,7 @@
 //! may invoke event zero and load a surface mission. Campaign events are
 //! separate from the missions reporting results and messages.
 
-use super::{Instance, Natives, Script, TEXTS_AT};
+use super::{Instance, Natives, Script, TEXTS_AT, machine, native_args};
 use crate::session::invalid;
 use std::collections::BTreeMap;
 use std::io;
@@ -29,6 +29,21 @@ pub struct Level {
     pub player: Option<u8>,
     pub active: bool,
 }
+
+/// A mission event requested by the campaign. The caller owns the mission
+/// VMs. Missing handlers in a mission are ignored by Instance::event.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MissionMessage {
+    pub level: u8,
+    pub slot: u32,
+    pub event: usize,
+    pub args: [i32; 4],
+}
+
+// One call can synchronously reenter the campaign and enqueue up to
+// four mission events. Bound both nesting and total work across a save.
+const MAX_BROADCASTS: usize = 64;
+const MAX_DEPTH: usize = 4;
 
 #[derive(Clone, Debug)]
 pub struct Campaign {
@@ -71,9 +86,52 @@ struct Setup<'a> {
     registering: bool,
     last_surface: Option<u32>,
     ended: bool,
+    broadcasts: usize,
+    depth: usize,
+    messages: Vec<MissionMessage>,
 }
 
 impl Setup<'_> {
+    // native_call_event_in_all_scripts in src/natives_mission.cpp invokes
+    // the campaign first, using the caller's live script variables. A
+    // nested Instance::event would instead start with stale variables.
+    fn broadcast(&mut self, event: usize, args: [i32; 4], words: &mut [i32]) -> io::Result<()> {
+        if self.broadcasts >= MAX_BROADCASTS || self.depth >= MAX_DEPTH {
+            return Err(invalid("campaign broadcast limit reached"));
+        }
+        self.broadcasts += 1;
+        let script = self.script;
+        let entry = script.events()[12 + event];
+        if entry != 0 {
+            let budget = words[1];
+            self.depth += 1;
+            let result = machine::run(script, entry, words, 0, &args, &mut |index, stack, vars| {
+                let count = native_args(index).ok_or_else(|| invalid("unknown campaign native"))?;
+                let args = stack
+                    .get(..count)
+                    .ok_or_else(|| invalid("short campaign call"))?;
+                Ok((count, self.call(index, args, vars)?))
+            });
+            self.depth -= 1;
+            result?;
+            if script.states().get(words[0] as usize).is_none() || words[1] != budget {
+                return Err(invalid("invalid campaign event state"));
+            }
+        }
+        // The engine iterates by level number, including inactive bases.
+        for level in 0..4 {
+            if let Some(load) = self.levels.iter().find(|l| l.level == level) {
+                self.messages.push(MissionMessage {
+                    level,
+                    slot: load.slot,
+                    event: 14 + event,
+                    args,
+                });
+            }
+        }
+        Ok(())
+    }
+
     fn text(&self, address: i32) -> io::Result<&[u8]> {
         let offset = address
             .checked_sub(TEXTS_AT)
@@ -97,8 +155,12 @@ impl Setup<'_> {
 }
 
 impl Natives for Setup<'_> {
-    fn call(&mut self, index: u32, args: &[i32], _: &mut [i32]) -> io::Result<i32> {
+    fn call(&mut self, index: u32, args: &[i32], words: &mut [i32]) -> io::Result<i32> {
         match (index, args) {
+            // Only eight event slots exist in both script tables.
+            (403, [event @ 0..=7, a, b, c, d]) => {
+                self.broadcast(*event as usize, [*a, *b, *c, *d], words)?;
+            }
             // The five AddMission variants share these fields. The rest
             // describe groups, map coordinates, travel times and next slots.
             // Limits match port/runtime/nativenumbers.cpp.
@@ -357,6 +419,84 @@ mod tests {
         Ok(())
     }
 
+    fn broadcaster(event: i32) -> Script {
+        let mut script = two_levels();
+        script.events[3] = script.code.len() as u32;
+        emit_calls(&mut script, &[(403, &[event, 3, -1, 5, 42])]);
+        script.code.extend([0xb8, 0, 0, 0, 0, 0xc2, 16, 0]);
+        script
+    }
+
+    #[test]
+    fn nested_broadcast_runs_campaign_first_then_every_loaded_level() -> io::Result<()> {
+        let mut script = broadcaster(0);
+        script.events[12] = script.code.len() as u32;
+        emit_calls(&mut script, &[(403, &[7, 4, 3, 2, 1])]);
+        // SetLevelsTakingPart(event_arg_1) using the nested event frame.
+        script
+            .code
+            .extend([0x55, 0x8b, 0xec, 0x8b, 0x45, 12, 0x50, 0xe8]);
+        script.links.insert(script.code.len() as u32, 408);
+        script.code.extend([0, 0, 0, 0, 0x5d, 0xc2, 20, 0]);
+
+        let mut game = CampaignRuntime::start(&script)?;
+        assert!(!game.levels()[0].active);
+        game.tell_campaign(1, 2)?;
+        assert!(game.levels().iter().all(|l| l.active));
+        let expected = [(21, [4, 3, 2, 1]), (14, [3, -1, 5, 42])]
+            .into_iter()
+            .flat_map(|(event, args)| {
+                [(0, 17), (1, 3)].map(|(level, slot)| MissionMessage {
+                    level,
+                    slot,
+                    event,
+                    args,
+                })
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(game.messages(), expected);
+        let restored = CampaignRuntime::restore(&script, &game.save())?;
+        assert_eq!(restored.messages(), game.messages());
+        assert_eq!(restored.levels(), game.levels());
+        Ok(())
+    }
+
+    #[test]
+    fn invalid_recursive_or_excessive_broadcasts_roll_back() -> io::Result<()> {
+        for (event, recurse) in [(-1, false), (8, false), (0, true), (0, false)] {
+            let mut script = broadcaster(event);
+            if recurse {
+                script.events[12] = script.events[3];
+            } else if event == 0 {
+                script.events[12] = script.code.len() as u32;
+                // Fail after an otherwise valid nested dispatch.
+                emit_calls(&mut script, &[(403, &[1; 5]), (5, &[0])]);
+            }
+            let mut game = CampaignRuntime::start(&script)?;
+            let before = game.save();
+            let error = game.tell_campaign(1, 2).unwrap_err().to_string();
+            if recurse {
+                assert!(error.contains("broadcast limit"));
+            } else if event == 0 {
+                assert!(error.contains("unsupported campaign call #5"));
+            } else {
+                assert!(error.contains("unsupported campaign call #403"));
+            }
+            assert_eq!(game.save(), before);
+            assert!(game.messages().is_empty());
+        }
+        let script = broadcaster(7);
+        let mut game = CampaignRuntime::start(&script)?;
+        for _ in 0..MAX_BROADCASTS {
+            game.tell_campaign(1, 2)?;
+        }
+        let mut restored = CampaignRuntime::restore(&script, &game.save())?;
+        assert!(restored.tell_campaign(1, 2).is_err());
+        assert_eq!(restored.messages(), game.messages());
+        assert_eq!(restored.messages().len(), 2 * MAX_BROADCASTS);
+        Ok(())
+    }
+
     #[test]
     fn single_level_ends_without_campaign_outcome_events() -> io::Result<()> {
         let script = chooser();
@@ -466,6 +606,84 @@ mod tests {
         ] {
             assert!(Campaign::discover(&setup(&[(451, &ADD), call])).is_err());
         }
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ucs_defense_result_and_base_messages() -> io::Result<()> {
+        use crate::eco::ucs2::Defense;
+
+        let root = std::path::PathBuf::from(std::env::var_os("MOON_WD").expect("set MOON_WD"));
+        let archive = Library::open(&root)?;
+        let campaign = archive.script("campaignUCS_LS")?;
+        let mut game = CampaignRuntime::start(&campaign)?;
+        for _ in 0..400 {
+            game.tick()?;
+        }
+        game.tell_campaign(1, 1)?;
+        game.finish_surface(true)?;
+        game.advance_to_choice(200)?;
+        let mut loss = game.clone();
+        loss.tell_campaign(2, 2)?;
+        assert!(loss.ended() && !loss.can_choose() && loss.messages().is_empty());
+        assert!(loss.finish_surface(false).is_err());
+
+        let logic = archive.script("LS_UCS_M02")?;
+        let (mission, _) = archive.mission("!ds_ucsmission2")?;
+        let mut defense = Defense::new(&logic, &mission)?;
+        for _ in 0..60_077 {
+            game.tick()?;
+            defense.step(5, 0)?;
+        }
+        assert_eq!(defense.outcome(), Some(true));
+        let (first, second) = defense.campaign_message().unwrap();
+        game.tell_campaign(first, second)?;
+        assert!(game.messages().is_empty());
+        game.finish_surface(true)?;
+        assert_eq!(game.outcome(2), Some(1));
+        assert_eq!(game.messages().len(), 3);
+
+        // Check the actual recipients in isolation. A fresh VM verifies the
+        // handler itself, without simulating its prior base economy or AI.
+        #[derive(Clone)]
+        struct RejectNatives;
+        impl Natives for RejectNatives {
+            fn call(&mut self, index: u32, _: &[i32], _: &mut [i32]) -> io::Result<i32> {
+                Err(invalid(format!("unexpected base native {index}")))
+            }
+        }
+        for (i, msg) in game.messages().iter().enumerate() {
+            assert_eq!((msg.level, msg.slot), (1 + i as u8, 30 + i as u32));
+            assert_eq!((msg.event, msg.args), (14, [1, 0, 0, 0]));
+            let entry = game.campaign().mission(msg.slot).unwrap();
+            let script = archive.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
+            assert_eq!(script.events()[msg.event] != 0, i == 0);
+            let mut base = Instance::new(&script, 17)?;
+            base.event(msg.event, &msg.args, &mut RejectNatives)?;
+            assert_eq!(base.variables()[0], if i == 0 { 9 } else { 0 });
+        }
+        let mut restored = CampaignRuntime::restore(&campaign, &game.save())?;
+        assert_eq!(restored.messages(), game.messages());
+        assert_eq!(restored.choices().map(|m| m.slot).collect::<Vec<_>>(), [3]);
+        assert!(restored.select(4).is_err());
+        restored.select(3)?;
+        assert!(
+            restored
+                .levels()
+                .iter()
+                .any(|l| l.level == 0 && l.slot == 3 && l.active)
+        );
+        assert!(
+            restored
+                .levels()
+                .iter()
+                .any(|l| l.level == 1 && l.slot == 30 && l.active)
+        );
+        assert_eq!(
+            CampaignRuntime::restore(&campaign, &restored.save())?.messages(),
+            game.messages()
+        );
+        Ok(())
     }
 
     #[test]

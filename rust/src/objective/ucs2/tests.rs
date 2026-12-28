@@ -2,7 +2,7 @@ use super::*;
 use crate::land::Land;
 use crate::session::Session;
 use crate::turns::{MachineId, OrderSource, Turn};
-use crate::world::{Combat, Command, Weapon};
+use crate::world::{Combat, Command, Shield, Weapon};
 
 const ENTRY: Pos = Pos { x: 10, y: 10 };
 const TARGET: Pos = Pos { x: 14, y: 14 };
@@ -12,11 +12,12 @@ fn combat(damage: u16) -> Combat {
         max_hp: 1,
         armor: 0,
         sight: 2,
+        shield: None,
         weapon: Some(Weapon {
             damage,
             range: 3,
             delay: 1,
-            bypass: false,
+            harm: 2,
         }),
     }
 }
@@ -35,7 +36,13 @@ fn setup(attackers: u16) -> (Session, Vec<UnitId>, Vec<UnitId>) {
         defenders[0],
         ENTRY,
         TARGET,
-        [combat(2), combat(3), combat(4)],
+        [2, 3, 4].map(|damage| Combat {
+            shield: Some(Shield {
+                capacity: 10 * damage,
+                period: 6,
+            }),
+            ..combat(damage)
+        }),
         crate::world::Product {
             combat: combat(1),
             price: 100,
@@ -86,6 +93,7 @@ fn surface_waves_follow_live_armament_and_stop_before_the_deadline() {
         for (unit, &damage) in w.units().skip(before).zip(profiles) {
             assert_eq!(unit.player(), ENEMY);
             assert_eq!(unit.weapon_damage(), Some(damage));
+            assert_eq!(unit.shield(), Some((10 * damage, 10 * damage)));
             assert_eq!(
                 unit.command(),
                 Some(Command::Move {

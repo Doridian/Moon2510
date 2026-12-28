@@ -25,7 +25,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --tutorial WDFILES            ED construction, scouting and combat
   --ucs WDFILES                 UCS mission 1, surface route
   --ucs2 WDFILES                UCS mission 2, surface defense
-  --after SAVE                  Follow a finished mission with --campaign
+  --after SAVE                  Follow a UCS result, repeat in mission order
   --mission ARCHIVE NAME        Use the first N active mission starts
   --placements PARAMS.wd        Start from placed ground vehicles and factories
   --land FILE                   Use a loose .lnd with generated starts
@@ -70,7 +70,7 @@ pub(super) struct Options {
     pub(super) slot: Option<u8>,
     pub(super) host_slot: Option<u8>,
     pub(super) placements: Option<String>,
-    pub(super) after: Option<PathBuf>,
+    pub(super) after: Vec<PathBuf>,
     pub(super) selected: Option<u32>,
     pub(super) builders: bool,
     pub(super) auto: bool,
@@ -103,7 +103,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         slot: None,
         host_slot: None,
         placements: None,
-        after: None,
+        after: Vec::new(),
         selected: None,
         builders: false,
         auto: false,
@@ -125,7 +125,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--host-slot" => opts.host_slot = Some(value()?.parse()?),
             "--builders" if !opts.builders => opts.builders = true,
             "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
-            "--after" if opts.after.is_none() => opts.after = Some(value()?.into()),
+            "--after" if opts.after.len() < 2 => opts.after.push(value()?.into()),
             "--ucs2" if matches!(opts.map, Map::Flat) => opts.map = Map::Defense(value()?.into()),
             "--ucs" if matches!(opts.map, Map::Flat) => opts.map = Map::Ucs(value()?.into()),
             "--tutorial" if matches!(opts.map, Map::Flat) => {
@@ -170,10 +170,8 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     {
         return Err("--recover already specifies the match, players, seed and visibility".into());
     }
-    if opts.after.is_some()
-        && (!matches!(opts.map, Map::Campaign(..)) || opts.selected.is_some() || opts.builders)
-    {
-        return Err("--after requires --campaign without --select or --builders".into());
+    if !opts.after.is_empty() && !matches!(opts.map, Map::Campaign(..)) {
+        return Err("--after requires --campaign".into());
     }
     if opts.selected.is_some() && !matches!(opts.map, Map::Campaign(..)) {
         return Err("--select needs --campaign WDFILES SCRIPT".into());
@@ -254,6 +252,18 @@ mod tests {
         for args in [
             &["--builders", "--players", "5"][..],
             &["--select", "2"],
+            &["--after", "file"],
+            &[
+                "--campaign",
+                "data",
+                "title",
+                "--after",
+                "1",
+                "--after",
+                "2",
+                "--after",
+                "3",
+            ],
             &["--builders", "--tutorial", "data"],
             &["--builders", "--arena"],
             &[
@@ -276,6 +286,20 @@ mod tests {
         ] {
             assert!(options(args).is_err(), "{args:?}");
         }
+        let chain = options(&[
+            "--campaign",
+            "data",
+            "title",
+            "--after",
+            "a",
+            "--after",
+            "b",
+            "--select",
+            "3",
+            "--builders",
+        ])
+        .unwrap();
+        assert_eq!(chain.after, [PathBuf::from("a"), PathBuf::from("b")]);
         let o = options(&["--select", "1", "--campaign", "data", "name", "--builders"]).unwrap();
         assert!(o.builders && o.selected == Some(1) && matches!(o.map, Map::Campaign(..)));
     }

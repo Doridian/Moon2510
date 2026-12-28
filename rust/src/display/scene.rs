@@ -925,13 +925,22 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             format!("BUILDER  {task}")
         } else if u.is_carrier() {
             format!("CARRIER {}/{CARGO_CAPACITY}  {task}", u.cargo())
+        } else if u.shield().is_some() && u.cargo() == 0 {
+            task
         } else if w.spare_power(u.player()).is_some() {
             format!("VEHICLE  {task}")
         } else {
             format!("CARGO {}/{CARGO_CAPACITY}  {task}", u.cargo())
         }
     };
-    format!("#{}  HP {}/{}  {kind}", u.id().get(), u.hp(), u.max_hp())
+    let mut details = format!("#{}  HULL {}/{}", u.id().get(), u.hp(), u.max_hp());
+    if let Some((charge, max)) = u.shield() {
+        details.push_str(&format!("  SHIELD {charge}/{max}"));
+        if let ticks @ 1.. = u.shield_timer() {
+            details.push_str(&format!(" +1 IN {ticks}T"));
+        }
+    }
+    format!("{details}  {kind}")
 }
 
 #[cfg(test)]

@@ -166,12 +166,16 @@ terrain. All sides use the installed ED design and 20,000 starting credits.
 Starts can move to keep the builders on connected ground near ore.
 An unsuitable map is rejected. Use the same map options on resume and
 replay. A save contains one match. The first UCS mission can unlock the
-second with `--after` as shown below.
+second with `--after` as shown below. Repeat `--after` with both victory
+saves in order and use `--select 3 --builders` for a separate skirmish
+on the third mission map. A defeat ends the campaign.
 
 The audit command observes a mission's initial state. Omit the name to
 scan all registrations. It assumes default difficulty, available player
-slots and successful unit creation. A request for an unsupported live
-world query stops that script. The audit does not place units.
+slots and successful unit creation. Initial unit counts and position queries
+use mission placements, including rotated building footprints. A request
+for an unsupported live world query stops that script. The audit does
+not simulate placement conflicts or movement.
 
 ## Fog of war
 
@@ -289,9 +293,10 @@ speeds up the waits between attacks in a local game.
 The script requests nine surface waves at 6,000-tick intervals, scaled
 by the number of armed defenders. The installed script check observes
 the six underground requests separately at tick 25,000. They do not
-enter this surface battle. Bombers move on the ground. The current
-defense uses one fixed factory design, no research or shields, and no
-campaign resource transfers. The campaign stops after this mission.
+enter this surface battle. Bombers move on the ground. Shields absorb eligible hits before armor and
+recover a point per recharge period. Select a unit to inspect its charge.
+The defense uses one fixed factory design, with research and campaign
+resource transfers still open. The demo can lose before the deadline.
 
 ## Record, inspect and resume
 

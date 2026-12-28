@@ -225,17 +225,24 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
         }
         writeln!(out)?;
     }
-    writeln!(out, "  ID   Side    X   Y    HP   Unit")?;
+    writeln!(out, "  ID Side   X   Y     Hull HP      Shield  Unit")?;
     for u in world.visible_units(player) {
+        let shield = match u.shield() {
+            Some((charge, max)) => format!("{charge}/{max}"),
+            None => "-".into(),
+        };
         write!(
             out,
-            "{:>4}     P{}  {:>3} {:>3}   {:>3}   ",
+            "{:>4}  P{:<2} {:>3} {:>3} {:>11} {shield:>11}  ",
             u.id().get(),
             u.player().0,
             u.pos().x,
             u.pos().y,
-            u.hp()
+            format!("{}/{}", u.hp(), u.max_hp())
         )?;
+        if let ticks @ 1.. = u.shield_timer() {
+            write!(out, "+1 in {ticks}t  ")?;
+        }
         match u.production() {
             None if u.is_power_plant() => writeln!(out, "Power plant")?,
             None if u.is_carrier() => writeln!(out, "Carrier, cargo {}", u.cargo())?,
@@ -333,7 +340,16 @@ mod tests {
         );
         assert_eq!(w.snapshot(), before);
         let display = String::from_utf8(out).unwrap();
-        for text in ["Command 2", "a1", "A2", "b3", "Factory idle", "credits"] {
+        for text in [
+            "Command 2",
+            "a1",
+            "A2",
+            "b3",
+            "Factory idle",
+            "credits",
+            "Hull HP",
+            "Shield",
+        ] {
             assert!(display.contains(text));
         }
     }

@@ -1287,6 +1287,19 @@ mod tests {
         let mut app = App::new(state);
         assert_eq!(app.camera.focus, focus);
         assert_eq!(app.single(), Some(d.tracked()));
+        let state = app.state.as_ref().unwrap();
+        let world = app.visible_world(state);
+        let command = world.unit(d.tracked()).unwrap();
+        assert_eq!(command.shield(), Some((1800, 1800)));
+        let mut canvas = Canvas::new(1200, 740);
+        let [x, y] = app.camera.view(&canvas, world).center(command.pos());
+        app.frame(&mut canvas, state);
+        let strip = canvas.vertices.iter().filter(|v| {
+            v.color == [85. / 255., 187. / 255., 1., 1.]
+                && ((v.pos[0] + 1.) * canvas.w * 0.5 - x).abs() < 11.
+                && ((1. - v.pos[1]) * canvas.h * 0.5 - y).abs() < 11.
+        });
+        assert_eq!(strip.count(), 6);
         app.selected.clear();
         assert_eq!(markers(&app), (true, true));
         app.key(KeyCode::ArrowDown)?;

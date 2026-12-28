@@ -315,6 +315,24 @@ pub fn defense_orders(
         .visible_units(player)
         .filter(|u| u.player() != player)
         .collect();
+    // Move requests share a single target. Spread each new wave into
+    // adjacent slots so the first arrival cannot block the entire column.
+    if player == Player(0) && world.tick().is_multiple_of(crate::objective::WAVE_INTERVAL) {
+        let mut arrivals = Vec::new();
+        let mut rally = mission.target();
+        for u in world.units().filter(|u| u.player() == player) {
+            if let Some(Command::Move { to, .. }) = u.command()
+                && (world.tick() == 0
+                    || to == mission.target() && u.pos().distance(mission.entry()) <= 9)
+            {
+                arrivals.push(u.id());
+                rally = to;
+            }
+        }
+        if !arrivals.is_empty() {
+            return formation(world, player, &arrivals, rally);
+        }
+    }
     if player == Player(1) && world.tick() > 0 && enemies.is_empty() {
         // Regroup the escort at the approach before each scheduled wave.
         if world.tick() < crate::objective::DEADLINE - crate::objective::WAVE_INTERVAL
@@ -334,7 +352,7 @@ pub fn defense_orders(
                 &escorts,
                 Pos {
                     x: mission.target().x,
-                    y: (mission.target().y + 16).min(mission.entry().y),
+                    y: (mission.target().y + 9).min(mission.entry().y),
                 },
             );
         }
@@ -355,7 +373,7 @@ pub fn defense_orders(
             }
             if player == Player(0)
                 && let Some(Command::Move { to, .. }) = u.command()
-                && u.pos().distance(to) > u.range()
+                && u.pos().distance(to) > 2
                 && !world.visible_units(player).any(|other| other.pos() == to)
             {
                 return None;
@@ -378,8 +396,7 @@ pub fn defense_orders(
             let command = if let Some(enemy) = enemies
                 .iter()
                 .filter(|enemy| {
-                    player == Player(1) && unit != mission.tracked()
-                        || u.pos().distance(enemy.pos()) <= u.range()
+                    unit != mission.tracked() || u.pos().distance(enemy.pos()) <= u.range()
                 })
                 .min_by_key(|e| {
                     (

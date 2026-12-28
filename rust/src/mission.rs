@@ -70,6 +70,8 @@ pub struct Placement {
     /// Hit points and electronics as percentages.
     pub hp: u8,
     pub electronics: u8,
+    /// Generator level in its parameter group, or -1 for no shield.
+    pub shield: i8,
     /// Linked tiles. The building kind determines how to resolve these.
     pub links: [Option<(u16, u16)>; 2],
 }
@@ -102,7 +104,7 @@ impl Placement {
             hp,
             _,
             electronics,
-            _,
+            shield,
             x1,
             y1,
             x2,
@@ -156,6 +158,7 @@ impl Placement {
             parts,
             hp: hp.clamp(0, 100) as u8,
             electronics: electronics.clamp(0, 100) as u8,
+            shield: shield.clamp(-1, 2) as i8,
             links,
         })
     }

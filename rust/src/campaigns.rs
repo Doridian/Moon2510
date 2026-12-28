@@ -54,39 +54,59 @@ pub(super) fn choose(
     name: &str,
     slot: Option<u32>,
     builders: bool,
-    after: Option<&Path>,
+    after: &[std::path::PathBuf],
 ) -> Result<Map> {
     let data = Archive::open(Path::new(&dir))?;
     let script = data.script(name)?;
     let mut run = CampaignRuntime::start(&script)?;
     run.advance_to_choice(200)?;
-    if let Some(path) = after {
-        let active = run
+    for (i, path) in after.iter().enumerate() {
+        let slot = match i {
+            0 => 1,
+            1 => 2,
+            _ => return Err("only UCS missions 1 and 2 have result handlers".into()),
+        };
+        let entry = run
             .levels()
             .iter()
-            .find(|l| l.active && l.level == 0)
-            .and_then(|l| run.campaign().mission(l.slot));
-        if !active.is_some_and(|m| m.mission_name.eq_ignore_ascii_case("!ds_ucsmission1")) {
-            return Err("--after currently requires the UCS campaign".into());
+            .find(|l| l.active && l.level == 0 && l.slot == slot)
+            .and_then(|l| run.campaign().mission(l.slot))
+            .ok_or("no matching active mission for --after")?;
+        let expected = format!("!ds_ucsmission{slot}");
+        if !entry.mission_name.eq_ignore_ascii_case(&expected)
+            || data
+                .script(&format!("Scripts/Campaigns/{}", entry.script_name))?
+                .id()
+                != data.script(&format!("ls_ucs_m0{slot}"))?.id()
+        {
+            return Err(format!("expected UCS mission {slot} for --after").into());
         }
-        let (_, land) = data.mission("!ds_ucsmission1")?;
+        let (_, land) = data.mission(&expected)?;
         let previous =
             crate::Session::restore(land, &crate::read_file(path, crate::replay::MAX_SAVE)?)?;
-        let crate::Objective::Ucs(route) = previous.objective() else {
-            return Err("expected a UCS mission 1 result".into());
-        };
-        let at = route
-            .result_tick()
-            .ok_or("the previous mission is still running")?;
+        let at = match (slot, previous.objective()) {
+            (1, crate::Objective::Ucs(route)) => route.result_tick(),
+            (2, crate::Objective::Defense(d)) => d.result_tick(),
+            _ => return Err(format!("expected a UCS mission {slot} result").into()),
+        }
+        .ok_or("the previous mission is still running")?;
         let won = previous.objective().complete();
+        // Preserve actual mission time. The last network turn may include
+        // padding after TellCampaign and before the next campaign tick.
         for _ in 0..at {
             run.tick()?;
         }
-        run.tell_campaign(1, if won { 1 } else { 2 })?;
+        run.tell_campaign(slot as i32, if won { 1 } else { 2 })?;
         if run.ended() || !won {
             return Err("the UCS campaign ended in defeat".into());
         }
         run.finish_surface(true)?;
+        if !run.messages().is_empty() {
+            eprintln!(
+                "Campaign queued {} base messages. Auxiliary bases are not simulated.",
+                run.messages().len()
+            );
+        }
         run.advance_to_choice(200)?;
     }
     if let Some(slot) = slot {
@@ -142,6 +162,7 @@ pub(super) fn choose(
 
 pub(super) fn audit(data: &Archive, only: Option<&str>) -> Result<()> {
     let mut total = 0;
+    let params = data.parameters()?;
     let mut observed = 0;
     let mut failures = 0;
     let mut blocked = std::collections::BTreeMap::<u32, usize>::new();
@@ -158,7 +179,7 @@ pub(super) fn audit(data: &Archive, only: Option<&str>) -> Result<()> {
             let logic = data.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
             total += 1;
             let map = entry.mission_name.escape_default().to_string();
-            let report = match startup::audit(&logic, &mission) {
+            let report = match startup::audit_with_assets(&logic, &mission, &params, data) {
                 Ok(report) => report,
                 Err(error) => {
                     failures += 1;
@@ -186,6 +207,15 @@ pub(super) fn audit(data: &Archive, only: Option<&str>) -> Result<()> {
                 report.spawns.len()
             );
             if only.is_some() {
+                for call in report
+                    .calls
+                    .iter()
+                    .filter(|c| matches!(c.native, 542 | 1093 | 1094))
+                {
+                    if let Some(value) = call.result {
+                        println!("  query {} {:?} returned {value}", call.native, call.args);
+                    }
+                }
                 for (goal, key) in report.goals {
                     println!("  goal {goal}  {}", key.escape_default());
                 }
@@ -238,7 +268,7 @@ mod tests {
     #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_campaign_starts_and_choices() {
         let dir = std::env::var("MOON_WD").unwrap();
-        let launch = |name: &str, slot, builders| choose(dir.clone(), name, slot, builders, None);
+        let launch = |name: &str, slot, builders| choose(dir.clone(), name, slot, builders, &[]);
         assert!(matches!(
             launch("TutorialED", None, false).unwrap(),
             Map::Tutorial(_)

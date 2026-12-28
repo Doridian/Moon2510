@@ -6,6 +6,8 @@ use moon2510::{
 };
 
 const INK: u32 = 0x09171e;
+pub(super) const SHIELD: u32 = 0x55bbff;
+const SHIELD_TRACK: u32 = 0x1b4567;
 
 pub(super) fn team(player: Player) -> u32 {
     const COLORS: [u32; 16] = [
@@ -310,14 +312,33 @@ impl Sprite<'_> {
         }
     }
 
+    fn bar_height(&self) -> f32 {
+        (2.4 * self.scale).clamp(1.5, 5.)
+    }
+
     fn bar(&mut self, y: i32, fill: f32, color: u32) {
         // At low zoom keep even a critically damaged unit's last pip visible.
         let [x, y] = self.at([5, y]);
         let w = 22.0 * self.scale;
-        let h = (2.4 * self.scale).clamp(1.4, 5.0);
+        let h = self.bar_height();
         self.canvas.rect(x - 1., y - 1., w + 2., h + 2., INK);
         if fill > 0. {
             self.canvas.rect(x, y, (w * fill).max(1.), h, color);
+        }
+    }
+
+    fn shield(&mut self, charge: u16, max: u16) {
+        let [x, top] = self.at([5, 1]);
+        let h = self.bar_height();
+        // Leave a one-pixel separator even at minimum zoom. The blue
+        // track remains when depleted so an empty shield is recognizable.
+        let y = top + h + 1.;
+        let w = 22. * self.scale;
+        self.canvas.rect(x - 1., y - 1., w + 2., h + 2., INK);
+        self.canvas.rect(x, y, w, h, SHIELD_TRACK);
+        if charge > 0 {
+            let fill = f32::from(charge) / f32::from(max);
+            self.canvas.rect(x, y, (w * fill).max(1.), h, SHIELD);
         }
     }
 }
@@ -405,7 +426,7 @@ pub(super) fn unit(
         }
         icon.flip = false;
     }
-    if size >= 16. || selected || unit.hp() < unit.max_hp() {
+    if size >= 16. || selected || unit.hp() < unit.max_hp() || unit.shield_timer() != 0 {
         let hp = f32::from(unit.hp()) / f32::from(unit.max_hp());
         let health = if hp < 0.33 {
             0xff6545
@@ -415,6 +436,9 @@ pub(super) fn unit(
             0x76e9ac
         };
         icon.bar(1, hp, health);
+        if let Some((charge, max)) = unit.shield() {
+            icon.shield(charge, max);
+        }
     }
     if unit
         .building()
@@ -477,5 +501,39 @@ pub(super) fn shot(canvas: &mut Canvas, from: [f32; 2], to: [f32; 2], size: f32)
         }
         let d = radius * 0.36;
         canvas.rect(x - d, y - d, d * 2., d * 2., 0xffffde);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shield_strip_scales_with_charge_and_stays_below_the_hull() {
+        for scale in [0.275, 1., 2.] {
+            for charge in [0, 50, 100] {
+                let mut canvas = Canvas::new(1200, 740);
+                let mut sprite = Sprite {
+                    canvas: &mut canvas,
+                    origin: [120., 120.],
+                    scale,
+                    flip: false,
+                };
+                sprite.bar(1, 1., 0x76e9ac);
+                sprite.shield(charge, 100);
+                // Each rectangle is six vertices, starting with the
+                // hull backing and fill, then shield backing and track.
+                let v = &canvas.vertices;
+                assert!(v[8].pos[1] > v[18].pos[1]);
+                if charge == 0 {
+                    assert_eq!(v.len(), 24);
+                } else {
+                    assert_eq!(v.len(), 30);
+                    assert_eq!(v[24].color, [85. / 255., 187. / 255., 1., 1.]);
+                    let width = (v[25].pos[0] - v[24].pos[0]) * canvas.w * 0.5;
+                    assert!((width - 22. * scale * f32::from(charge) / 100.).abs() < 0.001);
+                }
+            }
+        }
     }
 }

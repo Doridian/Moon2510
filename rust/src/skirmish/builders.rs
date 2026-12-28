@@ -9,6 +9,7 @@ fn hull(max_hp: u16, sight: u8) -> Combat {
         max_hp,
         armor: 0,
         sight,
+        shield: None,
         weapon: None,
     }
 }
@@ -42,7 +43,7 @@ fn recipe() -> Recipe {
                     damage: 18,
                     range: 4,
                     delay: 5,
-                    bypass: false,
+                    harm: 2,
                 }),
                 ..hull(100, 3)
             },

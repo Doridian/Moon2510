@@ -392,6 +392,8 @@ mod tests {
         assert_eq!(clear.outcome(), Some(true));
         assert_eq!(clear.campaign_message(), Some((2, 1)));
         assert!(!clear.goal());
+        assert_eq!(clear.instance.event(13, &[], &mut clear.host)?, 0);
+        assert_eq!(clear.campaign_message(), Some((2, 1)));
 
         // Losses from before the deadline cannot trigger the survivor test.
         for _ in 60077..=60098 {

@@ -54,7 +54,7 @@ impl Deployment {
                 return Err(invalid("unsupported campaign vehicle or location"));
             }
             let parts: Vec<_> = spawn.parts.iter().flatten().cloned().collect();
-            let combat = params.combat(&spawn.hull, &parts)?;
+            let combat = params.combat_with_shield(&spawn.hull, &parts, spawn.shield)?;
             if combat.weapon.is_none() {
                 return Err(invalid("campaign vehicle has no supported weapon"));
             }

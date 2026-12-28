@@ -369,13 +369,7 @@ fn run() -> Result<()> {
     }
     let mut opts = parse(first, args)?;
     if let Map::Campaign(dir, name) = opts.map {
-        opts.map = campaigns::choose(
-            dir,
-            &name,
-            opts.selected,
-            opts.builders,
-            opts.after.as_deref(),
-        )?;
+        opts.map = campaigns::choose(dir, &name, opts.selected, opts.builders, &opts.after)?;
     }
     #[cfg(feature = "graphics")]
     let wd_dir = match &opts.map {

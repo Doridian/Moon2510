@@ -323,6 +323,7 @@ mod tests {
             max_hp: 1,
             sight: 2,
             armor: 0,
+            shield: None,
             weapon: None,
         };
         for id in [enemy, human] {

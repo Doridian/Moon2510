@@ -55,6 +55,11 @@ impl Defense {
     pub fn target(self) -> Pos {
         self.target
     }
+    /// Mission time of the campaign message before padding the terminal turn.
+    pub fn result_tick(self) -> Option<u64> {
+        self.outcome.map(|_| self.end)
+    }
+
     pub fn outcome(self) -> Option<bool> {
         self.outcome
     }
@@ -257,9 +262,9 @@ impl crate::session::Session {
                 .ok_or_else(|| invalid("missing UCS2 rally point"))
         };
         let profiles = [
-            params.combat("LCUCR3", &["LCWHL2".into(), "LCBANNER".into()])?,
-            params.combat("LCUBO2", &["LCWAMR2".into()])?,
-            params.combat("LCUHT1", &["LCWHC1".into()])?,
+            params.combat_with_shield("LCUCR3", &["LCWHL2".into(), "LCBANNER".into()], 3)?,
+            params.combat_with_shield("LCUBO2", &["LCWAMR2".into()], 3)?,
+            params.combat_with_shield("LCUHT1", &["LCWHC1".into()], 3)?,
         ];
         if profiles.iter().any(|combat| combat.weapon.is_none()) {
             return Err(invalid("missing surface wave weapon"));

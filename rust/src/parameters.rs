@@ -2,8 +2,8 @@
 //! tools/par.py. Skip data groups and fields the current simulation cannot use.
 //! All names use the same byte-preserving conversion as the mission reader.
 use crate::session::{invalid, take};
-use crate::world::{Building, Combat, Plan, Product, Recipe, Weapon};
-use std::{collections::BTreeMap, io};
+use crate::world::{Building, Combat, Plan, Product, Recipe, Shield, Weapon};
+use std::{collections::BTreeMap, io, sync::Arc};
 
 const BUILDING: u32 = 0x0001_0101;
 const VEHICLE: u32 = 0x00c0_0101;
@@ -15,6 +15,8 @@ const AMMUNITION: u32 = 0x10401;
 pub struct Parameters {
     // Data entries reserve their names in the same index (src/paramfile.cpp).
     entries: BTreeMap<String, Option<Object>>,
+    // A reference to any entry in a shield group selects the whole table.
+    shields: BTreeMap<String, Arc<[Option<Shield>]>>,
     // PlayerResearch::start_research chooses level zero of each unlocked
     // group. Preserve parameter ID order, independent of localized names.
     ed: Vec<Design>,
@@ -42,6 +44,7 @@ impl Design {
 
 struct Object {
     kind: u32,
+    mesh: Option<String>,
     sight: u8,
     // src/unitvalues.h, fields 31 (building purpose) and 38 (vehicle movement).
     purpose: Option<u32>,
@@ -49,10 +52,16 @@ struct Object {
     stats: Stats,
 }
 
+enum ShieldLevel {
+    Requested(i32),
+    Installed(i8),
+}
+
 enum Stats {
     Hull {
         max_hp: u16,
         armor: u8,
+        generator: Option<(String, u32)>,
     },
     Mount {
         ammo: String,
@@ -66,7 +75,7 @@ enum Stats {
         distance: u32,
         damage: u32,
         burst: u32,
-        bypass: bool,
+        harm: u8,
     },
     Other,
 }
@@ -107,16 +116,20 @@ impl<'a> Reader<'a> {
         name: &str,
         designs: Option<&mut Vec<Design>>,
         include_locked: bool,
+        shields: &mut Vec<Option<Shield>>,
     ) -> io::Result<Option<Object>> {
         let prerequisites = self.words()?;
         let kinds = self.string()?;
         let mut values = [None; 59];
-        let mut ammunition = None;
+        let mut mesh = None;
+        let mut reference = None;
         for (index, &tag) in kinds.iter().enumerate() {
             if tag != 0 {
                 let name = self.string()?;
-                if index == 24 {
-                    ammunition = Some(name);
+                if index == 1 {
+                    mesh = Some(name);
+                } else if index == 24 {
+                    reference = Some(name);
                 }
             } else {
                 let value = self.word()?;
@@ -124,6 +137,17 @@ impl<'a> Reader<'a> {
                     *slot = Some(value);
                 }
             }
+        }
+        if group == 7 {
+            // Preserve even unusable levels: skipping one would renumber
+            // higher shields. Reject a bad entry if a unit requests it.
+            shields.push(values[1].zip(values[2]).and_then(|(capacity, period)| {
+                let shield = Shield {
+                    capacity: capacity.try_into().ok()?,
+                    period: period.try_into().ok()?,
+                };
+                shield.valid().then_some(shield)
+            }));
         }
         if matches!(group, 7..=10) {
             return Ok(None);
@@ -180,12 +204,24 @@ impl<'a> Reader<'a> {
             Stats::Hull {
                 max_hp,
                 armor: armor as u8,
+                generator: match reference.filter(|name| !name.is_empty()) {
+                    Some(name) if name.len() > 255 || name.contains(&0) => {
+                        return Err(invalid("invalid shield group name"));
+                    }
+                    Some(name) => Some((
+                        name.iter()
+                            .map(|c| char::from(c.to_ascii_lowercase()))
+                            .collect(),
+                        word(26)?,
+                    )),
+                    None => None,
+                },
             }
         } else if kind == WEAPON {
             if kinds.len() < 37 {
                 return Err(invalid("short weapon"));
             }
-            let name = ammunition.ok_or_else(|| invalid("missing ammunition name"))?;
+            let name = reference.ok_or_else(|| invalid("missing ammunition name"))?;
             if name.len() > 255 || name.contains(&0) {
                 return Err(invalid("invalid ammunition name"));
             }
@@ -217,7 +253,7 @@ impl<'a> Reader<'a> {
                 distance: word(29)?,
                 damage: word(33)?,
                 burst: word(28)?,
-                bypass: word(32)? & 1 != 0,
+                harm: (word(32)? & 7) as u8,
             }
         } else {
             Stats::Other
@@ -241,6 +277,9 @@ impl<'a> Reader<'a> {
         }
         Ok(Some(Object {
             kind,
+            mesh: mesh
+                .filter(|s| !s.is_empty() && s.len() <= 255 && !s.contains(&0))
+                .map(|s| s.iter().copied().map(char::from).collect()),
             sight: sight as u8,
             purpose,
             moves,
@@ -259,12 +298,15 @@ impl Parameters {
         let groups = r.word()?;
         r.word()?;
         let mut entries = BTreeMap::new();
+        let mut shields = BTreeMap::new();
         let mut ed = Vec::new();
         let mut ucs = Vec::new();
         for _ in 0..groups {
             let side = r.word()?;
             let group = r.word()?;
             let data_group = matches!(group, 7..=10);
+            let mut generators = Vec::new();
+            let mut names = Vec::new();
             for level in 0..r.word()? {
                 let name = r.string()?;
                 if (!data_group && (name.is_empty() || name.len() > 255)) || name.contains(&0) {
@@ -282,9 +324,18 @@ impl Parameters {
                     (1, 1 | 2, _) => Some(&mut ucs),
                     _ => None,
                 };
-                let object = r.object(group, &key, designs, side == 1)?;
+                let object = r.object(group, &key, designs, side == 1, &mut generators)?;
+                if group == 7 {
+                    names.push(key.clone());
+                }
                 if entries.insert(key, object).is_some() {
                     return Err(invalid("duplicate parameter entry"));
+                }
+            }
+            if group == 7 {
+                let levels: Arc<[Option<Shield>]> = generators.into();
+                for name in names {
+                    shields.insert(name, Arc::clone(&levels));
                 }
             }
         }
@@ -304,7 +355,12 @@ impl Parameters {
         if !matches!(r.0, [] | [0]) {
             return Err(invalid("trailing data in parameters"));
         }
-        Ok(Self { entries, ed, ucs })
+        Ok(Self {
+            entries,
+            shields,
+            ed,
+            ucs,
+        })
     }
 
     fn object(&self, name: &str) -> Option<&Object> {
@@ -447,11 +503,62 @@ impl Parameters {
     }
 
     pub(crate) fn combat(&self, name: &str, parts: &[String]) -> io::Result<Combat> {
+        self.combat_with_shield(name, parts, -1)
+    }
+
+    pub(crate) fn placed_combat(&self, object: &crate::mission::Placement) -> io::Result<Combat> {
+        self.profile(
+            &object.entry,
+            &object.parts,
+            ShieldLevel::Installed(object.shield),
+        )
+    }
+
+    /// Script creations clamp to the hull's maximum level (src/aibuild.cpp).
+    pub(crate) fn combat_with_shield(
+        &self,
+        name: &str,
+        parts: &[String],
+        requested: i32,
+    ) -> io::Result<Combat> {
+        self.profile(name, parts, ShieldLevel::Requested(requested))
+    }
+
+    fn profile(&self, name: &str, parts: &[String], level: ShieldLevel) -> io::Result<Combat> {
         let object = self
             .object(name)
             .ok_or_else(|| invalid("unknown placement"))?;
-        let Stats::Hull { max_hp, armor } = object.stats else {
+        let Stats::Hull {
+            max_hp,
+            armor,
+            ref generator,
+        } = object.stats
+        else {
             return Err(invalid("placement has no hull"));
+        };
+        let shield = if let Some((key, cap)) = generator
+            && *cap <= i32::MAX as u32
+        {
+            // read_object_line accepts a shield already fitted in the level
+            // as long as the hull supports shields at all.
+            let selected = match level {
+                ShieldLevel::Requested(n) => n.min(*cap as i32),
+                ShieldLevel::Installed(n) => i32::from(n),
+            };
+            if let Ok(index) = usize::try_from(selected) {
+                Some(
+                    self.shields
+                        .get(key)
+                        .and_then(|levels| levels.get(index))
+                        .copied()
+                        .flatten()
+                        .ok_or_else(|| invalid("missing or invalid shield level"))?,
+                )
+            } else {
+                None
+            }
+        } else {
+            None
         };
         // A vehicle currently fires one ground weapon. Search its slots in
         // mission order, including equipment on a mount (src/objectfiles.cpp).
@@ -459,6 +566,7 @@ impl Parameters {
             max_hp,
             armor,
             sight: object.sight,
+            shield,
             weapon: None,
         };
         // Rank zero adds no bonus. Sight still considers every attachment
@@ -491,7 +599,7 @@ impl Parameters {
             distance: extra,
             damage: hit,
             burst,
-            bypass,
+            harm,
         }) = self.object(ammo).map(|o| &o.stats)
         else {
             return Err(invalid("ground weapon references invalid ammunition"));
@@ -517,12 +625,17 @@ impl Parameters {
             range: range as u16,
             delay: delay as u8,
             damage: volley as u16,
-            bypass: *bypass,
+            harm: *harm,
         }))
     }
 
     pub fn kind(&self, name: &str) -> Option<u32> {
         self.object(name).map(|o| o.kind)
+    }
+
+    /// Original model key from field 1, in the spelling used by the archive.
+    pub fn mesh_name(&self, name: &str) -> Option<&str> {
+        self.object(name)?.mesh.as_deref()
     }
 
     pub fn is_factory(&self, name: &str) -> bool {
@@ -559,25 +672,109 @@ pub(crate) mod tests {
     }
 
     fn entry(bytes: &mut Vec<u8>, name: &[u8], fields: &[u32], ammo: Option<&[u8]>) {
+        named_entry(bytes, name, fields, None, ammo);
+    }
+
+    fn named_entry(
+        bytes: &mut Vec<u8>,
+        name: &[u8],
+        fields: &[u32],
+        mesh: Option<&[u8]>,
+        reference: Option<&[u8]>,
+    ) {
         bytes.extend((name.len() as u32).to_le_bytes());
         bytes.extend(name);
         bytes.extend(0u32.to_le_bytes());
         bytes.extend((fields.len() as u32).to_le_bytes());
         let mut tags = vec![0; fields.len()];
-        if ammo.is_some() {
+        if mesh.is_some() {
+            tags[1] = 1;
+        }
+        if reference.is_some() {
             tags[24] = 1;
         }
         bytes.extend(tags);
         for (i, word) in fields.iter().enumerate() {
-            if i == 24
-                && let Some(s) = ammo
-            {
+            if let Some(s) = match i {
+                1 => mesh,
+                24 => reference,
+                _ => None,
+            } {
                 bytes.extend((s.len() as u32).to_le_bytes());
                 bytes.extend(s);
             } else {
                 bytes.extend(word.to_le_bytes());
             }
         }
+    }
+
+    #[test]
+    fn generator_levels_follow_group_order_and_distinguish_map_from_script() {
+        use crate::mission::{Mission, tests::fixture_with_body};
+        let mut bytes = group(1);
+        bytes[8..12].copy_from_slice(&2u32.to_le_bytes());
+        let mut hull = [0; 49];
+        hull[0] = VEHICLE;
+        hull[14] = 100;
+        hull[25] = u32::MAX; // Unresolved index, resolved by name after parsing.
+        hull[26] = 1;
+        named_entry(&mut bytes, b"hull", &hull, Some(b"Rig"), Some(b"SMALL"));
+        for n in [1u32, 7, 3] {
+            bytes.extend(n.to_le_bytes());
+        }
+        entry(&mut bytes, b"small", &[100, 20, 5], None);
+        entry(&mut bytes, b"medium", &[150, 40, 4], None);
+        entry(&mut bytes, b"large", &[200, 60, 3], None);
+        bytes.extend([0; 8]);
+        let p = Parameters::parse(&bytes).unwrap();
+        assert_eq!(p.mesh_name("HULL"), Some("Rig"));
+        assert_eq!(p.kind("small"), None);
+        assert!(p.combat("hull", &[]).unwrap().shield.is_none());
+        assert_eq!(
+            p.combat_with_shield("hull", &[], 0).unwrap().shield,
+            Some(Shield {
+                capacity: 20,
+                period: 5
+            })
+        );
+        assert_eq!(
+            p.combat_with_shield("hull", &[], 3).unwrap().shield,
+            Some(Shield {
+                capacity: 40,
+                period: 4
+            })
+        );
+        let mission = Mission::parse(
+            &fixture_with_body(
+                false,
+                &[],
+                &[
+                    b"2,2,0,0,2,50,0,0,7 hull",
+                    b"3,3,0,0,15,100,0,0,-9,-1,-1,-1,-1 hull",
+                ],
+            ),
+            None,
+        )
+        .unwrap();
+        let game = crate::deployment::Deployment::read(
+            crate::land::Land::flat(32, 64).unwrap(),
+            &mission,
+            &p,
+            7,
+        )
+        .unwrap()
+        .start(2)
+        .unwrap();
+        let mut units = game.world().units();
+        let first = units.next().unwrap();
+        assert_eq!((first.hp(), first.shield()), (50, Some((60, 60))));
+        assert_eq!(units.next().unwrap().shield(), None);
+        // A malformed unused generator does not renumber later entries.
+        let offset = bytes.len() - 8 - 4;
+        bytes[offset..offset + 4].copy_from_slice(&128u32.to_le_bytes());
+        let p = Parameters::parse(&bytes).unwrap();
+        assert!(p.placed_combat(&mission.placements()[0]).is_err());
+        assert!(p.combat_with_shield("hull", &[], 3).is_ok());
     }
 
     fn table(entries: &[(&[u8], u32, usize, u32, u32)]) -> Vec<u8> {
@@ -685,8 +882,8 @@ pub(crate) mod tests {
         assert_eq!((defender.combat.max_hp, defender.combat.armor), (900, 75));
         let weapon = defender.combat.weapon.unwrap();
         assert_eq!(
-            (weapon.damage, weapon.range, weapon.delay, weapon.bypass),
-            (50, 9, 5, true)
+            (weapon.damage, weapon.range, weapon.delay, weapon.harm),
+            (50, 9, 5, 5)
         );
         params.ucs[1].price = i32::MAX as u32;
         assert!(params.ucs_defender().is_err());

@@ -70,7 +70,7 @@ impl Deployment {
             if !world.standable(at) || used.contains(&at) {
                 continue;
             }
-            let combat = params.combat(&object.entry, &object.parts)?;
+            let combat = params.placed_combat(object)?;
             // A vehicle with no imported weapon would otherwise receive
             // the default skirmish gun, even on a construction chassis.
             if campaign.is_some() && !factory && combat.weapon.is_none() {
@@ -136,7 +136,8 @@ impl Deployment {
         let (start, first, exit) = (surface(0)?, surface(1)?, surface(3)?);
         // The script's hull, weapon and equipment parameter keys.
         let hull = "UCSU4L1";
-        let combat = params.combat(hull, &["UCSWDHP2".into(), "UCSBANNER".into()])?;
+        let combat =
+            params.combat_with_shield(hull, &["UCSWDHP2".into(), "UCSBANNER".into()], 3)?;
         if !params.drives_on_land(hull) || params.is_builder(hull) || combat.weapon.is_none() {
             return Err(invalid("invalid UCS command vehicle or weapon"));
         }

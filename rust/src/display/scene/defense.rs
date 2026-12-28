@@ -31,7 +31,7 @@ impl Canvas {
             return;
         };
         let protect = format!(
-            "UCS 2  PROTECT #{}   HP {}/{}",
+            "UCS 2  PROTECT #{}  HULL {}/{}",
             unit.id().get(),
             unit.hp(),
             unit.max_hp()
@@ -40,14 +40,24 @@ impl Canvas {
             45.,
             41.,
             &protect,
-            (414. / (9. * protect.len() as f32)).min(1.46),
+            (338. / (9. * protect.len() as f32)).min(1.4),
             GOLD,
         );
+        if let Some((charge, max)) = unit.shield() {
+            let shield = format!("SHIELD {charge}/{max}");
+            self.text(
+                393.,
+                41.,
+                &shield,
+                (182. / (9. * shield.len() as f32)).min(1.4),
+                super::art::SHIELD,
+            );
+        }
         if tick >= DEADLINE {
             // Survival alone does not trigger victory. The mission polls
             // its loss and enemy conditions after the last timed wave.
             self.text(
-                485.,
+                595.,
                 41.,
                 "TIME UP   CLEAR REMAINING ATTACKERS",
                 1.45,
@@ -56,19 +66,19 @@ impl Canvas {
         } else {
             let (count, next) = waves(tick);
             self.text(
-                485.,
+                595.,
                 41.,
                 &format!("HOLD {}", timer(DEADLINE - tick)),
                 1.5,
                 PAPER,
             );
             let label = if count == 1 { "WAVE" } else { "WAVES" };
-            self.text(665., 41., &format!("{count} {label} LEFT"), 1.4, PAPER);
+            self.text(750., 41., &format!("{count} {label} LEFT"), 1.3, PAPER);
             if let Some(next) = next {
-                self.text(865., 41., &format!("NEXT {}", timer(next)), 1.4, GOLD);
+                self.text(910., 41., &format!("NEXT {}", timer(next)), 1.3, GOLD);
             }
         }
-        self.text(1030., 41., "HOME FOCUS", 1.4, MUTED);
+        self.text(1050., 41., "HOME FOCUS", 1.3, MUTED);
     }
 }
 
