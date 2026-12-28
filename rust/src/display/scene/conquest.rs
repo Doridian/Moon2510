@@ -85,6 +85,30 @@ impl App {
             return None;
         }
         match state.game.frame_objective(self.frame_index) {
+            Objective::Siege(goal) if goal.outcome().is_none() => {
+                let own = || world.units().filter(|u| u.player() == HUMAN);
+                Some(match goal.goals() {
+                    [0, _] => {
+                        let target = own().find(|u| u.is_builder()).map(Unit::pos);
+                        let built = own().filter(|u| u.building().is_some()).count();
+                        Guide {
+                            target,
+                            label: format!(
+                                "BUILD FIVE STRUCTURES   {built}/5   MINE ORE WITH TANKS"
+                            ),
+                        }
+                    }
+                    [_, 0] => {
+                        let mut guide = Guide::assault(world);
+                        guide.label = "DESTROY THE ED BASE   RIGHT CLICK ORE TO FUND TANKS".into();
+                        guide
+                    }
+                    _ => Guide {
+                        target: Some(goal.gate()),
+                        label: "CONVOY TO TUNNELS   4 GATE   L SWITCH VIEW".into(),
+                    },
+                })
+            }
             Objective::Conquest(goal) if goal.outcome().is_none() => Some(Guide::new(world, goal)),
             Objective::Ed3(goal) if goal.outcome().is_none() && !goal.goals().contains(&2) => {
                 Some(Guide::ed3(world, goal))
@@ -115,6 +139,8 @@ impl App {
                 "ED"
             } else if w.lc() {
                 "LC"
+            } else if w.siege() {
+                "UCS 4"
             } else {
                 "UCS 3"
             };
@@ -136,7 +162,9 @@ impl App {
         };
         let at = match key {
             KeyCode::Digit2 => {
-                let mut units = army(self.visible_world(state), state.player).peekable();
+                let mut units = army(self.visible_world(state), state.player)
+                    .filter(|u| u.layer() == self.camera.layer)
+                    .peekable();
                 let at = units.peek().ok_or("No armed vehicles available")?.pos();
                 self.selected = units.map(Unit::id).collect();
                 at
@@ -190,6 +218,47 @@ mod tests {
         app.submit()?;
         app.show_frame(TICKS_PER_TURN);
         Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_siege_builder_and_ore_controls() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_ucsmission4")?;
+        let mut state = client().state.unwrap();
+        state.game = crate::Session::ucs_siege(land, &mission, &data.parameters()?, &data, 12)?
+            .with_fog()?;
+        let models = crate::display::models::Models::load(&data, &state.game, &mission)?;
+        state.player = HUMAN;
+        state.remaining = 32_000;
+        let mut app = App::new(state);
+        app.model = Some(std::sync::Arc::new(models));
+        app.key(KeyCode::Digit1)?;
+        let builder = app.single().unwrap();
+        let state = app.state.as_ref().unwrap();
+        assert!(state.game.world().unit(builder).unwrap().is_builder());
+        assert!(app.mission_guide(state).unwrap().label.contains("FIVE"));
+        app.choose_building(Building::PowerPlant)?;
+        assert!(!app.sites(app.state.as_ref().unwrap()).is_empty());
+        let mut state = app.state.take().unwrap();
+        for _ in 0..1600 {
+            let input = crate::automatic_orders(&state.game, HUMAN);
+            if let Some(&route @ Command::Harvest { unit, at }) =
+                input.iter().find(|c| matches!(c, Command::Harvest { .. }))
+            {
+                let mut app = App::new(state);
+                app.selected = [unit].into();
+                app.camera.focus = [at.x as f32 + 0.5, at.y as f32 + 0.5];
+                click_tile(&mut app, at)?;
+                assert_eq!(app.inputs, [route]);
+                return Ok(());
+            }
+            state
+                .game
+                .advance(crate::local_turn(&state.game, HUMAN, input)?)?;
+        }
+        Err("no ore route in UCS4 opening".into())
     }
 
     #[test]

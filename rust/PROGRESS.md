@@ -33,7 +33,7 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 31, world snapshot 31, save format 3 and TCP protocol 7 are in use.
+Rules 32, world snapshot 32, save format 3 and TCP protocol 7 are in use.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -42,7 +42,29 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### UCS2 underground attack
+### UCS4 siege and evacuation
+
+Run `verify-ucs4 "$WD"` and `demo --ucs4 "$WD" --fog --seed 12`.
+The installed script agrees through victory at 58,235 with fog and
+58,204 in the open. Fog reached five structures at 2,591 and cleared
+the active ED force at 57,434 after 13 attacks. All 16 escorts took
+orders at 57,455. Nine had crossed when exploration ended the mission.
+The script forwarded 510 credits. Four consecutive wins opened slot 5
+and its builder map with 22,310 home credits at campaign tick 140,905.
+
+The fog recording, 35 save restarts and a TCP host swap at 57,455
+matched all 58,235 ticks. The isolated build passed strict Clippy,
+headless and graphics tests, installed scripts and campaigns, and a
+local exercise of 84 interchange files. Synthetic tests include a
+blocked gate and a convoy casualty. Aircraft still use ground movement,
+static ED defenses are unarmed and supply calls lack logistics AI.
+
+### UCS2 underground attack at 76ec12dc
+
+The local Apple silicon build matched all 80 files from
+[Windows MSVC and Linux](https://github.com/Doridian/Moon2510/actions/runs/52313662220).
+Recovery using saves from all three builds also passed.
+
 
 The installed defense deploys its UCSUBU1 and all six lower attackers.
 Use `demo --ucs2 "$WD" --fog --seed 12` and `verify-ucs2 "$WD"`. Four

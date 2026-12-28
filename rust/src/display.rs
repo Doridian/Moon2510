@@ -321,8 +321,8 @@ impl App {
                     target: enemy.id(),
                 }
             } else {
-                // ED carriers target a friendly mine. Only skirmish vehicles
-                // collect directly or resume a final load at an empty deposit.
+                // A carrier targets a mine. UCS4 tanks collect at a deposit
+                // and deliver to a friendly factory as in skirmishes.
                 let harvest = if selected.is_carrier() {
                     hit.is_some_and(|u| {
                         u.player() == state.player && u.building() == Some(Building::Mine)
@@ -331,7 +331,10 @@ impl App {
                     self.camera.layer == moon2510::mission::Layer::Surface
                         && !world.lc()
                         && !world.ed3()
-                        && world.spare_power(state.player).is_none()
+                        && (world.spare_power(state.player).is_none()
+                            || world.siege()
+                                && state.player == crate::Player(1)
+                                && world.siege_escort(unit).is_none())
                         && !selected.is_builder()
                         && selected.building().is_none()
                         && world.visible(state.player, pos)

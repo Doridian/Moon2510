@@ -147,7 +147,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first three ED missions, first three UCS missions and first three LC missions rebuild model assignments for placed
+The ED tutorial, first three ED missions, first four UCS missions and first three LC missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -516,12 +516,29 @@ join the enemy if the transfer timer fires before victory.
 The demo accepts the mission end button immediately. The script broadcasts
 leftover credits on victory. The auxiliary bases do not spend those funds.
 After three wins, use all three `--after` saves in order with
-`--select 4 --builders` to play a separate skirmish on the fourth map.
+`--select 4` to play the fourth mission.
 
 Only the two opposing armies fight. The neutral ED army and base levels are
 omitted. The air wave moves on land.
 The script checks the loss of all human units and buildings. Scouting,
 construction, reinforcements and transfers survive a checkpoint.
+
+## UCS mission 4
+
+```sh
+cargo run --locked --release --features graphics -- play --ucs4 "$WD" --fog --window
+cargo run --locked --release -- demo --campaign "$WD" campaignUCS_LS --after first.save --after second.save --after third.save --select 4 --seed 12 --fog
+cargo run --locked --release -- verify-ucs4 "$WD"
+```
+
+Select the constructor with 1. Build a plant with P and four factories
+with F. Cycle factories with 3 and queue tanks with B. Right-click ore
+with a single tank selected to gather credits. Press 2 for your army and
+4 to center on the objective. Repel the attacks and destroy the ED base.
+Leave the tunnel gate clear for the convoy. The escorts receive entry
+orders automatically. Press L to switch layers and explore beyond the gate.
+After victory, append `--after fourth.save` and replace `--select 4` with
+`--builders` for a skirmish on the fifth map.
 
 ## Record, inspect and resume
 

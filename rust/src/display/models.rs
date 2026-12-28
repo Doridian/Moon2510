@@ -86,6 +86,9 @@ impl Models {
                 Session::ucs_tunnels_with_roster(land, mission, &params, 0)?.1
             }
             Objective::Ucs(_) => Deployment::ucs_with_roster(land, mission, &params, 0)?.1,
+            Objective::Siege(_) => {
+                Session::ucs_siege_with_roster(land, mission, &params, data, 0)?.1
+            }
             Objective::Conquest(_) => {
                 Session::ucs_conquest_with_roster(land, mission, &params, data, 0)?.1
             }
@@ -175,7 +178,7 @@ impl Models {
             let mut vehicle = design(raider.hull, Some(raider.gun));
             vehicle.parts[2] = Some("LCBANNER".into());
             products.push((Product::Raider(raider), vehicle));
-        } else if objective.is_defense() || objective.is_conquest() {
+        } else if objective.is_defense() || game.world().conquest() {
             // Parameters::ucs_defender is the only human production recipe.
             products.push((
                 Product::Vehicle,
@@ -193,7 +196,14 @@ impl Models {
                     products.push((Product::Raider(raider), vehicle));
                 }
             }
-            if objective.is_conquest() {
+            if game.world().siege() {
+                for (i, part) in ["UCSBANNER", "UCSWSMR1"].into_iter().enumerate() {
+                    let mut vehicle = design("UCSUHL3", Some("UCSWBHP3"));
+                    vehicle.parts[2] = Some(part.into());
+                    products.push((Product::Escort(i), vehicle));
+                }
+            }
+            if game.world().conquest() {
                 products.push((
                     Product::Structure(Building::PowerPlant),
                     design(UCS_PLANT, None),
@@ -269,7 +279,10 @@ impl Models {
     }
 
     pub fn resolve(&self, unit: &Unit, world: &moon2510::world::World) -> Option<usize> {
-        if let Some(arrival) = world.ed3_arrival(unit) {
+        if let Some(arrival) = world
+            .ed3_arrival(unit)
+            .or_else(|| world.siege_escort(unit.id()).map(|n| (n % 4) / 2))
+        {
             return self
                 .products
                 .iter()

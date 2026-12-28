@@ -30,6 +30,7 @@ mod scout;
 mod shaft;
 mod shield;
 pub(crate) use shield::Shield;
+mod siege;
 mod sites;
 mod snapshot;
 mod travel;
@@ -425,6 +426,7 @@ pub struct World {
     defender: Option<Product>,
     lc_kit: Option<lc::LcKit>,
     escort: Option<ed3::Escort>,
+    convoy: Option<siege::Convoy>,
     kit: Option<ConquestKit>,
     constructor_id: Option<UnitId>,
     recipe: Option<Recipe>,
@@ -455,6 +457,7 @@ impl World {
             defender: None,
             lc_kit: None,
             escort: None,
+            convoy: None,
             kit: None,
             constructor_id: None,
             recipe: None,
@@ -781,6 +784,9 @@ impl World {
                 if unit.layer == Layer::Tunnel
                     || unit.is_builder()
                     || self.conquest()
+                        && (!self.siege()
+                            || unit.player != Player(1)
+                            || self.siege_escort(unit.id).is_some())
                     || self.ed3()
                     || self.lc()
                     || (self.recipe_for(unit.player).is_some() && !unit.is_carrier()) =>
@@ -790,10 +796,12 @@ impl World {
             Order::Rally(_)
                 if unit.player != Player(0)
                     || self.lc3()
-                    || (self.ed_campaign() || self.lc2()) && unit.combat.weapon.is_none()
+                    || (self.ed_campaign() || self.lc2() || self.siege())
+                        && unit.combat.weapon.is_none()
                     || self.ed3() && !self.ed3_arrival(unit).is_some_and(|n| n >= 3)
                     || !self.lc()
                         && !self.ed3()
+                        && !self.siege()
                         && self
                             .reinforcements
                             .is_none_or(|p| !p.contains(&unit.combat)) =>
@@ -1051,6 +1059,10 @@ impl World {
             }
             true
         });
+        self.clear_dead_targets(&dead);
+    }
+
+    fn clear_dead_targets(&mut self, dead: &BTreeSet<UnitId>) {
         // Clear every reference to a destroyed target before the tick is visible.
         for unit in self.units.values_mut() {
             if unit.check.is_some_and(|c| dead.contains(&c.target)) {

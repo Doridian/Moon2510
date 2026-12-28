@@ -11,7 +11,7 @@ use super::{Layer, Travel};
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x1f";
+const VERSION: &[u8; 4] = b"M25\x20";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -185,6 +185,7 @@ impl World {
             Scenario::InstalledBuilders => 4,
             Scenario::UcsDefense if self.shaft.is_some() => 14,
             Scenario::UcsDefense => 5,
+            Scenario::UcsConquest if self.siege() => 15,
             Scenario::UcsConquest => 6,
             Scenario::Ed1 => 7,
             Scenario::Ed2 => 8,
@@ -255,6 +256,12 @@ impl World {
                 bytes.extend(id.get().to_le_bytes());
                 bytes.extend(damage.to_le_bytes());
             }
+        }
+        if let Some(c) = self.convoy {
+            for p in c.profiles {
+                write_combat(&mut bytes, p);
+            }
+            bytes.extend(c.first.map_or(0, UnitId::get).to_le_bytes());
         }
         if let Some(profiles) = self.reinforcements {
             for combat in profiles {
@@ -387,6 +394,7 @@ impl World {
             || layered
                 && (!matches!(world.scenario, Scenario::Skirmish | Scenario::Ucs)
                     && world.shaft.is_none()
+                    && !world.siege()
                     || world.recipe.is_some())
         {
             return Err(Error::InvalidSnapshot);
@@ -498,8 +506,19 @@ impl World {
                     Scenario::Ed2
                 }
             }
-            [6] if self.participants == 3 && self.recipe.is_none() => {
-                let profiles = [input.combat()?, input.combat()?, input.combat()?];
+            [tag @ (6 | 15)] if self.participants == 3 && self.recipe.is_none() => {
+                if tag == 15 {
+                    self.convoy = Some(super::siege::Convoy {
+                        profiles: [input.combat()?, input.combat()?],
+                        first: UnitId::new(u32::from_le_bytes(input.take()?)),
+                    });
+                } else {
+                    let profiles = [input.combat()?, input.combat()?, input.combat()?];
+                    if !profiles.iter().all(|p| p.valid(false)) {
+                        return Err(Error::InvalidSnapshot);
+                    }
+                    self.reinforcements = Some(profiles);
+                }
                 let kit = super::ConquestKit {
                     plant: input.plan()?,
                     factory: input.plan()?,
@@ -508,12 +527,11 @@ impl World {
                     builder: input.combat()?,
                     vehicle: input.product()?,
                 };
-                if !kit.valid() || !profiles.iter().all(|p| p.valid(false)) {
+                if !kit.valid() {
                     return Err(Error::InvalidSnapshot);
                 }
                 self.constructor_id = UnitId::new(u32::from_le_bytes(input.take()?));
                 self.kit = Some(kit);
-                self.reinforcements = Some(profiles);
                 Scenario::UcsConquest
             }
             [tag @ (5 | 14)] if self.participants == 3 && self.recipe.is_none() => {
@@ -580,7 +598,9 @@ impl World {
                 Err(Error::InvalidSnapshot)
             };
         }
-        if count > self.land.points().len() || (count != 0 && (self.tick == 0 || self.conquest())) {
+        if count > self.land.points().len()
+            || (count != 0 && (self.tick == 0 || self.conquest() && !self.siege()))
+        {
             return Err(Error::InvalidSnapshot);
         }
         // The ED campaign accounts in full or partial loads. Other scenarios pay per ore unit.

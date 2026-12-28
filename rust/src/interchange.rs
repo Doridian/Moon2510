@@ -19,6 +19,10 @@ pub(crate) fn quake_land() -> Land {
     })
 }
 
+pub(crate) fn convoy_land() -> Land {
+    Land::flat(32, 32).unwrap().with_tunnel(5, 18)
+}
+
 fn native_outputs() -> Option<[PathBuf; 3]> {
     let root = PathBuf::from(std::env::var_os("MOON_INTERCHANGE")?);
     Some(
@@ -123,6 +127,7 @@ fn interchange_native_recordings() {
             (Land::flat(32, 32).unwrap(), "daylight"),
             (tunnel_land(), "tunnel"),
             (quake_land(), "quake"),
+            (convoy_land(), "convoy"),
             (Land::flat(32, 32).unwrap(), "travel"),
             (Land::flat(16, 16).unwrap(), "capacity"),
             (Land::flat(16, 16).unwrap(), "sites"),

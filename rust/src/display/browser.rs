@@ -88,6 +88,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "1 builder   G place shaft   E enter",
         ),
+        Surface::Ucs4 => (
+            "UCS 4  Tunnel convoy",
+            [
+                "Build five structures, destroy the ED",
+                "base and secure the tunnel entrance.",
+            ],
+            "1 builder   2 army   3 factory   4 target",
+        ),
         Surface::Ucs3 => (
             "UCS 3  Capture and build",
             [

@@ -18,9 +18,9 @@ impl World {
             self.land.width(),
             self.land.height(),
             self.land.border(),
-        ) && shape
-            .tiles(at)
-            .all(|p| self.standable(p) && self.land.bridge(p.x, p.y).is_none()))
+        ) && shape.tiles(at).all(|p| {
+            self.standable(p) && self.land.bridge(p.x, p.y).is_none() && !self.gates.contains(&p)
+        }))
         .then(|| shape.tiles(at))
     }
 
@@ -70,7 +70,11 @@ impl World {
         }
         if self
             .units()
-            .filter(|u| u.id != builder.id && (!preview || self.visible_unit(builder.player, u)))
+            .filter(|u| {
+                u.layer == Layer::Surface
+                    && u.id != builder.id
+                    && (!preview || self.visible_unit(builder.player, u))
+            })
             .flat_map(Unit::reserved_tiles)
             .any(|p| p == from || shape.contains(at, p))
         {

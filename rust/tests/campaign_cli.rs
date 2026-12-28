@@ -240,3 +240,48 @@ fn lc_victories_unlock_the_fourth_map() -> Result<(), Box<dyn std::error::Error>
     fs::remove_dir_all(dir)?;
     Ok(())
 }
+
+#[test]
+#[ignore = "release only, set MOON_WD to the installed WDFiles directory"]
+fn four_ucs_results_open_the_fifth_map() -> Result<(), Box<dyn std::error::Error>> {
+    let data = fs::canonicalize(std::env::var("MOON_WD")?)?;
+    let dir = std::env::temp_dir().join(format!("moon-ucs-{}", std::process::id()));
+    fs::create_dir(&dir)?;
+    let run = |args: &[&str]| -> Result<String, Box<dyn std::error::Error>> {
+        let result = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+            .current_dir(&dir)
+            .args(["demo", "--campaign"])
+            .arg(&data)
+            .arg("campaignUCS_LS")
+            .args(["--seed", "12", "--fog"])
+            .args(args)
+            .output()?;
+        let messages = String::from_utf8(result.stderr)?;
+        assert!(result.status.success(), "{args:?} {messages}");
+        Ok(messages)
+    };
+    let mut history = Vec::new();
+    for (slot, name) in [("1", "one"), ("2", "two"), ("3", "three"), ("4", "four")] {
+        let mut args = history.clone();
+        if matches!(slot, "3" | "4") {
+            args.extend(["--select", slot]);
+        }
+        args.extend(["--save", name]);
+        let log = run(&args)?;
+        assert!(log.contains("UCS victory"), "{log}");
+        history.extend(["--after", name]);
+    }
+    history.extend(["--builders", "--turns", "1"]);
+    let log = run(&history)?;
+    assert!(
+        log.to_ascii_lowercase()
+            .contains("slot 5 opened !ds_ucsmission5"),
+        "{log}"
+    );
+    assert!(
+        log.contains("Home base script balance 22310 credits"),
+        "{log}"
+    );
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}

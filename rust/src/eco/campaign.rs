@@ -471,19 +471,35 @@ mod tests {
 
     #[test]
     fn payout_order_and_replay_are_checked_even_if_the_vm_ignores_the_balance() -> io::Result<()> {
+        for slot in [3, 4] {
+            check_ucs_payout(slot)?;
+        }
+        Ok(())
+    }
+
+    fn check_ucs_payout(slot: i32) -> io::Result<()> {
+        let finish = |game: &mut CampaignRuntime<'_>, amount| {
+            if slot == 3 {
+                game.finish_ucs3(amount)
+            } else {
+                game.finish_ucs4(amount)
+            }
+        };
         let mut entry = ADD;
-        entry[0] = 3;
+        entry[0] = slot;
         entry[1] = TEXTS_AT + 19;
         entry[2] = entry[1] + 16;
         let mut script = setup(&[
             (451, &ADD),
             (451, &entry),
             (436, &[1, 17]),
-            (436, &[0, 3]),
+            (436, &[0, slot]),
             (408, &[1]),
         ]);
         assert_eq!(script.strings.len(), 19);
-        script.strings.extend(b"!ds_ucsmission3\0ls_ucs_m03\0");
+        script
+            .strings
+            .extend(format!("!ds_ucsmission{slot}\0ls_ucs_m0{slot}\0").bytes());
         let delay = script.code.len() - 7;
         script.code[delay] = 12;
         // Distinguish the nested callback, the pre-destruction campaign
@@ -494,19 +510,24 @@ mod tests {
             script.code.extend([0xb8, 0, 0, 0, 0, 0xc2, bytes, 0]);
         }
         let mut game = CampaignRuntime::start(&script)?;
-        assert!(game.finish_ucs3(0).is_err());
+        assert!(finish(&mut game, 0).is_err());
         assert!(game.finish_surface(true).is_err());
-        game.tell_campaign(3, 1)?;
+        game.tell_campaign(slot, 1)?;
         let pending = game.save();
         let mut game = CampaignRuntime::restore(&script, &pending)?;
         assert!(game.tick().is_err());
-        assert!(game.tell_campaign(3, 1).is_err());
+        assert!(game.tell_campaign(slot, 1).is_err());
         assert!(game.finish_surface(true).is_err());
-        assert!(game.finish_ucs3(u32::MAX).is_err());
+        if slot == 3 {
+            assert!(game.finish_ucs4(75).is_err());
+        } else {
+            assert!(game.finish_ucs3(75).is_err());
+        }
+        assert!(finish(&mut game, u32::MAX).is_err());
         assert_eq!(game.save(), pending);
         assert!(game.messages().is_empty());
-        game.finish_ucs3(75)?;
-        assert!(game.finish_ucs3(75).is_err());
+        finish(&mut game, 75)?;
+        assert!(finish(&mut game, 75).is_err());
         let events: Vec<_> = game.messages().iter().map(|m| (m.event, m.level)).collect();
         assert_eq!(
             events,
@@ -536,7 +557,7 @@ mod tests {
         // A late failure after dispatch must also roll back the messages.
         script.code[script.events[2] as usize] = 0xff;
         let mut game = CampaignRuntime::restore(&script, &pending)?;
-        assert!(game.finish_ucs3(0).is_err());
+        assert!(finish(&mut game, 0).is_err());
         assert!(game.messages().is_empty());
         assert_eq!(game.save(), pending);
         Ok(())
@@ -928,6 +949,76 @@ mod tests {
                 .levels()
                 .iter()
                 .any(|l| l.level == 0 && l.active && l.slot == 4)
+        );
+        siege_payout(&archive, &campaign, resumed)
+    }
+
+    fn siege_payout(
+        data: &Library,
+        campaign: &Script,
+        mut game: CampaignRuntime<'_>,
+    ) -> io::Result<()> {
+        use crate::eco::ucs4::{Counts, Inputs, Siege};
+        let logic = data.script("ls_ucs_m04")?;
+        let (mission, _) = data.mission("!ds_ucsmission4")?;
+        let mut siege = Siege::new(&logic, &mission)?;
+        let input = Inputs {
+            human: Counts {
+                vehicles: 1,
+                buildings: 5,
+            },
+            escorts: [mission.point(11); 4],
+            tunnel_explored: true,
+            ..Inputs::default()
+        };
+        for tick in 1..=1200 {
+            game.tick()?;
+            siege.step(input)?;
+            if tick == 100 {
+                siege.lost(true, input.human)?;
+            }
+            if siege.outcome().is_some() {
+                break;
+            }
+        }
+        assert_eq!(siege.outcome(), Some(true));
+        let mut lost = game.clone();
+        lost.tell_campaign(4, 2)?;
+        assert!(lost.ended());
+        assert!(lost.finish_ucs4(0).is_err());
+        let (first, second) = siege.campaign_message().unwrap();
+        game.tell_campaign(first, second)?;
+        let pending = game.save();
+        let mut game = CampaignRuntime::restore(campaign, &pending)?;
+        assert!(game.finish_ucs3(0).is_err());
+        assert!(game.finish_surface(true).is_err());
+        assert!(game.finish_ucs4(u32::MAX).is_err());
+        assert_eq!(game.save(), pending);
+        let offset = game.messages().len();
+        let args = siege.finish(1234)?;
+        game.finish_ucs4(1234)?;
+        assert!(game.finish_ucs4(1234).is_err());
+        game.advance_to_choice(200)?;
+        assert_eq!(game.outcome(4), Some(1));
+        let expected = [(0, 4), (1, 30), (2, 31), (3, 32)].map(|(level, slot)| MissionMessage {
+            level,
+            slot,
+            event: 14,
+            args,
+        });
+        assert_eq!(&game.messages()[offset..], expected);
+        let restored = CampaignRuntime::restore(campaign, &game.save())?;
+        assert_eq!(restored.messages(), game.messages());
+        let home = &restored.bases(data)?[0];
+        assert_eq!(home.grants, [1800, 1234]);
+        assert_eq!(home.cash, 20_000 + 1800 + 1234);
+        // Slot five starts automatically. No selection event is dispatched.
+        assert!(!restored.ended() && !restored.can_choose());
+        assert!(
+            restored
+                .levels()
+                .iter()
+                .any(|l| l.level == 0 && l.slot == 5 && l.active)
         );
         Ok(())
     }

@@ -125,6 +125,9 @@ impl World {
             }
             u.travel_progress = 0;
             u.check = None;
+            if layer == Layer::Tunnel {
+                self.park_escort(id);
+            }
         }
         let cancel: Vec<_> = self
             .units()

@@ -2,6 +2,8 @@
 //! once per turn. Its choices are outside the authoritative tick loop.
 mod builders;
 pub use builders::{builders, installed_builders};
+mod siege;
+pub use siege::siege_orders;
 mod conquest;
 mod defense;
 mod escort;

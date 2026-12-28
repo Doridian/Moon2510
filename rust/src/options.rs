@@ -21,6 +21,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-lc WDFILES    Check the LC research defense
   moon2510 verify-lc3 WDFILES   Check the LC artillery assault
   moon2510 verify-lc2 WDFILES   Check the LC assault on ED
+  moon2510 verify-ucs4 WDFILES  Verify UCS siege and tunnel convoy
   moon2510 verify-ucs3 WDFILES  Check UCS capture, production and mission results
 
   --players N                   Participants, 2 to 16 (default 2)
@@ -41,6 +42,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --ed1 WDFILES                 ED mission 1, assault and mining
   --ed3 WDFILES                 ED mission 3, repair the base and escort the trucks
   --ed2 WDFILES                 ED mission 2, attack the UCS base
+  --ucs4 WDFILES                UCS mission 4, siege and tunnel convoy
   --ucs3 WDFILES                UCS mission 3, capture and build
   --after SAVE                  Follow a result, repeat in mission order
   --mission ARCHIVE NAME        Use the first N active mission starts
@@ -158,7 +160,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--host-slot" => opts.host_slot = Some(value()?.parse()?),
             "--builders" if !opts.builders => opts.builders = true,
             "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
-            "--after" if opts.after.len() < 3 => opts.after.push(value()?.into()),
+            "--after" => opts.after.push(value()?.into()),
             "--lc" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Lc)
             }
@@ -176,6 +178,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             }
             "--ed1" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ed1)
+            }
+            "--ucs4" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Ucs4)
             }
             "--ucs3" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ucs3)
@@ -400,19 +405,6 @@ mod tests {
             &["--ed1", "data", "--ucs3", "data"],
             &["--ed1", "data", "--players", "3"],
             &["--after", "file"],
-            &[
-                "--campaign",
-                "data",
-                "title",
-                "--after",
-                "1",
-                "--after",
-                "2",
-                "--after",
-                "3",
-                "--after",
-                "4",
-            ],
             &["--builders", "--tutorial", "data"],
             &["--builders", "--arena"],
             &[
@@ -443,12 +435,16 @@ mod tests {
             "a",
             "--after",
             "b",
+            "--after",
+            "c",
+            "--after",
+            "d",
             "--select",
-            "3",
+            "5",
             "--builders",
         ])
         .unwrap();
-        assert_eq!(chain.after, [PathBuf::from("a"), PathBuf::from("b")]);
+        assert_eq!(chain.after, ["a", "b", "c", "d"].map(PathBuf::from));
         let o = options(&["--select", "1", "--campaign", "data", "name", "--builders"]).unwrap();
         assert!(o.builders && o.selected == Some(1) && matches!(o.map, Map::Campaign(..)));
     }

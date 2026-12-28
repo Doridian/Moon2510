@@ -139,6 +139,9 @@ impl World {
     // A single builder serializes construction. A factory can be lost with
     // paid orders, so aggregate queues by owner before comparing its ledger.
     pub(super) fn validate_conquest(&self, kit: ConquestKit) -> Result<(), Error> {
+        if let Some(c) = self.convoy {
+            self.validate_convoy(c)?;
+        }
         let account = &self.accounts[1];
         let vehicle = account.production[0];
         let mut facilities = [0u32; 2];
@@ -149,10 +152,14 @@ impl World {
         let bad = Error::InvalidSnapshot;
         if self
             .constructor_id
-            .is_some_and(|id| self.tick == 0 || !self.has_issued(id))
-            || self.income != [0; 16]
+            .is_some_and(|id| self.tick == 0 && !self.siege() || !self.has_issued(id))
+            || self
+                .income
+                .iter()
+                .enumerate()
+                .any(|(slot, &n)| n != 0 && (!self.siege() || slot != 1 || vehicle.launched == 0))
             || self.credits[0] != self.starting_credits(0)
-            || self.units().filter(|u| u.is_dormant()).count() > 3
+            || self.units().filter(|u| u.is_dormant()).count() > if self.siege() { 42 } else { 3 }
             || account.production[1].paid != 0
             || account.production[1].launched != 0
             || account.building_orders[2..] != [0; 3]
@@ -165,7 +172,7 @@ impl World {
             return Err(bad);
         }
         for u in self.units() {
-            if u.cargo() != 0
+            if u.cargo() != 0 && (!self.siege() || u.player != Player(1))
                 || u.is_carrier()
                 || (self.constructor_id == Some(u.id)) != u.is_builder()
             {
@@ -174,6 +181,9 @@ impl World {
             match (u.player.0, &u.role) {
                 (0, Role::Vehicle { .. } | Role::Outpost { .. }) => {}
                 (1, Role::Vehicle { .. }) => {
+                    if self.siege_escort(u.id).is_some() {
+                        continue;
+                    }
                     if self.constructor_id.is_some_and(|id| u.id > id) {
                         if u.combat != kit.vehicle.combat {
                             return Err(bad);
@@ -244,7 +254,8 @@ impl World {
             .checked_sub(vehicle.launched)
             .and_then(|n| n.checked_sub(queued))
             .ok_or(Error::InvalidSnapshot)?;
-        if spent + u128::from(self.credits[1]) != u128::from(self.starting_credits(1))
+        if spent + u128::from(self.credits[1])
+            != u128::from(self.starting_credits(1)) + u128::from(self.income[1])
             || elapsed > self.tick
             || vehicle.paid > 0 && completed.contains(&0)
             || vehicle.launched < built_units

@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 31;
+pub const RULES: u32 = 32;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -241,6 +241,21 @@ impl Session {
             .set_ed1(recipe, profiles)
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::Ed1(crate::objective::Ed1::new(&game.world, points)?);
+        Ok(game)
+    }
+
+    pub(crate) fn start_siege(
+        world: World,
+        kit: crate::world::ConquestKit,
+        escorts: [crate::world::Combat; 2],
+        builder: Pos,
+        points: [Pos; 6],
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 2)?;
+        game.world
+            .set_siege(kit, escorts, builder)
+            .map_err(|e| invalid(format!("UCS4: {e}")))?;
+        game.objective = Objective::Siege(crate::objective::Siege::new(&game.world, points)?);
         Ok(game)
     }
 
@@ -500,7 +515,8 @@ impl Session {
             || matches!(objective, Objective::Lc2(_)) != world.lc2()
             || matches!(objective, Objective::Lc3(_)) != world.lc3()
             || objective.is_defense() != world.is_defense()
-            || objective.is_conquest() != world.conquest()
+            || objective.is_conquest() != (world.conquest() && !world.siege())
+            || matches!(objective, Objective::Siege(_)) != world.siege()
             || world.tracks_exploration()
                 != (objective.is_scout()
                     || objective.is_conquest()

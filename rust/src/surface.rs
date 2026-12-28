@@ -16,10 +16,11 @@ pub(super) enum Surface {
     Ucs1,
     Ucs2,
     Ucs3,
+    Ucs4,
 }
 
 impl Surface {
-    pub(super) const ALL: [Self; 10] = [
+    pub(super) const ALL: [Self; 11] = [
         Self::Tutorial,
         Self::Ed1,
         Self::Ed2,
@@ -30,6 +31,7 @@ impl Surface {
         Self::Ucs1,
         Self::Ucs2,
         Self::Ucs3,
+        Self::Ucs4,
     ];
 
     fn registration(self) -> (&'static str, &'static str) {
@@ -44,6 +46,7 @@ impl Surface {
             Self::Ucs1 => ("!ds_ucsmission1", "ls_ucs_m01"),
             Self::Ucs2 => ("!ds_ucsmission2", "ls_ucs_m02"),
             Self::Ucs3 => ("!ds_ucsmission3", "ls_ucs_m03"),
+            Self::Ucs4 => ("!ds_ucsmission4", "ls_ucs_m04"),
         }
     }
 
@@ -93,6 +96,7 @@ impl Surface {
                 seed,
             )?,
             Self::Ucs3 => Session::ucs_conquest(land, mission, &p, data, seed)?,
+            Self::Ucs4 => Session::ucs_siege(land, mission, &p, data, seed)?,
         })
     }
 
@@ -108,6 +112,7 @@ impl Surface {
             Self::Ucs1 => matches!(objective, Objective::Ucs(_)),
             Self::Ucs2 => objective.is_defense(),
             Self::Ucs3 => objective.is_conquest(),
+            Self::Ucs4 => matches!(objective, Objective::Siege(_)),
         }
     }
 
@@ -116,6 +121,7 @@ impl Surface {
             Self::Tutorial | Self::Ucs1 => 4000,
             Self::Ed3 | Self::Ed2 | Self::Lc2 | Self::Lc3 => 20_000,
             Self::Ed1 | Self::Lc | Self::Ucs2 | Self::Ucs3 => 14_000,
+            Self::Ucs4 => 32_000,
         }
     }
 
@@ -141,6 +147,7 @@ impl Surface {
             (1, Objective::Ucs(route)) => route.result_tick(),
             (2, Objective::Defense(d)) => d.result_tick(),
             (3, Objective::Conquest(c)) => c.result_tick(),
+            (4, Objective::Siege(s)) => s.result_tick(),
             _ => return Err("unsupported campaign result".into()),
         }
         .ok_or("the previous mission is still running")?;
@@ -160,6 +167,7 @@ impl Surface {
             Self::Ed2 => run.finish_ed2(previous.world().credits(Player(1)))?,
             Self::Ed3 => run.finish_ed3(previous.world().credits(Player(1)))?,
             Self::Ucs3 => run.finish_ucs3(previous.world().credits(Player(1)))?,
+            Self::Ucs4 => run.finish_ucs4(previous.world().credits(Player(1)))?,
             _ => run.finish_surface(true)?,
         }
         run.advance_to_choice(200)?;
