@@ -30,19 +30,34 @@ fn connect(
     files: Option<[&str; 3]>,
     limits: [u32; 3],
 ) -> [Output; 3] {
-    connect_map(dir, name, host, files, limits, None, false)
+    connect_map(
+        dir,
+        name,
+        host,
+        files.map_or(Start::New, Start::Recover),
+        limits,
+        None,
+        false,
+    )
 }
 
-fn connect_map(
+#[derive(Clone, Copy)]
+enum Start<'a, const N: usize> {
+    New,
+    Load([&'a str; N]),
+    Recover([&'a str; N]),
+}
+
+fn connect_map<const N: usize>(
     dir: &Path,
     name: &str,
     host: usize,
-    files: Option<[&str; 3]>,
-    limits: [u32; 3],
+    start: Start<'_, N>,
+    limits: [u32; N],
     ucs5: Option<&Path>,
     close_host_trace: bool,
-) -> [Output; 3] {
-    let start = |slot: usize, addr: &str| {
+) -> [Output; N] {
+    let launch = |slot: usize, addr: &str| {
         let mut cmd = client(dir);
         if slot == host {
             cmd.args(["host", addr]);
@@ -54,13 +69,11 @@ fn connect_map(
         } else {
             cmd.arg("--arena");
         }
-        if let Some(paths) = files {
-            cmd.args(["--recover", paths[slot]]);
-        } else if ucs5.is_some() {
-            cmd.args(["--load", "start.save"]);
-        } else {
-            cmd.args(["--seed", "12", "--players", "3", "--fog"]);
-        }
+        match start {
+            Start::New => cmd.args(["--seed", "12", "--players", &N.to_string(), "--fog"]),
+            Start::Load(paths) => cmd.args(["--load", paths[slot]]),
+            Start::Recover(paths) => cmd.args(["--recover", paths[slot]]),
+        };
         let stem = format!("{name}-{slot}");
         cmd.args([
             "--auto",
@@ -78,25 +91,25 @@ fn connect_map(
         ]);
         cmd.spawn().unwrap()
     };
-    let mut server = start(host, "127.0.0.1:0");
+    let mut server = launch(host, "127.0.0.1:0");
     let mut address = String::new();
     BufReader::new(server.stderr.as_mut().unwrap())
         .read_line(&mut address)
         .unwrap();
     let address = address
         .trim()
-        .strip_prefix("Waiting for 2 peer(s) on ")
+        .strip_prefix(&format!("Waiting for {} peer(s) on ", N - 1))
         .expect("listening host");
     if close_host_trace {
         // Before either guest joins, so even the first write must fail.
         drop(server.stdout.take().unwrap());
     }
     let mut server = Some(server);
-    let peers: [_; 3] = std::array::from_fn(|slot| {
+    let peers: [_; N] = std::array::from_fn(|slot| {
         if slot == host {
             server.take().unwrap()
         } else {
-            start(slot, address)
+            launch(slot, address)
         }
     });
     peers.map(|peer| peer.wait_with_output().unwrap())
@@ -106,7 +119,7 @@ fn connect_map(
 fn broken_trace_keeps_the_match_and_recording_in_sync() {
     let dir = std::env::temp_dir().join(format!("moon-trace-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
-    let [host, guest, other] = connect_map(&dir, "trace", 0, None, [3; 3], None, true);
+    let [host, guest, other] = connect_map(&dir, "trace", 0, Start::New, [3; 3], None, true);
     check(&guest);
     check(&other);
     assert_eq!(host.status.code(), Some(1));
@@ -302,14 +315,87 @@ fn reconnect_after_disconnect_with_a_different_host() {
 
 #[test]
 #[ignore = "set MOON_INTERCHANGE to the directory containing all three native CI artifacts"]
-fn interchange_recovery() {
+fn interchange_flight_handoff() {
+    let [linux, windows, mac] = native_fixtures();
+    let dir = std::env::temp_dir().join(format!("moon-flight-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    for (target, platform) in [("0", linux), ("1", windows), ("offline", mac)] {
+        fs::copy(platform.join("flight-mid.save"), dir.join(target)).unwrap();
+    }
+    let run = |args: &[&str]| {
+        let result = client(&dir)
+            .args(args)
+            .args(["--arena", "--trace"])
+            .output()
+            .unwrap();
+        check(&result);
+        result.stdout
+    };
+    // Tick 25 is mid-ascent with both weapons cooling down. At tick 30
+    // the aircraft has just reached altitude but has yet to move.
+    let reference = run(&[
+        "demo",
+        "--load",
+        "offline",
+        "--turns",
+        "40",
+        "--save",
+        "final.save",
+    ]);
+    let mut trace = Vec::new();
+    let mut leg = |name: &str, host, start, turns, tick: Option<u32>| {
+        let peers = connect_map(&dir, name, host, start, [turns; 2], None, false);
+        for (slot, p) in peers.iter().enumerate() {
+            check(p);
+            if let Some(t) = tick {
+                let err = String::from_utf8_lossy(&p.stderr);
+                assert!(err.contains(&format!("Reconnected at tick {t}")), "{err}");
+            }
+            assert_eq!(p.stdout, peers[0].stdout);
+            assert_eq!(run(&["replay", &format!("{name}-{slot}.rec")]), p.stdout);
+        }
+        for suffix in ["rec", "resume", "save"] {
+            let read = |slot| fs::read(dir.join(format!("{name}-{slot}.{suffix}"))).unwrap();
+            assert!(read(0) == read(1), "{name} {suffix}");
+        }
+        trace.extend_from_slice(&peers[0].stdout);
+    };
+    leg("rise", 0, Start::Load(["0", "1"]), 1, None);
+    leg(
+        "fly",
+        1,
+        Start::Recover(["rise-0.resume", "rise-1.resume"]),
+        4,
+        Some(30),
+    );
+    leg(
+        "finish",
+        0,
+        Start::Recover(["fly-0.resume", "fly-1.resume"]),
+        35,
+        Some(50),
+    );
+    assert_eq!(trace, reference);
+    assert!(
+        fs::read(dir.join("finish-0.save")).unwrap() == fs::read(dir.join("final.save")).unwrap()
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+fn native_fixtures() -> [std::path::PathBuf; 3] {
     let root = std::path::PathBuf::from(std::env::var_os("MOON_INTERCHANGE").unwrap());
-    let [linux, windows, mac] = [
+    [
         "rust-x86_64-unknown-linux-gnu",
         "rust-x86_64-pc-windows-msvc",
         "rust-aarch64-apple-darwin",
     ]
-    .map(|host| root.join(host));
+    .map(|host| root.join(host))
+}
+
+#[test]
+#[ignore = "set MOON_INTERCHANGE to the directory containing all three native CI artifacts"]
+fn interchange_recovery() {
+    let [linux, windows, mac] = native_fixtures();
     let dir = std::env::temp_dir().join(format!("moon-interchange-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
     for (slot, path) in [
@@ -371,19 +457,43 @@ fn installed_ucs5_contact_recovery() {
         "--save",
         "offline.save",
     ]);
-    let prefix = connect_map(&dir, "before", 1, None, [3, 8, 8], Some(&wd), false);
+    let prefix = connect_map(
+        &dir,
+        "before",
+        1,
+        Start::Load(["start.save"; 3]),
+        [3, 8, 8],
+        Some(&wd),
+        false,
+    );
     for (slot, p) in prefix.iter().enumerate() {
         assert_eq!(p.status.success(), slot == 0);
         assert_eq!(p.stdout, prefix[0].stdout);
         assert_eq!(p.stdout, run(&["replay", &format!("before-{slot}.rec")]));
     }
     let files = ["before-0.resume", "before-1.resume", "before-2.resume"];
-    for p in connect_map(&dir, "after", 0, Some(files), [1; 3], Some(&wd), false) {
+    for p in connect_map(
+        &dir,
+        "after",
+        0,
+        Start::Recover(files),
+        [1; 3],
+        Some(&wd),
+        false,
+    ) {
         check(&p);
     }
     // Two peers know the first casualty. The old host lacks that turn.
     let skew = ["after-0.resume", "before-1.resume", "after-2.resume"];
-    let peers = connect_map(&dir, "finish", 2, Some(skew), [165; 3], Some(&wd), false);
+    let peers = connect_map(
+        &dir,
+        "finish",
+        2,
+        Start::Recover(skew),
+        [165; 3],
+        Some(&wd),
+        false,
+    );
     let expected = fs::read(dir.join("offline.save")).unwrap();
     for (slot, p) in peers.iter().enumerate() {
         check(p);

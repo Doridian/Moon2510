@@ -144,3 +144,59 @@ fn hidden_platform_cannot_reveal_a_blocked_channel() {
     };
     assert_eq!(orders(false), orders(true));
 }
+
+#[test]
+fn patrol_revisits_hidden_cells_without_reading_enemy_positions() {
+    fn orders(enemy: Pos) -> Vec<Command> {
+        let mut w = World::new(Land::flat(64, 64).unwrap(), 5);
+        w.spawn(US, pos(56, 56)).unwrap();
+        w.spawn(THEM, enemy).unwrap();
+        w.enable_fog().unwrap();
+        w.show_ed_area(pos(32, 32), 64);
+        assert!(!w.visible(US, enemy));
+        let patrol = bot(&w, US);
+        for &order in &patrol {
+            w.issue(US, order).unwrap();
+        }
+        w.step().unwrap();
+        assert!(bot(&w, US).is_empty());
+        for _ in 1..100 {
+            w.step().unwrap();
+        }
+        let restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert!(matches!(bot(&w, US).as_slice(), [Command::Attack { .. }]));
+        assert_eq!(bot(&w, US), bot(&restored, US));
+        patrol
+    }
+    let patrol = orders(pos(2, 6));
+    let [Command::Move { to, .. }] = patrol.as_slice() else {
+        panic!("no patrol order after exploring the whole map");
+    };
+    assert_eq!(patrol, orders(*to));
+}
+
+#[test]
+fn patrol_respects_islands_and_dry_aircraft_destinations() {
+    use crate::world::AirWeapon;
+    let mut w = channel(20);
+    let tank = w.spawn(US, pos(29, 26)).unwrap();
+    let pilot = spawn(&mut w, pos(27, 28), Travel::Vehicle { straight: 1 });
+    w.configure_aviation(pilot, Some(false), AirWeapon::None)
+        .unwrap();
+    w.spawn(THEM, pos(4, 3)).unwrap();
+    w.enable_fog().unwrap();
+    w.show_ed_area(pos(16, 16), 32);
+    let commands = bot(&w, US);
+    let target = |id| {
+        commands
+            .iter()
+            .find_map(|&cmd| match cmd {
+                Command::Move { unit, to } if unit == id => Some(to),
+                _ => None,
+            })
+            .unwrap()
+    };
+    assert!(target(tank).x > 20);
+    assert!(w.standable(target(pilot)));
+    assert_ne!(target(tank), target(pilot));
+}

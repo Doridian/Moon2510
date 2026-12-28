@@ -17,6 +17,7 @@ mod formation;
 pub use escort::escort_orders;
 mod layout;
 mod lc;
+mod patrol;
 #[cfg(test)]
 mod targeting;
 pub use conquest::conquest_orders;
@@ -305,6 +306,8 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     };
     let mut returning = Vec::new();
     let check_routes = objective == Objective::None && world.generic_skirmish();
+    let patrolling = check_routes && world.fog_enabled() && patrol::explored(world, player);
+    let mut scouts = Vec::new();
     let mut regions = std::collections::BTreeMap::new();
     let mut budget = world.credits(player);
     for actor in world.units().filter(|unit| unit.player() == player) {
@@ -395,7 +398,11 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
                 commands.push(cmd);
             }
         } else {
-            if world.fog_enabled() && scout {
+            if patrolling {
+                if !matches!(actor.command(), Some(Command::Attack { .. })) {
+                    scouts.push(unit);
+                }
+            } else if world.fog_enabled() && scout {
                 if let Some(Command::Move { to, .. }) = actor.command()
                     && !world.explored(player, to)
                     && !world.tick().is_multiple_of(100)
@@ -414,6 +421,10 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
                 commands.push(Command::Stop { unit });
             }
         }
+    }
+    if !scouts.is_empty() {
+        commands.extend(patrol::orders(world, player, &scouts));
+        commands.truncate(ORDERS_PER_MACHINE as usize);
     }
     if let Some(home) = relief
         && !returning.is_empty()

@@ -43,9 +43,31 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Aircraft and anti-air combat
+### Fog patrols and recovery during takeoff
 
-The ED tutorial, ED 1–5, UCS 1–5 and LC 1–3 have playable routes.
+Generic skirmish bots revisit explored ground when the entire playable
+surface has been seen. Every 100 ticks, groups select reachable patrol
+destinations using visible obstacles. Aircraft prefer dry landing sites.
+Campaign bots retain their scripted orders.
+
+On installed generic deployments with seed 12 and fog, the LC3 and LC6
+maps stalled after the last enemy left sight. Both now finish. LC3 took
+56,720 ticks with 568 restore checks, LC6 took 5,735 and LC2 took 10,180.
+Mare Nectaris still had unexplored terrain at the 16,000-tick cutoff.
+
+The new `interchange_flight_handoff` test connects two local TCP peers
+using the Linux and Windows mid-flight saves. They switch hosts at ticks
+30 and 50. Both recordings and all 200 ticks matched uninterrupted play
+from the Mac save. Run with the same `MOON_INTERCHANGE` as the CI comparison.
+
+### Aircraft and anti-air combat at 981ebf77
+
+The [Linux and Windows MSVC artifacts](https://github.com/Doridian/Moon2510/actions/runs/52349806429)
+matched all 108 local Apple silicon files byte for byte. Cross-platform
+playback and mixed recovery passed locally while the Mac runner was queued.
+
+The ED tutorial and 13 of the 30 numbered campaign missions have playable
+routes. These cover ED 1–5, UCS 1–5 and LC 1–3.
 Use generic `--placements` for flight. Scripted missions retain surface
 movement until their objectives and weapons support flight.
 
