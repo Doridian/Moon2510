@@ -1,4 +1,5 @@
 //! Pixel-space geometry, converted to clip space only at the draw boundary.
+mod builders;
 mod minimap;
 mod waypoint;
 
@@ -344,7 +345,7 @@ impl View {
                 Command::Harvest { at, .. } => (at, GOLD),
                 Command::Construct { at, building, .. } => {
                     if unit.construction().is_none() {
-                        art::site(c, self.center(at), self.size, building, 0.);
+                        art::site(c, self.center(at), self.size, building, unit.player(), 0.);
                     }
                     continue;
                 }
@@ -459,7 +460,7 @@ impl super::App {
             let (cost, color) = match world.construction_cost(building) {
                 _ if owned => ("BUILT".into(), 0x76e9ac),
                 _ if current == Some(building) => ("ASSIGNED".into(), GOLD),
-                Some(n) if n > world.credits(player) => (format!("{n} CR"), 0xff7964),
+                Some(n) if n > self.available(world, player) => (format!("{n} CR"), 0xff7964),
                 Some(n) => (format!("{n} CR"), MUTED),
                 None => ("UNAVAILABLE".into(), MUTED),
             };
@@ -555,6 +556,7 @@ impl super::App {
                     view.center(at),
                     view.size,
                     building,
+                    unit.player(),
                     1. - f32::from(left) / f32::from(total),
                 );
             }
@@ -606,7 +608,10 @@ impl super::App {
         c.rect(0., 0., c.w, TOP, INK);
         c.rect(0., TOP - 2., c.w, 2., 0x304653);
         let objective = state.game.frame_objective_text(self.frame_index);
-        let title = if let Some(objective) = &objective {
+        let title = if world.builder_skirmish() {
+            self.builder_header(c, world, player);
+            12.
+        } else if let Some(objective) = &objective {
             let mut line = objective.to_ascii_uppercase();
             if !done {
                 if destination.is_some() && view.minimap.is_some() {
@@ -733,6 +738,13 @@ impl super::App {
         let selected = selected.and_then(|id| world.unit(id));
         if !state.auto && selected.is_some_and(|u| u.is_builder()) {
             self.build_panel(c, world, player, state.peer.is_none(), action);
+            return;
+        }
+        if world.builder_skirmish()
+            && !state.auto
+            && let Some(producer) = selected.filter(|u| u.production().is_some())
+        {
+            self.producer_panel(c, world, producer, state.peer.is_none());
             return;
         }
         let mut help = if state.auto {

@@ -1,0 +1,158 @@
+//! A self-contained economy for multiplayer tests and play without WD files.
+use super::{Land, Player, Pos, Session, World, invalid, io};
+use crate::world::{Building, Combat, Plan, Product, Recipe, Weapon};
+
+fn hull(max_hp: u16, sight: u8) -> Combat {
+    Combat {
+        max_hp,
+        armor: 0,
+        sight,
+        weapon: None,
+    }
+}
+
+fn recipe() -> Recipe {
+    let buildings = Building::ALL.map(|kind| {
+        let (price, ticks, demand) = match kind {
+            Building::PowerPlant => (100, 20, 0),
+            Building::Base => (120, 20, 20),
+            Building::Mine => (90, 15, 20),
+            Building::Refinery => (90, 15, 20),
+            Building::Factory => (200, 30, 40),
+        };
+        Plan {
+            combat: hull(220, 2),
+            price,
+            ticks,
+            demand,
+        }
+    });
+    Recipe {
+        buildings,
+        carrier: Product {
+            combat: hull(70, 2),
+            price: 75,
+            ticks: 25,
+        },
+        vehicle: Product {
+            combat: Combat {
+                weapon: Some(Weapon {
+                    damage: 18,
+                    range: 4,
+                    delay: 5,
+                    bypass: false,
+                }),
+                ..hull(100, 3)
+            },
+            price: 150,
+            ticks: 40,
+        },
+        capacity: 100,
+        reach: 8,
+    }
+}
+
+pub fn builders(players: u8, seed: u64) -> io::Result<Session> {
+    if !(2..=4).contains(&players) {
+        return Err(invalid("builder skirmishes need 2 to 4 players"));
+    }
+    let mut world = World::new(Land::basin(), seed);
+    for (slot, (x, y)) in [(9, 9), (54, 54), (54, 9), (9, 54)]
+        .into_iter()
+        .take(usize::from(players))
+        .enumerate()
+    {
+        world
+            .spawn(Player(slot as u8), Pos { x, y })
+            .map_err(|e| invalid(e.to_string()))?;
+    }
+    world
+        .set_builders(recipe())
+        .map_err(|e| invalid(e.to_string()))?;
+    Session::new(world, players)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::skirmish::bot;
+    use crate::turns::{Host, MachineId, OrderNo, OrderSource};
+    use crate::world::Command;
+
+    #[test]
+    fn every_player_has_independent_construction_income_and_fog() {
+        for count in [1, 5, 16] {
+            assert!(builders(count, 0).is_err());
+        }
+        let mut game = builders(4, 12).unwrap().with_fog().unwrap();
+        let mut host = Host::new(4).unwrap();
+        let mut sources: Vec<_> = (0..4)
+            .map(|i| OrderSource::new(MachineId(i), OrderNo(0)).unwrap())
+            .collect();
+        let mut history = [false; 4];
+        for _ in 0..30 {
+            let world = game.world();
+            for (id, source) in sources.iter_mut().enumerate() {
+                let player = Player(id as u8);
+                for cmd in bot(world, player) {
+                    host.submit(source.issue(cmd).unwrap()).unwrap();
+                }
+                history[id] |= world
+                    .units()
+                    .any(|u| u.player() == player && u.cargo() != 0);
+            }
+            let mut restored = Session::restore(Land::basin(), &game.save()).unwrap();
+            let turn = host.seal().unwrap();
+            assert_eq!(
+                game.advance(turn.clone()).unwrap(),
+                restored.advance(turn).unwrap()
+            );
+            assert_eq!(game.save(), restored.save());
+        }
+        assert_eq!(history, [true; 4]);
+        let w = game.world();
+        for player in w.players() {
+            let owned = || w.units().filter(|u| u.player() == player);
+            assert_eq!(owned().filter(|u| u.building().is_some()).count(), 5);
+            assert_eq!(w.spare_power(player), Some(0));
+            assert_eq!(owned().filter(|u| u.is_carrier()).count(), 2);
+            assert!(owned().any(|u| u.weapon_damage().is_some()));
+            assert!(w.income(player) > 0);
+            let unit = owned().find(|u| u.is_carrier()).unwrap().id();
+            let enemy = w
+                .units()
+                .find(|u| u.player() != player && u.building() == Some(Building::Mine))
+                .unwrap();
+            assert!(!w.visible(player, enemy.pos()));
+            let mut preview = w.clone();
+            assert!(
+                preview
+                    .issue(
+                        player,
+                        Command::Harvest {
+                            unit,
+                            at: enemy.pos()
+                        }
+                    )
+                    .is_err()
+            );
+            assert_eq!(preview.snapshot(), w.snapshot());
+        }
+    }
+
+    #[test]
+    fn starting_corners_share_a_rotation_and_their_ore_budget() {
+        let land = Land::basin();
+        let mut ore = 0;
+        for y in 0..32 {
+            for x in 0..32 {
+                let p = land.point(x, y).unwrap();
+                assert_eq!(Some(p), land.point(63 - y, x));
+                if x < 16 && y < 16 {
+                    ore += u32::from(p.resources);
+                }
+            }
+        }
+        assert_eq!(ore, 9 * 180);
+    }
+}

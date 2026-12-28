@@ -153,19 +153,20 @@ impl World {
         // Reserve the start and end of each move for this whole tick. Smaller
         // IDs get first choice. All chasers see the target's start position.
         let factories = self.factories();
-        let docks = self.carrier_docks();
+        let docks = self.all_docks();
         let mut steps = Vec::new();
         for unit in self.units() {
             let step = match unit.order() {
                 Order::Idle => continue,
-                Order::Harvest(_) if unit.is_carrier() => docks.and_then(|d| {
-                    let dock = if unit.cargo() == 0 {
-                        d.mine
-                    } else {
-                        d.refinery
-                    };
-                    self.next_step(unit.pos, &[dock], 1, &occupied)
-                }),
+                Order::Harvest(_) if unit.is_carrier() => docks[usize::from(unit.player.0)]
+                    .and_then(|d| {
+                        let dock = if unit.cargo() == 0 {
+                            d.mine
+                        } else {
+                            d.refinery
+                        };
+                        self.next_step(unit.pos, &[dock], 1, &occupied)
+                    }),
                 // Search for the closest reachable unloading tile. A blocked
                 // factory can't hide another one behind it in the ID list.
                 Order::Harvest(_) if unit.cargo() != 0 => self.next_step(

@@ -4,6 +4,7 @@ use moon2510::{land::Land, world::Pos};
 
 const PAD: f32 = 6.;
 const EXTENT: f32 = 168.;
+const ORE: u32 = 0xffb53f;
 
 pub(super) struct Minimap {
     x: f32,
@@ -73,6 +74,11 @@ impl Minimap {
         let shade = |x, y| match Visibility::at(world, player, Pos { x, y }) {
             Visibility::Unseen => UNSEEN,
             Visibility::Explored => (ground(x, y) & 0xfefefe) >> 1,
+            Visibility::Visible
+                if world.builder_skirmish() && world.resources(Pos { x, y }) > 0 =>
+            {
+                ORE
+            }
             Visibility::Visible => ground(x, y),
         };
         // Keep every sample inside a single four-tile vision cell.
@@ -130,12 +136,20 @@ impl Minimap {
         for outline in [true, false] {
             for unit in world.visible_units(player) {
                 let [x, y] = self.center(unit.pos());
-                let (r, color) = if outline {
-                    (3.5, INK)
+                let size = if world.builder_skirmish() && unit.building().is_some() {
+                    3.3
                 } else {
-                    (2.3, art::team(unit.player()))
+                    2.3
+                };
+                let (r, color) = if outline {
+                    (size + 1.2, INK)
+                } else {
+                    (size, art::team(unit.player()))
                 };
                 c.rect(x - r, y - r, 2. * r, 2. * r, color);
+                if !outline && world.builder_skirmish() && unit.building().is_some() {
+                    c.rect(x - 1., y - 1., 2., 2., INK);
+                }
             }
         }
     }
@@ -146,6 +160,36 @@ mod tests {
     use super::super::Camera;
     use super::*;
     use moon2510::world::{Player, Pos};
+
+    #[test]
+    fn ore_markers_follow_the_viewers_fog() {
+        let game = moon2510::skirmish::builders(4, 0)
+            .unwrap()
+            .with_fog()
+            .unwrap();
+        let world = game.world();
+        let mut c = Canvas::new(1200, 740);
+        let map = Minimap::new(&c, world.land());
+        map.terrain(&mut c, world, Player(0));
+        let ore_rows: Vec<_> = c
+            .vertices
+            .as_chunks::<6>()
+            .0
+            .iter()
+            .filter(|quad| quad[0].color[..3] == [1., 181. / 255., 63. / 255.])
+            .collect();
+        assert!(!ore_rows.is_empty());
+        for row in ore_rows {
+            let x = (row[0].pos[0] + 1.) * c.w * 0.5;
+            let y = (1. - row[0].pos[1]) * c.h * 0.5;
+            let [u, v] = map.focus([x, y]).unwrap();
+            let at = Pos {
+                x: u.round() as u16,
+                y: v.round() as u16,
+            };
+            assert!(world.visible(Player(0), at) && world.resources(at) > 0);
+        }
+    }
 
     #[test]
     fn minimum_window_clips_the_viewport_and_keeps_corners_reachable() {

@@ -43,6 +43,7 @@ const HELP: &str = "Moon2510 | Rust skirmish
   --slot N                      Guest player ID (default first non-host)
   --host-slot N                 Host player ID on all peers (default 0)
   --arena                       Synthetic map with water and deposits
+  --builders                    Base-building skirmish on Basin (2 to 4 players)
   --fog                         Limit visibility to friendly sight on a new map
   --tutorial WDFILES            ED construction, scouting and combat
   --ucs WDFILES                 UCS mission 1, surface route
@@ -73,6 +74,7 @@ enum Mode {
 enum Map {
     Flat,
     Arena,
+    Builders,
     Loose(String),
     Mission(String, String),
     Tutorial(PathBuf),
@@ -135,6 +137,7 @@ fn parse(first: String, mut args: impl Iterator<Item = String>) -> Result<Option
         };
         match flag.as_str() {
             "--host-slot" => opts.host_slot = Some(value()?.parse()?),
+            "--builders" if matches!(opts.map, Map::Flat) => opts.map = Map::Builders,
             "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
             "--ucs" if matches!(opts.map, Map::Flat) => opts.map = Map::Ucs(value()?.into()),
             "--tutorial" if matches!(opts.map, Map::Flat) => {
@@ -190,6 +193,9 @@ fn parse(first: String, mut args: impl Iterator<Item = String>) -> Result<Option
     }
     if opts.slot.is_some() && !matches!(opts.mode, Mode::Join(_)) {
         return Err("--slot only applies to join".into());
+    }
+    if matches!(opts.map, Map::Builders) && opts.players.is_some_and(|n| !(2..=4).contains(&n)) {
+        return Err("builder skirmishes need 2 to 4 players".into());
     }
     if opts.players.is_some_and(|n| !(2..=16).contains(&n)) {
         return Err("expected 2 to 16 players".into());
@@ -272,6 +278,7 @@ fn maps(path: &str, params: Option<String>) -> Result<()> {
 fn terrain(map: Map) -> Result<(Land, Option<Mission>)> {
     Ok(match map {
         Map::Flat => (Land::flat(32, 16)?, None),
+        Map::Builders => (Land::basin(), None),
         Map::Arena => (Land::arena(), None),
         Map::Loose(file) => (Land::parse(&read_file(&file, 1024 * 1024)?, None)?, None),
         Map::Mission(path, name) => {
@@ -549,6 +556,7 @@ fn run() -> Result<()> {
         Map::Tutorial(dir) | Map::Ucs(dir) => Some(dir.clone()),
         _ => None,
     };
+    let builders = matches!(opts.map, Map::Builders);
     let tutorial = matches!(opts.map, Map::Tutorial(_));
     let ucs = matches!(opts.map, Map::Ucs(_));
     let placement_path = opts.placements.map(PathBuf::from);
@@ -599,7 +607,9 @@ fn run() -> Result<()> {
     } else {
         let seed = opts.seed.unwrap_or(2510);
         let players = opts.players.unwrap_or(2);
-        let session = if let (Some(params), Some(m)) = (params, &mission) {
+        let session = if builders {
+            skirmish::builders(players, seed)?
+        } else if let (Some(params), Some(m)) = (params, &mission) {
             if ucs {
                 Deployment::ucs(land, m, &params, seed)?
             } else {
@@ -631,6 +641,9 @@ fn run() -> Result<()> {
     let game = start.game();
     if game.next_sequences().len() < 2 && playback.is_none() {
         return Err("skirmish requires at least two machines".into());
+    }
+    if builders && !game.world().builder_skirmish() {
+        return Err("expected a builder skirmish recording or checkpoint".into());
     }
     if ucs && !game.objective().is_ucs() {
         return Err("expected a UCS mission 1 recording or checkpoint".into());
@@ -668,8 +681,11 @@ fn run() -> Result<()> {
         remaining: if playback.is_some() {
             u32::MAX
         } else {
-            opts.turns
-                .unwrap_or(if default_slot == 1 { 4000 } else { 200 })
+            opts.turns.unwrap_or(if default_slot == 1 || builders {
+                4000
+            } else {
+                200
+            })
         },
         auto: playback.is_some() || opts.auto || matches!(opts.mode, Mode::Demo),
         playback,

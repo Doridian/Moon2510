@@ -886,7 +886,7 @@ fn construction_reserves_site_and_id_and_only_charges_once() {
         Err(Error::NoPower)
     );
     assert_eq!(w.credits(BLUE), 18_250);
-    w.building_orders[1] = 0;
+    w.accounts[1].building_orders[1] = 0;
     assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
 }
 
@@ -1197,7 +1197,7 @@ fn powered_base_and_factory_pause_and_resume_both_queues() {
     );
     assert_eq!(w.credits(BLUE), credits - 625 - 50 - 900);
     let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
-    w.production[1].launched = 0;
+    w.accounts[1].production[1].launched = 0;
     assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
 }
 
@@ -1229,7 +1229,7 @@ fn destroyed_base_cancels_all_reservations_without_recording_launches() {
     assert!(!w.produced_at_least(Building::Base, 1));
     w.issue(BLUE, Command::Produce { unit: factory }).unwrap();
     assert!(World::restore(w.land().clone(), &w.snapshot()).is_ok());
-    w.production[1].paid = 0;
+    w.accounts[1].production[1].paid = 0;
     assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
 }
 
@@ -1316,4 +1316,232 @@ fn ore_requires_a_complete_load_and_a_later_delivery() {
     w.income[0] += 50;
     w.credits[0] += 50;
     assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
+}
+
+fn builder_recipe() -> Recipe {
+    let mut recipe = construction_world().0.recipe.unwrap();
+    for plan in &mut recipe.buildings {
+        plan.price = 100;
+        plan.ticks = 2;
+    }
+    recipe.carrier.ticks = 2;
+    recipe.vehicle.ticks = 2;
+    recipe.vehicle.price = 1_050;
+    recipe.vehicle.combat.weapon.as_mut().unwrap().damage = 200;
+    recipe.reach = 4;
+    recipe
+}
+
+#[test]
+fn builder_setup_rejects_missing_duplicate_or_extra_participants_atomically() {
+    let recipe = builder_recipe();
+    for slots in [&[0][..], &[0, 2], &[0, 0, 1], &[0, 1, 2, 3, 4]] {
+        let mut w = world();
+        for (x, &slot) in slots.iter().enumerate() {
+            w.spawn(Player(slot), pos(x as u16, 0)).unwrap();
+        }
+        let before = w.snapshot();
+        assert_eq!(w.set_builders(recipe), Err(Error::InvalidProfile));
+        assert_eq!(w.snapshot(), before);
+    }
+    let mut w = world();
+    w.spawn(RED, pos(4, 4)).unwrap();
+    w.spawn(BLUE, pos(6, 4)).unwrap();
+    w.set_builders(recipe).unwrap();
+    assert!(w.builder_skirmish());
+    assert!(!w.tutorial_credits());
+    assert_eq!(w.spawn(Player(2), pos(1, 1)), Err(Error::InvalidPlayer));
+    assert_eq!(w.spawn_factory(BLUE, pos(7, 4)), Err(Error::WrongUnitType));
+    assert!(w.set_builders(recipe).is_err());
+    let mut forged = w.clone();
+    forged.last_id += 1;
+    forged.tick = 1;
+    assert!(World::restore(w.land().clone(), &forged.snapshot()).is_err());
+}
+
+#[test]
+fn simultaneous_sites_have_exclusive_tiles_and_stable_completion_ids() {
+    let mut w = world();
+    let red = w.spawn(RED, pos(4, 4)).unwrap();
+    let blue = w.spawn(BLUE, pos(6, 4)).unwrap();
+    w.set_builders(builder_recipe()).unwrap();
+    let plant = |unit, at| Command::Construct {
+        unit,
+        at,
+        building: Building::PowerPlant,
+    };
+    let center = pos(5, 4);
+    w.issue(BLUE, plant(blue, center)).unwrap();
+    assert_eq!(w.issue(RED, plant(red, center)), Err(Error::Occupied));
+    assert_eq!((w.credits(RED), w.credits(BLUE)), (1500, 1400));
+    let mut forged = w.clone();
+    forged.accounts.swap(0, 1);
+    assert!(World::restore(w.land().clone(), &forged.snapshot()).is_err());
+    w.issue(RED, plant(red, pos(3, 4))).unwrap();
+    w.step().unwrap();
+    let mut forged = w.clone();
+    let Role::Builder {
+        site: Some((_, at, _)),
+        ..
+    } = &mut forged.units.get_mut(&red).unwrap().role
+    else {
+        unreachable!()
+    };
+    *at = center;
+    assert!(World::restore(w.land().clone(), &forged.snapshot()).is_err());
+    let mut resumed = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    resumed.step().unwrap();
+    w.step().unwrap();
+    assert_eq!(w.snapshot(), resumed.snapshot());
+    assert_eq!(
+        w.units()
+            .filter(|u| u.is_power_plant())
+            .map(Unit::player)
+            .collect::<Vec<_>>(),
+        [RED, BLUE]
+    );
+    for p in [RED, BLUE] {
+        assert_eq!(w.spare_power(p), Some(80));
+    }
+}
+
+#[test]
+fn builder_draw_requires_exhausting_the_last_transport_opportunity() {
+    let land = Land::flat(16, 16)
+        .unwrap()
+        .with_deposit(6, 3, 100)
+        .with_deposit(13, 13, 255);
+    let mut w = World::new(land, 7);
+    let unit = w.spawn(RED, pos(4, 4)).unwrap();
+    w.spawn(BLUE, pos(14, 14)).unwrap();
+    w.set_builders(builder_recipe()).unwrap();
+    for (building, at) in [
+        (Building::PowerPlant, pos(3, 4)),
+        (Building::Base, pos(5, 4)),
+        (Building::Mine, pos(5, 3)),
+        (Building::Refinery, pos(5, 5)),
+        (Building::Factory, pos(4, 3)),
+    ] {
+        w.issue(RED, Command::Construct { unit, building, at })
+            .unwrap();
+        advance(&mut w, 2);
+    }
+    let base = w
+        .units()
+        .find(|u| u.building() == Some(Building::Base))
+        .unwrap()
+        .id();
+    w.issue(RED, Command::Produce { unit: base }).unwrap();
+    advance(&mut w, 2);
+    let carrier = w.units().find(|u| u.is_carrier()).unwrap().id();
+    // After losing its builder the player needs exactly the final load.
+    w.units.remove(&unit);
+    assert_eq!(w.credits(RED), 950);
+    assert!(w.can_arm(RED));
+    w.issue(
+        RED,
+        Command::Harvest {
+            unit: carrier,
+            at: pos(5, 3),
+        },
+    )
+    .unwrap();
+    w.step().unwrap();
+    assert_eq!(w.unit(carrier).unwrap().cargo(), 100);
+    let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    assert!(w.can_arm(RED));
+    let mut forged = w.clone();
+    let Role::Vehicle { cargo, .. } = &mut forged.units.get_mut(&carrier).unwrap().role else {
+        unreachable!()
+    };
+    *cargo = 0;
+    assert!(World::restore(w.land().clone(), &forged.snapshot()).is_err());
+    let mut lost = w.clone();
+    lost.units.remove(&carrier);
+    assert!(World::restore(w.land().clone(), &lost.snapshot()).is_ok());
+    assert!(!lost.can_arm(RED)); // the other deposit is outside mine reach
+    w.step().unwrap();
+    assert_eq!(w.credits(RED), 1050);
+    let factory = w.units().find(|u| u.is_factory()).unwrap().id();
+    w.issue(RED, Command::Produce { unit: factory }).unwrap();
+    assert_eq!(w.credits(RED), 0);
+    assert!(w.can_arm(RED));
+    advance(&mut w, 2);
+    assert!(w.units().any(|u| u.weapon_damage().is_some()));
+    assert!(World::restore(w.land().clone(), &w.snapshot()).is_ok());
+}
+
+#[test]
+fn builders_without_a_path_to_fund_combat_draw_even_with_pending_sites() {
+    let mut w = world();
+    let red = w.spawn(RED, pos(2, 2)).unwrap();
+    let blue = w.spawn(BLUE, pos(12, 12)).unwrap();
+    let mut recipe = builder_recipe();
+    recipe.vehicle.price = 1300;
+    w.set_builders(recipe).unwrap();
+    for (player, unit, at) in [(RED, red, pos(2, 3)), (BLUE, blue, pos(12, 13))] {
+        w.issue(
+            player,
+            Command::Construct {
+                unit,
+                at,
+                building: Building::Base,
+            },
+        )
+        .unwrap();
+    }
+    assert!(w.finished());
+    assert_eq!(w.winner(), None);
+    assert!(
+        World::restore(w.land().clone(), &w.snapshot())
+            .unwrap()
+            .finished()
+    );
+}
+
+#[test]
+fn builder_kill_cancels_only_the_victims_site_and_survives_terminal_restore() {
+    let mut w = world();
+    let unit = w.spawn(RED, pos(4, 4)).unwrap();
+    let blue = w.spawn(BLUE, pos(6, 4)).unwrap();
+    w.set_builders(builder_recipe()).unwrap();
+    for (building, at) in [
+        (Building::PowerPlant, pos(3, 4)),
+        (Building::Factory, pos(4, 3)),
+    ] {
+        w.issue(RED, Command::Construct { unit, building, at })
+            .unwrap();
+        advance(&mut w, 2);
+    }
+    let factory = w.units().find(|u| u.is_factory()).unwrap().id();
+    w.issue(RED, Command::Produce { unit: factory }).unwrap();
+    advance(&mut w, 2);
+    let tank = w
+        .units()
+        .find(|u| u.weapon_damage().is_some())
+        .unwrap()
+        .id();
+    w.issue(
+        BLUE,
+        Command::Construct {
+            unit: blue,
+            building: Building::Base,
+            at: pos(7, 4),
+        },
+    )
+    .unwrap();
+    w.issue(
+        RED,
+        Command::Attack {
+            unit: tank,
+            target: blue,
+        },
+    )
+    .unwrap();
+    w.step().unwrap();
+    assert_eq!(w.winner(), Some(RED));
+    let w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    assert_eq!(w.accounts[1].cancelled, Some(Building::Base));
+    assert_eq!(w.accounts[0].cancelled, None);
+    assert_eq!(w.credits(BLUE), 1400);
 }

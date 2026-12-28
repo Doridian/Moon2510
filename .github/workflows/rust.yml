@@ -93,6 +93,19 @@ jobs:
             --trace --save harvest-replay.save > verified/delivery.txt
           test "$(wc -l < verified/delivery.txt)" -eq 20
           cmp harvest-replay.save verified/delivered.save
+      - name: Compare building, income and combat across a four-player restart
+        run: |
+          builders() {
+            cargo run --locked --release --bin moon2510 -- demo --builders --trace "$@"
+          }
+          builders --players 4 --fog --seed 12 --record verified/builders.rec --save verified/builders.save > verified/builders.txt
+          builders --players 4 --fog --seed 12 --turns 29 --save verified/builders-mid.save > resumed-builders.txt
+          builders --load verified/builders-mid.save --save resumed-builders.save >> resumed-builders.txt
+          diff -u verified/builders.txt resumed-builders.txt
+          cmp verified/builders.save resumed-builders.save
+          cargo run --locked --release --bin moon2510 -- replay verified/builders.rec --builders --trace --save replay-builders.save > replay-builders.txt
+          diff -u verified/builders.txt replay-builders.txt
+          cmp verified/builders.save replay-builders.save
       - name: Record synthetic construction and tutorial objectives
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib ed_construction_to_goal
       - name: Replay and resume the UCS surface route at every turn
@@ -144,6 +157,10 @@ jobs:
             cmp "$linux/harvest.rec" "$peer/harvest.rec"
             cmp "$linux/loaded.save" "$peer/loaded.save"
             cmp "$linux/delivered.save" "$peer/delivered.save"
+            diff -U0 "$linux/builders.txt" "$peer/builders.txt"
+            cmp "$linux/builders.rec" "$peer/builders.rec"
+            cmp "$linux/builders-mid.save" "$peer/builders-mid.save"
+            cmp "$linux/builders.save" "$peer/builders.save"
             cmp "$linux/tutorial.rec" "$peer/tutorial.rec"
             cmp "$linux/tutorial.save" "$peer/tutorial.save"
             cmp "$linux/route-mid.save" "$peer/route-mid.save"

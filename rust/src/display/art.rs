@@ -327,6 +327,7 @@ pub(super) fn site(
     center: [f32; 2],
     size: f32,
     building: Building,
+    player: Player,
     progress: f32,
 ) {
     let mut site = Sprite {
@@ -336,6 +337,7 @@ pub(super) fn site(
         flip: false,
     };
     site.box_at(2, 3, 28, 25, INK);
+    site.box_at(3, 2, 26, 3, team(player));
     for x in [3, 24] {
         site.box_at(x, 4, 5, 22, 0x936423);
         for y in [5, 12, 19] {
@@ -343,7 +345,7 @@ pub(super) fn site(
         }
     }
     site.symbol(building);
-    site.bar(28, progress, 0x8edaff);
+    site.bar(28, progress, team(player));
 }
 
 pub(super) fn unit(

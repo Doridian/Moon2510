@@ -1,0 +1,342 @@
+//! Local controls for the shared builder skirmish. The header shows only
+//! participant colors and the current player's economy and shortcuts.
+use super::{Canvas, GOLD, INK, KeyCode, MUTED, PAPER, art};
+use crate::{Match, Result, display::App};
+use moon2510::world::{Building, Command, Player, QUEUE_LIMIT, Unit, UnitId, World};
+
+const SHORTCUTS: [(KeyCode, &str); 4] = [
+    (KeyCode::Digit1, "1 BUILDER"),
+    (KeyCode::Digit2, "2 BASE"),
+    (KeyCode::Digit3, "3 FACTORY"),
+    (KeyCode::Digit4, "4 CARRIER"),
+];
+
+fn shortcut_box(i: usize) -> [f32; 4] {
+    [640. + i as f32 * 136., 35., 130., 23.]
+}
+
+fn producer_box(c: &Canvas, i: usize) -> [f32; 4] {
+    [24. + i as f32 * 222., c.h - 50., 214., 42.]
+}
+
+fn contains([x, y, w, h]: [f32; 4], [u, v]: [f32; 2]) -> bool {
+    (x..x + w).contains(&u) && (y..y + h).contains(&v)
+}
+
+fn matches_key(u: &Unit, key: KeyCode) -> bool {
+    match key {
+        KeyCode::Digit1 => u.is_builder(),
+        KeyCode::Digit2 => u.building() == Some(Building::Base),
+        KeyCode::Digit3 => u.is_factory(),
+        KeyCode::Digit4 => u.is_carrier(),
+        _ => false,
+    }
+}
+
+impl App {
+    pub(in crate::display) fn focus_builder_unit(&mut self, key: KeyCode) -> Result<bool> {
+        if !SHORTCUTS.iter().any(|&(k, _)| key == k) {
+            return Ok(false);
+        }
+        let Some(state) = &self.state else {
+            return Ok(false);
+        };
+        let world = self.visible_world(state);
+        if !world.builder_skirmish() {
+            return Ok(false);
+        }
+        // Cycle multiple carriers in stable unit ID order.
+        let mut choices = world
+            .units()
+            .filter(|u| u.player() == state.player && matches_key(u, key));
+        let Some(first) = choices.next() else {
+            return Err("No matching unit available".into());
+        };
+        let next = self
+            .single()
+            .filter(|&id| world.unit(id).is_some_and(|u| matches_key(u, key)))
+            .and_then(|id| choices.find(|u| u.id() > id))
+            .unwrap_or(first);
+        self.selected = [next.id()].into();
+        self.camera.focus = [f32::from(next.pos().x) + 0.5, f32::from(next.pos().y) + 0.5];
+        self.camera.following = None;
+        self.placing = None;
+        self.drag_start = None;
+        Ok(true)
+    }
+
+    pub(in crate::display) fn builder_hud_hit(
+        &self,
+        c: &Canvas,
+        state: &Match,
+        cursor: [f32; 2],
+    ) -> Option<KeyCode> {
+        for (i, &(key, _)) in SHORTCUTS.iter().enumerate() {
+            if contains(shortcut_box(i), cursor) {
+                return Some(key);
+            }
+        }
+        let id = self.single()?;
+        if state.auto
+            || state.finished()
+            || self.visible_world(state).unit(id)?.production().is_none()
+        {
+            return None;
+        }
+        if contains(producer_box(c, 0), cursor) {
+            Some(KeyCode::KeyB)
+        } else if self.can_undo_production(id) && contains(producer_box(c, 1), cursor) {
+            Some(KeyCode::Backspace)
+        } else {
+            None
+        }
+    }
+
+    fn can_undo_production(&self, unit: UnitId) -> bool {
+        self.inputs.last() == Some(&Command::Produce { unit })
+    }
+
+    pub(super) fn builder_header(&self, c: &mut Canvas, world: &World, player: Player) {
+        for (i, p) in world.players().enumerate() {
+            let x = 24. + i as f32 * 52.;
+            let team = art::team(p);
+            c.rect(x, 35., 46., 23., if p == player { team } else { 0x172833 });
+            c.text(
+                x + 11.,
+                41.,
+                &format!("P{}", p.0),
+                1.4,
+                if p == player { INK } else { team },
+            );
+        }
+        let labels = [
+            (format!("{} CR EARNED", world.income(player)), 0x76e9ac),
+            (format!("{} CR PLANNED", self.planned_cost(world)), GOLD),
+        ];
+        for (i, (text, color)) in labels.iter().enumerate() {
+            c.text(
+                244. + i as f32 * 198.,
+                41.,
+                text,
+                (186. / (9. * text.len() as f32)).min(1.36),
+                *color,
+            );
+        }
+        for (i, &(key, label)) in SHORTCUTS.iter().enumerate() {
+            let [x, y, w, h] = shortcut_box(i);
+            let available = world
+                .units()
+                .any(|u| u.player() == player && matches_key(u, key));
+            let active = self
+                .single()
+                .and_then(|id| world.unit(id))
+                .is_some_and(|u| matches_key(u, key));
+            c.rect(x, y, w, h, if active { 0x304653 } else { 0x172833 });
+            if active {
+                c.rect(x, y + h - 2., w, 2., art::team(player));
+            }
+            c.text(
+                x + 9.,
+                y + 6.,
+                label,
+                1.38,
+                if available { PAPER } else { MUTED },
+            );
+        }
+    }
+
+    pub(super) fn producer_panel(&self, c: &mut Canvas, world: &World, u: &Unit, local: bool) {
+        let id = u.id();
+        let Some((queued, _)) = u.production() else {
+            return;
+        };
+        let item = if u.is_factory() { "VEHICLE" } else { "CARRIER" };
+        let pending = self
+            .inputs
+            .iter()
+            .filter(|&&cmd| cmd == Command::Produce { unit: id })
+            .count();
+        let total = usize::from(queued) + pending;
+        let price = world.vehicle_cost(id);
+        let enabled = total < usize::from(QUEUE_LIMIT)
+            && world.powered(id)
+            && self.available(world, u.player()) >= price;
+        let [x, y, w, h] = producer_box(c, 0);
+        c.rect(x, y, w, h, 0x172833);
+        c.rect(
+            x,
+            y,
+            3.,
+            h,
+            if enabled {
+                art::team(u.player())
+            } else {
+                MUTED
+            },
+        );
+        c.text(
+            x + 12.,
+            y + 7.,
+            &format!("B  ADD {item}"),
+            1.35,
+            if enabled { GOLD } else { MUTED },
+        );
+        c.text(
+            x + 12.,
+            y + 24.,
+            &format!("{price} CR / {} TICKS", world.vehicle_ticks(id)),
+            1.08,
+            MUTED,
+        );
+        let [x, y, w, h] = producer_box(c, 1);
+        let undo = self.can_undo_production(id);
+        c.rect(x, y, w, h, 0x172833);
+        c.text(
+            x + 12.,
+            y + 7.,
+            &format!("QUEUE {total}/{QUEUE_LIMIT}"),
+            1.35,
+            PAPER,
+        );
+        let note = if undo {
+            format!("{pending} NEW   UNDO LAST")
+        } else {
+            format!("{pending} NEW THIS TURN")
+        };
+        c.text(
+            x + 12.,
+            y + 24.,
+            &note,
+            1.08,
+            if undo { GOLD } else { MUTED },
+        );
+        let hint = if !world.powered(id) {
+            "POWER PLANT NEEDED NEARBY"
+        } else if total >= usize::from(QUEUE_LIMIT) {
+            "QUEUE FULL"
+        } else if !enabled {
+            "INSUFFICIENT CREDITS"
+        } else if u.is_factory() {
+            "SELECT VEHICLES THEN RMB TO MOVE OR ATTACK"
+        } else {
+            "4 SELECT CARRIER THEN RMB MINE"
+        };
+        let text = self.notice.as_deref().unwrap_or(hint);
+        c.text(
+            480.,
+            y + 7.,
+            text,
+            (675. / (9. * text.len() as f32)).min(1.35),
+            PAPER,
+        );
+        let speed = if !local {
+            ""
+        } else if self.fast {
+            "   TAB 1X"
+        } else {
+            "   TAB 8X"
+        };
+        c.text(
+            480.,
+            y + 24.,
+            &format!("ENTER RUN/PAUSE{speed}   HOME CENTER"),
+            1.22,
+            MUTED,
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::display::{MouseButton, PhysicalSize, TICKS_PER_TURN, tests::client};
+    use moon2510::skirmish;
+
+    fn game(count: u8, slot: u8) -> App {
+        let mut state = client().state.unwrap();
+        state.game = skirmish::builders(count, 12).unwrap().with_fog().unwrap();
+        state.player = Player(slot);
+        App::new(state)
+    }
+
+    fn click(app: &mut App, [x, y, w, h]: [f32; 4]) {
+        let canvas = Canvas::new(800, 500);
+        app.cursor = [(x + w / 2.) * canvas.scale, (y + h / 2.) * canvas.scale];
+        app.click(PhysicalSize::new(800, 500), MouseButton::Left)
+            .unwrap();
+    }
+
+    #[test]
+    fn shortcuts_recenter_only_local_units_at_all_four_starts() {
+        assert!(!client().focus_builder_unit(KeyCode::Digit1).unwrap());
+        for count in 2..=4 {
+            for slot in 0..count {
+                let mut app = game(count, slot);
+                app.camera.focus = [32., 32.];
+                app.selected.clear();
+                click(&mut app, shortcut_box(0));
+                let state = app.state.as_ref().unwrap();
+                let world = state.game.world();
+                let unit = world.unit(app.single().unwrap()).unwrap();
+                assert!(unit.is_builder() && unit.player() == state.player);
+                assert_eq!(
+                    app.camera.focus,
+                    [unit.pos().x as f32 + 0.5, unit.pos().y as f32 + 0.5]
+                );
+                let mut canvas = Canvas::new(800, 500);
+                let view = app.camera.view(&canvas, world);
+                assert_eq!(
+                    view.pick(&canvas, world, view.center(unit.pos())),
+                    Some(unit.pos())
+                );
+                app.frame(&mut canvas, state);
+                assert!(app.inputs.is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn local_queue_planning_and_undo_do_not_debit_the_wallet() -> Result<()> {
+        let mut app = game(4, 2);
+        let unit = app.single().unwrap();
+        for building in [Building::PowerPlant, Building::Base] {
+            app.choose_building(building)?;
+            let state = app.state.as_ref().unwrap();
+            let at = app.sites(state)[0];
+            let ticks = state.game.world().construction_ticks(building).unwrap();
+            app.queue(&[Command::Construct { unit, at, building }])?;
+            app.placing = None;
+            for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+                app.submit()?;
+            }
+            app.show_frame(TICKS_PER_TURN);
+        }
+        app.key(KeyCode::Digit2)?;
+        let base = app.single().unwrap();
+        let canvas = Canvas::new(800, 500);
+        let before = app.state.as_ref().unwrap().game.save();
+        click(&mut app, producer_box(&canvas, 0));
+        app.key(KeyCode::KeyB)?;
+        assert_eq!(app.inputs, [Command::Produce { unit: base }; 2]);
+        click(&mut app, producer_box(&canvas, 1));
+        let state = app.state.as_ref().unwrap();
+        let world = state.game.world();
+        assert_eq!(app.inputs, [Command::Produce { unit: base }]);
+        assert_eq!(app.planned_cost(world), world.vehicle_cost(base));
+        app.frame(&mut Canvas::new(800, 500), state);
+        assert_eq!(before, state.game.save());
+        let ticks = world.vehicle_ticks(base);
+        app.key(KeyCode::KeyB)?;
+        for _ in (0..ticks * 2).step_by(TICKS_PER_TURN) {
+            app.submit()?;
+        }
+        app.show_frame(TICKS_PER_TURN);
+        app.key(KeyCode::Digit4)?;
+        let first = app.single();
+        click(&mut app, shortcut_box(3));
+        assert_ne!(first, app.single());
+        app.key(KeyCode::Digit4)?;
+        assert_eq!(first, app.single());
+        Ok(())
+    }
+}

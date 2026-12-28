@@ -40,6 +40,9 @@ impl World {
             return Err(Error::WrongUnitType);
         }
         self.require_spare_id()?;
+        if self.tick != 0 && self.finished() {
+            return Err(Error::Finished);
+        }
         let id = self.place(
             player,
             at,
@@ -51,7 +54,7 @@ impl World {
 
     pub(crate) fn produced_at_least(&self, kind: Building, count: u32) -> bool {
         matches!(kind, Building::Base | Building::Factory)
-            && self.production[usize::from(kind == Building::Base)].launched >= count
+            && self.accounts[1].production[usize::from(kind == Building::Base)].launched >= count
     }
 
     pub fn credits(&self, player: Player) -> u32 {
@@ -89,7 +92,9 @@ impl World {
         }
         q.queued += 1;
         if tracked {
-            self.production[usize::from(*kind == Building::Base)].paid += 1;
+            self.accounts[usize::from(player.0)].production
+                [usize::from(*kind == Building::Base)]
+            .paid += 1;
         }
         Ok(())
     }
@@ -131,7 +136,8 @@ impl World {
                     let ticks = self.vehicle_ticks(id);
                     if let Some(recipe) = self.recipe_for(player) {
                         self.apply_profile(vehicle, recipe.product(carrier).combat);
-                        self.production[usize::from(carrier)].launched += 1;
+                        self.accounts[usize::from(player.0)].production[usize::from(carrier)]
+                            .launched += 1;
                     }
                     let Role::Producer(_, q) = &mut self
                         .units

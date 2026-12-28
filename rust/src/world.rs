@@ -21,6 +21,7 @@ use std::sync::Arc;
 pub const CARGO_CAPACITY: u8 = 100;
 pub const VEHICLE_COST: u32 = production::PRICE;
 pub const BUILD_TICKS: u16 = production::BUILD_TICKS;
+pub const QUEUE_LIMIT: u8 = production::QUEUE_LIMIT;
 pub const TICKS_PER_SECOND: u32 = 20;
 const VEHICLE_HP: u16 = 100;
 const FACTORY_HP: u16 = 200;
@@ -315,6 +316,7 @@ enum Scenario {
     Skirmish,
     TutorialEd,
     Ucs,
+    Builders,
 }
 
 #[derive(Clone, Debug)]
@@ -327,8 +329,7 @@ pub struct World {
     credits: [u32; 16],
     scenario: Scenario,
     recipe: Option<Recipe>,
-    building_orders: [u32; Building::ALL.len()],
-    production: [production::Ledger; 2],
+    accounts: [construction::Account; 4],
     income: [u32; 16],
     remaining: BTreeMap<Pos, u8>,
     participants: u16, // includes eliminated players, even after a save
@@ -347,8 +348,7 @@ impl World {
             credits: [0; 16],
             scenario: Scenario::Skirmish,
             recipe: None,
-            building_orders: [0; Building::ALL.len()],
-            production: [production::Ledger::default(); 2],
+            accounts: [construction::Account::default(); 4],
             income: [0; 16],
             remaining: BTreeMap::new(),
             participants: 0,
@@ -366,7 +366,11 @@ impl World {
     }
 
     pub(crate) fn set_tutorial_credits(&mut self) -> Result<(), Error> {
-        if self.tick != 0 || self.participants != 3 || self.credits[..2] != [STARTING_CREDITS; 2] {
+        if self.tick != 0
+            || self.scenario != Scenario::Skirmish
+            || self.participants != 3
+            || self.credits[..2] != [STARTING_CREDITS; 2]
+        {
             return Err(Error::InvalidTutorialCredits);
         }
         self.scenario = Scenario::TutorialEd;
@@ -383,6 +387,10 @@ impl World {
         self.scenario = Scenario::Ucs;
     }
 
+    pub fn builder_skirmish(&self) -> bool {
+        self.scenario == Scenario::Builders
+    }
+
     pub(crate) fn is_ucs(&self) -> bool {
         self.scenario == Scenario::Ucs
     }
@@ -396,9 +404,10 @@ impl World {
     }
 
     pub(crate) fn starting_credits(&self, slot: usize) -> u32 {
-        match (self.tutorial_credits(), slot) {
-            (true, 0) => 0,
-            (true, 1) => 20_000,
+        match (self.scenario, slot) {
+            (Scenario::Builders, _) => 1_500,
+            (Scenario::TutorialEd, 0) => 0,
+            (Scenario::TutorialEd, 1) => 20_000,
             _ => STARTING_CREDITS,
         }
     }
@@ -461,6 +470,11 @@ impl World {
         if self.recipe_for(player).is_some() {
             return Err(Error::WrongUnitType);
         }
+        // At tick zero, only a prefix of the deployment may be present.
+        // In particular, a later factory can still break an apparent draw.
+        if self.tick != 0 && self.finished() {
+            return Err(Error::Finished);
+        }
         let id = self.place_vehicle(player, at, false)?;
         self.refresh_vision();
         Ok(id)
@@ -481,13 +495,10 @@ impl World {
 
     fn place(&mut self, player: Player, at: Pos, role: Role) -> Result<UnitId, Error> {
         let bit = player.bit()?;
-        if self.scenario != Scenario::Skirmish && player.0 > 1 {
+        if self.builder_skirmish() && self.participants & bit == 0
+            || matches!(self.scenario, Scenario::TutorialEd | Scenario::Ucs) && player.0 > 1
+        {
             return Err(Error::InvalidPlayer);
-        }
-        // At tick zero, only a prefix of the deployment may be present.
-        // In particular, a later factory can still break an apparent draw.
-        if self.tick != 0 && self.finished() {
-            return Err(Error::Finished);
         }
         if !self.standable(at) {
             return Err(Error::Blocked);
@@ -533,7 +544,7 @@ impl World {
         combat: Combat,
         percent: u8,
     ) -> Result<(), Error> {
-        if self.tick != 0 || !(1..=100).contains(&percent) {
+        if self.tick != 0 || self.builder_skirmish() || !(1..=100).contains(&percent) {
             return Err(Error::InvalidInitialHp);
         }
         let placed = self.units.get_mut(&unit).ok_or(Error::UnknownUnit)?;
@@ -625,6 +636,10 @@ impl World {
         }
         if self.winner().is_some() {
             return true;
+        }
+        if self.builder_skirmish() {
+            return !self.units().any(|u| u.weapon_damage().is_some())
+                && !self.players().any(|player| self.can_arm(player));
         }
         if self.units().any(|u| u.building().is_none()) {
             return false;
@@ -730,6 +745,9 @@ impl World {
         self.units.retain(|id, unit| {
             if let Some(&hit) = damage.get(id) {
                 if hit >= unit.hp {
+                    if let Some((kind, _, _)) = unit.construction() {
+                        self.accounts[usize::from(unit.player.0)].cancelled = Some(kind);
+                    }
                     dead.insert(*id);
                     return false;
                 }

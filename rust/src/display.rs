@@ -131,6 +131,27 @@ impl App {
         Ok(())
     }
 
+    // Planning never debits the live wallet. Commands in this batch have
+    // already passed issue(), so their combined price fits the wallet.
+    fn planned_cost(&self, world: &World) -> u32 {
+        self.inputs
+            .iter()
+            .map(|input| match *input {
+                Command::Produce { unit } => world.vehicle_cost(unit),
+                Command::Construct { building, .. } => {
+                    world.construction_cost(building).unwrap_or_default()
+                }
+                _ => 0,
+            })
+            .fold(0, u32::saturating_add)
+    }
+
+    fn available(&self, world: &World, player: moon2510::world::Player) -> u32 {
+        world
+            .credits(player)
+            .saturating_sub(self.planned_cost(world))
+    }
+
     fn sites(&self, state: &Match) -> Vec<Pos> {
         let (Some(unit), Some(building)) = (self.single(), self.placing) else {
             return Vec::new();
@@ -191,7 +212,7 @@ impl App {
         {
             return Err("Already built".into());
         }
-        if cost > world.credits(state.player) {
+        if cost > self.available(world, state.player) {
             return Err(format!("Need {cost} credits").into());
         }
         self.placing = Some(building);
@@ -211,6 +232,12 @@ impl App {
         };
         let world = self.visible_world(state);
         let (c, view, cursor) = self.pointer(size, world);
+        if button == MouseButton::Left
+            && world.builder_skirmish()
+            && let Some(key) = self.builder_hud_hit(&c, state, cursor)
+        {
+            return self.key(key);
+        }
         if button == MouseButton::Left
             && self
                 .single()
@@ -300,6 +327,9 @@ impl App {
     }
 
     fn key(&mut self, key: KeyCode) -> Result<()> {
+        if self.focus_builder_unit(key)? {
+            return Ok(());
+        }
         if let Some(building) = scene::build_key(key) {
             return self.choose_building(building);
         }

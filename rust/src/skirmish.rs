@@ -1,5 +1,7 @@
 //! Skirmish setup and a simple opponent. The bot submits ordinary orders
 //! once per turn. Its choices are outside the authoritative tick loop.
+mod builders;
+pub use builders::builders;
 mod formation;
 pub use formation::formation;
 
@@ -150,6 +152,17 @@ fn build_order(world: &World, builder: &Unit, budget: u32) -> Option<(Command, u
         return None;
     }
     let pos = builder.pos();
+    // Mirror the initial layout so every Basin mine reaches the same seams.
+    let east = if world.builder_skirmish() && pos.x >= world.land().width() / 2 {
+        -1
+    } else {
+        1
+    };
+    let south = if world.builder_skirmish() && pos.y >= world.land().height() / 2 {
+        -1
+    } else {
+        1
+    };
     for (dx, dy) in [
         (0, -1),
         (1, 0),
@@ -160,8 +173,10 @@ fn build_order(world: &World, builder: &Unit, budget: u32) -> Option<(Command, u
         (-1, 1),
         (-1, -1),
     ] {
-        let (Some(x), Some(y)) = (pos.x.checked_add_signed(dx), pos.y.checked_add_signed(dy))
-        else {
+        let (Some(x), Some(y)) = (
+            pos.x.checked_add_signed(east * dx),
+            pos.y.checked_add_signed(south * dy),
+        ) else {
             continue;
         };
         let cmd = Command::Construct {

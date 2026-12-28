@@ -117,6 +117,31 @@ The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
 Visual assets never affect the match checksum.
 
+## Multiplayer base building
+
+Basin is a built-in 64×64 map. No game files are needed. Try the
+four-player demonstration, then take over one side in a new match.
+
+```sh
+cargo run --locked --release --features graphics -- demo --builders --players 4 --fog --window
+cargo run --locked --release --features graphics -- play --builders --players 3 --fog --window
+```
+
+Use `--builders` on every peer, including when resuming or replaying.
+Start with two to four players. Each starts with a builder and 1,500
+credits. The construction and carrier orders are the same as in the ED
+exercise below, with shorter build times and a shared design for every
+side. The number keys select the builder (1), base (2), factory (3) or
+cycle through carriers (4). The panel shows planned spending and earned
+income. Click the production button or use B to add to a queue.
+
+Try a power plant, base, mine near the orange deposits, refinery and
+factory. Send carriers to the mine. Keep a path open to the refinery
+and a free exit at each producer. Each side can maintain one of each
+building. The last remaining side wins. If no armed units survive and
+no player could afford to field one, the game declares a draw. The draw
+check estimates possible income. Impassable routes can still stall play.
+
 ## Fog of war
 
 Add `--fog` when starting a match, including on each network peer.

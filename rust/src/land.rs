@@ -229,6 +229,38 @@ impl Land {
         land
     }
 
+    /// Four mirrored starts around a crossing. Keep the middle lanes dry
+    /// and distribute exactly the same ore around each starting builder.
+    pub fn basin() -> Self {
+        let mut land = Self::flat(64, 64).expect("valid basin dimensions");
+        for (i, point) in land.points.iter_mut().enumerate() {
+            let x = i % 64;
+            let y = i / 64;
+            let (x, y) = (x.min(63 - x), y.min(63 - y));
+            let (near, far) = (x.min(y), x.max(y));
+            let noise = (near * 19 + far * 7 + x * y * 3) % 13;
+            let bank = near.abs_diff(15).pow(2) * 2 + far.abs_diff(24).pow(2);
+            let (terrain, height, water, resources) = match (near, far) {
+                (10..=12, 12..=13) if near + far < 25 => (1, 0x840, 0, 180),
+                (27..=28, 28..=29) => (1, 0x900, 0, 250),
+                _ if bank + noise < 35 => (6, 0x640, 0x780, 0),
+                _ if bank < 46 => (5, 0x780, 0, 0),
+                (0..=2, _) | (19..=22, 20..=23) => (2, 0x900, 0, 0),
+                _ if noise < 5 => (4, 0x810, 0, 0),
+                _ if noise < 9 => (7, 0x800, 0, 0),
+                _ => (3, 0x800, 0, 0),
+            };
+            *point = Point {
+                terrain,
+                height,
+                water,
+                resources,
+                tunnel: 0x40,
+            };
+        }
+        land
+    }
+
     pub fn width(&self) -> u16 {
         self.width
     }

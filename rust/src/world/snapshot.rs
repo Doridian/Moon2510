@@ -8,7 +8,7 @@ use super::{
 use crate::land::Land;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x0a";
+const VERSION: &[u8; 4] = b"M25\x0b";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -93,18 +93,13 @@ impl World {
                 bytes.extend(plan.ticks.to_le_bytes());
                 bytes.extend(plan.demand.to_le_bytes());
             }
-            for (product, ledger) in [r.vehicle, r.carrier].into_iter().zip(self.production) {
+            for product in [r.vehicle, r.carrier] {
                 write_combat(&mut bytes, product.combat);
                 bytes.extend(product.price.to_le_bytes());
                 bytes.extend(product.ticks.to_le_bytes());
-                bytes.extend(ledger.paid.to_le_bytes());
-                bytes.extend(ledger.launched.to_le_bytes());
             }
             for n in [r.capacity, r.reach] {
                 bytes.extend(n.to_le_bytes());
-            }
-            for orders in self.building_orders {
-                bytes.extend(orders.to_le_bytes());
             }
         } else {
             bytes.push(0);
@@ -113,7 +108,21 @@ impl World {
             Scenario::Skirmish => 0,
             Scenario::TutorialEd => 1,
             Scenario::Ucs => 2,
+            Scenario::Builders => 3,
         });
+        // One shared recipe. Even eliminated players retain individual
+        // histories so a destroyed unit cannot be spent a second time.
+        for player in self.players().filter(|&p| self.recipe_for(p).is_some()) {
+            let account = &self.accounts[usize::from(player.0)];
+            for count in account.building_orders {
+                bytes.extend(count.to_le_bytes());
+            }
+            bytes.push(account.cancelled.map_or(0, |kind| kind as u8 + 1));
+            for ledger in account.production {
+                bytes.extend(ledger.paid.to_le_bytes());
+                bytes.extend(ledger.launched.to_le_bytes());
+            }
+        }
         bytes.extend((self.remaining.len() as u32).to_le_bytes());
         for (at, left) in &self.remaining {
             bytes.extend(at.x.to_le_bytes());
@@ -206,8 +215,8 @@ impl World {
                         input.plan()?,
                         input.plan()?,
                     ],
-                    vehicle: input.product(&mut self.production[0])?,
-                    carrier: input.product(&mut self.production[1])?,
+                    vehicle: input.product()?,
+                    carrier: input.product()?,
                     capacity: u16::from_le_bytes(input.take()?),
                     reach: u16::from_le_bytes(input.take()?),
                 };
@@ -215,19 +224,36 @@ impl World {
                     return Err(Error::InvalidSnapshot);
                 }
                 self.recipe = Some(recipe);
-                for orders in &mut self.building_orders {
-                    *orders = u32::from_le_bytes(input.take()?);
-                }
             }
             _ => return Err(Error::InvalidSnapshot),
         }
-        self.validate_construction(deaths)?;
         self.scenario = match input.take()? {
-            [0] => Scenario::Skirmish,
+            [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
             [1] if self.participants == 3 => Scenario::TutorialEd,
             [2] if self.participants == 3 && self.recipe.is_none() => Scenario::Ucs,
+            [3] if matches!(self.participants, 3 | 7 | 15) && self.recipe.is_some() => {
+                Scenario::Builders
+            }
             _ => return Err(Error::InvalidSnapshot),
         };
+        for slot in 0..self.accounts.len() {
+            if self.recipe_for(Player(slot as u8)).is_none() {
+                continue;
+            }
+            let account = &mut self.accounts[slot];
+            for orders in &mut account.building_orders {
+                *orders = u32::from_le_bytes(input.take()?);
+            }
+            account.cancelled = match input.take()? {
+                [0] => None,
+                [tag] => Some(Reader::building(tag - 1)?),
+            };
+            for ledger in &mut account.production {
+                ledger.paid = u32::from_le_bytes(input.take()?);
+                ledger.launched = u32::from_le_bytes(input.take()?);
+            }
+        }
+        self.validate_construction(deaths)?;
         let count = u32::from_le_bytes(input.take()?) as usize;
         if count > self.land.points().len() || (count != 0 && self.tick == 0) {
             return Err(Error::InvalidSnapshot);
@@ -309,19 +335,21 @@ impl World {
             let spent = available
                 .checked_sub(self.credits[slot])
                 .ok_or(Error::InvalidSnapshot)?;
-            if let Some(r) = self.recipe_for(Player(slot as u8)) {
+            let player = Player(slot as u8);
+            if let Some(r) = self.recipe_for(player) {
+                let account = &self.accounts[slot];
                 if (income != 0 || carrying[slot])
-                    && (!self.produced_at_least(Building::Base, 1)
-                        || !self.ordered_building(Building::Mine)
-                        || !self.ordered_building(Building::Refinery))
+                    && (account.production[1].launched == 0
+                        || self.completed_buildings(player, Building::Mine) == Some(0)
+                        || self.completed_buildings(player, Building::Refinery) == Some(0))
                 {
                     return Err(Error::InvalidSnapshot);
                 }
-                let buildings = self
+                let buildings = account
                     .building_orders
                     .into_iter()
                     .zip(r.buildings.map(|p| p.price));
-                let products = self
+                let products = account
                     .production
                     .into_iter()
                     .map(|l| l.paid)
@@ -342,7 +370,19 @@ impl World {
                 return Err(Error::InvalidSnapshot);
             }
         }
-        if unaccounted > deaths.saturating_mul(u32::from(CARGO_CAPACITY)) {
+        // In a builder match only lost carriers could have taken ore
+        // with them. Deaths of builders or structures cannot explain it.
+        let possible_losses = if self.builder_skirmish() {
+            let launched: u64 = self
+                .accounts
+                .iter()
+                .map(|a| u64::from(a.production[1].launched))
+                .sum();
+            launched - self.units().filter(|u| u.is_carrier()).count() as u64
+        } else {
+            u64::from(deaths)
+        };
+        if u64::from(unaccounted) > possible_losses * u64::from(CARGO_CAPACITY) {
             return Err(Error::InvalidSnapshot);
         }
         Ok(())
@@ -369,15 +409,12 @@ impl Reader<'_> {
         })
     }
 
-    fn product(&mut self, ledger: &mut super::production::Ledger) -> Result<Product, Error> {
-        let product = Product {
+    fn product(&mut self) -> Result<Product, Error> {
+        Ok(Product {
             combat: self.combat()?,
             price: u32::from_le_bytes(self.take()?),
             ticks: u16::from_le_bytes(self.take()?),
-        };
-        ledger.paid = u32::from_le_bytes(self.take()?);
-        ledger.launched = u32::from_le_bytes(self.take()?);
-        Ok(product)
+        })
     }
 
     fn plan(&mut self) -> Result<Plan, Error> {

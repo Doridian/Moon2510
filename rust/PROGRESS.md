@@ -34,7 +34,22 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 9, world snapshot 10, save format 3 and TCP protocol 5 are in use.
+Rules 10, world snapshot 11, save format 3 and TCP protocol 5 are in use.
+The built-in `--builders` skirmish supports 2–4 players. All slots have
+their own power, construction, production and delivery accounts. The map
+and recipe are synthetic. See [the guide](README.md#multiplayer-base-building).
+
+A live three-player run with fog and seed 12 started on Linux x86-64
+(rustc 1.100.1). At tick 145 a guest disconnected. Peers exchanged
+recovery files and resumed with Apple silicon (rustc 1.101.0) hosting.
+Every tick through victory at 830, the final saves and the recovery files
+matched. `tests/builders.rs` runs a three-process host switch at tick 15.
+`tests/builder_saves.rs` restores the four-player game every turn. At
+ticks 85, 145 and 400, 1,560 of 16,027 changed world snapshots were
+accepted. All accepted states survived further stepping and reloading.
+This is a sample of mutations. It does not establish reachability.
+
+At `4d29ec33` the ED demo gained the delivery and production lessons.
 The installed ED exercise completed all ten goals at seed 12. The ECO
 script and Rust agreed on all 10,400 ticks. The factory and base have
 independent queues. The base produces ground carriers from a hull and
@@ -170,6 +185,7 @@ cargo fmt --all --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked
 cargo test --locked --features graphics
+cargo test --locked --release --test builder_saves -- --ignored --nocapture
 MOON_WD="$WD" cargo test --locked --features graphics --bin moon2510 -- --ignored
 MOON_WD="$WD" cargo test --locked --release --lib -- --ignored
 MOON_ECO="$WD" cargo test --locked --release --test eco_reference -- --ignored --nocapture

@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 9;
+pub const RULES: u32 = 10;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -66,6 +66,7 @@ impl Session {
     pub fn new(world: World, machines: u8) -> io::Result<Self> {
         if world.tick() != 0
             || world.players().any(|p| p.0 >= machines)
+            || world.builder_skirmish() && world.players().count() != usize::from(machines)
             || world.is_ucs()
             || world.tutorial_credits()
         {
@@ -327,6 +328,7 @@ impl Session {
         }
         if world.tick() != u64::from(next.0) * TICKS_PER_TURN as u64
             || world.players().any(|p| p.0 >= machines)
+            || world.builder_skirmish() && world.players().count() != usize::from(machines)
         {
             return Err(invalid("inconsistent world and turn state"));
         }
