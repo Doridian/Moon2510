@@ -42,7 +42,17 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Construction sites and mounted weapons
+### Vehicle headings and turret aim
+
+Rendering uses visible motion and the local player's destination. Hull
+and turret turn independently along the shorter arc. Confirmed shots
+use the firing bearing immediately. Fog removes the hidden pose. Window
+bookmarks preserve it. A new process starts with neutral poses until
+it has observations. These angles are cosmetic and never enter lockstep.
+The installed Metal test renders three views of one mesh and checks
+that the muzzle follows the barrel. All 32 installed binary tests passed.
+
+### Construction sites and mounted weapons at `44e97d92`
 
 The installed ED and UCS recipes carry fixed-facing collision masks.
 Hover for a preview. The builder can work from any edge. Reservation,
@@ -534,7 +544,7 @@ builder if the original is destroyed. See [the script notes](../docs/SCRIPTS.md)
 for event ordering. General gameplay callbacks, night vision and campaign
 progression are open.
 Networking uses trusted TCP peers. Recovery needs all slots on fresh
-connections. The renderer uses a tactical view and procedural units.
+connections. The renderer uses a tactical view with local 3D models and fallback symbols.
 
 ## Where changes belong
 

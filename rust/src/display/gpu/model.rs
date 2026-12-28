@@ -32,14 +32,14 @@ impl Pass {
                 compilation_options: Default::default(),
                 buffers: &[
                     Some(wgpu::VertexBufferLayout {
-                        array_stride: 32,
+                        array_stride: 44,
                         step_mode: wgpu::VertexStepMode::Vertex,
-                        attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2],
+                        attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2, 3 => Float32x3],
                     }),
                     Some(wgpu::VertexBufferLayout {
-                        array_stride: 16,
+                        array_stride: 48,
                         step_mode: wgpu::VertexStepMode::Instance,
-                        attributes: &wgpu::vertex_attr_array![3 => Float32x4],
+                        attributes: &wgpu::vertex_attr_array![4 => Float32x4, 5 => Float32x4, 6 => Float32x4],
                     }),
                 ],
             },
@@ -95,7 +95,7 @@ impl Pass {
             pipeline,
             batches,
             mesh,
-            placement: Renderer::buffer(device, 16),
+            placement: Renderer::buffer(device, 48),
             depth: None,
         })
     }

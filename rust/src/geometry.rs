@@ -16,6 +16,7 @@ pub struct Node {
     pub vertices: Vec<Vertex>,
     pub faces: Vec<[u16; 3]>,
     pub texture: String,
+    pub turret: Option<[f32; 2]>,
     pub muzzles: [Option<[f32; 3]>; 4],
 }
 
@@ -26,10 +27,11 @@ pub struct Geometry {
 
 impl Geometry {
     /// As in draw_objects, a part's origin is relative to the hull root.
-    pub fn attach(&mut self, mut part: Geometry, offset: [f32; 3]) -> Result<()> {
+    pub fn attach(&mut self, mut part: Geometry, offset: [f32; 3], weapon: bool) -> Result<()> {
         let mut translation = IDENTITY;
         translation[12..15].copy_from_slice(&offset);
         for node in &mut part.nodes {
+            node.turret = weapon.then_some([offset[0], offset[1]]);
             for point in node
                 .vertices
                 .iter_mut()
@@ -281,6 +283,7 @@ fn parse(bytes: &[u8]) -> Result<Geometry> {
             vertices,
             faces,
             texture,
+            turret: None,
             muzzles,
         });
         if more == 0 {
@@ -336,7 +339,7 @@ mod tests {
         assert_eq!(nodes[0].muzzles[0], Some([1.5, 2., 3.]));
         assert_eq!(hull.mounts[0], Some([mount, 0., 0.]));
         assert_eq!(hull.mounts[1], None);
-        hull.attach(parse(&data).unwrap(), hull.mounts[0].unwrap())
+        hull.attach(parse(&data).unwrap(), hull.mounts[0].unwrap(), true)
             .unwrap();
         assert_eq!(hull.nodes[1].vertices[1].position, [2. + mount, 2., 3.]);
         assert_eq!(hull.nodes[1].muzzles[0], Some([1.5 + mount, 2., 3.]));

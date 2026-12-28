@@ -1,5 +1,6 @@
-//! Static tactical models. Geometry and textures come from the local install
+//! Instanced tactical models. Geometry and textures come from the local install
 //! and are never serialized or used to identify a unit in the simulation.
+use super::facing::{COS, Facing, SIN};
 use super::terrain::Reader;
 use crate::{Archive, Result, geometry};
 use moon2510::deployment::{Appearance, Deployment, Roster};
@@ -15,8 +16,10 @@ use std::collections::BTreeMap;
 use std::ops::Range;
 
 pub(super) struct Model {
-    // Orthographic position including depth, light and UV. Precomputed once.
-    pub vertices: Vec<[f32; 8]>,
+    // Hull coordinates, normal, UV, turret offset XY and gun flag.
+    pub vertices: Vec<[f32; 11]>,
+    pub bounds: [f32; 4],
+    pub muzzles: Vec<[f32; 5]>,
     pub batches: Vec<(Range<u32>, Picture)>,
 }
 
@@ -28,7 +31,7 @@ pub(super) struct Picture {
 #[derive(Default)]
 pub(super) struct Placements {
     pub split: usize,
-    pub instances: BTreeMap<usize, Vec<[f32; 4]>>,
+    pub instances: BTreeMap<usize, Vec<[f32; 12]>>,
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -193,7 +196,8 @@ impl Models {
                 return None;
             }
             let index = load(&key.0, owner).ok().and_then(|model| {
-                let bytes = model.vertices.len() * 32
+                let bytes = std::mem::size_of_val(model.vertices.as_slice())
+                    + std::mem::size_of_val(model.muzzles.as_slice())
                     + model
                         .batches
                         .iter()
@@ -279,10 +283,14 @@ impl Model {
             };
             let key = name.split_once('@').map_or(name.as_str(), |s| s.0);
             if let Ok(part) = read(key) {
-                hull.attach(part, offset)?;
+                hull.attach(part, offset, params.kind(key) == Some(0x102))?;
             }
         }
-        Self::build(&hull.nodes, |name| {
+        // Same inherited VEHICLE mask as Parameters, including aircraft.
+        let mobile = params
+            .kind(&design.hull)
+            .is_some_and(|kind| kind & 0x00c0_0101 == 0x00c0_0101);
+        Self::build(&hull.nodes, mobile, |name| {
             // The native renderer creates Banner.tex at runtime from player
             // emblems (screendraw.cpp). Use the team's color on that fabric.
             let texture = match name.rsplit(['/', '\\']).next() {
@@ -295,8 +303,17 @@ impl Model {
 
     fn build(
         nodes: &[geometry::Node],
+        mobile: bool,
         mut texture: impl FnMut(&str) -> Result<Picture>,
     ) -> Result<Self> {
+        let mut muzzles = Vec::new();
+        for node in nodes {
+            if let Some(pivot) = node.turret {
+                for &p in node.muzzles.iter().flatten() {
+                    muzzles.push(split(p, Some(pivot)));
+                }
+            }
+        }
         let mut groups = BTreeMap::new();
         let mut count = 0;
         for node in nodes.iter().filter(|n| !n.faces.is_empty()) {
@@ -324,54 +341,97 @@ impl Model {
                         .vertices
                         .get(usize::from(index))
                         .ok_or("invalid unit face")?;
-                    let out = project(v);
-                    if !out.iter().all(|n| n.is_finite()) {
-                        return Err("invalid projected model".into());
+                    let [x, y, z, gx, gy] = split(v.position, node.turret);
+                    let [nx, ny, nz] = v.normal;
+                    let [u, v] = v.uv;
+                    let out = [
+                        x,
+                        y,
+                        z,
+                        nx,
+                        ny,
+                        nz,
+                        u,
+                        v,
+                        gx,
+                        gy,
+                        f32::from(node.turret.is_some()),
+                    ];
+                    if !out.iter().all(|x| x.is_finite()) {
+                        return Err("invalid model vertex".into());
                     }
+                    // Envelope of all hull and gun rotations. A building's
+                    // foundation never turns. Fit once to avoid scale jitter.
+                    let (center, r) = if mobile {
+                        ([0., -COS * z, -SIN * z], x.hypot(y) + gx.hypot(gy))
+                    } else {
+                        (project([x, y, z, 0., 0.], Facing::default()), gx.hypot(gy))
+                    };
+                    let radius = [r, r * SIN, r * COS];
                     for i in 0..3 {
-                        lo[i] = lo[i].min(out[i]);
-                        hi[i] = hi[i].max(out[i]);
+                        lo[i] = lo[i].min(center[i] - radius[i]);
+                        hi[i] = hi[i].max(center[i] + radius[i]);
                     }
                     vertices.push(out);
                 }
             }
             batches.push((start..vertices.len() as u32, texture(&name)?));
         }
-        // Fit in one tactical tile and leave the top fifth for status strips.
-        let span = ((hi[0] - lo[0]) / 0.98).max((hi[1] - lo[1]) / 0.77);
-        if !span.is_finite() || span < 0.0001 || !(hi[2] - lo[2]).is_finite() {
+        // Leave space above the model for status bars and keep the whole
+        // depth range inside the clip volume.
+        let span = ((hi[0] - lo[0]) / 0.98)
+            .max((hi[1] - lo[1]) / 0.77)
+            .max((hi[2] - lo[2]) / 0.98);
+        if !span.is_finite() || span < 0.0001 {
             return Err("degenerate unit mesh".into());
         }
-        for v in &mut vertices {
-            v[0] = (v[0] - lo[0] - (hi[0] - lo[0]) * 0.5) / span;
-            v[1] = (v[1] - lo[1] - (hi[1] - lo[1]) * 0.5) / span + 0.09;
-            v[2] = 0.05 + 0.9 * ((v[2] - lo[2]) / (hi[2] - lo[2]).max(0.001));
-        }
-        Ok(Self { vertices, batches })
+        let bounds = [
+            (lo[0] + hi[0]) * 0.5,
+            (lo[1] + hi[1]) * 0.5,
+            (lo[2] + hi[2]) * 0.5,
+            span.recip(),
+        ];
+        Ok(Self {
+            vertices,
+            batches,
+            bounds,
+            muzzles,
+        })
+    }
+
+    pub fn instance(&self, rect: [f32; 4], f: Facing) -> [f32; 12] {
+        let (hs, hc) = f.hull.sin_cos();
+        let (ts, tc) = f.turret.sin_cos();
+        let mut data = [0.; 12];
+        data[..4].copy_from_slice(&rect);
+        data[4..8].copy_from_slice(&[hs, hc, ts, tc]);
+        data[8..].copy_from_slice(&self.bounds);
+        data
+    }
+
+    pub fn muzzle(&self, f: Facing, number: usize) -> Option<[f32; 2]> {
+        let &p = self.muzzles.get(number % self.muzzles.len().max(1))?;
+        let [x, y, _] = project(p, f);
+        let [cx, cy, _, scale] = self.bounds;
+        let offset = [(x - cx) * scale, (y - cy) * scale + 0.09];
+        // A bad muzzle in a local mesh must not stretch an overlay across the map.
+        offset.iter().all(|x| x.abs() <= 0.5).then_some(offset)
     }
 }
 
-// tools/review_models.js uses yaw 45 degrees, elevation 44.44, Z up
-// and negated mesh Y. Keep a little extra ambient light at map scale.
-fn project(v: &geometry::Vertex) -> [f32; 8] {
-    let [x, y, z] = v.position;
-    let [nx, ny, nz] = v.normal;
-    let [u, v] = v.uv;
-    let k = std::f32::consts::FRAC_1_SQRT_2;
-    let (s, c) = 44.44_f32.to_radians().sin_cos();
-    let d = (x - y) * k;
-    let sun = (-0.397 * nx + 0.695 * ny + 0.6 * nz).clamp(0., 1.);
-    let light = 0.55 + 0.65 * sun;
-    [
-        -(x + y) * k,
-        s * d - c * z,
-        -c * d - s * z,
-        light,
-        light,
-        0.55 + 0.55 * sun,
-        u,
-        v,
-    ]
+fn split([x, y, z]: [f32; 3], pivot: Option<[f32; 2]>) -> [f32; 5] {
+    let [px, py] = pivot.unwrap_or([x, y]);
+    [px, py, z, x - px, y - py]
+}
+
+// Same transformation as model_vertex. The hull rotates the attachment
+// socket; only the part relative to that socket rotates with the turret.
+fn project([x, y, z, gx, gy]: [f32; 5], f: Facing) -> [f32; 3] {
+    let (hs, hc) = f.hull.sin_cos();
+    let (ts, tc) = f.turret.sin_cos();
+    let dx = x * hs + y * hc + gx * ts + gy * tc;
+    let dy = -x * hc + y * hs - gx * tc + gy * ts;
+    [dx, SIN * dy - COS * z, -COS * dy - SIN * z]
 }
 
 impl Picture {
@@ -482,10 +542,11 @@ mod tests {
                 })
                 .into(),
             faces: vec![[0, 1, 2]],
+            turret: None,
             muzzles: [None; 4],
         };
         let build = |node: &Node| {
-            Model::build(std::slice::from_ref(node), |_| {
+            Model::build(std::slice::from_ref(node), false, |_| {
                 Ok(Picture {
                     size: [1, 1],
                     pixels: vec![255; 4],
@@ -494,7 +555,13 @@ mod tests {
         };
         let model = build(&node)?;
         assert_eq!(model.vertices.len(), 3);
-        for v in model.vertices {
+        for point in model.vertices {
+            let [x, y, z] = project(
+                [point[0], point[1], point[2], point[8], point[9]],
+                Facing::default(),
+            );
+            let [cx, cy, cz, s] = model.bounds;
+            let v = [(x - cx) * s, (y - cy) * s + 0.09, (z - cz) * s + 0.5];
             assert!(v[0].abs() <= 0.5);
             assert!((-0.3..=0.48).contains(&v[1]));
             assert!((0.0..1.0).contains(&v[2]));
@@ -530,6 +597,8 @@ mod tests {
                 expected += n;
             }
             assert_eq!(model.vertices.len(), 3 * expected, "{hull}");
+            assert!(model.vertices.iter().any(|v| v[10] == 1.));
+            assert!(model.muzzle(Facing::default(), 0).is_some(), "{hull}");
             assert_eq!(
                 model
                     .batches
@@ -644,6 +713,8 @@ mod tests {
                 }
                 Ok(Model {
                     vertices: Vec::new(),
+                    bounds: [0.; 4],
+                    muzzles: Vec::new(),
                     batches: Vec::new(),
                 })
             },

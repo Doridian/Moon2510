@@ -503,7 +503,13 @@ pub(super) fn unit(
 
 /// One tick of muzzle flash, tracer and impact. Positions come from the
 /// shot event so a destroyed unit can still fire its final volley.
-pub(super) fn shot(canvas: &mut Canvas, from: [f32; 2], to: [f32; 2], size: f32) {
+pub(super) fn shot(
+    canvas: &mut Canvas,
+    from: [f32; 2],
+    to: [f32; 2],
+    size: f32,
+    muzzle: Option<[f32; 2]>,
+) {
     let [dx, dy] = [to[0] - from[0], to[1] - from[1]];
     let len = dx.hypot(dy);
     if len < 0.001 {
@@ -511,7 +517,7 @@ pub(super) fn shot(canvas: &mut Canvas, from: [f32; 2], to: [f32; 2], size: f32)
     }
     let width = (size * 0.055).clamp(1.4, 4.0);
     let inset = size * 0.24 / len;
-    let muzzle = [from[0] + dx * inset, from[1] + dy * inset];
+    let muzzle = muzzle.unwrap_or([from[0] + dx * inset, from[1] + dy * inset]);
     let hit = [to[0] - dx * inset, to[1] - dy * inset];
     canvas.line(muzzle, hit, width * 2.1, 0xef7128);
     canvas.line(muzzle, hit, width, 0xfff9cc);

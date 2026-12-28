@@ -26,9 +26,25 @@ struct Varyings {
     return Varyings(vec4f(pos, 0.0, 1.0), color, vec3f(uv, uv.x));
 }
 
-@vertex fn model_vertex(@location(0) pos: vec3f, @location(1) light: vec3f,
-                       @location(2) uv: vec2f, @location(3) rect: vec4f) -> Varyings {
-    // Model UVs can wrap through negative coordinates.
+// Mesh local +X points forward, +Y right. Headings are (sin, cos)
+// clockwise from map north. See facing.rs and models::project.
+fn rotate(p: vec2f, heading: vec2f) -> vec2f {
+    return vec2f(dot(p, heading), dot(p, vec2f(-heading.y, heading.x)));
+}
+
+@vertex fn model_vertex(@location(0) hull: vec3f, @location(1) normal: vec3f,
+                        @location(2) uv: vec2f, @location(3) gun: vec3f,
+                        @location(4) rect: vec4f, @location(5) angles: vec4f,
+                        @location(6) bounds: vec4f) -> Varyings {
+    let p = rotate(hull.xy, angles.xy) + rotate(gun.xy, angles.zw);
+    let s = 0.70016196;
+    let c = 0.7139841;
+    let projected = vec3f(p.x, s * p.y - c * hull.z, -c * p.y - s * hull.z);
+    let pos = (projected - bounds.xyz) * bounds.w + vec3f(0.0, 0.09, 0.5);
+    let heading = select(angles.xy, angles.zw, gun.z > 0.0);
+    let n = vec3f(rotate(normal.xy, heading), normal.z);
+    let sun = clamp(dot(n, vec3f(-0.211, -0.772, 0.6)), 0.0, 1.0);
+    let light = vec3f(0.55) + vec3f(0.65, 0.65, 0.55) * sun;
     let point = rect.xy + pos.xy * rect.zw;
     return Varyings(vec4f(point, pos.z, 1.0), vec4f(light, 1.0), vec3f(uv, 1.0));
 }
@@ -454,20 +470,37 @@ fn read_frame(renderer: &Renderer, target: &wgpu::Texture) -> Result<Vec<u8>> {
 fn offscreen_triangle() -> Result<()> {
     // A nearer red triangle submitted before a farther green one.
     let mut faces = Vec::new();
-    for [depth, r, g] in [[0.2, 1., 0.], [0.7, 0., 1.]] {
+    use super::facing::{COS, Facing, SIN};
+    for depth in [-0.3, 0.2] {
         for [x, y] in [[-1., -1.], [1., -1.], [0., 1.]] {
-            faces.push([x, y, depth, r, g, 0., -0.5, 0.5]);
+            let y = y - 0.09;
+            faces.push([
+                x,
+                SIN * y - COS * depth,
+                -COS * y - SIN * depth,
+                0.,
+                0.,
+                1.,
+                -0.5,
+                0.5,
+                0.,
+                0.,
+                0.,
+            ]);
         }
     }
+    let tint = |pixels| models::Picture {
+        size: [1, 1],
+        pixels,
+    };
     let model = models::Model {
         vertices: faces,
-        batches: vec![(
-            0..6,
-            models::Picture {
-                size: [1, 1],
-                pixels: vec![255; 4],
-            },
-        )],
+        bounds: [0., 0., 0., 1.],
+        muzzles: vec![],
+        batches: vec![
+            (0..3, tint(vec![255, 0, 0, 255])),
+            (3..6, tint(vec![0, 255, 0, 255])),
+        ],
     };
     let instance = wgpu::Instance::default();
     for (format, textured) in [
@@ -532,12 +565,23 @@ fn offscreen_triangle() -> Result<()> {
         }
         let draws = models::Placements {
             split: 3,
-            instances: [(0, vec![[0., 0., 1., 1.]])].into(),
+            instances: [(
+                0,
+                vec![model.instance(
+                    [0., 0., 1., 1.],
+                    Facing {
+                        hull: std::f32::consts::FRAC_PI_2,
+                        turret: 0.,
+                    },
+                )],
+            )]
+            .into(),
         };
         let placement = Some(&draws);
         renderer.draw(&target, &vertices, placement)?;
         let frame = read_frame(&renderer, &target)?;
-        assert_eq!(&frame[at..at + 4], [255, 0, 0, 255]);
+        assert!(frame[at] > 230);
+        assert_eq!(&frame[at + 1..at + 4], [0, 0, 255]);
         // A tactical symbol at the same pixel must cover the model.
         for v in &mut vertices[3..] {
             v.color = [0., 0., 1., 1.];
@@ -604,7 +648,7 @@ fn installed_command_offscreen() -> Result<()> {
         let frame = read_frame(&renderer, &target)?;
         let mut changed = 0;
         let mut shield = 0;
-        let [cx, cy, w, h] = placement.instances[&index][0];
+        let [cx, cy, w, h, ..] = placement.instances[&index][0];
         for (i, (before, after)) in base
             .as_chunks::<4>()
             .0
@@ -621,7 +665,7 @@ fn installed_command_offscreen() -> Result<()> {
                         .instances
                         .values()
                         .flatten()
-                        .any(|[cx, cy, w, h]| (x - cx).abs() <= w * 0.5
+                        .any(|[cx, cy, w, h, ..]| (x - cx).abs() <= w * 0.5
                             && (y - cy).abs() <= h.abs() * 0.5),
                     "geometry spilled outside its tile"
                 );
@@ -701,5 +745,71 @@ fn installed_conquest_offscreen() -> Result<()> {
         assert!(changed > 30, "no artwork for {:?}", unit.id());
     }
     assert!(batched);
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires a GPU adapter and MOON_WD"]
+fn installed_facing_offscreen() -> Result<()> {
+    use super::facing::Facing;
+    use std::f32::consts::FRAC_PI_2;
+    let app = super::tests::installed_defense()?;
+    let w = app.state.as_ref().unwrap().game.world();
+    let before = w.snapshot();
+    let models = app.model.as_ref().unwrap();
+    let index = models
+        .index(w.unit(app.single().unwrap()).unwrap())
+        .unwrap();
+    let model = &models.meshes[index];
+    let (mut renderer, target) = installed_target(&app)?;
+    let cameras = [
+        Facing {
+            hull: 0.,
+            turret: 0.,
+        },
+        Facing {
+            hull: 0.,
+            turret: FRAC_PI_2,
+        },
+        Facing {
+            hull: FRAC_PI_2,
+            turret: FRAC_PI_2,
+        },
+    ];
+    // Three placements share one uploaded mesh. Turn only the turret,
+    // then only the chassis. Each pose must change the rendered pixels.
+    let positions = [240, 640, 1040];
+    let mut draws = models::Placements::default();
+    for (&center, f) in positions.iter().zip(cameras) {
+        let rect = [center as f32 / 640. - 1., 0., 0.5, -320. / 384.];
+        draws
+            .instances
+            .entry(index)
+            .or_default()
+            .push(model.instance(rect, f));
+    }
+    renderer.draw(&target, &[], Some(&draws))?;
+    let frame = read_frame(&renderer, &target)?;
+    let pixel = |x: usize, y: usize| &frame[(y * 1280 + x) * 4..][..4];
+    for pair in positions.windows(2) {
+        let changed = (224..544)
+            .map(|y| {
+                (0..320)
+                    .filter(|&dx| pixel(pair[0] - 160 + dx, y) != pixel(pair[1] - 160 + dx, y))
+                    .count()
+            })
+            .sum::<usize>();
+        assert!(changed > 500, "only {changed} pixels turned");
+    }
+    for (&center, f) in positions.iter().zip(cameras) {
+        let [dx, dy] = model.muzzle(f, 0).expect("armed command vehicle");
+        let x = (center as f32 + 320. * dx) as usize;
+        let y = (384. + 320. * dy) as usize;
+        assert!(
+            (x - 8..=x + 8).any(|i| (y - 8..=y + 8).any(|j| pixel(i, j) != pixel(0, 0))),
+            "no barrel near projected muzzle {x},{y}"
+        );
+    }
+    assert_eq!(w.snapshot(), before);
     Ok(())
 }

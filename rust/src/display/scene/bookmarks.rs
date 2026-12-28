@@ -3,7 +3,7 @@
 use super::{Camera, Canvas, GOLD, INK, KeyCode, MUTED, PAPER};
 use crate::{
     Match, Result,
-    display::{App, MouseButton, TICKS_PER_TURN, presentation_time},
+    display::{App, MouseButton, TICKS_PER_TURN, facing::Headings, presentation_time},
 };
 use moon2510::{replay::MAX_SAVE, session::Session, world::UnitId};
 use std::collections::BTreeSet;
@@ -19,6 +19,7 @@ struct Bookmark {
     bytes: Vec<u8>,
     remaining: u32,
     camera: Camera,
+    headings: Headings,
     selected: BTreeSet<UnitId>,
 }
 
@@ -134,6 +135,7 @@ impl App {
                     bytes,
                     remaining: state.remaining,
                     camera: self.camera,
+                    headings: self.headings.clone(),
                     selected: self.selected.clone(),
                 });
                 self.bookmarks.message = Some(format!("Saved slot {} at tick {tick}.", i + 1));
@@ -145,6 +147,7 @@ impl App {
                 state.game = game;
                 state.remaining = b.remaining;
                 self.camera = b.camera;
+                self.headings.clone_from(&b.headings);
                 self.selected.clone_from(&b.selected);
                 self.placing = None;
                 self.undo.clear();
@@ -331,6 +334,12 @@ mod tests {
     #[test]
     fn quick_keys_wait_for_confirmed_frames_and_restore_the_same_next_turn() -> Result<()> {
         let mut app = client();
+        app.model = Some(Default::default());
+        let unit = app.single().unwrap();
+        app.inputs.push(Command::Move {
+            unit,
+            to: moon2510::world::Pos { x: 16, y: 8 },
+        });
         app.set_speed(Speed::Turbo);
         app.running = true;
         app.submit()?;
@@ -345,11 +354,13 @@ mod tests {
         let slot = app.bookmarks.slots[0].as_ref().unwrap();
         assert_eq!(slot.tick, TICKS_PER_TURN as u64);
         assert_eq!(slot.bytes, before);
+        let facing = app.headings.get(unit);
         app.key(KeyCode::Escape)?;
         app.camera.zoom = 2.;
         app.selected.clear();
         app.submit()?;
         let expected = saved(&app);
+        assert_ne!(facing, app.headings.get(unit));
         assert_ne!(expected, before);
         app.key(KeyCode::F9)?;
         assert_eq!(saved(&app), expected);
@@ -359,6 +370,7 @@ mod tests {
         assert_eq!(saved(&app), before);
         assert_eq!(app.state.as_ref().unwrap().remaining, remaining);
         assert_eq!(app.camera.zoom, 1.25);
+        assert_eq!(facing, app.headings.get(unit));
         assert_eq!(app.selected, selection);
         app.submit()?;
         assert_eq!(saved(&app), expected);

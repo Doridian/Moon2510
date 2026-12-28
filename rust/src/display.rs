@@ -3,6 +3,7 @@
 mod art;
 mod browser;
 pub(super) use browser::browse;
+mod facing;
 mod gpu;
 mod models;
 mod scene;
@@ -69,6 +70,7 @@ struct App {
     gpu: Option<gpu::Gpu>,
     terrain: Option<Arc<terrain::Terrain>>,
     model: Option<Arc<models::Models>>,
+    headings: facing::Headings,
     camera: scene::Camera,
     cursor: [f32; 2],
     selected: BTreeSet<UnitId>,
@@ -93,6 +95,8 @@ impl App {
         state.game.capture_frames();
         let world = state.game.world();
         let camera = scene::Camera::home(&state, TICKS_PER_TURN);
+        let mut headings = facing::Headings::default();
+        headings.observe(world, state.player);
         let selected = camera.mission_unit.or_else(|| {
             world
                 .units()
@@ -111,6 +115,7 @@ impl App {
             gpu: None,
             terrain: None,
             model: None,
+            headings,
             camera,
             cursor: [0.; 2],
             selected: selected.into_iter().collect(),
@@ -489,6 +494,9 @@ impl App {
         if let Some(state) = &self.state {
             // A confirmed casualty can still be alive in earlier frames.
             let world = state.game.frame(index);
+            if self.model.is_some() {
+                self.headings.observe(world, state.player);
+            }
             self.selected.retain(|&id| world.unit(id).is_some());
             if self.selected.is_empty() {
                 self.placing = None;

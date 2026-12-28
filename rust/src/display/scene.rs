@@ -720,7 +720,9 @@ impl super::App {
             }
             self.model.as_ref()?.index(u)
         };
-        if self.model.is_some() && view.size >= 16. {
+        if let Some(models) = &self.model
+            && view.size >= 16.
+        {
             for unit in world.visible_units(player) {
                 let ([x, y], size) = view.unit_symbol(unit);
                 if !view.on_board(c, [x, y]) {
@@ -735,12 +737,20 @@ impl super::App {
                     size * 0.065,
                     art::unit_color(unit),
                 );
-                c.placements.instances.entry(index).or_default().push([
-                    2. * x / c.w - 1.,
-                    1. - 2. * y / c.h,
-                    2. * size / c.w,
-                    -2. * size / c.h,
-                ]);
+                let model = &models.meshes[index];
+                c.placements
+                    .instances
+                    .entry(index)
+                    .or_default()
+                    .push(model.instance(
+                        [
+                            2. * x / c.w - 1.,
+                            1. - 2. * y / c.h,
+                            2. * size / c.w,
+                            -2. * size / c.h,
+                        ],
+                        self.headings.get(unit.id()),
+                    ));
             }
             c.placements.split = c.vertices.len();
         }
@@ -787,10 +797,23 @@ impl super::App {
         if world.lc() && !world.lc2() && player == Player(1) {
             view.mark_labs(c, world);
         }
-        let seen = |at| world.visible(player, at) || world.visible_unit_at(player, at).is_some();
+        let mut volley = BTreeMap::new();
         for &(from, to) in world.shots() {
-            if seen(from) && seen(to) {
-                art::shot(c, view.center(from), view.center(to), view.size);
+            if super::facing::seen(world, player, from) && super::facing::seen(world, player, to) {
+                let mut muzzle = None;
+                if let Some(unit) = world.visible_unit_at(player, from)
+                    && let Some(index) = visual(unit)
+                    && let Some(models) = &self.model
+                    && let (center, size) = view.unit_symbol(unit)
+                    && view.on_board(c, center)
+                {
+                    let ordinal = volley.entry(unit.id()).or_insert(0);
+                    muzzle = models.meshes[index]
+                        .muzzle(self.headings.get(unit.id()), *ordinal)
+                        .map(|[x, y]| [center[0] + x * size, center[1] + y * size]);
+                    *ordinal += 1;
+                }
+                art::shot(c, view.center(from), view.center(to), view.size, muzzle);
             }
         }
         let done = state.game.frame_finished(self.frame_index);

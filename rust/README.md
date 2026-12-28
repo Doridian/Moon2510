@@ -146,7 +146,10 @@ beside the level archive. Missing artwork falls back to procedural terrain.
 The ED tutorial, first two ED missions, first three UCS missions and first two LC missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
-textures retain their tactical markers.
+textures retain their tactical markers. Hulls turn with visible movement.
+Turrets follow their targets. The firing effect starts at the rotated
+muzzle. Bookmarks keep those angles inside the window. Loading from disk
+starts a new visual history.
 Textures and rendered geometry never affect the match checksum. For
 stationary outposts the rotated collision mask is gameplay data. Click
 any occupied tile to attack the building, including tiles over water.
