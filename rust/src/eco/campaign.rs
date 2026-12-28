@@ -1152,6 +1152,26 @@ mod tests {
                 .iter()
                 .any(|l| l.level == 0 && l.slot == 10 && l.active)
         );
+        check_terminal(campaign, run, 10)
+    }
+    fn check_terminal(script: &Script, mut game: CampaignRuntime<'_>, slot: i32) -> io::Result<()> {
+        let before = game.save();
+        assert!(game.tell_campaign(slot, 1).is_err());
+        assert!(game.tell_campaign(slot - 1, 4).is_err());
+        assert!(game.finish_surface(true).is_err());
+        assert_eq!(game.save(), before);
+        let mut loss = game.clone();
+        loss.tell_campaign(slot, 2)?;
+        assert!(loss.ended());
+        game.tell_campaign(slot, 4)?;
+        assert!(game.ended());
+        assert_ne!(loss.save(), game.save());
+        let mut replay = CampaignRuntime::restore(script, &game.save())?;
+        assert!(replay.ended());
+        assert_eq!(replay.outcome(slot as u32), Some(0));
+        assert!(replay.tell_campaign(slot, 4).is_err());
+        assert!(replay.finish_surface(true).is_err());
+        assert!(replay.select(slot as u32).is_err());
         Ok(())
     }
 
@@ -1577,7 +1597,11 @@ mod tests {
         assert_eq!(run.outcome(8), Some(1));
         assert!(run.choices().map(|e| e.slot).eq([9]));
         assert_eq!(run.bases(archive)?[2].cash, 23500 + 14123 + 10000 + 2000);
-        Ok(())
+        let mut run = run;
+        assert!(run.tell_campaign(9, 4).is_err());
+        run.select(9)?;
+        run.advance_to_choice(200)?;
+        check_terminal(script, run, 9)
     }
 
     #[test]
@@ -2013,7 +2037,7 @@ mod tests {
                 .any(|l| l.level == 0 && l.slot == 10 && l.active)
         );
         assert_eq!(game.bases(data)?[0].grants, [1800, 1234, 99]);
-        Ok(())
+        check_terminal(campaign, game, 10)
     }
 
     #[test]

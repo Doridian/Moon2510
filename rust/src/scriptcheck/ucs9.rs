@@ -4,7 +4,7 @@ use crate::{Command, Objective, Pos, Session};
 use moon2510::{
     eco::{
         startup::Spawn,
-        ucs9::{Effects, Inputs, Loss, MissionRun},
+        ucs9::{Inputs, Loss, MissionRun},
     },
     mission::{Layer, Location},
     world::World,
@@ -55,10 +55,15 @@ fn profile(s: &Spawn) -> Result<usize> {
         (5, "UCSUBL2", ["UCSWBHP3", "UCSBANNER", "UCSWSH3", ""], 3) => 1,
         (5, "UCSUBL2", ["UCSWBHC2", "UCSWSSR3", "UCSBANNER", ""], 3) => 2,
         (5, "UCSUBL2", ["UCSWBHG2", "UCSWSSR3", "UCSWSH3", ""], 3) => 3,
-        _ => return Err("unexpected UCS9 design".into()),
+        _ => return Err("unexpected Golan design".into()),
     })
 }
-fn arrivals(w: &World, before: &World, e: &Effects) -> Result<()> {
+pub(super) fn arrivals(
+    w: &World,
+    before: &World,
+    spawns: &[Spawn],
+    attack: Option<Location>,
+) -> Result<()> {
     let mut new = w
         .units()
         .filter(|u| u.id().get() > before.last_issued() && w.ucs9_arrival(u).is_some());
@@ -66,27 +71,27 @@ fn arrivals(w: &World, before: &World, e: &Effects) -> Result<()> {
         .units()
         .flat_map(|u| u.reserved_tiles())
         .collect::<BTreeSet<_>>();
-    for s in &e.arrivals {
+    for s in spawns {
         let key = profile(s)?;
-        let u = new.next().ok_or("missing UCS9 arrival")?;
+        let u = new.next().ok_or("missing Golan arrival")?;
         let origin = pos(s.at);
         if s.at.layer != Layer::Surface {
-            return Err("unexpected UCS9 tunnel wave".into());
+            return Err("unexpected Golan tunnel wave".into());
         }
-        let tile = placement(before, origin, &occupied).ok_or("no UCS9 arrival tile")?;
+        let tile = placement(before, origin, &occupied).ok_or("no Golan arrival tile")?;
         occupied.insert(tile);
-        let to = pos(e.attack.ok_or("missing UCS9 assault")?);
+        let to = pos(attack.ok_or("missing Golan assault")?);
         if u.player() != GOLAN
             || w.ucs9_arrival(u) != Some(key)
             || u.pos() != tile
             || u.command() != Some(Command::Move { unit: u.id(), to })
                 && !(u.command().is_none() && tile.x.abs_diff(to.x).max(tile.y.abs_diff(to.y)) <= 3)
         {
-            return Err(format!("UCS9 tick {} expected profile {key} at {tile:?} going to {to:?}, observed {:?} at {:?} with {:?}",w.tick(),w.ucs9_arrival(u),u.pos(),u.command()).into());
+            return Err(format!("Golan tick {} expected profile {key} at {tile:?} going to {to:?}, observed {:?} at {:?} with {:?}",w.tick(),w.ucs9_arrival(u),u.pos(),u.command()).into());
         }
     }
     if new.next().is_some() {
-        return Err("extra UCS9 arrivals".into());
+        return Err("extra Golan arrivals".into());
     }
     Ok(())
 }
@@ -147,7 +152,7 @@ fn run(dir: &Path, passive: bool) -> Result<()> {
             ai = [e.enemy_ai.unwrap_or(ai[0]), e.ed_ai.unwrap_or(ai[1])];
             controls = e.controls.unwrap_or(controls);
             if !e.arrivals.is_empty() || w.last_issued() != before.last_issued() {
-                arrivals(w, before, &e)?;
+                arrivals(w, before, &e.arrivals, e.attack)?;
                 arrivals_seen += e.arrivals.len();
             }
             if before.units().count() != w.units().count()

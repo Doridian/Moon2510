@@ -64,6 +64,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "1 builder   2 army   5 target   6 factory",
         ),
+        Surface::Ed10 => (
+            "ED 10  Final assault",
+            [
+                "Eliminate every LC unit and structure.",
+                "Build factories to replenish the army.",
+            ],
+            "1 builder   2 army   5 target   6 factory",
+        ),
         Surface::Ed9 => (
             "ED 9  Radar escort",
             [
@@ -160,6 +168,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "B build   E enter gate   L layer",
         ),
+        Surface::Lc10 => (
+            "LC 10  Hold the line",
+            [
+                "Hold one base until ED arrives.",
+                "Protect the ED missile tanks.",
+            ],
+            "B build   E enter gate   L layer",
+        ),
         Surface::Lc9 => (
             "LC 9  Disable Golan",
             [
@@ -191,6 +207,14 @@ fn briefing(surface: Surface) -> Briefing {
                 "Build a base. Defeat rebels and LC.",
             ],
             "L layer   1 builder   2 army   4 target",
+        ),
+        Surface::Ucs10 => (
+            "UCS 10  Final alliance",
+            [
+                "Protect your commander and both allied bases.",
+                "Destroy Golan before time expires.",
+            ],
+            "2 army   3 factory   4 target   5 commander",
         ),
         Surface::Ucs9 => (
             "UCS 9  ED alliance",

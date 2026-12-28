@@ -12,6 +12,7 @@ pub(super) fn target_box(world: &World) -> [f32; 4] {
         || world.ed7()
         || world.ed8()
         || world.ed9()
+        || world.ed10()
     {
         super::ed2::FACTORY_BOX[0] - 8.
     } else {

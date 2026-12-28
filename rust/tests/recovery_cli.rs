@@ -522,6 +522,24 @@ fn installed_ucs9_recovery() {
     recover_mission::<3>("--ucs9", 9900);
 }
 
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ed10_recovery() {
+    recover_mission::<2>("--ed10", 15820);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ucs10_recovery() {
+    recover_mission::<4>("--ucs10", 11995);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_lc10_recovery() {
+    recover_mission::<2>("--lc10", 89995);
+}
+
 fn recover_mission<const N: usize>(flag: &str, frontier: u32) {
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("moon{flag}-reconnect-{}", std::process::id()));

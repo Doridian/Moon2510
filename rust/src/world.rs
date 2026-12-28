@@ -11,6 +11,7 @@ pub use construction::Building;
 pub(crate) use construction::{Plan, Product, Recipe};
 mod defense;
 mod ed1;
+mod ed10;
 mod ed2;
 mod ed3;
 mod ed4;
@@ -30,6 +31,7 @@ mod firing;
 use firing::FireCheck;
 mod harvest;
 mod lc;
+mod lc10;
 mod lc3;
 mod lc4;
 mod lc5;
@@ -41,6 +43,7 @@ pub(crate) use lc::LcSite;
 pub(crate) use lc7::OrbitPlan;
 pub use lc7::Orbital;
 pub(crate) use lc9::Golan;
+pub(crate) use lc10::Relief;
 mod outpost;
 mod path;
 mod range;
@@ -57,6 +60,8 @@ mod snapshot;
 mod travel;
 pub(crate) use travel::{Domain, Travel};
 mod tunnels;
+#[cfg(test)]
+mod ucs10;
 mod ucs5;
 mod ucs6;
 mod ucs7;
@@ -508,6 +513,7 @@ enum Scenario {
     Ed7,
     Ed8,
     Ed9,
+    Ed10,
     Lc,
     Lc3,
     Lc4,
@@ -534,6 +540,7 @@ pub struct World {
     dam: Option<ed7::Dam>,
     rcc: Option<ed8::CommandCenters>,
     radar: Option<ed9::Radar>,
+    finale: Option<ed10::Finale>,
     convoy: Option<siege::Convoy>,
     fleet: Option<ucs7::Fleet>,
     vanguard: Option<ucs8::Vanguard>,
@@ -544,6 +551,7 @@ pub struct World {
     orbit: Option<lc7::Lc7>,
     invasion: Option<lc8::Invasion>,
     golan: Option<lc9::Golan>,
+    relief: Option<lc10::Relief>,
     extract: Option<lc6::Lc6>,
     rebellion: Option<ucs5::Rebellion>,
     kit: Option<ConquestKit>,
@@ -582,6 +590,7 @@ impl World {
             dam: None,
             rcc: None,
             radar: None,
+            finale: None,
             convoy: None,
             rebellion: None,
             fleet: None,
@@ -593,6 +602,7 @@ impl World {
             orbit: None,
             invasion: None,
             golan: None,
+            relief: None,
             extract: None,
             kit: None,
             constructor_id: None,
@@ -700,6 +710,10 @@ impl World {
                 }
             }
             (Scenario::UcsDefense, 1) => 4_000,
+            (Scenario::UcsConquest, slot) if self.ucs10() => [9999999, 40000, 500000, 500000]
+                .get(slot)
+                .copied()
+                .unwrap_or_default(),
             (Scenario::UcsConquest, slot) if self.ucs9() => [9999999, 20000, 500000]
                 .get(slot)
                 .copied()
@@ -719,6 +733,8 @@ impl World {
             (Scenario::Ed2, 1) => 16_000,
             (Scenario::Ed4 | Scenario::Ed5 | Scenario::Ed6 | Scenario::Ed8, 0) => 500_000,
             (Scenario::Ed9, 1) => 18_000,
+            (Scenario::Ed10, 0) => 900_000,
+            (Scenario::Ed10, 1) => 5000,
             (Scenario::Ed8 | Scenario::Ed9, 2) => 0,
             (Scenario::Ed5 | Scenario::Ed8, 1) => 10_000,
             (Scenario::Ed5 | Scenario::Ed6, 2) => 200_000,
@@ -728,6 +744,17 @@ impl World {
             (Scenario::Ed7, 1) => 10000,
             (Scenario::Ed7, _) => 0,
             (Scenario::Ed3, _) => 0,
+            (Scenario::Lc, slot) if self.lc10() => {
+                if self.tick == 0 {
+                    0
+                } else if slot == 0 {
+                    999999
+                } else if slot == 1 {
+                    5000
+                } else {
+                    0
+                }
+            }
             (Scenario::Lc, slot) if self.lc9() => {
                 if self.tick == 0 {
                     0
@@ -835,7 +862,7 @@ impl World {
             || self.ucs6()
             || self.ucs7()
             || self.ucs8()
-            || self.ucs9()
+            || self.coalition.is_some()
             || self.recipe_for(player).is_some()
         {
             return Err(Error::WrongUnitType);
@@ -943,13 +970,14 @@ impl World {
                     | Scenario::Ed7
                     | Scenario::Ed8
                     | Scenario::Ed9
+                    | Scenario::Ed10
                     | Scenario::Lc
                     | Scenario::Lc3
                     | Scenario::Lc4
                     | Scenario::Lc5
                     | Scenario::Lc6
             ) && player.0
-                > if self.ucs6() || self.ucs8() {
+                > if self.ucs6() || self.ucs8() || self.ucs10() {
                     3
                 } else if self.ucs5()
                     || self.ucs9()
@@ -1066,7 +1094,7 @@ impl World {
                             || self.ucs6()
                             || self.ucs7()
                             || self.ucs8()
-                            || self.ucs9())
+                            || self.coalition.is_some())
                             || unit.player != Player(1)
                             || self.siege_escort(unit.id).is_some())
                     || self.ed3()
@@ -1076,6 +1104,9 @@ impl World {
                 Err(Error::WrongUnitType)
             }
             Order::Rally(to) if self.ed7() && !self.ed7_can_rally(unit, to) => {
+                Err(Error::WrongUnitType)
+            }
+            Order::Rally(to) if self.ed10() && !self.ed10_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
             Order::Rally(to) if self.ed9() && !self.ed9_can_rally(unit, to) => {
@@ -1088,6 +1119,9 @@ impl World {
                 Err(Error::WrongUnitType)
             }
             Order::Attack(target) if self.lc9_is_ion(unit.id) && self.lc9_hq() != Some(target) => {
+                Err(Error::WrongUnitType)
+            }
+            Order::Rally(to) if self.lc10() && !self.lc10_rally_valid(unit, to) => {
                 Err(Error::WrongUnitType)
             }
             Order::Rally(to) if self.lc9() && !self.lc9_rally_valid(unit, to) => {
@@ -1108,7 +1142,7 @@ impl World {
             Order::Rally(to) if self.lc4() && !self.lc4_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
-            Order::Rally(to) if self.ucs9() && !self.ucs9_can_rally(unit, to) => {
+            Order::Rally(to) if self.coalition.is_some() && !self.ucs9_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
             Order::Rally(to) if self.ucs8() && !self.ucs8_can_rally(unit, to) => {
@@ -1127,12 +1161,13 @@ impl World {
                 if !self.ucs5()
                     && !self.ucs7()
                     && !self.ucs8()
-                    && !self.ucs9()
+                    && self.coalition.is_none()
                     && !self.ucs6()
                     && !self.ed6()
                     && !self.ed7()
                     && !self.ed8()
                     && !self.ed9()
+                    && !self.ed10()
                     && !self.lc_scripted_side()
                     && (unit.player != Player(0)
                         || self.lc3()
@@ -1203,6 +1238,9 @@ impl World {
             Command::Attack { unit, target } => (unit, Order::Attack(target)),
         };
         let unit = self.unit(id).ok_or(Error::UnknownUnit)?;
+        if self.lc10_scripted(id) {
+            return Err(Error::WrongUnitType);
+        }
         if unit.player != player {
             return Err(Error::WrongOwner);
         }
@@ -1287,6 +1325,9 @@ impl World {
         // where the clock advances without another movement or firing pass.
         if night != self.night() {
             self.refresh_vision();
+        }
+        if let Some(d) = &mut self.finale {
+            d.building_lost = false;
         }
         if let Some(d) = &mut self.demolition {
             d.losses = (false, false);
@@ -1446,6 +1487,9 @@ impl World {
         let mut dead = BTreeSet::new();
         self.units.retain(|id, unit| {
             if unit.hp == 0 {
+                if let Some(m) = &mut self.relief {
+                    m.remove(unit);
+                }
                 if let Some(m) = &mut self.golan {
                     m.remove(*id);
                 }
@@ -1455,6 +1499,9 @@ impl World {
                 if let Some(d) = &mut self.demolition {
                     d.losses.0 |= unit.building().is_none();
                     d.losses.1 |= unit.building().is_some();
+                }
+                if let Some(d) = &mut self.finale {
+                    d.building_lost |= unit.building().is_some();
                 }
                 if let Some(d) = &mut self.defection {
                     d.losses.0 |= unit.building().is_none();

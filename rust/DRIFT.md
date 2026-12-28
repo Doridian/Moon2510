@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 50. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 51. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -55,7 +55,7 @@ and [Rust connection guide](README.md#play-between-machines) describe
 different ways to resume a game. A live handoff and replaying another
 platform's file exercise different paths.
 
-| Behavior | C++ at the reviewed revision | Rust at rules 50 and how to check |
+| Behavior | C++ at the reviewed revision | Rust at rules 51 and how to check |
 | --- | --- | --- |
 | Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. Lobby and invite support are open. |
 | Host leaves | With an external hub still running, the remaining players can continue under a new host. | The connection ends. Reconnect all slots using `--recover` and `--host-slot`. At most one confirmed turn rolls back. Check `reconnect_after_disconnect_with_a_different_host`. |
@@ -106,6 +106,26 @@ observations still need independent C++ playthroughs where indicated.
 - **UCS3, simplified.** Rust accepts the enabled End button immediately.
   The script's wait for player input is skipped. Check the campaign payout
   when the enemy falls before first contact in [the objective tests](src/objective/ucs3.rs).
+- **Final victories, rules 51.** Each campaign ends on
+  `TellCampaign(slot, 4)` without the normal payout. The result bits
+  stay zero and the surface remains active. The [journal](src/journal.rs)
+  validates the objective and the callback, then blocks further launches.
+- **ED10.** [Final assault](src/scriptcheck/ed10.rs) includes paired
+  identical gun mounts on heavy tanks. Paired guns fire together. One
+  ED constructor can build. Supply aircraft move on the surface, defenses
+  are simplified and LC production is absent.
+- **LC10.** [Mission script comparison](src/scriptcheck/lc10.rs).
+  ED reinforcements share LC's slot and move under script control.
+  The UCS bot targets LC combatants and ignores the ED convoy. A human
+  opponent can intercept it. Shaft entrances and group routing are
+  simplified. Cinematic strike damage and the return trip are absent.
+  Losing all three missile tanks before arrival can leave the installed
+  script polling indefinitely. Rust declares defeat 51 ticks after the
+  first check with no survivors. See [the controlled reproduction](https://github.com/Doridian/Moon2510/issues/266#issuecomment-8168036108).
+- **UCS10.** The [four-player verifier](src/scriptcheck/ucs10.rs)
+  checks both allies, commander loss, the clock and Golan waves. Support
+  structures stay put, allies lack weapons and the artillery unlock at
+  tick 60,000 has no effect on production.
 - **ED9, rules 50.** The [escort check](src/scriptcheck/ed9.rs)
   follows both radar IDs, the builder arrival, headquarters capture
   and the transfer of remaining credits. Static outposts stand in for

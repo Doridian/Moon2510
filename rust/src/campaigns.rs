@@ -90,6 +90,10 @@ pub(super) fn resolve(
     let data = Archive::open(Path::new(&dir))?;
     let script = data.script(name)?;
     let mut run = history.apply(&data, &script)?;
+    // The script keeps the last surface active even after a victory.
+    if run.ended() {
+        return Err("campaign complete, no more missions to launch".into());
+    }
     if let Some(slot) = slot {
         if !run.can_choose() || !run.choices().any(|m| m.slot == slot) {
             return Err(format!("campaign does not currently offer slot {slot}").into());

@@ -91,11 +91,13 @@ impl App {
             && !world.ucs7()
             && !world.ucs8()
             && !world.ucs9()
+            && !world.ucs10()
             && !world.ed5()
             && !world.ed6()
             && !world.ed7()
             && !world.ed8()
             && !world.ed9()
+            && !world.ed10()
         {
             return None;
         }
@@ -105,6 +107,9 @@ impl App {
             }
             Objective::Ucs6(goal) if goal.outcome().is_none() => {
                 Some(Guide::ucs6(world, goal, state.player))
+            }
+            Objective::Ucs10(goal) if goal.outcome().is_none() => {
+                Some(Guide::ucs10(world, goal, state.player))
             }
             Objective::Ucs9(goal) if goal.outcome().is_none() => {
                 Some(Guide::ucs9(world, goal, state.player))
@@ -141,6 +146,19 @@ impl App {
             }
             Objective::Conquest(goal) if goal.outcome().is_none() => Some(Guide::new(world, goal)),
             Objective::Ed4(goal) if goal.outcome().is_none() => Some(Guide::ed4(world, goal)),
+            Objective::Ed10(g) if g.outcome().is_none() => Some(if !g.may_order(state.player) {
+                Guide {
+                    target: None,
+                    label: "ED 10   BRIEFING".into(),
+                }
+            } else if state.player != HUMAN {
+                Guide {
+                    target: None,
+                    label: "LC   DEFEND YOUR BASE".into(),
+                }
+            } else {
+                Guide::assault(world)
+            }),
             Objective::Ed9(g) if g.outcome().is_none() => {
                 let (target, label) = if !g.may_order(state.player) {
                     (None, "ED 9   ORDERS PAUSED".to_owned())
@@ -216,6 +234,9 @@ impl App {
             Objective::Lc9(goal) if goal.outcome().is_none() => {
                 Some(Guide::lc9(world, goal, state.player))
             }
+            Objective::Lc10(goal) if goal.outcome().is_none() => {
+                Some(Guide::lc10(world, goal, state.player))
+            }
             Objective::Lc5(goal) if goal.outcome().is_none() => {
                 Some(Guide::lc5(world, goal, state.player))
             }
@@ -254,6 +275,13 @@ impl App {
                 "ED"
             } else if w.lc() {
                 "LC"
+            } else if w.ucs10() {
+                match player {
+                    Player(0) => "GOLAN",
+                    Player(2) => "ED",
+                    Player(3) => "LC",
+                    _ => "UCS 10",
+                }
             } else if w.ucs9() {
                 match player {
                     Player(0) => "GOLAN",

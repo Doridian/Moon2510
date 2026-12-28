@@ -102,7 +102,10 @@ impl World {
         matches!(self.scenario, Scenario::Lc4 | Scenario::Lc5 | Scenario::Lc6)
     }
     pub fn lc2(&self) -> bool {
-        !self.lc8() && !self.lc9() && self.lc_kit.is_some_and(|k| k.profiles.is_none())
+        !self.lc8()
+            && !self.lc9()
+            && !self.lc10()
+            && self.lc_kit.is_some_and(|k| k.profiles.is_none())
     }
     pub fn last_issued(&self) -> u32 {
         self.last_id
@@ -334,7 +337,8 @@ impl World {
     pub(super) fn validate_lc(&self, deaths: u32) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
         let orbit = self.lc7();
-        let mixed = self.lc2() || self.lc8() || self.lc9();
+        let mixed = self.lc2() || self.lc8() || self.lc9() || self.lc10();
+        self.validate_lc10()?;
         self.validate_lc9()?;
         self.validate_lc8()?;
         let (initial, plants, mine_count, profiles) = if orbit {
@@ -371,6 +375,7 @@ impl World {
             || !orbit
                 && !self.lc8()
                 && !self.lc9()
+                && !self.lc10()
                 && self
                     .lc_arrivals()
                     .is_none_or(|n| n > 288 || (self.lc2() && n != 0))
@@ -432,7 +437,8 @@ impl World {
                         return Err(bad);
                     }
                 }
-                (_, Role::Vehicle { .. }) if self.lc9_arrival(u).is_some() => {}
+                (_, Role::Vehicle { .. })
+                    if self.lc9_arrival(u).is_some() || self.lc10_arrival(u).is_some() => {}
                 (Player(0), Role::Vehicle { .. }) if self.lc8() && u.id.get() > initial => {}
                 (Player(0 | 2), _) if orbit => {}
                 (Player(0), Role::Outpost { dormant: false, .. })

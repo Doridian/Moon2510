@@ -9,16 +9,16 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 28 December 2026
 
-About **50%** of the full port is playable and tested, with a rough range
-of **45–55%**. This estimate weighs shared systems, campaign coverage and
+About **55%** of the full port is playable and tested, with a rough range
+of **50–60%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52408056300) passed at rules 49. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | 27 of 30 numbered missions, ED, UCS and LC 1–9. The ED tutorial is separate. | 3 numbered missions, remaining tutorials, research, base logistics and transfers. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52410892771) passed at rules 50. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Campaign | All 30 numbered missions, ED, UCS and LC 1–10. The ED tutorial is separate. | Additional tutorials, live research, base logistics and transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 50, world snapshot 50, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 49 are incompatible.
+Rules 51, world snapshot 51, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 50 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -64,7 +64,34 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Research permissions and queue
+### Campaign endings
+
+The campaign script ends on status 4 with no payout. Check the ten
+victory saves with `journal "$WD" campaignED_LS final.journal` or the
+corresponding UCS or LC campaign name. The CLI rejects another launch
+after completion, even though the campaign keeps the final map active.
+See [the controls](README.md) and [script differences](DRIFT.md).
+
+| Mission | Installed script result at seed 12 with fog | Recovery exercise |
+| --- | --- | --- |
+| ED10 | Eliminated LC at tick 15,971. Open map won by turn end 14,355. | Two peers before tick 15,824. |
+| UCS10 | Won at 52,924 with 56 arrivals and 43 LC and 49 ED buildings left. | Four peers before tick 12,000. |
+| LC10 | One missile tank reached the marker. Victory at 92,299 after 320 UCS, 50 LC and 53 ED reinforcements. | Two peers before relief at tick 90,000. |
+
+Run `verify-ed10 "$WD"`, `verify-ucs10 "$WD"` and `verify-lc10 "$WD"`.
+The synthetic fixtures cross the first ED raid, the first UCS wave
+and the LC briefing. Completing the objectives still leaves work on
+production, support aircraft, base research and manual control.
+
+The three full campaign tests saved and validated ten victories each
+and rejected another launch after the ending. LC finished in 435,316
+campaign ticks. The three installed network tests matched offline play
+after host changes. All 177 generated files matched byte for byte on
+Apple silicon and Foxcompute Linux x86-64. Both passed strict Clippy.
+The local run passed 105 installed client and graphics checks. The final
+ED verifier passed separately. Linux passed all five 1 MiB stack checks.
+
+### Research permissions and queue at 971a47e2
 
 See [the planner](README.md#preview-campaign-research) for examples.
 The original parameters contain 270 items and Update21 contains 276.

@@ -40,8 +40,15 @@ impl Session {
         {
             return Err(invalid("unexpected UCS9 setup"));
         }
-        let (world, roster) =
-            super::ucs8::alliance(land, mission, params, data, seed, &report.spawns[0], None)?;
+        let (world, roster) = super::ucs8::alliance(
+            land,
+            mission,
+            params,
+            data,
+            seed,
+            &report.spawns[0],
+            super::ucs8::Alliance::Ed,
+        )?;
         let profiles = super::ucs8::raiders(params)?;
         let mut kit = params.conquest_kit()?;
         kit.vehicle = params.ucs5_guard()?;

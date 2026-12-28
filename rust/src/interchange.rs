@@ -152,9 +152,12 @@ fn interchange_native_recordings() {
             (Land::flat(32, 32).unwrap(), "centers"),
             (Land::flat(32, 32).unwrap(), "vanguard"),
             (invasion_land(), "invasion"),
+            (relief_land(), "relief"),
             (Land::flat(32, 32).unwrap(), "ion"),
             (Land::flat(32, 32).unwrap(), "radars"),
             (Land::flat(32, 32).unwrap(), "coalition"),
+            (Land::flat(32, 32).unwrap(), "raidfinal"),
+            (Land::flat(32, 32).unwrap(), "coalitionfinal"),
             (Land::arena(), "flight"),
             (Land::flat(32, 32).unwrap(), "alliance"),
             (Land::arena(), "fog"),
@@ -173,6 +176,11 @@ fn interchange_native_recordings() {
     }
 }
 
+pub(crate) fn relief_land() -> Land {
+    (1..=54).fold(Land::flat(64, 64).unwrap(), |land, x| {
+        land.with_tunnel(x, 36)
+    })
+}
 pub(crate) fn invasion_land() -> Land {
     (1..=22).fold(Land::flat(32, 32).unwrap(), |land, x| {
         land.with_tunnel(x, 12)

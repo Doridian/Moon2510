@@ -144,7 +144,7 @@ impl World {
         self.show_player_area(at, radius);
     }
 
-    fn show_player_area(&mut self, at: Pos, radius: u16) {
+    pub(crate) fn show_player_area(&mut self, at: Pos, radius: u16) {
         let width = self.land.width().div_ceil(CELL);
         let x = at.x / CELL;
         let y = at.y / CELL;

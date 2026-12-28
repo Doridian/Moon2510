@@ -112,7 +112,7 @@ fn surface_entries_and_incomplete_results() {
 /// orders. Let both bots take over in the next mission.
 #[test]
 #[ignore = "set MOON_WD to the installed WDFiles directory"]
-fn lc_victories_unlock_the_tenth_map() -> Result<(), Box<dyn std::error::Error>> {
+fn lc_campaign_completes() -> Result<(), Box<dyn std::error::Error>> {
     use moon2510::{
         archive::Archive,
         objective::Objective,
@@ -375,7 +375,11 @@ fn lc_victories_unlock_the_tenth_map() -> Result<(), Box<dyn std::error::Error>>
     assert_eq!(won.next_sequences().len(), 2);
     assert!(won.world().lc9_disabled());
     cash += won.world().credits(Player(1));
-    let tenth = resume("through9.journal", "9", &["--builders", "--turns", "1"])?;
+    let tenth = resume(
+        "through9.journal",
+        "9",
+        &["--save", "final.save", "--save-journal", "final.journal"],
+    )?;
     let log = String::from_utf8_lossy(&tenth.stderr);
     assert!(tenth.status.success(), "{log}");
     assert!(
@@ -388,6 +392,7 @@ fn lc_victories_unlock_the_tenth_map() -> Result<(), Box<dyn std::error::Error>>
         )),
         "{log}"
     );
+    check_ending(&archive, &dir, &data, "lc", "campaignlc_ds", &log)?;
     let wrong = launch(&[
         "--after",
         "first.save",
@@ -405,13 +410,13 @@ fn lc_victories_unlock_the_tenth_map() -> Result<(), Box<dyn std::error::Error>>
 
 #[test]
 #[ignore = "release only, set MOON_WD to the installed WDFiles directory"]
-fn nine_ucs_results_open_the_tenth_map() -> Result<(), Box<dyn std::error::Error>> {
+fn ucs_campaign_completes() -> Result<(), Box<dyn std::error::Error>> {
     play_missions("UCS")
 }
 
 #[test]
 #[ignore = "release only, set MOON_WD to the installed WDFiles directory"]
-fn nine_ed_results_open_the_tenth_map() -> Result<(), Box<dyn std::error::Error>> {
+fn ed_campaign_completes() -> Result<(), Box<dyn std::error::Error>> {
     play_missions("ED")
 }
 
@@ -652,7 +657,7 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
     } else {
         assert!(end.world().ucs9());
     }
-    tenth.extend(["--builders", "--turns", "1"]);
+    tenth.extend(["--save", "final.save", "--save-journal", "final.journal"]);
     let next = run(&tenth)?;
     assert!(
         next.to_ascii_lowercase()
@@ -663,6 +668,59 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
         next.contains(&format!("Home base script balance {cash} credits")),
         "{next}"
     );
+    check_ending(
+        &archive,
+        &dir,
+        &data,
+        &faction_id,
+        &format!("campaign{faction}_LS"),
+        &next,
+    )?;
     fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+fn check_ending(
+    archive: &moon2510::archive::Archive,
+    dir: &std::path::Path,
+    data: &std::path::Path,
+    faction: &str,
+    script: &str,
+    messages: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    assert!(messages.contains("Campaign complete"), "{messages}");
+    let (_, land) = archive.mission(&format!("!ds_{faction}mission10"))?;
+    let game = moon2510::session::Session::restore(land, &fs::read(dir.join("final.save"))?)?;
+    assert!(game.objective().complete());
+    let report = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+        .current_dir(dir)
+        .arg("journal")
+        .arg(data)
+        .arg(script)
+        .arg("final.journal")
+        .output()?;
+    assert!(
+        report.status.success(),
+        "{}",
+        String::from_utf8_lossy(&report.stderr)
+    );
+    let text = String::from_utf8(report.stdout)?;
+    assert_eq!(text.matches("Won slot ").count(), 10);
+    assert!(text.ends_with("Campaign complete\n"), "{text}");
+    assert!(!text.contains("Active slot") && !text.contains("Offered slot"));
+    // The final level stays active in the VM. Replaying the journal
+    // must not start that map a second time.
+    let result = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+        .current_dir(dir)
+        .args(["demo", "--campaign"])
+        .arg(data)
+        .arg(script)
+        .args(["--journal", "final.journal", "--turns", "1"])
+        .output()?;
+    let log = String::from_utf8(result.stderr)?;
+    assert!(
+        !result.status.success() && log.contains("campaign complete, no more missions to launch"),
+        "{log}"
+    );
     Ok(())
 }

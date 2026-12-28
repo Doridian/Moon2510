@@ -50,7 +50,7 @@ impl World {
     pub(super) fn prepare_alliance(&mut self, mut kit: ConquestKit) -> Result<ConquestKit, Error> {
         if self.tick != 0
             || self.scenario != Scenario::Skirmish
-            || self.participants != 7
+            || !matches!(self.participants, 7 | 15)
             || self.recipe.is_some()
         {
             return Err(Error::InvalidProfile);

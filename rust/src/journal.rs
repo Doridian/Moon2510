@@ -46,6 +46,44 @@ impl Journal {
         Ok(history)
     }
 
+    /// Replay every checkpoint before reporting any result. A completed
+    /// campaign retains its last surface in the VM, so test ended first.
+    pub(super) fn inspect(mut self, data: &Archive, name: &str, mut out: impl Write) -> Result<()> {
+        let script = data.script(name)?;
+        let run = self.replay(data, &script)?;
+        writeln!(
+            out,
+            "{}   {} victories   {} campaign ticks",
+            name.escape_default(),
+            self.len(),
+            run.ticks()
+        )?;
+        for win in &self.wins {
+            let slot = win.slot.ok_or("missing mission slot")?;
+            let entry = run.campaign().mission(slot).ok_or("unregistered mission")?;
+            writeln!(
+                out,
+                "  Won slot {slot}   {}",
+                entry.mission_name.escape_default()
+            )?;
+        }
+        if run.ended() {
+            writeln!(out, "Campaign complete")?;
+        } else if run.can_choose() {
+            for entry in run.choices() {
+                writeln!(
+                    out,
+                    "  Offered slot {}   {}",
+                    entry.slot,
+                    entry.mission_name.escape_default()
+                )?;
+            }
+        } else if let Some(level) = run.levels().iter().find(|l| l.level == 0 && l.active) {
+            writeln!(out, "  Active slot {}", level.slot)?;
+        }
+        Ok(())
+    }
+
     pub(super) fn len(&self) -> usize {
         self.wins.len()
     }
@@ -109,6 +147,9 @@ impl Journal {
     // A selection can activate a surface or the previous result can load
     // it directly. In both cases the actual active slot must match.
     fn report(data: &Archive, run: &mut CampaignRuntime<'_>, slot: u32, save: &[u8]) -> Result<()> {
+        if run.ended() {
+            return Err("unexpected victory after campaign completion".into());
+        }
         if run.can_choose() {
             run.select(slot)?;
         }
@@ -194,11 +235,16 @@ impl Journal {
         };
         let save = game.save();
         Self::report(&data, &mut run, slot, &save)?;
+        let complete = run.ended();
         next.wins.push(Win {
             slot: Some(slot),
             save: save.into(),
         });
-        next.write(path)
+        next.write(path)?;
+        if complete {
+            let _ = writeln!(std::io::stderr(), "Campaign complete");
+        }
+        Ok(())
     }
 
     fn write(&self, path: &Path) -> Result<()> {

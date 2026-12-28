@@ -117,10 +117,28 @@ impl World {
         if self.last_id != INITIAL {
             return Err(Error::InvalidProfile);
         }
+        self.setup_lc_access(&points[10..])?;
+        self.invasion = Some(Invasion {
+            points,
+            profiles,
+            groups: vec![],
+            guns: vec![],
+        });
+        self.set_lc(defender, None)
+    }
+    pub(super) fn lc8_rally_valid(&self, u: &Unit, to: Pos) -> bool {
+        self.invasion.as_ref().is_some_and(|r| {
+            u.player == UCS
+                && u.layer == Layer::Surface
+                && u.combat.weapon.is_some()
+                && r.points[3..=5].contains(&to)
+        })
+    }
+    pub(super) fn setup_lc_access(&mut self, nearby: &[Pos]) -> Result<(), Error> {
         // There are no placed lifts. Provide permanent access near each
         // attack destination so either team can contest the connected tunnels.
         let mut gates = vec![];
-        for near in &points[10..] {
+        for near in nearby {
             let gate = (0..self.land.height())
                 .flat_map(|y| (0..self.land.width()).map(move |x| Pos { x, y }))
                 .filter(|&at| {
@@ -139,27 +157,23 @@ impl World {
                 u.air.weapon = AirWeapon::Shared;
             }
         }
-        self.invasion = Some(Invasion {
-            points,
-            profiles,
-            groups: vec![],
-            guns: vec![],
-        });
-        self.set_lc(defender, None)
+        Ok(())
     }
-    pub(super) fn lc8_rally_valid(&self, u: &Unit, to: Pos) -> bool {
-        self.invasion.as_ref().is_some_and(|r| {
-            u.player == UCS
-                && u.layer == Layer::Surface
-                && u.combat.weapon.is_some()
-                && r.points[3..=5].contains(&to)
-        })
-    }
-    fn lc8_attack(&mut self, target: Pos) {
+    pub(super) fn lc_surface_attack(&mut self, target: Pos) {
+        // The LC finale configures eight ground assault groups with
+        // fifteen units each (#486 and #489). Fill in issuance order.
+        let capacity = if self.lc10() { 8 * 15 } else { usize::MAX };
         for u in self
             .units
             .values_mut()
-            .filter(|u| u.player == UCS && u.combat.weapon.is_some() && u.layer == Layer::Surface)
+            .filter(|u| {
+                u.player == UCS
+                    && u.combat.weapon.is_some()
+                    && u.layer == Layer::Surface
+                    && !u.is_ship()
+                    && u.building().is_none()
+            })
+            .take(capacity)
         {
             if let Role::Vehicle { order, .. } = &mut u.role {
                 *order = Order::Rally(target);
@@ -170,7 +184,7 @@ impl World {
 
     pub(crate) fn lc8_events(&mut self, t: u64) {
         if t == 34 {
-            self.lc8_attack(self.lc8_point(3).expect("UCS objective"));
+            self.lc_surface_attack(self.lc8_point(3).expect("UCS objective"));
         }
         for &(at, kind) in &EVENTS {
             if t == at {
@@ -273,7 +287,7 @@ impl World {
                 count: (self.last_id - before) as u8,
             });
         if kind == ARMOR {
-            self.lc8_attack(to);
+            self.lc_surface_attack(to);
         }
         self.refresh_vision();
     }

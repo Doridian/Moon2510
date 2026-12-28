@@ -10,6 +10,10 @@ pub fn ucs9_orders(w: &World, player: Player, mission: Ucs9) -> Vec<Command> {
     if !mission.may_order(player) || mission.outcome().is_some() {
         return vec![];
     }
+    coalition_orders(w, player)
+}
+
+pub(super) fn coalition_orders(w: &World, player: Player) -> Vec<Command> {
     let commander = w.ucs9_commander();
     let own = || w.units().filter(|u| u.player() == player);
     let mut budget = w.credits(player);

@@ -3,6 +3,7 @@
 mod firing;
 #[cfg(test)]
 mod layers;
+pub(super) mod relief;
 mod room;
 use super::{Domain, Order, Player, Pos, Role, Unit, UnitId, World};
 use crate::mission::Layer;
@@ -238,6 +239,9 @@ impl World {
     }
 
     fn move_layer(&mut self, layer: Layer) {
+        if self.lc10() && layer == Layer::Surface {
+            self.prepare_assault();
+        }
         let width = usize::from(self.land.width());
         let mut lanes = [Lane::default(), Lane::default()];
         let size = self.land.points().len();
@@ -343,6 +347,9 @@ impl World {
                     1,
                     known,
                 ),
+                Order::Rally(to) if self.lc10() && unit.domain() == Domain::Ground => {
+                    self.assault_step(unit, to, known)
+                }
                 Order::Rally(to) => self.next_step(
                     unit.domain(),
                     unit.pos,

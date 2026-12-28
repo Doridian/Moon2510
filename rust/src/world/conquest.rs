@@ -141,7 +141,7 @@ impl World {
     // A single builder serializes construction. A factory can be lost with
     // paid orders, so aggregate queues by owner before comparing its ledger.
     pub(super) fn validate_conquest(&self, kit: ConquestKit) -> Result<(), Error> {
-        if self.ucs9() {
+        if self.coalition.is_some() {
             self.validate_ucs9()?;
         }
         if self.ucs8() {
@@ -173,7 +173,7 @@ impl World {
                 && !self.ucs6()
                 && !self.ucs7()
                 && !self.ucs8()
-                && !self.ucs9()
+                && self.coalition.is_none()
                 || !self.has_issued(id)
         }) || self.income.iter().enumerate().any(|(slot, &n)| {
             n != 0
@@ -182,13 +182,13 @@ impl World {
                     || self.ucs6()
                     || self.ucs7()
                     || self.ucs8()
-                    || self.ucs9())
+                    || self.coalition.is_some())
                     || slot != 1
                     || !self.ucs5()
                         && !self.ucs6()
                         && !self.ucs7()
                         && !self.ucs8()
-                        && !self.ucs9()
+                        && self.coalition.is_none()
                         && vehicle.launched == 0)
         }) || self.credits[0] != self.starting_credits(0)
             || self.units().filter(|u| u.is_dormant()).count() > if self.siege() { 42 } else { 3 }
@@ -210,7 +210,7 @@ impl World {
                     || self.ucs6()
                     || self.ucs7()
                     || self.ucs8()
-                    || self.ucs9())
+                    || self.coalition.is_some())
                     || u.player != Player(1))
                 || u.is_carrier()
                 || (self.constructor_id == Some(u.id)) != u.is_builder()
@@ -219,9 +219,14 @@ impl World {
             }
             match (u.player.0, &u.role) {
                 (2, Role::Vehicle { .. } | Role::Outpost { .. })
-                    if self.ucs5() || self.ucs6() || self.ucs7() || self.ucs8() || self.ucs9() => {}
+                    if self.ucs5()
+                        || self.ucs6()
+                        || self.ucs7()
+                        || self.ucs8()
+                        || self.coalition.is_some() => {}
                 (3, Role::Vehicle { .. }) | (1, Role::Outpost { .. })
-                    if self.ucs6() || self.ucs7() || self.ucs8() || self.ucs9() => {}
+                    if self.ucs6() || self.ucs7() || self.ucs8() || self.coalition.is_some() => {}
+                (3, Role::Outpost { .. }) if self.ucs10() => {}
                 (0, Role::Vehicle { .. } | Role::Outpost { .. }) => {}
                 (1, Role::Vehicle { .. }) => {
                     if self.ucs7() && u.is_aircraft()
@@ -261,6 +266,7 @@ impl World {
                     let kind = u.building().ok_or(Error::InvalidSnapshot)?;
                     let plan = kit.plan(kind).ok_or(Error::InvalidSnapshot)?;
                     if self.fleet.as_ref().is_none_or(|f| f.shape(u.id).is_none())
+                        && self.ucs10_shape(u.id).is_none()
                         && (u.combat != plan.combat
                             || !self.constructor_id.is_some_and(|id| u.id > id))
                     {
@@ -295,7 +301,13 @@ impl World {
             let total = self
                 .completed_buildings(Player(1), kind)
                 .ok_or(Error::InvalidSnapshot)?;
-            let supplied = if self.ucs7() { [4, 3][i] } else { 0 };
+            let supplied = if self.ucs10() {
+                [7, 15][i]
+            } else if self.ucs7() {
+                [4, 3][i]
+            } else {
+                0
+            };
             let available = total.checked_add(supplied).ok_or(bad)?;
             if available < facilities[i] || i == 0 && supplied == 0 && facilities[i] > 1 {
                 return Err(bad);

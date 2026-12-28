@@ -66,6 +66,23 @@ pub(crate) fn lc7_artifact(w: &World, player: Player) -> Option<Pos> {
 
 pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Command>>> {
     let mut out = io::stdout().lock();
+    if let crate::Objective::Ucs10(goal) = game.objective() {
+        if !goal.may_order(player) {
+            writeln!(out, "Scripted sequence. Pass to advance.")?;
+        } else if player == Player(1)
+            && let Some(id) = game.world().ucs9_commander()
+            && let Some(u) = game.world().unit(id)
+        {
+            writeln!(
+                out,
+                "Protect commander #{} at {},{} and the ED and LC bases. {} ticks left to defeat Golan.",
+                id.get(),
+                u.pos().x,
+                u.pos().y,
+                goal.remaining()
+            )?;
+        }
+    }
     if let crate::Objective::Ucs9(goal) = game.objective() {
         if !goal.may_order(player) {
             writeln!(out, "Scripted sequence. Pass to advance.")?;
@@ -169,6 +186,16 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
             )?;
         }
     }
+    if let crate::Objective::Ed10(goal) = game.objective() {
+        if !goal.may_order(player) {
+            writeln!(out, "Orders paused during briefing")?
+        } else if player == Player(1) {
+            writeln!(
+                out,
+                "Build a factory and destroy all LC vehicles and structures."
+            )?
+        }
+    }
     if let crate::Objective::Ed9(goal) = game.objective() {
         let w = game.world();
         if !goal.may_order(player) {
@@ -247,6 +274,18 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
     }
     if let crate::Objective::Lc3(goal) = game.objective() {
         lc3_briefing(game.world(), player, goal, &mut out)?;
+    }
+    if let crate::Objective::Lc10(goal) = game.objective() {
+        if !goal.may_order(player) {
+            writeln!(out, "Scripted sequence. Pass to advance.")?;
+        } else if player == Player(0) {
+            writeln!(out, "Destroy the LC bases before ED arrives.")?;
+        } else {
+            writeln!(
+                out,
+                "Build defenders with build FACTORY_ID. ED reinforcements move automatically."
+            )?;
+        }
     }
     if let crate::Objective::Lc9(goal) = game.objective() {
         let w = game.world();
@@ -1076,6 +1115,7 @@ fn draw_on(
         }
         match u.production() {
             None if world.ed6_arrival(u) == Some(3) => writeln!(out, "Unarmed mission truck")?,
+            None if world.lc10_scripted(u.id()) => writeln!(out, "ED ally   scripted orders")?,
             None if world.lc9_tech() == Some(u.id()) => writeln!(out, "Technician")?,
             None if world.lc9_hq() == Some(u.id()) => {
                 let (d, t) = world
@@ -1146,7 +1186,8 @@ fn draw_on(
                 || world.ed6()
                 || world.ed7()
                 || world.ed8()
-                || world.ed9())
+                || world.ed9()
+                || world.ed10())
                 && unarmed(u) =>
             {
                 writeln!(out, "Unarmed vehicle, move or stop")?
@@ -1157,7 +1198,8 @@ fn draw_on(
                 || world.ed6()
                 || world.ed7()
                 || world.ed8()
-                || world.ed9() =>
+                || world.ed9()
+                || world.ed10() =>
             {
                 writeln!(out, "Armed vehicle")?
             }

@@ -573,6 +573,8 @@ impl World {
                 self.validate_ed8()?;
             } else if self.ed9() {
                 self.validate_ed9()?;
+            } else if self.ed10() {
+                self.validate_ed10()?;
             }
             if self.ed2() && !self.has_constructor() {
                 return Err(Error::InvalidSnapshot);
@@ -581,6 +583,7 @@ impl World {
                 self.tick == 0
                     && !self.ed6()
                     && !self.ed7()
+                    && !self.ed10()
                     && !self.ed8()
                     && (!(self.ed2() || self.ed4()) || self.last_id != id.get())
                     || !self.has_issued(id)
@@ -631,6 +634,7 @@ impl World {
             }
             if self.ed_campaign() {
                 if self.ed9() && unit.id.get() <= 336
+                    || self.ed10() && (22..=580).contains(&unit.id.get())
                     || self
                         .demolition
                         .as_ref()
@@ -641,9 +645,13 @@ impl World {
                     continue;
                 }
                 if self
-                    .rcc
+                    .finale
                     .as_ref()
-                    .is_some_and(|d| d.shape(unit.id).is_some())
+                    .is_some_and(|f| f.shape(unit.id).is_some())
+                    || self
+                        .rcc
+                        .as_ref()
+                        .is_some_and(|d| d.shape(unit.id).is_some())
                     || self.opening.is_some_and(|s| s.shape(unit.id).is_some())
                     || self
                         .demolition
@@ -769,6 +777,7 @@ impl World {
                 _ if self.ed8() => ed8::supplied(kind),
                 _ if self.ed6() => ed6::Ed6::supplied(kind),
                 _ if self.ed7() => ed7::supplied(kind),
+                _ if self.ed10() => ed10::supplied(kind),
                 _ => 0,
             };
             completed[i] = count.checked_add(supplied).ok_or(Error::InvalidSnapshot)?;
@@ -805,9 +814,11 @@ impl World {
             let work = u128::from(ledger.launched) * u128::from(ticks) + u128::from(progress);
             let setup = u128::from(r.plan(kind).ticks);
             let now = u128::from(self.tick);
-            let capacity = if self.ed6() || self.ed7() || self.ed8() {
+            let capacity = if self.ed6() || self.ed7() || self.ed8() || self.ed10() {
                 let free = u128::from(if self.ed7() {
                     ed7::supplied(kind)
+                } else if self.ed10() {
+                    ed10::supplied(kind)
                 } else if self.ed8() {
                     ed8::supplied(kind)
                 } else {

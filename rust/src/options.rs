@@ -10,6 +10,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 maps ARCHIVE         List missions, starts and terrain fingerprints
   moon2510 scripts ARCHIVE      Validate ECO scripts and list entry points
   moon2510 campaigns WDFILES    Show registered missions and choices
+  moon2510 journal WDFILES CAMPAIGN FILE  Validate and list campaign victories
   moon2510 research WDFILES CAMPAIGN [--journal FILE] [--select SLOT] [--plan KEY]
   moon2510 audit WDFILES [NAME] Check mission startup requests
   moon2510 verify-ed WDFILES    Compare the ED lessons with the installed script
@@ -17,6 +18,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-ucs WDFILES   Compare the UCS surface route with the installed script
   moon2510 verify-ucs2 WDFILES  Check UCS defense waves and outcome
   moon2510 verify-ed1 WDFILES   Check the ED assault and mining mission
+  moon2510 verify-ed10 WDFILES  Check the final assault
   moon2510 verify-ed9 WDFILES   Check the radar escort
   moon2510 verify-ed8 WDFILES   Check command center capture
   moon2510 verify-ed6 WDFILES   Check the ED dam mission
@@ -29,11 +31,13 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-lc6 WDFILES   Check the LC radar escort
   moon2510 verify-lc7 WDFILES   Check the LC artifact recovery
   moon2510 verify-lc8 WDFILES   Check the LC surface and tunnel defense
+  moon2510 verify-lc10 WDFILES  Check the LC campaign finale
   moon2510 verify-lc9 WDFILES   Check the LC ion tank escort
   moon2510 verify-lc5 WDFILES   Check the LC colony rescue
   moon2510 verify-lc4 WDFILES   Check the LC headquarters capture
   moon2510 verify-lc3 WDFILES   Check the LC artillery assault
   moon2510 verify-lc2 WDFILES   Check the LC assault on ED
+  moon2510 verify-ucs10 WDFILES Check the Golan finale
   moon2510 verify-ucs9 WDFILES  Verify the ED alliance mission
   moon2510 verify-ucs8 WDFILES  Verify the Golan mission
   moon2510 verify-ucs7 WDFILES  Verify the naval mission
@@ -58,12 +62,14 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --lc6 WDFILES                 LC mission 6, rescue the radar vehicle
   --lc7 WDFILES                 LC mission 7, recover the artifact
   --lc8 WDFILES                 LC mission 8, defend against UCS
+  --lc10 WDFILES                LC mission 10, hold the line
   --lc9 WDFILES                 LC mission 9, disable Golan
   --lc5 WDFILES                 LC mission 5, protect the colony
   --lc4 WDFILES                 LC mission 4, capture the UCS headquarters
   --lc3 WDFILES                 LC mission 3, clear artillery and destroy ED buildings
   --lc2 WDFILES                 LC mission 2, destroy the ED base
   --ed1 WDFILES                 ED mission 1, assault and mining
+  --ed10 WDFILES                ED mission 10, final assault
   --ed9 WDFILES                 ED mission 9, escort radar units
   --ed8 WDFILES                 ED mission 8, capture four command centers
   --ed6 WDFILES                 ED mission 6, destroy the dam
@@ -72,6 +78,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --ed4 WDFILES                 ED mission 4, expand and destroy the UCS base
   --ed3 WDFILES                 ED mission 3, repair the base and escort the trucks
   --ed2 WDFILES                 ED mission 2, attack the UCS base
+  --ucs10 WDFILES               UCS mission 10, save the coalition
   --ucs9 WDFILES                UCS mission 9, defend the ED alliance
   --ucs8 WDFILES                UCS mission 8, protect both commanders
   --ucs7 WDFILES                UCS mission 7, repel the fleet
@@ -223,6 +230,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--lc7" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Lc7)
             }
+            "--lc10" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Lc10)
+            }
             "--lc8" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Lc8)
             }
@@ -237,6 +247,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             }
             "--ed5" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ed5)
+            }
+            "--ed10" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Ed10)
             }
             "--ed9" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ed9)
@@ -264,6 +277,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             }
             "--ucs6" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ucs6)
+            }
+            "--ucs10" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Ucs10)
             }
             "--ucs9" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ucs9)
@@ -389,12 +405,14 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                 | Surface::Ed8
                 | Surface::Ed9,
             ) => n != 3,
-            Map::Campaign(..) => !(2..=3).contains(&n),
+            Map::Surface(_, Surface::Ucs10) => n != 4,
+            Map::Campaign(..) => !(2..=4).contains(&n),
             _ => n != 2,
         })
     {
         return Err(
-            "UCS5-9 and ED5-9 require three players, other scripted missions have two".into(),
+            "UCS10 requires four players, UCS5-9 and ED5-9 require three, other scripted missions have two"
+                .into(),
         );
     }
     if opts.window && !cfg!(feature = "graphics") {
@@ -487,6 +505,7 @@ mod tests {
             ("--lc7", Surface::Lc7),
             ("--lc8", Surface::Lc8),
             ("--lc9", Surface::Lc9),
+            ("--lc10", Surface::Lc10),
         ] {
             let launch = |n: &str| {
                 parse(
@@ -504,6 +523,21 @@ mod tests {
         }
     }
 
+    #[test]
+    fn ucs10_requires_four_players() {
+        for n in ["2", "3", "4"] {
+            assert_eq!(
+                parse(
+                    "host".into(),
+                    ["addr", "--ucs10", "wd", "--players", n]
+                        .into_iter()
+                        .map(str::to_owned)
+                )
+                .is_ok(),
+                n == "4"
+            );
+        }
+    }
     #[test]
     fn three_sided_script_requires_its_own_peer_count() {
         for flag in [

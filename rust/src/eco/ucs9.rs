@@ -57,19 +57,19 @@ pub struct MissionRun<'s> {
 // The startup audit resolves each GetUnit using the actual mesh footprint.
 // Reuse its handles for the initial container routes and verify every call.
 #[derive(Clone)]
-struct Opening<'a>(&'a [startup::Call]);
+pub(super) struct Opening<'a>(pub(super) &'a [startup::Call]);
 impl Natives for Opening<'_> {
     fn call(&mut self, n: u32, a: &[i32], _: &mut [i32]) -> io::Result<i32> {
         let (call, rest) = self
             .0
             .split_first()
-            .ok_or_else(|| invalid("unexpected UCS9 startup call"))?;
+            .ok_or_else(|| invalid("unexpected coalition startup call"))?;
         if (call.native, call.args.as_slice()) != (n, a) {
-            return Err(invalid("UCS9 startup diverged"));
+            return Err(invalid("coalition startup diverged"));
         }
         self.0 = rest;
         call.result
-            .ok_or_else(|| invalid("unsupported UCS9 startup call"))
+            .ok_or_else(|| invalid("unsupported coalition startup call"))
     }
 }
 

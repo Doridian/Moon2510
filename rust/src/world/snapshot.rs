@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x32";
+const VERSION: &[u8; 4] = b"M25\x33";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -219,6 +219,7 @@ impl World {
             Scenario::InstalledBuilders => 4,
             Scenario::UcsDefense if self.shaft.is_some() => 14,
             Scenario::UcsDefense => 5,
+            Scenario::UcsConquest if self.ucs10() => 33,
             Scenario::UcsConquest if self.ucs9() => 30,
             Scenario::UcsConquest if self.ucs8() => 27,
             Scenario::UcsConquest if self.ucs7() => 24,
@@ -228,6 +229,7 @@ impl World {
             Scenario::UcsConquest => 6,
             Scenario::Ed1 => 7,
             Scenario::Ed2 => 8,
+            Scenario::Lc if self.lc10() => 34,
             Scenario::Lc if self.lc9() => 31,
             Scenario::Lc if self.lc8() => 28,
             Scenario::Lc if self.lc7() => 25,
@@ -244,6 +246,7 @@ impl World {
             Scenario::Ed7 => 26,
             Scenario::Ed8 => 29,
             Scenario::Ed9 => 32,
+            Scenario::Ed10 => 35,
         });
         if self.ed7() {
             self.write_ed7(&mut bytes);
@@ -254,6 +257,11 @@ impl World {
             self.write_ed8(&mut bytes);
         } else if self.ed9() {
             self.write_ed9(&mut bytes);
+        } else if self.ed10() {
+            self.write_ed10(&mut bytes);
+        }
+        if self.lc10() {
+            self.write_lc10(&mut bytes);
         }
         if self.lc9() {
             self.write_lc9(&mut bytes);
@@ -342,7 +350,7 @@ impl World {
             }
             bytes.extend(c.first.map_or(0, UnitId::get).to_le_bytes());
         }
-        if self.ucs9() {
+        if self.coalition.is_some() {
             self.write_ucs9(&mut bytes);
         }
         if self.ucs8() {
@@ -542,6 +550,7 @@ impl World {
                     && world.shaft.is_none()
                     && !world.siege()
                     && !world.lc8()
+                    && !world.lc10()
                     && !world.ucs5()
                     || world.recipe.is_some())
         {
@@ -578,9 +587,12 @@ impl World {
                     && !world.ed7()
                     && !world.ed8()
                     && !world.lc8()
+                    && !world.lc10()
                     && !world.lc9()
                 || unit.is_ship()
-                    && (world.scenario != Scenario::Skirmish && !world.ucs7()
+                    && (world.scenario != Scenario::Skirmish
+                        && !world.ucs7()
+                        && !(world.lc10() && unit.player == Player(0))
                         || !matches!(
                             unit.role,
                             Role::Vehicle {
@@ -651,6 +663,10 @@ impl World {
                 self.read_ed7(input)?;
                 Scenario::Ed7
             }
+            [35] if self.participants == 3 && self.recipe.is_some() => {
+                self.read_ed10(input)?;
+                Scenario::Ed10
+            }
             [32] if self.participants == 7 && self.recipe.is_some() => {
                 self.read_ed9(input)?;
                 Scenario::Ed9
@@ -681,7 +697,10 @@ impl World {
                 Scenario::Lc4
             }
             [11] if self.participants == 3 && self.recipe.is_none() => Scenario::Lc3,
-            [tag @ (9 | 10 | 28 | 31)] if self.participants == 3 && self.recipe.is_none() => {
+            [tag @ (9 | 10 | 28 | 31 | 34)] if self.participants == 3 && self.recipe.is_none() => {
+                if tag == 34 {
+                    self.read_lc10(input)?;
+                }
                 if tag == 31 {
                     self.read_lc9(input)?;
                 }
@@ -759,14 +778,14 @@ impl World {
                     Scenario::Ed2
                 }
             }
-            [tag @ (6 | 15 | 17 | 19 | 24 | 27 | 30)]
+            [tag @ (6 | 15 | 17 | 19 | 24 | 27 | 30 | 33)]
                 if matches!(
                     (tag, self.participants),
-                    (6 | 15, 3) | (17 | 24 | 30, 7) | (19 | 27, 7 | 15)
+                    (6 | 15, 3) | (17 | 24 | 30, 7) | (33, 15) | (19 | 27, 7 | 15)
                 ) && self.recipe.is_none() =>
             {
-                if tag == 30 {
-                    self.read_ucs9(input)?;
+                if matches!(tag, 30 | 33) {
+                    self.read_ucs9(input, tag == 33)?;
                 } else if tag == 27 {
                     self.read_ucs8(input)?;
                 } else if tag == 24 {
@@ -907,7 +926,7 @@ impl World {
                         && !self.ucs6()
                         && !self.ucs7()
                         && !self.ucs8()
-                        && !self.ucs9()))
+                        && self.coalition.is_none()))
         {
             return Err(Error::InvalidSnapshot);
         }
@@ -980,7 +999,12 @@ impl World {
             let sold = if per_load {
                 if !income.is_multiple_of(super::ed1::SALE)
                     || (slot == 0
-                        || (self.ed5() || self.ed6() || self.ed7() || self.ed8() || self.ed9())
+                        || (self.ed5()
+                            || self.ed6()
+                            || self.ed7()
+                            || self.ed8()
+                            || self.ed9()
+                            || self.ed10())
                             && slot != 1)
                         && income != 0
                 {
@@ -1019,6 +1043,7 @@ impl World {
                 let account = &self.accounts[slot];
                 if !self.ed6()
                     && !self.ed7()
+                    && !self.ed10()
                     && !self.ed8()
                     && (income != 0 || carrying[slot])
                     && (account.production[1].launched == 0
@@ -1061,6 +1086,7 @@ impl World {
                     || self.ed7()
                     || self.ed8()
                     || self.ed9()
+                    || self.ed10()
                     || (self.is_defense() || per_load) && slot == 0)
                     && spent != 0
                     || !spent.is_multiple_of(price)
@@ -1082,7 +1108,7 @@ impl World {
             (launched
                 + if self.ed8() {
                     4
-                } else if self.ed6() {
+                } else if self.ed6() || self.ed10() {
                     8
                 } else if self.ed7() {
                     6

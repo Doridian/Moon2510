@@ -70,7 +70,7 @@ impl Session {
             data,
             seed,
             &report.spawns[0],
-            Some(points[9]),
+            Alliance::Lc(points[9]),
         )?;
         let [a, b, c, d] = raiders(params)?;
         let make = |hull: &str, parts: &[&str], level| {
@@ -96,6 +96,12 @@ impl Session {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Alliance {
+    Lc(Pos),
+    Ed,
+    Both,
+}
 pub(super) fn alliance(
     land: Land,
     mission: &Mission,
@@ -103,8 +109,12 @@ pub(super) fn alliance(
     data: &Archive,
     seed: u64,
     pc: &crate::eco::startup::Spawn,
-    entrance: Option<Pos>,
+    allies: Alliance,
 ) -> io::Result<(World, Roster)> {
+    let entrance = match allies {
+        Alliance::Lc(at) => Some(at),
+        _ => None,
+    };
     let mut world = World::new(land, seed);
     let mut shape = super::structure_shapes(data, params);
     let mut roster = Roster::new();
@@ -135,6 +145,7 @@ pub(super) fn alliance(
         let owner = match (u.player, u.at.layer) {
             (1, Layer::Surface) => HUMAN,
             (5, Layer::Surface) => Player(0),
+            (3, Layer::Surface) if allies == Alliance::Both => Player(3),
             (3, Layer::Surface) if entrance.is_some() => Player(2),
             (2, Layer::Surface) if entrance.is_none() => Player(2),
             _ => return Err(invalid("unexpected Golan placement")),
@@ -153,6 +164,21 @@ pub(super) fn alliance(
                 continue;
             }
 
+            (UCS, PlacementKind::Building)
+                if allies == Alliance::Both && matches!(u.entry.as_str(), "UCSBFA" | "UCSBPP") =>
+            {
+                use crate::world::Building;
+                world.ucs7_facility(
+                    at,
+                    if u.entry == "UCSBFA" {
+                        Building::Factory
+                    } else {
+                        Building::PowerPlant
+                    },
+                    combat,
+                    shape(u)?,
+                )
+            }
             (_, PlacementKind::Building) => world.hostile_outpost(owner, at, false, shape(u)?),
             (_, PlacementKind::Vehicle) => world.spawn(owner, at),
         }

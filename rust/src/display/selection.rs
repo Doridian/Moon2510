@@ -25,7 +25,8 @@ pub(super) fn ground_weapon(world: &World, u: &Unit) -> bool {
             || world.ed5()
             || world.ed6()
             || world.ed8()
-            || world.ed9())
+            || world.ed9()
+            || world.ed10())
             || u.weapon_damage().is_some())
 }
 
@@ -45,7 +46,9 @@ pub(super) fn toggle(
     if !shift {
         selected.clear();
     }
-    let Some(unit) = hit else { return };
+    let Some(unit) = hit.filter(|u| !world.lc10_scripted(u.id())) else {
+        return;
+    };
     if selected.remove(&unit.id()) {
         return;
     }
@@ -155,10 +158,12 @@ impl App {
         self.selected
             .retain(|&id| self.shift && world.unit(id).is_some_and(vehicle));
         let stacks = view.stacks(world, state.player);
-        for unit in world
-            .units()
-            .filter(|u| u.player() == state.player && u.layer() == self.camera.layer && vehicle(u))
-        {
+        for unit in world.units().filter(|u| {
+            u.player() == state.player
+                && !world.lc10_scripted(u.id())
+                && u.layer() == self.camera.layer
+                && vehicle(u)
+        }) {
             let [x, y] = view.placement(unit, &stacks).0;
             if (left..=right).contains(&x)
                 && (top..=bottom).contains(&y)
@@ -184,6 +189,7 @@ impl App {
             .filter_map(|&id| world.unit(id))
             .filter(|u| {
                 u.player() == state.player
+                    && !world.lc10_scripted(u.id())
                     && u.layer() == self.camera.layer
                     && vehicle(u)
                     && world.lc4_arrival(u) != Some(0)

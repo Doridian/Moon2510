@@ -1,4 +1,4 @@
-//! Golan's second base. Each group of four uses two different launch points.
+//! Golan reinforcements for missions 9 and 10. Each group of four uses two different launch points.
 //! Keep the issued ranges because player production can interleave with waves.
 use super::*;
 const REBEL: Player = Player(0);
@@ -7,12 +7,69 @@ const ED: Player = Player(2);
 
 #[derive(Clone, Debug)]
 pub(super) struct Coalition {
+    // Slot 10 starts with seven plants, then fifteen factories. Within each
+    // group the original unit IDs are strictly increasing.
+    sites: Option<[(UnitId, Footprint); 22]>,
     profiles: [Combat; 4],
     points: [Pos; 5],
     waves: Vec<(u32, u8)>,
 }
 
+impl Coalition {
+    pub(super) fn shape(&self, id: UnitId) -> Option<Footprint> {
+        self.sites.as_ref()?.iter().find(|s| s.0 == id).map(|s| s.1)
+    }
+}
 impl World {
+    pub(crate) fn set_ucs10(
+        &mut self,
+        kit: ConquestKit,
+        profiles: [Combat; 4],
+        points: [Pos; 5],
+    ) -> Result<(), Error> {
+        let kit = self.prepare_alliance(kit)?;
+        let mut sites: Vec<_> = self
+            .units()
+            .filter(|u| u.player == HUMAN && !u.is_outpost() && u.building().is_some())
+            .collect();
+        sites.sort_unstable_by_key(|u| (u.building().expect("facility") as u8, u.id));
+        let sites = sites
+            .into_iter()
+            .map(|u| (u.id, u.footprint()))
+            .collect::<Vec<_>>()
+            .try_into()
+            .map_err(|_| Error::InvalidProfile)?;
+
+        self.coalition = Some(Coalition {
+            profiles,
+            points,
+            waves: Vec::new(),
+            sites: Some(sites),
+        });
+        for slot in 0..4 {
+            self.credits[slot] = self.starting_credits(slot);
+        }
+        self.start_exploration(false)?;
+        self.validate_conquest(kit)
+    }
+    pub fn ucs10(&self) -> bool {
+        self.coalition.as_ref().is_some_and(|c| c.sites.is_some())
+    }
+    pub(super) fn ucs10_shape(&self, id: UnitId) -> Option<Footprint> {
+        self.coalition.as_ref()?.shape(id)
+    }
+    pub fn ucs10_point(&self, n: usize) -> Option<Pos> {
+        self.ucs10().then_some(())?;
+        self.coalition
+            .as_ref()?
+            .points
+            .get(match n {
+                1..=3 => n + 1,
+                10 | 11 => n - 10,
+                _ => return None,
+            })
+            .copied()
+    }
     pub(crate) fn set_ucs9(
         &mut self,
         kit: ConquestKit,
@@ -24,6 +81,7 @@ impl World {
             profiles,
             points,
             waves: Vec::new(),
+            sites: None,
         });
         for slot in 0..3 {
             self.credits[slot] = self.starting_credits(slot);
@@ -32,9 +90,12 @@ impl World {
         self.validate_conquest(kit)
     }
     pub fn ucs9(&self) -> bool {
-        self.coalition.is_some()
+        self.coalition.is_some() && !self.ucs10()
     }
     pub fn ucs9_point(&self, n: usize) -> Option<Pos> {
+        if self.ucs10() {
+            return None;
+        }
         self.coalition
             .as_ref()?
             .points
@@ -64,11 +125,21 @@ impl World {
                 .as_ref()
                 .is_some_and(|c| c.points[2..].contains(&to))
     }
+    fn wave_limit(&self) -> u8 {
+        if self.ucs10() { 40 } else { 52 }
+    }
     pub(crate) fn ucs9_wave(&mut self) {
         let choice = usize::from(self.draw_random() % 3);
         let Some(c) = &self.coalition else { return };
-        let count = ((self.armed_count(HUMAN) + self.armed_count(ED) - self.armed_count(REBEL))
-            .clamp(4, 52)
+        let count = ((self.armed_count(HUMAN)
+            + self.armed_count(ED)
+            + if self.ucs10() {
+                self.armed_count(Player(3))
+            } else {
+                0
+            }
+            - self.armed_count(REBEL))
+        .clamp(4, i32::from(self.wave_limit()))
             / 4
             * 4) as u8;
         let target = c.points[choice + 2];
@@ -82,7 +153,7 @@ impl World {
         }
         self.coalition
             .as_mut()
-            .expect("UCS9")
+            .expect("coalition scenario")
             .waves
             .push((self.last_id + 1, count));
         for _ in 0..count / 4 {
@@ -90,10 +161,10 @@ impl World {
                 let at = self.shore_tiles(points[n / 2], 1)[0];
                 let id = self
                     .place_vehicle(REBEL, at, false)
-                    .expect("reserved UCS9 arrival");
+                    .expect("reserved Golan arrival");
                 self.apply_profile(id, combat);
                 if let Role::Vehicle { order, .. } =
-                    &mut self.units.get_mut(&id).expect("UCS9 arrival").role
+                    &mut self.units.get_mut(&id).expect("Golan arrival").role
                 {
                     *order = Order::Rally(target);
                 }
@@ -102,7 +173,13 @@ impl World {
         self.refresh_vision();
     }
     pub(super) fn write_ucs9(&self, bytes: &mut Vec<u8>) {
-        let c = self.coalition.as_ref().expect("UCS9");
+        let c = self.coalition.as_ref().expect("coalition scenario");
+        if let Some(sites) = c.sites {
+            for (id, shape) in sites {
+                bytes.extend(id.get().to_le_bytes());
+                bytes.extend(shape.raw().to_le_bytes());
+            }
+        }
         for profile in c.profiles {
             snapshot::write_combat(bytes, profile)
         }
@@ -116,7 +193,27 @@ impl World {
             bytes.push(count);
         }
     }
-    pub(super) fn read_ucs9(&mut self, input: &mut snapshot::Reader<'_>) -> Result<(), Error> {
+    pub(super) fn read_ucs9(
+        &mut self,
+        input: &mut snapshot::Reader<'_>,
+        finale: bool,
+    ) -> Result<(), Error> {
+        let sites = if finale {
+            let mut site = || -> Result<_, Error> {
+                Ok((
+                    input.id()?,
+                    Footprint::decode(u32::from_le_bytes(input.take()?))
+                        .map_err(|_| Error::InvalidSnapshot)?,
+                ))
+            };
+            let mut sites = [site()?; 22];
+            for item in &mut sites[1..] {
+                *item = site()?
+            }
+            Some(sites)
+        } else {
+            None
+        };
         let mut profiles = [Combat::STOCK; 4];
         for p in &mut profiles {
             *p = input.combat()?
@@ -135,6 +232,7 @@ impl World {
             profiles,
             points,
             waves,
+            sites,
         });
         Ok(())
     }
@@ -142,8 +240,29 @@ impl World {
         let bad = Error::InvalidSnapshot;
         let c = self.coalition.as_ref().ok_or(bad)?;
         let builder = self.constructor_id.ok_or(bad)?;
+        if let Some(sites) = &c.sites {
+            let mut ids = std::collections::BTreeSet::new();
+            for (index, &(id, shape)) in sites.iter().enumerate() {
+                let kind = if index < 7 {
+                    Building::PowerPlant
+                } else {
+                    Building::Factory
+                };
+                if index != 0 && index != 7 && id <= sites[index - 1].0
+                    || id >= builder
+                    || !ids.insert(id)
+                    || self.unit(id).is_some_and(|u| {
+                        u.player != HUMAN || u.building() != Some(kind) || u.footprint() != shape
+                    })
+                    || self.tick == 0 && self.unit(id).is_none()
+                {
+                    return Err(bad);
+                }
+            }
+        }
         if builder.get() < 3
-            || self.participants != 7
+            || self.participants != if self.ucs10() { 15 } else { 7 }
+            || self.ucs10() && self.credits[3] != self.starting_credits(3)
             || self.credits[2] != self.starting_credits(2)
             || c.profiles
                 .iter()
@@ -151,7 +270,7 @@ impl World {
             || c.points
                 .iter()
                 .any(|p| p.x >= self.land.width() || p.y >= self.land.height())
-            || c.waves.len() as u64 > (self.tick / 6000).saturating_sub(1)
+            || c.waves.len() as u64 > (self.tick / 6000).saturating_sub(u64::from(self.ucs9()))
         {
             return Err(bad);
         }
@@ -162,7 +281,10 @@ impl World {
         }
         let mut last = builder.get();
         for &(first, count) in &c.waves {
-            if first <= last || !(4..=52).contains(&count) || !count.is_multiple_of(4) {
+            if first <= last
+                || !(4..=self.wave_limit()).contains(&count)
+                || !count.is_multiple_of(4)
+            {
                 return Err(bad);
             }
             last = first.checked_add(u32::from(count) - 1).ok_or(bad)?;

@@ -16,6 +16,7 @@ pub(super) enum Surface {
     Ed7,
     Ed8,
     Ed9,
+    Ed10,
     Lc,
     Lc2,
     Lc3,
@@ -25,6 +26,7 @@ pub(super) enum Surface {
     Lc7,
     Lc8,
     Lc9,
+    Lc10,
     Ucs1,
     Ucs2,
     Ucs3,
@@ -34,10 +36,11 @@ pub(super) enum Surface {
     Ucs7,
     Ucs8,
     Ucs9,
+    Ucs10,
 }
 
 impl Surface {
-    pub(super) const ALL: [Self; 28] = [
+    pub(super) const ALL: [Self; 31] = [
         Self::Tutorial,
         Self::Ed1,
         Self::Ed2,
@@ -48,6 +51,7 @@ impl Surface {
         Self::Ed7,
         Self::Ed8,
         Self::Ed9,
+        Self::Ed10,
         Self::Lc,
         Self::Lc2,
         Self::Lc3,
@@ -57,6 +61,7 @@ impl Surface {
         Self::Lc7,
         Self::Lc8,
         Self::Lc9,
+        Self::Lc10,
         Self::Ucs1,
         Self::Ucs2,
         Self::Ucs3,
@@ -66,6 +71,7 @@ impl Surface {
         Self::Ucs7,
         Self::Ucs8,
         Self::Ucs9,
+        Self::Ucs10,
     ];
 
     fn registration(self) -> (&'static str, &'static str) {
@@ -80,6 +86,7 @@ impl Surface {
             Self::Ed7 => ("!ds_edmission7", "ls_ed_m07"),
             Self::Ed8 => ("!ds_edmission8", "ls_ed_m08"),
             Self::Ed9 => ("!ds_edmission9", "ls_ed_m09"),
+            Self::Ed10 => ("!ds_edmission10", "ls_ed_m10"),
             Self::Lc => ("!ds_lcmission1", "ds_lc_M0101"),
             Self::Lc2 => ("!ds_lcmission2", "ds_lc_M0201"),
             Self::Lc3 => ("!ds_lcmission3", "ds_lc_M0301"),
@@ -89,6 +96,7 @@ impl Surface {
             Self::Lc7 => ("!ds_lcmission7", "ds_lc_M0701"),
             Self::Lc8 => ("!ds_lcmission8", "ds_lc_M0801"),
             Self::Lc9 => ("!ds_lcmission9", "ds_lc_M0901"),
+            Self::Lc10 => ("!ds_lcmission10", "ds_lc_M1001"),
             Self::Ucs1 => ("!ds_ucsmission1", "ls_ucs_m01"),
             Self::Ucs2 => ("!ds_ucsmission2", "ls_ucs_m02"),
             Self::Ucs3 => ("!ds_ucsmission3", "ls_ucs_m03"),
@@ -96,6 +104,7 @@ impl Surface {
             Self::Ucs7 => ("!ds_ucsmission7", "ls_ucs_m07"),
             Self::Ucs8 => ("!ds_ucsmission8", "ls_ucs_m08"),
             Self::Ucs9 => ("!ds_ucsmission9", "ls_ucs_m09"),
+            Self::Ucs10 => ("!ds_ucsmission10", "ls_ucs_m10"),
             Self::Ucs6 => ("!ds_ucsmission6", "ls_ucs_m06"),
             Self::Ucs5 => ("!ds_ucsmission5", "ls_ucs_m05"),
         }
@@ -141,6 +150,7 @@ impl Surface {
             Self::Ed7 => Session::ed7(land, mission, &p, data, seed)?,
             Self::Ed8 => Session::ed8(land, mission, &p, data, seed)?,
             Self::Ed9 => Session::ed9(land, mission, &p, data, seed)?,
+            Self::Ed10 => Session::ed10(land, mission, &p, data, seed)?,
             Self::Lc => Session::lc(land, mission, &p, data, seed)?,
             Self::Lc2 => Session::lc2_with_roster(land, mission, &p, data, seed)?.0,
             Self::Lc3 => Session::lc3_with_roster(land, mission, &p, data, seed)?.0,
@@ -150,6 +160,7 @@ impl Surface {
             Self::Lc7 => Session::lc7_with_roster(land, mission, &p, data, seed)?.0,
             Self::Lc8 => Session::lc8_with_roster(land, mission, &p, data, seed)?.0,
             Self::Lc9 => Session::lc9_with_roster(land, mission, &p, data, seed)?.0,
+            Self::Lc10 => Session::lc10_with_roster(land, mission, &p, data, seed)?.0,
             Self::Ucs1 => Session::ucs_with_tunnels(land, mission, &p, seed)?,
             Self::Ucs2 => Session::ucs_defense(
                 land,
@@ -164,6 +175,7 @@ impl Surface {
             Self::Ucs7 => Session::ucs7(land, mission, &p, data, seed)?,
             Self::Ucs8 => Session::ucs8(land, mission, &p, data, seed)?,
             Self::Ucs9 => Session::ucs9(land, mission, &p, data, seed)?,
+            Self::Ucs10 => Session::ucs10(land, mission, &p, data, seed)?,
             Self::Ucs5 => Session::ucs5(land, mission, &p, data, seed)?,
         })
     }
@@ -180,6 +192,7 @@ impl Surface {
             Self::Ed7 => matches!(objective, Objective::Ed7(_)),
             Self::Ed8 => matches!(objective, Objective::Ed8(_)),
             Self::Ed9 => matches!(objective, Objective::Ed9(_)),
+            Self::Ed10 => matches!(objective, Objective::Ed10(_)),
             Self::Lc => matches!(objective, Objective::Lc(_)),
             Self::Lc2 => matches!(objective, Objective::Lc2(_)),
             Self::Lc3 => matches!(objective, Objective::Lc3(_)),
@@ -189,6 +202,7 @@ impl Surface {
             Self::Lc7 => matches!(objective, Objective::Lc7(_)),
             Self::Lc8 => matches!(objective, Objective::Lc8(_)),
             Self::Lc9 => matches!(objective, Objective::Lc9(_)),
+            Self::Lc10 => matches!(objective, Objective::Lc10(_)),
             Self::Ucs1 => matches!(objective, Objective::Ucs(_)),
             Self::Ucs2 => objective.is_defense(),
             Self::Ucs3 => objective.is_conquest(),
@@ -197,6 +211,7 @@ impl Surface {
             Self::Ucs7 => matches!(objective, Objective::Ucs7(_)),
             Self::Ucs8 => matches!(objective, Objective::Ucs8(_)),
             Self::Ucs9 => matches!(objective, Objective::Ucs9(_)),
+            Self::Ucs10 => matches!(objective, Objective::Ucs10(_)),
             Self::Ucs5 => matches!(objective, Objective::Ucs5(_)),
         }
     }
@@ -212,17 +227,20 @@ impl Surface {
             Self::Lc7
             | Self::Lc8
             | Self::Lc9
+            | Self::Lc10
             | Self::Ed4
             | Self::Ed5
             | Self::Ed6
             | Self::Ed7
             | Self::Ed8
             | Self::Ed9
+            | Self::Ed10
             | Self::Ucs5
             | Self::Ucs6
             | Self::Ucs7
             | Self::Ucs8
-            | Self::Ucs9 => 80_000,
+            | Self::Ucs9
+            | Self::Ucs10 => 80_000,
         }
     }
 
@@ -248,6 +266,7 @@ impl Surface {
             (6, Objective::Lc7(e)) => e.result_tick(),
             (7, Objective::Lc8(e)) => e.result_tick(),
             (8, Objective::Lc9(e)) => e.result_tick(),
+            (9, Objective::Lc10(e)) => e.result_tick(),
             (1, Objective::Ed1(e)) => e.result_tick(),
             (2, Objective::Ed2(e)) => e.result_tick(),
             (3, Objective::Ed3(e)) => e.result_tick(),
@@ -257,6 +276,7 @@ impl Surface {
             (7, Objective::Ed7(e)) => e.result_tick(),
             (8, Objective::Ed8(e)) => e.result_tick(),
             (9, Objective::Ed9(e)) => e.result_tick(),
+            (10, Objective::Ed10(e)) => e.result_tick(),
             (1, Objective::Ucs(route)) => route.result_tick(),
             (2, Objective::Defense(d)) => d.result_tick(),
             (3, Objective::Conquest(c)) => c.result_tick(),
@@ -265,6 +285,7 @@ impl Surface {
             (7, Objective::Ucs7(u)) => u.result_tick(),
             (8, Objective::Ucs8(u)) => u.result_tick(),
             (9, Objective::Ucs9(u)) => u.result_tick(),
+            (10, Objective::Ucs10(u)) => u.result_tick(),
             (5, Objective::Ucs5(u)) => u.result_tick(),
             _ => return Err("unsupported campaign result".into()),
         }
@@ -273,6 +294,12 @@ impl Surface {
             run.tick()?;
         }
         let won = mission.complete();
+        // The final scripts use status 4 and end immediately, without
+        // the regular EndMission event or any transfer of credits.
+        if won && matches!(self, Self::Ucs10 | Self::Ed10 | Self::Lc10) {
+            run.tell_campaign(slot as i32, 4)?;
+            return Ok(());
+        }
         if self == Self::Lc4 && !won {
             // The installed script reports the previous slot on defeat.
             run.tell_campaign(2, 2)?;

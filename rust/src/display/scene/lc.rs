@@ -15,6 +15,7 @@ pub(super) fn research_defense(world: &World) -> bool {
         && !world.lc7()
         && !world.lc8()
         && !world.lc9()
+        && !world.lc10()
 }
 
 pub(super) fn labs(world: &World) -> impl Iterator<Item = &Unit> {
@@ -34,6 +35,40 @@ pub(super) fn colony(world: &World, player: Player) -> Option<super::Pos> {
 }
 
 impl Guide {
+    pub(super) fn lc10(world: &World, goal: moon2510::objective::Lc10, player: Player) -> Self {
+        if !goal.may_order(player) {
+            return Self {
+                target: None,
+                label: "SCRIPTED SEQUENCE   ORDERS PAUSED".into(),
+            };
+        }
+        if player != HUMAN {
+            return Self {
+                target: visible_site(world, player, HUMAN),
+                label: "DESTROY LC BASES BEFORE ED ARRIVES".into(),
+            };
+        }
+        let (target, label) = if world.tick() >= 90000 {
+            (
+                world.lc10_point(39),
+                "PROTECT ED MISSILE TANKS   AUTOMATIC ROUTE".into(),
+            )
+        } else if goal.enabled()[1] {
+            (
+                world.lc10_point(53),
+                format!("HOLD ONE BASE   ED IN {} TICKS", 90000 - world.tick()),
+            )
+        } else {
+            (
+                world.lc10_point(50),
+                format!(
+                    "DEFEND NORTHERN OUTPOST   ED IN {} TICKS",
+                    90000 - world.tick()
+                ),
+            )
+        };
+        Self { target, label }
+    }
     pub(super) fn lc9(world: &World, goal: moon2510::objective::Lc9, player: Player) -> Self {
         if !goal.may_order(player) {
             return Self {

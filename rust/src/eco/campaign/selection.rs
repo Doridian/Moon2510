@@ -136,6 +136,9 @@ enum Payout {
 // EndMission after TellCampaign, but must not forward the player's balance.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Victory {
+    // The campaign script ends on TellCampaign(slot, 4). There is no
+    // subsequent EndMission payout or stored outcome for that slot.
+    Terminal,
     NoPayout,
     Transfer(Payout),
 }
@@ -406,7 +409,7 @@ impl<'s> CampaignRuntime<'s> {
     }
 
     fn victory(&self, slot: u32) -> Option<Victory> {
-        use Victory::{NoPayout, Transfer};
+        use Victory::{NoPayout, Terminal, Transfer};
         let mission = self.campaign().mission(slot)?;
         let key = mission.script_name.rsplit(['/', '\\']).next()?;
         [
@@ -419,6 +422,7 @@ impl<'s> CampaignRuntime<'s> {
             (6, "!ds_lcmission7", "ds_lc_M0701", Transfer(Payout::Lc7)),
             (7, "!ds_lcmission8", "ds_lc_M0801", Transfer(Payout::Lc8)),
             (8, "!ds_lcmission9", "ds_lc_M0901", Transfer(Payout::Lc9)),
+            (9, "!ds_lcmission10", "ds_lc_M1001", Terminal),
             (1, "!ds_edmission1", "ls_ed_m01", Transfer(Payout::Ed1)),
             (2, "!ds_edmission2", "ls_ed_m02", Transfer(Payout::Ed2)),
             (3, "!ds_edmission3", "ls_ed_m03", Transfer(Payout::Ed3)),
@@ -428,12 +432,14 @@ impl<'s> CampaignRuntime<'s> {
             (7, "!ds_edmission7", "ls_ed_m07", Transfer(Payout::Ed7)),
             (8, "!ds_edmission8", "ls_ed_m08", Transfer(Payout::Ed8)),
             (9, "!ds_edmission9", "ls_ed_m09", Transfer(Payout::Ed9)),
+            (10, "!ds_edmission10", "ls_ed_m10", Terminal),
             (1, "!ds_ucsmission1", "ls_ucs_m01", NoPayout),
             (2, "!ds_ucsmission2", "ls_ucs_m02", NoPayout),
             (5, "!ds_ucsmission5", "ls_ucs_m05", NoPayout),
             (7, "!ds_ucsmission7", "ls_ucs_m07", NoPayout),
             (8, "!ds_ucsmission8", "ls_ucs_m08", NoPayout),
             (9, "!ds_ucsmission9", "ls_ucs_m09", NoPayout),
+            (10, "!ds_ucsmission10", "ls_ucs_m10", Terminal),
             (3, "!ds_ucsmission3", "ls_ucs_m03", Transfer(Payout::Ucs3)),
             (4, "!ds_ucsmission4", "ls_ucs_m04", Transfer(Payout::Ucs4)),
             (6, "!ds_ucsmission6", "ls_ucs_m06", Transfer(Payout::Ucs6)),
@@ -482,13 +488,20 @@ impl<'s> CampaignRuntime<'s> {
                 let active = self.levels().iter().find(|l| l.level == 0 && l.active);
                 // DS_LC_M0401 reports slot three on victory but sends (2, 2)
                 // on defeat. Only this mission may use that mismatched slot.
-                let valid = if active.and_then(|l| self.victory(l.slot))
-                    == Some(Victory::Transfer(Payout::Lc4))
-                {
+                let current = active.and_then(|l| self.victory(l.slot));
+                let valid = if current == Some(Victory::Terminal) {
+                    matches!(second, 2 | 4) && active.is_some_and(|l| l.slot == first as u32)
+                } else if current == Some(Victory::Transfer(Payout::Lc4)) {
                     matches!((first, second), (3, 1) | (2, 2))
                 } else {
-                    self.victory(first as u32).is_none()
-                        || matches!(second, 1 | 2) && active.is_some_and(|l| l.slot == first as u32)
+                    match self.victory(first as u32) {
+                        Some(Victory::Terminal) => false,
+                        Some(_) => {
+                            matches!(second, 1 | 2)
+                                && active.is_some_and(|l| l.slot == first as u32)
+                        }
+                        None => true,
+                    }
                 };
                 if !valid {
                     return Err(invalid("unexpected campaign result"));
@@ -497,6 +510,9 @@ impl<'s> CampaignRuntime<'s> {
                 // a surface is loaded. g_first_level_mission starts at -1.
                 let slot = next.host.last_surface.map_or(-1, |slot| slot as i32);
                 next.vm.event(3, &[slot, first, second], &mut next.host)?;
+                if current == Some(Victory::Terminal) && !next.ended() {
+                    return Err(invalid("final result did not end the campaign"));
+                }
             }
             Input::Finish(won) => next.finish(won, None)?,
             Input::Payout(_, cash) => next.finish(true, Some(cash))?,

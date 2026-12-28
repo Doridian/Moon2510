@@ -170,6 +170,11 @@ jobs:
           MOON_TEST_OUTPUT=verified cargo test --locked --release --lib radars_interchange -- --ignored
           MOON_TEST_OUTPUT=verified cargo test --locked --release --lib technician_interchange -- --ignored
           MOON_TEST_OUTPUT=verified cargo test --locked --release --lib coalition_interchange -- --ignored
+      - name: Resume the final missions
+        run: |
+          MOON_TEST_OUTPUT=verified cargo test --locked --release --lib raidfinal_interchange -- --ignored
+          MOON_TEST_OUTPUT=verified cargo test --locked --release --lib coalitionfinal_interchange -- --ignored
+          MOON_TEST_OUTPUT=verified cargo test --locked --release --lib relief_interchange -- --ignored
       - name: Compare research funding, cancellation and laboratory changes
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib research_interchange
       - name: Resume the ED7 defense
@@ -252,7 +257,7 @@ jobs:
             cmp "$linux/conquest.rec" "$peer/conquest.rec"
             cmp "$linux/defense.save" "$peer/defense.save"
             cmp "$linux/conquest.save" "$peer/conquest.save"
-            for scenario in raid siege escort lc assault artillery daylight travel capacity sites tunnel quake convoy expansion breakout rescue capture pact radar dam blockade orbital fortification centers vanguard invasion radars ion coalition shore fleet alliance flight; do
+            for scenario in raid siege escort lc assault artillery daylight travel capacity sites tunnel quake convoy expansion breakout rescue capture pact radar dam blockade orbital fortification centers vanguard invasion radars ion coalition raidfinal coalitionfinal relief shore fleet alliance flight; do
               for suffix in .rec .txt -mid.save .save; do
                 cmp "$linux/$scenario$suffix" "$peer/$scenario$suffix"
               done
