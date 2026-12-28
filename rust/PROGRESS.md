@@ -18,7 +18,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 | Area | Working | Open |
 | --- | --- | --- |
 | Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52369829051) passed at rules 40. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | 16 of 30 numbered missions, ED 1–5, UCS 1–6 and LC 1–5. The ED tutorial is separate. | 14 numbered missions, remaining tutorials, research, base logistics and transfers. |
+| Campaign | 17 of 30 numbered missions, ED 1–5, UCS 1–6 and LC 1–6. The ED tutorial is separate. | 13 numbered missions, remaining tutorials, research, base logistics and transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 43, world snapshot 43, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 42 are incompatible.
+Rules 44, world snapshot 44, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 43 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -64,7 +64,29 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### LC5 defend the colony
+### LC6 recover the radar truck
+
+Use `demo --lc6 "$WD" --fog --seed 12` or `verify-lc6 "$WD"`.
+With the opening eastward escort order the radar truck reached the
+rendezvous at 1,861. The guard stopped at the only exit by the poll at
+2,026. LC received control at 2,127 and returned the truck at 4,238.
+The installed script confirmed all goals and a 10,000-credit payout.
+Open-map victory came at 4,166. A hostile ambush instead caused defeat
+at 2,279. An idle force left the exit blocked and exercised waves at
+19,860 and 31,860. The LC journal through six wins offers slot 6.
+
+Two TCP peers and replay matched all 4,240 fog ticks, including padding,
+and the final save. Host changes at 1,860 and 2,125 straddle the arrival
+and handoff. The recovery test rolls back the handoff, and the synthetic
+`radar_interchange` fixture tests a later victory during a wave. See
+[the handoff decision](DRIFT.md#campaign-behavior).
+
+The local suite passed formatting, strict Clippy, headless and graphics
+tests, 81 installed graphics cases, 79 installed library cases, script
+and archive comparisons, campaign journals and five TCP recovery cases.
+The local Apple silicon run produced 124 files for native comparison.
+
+### LC5 defend the colony at 5f34e743
 
 Use `demo --lc5 "$WD" --fog --seed 12` and `verify-lc5 "$WD"`.
 The 169 initial placements include 37 neutral buildings that must be
@@ -85,6 +107,10 @@ The local matrix passed formatting and strict Clippy, both client suites,
 77 installed graphics tests, 74 installed library tests, the ECO reference
 check, archive and builder tests, four journal cases and all four installed
 TCP recoveries. The LC5 rollback starts at 18,390 before first contact.
+
+[LC5 CI](https://github.com/Doridian/Moon2510/actions/runs/52383260115)
+passed native Windows MSVC and Linux. A clean Apple silicon build matched
+all 120 files from each platform. Mixed replay and recovery passed locally.
 
 ### LC4 headquarters capture at 2ce4b289
 
@@ -118,16 +144,17 @@ passed native Windows MSVC and Linux. While the hosted Mac runner was
 queued, a clean Apple silicon build matched all 116 files from each
 platform. Eighteen interchange tests and both mixed recovery tests passed.
 
-### Main through 3bdd318c and Rust building models
+### Main through 26706288 and Rust building models
 
 Merge `a2f6d0af` brings in the C++ fixes in #267 and replacement buildings
 in #268. Merge `f7983816` adds the LC Solar Cell from #269. Merge
-`bdef15cf` includes the C++ Windows startup fix from #270.
+`bdef15cf` includes the C++ Windows startup fix from #270. Merge
+`7f6f99e6` adds the LC Solar Power Plant from #271.
 The [renderer](src/display/models/replacements.rs) uses optional
 PNG decoding under `graphics`. Only installed meshes provide footprints.
-All 79 replacements passed the header and node checks against the local
-game and built draw batches using 48 distinct replacement texture keys.
-The pack checker accepted all 153 pictures. The installed LC test compares
+All 80 replacements passed the header and node checks against the local
+game and built draw batches using 49 distinct replacement texture keys.
+The pack checker accepted all 157 pictures. The installed LC test compares
 two art catalogs with different vertices and identical unit assignments,
 250 tick results and final save bytes. Offscreen Metal and fallback tests
 passed. See [behavior differences](DRIFT.md#replacement-buildings).

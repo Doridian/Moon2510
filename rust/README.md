@@ -156,6 +156,7 @@ cargo run --locked --release -- verify-lc2 /path/to/WDFiles
 cargo run --locked --release -- verify-lc3 /path/to/WDFiles
 cargo run --locked --release -- verify-lc4 /path/to/WDFiles
 cargo run --locked --release -- verify-lc5 /path/to/WDFiles
+cargo run --locked --release -- verify-lc6 /path/to/WDFiles
 cargo run --locked --release -- verify-ed1 /path/to/WDFiles
 cargo run --locked --release -- verify-ed2 /path/to/WDFiles
 cargo run --locked --release -- verify-ed3 /path/to/WDFiles
@@ -179,7 +180,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first five ED, six UCS and five LC missions rebuild model assignments for placed
+The ED tutorial, first five ED, six UCS and six LC missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -569,6 +570,25 @@ Slot 1 commands LC and slot 0 commands the hostile UCS. The colony guards
 defend their base automatically after contact. The mission script checks
 losses after a building falls. If all LC units die before first contact,
 there may be no result. Resume an earlier save or restart.
+
+## LC mission 6
+
+```sh
+cargo run --locked --release --features graphics -- play --lc6 "$WD" --fog --window
+cargo run --locked --release -- demo --lc6 "$WD" --seed 12 --fog --save lc6.save
+cargo run --locked --release -- verify-lc6 "$WD"
+```
+
+Bring the radar truck back to the LC headquarters. Both must survive.
+Before the camera takes over, send your escorts around the east side of
+the base. The demo aims for tile (111, 130). The radar truck drives
+south on its own. A guard then parks across its only exit.
+
+When orders resume, attack the guard with the escorts. Press 1 to select
+the radar truck and 4 to find the drop-off. Order the truck to a clear
+tile inside the marked area, for example (76, 29). Press 3 to check
+headquarters. Slot 1 commands LC and slot 0 commands UCS. The campaign
+uses slot 5 for this mission.
 
 ## UCS mission 1
 

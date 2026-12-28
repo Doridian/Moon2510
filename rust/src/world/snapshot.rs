@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x2b";
+const VERSION: &[u8; 4] = b"M25\x2c";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -230,10 +230,14 @@ impl World {
             Scenario::Lc3 => 11,
             Scenario::Lc4 => 20,
             Scenario::Lc5 => 21,
+            Scenario::Lc6 => 22,
             Scenario::Ed3 => 12,
             Scenario::Ed4 => 16,
             Scenario::Ed5 => 18,
         });
+        if self.lc6() {
+            self.write_lc6(&mut bytes);
+        }
         if self.lc5() {
             self.write_lc5(&mut bytes);
         }
@@ -497,10 +501,16 @@ impl World {
             return Err(Error::InvalidSnapshot);
         }
         world.read_vision(&mut input.0)?;
+        // The neutral convoy or radar truck can change hands without a death.
+        if world.rescue.as_ref().is_some_and(|r| r.transferred) {
+            eliminated &= !Player(3).bit()?;
+        }
+        if world.lc6_released() {
+            eliminated &= !Player(2).bit()?;
+        }
         if !input.0.is_empty()
             || world.spare_ids().is_none()
-            // A neutral owner can hand over all five trucks with no loss.
-            || (if world.rescue.as_ref().is_some_and(|r| r.transferred) { eliminated & !8 } else { eliminated }).count_ones() > deaths
+            || eliminated.count_ones() > deaths
             || (deaths != 0 && (world.tick == 0 || world.participants.count_ones() < 2))
         {
             return Err(Error::InvalidSnapshot);
@@ -576,6 +586,10 @@ impl World {
             [12] if self.participants == 3 && self.recipe.is_none() => {
                 self.escort = Some(input.escort(self.units.len())?);
                 Scenario::Ed3
+            }
+            [22] if self.participants == 7 && self.recipe.is_none() => {
+                self.read_lc6(input)?;
+                Scenario::Lc6
             }
             [21] if self.participants == 7 && self.recipe.is_none() => {
                 self.read_lc5(input)?;
@@ -784,7 +798,7 @@ impl World {
         self.restore_sites()?;
         self.validate_construction(deaths)?;
         let count = u32::from_le_bytes(input.take()?) as usize;
-        if self.lc3() || self.lc4() || self.lc5() || self.ed3() {
+        if self.lc_outposts() || self.ed3() {
             return if count == 0 {
                 Ok(())
             } else {

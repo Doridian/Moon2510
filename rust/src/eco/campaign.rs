@@ -478,6 +478,7 @@ mod tests {
             ("ed", 4),
             ("lc", 3),
             ("lc", 4),
+            ("lc", 5),
         ] {
             check_payout(faction, slot)?;
         }
@@ -492,6 +493,7 @@ mod tests {
             ("ed", 4) => game.finish_ed4(amount),
             ("lc", 3) => game.finish_lc4(amount),
             ("lc", 4) => game.finish_lc5(amount),
+            ("lc", 5) => game.finish_lc6(amount),
             _ => unreachable!(),
         };
         let (number, key) = if faction == "lc" {
@@ -536,7 +538,7 @@ mod tests {
         assert!(game.tick().is_err());
         assert!(game.tell_campaign(slot, 1).is_err());
         assert!(game.finish_surface(true).is_err());
-        // Slots 3 and 4 are shared. Only the registered payout may run.
+        // Several campaigns share these slot numbers. Only the registered payout may run.
         if (faction, slot) != ("ucs", 3) {
             assert!(game.finish_ucs3(75).is_err());
         }
@@ -551,6 +553,9 @@ mod tests {
         }
         if (faction, slot) != ("lc", 4) {
             assert!(game.finish_lc5(75).is_err());
+        }
+        if (faction, slot) != ("lc", 5) {
+            assert!(game.finish_lc6(75).is_err());
         }
         assert!(finish(&mut game, u32::MAX).is_err());
         assert_eq!(game.save(), pending);
@@ -1155,6 +1160,65 @@ mod tests {
         assert_eq!(run.choices().map(|e| e.slot).collect::<Vec<_>>(), [5]);
         assert_eq!(run.bases(archive)?[2].cash, 13500);
         run.select(5)?;
+        check_lc6(archive, script, run)
+    }
+
+    fn check_lc6(
+        archive: &crate::archive::Archive,
+        script: &Script,
+        mut run: CampaignRuntime<'_>,
+    ) -> io::Result<()> {
+        use crate::eco::lc6::{Inputs, MissionRun};
+        let map = archive.mission("!ds_lcmission6")?.0;
+        let code = archive.script("ds_lc_m0601")?;
+        let mut mission = MissionRun::new(&code, &map)?;
+        let mut input = Inputs {
+            radar: map.point(0),
+            guard_moving: Some(false),
+            headquarters: true,
+            lc_armed: 10,
+            random: 0,
+        };
+        // Drive both state machines through the release of the radar.
+        for _ in 0..167 {
+            run.tick()?;
+            mission.step(input)?;
+        }
+        let mut loss = run.clone();
+        let mut wiped = mission.clone();
+        input.radar = map.point(30);
+        for _ in 168..=319 {
+            loss.tick()?;
+            wiped.step(Inputs {
+                headquarters: false,
+                ..input
+            })?;
+            if mission.outcome().is_none() {
+                run.tick()?;
+                mission.step(input)?;
+            }
+        }
+        let lost = wiped.campaign_message().unwrap();
+        assert_eq!(lost, (5, 2));
+        assert!(loss.tell_campaign(4, 2).is_err());
+        loss.tell_campaign(lost.0, lost.1)?;
+        assert!(loss.ended());
+        assert!(loss.finish_lc6(10000).is_err());
+        assert!(run.finish_lc6(10000).is_err());
+        let won = mission.campaign_message().unwrap();
+        assert_eq!(won, (5, 1));
+        run.tell_campaign(won.0, won.1)?;
+        let mut run = CampaignRuntime::restore(script, &run.save())?;
+        assert!(run.finish_lc5(10000).is_err());
+        assert!(run.finish_surface(true).is_err());
+        let payout = mission.finish(10000)?;
+        assert_eq!(payout, [3, 10000, 0, 0]);
+        run.finish_lc6(payout[1] as u32)?;
+        run.advance_to_choice(200)?;
+        let run = CampaignRuntime::restore(script, &run.save())?;
+        assert_eq!(run.outcome(5), Some(1));
+        assert!(run.choices().map(|e| e.slot).eq([6]));
+        assert_eq!(run.bases(archive)?[2].cash, 23500);
         Ok(())
     }
 

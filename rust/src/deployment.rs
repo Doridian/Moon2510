@@ -20,6 +20,7 @@ mod ed5;
 mod lc;
 mod lc4;
 mod lc5;
+mod lc6;
 mod siege;
 mod ucs5;
 mod ucs6;

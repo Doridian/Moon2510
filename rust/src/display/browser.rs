@@ -104,6 +104,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "1 scout   2 army   3 colony   4 target",
         ),
+        Surface::Lc6 => (
+            "LC 6  Rescue the radar vehicle",
+            [
+                "Escort the radar vehicle home.",
+                "Protect your headquarters.",
+            ],
+            "1 radar   2 army   3 HQ   4 drop-off",
+        ),
         Surface::Ucs1 => (
             "UCS 1  Command route",
             [

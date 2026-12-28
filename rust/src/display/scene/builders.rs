@@ -40,6 +40,15 @@ fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
 }
 
 fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
+    if world.lc6() {
+        return match (u.player(), key) {
+            (Player(1), KeyCode::Digit1) => world.lc6_target() == Some(u.id()),
+            (Player(1), KeyCode::Digit3) => world.lc6_hq() == Some(u.id()),
+            (Player(0), KeyCode::Digit1) => world.lc6_guard() == Some(u.id()),
+            (Player(0), KeyCode::Digit3) => u.building().is_none() && crate::terminal::unarmed(u),
+            _ => false,
+        };
+    }
     if world.lc5() {
         return key == KeyCode::Digit1 && u.building().is_none() && crate::terminal::unarmed(u);
     }
@@ -282,6 +291,27 @@ impl App {
                 .and_then(|id| world.unit(id))
                 .is_some_and(|u| matches_key(u, key, world));
             let (label, available, active) = match (guide, key) {
+                (Some(_), KeyCode::Digit1) if world.lc6() => (
+                    if player == Player(1) {
+                        "1 RADAR"
+                    } else {
+                        "1 GUARD"
+                    },
+                    available,
+                    active,
+                ),
+                (Some(_), KeyCode::Digit3) if world.lc6() => (
+                    if player == Player(1) {
+                        "3 HQ"
+                    } else {
+                        "3 SUPPORT"
+                    },
+                    available,
+                    active,
+                ),
+                (Some(guide), KeyCode::Digit4) if world.lc6() && player == Player(1) => {
+                    ("4 DROP-OFF", guide.target.is_some(), false)
+                }
                 (Some(_), KeyCode::Digit1) if world.lc5() => (
                     if player == Player(1) {
                         "1 SCOUT"

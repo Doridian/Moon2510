@@ -2,14 +2,14 @@
 //! first-tick credit grant and scripted attacks.
 use super::{Canvas, GOLD, INK, Player, View, World, conquest::Guide};
 use moon2510::{
-    objective::{Lc, Lc2, Lc3, Lc4, Lc5},
+    objective::{Lc, Lc2, Lc3, Lc4, Lc5, Lc6},
     world::Unit,
 };
 
 const HUMAN: Player = Player(1);
 
 pub(super) fn research_defense(world: &World) -> bool {
-    world.lc() && !world.lc2() && !world.lc3() && !world.lc4() && !world.lc5()
+    world.lc() && !world.lc2() && !world.lc_outposts()
 }
 
 pub(super) fn labs(world: &World) -> impl Iterator<Item = &Unit> {
@@ -29,6 +29,37 @@ pub(super) fn colony(world: &World, player: Player) -> Option<super::Pos> {
 }
 
 impl Guide {
+    pub(super) fn lc6(world: &World, goal: Lc6, player: Player) -> Self {
+        let (target, label) = if !goal.may_order(player) {
+            (None, "SCRIPTED SEQUENCE   ORDERS PAUSED")
+        } else if player != HUMAN {
+            let target = world
+                .visible_units(player)
+                .find(|u| Some(u.id()) == world.lc6_target())
+                .map(Unit::pos)
+                .or_else(|| visible_site(world, player, HUMAN));
+            (target, "STOP THE RESCUE   DESTROY THE LC HQ")
+        } else if !world.lc6_released() {
+            (None, "SEND ARMY SOUTHEAST   DEFEND HQ")
+        } else if world.lc6_target().is_none() || world.lc6_hq().is_none() {
+            (None, "RESCUE FAILED")
+        } else if crate::terminal::blocking_guard(world).is_some() {
+            (
+                world.lc6_point(30),
+                "1 RADAR   ATTACK THE GUARD TO CLEAR THE EXIT",
+            )
+        } else {
+            (
+                world.lc6_point(30),
+                "1 RADAR   ESCORT TO DROP-OFF   DEFEND HQ",
+            )
+        };
+        Self {
+            target,
+            label: label.into(),
+        }
+    }
+
     pub(super) fn lc5(world: &World, goal: Lc5, player: Player) -> Self {
         let (target, label) = if !goal.may_order(player) {
             (None, "SCRIPTED SEQUENCE   ORDERS PAUSED")
@@ -290,6 +321,55 @@ mod tests {
         display::{App, KeyCode, MouseButton, PhysicalSize, TICKS_PER_TURN, tests::client},
     };
     use moon2510::world::Command;
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_lc6_radar_changes_control_and_keeps_its_model() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_lcmission6")?;
+        let mut state = client().state.unwrap();
+        state.player = HUMAN;
+        state.remaining = 1000;
+        state.game =
+            crate::Session::lc6(land, &mission, &data.parameters()?, &data, 12)?.with_fog()?;
+        let models = crate::display::models::Models::load(&data, &state.game, &mission)?;
+        let world = state.game.world();
+        let radar = world.lc6_target().unwrap();
+        let hq = world.lc6_hq();
+        let model = models.resolve(world.unit(radar).unwrap(), world).unwrap();
+        let mut app = App::new(state);
+        app.key(KeyCode::Digit3)?;
+        assert_eq!(app.single(), hq);
+        assert!(app.key(KeyCode::Digit1).is_err());
+        assert!(app.key(KeyCode::Digit4).is_err());
+        let mut host = crate::Host::new(2)?;
+        let game = &mut app.state.as_mut().unwrap().game;
+        while !game.world().lc6_released() && game.world().tick() < 12_000 {
+            game.advance(host.seal()?)?;
+        }
+        let world = game.world();
+        let target = world.unit(radar).unwrap();
+        assert_eq!(target.player(), HUMAN);
+        assert_eq!(models.resolve(target, world), Some(model));
+        assert_eq!(crate::terminal::blocking_guard(world), world.lc6_guard());
+        let drop = world.lc6_point(30).unwrap();
+        app.show_frame(TICKS_PER_TURN);
+        app.key(KeyCode::Digit2)?;
+        assert!(!app.selected.contains(&radar));
+        app.key(KeyCode::Digit1)?;
+        assert_eq!(app.single(), Some(radar));
+        app.key(KeyCode::Digit4)?;
+        assert_eq!(
+            app.camera.focus,
+            [f32::from(drop.x) + 0.5, f32::from(drop.y) + 0.5]
+        );
+        app.queue(&[Command::Move {
+            unit: radar,
+            to: drop,
+        }])?;
+        Ok(())
+    }
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]

@@ -46,6 +46,7 @@ enum Product {
     Ucs6(usize, Player),
     Lc4(usize),
     Lc5(usize),
+    Lc6(usize),
     CapturedHq,
     Ed5(usize),
     Builder,
@@ -88,6 +89,7 @@ impl Models {
         // seed cannot change initial unit IDs. Existing damage and movement
         // must not participate in visual design resolution.
         let roster = match objective {
+            Objective::Lc6(_) => Session::lc6_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc5(_) => Session::lc5_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc4(_) => Session::lc4_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc3(_) => Session::lc3_with_roster(land, mission, &params, data, 0)?.1,
@@ -123,7 +125,25 @@ impl Models {
             _ => return Err("no visual roster for this scenario".into()),
         };
         let mut products = Vec::new();
-        if game.world().lc5() {
+        if game.world().lc6() {
+            // First the guard, then the two possible UCS attack groups.
+            for (i, (gun, turret)) in [
+                ("UCSWBHP3", Some("UCSWSSP1")),
+                ("UCSWBHC2", Some("UCSBANNER")),
+                ("UCSWBHC2", Some("UCSWSH1")),
+                ("UCSWBHG2", None),
+                ("UCSWBHP3", Some("UCSBANNER")),
+                ("UCSWBHP3", Some("UCSWSH1")),
+                ("UCSWBHG2", None),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let mut vehicle = design("UCSUHL3", Some(gun));
+                vehicle.parts[2] = turret.map(Into::into);
+                products.push((Product::Lc6(i), vehicle));
+            }
+        } else if game.world().lc5() {
             // Script-created designs in the world's arrival profile order.
             for (i, (hull, gun, extra, turret)) in [
                 ("LCUCR1", "LCWHL2", None, Some("LCWSL2")),
@@ -379,7 +399,7 @@ impl Models {
             let owner = match product {
                 Product::Ucs6(_, owner) => owner,
                 Product::Ucs5(2..) => Player(2),
-                Product::Lc4(0..=4) | Product::Lc5(2..) => Player(0),
+                Product::Lc4(0..=4) | Product::Lc5(2..) | Product::Lc6(_) => Player(0),
                 Product::Raider(_) | Product::Escort(3..) | Product::Ucs5(_) | Product::Ed5(_) => {
                     Player(0)
                 }
@@ -415,6 +435,7 @@ impl Models {
                     .map(|i| Product::Ucs6(i, unit.player()))
             })
             .or_else(|| world.ucs5_arrival(unit).map(Product::Ucs5))
+            .or_else(|| world.lc6_arrival(unit).map(Product::Lc6))
             .or_else(|| world.lc5_arrival(unit).map(Product::Lc5))
             .or_else(|| world.lc4_arrival(unit).map(Product::Lc4))
             .or_else(|| {
@@ -428,6 +449,10 @@ impl Models {
                 .iter()
                 .find(|(kind, _)| *kind == product)
                 .map(|p| p.1);
+        }
+        // The rescued vehicle keeps its original equipment when it joins LC.
+        if world.lc6_target() == Some(unit.id()) {
+            return self.initial.get(&unit.id()).map(|&(_, index)| index);
         }
         self.index(unit)
     }
@@ -853,6 +878,7 @@ mod tests {
             ("!ds_lcmission3", 180),
             ("!ds_lcmission4", 216),
             ("!ds_lcmission5", 169),
+            ("!ds_lcmission6", 359),
             ("!ds_ucsmission1", 58),
             ("!ds_ucsmission2", 31),
             ("!ds_ucsmission3", 144),
@@ -870,6 +896,9 @@ mod tests {
                 "!ds_edmission2" => Session::ed2(land, &mission, &params, &data, 2510)?,
                 "!ds_edmission4" => Session::ed4(land, &mission, &params, &data, 2510)?,
                 "!ds_edmission5" => Session::ed5(land, &mission, &params, &data, 2510)?,
+                "!ds_lcmission6" => {
+                    Session::lc6_with_roster(land, &mission, &params, &data, 2510)?.0
+                }
                 "!ds_lcmission5" => {
                     Session::lc5_with_roster(land, &mission, &params, &data, 2510)?.0
                 }
@@ -920,7 +949,9 @@ mod tests {
             if game.world().lc() {
                 assert_eq!(
                     models.products.len(),
-                    if game.world().lc4() || game.world().lc5() {
+                    if game.world().lc6() {
+                        7
+                    } else if game.world().lc4() || game.world().lc5() {
                         9
                     } else if game.world().lc3() {
                         0

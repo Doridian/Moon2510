@@ -112,7 +112,7 @@ fn surface_entries_and_incomplete_results() {
 /// orders. Let both bots take over in the next mission.
 #[test]
 #[ignore = "set MOON_WD to the installed WDFiles directory"]
-fn lc_victories_unlock_the_sixth_map() -> Result<(), Box<dyn std::error::Error>> {
+fn lc_victories_unlock_the_seventh_map() -> Result<(), Box<dyn std::error::Error>> {
     use moon2510::{
         archive::Archive,
         objective::Objective,
@@ -284,13 +284,35 @@ fn lc_victories_unlock_the_sixth_map() -> Result<(), Box<dyn std::error::Error>>
     assert_eq!(won.next_sequences().len(), 2);
     assert_eq!(won.world().credits(Player(1)), 5000);
     cash += won.world().credits(Player(1));
-    let sixth = resume("through5.journal", "5", &["--builders", "--turns", "1"])?;
+    let sixth = resume(
+        "through5.journal",
+        "5",
+        &["--save", "sixth.save", "--save-journal", "through6.journal"],
+    )?;
     let log = String::from_utf8_lossy(&sixth.stderr);
     assert!(sixth.status.success(), "{log}");
     assert!(log.to_ascii_lowercase().contains("!ds_lcmission6"), "{log}");
     assert!(
         log.contains(&format!(
             "Home base script balance {cash} credits, 5 grants"
+        )),
+        "{log}"
+    );
+    let (_, land) = archive.mission("!ds_lcmission6")?;
+    let won = Session::restore(land, &fs::read(dir.join("sixth.save"))?)?;
+    assert!(
+        matches!(won.objective(), Objective::Lc6(g) if g.outcome()==Some(true) && g.goals()==[1;3])
+    );
+    assert_eq!(won.next_sequences().len(), 2);
+    assert_eq!(won.world().credits(Player(1)), 10000);
+    cash += won.world().credits(Player(1));
+    let seventh = resume("through6.journal", "6", &["--builders", "--turns", "1"])?;
+    let log = String::from_utf8_lossy(&seventh.stderr);
+    assert!(seventh.status.success(), "{log}");
+    assert!(log.to_ascii_lowercase().contains("!ds_lcmission7"), "{log}");
+    assert!(
+        log.contains(&format!(
+            "Home base script balance {cash} credits, 6 grants"
         )),
         "{log}"
     );

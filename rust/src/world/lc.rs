@@ -90,10 +90,16 @@ impl World {
     }
 
     pub fn lc(&self) -> bool {
-        matches!(
-            self.scenario,
-            Scenario::Lc | Scenario::Lc3 | Scenario::Lc4 | Scenario::Lc5
-        )
+        self.scenario == Scenario::Lc || self.lc_outposts()
+    }
+
+    /// These missions use static outposts without a production grid.
+    pub fn lc_outposts(&self) -> bool {
+        self.lc3() || self.lc_scripted_side()
+    }
+
+    pub(crate) fn lc_scripted_side(&self) -> bool {
+        matches!(self.scenario, Scenario::Lc4 | Scenario::Lc5 | Scenario::Lc6)
     }
     pub fn lc2(&self) -> bool {
         self.lc_kit.is_some_and(|k| k.profiles.is_none())

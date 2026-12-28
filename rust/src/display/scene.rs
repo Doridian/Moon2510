@@ -244,12 +244,7 @@ impl Camera {
         let world = state.game.frame(index);
         let mut camera = Self::new(world, state.player);
         if ((world.conquest() || world.ed_campaign()) && state.player == Player(1)
-            || world.lc()
-                && (world.lc2()
-                    || world.lc3()
-                    || world.lc4()
-                    || world.lc5()
-                    || state.player == Player(0)))
+            || world.lc() && (world.lc2() || world.lc_outposts() || state.player == Player(0)))
             && let Some(tank) = conquest::army(world, state.player).next()
         {
             camera.focus = [f32::from(tank.pos().x) + 0.5, f32::from(tank.pos().y) + 0.5];
@@ -288,7 +283,7 @@ impl Camera {
                 self.mission_unit
                     .and_then(|id| world.unit(id))
                     .or_else(|| {
-                        if world.lc2() || world.lc3() || world.lc4() || world.lc5() || world.ed3() {
+                        if world.lc2() || world.lc_outposts() || world.ed3() {
                             conquest::army(world, p).next()
                         } else {
                             world.units().find(|u| {
@@ -1259,6 +1254,12 @@ impl super::App {
             "RMB MOVE   E ENTER NEAREST KNOWN GATE   L SWITCH VIEW   HOME FIND UNIT".into()
         } else if world.ed3() {
             ed3::help(world, player, &self.selected).into()
+        } else if world.lc6() {
+            if player == Player(1) {
+                "1 RADAR   2 ARMY   3 HQ   4 DROP-OFF   RMB MOVE OR ATTACK".into()
+            } else {
+                "1 GUARD   2 ARMY   3 SUPPORT   4 TARGET   RMB MOVE OR ATTACK".into()
+            }
         } else if world.lc5() {
             if player == Player(1) {
                 "1 SCOUT   2 ARMY   3 COLONY   4 TARGET   RMB MOVE OR ATTACK".into()
@@ -1379,7 +1380,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
     let Some(u) = selected.and_then(|id| w.unit(id)) else {
         return "NO SELECTION".into();
     };
-    let kind = if w.lc4_hq() == Some(u.id()) {
+    let kind = if w.lc4_hq() == Some(u.id()) || w.lc6_hq() == Some(u.id()) {
         "HEADQUARTERS".into()
     } else if w.lc4_lz() == Some(u.id()) {
         match w.lc4_requisition() {
@@ -1482,6 +1483,8 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             format!("SHAFT {},{}   {left} TICKS LEFT", at.x, at.y)
         } else if w.repairer(u) {
             format!("REPAIRER  {task}")
+        } else if w.lc6_target() == Some(u.id()) {
+            format!("UNARMED RADAR VEHICLE  {task}")
         } else if w.lc4_hacker() == Some(u.id()) {
             format!("HACKER  {task}")
         } else if w.lc4_arrival(u) == Some(0) {
@@ -1510,13 +1513,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             }
         } else if u.shield().is_some() && u.cargo() == 0 {
             task
-        } else if w.lc2()
-            || w.lc3()
-            || w.lc4()
-            || w.lc5()
-            || w.ed3()
-            || w.spare_power(u.player()).is_some()
-        {
+        } else if w.lc2() || w.lc_outposts() || w.ed3() || w.spare_power(u.player()).is_some() {
             format!("VEHICLE  {task}")
         } else {
             format!("CARGO {}/{}  {task}", u.cargo(), w.cargo_capacity())

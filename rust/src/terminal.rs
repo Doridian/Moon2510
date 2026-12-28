@@ -44,10 +44,46 @@ pub(crate) fn unarmed(unit: &Unit) -> bool {
     !unit.can_attack_ground() && unit.anti_air_damage().is_none()
 }
 
+// The guard can close the only exit from the rendezvous. Only report
+// its position after the radar changes hands and LC can see the guard.
+pub(crate) fn blocking_guard(world: &World) -> Option<UnitId> {
+    let radar = world.unit(world.lc6_target()?)?;
+    if radar.player() != Player(1) || radar.pos() != world.lc6_point(0)? {
+        return None;
+    }
+    let guard = world.unit(world.lc6_guard()?)?;
+    (world.visible_unit(Player(1), guard) && guard.pos() == world.lc6_point(2)?)
+        .then_some(guard.id())
+}
+
 pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Command>>> {
     let mut out = io::stdout().lock();
     if let crate::Objective::Lc3(goal) = game.objective() {
         lc3_briefing(game.world(), player, goal, &mut out)?;
+    }
+    if let crate::Objective::Lc6(goal) = game.objective() {
+        let world = game.world();
+        if !goal.may_order(player) {
+            writeln!(out, "Scripted sequence. Pass to advance.")?;
+        } else if player == Player(0) {
+            writeln!(out, "Stop the rescue or destroy the LC headquarters.")?;
+        } else if !world.lc6_released() {
+            writeln!(
+                out,
+                "Send an escort southeast. Approach the radar vehicle from the east and defend the HQ."
+            )?;
+        } else if let (Some(id), Some(at)) = (world.lc6_target(), world.lc6_point(30)) {
+            if let Some(guard) = blocking_guard(world) {
+                writeln!(out, "Clear the exit with attack UNIT {}.", guard.get())?;
+            }
+            writeln!(
+                out,
+                "Protect the HQ. Escort the radar vehicle home with move {} {} {}.",
+                id.get(),
+                at.x,
+                at.y
+            )?;
+        }
     }
     if let crate::Objective::Lc5(goal) = game.objective() {
         let world = game.world();
@@ -311,7 +347,7 @@ fn read_at(
     let command = tracked.and_then(|id| world.unit(id));
     let mut layer = command.map_or(Layer::Surface, |u| u.layer());
     draw_on(world, player, layer, command.map(|u| u.pos()), &mut out)?;
-    if world.lc() && !world.lc3() && !world.lc4() && !world.lc5() && player == Player(1) {
+    if world.lc() && !world.lc_outposts() && player == Player(1) {
         if !world.lc2() {
             writeln!(out, "Protect all three research centers.")?;
         }
@@ -394,7 +430,7 @@ fn read_at(
                 .filter(|u| u.player() != player && u.building().is_some())
                 .count();
             writeln!(out, "Destroy all {opponent} buildings. {visible} in sight.")?;
-        } else if !world.lc3() && !world.lc4() && !world.lc5() && player == Player(0) {
+        } else if !world.lc_outposts() && player == Player(0) {
             writeln!(out, "Destroy a research center before the last wave ends.")?;
         }
         writeln!(out, "move ID X Y    attack ID TARGET    stop ID")?;
@@ -743,7 +779,10 @@ fn draw_on(
             continue;
         }
         match u.production() {
-            None if world.lc4_hq() == Some(u.id()) => writeln!(out, "Headquarters")?,
+            None if world.lc6_target() == Some(u.id()) => writeln!(out, "Unarmed radar vehicle")?,
+            None if world.lc4_hq() == Some(u.id()) || world.lc6_hq() == Some(u.id()) => {
+                writeln!(out, "Headquarters")?
+            }
             None if world.lc4_hacker() == Some(u.id()) && u.player() == player => {
                 writeln!(out, "Hacker, capture progress {}/200", world.lc4_work())?
             }
@@ -787,12 +826,10 @@ fn draw_on(
                 _ => writeln!(out, "Builder")?,
             },
             None if u.is_aircraft() => writeln!(out, "Aircraft")?,
-            None if (world.lc2() || world.lc3() || world.lc4() || world.lc5() || world.ed3())
-                && unarmed(u) =>
-            {
+            None if (world.lc2() || world.lc_outposts() || world.ed3()) && unarmed(u) => {
                 writeln!(out, "Unarmed vehicle, move or stop")?
             }
-            None if world.lc2() || world.lc3() || world.lc4() || world.lc5() || world.ed3() => {
+            None if world.lc2() || world.lc_outposts() || world.ed3() => {
                 writeln!(out, "Armed vehicle")?
             }
             None if unarmed(u) && u.is_ship() => writeln!(out, "Unarmed ship")?,

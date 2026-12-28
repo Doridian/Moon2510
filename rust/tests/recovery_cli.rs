@@ -449,6 +449,13 @@ fn installed_lc5_contact_recovery() {
     recover_mission::<2>("--lc5", 18_390);
 }
 
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_lc6_radar_recovery() {
+    // Release at 2127 changes the truck's owner without a casualty.
+    recover_mission::<2>("--lc6", 2125);
+}
+
 fn recover_mission<const N: usize>(flag: &str, frontier: u32) {
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("moon{flag}-reconnect-{}", std::process::id()));

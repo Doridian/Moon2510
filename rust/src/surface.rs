@@ -17,6 +17,7 @@ pub(super) enum Surface {
     Lc3,
     Lc4,
     Lc5,
+    Lc6,
     Ucs1,
     Ucs2,
     Ucs3,
@@ -26,7 +27,7 @@ pub(super) enum Surface {
 }
 
 impl Surface {
-    pub(super) const ALL: [Self; 17] = [
+    pub(super) const ALL: [Self; 18] = [
         Self::Tutorial,
         Self::Ed1,
         Self::Ed2,
@@ -38,6 +39,7 @@ impl Surface {
         Self::Lc3,
         Self::Lc4,
         Self::Lc5,
+        Self::Lc6,
         Self::Ucs1,
         Self::Ucs2,
         Self::Ucs3,
@@ -59,6 +61,7 @@ impl Surface {
             Self::Lc3 => ("!ds_lcmission3", "ds_lc_M0301"),
             Self::Lc4 => ("!ds_lcmission4", "ds_lc_M0401"),
             Self::Lc5 => ("!ds_lcmission5", "ds_lc_M0501"),
+            Self::Lc6 => ("!ds_lcmission6", "ds_lc_M0601"),
             Self::Ucs1 => ("!ds_ucsmission1", "ls_ucs_m01"),
             Self::Ucs2 => ("!ds_ucsmission2", "ls_ucs_m02"),
             Self::Ucs3 => ("!ds_ucsmission3", "ls_ucs_m03"),
@@ -109,6 +112,7 @@ impl Surface {
             Self::Lc3 => Session::lc3_with_roster(land, mission, &p, data, seed)?.0,
             Self::Lc4 => Session::lc4_with_roster(land, mission, &p, data, seed)?.0,
             Self::Lc5 => Session::lc5_with_roster(land, mission, &p, data, seed)?.0,
+            Self::Lc6 => Session::lc6_with_roster(land, mission, &p, data, seed)?.0,
             Self::Ucs1 => Session::ucs_with_tunnels(land, mission, &p, seed)?,
             Self::Ucs2 => Session::ucs_defense(
                 land,
@@ -137,6 +141,7 @@ impl Surface {
             Self::Lc3 => matches!(objective, Objective::Lc3(_)),
             Self::Lc4 => matches!(objective, Objective::Lc4(_)),
             Self::Lc5 => matches!(objective, Objective::Lc5(_)),
+            Self::Lc6 => matches!(objective, Objective::Lc6(_)),
             Self::Ucs1 => matches!(objective, Objective::Ucs(_)),
             Self::Ucs2 => objective.is_defense(),
             Self::Ucs3 => objective.is_conquest(),
@@ -149,7 +154,9 @@ impl Surface {
     pub(super) fn turns(self) -> u32 {
         match self {
             Self::Tutorial | Self::Ucs1 => 4000,
-            Self::Ed3 | Self::Ed2 | Self::Lc2 | Self::Lc3 | Self::Lc4 | Self::Lc5 => 20_000,
+            Self::Ed3 | Self::Ed2 | Self::Lc2 | Self::Lc3 | Self::Lc4 | Self::Lc5 | Self::Lc6 => {
+                20_000
+            }
             Self::Ed1 | Self::Lc | Self::Ucs2 | Self::Ucs3 => 14_000,
             Self::Ucs4 => 32_000,
             Self::Ed4 | Self::Ed5 | Self::Ucs5 | Self::Ucs6 => 80_000,
@@ -174,6 +181,7 @@ impl Surface {
             (2, Objective::Lc3(e)) => e.result_tick(),
             (3, Objective::Lc4(e)) => e.result_tick(),
             (4, Objective::Lc5(e)) => e.result_tick(),
+            (5, Objective::Lc6(e)) => e.result_tick(),
             (1, Objective::Ed1(e)) => e.result_tick(),
             (2, Objective::Ed2(e)) => e.result_tick(),
             (3, Objective::Ed3(e)) => e.result_tick(),
@@ -207,6 +215,7 @@ impl Surface {
             Self::Lc3 => run.finish_lc3(previous.world().credits(Player(1)))?,
             Self::Lc4 => run.finish_lc4(previous.world().credits(Player(1)))?,
             Self::Lc5 => run.finish_lc5(previous.world().credits(Player(1)))?,
+            Self::Lc6 => run.finish_lc6(previous.world().credits(Player(1)))?,
             Self::Ed1 => run.finish_ed1()?,
             Self::Ed2 => run.finish_ed2(previous.world().credits(Player(1)))?,
             Self::Ed3 => run.finish_ed3(previous.world().credits(Player(1)))?,

@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 43;
+pub const RULES: u32 = 44;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -83,7 +83,6 @@ impl Session {
             || world.players().any(|p| p.0 >= players)
             || world.builder_skirmish() && world.players().count() != usize::from(machines)
             || world.ed_campaign()
-            || world.lc3()
             || world.lc()
             || world.is_ucs()
             || world.tutorial_credits()
@@ -170,6 +169,23 @@ impl Session {
         let mut game = Self::new(world, 2)?;
         game.objective = Objective::ucs_with_tunnels(&game.world, tracked, first, tunnel, exit)?;
         game.world.set_ucs();
+        Ok(game)
+    }
+
+    pub(crate) fn start_lc6(
+        world: World,
+        points: [Pos; 8],
+        profiles: [crate::world::Combat; 7],
+        target: UnitId,
+        hq: UnitId,
+    ) -> io::Result<Self> {
+        // The radar vehicle starts under script control. Its original side
+        // never has a command stream, even after the handover to LC.
+        let mut game = Self::opening(world, 2, 3)?;
+        game.world
+            .set_lc6(points, profiles, target, hq)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Lc6(crate::objective::Lc6::new(&game.world)?);
         Ok(game)
     }
 
@@ -507,6 +523,7 @@ impl Session {
                 && !matches!(self.objective, Objective::Ed5(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Lc4(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Lc5(m) if !m.may_order(Player(id)))
+                && !matches!(self.objective, Objective::Lc6(m) if !m.may_order(Player(id)))
             {
                 let _ = self.world.issue(Player(id), order.command);
             }
@@ -608,7 +625,7 @@ impl Session {
             || world.players().any(|p| {
                 p.0 >= machines
                     && !(world.ucs6() && p == Player(3)
-                        || (world.lc4() || world.lc5()) && p == Player(2))
+                        || world.lc_scripted_side() && p == Player(2))
             })
             || world.builder_skirmish() && world.players().count() != usize::from(machines)
         {
@@ -627,6 +644,7 @@ impl Session {
             || matches!(objective, Objective::Lc3(_)) != world.lc3()
             || matches!(objective, Objective::Lc4(_)) != world.lc4()
             || matches!(objective, Objective::Lc5(_)) != world.lc5()
+            || matches!(objective, Objective::Lc6(_)) != world.lc6()
             || objective.is_defense() != world.is_defense()
             || objective.is_conquest()
                 != (world.conquest() && !world.siege() && !world.ucs5() && !world.ucs6())
@@ -639,9 +657,7 @@ impl Session {
                     || world.ucs6()
                     || world.tunnels_enabled()
                     || world.ed_campaign()
-                    || world.lc3()
-                    || world.lc4()
-                    || world.lc5()
+                    || world.lc_outposts()
                     || world.fog_enabled())
             || (objective != Objective::None
                 && machines
@@ -701,6 +717,19 @@ mod tests {
             .0
             .with_fog()?;
         let dest = game.world().lc5_point(0).unwrap();
+        check_scripted_side(game, dest)
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_lc6_two_peers_and_one_scripted_side() -> io::Result<()> {
+        let archive = Archive::open(std::path::Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
+        let (mission, land) = archive.mission("!ds_lcmission6")?;
+        let params = archive.parameters()?;
+        let game = Session::lc6_with_roster(land, &mission, &params, &archive, 12)?
+            .0
+            .with_fog()?;
+        let dest = game.world().lc6_point(0).unwrap();
         check_scripted_side(game, dest)
     }
 

@@ -22,6 +22,7 @@ pub mod lc2;
 pub mod lc3;
 pub mod lc4;
 pub mod lc5;
+pub mod lc6;
 pub mod machine;
 mod runtime;
 pub mod startup;

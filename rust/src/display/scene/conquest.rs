@@ -126,6 +126,9 @@ impl App {
             }
             Objective::Ed2(goal) if goal.goals()[0] == 0 => Some(Guide::ed2(world, goal)),
             Objective::Ed1(goal) if goal.goals()[1] == 0 => Some(Guide::ed1(world, goal)),
+            Objective::Lc6(goal) if goal.outcome().is_none() => {
+                Some(Guide::lc6(world, goal, state.player))
+            }
             Objective::Lc5(goal) if goal.outcome().is_none() => {
                 Some(Guide::lc5(world, goal, state.player))
             }
@@ -152,7 +155,9 @@ impl App {
                 super::ed2::factory_button(c, w);
             }
         } else {
-            let mode = if w.lc5() {
+            let mode = if w.lc6() {
+                if player == HUMAN { "LC 6" } else { "UCS" }
+            } else if w.lc5() {
                 if player == HUMAN { "LC 5" } else { "UCS" }
             } else if w.lc4() {
                 if player == HUMAN { "LC 4" } else { "UCS" }

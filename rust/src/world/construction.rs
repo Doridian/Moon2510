@@ -284,7 +284,7 @@ impl World {
     }
 
     pub fn powered(&self, id: UnitId) -> bool {
-        if self.lc3() || self.lc4() || self.lc5() {
+        if self.lc_outposts() {
             return false;
         }
         let Some(unit) = self.unit(id).filter(|u| u.building().is_some()) else {
@@ -297,7 +297,7 @@ impl World {
     }
 
     pub fn spare_power(&self, player: Player) -> Option<u16> {
-        if self.lc3() || self.lc4() || self.lc5() {
+        if self.lc_outposts() {
             return None;
         }
         if self.lc() {
@@ -527,6 +527,9 @@ impl World {
     pub(super) fn validate_construction(&self, deaths: u32) -> Result<(), Error> {
         if self.ed3() {
             return self.validate_ed3();
+        }
+        if self.lc6() {
+            return self.validate_lc6();
         }
         if self.lc5() {
             return self.validate_lc5();
