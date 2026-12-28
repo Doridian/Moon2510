@@ -17,6 +17,9 @@ extern "C" void moon_missing(const char *name);
 extern bool moon_go_on;                 // whether it's said once and the game goes on without
                                         // (MOON_GO_ON=0 or 1 instead), as for a player
 
+// Whether this is the test program, which has the harness linked in (main.cpp)
+bool moon_is_tested();
+
 // Whether a file is the executable that the port was made for, by its sha1
 bool moon_is_known(const char *executable);
 

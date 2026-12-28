@@ -176,6 +176,10 @@ class Mac(Linux):
         return set(re.findall(r'^\s+"_([^"]+)", referenced from', said, re.M))
 
 
+# What a program may be without, and asks for by a weak declaration: never a stub's
+MAY_BE_ABSENT = {"moon_harness_start"}
+
+
 def system_of(cxx: str) -> type[Linux]:
     """The system a compiler makes programs for."""
     return Windows if windows.made_by(cxx) else Mac if mac.HERE else Linux
@@ -602,6 +606,10 @@ class Linker:
                     raise LinkError("\n".join(errors[:30]) or r.stderr[:2000])
             if not undefined:
                 break
+            if refused := undefined & MAY_BE_ABSENT:
+                # (the linker for Windows does so when two objects declare one weak: a stub in its place
+                # would be there for whoever asks, and end the program)
+                raise LinkError(f"{' '.join(refused)}: weak in more than one object, so missing for the linker; declare it in one")
             self.take(undefined)
             tables = self.write_all()
         else:
