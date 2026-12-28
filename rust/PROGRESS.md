@@ -42,7 +42,16 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Day and night, battery storage and auxiliary scripts
+### Reconnect and replay state binding
+
+An equal-height reconnect keeps the previous confirmed input history.
+This catches a second reconnect with conflicting commands that happened
+to produce the same positions. Rolling back still discards the newer turn.
+Replay now checks the canonical last verified save before advancing or
+accepting the end marker. Coverage includes two distinct starts that
+converge after the first step. Neither change alters the protocol.
+
+### Day and night, battery storage and auxiliary scripts at `b1ffbe85`
 
 The clock starts at 0x1800. Every 64 ticks advances a phase of the
 16,384-tick day. Night reduces sight radii above one by one cell.

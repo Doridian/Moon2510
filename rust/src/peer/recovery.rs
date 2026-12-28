@@ -84,14 +84,21 @@ impl Recovery {
         Ok(result)
     }
 
-    fn select(self, next: u32) -> io::Result<Session> {
-        if self.latest.next_turn().0 == next {
-            return Ok(self.latest);
-        }
-        self.last
-            .map(|(base, _)| base)
-            .filter(|base| base.next_turn().0 == next)
-            .ok_or_else(|| invalid("missing shared checkpoint"))
+    fn select(self, next: u32, links: Links, slot: MachineId) -> io::Result<(Peer, Session)> {
+        // A second disconnect can occur before another turn is committed.
+        // Retain the prior inputs for that negotiation unless rolled back.
+        let (game, last) = if self.latest.next_turn().0 == next {
+            (self.latest, self.last)
+        } else {
+            let (base, _) = self
+                .last
+                .filter(|(base, _)| base.next_turn().0 == next)
+                .ok_or_else(|| invalid("missing shared checkpoint"))?;
+            (base, None)
+        };
+        let mut peer = Peer::new(links, slot, &game);
+        peer.last = last;
+        Ok((peer, game))
     }
 }
 
@@ -238,8 +245,8 @@ impl Peer {
         bundle(session, self.last.as_ref(), self.checkpoint)
     }
 
-    /// Reopen all slots under the chosen host. Only the common checkpoint
-    /// survives, even if this host's local file was one turn ahead.
+    /// Reopen all slots under the chosen host. Discard any local turn
+    /// beyond the agreed checkpoint.
     pub fn recover_as(
         streams: Vec<TcpStream>,
         host: MachineId,
@@ -275,8 +282,7 @@ impl Peer {
         for (&slot, stream) in &mut guests {
             stream.write_all(&confirmation(&offers, host, slot, next, READY))?;
         }
-        let game = recovery.select(next)?;
-        Ok((Self::new(Links::Host(guests), host, &game), game))
+        recovery.select(next, Links::Host(guests), host)
     }
 
     /// Reconnect using the original machine number, regardless of who hosts.
@@ -308,8 +314,7 @@ impl Peer {
         let next = common(&offers)?;
         stream.write_all(&confirmation(&offers, host, slot, next, ACK))?;
         expect(&mut stream, confirmation(&offers, host, slot, next, READY))?;
-        let game = recovery.select(next)?;
-        Ok((Self::new(Links::Guest(stream), slot, &game), game))
+        recovery.select(next, Links::Guest(stream), slot)
     }
 }
 
@@ -388,6 +393,29 @@ mod tests {
         assert!(choose(&two, &starting).is_err());
         assert!(choose(&a, &two).is_err());
         assert_eq!(two.latest().next_sequences()[0], OrderNo(1));
+    }
+
+    #[test]
+    fn reconnect_before_next_turn_keeps_the_last_command_proof() {
+        let unit = UnitId::new(1).unwrap();
+        let agreed = move || extend(match_for(2), &[Command::Stop { unit }]);
+        let conflict = extend(
+            match_for(2),
+            &[Command::Move {
+                unit,
+                to: Pos { x: 0, y: 4 },
+            }],
+        );
+        assert_eq!(agreed().latest().save(), conflict.latest().save());
+        let (host, guest) = sockets();
+        let server = thread::spawn(move || Peer::recover_as(vec![host], MachineId(0), agreed()));
+        let client = Peer::rejoin(guest, MachineId(1), MachineId(0), agreed()).unwrap();
+        for (peer, game) in [client, server.join().unwrap().unwrap()] {
+            let bytes = peer.encode_recovery(&game).unwrap();
+            assert_eq!(bytes, agreed().encode().unwrap());
+            let saved = Recovery::decode(game.world().land().clone(), &bytes).unwrap();
+            assert!(common(&[offer(&saved, 1).unwrap(), offer(&conflict, 2).unwrap()]).is_err());
+        }
     }
 
     #[test]

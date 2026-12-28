@@ -81,6 +81,7 @@ fn block(input: &mut impl Read, limit: usize) -> io::Result<Vec<u8>> {
 /// expected tick hashes, including the turn in which the game ended.
 pub struct Replay<R> {
     reader: Option<R>,
+    checkpoint: Vec<u8>,
 }
 
 impl<R: Read> Replay<R> {
@@ -89,10 +90,12 @@ impl<R: Read> Replay<R> {
             return Err(invalid("unsupported recording"));
         }
         let session = Session::restore(land, &block(&mut reader, MAX_SAVE)?)?;
+        let checkpoint = session.save();
         Ok((
             session,
             Self {
                 reader: Some(reader),
+                checkpoint,
             },
         ))
     }
@@ -104,6 +107,11 @@ impl<R: Read> Replay<R> {
             .reader
             .take()
             .ok_or_else(|| invalid("replay has stopped"))?;
+        // Two different starting states can converge on the first tick.
+        // Check the boundary even when the next block is the terminator.
+        if session.save() != self.checkpoint {
+            return Err(invalid("session differs from replay checkpoint"));
+        }
         let bytes = block(&mut reader, wire::MAX_FRAME)?;
         if bytes.is_empty() {
             if reader.read(&mut [0])? != 0 {
@@ -126,6 +134,7 @@ impl<R: Read> Replay<R> {
             }
         }
         self.reader = Some(reader);
+        self.checkpoint = candidate.save();
         *session = candidate;
         Ok(Some(ticks))
     }
@@ -144,6 +153,49 @@ mod tests {
     use super::*;
     use crate::turns::{Host, MACHINES, MachineId, ORDERS_PER_MACHINE, OrderNo, OrderSource};
     use crate::world::{Player, Pos, World};
+
+    #[test]
+    fn replay_checks_the_supplied_session_before_every_block() {
+        let land = Land::flat(16, 16).unwrap();
+        let make = |x| {
+            let mut world = World::new(land.clone(), 42);
+            let unit = world.spawn(Player(0), Pos { x, y: 2 }).unwrap();
+            world.spawn(Player(1), Pos { x: 12, y: 12 }).unwrap();
+            (Session::new(world, 2).unwrap(), unit)
+        };
+        let (mut recorded, unit) = make(2);
+        let mut host = Host::new(2).unwrap();
+        let mut source = OrderSource::new(MachineId(0), OrderNo(0)).unwrap();
+        host.submit(
+            source
+                .issue(Command::Move {
+                    unit,
+                    to: Pos { x: 3, y: 2 },
+                })
+                .unwrap(),
+        )
+        .unwrap();
+        let turn = host.seal().unwrap();
+        let mut writer = Recorder::start(Vec::new(), &recorded).unwrap();
+        let ticks = recorded.advance(turn.clone()).unwrap();
+        writer.record(&turn, &ticks).unwrap();
+        let bytes = writer.finish().unwrap();
+
+        // Starting at x=4 would reach the same tile at tick one.
+        let (mut branch, _) = make(4);
+        assert_eq!(branch.fork().advance(turn).unwrap(), ticks);
+        let open = || Replay::open(land.clone(), &bytes[..]).unwrap();
+        let (mut initial, mut replay) = open();
+        let before = branch.save();
+        assert!(replay.advance(&mut branch).is_err());
+        assert_eq!(branch.save(), before);
+        assert!(replay.advance(&mut initial).is_err());
+
+        let (mut game, mut replay) = open();
+        game.capture_frames();
+        assert_eq!(replay.advance(&mut game).unwrap(), Some(ticks));
+        assert!(replay.advance(&mut initial).is_err());
+    }
 
     // Accept short writes, fail once at a chosen byte boundary, then
     // accept further writes so an accidental retry is observable.

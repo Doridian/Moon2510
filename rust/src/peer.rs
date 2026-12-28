@@ -147,7 +147,8 @@ impl Peer {
         Ok(())
     }
 
-    /// The last turn whose tick reports matched, including every player's inputs.
+    /// The last confirmed turn, including every player's inputs. Recovery
+    /// retains it if the local bundle had it and no rollback was necessary.
     pub fn last_turn(&self) -> Option<&Turn<Command>> {
         self.last.as_ref().map(|(_, turn)| turn)
     }
