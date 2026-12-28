@@ -66,6 +66,22 @@ pub(crate) fn lc7_artifact(w: &World, player: Player) -> Option<Pos> {
 
 pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Command>>> {
     let mut out = io::stdout().lock();
+    if let crate::Objective::Ucs9(goal) = game.objective() {
+        if !goal.may_order(player) {
+            writeln!(out, "Scripted sequence. Pass to advance.")?;
+        } else if player == Player(1)
+            && let Some(id) = game.world().ucs9_commander()
+            && let Some(u) = game.world().unit(id)
+        {
+            writeln!(
+                out,
+                "Protect commander #{} at {},{} and preserve the ED base. Destroy all Golan forces.",
+                id.get(),
+                u.pos().x,
+                u.pos().y
+            )?;
+        }
+    }
     if let crate::Objective::Ucs8(goal) = game.objective() {
         if !goal.may_order(player) {
             writeln!(out, "Scripted sequence. Pass to advance.")?;
@@ -153,6 +169,28 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
             )?;
         }
     }
+    if let crate::Objective::Ed9(goal) = game.objective() {
+        let w = game.world();
+        if !goal.may_order(player) {
+            writeln!(out, "Orders paused during briefing")?;
+        } else if player == Player(1) {
+            if goal.enabled()[2] {
+                if let Some(p) = w.ed9_point(2) {
+                    writeln!(
+                        out,
+                        "Park a builder or carrier beside the headquarters at {},{}.",
+                        p.x, p.y
+                    )?;
+                }
+            } else if let Some(p) = w.ed9_point(25) {
+                write!(out, "Escort both radars to {},{}. Radar IDs", p.x, p.y)?;
+                for id in w.ed9_radars().into_iter().flatten() {
+                    write!(out, " {}", id.get())?;
+                }
+                writeln!(out)?;
+            }
+        }
+    }
     if let crate::Objective::Ed8(goal) = game.objective() {
         let world = game.world();
         if !goal.may_order(player) {
@@ -209,6 +247,23 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
     }
     if let crate::Objective::Lc3(goal) = game.objective() {
         lc3_briefing(game.world(), player, goal, &mut out)?;
+    }
+    if let crate::Objective::Lc9(goal) = game.objective() {
+        let w = game.world();
+        if !goal.may_order(player) {
+            writeln!(out, "Scripted sequence. Pass to advance.")?;
+        } else if player == Player(0) {
+            writeln!(
+                out,
+                "Protect Golan. Intercept the technician or destroy all three ion tanks."
+            )?;
+        } else if let (Some(lo), Some(hi)) = (w.lc9_point(4), w.lc9_point(5)) {
+            writeln!(
+                out,
+                "Move the technician into ({},{}) through ({},{}). Attack Golan with ion tanks only. Keep one alive.",
+                lo.x, lo.y, hi.x, hi.y
+            )?;
+        }
     }
     if let crate::Objective::Lc8(goal) = game.objective() {
         if !goal.may_order(player) {
@@ -647,7 +702,7 @@ fn read_at(
                 .filter(|u| u.player() != player && u.building().is_some())
                 .count();
             writeln!(out, "Destroy all {opponent} buildings. {visible} in sight.")?;
-        } else if !world.lc7() && !world.lc_outposts() && player == Player(0) {
+        } else if !world.lc9() && !world.lc7() && !world.lc_outposts() && player == Player(0) {
             writeln!(out, "Destroy a research center before the last wave ends.")?;
         }
         writeln!(out, "move ID X Y    attack ID TARGET    stop ID")?;
@@ -1021,6 +1076,17 @@ fn draw_on(
         }
         match u.production() {
             None if world.ed6_arrival(u) == Some(3) => writeln!(out, "Unarmed mission truck")?,
+            None if world.lc9_tech() == Some(u.id()) => writeln!(out, "Technician")?,
+            None if world.lc9_hq() == Some(u.id()) => {
+                let (d, t) = world
+                    .lc9_electronics()
+                    .ok_or_else(|| io::Error::other("missing Golan status"))?;
+                writeln!(
+                    out,
+                    "Golan HQ   electronics damage {d}   disabled above {t}"
+                )?
+            }
+            None if world.lc9_is_ion(u.id()) => writeln!(out, "Ion tank   attack Golan HQ")?,
             None if world.lc6_target() == Some(u.id()) => writeln!(out, "Unarmed radar vehicle")?,
             None if world.lc4_hq() == Some(u.id()) || world.lc6_hq() == Some(u.id()) => {
                 writeln!(out, "Headquarters")?
@@ -1079,7 +1145,8 @@ fn draw_on(
                 || world.ed3()
                 || world.ed6()
                 || world.ed7()
-                || world.ed8())
+                || world.ed8()
+                || world.ed9())
                 && unarmed(u) =>
             {
                 writeln!(out, "Unarmed vehicle, move or stop")?
@@ -1089,7 +1156,8 @@ fn draw_on(
                 || world.ed3()
                 || world.ed6()
                 || world.ed7()
-                || world.ed8() =>
+                || world.ed8()
+                || world.ed9() =>
             {
                 writeln!(out, "Armed vehicle")?
             }

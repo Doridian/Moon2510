@@ -63,95 +63,16 @@ impl Session {
         if report.funding != [(1, 20000), (3, 150000), (5, 9999999)].into() {
             return Err(invalid("unexpected UCS8 funding"));
         }
-        let mut world = World::new(land, seed);
-        let mut shape = super::structure_shapes(data, params);
-        let mut roster = Roster::new();
-        let mut builder = None;
-        let mut gate = [false; 2];
-        let setup = |e: crate::world::Error| invalid(e.to_string());
-        for (kind, u) in mission.units_by_kind(|key| params.kind(key)) {
-            if u.hp == 0 {
-                continue;
-            }
-            let at = Pos {
-                x: u.at.x,
-                y: u.at.y,
-            };
-            if u.player == 5 && kind == PlacementKind::Building && at == points[9] {
-                let i = match (u.entry.as_str(), u.at.layer) {
-                    ("UCSBEN1", Layer::Surface) => 0,
-                    ("UCSBEN2", Layer::Tunnel) => 1,
-                    _ => return Err(invalid("unexpected UCS8 gate half")),
-                };
-                if std::mem::replace(&mut gate[i], true) {
-                    return Err(invalid("duplicate UCS8 gate half"));
-                }
-                if i == 1 {
-                    continue;
-                }
-            }
-            let owner = match (u.player, u.at.layer) {
-                (1, Layer::Surface) => HUMAN,
-                (5, Layer::Surface) => Player(0),
-                (3, Layer::Surface) => Player(2),
-                _ => return Err(invalid("unexpected UCS8 placement")),
-            };
-            let design = Appearance {
-                hull: u.entry.clone(),
-                parts: std::array::from_fn(|i| u.parts.get(i).cloned()),
-            };
-            let combat = params.placed_combat(u)?;
-
-            let id = match (u.player, kind) {
-                (UCS, PlacementKind::Vehicle)
-                    if u.entry == UCS_BUILDER && combat.weapon.is_none() && builder.is_none() =>
-                {
-                    builder = Some((at, design, combat, u.hp));
-                    continue;
-                }
-
-                (_, PlacementKind::Building) => world.hostile_outpost(owner, at, false, shape(u)?),
-                (_, PlacementKind::Vehicle) => world.spawn(owner, at),
-            }
-            .map_err(setup)?;
-            world.set_initial_profile(id, combat, u.hp).map_err(setup)?;
-            roster.push((id, owner, design));
-        }
-
-        if !gate.into_iter().all(|b| b) {
-            return Err(invalid("missing UCS8 paired entrance"));
-        }
-        let pc = &report.spawns[0];
-        if pc.at.layer != Layer::Surface
-            || pc.parts[0].as_deref() != Some("UCSWDHP2")
-            || pc.shield != 3
-        {
-            return Err(invalid("unexpected UCS8 commander"));
-        }
-        let spot = Pos {
-            x: pc.at.x,
-            y: pc.at.y,
-        };
-        let id = world.spawn(HUMAN, spot).map_err(setup)?;
-        let combat = params.combat_with_shield(
-            &pc.hull,
-            &pc.parts.iter().flatten().cloned().collect::<Vec<_>>(),
-            pc.shield,
+        let (world, roster) = alliance(
+            land,
+            mission,
+            params,
+            data,
+            seed,
+            &report.spawns[0],
+            Some(points[9]),
         )?;
-        world.set_initial_profile(id, combat, 100).map_err(setup)?;
-        roster.push((
-            id,
-            HUMAN,
-            Appearance {
-                hull: pc.hull.clone(),
-                parts: pc.parts.clone(),
-            },
-        ));
-        let (at, design, combat, hp) =
-            builder.ok_or_else(|| invalid("missing UCS8 constructor"))?;
-        let id = world.spawn(HUMAN, at).map_err(setup)?;
-        world.set_initial_profile(id, combat, hp).map_err(setup)?;
-        roster.push((id, HUMAN, design));
+        let [a, b, c, d] = raiders(params)?;
         let make = |hull: &str, parts: &[&str], level| {
             params.combat_with_shield(
                 hull,
@@ -163,10 +84,10 @@ impl Session {
             make("LCUHERO", &["LCWHC1"], 3)?,
             make("LCUCU3", &["LCWHL2", "LCWHS2", "LCBANNER"], 3)?,
             make("UCSUHL3", &["UCSWBHC2", "UCSBANNER"], 1)?,
-            make("UCSUBL2", &["UCSWBHP3", "UCSBANNER", "UCSBANNER"], 3)?,
-            make("UCSUBL2", &["UCSWBHP3", "UCSBANNER", "UCSWSH3"], 3)?,
-            make("UCSUBL2", &["UCSWBHC2", "UCSWSSR3", "UCSBANNER"], 3)?,
-            make("UCSUBL2", &["UCSWBHG2", "UCSWSSR3", "UCSWSH3"], 3)?,
+            a,
+            b,
+            c,
+            d,
         ];
         let mut kit = params.conquest_kit()?;
         kit.vehicle = params.ucs5_guard()?;
@@ -175,6 +96,120 @@ impl Session {
     }
 }
 
+pub(super) fn alliance(
+    land: Land,
+    mission: &Mission,
+    params: &Parameters,
+    data: &Archive,
+    seed: u64,
+    pc: &crate::eco::startup::Spawn,
+    entrance: Option<Pos>,
+) -> io::Result<(World, Roster)> {
+    let mut world = World::new(land, seed);
+    let mut shape = super::structure_shapes(data, params);
+    let mut roster = Roster::new();
+    let mut builder = None;
+    let mut gate = [false; 2];
+    let setup = |e: crate::world::Error| invalid(e.to_string());
+    for (kind, u) in mission.units_by_kind(|key| params.kind(key)) {
+        if u.hp == 0 {
+            continue;
+        }
+        let at = Pos {
+            x: u.at.x,
+            y: u.at.y,
+        };
+        if u.player == 5 && kind == PlacementKind::Building && Some(at) == entrance {
+            let i = match (u.entry.as_str(), u.at.layer) {
+                ("UCSBEN1", Layer::Surface) => 0,
+                ("UCSBEN2", Layer::Tunnel) => 1,
+                _ => return Err(invalid("unexpected Golan gate half")),
+            };
+            if std::mem::replace(&mut gate[i], true) {
+                return Err(invalid("duplicate Golan gate half"));
+            }
+            if i == 1 {
+                continue;
+            }
+        }
+        let owner = match (u.player, u.at.layer) {
+            (1, Layer::Surface) => HUMAN,
+            (5, Layer::Surface) => Player(0),
+            (3, Layer::Surface) if entrance.is_some() => Player(2),
+            (2, Layer::Surface) if entrance.is_none() => Player(2),
+            _ => return Err(invalid("unexpected Golan placement")),
+        };
+        let design = Appearance {
+            hull: u.entry.clone(),
+            parts: std::array::from_fn(|i| u.parts.get(i).cloned()),
+        };
+        let combat = params.placed_combat(u)?;
+
+        let id = match (u.player, kind) {
+            (UCS, PlacementKind::Vehicle)
+                if u.entry == UCS_BUILDER && combat.weapon.is_none() && builder.is_none() =>
+            {
+                builder = Some((at, design, combat, u.hp));
+                continue;
+            }
+
+            (_, PlacementKind::Building) => world.hostile_outpost(owner, at, false, shape(u)?),
+            (_, PlacementKind::Vehicle) => world.spawn(owner, at),
+        }
+        .map_err(setup)?;
+        world.set_initial_profile(id, combat, u.hp).map_err(setup)?;
+        roster.push((id, owner, design));
+    }
+
+    if entrance.is_some() && !gate.into_iter().all(|b| b) {
+        return Err(invalid("missing Golan paired entrance"));
+    }
+
+    if pc.at.layer != Layer::Surface || pc.parts[0].as_deref() != Some("UCSWDHP2") || pc.shield != 3
+    {
+        return Err(invalid("unexpected Golan commander"));
+    }
+    let spot = Pos {
+        x: pc.at.x,
+        y: pc.at.y,
+    };
+    let id = world.spawn(HUMAN, spot).map_err(setup)?;
+    let combat = params.combat_with_shield(
+        &pc.hull,
+        &pc.parts.iter().flatten().cloned().collect::<Vec<_>>(),
+        pc.shield,
+    )?;
+    world.set_initial_profile(id, combat, 100).map_err(setup)?;
+    roster.push((
+        id,
+        HUMAN,
+        Appearance {
+            hull: pc.hull.clone(),
+            parts: pc.parts.clone(),
+        },
+    ));
+    let (at, design, combat, hp) = builder.ok_or_else(|| invalid("missing Golan constructor"))?;
+    let id = world.spawn(HUMAN, at).map_err(setup)?;
+    world.set_initial_profile(id, combat, hp).map_err(setup)?;
+    roster.push((id, HUMAN, design));
+
+    Ok((world, roster))
+}
+pub(super) fn raiders(params: &Parameters) -> io::Result<[crate::world::Combat; 4]> {
+    let make = |hull: &str, parts: &[&str], level| {
+        params.combat_with_shield(
+            hull,
+            &parts.iter().map(|p| p.to_string()).collect::<Vec<_>>(),
+            level,
+        )
+    };
+    Ok([
+        make("UCSUBL2", &["UCSWBHP3", "UCSBANNER", "UCSBANNER"], 3)?,
+        make("UCSUBL2", &["UCSWBHP3", "UCSBANNER", "UCSWSH3"], 3)?,
+        make("UCSUBL2", &["UCSWBHC2", "UCSWSSR3", "UCSBANNER"], 3)?,
+        make("UCSUBL2", &["UCSWBHG2", "UCSWSSR3", "UCSWSH3"], 3)?,
+    ])
+}
 #[cfg(test)]
 mod tests {
     use super::*;

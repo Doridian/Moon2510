@@ -571,6 +571,8 @@ impl World {
                 self.validate_ed7()?;
             } else if self.ed8() {
                 self.validate_ed8()?;
+            } else if self.ed9() {
+                self.validate_ed9()?;
             }
             if self.ed2() && !self.has_constructor() {
                 return Err(Error::InvalidSnapshot);
@@ -628,10 +630,11 @@ impl World {
                 }
             }
             if self.ed_campaign() {
-                if self
-                    .demolition
-                    .as_ref()
-                    .is_some_and(|d| d.free_unit(unit.id))
+                if self.ed9() && unit.id.get() <= 336
+                    || self
+                        .demolition
+                        .as_ref()
+                        .is_some_and(|d| d.free_unit(unit.id))
                     || self.dam.as_ref().is_some_and(|d| d.free_unit(unit.id))
                     || self.rcc.as_ref().is_some_and(|d| d.free_unit(unit.id))
                 {
@@ -751,8 +754,9 @@ impl World {
         if builder && account.cancelled.is_some() {
             return Err(Error::InvalidSnapshot);
         }
-        let mut lost =
-            u64::from(!builder && (!(self.ed1() || self.ed5()) || self.has_constructor()));
+        let mut lost = u64::from(
+            !builder && (!(self.ed1() || self.ed5() || self.ed9()) || self.has_constructor()),
+        );
         let mut completed = [0; Building::ALL.len()];
         for kind in Building::ALL {
             let i = kind as usize;

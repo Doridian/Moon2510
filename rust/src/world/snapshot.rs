@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x31";
+const VERSION: &[u8; 4] = b"M25\x32";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -219,6 +219,7 @@ impl World {
             Scenario::InstalledBuilders => 4,
             Scenario::UcsDefense if self.shaft.is_some() => 14,
             Scenario::UcsDefense => 5,
+            Scenario::UcsConquest if self.ucs9() => 30,
             Scenario::UcsConquest if self.ucs8() => 27,
             Scenario::UcsConquest if self.ucs7() => 24,
             Scenario::UcsConquest if self.ucs6() => 19,
@@ -227,6 +228,7 @@ impl World {
             Scenario::UcsConquest => 6,
             Scenario::Ed1 => 7,
             Scenario::Ed2 => 8,
+            Scenario::Lc if self.lc9() => 31,
             Scenario::Lc if self.lc8() => 28,
             Scenario::Lc if self.lc7() => 25,
             Scenario::Lc if self.lc2() => 10,
@@ -241,6 +243,7 @@ impl World {
             Scenario::Ed6 => 23,
             Scenario::Ed7 => 26,
             Scenario::Ed8 => 29,
+            Scenario::Ed9 => 32,
         });
         if self.ed7() {
             self.write_ed7(&mut bytes);
@@ -249,6 +252,11 @@ impl World {
             self.write_ed6(&mut bytes);
         } else if self.ed8() {
             self.write_ed8(&mut bytes);
+        } else if self.ed9() {
+            self.write_ed9(&mut bytes);
+        }
+        if self.lc9() {
+            self.write_lc9(&mut bytes);
         }
         if self.lc8() {
             self.write_lc8(&mut bytes);
@@ -333,6 +341,9 @@ impl World {
                 write_combat(&mut bytes, p);
             }
             bytes.extend(c.first.map_or(0, UnitId::get).to_le_bytes());
+        }
+        if self.ucs9() {
+            self.write_ucs9(&mut bytes);
         }
         if self.ucs8() {
             self.write_ucs8(&mut bytes);
@@ -547,7 +558,7 @@ impl World {
         if world.lc7() && !world.lc7_landed() {
             eliminated &= !Player(1).bit()?;
         }
-        if world.lc6_released() {
+        if world.lc6_released() || world.ed9_captured() {
             eliminated &= !Player(2).bit()?;
         }
         if water_platform && !world.ucs7()
@@ -567,6 +578,7 @@ impl World {
                     && !world.ed7()
                     && !world.ed8()
                     && !world.lc8()
+                    && !world.lc9()
                 || unit.is_ship()
                     && (world.scenario != Scenario::Skirmish && !world.ucs7()
                         || !matches!(
@@ -639,6 +651,10 @@ impl World {
                 self.read_ed7(input)?;
                 Scenario::Ed7
             }
+            [32] if self.participants == 7 && self.recipe.is_some() => {
+                self.read_ed9(input)?;
+                Scenario::Ed9
+            }
             [29] if self.participants == 7 && self.recipe.is_some() => {
                 self.read_ed8(input)?;
                 Scenario::Ed8
@@ -665,7 +681,10 @@ impl World {
                 Scenario::Lc4
             }
             [11] if self.participants == 3 && self.recipe.is_none() => Scenario::Lc3,
-            [tag @ (9 | 10 | 28)] if self.participants == 3 && self.recipe.is_none() => {
+            [tag @ (9 | 10 | 28 | 31)] if self.participants == 3 && self.recipe.is_none() => {
+                if tag == 31 {
+                    self.read_lc9(input)?;
+                }
                 if tag == 28 {
                     self.read_lc8(input)?;
                 }
@@ -740,13 +759,15 @@ impl World {
                     Scenario::Ed2
                 }
             }
-            [tag @ (6 | 15 | 17 | 19 | 24 | 27)]
+            [tag @ (6 | 15 | 17 | 19 | 24 | 27 | 30)]
                 if matches!(
                     (tag, self.participants),
-                    (6 | 15, 3) | (17 | 24, 7) | (19 | 27, 7 | 15)
+                    (6 | 15, 3) | (17 | 24 | 30, 7) | (19 | 27, 7 | 15)
                 ) && self.recipe.is_none() =>
             {
-                if tag == 27 {
+                if tag == 30 {
+                    self.read_ucs9(input)?;
+                } else if tag == 27 {
                     self.read_ucs8(input)?;
                 } else if tag == 24 {
                     self.read_ucs7(input)?;
@@ -885,7 +906,8 @@ impl World {
                         && !self.ucs5()
                         && !self.ucs6()
                         && !self.ucs7()
-                        && !self.ucs8()))
+                        && !self.ucs8()
+                        && !self.ucs9()))
         {
             return Err(Error::InvalidSnapshot);
         }
@@ -958,7 +980,8 @@ impl World {
             let sold = if per_load {
                 if !income.is_multiple_of(super::ed1::SALE)
                     || (slot == 0
-                        || (self.ed5() || self.ed6() || self.ed7() || self.ed8()) && slot != 1)
+                        || (self.ed5() || self.ed6() || self.ed7() || self.ed8() || self.ed9())
+                            && slot != 1)
                         && income != 0
                 {
                     return Err(Error::InvalidSnapshot);
@@ -1037,6 +1060,7 @@ impl World {
                     || self.ed6()
                     || self.ed7()
                     || self.ed8()
+                    || self.ed9()
                     || (self.is_defense() || per_load) && slot == 0)
                     && spent != 0
                     || !spent.is_multiple_of(price)

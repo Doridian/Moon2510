@@ -128,6 +128,8 @@ enum Payout {
     Ed7 = 18,
     Lc8 = 19,
     Ed8 = 20,
+    Ed9 = 21,
+    Lc9 = 22,
 }
 
 // A mission can have an empty event 13. It still needs an immediate
@@ -386,6 +388,9 @@ impl<'s> CampaignRuntime<'s> {
     pub fn finish_lc8(&mut self, cash: u32) -> io::Result<()> {
         self.apply(Input::Payout(Payout::Lc8, cash))
     }
+    pub fn finish_lc9(&mut self, cash: u32) -> io::Result<()> {
+        self.apply(Input::Payout(Payout::Lc9, cash))
+    }
 
     /// Return the remaining funds to the ED base after defending the dam.
     pub fn finish_ed7(&mut self, cash: u32) -> io::Result<()> {
@@ -394,6 +399,10 @@ impl<'s> CampaignRuntime<'s> {
 
     pub fn finish_ed8(&mut self, cash: u32) -> io::Result<()> {
         self.apply(Input::Payout(Payout::Ed8, cash))
+    }
+
+    pub fn finish_ed9(&mut self, cash: u32) -> io::Result<()> {
+        self.apply(Input::Payout(Payout::Ed9, cash))
     }
 
     fn victory(&self, slot: u32) -> Option<Victory> {
@@ -409,6 +418,7 @@ impl<'s> CampaignRuntime<'s> {
             (5, "!ds_lcmission6", "ds_lc_M0601", Transfer(Payout::Lc6)),
             (6, "!ds_lcmission7", "ds_lc_M0701", Transfer(Payout::Lc7)),
             (7, "!ds_lcmission8", "ds_lc_M0801", Transfer(Payout::Lc8)),
+            (8, "!ds_lcmission9", "ds_lc_M0901", Transfer(Payout::Lc9)),
             (1, "!ds_edmission1", "ls_ed_m01", Transfer(Payout::Ed1)),
             (2, "!ds_edmission2", "ls_ed_m02", Transfer(Payout::Ed2)),
             (3, "!ds_edmission3", "ls_ed_m03", Transfer(Payout::Ed3)),
@@ -417,11 +427,13 @@ impl<'s> CampaignRuntime<'s> {
             (6, "!ds_edmission6", "ls_ed_m06", NoPayout),
             (7, "!ds_edmission7", "ls_ed_m07", Transfer(Payout::Ed7)),
             (8, "!ds_edmission8", "ls_ed_m08", Transfer(Payout::Ed8)),
+            (9, "!ds_edmission9", "ls_ed_m09", Transfer(Payout::Ed9)),
             (1, "!ds_ucsmission1", "ls_ucs_m01", NoPayout),
             (2, "!ds_ucsmission2", "ls_ucs_m02", NoPayout),
             (5, "!ds_ucsmission5", "ls_ucs_m05", NoPayout),
             (7, "!ds_ucsmission7", "ls_ucs_m07", NoPayout),
             (8, "!ds_ucsmission8", "ls_ucs_m08", NoPayout),
+            (9, "!ds_ucsmission9", "ls_ucs_m09", NoPayout),
             (3, "!ds_ucsmission3", "ls_ucs_m03", Transfer(Payout::Ucs3)),
             (4, "!ds_ucsmission4", "ls_ucs_m04", Transfer(Payout::Ucs4)),
             (6, "!ds_ucsmission6", "ls_ucs_m06", Transfer(Payout::Ucs6)),
@@ -662,6 +674,8 @@ impl<'s> CampaignRuntime<'s> {
                     [18] => game.finish_ed7(u32::from_le_bytes(take(&mut path)?))?,
                     [19] => game.finish_lc8(u32::from_le_bytes(take(&mut path)?))?,
                     [20] => game.finish_ed8(u32::from_le_bytes(take(&mut path)?))?,
+                    [21] => game.finish_ed9(u32::from_le_bytes(take(&mut path)?))?,
+                    [22] => game.finish_lc9(u32::from_le_bytes(take(&mut path)?))?,
                     _ => return Err(invalid("unknown campaign input")),
                 }
             }

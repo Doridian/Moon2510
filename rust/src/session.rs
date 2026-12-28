@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 49;
+pub const RULES: u32 = 50;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -172,6 +172,18 @@ impl Session {
         Ok(game)
     }
 
+    pub(crate) fn start_lc9(
+        world: World,
+        kit: crate::world::Golan,
+        defender: crate::world::Product,
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 2)?;
+        game.world
+            .set_lc9(kit, defender)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Lc9(crate::objective::Lc9::new(&game.world)?);
+        Ok(game)
+    }
     pub(crate) fn start_lc8(
         world: World,
         points: [Pos; 12],
@@ -315,6 +327,20 @@ impl Session {
         Ok(game)
     }
 
+    pub(crate) fn start_ed9(
+        world: World,
+        recipe: crate::world::Recipe,
+        points: [Pos; 22],
+        profiles: [crate::world::Combat; 6],
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 3)?;
+        game.world
+            .set_ed9(recipe, points, profiles)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Ed9(crate::objective::Ed9::new(&game.world)?);
+        Ok(game)
+    }
+
     pub(crate) fn start_ed8(
         world: World,
         recipe: crate::world::Recipe,
@@ -402,6 +428,20 @@ impl Session {
             .set_ed1(recipe, profiles)
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::Ed1(crate::objective::Ed1::new(&game.world, points)?);
+        Ok(game)
+    }
+
+    pub(crate) fn start_ucs9(
+        world: World,
+        kit: crate::world::ConquestKit,
+        profiles: [crate::world::Combat; 4],
+        points: [Pos; 5],
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 3)?;
+        game.world
+            .set_ucs9(kit, profiles, points)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Ucs9(crate::objective::Ucs9::new(&game.world)?);
         Ok(game)
     }
 
@@ -628,7 +668,9 @@ impl Session {
                 && !matches!(self.objective, Objective::Ucs6(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Ucs7(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Ucs8(m) if !m.may_order(Player(id)))
+                && !matches!(self.objective, Objective::Ucs9(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Ed5(m) if !m.may_order(Player(id)))
+                && !matches!(self.objective,Objective::Ed9(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Ed8(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Ed6(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Ed7(m) if !m.may_order(Player(id)))
@@ -637,6 +679,7 @@ impl Session {
                 && !matches!(self.objective, Objective::Lc6(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Lc7(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Lc8(m) if !m.may_order(Player(id)))
+                && !matches!(self.objective, Objective::Lc9(m) if !m.may_order(Player(id)))
             {
                 let _ = self.world.issue(Player(id), order.command);
             }
@@ -751,6 +794,7 @@ impl Session {
             || objective.is_ed2() != world.ed2()
             || objective.is_ed4() != world.ed4()
             || objective.is_ed5() != world.ed5()
+            || matches!(objective, Objective::Ed9(_)) != world.ed9()
             || matches!(objective, Objective::Ed8(_)) != world.ed8()
             || matches!(objective, Objective::Ed6(_)) != world.ed6()
             || matches!(objective, Objective::Ed7(_)) != world.ed7()
@@ -763,6 +807,7 @@ impl Session {
             || matches!(objective, Objective::Lc6(_)) != world.lc6()
             || matches!(objective, Objective::Lc7(_)) != world.lc7()
             || matches!(objective, Objective::Lc8(_)) != world.lc8()
+            || matches!(objective, Objective::Lc9(_)) != world.lc9()
             || objective.is_defense() != world.is_defense()
             || objective.is_conquest()
                 != (world.conquest()
@@ -770,10 +815,12 @@ impl Session {
                     && !world.ucs5()
                     && !world.ucs6()
                     && !world.ucs7()
-                    && !world.ucs8())
+                    && !world.ucs8()
+                    && !world.ucs9())
             || matches!(objective, Objective::Ucs6(_)) != world.ucs6()
             || matches!(objective, Objective::Ucs7(_)) != world.ucs7()
             || matches!(objective, Objective::Ucs8(_)) != world.ucs8()
+            || matches!(objective, Objective::Ucs9(_)) != world.ucs9()
             || matches!(objective, Objective::Ucs5(_)) != world.ucs5()
             || matches!(objective, Objective::Siege(_)) != world.siege()
             || world.tracks_exploration()
@@ -782,6 +829,7 @@ impl Session {
                     || world.ucs6()
                     || world.ucs7()
                     || world.ucs8()
+                    || world.ucs9()
                     || world.tunnels_enabled()
                     || world.ed_campaign()
                     || world.lc_outposts()
@@ -793,10 +841,12 @@ impl Session {
                         || world.ucs6()
                         || world.ucs7()
                         || world.ucs8()
+                        || world.ucs9()
                         || world.ed5()
                         || world.ed6()
                         || world.ed7()
                         || world.ed8()
+                        || world.ed9()
                     {
                         3
                     } else {

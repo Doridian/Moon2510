@@ -24,11 +24,15 @@ pub(super) fn ground_weapon(world: &World, u: &Unit) -> bool {
             || world.ed3()
             || world.ed5()
             || world.ed6()
-            || world.ed8())
+            || world.ed8()
+            || world.ed9())
             || u.weapon_damage().is_some())
 }
 
 pub(super) fn can_fire(world: &World, u: &Unit, target: &Unit) -> bool {
+    if world.lc9_is_ion(u.id()) {
+        return world.lc9_hq() == Some(target.id());
+    }
     u.can_attack(target) && (target.airborne() || ground_weapon(world, u))
 }
 

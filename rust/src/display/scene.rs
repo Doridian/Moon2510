@@ -22,6 +22,7 @@ mod ucs5;
 mod ucs6;
 mod ucs7;
 mod ucs8;
+mod ucs9;
 mod waypoint;
 
 use super::{Canvas, KeyCode, Speed, Vertex, art, terrain};
@@ -1123,13 +1124,15 @@ impl super::App {
         let at_limit = state.finished() && world.tick() == state.game.world().tick();
         let status = if at_limit && !done {
             "TURN LIMIT".into()
-        } else if done && (world.ucs5() || world.ucs6() || world.ucs7() || world.ucs8()) {
+        } else if done
+            && (world.ucs5() || world.ucs6() || world.ucs7() || world.ucs8() || world.ucs9())
+        {
             if state.game.frame_complete(self.frame_index) {
                 "UCS VICTORY".into()
             } else {
                 "UCS DEFEAT".into()
             }
-        } else if done && (world.ed6() || world.ed7() || world.ed8()) {
+        } else if done && (world.ed6() || world.ed7() || world.ed8() || world.ed9()) {
             if state.game.frame_complete(self.frame_index) == (player == Player(1)) {
                 "VICTORY".into()
             } else {
@@ -1265,12 +1268,25 @@ impl super::App {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
         } else if let Objective::Ucs5(goal) = state.game.frame_objective(self.frame_index) {
             ucs5::help(goal, player).into()
+        } else if let Objective::Ucs9(goal) = state.game.frame_objective(self.frame_index) {
+            ucs9::help(goal, player).into()
         } else if let Objective::Ucs8(goal) = state.game.frame_objective(self.frame_index) {
             ucs8::help(goal, player).into()
         } else if let Objective::Ucs7(goal) = state.game.frame_objective(self.frame_index) {
             ucs7::help(goal, player).into()
         } else if let Objective::Ucs6(goal) = state.game.frame_objective(self.frame_index) {
             ucs6::help(goal, player).into()
+        } else if let Objective::Ed9(goal) = state.game.frame_objective(self.frame_index) {
+            if !goal.may_order(player) {
+                "BRIEFING   ORDERS PAUSED"
+            } else if player != Player(1) {
+                "LC   DEFEND THE SECTOR"
+            } else if goal.enabled()[2] {
+                "1 BUILDER   PARK BESIDE HQ TO CAPTURE"
+            } else {
+                "7 CYCLE RADARS   GUIDE BOTH TO THE MARKER"
+            }
+            .into()
         } else if let Objective::Ed8(goal) = state.game.frame_objective(self.frame_index) {
             if !goal.may_order(player) {
                 "BRIEFING   ORDERS PAUSED"
@@ -1296,6 +1312,12 @@ impl super::App {
             ed3::help(world, player, &self.selected).into()
         } else if world.lc7() {
             "2 ARMY   4 TARGET   RMB MOVE OR ATTACK   S STOP".into()
+        } else if world.lc9() {
+            if player == Player(1) {
+                "1 TECHNICIAN   3 ION TANKS   4 GOLAN   RMB ION ATTACK ON HQ ONLY".into()
+            } else {
+                "1 HQ   2 ARMY   3 SUPPORT   4 GOLAN".into()
+            }
         } else if world.lc6() {
             if player == Player(1) {
                 "1 RADAR   2 ARMY   3 HQ   4 DROP-OFF   RMB MOVE OR ATTACK".into()
@@ -1424,7 +1446,9 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
     let Some(u) = selected.and_then(|id| w.unit(id)) else {
         return "NO SELECTION".into();
     };
-    let kind = if w.lc4_hq() == Some(u.id()) || w.lc6_hq() == Some(u.id()) {
+    let kind = if w.lc9_hq() == Some(u.id()) {
+        "GOLAN HQ".into()
+    } else if w.lc4_hq() == Some(u.id()) || w.lc6_hq() == Some(u.id()) {
         "HEADQUARTERS".into()
     } else if w.lc4_lz() == Some(u.id()) {
         match w.lc4_requisition() {
@@ -1529,10 +1553,14 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             format!("SHAFT {},{}   {left} TICKS LEFT", at.x, at.y)
         } else if w.repairer(u) {
             format!("REPAIRER  {task}")
-        } else if w.ucs8() && w.ucs8_heroes()[0] == Some(u.id()) {
+        } else if w.ucs8_heroes()[0] == Some(u.id()) || w.ucs9_commander() == Some(u.id()) {
             format!("COMMANDER  {task}")
         } else if w.ucs8() && w.ucs8_heroes()[1] == Some(u.id()) {
             format!("FANG  {task}")
+        } else if w.lc9_is_ion(u.id()) {
+            format!("ION TANK  {task}")
+        } else if w.lc9_tech() == Some(u.id()) {
+            format!("TECHNICIAN  {task}")
         } else if w.lc6_target() == Some(u.id()) {
             format!("UNARMED RADAR VEHICLE  {task}")
         } else if w.lc4_hacker() == Some(u.id()) {
@@ -1541,6 +1569,8 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             "SCRIPTED BOMBER".into()
         } else if w.ucs6_arrival(u) == Some(0) {
             format!("CONVOY TRUCK  {task}")
+        } else if w.ed9() && w.ed9_radars().contains(&Some(u.id())) {
+            format!("RADAR  {task}")
         } else if w.truck(u) || w.ed6_arrival(u) == Some(3) {
             format!("TRUCK  {task}")
         } else if w.ed3_arrival(u) == Some(1) || u.is_builder() {

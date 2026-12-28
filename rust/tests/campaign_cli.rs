@@ -112,7 +112,7 @@ fn surface_entries_and_incomplete_results() {
 /// orders. Let both bots take over in the next mission.
 #[test]
 #[ignore = "set MOON_WD to the installed WDFiles directory"]
-fn lc_victories_unlock_the_ninth_map() -> Result<(), Box<dyn std::error::Error>> {
+fn lc_victories_unlock_the_tenth_map() -> Result<(), Box<dyn std::error::Error>> {
     use moon2510::{
         archive::Archive,
         objective::Objective,
@@ -355,13 +355,36 @@ fn lc_victories_unlock_the_ninth_map() -> Result<(), Box<dyn std::error::Error>>
     assert_eq!(won.next_sequences().len(), 2);
     assert_eq!(won.world().lc8_waves().count(), 14);
     cash += won.world().credits(Player(1));
-    let ninth = resume("through8.journal", "8", &["--builders", "--turns", "1"])?;
+    let ninth = resume(
+        "through8.journal",
+        "8",
+        &["--save", "ninth.save", "--save-journal", "through9.journal"],
+    )?;
     let log = String::from_utf8_lossy(&ninth.stderr);
     assert!(ninth.status.success(), "{log}");
     assert!(log.to_ascii_lowercase().contains("!ds_lcmission9"), "{log}");
     assert!(
         log.contains(&format!(
             "Home base script balance {cash} credits, 8 grants"
+        )),
+        "{log}"
+    );
+    let (_, land) = archive.mission("!ds_lcmission9")?;
+    let won = Session::restore(land, &fs::read(dir.join("ninth.save"))?)?;
+    assert!(matches!(won.objective(),Objective::Lc9(g) if g.outcome()==Some(true)));
+    assert_eq!(won.next_sequences().len(), 2);
+    assert!(won.world().lc9_disabled());
+    cash += won.world().credits(Player(1));
+    let tenth = resume("through9.journal", "9", &["--builders", "--turns", "1"])?;
+    let log = String::from_utf8_lossy(&tenth.stderr);
+    assert!(tenth.status.success(), "{log}");
+    assert!(
+        log.to_ascii_lowercase().contains("!ds_lcmission10"),
+        "{log}"
+    );
+    assert!(
+        log.contains(&format!(
+            "Home base script balance {cash} credits, 9 grants"
         )),
         "{log}"
     );
@@ -382,13 +405,13 @@ fn lc_victories_unlock_the_ninth_map() -> Result<(), Box<dyn std::error::Error>>
 
 #[test]
 #[ignore = "release only, set MOON_WD to the installed WDFiles directory"]
-fn eight_ucs_results_open_the_ninth_map() -> Result<(), Box<dyn std::error::Error>> {
+fn nine_ucs_results_open_the_tenth_map() -> Result<(), Box<dyn std::error::Error>> {
     play_missions("UCS")
 }
 
 #[test]
 #[ignore = "release only, set MOON_WD to the installed WDFiles directory"]
-fn eight_ed_results_open_the_ninth_map() -> Result<(), Box<dyn std::error::Error>> {
+fn nine_ed_results_open_the_tenth_map() -> Result<(), Box<dyn std::error::Error>> {
     play_missions("ED")
 }
 
@@ -606,11 +629,34 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
     } else {
         assert!(end.world().ucs8());
     }
-    ninth.extend(["--builders", "--turns", "1"]);
-    let next = run(&ninth)?;
+    ninth.extend(["--save-journal", "nine.journal", "--save", "nine.save"]);
+    let result = run(&ninth)?;
+    assert!(
+        result
+            .to_ascii_lowercase()
+            .contains(&format!("slot 9 opened !ds_{faction_id}mission9")),
+        "{result}"
+    );
+    assert!(
+        result.contains(&format!("Home base script balance {cash} credits")),
+        "{result}"
+    );
+    assert!(result.contains(&format!("{faction} victory")), "{result}");
+    let (_, land) = archive.mission(&format!("!ds_{faction_id}mission9"))?;
+    let end = Session::restore(land, &fs::read(dir.join("nine.save"))?)?;
+    let mut tenth = vec!["--journal", "nine.journal"];
+    if faction == "ED" {
+        assert!(end.world().ed9());
+        cash += end.world().credits(Player(1));
+        tenth.extend(["--select", "10"]);
+    } else {
+        assert!(end.world().ucs9());
+    }
+    tenth.extend(["--builders", "--turns", "1"]);
+    let next = run(&tenth)?;
     assert!(
         next.to_ascii_lowercase()
-            .contains(&format!("slot 9 opened !ds_{faction_id}mission9")),
+            .contains(&format!("slot 10 opened !ds_{faction_id}mission10")),
         "{next}"
     );
     assert!(

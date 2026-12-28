@@ -5,12 +5,18 @@ use moon2510::{objective::Ed1, world::Unit};
 
 const HUMAN: Player = Player(1);
 pub(super) fn target_box(world: &World) -> [f32; 4] {
-    let right =
-        if world.ed2() || world.ed4() || world.ed5() || world.ed6() || world.ed7() || world.ed8() {
-            super::ed2::FACTORY_BOX[0] - 8.
-        } else {
-            630.
-        };
+    let right = if world.ed2()
+        || world.ed4()
+        || world.ed5()
+        || world.ed6()
+        || world.ed7()
+        || world.ed8()
+        || world.ed9()
+    {
+        super::ed2::FACTORY_BOX[0] - 8.
+    } else {
+        630.
+    };
     [24., 35., right - 24., 23.]
 }
 

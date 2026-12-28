@@ -47,12 +47,7 @@ impl Vanguard {
 }
 
 impl World {
-    pub(crate) fn set_ucs8(
-        &mut self,
-        mut kit: ConquestKit,
-        profiles: [Combat; 7],
-        points: [Pos; 20],
-    ) -> Result<(), Error> {
+    pub(super) fn prepare_alliance(&mut self, mut kit: ConquestKit) -> Result<ConquestKit, Error> {
         if self.tick != 0
             || self.scenario != Scenario::Skirmish
             || self.participants != 7
@@ -84,6 +79,15 @@ impl World {
         self.kit = Some(kit);
         self.constructor_id = Some(builder);
         self.scenario = Scenario::UcsConquest;
+        Ok(kit)
+    }
+    pub(crate) fn set_ucs8(
+        &mut self,
+        kit: ConquestKit,
+        profiles: [Combat; 7],
+        points: [Pos; 20],
+    ) -> Result<(), Error> {
+        let kit = self.prepare_alliance(kit)?;
         self.vanguard = Some(Vanguard {
             profiles,
             points,

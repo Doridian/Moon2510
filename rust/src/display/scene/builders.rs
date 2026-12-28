@@ -24,16 +24,25 @@ fn contains([x, y, w, h]: [f32; 4], [u, v]: [f32; 2]) -> bool {
 
 pub(super) fn ed_factory(world: &World, player: Player) -> bool {
     player == Player(1)
-        && (world.ed2() || world.ed4() || world.ed5() || world.ed6() || world.ed7() || world.ed8())
+        && (world.ed2()
+            || world.ed4()
+            || world.ed5()
+            || world.ed6()
+            || world.ed7()
+            || world.ed8()
+            || world.ed9())
 }
 
 // Drawing and hit testing must agree for all three command sides.
 fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
-    if (world.ed5() || world.ed6() || world.ed7() || world.ed8()) && player != Player(1) {
+    if (world.ed5() || world.ed6() || world.ed7() || world.ed8() || world.ed9())
+        && player != Player(1)
+    {
         return matches!(key, KeyCode::Digit2 | KeyCode::Digit3);
     }
     if (super::lc::research_defense(world) || world.lc7()) && player == Player(0)
-        || (world.ucs5() || world.ucs6() || world.ucs7() || world.ucs8()) && player != Player(1)
+        || (world.ucs5() || world.ucs6() || world.ucs7() || world.ucs8() || world.ucs9())
+            && player != Player(1)
     {
         return !matches!(key, KeyCode::Digit1 | KeyCode::Digit3);
     }
@@ -41,6 +50,9 @@ fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
 }
 
 fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
+    if world.ucs9() && key == KeyCode::Digit5 {
+        return world.ucs9_commander() == Some(u.id());
+    }
     if world.ucs8() && matches!(key, KeyCode::Digit5 | KeyCode::Digit6) {
         return world.ucs8_heroes()[usize::from(key == KeyCode::Digit6)] == Some(u.id());
     }
@@ -50,8 +62,20 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
     if world.ucs7() && key == KeyCode::Digit6 {
         return u.is_aircraft() && u.can_attack_ground();
     }
+    if world.ed9() && key == KeyCode::Digit7 {
+        return world.ed9_radars().contains(&Some(u.id()));
+    }
     if world.ed6() && key == KeyCode::Digit7 {
         return u.player() == Player(1) && world.ed6_arrival(u) == Some(3);
+    }
+    if world.lc9() {
+        return match (u.player(), key) {
+            (Player(1), KeyCode::Digit1) => world.lc9_tech() == Some(u.id()),
+            (Player(1), KeyCode::Digit3) => world.lc9_is_ion(u.id()),
+            (Player(0), KeyCode::Digit1) => world.lc9_hq() == Some(u.id()),
+            (Player(0), KeyCode::Digit3) => u.building().is_none() && crate::terminal::unarmed(u),
+            _ => false,
+        };
     }
     if world.lc6() {
         return match (u.player(), key) {
@@ -83,7 +107,8 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
         };
     }
     if world.lc3()
-        || (world.ed5() || world.ed6() || world.ed7() || world.ed8()) && u.player() != Player(1)
+        || (world.ed5() || world.ed6() || world.ed7() || world.ed8() || world.ed9())
+            && u.player() != Player(1)
     {
         return key == KeyCode::Digit3 && u.building().is_none() && u.weapon_damage().is_none();
     }
@@ -142,9 +167,14 @@ impl App {
             return Ok(true);
         }
         let extra_keys = (world.ucs7() || world.ucs8()) && state.player == Player(1);
-        if key == KeyCode::Digit5 && !(world.ed_campaign() || world.lc2() || extra_keys)
+        if key == KeyCode::Digit5
+            && !(world.ed_campaign()
+                || world.lc2()
+                || extra_keys
+                || world.ucs9() && state.player == Player(1))
             || key == KeyCode::Digit6 && !ed_factory(world, state.player) && !extra_keys
-            || key == KeyCode::Digit7 && !(world.ed6() && state.player == Player(1))
+            || key == KeyCode::Digit7
+                && !((world.ed6() || world.ed9()) && state.player == Player(1))
         {
             return Ok(false);
         }
@@ -314,6 +344,24 @@ impl App {
                 .and_then(|id| world.unit(id))
                 .is_some_and(|u| matches_key(u, key, world));
             let (label, available, active) = match (guide, key) {
+                (Some(_), KeyCode::Digit1) if world.lc9() => (
+                    if player == Player(1) {
+                        "1 TECH"
+                    } else {
+                        "1 HQ"
+                    },
+                    available,
+                    active,
+                ),
+                (Some(_), KeyCode::Digit3) if world.lc9() => (
+                    if player == Player(1) {
+                        "3 ION"
+                    } else {
+                        "3 SUPPORT"
+                    },
+                    available,
+                    active,
+                ),
                 (Some(_), KeyCode::Digit1) if world.lc6() => (
                     if player == Player(1) {
                         "1 RADAR"
@@ -400,7 +448,11 @@ impl App {
                 (Some(_), KeyCode::Digit3)
                     if world.lc3()
                         || world.lc2() && player == Player(0)
-                        || (world.ed5() || world.ed6() || world.ed7() || world.ed8())
+                        || (world.ed5()
+                            || world.ed6()
+                            || world.ed7()
+                            || world.ed8()
+                            || world.ed9())
                             && player != Player(1) =>
                 {
                     ("3 SUPPORT", available, active)

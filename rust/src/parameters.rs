@@ -122,6 +122,7 @@ enum Stats {
         max_hp: u16,
         armor: u8,
         max_electronics: u32,
+        recovers: bool,
         travel: Option<Travel>,
         generator: Option<(String, u32)>,
     },
@@ -317,6 +318,7 @@ impl<'a> Reader<'a> {
                 max_hp,
                 armor: armor as u8,
                 max_electronics: word(18)?,
+                recovers: word(19)? & 1 != 0,
                 travel,
                 generator: match reference.filter(|name| !name.is_empty()) {
                     Some(name) if name.len() > 255 || name.contains(&0) => {
@@ -877,6 +879,30 @@ impl Parameters {
         Ok(((u32::from(percent) << 10) / 100).saturating_sub(*max_electronics) as u16)
     }
 
+    pub(crate) fn lc9_ion(&self) -> io::Result<(u16, bool)> {
+        let Some(Stats::Hull {
+            max_electronics,
+            recovers,
+            ..
+        }) = self.object("UCSBHQ").map(|o| &o.stats)
+        else {
+            return Err(invalid("missing Golan electronics"));
+        };
+        let Some(Stats::Mount { ammo, .. }) = self.object("EDWSI1").map(|o| &o.stats) else {
+            return Err(invalid("missing ion cannon"));
+        };
+        if *max_electronics >= 1024
+            || !matches!(
+                self.object(ammo).map(|o| &o.stats),
+                Some(Stats::Shot { kind: Some(12), .. })
+            )
+        {
+            return Err(invalid(format!(
+                "invalid LC9 electronics or ion shot {max_electronics} {ammo}"
+            )));
+        }
+        Ok((*max_electronics as u16, *recovers))
+    }
     pub(crate) fn building_repair(&self, name: &str) -> io::Result<(u16, u16)> {
         let Some(Stats::Repair {
             flags,

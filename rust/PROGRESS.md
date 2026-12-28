@@ -17,8 +17,8 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52406576553) passed at rules 48. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | 24 of 30 numbered missions, ED, UCS and LC 1–8. The ED tutorial is separate. | 6 numbered missions, remaining tutorials, research, base logistics and transfers. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52408056300) passed at rules 49. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Campaign | 27 of 30 numbered missions, ED, UCS and LC 1–9. The ED tutorial is separate. | 3 numbered missions, remaining tutorials, research, base logistics and transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 49, world snapshot 49, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 48 are incompatible.
+Rules 50, world snapshot 50, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 49 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -64,7 +64,23 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Mission 8 in all three campaigns
+### Mission 9 in all three campaigns
+
+| Mission | Installed script and fog demo | Replay or recovery boundary |
+| --- | --- | --- |
+| ED9 | Both radars reached the marker. Captured HQ at tick 4,794 with 307 enemy buildings left. | First radar poll and a host change at 2,465. |
+| LC9 | Technician and ion team won at 1,661. The delayed attack won at 18,023. | First objective check and a host change at 1,655. |
+| UCS9 | Golan fell at 9,903. An idle run received 16 reinforcements at 12,000. | First reinforcement wave and a host change at 9,900. |
+
+The three installed recovery tests matched offline play across two
+host changes. All four campaign tests passed through the ninth maps and
+checked that each tenth map opens. Run `verify-ed9 "$WD"`, `verify-lc9 "$WD"`
+and `verify-ucs9 "$WD"` to compare the objectives with the installed scripts.
+Apple silicon and Foxcompute Linux x86-64 matched all 164 replay, trace,
+save and recovery files. Both passed strict Clippy and headless tests.
+All 101 installed client and graphics checks passed on macOS.
+
+### Mission 8 in all three campaigns at 1a61e198
 
 Run `verify-ed8 "$WD"`, `verify-lc8 "$WD"` and `verify-ucs8 "$WD"`
 to check the installed scripts. The [controls](README.md) and

@@ -9,7 +9,12 @@ use moon2510::{
 const HUMAN: Player = Player(1);
 
 pub(super) fn research_defense(world: &World) -> bool {
-    world.lc() && !world.lc2() && !world.lc_outposts() && !world.lc7() && !world.lc8()
+    world.lc()
+        && !world.lc2()
+        && !world.lc_outposts()
+        && !world.lc7()
+        && !world.lc8()
+        && !world.lc9()
 }
 
 pub(super) fn labs(world: &World) -> impl Iterator<Item = &Unit> {
@@ -29,6 +34,30 @@ pub(super) fn colony(world: &World, player: Player) -> Option<super::Pos> {
 }
 
 impl Guide {
+    pub(super) fn lc9(world: &World, goal: moon2510::objective::Lc9, player: Player) -> Self {
+        if !goal.may_order(player) {
+            return Self {
+                target: None,
+                label: "SCRIPTED SEQUENCE   ORDERS PAUSED".into(),
+            };
+        }
+        let target = world.lc9_point(10);
+        let label = if player != HUMAN {
+            "PROTECT GOLAN   STOP THE TECHNICIAN".into()
+        } else if goal.goals()[3] == 1 {
+            "MOVE TECHNICIAN BESIDE GOLAN".into()
+        } else if let Some((damage, limit)) = world.lc9_electronics().filter(|_| {
+            world
+                .lc9_hq()
+                .and_then(|id| world.unit(id))
+                .is_some_and(|u| world.visible_unit(player, u))
+        }) {
+            format!("ION DAMAGE {damage}   DISABLE ABOVE {limit}   PROTECT HQ")
+        } else {
+            "ESCORT TECHNICIAN   USE ION TANKS ON GOLAN".into()
+        };
+        Self { target, label }
+    }
     pub(super) fn lc8(world: &World, goal: moon2510::objective::Lc8, player: Player) -> Self {
         let (target, label) = if !goal.may_order(player) {
             (None, "SCRIPTED SEQUENCE   ORDERS PAUSED")

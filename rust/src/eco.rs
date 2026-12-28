@@ -27,6 +27,7 @@ pub mod lc5;
 pub mod lc6;
 pub mod lc7;
 pub mod lc8;
+pub mod lc9;
 pub mod machine;
 mod runtime;
 pub mod startup;
@@ -38,6 +39,7 @@ pub mod ucs5;
 pub mod ucs6;
 pub mod ucs7;
 pub mod ucs8;
+pub mod ucs9;
 pub use runtime::{Instance, Natives};
 
 pub const TEXTS_AT: i32 = 0x7e00_0000;

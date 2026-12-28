@@ -72,7 +72,7 @@ impl World {
             .map(|(_, s, _)| u64::from(s.generation) * percent / 100)
             .sum();
         // LC8 has both ordinary generators and solar controllers.
-        if self.lc8() {
+        if self.lc8() || self.lc9() {
             supply += sites()
                 .filter(|(_, s, _)| s.kind == 1)
                 .map(|(_, s, _)| u64::from(s.generation))

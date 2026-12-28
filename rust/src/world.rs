@@ -18,6 +18,7 @@ mod ed5;
 mod ed6;
 mod ed7;
 mod ed8;
+mod ed9;
 pub(crate) use ed3::Ed3Kit;
 mod air;
 use air::AirDefense;
@@ -35,9 +36,11 @@ mod lc5;
 mod lc6;
 mod lc7;
 mod lc8;
+mod lc9;
 pub(crate) use lc::LcSite;
 pub(crate) use lc7::OrbitPlan;
 pub use lc7::Orbital;
+pub(crate) use lc9::Golan;
 mod outpost;
 mod path;
 mod range;
@@ -58,6 +61,7 @@ mod ucs5;
 mod ucs6;
 mod ucs7;
 mod ucs8;
+mod ucs9;
 use crate::mission::Layer;
 mod vision;
 
@@ -503,6 +507,7 @@ enum Scenario {
     Ed6,
     Ed7,
     Ed8,
+    Ed9,
     Lc,
     Lc3,
     Lc4,
@@ -528,14 +533,17 @@ pub struct World {
     demolition: Option<ed6::Ed6>,
     dam: Option<ed7::Dam>,
     rcc: Option<ed8::CommandCenters>,
+    radar: Option<ed9::Radar>,
     convoy: Option<siege::Convoy>,
     fleet: Option<ucs7::Fleet>,
     vanguard: Option<ucs8::Vanguard>,
+    coalition: Option<ucs9::Coalition>,
     rescue: Option<ucs6::Rescue>,
     raid: Option<lc4::Lc4>,
     pact: Option<lc5::Lc5>,
     orbit: Option<lc7::Lc7>,
     invasion: Option<lc8::Invasion>,
+    golan: Option<lc9::Golan>,
     extract: Option<lc6::Lc6>,
     rebellion: Option<ucs5::Rebellion>,
     kit: Option<ConquestKit>,
@@ -573,15 +581,18 @@ impl World {
             demolition: None,
             dam: None,
             rcc: None,
+            radar: None,
             convoy: None,
             rebellion: None,
             fleet: None,
             vanguard: None,
+            coalition: None,
             rescue: None,
             raid: None,
             pact: None,
             orbit: None,
             invasion: None,
+            golan: None,
             extract: None,
             kit: None,
             constructor_id: None,
@@ -689,6 +700,10 @@ impl World {
                 }
             }
             (Scenario::UcsDefense, 1) => 4_000,
+            (Scenario::UcsConquest, slot) if self.ucs9() => [9999999, 20000, 500000]
+                .get(slot)
+                .copied()
+                .unwrap_or_default(),
             (Scenario::UcsConquest, slot) if self.ucs8() => {
                 [9999999, 20000, 150000, 0].get(slot).copied().unwrap_or(0)
             }
@@ -700,10 +715,11 @@ impl World {
             (Scenario::UcsConquest, 0) => 100_000,
             (Scenario::UcsConquest | Scenario::Ed1, 1) => 15_000,
             (Scenario::Ed1, 0) => 60_000,
-            (Scenario::Ed2, 0) => 50_000,
+            (Scenario::Ed2 | Scenario::Ed9, 0) => 50_000,
             (Scenario::Ed2, 1) => 16_000,
             (Scenario::Ed4 | Scenario::Ed5 | Scenario::Ed6 | Scenario::Ed8, 0) => 500_000,
-            (Scenario::Ed8, 2) => 0,
+            (Scenario::Ed9, 1) => 18_000,
+            (Scenario::Ed8 | Scenario::Ed9, 2) => 0,
             (Scenario::Ed5 | Scenario::Ed8, 1) => 10_000,
             (Scenario::Ed5 | Scenario::Ed6, 2) => 200_000,
             (Scenario::Ed4 | Scenario::Ed6, 1) => 15_000,
@@ -712,6 +728,17 @@ impl World {
             (Scenario::Ed7, 1) => 10000,
             (Scenario::Ed7, _) => 0,
             (Scenario::Ed3, _) => 0,
+            (Scenario::Lc, slot) if self.lc9() => {
+                if self.tick == 0 {
+                    0
+                } else if slot == 0 {
+                    600000
+                } else if slot == 1 {
+                    2000
+                } else {
+                    0
+                }
+            }
             (Scenario::Lc, slot) if self.lc8() => {
                 if slot == 1 && self.tick > 0 {
                     10000
@@ -808,6 +835,7 @@ impl World {
             || self.ucs6()
             || self.ucs7()
             || self.ucs8()
+            || self.ucs9()
             || self.recipe_for(player).is_some()
         {
             return Err(Error::WrongUnitType);
@@ -914,6 +942,7 @@ impl World {
                     | Scenario::Ed6
                     | Scenario::Ed7
                     | Scenario::Ed8
+                    | Scenario::Ed9
                     | Scenario::Lc
                     | Scenario::Lc3
                     | Scenario::Lc4
@@ -923,6 +952,7 @@ impl World {
                 > if self.ucs6() || self.ucs8() {
                     3
                 } else if self.ucs5()
+                    || self.ucs9()
                     || self.ucs7()
                     || self.ed5()
                     || self.ed6()
@@ -1035,7 +1065,8 @@ impl World {
                             || self.ucs5()
                             || self.ucs6()
                             || self.ucs7()
-                            || self.ucs8())
+                            || self.ucs8()
+                            || self.ucs9())
                             || unit.player != Player(1)
                             || self.siege_escort(unit.id).is_some())
                     || self.ed3()
@@ -1047,10 +1078,19 @@ impl World {
             Order::Rally(to) if self.ed7() && !self.ed7_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
+            Order::Rally(to) if self.ed9() && !self.ed9_can_rally(unit, to) => {
+                Err(Error::WrongUnitType)
+            }
             Order::Rally(to) if self.ed8() && !self.ed8_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
             Order::Rally(to) if self.ed6() && !self.ed6_can_rally(unit, to) => {
+                Err(Error::WrongUnitType)
+            }
+            Order::Attack(target) if self.lc9_is_ion(unit.id) && self.lc9_hq() != Some(target) => {
+                Err(Error::WrongUnitType)
+            }
+            Order::Rally(to) if self.lc9() && !self.lc9_rally_valid(unit, to) => {
                 Err(Error::WrongUnitType)
             }
             Order::Rally(to) if self.lc8() && !self.lc8_rally_valid(unit, to) => {
@@ -1066,6 +1106,9 @@ impl World {
                 Err(Error::WrongUnitType)
             }
             Order::Rally(to) if self.lc4() && !self.lc4_can_rally(unit, to) => {
+                Err(Error::WrongUnitType)
+            }
+            Order::Rally(to) if self.ucs9() && !self.ucs9_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
             Order::Rally(to) if self.ucs8() && !self.ucs8_can_rally(unit, to) => {
@@ -1084,10 +1127,12 @@ impl World {
                 if !self.ucs5()
                     && !self.ucs7()
                     && !self.ucs8()
+                    && !self.ucs9()
                     && !self.ucs6()
                     && !self.ed6()
                     && !self.ed7()
                     && !self.ed8()
+                    && !self.ed9()
                     && !self.lc_scripted_side()
                     && (unit.player != Player(0)
                         || self.lc3()
@@ -1319,6 +1364,9 @@ impl World {
         let mut hits = Vec::new();
         let mut shooters = BTreeSet::new();
         self.tick_quake(&mut hits, &mut shooters);
+        if let Some(m) = &mut self.golan {
+            m.recover();
+        }
         self.lc4_bomb(&mut hits, &mut shooters);
         let mut auxiliary_shots = BTreeSet::new();
         let mut checks = BTreeMap::new();
@@ -1368,12 +1416,16 @@ impl World {
             // Identical integral mounts share aim and recharge, but shields
             // and armor absorb each hit separately.
             for _ in 0..guns {
-                hits.push(Volley {
-                    target,
-                    damage,
-                    rounds,
-                    harm,
-                });
+                if let Some(m) = self.golan.as_mut().filter(|m| m.hits_hq(id, target)) {
+                    m.strike(damage);
+                } else {
+                    hits.push(Volley {
+                        target,
+                        damage,
+                        rounds,
+                        harm,
+                    });
+                }
                 match unit.layer {
                     Layer::Tunnel => self.underground_shots.push((from, impact)),
                     Layer::Surface => self.shots.push((from, impact)),
@@ -1394,6 +1446,9 @@ impl World {
         let mut dead = BTreeSet::new();
         self.units.retain(|id, unit| {
             if unit.hp == 0 {
+                if let Some(m) = &mut self.golan {
+                    m.remove(*id);
+                }
                 if let Some((kind, _, _)) = unit.construction() {
                     self.accounts[usize::from(unit.player.0)].cancelled = Some(kind);
                 }

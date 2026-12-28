@@ -15,6 +15,7 @@ enum Opening {
     Assault,
     Artillery,
     Invasion,
+    Golan,
 }
 
 impl Session {
@@ -77,6 +78,25 @@ impl Session {
         Self::lc_map(land, mission, params, data, seed, Opening::Invasion)
     }
 
+    pub fn lc9(
+        land: Land,
+        mission: &Mission,
+        params: &Parameters,
+        data: &Archive,
+        seed: u64,
+    ) -> io::Result<Self> {
+        Self::lc9_with_roster(land, mission, params, data, seed).map(|(s, _)| s)
+    }
+    pub fn lc9_with_roster(
+        land: Land,
+        mission: &Mission,
+        params: &Parameters,
+        data: &Archive,
+        seed: u64,
+    ) -> io::Result<(Self, Roster)> {
+        Self::lc_map(land, mission, params, data, seed, Opening::Golan)
+    }
+
     fn lc_map(
         land: Land,
         mission: &Mission,
@@ -94,6 +114,7 @@ impl Session {
                 .ok_or_else(|| invalid(format!("missing LC surface point {n}")))
         };
         let (script, funding, arrivals) = match opening {
+            Opening::Golan => ("ds_lc_m0901", [(1, 600000), (LC, 2000)].into(), 0),
             Opening::Invasion => ("ds_lc_m0801", [(LC, 10000)].into(), 0),
             Opening::Defense => ("ds_lc_m0101", [(LC, 3000)].into(), 0),
             Opening::Assault => ("ds_lc_m0201", [(ED, 20_000), (LC, 2000)].into(), 0),
@@ -112,7 +133,11 @@ impl Session {
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();
         let install = |e: crate::world::Error| invalid(e.to_string());
-        let enemy = if opening == Opening::Invasion { 1 } else { ED };
+        let enemy = if matches!(opening, Opening::Invasion | Opening::Golan) {
+            1
+        } else {
+            ED
+        };
         for (kind, unit) in mission.units_by_kind(|key| params.kind(key)) {
             if unit.hp == 0
                 || unit.at.layer != Layer::Surface
@@ -161,7 +186,9 @@ impl Session {
             world
                 .set_initial_profile(id, combat, unit.hp)
                 .map_err(|e| invalid(format!("{}: {e}", unit.entry)))?;
-            if opening == Opening::Invasion && kind == PlacementKind::Vehicle {
+            if matches!(opening, Opening::Invasion | Opening::Golan)
+                && kind == PlacementKind::Vehicle
+            {
                 world
                     .configure_aviation(
                         id,
@@ -178,6 +205,9 @@ impl Session {
                     parts,
                 },
             ));
+        }
+        if opening == Opening::Golan {
+            return Ok((super::lc9::golan(world, mission, params, &roster)?, roster));
         }
         if opening == Opening::Invasion {
             return Ok((super::lc8::invasion(world, mission, params)?, roster));

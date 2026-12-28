@@ -158,14 +158,17 @@ impl App {
             crate::Objective::Ucs5(g) => !g.controls(),
             crate::Objective::Ucs6(g) => !g.may_order(state.player),
             crate::Objective::Ucs7(g) => !g.may_order(state.player),
+            crate::Objective::Ed9(g) => !g.may_order(state.player),
             crate::Objective::Ed8(g) => !g.may_order(state.player),
             crate::Objective::Ucs8(g) => !g.may_order(state.player),
+            crate::Objective::Ucs9(g) => !g.may_order(state.player),
             crate::Objective::Ed6(g) => !g.may_order(state.player),
             crate::Objective::Ed7(g) => !g.may_order(state.player),
             crate::Objective::Ed5(g) => !g.may_order(state.player),
             crate::Objective::Lc6(g) => !g.may_order(state.player),
             crate::Objective::Lc7(g) => !g.may_order(state.player),
             crate::Objective::Lc8(g) => !g.may_order(state.player),
+            crate::Objective::Lc9(g) => !g.may_order(state.player),
             crate::Objective::Lc5(g) => !g.may_order(state.player),
             crate::Objective::Lc4(g) => !g.may_order(state.player),
             _ => false,
@@ -407,16 +410,19 @@ impl App {
                         && !world.ed6()
                         && !world.ed7()
                         && !world.ed8()
+                        && !world.ed9()
                         && (world.spare_power(state.player).is_none()
                             && !world.ucs5()
                             && !world.ucs6()
                             && !world.ucs7()
                             && !world.ucs8()
+                            && !world.ucs9()
                             || (world.siege()
                                 || world.ucs5()
                                 || world.ucs6()
                                 || world.ucs7()
-                                || world.ucs8())
+                                || world.ucs8()
+                                || world.ucs9())
                                 && state.player == crate::Player(1)
                                 && world.siege_escort(unit).is_none())
                         && !selected.is_builder()

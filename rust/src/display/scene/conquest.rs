@@ -12,6 +12,7 @@ pub(super) fn army(w: &World, player: Player) -> impl Iterator<Item = &Unit> {
         u.player() == player
             && u.building().is_none()
             && w.lc4_arrival(u) != Some(0)
+            && w.ucs9_commander() != Some(u.id())
             && !(w.ucs8() && w.ucs8_heroes().contains(&Some(u.id())))
             && u.range() > 0
             && u.weapon_damage().is_some()
@@ -89,10 +90,12 @@ impl App {
             && !world.ucs6()
             && !world.ucs7()
             && !world.ucs8()
+            && !world.ucs9()
             && !world.ed5()
             && !world.ed6()
             && !world.ed7()
             && !world.ed8()
+            && !world.ed9()
         {
             return None;
         }
@@ -102,6 +105,9 @@ impl App {
             }
             Objective::Ucs6(goal) if goal.outcome().is_none() => {
                 Some(Guide::ucs6(world, goal, state.player))
+            }
+            Objective::Ucs9(goal) if goal.outcome().is_none() => {
+                Some(Guide::ucs9(world, goal, state.player))
             }
             Objective::Ucs8(goal) if goal.outcome().is_none() => {
                 Some(Guide::ucs8(world, goal, state.player))
@@ -135,6 +141,25 @@ impl App {
             }
             Objective::Conquest(goal) if goal.outcome().is_none() => Some(Guide::new(world, goal)),
             Objective::Ed4(goal) if goal.outcome().is_none() => Some(Guide::ed4(world, goal)),
+            Objective::Ed9(g) if g.outcome().is_none() => {
+                let (target, label) = if !g.may_order(state.player) {
+                    (None, "ED 9   ORDERS PAUSED".to_owned())
+                } else if state.player != Player(1) {
+                    (None, "LC   HOLD THE LINE".to_owned())
+                } else if g.enabled()[2] {
+                    (
+                        world.ed9_point(2),
+                        "ED 9   PARK SUPPORT BESIDE HQ".to_owned(),
+                    )
+                } else {
+                    let n = world.ed9_positioned().into_iter().filter(|b| *b).count();
+                    (
+                        world.ed9_point(25),
+                        format!("ED 9   7 RADAR   5 TARGET   {n}/2 READY"),
+                    )
+                };
+                Some(Guide { target, label })
+            }
             Objective::Ed8(g) if g.outcome().is_none() => {
                 let (target, task) = if !g.may_order(state.player) {
                     (None, "ORDERS PAUSED".to_owned())
@@ -188,6 +213,9 @@ impl App {
             Objective::Lc8(goal) if goal.outcome().is_none() => {
                 Some(Guide::lc8(world, goal, state.player))
             }
+            Objective::Lc9(goal) if goal.outcome().is_none() => {
+                Some(Guide::lc9(world, goal, state.player))
+            }
             Objective::Lc5(goal) if goal.outcome().is_none() => {
                 Some(Guide::lc5(world, goal, state.player))
             }
@@ -226,6 +254,12 @@ impl App {
                 "ED"
             } else if w.lc() {
                 "LC"
+            } else if w.ucs9() {
+                match player {
+                    Player(0) => "GOLAN",
+                    Player(2) => "ED",
+                    _ => "UCS 9",
+                }
             } else if w.ucs8() {
                 match player {
                     Player(0) => "GOLAN",

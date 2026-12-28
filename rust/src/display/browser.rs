@@ -64,6 +64,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "1 builder   2 army   5 target   6 factory",
         ),
+        Surface::Ed9 => (
+            "ED 9  Radar escort",
+            [
+                "Keep both radar units near the marker.",
+                "Capture the neutral LC headquarters.",
+            ],
+            "7 radar   5 target   1 builder   2 army",
+        ),
         Surface::Ed8 => (
             "ED 8  Command centers",
             [
@@ -152,6 +160,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "B build   E enter gate   L layer",
         ),
+        Surface::Lc9 => (
+            "LC 9  Disable Golan",
+            [
+                "Escort the technician to the HQ.",
+                "Use ion tanks to disable it.",
+            ],
+            "1 technician   3 ions   4 objective",
+        ),
         Surface::Ucs1 => (
             "UCS 1  Command route",
             [
@@ -175,6 +191,14 @@ fn briefing(surface: Surface) -> Briefing {
                 "Build a base. Defeat rebels and LC.",
             ],
             "L layer   1 builder   2 army   4 target",
+        ),
+        Surface::Ucs9 => (
+            "UCS 9  ED alliance",
+            [
+                "Protect your commander and ED base.",
+                "Destroy all Golan forces.",
+            ],
+            "1 builder   2 army   4 target   5 commander",
         ),
         Surface::Ucs8 => (
             "UCS 8  Golan",

@@ -10,6 +10,7 @@ mod lc5;
 mod lc6;
 mod lc7;
 mod lc8;
+mod lc9;
 pub use lc::Lc;
 pub use lc2::Lc2;
 pub use lc3::Lc3;
@@ -18,6 +19,7 @@ pub use lc5::Lc5;
 pub use lc6::Lc6;
 pub use lc7::Lc7;
 pub use lc8::Lc8;
+pub use lc9::Lc9;
 mod ed2;
 mod ed3;
 mod ed4;
@@ -25,6 +27,7 @@ mod ed5;
 mod ed6;
 mod ed7;
 mod ed8;
+mod ed9;
 pub use ed1::Ed1;
 pub use ed2::Ed2;
 pub use ed3::Ed3;
@@ -33,6 +36,7 @@ pub use ed5::Ed5;
 pub use ed6::Ed6;
 pub use ed7::Ed7;
 pub use ed8::Ed8;
+pub use ed9::Ed9;
 mod ucs;
 mod ucs2;
 mod ucs3;
@@ -41,6 +45,7 @@ mod ucs5;
 mod ucs6;
 mod ucs7;
 mod ucs8;
+mod ucs9;
 use crate::session::invalid;
 use crate::world::{Player, Pos, UnitId, World};
 pub use ed::BuildLessons;
@@ -53,6 +58,7 @@ pub use ucs5::Ucs5;
 pub use ucs6::Ucs6;
 pub use ucs7::Ucs7;
 pub use ucs8::Ucs8;
+pub use ucs9::Ucs9;
 
 const PERIOD: u64 = 100;
 const ENEMY: Player = Player(0);
@@ -79,6 +85,7 @@ pub enum Objective {
     Ucs6(Ucs6),
     Ucs7(Ucs7),
     Ucs8(Ucs8),
+    Ucs9(Ucs9),
     Ed1(Ed1),
     Ed2(Ed2),
     Ed3(Ed3),
@@ -87,6 +94,7 @@ pub enum Objective {
     Ed6(Ed6),
     Ed7(Ed7),
     Ed8(Ed8),
+    Ed9(Ed9),
     Lc(Lc),
     Lc2(Lc2),
     Lc3(Lc3),
@@ -95,6 +103,7 @@ pub enum Objective {
     Lc6(Lc6),
     Lc7(Lc7),
     Lc8(Lc8),
+    Lc9(Lc9),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -200,6 +209,7 @@ impl Objective {
                 | Self::Ucs6(_)
                 | Self::Ucs7(_)
                 | Self::Ucs8(_)
+                | Self::Ucs9(_)
         )
     }
 
@@ -214,6 +224,7 @@ impl Objective {
                 | Self::Lc6(_)
                 | Self::Lc7(_)
                 | Self::Lc8(_)
+                | Self::Lc9(_)
         )
     }
 
@@ -249,6 +260,7 @@ impl Objective {
             Self::Ucs6(c) => c.step(w),
             Self::Ucs7(c) => c.step(w),
             Self::Ucs8(c) => c.step(w),
+            Self::Ucs9(c) => c.step(w),
             Self::Ucs5(c) => {
                 c.step(w);
                 if c.lc_ai() && !c.enemy_ai() {
@@ -263,6 +275,7 @@ impl Objective {
             Self::Ed6(e) => e.step(w),
             Self::Ed7(e) => e.step(w),
             Self::Ed8(e) => e.step(w),
+            Self::Ed9(e) => e.step(w),
             Self::Lc(e) => e.step(w),
             Self::Lc2(e) => e.step(w),
             Self::Lc3(e) => e.step(w),
@@ -271,6 +284,7 @@ impl Objective {
             Self::Lc6(e) => e.step(w),
             Self::Lc7(e) => e.step(w),
             Self::Lc8(e) => e.step(w),
+            Self::Lc9(e) => e.step(w),
             _ => return 0,
         }
         w.lost_units()
@@ -284,6 +298,7 @@ impl Objective {
             Self::Ucs6(c) => c.after_step(w),
             Self::Ucs7(c) => c.after_step(w),
             Self::Ucs8(c) => c.after_step(w, w.lost_units() > before),
+            Self::Ucs9(c) => c.after_step(w, w.lost_units() > before),
             Self::Ucs5(c) => c.after_step(w, w.lost_units() > before),
             Self::Ed3(e) => e.after_step(w),
             Self::Lc4(e) => e.after_step(w),
@@ -293,6 +308,7 @@ impl Objective {
             Self::Ed6(e) => e.after_step(w),
             Self::Ed7(e) => e.after_step(w, w.lost_units() > before),
             Self::Ed8(e) => e.after_step(w, w.lost_units() > before),
+            Self::Ed9(e) => e.after_step(w, w.lost_units() > before),
             Self::Ed1(e) => e.after_step(w.lost_units() > before),
             _ => (),
         }
@@ -369,6 +385,7 @@ impl Objective {
             Self::Ucs6(c) => c.outcome() == Some(true),
             Self::Ucs7(c) => c.outcome() == Some(true),
             Self::Ucs8(c) => c.outcome() == Some(true),
+            Self::Ucs9(c) => c.outcome() == Some(true),
             Self::Ucs5(c) => c.outcome() == Some(true),
             Self::Ed1(e) => e.outcome() == Some(true),
             Self::Ed2(e) => e.outcome() == Some(true),
@@ -378,6 +395,7 @@ impl Objective {
             Self::Ed6(e) => e.outcome() == Some(true),
             Self::Ed7(e) => e.outcome() == Some(true),
             Self::Ed8(e) => e.outcome() == Some(true),
+            Self::Ed9(e) => e.outcome() == Some(true),
             Self::Lc(e) => e.outcome() == Some(true),
             Self::Lc2(e) => e.outcome() == Some(true),
             Self::Lc3(e) => e.outcome() == Some(true),
@@ -386,6 +404,7 @@ impl Objective {
             Self::Lc6(e) => e.outcome() == Some(true),
             Self::Lc7(e) => e.outcome() == Some(true),
             Self::Lc8(e) => e.outcome() == Some(true),
+            Self::Lc9(e) => e.outcome() == Some(true),
         }
     }
 
@@ -401,6 +420,7 @@ impl Objective {
             Self::Ucs6(c) => c.outcome().is_some(),
             Self::Ucs7(c) => c.outcome().is_some(),
             Self::Ucs8(c) => c.outcome().is_some(),
+            Self::Ucs9(c) => c.outcome().is_some(),
             Self::Ucs5(c) => c.outcome().is_some(),
             Self::Ed1(e) => e.outcome().is_some(),
             Self::Ed2(e) => e.outcome().is_some(),
@@ -410,6 +430,7 @@ impl Objective {
             Self::Ed6(e) => e.outcome().is_some(),
             Self::Ed7(e) => e.outcome().is_some(),
             Self::Ed8(e) => e.outcome().is_some(),
+            Self::Ed9(e) => e.outcome().is_some(),
             Self::Lc(e) => e.outcome().is_some(),
             Self::Lc2(e) => e.outcome().is_some(),
             Self::Lc3(e) => e.outcome().is_some(),
@@ -418,6 +439,7 @@ impl Objective {
             Self::Lc6(e) => e.outcome().is_some(),
             Self::Lc7(e) => e.outcome().is_some(),
             Self::Lc8(e) => e.outcome().is_some(),
+            Self::Lc9(e) => e.outcome().is_some(),
             Self::TutorialEd { complete } | Self::EdScout { complete, .. } => {
                 complete || (world.finished() && world.winner() != Some(HUMAN))
             }
@@ -434,6 +456,7 @@ impl Objective {
             Self::Ucs6(c) => Some(c.description()),
             Self::Ucs7(c) => Some(c.description()),
             Self::Ucs8(c) => Some(c.description()),
+            Self::Ucs9(c) => Some(c.description()),
             Self::Ucs5(c) => Some(c.description()),
             Self::Ed1(e) => Some(e.description()),
             Self::Ed2(e) => Some(e.description()),
@@ -443,6 +466,7 @@ impl Objective {
             Self::Ed6(e) => Some(e.description()),
             Self::Ed7(e) => Some(e.description()),
             Self::Ed8(e) => Some(e.description()),
+            Self::Ed9(e) => Some(e.description()),
             Self::Lc(e) => Some(e.description()),
             Self::Lc2(e) => Some(e.description()),
             Self::Lc3(e) => Some(e.description()),
@@ -451,6 +475,7 @@ impl Objective {
             Self::Lc6(e) => Some(e.description()),
             Self::Lc7(e) => Some(e.description()),
             Self::Lc8(e) => Some(e.description()),
+            Self::Lc9(e) => Some(e.description()),
             Self::TutorialEd { complete: false } => {
                 Some("ED goal 9 - destroy all enemy vehicles (checked every 100 ticks)".into())
             }
@@ -502,6 +527,7 @@ impl Objective {
             Self::Ucs6(c) => c.encode(),
             Self::Ucs7(c) => c.encode(),
             Self::Ucs8(c) => c.encode(),
+            Self::Ucs9(c) => c.encode(),
             Self::Ucs5(c) => c.encode(),
             Self::Ed1(e) => e.encode(),
             Self::Ed2(e) => e.encode(),
@@ -511,6 +537,7 @@ impl Objective {
             Self::Ed6(e) => e.encode(),
             Self::Ed7(e) => e.encode(),
             Self::Ed8(e) => e.encode(),
+            Self::Ed9(e) => e.encode(),
             Self::Lc(e) => e.encode(),
             Self::Lc2(e) => e.encode(),
             Self::Lc3(e) => e.encode(),
@@ -519,6 +546,7 @@ impl Objective {
             Self::Lc6(e) => e.encode(),
             Self::Lc7(e) => e.encode(),
             Self::Lc8(e) => e.encode(),
+            Self::Lc9(e) => e.encode(),
             Self::Ucs(ucs) => {
                 let mut bytes = vec![3];
                 ucs.encode(&mut bytes);
@@ -537,6 +565,7 @@ impl Objective {
             [20, rest @ ..] => return Lc6::decode(rest, world).map(Self::Lc6),
             [23, rest @ ..] => return Lc7::decode(rest, world).map(Self::Lc7),
             [26, rest @ ..] => return Lc8::decode(rest, world).map(Self::Lc8),
+            [29, rest @ ..] => return Lc9::decode(rest, world).map(Self::Lc9),
             [9, rest @ ..] => return Lc::decode(rest, world).map(Self::Lc),
             [8, rest @ ..] => return Ed2::decode(rest, world).map(Self::Ed2),
             [12, rest @ ..] => return Ed3::decode(rest, world).map(Self::Ed3),
@@ -545,11 +574,13 @@ impl Objective {
             [21, rest @ ..] => return Ed6::decode(rest, world).map(Self::Ed6),
             [24, rest @ ..] => return Ed7::decode(rest, world).map(Self::Ed7),
             [27, rest @ ..] => return Ed8::decode(rest, world).map(Self::Ed8),
+            [30, rest @ ..] => return Ed9::decode(rest, world).map(Self::Ed9),
             [7, rest @ ..] => return Ed1::decode(rest, world).map(Self::Ed1),
             [13, rest @ ..] => return Siege::decode(rest, world).map(Self::Siege),
             [17, rest @ ..] => return Ucs6::decode(rest, world).map(Self::Ucs6),
             [22, rest @ ..] => return Ucs7::decode(rest, world).map(Self::Ucs7),
             [25, rest @ ..] => return Ucs8::decode(rest, world).map(Self::Ucs8),
+            [28, rest @ ..] => return Ucs9::decode(rest, world).map(Self::Ucs9),
             [15, rest @ ..] => return Ucs5::decode(rest, world).map(Self::Ucs5),
             [6, rest @ ..] => return Conquest::decode(rest, world).map(Self::Conquest),
             [5, rest @ ..] => return Defense::decode(rest, world).map(Self::Defense),

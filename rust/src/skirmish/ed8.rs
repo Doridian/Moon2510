@@ -7,13 +7,12 @@ const ED: Player = Player(1);
 #[cfg(test)]
 const ENEMY: Player = Player(0);
 
-fn capture(w: &World, commands: &mut Vec<Command>) {
+pub(super) fn capture(w: &World, commands: &mut Vec<Command>, points: impl Iterator<Item = Pos>) {
     let mut workers = w
         .units()
         .filter(|u| u.player() == ED && (u.is_carrier() || u.is_builder()))
         .collect::<Vec<_>>();
-    for i in 10..14 {
-        let Some(p) = w.ed8_point(i) else { continue };
+    for p in points {
         let seen = w.visible_unit_at(ED, p);
         if seen.is_some_and(|u| u.player() == ED) {
             continue;
@@ -65,7 +64,7 @@ pub fn ed8_orders(w: &World, player: Player, m: Ed8) -> Vec<Command> {
     let mut searches = vec![];
     if player == ED {
         if m.enabled()[2] {
-            capture(w, &mut commands)
+            capture(w, &mut commands, (10..14).filter_map(|i| w.ed8_point(i)))
         } else {
             super::ed6::economy(w, &mut commands, 75);
             if w.ed8_armed() >= 20 {

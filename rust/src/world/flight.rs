@@ -122,6 +122,7 @@ impl World {
         let scripted = self.ed7()
             && (u.player == Player(1) || f.rotor && self.ed7_arrival(u) == Some(2))
             || self.ed8() && f.rotor && self.ed8_arrival(u) == Some(1)
+            || self.lc9()
             || self.lc8()
             || self.lc7() && u.player == Player(0)
             || (matches!(self.lc4_arrival(u), Some(0 | 1))

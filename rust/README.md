@@ -159,6 +159,7 @@ cargo run --locked --release -- verify-lc5 /path/to/WDFiles
 cargo run --locked --release -- verify-lc6 /path/to/WDFiles
 cargo run --locked --release -- verify-lc7 /path/to/WDFiles
 cargo run --locked --release -- verify-lc8 /path/to/WDFiles
+cargo run --locked --release -- verify-lc9 /path/to/WDFiles
 cargo run --locked --release -- verify-ed1 /path/to/WDFiles
 cargo run --locked --release -- verify-ed2 /path/to/WDFiles
 cargo run --locked --release -- verify-ed3 /path/to/WDFiles
@@ -167,6 +168,7 @@ cargo run --locked --release -- verify-ed5 /path/to/WDFiles
 cargo run --locked --release -- verify-ed6 /path/to/WDFiles
 cargo run --locked --release -- verify-ed7 /path/to/WDFiles
 cargo run --locked --release -- verify-ed8 /path/to/WDFiles
+cargo run --locked --release -- verify-ed9 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs /path/to/WDFiles
 cargo run --locked --release -- verify-ucs2 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs3 /path/to/WDFiles
@@ -175,6 +177,7 @@ cargo run --locked --release -- verify-ucs5 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs6 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs7 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs8 /path/to/WDFiles
+cargo run --locked --release -- verify-ucs9 /path/to/WDFiles
 ```
 
 The first command validates the installed ECO images. The second runs each
@@ -187,7 +190,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial and the first eight missions of each campaign rebuild model assignments for placed
+The ED tutorial and the first nine missions of each campaign rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -523,6 +526,20 @@ their coordinates during capture. Use 6 for a factory and B to produce
 laser tanks. TCP uses three slots. Slot 1 attacks and slot 0 defends.
 Slot 2 owns the neutral sites and accepts no orders.
 
+## ED mission 9
+
+```sh
+cargo run --locked --release --features graphics -- play --ed9 "$WD" --window --fog
+cargo run --locked --release -- demo --ed9 "$WD" --fog --seed 12 --save ed9.save
+cargo run --locked --release -- verify-ed9 "$WD"
+```
+
+Use 7 to cycle the two radar vehicles. Bring both to the marker and
+keep them alive until the script confirms their arrival. Press 1 for
+the builder once it arrives. Move beside the headquarters and let the
+builder stop to capture it. Destroying the headquarters loses the mission.
+TCP uses three peers. Slot 1 escorts, slot 0 attacks and slot 2 is neutral.
+
 ## LC mission 1
 
 ```sh
@@ -693,6 +710,20 @@ to switch layers. Intercept the quake tanks underground before their
 automatic attacks reach the base. Use `build FACTORY_ID` in the terminal
 to produce a heavy tank. Destroy all UCS structures and leave fewer than
 five UCS vehicles. TCP uses two peers. Slot 1 defends the base.
+
+## LC mission 9
+
+```sh
+cargo run --locked --release --features graphics -- play --lc9 "$WD" --window --fog
+cargo run --locked --release -- demo --lc9 "$WD" --fog --seed 12 --save lc9.save
+cargo run --locked --release -- verify-lc9 "$WD"
+```
+
+Use 1 for the technician, 3 for the ion tanks and 4 to find Golan.
+Move the technician to the marked rectangle. Disable the headquarters
+with ion fire and keep conventional weapons away from it. The game
+remembers each goal independently. TCP uses two peers, LC in slot 1
+and UCS in slot 0.
 
 ## UCS mission 1
 
@@ -884,6 +915,20 @@ army at tick 2,096. Press 2 for your army and 4 to cycle visible targets.
 Leave Golan with fewer than ten buildings and vehicles combined.
 TCP uses three peers. Slot 1 leads UCS, slot 2 is the LC ally, and
 slot 0 controls Golan. The campaign starts mission 9 automatically.
+
+## UCS mission 9
+
+```sh
+cargo run --locked --release --features graphics -- play --ucs9 "$WD" --window --fog
+cargo run --locked --release -- demo --ucs9 "$WD" --fog --seed 12 --save ucs9.save
+cargo run --locked --release -- verify-ucs9 "$WD"
+```
+
+Press 5 for the commander, 2 for your army and 4 for a visible target.
+Protect the commander and keep at least one allied ED building standing.
+Eliminate all of Golan’s vehicles and buildings. TCP uses three peers.
+Slot 1 leads UCS, slot 2 supports ED and slot 0 commands Golan.
+The campaign starts mission 10 automatically.
 
 ## Record, inspect and resume
 

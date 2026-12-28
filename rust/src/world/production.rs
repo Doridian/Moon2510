@@ -58,6 +58,7 @@ impl World {
             || self.ucs6()
             || self.ucs7()
             || self.ucs8()
+            || self.ucs9()
             || self.recipe_for(player).is_some()
         {
             return Err(Error::WrongUnitType);

@@ -17,6 +17,7 @@ impl World {
             || self.ed6()
             || self.ed7()
             || self.ed8()
+            || self.ed9()
     }
 
     pub(crate) fn set_ed2(

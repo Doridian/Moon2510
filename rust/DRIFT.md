@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 49. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 50. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -39,7 +39,7 @@ and [Rust connection guide](README.md#play-between-machines) describe
 different ways to resume a game. A live handoff and replaying another
 platform's file exercise different paths.
 
-| Behavior | C++ at the reviewed revision | Rust at rules 49 and how to check |
+| Behavior | C++ at the reviewed revision | Rust at rules 50 and how to check |
 | --- | --- | --- |
 | Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. Lobby and invite support are open. |
 | Host leaves | With an external hub still running, the remaining players can continue under a new host. | The connection ends. Reconnect all slots using `--recover` and `--host-slot`. At most one confirmed turn rolls back. Check `reconnect_after_disconnect_with_a_different_host`. |
@@ -90,6 +90,19 @@ observations still need independent C++ playthroughs where indicated.
 - **UCS3, simplified.** Rust accepts the enabled End button immediately.
   The script's wait for player input is skipped. Check the campaign payout
   when the enemy falls before first contact in [the objective tests](src/objective/ucs3.rs).
+- **ED9, rules 50.** The [escort check](src/scriptcheck/ed9.rs)
+  follows both radar IDs, the builder arrival, headquarters capture
+  and the transfer of remaining credits. Static outposts stand in for
+  parts of the base defenses. Check late attacks separately since a fast
+  capture bypasses the first reinforcement at tick 17,700.
+- **LC9, rules 50.** The [ion check](src/scriptcheck/lc9.rs) follows
+  technician arrival and disabled electronics independently. Ion damage
+  and recovery apply to the marked headquarters. Other UCS buildings
+  remain static. General electronic warfare is still open.
+- **UCS9, rules 50.** The [alliance check](src/scriptcheck/ucs9.rs)
+  tracks commander death, ED building losses and Golan reinforcements.
+  ED support structures are static. The early script supply orders
+  and artillery research at tick 60,000 lack a working economy.
 - **ED8, rules 49.** Match the [installed capture checks](src/scriptcheck/ed8.rs)
   using an idle adjacent builder or carrier on the 101-tick poll. This
   substitutes for full building takeover. The four RCCs must survive.
