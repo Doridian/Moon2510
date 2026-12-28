@@ -30,7 +30,7 @@ fn connect(
     files: Option<[&str; 3]>,
     limits: [u32; 3],
 ) -> [Output; 3] {
-    connect_map(dir, name, host, files, limits, None)
+    connect_map(dir, name, host, files, limits, None, false)
 }
 
 fn connect_map(
@@ -40,6 +40,7 @@ fn connect_map(
     files: Option<[&str; 3]>,
     limits: [u32; 3],
     ucs5: Option<&Path>,
+    close_host_trace: bool,
 ) -> [Output; 3] {
     let start = |slot: usize, addr: &str| {
         let mut cmd = client(dir);
@@ -86,6 +87,10 @@ fn connect_map(
         .trim()
         .strip_prefix("Waiting for 2 peer(s) on ")
         .expect("listening host");
+    if close_host_trace {
+        // Before either guest joins, so even the first write must fail.
+        drop(server.stdout.take().unwrap());
+    }
     let mut server = Some(server);
     let peers: [_; 3] = std::array::from_fn(|slot| {
         if slot == host {
@@ -95,6 +100,75 @@ fn connect_map(
         }
     });
     peers.map(|peer| peer.wait_with_output().unwrap())
+}
+
+#[test]
+fn broken_trace_keeps_the_match_and_recording_in_sync() {
+    let dir = std::env::temp_dir().join(format!("moon-trace-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let [host, guest, other] = connect_map(&dir, "trace", 0, None, [3; 3], None, true);
+    check(&guest);
+    check(&other);
+    assert_eq!(host.status.code(), Some(1));
+    let diagnostic = String::from_utf8_lossy(&host.stderr);
+    assert!(diagnostic.contains("trace"), "{diagnostic}");
+    assert!(!diagnostic.contains("panicked"), "{diagnostic}");
+    for ext in ["rec", "save", "resume"] {
+        let confirmed = fs::read(dir.join(format!("trace-0.{ext}"))).unwrap();
+        for slot in [1, 2] {
+            assert!(
+                fs::read(dir.join(format!("trace-{slot}.{ext}"))).unwrap() == confirmed,
+                "host and guest {slot} differ on {ext}"
+            );
+        }
+    }
+    let replay = client(&dir)
+        .args(["replay", "trace-0.rec", "--arena", "--trace"])
+        .output()
+        .unwrap();
+    check(&replay);
+    assert_eq!(replay.stdout, guest.stdout);
+    assert_eq!(replay.stdout, other.stdout);
+    assert_eq!(replay.stdout.split_inclusive(|&b| b == b'\n').count(), 15);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+fn closed_pipe() -> Stdio {
+    let (read, write) = std::io::pipe().unwrap();
+    drop(read);
+    write.into()
+}
+
+#[test]
+fn help_reports_a_closed_pipe_without_panicking() {
+    let output = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+        .arg("--help")
+        .stdout(closed_pipe())
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let diagnostic = String::from_utf8_lossy(&output.stderr);
+    assert!(diagnostic.contains("moon2510:"), "{diagnostic}");
+    assert!(!diagnostic.contains("panicked"), "{diagnostic}");
+}
+
+#[test]
+fn closed_pipe_at_prompt_keeps_the_checkpoint_playable() {
+    let dir = std::env::temp_dir().join(format!("moon-prompt-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let play = client(&dir)
+        .args(["play", "--record", "prompt.rec"])
+        .stdout(closed_pipe())
+        .output()
+        .unwrap();
+    assert_eq!(play.status.code(), Some(1));
+    let replay = client(&dir)
+        .args(["replay", "prompt.rec", "--trace"])
+        .output()
+        .unwrap();
+    check(&replay);
+    assert!(replay.stdout.is_empty());
+    fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
@@ -297,19 +371,19 @@ fn installed_ucs5_contact_recovery() {
         "--save",
         "offline.save",
     ]);
-    let prefix = connect_map(&dir, "before", 1, None, [3, 8, 8], Some(&wd));
+    let prefix = connect_map(&dir, "before", 1, None, [3, 8, 8], Some(&wd), false);
     for (slot, p) in prefix.iter().enumerate() {
         assert_eq!(p.status.success(), slot == 0);
         assert_eq!(p.stdout, prefix[0].stdout);
         assert_eq!(p.stdout, run(&["replay", &format!("before-{slot}.rec")]));
     }
     let files = ["before-0.resume", "before-1.resume", "before-2.resume"];
-    for p in connect_map(&dir, "after", 0, Some(files), [1; 3], Some(&wd)) {
+    for p in connect_map(&dir, "after", 0, Some(files), [1; 3], Some(&wd), false) {
         check(&p);
     }
     // Two peers know the first casualty. The old host lacks that turn.
     let skew = ["after-0.resume", "before-1.resume", "after-2.resume"];
-    let peers = connect_map(&dir, "finish", 2, Some(skew), [165; 3], Some(&wd));
+    let peers = connect_map(&dir, "finish", 2, Some(skew), [165; 3], Some(&wd), false);
     let expected = fs::read(dir.join("offline.save")).unwrap();
     for (slot, p) in peers.iter().enumerate() {
         check(p);

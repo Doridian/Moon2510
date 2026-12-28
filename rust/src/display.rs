@@ -901,7 +901,7 @@ mod tests {
             remaining: 200,
             auto: false,
             detour: false,
-            trace: false,
+            trace: crate::Trace::Off,
         })
     }
 

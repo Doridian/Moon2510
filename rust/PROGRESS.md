@@ -42,7 +42,23 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### ED5 relief force and change of allegiance
+### Naval targeting and closed output pipes
+
+The generic skirmish bot checks reachable firing positions before selecting
+a target. Visible buildings can divide a region. A hidden building cannot
+change an order. On the LC10 map at tick 1,000 the probe found zero ships
+attacking unreachable targets, down from 24. Seed 12 still won at 7,895
+in the open and 10,065 under fog.
+
+If the trace consumer exits, the client finishes the match, recording and
+saves before reporting a failed write. The standard recovery CLI suite
+passed on macOS and with Windows GNU under Wine. It covers closed output
+during play, at a prompt and in help, and a blocked autosave during takeover.
+
+### ED5 relief force and change of allegiance at 0bcbf279
+
+All 104 Linux and Windows MSVC files from [the native build](https://github.com/Doridian/Moon2510/actions/runs/52346258731)
+matched local Apple silicon. Mixed-file recovery passed.
 
 Run `demo --ed5 "$WD" --seed 12 --fog` or `verify-ed5 "$WD"`. All 376
 opening entities load. Player 1 scouts until tick 1,288, changes sides at
@@ -64,6 +80,11 @@ Linux and Windows GNU under Wine. Each peer hosted one segment. Recovery at
 ticks 275 and 750 used each machine's own file. All recordings, traces and
 saves agreed, including all 1,600 ticks against an uninterrupted run.
 Native Windows live play remains untested.
+
+Repeating this run with a blocked Mac autosave at tick 280 left all three
+recordings identical. Linux and Wine rolled back from 280 to the Mac's
+last recovery at 275. The reissued turn and every subsequent tick through
+1,600 still matched the uninterrupted game.
 
 ### Replay recovery when an autosave fails at 2d213a64
 

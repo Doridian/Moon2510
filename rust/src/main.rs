@@ -25,7 +25,7 @@ use moon2510::world::{Command, Player, Pos};
 use recovery_file::RecoveryFile;
 use std::error::Error;
 use std::fs::File;
-use std::io::{BufReader, BufWriter, Read, Write};
+use std::io::{self, BufReader, BufWriter, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -76,12 +76,13 @@ fn maps(path: &str, params: Option<String>) -> Result<()> {
             .chars()
             .filter(|c| !c.is_control())
             .collect::<String>();
-        println!(
+        writeln!(
+            io::stdout().lock(),
             "{}x{}  {} starts  {identity:016x}{extra}  {name}",
             mission.width(),
             mission.height(),
             mission.starts().len()
-        );
+        )?;
     }
     Ok(())
 }
@@ -136,7 +137,11 @@ fn connect(
         Mode::Host(addr) => {
             let listener = TcpListener::bind(addr)?;
             let guests = count - 1;
-            eprintln!("Waiting for {guests} peer(s) on {}", listener.local_addr()?);
+            let _ = writeln!(
+                io::stderr(),
+                "Waiting for {guests} peer(s) on {}",
+                listener.local_addr()?
+            );
             let mut streams = Vec::with_capacity(guests);
             for _ in 0..guests {
                 let (stream, _) = listener.accept()?;
@@ -169,9 +174,15 @@ fn connect(
     };
     if recovering {
         let tick = game.world().tick();
-        eprintln!("Reconnected at tick {tick}, local recovery file was at tick {local_tick}");
+        let _ = writeln!(
+            io::stderr(),
+            "Reconnected at tick {tick}, local recovery file was at tick {local_tick}"
+        );
         if tick < local_tick {
-            eprintln!("Rolled back the last turn. Reissue any orders after tick {tick}.");
+            let _ = writeln!(
+                io::stderr(),
+                "Rolled back the last turn. Reissue any orders after tick {tick}."
+            );
         }
     }
     Ok((game, Some(peer)))
@@ -279,6 +290,31 @@ fn local_turn(game: &Session, player: Player, commands: Vec<Command>) -> Result<
     Ok(host.seal()?)
 }
 
+// Trace output is observational. Stop writing to a failed pipe, but keep
+// playing and saving until the ordinary exit path can report the error.
+enum Trace {
+    Off,
+    On,
+    Failed(io::Error),
+}
+
+impl Trace {
+    fn report(&mut self, ticks: &[moon2510::session::Tick]) {
+        if !matches!(self, Self::On) {
+            return;
+        }
+        let mut out = io::stdout().lock();
+        if let Err(error) = ticks
+            .iter()
+            .try_for_each(|tick| writeln!(out, "{tick}"))
+            .and_then(|()| out.flush())
+        {
+            *self = Self::Failed(error);
+            let _ = writeln!(io::stderr(), "Continuing without trace output");
+        }
+    }
+}
+
 /// Terminal, graphical client and bots share one order and recording path.
 struct Match {
     game: Session,
@@ -290,12 +326,20 @@ struct Match {
     remaining: u32,
     auto: bool,
     detour: bool,
-    trace: bool,
+    trace: Trace,
 }
 
 impl Match {
     fn finished(&self) -> bool {
         self.remaining == 0 || (self.playback.is_none() && self.game.finished())
+    }
+
+    fn finish_recording_on_error(&mut self) {
+        if let Some(writer) = self.recording.take()
+            && let Err(e) = writer.finish()
+        {
+            let _ = writeln!(io::stderr(), "Could not finish recording: {e}");
+        }
     }
 
     fn advance(&mut self, commands: Vec<Command>) -> Result<()> {
@@ -325,16 +369,13 @@ impl Match {
                     Err(error) => {
                         let tick = self.game.world().tick();
                         if let Some(path) = &self.recovery {
-                            eprintln!(
+                            let _ = writeln!(
+                                io::stderr(),
                                 "Reconnect with --recover {:?} and the same map",
                                 path.path()
                             );
                         }
-                        if let Some(writer) = self.recording.take()
-                            && let Err(e) = writer.finish()
-                        {
-                            eprintln!("Could not finish recording: {e}");
-                        }
+                        self.finish_recording_on_error();
                         if matches!(
                             error.kind(),
                             std::io::ErrorKind::UnexpectedEof
@@ -371,22 +412,16 @@ impl Match {
                 .map_or(Ok(()), |writer| writer.record(turn, &ticks));
             if let Err(error) = autosave {
                 if let Err(e) = recorded {
-                    eprintln!("Could not record confirmed turn: {e}");
-                } else if let Some(writer) = self.recording.take()
-                    && let Err(e) = writer.finish()
-                {
-                    eprintln!("Could not finish recording: {e}");
+                    let _ = writeln!(io::stderr(), "Could not record confirmed turn: {e}");
+                } else {
+                    self.finish_recording_on_error();
                 }
                 return Err(error.into());
             }
             recorded?;
             ticks
         };
-        if self.trace {
-            for tick in ticks {
-                println!("{tick}");
-            }
-        }
+        self.trace.report(&ticks);
         self.remaining -= 1;
         Ok(())
     }
@@ -396,14 +431,21 @@ impl Match {
             if !self.auto
                 && let Some(text) = self.game.objective_text()
             {
-                eprintln!("{text}");
+                let _ = writeln!(io::stderr(), "{text}");
             }
             let commands = if self.auto || self.game.world().finished() {
                 Vec::new()
-            } else if let Some(commands) = terminal::prompt(&self.game, self.player)? {
-                commands
             } else {
-                break;
+                // Manual play shares stdout with the trace. A closed pipe
+                // also prevents the next prompt from reaching the player.
+                match terminal::prompt(&self.game, self.player) {
+                    Ok(Some(commands)) => commands,
+                    Ok(None) => break,
+                    Err(error) => {
+                        self.finish_recording_on_error();
+                        return Err(error.into());
+                    }
+                }
             };
             self.advance(commands)?;
         }
@@ -416,7 +458,7 @@ fn run() -> Result<()> {
     let first = args.next().unwrap_or_default();
     match first.as_str() {
         "" | "--help" | "-h" => {
-            println!("{HELP}");
+            writeln!(io::stdout().lock(), "{HELP}")?;
             return Ok(());
         }
         "scripts" | "verify-ed" | "verify-ucs-tunnels" | "verify-ucs" | "verify-ucs2"
@@ -508,13 +550,17 @@ fn run() -> Result<()> {
         Some(p) => format!("player {} won", p.0),
         None => "draw".into(),
     };
-    eprintln!(
+    let _ = writeln!(
+        io::stderr(),
         "Tick {}, {} surviving units, {result}",
         world.tick(),
         world.units().count()
     );
     if let Some((history, dir, name, path)) = journal {
         history.save_victory(&dir, &name, &game, &path)?;
+    }
+    if let Trace::Failed(error) = state.trace {
+        return Err(format!("cannot write trace: {error}").into());
     }
     Ok(())
 }
@@ -688,7 +734,7 @@ fn prepare(mut opts: options::Options) -> Result<Prepared> {
         detour: opts.detour,
         auto: playback.is_some() || opts.auto || matches!(opts.mode, Mode::Demo),
         playback,
-        trace: opts.trace,
+        trace: if opts.trace { Trace::On } else { Trace::Off },
     };
     Ok(Prepared {
         state,
@@ -703,7 +749,7 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("moon2510: {e}");
+            let _ = writeln!(io::stderr(), "moon2510: {e}");
             ExitCode::FAILURE
         }
     }

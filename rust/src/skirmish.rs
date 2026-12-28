@@ -17,6 +17,8 @@ mod formation;
 pub use escort::escort_orders;
 mod layout;
 mod lc;
+#[cfg(test)]
+mod targeting;
 pub use conquest::conquest_orders;
 pub use defense::defense_orders;
 pub use formation::formation;
@@ -302,6 +304,8 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
         None
     };
     let mut returning = Vec::new();
+    let check_routes = objective == Objective::None && world.generic_skirmish();
+    let mut regions = std::collections::BTreeMap::new();
     let mut budget = world.credits(player);
     for actor in world.units().filter(|unit| unit.player() == player) {
         if commands.len() == ORDERS_PER_MACHINE as usize {
@@ -351,6 +355,15 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
         } else if let Some(enemy) = world
             .visible_units(player)
             .filter(|u| u.player() != player)
+            .filter(|target| {
+                !check_routes
+                    || (actor.layer() == target.layer()
+                        && (actor.firing_gap(target) == 0
+                            || regions
+                                .entry(actor.domain())
+                                .or_insert_with(|| world.firing_regions(actor))
+                                .reaches(actor, target)))
+            })
             // The garrison defends each position. Seeing an intruder from
             // one outpost does not send every guard across the map.
             .filter(|u| {
@@ -381,17 +394,24 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
             if !ed || actor.command() != Some(cmd) {
                 commands.push(cmd);
             }
-        } else if world.fog_enabled() && scout {
-            if let Some(Command::Move { to, .. }) = actor.command()
-                && !world.explored(player, to)
-                && !world.tick().is_multiple_of(100)
-            {
-                claimed.push(to);
-            } else if let Some(to) = world.scout(actor, marker, &claimed) {
-                claimed.push(to);
-                commands.push(Command::Move { unit, to });
-            } else if relief.is_some_and(|home| actor.pos().distance(home) > 8) {
-                returning.push(unit);
+        } else {
+            if world.fog_enabled() && scout {
+                if let Some(Command::Move { to, .. }) = actor.command()
+                    && !world.explored(player, to)
+                    && !world.tick().is_multiple_of(100)
+                {
+                    claimed.push(to);
+                } else if let Some(to) = world.scout(actor, marker, &claimed) {
+                    claimed.push(to);
+                    commands.push(Command::Move { unit, to });
+                    continue;
+                } else if relief.is_some_and(|home| actor.pos().distance(home) > 8) {
+                    returning.push(unit);
+                }
+            }
+            // A hovercraft can leave the waters a ship can fire across.
+            if check_routes && matches!(actor.command(), Some(Command::Attack { .. })) {
+                commands.push(Command::Stop { unit });
             }
         }
     }

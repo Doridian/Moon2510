@@ -1,0 +1,146 @@
+use super::bot;
+use crate::land::Land;
+use crate::mesh::Footprint;
+use crate::world::{Combat, Command, Player, Pos, Travel, UnitId, World};
+
+const US: Player = Player(1);
+const THEM: Player = Player(0);
+
+fn pos(x: u16, y: u16) -> Pos {
+    Pos { x, y }
+}
+
+// A north-south channel with a deep crossing at the midpoint.
+fn channel(east: usize) -> World {
+    const AREA: usize = 32 * 32;
+    let mut bytes = vec![0; 32 + 7 * AREA + 4];
+    bytes[0] = 32;
+    bytes[4] = 32;
+    for y in 0..32 {
+        for x in 10..=east {
+            let i = 32 + 5 * AREA + 4 + 2 * (y * 32 + x);
+            let level: u16 = if y == 8 { 500 } else { 100 };
+            bytes[i..i + 2].copy_from_slice(&level.to_le_bytes());
+        }
+    }
+    World::new(Land::parse(&bytes, None).unwrap(), 12)
+}
+
+fn spawn(w: &mut World, at: Pos, travel: Travel) -> UnitId {
+    w.spawn_profile(
+        US,
+        at,
+        Combat {
+            max_hp: 100,
+            armor: 0,
+            sight: 2,
+            travel,
+            shield: None,
+            weapon: None,
+        },
+        100,
+    )
+    .unwrap()
+}
+
+const BOAT: Travel = Travel::Ship {
+    shallow: 1,
+    deep: 1,
+};
+
+#[test]
+fn islands_have_separate_ground_routes_but_hovercraft_cross() {
+    let mut w = channel(14);
+    let tank = w.spawn(US, pos(9, 5)).unwrap();
+    let hover = spawn(
+        &mut w,
+        pos(8, 5),
+        Travel::Amphibious {
+            straight: 1,
+            shallow: 1,
+            deep: 1,
+        },
+    );
+    let island = w.spawn(THEM, pos(15, 5)).unwrap();
+    let local = w.spawn(THEM, pos(2, 14)).unwrap();
+    assert_eq!(
+        bot(&w, US),
+        [
+            Command::Attack {
+                unit: tank,
+                target: local
+            },
+            Command::Attack {
+                unit: hover,
+                target: island
+            },
+        ]
+    );
+}
+
+#[test]
+fn mixed_fleet_bombards_the_reachable_edge_of_a_dry_target() {
+    let mut w = channel(14);
+    let ship = spawn(&mut w, pos(10, 2), BOAT);
+    let shallow = spawn(
+        &mut w,
+        pos(11, 2),
+        Travel::Ship {
+            shallow: 1,
+            deep: 0,
+        },
+    );
+    // The nearest vehicle is inland, four tiles beyond the last wet cell.
+    // The distant platform's west end at x=16 is in reach from x=13.
+    let inland = w.spawn(THEM, pos(17, 2)).unwrap();
+    let target = w
+        .outpost(pos(19, 13), false, Footprint::decode(0xf000_000f).unwrap())
+        .unwrap();
+    w.issue(
+        US,
+        Command::Attack {
+            unit: shallow,
+            target: inland,
+        },
+    )
+    .unwrap();
+    let orders = bot(&w, US);
+    assert_eq!(
+        orders,
+        [
+            Command::Attack { unit: ship, target },
+            Command::Stop { unit: shallow }
+        ]
+    );
+    let hp = w.unit(target).unwrap().hp();
+    for order in orders {
+        w.issue(US, order).unwrap();
+    }
+    for _ in 0..20 {
+        w.step().unwrap();
+    }
+    assert!(w.unit(target).is_none_or(|u| u.hp() < hp));
+}
+
+#[test]
+fn hidden_platform_cannot_reveal_a_blocked_channel() {
+    let orders = |block| {
+        let mut w = channel(11);
+        let ship = spawn(&mut w, pos(10, 2), BOAT);
+        w.spawn(US, pos(8, 27)).unwrap();
+        let target = w.spawn(THEM, pos(9, 27)).unwrap();
+        if block {
+            w.outpost(pos(9, 15), false, Footprint::decode(0xc000).unwrap())
+                .unwrap();
+        }
+        w.enable_fog().unwrap();
+        assert!(!w.visible(US, pos(9, 15)));
+        let result = bot(&w, US);
+        assert_eq!(
+            result.first(),
+            Some(&Command::Attack { unit: ship, target })
+        );
+        result
+    };
+    assert_eq!(orders(false), orders(true));
+}

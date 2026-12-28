@@ -1,5 +1,6 @@
 //! Breadth-first search on one layer at a time. Replan when a step can finish
 //! using current occupancy. No cached route or reservation needs saving.
+mod firing;
 #[cfg(test)]
 mod layers;
 mod room;
