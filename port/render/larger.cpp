@@ -1,17 +1,27 @@
 // The pictures in place of the game's, found by their textures' names as those
 // are read, and read themselves as they're uploaded.
 #include "larger.h"
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
 #include <ctype.h>
+#include <deque>
 #include <map>
 #include <mutex>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <string>
+#include <thread>
 #include "options.h"
 #include "../platform/error.h"
 #include "../platform/files.h"
 #include "../platform/png.h"
+#include "../platform/system.h"
 #include "../../src/renderer.h"
+
+// The test program has it: there every picture is waited for, so that the same is drawn each time
+extern "C" __attribute__((weak)) void moon_harness_start();
 
 namespace render {
 
@@ -25,7 +35,27 @@ struct Found {
     uint64_t sum;                       // of the original's pixels as they were read
     bool wrong;                         // it can't be used, and the log has it
     int across, down;                   // so many of the image are in it
+    bool beside;                        // it's unpacked beside the game
+    struct Work *work;                  // it's being unpacked, or is and waits to be taken; or 0
 };
+
+// A picture unpacked beside the game, which takes longer than a frame has. One at a time per thread
+struct Work {
+    std::string path;
+    int image_width, image_height, image_levels, across, down;
+    Larger larger;
+    std::string why;                    // it can't be used; empty: it can
+    bool done;
+};
+static const int WORKERS = 3;
+static const char IN_THE_WORLD[] = "textures\\";    // the interface's pictures are waited for: they'd be seen to change
+// (never taken apart: a worker may still be at it as the program ends)
+static std::deque<Work *> &waiting = *new std::deque<Work *>;
+static std::mutex &work_lock = *new std::mutex;
+static std::condition_variable &has_work = *new std::condition_variable;
+static std::condition_variable &has_finished = *new std::condition_variable;
+static int busy;                        // so many workers are at a picture
+static std::atomic<int> &done_count = *new std::atomic<int>(0);     // how many wait to be taken
 
 // (the ticks' thread reads textures too)
 static std::mutex lock;
@@ -112,7 +142,8 @@ static void note(TextureImage *image, const std::string &name, const std::string
 {
     int &number = numbers[name];
     if (!number) {
-        found.push_back({path, 0, false, across, down});
+        found.push_back({path, 0, false, across, down,
+                         !moon_harness_start && !name.compare(0, sizeof IN_THE_WORLD - 1, IN_THE_WORLD), nullptr});
         number = (int)found.size();
     }
     found[number - 1].sum = sum_of(image);
@@ -152,6 +183,77 @@ void note_taken(const TextureImage *image)
         taken_original = {image->width, image->height, (unsigned)across, (unsigned)down};
 }
 
+// The picture's file read, and its levels made
+static void unpack(Work *work)
+{
+    std::vector<uint8_t> data;
+    platform::Pixels picture;
+    std::string why = "it can't be read";
+    if (!read_file(work->path, &data) || !platform::read_png(data.data(), data.size(), &picture, &why)) {
+        work->why = why.empty() ? "it can't be read" : why;
+        return;
+    }
+    const int width = work->image_width * work->across, height = work->image_height * work->down;
+    if ((int64_t)picture.width * height != (int64_t)picture.height * width) {
+        work->why = "it's " + std::to_string(picture.width) + " by " + std::to_string(picture.height)
+            + ", another shape than the original's " + std::to_string(width) + " by " + std::to_string(height);
+        return;
+    }
+    work->larger = {picture.width, picture.height, 1, std::move(picture.pixels)};
+    make_levels(&work->larger, width, work->image_levels);
+}
+
+static void work_on()
+{
+    for (;;) {
+        Work *work;
+        {
+            std::unique_lock<std::mutex> held(work_lock);
+            has_work.wait(held, [] { return !waiting.empty(); });
+            work = waiting.front();
+            waiting.pop_front();
+            busy++;
+        }
+        unpack(work);
+        std::lock_guard<std::mutex> held(work_lock);
+        work->done = true;
+        done_count++;
+        busy--;
+        has_finished.notify_all();
+    }
+}
+
+// As the program ends, before what the workers use is taken apart: they get nothing more, and what they
+// are at takes a moment
+static void end_work()
+{
+    std::unique_lock<std::mutex> held(work_lock);
+    waiting.clear();
+    has_finished.wait_for(held, std::chrono::seconds(2), [] { return !busy; });
+}
+
+static void give_to_workers(Work *work)
+{
+    static int workers;
+    if (!workers)
+        atexit(end_work);
+    if (workers < WORKERS) {
+        workers++;
+        std::thread([] { platform::os::run_watched(work_on); }).detach();
+    }
+    {
+        std::lock_guard<std::mutex> held(work_lock);
+        waiting.push_back(work);
+    }
+    has_work.notify_one();
+}
+
+static bool is_done(const Found &one)
+{
+    std::lock_guard<std::mutex> held(work_lock);
+    return one.work && one.work->done;
+}
+
 bool read_larger(TextureImage *image, Larger *larger)
 {
     std::lock_guard<std::mutex> held(lock);
@@ -162,22 +264,29 @@ bool read_larger(TextureImage *image, Larger *larger)
         image->larger = 0;
         return false;
     }
-    std::vector<uint8_t> data;
-    platform::Pixels picture;
-    std::string why = "it can't be read";
-    bool good = read_file(one->path, &data) && platform::read_png(data.data(), data.size(), &picture, &why);
-    if (good && (int64_t)picture.width * image->height * one->down != (int64_t)picture.height * image->width * one->across) {
-        good = false;
-        why = "it's " + std::to_string(picture.width) + " by " + std::to_string(picture.height)
-            + ", another shape than the original's " + std::to_string(image->width * one->across) + " by " + std::to_string(image->height * one->down);
+    if (!one->work) {
+        one->work = new Work{one->path, (int)image->width, (int)image->height, (int)image->level_count,
+                             one->across, one->down, {}, {}, false};
+        if (one->beside) {
+            give_to_workers(one->work);
+            return false;
+        }
+        unpack(one->work);
+    } else if (!is_done(*one)) {
+        return false;                   // the original's till then
+    } else {
+        done_count--;
     }
-    if (!good) {
+    Work *work = one->work;
+    one->work = nullptr;
+    if (work->why.empty())
+        *larger = std::move(work->larger);
+    else
+        cannot_use(one, work->why.c_str());
+    delete work;
+    if (one->wrong)
         image->larger = 0;
-        return cannot_use(one, why.c_str());
-    }
-    *larger = {picture.width, picture.height, 1, std::move(picture.pixels)};
-    make_levels(larger, (int)image->width * one->across, (int)image->level_count);
-    return true;
+    return !one->wrong;
 }
 
 void find_part(float left, float right, float top, float bottom,
@@ -204,6 +313,15 @@ extern "C" void moon_larger_repeats(const TextureImage *image, int *across, int 
     std::lock_guard<std::mutex> held(lock);
     *across = found[image->larger - 1].across;
     *down = found[image->larger - 1].down;
+}
+
+extern "C" int moon_larger_has_come(const TextureImage *image)
+{
+    using namespace render;
+    if (!done_count || !image->larger)
+        return 0;
+    std::lock_guard<std::mutex> held(lock);
+    return is_done(found[image->larger - 1]);
 }
 
 extern "C" void moon_find_larger(TextureImageArray *images, const char *name)

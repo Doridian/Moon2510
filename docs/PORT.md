@@ -1586,6 +1586,8 @@ at the window's top, so a ground can have an upper edge. Parts smaller than
 the image are taken from the first one, at the upper left. The picture's left
 and right edges should join, and its upper and lower ones.
 
+- Those of the world's textures (`Textures\`) are unpacked by threads beside the game, and the
+  original's is drawn until one is there. The interface's are waited for, and all are in the test program.
 - Only what the renderer uploads is another (`port/render/larger.cpp`). The
   game's image keeps its size, pixels and texture coordinates, so nothing that's
   played can differ, and the file needn't be the same for all in a network game.
