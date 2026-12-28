@@ -337,6 +337,12 @@ static bool read_parameters(const std::string &file)
         for (int i = 0; i < database->groups.count; i++) {
             ParameterGroup *group = &database->groups.elements[i];
             for (int j = 0; j < group->entry_count; j++) {
+                // (every name is found, whatever came before it: the first of its entries)
+                int id = database->find_entry(group->entries[j].name);
+                if (id < 0 || id > (i << 16) + j) {
+                    fprintf(stderr, "readers: an entry isn't found by its name\n");
+                    abort();
+                }
                 group->record_kind(j);
                 group->chassis_kind((unsigned)j);
                 for (int k = 0; k < group->entries[j].value_count; k++)

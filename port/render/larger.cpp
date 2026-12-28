@@ -27,6 +27,7 @@ namespace render {
 
 static const char DIRECTORY[] = "U:\\Pictures";       // the player's own, and those that come with the port
 static const char OF_THE_PORT[] = "P:\\pictures";
+static const char OF_MODELS[] = "P:\\models";       // those of the port's models (../runtime/models.h)
 const int DEEPEST = 8;                  // directories in directories: one that a link leads back into ends there
 const int64_t LARGEST_FILE = 64 << 20;
 
@@ -170,6 +171,12 @@ void use_own_pictures(bool used)
 {
     std::lock_guard<std::mutex> held(lock);
     wanted = used;
+}
+
+bool own_pictures_are_used()
+{
+    std::lock_guard<std::mutex> held(lock);
+    return wanted < 0 ? read_options().own_pictures : wanted != 0;
 }
 
 Original taken_original;
@@ -333,6 +340,7 @@ extern "C" void moon_find_larger(TextureImageArray *images, const char *name)
         if (wanted < 0 ? read_options().own_pictures : wanted != 0) {
             look(DIRECTORY);
             look(OF_THE_PORT);
+            look(OF_MODELS);
         }
     }
     if (files.empty())

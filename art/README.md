@@ -1,4 +1,4 @@
-# The redrawn pictures
+# The redrawn pictures and models
 
 `pictures/` has the interface's pictures in a higher resolution. The game shows
 them in place of its own; `--own-pictures off` brings the original's back. A
@@ -58,3 +58,24 @@ neighbours' there.
 
 What's meant to be otherwise is in `intended.tsv`, by name, with the reason. A pack of
 your own takes such a file by `--intended FILE`.
+
+## The models
+
+`models/` has buildings made anew, in the original's shape and with far more detail: `meshes/NAME.msh` by the name of the game's mesh, and
+`Textures/NAME_NNN.png`, the images of their textures, mostly one for each state of damage. They were modelled and painted
+by scripts and an image model after the game's own, whose rights holder has rights in them: what's said of the pictures above goes
+for them, too. Parts that stayed as they were have the original's shape: `python3 tools/models.py check -v` says how many
+of a mesh's corners lie where the original has one. The game's own files aren't here.
+
+There are all of the UCS' buildings with their wrecks and building sites, of the LC the Headquarters, Main Base, Research Center, NEST, Defender, Guardian
+and Solar Battery, and of the ED the Headquarters, Power Plant, Refinery and Vehicle Production Center. `SideColorB`, `LCLS`, `UCSLS` and `EDLS`
+are the game's textures for the players' colours and the lamps, redrawn.
+
+**To add one**, copy its files there. What the simulation reads of a mesh has to stay the original's, or the port doesn't take it (docs/PORT.md, "The port's own
+models"): the header, the nodes in their order with their kinds and barrels, and how many keys each has. A texture that the game has is noted in `textures.tsv`. Then:
+
+    python3 tools/models.py sums    # game.sha1: the game's own meshes of these names, which tools/guard.py refuses
+    make models-check       # whole, used, sizes right; and compared with the game's, where it is
+
+The pictures are kept in full size, up to 4096; the build makes those that ship, with no side over 1024. Each that's changed is a new file in the history for good, so they
+come in when they're finished.

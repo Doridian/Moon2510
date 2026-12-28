@@ -7,6 +7,7 @@
 #include "renderer.h"
 #include "stream.h"
 #include "../port/runtime/filefaults.h"
+#include "../port/runtime/models.h"
 
 const int TEX = 0x584554;               // "TEX"
 
@@ -70,6 +71,11 @@ extern "C" int read_texture_file(TextureImageArray *images, const char *name, in
 {
     IndexedFile file;
     file.construct_opened(name, 1);
+    if (!file.good())
+        if (const char *own = moon_model_file(name)) {
+            file.own_finish();
+            file.FileStream::open(own, 1, 0, -1);
+        }
     int result = 0;
     if (file.good()) {
         moon_no_fault();

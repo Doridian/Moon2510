@@ -282,7 +282,7 @@ def parse(data: bytes, what: str = "parameters") -> Params:
 
 def schema_problems(p: Params) -> tuple[list[str], list[str]]:
     """Where the entries don't meet the schema, as 0x4be190 checks it (and
-    0x4bb0b0 before it: names unique), and with the id after each name -1,
+    0x4bb0b0 before it: names unique, their case ignored), and with the id after each name -1,
     as the file holds it; and the names that no entry has, whose ids stay -1
     (0x4be440)."""
     problems: list[str] = []
@@ -290,9 +290,9 @@ def schema_problems(p: Params) -> tuple[list[str], list[str]]:
     names: set[bytes] = set()
     for g in p.groups:
         for e in g.entries:
-            if e.name in names:
+            if e.name.lower() in names:
                 problems.append(f"{e.name!r}: a second entry of the name")
-            names.add(e.name)
+            names.add(e.name.lower())
 
     def ref(e: Entry, at: int, what: str) -> None:
         i = at // 4
@@ -302,7 +302,7 @@ def schema_problems(p: Params) -> tuple[list[str], list[str]]:
         name, id_ = e.values[i], e.values[i + 1]
         if not isinstance(name, bytes) or id_ != NO_ID:
             problems.append(f"{e.name!r}: words {i}, {i + 1} aren't a name and -1 ({what})")
-        elif name and name not in names:
+        elif name and name.lower() not in names:
             missing.append(f"{e.name!r}: word {i} names no entry ({what})")
 
     for g in p.groups:

@@ -15,6 +15,7 @@
 #include "console.h"
 #include "serial.h"
 #include "../port/runtime/filefaults.h"
+#include "../port/runtime/models.h"
 
 #pragma inline_depth(255)
 
@@ -534,6 +535,59 @@ static Mesh *mesh_instead(const char *name)
     return made ? made : empty_mesh(name);
 }
 
+const char *moon_model_fault(const Mesh *games, const Mesh *ours)
+{
+    // (byte for byte as they were read: also what's the same number otherwise written isn't the original's)
+    // NOLINTBEGIN(bugprone-suspicious-memory-comparison)
+#define DIFFERS(field) memcmp(&games->field, &ours->field, sizeof games->field) != 0
+    if (DIFFERS(footprint) || DIFFERS(animation_lengths) || DIFFERS(animation_places) || DIFFERS(points_of_slots)
+        || DIFFERS(spot_lights) || DIFFERS(omni_lights) || DIFFERS(footprint_heights) || DIFFERS(cell_flags)
+        || DIFFERS(turned_footprints) || DIFFERS(turned_cell_flags) || DIFFERS(mesh_slots) || DIFFERS(top_extent))
+        return "its header isn't the original's";
+    // NOLINTEND(bugprone-suspicious-memory-comparison)
+#undef DIFFERS
+    const GeometryMesh *one = (const GeometryMesh *)games, *other = (const GeometryMesh *)ours;
+    const MeshNode *was = &one->first_node, *is = &other->first_node;
+    for (; was && is; was = was->next, is = is->next) {
+        if (was->node_flags != is->node_flags || was->barrel_angle != is->barrel_angle)
+            return "a node isn't of the original's kind";
+        if (was->animation != is->animation || was->scales.count != is->scales.count
+            || was->translations.count != is->translations.count || was->rotations.count != is->rotations.count)
+            return "a node doesn't move as long as the original's";
+        if (!_stricmp(is->texture->name(), g_default_texture_name))
+            return "a texture of it isn't there";
+    }
+    return was || is ? "it has another number of nodes than the original" : 0;
+}
+
+// The port's own in place of the game's that has just been read, if there's one that can be
+static Mesh *own_model(Mesh *games, const char *name)
+{
+    ByteText path;
+    resource_name(&path, 0x1201, 0, name);
+    const char *own = games->mesh_kind ? 0 : moon_model_file(path.buffer->text);
+    path.release();
+    if (!own)
+        return games;
+    moon_no_fault();
+    FileStream file;
+    file.construct();
+    file.open(own, 1, 0, -1);
+    GeometryMesh *made = new_geometry();
+    made->name.assign(name);
+    const char *fault = file.good() && made->ReadMeshHeader(&file) ? moon_model_fault(games, made) : "";
+    file.destruct();
+    if (!fault) {
+        games->deleting_destructor(1);
+        return made;
+    }
+    if (*fault)
+        moon_fault(fault);
+    moon_file_refused(own);
+    made->deleting_destructor(1);
+    return games;
+}
+
 extern "C" Mesh *read_mesh_file(const char *name)
 {
     moon_no_fault();
@@ -604,6 +658,7 @@ extern "C" Mesh *read_mesh_file(const char *name)
         file.destruct_called();
         return mesh_instead(name);
     }
+    mesh = own_model(mesh, name);
     keep(mesh, true);
     file.destruct_called();
     return mesh;

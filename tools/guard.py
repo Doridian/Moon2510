@@ -12,6 +12,9 @@ tracked file) and fails if one is any of:
   be: the port reads the player's own files at run time) or one of the redrawn
   pictures, the PNG files in PICTURES (art/README.md).
 
+The port's own models are the one exception to the kinds: .msh files in MODEL_MESHES, up to
+MESH_SIZE, and their pictures, PNG files in MODEL_PICTURES. Their sha1s are looked at like all others'.
+
 Run by the pre-commit hook (tools/hooks/pre-commit, `make setup` installs
 it) and by CI (`--tracked`).
 """
@@ -26,6 +29,9 @@ ROOT = Path(__file__).resolve().parent.parent
 MAX_SIZE = 512 * 1024
 ALLOW_BIG = {"LICENSE"}
 PICTURES = "art/pictures/"
+MODEL_MESHES = "art/models/meshes/"
+MODEL_PICTURES = "art/models/Textures/"
+MESH_SIZE = 1024 * 1024
 
 BANNED_EXT = {
     # the game's own kinds
@@ -37,13 +43,13 @@ BANNED_EXT = {
     ".rep", ".bin", ".zip", ".7z", ".rar", ".cab", ".iso",
 }
 BANNED_DIRS = ("orig/", "orig-lostsouls/", "build/", "scratch/", "ghidra/", "ghidra-lostsouls/", "dump/")
-SUMS = ("lostsouls.sha1",)
+SUMS = ("lostsouls.sha1", "art/models/game.sha1")      # (the second: meshes in its archives, by tools/models.py sums)
 
 
 def known_hashes() -> set[str]:
     sums: set[str] = set()
     for name in SUMS:
-        for line in (ROOT / name).read_text().splitlines():
+        for line in (ROOT / name).read_text().splitlines() if (ROOT / name).exists() else []:
             if line and not line.startswith("#"):
                 sums.add(line.split()[0].lower())
     return sums
@@ -74,13 +80,17 @@ def main() -> int:
         if any(low.startswith(d) or f"/{d}" in low or low == d.rstrip("/") for d in BANNED_DIRS):
             bad.append((path, "in a directory that is never committed"))
             continue
-        if Path(low).suffix in BANNED_EXT:
+        a_model = path.startswith(MODEL_MESHES) and path.endswith(".msh") and "/" not in path[len(MODEL_MESHES):]
+        if Path(low).suffix in BANNED_EXT and not a_model:
             bad.append((path, f"a {Path(low).suffix} file"))
             continue
         data = blob(path, tracked)
         if hashlib.sha1(data).hexdigest() in sums:
-            bad.append((path, "a file of the game (its sha1 is in lostsouls.sha1)"))
-        elif path.startswith(PICTURES):
+            bad.append((path, f"a file of the game (its sha1 is in {' or '.join(SUMS)})"))
+        elif a_model:
+            if not data.startswith(b"MESH") or len(data) > MESH_SIZE:
+                bad.append((path, f"not a mesh of at most {MESH_SIZE} bytes"))
+        elif path.startswith((PICTURES, MODEL_PICTURES)):
             if not data.startswith(b"\x89PNG\r\n\x1a\n"):
                 bad.append((path, "not a PNG file"))
         elif len(data) > MAX_SIZE and path not in ALLOW_BIG:

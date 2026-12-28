@@ -464,9 +464,11 @@ What a player is told of the session's end or change:
 | the host puts this player out, or a machine is 45 seconds behind | put out | is over for this player |
 | the connection breaks for 20 seconds | the connection is lost | is over for this player |
 
-A game that's over so ends once the message is read. **Open**: the others could
-save then, to go on alone. The original has no way to save a game of several, and
-none is made yet.
+A game that's over so ends once the message is read. It can't be saved any more then:
+a save is an order in the turns, and there are none after the connection's end. While the
+session runs, the host can save it for everybody, and the game does so by itself
+("Saved and gone on with"): from the last such save they can go on. **Open**: saving at the
+end itself, to go on alone from there.
 
 ### The menu's pages
 

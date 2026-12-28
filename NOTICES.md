@@ -10,6 +10,10 @@ The pictures in `art/pictures/` are the exception to the licence above. They wer
 from the artwork of the game's interface, whose rights are its rights
 holder's, and nobody here can give a licence for them (art/README.md). They're
 in the AppImage and in the zip for Windows, too.
+
+The same goes for the building models in `art/models/`, their meshes and their pictures. They were made anew
+after the game's buildings, and parts that stayed as they were, such as lamps and gates, have the shape they have
+in the game's own meshes (art/README.md, "The models").
 Nothing of Microsoft's, Intel's or 3dfx's is here either: `ijl10.dll`, Glide
 and the C runtime stay on the player's machine.
 

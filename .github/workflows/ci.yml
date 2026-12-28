@@ -31,6 +31,8 @@ jobs:
         run: make selftest
       - name: The redrawn pictures, without the game's to compare with (art/README.md, "Checking a pack")
         run: make pictures-check PY='python3 -I'
+      - name: The port's own models, without the game's to compare with (art/README.md, "The models")
+        run: make models-check PY='python3 -I'
       - name: The drawing by Vulkan, without the game or a graphics card (docs/PORT.md, "Vulkan")
         run: python3 -I tools/render_check.py --on software --cxx g++
 

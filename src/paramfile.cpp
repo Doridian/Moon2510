@@ -835,7 +835,10 @@ int ParameterDatabase::load_file()
     name.make(text, length);
     loaded_files.add(name.buffer->text);
     name.release();
-    index_entry_names();
+    if (!index_entry_names())
+        moon_file_odd(text, "entries in it have the same name: the first of each counts");
+    // (its answer doesn't count, as in the original: the newest of the game's own files
+    // has names in it that no entry has)
     check_schema(this);
     if (!has_special_ones(this)) {
         moon_file_refused(text);
@@ -966,9 +969,12 @@ int ParameterDatabase::write(Stream *stream)
     return 1;
 }
 
-// Every entry's name, with its id
+// Every entry's name, with its id: of those with the same name the first one's. (The
+// original stops at the second, so that whatever comes after isn't found. No file of
+// the game's has any.)
 int ParameterDatabase::index_entry_names()
 {
+    int unique = 1;
     ByteText name;
     name.init();
     int groups = this->groups.count;
@@ -978,15 +984,15 @@ int ParameterDatabase::index_entry_names()
         for (int j = 0; j < entries; j++) {
             ParameterEntry *entry = group->entry((WORD)j);
             if (ids_by_name.find(entry->name)) {
-                name.release();
-                return 0;
+                unique = 0;
+                continue;
             }
             int id = (i << 16) + j;
             ids_by_name.at(entry->name) = id;
         }
     }
     name.release();
-    return 1;
+    return unique;
 }
 
 int ParameterDatabase::special_entry_id(int index)

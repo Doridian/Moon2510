@@ -49,6 +49,8 @@ pictures.
   Our written C++, our names and types, and our docs are what go in.
 - The one exception, decided on 26 December 2026: the interface's pictures redrawn in a higher resolution, `art/pictures/`
   (art/README.md). The game's own pictures stay out, there too.
+- And, decided on 28 December 2026: the buildings' models made anew, `art/models/`, with the parts of the original's
+  shape that are still in them. The game's own `.msh` and `.tex` files stay out.
 - `tools/guard.py` (the pre-commit hook from `make setup`, and CI) refuses
   the game's files by sha1, its kinds of file, the derived directories and
   anything over 512 KB but the pictures there. It's a backstop, not permission: think before
@@ -75,6 +77,7 @@ make eco-c          # the scripts translated to C for the port, build/lostsouls/
 make eco-c-test     # each translation run beside the script's original code and compared (cc -m32)
 make tex-check      # every .tex parsed and written back byte for byte (tools/tex.py png: PNGs to dump/)
 make pictures-check # art/pictures/, or a pack in DIR=: names, sizes, edges, players' colours, against the game's where it's here (art/README.md)
+make models-check   # art/models/: meshes and pictures whole and used, and what the simulation reads as in the game's where it's here (art/README.md)
 make par-check      # every .par parsed and written back byte for byte (tools/par.py dump: JSON to dump/)
 make lan-check      # the .lan parsed and written back byte for byte (tools/lan.py dump: JSON to dump/)
 make wpk-check      # every .wpk sound pack parsed and written back byte for byte
