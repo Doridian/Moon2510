@@ -43,6 +43,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "1 labs   3 factory   B produce   4 threat",
         ),
+        Surface::Lc2 => (
+            "LC 2  Strike the ED",
+            [
+                "Destroy every ED building while",
+                "keeping your own base alive.",
+            ],
+            "2 army   3 factory   B produce   4 target",
+        ),
         Surface::Ucs1 => (
             "UCS 1  Surface route",
             [

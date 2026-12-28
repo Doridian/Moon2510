@@ -531,6 +531,8 @@ impl World {
             (Scenario::Ed1, 0) => 60_000,
             (Scenario::Ed2, 0) => 50_000,
             (Scenario::Ed2, 1) => 16_000,
+            (Scenario::Lc, 0) if self.tick > 0 && self.lc2() => 20_000,
+            (Scenario::Lc, 1) if self.tick > 0 && self.lc2() => 2000,
             (Scenario::Lc, 1) if self.tick > 0 => 3000,
             (Scenario::Lc, _) => 0,
             (Scenario::TutorialEd, 0) => 0,
@@ -713,7 +715,7 @@ impl World {
             Order::Attack(_)
                 if unit.is_builder()
                     || unit.is_carrier()
-                    || (self.conquest() || self.ed_campaign())
+                    || (self.conquest() || self.ed_campaign() || self.lc2())
                         && unit.weapon_damage().is_none() =>
             {
                 Err(Error::WrongUnitType)
@@ -728,7 +730,7 @@ impl World {
             }
             Order::Rally(_)
                 if unit.player != Player(0)
-                    || self.ed_campaign() && unit.combat.weapon.is_none()
+                    || (self.ed_campaign() || self.lc2()) && unit.combat.weapon.is_none()
                     || !self.lc()
                         && self
                             .reinforcements
@@ -858,6 +860,7 @@ impl World {
         self.tick = self.tick.checked_add(1).ok_or(Error::TicksExhausted)?;
         self.shots.clear();
         if self.lc() && self.tick == 1 {
+            self.credits[0] = self.starting_credits(0);
             self.credits[1] = self.starting_credits(1);
         }
         if self.scenario == Scenario::UcsDefense && self.tick == 40_000 {

@@ -17,6 +17,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-ed1 WDFILES   Check the ED assault and mining mission
   moon2510 verify-ed2 WDFILES   Check the ED attack on the UCS base
   moon2510 verify-lc WDFILES    Check the LC research defense
+  moon2510 verify-lc2 WDFILES   Check the LC assault on ED
   moon2510 verify-ucs3 WDFILES  Check UCS capture, production and mission results
 
   --players N                   Participants, 2 to 16 (default 2)
@@ -31,6 +32,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --ucs WDFILES                 UCS mission 1, surface route
   --ucs2 WDFILES                UCS mission 2, surface defense
   --lc WDFILES                  LC mission 1, defend three research centers
+  --lc2 WDFILES                 LC mission 2, destroy the ED base
   --ed1 WDFILES                 ED mission 1, assault and mining
   --ed2 WDFILES                 ED mission 2, attack the UCS base
   --ucs3 WDFILES                UCS mission 3, capture and build
@@ -139,6 +141,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--after" if opts.after.len() < 3 => opts.after.push(value()?.into()),
             "--lc" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Lc)
+            }
+            "--lc2" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Lc2)
             }
             "--ed2" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ed2)

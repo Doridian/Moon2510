@@ -10,17 +10,19 @@ pub(super) enum Surface {
     Ed1,
     Ed2,
     Lc,
+    Lc2,
     Ucs1,
     Ucs2,
     Ucs3,
 }
 
 impl Surface {
-    pub(super) const ALL: [Self; 7] = [
+    pub(super) const ALL: [Self; 8] = [
         Self::Tutorial,
         Self::Ed1,
         Self::Ed2,
         Self::Lc,
+        Self::Lc2,
         Self::Ucs1,
         Self::Ucs2,
         Self::Ucs3,
@@ -32,6 +34,7 @@ impl Surface {
             Self::Ed1 => ("!ds_edmission1", "ls_ed_m01"),
             Self::Ed2 => ("!ds_edmission2", "ls_ed_m02"),
             Self::Lc => ("!ds_lcmission1", "ds_lc_M0101"),
+            Self::Lc2 => ("!ds_lcmission2", "ds_lc_M0201"),
             Self::Ucs1 => ("!ds_ucsmission1", "ls_ucs_m01"),
             Self::Ucs2 => ("!ds_ucsmission2", "ls_ucs_m02"),
             Self::Ucs3 => ("!ds_ucsmission3", "ls_ucs_m03"),
@@ -72,6 +75,7 @@ impl Surface {
             Self::Ed1 => Session::ed1(land, mission, &p, data, seed)?,
             Self::Ed2 => Session::ed2(land, mission, &p, data, seed)?,
             Self::Lc => Session::lc(land, mission, &p, data, seed)?,
+            Self::Lc2 => Session::lc2_with_roster(land, mission, &p, data, seed)?.0,
             Self::Ucs1 => Deployment::ucs(land, mission, &p, seed)?,
             Self::Ucs2 => Session::ucs_defense(
                 land,
@@ -89,7 +93,8 @@ impl Surface {
             Self::Tutorial => objective.is_ed(),
             Self::Ed1 => objective.is_ed1(),
             Self::Ed2 => objective.is_ed2(),
-            Self::Lc => objective.is_lc(),
+            Self::Lc => matches!(objective, Objective::Lc(_)),
+            Self::Lc2 => matches!(objective, Objective::Lc2(_)),
             Self::Ucs1 => matches!(objective, Objective::Ucs(_)),
             Self::Ucs2 => objective.is_defense(),
             Self::Ucs3 => objective.is_conquest(),
@@ -99,6 +104,7 @@ impl Surface {
     pub(super) fn turns(self) -> u32 {
         match self {
             Self::Tutorial | Self::Ucs1 => 4000,
+            Self::Lc2 => 20_000,
             Self::Ed1 | Self::Ed2 | Self::Lc | Self::Ucs2 | Self::Ucs3 => 14_000,
         }
     }
@@ -117,6 +123,7 @@ impl Surface {
         // ticks of padding which must not advance the campaign clock.
         let at = match (slot, mission) {
             (0, Objective::Lc(e)) => e.result_tick(),
+            (1, Objective::Lc2(e)) => e.result_tick(),
             (1, Objective::Ed1(e)) => e.result_tick(),
             (2, Objective::Ed2(e)) => e.result_tick(),
             (1, Objective::Ucs(route)) => route.result_tick(),
@@ -136,6 +143,7 @@ impl Surface {
         let count = run.messages().len();
         match self {
             Self::Lc => run.finish_lc(previous.world().credits(Player(1)))?,
+            Self::Lc2 => run.finish_lc2(previous.world().credits(Player(1)))?,
             Self::Ed1 => run.finish_ed1()?,
             Self::Ed2 => run.finish_ed2(previous.world().credits(Player(1)))?,
             Self::Ucs3 => run.finish_ucs3(previous.world().credits(Player(1)))?,

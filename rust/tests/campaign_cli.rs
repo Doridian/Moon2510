@@ -107,3 +107,87 @@ fn surface_entries_and_incomplete_results() {
     assert!(String::from_utf8_lossy(&invalid.stderr).contains("different map"));
     fs::remove_dir_all(dir).unwrap();
 }
+
+/// Generate a real victory save with ED following the script's rally
+/// orders. Let both bots take over in the next mission.
+#[test]
+#[ignore = "set MOON_WD to the installed WDFiles directory"]
+fn lc_victories_unlock_the_third_map() -> Result<(), Box<dyn std::error::Error>> {
+    use moon2510::{
+        archive::Archive,
+        objective::Objective,
+        session::Session,
+        skirmish::lc_orders,
+        turns::{Host, MachineId, OrderSource},
+        world::Player,
+    };
+    let data = fs::canonicalize(std::env::var("MOON_WD")?)?;
+    let archive = Archive::open(&data)?;
+    let (mission, land) = archive.mission("!ds_lcmission1")?;
+    let mut game = Session::lc(land, &mission, &archive.parameters()?, &archive, 12)?.with_fog()?;
+    while !game.finished() && game.world().tick() < 80_000 {
+        let Objective::Lc(goal) = game.objective() else {
+            return Err("missing LC defense".into());
+        };
+        let mut host = Host::resume(game.next_turn(), game.next_sequences())?;
+        let mut source = OrderSource::new(MachineId(1), game.next_sequences()[1])?;
+        for command in lc_orders(game.world(), Player(1), goal) {
+            assert!(host.submit(source.issue(command)?)?);
+        }
+        game.advance(host.seal()?)?;
+    }
+    assert!(game.objective().complete());
+    let dir = std::env::temp_dir().join(format!("moon-lc-{}", std::process::id()));
+    fs::create_dir(&dir)?;
+    fs::write(dir.join("first.save"), game.save())?;
+    let launch = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_moon2510"))
+            .current_dir(&dir)
+            .args(["demo", "--seed", "12", "--fog", "--campaign"])
+            .arg(&data)
+            .args(["campaignlc_ds", "--after", "first.save"])
+            .args(args)
+            .output()
+    };
+    let second = launch(&["--select", "1", "--save", "second.save"])?;
+    assert!(
+        second.status.success(),
+        "{}",
+        String::from_utf8_lossy(&second.stderr)
+    );
+    let (_, land) = archive.mission("!ds_lcmission2")?;
+    let won = Session::restore(land, &fs::read(dir.join("second.save"))?)?;
+    assert!(matches!(won.objective(),Objective::Lc2(g) if g.outcome()==Some(true)));
+    let next = launch(&[
+        "--after",
+        "second.save",
+        "--select",
+        "2",
+        "--builders",
+        "--turns",
+        "1",
+    ])?;
+    assert!(
+        next.status.success(),
+        "{}",
+        String::from_utf8_lossy(&next.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&next.stderr)
+            .to_ascii_lowercase()
+            .contains("!ds_lcmission3")
+    );
+    let wrong = launch(&[
+        "--after",
+        "first.save",
+        "--select",
+        "2",
+        "--builders",
+        "--turns",
+        "1",
+    ])?;
+    assert!(!wrong.status.success());
+    assert!(String::from_utf8_lossy(&wrong.stderr).contains("different map"));
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}

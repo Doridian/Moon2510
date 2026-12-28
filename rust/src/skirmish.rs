@@ -9,7 +9,7 @@ mod lc;
 pub use conquest::conquest_orders;
 pub use defense::defense_orders;
 pub use formation::formation;
-pub use lc::lc_orders;
+pub use lc::{lc_orders, lc2_orders};
 
 use crate::land::Land;
 use crate::objective::{EdLesson, Objective};

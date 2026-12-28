@@ -22,11 +22,22 @@ fn contains([x, y, w, h]: [f32; 4], [u, v]: [f32; 2]) -> bool {
     (x..x + w).contains(&u) && (y..y + h).contains(&v)
 }
 
-fn matches_key(u: &Unit, key: KeyCode, ed_campaign: bool) -> bool {
+fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
+    if world.lc2() {
+        return match key {
+            KeyCode::Digit1 if u.player() == Player(0) => u.is_outpost(),
+            KeyCode::Digit1 => u.is_power_plant(),
+            KeyCode::Digit3 if u.player() == Player(1) => u.is_factory(),
+            KeyCode::Digit3 | KeyCode::Digit5 => {
+                u.building().is_none() && u.weapon_damage().is_none()
+            }
+            _ => false,
+        };
+    }
     match key {
         KeyCode::Digit1 => u.is_builder() || u.lc_kind() == Some(12),
         KeyCode::Digit2 => u.building() == Some(Building::Base),
-        KeyCode::Digit3 if ed_campaign => u.building() == Some(Building::Base),
+        KeyCode::Digit3 if world.ed_campaign() => u.building() == Some(Building::Base),
         KeyCode::Digit3 | KeyCode::Digit6 => u.is_factory(),
         KeyCode::Digit4 => u.is_carrier(),
         _ => false,
@@ -44,7 +55,8 @@ impl App {
             return Ok(false);
         };
         let world = self.visible_world(state);
-        if key == KeyCode::Digit5 && !world.ed_campaign() || key == KeyCode::Digit6 && !world.ed2()
+        if key == KeyCode::Digit5 && !(world.ed_campaign() || world.lc2())
+            || key == KeyCode::Digit6 && !world.ed2()
         {
             return Ok(false);
         }
@@ -63,17 +75,13 @@ impl App {
         // Cycle carriers or factories in stable unit ID order.
         let mut choices = world
             .units()
-            .filter(|u| u.player() == state.player && matches_key(u, key, world.ed_campaign()));
+            .filter(|u| u.player() == state.player && matches_key(u, key, world));
         let Some(first) = choices.next() else {
             return Err("No matching unit available".into());
         };
         let next = self
             .single()
-            .filter(|&id| {
-                world
-                    .unit(id)
-                    .is_some_and(|u| matches_key(u, key, world.ed_campaign()))
-            })
+            .filter(|&id| world.unit(id).is_some_and(|u| matches_key(u, key, world)))
             .and_then(|id| choices.find(|u| u.id() > id))
             .unwrap_or(first);
         self.selected = [next.id()].into();
@@ -100,6 +108,7 @@ impl App {
         for (i, &(key, _)) in SHORTCUTS.iter().enumerate() {
             if contains(shortcut_box(i), cursor)
                 && !(world.lc()
+                    && !world.lc2()
                     && state.player == Player(0)
                     && matches!(key, KeyCode::Digit1 | KeyCode::Digit3))
             {
@@ -163,19 +172,34 @@ impl App {
         guide: Option<&super::conquest::Guide>,
     ) {
         for (i, &(key, label)) in SHORTCUTS.iter().enumerate() {
-            if world.lc() && player == Player(0) && matches!(key, KeyCode::Digit1 | KeyCode::Digit3)
+            if world.lc()
+                && !world.lc2()
+                && player == Player(0)
+                && matches!(key, KeyCode::Digit1 | KeyCode::Digit3)
             {
                 continue;
             }
             let [x, y, w, h] = shortcut_box(i);
             let available = world
                 .units()
-                .any(|u| u.player() == player && matches_key(u, key, world.ed_campaign()));
+                .any(|u| u.player() == player && matches_key(u, key, world));
             let active = self
                 .single()
                 .and_then(|id| world.unit(id))
-                .is_some_and(|u| matches_key(u, key, world.ed_campaign()));
+                .is_some_and(|u| matches_key(u, key, world));
             let (label, available, active) = match (guide, key) {
+                (Some(_), KeyCode::Digit1) if world.lc2() => (
+                    if player == Player(0) {
+                        "1 OUTPOST"
+                    } else {
+                        "1 GRID"
+                    },
+                    available,
+                    active,
+                ),
+                (Some(_), KeyCode::Digit3) if world.lc2() && player == Player(0) => {
+                    ("3 SUPPORT", available, active)
+                }
                 (Some(_), KeyCode::Digit1) if world.lc() => ("1 LABS", available, active),
                 (Some(_), KeyCode::Digit2) => {
                     let mut army = super::conquest::army(world, player).peekable();
@@ -187,7 +211,9 @@ impl App {
                     )
                 }
                 (Some(_), KeyCode::Digit3) if world.ed_campaign() => ("3 BASE", available, active),
-                (Some(goal), KeyCode::Digit4) if world.lc() && player == Player(1) => {
+                (Some(goal), KeyCode::Digit4)
+                    if world.lc() && !world.lc2() && player == Player(1) =>
+                {
                     ("4 THREAT", goal.target.is_some(), false)
                 }
                 (Some(goal), KeyCode::Digit4) if !world.ed_campaign() => {

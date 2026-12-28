@@ -71,6 +71,7 @@ impl Models {
         // seed cannot change initial unit IDs. Existing damage and movement
         // must not participate in visual design resolution.
         let roster = match objective {
+            Objective::Lc2(_) => Session::lc2_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc(_) => Session::lc_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed2(_) => Session::ed2_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed1(_) => Session::ed1_with_roster(land, mission, &params, data, 0)?.1,
@@ -93,16 +94,18 @@ impl Models {
         let mut products = Vec::new();
         if game.world().lc() {
             products.push((Product::Vehicle, design(LC_DEFENDER, Some(LC_DEFENDER_GUN))));
-            for raider in params.lc_raiders()? {
-                // Repeated wave entries represent the same artwork.
-                if !products
-                    .iter()
-                    .any(|(kind, _)| *kind == Product::Raider(raider))
-                {
-                    products.push((
-                        Product::Raider(raider),
-                        design(raider.hull, Some(raider.gun)),
-                    ));
+            if !game.world().lc2() {
+                for raider in params.lc_raiders()? {
+                    // Repeated wave entries represent the same artwork.
+                    if !products
+                        .iter()
+                        .any(|(kind, _)| *kind == Product::Raider(raider))
+                    {
+                        products.push((
+                            Product::Raider(raider),
+                            design(raider.hull, Some(raider.gun)),
+                        ));
+                    }
                 }
             }
         } else if objective.is_ed() || game.world().ed_campaign() {
@@ -511,6 +514,7 @@ mod tests {
             ("!ds_edmission1", 130),
             ("!ds_edmission2", 143),
             ("!ds_lcmission1", 92),
+            ("!ds_lcmission2", 251),
             ("!ds_ucsmission1", 58),
             ("!ds_ucsmission2", 30),
             ("!ds_ucsmission3", 144),
@@ -521,6 +525,9 @@ mod tests {
                     Deployment::read(land, &mission, &params, 2510)?.start_ed_tutorial(&params)?
                 }
                 "!ds_edmission2" => Session::ed2(land, &mission, &params, &data, 2510)?,
+                "!ds_lcmission2" => {
+                    Session::lc2_with_roster(land, &mission, &params, &data, 2510)?.0
+                }
                 "!ds_lcmission1" => Session::lc(land, &mission, &params, &data, 2510)?,
                 "!ds_edmission1" => Session::ed1(land, &mission, &params, &data, 2510)?,
                 "!ds_ucsmission1" => Deployment::ucs(land, &mission, &params, 2510)?,
@@ -544,7 +551,10 @@ mod tests {
                 assert_eq!(models.products.len(), 10);
             }
             if game.world().lc() {
-                assert_eq!(models.products.len(), 6);
+                assert_eq!(
+                    models.products.len(),
+                    if game.world().lc2() { 1 } else { 6 }
+                );
             }
             if game.objective().is_conquest() {
                 assert!(models.meshes.len() < count / 2);

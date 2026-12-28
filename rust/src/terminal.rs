@@ -30,9 +30,12 @@ fn read_turn(
 ) -> io::Result<Option<Vec<Command>>> {
     draw(world, player, &mut out)?;
     if world.lc() && player == Player(1) {
+        if !world.lc2() {
+            writeln!(out, "Protect all three research centers.")?;
+        }
         writeln!(
             out,
-            "Protect all three research centers. Spare power {}",
+            "Spare power {}",
             world.spare_power(player).unwrap_or_default()
         )?;
         if world.tick() == 0 {
@@ -65,7 +68,14 @@ fn read_turn(
         )?;
     }
     if world.lc() {
-        if player == Player(0) {
+        if world.lc2() {
+            let opponent = if player == Player(0) { "LC" } else { "ED" };
+            let visible = world
+                .visible_units(player)
+                .filter(|u| u.player() != player && u.building().is_some())
+                .count();
+            writeln!(out, "Destroy all {opponent} buildings. {visible} in sight.")?;
+        } else if player == Player(0) {
             writeln!(out, "Destroy a research center before the last wave ends.")?;
         }
         writeln!(out, "move ID X Y    attack ID TARGET    stop ID")?;
@@ -340,6 +350,10 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
                 }
                 _ => writeln!(out, "Builder")?,
             },
+            None if world.lc2() && u.weapon_damage().is_none() => {
+                writeln!(out, "Unarmed vehicle, move or stop")?
+            }
+            None if world.lc2() => writeln!(out, "Armed vehicle")?,
             None => writeln!(out, "Vehicle, cargo {}", u.cargo())?,
             Some((n, t)) if u.building() == Some(Building::Base) => {
                 let status = if world.powered(u.id()) {
@@ -417,6 +431,28 @@ mod tests {
         assert!(ed.contains("straight") && ed.contains("diagonal"));
         assert!(!ed.contains("RESEARCH CENTER"));
         assert!(!ed.contains("powered") && !ed.contains("Spare power"));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_lc2_briefings_follow_the_viewer_and_visibility() -> crate::Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_lcmission2")?;
+        let (game, _) =
+            crate::Session::lc2_with_roster(land, &mission, &data.parameters()?, &data, 12)?;
+        let game = game.with_fog()?;
+        for (player, enemy) in [(Player(0), "LC"), (Player(1), "ED")] {
+            let mut out = Vec::new();
+            read_turn(game.world(), player, &b"\n"[..], &mut out)?;
+            let text = String::from_utf8(out)?;
+            assert!(text.contains(&format!("Destroy all {enemy} buildings. 0 in sight.")));
+            assert!(!text.contains("research center"));
+            let unarmed = if player == Player(0) { 21 } else { 3 };
+            assert_eq!(text.matches("Unarmed vehicle").count(), unarmed);
+            assert_eq!(text.contains("Spare power"), player == Player(1));
+        }
         Ok(())
     }
 

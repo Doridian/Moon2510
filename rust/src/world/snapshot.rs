@@ -10,7 +10,7 @@ use crate::land::Land;
 use crate::mesh::Footprint;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x17";
+const VERSION: &[u8; 4] = b"M25\x18";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -161,6 +161,7 @@ impl World {
             Scenario::UcsConquest => 6,
             Scenario::Ed1 => 7,
             Scenario::Ed2 => 8,
+            Scenario::Lc if self.lc2() => 10,
             Scenario::Lc => 9,
         });
         if let Some(profiles) = self.reinforcements {
@@ -169,7 +170,7 @@ impl World {
             }
         }
         if let Some(kit) = self.lc_kit {
-            for profile in kit.profiles {
+            for profile in kit.profiles.into_iter().flatten() {
                 write_combat(&mut bytes, profile);
             }
             bytes.extend(kit.initial.to_le_bytes());
@@ -328,16 +329,20 @@ impl World {
             [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
             [1] if self.participants == 3 => Scenario::TutorialEd,
             [2] if self.participants == 3 && self.recipe.is_none() => Scenario::Ucs,
-            [9] if self.participants == 3 && self.recipe.is_none() => {
+            [tag @ (9 | 10)] if self.participants == 3 && self.recipe.is_none() => {
                 self.lc_kit = Some(super::lc::LcKit {
-                    profiles: [
-                        input.combat()?,
-                        input.combat()?,
-                        input.combat()?,
-                        input.combat()?,
-                        input.combat()?,
-                        input.combat()?,
-                    ],
+                    profiles: if tag == 9 {
+                        Some([
+                            input.combat()?,
+                            input.combat()?,
+                            input.combat()?,
+                            input.combat()?,
+                            input.combat()?,
+                            input.combat()?,
+                        ])
+                    } else {
+                        None
+                    },
                     initial: u32::from_le_bytes(input.take()?),
                     factories: u16::from_le_bytes(input.take()?),
                     mines: u16::from_le_bytes(input.take()?),

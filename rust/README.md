@@ -125,6 +125,7 @@ cargo run --locked --release -- scripts /path/to/WDFiles
 cargo run --locked --release -- campaigns /path/to/WDFiles
 cargo run --locked --release -- verify-ed /path/to/WDFiles
 cargo run --locked --release -- verify-lc /path/to/WDFiles
+cargo run --locked --release -- verify-lc2 /path/to/WDFiles
 cargo run --locked --release -- verify-ed1 /path/to/WDFiles
 cargo run --locked --release -- verify-ed2 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs /path/to/WDFiles
@@ -338,8 +339,29 @@ Clear the opening ED attack to start six reinforcement waves, spaced
 at the first goal check after the sixth wave if the labs survive.
 Production currently offers one design at 700 credits and 1,200 powered
 ticks per vehicle. In a network match, player 0 commands ED and player
-1 defends the labs. A victory opens the next terrain with
-`--campaign "$WD" campaignlc_ds --after lc.save --select 1 --builders`.
+1 defends the labs. A victory opens the next mission with
+`--campaign "$WD" campaignlc_ds --after lc.save --select 1`.
+
+## LC mission 2
+
+```sh
+cargo run --locked --release --features graphics -- play --lc2 "$WD" --fog --window
+cargo run --locked --release -- demo --lc2 "$WD" --seed 12 --fog
+cargo run --locked --release -- verify-lc2 "$WD"
+```
+
+Destroy every ED building while keeping at least one LC building.
+The mission checks LC first, so simultaneous destruction favors ED.
+Every 6,094 ticks the script sends the ED combat group toward one
+of two locations. ED buildings are static. Support units can move,
+but the ED supply and production routes are still inactive.
+
+Press 1 for a solar controller, 2 for combat units, 3 for a factory,
+4 for a visible enemy building and 5 for support vehicles. B queues
+a defender. Player 0 controls ED in multiplayer. On that side 1 finds
+an outpost, 3 also selects support units and 4 can show the ED rally
+point. For a skirmish on the third campaign map use
+`--campaign "$WD" campaignlc_ds --after lc.save --after lc2.save --select 2 --builders`.
 
 ## UCS mission 1
 

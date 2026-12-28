@@ -108,3 +108,70 @@ pub fn lc_orders(world: &World, player: Player, mission: Lc) -> Vec<Command> {
     orders.truncate(ORDERS_PER_MACHINE as usize);
     orders
 }
+
+/// LC sorties look for the base with only the player's own vision. ED
+/// units hold position between timed attack orders unless a threat is near.
+pub fn lc2_orders(world: &World, player: Player, mission: crate::objective::Lc2) -> Vec<Command> {
+    if !mission.enabled() || mission.goal() != 0 {
+        return vec![];
+    }
+    let opponents: Vec<_> = world
+        .visible_units(player)
+        .filter(|u| u.player() != player)
+        .collect();
+    let mut orders = Vec::new();
+    let mut credits = world.credits(player);
+    let mut searches = Vec::new();
+    for u in world.units().filter(|u| u.player() == player) {
+        if orders.len() == ORDERS_PER_MACHINE as usize {
+            break;
+        }
+        let unit = u.id();
+        if u.is_factory()
+            && u.production() == Some((0, 0))
+            && world.powered(unit)
+            && credits >= world.vehicle_cost(unit)
+        {
+            orders.push(Command::Produce { unit });
+            credits -= world.vehicle_cost(unit);
+        }
+        if u.is_outpost() || u.weapon_damage().is_none() {
+            continue;
+        }
+        let target = opponents
+            .iter()
+            .copied()
+            .map(|e| (u.firing_gap(e), e))
+            .filter(|&(gap, _)| player == LC || gap <= 4)
+            .min_by_key(|&(gap, e)| {
+                (
+                    gap != 0,
+                    e.weapon_damage().is_none(),
+                    gap,
+                    e.building().is_none(),
+                    e.hp(),
+                    e.id(),
+                )
+            });
+        if let Some((_, e)) = target {
+            let cmd = Command::Attack {
+                unit,
+                target: e.id(),
+            };
+            if u.command() != Some(cmd) {
+                orders.push(cmd);
+            }
+        } else if player == LC && world.fog_enabled() {
+            if let Some(Command::Move { to, .. }) = u.command()
+                && !world.explored(player, to)
+                && !world.tick().is_multiple_of(100)
+            {
+                searches.push(to);
+            } else if let Some(to) = world.scout(u, None, &searches) {
+                orders.push(Command::Move { unit, to });
+                searches.push(to);
+            }
+        }
+    }
+    orders
+}

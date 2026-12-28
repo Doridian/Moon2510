@@ -33,11 +33,30 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 22, world snapshot 23, save format 3 and TCP protocol 5 are in use.
-The [native matrix at e42bd21c](https://github.com/Doridian/Moon2510/actions/runs/52295983050)
+Rules 23, world snapshot 24, save format 3 and TCP protocol 5 are in use.
+The [native matrix at 3955f275](https://github.com/Doridian/Moon2510/actions/runs/52298507833)
 passed on all three platforms.
 
-### Sustained fire and mission browser
+### LC assault
+
+`--lc2` deploys 55 ED vehicles, 116 ED buildings, 11 LC vehicles and
+69 LC buildings. All 251 starting models resolved. LC uses its existing
+power, mining and production rules. ED buildings are static targets.
+Support vehicles can move. ED industry, its eight scripted haul routes
+and external ammunition supply remain open. The installed interpreter
+checks all three difficulties. Gameplay uses normal difficulty.
+
+`verify-lc2` matched all eight ED attacks and LC victory at 49,038 with
+fog at seed 12, with 133,900 credits forwarded. All 49,040 committed
+ticks and final saves matched replay, 31 restarts and a host change at
+12,195. Without fog the bots finished at 59,290. The installed campaign
+CLI test uses the controlled LC1 victory to start LC2 and a second win
+to start builders on map 3. Reusing the LC1 save for LC2 is rejected.
+The synthetic interchange test saves during a counterattack at 6,095
+and wins at 6,225. A simultaneous loss of both bases favors ED and
+waits 51 ticks before ending the campaign.
+
+### Sustained fire and mission browser at `d9befd31`
 
 Installed weapons recheck their target every 11 ticks. A failed reload
 or ammunition check also starts the wait. Kinds 1 and 3 hold through

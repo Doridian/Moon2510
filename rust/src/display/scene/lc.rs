@@ -1,7 +1,10 @@
-//! LC defense controls use the currently presented tick, including the
-//! first-tick credit grant and the scripted pause before the first wave.
+//! LC mission controls use the currently presented tick, including the
+//! first-tick credit grant and scripted attacks.
 use super::{Canvas, GOLD, INK, Player, View, World, conquest::Guide};
-use moon2510::{objective::Lc, world::Unit};
+use moon2510::{
+    objective::{Lc, Lc2},
+    world::Unit,
+};
 
 const HUMAN: Player = Player(1);
 
@@ -10,6 +13,47 @@ pub(super) fn labs(world: &World) -> impl Iterator<Item = &Unit> {
 }
 
 impl Guide {
+    pub(super) fn lc2(world: &World, goal: Lc2, player: Player) -> Self {
+        let origin = super::conquest::army(world, player)
+            .next()
+            .or_else(|| world.units().find(|u| u.player() == player))
+            .map(Unit::pos);
+        let own = world
+            .units()
+            .filter(|u| u.player() == player && u.building().is_some())
+            .count();
+        let mut seen = 0;
+        let target = world
+            .visible_units(player)
+            .filter(|u| u.player() != player && u.building().is_some())
+            .inspect(|_| seen += 1)
+            .flat_map(Unit::tiles)
+            .filter(|&p| world.visible(player, p))
+            .min_by_key(|p| origin.map(|o| o.x.abs_diff(p.x).max(o.y.abs_diff(p.y))));
+        let foe = if player == HUMAN { "ED" } else { "LC" };
+        let mut label = format!("BUILDINGS {own}   {foe} IN SIGHT {seen}");
+        // Only ED can see its scripted orders. Its own rally is a useful
+        // fallback landmark while searching for the opposing base.
+        if player == Player(0) {
+            if target.is_none()
+                && let Some(at) = goal.target()
+            {
+                label.push_str("   RALLY POINT");
+                return Self {
+                    target: Some(at),
+                    label,
+                };
+            }
+            if let period @ 1.. = goal.timer() {
+                label.push_str(&format!("   RALLY {}T", period - world.tick() % period));
+            }
+        }
+        if target.is_none() && world.fog_enabled() {
+            label.push_str("   SCOUT");
+        }
+        Self { target, label }
+    }
+
     pub(super) fn lc(world: &World, goal: Lc, player: Player) -> Self {
         if player == Player(0) {
             let aim = goal.target();
@@ -196,6 +240,102 @@ mod tests {
         assert!(w.credits(HUMAN) > 2300);
         app.key(KeyCode::Digit4)?;
         assert_eq!(app.single(), Some(defender));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_lc2_targets_use_sight_and_both_armies_exclude_support() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_lcmission2")?;
+        let (game, _) =
+            crate::Session::lc2_with_roster(land, &mission, &data.parameters()?, &data, 12)?;
+        let saved = game.save();
+        let size = PhysicalSize::new(1200, 740);
+        for player in [Player(0), HUMAN] {
+            let mut state = client().state.unwrap();
+            state.player = player;
+            state.game = crate::Session::restore(game.world().land().clone(), &saved)?;
+            let mut app = App::new(state);
+            app.cursor = [656., 44.];
+            app.click(size, MouseButton::Left)?;
+            let base = game.world().unit(app.single().unwrap()).unwrap();
+            if player == HUMAN {
+                assert!(base.is_power_plant());
+            } else {
+                assert!(base.is_outpost());
+            }
+            app.key(KeyCode::Digit3)?;
+            let third = app.single().unwrap();
+            let u = game.world().unit(third).unwrap();
+            if player == HUMAN {
+                assert!(u.is_factory());
+            } else {
+                assert!(u.building().is_none() && u.weapon_damage().is_none());
+                app.cursor = app
+                    .camera
+                    .view(&Canvas::new(1200, 740), game.world())
+                    .center(u.pos());
+                app.click(size, MouseButton::Right)?;
+                assert!(matches!(app.inputs.as_slice(),[Command::Move {unit,..}] if *unit==third));
+                app.key(KeyCode::Backspace)?;
+            }
+            app.key(KeyCode::Digit5)?;
+            let support = app.single().unwrap();
+            assert!(
+                game.world()
+                    .unit(support)
+                    .unwrap()
+                    .weapon_damage()
+                    .is_none()
+            );
+            app.key(KeyCode::Digit2)?;
+            let armed = app.selected.len();
+            assert!(armed > 0);
+            assert!(
+                app.selected.iter().all(|&id| game
+                    .world()
+                    .unit(id)
+                    .unwrap()
+                    .weapon_damage()
+                    .is_some())
+            );
+            app.selected.insert(support);
+            app.key(KeyCode::Digit4)?;
+            assert_eq!(crate::display::tests::markers(&app), (true, true));
+            let state = app.state.as_ref().unwrap();
+            let guide = app.mission_guide(state).unwrap();
+            let at = guide.target.unwrap();
+            let building = game.world().unit_at(at).unwrap();
+            assert!(building.building().is_some() && building.player() != player);
+            app.cursor = app
+                .camera
+                .view(&Canvas::new(1200, 740), game.world())
+                .center(at);
+            app.click(size, MouseButton::Right)?;
+            assert_eq!(app.inputs.len(), armed);
+            assert!(app.inputs.iter().all(|cmd| matches!(
+                cmd, Command::Attack {unit,target} if *target == building.id() && *unit != support
+            )));
+            if player == HUMAN {
+                app.key(KeyCode::Backspace)?;
+                app.submit()?;
+                app.show_frame(TICKS_PER_TURN);
+                app.key(KeyCode::Digit3)?;
+                app.key(KeyCode::KeyB)?;
+                assert_eq!(app.inputs, [Command::Produce { unit: third }]);
+            }
+        }
+        let game = game.with_fog()?;
+        let crate::Objective::Lc2(goal) = game.objective() else {
+            panic!()
+        };
+        for player in [Player(0), HUMAN] {
+            let guide = Guide::lc2(game.world(), goal, player);
+            assert_eq!(guide.target, None);
+            assert!(guide.label.contains("IN SIGHT 0"));
+        }
         Ok(())
     }
 }

@@ -229,7 +229,7 @@ impl Camera {
         let world = state.game.frame(index);
         let mut camera = Self::new(world, state.player);
         if ((world.conquest() || world.ed_campaign()) && state.player == Player(1)
-            || world.lc() && state.player == Player(0))
+            || world.lc() && (world.lc2() || state.player == Player(0)))
             && let Some(tank) = conquest::army(world, state.player).next()
         {
             camera.focus = [f32::from(tank.pos().x) + 0.5, f32::from(tank.pos().y) + 0.5];
@@ -244,7 +244,7 @@ impl Camera {
             camera.mission_unit = Some(id);
             camera.focus = [f32::from(unit.pos().x) + 0.5, f32::from(unit.pos().y) + 0.5];
         }
-        if world.lc() && state.player == Player(1) {
+        if world.lc() && !world.lc2() && state.player == Player(1) {
             if let Some(lab) = lc::labs(world).next() {
                 camera.focus = symbol(lab).0;
             }
@@ -259,7 +259,13 @@ impl Camera {
             .and_then(|p| {
                 self.mission_unit
                     .and_then(|id| world.unit(id))
-                    .or_else(|| world.units().find(|u| u.player() == p && u.range() > 0))
+                    .or_else(|| {
+                        if world.lc2() {
+                            conquest::army(world, p).next()
+                        } else {
+                            world.units().find(|u| u.player() == p && u.range() > 0)
+                        }
+                    })
                     .or_else(|| world.units().find(|u| u.player() == p && u.is_builder()))
             })
             .map(|u| [f32::from(u.pos().x) + 0.5, f32::from(u.pos().y) + 0.5])
@@ -783,7 +789,7 @@ impl super::App {
             );
         }
         view.orders(c, world, &orders);
-        if world.lc() && player == Player(1) {
+        if world.lc() && !world.lc2() && player == Player(1) {
             view.mark_labs(c, world);
         }
         let seen = |at| world.visible(player, at) || world.visible_unit_at(player, at).is_some();
@@ -947,7 +953,7 @@ impl super::App {
                 .selected
                 .iter()
                 .filter_map(|&id| world.unit(id))
-                .filter(|u| u.range() > 0)
+                .filter(|u| u.range() > 0 && (!world.lc2() || u.weapon_damage().is_some()))
                 .count();
             format!("{} SELECTED    {armed} ARMED", self.selected.len())
         } else {
@@ -1011,6 +1017,14 @@ impl super::App {
         }
         let mut help = if state.auto {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
+        } else if world.lc2() {
+            if selected.is_some_and(|u| u.building().is_none() && u.weapon_damage().is_none()) {
+                "UNARMED   RMB MOVE   S STOP   5 NEXT SUPPORT   2 ARMY".into()
+            } else if player == Player(0) {
+                "DESTROY LC BUILDINGS   2 ARMY   3 SUPPORT   4 TARGET   RMB ATTACK".into()
+            } else {
+                "DESTROY ED BUILDINGS   2 ARMY   3 FACTORY   4 TARGET   5 SUPPORT".into()
+            }
         } else if world.lc() && player == Player(0) {
             "2 ARMY   4 ATTACK POINT   RMB MOVE OR ATTACK   S STOP".into()
         } else if world.lc() {
@@ -1164,9 +1178,11 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             format!("BUILDER  {task}")
         } else if u.is_carrier() {
             format!("CARRIER {}/{}  {task}", u.cargo(), w.cargo_capacity())
+        } else if w.lc2() && u.weapon_damage().is_none() {
+            format!("UNARMED  {task}")
         } else if u.shield().is_some() && u.cargo() == 0 {
             task
-        } else if w.spare_power(u.player()).is_some() {
+        } else if w.lc2() || w.spare_power(u.player()).is_some() {
             format!("VEHICLE  {task}")
         } else {
             format!("CARGO {}/{}  {task}", u.cargo(), w.cargo_capacity())

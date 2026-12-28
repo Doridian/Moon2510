@@ -122,7 +122,8 @@ impl App {
             .filter(|u| u.player() == state.player && vehicle(u) && u.construction().is_none())
             .filter(|u| {
                 !matches!(order, GroupOrder::Attack(_))
-                    || u.range() != 0 && (!world.conquest() || u.weapon_damage().is_some())
+                    || u.range() != 0
+                        && (!(world.conquest() || world.lc2()) || u.weapon_damage().is_some())
             })
             .map(Unit::id)
             .collect();

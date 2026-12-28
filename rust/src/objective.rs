@@ -3,7 +3,9 @@
 mod ed;
 mod ed1;
 mod lc;
+mod lc2;
 pub use lc::Lc;
+pub use lc2::Lc2;
 mod ed2;
 pub use ed1::Ed1;
 pub use ed2::Ed2;
@@ -41,6 +43,7 @@ pub enum Objective {
     Ed1(Ed1),
     Ed2(Ed2),
     Lc(Lc),
+    Lc2(Lc2),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -130,7 +133,7 @@ impl Objective {
     }
 
     pub fn is_lc(self) -> bool {
-        matches!(self, Self::Lc(_))
+        matches!(self, Self::Lc(_) | Self::Lc2(_))
     }
 
     pub fn is_ed2(self) -> bool {
@@ -151,6 +154,7 @@ impl Objective {
             Self::Ed1(e) => e.step(w),
             Self::Ed2(e) => e.step(w),
             Self::Lc(e) => e.step(w),
+            Self::Lc2(e) => e.step(w),
             _ => return 0,
         }
         w.lost_units()
@@ -234,6 +238,7 @@ impl Objective {
             Self::Ed1(e) => e.outcome() == Some(true),
             Self::Ed2(e) => e.outcome() == Some(true),
             Self::Lc(e) => e.outcome() == Some(true),
+            Self::Lc2(e) => e.outcome() == Some(true),
         }
     }
 
@@ -248,6 +253,7 @@ impl Objective {
             Self::Ed1(e) => e.outcome().is_some(),
             Self::Ed2(e) => e.outcome().is_some(),
             Self::Lc(e) => e.outcome().is_some(),
+            Self::Lc2(e) => e.outcome().is_some(),
             Self::TutorialEd { complete } | Self::EdScout { complete, .. } => {
                 complete || (world.finished() && world.winner() != Some(HUMAN))
             }
@@ -263,6 +269,7 @@ impl Objective {
             Self::Ed1(e) => Some(e.description()),
             Self::Ed2(e) => Some(e.description()),
             Self::Lc(e) => Some(e.description()),
+            Self::Lc2(e) => Some(e.description()),
             Self::TutorialEd { complete: false } => {
                 Some("ED goal 9 - destroy all enemy vehicles (checked every 100 ticks)".into())
             }
@@ -313,6 +320,7 @@ impl Objective {
             Self::Ed1(e) => e.encode(),
             Self::Ed2(e) => e.encode(),
             Self::Lc(e) => e.encode(),
+            Self::Lc2(e) => e.encode(),
             Self::Ucs(ucs) => {
                 let mut bytes = vec![3];
                 ucs.encode(&mut bytes);
@@ -324,6 +332,7 @@ impl Objective {
     pub fn decode(data: &[u8], world: &World) -> io::Result<Self> {
         let objective = match data {
             [0] => return Ok(Self::None),
+            [10, rest @ ..] => return Lc2::decode(rest, world).map(Self::Lc2),
             [9, rest @ ..] => return Lc::decode(rest, world).map(Self::Lc),
             [8, rest @ ..] => return Ed2::decode(rest, world).map(Self::Ed2),
             [7, rest @ ..] => return Ed1::decode(rest, world).map(Self::Ed1),

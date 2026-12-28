@@ -26,7 +26,9 @@ pub(super) struct PlantState {
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct LcKit {
-    pub profiles: [Combat; 6],
+    /// The opening defense has scripted reinforcements. The second
+    /// mission starts with both armies and receives no reinforcements.
+    pub profiles: Option<[Combat; 6]>,
     pub initial: u32,
     pub factories: u16,
     pub mines: u16,
@@ -71,6 +73,9 @@ impl World {
     pub fn lc(&self) -> bool {
         self.scenario == Scenario::Lc
     }
+    pub fn lc2(&self) -> bool {
+        self.lc_kit.is_some_and(|k| k.profiles.is_none())
+    }
     pub fn last_issued(&self) -> u32 {
         self.last_id
     }
@@ -93,7 +98,11 @@ impl World {
         Ok(id)
     }
 
-    pub(crate) fn set_lc(&mut self, defender: Product, profiles: [Combat; 6]) -> Result<(), Error> {
+    pub(crate) fn set_lc(
+        &mut self,
+        defender: Product,
+        profiles: Option<[Combat; 6]>,
+    ) -> Result<(), Error> {
         if self.tick != 0
             || self.scenario != Scenario::Skirmish
             || self.participants != 3
@@ -116,10 +125,12 @@ impl World {
     }
 
     pub(crate) fn lc_attack(&mut self, target: Pos, origins: [Pos; 2], repeats: u8) {
-        let Some(kit) = self.lc_kit else { return };
+        let Some(profiles) = self.lc_kit.and_then(|k| k.profiles) else {
+            return;
+        };
         for _ in 0..repeats {
             for at in origins {
-                for (at, combat) in self.shore_tiles(at, 6).into_iter().zip(kit.profiles) {
+                for (at, combat) in self.shore_tiles(at, 6).into_iter().zip(profiles) {
                     if self.require_spare_id().is_err() {
                         break;
                     }
@@ -130,13 +141,21 @@ impl World {
                 }
             }
         }
-        for u in self.units.values_mut().filter(|u| u.player == Player(0)) {
+        self.lc_rally(target);
+        self.refresh_vision();
+    }
+
+    pub(crate) fn lc_rally(&mut self, target: Pos) {
+        for u in self
+            .units
+            .values_mut()
+            .filter(|u| u.player == Player(0) && u.combat.weapon.is_some())
+        {
             if let Role::Vehicle { order, .. } = &mut u.role {
                 *order = Order::Rally(target);
                 u.check = None;
             }
         }
-        self.refresh_vision();
     }
 
     pub(crate) fn lc_clear_ed(&mut self) {
@@ -300,22 +319,28 @@ impl World {
         let d = self.defender.ok_or(bad)?;
         let a = &self.accounts[1];
         let ledger = a.production[0];
-        let lost_labs = 3u32.checked_sub(self.research_centers()).ok_or(bad)?;
+        let lost_labs = if self.lc2() {
+            0
+        } else {
+            3u32.checked_sub(self.research_centers()).ok_or(bad)?
+        };
         if kit.initial as usize > self.land.points().len()
-            || 4 + u32::from(kit.factories) + u32::from(kit.mines) > kit.initial
+            || (if self.lc2() { 2 } else { 4 }) + u32::from(kit.factories) + u32::from(kit.mines)
+                > kit.initial
             || d.price == 0
             || d.ticks == 0
             || !d.combat.valid(false)
             || d.combat.weapon.is_none()
-            || !kit
+            || kit
                 .profiles
-                .iter()
-                .all(|p| p.valid(false) && p.weapon.is_some())
+                .is_some_and(|ps| ps.iter().any(|p| !p.valid(false) || p.weapon.is_none()))
             || a.cancelled.is_some()
             || a.building_orders != [0; 5]
             || a.production[1].paid != 0
             || a.production[1].launched != 0
-            || self.lc_arrivals().is_none_or(|n| n > 288)
+            || self
+                .lc_arrivals()
+                .is_none_or(|n| n > 288 || (self.lc2() && n != 0))
         {
             return Err(bad);
         }
@@ -373,6 +398,16 @@ impl World {
                         return Err(bad);
                     }
                 }
+                (Player(0), Role::Outpost { dormant: false, .. })
+                    if self.lc2() && u.id.get() <= kit.initial => {}
+                (
+                    Player(0 | 1),
+                    Role::Vehicle {
+                        carrier: false,
+                        cargo: 0,
+                        ..
+                    },
+                ) if self.lc2() && u.id.get() <= kit.initial => {}
                 (
                     Player(1),
                     Role::Vehicle {
@@ -389,7 +424,8 @@ impl World {
                         ..
                     },
                 ) if u.combat.weapon.is_some()
-                    && (u.id.get() <= kit.initial || kit.profiles.contains(&u.combat)) => {}
+                    && (u.id.get() <= kit.initial
+                        || kit.profiles.is_some_and(|ps| ps.contains(&u.combat))) => {}
                 _ => return Err(bad),
             }
         }
@@ -438,7 +474,9 @@ impl World {
             .and_then(|v| v.checked_sub(self.income[1]))
             .is_none_or(|v| v > lost * ed1::SALE)
             || available.checked_sub(paid * charge) != Some(u64::from(self.credits[1]))
-            || (0..16).any(|i| i != 1 && (self.credits[i] != 0 || self.income[i] != 0))
+            || (0..16).any(|i| {
+                i != 1 && (self.credits[i] != self.starting_credits(i) || self.income[i] != 0)
+            })
         {
             return Err(Error::InvalidSnapshot);
         }
@@ -448,3 +486,7 @@ impl World {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+#[path = "lc/assault_test.rs"]
+mod assault_test;

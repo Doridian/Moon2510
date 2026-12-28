@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 22;
+pub const RULES: u32 = 23;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -141,6 +141,19 @@ impl Session {
         Ok(self)
     }
 
+    pub(crate) fn start_lc2(
+        world: World,
+        defender: crate::world::Product,
+        points: [Pos; 2],
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 2)?;
+        game.world
+            .set_lc(defender, None)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Lc2(crate::objective::Lc2::new(&game.world, points)?);
+        Ok(game)
+    }
+
     pub(crate) fn start_lc(
         world: World,
         defender: crate::world::Product,
@@ -149,7 +162,7 @@ impl Session {
     ) -> io::Result<Self> {
         let mut game = Self::new(world, 2)?;
         game.world
-            .set_lc(defender, profiles)
+            .set_lc(defender, Some(profiles))
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::Lc(crate::objective::Lc::new(&game.world, points)?);
         Ok(game)
@@ -419,6 +432,7 @@ impl Session {
             || objective.is_ed1() != world.ed1()
             || objective.is_ed2() != world.ed2()
             || objective.is_lc() != world.lc()
+            || matches!(objective, Objective::Lc2(_)) != world.lc2()
             || objective.is_defense() != world.is_defense()
             || objective.is_conquest() != world.conquest()
             || world.tracks_exploration()
