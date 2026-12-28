@@ -13,6 +13,7 @@ struct Spawn {
     owner: u8,
     at: Pos,
     factory: bool,
+    builder: bool,
     hp: u8,
     combat: Combat,
 }
@@ -56,6 +57,7 @@ impl Deployment {
                 owner: object.player,
                 at,
                 factory,
+                builder: params.is_builder(&object.entry),
                 hp: object.hp,
                 combat: params.combat(&object.entry, &object.parts)?,
             });
@@ -74,7 +76,33 @@ impl Deployment {
         self.spawns.len()
     }
 
-    pub fn start(mut self, players: u8) -> io::Result<Session> {
+    pub fn start(self, players: u8) -> io::Result<Session> {
+        Session::new(self.into_world(players)?, players)
+    }
+
+    /// The mission gives its human side a single unarmed construction vehicle.
+    /// Resolve the build options once, so remote peers agree on the recipe too.
+    pub fn start_ed_tutorial(self, params: &Parameters) -> io::Result<Session> {
+        let slots = self.slots.clone();
+        let mut human = self.spawns.iter().filter(|s| s.owner == 2);
+        if slots != [1, 2] || !human.next().is_some_and(|s| s.builder) || human.next().is_some() {
+            return Err(invalid(
+                "expected one ED construction vehicle in mission slot 2",
+            ));
+        }
+        let mut world = self.into_world(2)?;
+        let id = world
+            .units()
+            .find(|u| u.player() == Player(1))
+            .ok_or_else(|| invalid("no ED builder in deployment"))?
+            .id();
+        world
+            .set_construction(id, params.ed_recipe()?)
+            .map_err(|e| invalid(e.to_string()))?;
+        Session::new(world, 2)?.with_ed_tutorial(&slots)
+    }
+
+    fn into_world(mut self, players: u8) -> io::Result<World> {
         if !(2..=16).contains(&players) || usize::from(players) > self.slots.len() {
             return Err(invalid(format!(
                 "need {players} players, found {} with usable placements",
@@ -100,9 +128,12 @@ impl Deployment {
                 .set_initial_profile(id, spawn.combat, spawn.hp)
                 .map_err(|e| invalid(e.to_string()))?;
         }
-        Session::new(self.world, players)
+        Ok(self.world)
     }
 }
+
+#[cfg(test)]
+mod tutorial_test;
 
 #[cfg(test)]
 mod tests {

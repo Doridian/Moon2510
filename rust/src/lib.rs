@@ -1,4 +1,10 @@
 //! Deterministic, fixed-tick simulation and lockstep commands.
+#![deny(
+    clippy::float_arithmetic,
+    clippy::float_cmp,
+    clippy::disallowed_types,
+    clippy::disallowed_methods
+)]
 pub mod archive;
 pub mod deployment;
 pub mod land;

@@ -7,7 +7,7 @@ impl Unit {
     pub fn cargo(&self) -> u8 {
         match self.role {
             Role::Vehicle { cargo, .. } => cargo,
-            Role::Factory(_) => 0,
+            _ => 0,
         }
     }
 }

@@ -91,6 +91,8 @@ jobs:
             --trace --save harvest-replay.save > verified/delivery.txt
           test "$(wc -l < verified/delivery.txt)" -eq 20
           cmp harvest-replay.save verified/delivered.save
+      - name: Record synthetic construction and tutorial objectives
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib ed_construction_to_goal
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rust-${{ matrix.host }}
@@ -123,4 +125,6 @@ jobs:
             cmp "$linux/harvest.rec" "$peer/harvest.rec"
             cmp "$linux/loaded.save" "$peer/loaded.save"
             cmp "$linux/delivered.save" "$peer/delivered.save"
+            cmp "$linux/tutorial.rec" "$peer/tutorial.rec"
+            cmp "$linux/tutorial.save" "$peer/tutorial.save"
           done

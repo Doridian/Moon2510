@@ -2,6 +2,9 @@
 //! Each tick moves vehicles, resolves one simultaneous volley, removes casualties,
 //! then transfers ore and finishes vehicles due from surviving factories.
 
+mod construction;
+pub use construction::Building;
+pub(crate) use construction::Recipe;
 mod harvest;
 mod path;
 mod production;
@@ -16,7 +19,7 @@ use std::sync::Arc;
 
 pub const CARGO_CAPACITY: u8 = 100;
 pub const VEHICLE_COST: u32 = production::PRICE;
-pub const BUILD_TICKS: u8 = production::BUILD_TICKS;
+pub const BUILD_TICKS: u16 = production::BUILD_TICKS;
 pub const TICKS_PER_SECOND: u32 = 20;
 const VEHICLE_HP: u16 = 100;
 const FACTORY_HP: u16 = 200;
@@ -65,11 +68,29 @@ impl UnitId {
 /// Stop, move, attack, produce and set a harvest point (src/commandnumbers.h).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Command {
-    Stop { unit: UnitId },
-    Move { unit: UnitId, to: Pos },
-    Attack { unit: UnitId, target: UnitId },
-    Produce { unit: UnitId },
-    Harvest { unit: UnitId, at: Pos },
+    Stop {
+        unit: UnitId,
+    },
+    Move {
+        unit: UnitId,
+        to: Pos,
+    },
+    Attack {
+        unit: UnitId,
+        target: UnitId,
+    },
+    Produce {
+        unit: UnitId,
+    },
+    Construct {
+        unit: UnitId,
+        at: Pos,
+        building: Building,
+    },
+    Harvest {
+        unit: UnitId,
+        at: Pos,
+    },
 }
 
 // Once on the unit there's only the destination or target to keep.
@@ -83,29 +104,38 @@ enum Order {
 
 #[derive(Clone, Debug)]
 enum Role {
-    Vehicle { reload: u8, cargo: u8, order: Order },
+    Vehicle {
+        reload: u8,
+        cargo: u8,
+        order: Order,
+    },
     Factory(Production),
+    PowerPlant,
+    Builder {
+        order: Order,
+        site: Option<(Building, Pos, u16)>,
+    },
 }
 
 impl Role {
     fn max_hp(&self) -> u16 {
         match self {
-            Self::Vehicle { .. } => VEHICLE_HP,
-            Self::Factory(_) => FACTORY_HP,
+            Self::Vehicle { .. } | Self::Builder { .. } => VEHICLE_HP,
+            Self::Factory(_) | Self::PowerPlant => FACTORY_HP,
         }
     }
 }
 
 /// Resolved at deployment. Saves do not depend on table indices or an
 /// installed parameter archive. None uses the skirmish weapon for vehicles.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct Combat {
     pub max_hp: u16,
     pub armor: u8,
     pub weapon: Option<Weapon>,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct Weapon {
     pub damage: u16,
     pub range: u16,
@@ -143,7 +173,7 @@ impl Unit {
     }
 
     pub fn range(&self) -> u16 {
-        if self.is_factory() {
+        if !matches!(self.role, Role::Vehicle { .. }) {
             0
         } else {
             self.combat.weapon.map_or(RANGE, |w| w.range)
@@ -151,7 +181,7 @@ impl Unit {
     }
 
     pub fn fire_delay(&self) -> u8 {
-        if self.is_factory() {
+        if !matches!(self.role, Role::Vehicle { .. }) {
             0
         } else {
             self.combat.weapon.map_or(RELOAD, |w| w.delay)
@@ -169,8 +199,8 @@ impl Unit {
 
     fn order(&self) -> Order {
         match self.role {
-            Role::Vehicle { order, .. } => order,
-            Role::Factory(_) => Order::Idle,
+            Role::Vehicle { order, .. } | Role::Builder { order, .. } => order,
+            Role::Factory(_) | Role::PowerPlant => Order::Idle,
         }
     }
 
@@ -178,6 +208,9 @@ impl Unit {
     /// Factories expose their queue through `production` instead.
     pub fn command(&self) -> Option<Command> {
         let unit = self.id;
+        if let Some((building, at, _)) = self.construction() {
+            return Some(Command::Construct { unit, at, building });
+        }
         match self.order() {
             Order::Idle => None,
             Order::Move(to) => Some(Command::Move { unit, to }),
@@ -217,6 +250,8 @@ pub enum Error {
     InsufficientCredits,
     QueueFull,
     NoFactory,
+    NoPower,
+    Busy,
     NoResources,
     FriendlyTarget,
     Finished,
@@ -243,6 +278,8 @@ impl fmt::Display for Error {
             Self::WrongOwner => "player does not own this unit",
             Self::FriendlyTarget => "cannot attack a friendly unit",
             Self::QueueFull => "factory queue is full",
+            Self::NoPower => "factory requires a nearby power plant",
+            Self::Busy => "builder is busy or building already exists",
             Self::NoFactory => "no friendly factory to unload at",
             Self::NoResources => "no resources to collect here",
             Self::Finished => "skirmish has ended",
@@ -264,6 +301,8 @@ pub struct World {
     last_id: u32,
     credits: [u32; 16],
     tutorial_credits: bool,
+    recipe: Option<Recipe>,
+    building_orders: [u32; 2],
     income: [u32; 16],
     remaining: BTreeMap<Pos, u8>,
     participants: u16, // includes eliminated players, even after a save
@@ -280,6 +319,8 @@ impl World {
             last_id: 0,
             credits: [0; 16],
             tutorial_credits: false,
+            recipe: None,
+            building_orders: [0; 2],
             income: [0; 16],
             remaining: BTreeMap::new(),
             participants: 0,
@@ -356,8 +397,10 @@ impl World {
     fn spare_ids(&self) -> Option<u32> {
         let pending: u32 = self
             .units()
-            .filter_map(Unit::production)
-            .map(|(queued, _)| u32::from(queued))
+            .map(|u| {
+                u.production()
+                    .map_or(u32::from(u.construction().is_some()), |(q, _)| u32::from(q))
+            })
             .sum();
         (u32::MAX - self.last_id).checked_sub(pending)
     }
@@ -371,6 +414,9 @@ impl World {
 
     pub fn spawn(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
         self.require_spare_id()?;
+        if self.recipe_for(player).is_some() {
+            return Err(Error::WrongUnitType);
+        }
         self.place_vehicle(player, at)
     }
 
@@ -399,7 +445,10 @@ impl World {
         if !self.standable(at) {
             return Err(Error::Blocked);
         }
-        if self.units().any(|u| u.pos == at) {
+        if self
+            .units()
+            .any(|u| u.pos == at || u.construction().is_some_and(|(_, site, _)| site == at))
+        {
             return Err(Error::Occupied);
         }
         let id = self
@@ -440,7 +489,7 @@ impl World {
             return Err(Error::InvalidInitialHp);
         }
         let placed = self.units.get_mut(&unit).ok_or(Error::UnknownUnit)?;
-        if !combat.valid(placed.is_factory()) {
+        if !combat.valid(!matches!(placed.role, Role::Vehicle { .. })) {
             return Err(Error::InvalidProfile);
         }
         placed.combat = combat;
@@ -457,6 +506,7 @@ impl World {
 
     fn validate_order(&self, unit: &Unit, order: Order) -> Result<(), Error> {
         match order {
+            Order::Attack(_) | Order::Harvest(_) if unit.is_builder() => Err(Error::WrongUnitType),
             Order::Move(to) if !self.standable(to) => Err(Error::Blocked),
             Order::Harvest(at) => self.validate_harvest(unit, at),
             Order::Attack(target) => {
@@ -476,6 +526,9 @@ impl World {
             return Err(Error::Finished);
         }
         let (id, order) = match command {
+            Command::Construct { unit, at, building } => {
+                return self.construct(player, unit, building, at);
+            }
             Command::Produce { unit } => return self.queue_vehicle(player, unit),
             Command::Harvest { unit, at } => (unit, Order::Harvest(at)),
             Command::Stop { unit } => (unit, Order::Idle),
@@ -486,12 +539,17 @@ impl World {
         if unit.player != player {
             return Err(Error::WrongOwner);
         }
-        if unit.is_factory() {
+        if unit.construction().is_some() {
+            return Err(Error::Busy);
+        }
+        if unit.is_factory() || unit.is_power_plant() {
             return Err(Error::WrongUnitType);
         }
         self.validate_order(unit, order)?;
         let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
-        let Role::Vehicle { order: active, .. } = &mut unit.role else {
+        let (Role::Vehicle { order: active, .. } | Role::Builder { order: active, .. }) =
+            &mut unit.role
+        else {
             return Err(Error::WrongUnitType);
         };
         *active = order;
@@ -507,7 +565,7 @@ impl World {
         if self.winner().is_some() {
             return true;
         }
-        if self.units().any(|u| !u.is_factory()) {
+        if self.units().any(|u| !u.is_factory() && !u.is_power_plant()) {
             return false;
         }
         // Only immobile bases remain. An obstructed exit can never clear
@@ -518,7 +576,9 @@ impl World {
             let Some((queued, _)) = unit.production() else {
                 return false;
             };
-            if queued == 0 && (!spare || self.credits(unit.player) < VEHICLE_COST) {
+            if !self.powered(unit.id)
+                || queued == 0 && (!spare || self.credits(unit.player) < self.vehicle_cost(unit.id))
+            {
                 return false;
             }
             path::DIRECTIONS.into_iter().any(|(dx, dy)| {
@@ -552,6 +612,7 @@ impl World {
             self.fire();
             self.tick_harvest();
             if !self.finished() {
+                self.tick_construction();
                 self.tick_factories();
             }
         }

@@ -8,7 +8,7 @@ mod terrain;
 use crate::{Match, Result};
 use moon2510::session::TICKS_PER_TURN;
 use moon2510::turns::ORDERS_PER_MACHINE;
-use moon2510::world::{Command, TICKS_PER_SECOND, UnitId, World};
+use moon2510::world::{Building, Command, Pos, TICKS_PER_SECOND, UnitId, World};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -18,6 +18,14 @@ use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Window, WindowId};
+
+#[expect(
+    clippy::disallowed_methods,
+    reason = "Window redraw deadlines use a monotonic clock"
+)]
+fn presentation_time() -> Instant {
+    Instant::now()
+}
 
 struct Vertex {
     pos: [f32; 2],
@@ -37,6 +45,7 @@ struct App {
     camera: scene::Camera,
     cursor: [f32; 2],
     selected: Option<UnitId>,
+    placing: Option<Building>,
     inputs: Vec<Command>,
     notice: Option<String>,
     state: Option<Match>,
@@ -44,6 +53,7 @@ struct App {
     next: Instant,
     frame_index: usize,
     running: bool,
+    fast: bool,
     error: Option<Box<dyn std::error::Error>>,
 }
 
@@ -53,7 +63,7 @@ impl App {
         let world = state.game.world();
         let selected = world
             .units()
-            .find(|u| u.player() == state.player && !u.is_factory())
+            .find(|u| u.player() == state.player && (u.is_builder() || u.range() > 0))
             .map(|u| u.id());
         let mut camera = scene::Camera::new(world, state.player);
         if state.auto && state.game.objective_text().is_some() {
@@ -66,12 +76,14 @@ impl App {
             camera,
             cursor: [0.; 2],
             selected,
+            placing: None,
             inputs: Vec::new(),
             notice: None,
             running: state.auto,
+            fast: false,
             state: Some(state),
             exchange: None,
-            next: Instant::now() + Duration::from_millis(500),
+            next: presentation_time() + Duration::from_millis(500),
             frame_index: TICKS_PER_TURN,
             error: None,
         }
@@ -88,6 +100,12 @@ impl App {
         if state.auto || state.finished() {
             return Ok(());
         }
+        self.preview(state, command)?;
+        self.inputs.push(command);
+        Ok(())
+    }
+
+    fn preview(&self, state: &Match, command: Command) -> Result<()> {
         if self.inputs.len() >= ORDERS_PER_MACHINE as usize {
             return Err("too many orders".into());
         }
@@ -96,8 +114,36 @@ impl App {
         for &input in self.inputs.iter().chain([&command]) {
             preview.issue(state.player, input)?;
         }
-        self.inputs.push(command);
         Ok(())
+    }
+
+    fn sites(&self, state: &Match) -> Vec<Pos> {
+        let (Some(unit), Some(building)) = (self.selected, self.placing) else {
+            return Vec::new();
+        };
+        let Some(builder) = self.visible_world(state).unit(unit) else {
+            return Vec::new();
+        };
+        let center = builder.pos();
+        let mut sites = Vec::new();
+        for dy in -1..=1 {
+            for dx in -1..=1 {
+                let (Some(x), Some(y)) = (
+                    center.x.checked_add_signed(dx),
+                    center.y.checked_add_signed(dy),
+                ) else {
+                    continue;
+                };
+                let at = Pos { x, y };
+                if self
+                    .preview(state, Command::Construct { unit, at, building })
+                    .is_ok()
+                {
+                    sites.push(at);
+                }
+            }
+        }
+        sites
     }
 
     fn click(&mut self, size: PhysicalSize<u32>, button: MouseButton) -> Result<()> {
@@ -115,16 +161,23 @@ impl App {
         };
         let hit = world.units().find(|u| u.pos() == pos);
         if button == MouseButton::Left {
+            self.placing = None;
             self.selected = hit.filter(|u| u.player() == state.player).map(|u| u.id());
         } else if button == MouseButton::Right
             && let Some(unit) = self.selected
         {
-            let command = if let Some(enemy) = hit.filter(|u| u.player() != state.player) {
+            let command = if let Some(building) = self.placing {
+                Command::Construct {
+                    unit,
+                    at: pos,
+                    building,
+                }
+            } else if let Some(enemy) = hit.filter(|u| u.player() != state.player) {
                 Command::Attack {
                     unit,
                     target: enemy.id(),
                 }
-            } else if world.resources(pos) > 0
+            } else if world.resources(pos) > 0 && !world.unit(unit).is_some_and(|u| u.is_builder())
                 || (world.unit(unit).is_some_and(|u| u.cargo() > 0)
                     && world
                         .land()
@@ -136,6 +189,7 @@ impl App {
                 Command::Move { unit, to: pos }
             };
             self.queue(command)?;
+            self.placing = None;
         }
         Ok(())
     }
@@ -168,20 +222,52 @@ impl App {
             KeyCode::Enter => {
                 self.running = !self.running;
                 if self.frame_index == TICKS_PER_TURN {
-                    self.next = Instant::now();
+                    self.next = presentation_time();
                 }
             }
+            KeyCode::Tab if self.state.as_ref().is_some_and(|s| s.peer.is_none()) => {
+                self.fast = !self.fast;
+                if self.frame_index < TICKS_PER_TURN {
+                    self.next = presentation_time() + self.frame_time();
+                }
+            }
+            KeyCode::Backspace if self.placing.is_some() => self.placing = None,
             KeyCode::Backspace => {
                 self.inputs.pop();
             }
             KeyCode::Equal => self.zoom(1.25),
             KeyCode::Minus => self.zoom(0.8),
+            KeyCode::KeyP | KeyCode::KeyF => {
+                if let Some(state) = &self.state
+                    && !state.auto
+                    && !state.finished()
+                {
+                    let world = self.visible_world(state);
+                    if !self
+                        .selected
+                        .and_then(|id| world.unit(id))
+                        .is_some_and(|u| u.is_builder())
+                    {
+                        return Err("Select a builder first".into());
+                    }
+                    let building = if key == KeyCode::KeyP {
+                        Building::PowerPlant
+                    } else {
+                        Building::Factory
+                    };
+                    if world.construction_cost(building).is_none() {
+                        return Err("Building unavailable".into());
+                    }
+                    self.placing = Some(building);
+                }
+            }
             KeyCode::KeyB => {
                 if let Some(unit) = self.selected {
                     self.queue(Command::Produce { unit })?;
                 }
             }
             KeyCode::KeyS => {
+                self.placing = None;
                 if let Some(unit) = self.selected {
                     self.queue(Command::Stop { unit })?;
                 }
@@ -210,7 +296,10 @@ impl App {
         let commands = std::mem::take(&mut self.inputs);
         self.frame_index = TICKS_PER_TURN;
         if state.peer.is_some() {
-            let mut state = self.state.take().unwrap();
+            let mut state = self
+                .state
+                .take()
+                .expect("the peer belongs to the current match");
             self.exchange = Some(std::thread::spawn(move || {
                 state.advance(commands).map_err(|e| e.to_string())?;
                 Ok(state)
@@ -230,11 +319,14 @@ impl App {
 
     fn after_turn(&mut self) {
         self.frame_index = 0;
-        self.next = Instant::now() + Self::FRAME_TIME;
+        self.next = presentation_time() + self.frame_time();
         if let Some(state) = &self.state {
             self.selected = self
                 .selected
                 .filter(|id| state.game.world().unit(*id).is_some());
+            if self.selected.is_none() {
+                self.placing = None;
+            }
             if state.finished() {
                 self.running = false;
             }
@@ -245,30 +337,50 @@ impl App {
         }
     }
 
-    const FRAME_TIME: Duration = Duration::from_millis(1000 / TICKS_PER_SECOND as u64);
+    fn frame_time(&self) -> Duration {
+        let speed = if self.fast { 8 } else { 1 };
+        Duration::from_secs(1) / (TICKS_PER_SECOND * speed)
+    }
 
-    fn poll(&mut self, events: &ActiveEventLoop) -> Result<()> {
-        if self.exchange.as_ref().is_some_and(|job| job.is_finished()) {
-            let job = self.exchange.take().unwrap();
-            self.state = Some(job.join().map_err(|_| "network worker stopped")??);
-            self.after_turn();
-        }
-        let now = Instant::now();
-        if self.frame_index < TICKS_PER_TURN && now >= self.next {
+    fn present(&mut self, now: Instant) -> Result<()> {
+        // At 8x more than one recorded frame may fall between redraws.
+        // Coalesce presentation only. Every turn still goes through submit.
+        while self.frame_index < TICKS_PER_TURN && now >= self.next {
             self.frame_index += 1;
             if self.frame_index < TICKS_PER_TURN {
-                self.next += Self::FRAME_TIME;
+                self.next += self.frame_time();
                 if let Some(window) = &self.window {
                     window.request_redraw();
                 }
+            }
+            if !self.fast {
+                break;
             }
         }
         if self.state.as_ref().is_some_and(Match::finished) {
             self.running = false;
         }
         if self.running && self.frame_index == TICKS_PER_TURN && now >= self.next {
+            let due = self.next;
             self.submit()?;
+            if self.fast {
+                // Preserve cadence across turns, without catching up a long suspension.
+                self.next = if now.duration_since(due) < self.frame_time() * TICKS_PER_TURN as u32 {
+                    due + self.frame_time()
+                } else {
+                    now + self.frame_time()
+                };
+            }
         }
+        Ok(())
+    }
+
+    fn poll(&mut self, events: &ActiveEventLoop) -> Result<()> {
+        if let Some(job) = self.exchange.take_if(|job| job.is_finished()) {
+            self.state = Some(job.join().map_err(|_| "network worker stopped")??);
+            self.after_turn();
+        }
+        self.present(presentation_time())?;
         if self.frame_index == TICKS_PER_TURN
             && self.state.as_ref().is_some_and(|s| s.remaining == 0)
         {
@@ -276,7 +388,7 @@ impl App {
             return Ok(());
         }
         events.set_control_flow(if self.exchange.is_some() {
-            ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(10))
+            ControlFlow::WaitUntil(presentation_time() + Duration::from_millis(10))
         } else if self.running || self.frame_index < TICKS_PER_TURN {
             ControlFlow::WaitUntil(self.next)
         } else {
@@ -442,6 +554,103 @@ mod tests {
             auto: false,
             trace: false,
         })
+    }
+
+    #[test]
+    fn fast_presentation_keeps_all_committed_ticks() {
+        let mut app = client();
+        let normal = app.frame_time();
+        app.key(KeyCode::Tab).unwrap();
+        assert_eq!(app.frame_time() * 8, normal);
+        app.key(KeyCode::Enter).unwrap();
+        let start = app.next;
+        let interval = app.frame_time() * TICKS_PER_TURN as u32;
+        let mut expected = client();
+        for turn in 0..4 {
+            app.present(start + turn * interval).unwrap();
+            expected.submit().unwrap();
+            assert_eq!(
+                app.state.as_ref().unwrap().game.save(),
+                expected.state.as_ref().unwrap().game.save()
+            );
+        }
+        assert_eq!(app.state.as_ref().unwrap().game.world().tick(), 20);
+        app.key(KeyCode::Tab).unwrap();
+        assert_eq!(app.frame_time(), normal);
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_builder_constructs_and_produces_through_clicks() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let params = crate::archive(wd.join("Parameters.wd"))?.parameters()?;
+        let (land, mission) = crate::terrain(crate::Map::Tutorial(wd))?;
+        let mut state = client().state.unwrap();
+        state.game = crate::Deployment::read(land, &mission.unwrap(), &params, 2510)?
+            .start_ed_tutorial(&params)?;
+        state.player = Player(1);
+        state.remaining = 4000;
+        let mut app = App::new(state);
+        let unit = app.selected.unwrap();
+        let size = PhysicalSize::new(1200, 740);
+        let canvas = Canvas::new(size.width, size.height);
+        let world = |a: &App| a.state.as_ref().unwrap().game.world().clone();
+        let mut factory = None;
+        app.key(KeyCode::KeyP)?;
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(app.placing, None);
+        for (key, building) in [
+            (KeyCode::KeyP, Building::PowerPlant),
+            (KeyCode::KeyF, Building::Factory),
+        ] {
+            app.key(key)?;
+            let state = app.state.as_ref().unwrap();
+            let at = app.sites(state)[0];
+            let old = state.game.world();
+            let view = app.camera.view(&canvas, old);
+            app.cursor = view.center(old.unit(unit).unwrap().pos());
+            assert!(app.click(size, MouseButton::Right).is_err());
+            assert_eq!(app.placing, Some(building));
+            app.cursor = view.center(at);
+            app.click(size, MouseButton::Right)?;
+            assert_eq!(app.inputs, [Command::Construct { unit, at, building }]);
+            assert_eq!(app.placing, None);
+            let ticks = world(&app).construction_ticks(building).unwrap();
+            for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+                app.submit()?;
+            }
+            app.frame_index = TICKS_PER_TURN;
+            let w = world(&app);
+            let built = w.units().find(|u| u.pos() == at).unwrap();
+            if building == Building::PowerPlant {
+                assert!(built.is_power_plant());
+                assert!(w.spare_power(Player(1)).unwrap() > 0);
+            } else {
+                assert!(built.is_factory() && w.powered(built.id()));
+                factory = Some(built.id());
+            }
+        }
+        app.click(size, MouseButton::Left)?;
+        assert_eq!(app.selected, factory);
+        app.key(KeyCode::KeyB)?;
+        let ticks = world(&app).vehicle_ticks(factory.unwrap());
+        for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+            app.submit()?;
+        }
+        let w = world(&app);
+        let armed = w
+            .units()
+            .find(|u| u.player() == Player(1) && u.range() > 0)
+            .unwrap();
+        app.camera.following = Some(Player(1));
+        assert_eq!(
+            app.camera.position(&w),
+            [
+                f32::from(armed.pos().x) + 0.5,
+                f32::from(armed.pos().y) + 0.5
+            ]
+        );
+        Ok(())
     }
 
     #[test]

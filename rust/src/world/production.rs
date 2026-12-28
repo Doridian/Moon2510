@@ -6,28 +6,31 @@ use super::{Error, Player, Pos, Role, Unit, UnitId, World, path::DIRECTIONS};
 pub(super) const STARTING_CREDITS: u32 = 500;
 pub(super) const QUEUE_LIMIT: u8 = 5;
 pub(super) const PRICE: u32 = 100;
-pub(super) const BUILD_TICKS: u8 = 20;
+pub(super) const BUILD_TICKS: u16 = 20;
 
 // Every entry makes the same vehicle. Only the head needs a countdown.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(super) struct Production {
     pub(super) queued: u8,
-    pub(super) remaining: u8,
+    pub(super) remaining: u16,
 }
 
 impl Unit {
     /// (Total vehicles queued, ticks left on the first). A nonempty queue
     /// at zero is waiting for a free exit.
-    pub fn production(&self) -> Option<(u8, u8)> {
+    pub fn production(&self) -> Option<(u8, u16)> {
         match &self.role {
             Role::Factory(q) => Some((q.queued, q.remaining)),
-            Role::Vehicle { .. } => None,
+            _ => None,
         }
     }
 }
 
 impl World {
     pub fn spawn_factory(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
+        if self.recipe_for(player).is_some() {
+            return Err(Error::WrongUnitType);
+        }
         self.require_spare_id()?;
         self.place(
             player,
@@ -48,6 +51,9 @@ impl World {
 
     pub(super) fn queue_vehicle(&mut self, player: Player, id: UnitId) -> Result<(), Error> {
         self.require_spare_id()?;
+        let price = self.vehicle_cost(id);
+        let ticks = self.vehicle_ticks(id);
+        let powered = self.powered(id);
         let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
         if unit.player != player {
             return Err(Error::WrongOwner);
@@ -55,15 +61,18 @@ impl World {
         let Role::Factory(q) = &mut unit.role else {
             return Err(Error::WrongUnitType);
         };
+        if !powered {
+            return Err(Error::NoPower);
+        }
         if q.queued >= QUEUE_LIMIT {
             return Err(Error::QueueFull);
         }
         let credits = &mut self.credits[usize::from(player.0)];
         *credits = credits
-            .checked_sub(PRICE)
+            .checked_sub(price)
             .ok_or(Error::InsufficientCredits)?;
         if q.queued == 0 {
-            q.remaining = BUILD_TICKS;
+            q.remaining = ticks;
         }
         q.queued += 1;
         Ok(())
@@ -71,7 +80,14 @@ impl World {
 
     pub(super) fn tick_factories(&mut self) {
         let mut ready = Vec::new();
+        let unpowered = self
+            .units()
+            .find(|u| u.is_factory() && !self.powered(u.id))
+            .map(Unit::id);
         for unit in self.units.values_mut() {
+            if Some(unit.id) == unpowered {
+                continue;
+            }
             if let Role::Factory(q) = &mut unit.role
                 && q.queued > 0
             {
@@ -92,13 +108,22 @@ impl World {
                     continue;
                 };
                 // This queue entry already reserved capacity for one ID.
-                if self.place_vehicle(player, Pos { x, y }).is_ok() {
-                    let Role::Factory(q) = &mut self.units.get_mut(&id).unwrap().role else {
+                if let Ok(vehicle) = self.place_vehicle(player, Pos { x, y }) {
+                    let ticks = self.vehicle_ticks(id);
+                    if let Some(recipe) = self.recipe_for(player) {
+                        self.apply_profile(vehicle, recipe.vehicle);
+                    }
+                    let Role::Factory(q) = &mut self
+                        .units
+                        .get_mut(&id)
+                        .expect("factory present throughout production")
+                        .role
+                    else {
                         unreachable!("only factories can have a ready vehicle");
                     };
                     q.queued -= 1;
                     if q.queued != 0 {
-                        q.remaining = BUILD_TICKS;
+                        q.remaining = ticks;
                     }
                     break;
                 }

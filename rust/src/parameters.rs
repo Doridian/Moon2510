@@ -2,17 +2,32 @@
 //! tools/par.py. Skip data groups and fields the current simulation cannot use.
 //! All names use the same byte-preserving conversion as the mission reader.
 use crate::session::{invalid, take};
-use crate::world::{Combat, Weapon};
+use crate::world::{Combat, Recipe, Weapon};
 use std::{collections::BTreeMap, io};
 
 const BUILDING: u32 = 0x0001_0101;
 const VEHICLE: u32 = 0x00c0_0101;
+const BUILDER: u32 = 0x02c0_0101;
 const WEAPON: u32 = 0x102;
 const AMMUNITION: u32 = 0x10401;
 
 pub struct Parameters {
     // Data entries reserve their names in the same index (src/paramfile.cpp).
     entries: BTreeMap<String, Option<Object>>,
+    // PlayerResearch::start_research chooses level zero of each unlocked
+    // group. Preserve parameter ID order, independent of localized names.
+    ed: Vec<Design>,
+}
+
+struct Design {
+    name: String,
+    group: u32,
+    price: u32,
+    ticks: u32,
+    mask: u32,
+    demand: u32,
+    capacity: u32,
+    reach: u32,
 }
 
 struct Object {
@@ -65,20 +80,25 @@ impl<'a> Reader<'a> {
         self.consume(n)
     }
 
-    fn words(&mut self) -> io::Result<()> {
+    fn words(&mut self) -> io::Result<usize> {
         let count = self.word()? as usize;
         self.consume(
             count
                 .checked_mul(4)
                 .ok_or_else(|| invalid("parameter word count overflow"))?,
         )?;
-        Ok(())
+        Ok(count)
     }
 
-    fn object(&mut self, data_group: bool) -> io::Result<Option<Object>> {
-        self.words()?;
+    fn object(
+        &mut self,
+        group: u32,
+        initial: Option<&str>,
+        ed: &mut Vec<Design>,
+    ) -> io::Result<Option<Object>> {
+        let prerequisites = self.words()?;
         let kinds = self.string()?;
-        let mut values = [None; 39];
+        let mut values = [None; 59];
         let mut ammunition = None;
         for (index, &tag) in kinds.iter().enumerate() {
             if tag != 0 {
@@ -93,7 +113,7 @@ impl<'a> Reader<'a> {
                 }
             }
         }
-        if data_group {
+        if matches!(group, 7..=10) {
             return Ok(None);
         }
         if kinds.len() < 14 {
@@ -175,6 +195,23 @@ impl<'a> Reader<'a> {
         } else {
             Stats::Other
         };
+        if let Some(name) = initial
+            && prerequisites == 0
+            && matches!(group, 1..=4)
+        {
+            // src/building.h BuildingValues, src/unitvalues.h UnitValue.
+            // Missing numeric fields cannot supply a usable recipe.
+            ed.push(Design {
+                name: name.to_owned(),
+                group,
+                price: values[4].unwrap_or_default(),
+                ticks: values[5].unwrap_or_default(),
+                mask: values[if group == 2 { 15 } else { 27 }].unwrap_or_default(),
+                demand: values[53].unwrap_or_default(),
+                capacity: values[57].unwrap_or_default(),
+                reach: values[58].unwrap_or_default(),
+            });
+        }
         Ok(Some(Object {
             kind,
             purpose,
@@ -194,21 +231,27 @@ impl Parameters {
         let groups = r.word()?;
         r.word()?;
         let mut entries = BTreeMap::new();
+        let mut ed = Vec::new();
         for _ in 0..groups {
-            r.word()?;
-            let data_group = matches!(r.word()?, 7..=10);
-            for _ in 0..r.word()? {
+            let side = r.word()?;
+            let group = r.word()?;
+            let data_group = matches!(group, 7..=10);
+            for level in 0..r.word()? {
                 let name = r.string()?;
                 if (!data_group && (name.is_empty() || name.len() > 255)) || name.contains(&0) {
                     return Err(invalid("invalid parameter name"));
                 }
                 // ParameterNameTable ignores case. Fold only ASCII so lookup
                 // is independent of the host's locale and preserves other bytes.
-                let key = name
+                let key: String = name
                     .iter()
                     .map(|b| char::from(b.to_ascii_lowercase()))
                     .collect();
-                if entries.insert(key, r.object(data_group)?).is_some() {
+                // Neutral ammunition is available to every side.
+                let initial = (level == 0 && (side == 2 || (side == 0 && group == 3)))
+                    .then_some(key.as_str());
+                let object = r.object(group, initial, &mut ed)?;
+                if entries.insert(key, object).is_some() {
                     return Err(invalid("duplicate parameter entry"));
                 }
             }
@@ -229,11 +272,103 @@ impl Parameters {
         if !matches!(r.0, [] | [0]) {
             return Err(invalid("trailing data in parameters"));
         }
-        Ok(Self { entries })
+        Ok(Self { entries, ed })
     }
 
     fn object(&self, name: &str) -> Option<&Object> {
         self.entries.get(&name.to_ascii_lowercase())?.as_ref()
+    }
+
+    pub(crate) fn is_builder(&self, name: &str) -> bool {
+        self.kind(name)
+            .is_some_and(|kind| kind & BUILDER == BUILDER)
+    }
+
+    fn ed_vehicle(&self) -> io::Result<(&Design, &Design, Combat)> {
+        // One weapon on the first mount. fits_together in src/production.cpp
+        // requires matching low bits and at least one shared higher bit.
+        for hull in self.ed.iter().filter(|d| d.group == 1 && d.mask != 0) {
+            if !self.drives_on_land(&hull.name) || self.is_builder(&hull.name) {
+                continue;
+            }
+            for gun in self.ed.iter().filter(|d| d.group == 2) {
+                if (gun.mask ^ hull.mask) & 1 != 0 || gun.mask & hull.mask & !1 == 0 {
+                    continue;
+                }
+                let Some(Stats::Mount { ammo, .. }) = self.object(&gun.name).map(|o| &o.stats)
+                else {
+                    continue;
+                };
+                if !self
+                    .ed
+                    .iter()
+                    .any(|d| d.group == 3 && d.name.eq_ignore_ascii_case(ammo))
+                {
+                    continue;
+                }
+                let vehicle = self.combat(&hull.name, std::slice::from_ref(&gun.name))?;
+                return Ok((hull, gun, vehicle));
+            }
+        }
+        Err(invalid(
+            "no available ED ground vehicle with a matching weapon",
+        ))
+    }
+
+    pub(crate) fn ed_recipe(&self) -> io::Result<Recipe> {
+        let building = |purpose| {
+            self.ed
+                .iter()
+                .find(|d| {
+                    d.group == 4
+                        && self.object(&d.name).is_some_and(|o| {
+                            o.kind & BUILDING == BUILDING && o.purpose == Some(purpose)
+                        })
+                })
+                .ok_or_else(|| invalid(format!("missing ED building kind {purpose}")))
+        };
+        let plant = building(1)?;
+        let factory = building(6)?;
+        let (hull, gun, vehicle) = self.ed_vehicle()?;
+        if [plant, factory, hull, gun]
+            .iter()
+            .any(|d| d.price == 0 || d.ticks == 0)
+        {
+            return Err(invalid("invalid ED component cost or build time"));
+        }
+        let narrow = |value| u16::try_from(value).map_err(|_| invalid("ED recipe field overflow"));
+        // PlayerResearch::add_up_costs sums both hull and equipment.
+        let sum = |a: u32, b| {
+            a.checked_add(b)
+                .ok_or_else(|| invalid("ED production overflow"))
+        };
+        let recipe = Recipe {
+            factory: self.combat(&factory.name, &[])?,
+            plant: self.combat(&plant.name, &[])?,
+            vehicle,
+            plant_price: plant.price,
+            plant_ticks: narrow(plant.ticks)?,
+            factory_price: factory.price,
+            factory_ticks: narrow(factory.ticks)?,
+            vehicle_price: sum(hull.price, gun.price)?,
+            vehicle_ticks: narrow(sum(hull.ticks, gun.ticks)?)?,
+            capacity: narrow(plant.capacity)?,
+            reach: narrow(plant.reach)?,
+            demand: narrow(factory.demand)?,
+        };
+        if !recipe.valid()
+            || recipe.vehicle.weapon.is_none()
+            || [
+                recipe.plant_price,
+                recipe.factory_price,
+                recipe.vehicle_price,
+            ]
+            .iter()
+            .any(|&price| price > i32::MAX as u32)
+        {
+            return Err(invalid("invalid ED construction recipe"));
+        }
+        Ok(recipe)
     }
 
     pub(crate) fn combat(&self, name: &str, parts: &[String]) -> io::Result<Combat> {
@@ -411,6 +546,121 @@ pub(crate) mod tests {
         entry(&mut bytes, b"round", &round, None);
         bytes.extend([0; 8]);
         bytes
+    }
+
+    pub(crate) fn ed_fixture() -> Vec<u8> {
+        let mut bytes = b"PAR\0".to_vec();
+        bytes.extend([0; 12]);
+        let mut groups = 0u32;
+        let mut add = |side: u32,
+                       group: u32,
+                       name: &[u8],
+                       fields: &[u32],
+                       ammo: Option<&[u8]>,
+                       locked: bool| {
+            groups += 1;
+            for n in [side, group, 1] {
+                bytes.extend(n.to_le_bytes());
+            }
+            let start = bytes.len();
+            entry(&mut bytes, name, fields, ammo);
+            if locked {
+                let at = start + 4 + name.len();
+                bytes.splice(at..at + 4, [1, 0, 0, 0, 0, 0, 0, 0]);
+                // Even without prerequisites a later upgrade cannot be
+                // selected before this group's first level.
+                bytes[start - 4..start].copy_from_slice(&2u32.to_le_bytes());
+                entry(&mut bytes, b"upgrade", fields, ammo);
+            }
+        };
+        let mut building = [0; 82];
+        building[0] = BUILDING;
+        building[4] = 83;
+        building[5] = 400;
+        building[14] = 300;
+        building[31] = 1;
+        building[57] = 14;
+        building[58] = 7;
+        add(2, 4, b"plant", &building, None, false);
+        building[31] = 6;
+        building[53] = 12;
+        add(1, 4, b"other", &building, None, false);
+        add(2, 4, b"locked", &building, None, true);
+        building[4] = 94;
+        add(2, 4, b"factory", &building, None, false);
+        building[4] = 1;
+        add(2, 4, b"alternate", &building, None, false);
+        let mut hull = [0; 64];
+        hull[0] = BUILDER;
+        hull[4] = 51;
+        hull[5] = 201;
+        hull[14] = 150;
+        add(2, 1, b"builder", &hull, None, false);
+        hull[0] = VEHICLE;
+        hull[27] = 12;
+        add(2, 1, b"hull", &hull, None, false);
+        let mut gun = [0; 37];
+        gun[0] = WEAPON;
+        gun[4] = 22;
+        gun[5] = 120;
+        gun[15] = 5;
+        gun[26..32].copy_from_slice(&[4, 1, 5, 9, 0, 7]);
+        add(2, 2, b"wrong_mask", &gun, Some(b"round"), false);
+        gun[15] = 4;
+        gun[29] = 10;
+        add(2, 2, b"gun", &gun, Some(b"ROUND"), false);
+        let mut ammo = [0; 36];
+        ammo[0] = AMMUNITION;
+        ammo[33] = 8;
+        add(0, 3, b"round", &ammo, None, false);
+        bytes[8..12].copy_from_slice(&groups.to_le_bytes());
+        bytes.extend(1u32.to_le_bytes());
+        bytes.extend(u32::MAX.to_le_bytes());
+        bytes.extend([0; 48]);
+        bytes
+    }
+
+    #[test]
+    fn recipe_uses_unlocked_ed_groups_and_matching_equipment_in_file_order() {
+        let p = Parameters::parse(&ed_fixture()).unwrap();
+        assert!(p.is_builder("BUILDER"));
+        assert!(!p.is_builder("hull"));
+        let r = p.ed_recipe().unwrap();
+        assert_eq!(
+            (r.plant_price, r.factory_price, r.vehicle_price),
+            (83, 94, 73)
+        );
+        assert_eq!(
+            (r.plant_ticks, r.factory_ticks, r.vehicle_ticks),
+            (400, 400, 321)
+        );
+        assert_eq!((r.capacity, r.reach, r.demand), (14, 7, 12));
+        assert_eq!(r.vehicle.weapon.unwrap().damage, 18);
+    }
+
+    #[test]
+    fn reject_incomplete_or_unusable_recipes() {
+        let load = || Parameters::parse(&ed_fixture()).unwrap();
+        for group in 1..=4 {
+            let mut p = load();
+            p.ed.retain(|d| d.group != group);
+            assert!(p.ed_recipe().is_err());
+        }
+        for name in ["gun", "factory", "plant"] {
+            let mut p = load();
+            let design = p.ed.iter_mut().find(|d| d.name == name).unwrap();
+            design.ticks = u16::MAX as u32 + 1;
+            assert!(p.ed_recipe().is_err());
+        }
+        let mut p = load();
+        p.ed.iter_mut().find(|d| d.name == "gun").unwrap().price = u32::MAX;
+        assert!(p.ed_recipe().is_err());
+        let mut p = load();
+        p.ed.iter_mut()
+            .find(|d| d.name == "plant")
+            .unwrap()
+            .capacity = 1;
+        assert!(p.ed_recipe().is_err());
     }
 
     #[test]

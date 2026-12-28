@@ -1,6 +1,6 @@
 //! The combat exercise in !TutorialED, limited to goal 9. The installed
 //! mission's timer event 1 checks that goal independently of goals 0–8.
-//! This does not run the construction lessons, fog, or campaign progression.
+//! Earlier lesson triggers, fog and campaign progression remain separate.
 use crate::session::invalid;
 use crate::world::{Player, World};
 use std::io;
@@ -81,10 +81,13 @@ impl Objective {
         if tag == 0 {
             return Ok(Self::None);
         }
-        // This deployment contains only vehicles. There is no production,
-        // and the session ends at the first successful timer check.
-        if !world.players().eq([ENEMY, HUMAN]) || world.units().any(|u| u.is_factory()) {
-            return Err(invalid("expected two vehicle-only tutorial players"));
+        // Both sides start with vehicles. Only the human can construct buildings.
+        if !world.players().eq([ENEMY, HUMAN])
+            || world.units().any(|u| {
+                (u.is_factory() || u.is_power_plant()) && (world.tick() == 0 || u.player() != HUMAN)
+            })
+        {
+            return Err(invalid("invalid tutorial deployment"));
         }
         let complete = match tag {
             1 => false,

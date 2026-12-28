@@ -2,7 +2,7 @@
 //! All integers are little-endian, with no alignment padding.
 use crate::session::{invalid, take};
 use crate::turns::{MachineId, Order, OrderKey, OrderNo, Turn, TurnNo};
-use crate::world::{Command, Pos, UnitId};
+use crate::world::{Building, Command, Pos, UnitId};
 use std::io;
 
 const MAX_ORDERS: usize = crate::turns::MACHINES * crate::turns::ORDERS_PER_MACHINE as usize;
@@ -28,11 +28,21 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                 data.push(0);
                 data.extend(unit.get().to_le_bytes());
             }
-            Command::Move { unit, to } | Command::Harvest { unit, at: to } => {
-                data.push(if matches!(order.command, Command::Move { .. }) {
-                    1
-                } else {
-                    4
+            Command::Move { unit, to }
+            | Command::Harvest { unit, at: to }
+            | Command::Construct { unit, at: to, .. } => {
+                data.push(match order.command {
+                    Command::Move { .. } => 1,
+                    Command::Harvest { .. } => 4,
+                    Command::Construct {
+                        building: Building::PowerPlant,
+                        ..
+                    } => 5,
+                    Command::Construct {
+                        building: Building::Factory,
+                        ..
+                    } => 6,
+                    _ => unreachable!(),
                 });
                 data.extend(unit.get().to_le_bytes());
                 data.extend(to.x.to_le_bytes());
@@ -72,15 +82,24 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
         let unit = id(&mut data)?;
         let command = match kind {
             0 => Command::Stop { unit },
-            1 | 4 => {
+            1 | 4..=6 => {
                 let at = Pos {
                     x: u16::from_le_bytes(take(&mut data)?),
                     y: u16::from_le_bytes(take(&mut data)?),
                 };
-                if kind == 1 {
-                    Command::Move { unit, to: at }
-                } else {
-                    Command::Harvest { unit, at }
+                match kind {
+                    1 => Command::Move { unit, to: at },
+                    4 => Command::Harvest { unit, at },
+                    5 => Command::Construct {
+                        unit,
+                        at,
+                        building: Building::PowerPlant,
+                    },
+                    _ => Command::Construct {
+                        unit,
+                        at,
+                        building: Building::Factory,
+                    },
                 }
             }
             2 => Command::Attack {
@@ -150,6 +169,17 @@ mod tests {
                 })
                 .unwrap(),
         );
+        for building in [Building::PowerPlant, Building::Factory] {
+            turn.orders.push(
+                source
+                    .issue(Command::Construct {
+                        unit,
+                        at: Pos { x: 1, y: 2 },
+                        building,
+                    })
+                    .unwrap(),
+            );
+        }
         let mut bytes = encode(&turn).unwrap();
         assert_eq!(decode(&bytes).unwrap(), turn);
         for n in 0..bytes.len() {

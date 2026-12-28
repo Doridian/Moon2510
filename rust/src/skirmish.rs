@@ -3,7 +3,7 @@
 use crate::land::Land;
 use crate::session::{Session, invalid};
 use crate::turns::ORDERS_PER_MACHINE;
-use crate::world::{Command, Player, Pos, VEHICLE_COST, World};
+use crate::world::{Building, Command, Player, Pos, Unit, World};
 use std::cmp::Reverse;
 use std::io;
 
@@ -121,6 +121,55 @@ pub fn start_match(
     Session::new(world, players)
 }
 
+// Probe the actual placement rules. Start north and try the cardinal tiles
+// before the diagonals to leave a clear diagonal approach to the factory.
+fn build_order(world: &World, builder: &Unit, budget: u32) -> Option<(Command, u32)> {
+    if builder.construction().is_some() {
+        return None;
+    }
+    let owns = |test: fn(&Unit) -> bool| {
+        world
+            .units()
+            .any(|u| u.player() == builder.player() && test(u))
+    };
+    let building = if !owns(Unit::is_power_plant) {
+        Building::PowerPlant
+    } else if !owns(Unit::is_factory) {
+        Building::Factory
+    } else {
+        return None;
+    };
+    let cost = world.construction_cost(building)?;
+    if budget < cost {
+        return None;
+    }
+    let pos = builder.pos();
+    for (dx, dy) in [
+        (0, -1),
+        (1, 0),
+        (0, 1),
+        (-1, 0),
+        (1, -1),
+        (1, 1),
+        (-1, 1),
+        (-1, -1),
+    ] {
+        let (Some(x), Some(y)) = (pos.x.checked_add_signed(dx), pos.y.checked_add_signed(dy))
+        else {
+            continue;
+        };
+        let cmd = Command::Construct {
+            unit: builder.id(),
+            at: Pos { x, y },
+            building,
+        };
+        if world.clone().issue(builder.player(), cmd).is_ok() {
+            return Some((cmd, cost));
+        }
+    }
+    None
+}
+
 /// Queue one reinforcement per idle factory. Attack the nearest enemy,
 /// preferring vehicles and then the lowest ID on ties.
 pub fn bot(world: &World, player: Player) -> Vec<Command> {
@@ -134,15 +183,29 @@ pub fn bot(world: &World, player: Player) -> Vec<Command> {
             break;
         }
         let unit = actor.id();
-        if let Some((queued, _)) = actor.production() {
-            if queued == 0 && budget >= VEHICLE_COST {
+        if actor.is_builder() {
+            if let Some((cmd, cost)) = build_order(world, actor, budget) {
+                commands.push(cmd);
+                budget -= cost;
+            }
+        } else if actor.is_power_plant() {
+            continue;
+        } else if let Some((queued, _)) = actor.production() {
+            let cost = world.vehicle_cost(unit);
+            if queued == 0 && budget >= cost && world.powered(unit) {
                 commands.push(Command::Produce { unit });
-                budget -= VEHICLE_COST;
+                budget -= cost;
             }
         } else if let Some(enemy) = world
             .units()
             .filter(|u| u.player() != player)
-            .min_by_key(|u| (actor.pos().distance(u.pos()), u.is_factory(), u.id()))
+            .min_by_key(|u| {
+                (
+                    actor.pos().distance(u.pos()),
+                    u.is_factory() || u.is_power_plant(),
+                    u.id(),
+                )
+            })
         {
             commands.push(Command::Attack {
                 unit,

@@ -428,8 +428,7 @@ fn run() -> Result<()> {
             let params = archive(&path)?.parameters()?;
             let deployment = Deployment::read(land, m, &params, seed)?;
             if tutorial {
-                let slots = deployment.slots().to_vec();
-                deployment.start(players)?.with_ed_tutorial(&slots)?
+                deployment.start_ed_tutorial(&params)?
             } else {
                 deployment.start(players)?
             }

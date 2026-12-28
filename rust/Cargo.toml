@@ -8,6 +8,15 @@ publish = false
 [lints.rust]
 unsafe_code = "forbid"
 
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+exit = "deny"
+lossy_float_literal = "deny"
+
 [profile.release]
 overflow-checks = true
 

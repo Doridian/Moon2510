@@ -1,11 +1,14 @@
 //! Canonical dynamic state, also the input to the per-tick world checksum.
 //! The enclosing session identifies the immutable terrain and rules.
-use super::production::{BUILD_TICKS, PRICE, Production, QUEUE_LIMIT};
-use super::{CARGO_CAPACITY, Combat, Error, Order, Player, Pos, Role, Unit, UnitId, Weapon, World};
+use super::production::{Production, QUEUE_LIMIT};
+use super::{
+    Building, CARGO_CAPACITY, Combat, Error, Order, Player, Pos, Recipe, Role, Unit, UnitId,
+    Weapon, World,
+};
 use crate::land::Land;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x05";
+const VERSION: &[u8; 4] = b"M25\x06";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -24,28 +27,39 @@ impl World {
             bytes.extend(unit.pos.x.to_le_bytes());
             bytes.extend(unit.pos.y.to_le_bytes());
             bytes.extend(unit.hp.to_le_bytes());
-            bytes.extend(unit.max_hp().to_le_bytes());
-            bytes.push(unit.armor());
-            if let Some(w) = unit.combat.weapon {
-                bytes.push(1);
-                bytes.extend(w.damage.to_le_bytes());
-                bytes.extend(w.range.to_le_bytes());
-                bytes.extend([w.delay, u8::from(w.bypass)]);
-            } else {
-                bytes.push(0);
-            }
-            let (reload, order, cargo) = match &unit.role {
+            write_combat(&mut bytes, unit.combat);
+            let order = match &unit.role {
                 Role::Vehicle {
                     reload,
                     order,
                     cargo,
-                } => (*reload, *order, *cargo),
+                } => {
+                    bytes.extend([0, *reload, *cargo]);
+                    *order
+                }
+                Role::PowerPlant => {
+                    bytes.push(3);
+                    continue;
+                }
+                Role::Builder { order, site } => {
+                    bytes.push(2);
+                    match site {
+                        Some((building, at, ticks)) => {
+                            bytes.push(*building as u8 + 1);
+                            bytes.extend(at.x.to_le_bytes());
+                            bytes.extend(at.y.to_le_bytes());
+                            bytes.extend(ticks.to_le_bytes());
+                        }
+                        None => bytes.push(0),
+                    }
+                    *order
+                }
                 Role::Factory(q) => {
-                    bytes.extend([1, q.queued, q.remaining]);
+                    bytes.extend([1, q.queued]);
+                    bytes.extend(q.remaining.to_le_bytes());
                     continue;
                 }
             };
-            bytes.extend([0, reload, cargo]);
             match order {
                 Order::Idle => bytes.push(5),
                 Order::Move(to) => {
@@ -69,6 +83,30 @@ impl World {
         }
         for delivered in self.income {
             bytes.extend(delivered.to_le_bytes());
+        }
+        if let Some(r) = self.recipe {
+            bytes.push(1);
+            for profile in [r.plant, r.factory, r.vehicle] {
+                write_combat(&mut bytes, profile);
+            }
+            for price in [r.plant_price, r.factory_price, r.vehicle_price] {
+                bytes.extend(price.to_le_bytes());
+            }
+            for n in [
+                r.plant_ticks,
+                r.factory_ticks,
+                r.vehicle_ticks,
+                r.capacity,
+                r.demand,
+                r.reach,
+            ] {
+                bytes.extend(n.to_le_bytes());
+            }
+            for orders in self.building_orders {
+                bytes.extend(orders.to_le_bytes());
+            }
+        } else {
+            bytes.push(0);
         }
         bytes.push(u8::from(self.tutorial_credits()));
         bytes.extend((self.remaining.len() as u32).to_le_bytes());
@@ -107,7 +145,9 @@ impl World {
             if unit.id.get() <= last
                 || unit.id.get() > world.last_id
                 || bit & world.participants == 0
-                || !unit.combat.valid(unit.is_factory())
+                || !unit
+                    .combat
+                    .valid(!matches!(unit.role, Role::Vehicle { .. }))
                 || !(1..=unit.max_hp()).contains(&unit.hp)
                 || matches!(unit.role, Role::Vehicle { reload, .. } if reload > unit.fire_delay())
                 || !world.standable(unit.pos)
@@ -116,9 +156,6 @@ impl World {
                 return Err(Error::InvalidSnapshot);
             }
             if let Role::Factory(q) = &unit.role {
-                if q.queued > 0 && u64::from(BUILD_TICKS - q.remaining) > world.tick {
-                    return Err(Error::InvalidSnapshot);
-                }
                 pending[usize::from(unit.player.0)] += u32::from(q.queued);
             }
             last = unit.id.get();
@@ -151,6 +188,34 @@ impl World {
         for value in self.credits.iter_mut().chain(&mut self.income) {
             *value = u32::from_le_bytes(input.take()?);
         }
+        match input.take()? {
+            [0] => (),
+            [1] => {
+                let recipe = Recipe {
+                    plant: input.combat()?,
+                    factory: input.combat()?,
+                    vehicle: input.combat()?,
+                    plant_price: u32::from_le_bytes(input.take()?),
+                    factory_price: u32::from_le_bytes(input.take()?),
+                    vehicle_price: u32::from_le_bytes(input.take()?),
+                    plant_ticks: u16::from_le_bytes(input.take()?),
+                    factory_ticks: u16::from_le_bytes(input.take()?),
+                    vehicle_ticks: u16::from_le_bytes(input.take()?),
+                    capacity: u16::from_le_bytes(input.take()?),
+                    demand: u16::from_le_bytes(input.take()?),
+                    reach: u16::from_le_bytes(input.take()?),
+                };
+                if !recipe.valid() {
+                    return Err(Error::InvalidSnapshot);
+                }
+                self.recipe = Some(recipe);
+                for orders in &mut self.building_orders {
+                    *orders = u32::from_le_bytes(input.take()?);
+                }
+            }
+            _ => return Err(Error::InvalidSnapshot),
+        }
+        self.validate_construction(deaths)?;
         self.tutorial_credits = match input.take()? {
             [0] => false,
             [1] if self.participants == 3 => true,
@@ -204,7 +269,35 @@ impl World {
             let spent = available
                 .checked_sub(self.credits[slot])
                 .ok_or(Error::InvalidSnapshot)?;
-            if !spent.is_multiple_of(PRICE) || spent / PRICE < queued {
+            let (spent, price) = match self.recipe_for(Player(slot as u8)) {
+                Some(r) => {
+                    let mut balance = spent;
+                    for (count, price) in self
+                        .building_orders
+                        .into_iter()
+                        .zip([r.plant_price, r.factory_price])
+                    {
+                        balance = count
+                            .checked_mul(price)
+                            .and_then(|n| balance.checked_sub(n))
+                            .ok_or(Error::InvalidSnapshot)?;
+                    }
+                    // The tutorial starts with only a builder. Every surviving
+                    // armed vehicle and every queue entry must be paid for.
+                    let live = self
+                        .units()
+                        .filter(|u| u.player == Player(1) && matches!(u.role, Role::Vehicle { .. }))
+                        .count() as u32;
+                    if balance / r.vehicle_price < queued + live
+                        || balance != 0 && self.building_orders.contains(&0)
+                    {
+                        return Err(Error::InvalidSnapshot);
+                    }
+                    (balance, r.vehicle_price)
+                }
+                None => (spent, super::VEHICLE_COST),
+            };
+            if !spent.is_multiple_of(price) || spent / price < queued {
                 return Err(Error::InvalidSnapshot);
             }
         }
@@ -235,43 +328,51 @@ impl Reader<'_> {
         })
     }
 
+    fn combat(&mut self) -> Result<Combat, Error> {
+        Ok(Combat {
+            max_hp: u16::from_le_bytes(self.take()?),
+            armor: self.take::<1>()?[0],
+            weapon: match self.take()? {
+                [0] => None,
+                [1] => Some(Weapon {
+                    damage: u16::from_le_bytes(self.take()?),
+                    range: u16::from_le_bytes(self.take()?),
+                    delay: self.take::<1>()?[0],
+                    bypass: match self.take()? {
+                        [0] => false,
+                        [1] => true,
+                        _ => return Err(Error::InvalidSnapshot),
+                    },
+                }),
+                _ => return Err(Error::InvalidSnapshot),
+            },
+        })
+    }
+
+    fn order(&mut self) -> Result<Order, Error> {
+        Ok(match self.take()? {
+            [5] => Order::Idle,
+            [7] => Order::Move(self.pos()?),
+            [8] => Order::Attack(self.id()?),
+            [0x0d] => Order::Harvest(self.pos()?),
+            _ => return Err(Error::InvalidSnapshot),
+        })
+    }
+
     fn unit(&mut self) -> Result<Unit, Error> {
         Ok(Unit {
             id: self.id()?,
             player: Player(self.take::<1>()?[0]),
             pos: self.pos()?,
             hp: u16::from_le_bytes(self.take()?),
-            combat: Combat {
-                max_hp: u16::from_le_bytes(self.take()?),
-                armor: self.take::<1>()?[0],
-                weapon: match self.take()? {
-                    [0] => None,
-                    [1] => Some(Weapon {
-                        damage: u16::from_le_bytes(self.take()?),
-                        range: u16::from_le_bytes(self.take()?),
-                        delay: self.take::<1>()?[0],
-                        bypass: match self.take()? {
-                            [0] => false,
-                            [1] => true,
-                            _ => return Err(Error::InvalidSnapshot),
-                        },
-                    }),
-                    _ => return Err(Error::InvalidSnapshot),
-                },
-            },
+            combat: self.combat()?,
             role: match self.take()? {
                 [0] => {
                     let [reload, cargo] = self.take()?;
                     if cargo > CARGO_CAPACITY {
                         return Err(Error::InvalidSnapshot);
                     }
-                    let order = match self.take()? {
-                        [5] => Order::Idle,
-                        [7] => Order::Move(self.pos()?),
-                        [8] => Order::Attack(self.id()?),
-                        [0x0d] => Order::Harvest(self.pos()?),
-                        _ => return Err(Error::InvalidSnapshot),
-                    };
+                    let order = self.order()?;
                     Role::Vehicle {
                         reload,
                         order,
@@ -279,17 +380,48 @@ impl Reader<'_> {
                     }
                 }
                 [1] => {
-                    let [queued, remaining] = self.take()?;
-                    if queued > QUEUE_LIMIT
-                        || remaining > BUILD_TICKS
-                        || (queued == 0 && remaining != 0)
-                    {
+                    let [queued] = self.take()?;
+                    let remaining = u16::from_le_bytes(self.take()?);
+                    if queued > QUEUE_LIMIT || (queued == 0 && remaining != 0) {
                         return Err(Error::InvalidSnapshot);
                     }
                     Role::Factory(Production { queued, remaining })
                 }
+                [2] => {
+                    let site = match self.take()? {
+                        [0] => None,
+                        [tag @ (1 | 2)] => Some((
+                            if tag == 1 {
+                                Building::PowerPlant
+                            } else {
+                                Building::Factory
+                            },
+                            self.pos()?,
+                            u16::from_le_bytes(self.take()?),
+                        )),
+                        _ => return Err(Error::InvalidSnapshot),
+                    };
+                    Role::Builder {
+                        order: self.order()?,
+                        site,
+                    }
+                }
+                [3] => Role::PowerPlant,
                 _ => return Err(Error::InvalidSnapshot),
             },
         })
+    }
+}
+
+fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
+    bytes.extend(combat.max_hp.to_le_bytes());
+    bytes.push(combat.armor);
+    if let Some(w) = combat.weapon {
+        bytes.push(1);
+        bytes.extend(w.damage.to_le_bytes());
+        bytes.extend(w.range.to_le_bytes());
+        bytes.extend([w.delay, u8::from(w.bypass)]);
+    } else {
+        bytes.push(0);
     }
 }

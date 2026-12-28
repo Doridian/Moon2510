@@ -1,6 +1,6 @@
 //! A turn at a time. Only the commands leave this terminal.
 use moon2510::turns::ORDERS_PER_MACHINE;
-use moon2510::world::{Command, Player, Pos, UnitId, World};
+use moon2510::world::{Building, Command, Player, Pos, UnitId, World};
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
 
@@ -15,6 +15,12 @@ fn read_turn(
     mut out: impl Write,
 ) -> io::Result<Option<Vec<Command>>> {
     draw(world, player, &mut out)?;
+    if let Some(spare) = world.spare_power(player) {
+        writeln!(
+            out,
+            "Power available {spare}    plant ID X Y    factory ID X Y    (adjacent tile)"
+        )?;
+    }
     writeln!(
         out,
         "move ID X Y    attack ID TARGET    harvest ID X Y    stop ID    build ID"
@@ -49,6 +55,18 @@ fn command(input: &str) -> Result<Command, &'static str> {
         match input.split_whitespace().collect::<Vec<_>>().as_slice() {
             ["stop", unit] => Command::Stop { unit: id(unit)? },
             ["build", unit] => Command::Produce { unit: id(unit)? },
+            [kind @ ("plant" | "factory"), unit, x, y] => Command::Construct {
+                unit: id(unit)?,
+                building: if *kind == "plant" {
+                    Building::PowerPlant
+                } else {
+                    Building::Factory
+                },
+                at: Pos {
+                    x: coord(x)?,
+                    y: coord(y)?,
+                },
+            },
             ["attack", unit, target] => Command::Attack {
                 unit: id(unit)?,
                 target: id(target)?,
@@ -67,7 +85,7 @@ fn command(input: &str) -> Result<Command, &'static str> {
                     y: coord(y)?,
                 },
             },
-            _ => return Err("expected move, attack, harvest, stop or build"),
+            _ => return Err("expected move, attack, harvest, stop, build, plant or factory"),
         },
     )
 }
@@ -109,7 +127,11 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
     let mut cells = BTreeMap::new();
     let mut width = map.width().to_string().len() + 1;
     for unit in world.units() {
-        let base = if unit.is_factory() { b'A' } else { b'a' };
+        let base = if unit.is_factory() || unit.is_power_plant() {
+            b'A'
+        } else {
+            b'a'
+        };
         let letter = char::from(base + unit.player().0);
         let label = format!("{letter}{}", unit.id().get());
         width = width.max(label.len() + 1);
@@ -166,7 +188,17 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
             u.hp()
         )?;
         match u.production() {
+            None if u.is_power_plant() => writeln!(out, "Power plant")?,
+            None if u.is_builder() => match u.construction() {
+                Some((building, at, ticks)) => writeln!(
+                    out,
+                    "Builder, {building:?} at {},{} in {ticks} ticks",
+                    at.x, at.y
+                )?,
+                None => writeln!(out, "Builder")?,
+            },
             None => writeln!(out, "Vehicle, cargo {}", u.cargo())?,
+            Some(_) if !world.powered(u.id()) => writeln!(out, "Factory without power")?,
             Some((0, _)) => writeln!(out, "Factory idle")?,
             Some((n, 0)) => writeln!(out, "Factory waiting for exit, {n} queued")?,
             Some((n, t)) => writeln!(out, "Factory building, {n} queued, {t} ticks left")?,

@@ -1,0 +1,12 @@
+allow-unwrap-in-tests = true
+
+# Simulation choices must use stable ordering and tick time. The client
+# controls presentation timing separately from the library.
+disallowed-types = [
+    { path = "std::collections::HashMap", reason = "Use BTreeMap for stable iteration" },
+    { path = "std::collections::HashSet", reason = "Use BTreeSet for stable iteration" },
+]
+disallowed-methods = [
+    { path = "std::time::Instant::now", reason = "Use the simulation tick counter" },
+    { path = "std::time::SystemTime::now", reason = "Use the simulation tick counter" },
+]

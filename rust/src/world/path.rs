@@ -70,6 +70,9 @@ impl World {
         let mut occupied = vec![false; area];
         for unit in self.units() {
             occupied[self.index(unit.pos)] = true;
+            if let Some((_, site, _)) = unit.construction() {
+                occupied[self.index(site)] = true;
+            }
         }
         // Reserve the start and end of each move for this whole tick. Smaller
         // IDs get first choice. All chasers see the target's start position.
@@ -102,10 +105,13 @@ impl World {
             }
         }
         for (id, next) in steps {
-            self.units.get_mut(&id).unwrap().pos = next;
+            self.units
+                .get_mut(&id)
+                .expect("all movers still present before combat")
+                .pos = next;
         }
         for unit in self.units.values_mut() {
-            if let Role::Vehicle { order, .. } = &mut unit.role
+            if let Role::Vehicle { order, .. } | Role::Builder { order, .. } = &mut unit.role
                 && *order == Order::Move(unit.pos)
             {
                 *order = Order::Idle;

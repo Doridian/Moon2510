@@ -1,7 +1,7 @@
 //! Pixel-space geometry, converted to clip space only at the draw boundary.
 use super::{Canvas, Vertex, art, terrain};
 use font8x8::{BASIC_FONTS, UnicodeFonts};
-use moon2510::world::{CARGO_CAPACITY, Command, Player, Pos, UnitId, World};
+use moon2510::world::{Building, CARGO_CAPACITY, Command, Player, Pos, UnitId, World};
 use std::collections::BTreeMap;
 
 const INK: u32 = 0x0a111b;
@@ -111,7 +111,12 @@ impl Camera {
 
     pub fn position(&self, world: &World) -> [f32; 2] {
         self.following
-            .and_then(|p| world.units().find(|u| u.player() == p && !u.is_factory()))
+            .and_then(|p| {
+                world
+                    .units()
+                    .find(|u| u.player() == p && u.range() > 0)
+                    .or_else(|| world.units().find(|u| u.player() == p && u.is_builder()))
+            })
             .map(|u| [f32::from(u.pos().x) + 0.5, f32::from(u.pos().y) + 0.5])
             .unwrap_or(self.focus)
     }
@@ -145,7 +150,7 @@ pub(super) struct View {
 }
 
 impl View {
-    fn center(&self, p: Pos) -> [f32; 2] {
+    pub(super) fn center(&self, p: Pos) -> [f32; 2] {
         [
             self.x + self.size * (p.x as f32 + 0.5),
             self.y + self.size * (p.y as f32 + 0.5),
@@ -178,7 +183,10 @@ impl View {
                 if left >= c.w {
                     break;
                 }
-                let mut point = w.land().point(x, y).unwrap();
+                let mut point = w
+                    .land()
+                    .point(x, y)
+                    .expect("coordinates within the land dimensions");
                 point.resources = w.resources(Pos { x, y });
                 let b = w.land().border();
                 let border =
@@ -204,6 +212,12 @@ impl View {
             let (to, color) = match order {
                 Command::Move { to, .. } => (to, 0x75efff),
                 Command::Harvest { at, .. } => (at, GOLD),
+                Command::Construct { at, building, .. } => {
+                    if unit.construction().is_none() {
+                        art::site(c, self.center(at), self.size, building, 0.);
+                    }
+                    continue;
+                }
                 Command::Attack { target, .. } => {
                     let Some(t) = world.unit(target) else {
                         continue;
@@ -272,6 +286,7 @@ fn visible_orders(
         match input {
             Command::Attack { unit, .. }
             | Command::Move { unit, .. }
+            | Command::Construct { unit, .. }
             | Command::Harvest { unit, .. }
             | Command::Stop { unit } => {
                 orders.insert(unit, input);
@@ -289,10 +304,31 @@ impl super::App {
         let view = self.camera.view(c, world);
         c.rect(0., 0., c.w, c.h, INK);
         view.terrain(c, world, self.terrain.as_deref());
+        for site in self.sites(state) {
+            let [x, y] = view.center(site);
+            let r = view.size * 0.33;
+            for [dx, dy] in [[1., 1.], [1., -1.], [-1., 1.], [-1., -1.]] {
+                let corner = [x + r * dx, y + r * dy];
+                c.line(corner, [x + r * dx * 0.4, corner[1]], 1.6, GOLD);
+                c.line(corner, [corner[0], y + r * dy * 0.4], 1.6, GOLD);
+            }
+        }
         let orders = visible_orders(world, self.selected, &self.inputs);
         for unit in world.units() {
+            if let Some((building, at, left)) = unit.construction()
+                && let Some(total) = world.construction_ticks(building)
+            {
+                art::site(
+                    c,
+                    view.center(at),
+                    view.size,
+                    building,
+                    1. - f32::from(left) / f32::from(total),
+                );
+            }
             art::unit(
                 c,
+                world,
                 unit,
                 view.center(unit.pos()),
                 view.size,
@@ -308,7 +344,7 @@ impl super::App {
         let title = if let Some(objective) = state.game.frame_objective_text(self.frame_index) {
             let targets = world
                 .units()
-                .filter(|u| u.player() != state.player && !u.is_factory())
+                .filter(|u| u.player() != state.player && u.range() > 0)
                 .count();
             let line = format!(
                 "{}   |   {} HOSTILE   HOME CENTER",
@@ -328,14 +364,24 @@ impl super::App {
         };
         c.rect(25., title - 6., 5., 26., team);
         c.text(45., title - 3., "MOON2510", 2.8, PAPER);
+        let mut resources = format!("P{}  {} CR", state.player.0, world.credits(state.player));
+        if let Some(power) = world.spare_power(state.player) {
+            resources.push_str(&format!("  {power} SPARE POWER"));
+        }
         c.text(
-            285.,
+            275.,
             title,
-            &format!("P{}   {} CR", state.player.0, world.credits(state.player)),
-            2.,
+            &resources,
+            (380. / (9. * resources.len() as f32)).min(2.),
             team,
         );
-        c.text(555., title, &format!("TICK {:05}", world.tick()), 2., MUTED);
+        c.text(
+            680.,
+            title,
+            &format!("TICK {:05}", world.tick()),
+            1.65,
+            MUTED,
+        );
         let done = state.game.frame_finished(self.frame_index);
         let at_limit = state.finished() && world.tick() == state.game.world().tick();
         let status = if at_limit && !done {
@@ -350,8 +396,12 @@ impl super::App {
             }
         } else if world.finished() {
             "DRAW".into()
+        } else if self.running && self.fast {
+            "RUNNING 8X".into()
         } else if self.running {
             "RUNNING".into()
+        } else if self.fast {
+            "PLANNING 8X".into()
         } else {
             "PLANNING".into()
         };
@@ -388,14 +438,52 @@ impl super::App {
             team,
         );
         c.text(c.w - 256., y + 19., "SPACE  NEXT TURN", 1.6, GOLD);
-        let help = "LMB SELECT   RMB MOVE/ATTACK/HARVEST   B BUILD   S STOP   ENTER RUN/PAUSE   ARROWS PAN   +/- ZOOM";
+        let selected = self.selected.and_then(|id| world.unit(id));
+        let mut help = if state.auto {
+            "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
+        } else if let Some(building) = self.placing {
+            format!(
+                "PLACE {}   RMB ADJACENT TILE   BACKSPACE CANCEL",
+                building_name(building)
+            )
+        } else if let Some(u) = selected.filter(|u| u.is_factory()) {
+            format!(
+                "B VEHICLE {} CR / {} TICKS   LMB SELECT",
+                world.vehicle_cost(u.id()),
+                world.vehicle_ticks(u.id())
+            )
+        } else if selected.is_some_and(|u| u.is_builder()) {
+            format!(
+                "P POWER PLANT {} CR   F FACTORY {} CR   RMB MOVE",
+                world.construction_cost(Building::PowerPlant).unwrap_or(0),
+                world.construction_cost(Building::Factory).unwrap_or(0)
+            )
+        } else {
+            "LMB SELECT   RMB MOVE/ATTACK/HARVEST   S STOP   ARROWS PAN   +/- ZOOM".into()
+        };
+        help.push_str("   ENTER RUN/PAUSE");
+        if state.peer.is_none() {
+            help.push_str(if self.fast { "   TAB 1X" } else { "   TAB 8X" });
+        }
+        let line = self.notice.as_deref().unwrap_or(&help);
         c.text(
             24.,
             y + 55.,
-            self.notice.as_deref().unwrap_or(help),
-            1.32,
-            if self.notice.is_some() { GOLD } else { MUTED },
+            line,
+            (1150. / (9. * line.len() as f32)).min(1.32),
+            if self.notice.is_some() || self.placing.is_some() {
+                GOLD
+            } else {
+                MUTED
+            },
         );
+    }
+}
+
+fn building_name(building: Building) -> &'static str {
+    match building {
+        Building::PowerPlant => "POWER PLANT",
+        Building::Factory => "FACTORY",
     }
 }
 
@@ -403,8 +491,14 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
     let Some(u) = selected.and_then(|id| w.unit(id)) else {
         return "NO SELECTION".into();
     };
-    let kind = if let Some((queue, left)) = u.production() {
-        if queue == 0 {
+    let kind = if u.is_power_plant() {
+        "POWER PLANT".into()
+    } else if let Some((building, _, left)) = u.construction() {
+        format!("BUILDING {}  {left} TICKS LEFT", building_name(building))
+    } else if let Some((queue, left)) = u.production() {
+        if !w.powered(u.id()) {
+            format!("FACTORY  NO POWER  {queue} QUEUED")
+        } else if queue == 0 {
             "FACTORY  IDLE".into()
         } else {
             format!("FACTORY  {queue} QUEUED  {left} TICKS")
@@ -413,12 +507,19 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         let task = match order {
             Some(Command::Attack { target, .. }) => format!("ATTACK #{}", target.get()),
             Some(Command::Move { to, .. }) => format!("MOVE {},{}", to.x, to.y),
+            Some(Command::Construct { building, .. }) => {
+                format!("{} QUEUED", building_name(building))
+            }
             Some(Command::Harvest { .. }) if u.cargo() > 0 => "RETURNING".into(),
             Some(Command::Harvest { at, .. }) => format!("HARVEST {} ORE", w.resources(at)),
             Some(Command::Stop { .. }) => "STOP".into(),
             _ => "IDLE".into(),
         };
-        format!("CARGO {}/{CARGO_CAPACITY}  {task}", u.cargo())
+        if u.is_builder() {
+            format!("BUILDER  {task}")
+        } else {
+            format!("CARGO {}/{CARGO_CAPACITY}  {task}", u.cargo())
+        }
     };
     format!("#{}  HP {}/{}  {kind}", u.id().get(), u.hp(), u.max_hp())
 }

@@ -2,7 +2,7 @@
 use super::Canvas;
 use moon2510::{
     land::Point,
-    world::{BUILD_TICKS, CARGO_CAPACITY, Player, Unit},
+    world::{Building, CARGO_CAPACITY, Player, Unit, World},
 };
 
 const INK: u32 = 0x09171e;
@@ -155,6 +155,42 @@ impl Sprite<'_> {
         self.box_at(14, 12, 4, 4, color);
     }
 
+    fn builder(&mut self, color: u32) {
+        // Tracked crane with a diagonal boom and a hanging bucket.
+        self.box_at(2, 19, 21, 9, INK);
+        self.box_at(4, 21, 17, 4, 0x83949a);
+        for x in [6, 11, 16] {
+            self.box_at(x, 21, 3, 4, 0x263943);
+        }
+        self.box_at(3, 9, 13, 12, INK);
+        self.box_at(4, 10, 10, 10, color);
+        self.box_at(6, 11, 8, 5, 0x234654);
+        self.face([12, 20], [23, 4], [29, 4], INK);
+        self.face([12, 20], [29, 4], [19, 20], INK);
+        self.face([14, 19], [24, 5], [28, 5], 0xffd551);
+        self.face([14, 19], [28, 5], [18, 19], 0xd89022);
+        self.box_at(26, 6, 2, 10, INK);
+        self.box_at(24, 15, 6, 5, 0xffce46);
+    }
+
+    fn bolt(&mut self) {
+        self.face([17, 7], [10, 18], [18, 18], 0xffea68);
+        self.face([15, 14], [22, 14], [14, 26], 0xffc73a);
+    }
+
+    fn power_plant(&mut self, color: u32) {
+        self.box_at(3, 8, 26, 20, INK);
+        for x in [5, 21] {
+            self.box_at(x - 1, 4, 8, 22, INK);
+            self.box_at(x, 5, 6, 20, 0x53697a);
+            self.box_at(x, 5, 6, 3, 0xbcd0cc);
+            for y in [10, 15, 20] {
+                self.box_at(x, y, 6, 3, color);
+            }
+        }
+        self.bolt();
+    }
+
     fn factory(&mut self, color: u32) {
         // Raised roof over a recessed loading bay, flanked by two stacks.
         self.box_at(3, 7, 27, 22, INK);
@@ -194,7 +230,45 @@ impl Sprite<'_> {
     }
 }
 
-pub(super) fn unit(canvas: &mut Canvas, unit: &Unit, center: [f32; 2], size: f32, selected: bool) {
+pub(super) fn site(
+    canvas: &mut Canvas,
+    center: [f32; 2],
+    size: f32,
+    building: Building,
+    progress: f32,
+) {
+    let mut site = Sprite {
+        canvas,
+        origin: center.map(|v| v - size / 2.0),
+        scale: size / 32.0,
+        flip: false,
+    };
+    site.box_at(2, 3, 28, 25, INK);
+    for x in [3, 24] {
+        site.box_at(x, 4, 5, 22, 0x936423);
+        for y in [5, 12, 19] {
+            site.stroke([x, y + 4], [x + 4, y], 0xffce46);
+        }
+    }
+    match building {
+        Building::PowerPlant => site.bolt(),
+        Building::Factory => {
+            for y in [12, 16, 20] {
+                site.box_at(10, y, 12, 2, 0x8edaff);
+            }
+        }
+    }
+    site.bar(28, progress, 0x8edaff);
+}
+
+pub(super) fn unit(
+    canvas: &mut Canvas,
+    world: &World,
+    unit: &Unit,
+    center: [f32; 2],
+    size: f32,
+    selected: bool,
+) {
     let color = team(unit.player());
     let origin = center.map(|v| v - size / 2.0);
     let mut icon = Sprite {
@@ -208,9 +282,19 @@ pub(super) fn unit(canvas: &mut Canvas, unit: &Unit, center: [f32; 2], size: f32
         icon.box_at(5, 6, 22, 20, color);
         if unit.is_factory() {
             icon.box_at(11, 14, 10, 12, INK);
+        } else if unit.is_power_plant() {
+            icon.box_at(9, 6, 14, 20, INK);
+            icon.bolt();
+        } else if unit.is_builder() {
+            icon.box_at(12, 6, 15, 10, INK);
+            icon.stroke([13, 17], [26, 6], 0xffd551);
         }
     } else if unit.is_factory() {
         icon.factory(color);
+    } else if unit.is_power_plant() {
+        icon.power_plant(color);
+    } else if unit.is_builder() {
+        icon.builder(color);
     } else {
         icon.flip = unit.player().0 % 2 == 1;
         icon.vehicle(color);
@@ -234,6 +318,11 @@ pub(super) fn unit(canvas: &mut Canvas, unit: &Unit, center: [f32; 2], size: f32
         };
         icon.bar(1, hp, health);
     }
+    if unit.is_factory() && !world.powered(unit.id()) {
+        icon.box_at(9, 7, 14, 19, INK);
+        icon.bolt();
+        icon.stroke([8, 7], [24, 25], 0xff6545);
+    }
     if unit.cargo() > 0 {
         icon.bar(
             29,
@@ -245,7 +334,7 @@ pub(super) fn unit(canvas: &mut Canvas, unit: &Unit, center: [f32; 2], size: f32
     {
         icon.bar(
             29,
-            1.0 - f32::from(ticks) / f32::from(BUILD_TICKS),
+            1.0 - f32::from(ticks) / f32::from(world.vehicle_ticks(unit.id())),
             0x8edaff,
         );
     }
