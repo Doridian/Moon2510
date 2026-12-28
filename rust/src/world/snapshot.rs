@@ -2,13 +2,13 @@
 //! The enclosing session identifies the immutable terrain and rules.
 use super::production::{Production, QUEUE_LIMIT};
 use super::{
-    Building, CARGO_CAPACITY, Combat, Error, Order, Plan, Player, Pos, Product, Recipe, Role,
-    Scenario, Shield, Unit, UnitId, Weapon, World,
+    Building, CARGO_CAPACITY, Combat, Error, Magazine, Order, Plan, Player, Pos, Product, Recipe,
+    Role, Scenario, Shield, Unit, UnitId, Weapon, World,
 };
 use crate::land::Land;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x0f";
+const VERSION: &[u8; 4] = b"M25\x10";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -31,6 +31,10 @@ impl World {
             if unit.combat.shield.is_some() {
                 bytes.extend(unit.charge.to_le_bytes());
                 bytes.push(unit.shield_ticks);
+            }
+            if unit.combat.magazine().is_some() {
+                bytes.extend(unit.rounds.to_le_bytes());
+                bytes.extend(unit.ammo_ticks.to_le_bytes());
             }
             let order = match &unit.role {
                 Role::Vehicle {
@@ -201,6 +205,7 @@ impl World {
                     .valid(!matches!(unit.role, Role::Vehicle { .. }))
                 || !(1..=unit.max_hp()).contains(&unit.hp)
                 || !unit.valid_charge(world.tick)
+                || !unit.valid_ammo(world.tick)
                 || matches!(unit.role, Role::Vehicle { reload, .. } if reload > unit.fire_delay() || world.tick == 0 && reload != 0)
                 || !world.standable(unit.pos)
                 || !positions.insert((unit.pos.x, unit.pos.y))
@@ -520,7 +525,7 @@ impl Reader<'_> {
     fn combat(&mut self) -> Result<Combat, Error> {
         let max_hp = u16::from_le_bytes(self.take()?);
         let [armor, sight, flags] = self.take()?;
-        if flags > 3 {
+        if flags > 7 || flags & 5 == 4 {
             return Err(Error::InvalidSnapshot);
         }
         Ok(Combat {
@@ -533,6 +538,15 @@ impl Reader<'_> {
                     range: u16::from_le_bytes(self.take()?),
                     delay: self.take::<1>()?[0],
                     harm: self.take::<1>()?[0],
+                    magazine: if flags & 4 != 0 {
+                        Some(Magazine {
+                            capacity: u16::from_le_bytes(self.take()?),
+                            cost: u16::from_le_bytes(self.take()?),
+                            period: u16::from_le_bytes(self.take()?),
+                        })
+                    } else {
+                        None
+                    },
                 })
             } else {
                 None
@@ -569,6 +583,14 @@ impl Reader<'_> {
         } else {
             (0, 0)
         };
+        let (rounds, ammo_ticks) = if combat.magazine().is_some() {
+            (
+                u16::from_le_bytes(self.take()?),
+                u16::from_le_bytes(self.take()?),
+            )
+        } else {
+            (0, 0)
+        };
         Ok(Unit {
             id,
             player,
@@ -577,6 +599,8 @@ impl Reader<'_> {
             combat,
             charge,
             shield_ticks,
+            rounds,
+            ammo_ticks,
             role: match self.take()? {
                 [tag @ (0 | 5)] => {
                     let [reload, cargo] = self.take()?;
@@ -635,11 +659,20 @@ fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
     bytes.extend(combat.max_hp.to_le_bytes());
     bytes.push(combat.armor);
     bytes.push(combat.sight);
-    bytes.push(u8::from(combat.weapon.is_some()) | (u8::from(combat.shield.is_some()) << 1));
+    bytes.push(
+        u8::from(combat.weapon.is_some())
+            | (u8::from(combat.shield.is_some()) << 1)
+            | (u8::from(combat.magazine().is_some()) << 2),
+    );
     if let Some(w) = combat.weapon {
         bytes.extend(w.damage.to_le_bytes());
         bytes.extend(w.range.to_le_bytes());
         bytes.extend([w.delay, w.harm]);
+        if let Some(m) = w.magazine {
+            bytes.extend(m.capacity.to_le_bytes());
+            bytes.extend(m.cost.to_le_bytes());
+            bytes.extend(m.period.to_le_bytes());
+        }
     }
     if let Some(s) = combat.shield {
         bytes.extend(s.capacity.to_le_bytes());

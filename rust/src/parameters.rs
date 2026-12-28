@@ -2,7 +2,7 @@
 //! tools/par.py. Skip data groups and fields the current simulation cannot use.
 //! All names use the same byte-preserving conversion as the mission reader.
 use crate::session::{invalid, take};
-use crate::world::{Building, Combat, Plan, Product, Recipe, Shield, Weapon};
+use crate::world::{Building, Combat, Magazine, Plan, Product, Recipe, Shield, Weapon};
 use std::{collections::BTreeMap, io, sync::Arc};
 
 const BUILDING: u32 = 0x0001_0101;
@@ -11,6 +11,14 @@ const BUILDER: u32 = 0x02c0_0101;
 const WEAPON: u32 = 0x102;
 const WORKING_MOUNT: u32 = 0x402;
 const AMMUNITION: u32 = 0x10401;
+
+// Fixed UCS mission recipes. The graphics client uses the same hull and
+// equipment keys to resolve local artwork for post-deployment units.
+pub const UCS_DEFENDER: &str = "UCSUHL1";
+pub const UCS_DEFENDER_GUN: &str = "UCSWBHP1";
+pub const UCS_BUILDER: &str = "UCSUBU1";
+pub const UCS_PLANT: &str = "UCSBPP";
+pub const UCS_FACTORY: &str = "UCSBFA";
 
 pub struct Parameters {
     // Data entries reserve their names in the same index (src/paramfile.cpp).
@@ -70,6 +78,7 @@ enum Stats {
         damage: u32,
         loading: u32,
         count: u32,
+        auto_refill: Option<(u32, u32)>,
     },
     Shot {
         distance: u32,
@@ -242,6 +251,8 @@ impl<'a> Reader<'a> {
                     distance: word(28)?,
                     damage: word(29)?,
                     loading: word(31)?,
+                    // Externally supplied weapons still assume available supplies.
+                    auto_refill: (word(32)? == 0).then_some((word(34)?, word(33)?)),
                     count,
                 }
             }
@@ -404,8 +415,8 @@ impl Parameters {
                 .find(|d| d.group == group && d.name.eq_ignore_ascii_case(name))
                 .ok_or_else(|| invalid(format!("missing UCS component {name}")))
         };
-        let hull = design(1, "UCSUHL1")?;
-        let part = design(2, "UCSWBHP1")?;
+        let hull = design(1, UCS_DEFENDER)?;
+        let part = design(2, UCS_DEFENDER_GUN)?;
         if !self.drives_on_land(&hull.name)
             || self.is_builder(&hull.name)
             || !hull.accepts(part)
@@ -442,11 +453,11 @@ impl Parameters {
                 demand: narrow(d.demand)?,
             })
         };
-        let plant = design("UCSBPP", Building::PowerPlant)?;
+        let plant = design(UCS_PLANT, Building::PowerPlant)?;
         Ok(crate::world::ConquestKit {
             plant: plan(plant)?,
-            factory: plan(design("UCSBFA", Building::Factory)?)?,
-            builder: self.combat_with_shield("UCSUBU1", &[], 3)?,
+            factory: plan(design(UCS_FACTORY, Building::Factory)?)?,
+            builder: self.combat_with_shield(UCS_BUILDER, &[], 3)?,
             vehicle: self.ucs_defender()?,
             capacity: narrow(plant.capacity)?,
             reach: narrow(plant.reach)?,
@@ -639,6 +650,7 @@ impl Parameters {
             damage,
             loading,
             count,
+            auto_refill,
         } = stats
         else {
             return Ok(None);
@@ -669,7 +681,23 @@ impl Parameters {
         {
             return Err(invalid("invalid weapon range, delay or damage"));
         }
+        let magazine = if let Some(&(capacity, ticks)) = auto_refill.as_ref() {
+            if !(1..=u32::from(u16::MAX)).contains(&capacity)
+                || *count > capacity
+                || ticks >= u32::from(u16::MAX)
+            {
+                return Err(invalid("invalid weapon magazine"));
+            }
+            Some(Magazine {
+                capacity: capacity as u16,
+                cost: *count as u16,
+                period: ticks as u16 + 1,
+            })
+        } else {
+            None
+        };
         Ok(Some(Weapon {
+            magazine,
             range: range as u16,
             delay: delay as u8,
             damage: volley as u16,
@@ -861,7 +889,7 @@ pub(crate) mod tests {
         gun[0] = WEAPON;
         gun[14] = 3;
         gun[23] = 4;
-        gun[25..32].copy_from_slice(&[u32::MAX, 8, 1, 6, 7, 2, 8]);
+        gun[25..35].copy_from_slice(&[u32::MAX, 8, 1, 6, 7, 2, 8, 0, 40, 10]);
         entry(&mut bytes, b"gun", &gun, Some(ammo));
         let mut round = [0; 36];
         round[0] = AMMUNITION;
@@ -899,7 +927,7 @@ pub(crate) mod tests {
         gun[0] = WEAPON;
         gun[4..6].copy_from_slice(&[700, 1200]);
         gun[15] = 256;
-        gun[26..32].copy_from_slice(&[13, 1, 9, 0, 0, 5]);
+        gun[26..35].copy_from_slice(&[13, 1, 9, 0, 0, 5, 0, 30, 50]);
         let mut ammo = [0; 36];
         ammo[0] = AMMUNITION;
         ammo[32] = 5;
@@ -1025,7 +1053,7 @@ pub(crate) mod tests {
         gun[4] = 22;
         gun[5] = 120;
         gun[15] = 5;
-        gun[26..32].copy_from_slice(&[4, 1, 5, 9, 0, 7]);
+        gun[26..35].copy_from_slice(&[4, 1, 5, 9, 0, 7, 1, 0, 50]);
         add(2, 2, b"wrong_mask", &gun, Some(b"round"), false);
         gun[15] = 4;
         gun[29] = 10;
@@ -1118,6 +1146,36 @@ pub(crate) mod tests {
         let sight = bytes.len() - 8 - (25 - 14) * 4;
         bytes[sight] = 32;
         assert!(Parameters::parse(&bytes).is_err());
+    }
+
+    #[test]
+    fn weapon_magazine_uses_wait_mode_and_validates_refill_bounds() {
+        let mut p = Parameters::parse(&armed_fixture(false, 18, b"round")).unwrap();
+        let gun = |p: &Parameters| {
+            p.combat("hull", &["gun".into()])
+                .map(|c| c.weapon.unwrap().magazine)
+        };
+        assert_eq!(
+            gun(&p).unwrap(),
+            Some(Magazine {
+                capacity: 10,
+                cost: 2,
+                period: 41
+            })
+        );
+        for settings in [Some((1, 0)), Some((65536, 0)), Some((10, 65535)), None] {
+            let Stats::Mount { auto_refill, .. } =
+                &mut p.entries.get_mut("gun").unwrap().as_mut().unwrap().stats
+            else {
+                panic!()
+            };
+            *auto_refill = settings;
+            if settings.is_some() {
+                assert!(gun(&p).is_err());
+            } else {
+                assert_eq!(gun(&p).unwrap(), None);
+            }
+        }
     }
 
     #[test]

@@ -339,6 +339,7 @@ mod tests {
         };
         let armed = |damage| Combat {
             weapon: Some(Weapon {
+                magazine: None,
                 damage,
                 range: 5,
                 delay: 1,

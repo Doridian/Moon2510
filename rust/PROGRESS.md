@@ -33,11 +33,42 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 14, world snapshot 15, save format 3 and TCP protocol 5 are in use.
+Rules 15, world snapshot 16, save format 3 and TCP protocol 5 are in use.
 The [native matrix at f4bd8eb3](https://github.com/Doridian/Moon2510/actions/runs/52285096241)
 passed on all three platforms.
 
-### UCS3 capture and construction
+### Ammunition, tactics and platform interchange
+
+Autonomous magazines spend rounds per volley. Each missing round takes
+`shot_ticks + 1` ticks to recover, independently of the reload delay.
+The HUD and terminal show current ammo and time to the next round.
+Supply vehicles and externally replenished magazines remain open.
+
+The seed 12 demo now scouts east for ore and buys additional defenders.
+UCS2 survived 60,080 ticks with only the command vehicle left on an open
+map. With fog it lost at 55,330, matching the installed script. UCS3 now
+engages enemy vehicles while the constructor works. With fog the script
+and the game agreed on 140 losses, victory at 12,287 and 1,800 credits
+forwarded to the campaign. All 144 initial UCS3 objects now resolve to
+local artwork. Reinforcements can still use tactical markers.
+
+The open UCS2 victory and fog UCS3 victory matched replay and 12 and 25
+restarts respectively. Both fog games matched uninterrupted execution
+after host swaps at 53,995 and 3,295. The three victories in sequence
+opened slot 4 as a builder skirmish. Use the same rules build for each
+save. The synthetic four-factory sweep now uses fixed construction orders
+so AI changes cannot end the battle before the last checkpoint.
+
+For `3dbaf5c1` all 32 files from [Linux and native Windows](https://github.com/Doridian/Moon2510/actions/runs/52291315147)
+matched local Apple silicon output. The Mac replayed eight recordings
+per build, loading another build's checkpoints and verifying against
+the third build's results. Three local TCP peers also resumed mixed
+recovery files, rolling two back one turn. Reproduce with the three
+extracted `rust-<target>` directories under `MOON_INTERCHANGE` and run
+`cargo test --locked --lib --test recovery_cli interchange -- --include-ignored`.
+The comparison job now runs this check on Linux.
+
+### UCS3 capture and construction at `3dbaf5c1`
 
 Use `demo --ucs3 "$WD" --fog --seed 12` and `verify-ucs3 "$WD"`.
 This surface branch begins with 10 UCS vehicles, 21 enemy vehicles,

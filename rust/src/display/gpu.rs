@@ -549,21 +549,19 @@ fn offscreen_triangle() -> Result<()> {
     Ok(())
 }
 
-#[test]
-#[ignore = "requires a GPU adapter and MOON_WD"]
-fn installed_command_offscreen() -> Result<()> {
-    let mut app = super::tests::installed_defense()?;
+#[cfg(test)]
+fn installed_target(app: &super::App) -> Result<(Renderer, wgpu::Texture)> {
     let instance = wgpu::Instance::default();
     let adapter = block_on(instance.request_adapter(&Default::default()))?;
     let format = TextureFormat::Rgba8Unorm;
-    let mut renderer = Renderer::new(
+    let renderer = Renderer::new(
         &adapter,
         format,
         app.terrain.as_ref().map(|t| t.pixels.as_slice()),
         app.model.as_ref().map(|m| m.meshes.as_slice()),
     )?;
     let target = renderer.device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("command vehicle test"),
+        label: Some("installed tactical frame"),
         size: wgpu::Extent3d {
             width: 1280,
             height: 768,
@@ -577,6 +575,14 @@ fn installed_command_offscreen() -> Result<()> {
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
         view_formats: &[],
     });
+    Ok((renderer, target))
+}
+
+#[test]
+#[ignore = "requires a GPU adapter and MOON_WD"]
+fn installed_command_offscreen() -> Result<()> {
+    let mut app = super::tests::installed_defense()?;
+    let (mut renderer, target) = installed_target(&app)?;
     let mut last = 0;
     for zoom in [1., 3.] {
         app.camera.zoom = zoom;
@@ -629,5 +635,71 @@ fn installed_command_offscreen() -> Result<()> {
         assert!(changed > 30 && changed > last * 5 && shield > 0);
         last = changed;
     }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires a GPU adapter and MOON_WD"]
+fn installed_conquest_offscreen() -> Result<()> {
+    use moon2510::world::Player;
+    let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+    let data = crate::Archive::open(&wd)?;
+    let (mission, land) = data.mission("!ds_ucsmission3")?;
+    let mut state = super::tests::client().state.unwrap();
+    state.game = crate::Session::ucs_conquest(land, &mission, &data.parameters()?, &data, 12)?;
+    state.player = Player(1);
+    let mut app = super::App::new(state);
+    let state = app.state.as_ref().unwrap();
+    let w = state.game.world();
+    app.model = Some(Arc::new(models::Models::load(
+        &data,
+        &state.game,
+        &mission,
+    )?));
+    app.terrain = Some(Arc::new(terrain::Terrain::load(&data, w.land())?));
+    let (mut renderer, target) = installed_target(&app)?;
+    let mut batched = false;
+    for unit in [
+        w.units().find(|u| u.player() == state.player).unwrap(),
+        w.units()
+            .find(|u| u.is_outpost() && !u.is_dormant())
+            .unwrap(),
+        w.units().find(|u| u.is_dormant()).unwrap(),
+    ] {
+        app.camera.focus = [unit.pos().x as f32 + 0.5, unit.pos().y as f32 + 0.5];
+        let mut c = Canvas::new(target.width(), target.height());
+        let view = app.camera.view(&c, w);
+        app.frame(&mut c, state);
+        let drawn: usize = c.placements.instances.values().map(Vec::len).sum();
+        assert!(drawn < w.units().count());
+        assert_eq!(
+            drawn,
+            w.units()
+                .filter(|u| view.on_board(&c, view.center(u.pos())))
+                .count()
+        );
+        batched |= drawn > c.placements.instances.len();
+        renderer.draw(&target, &c.vertices, None)?;
+        let base = read_frame(&renderer, &target)?;
+        renderer.draw(&target, &c.vertices, Some(&c.placements))?;
+        let frame = read_frame(&renderer, &target)?;
+        let [x, y] = view.center(unit.pos()).map(|v| v * c.scale);
+        let radius =
+            c.placements.instances.values().next().unwrap()[0][2] * target.width() as f32 * 0.25;
+        let changed = base
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(frame.as_chunks::<4>().0)
+            .enumerate()
+            .filter(|(i, (before, after))| {
+                let dx = (*i % 1280) as f32 + 0.5 - x;
+                let dy = (*i / 1280) as f32 + 0.5 - y;
+                dx.abs().max(dy.abs()) <= radius && before != after
+            })
+            .count();
+        assert!(changed > 30, "no artwork for {:?}", unit.id());
+    }
+    assert!(batched);
     Ok(())
 }

@@ -47,11 +47,12 @@ pub fn conquest_orders(world: &World, player: Player, mission: Conquest) -> Vec<
             budget -= world.vehicle_cost(unit);
             continue;
         }
-        if u.weapon_damage().is_none() || !built {
+        if u.weapon_damage().is_none() {
             continue;
         }
         if let Some(target) = enemies.iter().min_by_key(|e| {
             (
+                e.weapon_damage().is_none(),
                 u.pos().distance(e.pos()).saturating_sub(u.range()),
                 e.building().is_some(),
                 e.hp(),

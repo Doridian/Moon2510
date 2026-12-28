@@ -243,7 +243,15 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
         if let ticks @ 1.. = u.shield_timer() {
             write!(out, "+1 in {ticks}t  ")?;
         }
+        if let Some((rounds, capacity)) = u.ammo() {
+            write!(out, "Ammo {rounds}/{capacity}  ")?;
+            if let ticks @ 1.. = u.ammo_timer() {
+                write!(out, "+1 in {ticks}t  ")?;
+            }
+        }
         match u.production() {
+            None if u.is_dormant() => writeln!(out, "Dormant outpost")?,
+            None if u.is_outpost() => writeln!(out, "Outpost")?,
             None if u.is_power_plant() => writeln!(out, "Power plant")?,
             None if u.is_carrier() => writeln!(out, "Carrier, cargo {}", u.cargo())?,
             None if u.building() == Some(Building::Mine) => {
@@ -315,6 +323,23 @@ mod tests {
         }
         assert!(commands(&w, player, "attack 1 2").is_ok());
         assert!(commands(&w, player, "move 1 16 3").is_ok());
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ammo_and_outpost_labels() -> crate::Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_ucsmission3")?;
+        let game = crate::Session::ucs_conquest(land, &mission, &data.parameters()?, &data, 12)?;
+        let mut out = Vec::new();
+        draw(game.world(), Player(1), &mut out)?;
+        let view = String::from_utf8(out)?;
+        let rounds = game.world().units().filter(|u| u.ammo().is_some()).count();
+        assert!(rounds > 0);
+        assert_eq!(view.matches("Ammo ").count(), rounds);
+        assert_eq!(view.matches("Dormant outpost").count(), 3);
+        Ok(())
     }
 
     #[test]

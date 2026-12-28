@@ -249,6 +249,7 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
         sight: 31,
         shield: None,
         weapon: Some(Weapon {
+            magazine: None,
             damage: 40,
             range: 7,
             delay: 9,
@@ -807,6 +808,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
                 sight: 3,
                 shield: None,
                 weapon: Some(Weapon {
+                    magazine: None,
                     damage: 29,
                     range: 4,
                     delay: 7,

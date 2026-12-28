@@ -15,6 +15,7 @@ fn opening() -> Session {
     };
     let soldier = Combat {
         weapon: Some(Weapon {
+            magazine: None,
             damage: 50,
             delay: 3,
             range: 5,
@@ -61,6 +62,36 @@ fn opening() -> Session {
     .unwrap()
 }
 
+// Fixed orders keep both armies alive through the reinforcement wave,
+// including when the demo AI learns to attack earlier.
+fn factory_turn(game: &Session) -> crate::turns::Turn<Command> {
+    let t = game.world().tick();
+    let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+    let mut orders = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
+    let mut submit = |cmd| host.submit(orders.issue(cmd).unwrap()).unwrap();
+    if (70..120).contains(&t) && t.is_multiple_of(10) {
+        let (x, y) = [(7, 7), (8, 7), (9, 7), (9, 8), (9, 9)][((t - 70) / 10) as usize];
+        let builder = game.world().units().find(|u| u.is_builder()).unwrap();
+        submit(Command::Construct {
+            unit: builder.id(),
+            at: Pos { x, y },
+            building: if t == 70 {
+                Building::PowerPlant
+            } else {
+                Building::Factory
+            },
+        });
+    }
+    if t == 120 {
+        assert_eq!(game.world().spare_power(Player(1)), Some(0));
+        for u in game.world().units().filter(|u| u.is_factory()) {
+            assert!(game.world().powered(u.id()));
+            submit(Command::Produce { unit: u.id() });
+        }
+    }
+    host.seal().unwrap()
+}
+
 #[test]
 fn replay_concurrent_ucs_factories_and_reinforcements() {
     let mut game = opening();
@@ -71,30 +102,7 @@ fn replay_concurrent_ucs_factories_and_reinforcements() {
     let mut checkpoint = None;
     while game.world().tick() < 780 {
         let t = game.world().tick();
-        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
-        let mut orders = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
-        let mut submit = |cmd| host.submit(orders.issue(cmd).unwrap()).unwrap();
-        if (70..120).contains(&t) && t.is_multiple_of(10) {
-            let (x, y) = [(7, 7), (8, 7), (9, 7), (9, 8), (9, 9)][((t - 70) / 10) as usize];
-            let builder = game.world().units().find(|u| u.is_builder()).unwrap();
-            submit(Command::Construct {
-                unit: builder.id(),
-                at: Pos { x, y },
-                building: if t == 70 {
-                    Building::PowerPlant
-                } else {
-                    Building::Factory
-                },
-            });
-        }
-        if t == 120 {
-            assert_eq!(game.world().spare_power(Player(1)), Some(0));
-            for u in game.world().units().filter(|u| u.is_factory()) {
-                assert!(game.world().powered(u.id()));
-                submit(Command::Produce { unit: u.id() });
-            }
-        }
-        let turn = host.seal().unwrap();
+        let turn = factory_turn(&game);
         let report = game.advance(turn.clone()).unwrap();
         tape.record(&turn, &report).unwrap();
         ticks.extend(report);
@@ -179,23 +187,7 @@ fn conquest_save_sweep() {
     };
     for end in [65, 115, 135, 765] {
         while game.world().tick() < end {
-            // Keep both armies alive so this covers pending production
-            // and scripted arrivals independently of the combat AI.
-            if game.world().tick() < 120 {
-                predict(&mut game);
-            } else {
-                let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
-                if game.world().tick() == 120 {
-                    let mut source =
-                        OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
-                    for u in game.world().units().filter(|u| u.is_factory()) {
-                        host.submit(source.issue(Command::Produce { unit: u.id() }).unwrap())
-                            .unwrap();
-                    }
-                }
-                let turn = host.seal().unwrap();
-                game.advance(turn).unwrap();
-            }
+            game.advance(factory_turn(&game)).unwrap();
         }
         if end == 135 {
             assert_eq!(

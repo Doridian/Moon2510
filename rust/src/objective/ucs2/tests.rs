@@ -14,6 +14,7 @@ fn combat(damage: u16) -> Combat {
         sight: 2,
         shield: None,
         weapon: Some(Weapon {
+            magazine: None,
             damage,
             range: 3,
             delay: 1,

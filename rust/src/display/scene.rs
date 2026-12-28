@@ -290,6 +290,12 @@ impl View {
         (0. ..c.w).contains(&x) && (TOP..c.h - BOTTOM).contains(&y) && !self.over_minimap([x, y])
     }
 
+    // Keep partially visible status bars and construction frames at the edge.
+    fn intersects(&self, c: &Canvas, [x, y]: [f32; 2]) -> bool {
+        let r = self.size * 0.5 + 2.;
+        x + r >= 0. && x - r < c.w && y + r >= TOP && y - r < c.h - BOTTOM
+    }
+
     pub fn pick(&self, c: &Canvas, world: &World, at: [f32; 2]) -> Option<Pos> {
         let [x, y] = at;
         if !self.on_board(c, at) || x < self.x || y < self.y {
@@ -617,7 +623,7 @@ impl super::App {
                     y + size * 0.375,
                     size * 0.56,
                     size * 0.065,
-                    art::team(unit.player()),
+                    art::unit_color(unit),
                 );
                 c.placements.instances.entry(index).or_default().push([
                     2. * x / c.w - 1.,
@@ -631,6 +637,7 @@ impl super::App {
         for unit in world.visible_units(player) {
             if let Some((building, at, left)) = unit.construction()
                 && (unit.player() == player || world.visible(player, at))
+                && view.intersects(c, view.center(at))
                 && let Some(total) = world.construction_ticks(building)
             {
                 art::site(
@@ -643,7 +650,10 @@ impl super::App {
                 );
             }
             let at = view.center(unit.pos());
-            let modeled = visual(unit).is_some() && view.on_board(c, at);
+            if !view.intersects(c, at) {
+                continue;
+            }
+            let modeled = view.on_board(c, at) && visual(unit).is_some();
             art::unit(
                 c,
                 world,
@@ -1017,6 +1027,12 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
     if let Some((charge, max)) = u.shield() {
         details.push_str(&format!("  SHIELD {charge}/{max}"));
         if let ticks @ 1.. = u.shield_timer() {
+            details.push_str(&format!(" +1 IN {ticks}T"));
+        }
+    }
+    if let Some((rounds, capacity)) = u.ammo() {
+        details.push_str(&format!("  AMMO {rounds}/{capacity}"));
+        if let ticks @ 1.. = u.ammo_timer() {
             details.push_str(&format!(" +1 IN {ticks}T"));
         }
     }

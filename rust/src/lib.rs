@@ -20,3 +20,6 @@ pub mod skirmish;
 pub mod turns;
 pub mod wire;
 pub mod world;
+
+#[cfg(test)]
+mod interchange;

@@ -166,12 +166,23 @@ mod tests {
         let mut state = client().state.unwrap();
         state.game = crate::Session::ucs_conquest(land, &mission, &data.parameters()?, &data, 12)?
             .with_fog()?;
+        let world = state.game.world();
+        let gun = world.units().find(|u| u.ammo().is_some()).unwrap();
+        let (rounds, capacity) = gun.ammo().unwrap();
+        let hud = super::super::selected_text(world, Some(gun.id()), None);
+        assert!(hud.contains(&format!("AMMO {rounds}/{capacity}")));
         state.player = HUMAN;
         state.remaining = 4000;
         let Objective::Conquest(goal) = state.game.objective() else {
             panic!()
         };
+        let models = std::sync::Arc::new(crate::display::models::Models::load(
+            &data,
+            &state.game,
+            &mission,
+        )?);
         let mut app = App::new(state);
+        app.model = Some(models.clone());
         assert!(app.key(KeyCode::Digit1).is_err());
         for i in [1, 3] {
             let [x, y, w, h] = shortcut_box(i);
@@ -235,6 +246,9 @@ mod tests {
             app.conquest_guide(state).unwrap().target,
             Some(goal.contact())
         );
+        let world = state.game.world();
+        let ticks = world.vehicle_ticks(app.single().unwrap());
+        let previous = world.units().map(Unit::id).max().unwrap();
         app.key(KeyCode::KeyB)?;
         assert_eq!(
             app.inputs,
@@ -242,6 +256,26 @@ mod tests {
                 unit: app.single().unwrap()
             }]
         );
+        turn(&mut app)?;
+        // Hold the opposing player idle to isolate production. A moving
+        // opponent could destroy the factory before its tank leaves.
+        let game = &mut app.state.as_mut().unwrap().game;
+        let mut host = crate::Host::resume(game.next_turn(), game.next_sequences())?;
+        for _ in (TICKS_PER_TURN..usize::from(ticks)).step_by(TICKS_PER_TURN) {
+            game.advance(host.seal()?)?;
+        }
+        let save = game.save();
+        let restored = crate::Session::restore(game.world().land().clone(), &save)?;
+        let rebuilt = crate::display::models::Models::load(&data, &restored, &mission)?;
+        assert_eq!(restored.save(), save);
+        assert!(army(restored.world()).any(|u| u.id() > previous));
+        for unit in restored.world().units() {
+            let before = models.index(unit);
+            if unit.player() == HUMAN || unit.is_outpost() {
+                assert!(before.is_some());
+            }
+            assert_eq!(rebuilt.index(unit), before);
+        }
         Ok(())
     }
 }

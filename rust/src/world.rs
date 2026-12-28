@@ -2,6 +2,8 @@
 //! Each tick moves vehicles, resolves one simultaneous volley, removes casualties,
 //! then transfers ore and finishes vehicles due from surviving factories.
 
+mod ammo;
+pub(crate) use ammo::Magazine;
 mod conquest;
 pub(crate) use conquest::ConquestKit;
 mod construction;
@@ -153,6 +155,7 @@ pub(crate) struct Weapon {
     pub damage: u16,
     pub range: u16,
     pub delay: u8,
+    pub magazine: Option<Magazine>,
     /// Low three harm_kinds bits from AmmunitionValues.
     pub harm: u8,
 }
@@ -169,6 +172,7 @@ impl Combat {
                     && (1..=255).contains(&w.range)
                     && w.delay > 0
                     && w.harm <= 7
+                    && w.magazine.is_none_or(Magazine::valid)
             })
     }
 }
@@ -181,11 +185,22 @@ pub struct Unit {
     hp: u16,
     charge: u16,
     shield_ticks: u8,
+    rounds: u16,
+    ammo_ticks: u16,
     combat: Combat,
     role: Role,
 }
 
 impl Unit {
+    fn equip(&mut self, combat: Combat) {
+        self.combat = combat;
+        self.hp = combat.max_hp;
+        self.charge = combat.shield.map_or(0, |s| s.capacity);
+        self.shield_ticks = 0;
+        self.rounds = combat.magazine().map_or(0, |m| m.capacity);
+        self.ammo_ticks = 0;
+    }
+
     pub fn max_hp(&self) -> u16 {
         self.combat.max_hp
     }
@@ -576,6 +591,8 @@ impl World {
                 hp: role.max_hp(),
                 charge: 0,
                 shield_ticks: 0,
+                rounds: 0,
+                ammo_ticks: 0,
                 combat: Combat {
                     max_hp: role.max_hp(),
                     armor: 0,
@@ -771,6 +788,7 @@ impl World {
     fn fire(&mut self) {
         for unit in self.units.values_mut() {
             unit.recharge();
+            unit.refill_ammo();
         }
         let mut hits = Vec::new();
         let mut shooters = BTreeSet::new();
@@ -784,7 +802,7 @@ impl World {
                 continue;
             };
             let impact = self.units[&target].pos;
-            if reload > 1 || unit.pos.distance(impact) > unit.range() {
+            if reload > 1 || !unit.has_ammo() || unit.pos.distance(impact) > unit.range() {
                 continue;
             }
             let (amount, harm) = if let Some(weapon) = unit.combat.weapon {
@@ -815,9 +833,13 @@ impl World {
                 dead.insert(*id);
                 return false;
             }
+            let fired = shooters.contains(id);
+            if fired {
+                unit.spend_ammo();
+            }
             let delay = unit.fire_delay();
             if let Role::Vehicle { reload, .. } = &mut unit.role {
-                *reload = if shooters.contains(id) {
+                *reload = if fired {
                     delay
                 } else {
                     reload.saturating_sub(1)

@@ -393,7 +393,8 @@ fn run() -> Result<()> {
     let conquest = matches!(opts.map, Map::Conquest(_));
     let mut conquest_data = None;
     #[cfg(feature = "graphics")]
-    let want_visuals = tutorial || ucs || defense || (!builders && opts.placements.is_some());
+    let want_visuals =
+        tutorial || ucs || defense || conquest || (!builders && opts.placements.is_some());
     let mut defense_script = None;
     let placement_path = opts.placements.map(PathBuf::from);
     let (land, mission, params) = match opts.map {

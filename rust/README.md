@@ -117,7 +117,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED and first two UCS missions rebuild model assignments for placed
+The ED tutorial and first three UCS missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers.
@@ -290,8 +290,8 @@ Use `--ucs2 "$WD"` to start directly or to host, join, replay or reload a
 defense save. Protect the marked command vehicle through tick 60,000
 and clear the remaining attackers. UCS gets 4,000 credits. Select a
 factory and press B to deploy a heavy plasma vehicle for 1,900 credits
-after 2,400 ticks. The cost is charged upfront. The demo moves the command
-vehicle west and screens the southern road with the escort. Shift+Tab
+after 2,400 ticks. The cost is charged upfront. The demo sends scouts east for ore, screens the southern road and
+withdraws the command vehicle when threatened. Shift+Tab
 speeds up the waits between attacks in a local game.
 
 The script requests nine surface waves at 6,000-tick intervals, scaled
@@ -299,8 +299,13 @@ by the number of armed defenders. The installed script check observes
 the six underground requests separately at tick 25,000. They do not
 enter this surface battle. Bombers move on the ground. Shields absorb eligible hits before armor and
 recover a point per recharge period. Select a unit to inspect its charge.
+Self-replenishing weapons consume ammunition in addition to reload time.
+The selection panel shows rounds and time to replenishment. External
+resupply is still open.
 The defense uses one fixed factory design, with research and campaign
 resource transfers still open. The demo can lose before the deadline.
+To continue the campaign, try `demo --ucs2 "$WD" --seed 12 --save second.save`
+with the open map. Fog changes what the scouts can see and can alter the outcome.
 
 ## UCS mission 3
 

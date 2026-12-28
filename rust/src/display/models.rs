@@ -5,7 +5,9 @@ use crate::{Archive, Result, geometry};
 use moon2510::deployment::{Appearance, Deployment, Roster};
 use moon2510::mission::Mission;
 use moon2510::objective::Objective;
-use moon2510::parameters::Parameters;
+use moon2510::parameters::{
+    Parameters, UCS_BUILDER, UCS_DEFENDER, UCS_DEFENDER_GUN, UCS_FACTORY, UCS_PLANT,
+};
 use moon2510::session::Session;
 use moon2510::world::{Building, Player, Unit, UnitId};
 use std::collections::BTreeMap;
@@ -28,12 +30,34 @@ pub(super) struct Placements {
     pub instances: BTreeMap<usize, Vec<[f32; 4]>>,
 }
 
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum Product {
+    Structure(Building),
+    Builder,
+    Carrier,
+    Vehicle,
+}
+
+impl Product {
+    fn for_unit(unit: &Unit) -> Self {
+        if let Some(kind) = unit.building() {
+            Self::Structure(kind)
+        } else if unit.is_builder() {
+            Self::Builder
+        } else if unit.is_carrier() {
+            Self::Carrier
+        } else {
+            Self::Vehicle
+        }
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Models {
     pub meshes: Vec<Model>,
     initial: BTreeMap<UnitId, (Player, usize)>,
     last_initial: u32,
-    products: Vec<(Option<Building>, bool, usize)>,
+    products: Vec<(Product, usize)>,
 }
 
 impl Models {
@@ -46,6 +70,9 @@ impl Models {
         // must not participate in visual design resolution.
         let roster = match objective {
             Objective::Ucs(_) => Deployment::ucs_with_roster(land, mission, &params, 0)?.1,
+            Objective::Conquest(_) => {
+                Session::ucs_conquest_with_roster(land, mission, &params, data, 0)?.1
+            }
             Objective::Defense(_) => {
                 let script = data.script("ls_ucs_m02")?;
                 let setup = moon2510::eco::startup::audit(&script, mission)?;
@@ -68,17 +95,38 @@ impl Models {
                 Building::Refinery,
             ] {
                 if let Ok(hull) = params.ed_building_design(b) {
-                    products.push((Some(b), false, design(hull, None)));
+                    products.push((Product::Structure(b), design(hull, None)));
                 }
             }
             for carrier in [false, true] {
                 if let Ok((hull, part)) = params.ed_vehicle_design(carrier) {
-                    products.push((None, carrier, design(hull, Some(part))));
+                    products.push((
+                        if carrier {
+                            Product::Carrier
+                        } else {
+                            Product::Vehicle
+                        },
+                        design(hull, Some(part)),
+                    ));
                 }
             }
-        } else if objective.is_defense() {
+        } else if objective.is_defense() || objective.is_conquest() {
             // Parameters::ucs_defender is the only human production recipe.
-            products.push((None, false, design("UCSUHL1", Some("UCSWBHP1"))));
+            products.push((
+                Product::Vehicle,
+                design(UCS_DEFENDER, Some(UCS_DEFENDER_GUN)),
+            ));
+            if objective.is_conquest() {
+                products.push((Product::Builder, design(UCS_BUILDER, None)));
+                products.push((
+                    Product::Structure(Building::PowerPlant),
+                    design(UCS_PLANT, None),
+                ));
+                products.push((
+                    Product::Structure(Building::Factory),
+                    design(UCS_FACTORY, None),
+                ));
+            }
         }
         let models = Self::catalog(roster, products, |design, player| {
             Model::load(data, &params, design, player)
@@ -91,7 +139,7 @@ impl Models {
 
     fn catalog(
         roster: Roster,
-        products: Vec<(Option<Building>, bool, Appearance)>,
+        products: Vec<(Product, Appearance)>,
         mut load: impl FnMut(&Appearance, Player) -> Result<Model>,
     ) -> Self {
         let mut models = Self::default();
@@ -130,9 +178,9 @@ impl Models {
                 models.initial.insert(id, (owner, index));
             }
         }
-        for (building, carrier, design) in products {
+        for (product, design) in products {
             if let Some(index) = resolve(design, Player(1)) {
-                models.products.push((building, carrier, index));
+                models.products.push((product, index));
             }
         }
         models
@@ -143,15 +191,16 @@ impl Models {
             let (owner, index) = self.initial.get(&unit.id())?;
             return (*owner == unit.player()).then_some(*index);
         }
-        // No inference for enemy waves, generic skirmish production or
-        // builders. Their actual design cannot be determined from role.
-        if unit.player() != Player(1) || unit.is_builder() {
+        // Enemy waves have different weapon fits. Keep the tactical
+        // fallback when a role does not identify a single design.
+        if unit.player() != Player(1) {
             return None;
         }
+        let product = Product::for_unit(unit);
         self.products
             .iter()
-            .find(|(b, carrier, _)| *b == unit.building() && *carrier == unit.is_carrier())
-            .map(|p| p.2)
+            .find(|(kind, _)| *kind == product)
+            .map(|p| p.1)
     }
 }
 
@@ -414,6 +463,7 @@ mod tests {
             ("!TutorialED", 8),
             ("!ds_ucsmission1", 58),
             ("!ds_ucsmission2", 30),
+            ("!ds_ucsmission3", 144),
         ] {
             let (mission, land) = data.mission(name)?;
             let game = match name {
@@ -421,6 +471,7 @@ mod tests {
                     Deployment::read(land, &mission, &params, 2510)?.start_ed_tutorial(&params)?
                 }
                 "!ds_ucsmission1" => Deployment::ucs(land, &mission, &params, 2510)?,
+                "!ds_ucsmission3" => Session::ucs_conquest(land, &mission, &params, &data, 2510)?,
                 _ => Session::ucs_defense(
                     land,
                     &mission,
@@ -436,6 +487,11 @@ mod tests {
                 .units()
                 .filter(|u| models.index(u).is_some())
                 .count();
+            if game.objective().is_conquest() {
+                assert!(models.meshes.len() < count / 2);
+                assert_eq!(game.world().units().filter(|u| u.is_dormant()).count(), 3);
+                assert_eq!(models.products.len(), 4);
+            }
             assert_eq!(count, expected, "{name}");
             assert_eq!(known, count, "{name}");
             assert!(models.meshes.len() > 1);
@@ -444,7 +500,7 @@ mod tests {
                     models
                         .products
                         .iter()
-                        .any(|(b, carrier, _)| b.is_none() && !carrier)
+                        .any(|(kind, _)| *kind == Product::Vehicle)
                 );
             }
         }
@@ -472,7 +528,7 @@ mod tests {
                 (ids[2], Player(1), design("missing", None)),
                 (ids[3], Player(0), design("wrong side", None)),
             ],
-            vec![(None, false, design("built", None))],
+            vec![(Product::Vehicle, design("built", None))],
             |model, _| {
                 reads += 1;
                 if model.hull == "missing" {

@@ -40,6 +40,7 @@ fn recipe() -> Recipe {
         vehicle: Product {
             combat: Combat {
                 weapon: Some(Weapon {
+                    magazine: None,
                     damage: 18,
                     range: 4,
                     delay: 5,

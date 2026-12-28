@@ -1,7 +1,8 @@
 //! The UCS3 surface branch keeps the two opposing armies. Map installations
 //! are static, single-tile targets. Slot six outposts join the enemy later.
 use super::{
-    Land, Layer, Mission, Parameters, PlacementKind, Player, Pos, Session, World, invalid,
+    Appearance, Land, Layer, Mission, Parameters, PlacementKind, Player, Pos, Roster, Session,
+    World, invalid,
 };
 use crate::archive::Archive;
 use crate::world::Error;
@@ -19,7 +20,20 @@ impl Session {
         data: &Archive,
         seed: u64,
     ) -> io::Result<Self> {
+        Self::ucs_conquest_with_roster(land, mission, params, data, seed).map(|(game, _)| game)
+    }
+
+    /// Use the IDs assigned by actual object placement, including the
+    /// dormant structures. These local visual keys never enter a save.
+    pub fn ucs_conquest_with_roster(
+        land: Land,
+        mission: &Mission,
+        params: &Parameters,
+        data: &Archive,
+        seed: u64,
+    ) -> io::Result<(Self, Roster)> {
         mission.validate_land(&land)?;
+        let mut roster = Roster::new();
         let position = |n| {
             mission
                 .point(n)
@@ -88,12 +102,20 @@ impl Session {
             world
                 .set_initial_profile(id, params.placed_combat(unit)?, unit.hp)
                 .map_err(placement)?;
+            roster.push((
+                id,
+                player,
+                Appearance {
+                    hull: unit.entry.clone(),
+                    parts: std::array::from_fn(|i| unit.parts.get(i).cloned()),
+                },
+            ));
         }
         let [Some(a), Some(b), Some(c)] = ids else {
             return Err(invalid("missing UCS3 outposts"));
         };
         let aircraft = |weapon: &str| params.combat_with_shield("UCSUA13", &[weapon.into()], 1);
-        Self::start_conquest(
+        let game = Self::start_conquest(
             world,
             params.conquest_kit()?,
             [
@@ -103,7 +125,8 @@ impl Session {
             ],
             points,
             [a, b, c],
-        )
+        )?;
+        Ok((game, roster))
     }
 }
 

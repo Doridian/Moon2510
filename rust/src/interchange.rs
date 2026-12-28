@@ -1,0 +1,110 @@
+//! Reconsume CI output as game data, including a checkpoint from a
+//! different target at the corresponding turn in each recording.
+use crate::land::Land;
+use crate::replay::Replay;
+use crate::session::Session;
+use std::fs;
+use std::io::Write;
+use std::path::PathBuf;
+
+fn native_outputs() -> Option<[PathBuf; 3]> {
+    let root = PathBuf::from(std::env::var_os("MOON_INTERCHANGE")?);
+    Some(
+        [
+            "rust-x86_64-unknown-linux-gnu",
+            "rust-x86_64-pc-windows-msvc",
+            "rust-aarch64-apple-darwin",
+        ]
+        .map(|host| root.join(host)),
+    )
+}
+
+#[test]
+fn interchange_native_recordings() {
+    let Some(mut builds) = native_outputs() else {
+        return;
+    };
+    for _ in 0..builds.len() {
+        let [tapes, checkpoints, results] = &builds;
+        let check = |land: Land, name: &str, mid: Option<&str>, end: &str, trace: Option<&str>| {
+            let file = fs::File::open(tapes.join(format!("{name}.rec"))).unwrap();
+            let (mut game, mut replay) = Replay::open(land.clone(), file).unwrap();
+            let start = game.world().tick();
+            let mut resume = mid.map(|path| {
+                let bytes = fs::read(checkpoints.join(path)).unwrap();
+                Session::restore(land, &bytes).unwrap()
+            });
+            let mut ticks = Vec::new();
+            loop {
+                if resume
+                    .as_ref()
+                    .is_some_and(|s| s.next_turn() == game.next_turn())
+                {
+                    let other = resume.take().unwrap();
+                    assert!(game.save() == other.save(), "checkpoint {name}");
+                    game = other;
+                }
+                let Some(turn) = replay.advance(&mut game).unwrap() else {
+                    break;
+                };
+                for tick in turn {
+                    writeln!(&mut ticks, "{tick}").unwrap();
+                }
+            }
+            assert!(resume.is_none(), "missed checkpoint {name}");
+            assert!(
+                game.save() == fs::read(results.join(end)).unwrap(),
+                "final state {name}"
+            );
+            if let Some(path) = trace {
+                // The defense recording starts just before the first wave.
+                let full = fs::read(results.join(path)).unwrap();
+                let suffix = full
+                    .split_inclusive(|&b| b == b'\n')
+                    .skip(start as usize)
+                    .flatten()
+                    .copied();
+                assert!(ticks.into_iter().eq(suffix), "trace {name}");
+            }
+        };
+        check(
+            Land::arena(),
+            "match",
+            Some("mid.save"),
+            "final.save",
+            Some("ticks.txt"),
+        );
+        check(
+            Land::arena(),
+            "harvest",
+            Some("loaded.save"),
+            "delivered.save",
+            Some("delivery.txt"),
+        );
+        check(
+            Land::flat(32, 64).unwrap().with_deposit(6, 11, 250),
+            "tutorial",
+            None,
+            "tutorial.save",
+            None,
+        );
+        for (land, name) in [
+            (Land::basin(), "builders"),
+            (Land::flat(32, 32).unwrap(), "route"),
+            (Land::flat(16, 16).unwrap(), "defense"),
+            (Land::flat(32, 32).unwrap(), "conquest"),
+            (Land::arena(), "fog"),
+        ] {
+            check(
+                land,
+                name,
+                Some(&format!("{name}-mid.save")),
+                &format!("{name}.save"),
+                (name != "route")
+                    .then_some(format!("{name}.txt"))
+                    .as_deref(),
+            );
+        }
+        builds.rotate_left(1);
+    }
+}

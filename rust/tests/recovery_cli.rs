@@ -152,3 +152,37 @@ fn reconnect_after_disconnect_with_a_different_host() {
     }
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+#[ignore = "set MOON_INTERCHANGE to the directory containing all three native CI artifacts"]
+fn interchange_recovery() {
+    let root = std::path::PathBuf::from(std::env::var_os("MOON_INTERCHANGE").unwrap());
+    let [linux, windows, mac] = [
+        "rust-x86_64-unknown-linux-gnu",
+        "rust-x86_64-pc-windows-msvc",
+        "rust-aarch64-apple-darwin",
+    ]
+    .map(|host| root.join(host));
+    let dir = std::env::temp_dir().join(format!("moon-interchange-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    for (slot, path) in [
+        windows.join("plus-0.resume"),
+        mac.join("break-1.resume"),
+        linux.join("plus-0.resume"),
+    ]
+    .iter()
+    .enumerate()
+    {
+        fs::copy(path, dir.join(slot.to_string())).unwrap();
+    }
+    let expected = fs::read(mac.join("end-2.resume")).unwrap();
+    let peers = connect(&dir, "mixed", 2, Some(["0", "1", "2"]), [200; 3]);
+    for (slot, peer) in peers.iter().enumerate() {
+        check(peer);
+        let stderr = String::from_utf8_lossy(&peer.stderr);
+        assert!(stderr.contains("Reconnected at tick 35"), "{stderr}");
+        assert_eq!(stderr.contains("Rolled back"), slot != 1);
+        assert!(fs::read(dir.join(format!("mixed-{slot}.resume"))).unwrap() == expected);
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

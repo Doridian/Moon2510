@@ -1,7 +1,7 @@
 //! CActive::own_fit_shield, recharge and own_take_shot (src/unitbase.cpp).
 //! Rank-zero volleys are instantaneous here. No electronic disable or
 //! equipment auras currently change the rate of recharge.
-use super::{Combat, Unit};
+use super::Unit;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct Shield {
@@ -25,13 +25,6 @@ impl Unit {
     /// Ticks to the next recovered point, zero when full or unequipped.
     pub fn shield_timer(&self) -> u8 {
         self.shield_ticks
-    }
-
-    pub(super) fn equip(&mut self, combat: Combat) {
-        self.combat = combat;
-        self.hp = combat.max_hp;
-        self.charge = combat.shield.map_or(0, |s| s.capacity);
-        self.shield_ticks = 0;
     }
 
     pub(super) fn valid_charge(&self, tick: u64) -> bool {
@@ -104,6 +97,7 @@ mod tests {
         world.set_initial_profile(target, profile, 100).unwrap();
         profile.shield = None;
         profile.weapon = Some(Weapon {
+            magazine: None,
             damage: 2,
             range: 2,
             delay: 1,
