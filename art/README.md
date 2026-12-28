@@ -68,7 +68,7 @@ for them, too. Parts that stayed as they were have the original's shape: `python
 of a mesh's corners lie where the original has one. The game's own files aren't here.
 
 There are all of the UCS' buildings with their wrecks and building sites, of the LC the Headquarters, Main Base, Research Center, NEST, Defender, Guardian,
-Solar Battery and Solar Cell, and of the ED the Headquarters, Power Plant, Refinery and Vehicle Production Center. `SideColorB`, `LCLS`, `UCSLS` and `EDLS`
+Solar Battery, Solar Cell and Solar Power Plant, and of the ED the Headquarters, Power Plant, Refinery and Vehicle Production Center. `SideColorB`, `LCLS`, `UCSLS` and `EDLS`
 are the game's textures for the players' colours and the lamps, redrawn.
 
 **To add one**, copy its files there. What the simulation reads of a mesh has to stay the original's, or the port doesn't take it (docs/PORT.md, "The port's own
