@@ -441,6 +441,14 @@ fn installed_lc4_capture_recovery() {
     recover_mission::<2>("--lc4", 3525);
 }
 
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_lc5_contact_recovery() {
+    // The observer finds the neutral base at 18392. Replaying that turn
+    // must launch the same ambush and transfer control on the same tick.
+    recover_mission::<2>("--lc5", 18_390);
+}
+
 fn recover_mission<const N: usize>(flag: &str, frontier: u32) {
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("moon{flag}-reconnect-{}", std::process::id()));

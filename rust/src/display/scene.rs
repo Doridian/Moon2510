@@ -245,7 +245,11 @@ impl Camera {
         let mut camera = Self::new(world, state.player);
         if ((world.conquest() || world.ed_campaign()) && state.player == Player(1)
             || world.lc()
-                && (world.lc2() || world.lc3() || world.lc4() || state.player == Player(0)))
+                && (world.lc2()
+                    || world.lc3()
+                    || world.lc4()
+                    || world.lc5()
+                    || state.player == Player(0)))
             && let Some(tank) = conquest::army(world, state.player).next()
         {
             camera.focus = [f32::from(tank.pos().x) + 0.5, f32::from(tank.pos().y) + 0.5];
@@ -284,7 +288,7 @@ impl Camera {
                 self.mission_unit
                     .and_then(|id| world.unit(id))
                     .or_else(|| {
-                        if world.lc2() || world.lc3() || world.lc4() || world.ed3() {
+                        if world.lc2() || world.lc3() || world.lc4() || world.lc5() || world.ed3() {
                             conquest::army(world, p).next()
                         } else {
                             world.units().find(|u| {
@@ -1255,6 +1259,12 @@ impl super::App {
             "RMB MOVE   E ENTER NEAREST KNOWN GATE   L SWITCH VIEW   HOME FIND UNIT".into()
         } else if world.ed3() {
             ed3::help(world, player, &self.selected).into()
+        } else if world.lc5() {
+            if player == Player(1) {
+                "1 SCOUT   2 ARMY   3 COLONY   4 TARGET   RMB MOVE OR ATTACK".into()
+            } else {
+                "1 SUPPORT   2 ARMY   3 COLONY   4 TARGET   RMB MOVE OR ATTACK".into()
+            }
         } else if world.lc4() {
             if player == Player(1) {
                 "1 HACKER   2 ARMY   3 LANDING ZONE   4 TARGET   RMB ON HQ TO CAPTURE".into()
@@ -1500,7 +1510,13 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             }
         } else if u.shield().is_some() && u.cargo() == 0 {
             task
-        } else if w.lc2() || w.lc3() || w.lc4() || w.ed3() || w.spare_power(u.player()).is_some() {
+        } else if w.lc2()
+            || w.lc3()
+            || w.lc4()
+            || w.lc5()
+            || w.ed3()
+            || w.spare_power(u.player()).is_some()
+        {
             format!("VEHICLE  {task}")
         } else {
             format!("CARGO {}/{}  {task}", u.cargo(), w.cargo_capacity())

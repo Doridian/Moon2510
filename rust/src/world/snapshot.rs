@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x2a";
+const VERSION: &[u8; 4] = b"M25\x2b";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -229,10 +229,14 @@ impl World {
             Scenario::Lc => 9,
             Scenario::Lc3 => 11,
             Scenario::Lc4 => 20,
+            Scenario::Lc5 => 21,
             Scenario::Ed3 => 12,
             Scenario::Ed4 => 16,
             Scenario::Ed5 => 18,
         });
+        if self.lc5() {
+            self.write_lc5(&mut bytes);
+        }
         if self.lc4() {
             self.write_lc4(&mut bytes);
         }
@@ -573,6 +577,10 @@ impl World {
                 self.escort = Some(input.escort(self.units.len())?);
                 Scenario::Ed3
             }
+            [21] if self.participants == 7 && self.recipe.is_none() => {
+                self.read_lc5(input)?;
+                Scenario::Lc5
+            }
             [20] if self.participants == 7 && self.recipe.is_none() => {
                 self.read_lc4(input)?;
                 Scenario::Lc4
@@ -776,7 +784,7 @@ impl World {
         self.restore_sites()?;
         self.validate_construction(deaths)?;
         let count = u32::from_le_bytes(input.take()?) as usize;
-        if self.lc3() || self.lc4() || self.ed3() {
+        if self.lc3() || self.lc4() || self.lc5() || self.ed3() {
             return if count == 0 {
                 Ok(())
             } else {

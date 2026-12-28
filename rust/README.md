@@ -155,6 +155,7 @@ cargo run --locked --release -- verify-lc /path/to/WDFiles
 cargo run --locked --release -- verify-lc2 /path/to/WDFiles
 cargo run --locked --release -- verify-lc3 /path/to/WDFiles
 cargo run --locked --release -- verify-lc4 /path/to/WDFiles
+cargo run --locked --release -- verify-lc5 /path/to/WDFiles
 cargo run --locked --release -- verify-ed1 /path/to/WDFiles
 cargo run --locked --release -- verify-ed2 /path/to/WDFiles
 cargo run --locked --release -- verify-ed3 /path/to/WDFiles
@@ -178,7 +179,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first five ED, six UCS and four LC missions rebuild model assignments for placed
+The ED tutorial, first five ED, six UCS and five LC missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -547,6 +548,27 @@ blocked. Its destruction cancels a pending delivery.
 For network play, slot 1 commands LC and slot 0 commands UCS. The opening
 ED units and the scripted bombers need no additional player. The campaign
 journal opens slot 4 after a win.
+
+## LC mission 5
+
+```sh
+cargo run --locked --release --features graphics -- play --lc5 "$WD" --fog --window
+cargo run --locked --release -- demo --campaign "$WD" campaignlc_ds --after lc.save --after lc2.save --after lc3.save --after lc4.save --select 4 --fog --save lc5.save
+cargo run --locked --release -- verify-lc5 "$WD"
+```
+
+Find the UCS colony, keep at least ten of its buildings standing and
+destroy all buildings in the hostile UCS base. Press 1 for the scout,
+2 for combat units, 3 to focus on the colony and 4 for a mission target.
+First contact starts an ambush. The demo sends five cruisers around
+the west side to attack the garrison before moving the scout north.
+The installed mission gives credit for the base goal on victory.
+Rust uses the starting force and leaves construction unavailable here.
+
+Slot 1 commands LC and slot 0 commands the hostile UCS. The colony guards
+defend their base automatically after contact. The mission script checks
+losses after a building falls. If all LC units die before first contact,
+there may be no result. Resume an earlier save or restart.
 
 ## UCS mission 1
 

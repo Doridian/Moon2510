@@ -104,7 +104,12 @@ impl App {
                 .find(|u| {
                     u.player() == state.player
                         && u.layer() == camera.layer
-                        && if world.lc2() || world.lc3() || world.lc4() || world.ed3() {
+                        && if world.lc2()
+                            || world.lc3()
+                            || world.lc4()
+                            || world.lc5()
+                            || world.ed3()
+                        {
                             u.building().is_none() && u.weapon_damage().is_some()
                         } else {
                             u.is_builder()
@@ -156,6 +161,7 @@ impl App {
             crate::Objective::Ucs5(g) => !g.controls(),
             crate::Objective::Ucs6(g) => !g.may_order(state.player),
             crate::Objective::Ed5(g) => !g.may_order(state.player),
+            crate::Objective::Lc5(g) => !g.may_order(state.player),
             crate::Objective::Lc4(g) => !g.may_order(state.player),
             _ => false,
         };

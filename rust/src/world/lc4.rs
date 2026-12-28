@@ -268,19 +268,6 @@ impl World {
         self.raid.as_ref().is_some_and(|r| r.stage >= 2)
     }
 
-    // Timed waves must leave room for the final six aircraft and any
-    // paid replacements, even after units return to dry terrain.
-    fn lc4_space(&self, reserve: usize) -> bool {
-        let needed = self.units().flat_map(Unit::tiles).count() + reserve;
-        self.last_id.checked_add(reserve as u32).is_some()
-            && (0..self.land.height())
-                .flat_map(|y| (0..self.land.width()).map(move |x| Pos { x, y }))
-                .filter(|&at| self.standable(at))
-                .take(needed)
-                .count()
-                == needed
-    }
-
     // Use the existing placement search, including for aircraft approaching
     // over water. Switch to the air lane before the first movement tick.
     fn lc4_group(&mut self, entry: usize, group: &[(usize, Option<Pos>)], stage: u8) {
@@ -333,7 +320,9 @@ impl World {
         );
     }
     pub(crate) fn lc4_wave(&mut self, air: bool, target: Pos, count: usize) {
-        if !self.lc4_space(count + 8 - self.raid.as_ref().expect("LC4 wave").replacements.len()) {
+        if !self
+            .has_arrival_space(count + 8 - self.raid.as_ref().expect("LC4 wave").replacements.len())
+        {
             return;
         }
         let group: Vec<_> = (0..count)
@@ -595,7 +584,7 @@ impl World {
             _ => false,
         };
         if !valid_count
-            || !self.lc4_space([33, 24, 15, 8, 2][r.stage as usize] - r.replacements.len())
+            || !self.has_arrival_space([33, 24, 15, 8, 2][r.stage as usize] - r.replacements.len())
             || r.initial < 3
             || r.initial as usize > self.land.points().len()
             || r.hq.get() > r.initial

@@ -2,21 +2,56 @@
 //! first-tick credit grant and scripted attacks.
 use super::{Canvas, GOLD, INK, Player, View, World, conquest::Guide};
 use moon2510::{
-    objective::{Lc, Lc2, Lc3, Lc4},
+    objective::{Lc, Lc2, Lc3, Lc4, Lc5},
     world::Unit,
 };
 
 const HUMAN: Player = Player(1);
 
 pub(super) fn research_defense(world: &World) -> bool {
-    world.lc() && !world.lc2() && !world.lc3() && !world.lc4()
+    world.lc() && !world.lc2() && !world.lc3() && !world.lc4() && !world.lc5()
 }
 
 pub(super) fn labs(world: &World) -> impl Iterator<Item = &Unit> {
     world.units().filter(|u| u.lc_kind() == Some(12))
 }
 
+// Colony and attack markers must not expose unseen building anchors.
+fn visible_site(world: &World, player: Player, owner: Player) -> Option<super::Pos> {
+    world
+        .visible_units(player)
+        .filter(|u| u.player() == owner && u.building().is_some())
+        .find_map(|u| u.tiles().find(|&at| world.visible(player, at)))
+}
+
+pub(super) fn colony(world: &World, player: Player) -> Option<super::Pos> {
+    visible_site(world, player, Player(2))
+}
+
 impl Guide {
+    pub(super) fn lc5(world: &World, goal: Lc5, player: Player) -> Self {
+        let (target, label) = if !goal.may_order(player) {
+            (None, "SCRIPTED SEQUENCE   ORDERS PAUSED")
+        } else if player != HUMAN {
+            (
+                colony(world, player),
+                "DEFEND YOUR BASE   ATTACK THE COLONY",
+            )
+        } else if !goal.contacted() {
+            // A script waypoint, independent of any rival's movements.
+            (world.lc5_point(2), "SCOUT NORTH   4 FIND THE COLONY")
+        } else {
+            (
+                visible_site(world, player, Player(0)),
+                "KEEP 10 COLONY BUILDINGS   RAZE THE UCS BASE",
+            )
+        };
+        Self {
+            target,
+            label: label.into(),
+        }
+    }
+
     pub(super) fn lc4(world: &World, goal: Lc4, player: Player) -> Self {
         // Focus an actually visible tile. Seeing one corner of the HQ
         // doesn't make its anchor visible, or disclose it to a rival.
@@ -255,6 +290,54 @@ mod tests {
         display::{App, KeyCode, MouseButton, PhysicalSize, TICKS_PER_TURN, tests::client},
     };
     use moon2510::world::Command;
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_lc5_scout_and_army_follow_presented_controls() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_lcmission5")?;
+        let mut state = client().state.unwrap();
+        state.player = HUMAN;
+        state.remaining = 1000;
+        state.game =
+            crate::Session::lc5(land, &mission, &data.parameters()?, &data, 12)?.with_fog()?;
+        let mut app = App::new(state);
+        app.key(KeyCode::Digit1)?;
+        let scout = app.single().unwrap();
+        let mut host = crate::Host::new(2)?;
+        let game = &mut app.state.as_mut().unwrap().game;
+        while game.world().tick() < 95 {
+            game.advance(host.seal()?)?;
+        }
+        let waypoint = game.world().lc5_point(2);
+        assert_eq!(game.frame(TICKS_PER_TURN - 2).tick(), 94);
+        app.show_frame(TICKS_PER_TURN - 2);
+        let stop = Command::Stop { unit: scout };
+        assert!(app.queue(&[stop]).is_err());
+        assert!(app.key(KeyCode::Digit3).is_err());
+        assert_eq!(
+            app.mission_guide(app.state.as_ref().unwrap())
+                .unwrap()
+                .target,
+            None
+        );
+        app.show_frame(TICKS_PER_TURN);
+        assert_eq!(
+            app.mission_guide(app.state.as_ref().unwrap())
+                .unwrap()
+                .target,
+            waypoint
+        );
+        app.key(KeyCode::Digit2)?;
+        assert_eq!(app.selected.len(), 5);
+        assert!(!app.selected.contains(&scout));
+        app.key(KeyCode::Digit1)?;
+        assert_eq!(app.single(), Some(scout));
+        app.queue(&[stop])?;
+        assert_eq!(app.inputs, [stop]);
+        Ok(())
+    }
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]

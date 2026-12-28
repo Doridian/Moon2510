@@ -1,8 +1,8 @@
 # Where Rust and C++ behave differently
 
-Reviewed 28 December 2026 against [C++ main at 8b5a52e5](https://github.com/Doridian/Moon2510/tree/8b5a52e5)
+Reviewed 28 December 2026 against [C++ main at 3bdd318c](https://github.com/Doridian/Moon2510/tree/3bdd318c)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 42. The Rust branch includes this revision via merge `f7983816`.
+simulation rules 43. The Rust branch includes this revision via merge `bdef15cf`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -17,8 +17,8 @@ revision. These commands leave the current checkout in place.
 
 ```sh
 git fetch origin main
-git log --first-parent --oneline 8b5a52e5..FETCH_HEAD
-git diff --stat 8b5a52e5 FETCH_HEAD
+git log --first-parent --oneline 3bdd318c..FETCH_HEAD
+git diff --stat 3bdd318c FETCH_HEAD
 ```
 
 For each player-visible change, record the C++ commit or PR, the observed
@@ -39,7 +39,7 @@ and [Rust connection guide](README.md#play-between-machines) describe
 different ways to resume a game. A live handoff and replaying another
 platform's file exercise different paths.
 
-| Behavior | C++ at the reviewed revision | Rust at rules 42 and how to check |
+| Behavior | C++ at the reviewed revision | Rust at rules 43 and how to check |
 | --- | --- | --- |
 | Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. Lobby and invite support are open. |
 | Host leaves | With an external hub still running, the remaining players can continue under a new host. | The connection ends. Reconnect all slots using `--recover` and `--host-slot`. At most one confirmed turn rolls back. Check `reconnect_after_disconnect_with_a_different_host`. |
@@ -90,6 +90,18 @@ observations still need independent C++ playthroughs where indicated.
 - **UCS3, simplified.** Rust accepts the enabled End button immediately.
   The script's wait for player input is skipped. Check the campaign payout
   when the enemy falls before first contact in [the objective tests](src/objective/ucs3.rs).
+- **LC5, rules 43.** The [installed verifier](src/scriptcheck/lc5.rs)
+  checks first contact, camera pauses, friendly and hostile AI,
+  building-loss events, timers, arrivals and campaign messages. The five
+  cruisers are scripted. Rust keeps the observer on the ground and treats
+  the buildings as static outposts. The script unlocks construction but
+  does not require a completed base to win. Rust uses the first ground
+  weapon and limits allied guards to visible targets in range. For the
+  UCS group attack only new arrivals receive a rally order. With at most
+  five armed LC units the normal wave is always eleven units. Revisit
+  the wave formula if production is added. Losing only vehicles cannot
+  wake the script's result check. A player wiped out before discovery
+  can remain stuck. This behavior matches the script.
 - **LC4, rules 42.** The [installed mission comparison](src/scriptcheck/lc4.rs)
   checks normal difficulty, scripted strikes, controls, goals, timers and
   campaign messages. Slot 3 reports `(3, 1)` on victory and surprisingly
@@ -153,6 +165,12 @@ Rust uses `MOON_MODELS` for an explicit directory or opt-out. It lacks the
 C++ mod and CustomWDFiles precedence rules, damage variants and full mip
 chain. Test `installed_buildings`, `installed_catalog_keeps_original_when_texture_fails`
 and `installed_artwork_is_local_to_each_peer` with the installed archives.
+
+[Windows startup #270](https://github.com/Doridian/Moon2510/pull/270)
+keeps the C++ test harness declaration in one translation unit and
+prevents a linker stub from sending the game down the test path. The
+Rust executable has its own entry point. Its renderer does not link
+the C++ harness. Keep native MSVC startup and replay in the build matrix.
 
 ## Other recent C++ work to revisit
 

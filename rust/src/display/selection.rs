@@ -22,6 +22,7 @@ pub(super) fn ground_weapon(world: &World, u: &Unit) -> bool {
             || world.lc2()
             || world.lc3()
             || world.lc4()
+            || world.lc5()
             || world.ed3()
             || world.ed5())
             || u.weapon_damage().is_some())

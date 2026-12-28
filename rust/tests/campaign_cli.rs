@@ -112,7 +112,7 @@ fn surface_entries_and_incomplete_results() {
 /// orders. Let both bots take over in the next mission.
 #[test]
 #[ignore = "set MOON_WD to the installed WDFiles directory"]
-fn lc_victories_unlock_the_fourth_map() -> Result<(), Box<dyn std::error::Error>> {
+fn lc_victories_unlock_the_sixth_map() -> Result<(), Box<dyn std::error::Error>> {
     use moon2510::{
         archive::Archive,
         objective::Objective,
@@ -235,22 +235,25 @@ fn lc_victories_unlock_the_fourth_map() -> Result<(), Box<dyn std::error::Error>
     );
     assert_eq!(won.next_sequences().len(), 2);
     assert_eq!(won.world().credits(Player(1)), 2000);
-    let from_journal = Command::new(env!("CARGO_BIN_EXE_moon2510"))
-        .current_dir(&dir)
-        .args(["demo", "--seed", "12", "--fog", "--campaign"])
-        .arg(&data)
-        .args([
-            "campaignlc_ds",
-            "--journal",
-            "through3.journal",
-            "--select",
-            "3",
+    let resume = |journal: &str, slot: &str, args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_moon2510"))
+            .current_dir(&dir)
+            .args(["demo", "--seed", "12", "--fog", "--campaign"])
+            .arg(&data)
+            .args(["campaignlc_ds", "--journal", journal, "--select", slot])
+            .args(args)
+            .output()
+    };
+    let from_journal = resume(
+        "through3.journal",
+        "3",
+        &[
             "--save",
             "journal.save",
             "--save-journal",
             "through4.journal",
-        ])
-        .output()?;
+        ],
+    )?;
     assert!(
         from_journal.status.success(),
         "{}",
@@ -258,28 +261,36 @@ fn lc_victories_unlock_the_fourth_map() -> Result<(), Box<dyn std::error::Error>
     );
     check_base(&from_journal, cash, 3, 4);
     assert!(fs::read(dir.join("journal.save"))? == victory);
-    let fifth = Command::new(env!("CARGO_BIN_EXE_moon2510"))
-        .current_dir(&dir)
-        .args(["demo", "--seed", "12", "--campaign"])
-        .arg(&data)
-        .args([
-            "campaignlc_ds",
-            "--journal",
-            "through4.journal",
-            "--select",
-            "4",
-            "--builders",
-            "--turns",
-            "1",
-        ])
-        .output()?;
+    cash += won.world().credits(Player(1));
+    let fifth = resume(
+        "through4.journal",
+        "4",
+        &["--save", "fifth.save", "--save-journal", "through5.journal"],
+    )?;
     let log = String::from_utf8_lossy(&fifth.stderr);
     assert!(fifth.status.success(), "{log}");
     assert!(log.to_ascii_lowercase().contains("!ds_lcmission5"), "{log}");
     assert!(
         log.contains(&format!(
-            "Home base script balance {} credits, 4 grants",
-            cash + 2000
+            "Home base script balance {cash} credits, 4 grants"
+        )),
+        "{log}"
+    );
+    let (_, land) = archive.mission("!ds_lcmission5")?;
+    let won = Session::restore(land, &fs::read(dir.join("fifth.save"))?)?;
+    assert!(
+        matches!(won.objective(), Objective::Lc5(g) if g.outcome()==Some(true) && g.goals()==[1;3])
+    );
+    assert_eq!(won.next_sequences().len(), 2);
+    assert_eq!(won.world().credits(Player(1)), 5000);
+    cash += won.world().credits(Player(1));
+    let sixth = resume("through5.journal", "5", &["--builders", "--turns", "1"])?;
+    let log = String::from_utf8_lossy(&sixth.stderr);
+    assert!(sixth.status.success(), "{log}");
+    assert!(log.to_ascii_lowercase().contains("!ds_lcmission6"), "{log}");
+    assert!(
+        log.contains(&format!(
+            "Home base script balance {cash} credits, 5 grants"
         )),
         "{log}"
     );

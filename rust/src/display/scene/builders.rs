@@ -40,6 +40,9 @@ fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
 }
 
 fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
+    if world.lc5() {
+        return key == KeyCode::Digit1 && u.building().is_none() && crate::terminal::unarmed(u);
+    }
     if world.lc4() {
         return match (u.player(), key) {
             (Player(1), KeyCode::Digit1) => Some(u.id()) == world.lc4_hacker(),
@@ -127,6 +130,14 @@ impl App {
                 self.drag_start = None;
                 self.placing = None;
                 self.selected = units.into_iter().map(Unit::id).collect();
+                return Ok(true);
+            }
+            if world.lc5() && key == KeyCode::Digit3 {
+                let at =
+                    super::lc::colony(world, state.player).ok_or("No colony buildings in sight")?;
+                self.camera.focus = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
+                self.camera.following = None;
+                self.drag_start = None;
                 return Ok(true);
             }
             if world.lc3() && key == KeyCode::Digit1 {
@@ -271,6 +282,20 @@ impl App {
                 .and_then(|id| world.unit(id))
                 .is_some_and(|u| matches_key(u, key, world));
             let (label, available, active) = match (guide, key) {
+                (Some(_), KeyCode::Digit1) if world.lc5() => (
+                    if player == Player(1) {
+                        "1 SCOUT"
+                    } else {
+                        "1 SUPPORT"
+                    },
+                    available,
+                    active,
+                ),
+                (Some(_), KeyCode::Digit3) if world.lc5() => (
+                    "3 COLONY",
+                    super::lc::colony(world, player).is_some(),
+                    false,
+                ),
                 (Some(_), KeyCode::Digit1) if world.lc4() => (
                     if player == Player(1) {
                         "1 HACKER"

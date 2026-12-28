@@ -51,6 +51,13 @@ impl World {
     }
 
     pub fn hostile(&self, a: Player, b: Player) -> bool {
+        if self.lc5() {
+            return match (a.0, b.0) {
+                (0, 1) | (1, 0) => true,
+                (2, 0) | (0, 2) => self.lc5_contacted(),
+                _ => false,
+            };
+        }
         if self.lc4_allied() && a == Player(1) && b == Player(0) {
             return false;
         }

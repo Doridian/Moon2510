@@ -76,8 +76,24 @@ impl Unit {
 }
 
 impl World {
+    // Reserve dry cells and IDs for later scripted groups, even if
+    // airborne or amphibious units return to free ground tiles.
+    pub(super) fn has_arrival_space(&self, reserve: usize) -> bool {
+        let needed = self.units().flat_map(Unit::tiles).count() + reserve;
+        self.last_id.checked_add(reserve as u32).is_some()
+            && (0..self.land.height())
+                .flat_map(|y| (0..self.land.width()).map(move |x| Pos { x, y }))
+                .filter(|&at| self.standable(at))
+                .take(needed)
+                .count()
+                == needed
+    }
+
     pub fn lc(&self) -> bool {
-        matches!(self.scenario, Scenario::Lc | Scenario::Lc3 | Scenario::Lc4)
+        matches!(
+            self.scenario,
+            Scenario::Lc | Scenario::Lc3 | Scenario::Lc4 | Scenario::Lc5
+        )
     }
     pub fn lc2(&self) -> bool {
         self.lc_kit.is_some_and(|k| k.profiles.is_none())

@@ -28,6 +28,7 @@ mod harvest;
 mod lc;
 mod lc3;
 mod lc4;
+mod lc5;
 pub(crate) use lc::LcSite;
 mod outpost;
 mod path;
@@ -488,6 +489,7 @@ enum Scenario {
     Lc,
     Lc3,
     Lc4,
+    Lc5,
 }
 
 #[derive(Clone, Debug)]
@@ -508,6 +510,7 @@ pub struct World {
     convoy: Option<siege::Convoy>,
     rescue: Option<ucs6::Rescue>,
     raid: Option<lc4::Lc4>,
+    pact: Option<lc5::Lc5>,
     rebellion: Option<ucs5::Rebellion>,
     kit: Option<ConquestKit>,
     constructor_id: Option<UnitId>,
@@ -545,6 +548,7 @@ impl World {
             rebellion: None,
             rescue: None,
             raid: None,
+            pact: None,
             kit: None,
             constructor_id: None,
             recipe: None,
@@ -667,6 +671,10 @@ impl World {
             (Scenario::Ed3, 0) => 100_000,
             (Scenario::Ed3, 1) => 5000,
             (Scenario::Ed3, _) => 0,
+            (Scenario::Lc5, 0) if self.tick > 0 => 80_000,
+            (Scenario::Lc5, 1) if self.tick > 0 => 5000,
+            (Scenario::Lc5, 2) if self.tick > 0 => 40_000,
+            (Scenario::Lc5, _) => 0,
             (Scenario::Lc4, 0) if self.tick > 0 => 4000,
             (Scenario::Lc4, 1) if self.tick > 0 => 2000,
             (Scenario::Lc4, _) => 0,
@@ -845,10 +853,11 @@ impl World {
                     | Scenario::Lc
                     | Scenario::Lc3
                     | Scenario::Lc4
+                    | Scenario::Lc5
             ) && player.0
                 > if self.ucs6() {
                     3
-                } else if self.ucs5() || self.ed5() || self.lc4() {
+                } else if self.ucs5() || self.ed5() || self.lc4() || self.lc5() {
                     2
                 } else {
                     1
@@ -960,6 +969,9 @@ impl World {
             {
                 Err(Error::WrongUnitType)
             }
+            Order::Rally(to) if self.lc5() && !self.lc5_can_rally(unit, to) => {
+                Err(Error::WrongUnitType)
+            }
             Order::Rally(to) if self.lc4() && !self.lc4_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
@@ -973,6 +985,7 @@ impl World {
                 if !self.ucs5()
                     && !self.ucs6()
                     && !self.lc4()
+                    && !self.lc5()
                     && (unit.player != Player(0)
                         || self.lc3()
                         || (self.ed_campaign() || self.lc2() || self.siege())
@@ -1016,7 +1029,9 @@ impl World {
         if self.finished() {
             return Err(Error::Finished);
         }
-        if self.ucs6() && player == ucs6::TRUCKS {
+        if self.ucs6() && player == ucs6::TRUCKS
+            || (self.lc4() || self.lc5()) && player == Player(2)
+        {
             return Err(Error::WrongUnitType);
         }
         let (id, order) = match command {
@@ -1130,11 +1145,17 @@ impl World {
         if let Some(r) = &mut self.raid {
             r.losses = (false, false);
         }
+        if let Some(p) = &mut self.pact {
+            p.loss = false;
+        }
         self.shots.clear();
         self.underground_shots.clear();
         if self.lc() && self.tick == 1 {
             self.credits[0] = self.starting_credits(0);
             self.credits[1] = self.starting_credits(1);
+            if self.lc5() {
+                self.credits[2] = self.starting_credits(2);
+            }
         }
         if self.scenario == Scenario::UcsDefense && self.tick == 40_000 {
             // The LC attackers have no surface production or harvesting.
@@ -1147,6 +1168,9 @@ impl World {
     pub fn step(&mut self) -> Result<(), Error> {
         self.advance_clock()?;
         if !self.finished() {
+            if self.lc5() {
+                self.tick_lc5();
+            }
             self.move_units();
             if self.fog_enabled() {
                 self.refresh_vision();
@@ -1155,7 +1179,7 @@ impl World {
             self.tick_shaft();
             if self.ed3() {
                 self.tick_repairs();
-            } else if !self.lc3() && !self.lc4() {
+            } else if !self.lc3() && !self.lc4() && !self.lc5() {
                 if self.lc() {
                     self.tick_lc_mines();
                 } else {
@@ -1268,6 +1292,9 @@ impl World {
                 if let Some(r) = &mut self.raid {
                     r.losses.0 |= unit.building().is_none();
                     r.losses.1 |= unit.building().is_some();
+                }
+                if let Some(p) = &mut self.pact {
+                    p.loss |= unit.building().is_some();
                 }
                 dead.insert(*id);
                 return false;

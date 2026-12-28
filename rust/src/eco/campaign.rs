@@ -471,7 +471,14 @@ mod tests {
 
     #[test]
     fn payout_order_and_replay_are_checked_even_if_the_vm_ignores_the_balance() -> io::Result<()> {
-        for (faction, slot) in [("ucs", 3), ("ucs", 4), ("ucs", 6), ("ed", 4), ("lc", 3)] {
+        for (faction, slot) in [
+            ("ucs", 3),
+            ("ucs", 4),
+            ("ucs", 6),
+            ("ed", 4),
+            ("lc", 3),
+            ("lc", 4),
+        ] {
             check_payout(faction, slot)?;
         }
         Ok(())
@@ -484,6 +491,7 @@ mod tests {
             ("ucs", 6) => game.finish_ucs6(amount),
             ("ed", 4) => game.finish_ed4(amount),
             ("lc", 3) => game.finish_lc4(amount),
+            ("lc", 4) => game.finish_lc5(amount),
             _ => unreachable!(),
         };
         let (number, key) = if faction == "lc" {
@@ -517,7 +525,7 @@ mod tests {
         let mut game = CampaignRuntime::start(&script)?;
         assert!(finish(&mut game, 0).is_err());
         assert!(game.finish_surface(true).is_err());
-        if faction == "lc" {
+        if faction == "lc" && slot == 3 {
             assert!(game.tell_campaign(2, 1).is_err());
             assert!(game.tell_campaign(3, 2).is_err());
             game.clone().tell_campaign(2, 2)?;
@@ -528,19 +536,21 @@ mod tests {
         assert!(game.tick().is_err());
         assert!(game.tell_campaign(slot, 1).is_err());
         assert!(game.finish_surface(true).is_err());
-        // Slots 3 and 4 are shared. Check the active registration too.
-        if slot == 3 {
-            if faction == "lc" {
-                assert!(game.finish_ucs3(75).is_err());
-            } else {
-                assert!(game.finish_lc4(75).is_err());
-            }
-        }
-        if faction == "ucs" && slot == 4 {
+        // Slots 3 and 4 are shared. Only the registered payout may run.
+        if (faction, slot) != ("ucs", 3) {
             assert!(game.finish_ucs3(75).is_err());
-            assert!(game.finish_ed4(75).is_err());
-        } else {
+        }
+        if (faction, slot) != ("ucs", 4) {
             assert!(game.finish_ucs4(75).is_err());
+        }
+        if (faction, slot) != ("ed", 4) {
+            assert!(game.finish_ed4(75).is_err());
+        }
+        if (faction, slot) != ("lc", 3) {
+            assert!(game.finish_lc4(75).is_err());
+        }
+        if (faction, slot) != ("lc", 4) {
+            assert!(game.finish_lc5(75).is_err());
         }
         assert!(finish(&mut game, u32::MAX).is_err());
         assert_eq!(game.save(), pending);
@@ -1086,6 +1096,65 @@ mod tests {
         assert_eq!(bases[2].grants, [500, 750, 1750, 500]);
         assert_eq!(bases[2].cash, 8500);
         resumed.select(4)?;
+        check_lc5(&archive, &script, resumed)
+    }
+
+    fn check_lc5(
+        archive: &crate::archive::Archive,
+        script: &Script,
+        mut resumed: CampaignRuntime<'_>,
+    ) -> io::Result<()> {
+        use crate::eco::lc5::{Inputs, MissionRun};
+        let map = archive.mission("!ds_lcmission5")?.0;
+        let code = archive.script("ds_lc_m0501")?;
+        let mut mission = MissionRun::new(&code, &map)?;
+        let mut input = Inputs {
+            lc_units: 6,
+            lc_armed: 5,
+            neutral_buildings: 10,
+            ucs_buildings: 1,
+            explored: [true, false, false],
+            ..Inputs::default()
+        };
+        for _ in 0..650 {
+            resumed.tick()?;
+            mission.step(input)?;
+        }
+        // The same event checks a minimum of ten surviving colony buildings
+        // and the destruction of the last hostile building.
+        mission.building_lost()?;
+        let mut lost = resumed.clone();
+        let mut wiped = mission.clone();
+        input.ucs_buildings = 0;
+        for _ in 651..=778 {
+            lost.tick()?;
+            resumed.tick()?;
+            mission.step(input)?;
+            wiped.step(Inputs {
+                neutral_buildings: 9,
+                ..input
+            })?;
+        }
+        assert_eq!(wiped.campaign_message(), Some((4, 2)));
+        assert_eq!(mission.campaign_message(), Some((4, 1)));
+        assert!(lost.tell_campaign(2, 2).is_err());
+        lost.tell_campaign(4, 2)?;
+        assert!(lost.ended());
+        assert!(lost.finish_lc5(5000).is_err());
+        assert!(resumed.finish_lc5(5000).is_err());
+        resumed.tell_campaign(4, 1)?;
+        let mut run = CampaignRuntime::restore(script, &resumed.save())?;
+        assert!(run.finish_lc4(5000).is_err());
+        assert!(run.finish_surface(true).is_err());
+        let payout = mission.finish(5000)?;
+        assert_eq!(payout, [3, 5000, 0, 0]);
+        run.finish_lc5(payout[1] as u32)?;
+        run.advance_to_choice(200)?;
+        let mut run = CampaignRuntime::restore(script, &run.save())?;
+        assert_eq!(run.outcome(4), Some(1));
+        assert_eq!(run.choices().map(|e| e.slot).collect::<Vec<_>>(), [5]);
+        assert_eq!(run.bases(archive)?[2].cash, 13500);
+        run.select(5)?;
         Ok(())
     }
 

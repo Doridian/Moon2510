@@ -96,6 +96,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "1 hacker   2 army   3 landing   4 target",
         ),
+        Surface::Lc5 => (
+            "LC 5  Protect the colony",
+            [
+                "Save at least ten colony buildings.",
+                "Destroy the hostile UCS base.",
+            ],
+            "1 scout   2 army   3 colony   4 target",
+        ),
         Surface::Ucs1 => (
             "UCS 1  Command route",
             [

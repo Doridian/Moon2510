@@ -6,10 +6,12 @@ mod lc;
 mod lc2;
 mod lc3;
 mod lc4;
+mod lc5;
 pub use lc::Lc;
 pub use lc2::Lc2;
 pub use lc3::Lc3;
 pub use lc4::Lc4;
+pub use lc5::Lc5;
 mod ed2;
 mod ed3;
 mod ed4;
@@ -68,6 +70,7 @@ pub enum Objective {
     Lc2(Lc2),
     Lc3(Lc3),
     Lc4(Lc4),
+    Lc5(Lc5),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -177,7 +180,7 @@ impl Objective {
     pub fn is_lc(self) -> bool {
         matches!(
             self,
-            Self::Lc(_) | Self::Lc2(_) | Self::Lc3(_) | Self::Lc4(_)
+            Self::Lc(_) | Self::Lc2(_) | Self::Lc3(_) | Self::Lc4(_) | Self::Lc5(_)
         )
     }
 
@@ -226,6 +229,7 @@ impl Objective {
             Self::Lc2(e) => e.step(w),
             Self::Lc3(e) => e.step(w),
             Self::Lc4(e) => e.step(w),
+            Self::Lc5(e) => e.step(w),
             _ => return 0,
         }
         w.lost_units()
@@ -239,6 +243,7 @@ impl Objective {
             Self::Ucs5(c) => c.after_step(w, w.lost_units() > before),
             Self::Ed3(e) => e.after_step(w),
             Self::Lc4(e) => e.after_step(w),
+            Self::Lc5(e) => e.after_step(w),
             Self::Ed4(e) => e.after_step(w, w.lost_units() > before),
             Self::Ed5(e) => e.after_step(w),
             Self::Ed1(e) => e.after_step(w.lost_units() > before),
@@ -325,6 +330,7 @@ impl Objective {
             Self::Lc2(e) => e.outcome() == Some(true),
             Self::Lc3(e) => e.outcome() == Some(true),
             Self::Lc4(e) => e.outcome() == Some(true),
+            Self::Lc5(e) => e.outcome() == Some(true),
         }
     }
 
@@ -348,6 +354,7 @@ impl Objective {
             Self::Lc2(e) => e.outcome().is_some(),
             Self::Lc3(e) => e.outcome().is_some(),
             Self::Lc4(e) => e.outcome().is_some(),
+            Self::Lc5(e) => e.outcome().is_some(),
             Self::TutorialEd { complete } | Self::EdScout { complete, .. } => {
                 complete || (world.finished() && world.winner() != Some(HUMAN))
             }
@@ -372,6 +379,7 @@ impl Objective {
             Self::Lc2(e) => Some(e.description()),
             Self::Lc3(e) => Some(e.description()),
             Self::Lc4(e) => Some(e.description()),
+            Self::Lc5(e) => Some(e.description()),
             Self::TutorialEd { complete: false } => {
                 Some("ED goal 9 - destroy all enemy vehicles (checked every 100 ticks)".into())
             }
@@ -431,6 +439,7 @@ impl Objective {
             Self::Lc2(e) => e.encode(),
             Self::Lc3(e) => e.encode(),
             Self::Lc4(e) => e.encode(),
+            Self::Lc5(e) => e.encode(),
             Self::Ucs(ucs) => {
                 let mut bytes = vec![3];
                 ucs.encode(&mut bytes);
@@ -445,6 +454,7 @@ impl Objective {
             [10, rest @ ..] => return Lc2::decode(rest, world).map(Self::Lc2),
             [11, rest @ ..] => return Lc3::decode(rest, world).map(Self::Lc3),
             [18, rest @ ..] => return Lc4::decode(rest, world).map(Self::Lc4),
+            [19, rest @ ..] => return Lc5::decode(rest, world).map(Self::Lc5),
             [9, rest @ ..] => return Lc::decode(rest, world).map(Self::Lc),
             [8, rest @ ..] => return Ed2::decode(rest, world).map(Self::Ed2),
             [12, rest @ ..] => return Ed3::decode(rest, world).map(Self::Ed3),

@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 42;
+pub const RULES: u32 = 43;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -170,6 +170,20 @@ impl Session {
         let mut game = Self::new(world, 2)?;
         game.objective = Objective::ucs_with_tunnels(&game.world, tracked, first, tunnel, exit)?;
         game.world.set_ucs();
+        Ok(game)
+    }
+
+    pub(crate) fn start_lc5(
+        world: World,
+        points: [Pos; 12],
+        profiles: [crate::world::Combat; 9],
+    ) -> io::Result<Self> {
+        // The colony belongs to the script. Only UCS and LC have command streams.
+        let mut game = Self::opening(world, 2, 3)?;
+        game.world
+            .set_lc5(points, profiles)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Lc5(crate::objective::Lc5::new(&game.world)?);
         Ok(game)
     }
 
@@ -492,6 +506,7 @@ impl Session {
                 && !matches!(self.objective, Objective::Ucs6(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Ed5(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Lc4(m) if !m.may_order(Player(id)))
+                && !matches!(self.objective, Objective::Lc5(m) if !m.may_order(Player(id)))
             {
                 let _ = self.world.issue(Player(id), order.command);
             }
@@ -592,7 +607,8 @@ impl Session {
         if world.tick() != u64::from(next.0) * TICKS_PER_TURN as u64
             || world.players().any(|p| {
                 p.0 >= machines
-                    && !(world.ucs6() && p == Player(3) || world.lc4() && p == Player(2))
+                    && !(world.ucs6() && p == Player(3)
+                        || (world.lc4() || world.lc5()) && p == Player(2))
             })
             || world.builder_skirmish() && world.players().count() != usize::from(machines)
         {
@@ -610,6 +626,7 @@ impl Session {
             || matches!(objective, Objective::Lc2(_)) != world.lc2()
             || matches!(objective, Objective::Lc3(_)) != world.lc3()
             || matches!(objective, Objective::Lc4(_)) != world.lc4()
+            || matches!(objective, Objective::Lc5(_)) != world.lc5()
             || objective.is_defense() != world.is_defense()
             || objective.is_conquest()
                 != (world.conquest() && !world.siege() && !world.ucs5() && !world.ucs6())
@@ -624,6 +641,7 @@ impl Session {
                     || world.ed_campaign()
                     || world.lc3()
                     || world.lc4()
+                    || world.lc5()
                     || world.fog_enabled())
             || (objective != Objective::None
                 && machines
@@ -668,7 +686,26 @@ mod tests {
         let archive = Archive::open(std::path::Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
         let (mission, land) = archive.mission("!ds_lcmission4")?;
         let params = archive.parameters()?;
-        let mut game = Session::lc4(land.clone(), &mission, &params, &archive, 12)?.with_fog()?;
+        let game = Session::lc4(land, &mission, &params, &archive, 12)?.with_fog()?;
+        let dest = game.world().lc4_point(0).unwrap();
+        check_scripted_side(game, dest)
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_lc5_two_peers_and_one_scripted_side() -> io::Result<()> {
+        let archive = Archive::open(std::path::Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
+        let (mission, land) = archive.mission("!ds_lcmission5")?;
+        let params = archive.parameters()?;
+        let game = Session::lc5_with_roster(land, &mission, &params, &archive, 12)?
+            .0
+            .with_fog()?;
+        let dest = game.world().lc5_point(0).unwrap();
+        check_scripted_side(game, dest)
+    }
+
+    fn check_scripted_side(mut game: Session, dest: Pos) -> io::Result<()> {
+        let land = game.world().land().clone();
         assert_eq!(game.world().players().count(), 3);
         assert_eq!(game.next_sequences().len(), 2);
         let mut forged = game.fork();
@@ -683,9 +720,9 @@ mod tests {
                 .find(|u| u.player() == Player(0) && u.building().is_none())
                 .unwrap()
                 .id(),
-            to: game.world().lc4_point(0).unwrap(),
+            to: dest,
         };
-        // The ED has no input slot. An early UCS order consumes its real
+        // Side 2 has no input slot. An early UCS order consumes its real
         // sequence but cannot move a unit during the scripted opening.
         let turn = |slot| Turn {
             number: TurnNo(0),

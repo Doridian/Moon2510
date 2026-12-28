@@ -236,6 +236,7 @@ impl World {
         self.vision.fog = match mode {
             0 if !self.lc3()
                 && !self.lc4()
+                && !self.lc5()
                 && !self.ed3()
                 && !self.ed5()
                 && !self.tunnels_enabled() =>
@@ -247,7 +248,8 @@ impl World {
                 || self.conquest()
                 || self.ed_campaign()
                 || self.lc3()
-                || self.lc4() =>
+                || self.lc4()
+                || self.lc5() =>
             {
                 false
             }
