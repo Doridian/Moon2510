@@ -191,23 +191,28 @@ def named(files: Iterable[str], originals: Originals | None, ours: bool) -> tupl
 
 # --- one picture -----------------------------------------------------------------
 
-@functools.cache
-def library() -> ctypes.CDLL:
-    """tools/pictures.cpp, compiled if it isn't yet."""
+def compiled(sources: Sequence[Path], kind: Sequence[str]) -> Path:
+    """A tool's C++, the first of these, with what it takes of the port, compiled if it isn't yet."""
     cxx = os.environ.get("CXX") or next((c for c in ("g++", "clang++", "c++") if shutil.which(c)), None)
     if not cxx:
         raise Failed("no C++ compiler here ($CXX, g++ or clang++)")
-    words = [*cxx.split(), "-std=gnu++17", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC", *(str(f) for f in SOURCES if f.suffix == ".cpp"), "-lz"]
-    made_of = hashlib.sha256(" ".join(words).encode() + b"".join(f.read_bytes() for f in SOURCES)).hexdigest()[:16]
-    out = game.ROOT / "build" / "pictures" / f"{made_of}.so"
+    words = [*cxx.split(), "-std=gnu++17", "-O2", "-Wall", "-Wextra", *kind, *(str(f) for f in sources if f.suffix == ".cpp"), "-lz"]
+    made_of = hashlib.sha256(" ".join(words).encode() + b"".join(f.read_bytes() for f in sources)).hexdigest()[:16]
+    out = game.ROOT / "build" / "pictures" / made_of
     if not out.exists():
         out.parent.mkdir(parents=True, exist_ok=True)
-        part = out.with_suffix(f".{os.getpid()}")
+        part = out.with_name(f"{made_of}.{os.getpid()}")
         done = subprocess.run([*words, "-o", str(part)], capture_output=True, text=True, check=False)
         if done.returncode:
-            raise Failed(f"tools/pictures.cpp doesn't compile here (it takes zlib's headers):\n{done.stderr[-2000:]}")
+            raise Failed(f"tools/{sources[0].name} doesn't compile here (it takes zlib's headers):\n{done.stderr[-2000:]}")
         part.replace(out)
-    made = ctypes.CDLL(str(out))
+    return out
+
+
+@functools.cache
+def library() -> ctypes.CDLL:
+    """tools/pictures.cpp."""
+    made = ctypes.CDLL(str(compiled(SOURCES, ("-shared", "-fPIC"))))
     made.look_at_picture.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, *[ctypes.c_int] * 4,
                                      ctypes.c_void_p, ctypes.POINTER(Seen), ctypes.c_char_p, ctypes.c_size_t]
     return made

@@ -63,6 +63,7 @@ import game  # noqa: E402
 import heavy  # noqa: E402
 import mac  # noqa: E402
 import macho  # noqa: E402
+import models  # noqa: E402
 import names  # noqa: E402
 import objcache  # noqa: E402
 import port_layout  # noqa: E402
@@ -661,6 +662,13 @@ def cmd_link(args: argparse.Namespace) -> int:
     pictures = shared / "pictures"
     if not pictures.is_symlink():
         pictures.symlink_to(ROOT / "art" / "pictures")
+    # and the models, with their pictures in the size that ships
+    try:
+        if made := models.make():
+            print(f"port: {made} files of the models made")
+    except models.pictures.Failed as e:
+        print(f"port: {e}")
+        return 1
     print(f"port: {program.relative_to(ROOT)}: {len(linker.vtables)} vtables, {len(linker.globals)} globals, "
           f"{len(linker.stubs)} names that stop")
     for kind, texts in linker.notes.items():

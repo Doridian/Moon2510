@@ -198,6 +198,7 @@ def pack() -> int:
             print(f"mac: {file.name} asks for what not every Mac has: {', '.join(strange)}")
             return 1
     shutil.copytree(ROOT / "art" / "pictures", resources / "share" / "moon2510" / "pictures")   # port/runtime/main.cpp, shipped
+    shutil.copytree(port.models.MADE, resources / "share" / "moon2510" / "models")
     texts = resources / "licences"
     licences.copy(texts, port.version(), CXX)
     for name, licence in (("SDL3", PLACES["sdl"] / "LICENSE.txt"), ("FreeType", PLACES["freetype"] / "docs" / "FTL.TXT"),

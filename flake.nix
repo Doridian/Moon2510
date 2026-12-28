@@ -80,6 +80,7 @@
       # compiler too: it's asked how the original's 32 bits lay things out
       devShells.x86_64-linux.windows = (pkgs.mkShell.override { stdenv = pkgs.multiStdenv; }) {
         packages = tools ++ [ windows.stdenv.cc pkgs.librsvg ];       # (which draws the program's icon)
+        buildInputs = [ pkgs.zlib ];        # for tools/models.cpp, which runs here
         hardeningDisable = [ "all" ];
         MOON_WINDOWS = "${forWindows}";
       };
