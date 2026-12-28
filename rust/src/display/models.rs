@@ -272,23 +272,25 @@ impl Model {
             let name = params.mesh_name(key).ok_or("missing unit mesh name")?;
             Ok(geometry::read(data, name)?)
         };
-        let mut nodes = read(&design.hull)?;
-        let slots: [Option<[f32; 3]>; 4] =
-            std::array::from_fn(|i| nodes.iter().find_map(|n| n.attachments[i]));
-        for (name, slot) in design.parts.iter().zip(slots) {
+        let mut hull = read(&design.hull)?;
+        for (name, slot) in design.parts.iter().zip(hull.mounts) {
             let (Some(name), Some(offset)) = (name, slot) else {
                 continue;
             };
             let key = name.split_once('@').map_or(name.as_str(), |s| s.0);
-            let Ok(mut part) = read(key) else { continue };
-            for v in part.iter_mut().flat_map(|node| &mut node.vertices) {
-                for (x, d) in v.position.iter_mut().zip(offset) {
-                    *x += d;
-                }
+            if let Ok(part) = read(key) {
+                hull.attach(part, offset)?;
             }
-            nodes.extend(part);
         }
-        Self::build(&nodes, |name| Picture::read(&data.texture(name)?, player))
+        Self::build(&hull.nodes, |name| {
+            // The native renderer creates Banner.tex at runtime from player
+            // emblems (screendraw.cpp). Use the team's color on that fabric.
+            let texture = match name.rsplit(['/', '\\']).next() {
+                Some("banner.tex") => "sidecolor.tex",
+                _ => name,
+            };
+            Picture::read(&data.texture(texture)?, player)
+        })
     }
 
     fn build(
@@ -480,7 +482,7 @@ mod tests {
                 })
                 .into(),
             faces: vec![[0, 1, 2]],
-            attachments: [None; 4],
+            muzzles: [None; 4],
         };
         let build = |node: &Node| {
             Model::build(std::slice::from_ref(node), |_| {
@@ -503,6 +505,43 @@ mod tests {
         assert!(build(&node).is_err());
         Ok(())
     }
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_mounts_add_all_equipment_to_draw_batches() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = Archive::open(&wd)?;
+        let params = data.parameters()?;
+        let triangles = |key: &str| -> Result<usize> {
+            let mesh = geometry::read(&data, params.mesh_name(key).ok_or("missing mesh")?)?;
+            Ok(mesh.nodes.iter().map(|n| n.faces.len()).sum())
+        };
+        for (hull, gun, second) in [
+            ("EDUST3", "EDWCA2", None),
+            ("UCSU4L1", "UCSWDHP2", Some("UCSBANNER")),
+            ("LCBDE", "LCCCH1", Some("LCCCH1")),
+        ] {
+            let mut appearance = design(hull, Some(gun));
+            appearance.parts[1] = second.map(str::to_owned);
+            let model = Model::load(&data, &params, &appearance, Player(1))?;
+            let mut expected = triangles(hull)?;
+            for part in appearance.parts.iter().flatten() {
+                let n = triangles(part)?;
+                assert!(n > 0);
+                expected += n;
+            }
+            assert_eq!(model.vertices.len(), 3 * expected, "{hull}");
+            assert_eq!(
+                model
+                    .batches
+                    .iter()
+                    .map(|(range, _)| range.len())
+                    .sum::<usize>(),
+                model.vertices.len()
+            );
+        }
+        Ok(())
+    }
+
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_initial_models() -> Result<()> {

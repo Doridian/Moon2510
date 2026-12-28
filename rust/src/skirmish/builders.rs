@@ -25,6 +25,7 @@ fn recipe() -> Recipe {
             Building::Factory => (200, 30, 40),
         };
         Plan {
+            footprint: crate::mesh::Footprint::SINGLE,
             combat: hull(220, 2),
             price,
             ticks,

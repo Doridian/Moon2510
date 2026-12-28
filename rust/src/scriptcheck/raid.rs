@@ -164,7 +164,12 @@ fn compare<const N: usize>(
     wait_for_wave: bool,
 ) -> Result<()> {
     let slot = reference.number();
-    let limit = if slot == 2 { 70_000 } else { 40_000 };
+    let surface = if slot == 2 {
+        crate::Surface::Ed2
+    } else {
+        crate::Surface::Ed1
+    };
+    let limit = u64::from(surface.turns()) * moon2510::session::TICKS_PER_TURN as u64;
     let funds = [game.world().credits(ED), game.world().credits(ENEMY)];
     let mut ai = false;
     let mut result = None;

@@ -26,6 +26,7 @@ fn opening() -> Session {
         ..building
     };
     let plan = |demand| Plan {
+        footprint: crate::mesh::Footprint::SINGLE,
         combat: building,
         price: 500,
         ticks: 10,

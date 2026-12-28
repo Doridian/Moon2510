@@ -1,0 +1,134 @@
+//! Construction plans keep their supplied orientation. Commands and power
+//! or ore calculations use the anchor, while occupancy covers the whole mask.
+use super::*;
+impl World {
+    pub fn construction_footprint(&self, building: Building) -> Option<Footprint> {
+        Some(self.plan(building)?.footprint)
+    }
+
+    /// Dry tiles within the playable border. Does not check occupancy.
+    pub fn site_tiles(
+        &self,
+        building: Building,
+        at: Pos,
+    ) -> Option<impl Iterator<Item = Pos> + use<>> {
+        let shape = self.construction_footprint(building)?;
+        (shape.fits(
+            at,
+            self.land.width(),
+            self.land.height(),
+            self.land.border(),
+        ) && shape.tiles(at).all(|p| self.standable(p)))
+        .then(|| shape.tiles(at))
+    }
+
+    /// Placement preview considers visible occupancy and ignores cost.
+    pub fn can_place(&self, builder: UnitId, building: Building, at: Pos) -> bool {
+        self.unit(builder)
+            .is_some_and(|u| self.can_place_from(builder, u.pos, building, at))
+    }
+
+    /// Test a possible work position after the builder vacates its own tile.
+    pub fn can_place_from(&self, builder: UnitId, from: Pos, building: Building, at: Pos) -> bool {
+        self.unit(builder).is_some_and(|u| {
+            u.construction().is_none() && self.site_from(u, from, building, at, true).is_ok()
+        })
+    }
+
+    pub(super) fn check_site(
+        &self,
+        builder: &Unit,
+        building: Building,
+        at: Pos,
+    ) -> Result<(), Error> {
+        self.site_from(builder, builder.pos, building, at, false)
+    }
+
+    fn site_from(
+        &self,
+        builder: &Unit,
+        from: Pos,
+        building: Building,
+        at: Pos,
+        preview: bool,
+    ) -> Result<(), Error> {
+        if !builder.is_builder() || !self.has_account(builder.player) {
+            return Err(Error::WrongUnitType);
+        }
+        let shape = self
+            .construction_footprint(building)
+            .ok_or(Error::WrongUnitType)?;
+        if !self.standable(from)
+            || shape.contains(at, from)
+            || !self
+                .site_tiles(building, at)
+                .is_some_and(|mut cells| cells.any(|p| from.distance(p) == 1))
+        {
+            return Err(Error::Blocked);
+        }
+        if self
+            .units()
+            .filter(|u| u.id != builder.id && (!preview || self.visible_unit(builder.player, u)))
+            .flat_map(Unit::reserved_tiles)
+            .any(|p| p == from || shape.contains(at, p))
+        {
+            return Err(Error::Occupied);
+        }
+        if !(self.conquest() && building == Building::Factory)
+            && self
+                .units()
+                .any(|u| u.player == builder.player && u.building() == Some(building))
+        {
+            return Err(Error::Busy);
+        }
+        Ok(())
+    }
+
+    // Saved plans are authoritative. Restore the per-role masks in one pass
+    // before iterating any signed offsets or validating dependent orders.
+    pub(super) fn restore_sites(&mut self) -> Result<(), Error> {
+        let shapes =
+            Building::ALL.map(|k| self.construction_footprint(k).unwrap_or(Footprint::SINGLE));
+        // One side can build from plans while the other has ordinary
+        // single-tile factories. Only reconstruct masks for plan owners.
+        let owners: [bool; 16] = std::array::from_fn(|i| self.has_account(Player(i as u8)));
+        let mut occupied = BTreeSet::new();
+        let fits = |shape: Footprint, at| {
+            shape.fits(
+                at,
+                self.land.width(),
+                self.land.height(),
+                self.land.border(),
+            )
+        };
+        for unit in self.units.values_mut() {
+            if !owners[usize::from(unit.player.0)] {
+                continue;
+            }
+            match &mut unit.role {
+                Role::Building(k, shape) | Role::Producer(k, _, shape) => {
+                    *shape = shapes[*k as usize]
+                }
+                Role::Builder {
+                    site: Some((k, at, _, shape)),
+                    ..
+                } => {
+                    *shape = shapes[*k as usize];
+                    if !fits(*shape, *at) {
+                        return Err(Error::InvalidSnapshot);
+                    }
+                }
+                _ => (),
+            }
+        }
+        for u in self.units() {
+            if !fits(u.footprint(),u.pos)
+                // Only preplaced platforms may extend over water.
+                || !u.reserved_tiles().all(|p| occupied.insert(p) && (u.is_outpost() || self.standable(p)))
+            {
+                return Err(Error::InvalidSnapshot);
+            }
+        }
+        Ok(())
+    }
+}

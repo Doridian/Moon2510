@@ -31,7 +31,16 @@ pub fn installed_builders(
         })
         .collect();
     let mut world = World::new(land, seed);
-    let starts = choose(&world, &preferred).ok_or_else(|| {
+    let radius = if recipe
+        .buildings
+        .iter()
+        .all(|plan| plan.footprint == crate::mesh::Footprint::SINGLE)
+    {
+        2
+    } else {
+        4
+    };
+    let starts = choose(&world, &preferred, radius).ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::Unsupported,
             "mission lacks enough separated, connected dry building sites near ore",
@@ -48,10 +57,10 @@ pub fn installed_builders(
     Session::new(world, players)
 }
 
-// The inner ring holds all five buildings. The outer ring leaves exits
-// and a path around them. An ore tile within three steps of the centre is
-// within reach of a mine on any of the eight adjacent tiles.
-fn sites(world: &World) -> Vec<Vec<Pos>> {
+// Leave room for multi-tile sites, exits and carrier lanes around
+// the constructor. Constrained maps can still use a smaller clearing.
+// The single-cell test recipe needs only two rings.
+fn sites(world: &World, radius: u16) -> Vec<Vec<Pos>> {
     let land = world.land();
     let mut pads = BTreeMap::new();
     for y in 2..land.height() - 2 {
@@ -61,7 +70,7 @@ fn sites(world: &World) -> Vec<Vec<Pos>> {
                     .flat_map(move |y| (x.saturating_sub(d)..=x + d).map(move |x| Pos { x, y }))
             };
             if square(3).any(|p| world.resources(p) > 0 && world.standable(p))
-                && square(2).all(|p| world.standable(p))
+                && square(radius).all(|p| world.standable(p))
             {
                 pads.insert(Pos { x, y }, ());
             }
@@ -101,8 +110,14 @@ fn layout(
     Some(selected)
 }
 
-fn choose(world: &World, preferred: &[Pos]) -> Option<Vec<Pos>> {
-    let regions = sites(world);
+fn choose(world: &World, preferred: &[Pos], radius: u16) -> Option<Vec<Pos>> {
+    (2..=radius)
+        .rev()
+        .find_map(|radius| choose_in(world, preferred, radius))
+}
+
+fn choose_in(world: &World, preferred: &[Pos], radius: u16) -> Option<Vec<Pos>> {
+    let regions = sites(world, radius);
     let x = world.land().width() - 1;
     let y = world.land().height() - 1;
     let corners = [
@@ -208,9 +223,9 @@ mod tests {
             .with_deposit(4, 7, 100)
             .with_deposit(26, 7, 100);
         let starts = [Pos { x: 4, y: 7 }, Pos { x: 26, y: 7 }];
-        assert!(choose(&World::new(land.clone(), 0), &starts).is_none());
+        assert!(choose(&World::new(land.clone(), 0), &starts, 2).is_none());
         let world = World::new(land.with_deposit(5, 14, 100), 0);
-        let moved = choose(&world, &starts).unwrap();
+        let moved = choose(&world, &starts, 2).unwrap();
         assert!(moved.iter().all(|at| at.x < 16));
         assert!(moved[0].distance(moved[1]) >= 7);
     }

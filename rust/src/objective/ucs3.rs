@@ -350,6 +350,7 @@ mod tests {
             ..plain
         };
         let plan = |demand| Plan {
+            footprint: crate::mesh::Footprint::SINGLE,
             combat: plain,
             price: 10,
             ticks: 1,

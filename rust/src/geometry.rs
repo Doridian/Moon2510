@@ -16,7 +16,32 @@ pub struct Node {
     pub vertices: Vec<Vertex>,
     pub faces: Vec<[u16; 3]>,
     pub texture: String,
-    pub attachments: [Option<[f32; 3]>; 4],
+    pub muzzles: [Option<[f32; 3]>; 4],
+}
+
+pub struct Geometry {
+    pub nodes: Vec<Node>,
+    pub mounts: [Option<[f32; 3]>; 4],
+}
+
+impl Geometry {
+    /// As in draw_objects, a part's origin is relative to the hull root.
+    pub fn attach(&mut self, mut part: Geometry, offset: [f32; 3]) -> Result<()> {
+        let mut translation = IDENTITY;
+        translation[12..15].copy_from_slice(&offset);
+        for node in &mut part.nodes {
+            for point in node
+                .vertices
+                .iter_mut()
+                .map(|v| &mut v.position)
+                .chain(node.muzzles.iter_mut().flatten())
+            {
+                *point = transform(&translation, *point, true)?;
+            }
+        }
+        self.nodes.extend(part.nodes);
+        Ok(())
+    }
 }
 
 type Matrix = [f32; 16];
@@ -100,17 +125,34 @@ fn transform(m: &Matrix, v: [f32; 3], point: bool) -> Result<[f32; 3]> {
     Ok(result)
 }
 
-fn mount(header: &[u8], index: usize, matrix: &Matrix) -> Result<Option<[f32; 3]>> {
-    // MI slots 5..8 in the fixed-point slot table.
-    let at = 0x1d8 + 8 * (index + 4);
+fn slot(header: &[u8], index: usize) -> Option<[f32; 3]> {
+    let at = 0x1d8 + 8 * index;
     let v: [i16; 3] = std::array::from_fn(|axis| {
         let i = at + axis * 2;
         i16::from_le_bytes([header[i], header[i + 1]])
     });
-    if v.contains(&i16::MIN) {
-        return Ok(None);
+    (!v.contains(&i16::MIN)).then(|| v.map(|x| f32::from(x) / 256.))
+}
+
+fn mounts(header: &[u8]) -> Result<[Option<[f32; 3]>; 4]> {
+    // BC/SC slots 1..4 also have full precision points_of_slots. Check
+    // against the fixed-point copy, allowing truncation by one sub-tile.
+    let mut result = [None; 4];
+    for (i, mount) in result.iter_mut().enumerate() {
+        if let Some(fixed) = slot(header, i) {
+            let at = 0x18 + 12 * i;
+            let point = floats::<3>(&header[at..at + 12])?;
+            if point
+                .iter()
+                .zip(fixed)
+                .any(|(x, y)| (x - y).abs() > 1. / 256.)
+            {
+                return Err(invalid("inconsistent mesh mount"));
+            }
+            *mount = Some(point);
+        }
     }
-    transform(matrix, v.map(|x| f32::from(x) / 256.), true).map(Some)
+    Ok(result)
 }
 
 fn vertex(blocks: &[u8], i: usize, matrix: &Matrix) -> Result<Vertex> {
@@ -136,15 +178,16 @@ fn vertex(blocks: &[u8], i: usize, matrix: &Matrix) -> Result<Vertex> {
     })
 }
 
-pub fn read(data: &Archive, name: &str) -> Result<Vec<Node>> {
+pub fn read(data: &Archive, name: &str) -> Result<Geometry> {
     parse(&data.mesh_bytes(name)?)
 }
 
-fn parse(bytes: &[u8]) -> Result<Vec<Node>> {
+fn parse(bytes: &[u8]) -> Result<Geometry> {
     if Mesh::parse(bytes)?.is_tree() {
         return Err(invalid("tree mesh has no standalone geometry"));
     }
     let (header, body) = bytes.split_at(HEADER);
+    let mounts = mounts(header)?;
     let mut r = Reader(body);
     let closes = r.word()? as usize;
     let mut stack = Vec::new();
@@ -225,17 +268,20 @@ fn parse(bytes: &[u8]) -> Result<Vec<Node>> {
             }
             faces.push(indices);
         }
-        let mut attachments = [None; 4];
-        for (i, slot) in attachments.iter_mut().enumerate() {
-            if flags & (0x1000 << i) != 0 {
-                *slot = mount(header, i, &matrix)?;
+        // MI slots 5..8 belong to individual weapon nodes.
+        let mut muzzles = [None; 4];
+        for (i, muzzle) in muzzles.iter_mut().enumerate() {
+            if flags & (0x1000 << i) != 0
+                && let Some(point) = slot(header, i + 4)
+            {
+                *muzzle = Some(transform(&matrix, point, true)?);
             }
         }
         nodes.push(Node {
             vertices,
             faces,
             texture,
-            attachments,
+            muzzles,
         });
         if more == 0 {
             break;
@@ -244,7 +290,7 @@ fn parse(bytes: &[u8]) -> Result<Vec<Node>> {
     if !r.0.is_empty() || closes != stack.len() + 1 {
         return Err(invalid("unbalanced or trailing geometry"));
     }
-    Ok(nodes)
+    Ok(Geometry { nodes, mounts })
 }
 
 #[cfg(test)]
@@ -257,6 +303,10 @@ mod tests {
         data[..4].copy_from_slice(b"MESH");
         data[4] = 1;
         data[19] = 2;
+        let mount = 129f32 / 512.;
+        data[0x18..0x1c].copy_from_slice(&mount.to_le_bytes());
+        data[0x1d8..0x1da].copy_from_slice(&64i16.to_le_bytes());
+        data[0x1e0..0x1e2].copy_from_slice(&i16::MIN.to_le_bytes());
         data[0x1f8..0x1fa].copy_from_slice(&128i16.to_le_bytes());
         let word = |d: &mut Vec<u8>, n: u32| d.extend(n.to_le_bytes());
         word(&mut data, 2); // one transform and the root
@@ -266,7 +316,7 @@ mod tests {
         data.resize(block + 160, 0);
         data[block + 4..block + 8].copy_from_slice(&1f32.to_le_bytes());
         data[block + 24..block + 28].copy_from_slice(&1f32.to_le_bytes());
-        word(&mut data, 0x1800); // child with first mount
+        word(&mut data, 0x1800); // child with first muzzle
         word(&mut data, 0);
         word(&mut data, 1);
         let index = data.len();
@@ -279,10 +329,22 @@ mod tests {
         word(&mut data, 0);
         word(&mut data, 0);
         data.extend([0; 17]);
-        let nodes = parse(&data).unwrap();
+        let mut hull = parse(&data).unwrap();
+        let nodes = &hull.nodes;
         assert_eq!(nodes[0].faces, [[0, 1, 2]]);
         assert_eq!(nodes[0].vertices[1].position, [2., 2., 3.]);
-        assert_eq!(nodes[0].attachments[0], Some([1.5, 2., 3.]));
+        assert_eq!(nodes[0].muzzles[0], Some([1.5, 2., 3.]));
+        assert_eq!(hull.mounts[0], Some([mount, 0., 0.]));
+        assert_eq!(hull.mounts[1], None);
+        hull.attach(parse(&data).unwrap(), hull.mounts[0].unwrap())
+            .unwrap();
+        assert_eq!(hull.nodes[1].vertices[1].position, [2. + mount, 2., 3.]);
+        assert_eq!(hull.nodes[1].muzzles[0], Some([1.5 + mount, 2., 3.]));
+        for x in [f32::NAN, f32::INFINITY, f32::MAX, 0.5] {
+            let mut bad = data.clone();
+            bad[0x18..0x1c].copy_from_slice(&x.to_le_bytes());
+            assert!(parse(&bad).is_err());
+        }
         for cut in 0..data.len() {
             assert!(parse(&data[..cut]).is_err());
         }
@@ -307,7 +369,7 @@ mod tests {
             if data.mesh(name)?.is_tree() {
                 continue;
             }
-            let nodes = match read(&data, name) {
+            let geometry = match read(&data, name) {
                 Ok(nodes) => nodes,
                 Err(e) => {
                     errors += 1;
@@ -318,9 +380,9 @@ mod tests {
                 }
             };
             counts[0] += 1;
-            for node in nodes {
+            mounts += geometry.mounts.iter().flatten().count();
+            for node in geometry.nodes {
                 counts[1] += 1;
-                mounts += node.attachments.iter().flatten().count();
                 counts[2] += node.vertices.len();
                 counts[3] += node.faces.len();
             }
@@ -332,7 +394,7 @@ mod tests {
         assert_eq!(errors, 0);
         assert!(counts.iter().all(|n| *n > 0));
         let model = read(&data, data.parameters()?.mesh_name("UCSU4L1").unwrap())?;
-        for node in &model {
+        for node in &model.nodes {
             if !node.texture.to_ascii_uppercase().ends_with("SIDECOLOR.TEX") {
                 assert!(!data.texture(&node.texture)?.is_empty());
             }
@@ -344,10 +406,15 @@ mod tests {
                     .all(|x| x.is_finite())
             }));
         }
+        assert_eq!(
+            model.mounts.map(|m| m.is_some()),
+            [true, true, false, false]
+        );
         assert!(
             model
+                .nodes
                 .iter()
-                .all(|n| n.attachments.iter().all(Option::is_none))
+                .all(|n| n.muzzles.iter().all(Option::is_none))
         );
         eprintln!("Read {mounts} mount positions");
         assert!(mounts > 0);

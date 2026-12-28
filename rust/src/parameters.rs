@@ -1,6 +1,7 @@
 //! Object index for mission placements. Follow the two collections in
 //! tools/par.py. Skip data groups and fields the current simulation cannot use.
 //! All names use the same byte-preserving conversion as the mission reader.
+use crate::mesh::Footprint;
 use crate::session::{invalid, take};
 use crate::world::{
     Building, Combat, Magazine, Plan, Product, Recipe, Shield, Travel, Weapon, WeaponRange,
@@ -55,6 +56,9 @@ pub struct Parameters {
     // normally gated by research.
     ucs: Vec<Design>,
     lc: Vec<Design>,
+    // A standalone parameter file has no meshes. Installed matches
+    // resolve the construction masks before building either recipe.
+    footprints: Option<BTreeMap<String, Footprint>>,
 }
 
 struct Design {
@@ -429,7 +433,38 @@ impl Parameters {
             ed,
             ucs,
             lc,
+            footprints: None,
         })
+    }
+
+    pub(crate) fn read_footprints(&mut self, archive: &crate::archive::Archive) -> io::Result<()> {
+        let mut shapes = BTreeMap::new();
+        let ed = Building::ALL
+            .into_iter()
+            .filter_map(|kind| self.ed_building_design(kind).ok());
+        for name in ed.chain([UCS_FACTORY, UCS_PLANT]) {
+            if self.object(name).is_none() {
+                continue;
+            }
+            let mesh = self
+                .mesh_name(name)
+                .ok_or_else(|| invalid(format!("no mesh for {name}")))?;
+            // Constructed buildings have a fixed facing until rotation
+            // is part of the network order.
+            shapes.insert(name.to_ascii_lowercase(), archive.mesh(mesh)?.footprint(0)?);
+        }
+        self.footprints = Some(shapes);
+        Ok(())
+    }
+
+    fn building_footprint(&self, name: &str) -> io::Result<Footprint> {
+        match &self.footprints {
+            None => Ok(Footprint::SINGLE),
+            Some(shapes) => shapes
+                .get(&name.to_ascii_lowercase())
+                .copied()
+                .ok_or_else(|| invalid(format!("no construction footprint for {name}"))),
+        }
     }
 
     fn object(&self, name: &str) -> Option<&Object> {
@@ -505,6 +540,7 @@ impl Parameters {
         let narrow = |v| u16::try_from(v).map_err(|_| invalid("UCS facility field overflow"));
         let plan = |d: &Design| -> io::Result<Plan> {
             Ok(Plan {
+                footprint: self.building_footprint(&d.name)?,
                 combat: self.combat(&d.name, &[])?,
                 price: d.price,
                 ticks: narrow(d.ticks)?,
@@ -622,6 +658,7 @@ impl Parameters {
         let plan = |kind| -> io::Result<Plan> {
             let d = self.ed_building(kind)?;
             Ok(Plan {
+                footprint: self.building_footprint(&d.name)?,
                 combat: self.combat(&d.name, &[])?,
                 price: d.price,
                 ticks: narrow(d.ticks)?,

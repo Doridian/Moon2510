@@ -1,5 +1,5 @@
 //! Each participating builder can maintain one building of each supported kind.
-//! A site reserves one tile and one future ID until completion or builder loss.
+//! A site reserves its footprint and one future ID until completion or builder loss.
 use super::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,6 +35,7 @@ impl Building {
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Plan {
+    pub footprint: Footprint,
     pub combat: Combat,
     pub price: u32,
     pub ticks: u16,
@@ -106,7 +107,7 @@ const STOCK: Combat = Combat {
 impl Unit {
     pub fn building(&self) -> Option<Building> {
         match self.role {
-            Role::Producer(kind, _) | Role::Building(kind) => Some(kind),
+            Role::Producer(kind, ..) | Role::Building(kind, _) => Some(kind),
             Role::Outpost { .. } => Some(Building::Base),
             Role::Lc(site, _) => Some(match site.kind {
                 33 => Building::Factory,
@@ -128,7 +129,7 @@ impl Unit {
 
     pub fn construction(&self) -> Option<(Building, Pos, u16)> {
         match self.role {
-            Role::Builder { site, .. } => site,
+            Role::Builder { site, .. } => site.map(|(kind, at, left, _)| (kind, at, left)),
             _ => None,
         }
     }
@@ -216,7 +217,7 @@ impl World {
         Ok(())
     }
 
-    fn plan(&self, kind: Building) -> Option<Plan> {
+    pub(super) fn plan(&self, kind: Building) -> Option<Plan> {
         if let Some(kit) = self.kit {
             return kit.plan(kind);
         }
@@ -335,37 +336,6 @@ impl World {
         (powered, spare)
     }
 
-    pub(super) fn check_site(
-        &self,
-        builder: &Unit,
-        building: Building,
-        at: Pos,
-    ) -> Result<(), Error> {
-        if !builder.is_builder()
-            || !self.has_account(builder.player)
-            || self.plan(building).is_none()
-        {
-            return Err(Error::WrongUnitType);
-        }
-        if builder.pos.distance(at) != 1 || !self.standable(at) {
-            return Err(Error::Blocked);
-        }
-        if self.units().any(|u| {
-            u.occupies(at)
-                || u.id != builder.id && u.construction().is_some_and(|(_, site, _)| site == at)
-        }) {
-            return Err(Error::Occupied);
-        }
-        if !(self.conquest() && building == Building::Factory)
-            && self
-                .units()
-                .any(|u| u.player == builder.player && u.building() == Some(building))
-        {
-            return Err(Error::Busy);
-        }
-        Ok(())
-    }
-
     pub(super) fn construct(
         &mut self,
         player: Player,
@@ -382,22 +352,17 @@ impl World {
         }
         self.check_site(unit, building, at)?;
         self.require_spare_id()?;
-        let price = self
-            .construction_cost(building)
-            .ok_or(Error::InvalidProfile)?;
-        let ticks = self
-            .construction_ticks(building)
-            .ok_or(Error::InvalidProfile)?;
+        let plan = self.plan(building).ok_or(Error::InvalidProfile)?;
         let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
         let credits = &mut self.credits[usize::from(player.0)];
         *credits = credits
-            .checked_sub(price)
+            .checked_sub(plan.price)
             .ok_or(Error::InsufficientCredits)?;
         self.accounts[usize::from(player.0)].building_orders[building as usize] += 1;
         unit.travel_progress = 0;
         unit.role = Role::Builder {
             order: Order::Idle,
-            site: Some((building, at, ticks)),
+            site: Some((building, at, plan.ticks, plan.footprint)),
         };
         Ok(())
     }
@@ -409,20 +374,22 @@ impl World {
         let mut completed = Vec::new();
         for unit in self.units.values_mut() {
             if let Role::Builder { site, .. } = &mut unit.role
-                && let Some((kind, at, left)) = site
+                && let Some((kind, at, left, footprint)) = site
             {
                 *left -= 1;
                 if *left == 0 {
-                    completed.push((unit.player, *kind, *at));
+                    completed.push((unit.player, *kind, *at, *footprint));
                     *site = None;
                 }
             }
         }
         // Allocate IDs in ascending builder ID, independently of issue order.
-        for (player, kind, at) in completed {
+        for (player, kind, at, footprint) in completed {
             let role = match kind {
-                Building::Factory | Building::Base => Role::Producer(kind, Production::default()),
-                _ => Role::Building(kind),
+                Building::Factory | Building::Base => {
+                    Role::Producer(kind, Production::default(), footprint)
+                }
+                _ => Role::Building(kind, footprint),
             };
             let id = self.place(player, at, role).expect("reserved site and ID");
             self.apply_profile(id, self.plan(kind).expect("validated site").combat);
@@ -479,17 +446,12 @@ impl World {
             return false;
         }
         if let Some(pos) = at(Factory)
-            && !path::DIRECTIONS.into_iter().any(|(dx, dy)| {
-                let (Some(x), Some(y)) =
-                    (pos.x.checked_add_signed(dx), pos.y.checked_add_signed(dy))
-                else {
-                    return false;
-                };
-                let exit = Pos { x, y };
+            && !production::exits(r.plan(Factory).footprint, pos).any(|exit| {
                 self.standable(exit)
-                    && !self
-                        .units()
-                        .any(|u| u.occupies(exit) && u.building().is_some())
+                    && !self.units().any(|u| {
+                        u.occupies(exit) && u.building().is_some()
+                            || u.construction_tiles().any(|p| p == exit)
+                    })
             })
         {
             return false;
@@ -597,6 +559,17 @@ impl World {
                 }
             }
             if self.ed_campaign() {
+                // Only the enemy's starting structures are outposts. A base
+                // constructed later must retain its producer and plan mask.
+                if unit.is_outpost() {
+                    if player != Player(0)
+                        || unit.is_dormant()
+                        || self.constructor_id.is_some_and(|id| unit.id >= id)
+                    {
+                        return Err(Error::InvalidSnapshot);
+                    }
+                    continue;
+                }
                 // All ED vehicles preceding the constructor were
                 // deployed by the script. Only later ones cost credits.
                 if player == Player(0) || self.constructor_id.is_none_or(|id| unit.id < id) {
@@ -611,8 +584,7 @@ impl World {
                         || self.ed2()
                             && player == Player(0)
                             && self.constructor_id.is_some_and(|id| unit.id < id));
-                    if !(soldier || player == Player(0) && unit.is_outpost() && !unit.is_dormant())
-                    {
+                    if !soldier {
                         return Err(Error::InvalidSnapshot);
                     }
                     continue;

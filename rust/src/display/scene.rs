@@ -7,6 +7,7 @@ mod ed1;
 mod ed2;
 mod lc;
 pub(super) mod minimap;
+mod sites;
 mod waypoint;
 
 use super::{Canvas, KeyCode, Speed, Vertex, art, terrain};
@@ -503,7 +504,10 @@ impl View {
                 }
                 Command::Harvest { at, .. } => (at, GOLD),
                 Command::Construct { at, building, .. } => {
-                    if unit.construction().is_none() {
+                    if unit.construction().is_none()
+                        && let Some(cells) = world.site_tiles(building, at)
+                    {
+                        self.reservation(c, unit.player(), cells);
                         art::site(c, self.center(at), self.size, building, unit.player(), 0.);
                     }
                     continue;
@@ -659,7 +663,7 @@ impl super::App {
         let primary = if self.placing == Some(Building::Mine) {
             "GREEN WITHIN 4 OF ORE"
         } else if self.placing.is_some() {
-            "RMB ADJACENT TILE"
+            "HOVER GOLD ANCHORS"
         } else if current.is_some() {
             "BUILDER BUSY"
         } else if world.ed_campaign() {
@@ -708,24 +712,6 @@ impl super::App {
         let view = self.camera.view(c, world);
         c.rect(0., 0., c.w, c.h, INK);
         view.terrain(c, world, player, self.terrain.as_deref());
-        for site in self.sites(state) {
-            let [x, y] = view.center(site);
-            let r = view.size * 0.33;
-            let paint = if self.placing == Some(Building::Mine)
-                && world
-                    .mine_deposit(site)
-                    .is_some_and(|at| world.visible(player, at))
-            {
-                ORE_IN_RANGE
-            } else {
-                GOLD
-            };
-            for [dx, dy] in [[1., 1.], [1., -1.], [-1., 1.], [-1., -1.]] {
-                let corner = [x + r * dx, y + r * dy];
-                c.line(corner, [x + r * dx * 0.4, corner[1]], 1.6, paint);
-                c.line(corner, [corner[0], y + r * dy * 0.4], 1.6, paint);
-            }
-        }
         let orders = visible_orders(world, player, self.selected.iter().copied(), &self.inputs);
         view.foundations(c, world, player);
         let visual = |u: &moon2510::world::Unit| {
@@ -759,6 +745,14 @@ impl super::App {
             c.placements.split = c.vertices.len();
         }
         for unit in world.visible_units(player) {
+            if unit.construction().is_some() {
+                view.reservation(
+                    c,
+                    unit.player(),
+                    unit.construction_tiles()
+                        .filter(|&p| unit.player() == player || world.visible(player, p)),
+                );
+            }
             if let Some((building, at, left)) = unit.construction()
                 && (unit.player() == player || world.visible(player, at))
                 && view.intersects(c, view.center(at))
@@ -789,6 +783,7 @@ impl super::App {
             );
         }
         view.orders(c, world, &orders);
+        self.placement(c, &view, state);
         if world.lc() && !world.lc2() && player == Player(1) {
             view.mark_labs(c, world);
         }

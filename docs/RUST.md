@@ -23,6 +23,10 @@ The second LC mission reverses the objective. Destroy the ED base while
 defending against timed counterattacks. Use `play --browse "$WD" --window`
 with graphics to select a standalone mission.
 Campaign victory saves unlock the next surface where supported.
+Installed construction now checks the entire building footprint, reserves
+it while work is in progress and finds space around its edges for vehicles.
+The graphics client mounts weapons at the hull sockets and uses the
+weapon's own firing points to position muzzle effects.
 General mission callbacks, underground play and
 later campaign transitions remain open.
 

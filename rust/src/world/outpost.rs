@@ -1,12 +1,14 @@
-//! Static outposts use the placement mask from the installed mesh. Vehicles,
-//! dynamic buildings and unfinished construction sites take one tile each.
+//! Occupied tiles and friendly or hostile building masks. A builder remains
+//! a one-tile unit while reserving its separate construction site.
 use super::{Error, Player, Pos, Role, Scenario, Unit, UnitId, WeaponRange, World};
 use crate::mesh::Footprint;
 
 impl Role {
     fn footprint(&self) -> Footprint {
         match self {
-            Role::Outpost { footprint, .. } => *footprint,
+            Role::Outpost { footprint, .. }
+            | Role::Building(_, footprint)
+            | Role::Producer(_, _, footprint) => *footprint,
             Role::Lc(site, _) => site.footprint,
             _ => Footprint::SINGLE,
         }
@@ -37,7 +39,7 @@ impl Unit {
     /// The impact tile is the nearest occupied tile in the weapon metric.
     /// Equal distances are resolved in row-major order.
     pub fn closest_tile(&self, from: Pos) -> Pos {
-        if !self.is_outpost() {
+        if self.footprint() == Footprint::SINGLE {
             return self.pos;
         }
         self.tiles()
@@ -45,8 +47,17 @@ impl Unit {
             .expect("an installed footprint always contains the anchor")
     }
 
-    pub(super) fn reserved_tiles(&self) -> impl Iterator<Item = Pos> {
-        self.tiles().chain(self.construction().map(|(_, p, _)| p))
+    pub fn construction_tiles(&self) -> impl Iterator<Item = Pos> {
+        let site = match self.role {
+            Role::Builder { site, .. } => site,
+            _ => None,
+        };
+        site.into_iter()
+            .flat_map(|(_, at, _, shape)| shape.tiles(at))
+    }
+
+    pub fn reserved_tiles(&self) -> impl Iterator<Item = Pos> {
+        self.tiles().chain(self.construction_tiles())
     }
 
     pub(super) fn reaches_target_from(&self, from: Pos, target: &Unit) -> bool {
@@ -84,6 +95,8 @@ impl World {
                 self.land.height(),
                 self.land.border(),
             )
+            || matches!(role, Role::Building(..) | Role::Producer(..))
+                && !shape.tiles(at).all(|p| self.standable(p))
         {
             return Err(Error::Blocked);
         }

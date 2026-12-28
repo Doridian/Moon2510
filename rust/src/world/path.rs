@@ -40,7 +40,7 @@ impl World {
                     blocked[self.index(p)] = true;
                 }
             }
-            if let Some((_, at, _)) = unit.construction() {
+            for at in unit.construction_tiles() {
                 blocked[self.index(at)] = true;
             }
         }
@@ -221,7 +221,11 @@ impl World {
                         } else {
                             d.refinery
                         };
-                        self.next_step(unit.pos, &[dock], 1, known)
+                        if dock.adjacent(unit.pos) {
+                            return None;
+                        }
+                        self.search(unit.pos, known, |p| dock.adjacent(p))
+                            .map(|(first, _)| first)
                     }),
                 // Search for the closest reachable unloading tile. A blocked
                 // factory can't hide another one behind it in the ID list.

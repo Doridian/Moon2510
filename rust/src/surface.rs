@@ -104,8 +104,8 @@ impl Surface {
     pub(super) fn turns(self) -> u32 {
         match self {
             Self::Tutorial | Self::Ucs1 => 4000,
-            Self::Lc2 => 20_000,
-            Self::Ed1 | Self::Ed2 | Self::Lc | Self::Ucs2 | Self::Ucs3 => 14_000,
+            Self::Ed2 | Self::Lc2 => 20_000,
+            Self::Ed1 | Self::Lc | Self::Ucs2 | Self::Ucs3 => 14_000,
         }
     }
 

@@ -801,6 +801,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
                 Building::Refinery => (600, 60, 6, 25),
             };
             Plan {
+                footprint: crate::mesh::Footprint::SINGLE,
                 combat: Combat { max_hp, ..plant },
                 price,
                 ticks,
@@ -1087,7 +1088,8 @@ fn lesson_buildings_reserve_charge_resume_and_share_power() {
             Err(Error::Busy)
         );
         let mut forged = w.clone();
-        forged.units.get_mut(&id).unwrap().role = Role::Building(Building::Factory);
+        forged.units.get_mut(&id).unwrap().role =
+            Role::Building(Building::Factory, Footprint::SINGLE);
         assert!(World::restore(forged.land().clone(), &forged.snapshot()).is_err());
         let mut forged = w.clone();
         forged.credits[1] += price;
@@ -1394,7 +1396,7 @@ fn simultaneous_sites_have_exclusive_tiles_and_stable_completion_ids() {
     w.step().unwrap();
     let mut forged = w.clone();
     let Role::Builder {
-        site: Some((_, at, _)),
+        site: Some((_, at, _, _)),
         ..
     } = &mut forged.units.get_mut(&red).unwrap().role
     else {
@@ -1663,3 +1665,5 @@ fn invalid_speed_and_impossible_motion_cannot_enter_saves() {
     w.units.get_mut(&unit).unwrap().travel_progress = 1;
     assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
 }
+
+mod sites;

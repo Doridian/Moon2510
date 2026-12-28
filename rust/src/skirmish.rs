@@ -5,6 +5,7 @@ pub use builders::{builders, installed_builders};
 mod conquest;
 mod defense;
 mod formation;
+mod layout;
 mod lc;
 pub use conquest::conquest_orders;
 pub use defense::defense_orders;
@@ -163,6 +164,26 @@ fn build_order(world: &World, builder: &Unit, budget: u32) -> Option<(Command, u
     if budget < cost {
         return None;
     }
+    if world.construction_footprint(building)? != crate::mesh::Footprint::SINGLE {
+        let Some(at) = layout::placement(world, builder, building) else {
+            let to = layout::relocate(world, builder, building)?;
+            return Some((
+                Command::Move {
+                    unit: builder.id(),
+                    to,
+                },
+                0,
+            ));
+        };
+        return Some((
+            Command::Construct {
+                unit: builder.id(),
+                building,
+                at,
+            },
+            cost,
+        ));
+    }
     let pos = builder.pos();
     // Mirror the initial layout so every Basin mine reaches the same seams.
     let east = if world.builder_skirmish() && pos.x >= world.land().width() / 2 {
@@ -258,6 +279,19 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     if world.finished() {
         return commands;
     }
+    // When a siege costs us our constructor and factory, send the
+    // assault force home to relieve the base after scouting the map.
+    let relief = if let Objective::Ed2(e) = objective
+        && player == Player(1)
+        && !world
+            .units()
+            .any(|u| u.player() == player && (u.is_builder() || u.is_factory()))
+    {
+        e.point(4)
+    } else {
+        None
+    };
+    let mut returning = Vec::new();
     let mut budget = world.credits(player);
     for actor in world.units().filter(|unit| unit.player() == player) {
         if commands.len() == ORDERS_PER_MACHINE as usize {
@@ -346,8 +380,17 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
             } else if let Some(to) = world.scout(actor, marker, &claimed) {
                 claimed.push(to);
                 commands.push(Command::Move { unit, to });
+            } else if relief.is_some_and(|home| actor.pos().distance(home) > 8) {
+                returning.push(unit);
             }
         }
+    }
+    if let Some(home) = relief
+        && !returning.is_empty()
+        && world.tick().is_multiple_of(100)
+    {
+        commands.extend(formation(world, player, &returning, home));
+        commands.truncate(ORDERS_PER_MACHINE as usize);
     }
     commands
 }

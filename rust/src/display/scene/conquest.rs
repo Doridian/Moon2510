@@ -251,7 +251,20 @@ mod tests {
         ] {
             app.choose_building(kind)?;
             let state = app.state.as_ref().unwrap();
-            let at = app.sites(state)[0];
+            // Plant southwest first. The four irregular factories can
+            // then all touch the same builder without overlapping.
+            let sites = app.sites(state);
+            let at = if kind == Building::PowerPlant {
+                let center = state.game.world().unit(builder).unwrap().pos();
+                let anchor = Pos {
+                    x: center.x - 2,
+                    y: center.y + 1,
+                };
+                assert!(sites.contains(&anchor));
+                anchor
+            } else {
+                *sites.first().ok_or("no usable factory site")?
+            };
             let ticks = state.game.world().construction_ticks(kind).unwrap();
             app.frame(&mut Canvas::new(800, 500), state);
             click_tile(&mut app, at)?;

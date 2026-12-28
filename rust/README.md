@@ -143,14 +143,18 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first two ED missions, first three UCS missions and LC defense rebuild model assignments for placed
+The ED tutorial, first two ED missions, first three UCS missions and first two LC missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers.
 Textures and rendered geometry never affect the match checksum. For
 stationary outposts the rotated collision mask is gameplay data. Click
 any occupied tile to attack the building, including tiles over water.
-Newly constructed buildings still occupy one tile.
+Installed construction uses each design's fixed-facing footprint. Select a
+builder, choose a design and move the cursor to preview the occupied tiles.
+Every tile must be dry and clear. Put the builder next to any edge of the
+site. Construction reserves the whole site immediately. Generated maps
+and standalone parameter files without mesh data use one tile per building.
 
 ## Multiplayer base building
 
@@ -240,7 +244,7 @@ cargo run --locked --release --features graphics -- play --tutorial /path/to/WDF
 This runs all ten ED tutorial goals using installed terrain and placements.
 You control player 1. Player 0 starts with stationary targets.
 Select the unarmed builder and click a building in the construction menu
-or use its hotkey. Right click an adjacent tile and press Enter to run.
+or use its hotkey. Right click to place the site beside the builder and press Enter to run.
 Build in this order for the construction lessons.
 
 | Building | Key | Terminal order |
@@ -301,7 +305,7 @@ cargo run --locked --release -- demo --campaign "$WD" campaignED_LS --after assa
 Press 2 to select the army and 5 to center on the LC stronghold. Destroy
 the LC buildings. The script grants a constructor near the ore field at
 the next goal check. Press 1 to select it and build a power plant, base,
-mine and refinery with P, H, M and R on separate adjacent tiles. Select
+mine and refinery with P, H, M and R on separate sites beside the builder. Select
 the base with 3, then B to order a carrier. Press 4 to cycle carriers
 and right click the mine. The fifth shortcut now centers on the mine.
 
@@ -432,8 +436,8 @@ cargo run --locked --release -- demo --campaign "$WD" campaignUCS_LS --after fir
 
 Press 2 to select your army and 4 to center on the current objective.
 Scout the base at (96, 159). When the builder arrives, press 1 to select
-it. Build a power plant with P and four factories with F. Right click a
-different adjacent tile for each order. Press 3 to cycle factories and B
+it. Build a power plant with P and four factories with F. Move the builder between sites as needed.
+Leave room around the factories for new vehicles. Press 3 to cycle factories and B
 to queue a heavy plasma vehicle. Intercept the reinforcements and destroy
 the remaining active enemy vehicles and structures. Dormant outposts
 join the enemy if the transfer timer fires before victory.
@@ -444,7 +448,7 @@ After three wins, use all three `--after` saves in order with
 `--select 4 --builders` to play a separate skirmish on the fourth map.
 
 Only the two opposing armies fight. The neutral ED army and base levels are
-omitted. Structures occupy a single tile and the air wave moves on land.
+omitted. The air wave moves on land.
 The script checks the loss of all human units and buildings. Scouting,
 construction, reinforcements and transfers survive a checkpoint.
 

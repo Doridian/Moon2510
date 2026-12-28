@@ -33,11 +33,42 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 24, world snapshot 24, save format 3 and TCP protocol 5 are in use.
+Rules 25, world snapshot 25, save format 3 and TCP protocol 5 are in use.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
-### Campaign picker and lockstep guardrails
+With the GitHub Mac runner queued, the local Apple silicon build matched
+all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
+and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
+Both runs passed the local recovery exercise using the three platforms' files.
+
+### Construction sites and mounted weapons
+
+The installed ED and UCS recipes carry fixed-facing collision masks.
+Hover for a preview. The builder can work from any edge. Reservation,
+movement, targeting, spawning and docking use the occupied tiles.
+Resource checks still use the anchor. Standalone parameter files without
+geometry and generated maps use single tiles. The skirmish layout search
+tries up to 30,000 nodes on a 9×9 area and prefers a shared reachable
+dock. Rechecked all 224 installed builder openings.
+
+Restore preserves each owner's factory mask and distinguishes an ED
+outpost from a working base. A synthetic construction recording pauses
+mid-build at tick 10 and ends at 25. A local byte substitution sweep over
+five snapshots reloaded every accepted variant after another step.
+The local interchange run now produces 60 files.
+
+ED2 defenders return to their relief point when scouting runs out of
+targets. The fog demo won at tick 70,582. Replay, 35 restarts and a host
+change matched all 70,585 committed ticks. ED1 and UCS3 also won with the
+new footprints. The ED tutorial completed all ten goals.
+
+Use BC hull attachment positions for equipment. MI points on the weapon
+are muzzle locations. The old lookup could silently omit every gun.
+Installed checks include ED and UCS vehicles, a banner using team color
+and a twin-gun LC building.
+
+### Campaign picker and lockstep guardrails at `a4b5f31a`
 
 Local `play` or `demo` with `--window --campaign` now shows the campaign's
 own choices if a slot is needed. It checks earlier victories supplied via

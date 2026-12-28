@@ -185,7 +185,7 @@ impl World {
                         return Err(bad);
                     }
                     builder = true;
-                    if let Some((kind, at, left)) = *site {
+                    if let Some((kind, at, left, _)) = *site {
                         self.check_site(u, kind, at)
                             .map_err(|_| Error::InvalidSnapshot)?;
                         let ticks = kit.plan(kind).ok_or(Error::InvalidSnapshot)?.ticks;
@@ -197,7 +197,7 @@ impl World {
                 }
                 (
                     1,
-                    Role::Building(Building::PowerPlant) | Role::Producer(Building::Factory, _),
+                    Role::Building(Building::PowerPlant, _) | Role::Producer(Building::Factory, ..),
                 ) => {
                     let kind = u.building().ok_or(Error::InvalidSnapshot)?;
                     let plan = kit.plan(kind).ok_or(Error::InvalidSnapshot)?;

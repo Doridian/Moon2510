@@ -12,7 +12,7 @@ mod terrain;
 use crate::{Match, Result};
 use moon2510::session::TICKS_PER_TURN;
 use moon2510::turns::ORDERS_PER_MACHINE;
-use moon2510::world::{Building, Command, Pos, TICKS_PER_SECOND, UnitId, World};
+use moon2510::world::{Building, Command, TICKS_PER_SECOND, UnitId, World};
 use selection::GroupOrder;
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -183,35 +183,6 @@ impl App {
         world
             .credits(player)
             .saturating_sub(self.planned_cost(world))
-    }
-
-    fn sites(&self, state: &Match) -> Vec<Pos> {
-        let (Some(unit), Some(building)) = (self.single(), self.placing) else {
-            return Vec::new();
-        };
-        let Some(builder) = self.visible_world(state).unit(unit) else {
-            return Vec::new();
-        };
-        let center = builder.pos();
-        let mut sites = Vec::new();
-        for dy in -1..=1 {
-            for dx in -1..=1 {
-                let (Some(x), Some(y)) = (
-                    center.x.checked_add_signed(dx),
-                    center.y.checked_add_signed(dy),
-                ) else {
-                    continue;
-                };
-                let at = Pos { x, y };
-                if self
-                    .preview(state, &[Command::Construct { unit, at, building }])
-                    .is_ok()
-                {
-                    sites.push(at);
-                }
-            }
-        }
-        sites
     }
 
     fn choose_building(&mut self, building: Building) -> Result<()> {
@@ -698,9 +669,14 @@ impl ApplicationHandler for App {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = [position.x as f32, position.y as f32];
-                if self.drag_start.is_some() {
+                if self.drag_start.is_some() || self.placing.is_some() {
                     window.request_redraw();
                 }
+                return;
+            }
+            WindowEvent::CursorLeft { .. } if self.placing.is_some() => {
+                self.cursor = [-1.; 2];
+                window.request_redraw();
                 return;
             }
             WindowEvent::ModifiersChanged(modifiers) => {
@@ -1118,9 +1094,10 @@ mod tests {
             let sites = app.sites(state);
             let at = if building == Building::Mine {
                 let builder = old.unit(unit).unwrap().pos();
+                // The mine extends two cells north from its anchor.
                 let south = Pos {
                     x: builder.x,
-                    y: builder.y + 1,
+                    y: builder.y + 3,
                 };
                 assert!(sites.contains(&south) && old.mine_deposit(south).is_some());
                 south

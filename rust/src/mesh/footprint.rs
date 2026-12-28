@@ -54,7 +54,7 @@ impl Footprint {
         Ok(Self(raw))
     }
 
-    fn offsets(self) -> impl Iterator<Item = (i16, i16)> {
+    pub fn offsets(self) -> impl Iterator<Item = (i16, i16)> {
         let x = (self.0 >> 30) as i16;
         let y = ((self.0 >> 28) & 3) as i16;
         let mut cells = self.0 as u16;

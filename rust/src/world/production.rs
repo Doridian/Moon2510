@@ -23,12 +23,26 @@ pub(super) struct Production {
     pub(super) remaining: u16,
 }
 
+// Use the same perimeter for launch and both checks for a stalemate.
+// Preserve the original direction preference within each row-major cell.
+pub(super) fn exits(shape: super::Footprint, at: Pos) -> impl Iterator<Item = Pos> {
+    shape.tiles(at).flat_map(move |origin| {
+        DIRECTIONS.into_iter().filter_map(move |(dx, dy)| {
+            let p = Pos {
+                x: origin.x.checked_add_signed(dx)?,
+                y: origin.y.checked_add_signed(dy)?,
+            };
+            (!shape.contains(at, p)).then_some(p)
+        })
+    })
+}
+
 impl Unit {
     /// (Total vehicles queued, ticks left on the first). A nonempty queue
     /// at zero is waiting for a free exit.
     pub fn production(&self) -> Option<(u8, u16)> {
         match &self.role {
-            Role::Producer(_, q) => Some((q.queued, q.remaining)),
+            Role::Producer(_, q, _) => Some((q.queued, q.remaining)),
             Role::Lc(site, state) if site.kind == 33 => {
                 Some((state.queue.queued, state.queue.remaining))
             }
@@ -49,7 +63,11 @@ impl World {
         let id = self.place(
             player,
             at,
-            Role::Producer(Building::Factory, Production::default()),
+            Role::Producer(
+                Building::Factory,
+                Production::default(),
+                super::Footprint::SINGLE,
+            ),
         )?;
         self.refresh_vision();
         Ok(id)
@@ -129,38 +147,28 @@ impl World {
         // first choice. A blocked door retains the paid vehicle for next tick.
         for (id, player, at, carrier) in ready {
             let footprint = self.units[&id].footprint();
-            'exits: for origin in footprint.tiles(at) {
-                for (dx, dy) in DIRECTIONS {
-                    let at = origin;
-                    let Some(x) = at.x.checked_add_signed(dx) else {
-                        continue;
-                    };
-                    let Some(y) = at.y.checked_add_signed(dy) else {
-                        continue;
-                    };
-                    // This queue entry already reserved capacity for one ID.
-                    if let Ok(vehicle) = self.place_vehicle(player, Pos { x, y }, carrier) {
-                        let ticks = self.vehicle_ticks(id);
-                        if let Some(product) = self.production_plan(id) {
-                            self.apply_profile(vehicle, product.combat);
-                        }
-                        if self.has_account(player) {
-                            self.accounts[usize::from(player.0)].production
-                                [usize::from(carrier)]
-                            .launched += 1;
-                        }
-
-                        let (_, q) = self
-                            .units
-                            .get_mut(&id)
-                            .and_then(Unit::producer_mut)
-                            .expect("producer present throughout production");
-                        q.queued -= 1;
-                        if q.queued != 0 {
-                            q.remaining = ticks;
-                        }
-                        break 'exits;
+            for exit in exits(footprint, at) {
+                // This queue entry already reserved capacity for one ID.
+                if let Ok(vehicle) = self.place_vehicle(player, exit, carrier) {
+                    let ticks = self.vehicle_ticks(id);
+                    if let Some(product) = self.production_plan(id) {
+                        self.apply_profile(vehicle, product.combat);
                     }
+                    if self.has_account(player) {
+                        self.accounts[usize::from(player.0)].production[usize::from(carrier)]
+                            .launched += 1;
+                    }
+
+                    let (_, q) = self
+                        .units
+                        .get_mut(&id)
+                        .and_then(Unit::producer_mut)
+                        .expect("producer present throughout production");
+                    q.queued -= 1;
+                    if q.queued != 0 {
+                        q.remaining = ticks;
+                    }
+                    break;
                 }
             }
         }

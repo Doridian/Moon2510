@@ -62,7 +62,7 @@ impl Unit {
 
     pub(super) fn producer_mut(&mut self) -> Option<(Building, &mut Production)> {
         match &mut self.role {
-            Role::Producer(k, q) => Some((*k, q)),
+            Role::Producer(k, q, _) => Some((*k, q)),
             Role::Lc(site, state) if site.kind == 33 => Some((Building::Factory, &mut state.queue)),
             _ => None,
         }

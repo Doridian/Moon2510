@@ -24,12 +24,14 @@ pub(crate) use range::WeaponRange;
 mod production;
 mod shield;
 pub(crate) use shield::Shield;
+mod sites;
 mod snapshot;
 mod travel;
 pub(crate) use travel::Travel;
 mod vision;
 
 use crate::land::Land;
+use crate::mesh::Footprint;
 use production::{Production, STARTING_CREDITS};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -132,16 +134,16 @@ enum Role {
         cargo: u8,
         order: Order,
     },
-    Producer(Building, Production),
+    Producer(Building, Production, Footprint),
     Lc(LcSite, lc::PlantState),
     Outpost {
         dormant: bool,
         footprint: crate::mesh::Footprint,
     },
-    Building(Building),
+    Building(Building, Footprint),
     Builder {
         order: Order,
-        site: Option<(Building, Pos, u16)>,
+        site: Option<(Building, Pos, u16, Footprint)>,
     },
 }
 
@@ -149,7 +151,7 @@ impl Role {
     fn max_hp(&self) -> u16 {
         match self {
             Self::Vehicle { .. } | Self::Builder { .. } => VEHICLE_HP,
-            Self::Lc(..) | Self::Producer(_, _) | Self::Building(_) | Self::Outpost { .. } => {
+            Self::Lc(..) | Self::Producer(..) | Self::Building(..) | Self::Outpost { .. } => {
                 FACTORY_HP
             }
         }
@@ -270,13 +272,13 @@ impl Unit {
     }
 
     pub fn is_factory(&self) -> bool {
-        matches!(self.role, Role::Producer(Building::Factory, _)) || self.lc_kind() == Some(33)
+        matches!(self.role, Role::Producer(Building::Factory, ..)) || self.lc_kind() == Some(33)
     }
 
     fn order(&self) -> Order {
         match self.role {
             Role::Vehicle { order, .. } | Role::Builder { order, .. } => order,
-            Role::Lc(..) | Role::Producer(_, _) | Role::Building(_) | Role::Outpost { .. } => {
+            Role::Lc(..) | Role::Producer(..) | Role::Building(..) | Role::Outpost { .. } => {
                 Order::Idle
             }
         }
@@ -817,11 +819,7 @@ impl World {
         }
         // Only immobile bases remain. An obstructed exit can never clear
         // unless some other base can deploy a vehicle first.
-        let occupied: BTreeSet<_> = self
-            .units()
-            .flat_map(Unit::reserved_tiles)
-            .map(|p| (p.x, p.y))
-            .collect();
+        let occupied: BTreeSet<_> = self.units().flat_map(Unit::reserved_tiles).collect();
         let spare = self.require_spare_id().is_ok();
         !self.units().any(|unit| {
             let Some((queued, _)) = unit.production() else {
@@ -832,15 +830,8 @@ impl World {
             {
                 return false;
             }
-            path::DIRECTIONS.into_iter().any(|(dx, dy)| {
-                let Some(x) = unit.pos.x.checked_add_signed(dx) else {
-                    return false;
-                };
-                let Some(y) = unit.pos.y.checked_add_signed(dy) else {
-                    return false;
-                };
-                self.standable(Pos { x, y }) && !occupied.contains(&(x, y))
-            })
+            production::exits(unit.footprint(), unit.pos)
+                .any(|exit| self.standable(exit) && !occupied.contains(&exit))
         })
     }
 

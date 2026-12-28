@@ -8,9 +8,8 @@ use super::{
 };
 use crate::land::Land;
 use crate::mesh::Footprint;
-use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x18";
+const VERSION: &[u8; 4] = b"M25\x19";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -81,14 +80,14 @@ impl World {
                     bytes.extend(footprint.raw().to_le_bytes());
                     continue;
                 }
-                Role::Building(kind) => {
+                Role::Building(kind, _) => {
                     bytes.extend([3, *kind as u8]);
                     continue;
                 }
                 Role::Builder { order, site } => {
                     bytes.push(2);
                     match site {
-                        Some((building, at, ticks)) => {
+                        Some((building, at, ticks, _)) => {
                             bytes.push(*building as u8 + 1);
                             bytes.extend(at.x.to_le_bytes());
                             bytes.extend(at.y.to_le_bytes());
@@ -98,7 +97,7 @@ impl World {
                     }
                     *order
                 }
-                Role::Producer(kind, q) => {
+                Role::Producer(kind, q, _) => {
                     bytes.extend([if *kind == Building::Base { 4 } else { 1 }, q.queued]);
                     bytes.extend(q.remaining.to_le_bytes());
                     continue;
@@ -139,6 +138,7 @@ impl World {
                 bytes.extend(plan.price.to_le_bytes());
                 bytes.extend(plan.ticks.to_le_bytes());
                 bytes.extend(plan.demand.to_le_bytes());
+                bytes.extend(plan.footprint.raw().to_le_bytes());
             }
             for product in [r.vehicle, r.carrier] {
                 write_combat(&mut bytes, product.combat);
@@ -188,6 +188,7 @@ impl World {
                 bytes.extend(p.price.to_le_bytes());
                 bytes.extend(p.ticks.to_le_bytes());
                 bytes.extend(p.demand.to_le_bytes());
+                bytes.extend(p.footprint.raw().to_le_bytes());
             }
             bytes.extend(k.capacity.to_le_bytes());
             bytes.extend(k.reach.to_le_bytes());
@@ -241,7 +242,6 @@ impl World {
 
         let mut last = 0;
         let mut eliminated = world.participants;
-        let mut positions = BTreeSet::new();
         let mut pending = [0u32; 16];
         for _ in 0..count {
             let unit = input.unit()?;
@@ -251,17 +251,13 @@ impl World {
                 || bit & world.participants == 0
                 || !unit
                     .combat
-                    .valid(!matches!(unit.role, Role::Vehicle { .. }|Role::Lc(..)))
+                    .valid(!matches!(unit.role, Role::Vehicle { .. } | Role::Lc(..)))
                 || !(1..=unit.max_hp()).contains(&unit.hp)
                 || !unit.valid_charge(world.tick)
                 || !unit.valid_ammo(world.tick)
                 || !unit.valid_travel(world.tick)
                 || matches!(unit.role, Role::Vehicle { reload, .. } if reload > unit.fire_delay() || world.tick == 0 && reload != 0)
                 || !world.standable(unit.pos)
-                // Validate every signed offset before calling tiles(). The
-                // anchor must be dry, but platforms can extend over water.
-                || !unit.footprint().fits(unit.pos, world.land.width(), world.land.height(), world.land.border())
-                || !unit.tiles().all(|p| positions.insert(p))
             {
                 return Err(Error::InvalidSnapshot);
             }
@@ -430,6 +426,7 @@ impl World {
                 ledger.launched = u32::from_le_bytes(input.take()?);
             }
         }
+        self.restore_sites()?;
         self.validate_construction(deaths)?;
         let count = u32::from_le_bytes(input.take()?) as usize;
         if count > self.land.points().len() || (count != 0 && (self.tick == 0 || self.conquest())) {
@@ -632,6 +629,8 @@ impl Reader<'_> {
             price: u32::from_le_bytes(self.take()?),
             ticks: u16::from_le_bytes(self.take()?),
             demand: u16::from_le_bytes(self.take()?),
+            footprint: Footprint::decode(u32::from_le_bytes(self.take()?))
+                .map_err(|_| Error::InvalidSnapshot)?,
         })
     }
 
@@ -782,6 +781,7 @@ impl Reader<'_> {
                             Building::Factory
                         },
                         Production { queued, remaining },
+                        Footprint::SINGLE,
                     )
                 }
                 [2] => {
@@ -791,6 +791,7 @@ impl Reader<'_> {
                             Self::building(tag - 1)?,
                             self.pos()?,
                             u16::from_le_bytes(self.take()?),
+                            Footprint::SINGLE,
                         )),
                     };
                     Role::Builder {
@@ -832,7 +833,7 @@ impl Reader<'_> {
                 },
                 [3] => match Self::building(self.take::<1>()?[0])? {
                     Building::Factory | Building::Base => return Err(Error::InvalidSnapshot),
-                    kind => Role::Building(kind),
+                    kind => Role::Building(kind, Footprint::SINGLE),
                 },
                 _ => return Err(Error::InvalidSnapshot),
             },

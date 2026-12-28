@@ -282,7 +282,11 @@ impl Archive {
     /// fall back to a different edition when the named entry is absent.
     pub fn parameters(&self) -> Result<Parameters> {
         let member = self.find("Parameters/Earth2150.par", ".par")?;
-        Parameters::parse(&self.contents(member)?)
+        let mut params = Parameters::parse(&self.contents(member)?)?;
+        if self.meshes().next().is_some() {
+            params.read_footprints(self)?;
+        }
+        Ok(params)
     }
 
     /// The raw node stream is for presentation. Simulation lookups use
