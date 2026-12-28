@@ -33,11 +33,32 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 17, world snapshot 18, save format 3 and TCP protocol 5 are in use.
+Rules 18, world snapshot 19, save format 3 and TCP protocol 5 are in use.
 The [native matrix at f4bd8eb3](https://github.com/Doridian/Moon2510/actions/runs/52285096241)
 passed on all three platforms.
 
-### ED Lost Souls mission 2
+### Firing range and blocked rally points
+
+The range calculation now uses integer half tiles, including the
+three-quarter range modifier for firing kinds 8 and 17. Pursuit
+and firing use the same planar metric as `src/weapon.cpp`. Vertical
+separation, barrel positions and individual rounds in a burst remain
+open. When a UCS wave's destination is occupied, the attackers can
+approach within four tiles. Reissuing a player move still requests an
+exact tile. The save tests cover an obstruction added mid-route.
+
+Range changes affect battles. At seed 12, the ED tutorial and UCS1
+completed at 10,400 and 400 as before. The installed comparison saw
+UCS2 lose with fog at 42,200 and ED2 at 33,334. UCS3 won at 12,287
+and ED1 at 12,559. All six script checks passed. These winners and
+timings describe one rules build. Avoid treating a demonstration
+victory as the acceptance criterion for a balance change.
+
+The [native job at d6bdf3e2](https://github.com/Doridian/Moon2510/actions/runs/52293838132)
+passed with Linux, native Windows and Apple silicon including replay
+and recovery from mixed artifacts.
+
+### ED Lost Souls mission 2 at `b7fcbf3b`
 
 The ED2 surface starts with a constructor, six heavy tanks, 132 UCS
 structures and four unarmed supply craft. All 143 objects have artwork.

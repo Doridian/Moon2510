@@ -42,7 +42,7 @@ fn recipe() -> Recipe {
                 weapon: Some(Weapon {
                     magazine: None,
                     damage: 18,
-                    range: 4,
+                    range: 4.into(),
                     delay: 5,
                     harm: 2,
                 }),

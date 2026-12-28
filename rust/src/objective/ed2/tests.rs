@@ -25,7 +25,7 @@ fn opening() -> Session {
         shield: None,
         weapon: Some(Weapon {
             damage,
-            range: 10,
+            range: 10.into(),
             delay: 2,
             harm: 2,
             magazine: None,

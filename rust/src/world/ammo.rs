@@ -88,7 +88,7 @@ mod tests {
         let mut combat = w.unit(unit).unwrap().combat;
         combat.weapon = Some(Weapon {
             damage: 1,
-            range: 2,
+            range: 2.into(),
             delay,
             harm: 1,
             magazine: Some(Magazine {

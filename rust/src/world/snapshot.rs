@@ -8,7 +8,7 @@ use super::{
 use crate::land::Land;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x12";
+const VERSION: &[u8; 4] = b"M25\x13";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -583,7 +583,8 @@ impl Reader<'_> {
             weapon: if flags & 1 != 0 {
                 Some(Weapon {
                     damage: u16::from_le_bytes(self.take()?),
-                    range: u16::from_le_bytes(self.take()?),
+                    range: super::WeaponRange::from_half_tiles(u16::from_le_bytes(self.take()?))
+                        .ok_or(Error::InvalidSnapshot)?,
                     delay: self.take::<1>()?[0],
                     harm: self.take::<1>()?[0],
                     magazine: if flags & 4 != 0 {
@@ -715,7 +716,7 @@ fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
     );
     if let Some(w) = combat.weapon {
         bytes.extend(w.damage.to_le_bytes());
-        bytes.extend(w.range.to_le_bytes());
+        bytes.extend(w.range.half_tiles().to_le_bytes());
         bytes.extend([w.delay, w.harm]);
         if let Some(m) = w.magazine {
             bytes.extend(m.capacity.to_le_bytes());

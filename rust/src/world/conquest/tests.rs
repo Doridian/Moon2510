@@ -18,7 +18,7 @@ fn opening() -> Session {
             magazine: None,
             damage: 50,
             delay: 3,
-            range: 5,
+            range: 5.into(),
             harm: 2,
         }),
         ..building
@@ -230,4 +230,32 @@ fn conquest_save_sweep() {
     }
     eprintln!("Restored {loaded} of {checked} altered UCS3 saves and reloaded the next turn");
     assert!(loaded > 0 && loaded < checked);
+}
+
+#[test]
+fn occupied_contact_still_activates_ucs3_enemy_sight() {
+    let mut w = opening().world().clone();
+    let contact = Pos { x: 16, y: 10 };
+    let human = w.units().find(|u| u.player() == Player(1)).unwrap().id();
+    w.issue(
+        Player(1),
+        Command::Move {
+            unit: human,
+            to: contact,
+        },
+    )
+    .unwrap();
+    for _ in 0..16 {
+        w.step().unwrap();
+    }
+    assert_eq!(w.unit(human).unwrap().pos(), contact);
+    assert!(!w.explored(Player(0), contact));
+    w.send_wave(Pos { x: 30, y: 10 }, contact, &[0, 1, 2]);
+    let mut resumed = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    for _ in 0..16 {
+        w.step().unwrap();
+        resumed.step().unwrap();
+    }
+    assert_eq!(w.snapshot(), resumed.snapshot());
+    assert!(w.explored(Player(0), contact));
 }

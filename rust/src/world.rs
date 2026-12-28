@@ -14,6 +14,8 @@ mod ed1;
 mod ed2;
 mod harvest;
 mod path;
+mod range;
+pub(crate) use range::WeaponRange;
 mod production;
 mod shield;
 pub(crate) use shield::Shield;
@@ -109,7 +111,7 @@ pub enum Command {
 enum Order {
     Idle,
     Move(Pos),
-    // The LC reinforcement script targets a base, not a parking space.
+    // Scripted reinforcements can approach a blocked destination.
     Rally(Pos),
     Attack(UnitId),
     Harvest(Pos),
@@ -157,7 +159,7 @@ pub(crate) struct Combat {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct Weapon {
     pub damage: u16,
-    pub range: u16,
+    pub range: WeaponRange,
     pub delay: u8,
     pub magazine: Option<Magazine>,
     /// Low three harm_kinds bits from AmmunitionValues.
@@ -173,7 +175,7 @@ impl Combat {
             && self.weapon.is_none_or(|w| {
                 !factory
                     && w.damage > 0
-                    && (1..=255).contains(&w.range)
+                    && w.range.half_tiles() > 0
                     && w.delay > 0
                     && w.harm <= 7
                     && w.magazine.is_none_or(Magazine::valid)
@@ -222,7 +224,7 @@ impl Unit {
         if !matches!(self.role, Role::Vehicle { carrier: false, .. }) {
             0
         } else {
-            self.combat.weapon.map_or(RANGE, |w| w.range)
+            self.combat.weapon.map_or(RANGE, |w| w.range.tiles())
         }
     }
 
@@ -693,11 +695,11 @@ impl World {
                 Err(Error::WrongUnitType)
             }
             Order::Rally(_)
-                if !self.ed_campaign()
-                    || unit.player != Player(0)
-                    || self.reinforcements.is_none_or(|p| {
-                        unit.combat.weapon.is_none() || !p.contains(&unit.combat)
-                    }) =>
+                if unit.player != Player(0)
+                    || self.ed_campaign() && unit.combat.weapon.is_none()
+                    || self
+                        .reinforcements
+                        .is_none_or(|p| !p.contains(&unit.combat)) =>
             {
                 Err(Error::WrongUnitType)
             }
@@ -855,7 +857,7 @@ impl World {
                 continue;
             };
             let impact = self.units[&target].pos;
-            if reload > 1 || !unit.has_ammo() || unit.pos.distance(impact) > unit.range() {
+            if reload > 1 || !unit.has_ammo() || !unit.reaches_from(unit.pos, impact) {
                 continue;
             }
             let (amount, harm) = if let Some(weapon) = unit.combat.weapon {

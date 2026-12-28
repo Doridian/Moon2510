@@ -251,7 +251,7 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
         weapon: Some(Weapon {
             magazine: None,
             damage: 40,
-            range: 7,
+            range: 7.into(),
             delay: 9,
             harm: 2,
         }),
@@ -264,7 +264,7 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
     for (offset, value) in [
         (42, 0),  // no damage
         (44, 0),  // no range
-        (45, 1),  // range exceeds largest possible grid span
+        (45, 2),  // range exceeds largest possible grid span
         (46, 0),  // no delay
         (47, 8),  // unknown harm bit
         (49, 10), // reload longer than this weapon's delay
@@ -386,8 +386,11 @@ fn factory_destroyed_on_completion_tick_cannot_launch() {
     let mut w = world();
     let factory = w.spawn_factory(RED, pos(4, 4)).unwrap();
     let survivor = w.spawn(RED, pos(12, 12)).unwrap();
-    let attackers: Vec<_> = (1..=3)
-        .flat_map(|x| (1..=3).map(move |y| pos(x, y)))
+    // All nine guns must reach the factory without moving.
+    let attackers: Vec<_> = (2..=4)
+        .flat_map(|x| (2..=5).map(move |y| pos(x, y)))
+        .filter(|&at| at != pos(4, 4))
+        .take(9)
         .map(|at| w.spawn(BLUE, at).unwrap())
         .collect();
     w.issue(RED, Command::Produce { unit: factory }).unwrap();
@@ -810,7 +813,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
                 weapon: Some(Weapon {
                     magazine: None,
                     damage: 29,
-                    range: 4,
+                    range: 4.into(),
                     delay: 7,
                     harm: 2,
                 }),

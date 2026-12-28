@@ -142,8 +142,18 @@ impl World {
         if self.units().all(|unit| unit.order() == Order::Idle) {
             return;
         }
-        let area = usize::from(self.land.width()) * usize::from(self.land.height());
-        let mut occupied = vec![false; area];
+        let width = usize::from(self.land.width());
+        let mut occupied = vec![false; width * usize::from(self.land.height())];
+        // ED waves screen a base. UCS scripts request the exact marker unless
+        // it becomes occupied. Re-evaluate at every step, including reservations.
+        let vicinity = self.ed_campaign();
+        let rally_range = |unit: &Unit, to: Pos, blocked: &[bool]| {
+            if vicinity || blocked[usize::from(to.y) * width + usize::from(to.x)] {
+                unit.range().min(4)
+            } else {
+                0
+            }
+        };
         for unit in self.units() {
             occupied[self.index(unit.pos)] = true;
             if let Some((_, site, _)) = unit.construction() {
@@ -175,19 +185,21 @@ impl World {
                     1,
                     &occupied,
                 ),
-                // ED1 sends an entire wave to the builder's position. The
-                // base and adjacent factories often cover the centre. Close
-                // to within firing range, keeping enough space for the wave.
-                Order::Rally(to) => self.next_step(unit.pos, &[to], unit.range().min(4), &occupied),
+                Order::Rally(to) => {
+                    self.next_step(unit.pos, &[to], rally_range(unit, to, &occupied), &occupied)
+                }
                 Order::Move(to) | Order::Harvest(to) => {
                     self.next_step(unit.pos, &[to], 0, &occupied)
                 }
-                Order::Attack(target) => self.next_step(
-                    unit.pos,
-                    &[self.units[&target].pos],
-                    unit.range(),
-                    &occupied,
-                ),
+                Order::Attack(target) => {
+                    let at = self.units[&target].pos;
+                    if unit.reaches_from(unit.pos, at) {
+                        None
+                    } else {
+                        self.search(unit.pos, &occupied, |p| unit.reaches_from(p, at))
+                            .map(|(first, _)| first)
+                    }
+                }
             };
             if let Some(next) = step {
                 occupied[self.index(next)] = true;
@@ -203,7 +215,7 @@ impl World {
         for unit in self.units.values_mut() {
             let arrived = match unit.order() {
                 Order::Move(to) => unit.pos == to,
-                Order::Rally(to) => unit.pos.distance(to) <= unit.range().min(4),
+                Order::Rally(to) => unit.pos.distance(to) <= rally_range(unit, to, &occupied),
                 _ => false,
             };
             if arrived

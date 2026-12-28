@@ -2,7 +2,9 @@
 //! tools/par.py. Skip data groups and fields the current simulation cannot use.
 //! All names use the same byte-preserving conversion as the mission reader.
 use crate::session::{invalid, take};
-use crate::world::{Building, Combat, Magazine, Plan, Product, Recipe, Shield, Weapon};
+use crate::world::{
+    Building, Combat, Magazine, Plan, Product, Recipe, Shield, Weapon, WeaponRange,
+};
 use std::{collections::BTreeMap, io, sync::Arc};
 
 const BUILDING: u32 = 0x0001_0101;
@@ -712,19 +714,17 @@ impl Parameters {
         };
         // Rank zero. Collapse a burst into one hit. Weapon::weapon_range
         // scales kinds 8 and 17 by 3/4, with half a tile of tolerance.
-        let mut range = u64::from(*distance) + u64::from(*extra);
-        if matches!(kind, 8 | 17) {
-            range = (range * 3 + 2) / 4;
-        }
+        let range = WeaponRange::from_parameters(
+            u64::from(*distance) + u64::from(*extra),
+            matches!(kind, 8 | 17),
+        )
+        .ok_or_else(|| invalid("invalid weapon range"))?;
         let volley = damage
             .checked_add(*hit)
             .and_then(|n| n.checked_mul(*count))
             .ok_or_else(|| invalid("weapon damage overflow"))?;
         let delay = u64::from(*loading) + u64::from(*burst);
-        if !(1..=255).contains(&range)
-            || !(1..=255).contains(&delay)
-            || !(1..=65535).contains(&volley)
-        {
+        if !(1..=255).contains(&delay) || !(1..=65535).contains(&volley) {
             return Err(invalid("invalid weapon range, delay or damage"));
         }
         let magazine = if let Some(&(capacity, ticks)) = auto_refill.as_ref() {
@@ -744,7 +744,7 @@ impl Parameters {
         };
         Ok(Some(Weapon {
             magazine,
-            range: range as u16,
+            range,
             delay: delay as u8,
             damage: volley as u16,
             harm: *harm,
@@ -1004,7 +1004,12 @@ pub(crate) mod tests {
         assert_eq!((defender.combat.max_hp, defender.combat.armor), (900, 75));
         let weapon = defender.combat.weapon.unwrap();
         assert_eq!(
-            (weapon.damage, weapon.range, weapon.delay, weapon.harm),
+            (
+                weapon.damage,
+                weapon.range.tiles(),
+                weapon.delay,
+                weapon.harm
+            ),
             (50, 9, 5, 5)
         );
         params.ucs[1].price = i32::MAX as u32;

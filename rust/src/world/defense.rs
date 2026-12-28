@@ -72,11 +72,6 @@ impl World {
         if wave.is_empty() {
             return;
         }
-        let advance = if self.ed_campaign() {
-            Order::Rally(destination)
-        } else {
-            Order::Move(destination)
-        };
         let places = if self.ed2() {
             self.shore_tiles(at, wave.len())
         } else {
@@ -93,7 +88,7 @@ impl World {
             if let Role::Vehicle { order, .. } =
                 &mut self.units.get_mut(&id).expect("new arrival").role
             {
-                *order = advance;
+                *order = Order::Rally(destination);
             }
         }
         self.refresh_vision();
@@ -104,6 +99,46 @@ impl World {
 mod tests {
     use super::*;
     use crate::land::Land;
+
+    #[test]
+    fn ucs_wave_approaches_newly_occupied_marker_but_player_moves_stay_exact() {
+        use crate::world::Command;
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 7);
+        let entry = Pos { x: 1, y: 8 };
+        let to = Pos { x: 13, y: 8 };
+        let blocker = w.spawn(Player(1), Pos { x: 13, y: 7 }).unwrap();
+        let guard = w.spawn(Player(0), Pos { x: 1, y: 1 }).unwrap();
+        let combat = w.unit(guard).unwrap().combat;
+        w.set_defense(
+            [combat; 3],
+            Product {
+                combat,
+                price: 100,
+                ticks: 20,
+            },
+        )
+        .unwrap();
+        w.send_wave(entry, to, &[0]);
+        let raider = w.units().last().unwrap().id();
+        w.step().unwrap();
+        let mut clear = w.clone();
+        w.issue(Player(1), Command::Move { unit: blocker, to })
+            .unwrap();
+        w.step().unwrap();
+        w.issue(Player(0), Command::Move { unit: guard, to })
+            .unwrap();
+        for _ in 0..16 {
+            clear.step().unwrap();
+            w.step().unwrap();
+            w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        }
+        assert_eq!(clear.unit(raider).unwrap().pos(), to);
+        assert_eq!(w.unit(blocker).unwrap().pos(), to);
+        let attacker = w.unit(raider).unwrap();
+        assert!((1..=attacker.range()).contains(&attacker.pos().distance(to)));
+        assert_eq!(attacker.command(), None);
+        assert_eq!(w.unit(guard).unwrap().pos(), Pos { x: 1, y: 1 });
+    }
 
     #[test]
     fn blocked_entry_keeps_existing_units_and_consumes_ids_only_for_arrivals() {

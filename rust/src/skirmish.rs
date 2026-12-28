@@ -453,7 +453,7 @@ mod tests {
 
     #[test]
     fn three_way_draw_and_five_way_win_preserve_machine_slots() {
-        let session = play(12, 3);
+        let session = play(9, 3);
         let world = session.world();
         assert_eq!(
             world.players().collect::<Vec<_>>(),
@@ -464,7 +464,8 @@ mod tests {
         assert_eq!(world.winner(), None);
         assert_eq!(world.tick(), 140);
         let win = play(12, 5);
-        assert_eq!(win.world().winner(), Some(Player(2)));
+        assert_eq!(win.world().winner(), Some(Player(0)));
+        assert_eq!(win.world().tick(), 245);
         assert_eq!(win.world().players().count(), 5);
         assert_eq!(win.next_sequences().len(), 5);
     }

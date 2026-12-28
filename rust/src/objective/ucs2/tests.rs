@@ -16,7 +16,7 @@ fn combat(damage: u16) -> Combat {
         weapon: Some(Weapon {
             magazine: None,
             damage,
-            range: 3,
+            range: 3.into(),
             delay: 1,
             harm: 2,
         }),

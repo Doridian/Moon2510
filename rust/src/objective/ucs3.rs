@@ -341,7 +341,7 @@ mod tests {
             weapon: Some(Weapon {
                 magazine: None,
                 damage,
-                range: 5,
+                range: 5.into(),
                 delay: 1,
                 harm: 0,
             }),

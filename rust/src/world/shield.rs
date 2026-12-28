@@ -99,7 +99,7 @@ mod tests {
         profile.weapon = Some(Weapon {
             magazine: None,
             damage: 2,
-            range: 2,
+            range: 2.into(),
             delay: 1,
             harm: 5,
         });

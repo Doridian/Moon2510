@@ -340,7 +340,7 @@ mod tests {
             shield: None,
             weapon: Some(Weapon {
                 damage: 50,
-                range: 20,
+                range: 20.into(),
                 delay: 5,
                 harm: 2,
                 magazine: None,
