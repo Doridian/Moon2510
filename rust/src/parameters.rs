@@ -29,6 +29,8 @@ pub const UCS_DEFENDER: &str = "UCSUHL1";
 pub const UCS_DEFENDER_GUN: &str = "UCSWBHP1";
 pub const UCS5_GUARD: &str = "UCSU4L1";
 pub const UCS5_GUN: &str = "UCSWDHG1";
+pub const UCS7_BOMBER: &str = "UCSUA32";
+pub const UCS7_BOMB: &str = "UCSWAPB2";
 pub const UCS_BUILDER: &str = "UCSUBU1";
 pub const UCS_PLANT: &str = "UCSBPP";
 pub const UCS_FACTORY: &str = "UCSBFA";
@@ -543,16 +545,40 @@ impl Parameters {
     /// Reproduce the heavy plasma vehicles already placed in UCS mission 2.
     /// This is a fixed mission design, independent of campaign research.
     pub(crate) fn ucs_defender(&self) -> io::Result<Product> {
-        self.ucs_product(UCS_DEFENDER, UCS_DEFENDER_GUN)
+        self.ucs_product(UCS_DEFENDER, UCS_DEFENDER_GUN, Self::drives_on_land)
     }
 
     /// Fixed support design for UCS5. Both components are first in their
     /// respective upgrade groups. The long gun fits the walker's first mount.
     pub(crate) fn ucs5_guard(&self) -> io::Result<Product> {
-        self.ucs_product(UCS5_GUARD, UCS5_GUN)
+        self.ucs_product(UCS5_GUARD, UCS5_GUN, Self::drives_on_land)
     }
 
-    fn ucs_product(&self, hull: &str, gun: &str) -> io::Result<Product> {
+    /// Fixed unshielded plane for the UCS7 airfield. The airfield spawns
+    /// fixed-wing aircraft, so a rotorcraft is not interchangeable.
+    pub(crate) fn ucs7_bomber(&self) -> io::Result<Product> {
+        // The airfield draws from the factory grid. Different prices and
+        // construction times are irrelevant for this pre-placed structure.
+        let demand = |name: &str| {
+            self.ucs
+                .iter()
+                .find(|d| d.group == 4 && d.name.eq_ignore_ascii_case(name))
+                .map(|d| d.demand)
+        };
+        if demand("UCSBAB").is_none_or(|power| Some(power) != demand(UCS_FACTORY)) {
+            return Err(invalid("unsupported UCS airfield power demand"));
+        }
+        self.ucs_product(UCS7_BOMBER, UCS7_BOMB, |p, name| {
+            p.aircraft_rotor(name) == Some(false)
+        })
+    }
+
+    fn ucs_product(
+        &self,
+        hull: &str,
+        gun: &str,
+        supports: fn(&Self, &str) -> bool,
+    ) -> io::Result<Product> {
         let design = |group, name: &str| {
             self.ucs
                 .iter()
@@ -561,7 +587,7 @@ impl Parameters {
         };
         let hull = design(1, hull)?;
         let part = design(2, gun)?;
-        if !self.drives_on_land(&hull.name)
+        if !supports(self, &hull.name)
             || self.is_builder(&hull.name)
             || !hull.accepts(part)
             || self.kind(&part.name) != Some(WEAPON)
@@ -1828,8 +1854,22 @@ pub(crate) mod tests {
     #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_air_profiles() -> io::Result<()> {
         let dir = std::env::var_os("MOON_WD").unwrap();
-        let p = crate::archive::Archive::open(std::path::Path::new(&dir))?.parameters()?;
+        let mut p = crate::archive::Archive::open(std::path::Path::new(&dir))?.parameters()?;
+        let bomber = p.ucs7_bomber()?;
+        assert_eq!((bomber.price, bomber.ticks), (4100, 3600));
+        assert_eq!(bomber.combat.weapon.unwrap().damage, 1000);
+        assert!(
+            p.ucs_product(UCS7_BOMBER, UCS7_BOMB, Parameters::drives_on_land)
+                .is_err()
+        );
+        p.ucs
+            .iter_mut()
+            .find(|d| d.name == "ucsbab")
+            .unwrap()
+            .demand += 1;
+        assert!(p.ucs7_bomber().is_err());
         for (name, rotor, straight) in [
+            (UCS7_BOMBER, false, 10),
             ("EDUA11", true, 7),
             ("EDUA41", true, 10),
             ("UCSUAS1", false, 8),

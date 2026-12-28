@@ -58,6 +58,33 @@ pub(crate) fn blocking_guard(world: &World) -> Option<UnitId> {
 
 pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Command>>> {
     let mut out = io::stdout().lock();
+    if let crate::Objective::Ucs7(goal) = game.objective() {
+        let world = game.world();
+        if !goal.may_order(player) {
+            writeln!(out, "Scripted sequence. Pass to advance.")?;
+        } else if player == Player(1) {
+            if let Some(at) = world.ucs7_home() {
+                writeln!(
+                    out,
+                    "Keep a building outside the quake radius of 20 from {},{}.",
+                    at.x, at.y
+                )?;
+            }
+            if let Some(id) = world.ucs7_airfield() {
+                writeln!(out, "Use build {} at the airfield for a bomber.", id.get())?;
+            }
+            if goal.enabled()[2] {
+                writeln!(out, "Destroy the armed ED ships.")?;
+            } else {
+                writeln!(
+                    out,
+                    "Clear all ED and LC buildings. Preserve your airfield for the fleet."
+                )?;
+            }
+        } else {
+            writeln!(out, "Destroy all UCS buildings.")?;
+        }
+    }
     if let crate::Objective::Ed6(goal) = game.objective() {
         let world = game.world();
         if !goal.may_order(player) {
@@ -413,10 +440,17 @@ fn read_at(
             }
         }
         writeln!(out)?;
-        writeln!(
-            out,
-            "build BASE_ID for a carrier, then harvest CARRIER_ID MINE_X MINE_Y"
-        )?;
+        if world.conquest() {
+            writeln!(
+                out,
+                "build FACTORY_ID for a vehicle, then harvest VEHICLE_ID ORE_X ORE_Y"
+            )?;
+        } else {
+            writeln!(
+                out,
+                "build BASE_ID for a carrier, then harvest CARRIER_ID MINE_X MINE_Y"
+            )?;
+        }
     }
     if world.tunnels_enabled() {
         if let Some(id) = world.shaft_builder().filter(|_| player == Player(1)) {
@@ -451,7 +485,7 @@ fn read_at(
             "enter ID X Y changes layer at a gate. Type layer to switch views. A move stays on this layer."
         )?;
         writeln!(out, "move ID X Y    attack ID TARGET    stop ID")?;
-    } else if world.ed3() {
+    } else if world.ed3() || world.ucs7() && player != Player(1) {
         writeln!(out, "move ID X Y    attack ID TARGET    stop ID")?;
     } else if world.lc() {
         if world.lc2() {
@@ -857,6 +891,12 @@ fn draw_on(
                 }
                 _ => writeln!(out, "Builder")?,
             },
+            None if world.ucs7() && u.is_aircraft() && u.can_attack_ground() => {
+                writeln!(out, "Bomber")?
+            }
+            None if world.ucs7() && u.is_ship() && u.can_attack_ground() => {
+                writeln!(out, "Armed ship")?
+            }
             None if u.is_aircraft() => writeln!(out, "Aircraft")?,
             None if (world.lc2() || world.lc_outposts() || world.ed3() || world.ed6())
                 && unarmed(u) =>
@@ -869,6 +909,21 @@ fn draw_on(
             None if unarmed(u) && u.is_ship() => writeln!(out, "Unarmed ship")?,
             None if unarmed(u) => writeln!(out, "Unarmed vehicle, cargo {}", u.cargo())?,
             None => writeln!(out, "Vehicle, cargo {}", u.cargo())?,
+            Some(_)
+                if world.ucs7_airfield() == Some(u.id())
+                    && world.fog_enabled()
+                    && u.player() != player =>
+            {
+                writeln!(out, "Airfield")?
+            }
+            Some((n, t)) if world.ucs7_airfield() == Some(u.id()) => {
+                let status = if world.powered(u.id()) {
+                    "powered"
+                } else {
+                    "without power"
+                };
+                writeln!(out, "Airfield {status}, {n} bombers queued, {t} ticks left")?;
+            }
             Some((n, t)) if u.building() == Some(Building::Base) => {
                 let status = if world.powered(u.id()) {
                     "powered"

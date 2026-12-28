@@ -27,6 +27,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-lc4 WDFILES   Check the LC headquarters capture
   moon2510 verify-lc3 WDFILES   Check the LC artillery assault
   moon2510 verify-lc2 WDFILES   Check the LC assault on ED
+  moon2510 verify-ucs7 WDFILES  Verify the naval mission
   moon2510 verify-ucs6 WDFILES  Verify the convoy rescue and scouting loss
   moon2510 verify-ucs5 WDFILES  Verify the three-sided UCS breakout
   moon2510 verify-ucs4 WDFILES  Verify UCS siege and tunnel convoy
@@ -56,6 +57,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --ed4 WDFILES                 ED mission 4, expand and destroy the UCS base
   --ed3 WDFILES                 ED mission 3, repair the base and escort the trucks
   --ed2 WDFILES                 ED mission 2, attack the UCS base
+  --ucs7 WDFILES                UCS mission 7, repel the fleet
   --ucs6 WDFILES                UCS mission 6, intercept and protect the convoy
   --ucs5 WDFILES                UCS mission 5, breakout against two rivals
   --ucs4 WDFILES                UCS mission 4, siege and tunnel convoy
@@ -228,6 +230,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--ucs6" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ucs6)
             }
+            "--ucs7" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Ucs7)
+            }
             "--ucs5" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ucs5)
             }
@@ -330,13 +335,17 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             Map::Surface(..) | Map::Campaign(..) | Map::Browse(_)
         )
         && opts.players.is_some_and(|n| match opts.map {
-            Map::Surface(_, Surface::Ucs5 | Surface::Ucs6 | Surface::Ed5 | Surface::Ed6) => n != 3,
+            Map::Surface(
+                _,
+                Surface::Ucs5 | Surface::Ucs6 | Surface::Ucs7 | Surface::Ed5 | Surface::Ed6,
+            ) => n != 3,
             Map::Campaign(..) => !(2..=3).contains(&n),
             _ => n != 2,
         })
     {
         return Err(
-            "UCS5, UCS6, ED5 and ED6 have three players, other scripted missions have two".into(),
+            "UCS5, UCS6, UCS7, ED5 and ED6 have three players, other scripted missions have two"
+                .into(),
         );
     }
     if opts.window && !cfg!(feature = "graphics") {
@@ -445,7 +454,7 @@ mod tests {
 
     #[test]
     fn three_sided_script_requires_its_own_peer_count() {
-        for flag in ["--ucs5", "--ucs6", "--ed5", "--ed6"] {
+        for flag in ["--ucs5", "--ucs6", "--ucs7", "--ed5", "--ed6"] {
             let check = |n: &str| {
                 parse(
                     "host".to_owned(),

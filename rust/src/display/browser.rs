@@ -144,6 +144,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "L layer   1 builder   2 army   4 target",
         ),
+        Surface::Ucs7 => (
+            "UCS 7  Repel the fleet",
+            [
+                "Build outside the quake zone.",
+                "Clear both bases and sink the fleet.",
+            ],
+            "1 builder   5 airfield   B bomber",
+        ),
         Surface::Ucs6 => (
             "UCS 6  Capture the convoy",
             [

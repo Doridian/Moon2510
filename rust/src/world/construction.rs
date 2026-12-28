@@ -252,6 +252,11 @@ impl World {
 
     pub(super) fn production_plan(&self, id: UnitId) -> Option<Product> {
         let unit = self.unit(id)?;
+        if let Some(f) = &self.fleet
+            && Some(id) == self.ucs7_airfield()
+        {
+            return Some(f.bomber);
+        }
         if let Some(kit) = self.kit
             && unit.player == Player(1)
             && unit.is_factory()
@@ -333,7 +338,13 @@ impl World {
             let Some(building) = unit.building() else {
                 continue;
             };
-            let Some(Plan { demand, .. }) = self.plan(building) else {
+            // UCSBAB and UCSBFA both consume 50 in the campaign parameters.
+            let plan = if self.ucs7() && building == Building::Base {
+                Building::Factory
+            } else {
+                building
+            };
+            let Some(Plan { demand, .. }) = self.plan(plan) else {
                 continue;
             };
             if let Some((_, spare)) = plants

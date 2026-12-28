@@ -153,6 +153,8 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib radar_interchange
       - name: Resume the ED dam mission
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib dam_interchange
+      - name: Resume the UCS7 air and sea battle before the base is destroyed
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib blockade_interchange
       - name: Resume two ED bases before the first UCS attack
         run: MOON_TEST_OUTPUT=verified cargo test --locked --release --lib expansion_interchange -- --ignored
       - name: Resume the UCS siege convoy en route to the tunnel gate
@@ -228,7 +230,7 @@ jobs:
             cmp "$linux/conquest.rec" "$peer/conquest.rec"
             cmp "$linux/defense.save" "$peer/defense.save"
             cmp "$linux/conquest.save" "$peer/conquest.save"
-            for scenario in raid siege escort lc assault artillery daylight travel capacity sites tunnel quake convoy expansion breakout rescue capture pact radar dam shore fleet alliance flight; do
+            for scenario in raid siege escort lc assault artillery daylight travel capacity sites tunnel quake convoy expansion breakout rescue capture pact radar dam blockade shore fleet alliance flight; do
               for suffix in .rec .txt -mid.save .save; do
                 cmp "$linux/$scenario$suffix" "$peer/$scenario$suffix"
               done

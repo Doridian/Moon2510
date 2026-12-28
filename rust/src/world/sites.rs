@@ -48,6 +48,7 @@ impl World {
 
     pub fn can_repeat(&self, building: Building) -> bool {
         self.conquest() && building == Building::Factory
+            || self.ucs7() && building == Building::PowerPlant
             || (self.ed4() || self.ed5() || self.ed6())
                 && matches!(building, Building::Factory | Building::PowerPlant)
     }
@@ -123,6 +124,7 @@ impl World {
                     *shape = self
                         .opening
                         .and_then(|s| s.shape(unit.id))
+                        .or_else(|| self.fleet.as_ref().and_then(|s| s.shape(unit.id)))
                         .or_else(|| self.demolition.as_ref().and_then(|s| s.shape(unit.id)))
                         .unwrap_or(shapes[*k as usize])
                 }

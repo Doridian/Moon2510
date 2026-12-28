@@ -32,7 +32,7 @@ fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
         return matches!(key, KeyCode::Digit2 | KeyCode::Digit3);
     }
     if super::lc::research_defense(world) && player == Player(0)
-        || (world.ucs5() || world.ucs6()) && player != Player(1)
+        || (world.ucs5() || world.ucs6() || world.ucs7()) && player != Player(1)
     {
         return !matches!(key, KeyCode::Digit1 | KeyCode::Digit3);
     }
@@ -40,6 +40,12 @@ fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
 }
 
 fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
+    if world.ucs7() && key == KeyCode::Digit5 {
+        return world.ucs7_airfield() == Some(u.id());
+    }
+    if world.ucs7() && key == KeyCode::Digit6 {
+        return u.is_aircraft() && u.can_attack_ground();
+    }
     if world.ed6() && key == KeyCode::Digit7 {
         return u.player() == Player(1) && world.ed6_arrival(u) == Some(3);
     }
@@ -125,8 +131,9 @@ impl App {
             self.placing = None;
             return Ok(true);
         }
-        if key == KeyCode::Digit5 && !(world.ed_campaign() || world.lc2())
-            || key == KeyCode::Digit6 && !ed_factory(world, state.player)
+        let air = world.ucs7() && state.player == Player(1);
+        if key == KeyCode::Digit5 && !(world.ed_campaign() || world.lc2() || air)
+            || key == KeyCode::Digit6 && !ed_factory(world, state.player) && !air
             || key == KeyCode::Digit7 && !(world.ed6() && state.player == Player(1))
         {
             return Ok(false);
@@ -431,7 +438,9 @@ impl App {
         } else {
             return;
         };
-        let item = if landing {
+        let item = if world.ucs7_airfield() == Some(id) {
+            "BOMBER"
+        } else if landing {
             "HACKER"
         } else if world.lc() {
             "DEFENDER"
@@ -520,6 +529,8 @@ impl App {
             "QUEUE FULL"
         } else if !enabled {
             "INSUFFICIENT CREDITS"
+        } else if world.ucs7_airfield() == Some(id) {
+            "6 NEXT BOMBER   RMB ATTACK SHIP"
         } else if world.conquest() || world.lc() {
             "3 NEXT FACTORY   2 ARMY   RMB MOVE OR ATTACK"
         } else if u.is_factory() {

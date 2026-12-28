@@ -18,6 +18,7 @@ mod sites;
 mod tunnels;
 mod ucs5;
 mod ucs6;
+mod ucs7;
 mod waypoint;
 
 use super::{Canvas, KeyCode, Speed, Vertex, art, terrain};
@@ -1113,7 +1114,7 @@ impl super::App {
         let at_limit = state.finished() && world.tick() == state.game.world().tick();
         let status = if at_limit && !done {
             "TURN LIMIT".into()
-        } else if done && (world.ucs5() || world.ucs6()) {
+        } else if done && (world.ucs5() || world.ucs6() || world.ucs7()) {
             if state.game.frame_complete(self.frame_index) {
                 "UCS VICTORY".into()
             } else {
@@ -1251,6 +1252,8 @@ impl super::App {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
         } else if let Objective::Ucs5(goal) = state.game.frame_objective(self.frame_index) {
             ucs5::help(goal, player).into()
+        } else if let Objective::Ucs7(goal) = state.game.frame_objective(self.frame_index) {
+            ucs7::help(goal, player).into()
         } else if let Objective::Ucs6(goal) = state.game.frame_objective(self.frame_index) {
             ucs6::help(goal, player).into()
         } else if let Objective::Ed6(goal) = state.game.frame_objective(self.frame_index) {
@@ -1314,7 +1317,9 @@ impl super::App {
         } else if group {
             "SHIFT CLICK TOGGLE   RMB MOVE/ATTACK   S STOP   BACKSPACE UNDO".into()
         } else if let Some(u) = selected.filter(|u| u.production().is_some()) {
-            let product = if u.building() == Some(Building::Base) {
+            let product = if world.ucs7_airfield() == Some(u.id()) {
+                "BOMBER"
+            } else if u.building() == Some(Building::Base) {
                 "CARRIER"
             } else {
                 "VEHICLE"
@@ -1400,7 +1405,9 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
     } else if let Some((building, _, left)) = u.construction() {
         format!("BUILDING {}  {left} TICKS LEFT", building_name(building))
     } else if let Some((queue, left)) = u.production() {
-        let name = if u.building() == Some(Building::Base) {
+        let name = if w.ucs7_airfield() == Some(u.id()) {
+            "AIRFIELD"
+        } else if u.building() == Some(Building::Base) {
             "BASE"
         } else {
             "FACTORY"

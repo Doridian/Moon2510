@@ -140,6 +140,9 @@ impl World {
     // A single builder serializes construction. A factory can be lost with
     // paid orders, so aggregate queues by owner before comparing its ledger.
     pub(super) fn validate_conquest(&self, kit: ConquestKit) -> Result<(), Error> {
+        if self.ucs7() {
+            self.validate_ucs7(kit)?;
+        }
         if self.ucs6() {
             self.validate_ucs6()?;
         }
@@ -158,16 +161,16 @@ impl World {
         let mut builder = false;
         let bad = Error::InvalidSnapshot;
         if self.constructor_id.is_some_and(|id| {
-            self.tick == 0 && !self.siege() && !self.ucs6() || !self.has_issued(id)
+            self.tick == 0 && !self.siege() && !self.ucs6() && !self.ucs7() || !self.has_issued(id)
         }) || self.income.iter().enumerate().any(|(slot, &n)| {
             n != 0
-                && (!(self.siege() || self.ucs5() || self.ucs6())
+                && (!(self.siege() || self.ucs5() || self.ucs6() || self.ucs7())
                     || slot != 1
-                    || !self.ucs5() && !self.ucs6() && vehicle.launched == 0)
+                    || !self.ucs5() && !self.ucs6() && !self.ucs7() && vehicle.launched == 0)
         }) || self.credits[0] != self.starting_credits(0)
             || self.units().filter(|u| u.is_dormant()).count() > if self.siege() { 42 } else { 3 }
-            || account.production[1].paid != 0
-            || account.production[1].launched != 0
+            || !self.ucs7() && account.production[1].paid != 0
+            || !self.ucs7() && account.production[1].launched != 0
             || account.building_orders[2..] != [0; 3]
             || self.constructor_id.is_none()
                 && (account.building_orders != [0; 5] || account.cancelled.is_some())
@@ -179,18 +182,24 @@ impl World {
         }
         for u in self.units() {
             if u.cargo() != 0
-                && (!(self.siege() || self.ucs5() || self.ucs6()) || u.player != Player(1))
+                && (!(self.siege() || self.ucs5() || self.ucs6() || self.ucs7())
+                    || u.player != Player(1))
                 || u.is_carrier()
                 || (self.constructor_id == Some(u.id)) != u.is_builder()
             {
                 return Err(bad);
             }
             match (u.player.0, &u.role) {
-                (2, Role::Vehicle { .. } | Role::Outpost { .. }) if self.ucs5() || self.ucs6() => {}
-                (3, Role::Vehicle { .. }) | (1, Role::Outpost { .. }) if self.ucs6() => {}
+                (2, Role::Vehicle { .. } | Role::Outpost { .. })
+                    if self.ucs5() || self.ucs6() || self.ucs7() => {}
+                (3, Role::Vehicle { .. }) | (1, Role::Outpost { .. })
+                    if self.ucs6() || self.ucs7() => {}
                 (0, Role::Vehicle { .. } | Role::Outpost { .. }) => {}
                 (1, Role::Vehicle { .. }) => {
-                    if self.siege_escort(u.id).is_some() || self.ucs6_arrival(u) == Some(0) {
+                    if self.ucs7() && u.is_aircraft()
+                        || self.siege_escort(u.id).is_some()
+                        || self.ucs6_arrival(u) == Some(0)
+                    {
                         continue;
                     }
                     if self.constructor_id.is_some_and(|id| u.id > id) {
@@ -200,6 +209,7 @@ impl World {
                         built_units += 1;
                     }
                 }
+                (1, Role::Producer(Building::Base, ..)) if self.ucs7_airfield() == Some(u.id) => {}
                 (1, Role::Builder { site, .. }) => {
                     if builder || u.combat != kit.builder || account.cancelled.is_some() {
                         return Err(bad);
@@ -221,7 +231,10 @@ impl World {
                 ) => {
                     let kind = u.building().ok_or(Error::InvalidSnapshot)?;
                     let plan = kit.plan(kind).ok_or(Error::InvalidSnapshot)?;
-                    if u.combat != plan.combat || !self.constructor_id.is_some_and(|id| u.id > id) {
+                    if self.fleet.as_ref().is_none_or(|f| f.shape(u.id).is_none())
+                        && (u.combat != plan.combat
+                            || !self.constructor_id.is_some_and(|id| u.id > id))
+                    {
                         return Err(bad);
                     }
                     facilities[kind as usize] += 1;
@@ -238,6 +251,9 @@ impl World {
             }
         }
         let mut spent = u128::from(vehicle.paid) * u128::from(kit.vehicle.price);
+        if let Some(f) = &self.fleet {
+            spent += u128::from(account.production[1].paid) * u128::from(f.bomber.price);
+        }
         let mut destroyed = u64::from(self.constructor_id.is_some() && !builder);
         let mut completed = [0u32; 2];
         for (i, (kind, plan)) in [
@@ -250,13 +266,15 @@ impl World {
             let total = self
                 .completed_buildings(Player(1), kind)
                 .ok_or(Error::InvalidSnapshot)?;
-            if total < facilities[i] || i == 0 && facilities[i] > 1 {
+            let supplied = if self.ucs7() { [4, 3][i] } else { 0 };
+            let available = total.checked_add(supplied).ok_or(bad)?;
+            if available < facilities[i] || i == 0 && supplied == 0 && facilities[i] > 1 {
                 return Err(bad);
             }
-            completed[i] = total;
+            completed[i] = available;
             spent += u128::from(account.building_orders[i]) * u128::from(plan.price);
             elapsed += u64::from(total) * u64::from(plan.ticks);
-            destroyed += u64::from(total - facilities[i]);
+            destroyed += u64::from(available - facilities[i]);
         }
         let cancelled = vehicle
             .paid

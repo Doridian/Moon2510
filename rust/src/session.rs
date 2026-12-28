@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 45;
+pub const RULES: u32 = 46;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -344,6 +344,22 @@ impl Session {
         Ok(game)
     }
 
+    pub(crate) fn start_ucs7(
+        world: World,
+        kit: crate::world::ConquestKit,
+        bomber: crate::world::Product,
+        profiles: [crate::world::Combat; 7],
+        points: [Pos; 8],
+        starts: [Pos; 3],
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 3)?;
+        game.world
+            .set_ucs7(kit, bomber, profiles, points, starts)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Ucs7(crate::objective::Ucs7::new(&game.world)?);
+        Ok(game)
+    }
+
     pub(crate) fn start_ucs6(
         world: World,
         kit: crate::world::ConquestKit,
@@ -535,6 +551,7 @@ impl Session {
             // All peers consume the sequence even when the action is a no-op.
             if !matches!(self.objective,Objective::Ucs5(m) if !m.controls())
                 && !matches!(self.objective, Objective::Ucs6(m) if !m.may_order(Player(id)))
+                && !matches!(self.objective, Objective::Ucs7(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Ed5(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Ed6(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Lc4(m) if !m.may_order(Player(id)))
@@ -664,21 +681,28 @@ impl Session {
             || matches!(objective, Objective::Lc6(_)) != world.lc6()
             || objective.is_defense() != world.is_defense()
             || objective.is_conquest()
-                != (world.conquest() && !world.siege() && !world.ucs5() && !world.ucs6())
+                != (world.conquest()
+                    && !world.siege()
+                    && !world.ucs5()
+                    && !world.ucs6()
+                    && !world.ucs7())
             || matches!(objective, Objective::Ucs6(_)) != world.ucs6()
+            || matches!(objective, Objective::Ucs7(_)) != world.ucs7()
             || matches!(objective, Objective::Ucs5(_)) != world.ucs5()
             || matches!(objective, Objective::Siege(_)) != world.siege()
             || world.tracks_exploration()
                 != (objective.is_scout()
                     || objective.is_conquest()
                     || world.ucs6()
+                    || world.ucs7()
                     || world.tunnels_enabled()
                     || world.ed_campaign()
                     || world.lc_outposts()
                     || world.fog_enabled())
             || (objective != Objective::None
                 && machines
-                    != if world.ucs5() || world.ucs6() || world.ed5() || world.ed6() {
+                    != if world.ucs5() || world.ucs6() || world.ucs7() || world.ed5() || world.ed6()
+                    {
                         3
                     } else {
                         2

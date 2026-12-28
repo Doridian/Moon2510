@@ -91,6 +91,10 @@ impl World {
     // PartAi::put_on_map_near (src/aibuild.cpp). One traversal yields
     // the same free places as restarting after each successful placement.
     pub(crate) fn shore_tiles(&self, entry: Pos, count: usize) -> Vec<Pos> {
+        self.surface_arrivals(entry, count, Domain::Ground)
+    }
+
+    pub(super) fn surface_arrivals(&self, entry: Pos, count: usize, domain: Domain) -> Vec<Pos> {
         const DIRECTIONS: [(i16, i16); 8] = [
             (1, 0),
             (-1, 0),
@@ -109,7 +113,10 @@ impl World {
         let mut occupied = vec![false; self.land.points().len()];
         for at in self
             .units()
-            .filter(|u| u.layer == Layer::Surface)
+            .filter(|u| {
+                u.layer == Layer::Surface
+                    && !(matches!(domain, Domain::Ship { .. }) && u.airborne())
+            })
             .flat_map(Unit::reserved_tiles)
         {
             occupied[index(at)] = true;
@@ -119,7 +126,7 @@ impl World {
         let mut queue = VecDeque::from([entry]);
         let mut places = Vec::new();
         while let Some(p) = queue.pop_front() {
-            if self.standable(p) && !occupied[index(p)] {
+            if self.traversable(domain, p) && !occupied[index(p)] {
                 places.push(p);
                 if places.len() == count {
                     break;

@@ -1598,6 +1598,80 @@ mod tests {
         let home = &restored.bases(data)?[0];
         assert_eq!(home.grants, [1800, 1234, 99]);
         assert_eq!(home.cash, 20_000 + 1800 + 1234 + 99);
+        check_ucs7(data, campaign, restored)
+    }
+
+    fn check_ucs7(
+        data: &Library,
+        campaign: &Script,
+        mut game: CampaignRuntime<'_>,
+    ) -> io::Result<()> {
+        use crate::eco::ucs7::{Inputs, MissionRun};
+        assert!(game.tell_campaign(7, 1).is_err());
+        game.select(7)?;
+        let script = data.script("ls_ucs_m07")?;
+        assert_eq!(script.events().get(13), Some(&0));
+        let mut lost = game.clone();
+        assert!(lost.tell_campaign(6, 2).is_err());
+        lost.tell_campaign(7, 2)?;
+        assert!(lost.ended());
+        assert!(game.finish_surface(true).is_err());
+        let map = data.mission("!ds_ucsmission7")?.0;
+        let mut mission = MissionRun::new(&script, &map, &data.parameters()?, data)?;
+        let mut input = Inputs {
+            human_buildings: 2,
+            ed_buildings: 1,
+            lc_buildings: 1,
+            ed_ships: 0,
+        };
+        // Distinct losses let the installed script process both bases.
+        // One human building survives the two scripted blasts.
+        for tick in 1..=780 {
+            game.tick()?;
+            let effect = mission.step(input)?;
+            match tick {
+                348 => input.ed_buildings = 0,
+                390 => input.lc_buildings = 0,
+                500 => mission.casualty(false, input.human_buildings)?,
+                _ => {}
+            }
+            if effect.kill.is_some() {
+                input.human_buildings = 1;
+            }
+            if tick == 348 || tick == 390 || tick == 737 {
+                mission.casualty(true, input.human_buildings)?;
+            }
+        }
+        let (slot, status) = mission.campaign_message().unwrap();
+        assert_eq!((slot, status), (7, 1));
+        game.tell_campaign(slot, status)?;
+        let pending = game.save();
+        let mut game = CampaignRuntime::restore(campaign, &pending)?;
+        assert!(game.finish_surface(false).is_err());
+        assert!(game.finish_ucs6(99).is_err());
+        assert_eq!(game.save(), pending);
+        let offset = game.messages().len();
+        game.finish_surface(true)?;
+        game.advance_to_choice(200)?;
+        let game = CampaignRuntime::restore(campaign, &game.save())?;
+        assert_eq!(game.outcome(7), Some(1));
+        assert!(game.choices().map(|e| e.slot).eq([8]));
+        assert!(
+            game.campaign()
+                .mission(8)
+                .unwrap()
+                .mission_name
+                .eq_ignore_ascii_case("!ds_ucsmission8")
+        );
+        // No event 13. Only the three bases receive the next announcement.
+        let expected = [(1, 30), (2, 31), (3, 32)].map(|(level, slot)| MissionMessage {
+            level,
+            slot,
+            event: 14,
+            args: [5, 0, 0, 0],
+        });
+        assert_eq!(&game.messages()[offset..], expected);
+        assert_eq!(game.bases(data)?[0].grants, [1800, 1234, 99]);
         Ok(())
     }
 

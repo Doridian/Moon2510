@@ -155,6 +155,7 @@ impl App {
         let paused = |objective| match objective {
             crate::Objective::Ucs5(g) => !g.controls(),
             crate::Objective::Ucs6(g) => !g.may_order(state.player),
+            crate::Objective::Ucs7(g) => !g.may_order(state.player),
             crate::Objective::Ed6(g) => !g.may_order(state.player),
             crate::Objective::Ed5(g) => !g.may_order(state.player),
             crate::Objective::Lc6(g) => !g.may_order(state.player),
@@ -384,7 +385,8 @@ impl App {
                         && (world.spare_power(state.player).is_none()
                             && !world.ucs5()
                             && !world.ucs6()
-                            || (world.siege() || world.ucs5() || world.ucs6())
+                            && !world.ucs7()
+                            || (world.siege() || world.ucs5() || world.ucs6() || world.ucs7())
                                 && state.player == crate::Player(1)
                                 && world.siege_escort(unit).is_none())
                         && !selected.is_builder()
@@ -511,6 +513,8 @@ impl App {
                         })
                         .ok_or(if world.lc4() {
                             "Select the landing zone with 3"
+                        } else if world.ucs7() {
+                            "Select a factory with 3 or the airfield with 5"
                         } else {
                             "Select a factory or base first"
                         })?;

@@ -50,6 +50,7 @@ pub(crate) use travel::{Domain, Travel};
 mod tunnels;
 mod ucs5;
 mod ucs6;
+mod ucs7;
 use crate::mission::Layer;
 mod vision;
 
@@ -513,6 +514,7 @@ pub struct World {
     defection: Option<ed5::Defection>,
     demolition: Option<ed6::Ed6>,
     convoy: Option<siege::Convoy>,
+    fleet: Option<ucs7::Fleet>,
     rescue: Option<ucs6::Rescue>,
     raid: Option<lc4::Lc4>,
     pact: Option<lc5::Lc5>,
@@ -553,6 +555,7 @@ impl World {
             demolition: None,
             convoy: None,
             rebellion: None,
+            fleet: None,
             rescue: None,
             raid: None,
             pact: None,
@@ -666,7 +669,8 @@ impl World {
             (Scenario::UcsConquest, 0) if self.ucs6() => 50_000,
             (Scenario::UcsConquest, 1) if self.ucs6() => 20_000,
             (Scenario::UcsConquest, 3) if self.ucs6() => 0,
-            (Scenario::UcsConquest, 2) if self.ucs5() || self.ucs6() => 100_000,
+            (Scenario::UcsConquest, 1) if self.ucs7() => 5000,
+            (Scenario::UcsConquest, 2) if self.ucs5() || self.ucs6() || self.ucs7() => 100_000,
             (Scenario::UcsConquest, 0) => 100_000,
             (Scenario::UcsConquest | Scenario::Ed1, 1) => 15_000,
             (Scenario::Ed1, 0) => 60_000,
@@ -744,7 +748,7 @@ impl World {
             })
             .sum();
         // Leave room for the mission's two non-cancellable arrivals.
-        let reserved = self.ucs6_pending_arrivals();
+        let reserved = self.ucs6_pending_arrivals() + self.ucs7_pending();
         (u32::MAX - self.last_id)
             .checked_sub(pending)?
             .checked_sub(reserved)
@@ -759,7 +763,12 @@ impl World {
 
     pub fn spawn(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
         self.require_spare_id()?;
-        if self.lc() || self.ed_campaign() || self.ucs6() || self.recipe_for(player).is_some() {
+        if self.lc()
+            || self.ed_campaign()
+            || self.ucs6()
+            || self.ucs7()
+            || self.recipe_for(player).is_some()
+        {
             return Err(Error::WrongUnitType);
         }
         // At tick zero, only a prefix of the deployment may be present.
@@ -870,7 +879,12 @@ impl World {
             ) && player.0
                 > if self.ucs6() {
                     3
-                } else if self.ucs5() || self.ed5() || self.ed6() || self.lc_scripted_side() {
+                } else if self.ucs5()
+                    || self.ucs7()
+                    || self.ed5()
+                    || self.ed6()
+                    || self.lc_scripted_side()
+                {
                     2
                 } else {
                     1
@@ -973,7 +987,7 @@ impl World {
                     || unit.is_aircraft()
                     || unit.is_builder()
                     || self.conquest()
-                        && (!(self.siege() || self.ucs5() || self.ucs6())
+                        && (!(self.siege() || self.ucs5() || self.ucs6() || self.ucs7())
                             || unit.player != Player(1)
                             || self.siege_escort(unit.id).is_some())
                     || self.ed3()
@@ -994,6 +1008,9 @@ impl World {
             Order::Rally(to) if self.lc4() && !self.lc4_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
+            Order::Rally(to) if self.ucs7() && !self.ucs7_can_rally(unit, to) => {
+                Err(Error::WrongUnitType)
+            }
             Order::Rally(to) if self.ucs6() && !self.ucs6_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
@@ -1002,6 +1019,7 @@ impl World {
             }
             Order::Rally(_)
                 if !self.ucs5()
+                    && !self.ucs7()
                     && !self.ucs6()
                     && !self.ed6()
                     && !self.lc_scripted_side()
@@ -1159,6 +1177,9 @@ impl World {
         if let Some(d) = &mut self.defection {
             d.losses = (false, false);
         }
+        if let Some(f) = &mut self.fleet {
+            f.losses = (false, false);
+        }
         if let Some(r) = &mut self.rescue {
             r.losses = (false, false);
         }
@@ -1308,6 +1329,10 @@ impl World {
                 if let Some(d) = &mut self.defection {
                     d.losses.0 |= unit.building().is_none();
                     d.losses.1 |= unit.building().is_some();
+                }
+                if let Some(f) = &mut self.fleet {
+                    f.losses.0 |= unit.building().is_none();
+                    f.losses.1 |= unit.building().is_some();
                 }
                 if let Some(r) = &mut self.rescue {
                     r.losses.0 |= unit.building().is_none();

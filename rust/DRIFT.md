@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 45. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 46. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -39,7 +39,7 @@ and [Rust connection guide](README.md#play-between-machines) describe
 different ways to resume a game. A live handoff and replaying another
 platform's file exercise different paths.
 
-| Behavior | C++ at the reviewed revision | Rust at rules 45 and how to check |
+| Behavior | C++ at the reviewed revision | Rust at rules 46 and how to check |
 | --- | --- | --- |
 | Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. Lobby and invite support are open. |
 | Host leaves | With an external hub still running, the remaining players can continue under a new host. | The connection ends. Reconnect all slots using `--recover` and `--host-slot`. At most one confirmed turn rolls back. Check `reconnect_after_disconnect_with_a_different_host`. |
@@ -90,6 +90,21 @@ observations still need independent C++ playthroughs where indicated.
 - **UCS3, simplified.** Rust accepts the enabled End button immediately.
   The script's wait for player input is skipped. Check the campaign payout
   when the enemy falls before first contact in [the objective tests](src/objective/ucs3.rs).
+- **UCS7, rules 46.** The [installed script](src/eco/ucs7.rs) checks
+  building counts after a loss. When the last ED and LC buildings fall
+  before the same poll, it clears LC and waits for another building
+  loss. Rust retains the second check to avoid a stall. See the
+  [controlled reproduction in #266](https://github.com/Doridian/Moon2510/issues/266#issuecomment-8165140175).
+  The installed parameters lack EDWHC3. Following
+  [the C++ loader](../src/aibuild.cpp#L170), 15 battleship requests
+  fail, leaving 30 armed EDUSS3 ships. Rust waits for space for the
+  entire fleet before placing it. The fixed UCS airfield produces one
+  bomber design and uses the factory's power demand. Haulers deliver
+  ore directly to factories. ED logistics, broader production and
+  equipment choices remain open. The [installed verifier](src/scriptcheck/ucs7.rs)
+  checks both strikes against the script. Rust processes building loss
+  after each strike. Timing of a C++ defeat inside the native call
+  still needs a live check.
 - **ED6, rules 45.** The [installed comparison](src/scriptcheck/ed6.rs)
   checks the two enemy timers in execution order. The air wave counts
   ground reinforcements spawned on the same tick. Only slot 0 buildings

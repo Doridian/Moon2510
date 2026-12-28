@@ -33,6 +33,7 @@ pub mod ucs3;
 pub mod ucs4;
 pub mod ucs5;
 pub mod ucs6;
+pub mod ucs7;
 pub use runtime::{Instance, Natives};
 
 pub const TEXTS_AT: i32 = 0x7e00_0000;

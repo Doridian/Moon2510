@@ -169,6 +169,7 @@ cargo run --locked --release -- verify-ucs3 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs4 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs5 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs6 /path/to/WDFiles
+cargo run --locked --release -- verify-ucs7 /path/to/WDFiles
 ```
 
 The first command validates the installed ECO images. The second runs each
@@ -181,7 +182,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first six ED, six UCS and six LC missions rebuild model assignments for placed
+The ED tutorial, first six ED, seven UCS and six LC missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -763,6 +764,28 @@ A campaign win transfers the remaining cash and unlocks slot 7.
 For a network game use `--ucs6 "$WD" --fog --seed 12` with three peers.
 UCS occupies slot 1, ED slot 0 and LC slot 2. The simulation controls
 the convoy until ownership changes.
+
+## UCS mission 7
+
+```sh
+cargo run --locked --release --features graphics -- play --ucs7 "$WD" --window --fog
+cargo run --locked --release -- demo --ucs7 "$WD" --seed 12 --fog --save blockade.save
+cargo run --locked --release -- verify-ucs7 "$WD"
+```
+
+**Establish a second base before you sink the fleet.** Every starting
+building lies within the final strikes. Use 1 to select the builder,
+move north to (43, 106) and place a power plant with P. The warning
+disappears once a structure stands beyond radius 20 of (43, 136).
+
+Haul ore near the factories. Use 5 to select the airfield, B to order a
+bomber and 6 to cycle bombers. Eliminate the ED and LC buildings. When
+the fleet arrives in the southeast, send the bombers over the water and
+right-click the ships. Survive both strikes to open slot 8. This mission
+pays no credits to the campaign.
+
+For TCP play use three peers with `--ucs7 "$WD" --seed 12 --fog`.
+Slot 1 commands UCS, slot 0 ED and slot 2 LC.
 
 ## Record, inspect and resume
 

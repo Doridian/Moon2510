@@ -53,7 +53,12 @@ impl Unit {
 
 impl World {
     pub fn spawn_factory(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
-        if self.lc() || self.ed_campaign() || self.ucs6() || self.recipe_for(player).is_some() {
+        if self.lc()
+            || self.ed_campaign()
+            || self.ucs6()
+            || self.ucs7()
+            || self.recipe_for(player).is_some()
+        {
             return Err(Error::WrongUnitType);
         }
         self.require_spare_id()?;
@@ -150,7 +155,12 @@ impl World {
             let footprint = self.units[&id].footprint();
             for exit in exits(footprint, at) {
                 // This queue entry already reserved capacity for one ID.
-                if let Ok(vehicle) = self.place_vehicle(player, exit, carrier) {
+                let bomber = self.ucs7() && carrier;
+                if let Ok(vehicle) = self.place_vehicle(player, exit, carrier && !bomber) {
+                    if bomber {
+                        self.units.get_mut(&vehicle).expect("new aircraft").flight =
+                            Some(super::Flight::new(false));
+                    }
                     let ticks = self.vehicle_ticks(id);
                     if let Some(product) = self.production_plan(id) {
                         self.apply_profile(vehicle, product.combat);

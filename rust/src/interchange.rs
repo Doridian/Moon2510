@@ -146,6 +146,7 @@ fn interchange_native_recordings() {
             (Land::flat(16, 16).unwrap(), "sites"),
             (Land::arena(), "shore"),
             (Land::arena(), "fleet"),
+            (Land::basin(), "blockade"),
             (Land::arena(), "flight"),
             (Land::flat(32, 32).unwrap(), "alliance"),
             (Land::arena(), "fog"),

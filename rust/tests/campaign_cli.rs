@@ -333,17 +333,17 @@ fn lc_victories_unlock_the_seventh_map() -> Result<(), Box<dyn std::error::Error
 
 #[test]
 #[ignore = "release only, set MOON_WD to the installed WDFiles directory"]
-fn six_ucs_results_open_the_seventh_map() -> Result<(), Box<dyn std::error::Error>> {
-    play_six_missions("UCS")
+fn seven_ucs_results_open_the_eighth_map() -> Result<(), Box<dyn std::error::Error>> {
+    play_missions("UCS")
 }
 
 #[test]
 #[ignore = "release only, set MOON_WD to the installed WDFiles directory"]
 fn six_ed_results_open_the_seventh_map() -> Result<(), Box<dyn std::error::Error>> {
-    play_six_missions("ED")
+    play_missions("ED")
 }
 
-fn play_six_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
     use moon2510::{archive::Archive, session::Session, world::Player};
 
     let data = fs::canonicalize(std::env::var("MOON_WD")?)?;
@@ -515,6 +515,42 @@ fn play_six_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
         next.contains(&format!("Home base script balance {cash} credits")),
         "{next}"
     );
+    if faction == "UCS" {
+        let victory = run(&[
+            "--journal",
+            "six.journal",
+            "--select",
+            "7",
+            "--save-journal",
+            "seven.journal",
+            "--save",
+            "seven.save",
+        ])?;
+        assert!(victory.contains("UCS victory"), "{victory}");
+        let (_, land) = archive.mission("!ds_ucsmission7")?;
+        let end = Session::restore(land, &fs::read(dir.join("seven.save"))?)?;
+        assert!(end.world().ucs7());
+        assert_eq!(end.next_sequences().len(), 3);
+        // UCS7 has no payout and the next map requires selection.
+        let next = run(&[
+            "--journal",
+            "seven.journal",
+            "--select",
+            "8",
+            "--builders",
+            "--turns",
+            "1",
+        ])?;
+        assert!(
+            next.to_ascii_lowercase()
+                .contains("slot 8 opened !ds_ucsmission8"),
+            "{next}"
+        );
+        assert!(
+            next.contains(&format!("Home base script balance {cash} credits")),
+            "{next}"
+        );
+    }
     fs::remove_dir_all(dir)?;
     Ok(())
 }

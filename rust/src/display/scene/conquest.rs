@@ -86,6 +86,7 @@ impl App {
             && !world.lc()
             && !world.ucs5()
             && !world.ucs6()
+            && !world.ucs7()
             && !world.ed5()
             && !world.ed6()
         {
@@ -97,6 +98,9 @@ impl App {
             }
             Objective::Ucs6(goal) if goal.outcome().is_none() => {
                 Some(Guide::ucs6(world, goal, state.player))
+            }
+            Objective::Ucs7(goal) if goal.outcome().is_none() => {
+                Some(Guide::ucs7(world, goal, state.player))
             }
             Objective::Siege(goal) if goal.outcome().is_none() => {
                 let own = || world.units().filter(|u| u.player() == HUMAN);
@@ -174,10 +178,11 @@ impl App {
                 "ED"
             } else if w.lc() {
                 "LC"
-            } else if w.ucs6() {
+            } else if w.ucs6() || w.ucs7() {
                 match player {
                     Player(0) => "ED",
                     Player(2) => "LC",
+                    _ if w.ucs7() => "UCS 7",
                     _ => "UCS 6",
                 }
             } else if w.ucs5() {

@@ -17,8 +17,8 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52369829051) passed at rules 40. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | 18 of 30 numbered missions, ED, UCS and LC 1–6. The ED tutorial is separate. | 12 numbered missions, remaining tutorials, research, base logistics and transfers. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52390678465) passed at rules 45. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Campaign | 19 of 30 numbered missions, ED and LC 1–6, UCS 1–7. The ED tutorial is separate. | 11 numbered missions, remaining tutorials, research, base logistics and transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 45, world snapshot 45, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 44 are incompatible.
+Rules 46, world snapshot 46, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 45 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -64,7 +64,28 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### ED6 destroy the dam
+### UCS7 destroy the fleet
+
+Use `demo --ucs7 "$WD" --fog --seed 12` or `verify-ucs7 "$WD"`. The
+demo builds a power plant north of home, collects 6,310 credits at
+the nearby deposits and uses two bombers to clear 470 buildings and
+30 ships. The installed script confirmed all 111 arrivals, the two
+strikes at 41,666 and 41,668, and victory at 41,709. One building
+remained. The open game won at 40,722. The campaign opens slot 8.
+
+Three TCP peers and replay agreed on all 41,710 ticks and the final
+save. The host changed at 38,270 just before fleet deployment and at
+41,665 before both strikes. `blockade_interchange` resumes a synthetic
+air and sea battle with the fleet afloat. Separate tests cover defeat
+without the backup building, blast radius rounding and the
+[simultaneous clear exception](DRIFT.md#campaign-behavior).
+
+Rules 46 passed formatting, strict Clippy, headless and graphics tests,
+86 installed graphics cases, 89 installed library cases, archive and
+script checks, all four campaign tests and seven TCP recovery tests.
+The Apple silicon build generated 132 comparison files.
+
+### ED6 destroy the dam at 0acd64d1
 
 Use `demo --ed6 "$WD" --fog --seed 12` or `verify-ed6 "$WD"`. The
 417 units include three trucks, eight carriers and five factories.
@@ -84,7 +105,9 @@ The isolated rules 45 build passed formatting, strict Clippy, headless
 and graphics tests, 84 installed graphics cases, 84 installed library
 cases, script and archive checks, four campaign tests and six TCP
 recovery tests. ED6 recovery forces replay across both timers at 13,064.
-Apple silicon produced 128 comparison files.
+The [native matrix](https://github.com/Doridian/Moon2510/actions/runs/52390678465)
+passed on Windows MSVC, Linux and Apple silicon including all 128
+comparison files, mixed replay and recovery.
 
 ### LC6 recover the radar truck at d6f45c98
 

@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x2d";
+const VERSION: &[u8; 4] = b"M25\x2e";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -219,6 +219,7 @@ impl World {
             Scenario::InstalledBuilders => 4,
             Scenario::UcsDefense if self.shaft.is_some() => 14,
             Scenario::UcsDefense => 5,
+            Scenario::UcsConquest if self.ucs7() => 24,
             Scenario::UcsConquest if self.ucs6() => 19,
             Scenario::UcsConquest if self.ucs5() => 17,
             Scenario::UcsConquest if self.siege() => 15,
@@ -316,6 +317,9 @@ impl World {
                 write_combat(&mut bytes, p);
             }
             bytes.extend(c.first.map_or(0, UnitId::get).to_le_bytes());
+        }
+        if self.ucs7() {
+            self.write_ucs7(&mut bytes);
         }
         if let Some(r) = &self.rescue {
             for profile in r.profiles {
@@ -461,6 +465,7 @@ impl World {
         }
 
         let mut last = 0;
+        let mut water_platform = false;
         let mut eliminated = world.participants;
         let mut pending = [0u32; 16];
         for _ in 0..count {
@@ -481,9 +486,16 @@ impl World {
                 || !unit.valid_travel(&world)
                 || matches!(unit.role, Role::Vehicle { reload, .. } if reload > unit.fire_delay() || world.tick == 0 && reload != 0)
                 || unit.layer == Layer::Tunnel && !unit.can_enter()
-                || !world.can_stand(&unit, unit.pos)
             {
                 return Err(Error::InvalidSnapshot);
+            }
+            // The scenario tag follows the units. Allow an ED naval yard
+            // provisionally, then confirm the mission before accepting it.
+            if !world.can_stand(&unit, unit.pos) {
+                if !world.ucs7_platform(&unit) {
+                    return Err(Error::InvalidSnapshot);
+                }
+                water_platform = true;
             }
             if let Some((queued, _)) = unit.production() {
                 pending[usize::from(unit.player.0)] += u32::from(queued);
@@ -512,7 +524,8 @@ impl World {
         if world.lc6_released() {
             eliminated &= !Player(2).bit()?;
         }
-        if !input.0.is_empty()
+        if water_platform && !world.ucs7()
+            || !input.0.is_empty()
             || world.spare_ids().is_none()
             || eliminated.count_ones() > deaths
             || (deaths != 0 && (world.tick == 0 || world.participants.count_ones() < 2))
@@ -524,7 +537,7 @@ impl World {
                 || !world.valid_flight(unit)
                 || unit.air.weapon != AirWeapon::None && !world.generic_skirmish()
                 || unit.is_ship()
-                    && (world.scenario != Scenario::Skirmish
+                    && (world.scenario != Scenario::Skirmish && !world.ucs7()
                         || !matches!(
                             unit.role,
                             Role::Vehicle {
@@ -680,13 +693,15 @@ impl World {
                     Scenario::Ed2
                 }
             }
-            [tag @ (6 | 15 | 17 | 19)]
+            [tag @ (6 | 15 | 17 | 19 | 24)]
                 if matches!(
                     (tag, self.participants),
-                    (6 | 15, 3) | (17, 7) | (19, 7 | 15)
+                    (6 | 15, 3) | (17 | 24, 7) | (19, 7 | 15)
                 ) && self.recipe.is_none() =>
             {
-                if tag == 19 {
+                if tag == 24 {
+                    self.read_ucs7(input)?;
+                } else if tag == 19 {
                     let profiles = [
                         input.combat()?,
                         input.combat()?,
@@ -816,7 +831,11 @@ impl World {
         if count > self.land.points().len()
             || (count != 0
                 && (self.tick == 0
-                    || self.conquest() && !self.siege() && !self.ucs5() && !self.ucs6()))
+                    || self.conquest()
+                        && !self.siege()
+                        && !self.ucs5()
+                        && !self.ucs6()
+                        && !self.ucs7()))
         {
             return Err(Error::InvalidSnapshot);
         }
@@ -1089,7 +1108,7 @@ impl Reader<'_> {
         })
     }
 
-    fn id(&mut self) -> Result<UnitId, Error> {
+    pub(super) fn id(&mut self) -> Result<UnitId, Error> {
         UnitId::new(u32::from_le_bytes(self.take()?)).ok_or(Error::InvalidSnapshot)
     }
 
@@ -1100,7 +1119,7 @@ impl Reader<'_> {
         })
     }
 
-    fn product(&mut self) -> Result<Product, Error> {
+    pub(super) fn product(&mut self) -> Result<Product, Error> {
         Ok(Product {
             combat: self.combat()?,
             price: u32::from_le_bytes(self.take()?),
