@@ -3,6 +3,7 @@ pub mod archive;
 pub mod deployment;
 pub mod land;
 pub mod mission;
+pub mod objective;
 pub mod parameters;
 pub mod peer;
 pub mod replay;

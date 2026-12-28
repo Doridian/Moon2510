@@ -1,14 +1,15 @@
 //! The boundary between turn delivery and the game. A checkpoint contains
 //! only committed inputs. Peers re-send any uncommitted inputs after resume.
 use crate::land::Land;
+use crate::objective::Objective;
 use crate::turns::{MachineId, OrderNo, Replica, Turn, TurnNo};
 use crate::world::{Command, Player, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 2;
+pub const RULES: u32 = 3;
 const SAVE: &[u8; 4] = b"M25S";
-const SAVE_VERSION: u16 = 1;
+const SAVE_VERSION: u16 = 2;
 
 pub(crate) fn invalid(reason: impl Into<String>) -> io::Error {
     io::Error::new(ErrorKind::InvalidData, reason.into())
@@ -56,8 +57,9 @@ pub struct Session {
     world: World,
     terrain: u64,
     replica: Replica<Command>,
+    objective: Objective,
     // Optional presentation history. The last tick lives in world itself.
-    frames: Option<Vec<World>>,
+    frames: Option<Vec<(World, Objective)>>,
 }
 
 impl Session {
@@ -69,6 +71,7 @@ impl Session {
             terrain: terrain_id(world.land()),
             world,
             replica: Replica::new(machines).map_err(invalid_queue)?,
+            objective: Objective::None,
             frames: None,
         })
     }
@@ -79,6 +82,7 @@ impl Session {
         Self {
             world: self.world.clone(),
             terrain: self.terrain,
+            objective: self.objective,
             frames: self
                 .frames
                 .as_ref()
@@ -92,6 +96,29 @@ impl Session {
         &self.world
     }
 
+    pub fn with_ed_tutorial(mut self, slots: &[u8]) -> io::Result<Self> {
+        if self.next_sequences().len() != 2 {
+            return Err(invalid("the ED tutorial requires two slots"));
+        }
+        self.objective = Objective::tutorial_ed(slots, &self.world)?;
+        self.world
+            .set_tutorial_credits()
+            .map_err(|e| invalid(e.to_string()))?;
+        Ok(self)
+    }
+
+    pub fn objective(&self) -> Objective {
+        self.objective
+    }
+
+    pub fn finished(&self) -> bool {
+        self.objective.finished(&self.world)
+    }
+
+    pub fn objective_text(&self) -> Option<String> {
+        self.objective.description()
+    }
+
     /// Request the intermediate ticks of subsequent turns for presentation.
     pub fn capture_frames(&mut self) {
         self.frames
@@ -100,10 +127,23 @@ impl Session {
 
     /// Return the visible tick, falling back to the committed world at rest.
     pub fn frame(&self, index: usize) -> &World {
+        self.presentation(index).0
+    }
+
+    fn presentation(&self, index: usize) -> (&World, Objective) {
         self.frames
             .as_ref()
             .and_then(|f| f.get(index))
-            .unwrap_or(&self.world)
+            .map_or((&self.world, self.objective), |(w, o)| (w, *o))
+    }
+
+    pub fn frame_objective_text(&self, index: usize) -> Option<String> {
+        self.presentation(index).1.description()
+    }
+
+    pub fn frame_finished(&self, index: usize) -> bool {
+        let (world, objective) = self.presentation(index);
+        objective.finished(world)
     }
 
     pub fn next_turn(&self) -> TurnNo {
@@ -117,6 +157,9 @@ impl Session {
     /// The caller buffers late packets. Enter here once for each committed
     /// turn. Player identity comes from the machine that submitted the order.
     pub fn advance(&mut self, turn: Turn<Command>) -> io::Result<[Tick; TICKS_PER_TURN]> {
+        if self.objective != Objective::None && self.finished() {
+            return Err(invalid("tutorial has ended"));
+        }
         if turn.number != self.next_turn() {
             return Err(invalid(format!(
                 "expected turn {}, got {}",
@@ -150,13 +193,18 @@ impl Session {
             frames.clear();
         }
         for (i, tick) in ticks.iter_mut().enumerate() {
+            self.objective.step(&self.world);
             self.world.step().map_err(|e| invalid(e.to_string()))?;
             tick.number = self.world.tick();
-            tick.world = checksum(&self.world.snapshot());
+            let mut state = self.world.snapshot();
+            if self.objective != Objective::None {
+                state.push(self.objective.encode());
+            }
+            tick.world = checksum(&state);
             if i + 1 < TICKS_PER_TURN
                 && let Some(frames) = &mut self.frames
             {
-                frames.push(self.world.clone());
+                frames.push((self.world.clone(), self.objective));
             }
         }
         Ok(ticks)
@@ -173,6 +221,7 @@ impl Session {
         for seq in self.next_sequences() {
             bytes.extend(seq.0.to_le_bytes());
         }
+        bytes.push(self.objective.encode());
         bytes
     }
 
@@ -208,7 +257,14 @@ impl Session {
             sequences.push(OrderNo(u32::from_le_bytes(take(&mut data)?)));
         }
         let replica = Replica::resume(next, &sequences).map_err(invalid_queue)?;
+        let [tag] = take(&mut data)?;
         let world = World::restore(land, data).map_err(|e| invalid(e.to_string()))?;
+        let objective = Objective::decode(tag, &world)?;
+        if (objective != Objective::None) != world.tutorial_credits()
+            || (objective != Objective::None && machines != 2)
+        {
+            return Err(invalid("inconsistent tutorial setup"));
+        }
         if world.tick() != u64::from(next.0) * TICKS_PER_TURN as u64
             || world.players().any(|p| p.0 >= machines)
         {
@@ -218,6 +274,7 @@ impl Session {
             world,
             terrain,
             replica,
+            objective,
             frames: None,
         })
     }

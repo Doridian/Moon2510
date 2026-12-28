@@ -1,6 +1,6 @@
 //! Breadth-first search over the surface, one tile per tick. Replan from the
 //! current occupancy each tick so there is no cached route to invalidate or save.
-use super::{Order, Pos, RANGE, Role, World};
+use super::{Order, Pos, Role, World};
 use std::collections::VecDeque;
 
 // Prefer cardinal steps over diagonals, clockwise within each group.
@@ -89,9 +89,12 @@ impl World {
                 Order::Move(to) | Order::Harvest(to) => {
                     self.next_step(unit.pos, &[to], 0, &occupied)
                 }
-                Order::Attack(target) => {
-                    self.next_step(unit.pos, &[self.units[&target].pos], RANGE, &occupied)
-                }
+                Order::Attack(target) => self.next_step(
+                    unit.pos,
+                    &[self.units[&target].pos],
+                    unit.range(),
+                    &occupied,
+                ),
             };
             if let Some(next) = step {
                 occupied[self.index(next)] = true;

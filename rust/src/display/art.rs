@@ -73,17 +73,27 @@ pub(super) fn tile(
             tile.box_at(a, b + 3, 4, 1, shade(ground, 13));
         }
     } else if point.resources > 0 {
-        let peak = 10 - i32::from(point.resources / 48);
-        tile.face([5, 23], [17, peak], [26, 24], 0x73482b);
-        tile.face([6, 21], [17, peak], [15, 22], 0xffbb43);
-        tile.face([15, 22], [17, peak], [23, 20], 0xe27b29);
-        tile.face([20, 23], [25, 14], [27, 22], 0xffda77);
+        ore(canvas, origin, size, point.resources);
     } else if size >= 16.0 && (noise >> 24) & 3 == 0 {
         // Scattered rock facets and their leeward shadows.
         tile.face([a, b], [a + 5, b - 3], [a + 8, b + 2], shade(ground, -10));
         tile.face([a, b], [a + 5, b - 3], [a + 3, b + 1], shade(ground, 13));
         tile.box_at(a - 3, b + 3, 2, 1, shade(ground, 10));
     }
+}
+
+pub(super) fn ore(canvas: &mut Canvas, origin: [f32; 2], size: f32, resources: u8) {
+    let mut tile = Sprite {
+        canvas,
+        origin,
+        scale: size / 32.,
+        flip: false,
+    };
+    let peak = 10 - i32::from(resources / 48);
+    tile.face([5, 23], [17, peak], [26, 24], 0x73482b);
+    tile.face([6, 21], [17, peak], [15, 22], 0xffbb43);
+    tile.face([15, 22], [17, peak], [23, 20], 0xe27b29);
+    tile.face([20, 23], [25, 14], [27, 22], 0xffda77);
 }
 
 // One design grid of 32 × 32 for all zoom levels. The light comes from above.

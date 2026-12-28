@@ -1,34 +1,48 @@
 //! Draw the display's triangles in submission order. The simulation never
 //! reads GPU state or depends on whether the window can present a frame.
 
-use super::Vertex;
+use super::{Vertex, terrain};
 use pollster::block_on;
 use std::sync::{Arc, OnceLock};
 use wgpu::{CurrentSurfaceTexture as Frame, TextureFormat};
 use winit::{dpi::PhysicalSize, window::Window};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-const STRIDE: u64 = 6 * 4;
+const STRIDE: u64 = 8 * 4;
 const SHADER: &str = r#"
+@group(0) @binding(0) var atlas: texture_2d<f32>;
+@group(0) @binding(1) var filtering: sampler;
+
 struct Varyings {
     @builtin(position) position: vec4f,
     @location(0) color: vec4f,
+    @location(1) uv: vec2f,
 }
 
-@vertex fn vertex(@location(0) pos: vec2f, @location(1) color: vec4f) -> Varyings {
-    return Varyings(vec4f(pos, 0.0, 1.0), color);
+@vertex fn vertex(@location(0) pos: vec2f, @location(1) color: vec4f,
+                  @location(2) uv: vec2f) -> Varyings {
+    return Varyings(vec4f(pos, 0.0, 1.0), color, uv);
+}
+
+fn paint(v: Varyings) -> vec4f {
+    if v.uv.x < 0.0 {
+        return v.color;
+    }
+    let texel = textureSampleLevel(atlas, filtering, v.uv, 0.0);
+    return vec4f(v.color.rgb * texel.rgb, 1.0);
 }
 
 @fragment fn encoded(v: Varyings) -> @location(0) vec4f {
-    return v.color;
+    return paint(v);
 }
 
 // sRGB attachments apply the transfer function on store. Decode first so
 // the display's authored sRGB values reach the screen exactly once.
 @fragment fn linear_color(v: Varyings) -> @location(0) vec4f {
-    let c = v.color.rgb;
+    let color = paint(v);
+    let c = color.rgb;
     let high = pow((c + 0.055) / 1.055, vec3f(2.4));
-    return vec4f(select(high, c / 12.92, c <= vec3f(0.04045)), v.color.a);
+    return vec4f(select(high, c / 12.92, c <= vec3f(0.04045)), color.a);
 }
 "#;
 
@@ -37,10 +51,11 @@ pub(super) struct Gpu {
     surface: Option<wgpu::Surface<'static>>,
     config: wgpu::SurfaceConfiguration,
     renderer: Renderer,
+    terrain: Option<Arc<terrain::Terrain>>,
 }
 
 impl Gpu {
-    pub(super) fn new(window: Arc<Window>) -> Result<Self> {
+    pub(super) fn new(window: Arc<Window>, terrain: Option<Arc<terrain::Terrain>>) -> Result<Self> {
         let instance = wgpu::Instance::default();
         let surface = instance.create_surface(window.clone())?;
         let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
@@ -58,13 +73,18 @@ impl Gpu {
         {
             config.format = format;
         }
-        let renderer = Renderer::new(&adapter, config.format)?;
+        let renderer = Renderer::new(
+            &adapter,
+            config.format,
+            terrain.as_ref().map(|t| t.pixels.as_slice()),
+        )?;
         let size = window.inner_size();
         let mut gpu = Self {
             window,
             surface: Some(surface),
             config,
             renderer,
+            terrain,
         };
         gpu.resize(size);
         gpu.renderer.check()?;
@@ -101,7 +121,7 @@ impl Gpu {
             Frame::Lost => {
                 // Release the old swapchain before attaching to this window again.
                 self.surface.take();
-                *self = Self::new(self.window.clone())?;
+                *self = Self::new(self.window.clone(), self.terrain.clone())?;
                 self.window.request_redraw();
                 return Ok(());
             }
@@ -121,6 +141,7 @@ struct Renderer {
     device: wgpu::Device,
     queue: wgpu::Queue,
     pipeline: wgpu::RenderPipeline,
+    atlas: wgpu::BindGroup,
     clear: wgpu::Color,
     vertices: wgpu::Buffer,
     packed: Vec<u8>,
@@ -128,7 +149,7 @@ struct Renderer {
 }
 
 impl Renderer {
-    fn new(adapter: &wgpu::Adapter, format: TextureFormat) -> Result<Self> {
+    fn new(adapter: &wgpu::Adapter, format: TextureFormat, pixels: Option<&[u8]>) -> Result<Self> {
         let (device, queue) = block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             required_limits: wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits()),
             ..Default::default()
@@ -159,7 +180,7 @@ impl Renderer {
                 buffers: &[Some(wgpu::VertexBufferLayout {
                     array_stride: STRIDE,
                     step_mode: wgpu::VertexStepMode::Vertex,
-                    attributes: &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x4],
+                    attributes: &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x4, 2 => Float32x2],
                 })],
             },
             fragment: Some(wgpu::FragmentState {
@@ -186,10 +207,12 @@ impl Renderer {
             }
         });
         let vertices = Self::buffer(&device, 4096);
+        let atlas = Self::upload(&device, &queue, &pipeline, pixels);
         let renderer = Self {
             device,
             queue,
             pipeline,
+            atlas,
             vertices,
             packed: Vec::new(),
             clear: wgpu::Color { r, g, b, a: 1.0 },
@@ -197,6 +220,65 @@ impl Renderer {
         };
         renderer.check()?;
         Ok(renderer)
+    }
+
+    fn upload(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        pipeline: &wgpu::RenderPipeline,
+        pixels: Option<&[u8]>,
+    ) -> wgpu::BindGroup {
+        // A white texel keeps the same shader layout with synthetic maps.
+        let (width, height, pixels) = match pixels {
+            Some(data) => (terrain::WIDTH as u32, terrain::HEIGHT as u32, data),
+            None => (1, 1, &[255; 4][..]),
+        };
+        let size = wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        };
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("terrain tiles"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            texture_binding_view_dimension: None,
+            format: TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        queue.write_texture(
+            texture.as_image_copy(),
+            pixels,
+            wgpu::TexelCopyBufferLayout {
+                bytes_per_row: Some(width * 4),
+                ..Default::default()
+            },
+            size,
+        );
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+        device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("terrain"),
+            layout: &pipeline.get_bind_group_layout(0),
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(
+                        &texture.create_view(&Default::default()),
+                    ),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&sampler),
+                },
+            ],
+        })
     }
 
     fn check(&self) -> Result<()> {
@@ -233,6 +315,8 @@ impl Renderer {
                 .extend_from_slice(v.pos.map(f32::to_ne_bytes).as_flattened());
             self.packed
                 .extend_from_slice(v.color.map(f32::to_ne_bytes).as_flattened());
+            self.packed
+                .extend_from_slice(v.uv.map(f32::to_ne_bytes).as_flattened());
         }
         if count > 0 {
             self.queue.write_buffer(&self.vertices, 0, &self.packed);
@@ -253,6 +337,7 @@ impl Renderer {
                 ..Default::default()
             });
             pass.set_pipeline(&self.pipeline);
+            pass.set_bind_group(0, &self.atlas, &[]);
             pass.set_vertex_buffer(0, self.vertices.slice(..));
             pass.draw(0..count, 0..1);
         }
@@ -269,9 +354,19 @@ fn offscreen_triangle() -> Result<()> {
     use std::{sync::mpsc, time::Duration};
 
     let instance = wgpu::Instance::default();
-    for format in [TextureFormat::Rgba8Unorm, TextureFormat::Rgba8UnormSrgb] {
+    for (format, textured) in [
+        (TextureFormat::Rgba8Unorm, false),
+        (TextureFormat::Rgba8UnormSrgb, false),
+        (TextureFormat::Rgba8Unorm, true),
+        (TextureFormat::Rgba8UnormSrgb, true),
+    ] {
         let adapter = block_on(instance.request_adapter(&Default::default()))?;
-        let mut renderer = Renderer::new(&adapter, format)?;
+        let pixels = textured.then(|| {
+            let mut bytes = vec![0; terrain::WIDTH * terrain::HEIGHT * 4];
+            bytes[..4].copy_from_slice(&[64, 128, 191, 255]);
+            bytes
+        });
+        let mut renderer = Renderer::new(&adapter, format, pixels.as_deref())?;
         let device = renderer.device.clone();
         let target = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("offscreen"),
@@ -290,9 +385,17 @@ fn offscreen_triangle() -> Result<()> {
         });
         // A transparent second triangle must leave the first one's color intact.
         let mut vertices = Vec::new();
-        for color in [[0.25, 0.5, 0.75, 1.0], [1.0, 0.0, 0.0, 0.0]] {
+        let base = if textured {
+            (
+                [1.; 4],
+                [0.5 / terrain::WIDTH as f32, 0.5 / terrain::HEIGHT as f32],
+            )
+        } else {
+            ([0.25, 0.5, 0.75, 1.0], [-1.; 2])
+        };
+        for (color, uv) in [base, ([1.0, 0.0, 0.0, 0.0], [-1.; 2])] {
             for pos in [[-1.0, -1.0], [1.0, -1.0], [0.0, 1.0]] {
-                vertices.push(Vertex { pos, color });
+                vertices.push(Vertex { pos, color, uv });
             }
         }
         renderer.draw(&target, &vertices)?;

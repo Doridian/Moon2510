@@ -200,16 +200,61 @@ fn corrupted_snapshots_never_install_partial_state() {
         (26, 0),   // invalid unit ID
         (30, 16),  // invalid owner
         (35, 0),   // dead unit
-        (38, 6),   // impossible reload timer
-        (39, 101), // overloaded vehicle
-        (40, 9),   // unknown order
-        (41, 3),   // attack on missing unit
-        (45, 1),   // duplicate ID
+        (37, 1),   // max health below current hit points
+        (39, 101), // invalid armor
+        (40, 2),   // unknown weapon profile
+        (42, 6),   // impossible reload timer
+        (43, 101), // overloaded vehicle
+        (44, 9),   // unknown order
+        (45, 3),   // attack on missing unit
+        (49, 1),   // duplicate ID
     ] {
         let mut changed = bytes.clone();
         changed[offset] = value;
         assert!(load(&changed).is_err(), "offset {offset}");
     }
+}
+
+#[test]
+fn invalid_weapon_fields_and_cooldowns_are_rejected() {
+    let mut w = world();
+    let unit = w.spawn(RED, pos(2, 3)).unwrap();
+    let profile = Combat {
+        max_hp: u16::MAX,
+        armor: 10,
+        weapon: Some(Weapon {
+            damage: 40,
+            range: 7,
+            delay: 9,
+            bypass: false,
+        }),
+    };
+    w.set_initial_profile(unit, profile, 100).unwrap();
+    let bytes = w.snapshot();
+    let restored = World::restore(w.land().clone(), &bytes).unwrap();
+    assert_eq!(restored.unit(unit).unwrap().hp(), u16::MAX);
+    for (offset, value) in [
+        (41, 0),  // no damage
+        (43, 0),  // no range
+        (44, 1),  // range exceeds largest possible grid span
+        (45, 0),  // no delay
+        (46, 2),  // invalid bypass flag
+        (48, 10), // reload longer than this weapon's delay
+    ] {
+        let mut changed = bytes.clone();
+        changed[offset] = value;
+        assert!(
+            World::restore(w.land().clone(), &changed).is_err(),
+            "offset {offset}"
+        );
+    }
+    let factory = w.spawn_factory(RED, pos(4, 3)).unwrap();
+    let before = w.snapshot();
+    assert_eq!(
+        w.set_initial_profile(factory, profile, 100),
+        Err(Error::InvalidProfile)
+    );
+    assert_eq!(w.snapshot(), before);
 }
 
 #[test]
@@ -367,11 +412,11 @@ fn inconsistent_factory_saves_cannot_grant_unpaid_units() {
     w.issue(RED, Command::Produce { unit: factory }).unwrap();
     let bytes = w.snapshot();
     for (offset, value) in [
-        (38, 0),    // idle queue with a live timer
-        (38, 2),    // two vehicles, only one paid for
-        (39, 21),   // too many ticks
-        (39, 0),    // instant completion on the initial tick
-        (40, 0xf4), // restored balance of 500 with one paid vehicle queued
+        (42, 0),    // idle queue with a live timer
+        (42, 2),    // two vehicles, only one paid for
+        (43, 21),   // too many ticks
+        (43, 0),    // instant completion on the initial tick
+        (44, 0xf4), // restored balance of 500 with one paid vehicle queued
     ] {
         let mut changed = bytes.clone();
         changed[offset] = value;
@@ -661,4 +706,39 @@ fn destroyed_cargo_is_lost_and_cannot_be_recredited_by_a_checkpoint() {
             .snapshot(),
         w.snapshot()
     );
+}
+
+#[test]
+fn tutorial_wallets_are_fixed_at_setup_and_validated_on_restore() {
+    let mut w = world();
+    let red = w.spawn_factory(RED, pos(1, 1)).unwrap();
+    assert_eq!(w.set_tutorial_credits(), Err(Error::InvalidTutorialCredits));
+    let blue = w.spawn_factory(BLUE, pos(5, 5)).unwrap();
+    let mut generic = w.clone();
+    assert!(!generic.tutorial_credits());
+    generic.issue(RED, Command::Produce { unit: red }).unwrap();
+    assert_eq!(
+        generic.set_tutorial_credits(),
+        Err(Error::InvalidTutorialCredits)
+    );
+    w.set_tutorial_credits().unwrap();
+    assert_eq!(w.set_tutorial_credits(), Err(Error::InvalidTutorialCredits));
+    assert_eq!(w.spawn(Player(2), pos(8, 8)), Err(Error::InvalidPlayer));
+    assert_eq!(
+        w.issue(RED, Command::Produce { unit: red }),
+        Err(Error::InsufficientCredits)
+    );
+    w.issue(BLUE, Command::Produce { unit: blue }).unwrap();
+    w.step().unwrap();
+    let mut bytes = w.snapshot();
+    let restored = World::restore(w.land().clone(), &bytes).unwrap();
+    assert!(restored.tutorial_credits());
+    assert_eq!((restored.credits(RED), restored.credits(BLUE)), (0, 19_900));
+    let flag = bytes.len() - 5;
+    for forged in [0, 2] {
+        bytes[flag] = forged;
+        assert!(World::restore(w.land().clone(), &bytes).is_err());
+    }
+    w.credits[0] = 100;
+    assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
 }

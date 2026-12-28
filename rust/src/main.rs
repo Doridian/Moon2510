@@ -7,6 +7,7 @@ use moon2510::archive::Archive;
 use moon2510::deployment::Deployment;
 use moon2510::land::Land;
 use moon2510::mission::Mission;
+use moon2510::objective::Objective;
 use moon2510::peer::Peer;
 use moon2510::replay::{self, Recorder};
 use moon2510::session::{Session, terrain_id};
@@ -17,6 +18,7 @@ use std::error::Error;
 use std::fs::File;
 use std::io::{BufReader, BufWriter, Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Duration;
 
@@ -34,12 +36,13 @@ const HELP: &str = "Moon2510 | Rust skirmish
   --slot N                      Guest player ID (default first non-host)
   --host-slot N                 Host player ID on all peers (default 0)
   --arena                       Synthetic map with water and deposits
+  --tutorial WDFILES            ED tutorial combat exercise, goal 9
   --mission ARCHIVE NAME        Use the first N active mission starts
   --placements PARAMS.wd        Start from placed ground vehicles and factories
   --land FILE                   Use a loose .lnd with generated starts
   --seed N                      Initial seed (default 2510)
   --auto                        Have a bot issue local network commands
-  --turns N                     Stop after N more turns (default 200)
+  --turns N                     Stop after N more turns (200, tutorial 4000)
   --record FILE                 Write a new recording
   --save FILE                   Write a new checkpoint on exit
   --load FILE                   Resume a checkpoint using the same terrain
@@ -61,6 +64,7 @@ enum Map {
     Arena,
     Loose(String),
     Mission(String, String),
+    Tutorial(PathBuf),
 }
 
 struct Options {
@@ -114,6 +118,9 @@ fn parse(first: String, mut args: impl Iterator<Item = String>) -> Result<Option
         match flag.as_str() {
             "--host-slot" => opts.host_slot = Some(value()?.parse()?),
             "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
+            "--tutorial" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Tutorial(value()?.into())
+            }
             "--mission" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Mission(value()?, value()?)
             }
@@ -138,6 +145,9 @@ fn parse(first: String, mut args: impl Iterator<Item = String>) -> Result<Option
             || matches!(opts.mode, Mode::Replay(_)))
     {
         return Err("--placements needs a new match with --mission".into());
+    }
+    if matches!(opts.map, Map::Tutorial(_)) && opts.players.is_some_and(|n| n != 2) {
+        return Err("the tutorial uses exactly two players".into());
     }
     if opts.window && !cfg!(feature = "graphics") {
         return Err("--window needs a build with --features graphics".into());
@@ -170,18 +180,19 @@ fn parse(first: String, mut args: impl Iterator<Item = String>) -> Result<Option
     Ok(opts)
 }
 
-fn read_file(path: &str, limit: usize) -> Result<Vec<u8>> {
+fn read_file(path: impl AsRef<Path>, limit: usize) -> Result<Vec<u8>> {
+    let path = path.as_ref();
     let mut bytes = Vec::new();
     File::open(path)?
         .take(limit as u64 + 1)
         .read_to_end(&mut bytes)?;
     if bytes.len() > limit {
-        return Err(format!("{path} exceeds {limit} bytes").into());
+        return Err(format!("{} exceeds {limit} bytes", path.display()).into());
     }
     Ok(bytes)
 }
 
-fn archive(path: &str) -> Result<Archive> {
+fn archive(path: impl AsRef<Path>) -> Result<Archive> {
     Ok(Archive::parse(read_file(path, 256 * 1024 * 1024)?)?)
 }
 
@@ -225,6 +236,11 @@ fn terrain(map: Map) -> Result<(Land, Option<Mission>)> {
             let (mission, land) = archive(&path)?.mission(&name)?;
             (land, Some(mission))
         }
+        Map::Tutorial(dir) => {
+            let (mission, land) =
+                archive(dir.join("Levels.wd"))?.mission("Levels/!TutorialED.mis")?;
+            (land, Some(mission))
+        }
     })
 }
 
@@ -258,14 +274,26 @@ fn connect(mode: &Mode, player: Player, host: MachineId, game: &Session) -> Resu
     }))
 }
 
-fn local_turn(game: &Session, commands: Vec<Command>) -> Result<Turn<Command>> {
+fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
+    // This exercise starts with stationary targets. Only the human's side
+    // receives automated attack orders when watching a demonstration.
+    if game.objective() != Objective::None && player == Player(0) {
+        Vec::new()
+    } else {
+        skirmish::bot(game.world(), player)
+    }
+}
+
+fn local_turn(game: &Session, player: Player, commands: Vec<Command>) -> Result<Turn<Command>> {
     let mut host = Host::resume(game.next_turn(), game.next_sequences())?;
     let mut local = Some(commands);
     for (slot, &sequence) in game.next_sequences().iter().enumerate() {
         let machine = slot as u8;
-        let inputs = local
-            .take()
-            .unwrap_or_else(|| skirmish::bot(game.world(), Player(machine)));
+        let inputs = if machine == player.0 {
+            local.take().expect("each machine occurs once")
+        } else {
+            automatic_orders(game, Player(machine))
+        };
         let mut source = OrderSource::new(MachineId(machine), sequence)?;
         for command in inputs {
             host.submit(source.issue(command)?)?;
@@ -288,7 +316,7 @@ struct Match {
 
 impl Match {
     fn finished(&self) -> bool {
-        self.remaining == 0 || (self.playback.is_none() && self.game.world().finished())
+        self.remaining == 0 || (self.playback.is_none() && self.game.finished())
     }
 
     fn advance(&mut self, commands: Vec<Command>) -> Result<()> {
@@ -303,7 +331,7 @@ impl Match {
             ticks
         } else {
             let commands = if self.auto {
-                skirmish::bot(self.game.world(), self.player)
+                automatic_orders(&self.game, self.player)
             } else {
                 commands
             };
@@ -312,7 +340,7 @@ impl Match {
                 let ticks = peer.advance(&mut self.game, &commands)?;
                 (peer.last_turn().ok_or("missing confirmed turn")?, ticks)
             } else {
-                local = local_turn(&self.game, commands)?;
+                local = local_turn(&self.game, self.player, commands)?;
                 let ticks = self.game.advance(local.clone())?;
                 (&local, ticks)
             };
@@ -332,7 +360,12 @@ impl Match {
 
     fn terminal(mut self) -> Result<Self> {
         while !self.finished() {
-            let commands = if self.auto {
+            if !self.auto
+                && let Some(text) = self.game.objective_text()
+            {
+                eprintln!("{text}");
+            }
+            let commands = if self.auto || self.game.world().finished() {
                 Vec::new()
             } else if let Some(commands) = terminal::prompt(self.game.world(), self.player)? {
                 commands
@@ -368,6 +401,17 @@ fn run() -> Result<()> {
         _ => {}
     }
     let opts = parse(first, args)?;
+    #[cfg(feature = "graphics")]
+    let wd_dir = match &opts.map {
+        Map::Mission(path, _) => std::path::Path::new(path).parent().map(|p| p.to_owned()),
+        Map::Tutorial(dir) => Some(dir.clone()),
+        _ => None,
+    };
+    let tutorial = matches!(opts.map, Map::Tutorial(_));
+    let placements = match &opts.map {
+        Map::Tutorial(dir) => Some(dir.join("Parameters.wd")),
+        _ => opts.placements.map(PathBuf::from),
+    };
     let (land, mission) = terrain(opts.map)?;
     let (game, playback) = if let Mode::Replay(ref path) = opts.mode {
         let (game, reader) = replay::Replay::open(land, BufReader::new(File::open(path)?))?;
@@ -380,10 +424,15 @@ fn run() -> Result<()> {
     } else {
         let seed = opts.seed.unwrap_or(2510);
         let players = opts.players.unwrap_or(2);
-        let session = if let (Some(path), Some(m)) = (opts.placements, &mission) {
+        let session = if let (Some(path), Some(m)) = (placements, &mission) {
             let params = archive(&path)?.parameters()?;
             let deployment = Deployment::read(land, m, &params, seed)?;
-            deployment.start(players)?
+            if tutorial {
+                let slots = deployment.slots().to_vec();
+                deployment.start(players)?.with_ed_tutorial(&slots)?
+            } else {
+                deployment.start(players)?
+            }
         } else {
             let starts = mission.map(|m| {
                 m.starts()
@@ -398,7 +447,11 @@ fn run() -> Result<()> {
     if game.next_sequences().len() < 2 && playback.is_none() {
         return Err("skirmish requires at least two machines".into());
     }
-    let host = MachineId(opts.host_slot.unwrap_or(0));
+    if tutorial && game.objective() == Objective::None {
+        return Err("expected a tutorial recording or checkpoint".into());
+    }
+    let default_slot = u8::from(game.objective() != Objective::None);
+    let host = MachineId(opts.host_slot.unwrap_or(default_slot));
     let player = Player(if matches!(opts.mode, Mode::Join(_)) {
         opts.slot.unwrap_or(u8::from(host.0 == 0))
     } else {
@@ -417,7 +470,8 @@ fn run() -> Result<()> {
         remaining: if playback.is_some() {
             u32::MAX
         } else {
-            opts.turns.unwrap_or(200)
+            opts.turns
+                .unwrap_or(if default_slot == 1 { 4000 } else { 200 })
         },
         auto: playback.is_some() || opts.auto || matches!(opts.mode, Mode::Demo),
         playback,
@@ -425,7 +479,7 @@ fn run() -> Result<()> {
     };
     #[cfg(feature = "graphics")]
     let state = if opts.window {
-        display::run(state)?
+        display::run(state, wd_dir.as_deref())?
     } else {
         state.terminal()?
     };
@@ -440,9 +494,10 @@ fn run() -> Result<()> {
     }
     let world = game.world();
     let result = match world.winner() {
+        _ if game.objective().complete() => "ED goal 9 complete".into(),
+        _ if !game.finished() => "in progress".into(),
         Some(p) => format!("player {} won", p.0),
-        None if world.finished() => "draw".into(),
-        None => "in progress".into(),
+        None => "draw".into(),
     };
     eprintln!(
         "Tick {}, {} surviving units, {result}",

@@ -1,17 +1,17 @@
 //! Canonical dynamic state, also the input to the per-tick world checksum.
 //! The enclosing session identifies the immutable terrain and rules.
-use super::production::{BUILD_TICKS, PRICE, Production, QUEUE_LIMIT, STARTING_CREDITS};
-use super::{CARGO_CAPACITY, Error, Order, Player, Pos, RELOAD, Role, Unit, UnitId, World};
+use super::production::{BUILD_TICKS, PRICE, Production, QUEUE_LIMIT};
+use super::{CARGO_CAPACITY, Combat, Error, Order, Player, Pos, Role, Unit, UnitId, Weapon, World};
 use crate::land::Land;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x03";
+const VERSION: &[u8; 4] = b"M25\x05";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
     pub fn snapshot(&self) -> Vec<u8> {
         let mut bytes =
-            Vec::with_capacity(30 + 16 * 8 + self.units.len() * 19 + 5 * self.remaining.len());
+            Vec::with_capacity(31 + 16 * 8 + self.units.len() * 23 + 5 * self.remaining.len());
         bytes.extend(VERSION);
         bytes.extend(self.tick.to_le_bytes());
         bytes.extend(self.random.to_le_bytes());
@@ -24,6 +24,16 @@ impl World {
             bytes.extend(unit.pos.x.to_le_bytes());
             bytes.extend(unit.pos.y.to_le_bytes());
             bytes.extend(unit.hp.to_le_bytes());
+            bytes.extend(unit.max_hp().to_le_bytes());
+            bytes.push(unit.armor());
+            if let Some(w) = unit.combat.weapon {
+                bytes.push(1);
+                bytes.extend(w.damage.to_le_bytes());
+                bytes.extend(w.range.to_le_bytes());
+                bytes.extend([w.delay, u8::from(w.bypass)]);
+            } else {
+                bytes.push(0);
+            }
             let (reload, order, cargo) = match &unit.role {
                 Role::Vehicle {
                     reload,
@@ -60,6 +70,7 @@ impl World {
         for delivered in self.income {
             bytes.extend(delivered.to_le_bytes());
         }
+        bytes.push(u8::from(self.tutorial_credits()));
         bytes.extend((self.remaining.len() as u32).to_le_bytes());
         for (at, left) in &self.remaining {
             bytes.extend(at.x.to_le_bytes());
@@ -96,7 +107,9 @@ impl World {
             if unit.id.get() <= last
                 || unit.id.get() > world.last_id
                 || bit & world.participants == 0
-                || !(1..=unit.role.max_hp()).contains(&unit.hp)
+                || !unit.combat.valid(unit.is_factory())
+                || !(1..=unit.max_hp()).contains(&unit.hp)
+                || matches!(unit.role, Role::Vehicle { reload, .. } if reload > unit.fire_delay())
                 || !world.standable(unit.pos)
                 || !positions.insert((unit.pos.x, unit.pos.y))
             {
@@ -138,6 +151,11 @@ impl World {
         for value in self.credits.iter_mut().chain(&mut self.income) {
             *value = u32::from_le_bytes(input.take()?);
         }
+        self.tutorial_credits = match input.take()? {
+            [0] => false,
+            [1] if self.participants == 3 => true,
+            _ => return Err(Error::InvalidSnapshot),
+        };
         let count = u32::from_le_bytes(input.take()?) as usize;
         if count > self.land.points().len() || (count != 0 && self.tick == 0) {
             return Err(Error::InvalidSnapshot);
@@ -178,7 +196,11 @@ impl World {
             if !active && income != 0 {
                 return Err(Error::InvalidSnapshot);
             }
-            let available = if active { STARTING_CREDITS + income } else { 0 };
+            let available = if active {
+                self.starting_credits(slot) + income
+            } else {
+                0
+            };
             let spent = available
                 .checked_sub(self.credits[slot])
                 .ok_or(Error::InvalidSnapshot)?;
@@ -219,10 +241,28 @@ impl Reader<'_> {
             player: Player(self.take::<1>()?[0]),
             pos: self.pos()?,
             hp: u16::from_le_bytes(self.take()?),
+            combat: Combat {
+                max_hp: u16::from_le_bytes(self.take()?),
+                armor: self.take::<1>()?[0],
+                weapon: match self.take()? {
+                    [0] => None,
+                    [1] => Some(Weapon {
+                        damage: u16::from_le_bytes(self.take()?),
+                        range: u16::from_le_bytes(self.take()?),
+                        delay: self.take::<1>()?[0],
+                        bypass: match self.take()? {
+                            [0] => false,
+                            [1] => true,
+                            _ => return Err(Error::InvalidSnapshot),
+                        },
+                    }),
+                    _ => return Err(Error::InvalidSnapshot),
+                },
+            },
             role: match self.take()? {
                 [0] => {
                     let [reload, cargo] = self.take()?;
-                    if reload > RELOAD || cargo > CARGO_CAPACITY {
+                    if cargo > CARGO_CAPACITY {
                         return Err(Error::InvalidSnapshot);
                     }
                     let order = match self.take()? {

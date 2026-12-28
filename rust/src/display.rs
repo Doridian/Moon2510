@@ -3,6 +3,7 @@
 mod art;
 mod gpu;
 mod scene;
+mod terrain;
 
 use crate::{Match, Result};
 use moon2510::session::TICKS_PER_TURN;
@@ -21,6 +22,7 @@ use winit::window::{Window, WindowId};
 struct Vertex {
     pos: [f32; 2],
     color: [f32; 4],
+    uv: [f32; 2],
 }
 struct Canvas {
     w: f32,
@@ -31,6 +33,7 @@ struct Canvas {
 struct App {
     window: Option<Arc<Window>>,
     gpu: Option<gpu::Gpu>,
+    terrain: Option<Arc<terrain::Terrain>>,
     camera: scene::Camera,
     cursor: [f32; 2],
     selected: Option<UnitId>,
@@ -52,10 +55,15 @@ impl App {
             .units()
             .find(|u| u.player() == state.player && !u.is_factory())
             .map(|u| u.id());
+        let mut camera = scene::Camera::new(world, state.player);
+        if state.auto && state.game.objective_text().is_some() {
+            camera.following = Some(state.player);
+        }
         Self {
             window: None,
             gpu: None,
-            camera: scene::Camera::new(world, state.player),
+            terrain: None,
+            camera,
             cursor: [0.; 2],
             selected,
             inputs: Vec::new(),
@@ -137,7 +145,26 @@ impl App {
     }
 
     fn key(&mut self, key: KeyCode) -> Result<()> {
+        if matches!(
+            key,
+            KeyCode::ArrowLeft | KeyCode::ArrowRight | KeyCode::ArrowUp | KeyCode::ArrowDown
+        ) && let Some(state) = &self.state
+        {
+            // Start a manual pan from the currently visible vehicle.
+            self.camera.focus = self.camera.position(self.visible_world(state));
+            self.camera.following = None;
+        }
         match key {
+            KeyCode::Home => {
+                if let Some(state) = &self.state {
+                    let mut camera = scene::Camera::new(self.visible_world(state), state.player);
+                    camera.zoom = self.camera.zoom;
+                    if state.auto && state.game.objective_text().is_some() {
+                        camera.following = Some(state.player);
+                    }
+                    self.camera = camera;
+                }
+            }
             KeyCode::Enter => {
                 self.running = !self.running;
                 if self.frame_index == TICKS_PER_TURN {
@@ -264,7 +291,7 @@ impl App {
             .with_inner_size(LogicalSize::new(1200, 740))
             .with_min_inner_size(LogicalSize::new(800, 500));
         let window = Arc::new(events.create_window(attributes)?);
-        self.gpu = Some(gpu::Gpu::new(window.clone())?);
+        self.gpu = Some(gpu::Gpu::new(window.clone(), self.terrain.clone())?);
         window.request_redraw();
         self.window = Some(window);
         Ok(())
@@ -370,8 +397,19 @@ impl ApplicationHandler for App {
     }
 }
 
-pub(super) fn run(state: Match) -> Result<Match> {
+pub(super) fn run(state: Match, wd_dir: Option<&std::path::Path>) -> Result<Match> {
+    let terrain =
+        wd_dir.and_then(
+            |dir| match terrain::Terrain::load(dir, state.game.world().land()) {
+                Ok(tiles) => Some(Arc::new(tiles)),
+                Err(error) => {
+                    eprintln!("Using procedural terrain: {error}");
+                    None
+                }
+            },
+        );
     let mut app = App::new(state);
+    app.terrain = terrain;
     EventLoop::new()?.run_app(&mut app)?;
     if let Some(e) = app.error {
         return Err(e);
@@ -404,6 +442,43 @@ mod tests {
             auto: false,
             trace: false,
         })
+    }
+
+    #[test]
+    fn tutorial_camera_follows_visible_frames_until_manual_pan() {
+        let mut world = World::new(Land::flat(96, 96).unwrap(), 9);
+        world.spawn(Player(0), Pos { x: 21, y: 75 }).unwrap();
+        let vehicle = world.spawn(Player(1), Pos { x: 48, y: 46 }).unwrap();
+        let mut state = client().state.unwrap();
+        state.player = Player(1);
+        state.auto = true;
+        state.game = moon2510::session::Session::new(world, 2)
+            .unwrap()
+            .with_ed_tutorial(&[1, 2])
+            .unwrap();
+        let mut app = App::new(state);
+        app.zoom(1.25);
+        app.submit().unwrap();
+
+        let center = |world: &World| {
+            let pos = world.unit(vehicle).unwrap().pos();
+            [f32::from(pos.x) + 0.5, f32::from(pos.y) + 0.5]
+        };
+        let state = app.state.as_ref().unwrap();
+        let visible = app.visible_world(state);
+        let focus = center(visible);
+        assert_ne!(focus, center(state.game.world()));
+        assert_eq!(app.camera.position(visible), focus);
+
+        app.key(KeyCode::ArrowRight).unwrap();
+        app.frame_index = TICKS_PER_TURN;
+        let visible = app.visible_world(app.state.as_ref().unwrap());
+        assert_eq!(app.camera.position(visible), [focus[0] + 4., focus[1]]);
+        app.key(KeyCode::Home).unwrap();
+        let visible = app.visible_world(app.state.as_ref().unwrap());
+        assert_eq!(app.camera.position(visible), center(visible));
+        assert_eq!(app.camera.following, Some(Player(1)));
+        assert_eq!(app.camera.zoom, 1.25);
     }
 
     #[test]

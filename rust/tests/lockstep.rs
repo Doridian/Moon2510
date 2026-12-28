@@ -62,6 +62,52 @@ fn presentation_frames_match_every_tick_across_resume() {
 }
 
 #[test]
+fn tutorial_waits_for_goal_event_after_resume_and_during_replay() {
+    let mut world = World::new(flat(), 12);
+    let target = world.spawn(Player(0), Pos { x: 8, y: 7 }).unwrap();
+    let unit = world.spawn(Player(1), Pos { x: 7, y: 7 }).unwrap();
+    let mut game = Session::new(world, 2)
+        .unwrap()
+        .with_ed_tutorial(&[1, 2])
+        .unwrap();
+    assert_eq!(game.world().credits(Player(0)), 0);
+    assert_eq!(game.world().credits(Player(1)), 20_000);
+    let mut host = Host::new(2).unwrap();
+    let mut source = OrderSource::new(MachineId(1), OrderNo(0)).unwrap();
+    host.submit(source.issue(Command::Attack { unit, target }).unwrap())
+        .unwrap();
+    let mut tape = Recorder::start(Vec::new(), &game).unwrap();
+    let mut trace = Vec::new();
+    for turn in 0..20 {
+        if turn == 19 {
+            assert!(game.world().finished());
+            assert!(!game.finished());
+            let save = game.save();
+            game = Session::restore(flat(), &save).unwrap();
+            game.capture_frames();
+        }
+        let orders = host.seal().unwrap();
+        let ticks = game.advance(orders.clone()).unwrap();
+        tape.record(&orders, &ticks).unwrap();
+        trace.extend(ticks);
+    }
+    assert!(!game.frame_finished(3));
+    assert!(game.frame_finished(4));
+    assert!(game.objective().complete());
+    let save = game.save();
+    assert!(game.advance(host.seal().unwrap()).is_err());
+    assert_eq!(game.save(), save);
+    assert!(Session::restore(flat(), &save).unwrap().finished());
+    let mut actual = Vec::new();
+    let replay = replay::play(flat(), tape.finish().unwrap().as_slice(), |tick| {
+        actual.push(tick)
+    })
+    .unwrap();
+    assert_eq!(trace, actual);
+    assert_eq!(replay.save(), save);
+}
+
+#[test]
 fn restore_at_every_boundary() {
     let (mut game, turns) = battle();
     let mut peers = Vec::new();

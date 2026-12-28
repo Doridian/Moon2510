@@ -5,7 +5,7 @@ use crate::land::Land;
 use crate::mission::{Layer, Mission, PlacementKind};
 use crate::parameters::Parameters;
 use crate::session::{Session, invalid};
-use crate::world::{Player, Pos, World};
+use crate::world::{Combat, Player, Pos, World};
 use std::collections::BTreeSet;
 use std::io;
 
@@ -14,6 +14,7 @@ struct Spawn {
     at: Pos,
     factory: bool,
     hp: u8,
+    combat: Combat,
 }
 
 pub struct Deployment {
@@ -56,6 +57,7 @@ impl Deployment {
                 at,
                 factory,
                 hp: object.hp,
+                combat: params.combat(&object.entry, &object.parts)?,
             });
         }
         Ok(Self {
@@ -95,7 +97,7 @@ impl Deployment {
             }
             .map_err(|e| invalid(e.to_string()))?;
             self.world
-                .set_initial_hp(id, spawn.hp)
+                .set_initial_profile(id, spawn.combat, spawn.hp)
                 .map_err(|e| invalid(e.to_string()))?;
         }
         Session::new(self.world, players)
@@ -106,6 +108,65 @@ impl Deployment {
 mod tests {
     use super::*;
     use crate::{mission::tests::fixture_with_body, parameters::tests::fixture};
+
+    #[test]
+    fn placed_weapon_and_hull_survive_resume_during_reload() {
+        use crate::parameters::tests::armed_fixture;
+        use crate::world::{Command, UnitId};
+
+        let mission = Mission::parse(
+            &fixture_with_body(
+                false,
+                &[],
+                &[
+                    b"4,5,0,0,2,25,0,0,-1 hull # gun@extra",
+                    b"11,5,0,0,15,80,0,0,-1 base",
+                ],
+            ),
+            None,
+        )
+        .unwrap();
+        for (bypass, damage) in [(false, 25), (true, 50)] {
+            let params = Parameters::parse(&armed_fixture(bypass, 18, b"ROUND")).unwrap();
+            let land = Land::flat(32, 64).unwrap();
+            let game = Deployment::read(land.clone(), &mission, &params, 42)
+                .unwrap()
+                .start(2)
+                .unwrap();
+            let mut world = game.world().clone();
+            let unit = UnitId::new(1).unwrap();
+            let target = UnitId::new(2).unwrap();
+            let vehicle = world.unit(unit).unwrap();
+            assert_eq!(
+                (vehicle.max_hp(), vehicle.hp(), vehicle.armor()),
+                (32000, 8000, 25)
+            );
+            // Two rounds per burst, six tiles after scaling and 8+3 ticks to reload.
+            assert_eq!(
+                (
+                    vehicle.weapon_damage(),
+                    vehicle.range(),
+                    vehicle.fire_delay()
+                ),
+                (Some(50), 6, 11)
+            );
+            assert_eq!(world.unit(target).unwrap().hp(), 720);
+            world
+                .issue(Player(0), Command::Attack { unit, target })
+                .unwrap();
+            world.step().unwrap();
+            assert_eq!(world.unit(unit).unwrap().pos(), Pos { x: 5, y: 5 });
+            assert_eq!(world.unit(target).unwrap().hp(), 720 - damage);
+            let mut loaded = World::restore(land, &world.snapshot()).unwrap();
+            for tick in 2..=12 {
+                world.step().unwrap();
+                loaded.step().unwrap();
+                assert_eq!(loaded.snapshot(), world.snapshot());
+                assert_eq!(world.shots().len(), usize::from(tick == 12));
+            }
+            assert_eq!(world.unit(target).unwrap().hp(), 720 - damage * 2);
+        }
+    }
 
     #[test]
     fn enclosed_first_factories_do_not_end_deployment() {

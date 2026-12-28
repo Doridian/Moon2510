@@ -1,5 +1,5 @@
 //! Pixel-space geometry, converted to clip space only at the draw boundary.
-use super::{Canvas, Vertex, art};
+use super::{Canvas, Vertex, art, terrain};
 use font8x8::{BASIC_FONTS, UnicodeFonts};
 use moon2510::world::{CARGO_CAPACITY, Command, Player, Pos, UnitId, World};
 use std::collections::BTreeMap;
@@ -35,6 +35,20 @@ impl Canvas {
             self.vertices.push(Vertex {
                 pos: [2. * x / self.w - 1., 1. - 2. * y / self.h],
                 color,
+                uv: [-1.; 2],
+            });
+        }
+    }
+
+    fn textured_cell(&mut self, x: f32, y: f32, size: f32, uv: terrain::Corners) {
+        let corners = [[x, y], [x + size, y], [x + size, y + size], [x, y + size]];
+        for i in [0, 1, 2, 0, 2, 3] {
+            let [u, v] = corners[i];
+            self.vertices.push(Vertex {
+                pos: [2. * u / self.w - 1., 1. - 2. * v / self.h],
+                // Keep the ground darker than selection, ore and unit colors.
+                color: [0.70, 0.74, 0.78, 1.],
+                uv: uv[i],
             });
         }
     }
@@ -75,6 +89,7 @@ impl Canvas {
 pub(super) struct Camera {
     pub focus: [f32; 2],
     pub zoom: f32,
+    pub following: Option<Player>,
 }
 
 impl Camera {
@@ -87,10 +102,22 @@ impl Camera {
                 w.land().width() as f32 * 0.5,
                 w.land().height() as f32 * 0.5,
             ]);
-        Self { focus, zoom: 1. }
+        Self {
+            focus,
+            zoom: 1.,
+            following: None,
+        }
+    }
+
+    pub fn position(&self, world: &World) -> [f32; 2] {
+        self.following
+            .and_then(|p| world.units().find(|u| u.player() == p && !u.is_factory()))
+            .map(|u| [f32::from(u.pos().x) + 0.5, f32::from(u.pos().y) + 0.5])
+            .unwrap_or(self.focus)
     }
 
     pub fn view(&self, c: &Canvas, w: &World) -> View {
+        let focus = self.position(w);
         let [cols, rows] = [w.land().width() as f32, w.land().height() as f32];
         let width = c.w - 40.;
         let height = c.h - TOP - BOTTOM - 24.;
@@ -104,8 +131,8 @@ impl Camera {
             }
         };
         View {
-            x: 20. + offset(width, cols, self.focus[0]),
-            y: TOP + 12. + offset(height, rows, self.focus[1]),
+            x: 20. + offset(width, cols, focus[0]),
+            y: TOP + 12. + offset(height, rows, focus[1]),
             size,
         }
     }
@@ -137,7 +164,7 @@ impl View {
         world.land().point(p.x, p.y).map(|_| p)
     }
 
-    fn terrain(&self, c: &mut Canvas, w: &World) {
+    fn terrain(&self, c: &mut Canvas, w: &World, terrain: Option<&terrain::Terrain>) {
         let s = self.size;
         let first_x = (-self.x / s).floor() as u16;
         let first_y = ((TOP - self.y) / s).floor() as u16;
@@ -156,7 +183,17 @@ impl View {
                 let b = w.land().border();
                 let border =
                     x < b || y < b || x >= w.land().width() - b || y >= w.land().height() - b;
-                art::tile(c, point, [left, top], s, border, x, y);
+                if !border
+                    && point.height >= point.water
+                    && let Some(uv) = terrain.and_then(|t| t.cell(x, y))
+                {
+                    c.textured_cell(left, top, s, uv);
+                    if point.resources != 0 {
+                        art::ore(c, [left, top], s, point.resources);
+                    }
+                } else {
+                    art::tile(c, point, [left, top], s, border, x, y);
+                }
             }
         }
     }
@@ -251,7 +288,7 @@ impl super::App {
         let team = art::team(state.player);
         let view = self.camera.view(c, world);
         c.rect(0., 0., c.w, c.h, INK);
-        view.terrain(c, world);
+        view.terrain(c, world, self.terrain.as_deref());
         let orders = visible_orders(world, self.selected, &self.inputs);
         for unit in world.units() {
             art::unit(
@@ -268,18 +305,44 @@ impl super::App {
         }
         c.rect(0., 0., c.w, TOP, INK);
         c.rect(0., TOP - 2., c.w, 2., 0x304653);
-        c.rect(25., 19., 5., 26., team);
-        c.text(45., 22., "MOON2510", 2.8, PAPER);
+        let title = if let Some(objective) = state.game.frame_objective_text(self.frame_index) {
+            let targets = world
+                .units()
+                .filter(|u| u.player() != state.player && !u.is_factory())
+                .count();
+            let line = format!(
+                "{}   |   {} HOSTILE   HOME CENTER",
+                objective.to_ascii_uppercase(),
+                targets
+            );
+            c.text(
+                45.,
+                41.,
+                &line,
+                (1100. / (line.len() as f32 * 9.)).min(1.45),
+                GOLD,
+            );
+            12.
+        } else {
+            25.
+        };
+        c.rect(25., title - 6., 5., 26., team);
+        c.text(45., title - 3., "MOON2510", 2.8, PAPER);
         c.text(
             285.,
-            25.,
+            title,
             &format!("P{}   {} CR", state.player.0, world.credits(state.player)),
             2.,
             team,
         );
-        c.text(555., 25., &format!("TICK {:05}", world.tick()), 2., MUTED);
+        c.text(555., title, &format!("TICK {:05}", world.tick()), 2., MUTED);
+        let done = state.game.frame_finished(self.frame_index);
         let at_limit = state.finished() && world.tick() == state.game.world().tick();
-        let status = if let Some(p) = world.winner() {
+        let status = if at_limit && !done {
+            "TURN LIMIT".into()
+        } else if world.finished() && !done {
+            "AWAITING GOAL".into()
+        } else if let Some(p) = world.winner() {
             if p == state.player {
                 "VICTORY".into()
             } else {
@@ -287,8 +350,6 @@ impl super::App {
             }
         } else if world.finished() {
             "DRAW".into()
-        } else if at_limit {
-            "TURN LIMIT".into()
         } else if self.running {
             "RUNNING".into()
         } else {
@@ -296,7 +357,7 @@ impl super::App {
         };
         c.text(
             c.w - 26. - status.len() as f32 * 18.,
-            25.,
+            title,
             &status,
             2.,
             GOLD,
@@ -308,7 +369,7 @@ impl super::App {
         let details = selected_text(world, self.selected, action);
         let scale = (630. / (9. * details.len() as f32)).min(1.65);
         c.text(24., y + 19., &details, scale, PAPER);
-        if at_limit || world.finished() {
+        if at_limit || done {
             c.text(c.w - 160., y + 19., "ESC EXIT", 1.65, GOLD);
             c.text(
                 24.,

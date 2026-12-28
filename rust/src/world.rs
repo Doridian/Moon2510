@@ -96,18 +96,71 @@ impl Role {
     }
 }
 
+/// Resolved at deployment. Saves do not depend on table indices or an
+/// installed parameter archive. None uses the skirmish weapon for vehicles.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Combat {
+    pub max_hp: u16,
+    pub armor: u8,
+    pub weapon: Option<Weapon>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Weapon {
+    pub damage: u16,
+    pub range: u16,
+    pub delay: u8,
+    pub bypass: bool,
+}
+
+impl Combat {
+    fn valid(self, factory: bool) -> bool {
+        self.max_hp != 0
+            && self.armor <= 100
+            && self.weapon.is_none_or(|w| {
+                !factory && w.damage > 0 && (1..=255).contains(&w.range) && w.delay > 0
+            })
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Unit {
     id: UnitId,
     player: Player,
     pos: Pos,
     hp: u16,
+    combat: Combat,
     role: Role,
 }
 
 impl Unit {
     pub fn max_hp(&self) -> u16 {
-        self.role.max_hp()
+        self.combat.max_hp
+    }
+
+    pub fn armor(&self) -> u8 {
+        self.combat.armor
+    }
+
+    pub fn range(&self) -> u16 {
+        if self.is_factory() {
+            0
+        } else {
+            self.combat.weapon.map_or(RANGE, |w| w.range)
+        }
+    }
+
+    pub fn fire_delay(&self) -> u8 {
+        if self.is_factory() {
+            0
+        } else {
+            self.combat.weapon.map_or(RELOAD, |w| w.delay)
+        }
+    }
+
+    /// Fixed damage before armor. Generic skirmish vehicles roll each shot.
+    pub fn weapon_damage(&self) -> Option<u16> {
+        self.combat.weapon.map(|w| w.damage)
     }
 
     pub fn is_factory(&self) -> bool {
@@ -154,6 +207,8 @@ impl Unit {
 pub enum Error {
     InvalidPlayer,
     InvalidInitialHp,
+    InvalidProfile,
+    InvalidTutorialCredits,
     Blocked,
     Occupied,
     UnknownUnit,
@@ -175,6 +230,10 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::InvalidInitialHp => "initial health must be 1 to 100 percent at tick zero",
+            Self::InvalidProfile => "invalid combat profile",
+            Self::InvalidTutorialCredits => {
+                "tutorial credits require untouched starting wallets for players 0 and 1"
+            }
             Self::InvalidPlayer => "player outside the 16 slots",
             Self::Blocked => "position outside dry playable terrain",
             Self::Occupied => "position already occupied",
@@ -204,6 +263,7 @@ pub struct World {
     random: u32,
     last_id: u32,
     credits: [u32; 16],
+    tutorial_credits: bool,
     income: [u32; 16],
     remaining: BTreeMap<Pos, u8>,
     participants: u16, // includes eliminated players, even after a save
@@ -219,6 +279,7 @@ impl World {
             random: (seed ^ (seed >> 32)) as u32,
             last_id: 0,
             credits: [0; 16],
+            tutorial_credits: false,
             income: [0; 16],
             remaining: BTreeMap::new(),
             participants: 0,
@@ -233,6 +294,28 @@ impl World {
 
     pub fn tick(&self) -> u64 {
         self.tick
+    }
+
+    pub(crate) fn set_tutorial_credits(&mut self) -> Result<(), Error> {
+        if self.tick != 0 || self.participants != 3 || self.credits[..2] != [STARTING_CREDITS; 2] {
+            return Err(Error::InvalidTutorialCredits);
+        }
+        self.tutorial_credits = true;
+        self.credits[0] = self.starting_credits(0);
+        self.credits[1] = self.starting_credits(1);
+        Ok(())
+    }
+
+    pub(crate) fn tutorial_credits(&self) -> bool {
+        self.tutorial_credits
+    }
+
+    fn starting_credits(&self, slot: usize) -> u32 {
+        match (self.tutorial_credits, slot) {
+            (true, 0) => 0,
+            (true, 1) => 20_000,
+            _ => STARTING_CREDITS,
+        }
     }
 
     /// Presentation only. Firing and impact tiles in shooter ID order for
@@ -305,6 +388,9 @@ impl World {
 
     fn place(&mut self, player: Player, at: Pos, role: Role) -> Result<UnitId, Error> {
         let bit = player.bit()?;
+        if self.tutorial_credits && player.0 > 1 {
+            return Err(Error::InvalidPlayer);
+        }
         // At tick zero, only a prefix of the deployment may be present.
         // In particular, a later factory can still break an apparent draw.
         if self.tick != 0 && self.finished() {
@@ -333,19 +419,40 @@ impl World {
                 player,
                 pos: at,
                 hp: role.max_hp(),
+                combat: Combat {
+                    max_hp: role.max_hp(),
+                    armor: 0,
+                    weapon: None,
+                },
                 role,
             },
         );
         Ok(id)
     }
 
-    pub(crate) fn set_initial_hp(&mut self, unit: UnitId, percent: u8) -> Result<(), Error> {
+    pub(crate) fn set_initial_profile(
+        &mut self,
+        unit: UnitId,
+        combat: Combat,
+        percent: u8,
+    ) -> Result<(), Error> {
         if self.tick != 0 || !(1..=100).contains(&percent) {
             return Err(Error::InvalidInitialHp);
         }
-        let unit = self.units.get_mut(&unit).ok_or(Error::UnknownUnit)?;
-        unit.hp = unit.max_hp() * u16::from(percent) / 100;
+        let placed = self.units.get_mut(&unit).ok_or(Error::UnknownUnit)?;
+        if !combat.valid(placed.is_factory()) {
+            return Err(Error::InvalidProfile);
+        }
+        placed.combat = combat;
+        // A live placement with a low percentage still has one hit point.
+        placed.hp = ((u32::from(combat.max_hp) * u32::from(percent) / 100) as u16).max(1);
         Ok(())
+    }
+
+    #[cfg(test)]
+    fn set_initial_hp(&mut self, unit: UnitId, percent: u8) -> Result<(), Error> {
+        let profile = self.unit(unit).ok_or(Error::UnknownUnit)?.combat;
+        self.set_initial_profile(unit, profile, percent)
     }
 
     fn validate_order(&self, unit: &Unit, order: Order) -> Result<(), Error> {
@@ -464,12 +571,23 @@ impl World {
                 continue;
             };
             let impact = self.units[&target].pos;
-            if reload > 1 || unit.pos.distance(impact) > RANGE {
+            if reload > 1 || unit.pos.distance(impact) > unit.range() {
                 continue;
             }
-            // Random() in src/natives_mission.cpp. One draw per shot, in unit ID order.
-            self.random = self.random.wrapping_mul(214013).wrapping_add(2531011);
-            let hit = 24 + ((self.random >> 16) & 0x7fff) as u16 % 8;
+            let (amount, bypass) = if let Some(weapon) = unit.combat.weapon {
+                (weapon.damage, weapon.bypass)
+            } else {
+                // Random() in src/natives_mission.cpp. One draw per generic shot.
+                self.random = self.random.wrapping_mul(214013).wrapping_add(2531011);
+                (24 + ((self.random >> 16) & 0x7fff) as u16 % 8, false)
+            };
+            // PlacedObject::take_hit. Truncate each hit before summing the volley.
+            let armor = if bypass {
+                0
+            } else {
+                self.units[&target].armor()
+            };
+            let hit = (u32::from(amount) * u32::from(100 - armor) / 100) as u16;
             let total = damage.entry(target).or_default();
             *total = total.saturating_add(hit);
             shooters.insert(id);
@@ -484,9 +602,10 @@ impl World {
                 }
                 unit.hp -= hit;
             }
+            let delay = unit.fire_delay();
             if let Role::Vehicle { reload, .. } = &mut unit.role {
                 *reload = if shooters.contains(id) {
-                    RELOAD
+                    delay
                 } else {
                     reload.saturating_sub(1)
                 };

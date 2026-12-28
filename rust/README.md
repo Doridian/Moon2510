@@ -74,11 +74,32 @@ cargo run --locked --features graphics -- play --window --mission /path/to/WDFil
 This mode takes the first N active owners with usable units in slot order.
 It keeps live surface vehicles and vehicle factories on dry tiles, using each
 unit's position and health percentage. The first usable object on a tile wins.
-The skirmish uses one vehicle design and one factory design for all factions.
+Placed units get hull strength and armor from the parameter table. Vehicles
+use their first supported ground weapon, with range, damage and reload time
+resolved from the mount and ammunition. A burst lands as one hit. Vehicles
+without a supported weapon currently use skirmish fire, including builders.
 Air, water and underground units, bridges and other buildings are skipped.
 The loader reads script points but does not execute scripts. It resolves
 terrain within one archive and rejects terrain deltas. Campaign objectives,
-audio and 3D models remain open.
+audio and 3D models remain open beyond the standalone exercise below.
+
+The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
+beside the level archive. Missing artwork falls back to procedural terrain.
+Visual assets never affect the match checksum.
+
+## ED tutorial combat exercise
+
+```sh
+cargo run --locked --release --features graphics -- demo --tutorial /path/to/WDFiles --window
+```
+
+This runs goal 9 of the ED tutorial using the installed terrain and placements.
+The human controls player 1. Player 0 starts with stationary targets. The goal
+checks for surviving enemy vehicles every 100 ticks before units act.
+The exercise ends on completion without advancing the campaign.
+Arrow keys interrupt camera tracking in the demo. Home resumes tracking.
+Use the same `--tutorial` option to resume or replay. Older prototype saves
+and recordings are incompatible with the new combat and objective state.
 
 ## Record, inspect and resume
 
