@@ -203,4 +203,119 @@ mod tests {
         bytes.push(0);
         assert!(decode(&bytes).is_err());
     }
+
+    #[test]
+    fn maximum_turn_interchange() {
+        use crate::land::Land;
+        use crate::replay::{self, Recorder};
+        use crate::session::Session;
+        use crate::turns::{Host, MACHINES, ORDERS_PER_MACHINE};
+        use crate::world::{Player, World};
+        use std::io::Write;
+
+        let land = Land::flat(16, 16).unwrap();
+        let mut world = World::new(land.clone(), 12);
+        let position = |slot: usize, y| Pos { x: slot as u16, y };
+        let units: [_; MACHINES] =
+            std::array::from_fn(|i| world.spawn(Player(i as u8), position(i, 3)).unwrap());
+        let mut game = Session::new(world, MACHINES as u8).unwrap();
+        let mut tape = Recorder::start(Vec::new(), &game).unwrap();
+        let mut host = Host::new(MACHINES as u8).unwrap();
+        let mut trace = Vec::new();
+        let mut mid = Vec::new();
+        for round in 0..4 {
+            // Empty, unequal short orders, maximum long orders, empty.
+            // Reverse both arrival orders before sealing in canonical order.
+            for slot in (0..MACHINES).rev() {
+                let unit = units[slot];
+                let to = position(slot, 9);
+                let mut source =
+                    OrderSource::new(MachineId(slot as u8), game.next_sequences()[slot]).unwrap();
+                let mut pending = Vec::new();
+                if round == 1 {
+                    for n in 0..slot {
+                        let cmd = if n % 2 == 0 {
+                            Command::Stop { unit }
+                        } else {
+                            Command::Produce { unit }
+                        };
+                        pending.push(source.issue(cmd).unwrap());
+                    }
+                } else if round == 2 {
+                    let construct = |building| Command::Construct {
+                        unit,
+                        at: to,
+                        building,
+                    };
+                    let commands = [
+                        Command::Attack {
+                            unit,
+                            target: units[(slot + 1) % MACHINES],
+                        },
+                        Command::Harvest { unit, at: to },
+                        construct(Building::PowerPlant),
+                        construct(Building::Factory),
+                        construct(Building::Base),
+                        construct(Building::Mine),
+                        construct(Building::Refinery),
+                        Command::Move { unit, to },
+                    ];
+                    for cmd in commands
+                        .into_iter()
+                        .cycle()
+                        .take(ORDERS_PER_MACHINE as usize)
+                    {
+                        pending.push(source.issue(cmd).unwrap());
+                    }
+                }
+                for order in pending.into_iter().rev() {
+                    assert!(host.submit(order).unwrap());
+                }
+            }
+            let turn = host.seal().unwrap();
+            let bytes = encode(&turn).unwrap();
+            assert_eq!(decode(&bytes).unwrap(), turn);
+            if round == 2 {
+                assert_eq!(turn.orders.len(), 4096);
+                assert_eq!(bytes.len(), MAX_FRAME);
+                assert_eq!(MAX_FRAME, 57_350);
+            }
+            let ticks = game.advance(turn.clone()).unwrap();
+            tape.record(&turn, &ticks).unwrap();
+            trace.extend(ticks);
+            if round == 1 {
+                mid = game.save();
+                game = Session::restore(land.clone(), &mid).unwrap();
+            }
+        }
+        for (i, unit) in units.into_iter().enumerate() {
+            assert_eq!(
+                game.next_sequences()[i],
+                OrderNo(i as u32 + ORDERS_PER_MACHINE)
+            );
+            assert_eq!(game.world().unit(unit).unwrap().pos(), position(i, 9));
+        }
+        let final_state = game.save();
+        let recording = tape.finish().unwrap();
+        let mut replayed = Vec::new();
+        let end = replay::play(land, &recording[..], |tick| replayed.push(tick)).unwrap();
+        assert_eq!(trace, replayed);
+        assert_eq!(end.save(), final_state);
+        if let Some(dir) = std::env::var_os("MOON_TEST_OUTPUT") {
+            let write = |name: &str, bytes: &[u8]| {
+                std::fs::File::create_new(std::path::Path::new(&dir).join(name))
+                    .unwrap()
+                    .write_all(bytes)
+                    .unwrap();
+            };
+            let mut log = Vec::new();
+            for tick in trace {
+                writeln!(log, "{tick}").unwrap();
+            }
+            write("capacity.rec", &recording);
+            write("capacity.txt", &log);
+            write("capacity-mid.save", &mid);
+            write("capacity.save", &final_state);
+        }
+    }
 }

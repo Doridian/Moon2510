@@ -181,11 +181,13 @@ check estimates possible income. Impassable routes can still stall play.
 
 Use the printed campaign script name or its stem. The launcher runs the
 campaign setup and checks up to 200 further ticks for a playable surface
-or a mission offer. If a choice is required, use `--select` with an offered
-slot. A registered mission may be locked or waiting for an earlier event.
+or a mission offer. Use `--select` with an offered slot. In a new local
+window game, omit `--select` to see the available choices. Already active
+missions open directly. A registered mission can still be locked.
 
 ```sh
 cargo run --release --locked -- campaigns "$WD"
+cargo run --release --locked --features graphics -- play --window --campaign "$WD" campaignED_LS --fog
 cargo run --release --locked -- demo --campaign "$WD" TutorialED --fog
 cargo run --release --locked -- demo --campaign "$WD" campaignUCS_LS --fog
 cargo run --release --locked -- demo --campaign "$WD" campaignED_LS --select 1 --fog
@@ -193,6 +195,11 @@ cargo run --release --locked -- demo --campaign "$WD" campaignlc_ds --select 0 -
 cargo run --release --locked -- demo --mission "$WD" '!TutorialED' --builders --players 3
 cargo run --release --locked -- audit "$WD" '!dS_EDmission1'
 ```
+
+In the campaign picker, Enter launches a supported mission. B starts
+a separate builder skirmish. This option also works for later maps
+with unsupported objectives. Skirmishes cannot unlock further missions.
+Use `--after` with prior victory saves to update the available choices.
 
 The first four demos play the ED, UCS and LC objectives. The
 `--builders` option starts a separate economic skirmish on the selected

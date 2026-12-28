@@ -253,6 +253,9 @@ impl<C: Clone + Eq> Host<C> {
             number: self.log.next,
             orders: Vec::new(),
         };
+        let later_capacity = (u32::MAX - turn.number.0)
+            .saturating_sub(1)
+            .saturating_mul(ORDERS_PER_MACHINE);
         let mut sequences = self.log.sequences.clone();
         for (&key, command) in &self.pending {
             let slot = usize::from(key.machine.0);
@@ -265,6 +268,10 @@ impl<C: Clone + Eq> Host<C> {
                     command: command.clone(),
                 });
                 expected.0 += 1;
+            } else if key.sequence.0 - expected.0 >= later_capacity {
+                // A gap would leave too few turns for an already accepted
+                // input. Keep the entire turn pending until the gap closes.
+                return Err(Error::Exhausted);
             }
         }
         self.log.is_new(&turn)?;
@@ -558,6 +565,35 @@ mod tests {
         assert_eq!(host.seal(), Ok(batch(0)));
         assert_eq!(host.seal(), Ok(batch(1)));
         assert_eq!(host.seal(), Ok(turn(2, vec![])));
+    }
+
+    #[test]
+    fn sealing_cannot_strand_a_gapped_order_at_the_turn_limit() {
+        let last = u32::MAX - 1;
+        let mut host = Host::resume(TurnNo(last - 1), &[OrderNo(0); 2]).unwrap();
+        let tail = order(1, ORDERS_PER_MACHINE, 3);
+        host.submit(order(0, 0, 1)).unwrap();
+        host.submit(tail.clone()).unwrap();
+        // Slot 1 must send at least one command this turn. A failed
+        // seal must leave slot 0's command and both cursors untouched.
+        assert_eq!(host.seal(), Err(Error::Exhausted));
+        assert_eq!(host.submit(tail.clone()), Ok(false));
+        assert_eq!(host.sent(TurnNo(last - 1)), None);
+        host.submit(order(1, 0, 2)).unwrap();
+        assert_eq!(
+            host.seal(),
+            Ok(turn(last - 1, vec![order(0, 0, 1), order(1, 0, 2)]))
+        );
+        assert_eq!(host.seal(), Err(Error::Exhausted));
+        assert_eq!(host.submit(tail.clone()), Ok(false));
+        let mut orders = Vec::new();
+        for n in 1..ORDERS_PER_MACHINE {
+            orders.push(order(1, n, 2));
+            host.submit(order(1, n, 2)).unwrap();
+        }
+        orders.push(tail);
+        assert_eq!(host.seal(), Ok(turn(last, orders)));
+        assert_eq!(host.seal(), Err(Error::Exhausted));
     }
 
     #[test]

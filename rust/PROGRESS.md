@@ -37,7 +37,26 @@ Rules 24, world snapshot 24, save format 3 and TCP protocol 5 are in use.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
-### Friendly traffic
+### Campaign picker and lockstep guardrails
+
+Local `play` or `demo` with `--window --campaign` now shows the campaign's
+own choices if a slot is needed. It checks earlier victories supplied via
+`--after`. Enter launches a supported mission. B starts a separate
+builder game. Automatic transitions such as UCS1 to UCS2 still open
+directly. Verified all three available campaign paths with local saves.
+
+Peers check the session against their last confirmed state before
+exchanging orders or saving a recovery bundle. `Peer::recovery` now
+returns a result. Turn sealing rejects a sequence gap if accepting it
+would strand queued orders at the counter limit. The recording writer
+now stops on a partial write, so a retry cannot silently corrupt replay.
+Tests inject a single write failure at every byte boundary and on flush.
+
+The local artifact run included 56 files. The new capacity case exercises
+all ten opcodes, 16 machines, 4,096 commands in one 57,350-byte frame
+and 20 ticks with replay and restore. Check native CI after the push.
+
+### Friendly traffic at `eeee972e`
 
 An exact move that cannot find a path can now ask an idle friendly
 vehicle to step aside. Oncoming vehicles can pass in a straight lane

@@ -1,7 +1,12 @@
 //! Local, direct launches only. No match exists until a mission is confirmed.
 use super::scene::{GOLD, INK, MUTED, PAPER, minimap};
 use super::*;
-use crate::{Archive, Land, Map, Mode, Surface, options::Options};
+use crate::{
+    Archive, Land, Map, Mode, Surface,
+    campaigns::{self, Launch},
+    options::Options,
+};
+use moon2510::eco::campaign::Entry;
 
 struct Briefing {
     name: &'static str,
@@ -88,6 +93,7 @@ const CYAN: u32 = 0x79d6f1;
 const PANEL: u32 = 0x14242e;
 const ACTIVE: u32 = 0x213948;
 const START: [f32; 4] = [832., 621., 328., 70.];
+const BUILD: [f32; 4] = [494., 621., 320., 70.];
 
 fn row(index: usize) -> [f32; 4] {
     [40., 126. + 60. * index as f32, 430., 54.]
@@ -97,56 +103,152 @@ fn row(index: usize) -> [f32; 4] {
 enum Action {
     Select(usize),
     Launch,
+    Skirmish,
     Quit,
+}
+
+struct Row {
+    surface: Option<Surface>,
+    entry: Option<Entry>,
+}
+
+impl Row {
+    fn direct(surface: Surface) -> Self {
+        Self {
+            surface: Some(surface),
+            entry: None,
+        }
+    }
+
+    fn name(&self) -> &str {
+        if let Some(e) = &self.entry {
+            &e.mission_name
+        } else {
+            self.surface.expect("direct rows have a surface").name()
+        }
+    }
+
+    fn title(&self) -> String {
+        if let Some(s) = self.surface {
+            briefing(s).name.to_owned()
+        } else {
+            self.name()
+                .chars()
+                .filter(char::is_ascii_graphic)
+                .take(24)
+                .collect()
+        }
+    }
+}
+
+fn load_preview(data: &Archive, row: &Row) -> Result<Land> {
+    let name = if let Some(e) = &row.entry {
+        let script = data.script(&format!("Scripts/Campaigns/{}", e.script_name))?;
+        if script.events().len() != 22 {
+            return Err("expected mission script for campaign surface".into());
+        }
+        format!("Levels/{}", e.mission_name)
+    } else {
+        row.name().to_owned()
+    };
+    Ok(data.mission(&name)?.1)
 }
 
 struct Menu {
     options: Options,
-    maps: Vec<std::result::Result<Land, String>>,
+    rows: Vec<Row>,
+    library: Option<Archive>,
+    preview: std::result::Result<Land, String>,
     selected: usize,
     error: Option<String>,
 }
 
 impl Menu {
-    fn new(options: Options) -> Result<Self> {
-        let Map::Browse(dir) = &options.map else {
-            return Err("missing mission directory".into());
+    fn new(options: Options, entries: Vec<Entry>) -> Result<Self> {
+        let dir = match &options.map {
+            Map::Browse(path) => path.as_path(),
+            Map::Campaign(path, _) if !entries.is_empty() => std::path::Path::new(path),
+            _ => return Err("no selectable missions".into()),
         };
         let data = Archive::open(dir)?;
-        let maps = Surface::ALL
-            .iter()
-            .map(|s| {
-                data.mission(s.name())
-                    .map(|(_, l)| l)
-                    .map_err(|e| e.to_string())
-            })
-            .collect();
-        Ok(Self {
+        let rows = if matches!(options.map, Map::Browse(_)) {
+            Surface::ALL.into_iter().map(Row::direct).collect()
+        } else {
+            entries
+                .into_iter()
+                .map(|entry| {
+                    // An installed script with a familiar map name can still
+                    // have different logic. Verify the same pair as --select.
+                    let surface = Surface::lookup(&data, &entry).ok();
+                    Row {
+                        surface,
+                        entry: Some(entry),
+                    }
+                })
+                .collect()
+        };
+        let mut menu = Self {
+            library: Some(data),
             options,
-            maps,
+            rows,
             selected: 0,
+            preview: Err(String::new()),
             error: None,
-        })
+        };
+        menu.select(0);
+        Ok(menu)
     }
 
-    fn prepare(&self) -> Result<crate::Prepared> {
-        let Map::Browse(dir) = &self.options.map else {
-            return Err("missing mission directory".into());
-        };
+    // The ECO table can hold up to 1000 slots. Retain one terrain preview.
+    fn select(&mut self, index: usize) {
+        self.selected = index;
+        self.error = None;
+        let row = &self.rows[index];
+        let data = self
+            .library
+            .as_ref()
+            .expect("menu owns archive until handoff");
+        self.preview = load_preview(data, row).map_err(|e| e.to_string());
+    }
+
+    fn alternative(&self) -> bool {
+        self.rows[self.selected].entry.is_some() && !self.options.builders
+    }
+
+    fn can_start(&self) -> bool {
+        self.preview.is_ok()
+            && (self.options.builders || self.rows[self.selected].surface.is_some())
+    }
+
+    fn prepare(&self, skirmish: bool) -> Result<crate::Prepared> {
         let mut options = self.options.clone();
-        options.map = Map::Surface(dir.clone(), Surface::ALL[self.selected]);
+        let row = &self.rows[self.selected];
+        if skirmish && !self.alternative()
+            || !skirmish && !self.can_start()
+            || self.preview.is_err()
+        {
+            return Err("mission unavailable".into());
+        }
+        if let Some(entry) = &row.entry {
+            // Revalidate the victory chain and dispatch the campaign's real
+            // selection event on exactly the same path as --select SLOT.
+            options.selected = Some(entry.slot);
+            options.builders |= skirmish;
+        } else if let Map::Browse(dir) = &options.map {
+            options.map = Map::Surface(dir.clone(), row.surface.ok_or("missing mission")?);
+        }
         crate::prepare(options)
     }
 
     fn first(&self) -> usize {
         self.selected
             .saturating_sub(ROWS / 2)
-            .min(self.maps.len().saturating_sub(ROWS))
+            .min(self.rows.len().saturating_sub(ROWS))
     }
 
     fn offset(&self, delta: isize) -> Action {
         Action::Select(
-            (self.selected as isize + delta).rem_euclid(self.maps.len() as isize) as usize,
+            (self.selected as isize + delta).rem_euclid(self.rows.len() as isize) as usize,
         )
     }
 
@@ -154,7 +256,8 @@ impl Menu {
         use KeyCode::*;
         Some(match key {
             Escape => Action::Quit,
-            Enter | NumpadEnter => Action::Launch,
+            Enter | NumpadEnter if self.can_start() => Action::Launch,
+            KeyB if self.alternative() && self.preview.is_ok() => Action::Skirmish,
             ArrowUp => self.offset(-1),
             ArrowDown => self.offset(1),
             _ => {
@@ -162,7 +265,7 @@ impl Menu {
                     Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9,
                 ];
                 let index = keys.iter().position(|&k| k == key)?;
-                return (index < self.maps.len()).then_some(Action::Select(index));
+                return (index < self.rows.len()).then_some(Action::Select(index));
             }
         })
     }
@@ -171,12 +274,51 @@ impl Menu {
         let x = x / c.scale - (c.w - 1200.) / 2.;
         let y = y / c.scale - (c.h - 740.) / 2.;
         let hit = |[u, v, w, h]: [f32; 4]| (u..u + w).contains(&x) && (v..v + h).contains(&y);
-        if hit(START) {
+        if hit(BUILD) && self.alternative() && self.preview.is_ok() {
+            return Some(Action::Skirmish);
+        }
+        if hit(START) && self.can_start() {
             return Some(Action::Launch);
         }
-        (0..ROWS.min(self.maps.len()))
+        (0..ROWS.min(self.rows.len()))
             .find(|&i| hit(row(i)))
             .map(|i| Action::Select(self.first() + i))
+    }
+
+    fn campaign_info(&self, c: &mut Canvas, x: f32, y: f32) {
+        let Map::Campaign(_, name) = &self.options.map else {
+            return;
+        };
+        if self.rows.len() > 5 {
+            return;
+        }
+        let script: String = name
+            .rsplit(['/', '\\'])
+            .next()
+            .unwrap_or(name)
+            .chars()
+            .filter(char::is_ascii_graphic)
+            .take(28)
+            .collect();
+        c.rect(x + 40., y + 438., 430., 162., PANEL);
+        c.text(x + 60., y + 458., &script, 1.53, CYAN);
+        let wins = self.options.after.len();
+        c.text(
+            x + 60.,
+            y + 494.,
+            &format!("Prior victories   {wins}"),
+            1.5,
+            PAPER,
+        );
+        let help = if self.options.builders {
+            ["This skirmish uses the map", "with new starting forces."]
+        } else if self.rows[self.selected].surface.is_none() {
+            ["Mission script unavailable.", "Press B to use its terrain."]
+        } else {
+            ["Enter starts the mission.", "B uses the terrain only."]
+        };
+        c.text(x + 60., y + 537., help[0], 1.48, MUTED);
+        c.text(x + 60., y + 566., help[1], 1.48, MUTED);
     }
 
     fn draw(&self, c: &mut Canvas) {
@@ -185,7 +327,19 @@ impl Menu {
         let demo = matches!(self.options.mode, Mode::Demo);
         c.rect(0., 0., c.w, c.h, INK);
         c.text(x + 40., y + 38., "MOON2510", 3., CYAN);
-        c.text(x + 40., y + 86., "STANDALONE MISSIONS", 1.8, PAPER);
+        let row_info = &self.rows[self.selected];
+        let campaign = row_info.entry.is_some();
+        c.text(
+            x + 40.,
+            y + 86.,
+            if campaign {
+                "CAMPAIGN MISSIONS"
+            } else {
+                "STANDALONE MISSIONS"
+            },
+            1.8,
+            PAPER,
+        );
         c.text(
             x + 498.,
             y + 45.,
@@ -196,19 +350,18 @@ impl Menu {
         c.text(
             x + 498.,
             y + 85.,
-            "No campaign progress is changed.",
+            if campaign {
+                "Builder skirmishes unlock no missions."
+            } else {
+                "No campaign progress is changed."
+            },
             1.65,
             MUTED,
         );
-        for (i, surface) in Surface::ALL
-            .iter()
-            .enumerate()
-            .skip(self.first())
-            .take(ROWS)
-        {
+        for (i, choice) in self.rows.iter().enumerate().skip(self.first()).take(ROWS) {
             let [u, v, w, h] = row(i - self.first());
             let selected = i == self.selected;
-            let color = if self.maps[i].is_err() {
+            let color = if selected && self.preview.is_err() {
                 0xff9281
             } else if selected {
                 GOLD
@@ -228,17 +381,45 @@ impl Menu {
             );
             c.text(
                 x + u + 65.,
-                y + v + 20.,
-                briefing(*surface).name,
+                y + v + if campaign { 9. } else { 20. },
+                &choice.title(),
                 1.62,
                 if selected { PAPER } else { color },
             );
+            if let Some(e) = &choice.entry {
+                let kind = if self.options.builders {
+                    "SKIRMISH"
+                } else if choice.surface.is_none() {
+                    "BUILDERS ONLY"
+                } else {
+                    "SCRIPTED"
+                };
+                c.text(
+                    x + u + 65.,
+                    y + v + 33.,
+                    &format!("SLOT {}   {kind}", e.slot),
+                    1.35,
+                    if choice.surface.is_some() {
+                        CYAN
+                    } else {
+                        MUTED
+                    },
+                );
+            }
         }
-        let surface = Surface::ALL[self.selected];
-        let info = briefing(surface);
+        self.campaign_info(c, x, y);
+        let scripted = row_info.surface.filter(|_| !self.options.builders);
+        let info = scripted.map(briefing).unwrap_or(Briefing {
+            name: "Builder skirmish",
+            goal: [
+                "Build a base on this terrain and",
+                "defeat the opposing forces.",
+            ],
+            controls: "P power plant   F factory   B produce",
+        });
         c.rect(x + 494., y + 126., 666., 474., PANEL);
         c.rect(x + 514., y + 146., 246., 246., INK);
-        let map = &self.maps[self.selected];
+        let map = &self.preview;
         let dimensions = match map {
             Ok(land) => {
                 if self.options.fog {
@@ -252,7 +433,10 @@ impl Menu {
         };
         c.text(x + 788., y + 165., "BATTLEFIELD", 1.65, CYAN);
         c.text(x + 788., y + 202., &dimensions, 2., PAPER);
-        let turns = self.options.turns.unwrap_or_else(|| surface.turns());
+        let turns = self
+            .options
+            .turns
+            .unwrap_or_else(|| scripted.map_or(4000, Surface::turns));
         c.text(x + 788., y + 253., &format!("{turns} turns"), 1.7, MUTED);
         c.text(
             x + 788.,
@@ -272,7 +456,17 @@ impl Menu {
             1.65,
             PAPER,
         );
-        c.text(x + 520., y + 415., "OBJECTIVE", 1.6, CYAN);
+        c.text(
+            x + 520.,
+            y + 415.,
+            if scripted.is_none() {
+                "BUILDER SKIRMISH"
+            } else {
+                "OBJECTIVE"
+            },
+            1.6,
+            CYAN,
+        );
         for (i, line) in info.goal.iter().enumerate() {
             c.text(x + 520., y + 446. + 28. * i as f32, line, 1.85, PAPER);
         }
@@ -304,39 +498,66 @@ impl Menu {
             let msg: String = error
                 .chars()
                 .filter(|ch| ch.is_ascii_graphic() || *ch == ' ')
-                .take(58)
+                .take(if campaign { 33 } else { 58 })
                 .collect();
             c.text(x + 40., y + 668., &msg, 1.42, MUTED);
         } else {
             c.text(
                 x + 40.,
                 y + 630.,
-                &format!("Mission {} of {}", self.selected + 1, self.maps.len()),
+                &format!("Mission {} of {}", self.selected + 1, self.rows.len()),
                 1.75,
                 PAPER,
             );
             c.text(
                 x + 40.,
                 y + 668.,
-                "Click, use arrows or press a number     ESC exit",
+                if campaign {
+                    "Click or use arrows   ESC exit"
+                } else {
+                    "Click, use arrows or press a number     ESC exit"
+                },
                 1.55,
                 MUTED,
             );
         }
+        if self.alternative() {
+            let [u, v, w, h] = BUILD;
+            c.rect(x + u, y + v, w, h, ACTIVE);
+            c.text(
+                x + u + 16.,
+                y + v + 28.,
+                "B  Builder skirmish",
+                1.61,
+                if map.is_ok() { CYAN } else { MUTED },
+            );
+        }
         let [u, v, w, h] = START;
-        c.rect(x + u, y + v, w, h, if map.is_err() { ACTIVE } else { GOLD });
+        c.rect(
+            x + u,
+            y + v,
+            w,
+            h,
+            if !self.can_start() { ACTIVE } else { GOLD },
+        );
         c.text(
             x + u + 26.,
             y + v + 28.,
             if map.is_err() {
                 "UNAVAILABLE"
+            } else if !self.can_start() {
+                "NO SCRIPTED MODE"
+            } else if self.options.builders {
+                "ENTER  SKIRMISH"
+            } else if campaign {
+                "ENTER   MISSION"
             } else if demo {
                 "ENTER   WATCH DEMO"
             } else {
                 "ENTER   START"
             },
             1.68,
-            if map.is_err() { MUTED } else { INK },
+            if !self.can_start() { MUTED } else { INK },
         );
     }
 }
@@ -399,17 +620,15 @@ impl Browser {
         window.request_redraw();
         match action {
             Some(Action::Quit) => events.exit(),
-            Some(Action::Select(i)) => {
-                self.menu.selected = i;
-                self.menu.error = None;
-            }
-            Some(Action::Launch) if self.menu.maps[self.menu.selected].is_ok() => {
-                match self.menu.prepare() {
+            Some(Action::Select(i)) => self.menu.select(i),
+            Some(action @ (Action::Launch | Action::Skirmish)) => {
+                match self.menu.prepare(action == Action::Skirmish) {
                     Err(e) => self.menu.error = Some(e.to_string()),
                     Ok(ready) => {
                         let window = window.clone();
                         self.view = None;
-                        self.menu.maps.clear();
+                        self.menu.preview = Err(String::new());
+                        self.menu.library = None;
                         let mut app = with_assets(ready);
                         app.cursor = self.cursor;
                         app.attach(window)?;
@@ -453,9 +672,26 @@ impl ApplicationHandler for Browser {
     }
 }
 
-pub(crate) fn browse(options: Options) -> Result<Option<Match>> {
+pub(crate) fn browse(mut options: Options) -> Result<Option<Match>> {
+    let entries = if let Map::Campaign(dir, name) = &options.map {
+        match campaigns::resolve(
+            dir.clone(),
+            name,
+            options.selected,
+            options.builders,
+            &options.after,
+        )? {
+            Launch::Active(map) => {
+                options.map = map;
+                return run(crate::prepare(options)?).map(Some);
+            }
+            Launch::Offered(entries) => entries,
+        }
+    } else {
+        Vec::new()
+    };
     let mut browser = Browser {
-        menu: Menu::new(options)?,
+        menu: Menu::new(options, entries)?,
         cursor: [0.; 2],
         view: None,
         app: None,
@@ -483,8 +719,10 @@ mod tests {
     fn menu() -> Menu {
         Menu {
             options: options("missing"),
+            library: None,
             selected: 0,
-            maps: Surface::ALL.iter().map(|_| Ok(Land::arena())).collect(),
+            rows: Surface::ALL.into_iter().map(Row::direct).collect(),
+            preview: Ok(Land::arena()),
             error: None,
         }
     }
@@ -495,10 +733,10 @@ mod tests {
         assert_eq!(menu.key(KeyCode::Escape), Some(Action::Quit));
         assert_eq!(
             menu.key(KeyCode::ArrowUp),
-            Some(Action::Select(menu.maps.len() - 1))
+            Some(Action::Select(menu.rows.len() - 1))
         );
         assert_eq!(menu.key(KeyCode::Digit3), Some(Action::Select(2)));
-        menu.selected = menu.maps.len() - 1;
+        menu.selected = menu.rows.len() - 1;
         assert_eq!(menu.key(KeyCode::ArrowDown), Some(Action::Select(0)));
         assert_eq!(menu.key(KeyCode::Enter), Some(Action::Launch));
         assert_eq!(menu.key(KeyCode::Space), None);
@@ -531,7 +769,7 @@ mod tests {
                     .all(|v| v.pos.iter().all(|x| x.abs() <= 1.))
             );
         }
-        menu.maps[0] = Err("unavailable".repeat(100));
+        menu.preview = Err("unavailable".repeat(100));
         menu.draw(&mut Canvas::new(800, 500));
     }
 
@@ -549,8 +787,8 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         let masked = draw(&menu);
-        let old = menu.maps[0].as_ref().unwrap();
-        menu.maps[0] = Ok(Land::flat(old.width(), old.height()).unwrap());
+        let old = menu.preview.as_ref().unwrap();
+        menu.preview = Ok(Land::flat(old.width(), old.height()).unwrap());
         assert_eq!(masked, draw(&menu));
         menu.options.fog = false;
         assert_ne!(masked, draw(&menu));
@@ -559,13 +797,13 @@ mod tests {
     #[test]
     #[ignore = "requires MOON_WD"]
     fn direct_missions_share_the_window_launch_path() -> Result<()> {
-        let mut menu = Menu::new(options(&std::env::var("MOON_WD")?))?;
+        let mut menu = Menu::new(options(&std::env::var("MOON_WD")?), Vec::new())?;
         for (index, surface) in Surface::ALL.iter().enumerate() {
-            menu.selected = index;
+            menu.select(index);
             let mut canvas = Canvas::new(800, 500);
             menu.draw(&mut canvas);
-            let preview = menu.maps[index].as_ref().unwrap();
-            let prepared = menu.prepare()?;
+            let preview = menu.preview.as_ref().unwrap();
+            let prepared = menu.prepare(false)?;
             let state = prepared.state;
             assert_eq!(
                 crate::terrain_id(preview),
@@ -579,9 +817,91 @@ mod tests {
         menu.options.mode = Mode::Demo;
         menu.options.turns = Some(7);
         menu.options.fog = true;
-        let state = menu.prepare()?.state;
+        let state = menu.prepare(false)?.state;
         assert!(state.auto && state.game.world().fog_enabled());
         assert_eq!(state.remaining, 7);
+        Ok(())
+    }
+
+    fn campaign(dir: &str, script: &str) -> Options {
+        crate::parse(
+            "play".into(),
+            ["--campaign", dir, script, "--window", "--fog"]
+                .into_iter()
+                .map(String::from),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn campaign_actions_are_distinct_from_row_numbers() {
+        let mut menu = menu();
+        menu.options = campaign("missing", "script");
+        menu.rows = vec![Row {
+            entry: Some(Entry {
+                slot: 31,
+                mission_name: "Map".into(),
+                script_name: "script".into(),
+            }),
+            surface: None,
+        }];
+        let c = Canvas::new(1200, 740);
+        assert_eq!(menu.key(KeyCode::Digit1), Some(Action::Select(0)));
+        assert_eq!(menu.key(KeyCode::Digit2), None);
+        assert_eq!(menu.key(KeyCode::Enter), None);
+        assert_eq!(menu.click(&c, [1000., 666.]), None);
+        assert_eq!(menu.key(KeyCode::KeyB), Some(Action::Skirmish));
+        assert_eq!(menu.click(&c, [640., 666.]), Some(Action::Skirmish));
+        assert!(menu.prepare(false).is_err());
+        assert!(!menu.options.builders && menu.options.selected.is_none());
+        menu.options.builders = true;
+        assert_eq!(menu.key(KeyCode::Enter), Some(Action::Launch));
+        assert_eq!(menu.key(KeyCode::KeyB), None);
+        menu.preview = Err("missing map".into());
+        assert_eq!(menu.key(KeyCode::Enter), None);
+        assert!(menu.prepare(true).is_err());
+    }
+
+    #[test]
+    #[ignore = "requires MOON_WD"]
+    fn installed_campaign_offer_matches_explicit_selection_and_preserves_fog() -> Result<()> {
+        let dir = std::env::var("MOON_WD")?;
+        for (name, slot, kind) in [
+            ("campaignED_LS", 1, Surface::Ed1),
+            ("campaignlc_ds", 0, Surface::Lc),
+        ] {
+            let options = campaign(&dir, name);
+            let Launch::Offered(entries) = campaigns::resolve(dir.clone(), name, None, false, &[])?
+            else {
+                panic!()
+            };
+            assert_eq!(entries.len(), 1);
+            assert_eq!(entries[0].slot, slot);
+            let menu = Menu::new(options.clone(), entries)?;
+            assert_eq!(menu.rows[0].surface, Some(kind));
+            let mut explicit = options;
+            explicit.selected = Some(slot);
+            let ready = menu.prepare(false)?;
+            assert!(ready.state.game.world().fog_enabled());
+            assert_eq!(
+                ready.state.game.save(),
+                crate::prepare(explicit)?.state.game.save()
+            );
+            let free = menu.prepare(true)?;
+            assert!(
+                free.state.game.world().builder_skirmish() && free.state.game.world().fog_enabled()
+            );
+            assert_eq!(
+                crate::terrain_id(free.state.game.world().land()),
+                crate::terrain_id(ready.state.game.world().land())
+            );
+            assert!(!menu.options.builders && menu.options.selected.is_none());
+            assert!(campaigns::resolve(dir.clone(), name, None, false, &["".into()]).is_err());
+        }
+        assert!(matches!(
+            campaigns::resolve(dir, "campaignUCS_LS", None, false, &[])?,
+            Launch::Active(Map::Surface(_, Surface::Ucs1))
+        ));
         Ok(())
     }
 }

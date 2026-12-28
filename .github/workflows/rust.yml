@@ -123,6 +123,8 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib timed_movement_interchange
       - name: Restore the LC assault after an ED counterattack
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib lc_assault_interchange
+      - name: Exchange the largest legal turn from sixteen players
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --release --lib maximum_turn_interchange
       - name: Reconnect three participants on a different host after a disconnect
         run: MOON_TEST_OUTPUT=verified cargo test --locked --test recovery_cli
       - name: Exchange scouting knowledge through a checkpoint
@@ -190,7 +192,7 @@ jobs:
             cmp "$linux/conquest.rec" "$peer/conquest.rec"
             cmp "$linux/defense.save" "$peer/defense.save"
             cmp "$linux/conquest.save" "$peer/conquest.save"
-            for scenario in raid siege lc assault travel; do
+            for scenario in raid siege lc assault travel capacity; do
               for suffix in .rec .txt -mid.save .save; do
                 cmp "$linux/$scenario$suffix" "$peer/$scenario$suffix"
               done

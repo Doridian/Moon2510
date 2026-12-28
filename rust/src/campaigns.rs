@@ -1,7 +1,7 @@
 //! Resolve a playable surface through the campaign's own offer and load events.
 use super::{Archive, Map, Path, Result, Surface};
 use moon2510::eco::{
-    campaign::{Campaign, CampaignRuntime},
+    campaign::{Campaign, CampaignRuntime, Entry},
     startup,
 };
 
@@ -47,6 +47,11 @@ pub(super) fn list(data: &Archive) -> Result<()> {
     Ok(())
 }
 
+pub(super) enum Launch {
+    Active(Map),
+    Offered(Vec<Entry>),
+}
+
 /// Campaign selection happens before the match. Every party still verifies
 /// the resulting terrain, scenario, rules, economy and starting save.
 pub(super) fn choose(
@@ -56,6 +61,24 @@ pub(super) fn choose(
     builders: bool,
     after: &[std::path::PathBuf],
 ) -> Result<Map> {
+    match resolve(dir, name, slot, builders, after)? {
+        Launch::Active(map) => Ok(map),
+        Launch::Offered(entries) => {
+            let choices: Vec<_> = entries.iter().map(|m| m.slot).collect();
+            Err(format!("choose a mission with --select SLOT from {choices:?}").into())
+        }
+    }
+}
+
+/// The picker and CLI use the same script events and victory validation.
+/// Only entries offered by the running campaign may reach the picker.
+pub(super) fn resolve(
+    dir: String,
+    name: &str,
+    slot: Option<u32>,
+    builders: bool,
+    after: &[std::path::PathBuf],
+) -> Result<Launch> {
     let data = Archive::open(Path::new(&dir))?;
     let script = data.script(name)?;
     let mut run = CampaignRuntime::start(&script)?;
@@ -92,8 +115,7 @@ pub(super) fn choose(
         }
         run.select(slot)?;
     } else if run.can_choose() {
-        let choices: Vec<_> = run.choices().map(|m| m.slot).collect();
-        return Err(format!("choose a mission with --select SLOT from {choices:?}").into());
+        return Ok(Launch::Offered(run.choices().cloned().collect()));
     }
     let level = run
         .levels()
@@ -117,9 +139,12 @@ pub(super) fn choose(
             return Err("expected mission script for campaign surface".into());
         }
         eprintln!("Using the campaign terrain for a separate builder skirmish");
-        return Ok(Map::Mission(dir, format!("Levels/{map}")));
+        return Ok(Launch::Active(Map::Mission(dir, format!("Levels/{map}"))));
     }
-    Ok(Map::Surface(dir.into(), Surface::lookup(&data, entry)?))
+    Ok(Launch::Active(Map::Surface(
+        dir.into(),
+        Surface::lookup(&data, entry)?,
+    )))
 }
 
 pub(super) fn audit(data: &Archive, only: Option<&str>) -> Result<()> {

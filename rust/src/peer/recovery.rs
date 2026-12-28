@@ -41,7 +41,11 @@ impl Recovery {
     }
 
     pub fn encode(&self) -> io::Result<Vec<u8>> {
-        bundle(&self.latest, self.last.as_ref())
+        bundle(
+            &self.latest,
+            self.last.as_ref(),
+            state_checksum(&self.latest),
+        )
     }
 
     pub fn decode(land: Land, bytes: &[u8]) -> io::Result<Self> {
@@ -91,7 +95,11 @@ impl Recovery {
     }
 }
 
-fn bundle(latest: &Session, last: Option<&(Session, Turn<Command>)>) -> io::Result<Vec<u8>> {
+fn bundle(
+    latest: &Session,
+    last: Option<&(Session, Turn<Command>)>,
+    checkpoint: u64,
+) -> io::Result<Vec<u8>> {
     let base = last.map_or(latest, |(base, _)| base);
     let save = base.save();
     if save.len() > MAX_SAVE {
@@ -108,7 +116,7 @@ fn bundle(latest: &Session, last: Option<&(Session, Turn<Command>)>) -> io::Resu
         }
         out.extend(wire::encode(turn)?);
     }
-    out.extend(state_checksum(latest).to_le_bytes());
+    out.extend(checkpoint.to_le_bytes());
     out.extend(checksum(&out).to_le_bytes());
     Ok(out)
 }
@@ -216,16 +224,18 @@ fn expect(stream: &mut TcpStream, expected: [u8; 8]) -> io::Result<()> {
 
 impl Peer {
     /// Capture a portable recovery point even after an exchange failed.
-    pub fn recovery(&self, session: &Session) -> Recovery {
-        Recovery {
+    pub fn recovery(&self, session: &Session) -> io::Result<Recovery> {
+        self.check_session(session)?;
+        Ok(Recovery {
             latest: session.fork(),
             last: self.last.as_ref().map(|(s, turn)| (s.fork(), turn.clone())),
-        }
+        })
     }
 
     /// Encode directly for periodic persistence without cloning either world.
     pub fn encode_recovery(&self, session: &Session) -> io::Result<Vec<u8>> {
-        bundle(session, self.last.as_ref())
+        self.check_session(session)?;
+        bundle(session, self.last.as_ref(), self.checkpoint)
     }
 
     /// Reopen all slots under the chosen host. Only the common checkpoint

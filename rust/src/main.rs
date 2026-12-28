@@ -426,7 +426,7 @@ fn run() -> Result<()> {
 fn play(opts: options::Options) -> Result<Option<Match>> {
     #[cfg(feature = "graphics")]
     if opts.window {
-        if matches!(opts.map, Map::Browse(_)) {
+        if matches!(opts.map, Map::Browse(_)) || opts.campaign_picker() {
             return display::browse(opts);
         }
         return display::run(prepare(opts)?).map(Some);

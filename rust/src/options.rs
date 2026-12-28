@@ -27,7 +27,8 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --builders                    Basin or --mission WDFILES NAME (2 to 4 builders)
   --fog                         Limit visibility to friendly sight on a new map
   --browse WDFILES              Choose a standalone mission in play/demo --window
-  --campaign WDFILES SCRIPT     Start the active mission or add --select SLOT
+  --campaign WDFILES SCRIPT     Start the active mission or choose in a local window
+  --select SLOT                 Choose an offered campaign mission directly
   --tutorial WDFILES            ED construction, scouting and combat
   --ucs WDFILES                 UCS mission 1, surface route
   --ucs2 WDFILES                UCS mission 2, surface defense
@@ -95,6 +96,17 @@ pub(super) struct Options {
     pub(super) recover: Option<PathBuf>,
     pub(super) trace: bool,
     pub(super) window: bool,
+}
+
+#[cfg(feature = "graphics")]
+impl Options {
+    pub(super) fn campaign_picker(&self) -> bool {
+        self.window
+            && matches!(self.map, Map::Campaign(..))
+            && matches!(self.mode, Mode::Play | Mode::Demo)
+            && self.load.is_none()
+            && self.selected.is_none()
+    }
 }
 
 pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Result<Options> {
@@ -311,6 +323,37 @@ mod tests {
             "play --arena --window --browse data",
         ] {
             assert!(check(args).is_err(), "{args}");
+        }
+    }
+
+    #[cfg(feature = "graphics")]
+    #[test]
+    fn campaign_picker_only_intercepts_fresh_local_choices() {
+        let enters = |args: &str| {
+            let mut args = args.split_whitespace().map(str::to_owned);
+            let first = args.next().unwrap();
+            parse(
+                first,
+                args.chain(
+                    ["--campaign", "data", "name"]
+                        .into_iter()
+                        .map(str::to_owned),
+                ),
+            )
+            .unwrap()
+            .campaign_picker()
+        };
+        assert!(enters("play --window --fog --save test"));
+        assert!(enters("demo --after first --builders --window"));
+        for other in [
+            "demo",
+            "demo --window --select 0",
+            "play --window --load save",
+            "host addr --window",
+            "join addr --window",
+            "replay rec --window",
+        ] {
+            assert!(!enters(other), "{other}");
         }
     }
 

@@ -48,6 +48,9 @@ pub struct Peer {
     machine: MachineId,
     count: usize,
     next: Option<TurnNo>,
+    // Keep the agreed state even after a failed exchange closes the links.
+    // Turn and sequence numbers alone cannot identify the caller's world.
+    checkpoint: u64,
     // A partial final confirmation can put us one turn ahead of a guest.
     // Keep the old state by moving it out at commit, sharing the terrain.
     last: Option<(Session, Turn<Command>)>,
@@ -130,8 +133,18 @@ impl Peer {
             machine,
             count: session.next_sequences().len(),
             next: Some(session.next_turn()),
+            checkpoint: state_checksum(session),
             last: None,
         }
+    }
+
+    fn check_session(&self, session: &Session) -> io::Result<()> {
+        if state_checksum(session) != self.checkpoint {
+            return Err(invalid(
+                "session differs from the peer's confirmed checkpoint",
+            ));
+        }
+        Ok(())
     }
 
     /// The last turn whose tick reports matched, including every player's inputs.
@@ -150,6 +163,7 @@ impl Peer {
         match self.exchange(session, commands) {
             Ok(ticks) => {
                 self.next = Some(session.next_turn());
+                self.checkpoint = state_checksum(session);
                 Ok(ticks)
             }
             Err(error) => {
@@ -177,6 +191,7 @@ impl Peer {
         if self.next.take() != Some(number) || session.next_sequences().len() != self.count {
             return Err(invalid("peer and session out of step"));
         }
+        self.check_session(session)?;
         if commands.len() > ORDERS_PER_MACHINE as usize {
             return Err(invalid("too many local commands"));
         }
@@ -546,6 +561,53 @@ mod tests {
     }
 
     #[test]
+    fn handshake_binds_the_first_turn_and_recovery_to_the_initial_session() {
+        let (mut host, mut guest) = peers();
+        let mut wrong = session(2);
+        let before = wrong.save();
+        assert!(host.recovery(&wrong).is_err());
+        assert!(host.encode_recovery(&wrong).is_err());
+        let other = thread::spawn(move || guest.advance(&mut session(1), &[]));
+        let err = host.advance(&mut wrong, &[]).unwrap_err();
+        assert!(err.to_string().contains("confirmed checkpoint"));
+        assert_eq!(wrong.save(), before);
+        assert!(other.join().unwrap().is_err());
+        assert!(host.last_turn().is_none());
+        assert_eq!(
+            host.encode_recovery(&session(1)).unwrap(),
+            Recovery::new(&session(1)).encode().unwrap()
+        );
+    }
+
+    #[test]
+    fn same_cursors_cannot_substitute_a_different_world_after_commit() {
+        let (mut host, mut guest) = peers();
+        let mut game = session(1);
+        let unit = UnitId::new(1).unwrap();
+        let other = thread::spawn(move || guest.advance(&mut session(1), &[]).unwrap());
+        let report = host.advance(&mut game, &[Command::Stop { unit }]).unwrap();
+        assert_eq!(other.join().unwrap(), report);
+        let mut stale = session(1);
+        let mut turn = host.last_turn().unwrap().clone();
+        turn.orders[0].command = Command::Move {
+            unit,
+            to: Pos { x: 7, y: 4 },
+        };
+        stale.advance(turn).unwrap();
+        assert_eq!(game.next_turn(), stale.next_turn());
+        assert_eq!(game.next_sequences(), stale.next_sequences());
+        assert_ne!(game.save(), stale.save());
+        assert!(host.recovery(&stale).is_err());
+        assert!(host.encode_recovery(&stale).is_err());
+        let err = host.advance(&mut stale, &[]).unwrap_err();
+        assert!(err.to_string().contains("confirmed checkpoint"));
+        let bytes = host.encode_recovery(&game).unwrap();
+        assert_eq!(host.recovery(&game).unwrap().encode().unwrap(), bytes);
+        let restored = Recovery::decode(game.world().land().clone(), &bytes).unwrap();
+        assert_eq!(restored.latest().save(), game.save());
+    }
+
+    #[test]
     fn losing_confirmation_preserves_the_local_checkpoint() {
         let (mut host, mut guest) = peers();
         let handle = thread::spawn(move || {
@@ -598,7 +660,7 @@ mod tests {
                 // Even the advanced peer will discover the failure next turn.
                 assert!(guest.advance(&mut game, &[]).is_err());
                 let bytes = guest.encode_recovery(&game).unwrap();
-                assert_eq!(guest.recovery(&game).encode().unwrap(), bytes);
+                assert_eq!(guest.recovery(&game).unwrap().encode().unwrap(), bytes);
                 bytes
             }));
         }
