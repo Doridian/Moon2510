@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pictures</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+    color-scheme: dark; font-size: 15px;
+    --ground: #14171a; --raised: #1c2125; --line: #333a40; --text: #e4e7e9; --soft: #9aa4ab;
+    --chosen: #e0a458; --good: #7fb88a; --change: #e08a68; --pin: #d61fc9;
+}
+@media (min-width: 3000px) { :root { font-size: 19px; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100vh; overflow: hidden; display: grid; grid-template: "nav top" auto "nav stage" minmax(0, 1fr) "nav said" auto / 17rem minmax(0, 1fr);
+       background: var(--ground); color: var(--text); font: 1rem/1.4 system-ui, sans-serif; }
+button, select, textarea { font: inherit; color: inherit; }
+button { background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: .3rem .7rem; cursor: pointer; white-space: nowrap; }
+button:hover { border-color: var(--soft); }
+button[aria-pressed=true] { border-color: var(--chosen); color: var(--chosen); }
+button:disabled { opacity: .4; cursor: default; }
+:focus-visible { outline: 2px solid var(--chosen); outline-offset: 1px; }
+kbd { font: .8em ui-monospace, monospace; border: 1px solid var(--line); border-radius: 3px; padding: 0 .35em; color: var(--soft); margin-left: .4em; }
+h2 { font-size: .85rem; font-weight: 600; color: var(--soft); margin: 0 0 .3rem; display: flex; justify-content: space-between; }
+
+nav { grid-area: nav; border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+nav header { padding: .7rem .9rem; border-bottom: 1px solid var(--line); display: grid; gap: .4rem; }
+#left { font-size: 1.15rem; font-weight: 600; } #count { color: var(--soft); font-size: .85rem; }
+nav select { background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: .25rem; width: 100%; }
+#list { overflow-y: auto; margin: 0; padding: 0 0 1rem; list-style: none; }
+#list .part { padding: .8rem .9rem .1rem; font-weight: 600; } #list .group { padding: .4rem .9rem .2rem; color: var(--soft); font-size: .85rem; }
+#list button { display: grid; grid-template-columns: 3.2rem 1fr; gap: .1rem .7rem; align-items: center; width: 100%; border: 0; border-radius: 0; background: none; text-align: left; padding: .25rem .9rem; white-space: normal; }
+#list button:hover { background: var(--raised); }
+#list button[aria-current=true] { background: var(--raised); box-shadow: inset 3px 0 var(--chosen); }
+#list img { width: 3.2rem; height: 3.2rem; object-fit: cover; border-radius: 4px; background: #0b0d0f; display: block; }
+.state { display: block; color: var(--soft); font-size: .82rem; } .good { color: var(--good); } .change { color: var(--change); }
+
+#top { grid-area: top; display: grid; gap: .5rem; padding: .6rem .9rem; border-bottom: 1px solid var(--line); }
+.row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+h1 { font-size: 1.3rem; font-weight: 600; margin: 0; } #about { color: var(--soft); margin: 0 auto 0 .5rem; }
+#verdict { margin-right: .4rem; }
+#good { border-color: var(--good); } #change { border-color: var(--change); }
+#good[aria-pressed=true] { background: var(--good); color: #101512; } #change[aria-pressed=true] { background: var(--change); color: #17100d; }
+#good[aria-pressed=true] kbd, #change[aria-pressed=true] kbd { color: inherit; border-color: currentColor; }
+#views { display: flex; flex-wrap: wrap; gap: .4rem; } .space { flex: 1; }
+.lone { color: var(--soft); } .has { color: var(--pin); font-weight: 700; margin-left: .35em; filter: brightness(1.6); }
+
+#stage { grid-area: stage; position: relative; min-height: 0; overflow: hidden; display: grid; gap: 4px; background: var(--line); }
+.pane { position: relative; overflow: hidden; background: #0b0d0f; cursor: crosshair; touch-action: none; user-select: none; }
+.pane.moving { cursor: grabbing; }
+.layer { position: absolute; inset: 0; } .layer.off { visibility: hidden; }
+.layer img { position: absolute; max-width: none; pointer-events: none; }
+.name { position: absolute; left: .5rem; top: .5rem; z-index: 3; background: #14171ae0; padding: .15rem .6rem; border-radius: 5px; border: 1px solid transparent; }
+button.name:hover { border-color: var(--soft); } .name.on { border-color: var(--chosen); } .name.right { left: auto; right: .5rem; }
+.missing { position: absolute; inset: 0; display: grid; place-items: center; padding: 2rem; color: var(--change); text-align: center; }
+.twin { position: absolute; width: 25px; height: 25px; margin: -12px 0 0 -12px; pointer-events: none; z-index: 2; display: none; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);
+        background: linear-gradient(#fff, #fff) 50% / 1px 100% no-repeat, linear-gradient(#fff, #fff) 50% / 100% 1px no-repeat; }
+.pin { position: absolute; z-index: 2; width: 1.6rem; height: 1.6rem; margin: -.8rem 0 0 -.8rem; padding: 0; border-radius: 50%; border: 2px solid #fff; background: var(--pin); color: #fff;
+       font-weight: 700; font-size: .85rem; line-height: 1; box-shadow: 0 0 0 1px #0008; }
+.pin.on { outline: 3px solid var(--chosen); }
+.pin.last { background: #0007; border: 2px dashed #ff9cf8; }
+#bar { position: absolute; z-index: 3; top: 0; bottom: 0; width: 24px; margin-left: -12px; cursor: ew-resize; touch-action: none; }
+#bar::before { content: ""; position: absolute; left: 11px; width: 2px; top: 0; bottom: 0; background: #fff; box-shadow: 0 0 3px #000; }
+#bar::after { content: "\2194"; position: absolute; left: -3px; top: 50%; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; font-size: 18px; }
+#writing { position: absolute; z-index: 5; width: 19rem; background: var(--raised); border: 1px solid var(--chosen); border-radius: 6px; padding: .5rem; box-shadow: 0 4px 18px #000a; }
+#writing textarea { min-height: 4.2rem; } #writing .row { margin-top: .4rem; justify-content: space-between; }
+
+#said { grid-area: said; border-top: 1px solid var(--line); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 9.6rem; }
+#said section { padding: .5rem .9rem; overflow-y: auto; display: flex; flex-direction: column; min-height: 0; } #said section + section { border-left: 1px solid var(--line); }
+textarea { display: block; width: 100%; resize: none; background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: .4rem .5rem; }
+#note { flex: 1; min-height: 3.6rem; }
+#pins, #before ol { margin: 0; padding: 0; list-style: none; }
+#pins li { display: flex; gap: .3rem; align-items: start; }
+#pins li button:first-child { flex: 1; } #pins button, #before button { border-color: transparent; background: none; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; padding: .15rem .4rem; }
+#pins button:hover, #before button:hover { background: var(--raised); } #pins b { color: #ff7bf6; margin-right: .5em; } #before b { color: #ff9cf8; margin-right: .5em; }
+#pins small, #before small { color: var(--soft); margin-left: .5em; }
+#before p { margin: 0 0 .3rem; white-space: pre-wrap; } .hint { color: var(--soft); margin: 0; }
+@media (min-aspect-ratio: 21/10) {
+    body { grid-template: "nav top top" auto "nav stage said" minmax(0, 1fr) / 17rem minmax(0, 1fr) 20rem; }
+    #said { height: auto; border-top: 0; border-left: 1px solid var(--line); grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: auto; align-content: start; overflow-y: auto; }
+    #said section { overflow: visible; } #said section + section { border-left: 0; border-top: 1px solid var(--line); } #note { flex: none; min-height: 9rem; }
+}
+#toast { position: fixed; left: calc(50% + 8rem); top: 7.5rem; transform: translateX(-50%); z-index: 9; background: var(--raised); border: 1px solid var(--chosen); border-radius: 6px; padding: .5rem .9rem; display: flex; gap: .8rem; align-items: center; box-shadow: 0 4px 18px #000a; }
+#done { margin-left: .8rem; } #done.now { border-color: var(--chosen); color: var(--chosen); }
+#end { grid-area: 1 / 1 / -1 / -1; place-self: center; text-align: center; font-size: 1.15rem; } #end h1 { font-size: 1.8rem; } #end p { margin: .5rem 0; }
+#wrong { position: fixed; left: 0; right: 0; top: 0; z-index: 10; background: #7a2a1b; padding: .6rem 1rem; text-align: center; }
+</style>
+</head>
+<body>
+<nav>
+    <header>
+        <div id="left"></div>
+        <div id="count"></div>
+        <select id="group" aria-label="Group"></select>
+    </header>
+    <ul id="list"></ul>
+</nav>
+<div id="top">
+    <div class="row">
+        <h1 id="name"></h1><p id="about"></p>
+        <span id="verdict" role="status"></span>
+        <button id="good"><span>Good</span><kbd>G</kbd></button>
+        <button id="change">Change<kbd>C</kbd></button>
+        <button id="undo">Undo<kbd>U</kbd></button>
+        <button id="previous">Previous<kbd>&uarr;</kbd></button>
+        <button id="next">Next<kbd>&darr;</kbd></button>
+        <button id="done" title="Saves everything and ends the program">Done</button>
+    </div>
+    <div class="row">
+        <div id="views"></div>
+        <span class="space"></span>
+        <div id="versions" class="row"></div>
+        <button id="beside">Side by side<kbd>B</kbd></button>
+        <button id="swap">Swap in place<kbd>Space</kbd></button>
+        <button id="slide">Slider<kbd>S</kbd></button>
+        <button id="last">Last round<kbd>L</kbd></button>
+        <button id="whole">Whole picture<kbd>0</kbd></button>
+    </div>
+</div>
+<div id="stage"></div>
+<div id="said">
+    <section>
+        <h2><label for="note">Note for all of it<kbd>N</kbd></label><span id="kept" role="status"></span></h2>
+        <textarea id="note" maxlength="10000" placeholder="For example: too clean, and the tower is too thin"></textarea>
+    </section>
+    <section>
+        <h2>Pins</h2>
+        <ol id="pins"></ol>
+        <p class="hint" id="howto">Click on a place in a picture to say what's wrong there. The wheel zooms, dragging moves.</p>
+    </section>
+    <section id="before"></section>
+    <section id="known"><h2>Known already</h2><p class="hint"></p></section>
+</div>
+<div id="toast" role="status" hidden><span></span><button id="offer"></button><button id="finish">Done</button></div>
+<div id="wrong" role="alert" hidden></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const make = (tag, name, text) => { const e = document.createElement(tag); if (name) e.className = name; if (text !== undefined) e.textContent = text; return e; };
+let data, now, view, version, mode = "beside", original_shown = false, last_shown = false;
+let zoom = 1, across = 0, down = .5;    // what's in the middle: pictures are one high, and their middle is at 0
+let slide_at = .5, panes = [], open_pin = null, verdicts = [], after_note = null;
+
+// --- the lists -------------------------------------------------------------------------
+
+const round = item => String(item.round ?? 1);
+const versions = item => item.versions ?? [{ id: "1", label: "New" }];
+const first_version = item => (versions(item).find(v => !v.old) ?? versions(item)[0]).id;
+const verdict = item => data.decisions[item.id]?.[round(item)];
+const said = (item, r = round(item)) => data.feedback[item.id]?.[r] ?? {};
+const pins = item => Object.entries(said(item).pins ?? {}).map(([n, pin]) => [+n, pin]).sort((a, b) => a[0] - b[0]);
+const label = (item, id) => id === "original" ? "Original" : versions(item).find(v => v.id === id)?.label ?? "New";
+const address = (name, where = "picture") => `/${where}/${encodeURIComponent(name)}?${data.stamps[name]}`;
+const PARTS = [["", "To look at"], ["change", "Change"], ["good", "Good"]];
+
+function sorted() {
+    const group = $("group").value, there = data.items.filter(i => !group || i.group === group), groups = [...new Set(there.map(i => i.group))];
+    return PARTS.flatMap(([what]) => groups.flatMap(g => there.filter(i => i.group === g && (verdict(i)?.what ?? "") === what)));
+}
+
+function fill_list() {
+    const list = $("list"), of = what => data.items.filter(i => (verdict(i)?.what ?? "") === what).length;
+    $("left").textContent = of("") ? `${of("")} to look at` : "Nothing left to look at";
+    $("count").textContent = `${of("change")} to change, ${of("good")} good`;
+    $("done").classList.toggle("now", !of(""));
+    const lines = [];
+    let part = null, group = null;
+    for (const item of sorted()) {
+        const what = verdict(item)?.what ?? "";
+        if (what !== part) { part = what; group = null; lines.push(make("li", "part " + what, PARTS.find(p => p[0] === what)[1])); }
+        if (item.group !== group) { group = item.group; lines.push(make("li", "group", group)); }
+        const line = make("li"), button = make("button"), text = make("span", "", item.name), picture = make("img");
+        const show = item.views.find(v => Object.keys(v.new ?? {}).length) ?? item.views[0];
+        const name = show.new?.[verdict(item)?.version] ?? show.new?.[first_version(item)] ?? Object.values(show.new ?? {})[0] ?? show.original;
+        picture.loading = "lazy"; picture.alt = "";
+        if (data.stamps[name]) picture.src = address(name, "small");
+        const written = pins(item).length, state = [what === "good" && versions(item).length > 1 ? label(item, verdict(item).version) : "",
+            +round(item) > 1 ? "Round " + round(item) : "", written ? written + (written > 1 ? " pins" : " pin") : "", said(item).note ? "Note" : ""].filter(Boolean).join(", ");
+        text.append(make("span", "state", state));
+        button.append(picture, text);
+        button.setAttribute("aria-current", item === now);
+        button.onclick = () => { choose(item); button.blur(); };
+        line.append(button); lines.push(line);
+    }
+    const place = list.scrollTop;
+    list.replaceChildren(...lines);
+    list.scrollTop = place;
+    list.querySelector("[aria-current=true]")?.scrollIntoView({ block: "nearest" });
+}
+
+// --- kept: sent one after the other, and again until the program answers ---------------------
+
+const waiting = new Map();              // what's still to be sent; of the same thing only the newest
+let sending = false, changes = 0, refused = 0;
+
+function keep(key, url, body, wait = 0) {
+    changes++;
+    clearTimeout(waiting.get(key)?.timer);
+    waiting.delete(key);
+    waiting.set(key, { url, body, timer: wait ? setTimeout(() => { const one = waiting.get(key); if (one) { one.timer = 0; send(); } }, wait) : 0 });
+    if (!wait) send();
+}
+
+async function send() {
+    if (sending) return;
+    sending = true;
+    for (;;) {
+        const next = [...waiting].find(([, one]) => !one.timer);
+        if (!next) break;
+        const [key, one] = next;
+        try {
+            const answer = await fetch(one.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(one.body), keepalive: true });
+            const wrong = (await answer.json()).error;
+            if (waiting.get(key) === one) waiting.delete(key);
+            if (wrong) refused++, tell("This could not be saved: " + wrong + "."); else complain("");
+        } catch {
+            complain("The program behind this page has ended. What you did last is not saved yet. Start it again and leave this page open: it is saved then.");
+            await new Promise(done => setTimeout(done, 2000));
+        }
+    }
+    sending = false;
+    if (!waiting.size) $("kept").textContent = $("kept").textContent && "Saved";
+}
+
+function send_now(leaving = false) {
+    for (const one of waiting.values()) { clearTimeout(one.timer); one.timer = 0; }
+    if (sending && leaving) for (const one of waiting.values()) fetch(one.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(one.body), keepalive: true }).catch(() => {});
+    else send();
+}
+
+function complain(text) { $("wrong").hidden = !text; $("wrong").textContent = text; }
+
+let toast_timer;
+function tell(text, button, does, finish = false) {
+    clearTimeout(toast_timer);
+    $("toast").hidden = false;
+    $("toast").firstChild.textContent = text;
+    $("offer").hidden = !button;
+    $("offer").textContent = button ?? "";
+    $("offer").onclick = () => { $("toast").hidden = true; does(); };
+    $("finish").hidden = !finish;
+    if (!finish) toast_timer = setTimeout(() => { $("toast").hidden = true; }, 6000);
+}
+
+function feedback_of(item) { return (data.feedback[item.id] ??= {})[round(item)] ??= {}; }
+
+function keep_note() {
+    const text = $("note").value;
+    feedback_of(now).note = text;
+    $("kept").textContent = "Saving";
+    keep("note " + now.id, "/feedback", { item: now.id, round: +round(now), note: text }, 400);
+}
+
+function keep_pin(item, number, pin, wait) {
+    const all = feedback_of(item).pins ??= {};
+    if (pin) all[number] = pin; else delete all[number];
+    keep(`pin ${item.id} ${number}`, "/feedback", { item: item.id, round: +round(item), number, pin: pin ?? {} }, wait);
+}
+
+function keep_verdict(item, what, chosen) {
+    const all = data.decisions[item.id] ??= {};
+    if (what === "open") delete all[round(item)]; else all[round(item)] = { what, version: chosen };
+    keep("verdict " + item.id, "/decide", { item: item.id, round: +round(item), what, version: chosen });
+}
+
+// New items and rounds, put in while the page is open
+async function refresh() {
+    if (!now || waiting.size || open_pin || document.hidden || document.activeElement === $("note")) return;
+    const before = changes;
+    let fresh;
+    try { fresh = await (await fetch("/list")).json(); } catch { return; }
+    if (!now || before !== changes || open_pin || document.activeElement === $("note")) return;
+    if (seen_as(fresh) === known) {     // the same pictures: at most something was said in another window
+        const same = JSON.stringify([fresh.decisions, fresh.feedback]) === spoken;
+        spoken = JSON.stringify([fresh.decisions, fresh.feedback]);
+        if (!same) { data.decisions = fresh.decisions; data.feedback = fresh.feedback; fill_list(); show_said(); mark(); place(); }
+        return;
+    }
+    take(fresh);
+    const item = data.items.find(i => i.id === now.id) ?? sorted()[0], same = JSON.stringify(item) === JSON.stringify(now);
+    now = item;
+    if (same) { view = item.views.find(v => v.id === view.id); fill_list(); build(); show_said(); } else choose(item);
+}
+
+const seen_as = all => JSON.stringify([all.items, all.stamps]);
+let known = "", spoken = "";
+function take(fresh) {
+    known = seen_as(fresh);
+    spoken = JSON.stringify([fresh.decisions, fresh.feedback]);
+    data = fresh;
+    const group = $("group").value, all = [...new Set(data.items.map(i => i.group))];
+    $("group").replaceChildren(new Option("All groups", ""), ...all.map(g => new Option(g, g)));
+    $("group").value = all.includes(group) ? group : "";
+}
+
+// --- the pictures -----------------------------------------------------------------------------
+
+function build() {
+    const stage = $("stage"), there = versions(now).filter(v => view.new?.[v.id]), last = view.last?.[version] ?? Object.values(view.last ?? {})[0];
+    const source = (id, name, text) => ({ id, name, text });
+    const first = view.original ? source("original", view.original, "Original") : null;
+    const fresh = there.map(v => source(v.id, view.new[v.id], there.length > 1 ? v.label : "New: " + v.label));
+    const chosen = fresh.find(s => s.id === version) ?? fresh[0], old = last && source("last", last, "Last round");
+    const pair = first && chosen && mode !== "beside";
+    let groups = pair ? [[first, chosen]] : [first, ...fresh, last_shown && old].filter(Boolean).map(s => [s]);
+    if (!groups.length) groups = [[old]];
+    panes = groups.map(sources => {
+        const pane = { box: make("div", "pane"), twin: make("div", "twin") };
+        pane.layers = sources.map(s => {
+            const layer = { ...s, box: make("div", "layer"), picture: make("img"), marks: [] };
+            layer.box.append(layer.picture);
+            if (data.stamps[s.name]) {
+                layer.picture.onload = place;
+                layer.picture.draggable = false;
+                layer.picture.alt = s.text;
+                layer.picture.src = address(s.name);
+            } else layer.box.append(make("div", "missing", "This picture is missing: " + s.name));
+            pane.box.append(layer.box);
+            return layer;
+        });
+        pane.box.append(pane.twin);
+        if (pair) {
+            pane.names = sources.map((s, i) => { const name = make("div", mode === "slide" && i ? "name right" : "name", s.text); pane.box.append(name); return name; });
+            if (mode === "slide") { const bar = make("div"); bar.id = "bar"; bar.onpointerdown = event => slide(event, pane, bar); pane.box.append(bar); pane.bar = bar; }
+        } else {
+            const choice = there.length > 1 && there.some(v => v.id === sources[0].id), name = make(choice ? "button" : "div", "name", sources[0].text);
+            if (choice) { name.append(make("kbd", "", versions(now).findIndex(v => v.id === sources[0].id) + 1)); name.classList.toggle("on", sources[0].id === version); name.onpointerdown = e => e.stopPropagation(); name.onclick = () => choose_version(sources[0].id); }
+            pane.box.append(name);
+        }
+        listen(pane);
+        return pane;
+    });
+    stage.replaceChildren(...panes.map(p => p.box));
+    for (const [id, on] of [["beside", mode === "beside"], ["swap", mode === "swap"], ["slide", mode === "slide"], ["last", last_shown]]) $(id).setAttribute("aria-pressed", on);
+    $("swap").disabled = $("slide").disabled = !(first && chosen);
+    $("last").hidden = !old;
+    $("versions").hidden = mode === "beside";      // the pictures' own names are the buttons there
+    mark();
+    place();
+}
+
+// How wide the widest of the new pictures is for its height: that much is always seen
+function shape() {
+    const all = panes.flatMap(p => p.layers).filter(l => l.picture.naturalWidth), fresh = all.filter(l => l.id !== "original");
+    return Math.max(...(fresh.length ? fresh : all).map(l => l.picture.naturalWidth / l.picture.naturalHeight), .2);
+}
+
+function place() {
+    const stage = $("stage"), n = panes.length, wide = shape();
+    let best = 0, columns = n;
+    for (let c = 1; c <= n; c++) {
+        const size = Math.min(stage.clientWidth / c / wide, stage.clientHeight / Math.ceil(n / c));
+        if (size > best * 1.001) { best = size; columns = c; }
+    }
+    stage.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+    stage.style.gridAutoRows = "minmax(0, 1fr)";
+    for (const pane of panes) {
+        pane.width = pane.box.clientWidth; pane.height = pane.box.clientHeight;
+        pane.scale = Math.min(pane.height, pane.width / wide) * zoom;
+        pane.layers.forEach((layer, i) => {
+            const { naturalWidth: w, naturalHeight: h, style } = layer.picture;
+            if (mode === "swap" && pane.names) { layer.box.classList.toggle("off", !i !== original_shown); pane.names[i].hidden = !i !== original_shown; }
+            if (mode === "slide" && pane.names && i) layer.box.style.clipPath = `inset(0 0 0 ${slide_at * 100}%)`;
+            if (!w) return;
+            layer.ratio = w / h;
+            const [x, y] = to_pane(pane, -layer.ratio / 2, 0);
+            style.width = layer.ratio * pane.scale + "px"; style.height = pane.scale + "px"; style.left = x + "px"; style.top = y + "px";
+            for (const { mark, pin } of layer.marks) {
+                const [px, py] = to_pane(pane, (pin.x - pin.size[0] / 2) / pin.size[1], pin.y / pin.size[1]);
+                mark.style.left = px + "px"; mark.style.top = py + "px";
+            }
+        });
+        if (pane.bar) pane.bar.style.left = slide_at * 100 + "%";
+    }
+    $("whole").disabled = zoom === 1 && across === 0 && down === .5;
+    place_writing();
+}
+
+const to_pane = (pane, u, v) => [pane.width / 2 + (u - across) * pane.scale, pane.height / 2 + (v - down) * pane.scale];
+const from_pane = (pane, x, y) => [across + (x - pane.width / 2) / pane.scale, down + (y - pane.height / 2) / pane.scale];
+
+function look(z, u, v) {
+    const half = shape() / 2;
+    zoom = Math.min(Math.max(z, 1), 24); across = Math.min(Math.max(u, -half), half); down = Math.min(Math.max(v, 0), 1);
+    if (zoom === 1 && z < 1) { across = 0; down = .5; }
+    place();
+}
+
+// The picture that's seen at a place of a pane
+function layer_at(pane, x) {
+    if (pane.layers.length < 2) return pane.layers[0];
+    return pane.layers[mode === "swap" ? +!original_shown : +(x > slide_at * pane.width)];
+}
+
+function listen(pane) {
+    const box = pane.box, at = event => { const r = box.getBoundingClientRect(); return [event.clientX - r.left, event.clientY - r.top]; };
+    let from = null;
+    box.addEventListener("wheel", event => {
+        event.preventDefault();
+        const [x, y] = at(event), [u, v] = from_pane(pane, x, y), by = Math.exp(-Math.max(-200, Math.min(200, event.deltaY * (event.deltaMode ? 30 : 1))) * .002);
+        const z = Math.min(Math.max(zoom * by, 1), 24), scale = pane.scale / zoom * z;
+        look(zoom * by, u - (x - pane.width / 2) / scale, v - (y - pane.height / 2) / scale);
+    }, { passive: false });
+    box.onpointerdown = event => {
+        if (event.button !== 0 || event.target.closest("button")) return;
+        const unwritten = open_pin && !open_pin.pin.text.trim();     // then a click only closes it
+        event.preventDefault();         // (what's written keeps nothing back: it's closed here)
+        close_pin(); $("note").blur(); $("group").blur();
+        const [x, y] = at(event);
+        from = { x, y, across, down, moved: unwritten && "closed" };
+        box.setPointerCapture(event.pointerId);
+    };
+    box.onpointermove = event => {
+        const [x, y] = at(event), [u, v] = from_pane(pane, x, y);
+        for (const other of panes) {
+            other.twin.style.display = other !== pane && !from ? "block" : "none";
+            if (other !== pane) { const [tx, ty] = to_pane(other, u, v); other.twin.style.left = tx + "px"; other.twin.style.top = ty + "px"; }
+        }
+        if (!from) return;
+        if (from.moved !== true && Math.hypot(x - from.x, y - from.y) > 4) { from.moved = true; box.classList.add("moving"); }
+        if (from.moved === true) look(zoom, from.across - (x - from.x) / pane.scale, from.down - (y - from.y) / pane.scale);
+    };
+    box.onpointerup = event => {
+        const [x, y] = at(event), was = from;
+        from = null; box.classList.remove("moving");
+        if (was && !was.moved) put_pin(pane, x, y);
+    };
+    box.onpointercancel = () => { from = null; box.classList.remove("moving"); };
+    box.onpointerleave = () => { for (const other of panes) other.twin.style.display = "none"; };
+}
+
+function slide(event, pane, bar) {
+    event.preventDefault(); event.stopPropagation();
+    bar.setPointerCapture(event.pointerId);
+    bar.onpointermove = move => { const r = pane.box.getBoundingClientRect(); slide_at = Math.min(Math.max((move.clientX - r.left) / r.width, 0), 1); place(); };
+    bar.onpointerup = bar.onpointercancel = done => { done.stopPropagation(); bar.onpointermove = null; };
+}
+
+// --- pins -----------------------------------------------------------------------------------------
+
+function mark() {
+    const before = +round(now) > 1 ? Object.entries(said(now, String(round(now) - 1)).pins ?? {}) : [];
+    for (const layer of panes.flatMap(p => p.layers)) {
+        for (const { mark } of layer.marks) mark.remove();
+        layer.marks = [];
+        const add = (number, pin, last) => {
+            const button = make("button", last ? "pin last" : "pin", number);
+            button.title = last ? "Last round: " + pin.text : pin.text;
+            button.classList.toggle("on", !last && open_pin?.number === number);
+            button.onclick = () => { if (last) tell("Last round: " + pin.text); else write_pin(number); button.blur(); };
+            layer.box.append(button);
+            layer.marks.push({ mark: button, pin });
+        };
+        for (const [number, pin] of before) if (pin.view === view.id && (pin.version === "original") === (layer.id === "original")) add(number, pin, true);
+        for (const [number, pin] of pins(now)) if (pin.view === view.id && pin.version === layer.id) add(number, pin, false);
+        if (open_pin?.fresh && open_pin.pin.version === layer.id) add(open_pin.number, open_pin.pin, false);
+    }
+}
+
+function put_pin(pane, x, y) {
+    const layer = layer_at(pane, x), { naturalWidth: w, naturalHeight: h } = layer.picture;
+    const [u, v] = from_pane(pane, x, y), px = Math.round((u / layer.ratio + .5) * w), py = Math.round(v * h);
+    if (!w || px < 0 || py < 0 || px >= w || py >= h) return;
+    if (layer.id === "last") { tell("This is the picture of the last round. Put the pin on the new one."); return; }
+    const number = Math.max(0, ...pins(now).map(([n]) => n), removed.get(now.id + round(now)) ?? 0) + 1;
+    show_writing({ number, fresh: true, pin: { view: view.id, version: layer.id, x: px, y: py, size: [w, h], text: "" } });
+}
+const removed = new Map();              // the highest number taken away: it isn't given again
+
+function write_pin(number) {
+    const pin = said(now).pins?.[number];
+    if (!pin) return;
+    close_pin();
+    if (pin.view !== view.id) { const other = now.views.find(v => v.id === pin.view); if (!other) { tell("This view is no longer there."); return; } choose_view(other); }
+    const seen = panes.some(p => p.layers.some((l, i) => l.id === pin.version && !(mode === "swap" && p.names && !i !== original_shown)));
+    if (!seen) { if (mode === "swap" && pin.version === "original") original_shown = true; else { if (pin.version !== "original") version = pin.version; original_shown = false; } show_versions(); build(); }
+    // Out of sight: the picture goes there
+    const u = (pin.x - pin.size[0] / 2) / pin.size[1], v = pin.y / pin.size[1], pane = panes.find(p => p.layers.some(l => l.id === pin.version));
+    if (pane) { const [x, y] = to_pane(pane, u, v); if (x < 20 || y < 20 || x > pane.width - 20 || y > pane.height - 20) look(zoom, u, v); }
+    show_writing({ number, pin });
+}
+
+function show_writing(what) {
+    open_pin = { ...what, item: now };
+    const box = make("div"), text = make("textarea"), row = make("div", "row"), done = make("button", "", "Done"), gone = make("button", "", "Remove");
+    box.id = "writing";
+    done.append(make("kbd", "", "Enter"));
+    text.maxLength = 5000; text.placeholder = "What's wrong here?"; text.value = what.pin.text;
+    row.append(done, gone); box.append(text, row);
+    text.oninput = () => {
+        if (!open_pin) return;
+        open_pin.pin = { ...open_pin.pin, text: text.value };
+        if (text.value.trim()) { open_pin.fresh = false; keep_pin(now, open_pin.number, open_pin.pin, 400); show_pins(); }
+    };
+    text.onkeydown = event => { if (event.key === "Escape" || event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); close_pin(); } };
+    done.onclick = close_pin;
+    gone.onclick = () => { const { number, pin, fresh } = open_pin; open_pin = null; box.remove(); if (fresh) mark(), place(); else remove_pin(number, pin); };
+    $("stage").append(box);
+    open_pin.box = box;
+    mark(); place();
+    text.focus();
+}
+
+function place_writing() {
+    if (!open_pin?.box) return;
+    const { pin, box } = open_pin, stage = $("stage"), pane = panes.find(p => p.layers.some(l => l.id === pin.version));
+    if (!pane) return;
+    const [x, y] = to_pane(pane, (pin.x - pin.size[0] / 2) / pin.size[1], pin.y / pin.size[1]), left = pane.box.offsetLeft + x, top = pane.box.offsetTop + y;
+    box.style.left = Math.max(4, left + 24 + box.offsetWidth > stage.clientWidth ? left - 24 - box.offsetWidth : left + 24) + "px";
+    box.style.top = Math.max(4, Math.min(top - 20, stage.clientHeight - box.offsetHeight - 4)) + "px";
+}
+
+function close_pin() {
+    if (!open_pin) return;
+    const { item, number, pin, fresh, box } = open_pin;
+    open_pin = null;
+    box.remove();
+    if (!fresh && !pin.text.trim()) remove_pin(number, null, item);     // all of it was deleted
+    else if (!fresh) keep_pin(item, number, pin);
+    show_pins(); mark(); place(); fill_list();
+}
+
+function remove_pin(number, pin, item = now) {
+    const key = item.id + round(item);
+    removed.set(key, Math.max(removed.get(key) ?? 0, number));
+    keep_pin(item, number, null);
+    if (item === now) { show_pins(); mark(); place(); }
+    fill_list();
+    if (pin) tell(`Pin ${number} removed.`, "Put it back", () => { keep_pin(item, number, pin); if (item === now) { show_pins(); mark(); place(); } fill_list(); });
+}
+
+function show_pins() {
+    $("pins").replaceChildren(...pins(now).map(([number, pin]) => {
+        const line = make("li"), button = make("button"), gone = make("button", "", "\u00d7"), place = now.views.find(v => v.id === pin.view)?.label ?? pin.view;
+        button.append(make("b", "", number), pin.text, make("small", "", [now.views.length > 1 ? place : "", pin.version === "original" || versions(now).length > 1 ? label(now, pin.version) : ""].filter(Boolean).join(", ")));
+        button.onclick = () => write_pin(number);
+        gone.title = "Remove"; gone.setAttribute("aria-label", "Remove pin " + number);
+        gone.onclick = () => { close_pin(); remove_pin(number, pin); };
+        line.append(button, gone);
+        return line;
+    }));
+    $("howto").hidden = pins(now).length > 1;
+    show_views();
+}
+
+// --- the page ----------------------------------------------------------------------------------------
+
+function show_views() {
+    $("views").replaceChildren(...now.views.map((v, i) => {
+        const button = make("button", v.new ? "" : "lone", v.label), there = pins(now).filter(([, pin]) => pin.view === v.id).length;
+        if (there) button.append(make("span", "has", there));
+        if (now.views.length > 1 && now.views[(now.views.indexOf(view) + 1) % now.views.length] === v) button.append(make("kbd", "", "\u2192"));
+        if (!v.new) button.title = "Only the original is there from this side";
+        button.setAttribute("aria-pressed", v === view);
+        button.onclick = () => { choose_view(v); button.blur(); };
+        return button;
+    }));
+}
+
+function show_versions() {
+    const all = versions(now);
+    $("versions").replaceChildren(...(all.length < 2 ? [] : all.map((v, i) => {
+        const button = make("button", "", v.label);
+        button.append(make("kbd", "", i + 1));
+        button.setAttribute("aria-pressed", v.id === version);
+        button.onclick = () => { choose_version(v.id); button.blur(); };
+        return button;
+    })));
+    $("good").firstChild.textContent = all.length < 2 ? "Good" : "Good: " + label(now, version);
+}
+
+function show_verdict() {
+    const one = verdict(now);
+    $("verdict").className = one?.what ?? "";
+    // (the buttons say it already, unless another version is shown)
+    $("verdict").textContent = one?.what === "good" && one.version !== version ? "Good: " + label(now, one.version) : "";
+    $("good").setAttribute("aria-pressed", one?.what === "good" && (versions(now).length < 2 || one.version === version));
+    $("change").setAttribute("aria-pressed", one?.what === "change");
+    $("undo").disabled = !one && !verdicts.length;
+}
+
+function show_said() {
+    $("note").value = said(now).note ?? "";
+    $("kept").textContent = "";
+    $("known").hidden = !now.known;
+    $("known").lastElementChild.textContent = now.known ?? "";
+    const r = String(round(now) - 1), last = said(now, r), what = data.decisions[now.id]?.[r]?.what, box = $("before");
+    box.hidden = round(now) === "1";
+    box.replaceChildren(make("h2", "", `Last round${what === "change" ? ": to be changed" : what === "good" ? ": good" : ""}`));
+    if (last.note) box.append(make("p", "", last.note));
+    const list = make("ol");
+    for (const [number, pin] of Object.entries(last.pins ?? {})) {
+        const line = make("li"), button = make("button");
+        button.append(make("b", "", number), pin.text);
+        button.onclick = () => {
+            const other = now.views.find(v => v.id === pin.view);
+            if (other && other !== view) choose_view(other);
+            look(Math.max(zoom, 2.5), (pin.x - pin.size[0] / 2) / pin.size[1], pin.y / pin.size[1]);
+        };
+        line.append(button); list.append(line);
+    }
+    box.append(list);
+    if (!last.note && !last.pins) box.append(make("p", "hint", "Nothing was written."));
+    show_pins(); show_verdict();
+}
+
+function choose(item) {
+    close_pin(); send_now();
+    after_note = null;
+    now = item;
+    const chosen = verdict(item)?.version;
+    version = versions(item).some(v => v.id === chosen) ? chosen : first_version(item);
+    view = item.views.find(v => v.new) ?? item.views[0];
+    original_shown = false; last_shown = false; zoom = 1; across = 0; down = .5;
+    $("name").textContent = item.name;
+    $("about").textContent = [item.group, item.about, round(item) > 1 ? "Round " + round(item) : ""].filter(Boolean).join(" \u00b7 ");
+    show_versions(); build(); show_said(); fill_list();
+    // The next one's pictures already
+    const list = sorted(), next = list[list.indexOf(item) + 1], first = next?.views.find(v => v.new);
+    for (const name of first ? [first.original, ...Object.values(first.new)] : []) if (data.stamps[name]) new Image().src = address(name);
+}
+
+function choose_view(v) { close_pin(); view = v; zoom = 1; across = 0; down = .5; build(); show_views(); }
+function choose_version(id) { close_pin(); version = id; original_shown = false; show_versions(); show_verdict(); build(); }
+function choose_mode(m) { close_pin(); mode = m; if (m !== "beside") last_shown = false; build(); }
+
+function swap() {
+    if ($("swap").disabled) return;
+    if (mode !== "swap") { original_shown = true; choose_mode("swap"); return; }
+    close_pin(); original_shown = !original_shown; place();
+}
+
+function step(by) {
+    const list = sorted(), next = list[Math.min(Math.max(list.indexOf(now) + by, 0), list.length - 1)];
+    if (next && next !== now) choose(next);
+}
+
+function step_view(by) { const all = now.views; if (all.length > 1) choose_view(all[(all.indexOf(view) + by + all.length) % all.length]); }
+
+// On to the next one that's still to be looked at, in the list's order
+function go_on(item, list) {
+    const at = list.indexOf(item), next = [...list.slice(at + 1), ...list.slice(0, at)].find(i => !verdict(i));
+    if (next) choose(next); else { show_verdict(); fill_list(); }
+    return next;
+}
+
+// What was said about the item, and that it was the last one
+function say_verdict(item, what, next) {
+    const last = !next && data.items.every(verdict);
+    tell(`${item.name}: ${what}.` + (last ? " That was the last one, nothing is left to look at." : next ? "" : " Nothing is left to look at in this group."), "Undo", undo, last);
+}
+
+function decide(what) {
+    close_pin();
+    const item = now, list = sorted(), before = verdict(item);
+    verdicts.push({ id: item.id, round: round(item), before });
+    keep_verdict(item, what, what === "good" ? version : undefined);
+    if (what === "change" && !said(item).note?.trim() && !pins(item).length) {
+        show_verdict(); fill_list();
+        after_note = list;              // Enter goes on from here
+        $("note").focus();
+        tell("What should change? Write it here, then Enter. Or click on a place in the picture.");
+        return;
+    }
+    say_verdict(item, what === "good" ? "good" : "to be changed", go_on(item, list));
+}
+
+// The last verdict back, wherever it was; or that of the item that's shown, if it's from earlier
+function undo() {
+    let top = verdicts.at(-1), item = top && data.items.find(i => i.id === top.id && round(i) === top.round);
+    if (verdict(now) && item !== now) { item = now; top = {}; } else verdicts.pop();
+    if (!item) { show_verdict(); return; }
+    keep_verdict(item, top.before?.what ?? "open", top.before?.version);
+    choose(item);
+    tell(`${item.name}: ${top.before ? "as it was before" : "no verdict any more"}.`);
+}
+
+// Everything saved, the program behind the page ended, and that said
+async function done() {
+    const before = refused;
+    close_pin(); send_now();
+    while ((waiting.size || sending) && $("wrong").hidden) await new Promise(go => setTimeout(go, 50));
+    if (waiting.size || sending || refused !== before) return;      // it's said on the page what's wrong
+    const of = what => data.items.filter(i => verdict(i)?.what === what).length, open = data.items.filter(i => !verdict(i)).length;
+    let said = `${of("good")} good, ${of("change")} to change` + (open ? `, ${open} still to look at` : "");
+    try {
+        const answer = await (await fetch("/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).json();
+        if (answer.error) { tell("Everything is saved. End the program with Control and C in the terminal."); return; }
+        said = answer.said;
+    } catch { /* it has ended already, and nothing was left to be saved */ }
+    now = null;
+    clearTimeout(toast_timer);
+    const end = make("div");
+    end.id = "end";
+    end.append(make("h1", "", "Everything is saved"), make("p", "", said + "."), make("p", "hint", "You can close this tab. To go on later, start the program again."));
+    document.body.replaceChildren(end);
+}
+
+const buttons = { good: () => decide("good"), change: () => decide("change"), undo: () => { if (!$("undo").disabled) undo(); }, previous: () => step(-1), next: () => step(1),
+                  done, finish: done, beside: () => choose_mode("beside"), swap, slide: () => { if (!$("slide").disabled) choose_mode("slide"); }, whole: () => { zoom = 1; across = 0; down = .5; place(); },
+                  last: () => { if ($("last").hidden) return; const on = !last_shown; choose_mode("beside"); last_shown = on; build(); } };
+for (const id in buttons) $(id).onclick = event => { event.currentTarget.blur(); buttons[id](); };
+$("note").oninput = keep_note;
+$("note").onblur = () => { send_now(); fill_list(); };
+$("note").onkeydown = event => {
+    if (event.key === "Escape") $("note").blur();
+    else if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        const list = after_note, item = now;
+        after_note = null;
+        $("note").blur();
+        if (list && $("note").value.trim()) say_verdict(item, "to be changed", go_on(item, list));
+    }
+};
+$("group").onchange = event => { event.target.blur(); fill_list(); const list = sorted(); if (!list.includes(now) && list[0]) choose(list[0]); };
+addEventListener("pagehide", () => { close_pin(); send_now(true); });
+addEventListener("beforeunload", event => { if (waiting.size && !$("wrong").hidden) event.preventDefault(); });
+addEventListener("focus", refresh);
+setInterval(refresh, 15000);
+new ResizeObserver(() => { if (now) place(); }).observe($("stage"));
+
+document.addEventListener("keydown", event => {
+    if (event.target.tagName === "TEXTAREA" || event.target.tagName === "SELECT" || event.ctrlKey || event.altKey || event.metaKey || !now) return;
+    if (event.target.tagName === "BUTTON" && (event.key === "Enter" || event.key === " ")) return;     // reached by Tab
+    const keys = { ArrowUp: buttons.previous, ArrowDown: buttons.next, ArrowLeft: () => step_view(-1), ArrowRight: () => step_view(1), " ": swap, g: buttons.good, c: buttons.change,
+                   u: buttons.undo, b: buttons.beside, s: buttons.slide, l: buttons.last, n: () => $("note").focus(), 0: buttons.whole, Escape: buttons.whole };
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key, one = /^[1-9]$/.test(key) && versions(now)[key - 1];
+    if (one) { if (versions(now).length > 1) choose_version(one.id); }
+    else if (keys[key] && !(event.repeat && !key.startsWith("Arrow"))) keys[key]();
+    else return;
+    event.preventDefault();
+});
+
+(async () => {
+    take(await (await fetch("/list")).json());
+    if (data.items.length) choose(sorted()[0]); else $("left").textContent = "Nothing to look at yet";
+})();
+</script>
+</body>
+</html>

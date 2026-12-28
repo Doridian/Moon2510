@@ -53,6 +53,8 @@ button:disabled { opacity: .45; cursor: default; }
 #noted label { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .35rem; }
 #kept { color: var(--soft); font-size: .88em; }
 textarea { display: block; width: 100%; min-height: 6rem; resize: vertical; background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: .5rem; }
+#done { float: right; }
+#end { grid-column: 1 / -1; place-self: center; text-align: center; }
 #wrong { color: var(--again); min-height: 1.4em; }
 @media (max-width: 800px) { body { grid-template-columns: 1fr; grid-template-rows: 14rem 1fr; } nav { border-right: 0; border-bottom: 1px solid var(--line); } }
 </style>
@@ -67,6 +69,7 @@ textarea { display: block; width: 100%; min-height: 6rem; resize: vertical; back
     <ul id="list"></ul>
 </nav>
 <main>
+    <button id="done" title="Saves everything and ends the program">Done</button>
     <h1 id="name"></h1>
     <p id="about"></p>
     <div class="row">
@@ -291,8 +294,11 @@ function wrote() {
     $("kept").textContent = "";
 }
 
-async function save() {
-    if (!waiting) return;
+let saving = Promise.resolve(true);     // whether all that was written so far has been saved
+const save = () => saving = Promise.all([saving, send_note()]).then(([before, sent]) => sent ?? before);
+
+async function send_note() {
+    if (!waiting) return null;
     const { sound, text, letters, timer } = waiting;
     clearTimeout(timer);
     waiting = null;
@@ -306,10 +312,11 @@ async function save() {
     } catch { wrong = "The program behind this page has ended. Your feedback was not saved."; }
     if (wrong) {                        // the text stays where it is, to be sent again
         $("wrong").textContent = wrong;
-        return;
+        return false;
     }
     if (!before !== !text.trim()) fill_list();
     if (sound === now && !waiting) $("kept").textContent = text.trim() ? "Saved" : "";
+    return true;
 }
 
 // Those still open first, then by kind, faction and name
@@ -507,6 +514,27 @@ async function decide(what) {
     }
 }
 
+// Everything saved, the program behind the page ended, and that said
+async function done() {
+    stop();
+    await telling;
+    if (!await save()) {                // once more, if the program is there again
+        wrote();
+        if (!await save()) return;
+    }
+    try {
+        const answer = await (await fetch("/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).json();
+        if (answer.error) { $("wrong").textContent = "Everything is saved. End the program with Control and C in the terminal."; return; }
+        const end = document.createElement("div");
+        end.id = "end";
+        for (const [tag, text] of [["h1", "Everything is saved"], ["p", answer.said + "."], ["p", "You can close this tab. To go on later, start the program again."]]) {
+            const line = document.createElement(tag); line.textContent = text; end.append(line);
+        }
+        now = null;
+        document.body.replaceChildren(end);
+    } catch { $("wrong").textContent = "The program behind this page has ended already."; }
+}
+
 function toggle_repeat() {
     if (now.loop) return;
     repeat = !repeat;
@@ -526,7 +554,7 @@ async function from_the_end() {
 }
 
 const toggle_play = () => playing ? stop() : play(0);
-const buttons = { play: toggle_play, repeat: toggle_repeat, seam: from_the_end, blind: toggle_blind, take: () => decide("take"),
+const buttons = { done, play: toggle_play, repeat: toggle_repeat, seam: from_the_end, blind: toggle_blind, take: () => decide("take"),
                   original: () => decide("original"), again: () => decide("again"), open: () => decide("open") };
 for (const id in buttons) $(id).onclick = event => { buttons[id](); event.currentTarget.blur(); };
 $("note").oninput = wrote;
@@ -536,6 +564,7 @@ $("volume").oninput = () => master.gain.setTargetAtTime($("volume").value ** 2, 
 $("kind").onchange = $("faction").onchange = event => { event.target.blur(); fill_list(); const list = sorted(); if (!list.includes(now) && list[0]) choose(list[0]); };
 
 document.addEventListener("keydown", event => {
+    if (!now) return;
     if (event.target === $("note")) {
         if (event.key === "Escape") $("note").blur();
         return;
