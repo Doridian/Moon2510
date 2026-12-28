@@ -1,8 +1,8 @@
 # Where Rust and C++ behave differently
 
-Reviewed 28 December 2026 against [C++ main at 077f3108](https://github.com/Doridian/Moon2510/tree/077f3108)
+Reviewed 28 December 2026 against [C++ main at 8b5a52e5](https://github.com/Doridian/Moon2510/tree/8b5a52e5)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 41. The Rust branch includes this revision via merge `a2f6d0af`.
+simulation rules 41. The Rust branch includes this revision via merge `f7983816`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -17,8 +17,8 @@ revision. These commands leave the current checkout in place.
 
 ```sh
 git fetch origin main
-git log --first-parent --oneline 077f3108..FETCH_HEAD
-git diff --stat 077f3108 FETCH_HEAD
+git log --first-parent --oneline 8b5a52e5..FETCH_HEAD
+git diff --stat 8b5a52e5 FETCH_HEAD
 ```
 
 For each player-visible change, record the C++ commit or PR, the observed
@@ -124,7 +124,7 @@ observations still need independent C++ playthroughs where indicated.
 ## Replacement buildings
 
 [Main #268](https://github.com/Doridian/Moon2510/pull/268) adds the port's
-[own models](../art/README.md#the-models). Both clients check the installed
+[own models](../art/README.md#the-models). [Main #269](https://github.com/Doridian/Moon2510/pull/269) adds the LC Solar Cell. Both clients check the installed
 mesh header, node flags, barrel and animation layout before using new
 triangles. The Rust graphics client reads PNGs directly, uses the intact
 frame and player side color, and caps each side at 1024. Missing PNGs can

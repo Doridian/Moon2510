@@ -64,20 +64,21 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Main through 077f3108 and Rust building models
+### Main through 8b5a52e5 and Rust building models
 
 Merge `a2f6d0af` brings in the C++ fixes in #267 and replacement buildings
-in #268. The [renderer](src/display/models/replacements.rs) uses optional
+in #268. Merge `f7983816` adds the LC Solar Cell from #269. The [renderer](src/display/models/replacements.rs) uses optional
 PNG decoding under `graphics`. Only installed meshes provide footprints.
-All 77 replacements passed the header and node checks against the local
-game and built draw batches using 47 distinct replacement texture keys.
-The pack checker accepted all 149 pictures. The installed LC test compares
+All 79 replacements passed the header and node checks against the local
+game and built draw batches using 48 distinct replacement texture keys.
+The pack checker accepted all 153 pictures. The installed LC test compares
 two art catalogs with different vertices and identical unit assignments,
 250 tick results and final save bytes. Offscreen Metal and fallback tests
 passed. See [behavior differences](DRIFT.md#replacement-buildings).
 
 At [14fd9eca](https://github.com/Doridian/Moon2510/actions/runs/52377252282),
-Windows MSVC and Linux CI passed. With the hosted Mac job queued, a clean
+Windows MSVC and Linux CI passed. The hosted Mac job was cancelled and
+the hosted comparison was skipped. A clean
 local Apple silicon build matched all 112 files from each platform byte for
 byte. Recovery with a mix of all three platforms' files passed locally.
 
