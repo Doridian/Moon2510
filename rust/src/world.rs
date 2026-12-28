@@ -317,6 +317,7 @@ enum Scenario {
     TutorialEd,
     Ucs,
     Builders,
+    InstalledBuilders,
 }
 
 #[derive(Clone, Debug)]
@@ -388,7 +389,10 @@ impl World {
     }
 
     pub fn builder_skirmish(&self) -> bool {
-        self.scenario == Scenario::Builders
+        matches!(
+            self.scenario,
+            Scenario::Builders | Scenario::InstalledBuilders
+        )
     }
 
     pub(crate) fn is_ucs(&self) -> bool {
@@ -406,6 +410,7 @@ impl World {
     pub(crate) fn starting_credits(&self, slot: usize) -> u32 {
         match (self.scenario, slot) {
             (Scenario::Builders, _) => 1_500,
+            (Scenario::InstalledBuilders, _) => 20_000,
             (Scenario::TutorialEd, 0) => 0,
             (Scenario::TutorialEd, 1) => 20_000,
             _ => STARTING_CREDITS,

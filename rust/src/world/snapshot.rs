@@ -8,7 +8,7 @@ use super::{
 use crate::land::Land;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x0b";
+const VERSION: &[u8; 4] = b"M25\x0c";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -109,6 +109,7 @@ impl World {
             Scenario::TutorialEd => 1,
             Scenario::Ucs => 2,
             Scenario::Builders => 3,
+            Scenario::InstalledBuilders => 4,
         });
         // One shared recipe. Even eliminated players retain individual
         // histories so a destroyed unit cannot be spent a second time.
@@ -231,8 +232,12 @@ impl World {
             [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
             [1] if self.participants == 3 => Scenario::TutorialEd,
             [2] if self.participants == 3 && self.recipe.is_none() => Scenario::Ucs,
-            [3] if matches!(self.participants, 3 | 7 | 15) && self.recipe.is_some() => {
-                Scenario::Builders
+            [tag @ (3 | 4)] if matches!(self.participants, 3 | 7 | 15) && self.recipe.is_some() => {
+                if tag == 3 {
+                    Scenario::Builders
+                } else {
+                    Scenario::InstalledBuilders
+                }
             }
             _ => return Err(Error::InvalidSnapshot),
         };

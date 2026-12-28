@@ -1,6 +1,6 @@
 //! Breadth-first search over the surface, one tile per tick. Replan from the
 //! current occupancy each tick so there is no cached route to invalidate or save.
-use super::{Order, Player, Pos, Role, Unit, UnitId, World};
+use super::{Order, Player, Pos, Role, Unit, World};
 use std::collections::{BTreeMap, VecDeque};
 
 // Prefer cardinal steps over diagonals, clockwise within each group.
@@ -27,10 +27,10 @@ impl World {
     /// Components containing selected movers. A diagonal move requires
     /// both intervening tiles to be free, so cardinal steps alone find
     /// exactly the same connected tiles. Moving members can vacate a tile.
-    pub(crate) fn movement_regions(
+    pub(crate) fn movement_regions<T>(
         &self,
         player: Player,
-        movers: &BTreeMap<Pos, UnitId>,
+        movers: &BTreeMap<Pos, T>,
     ) -> Vec<Vec<Pos>> {
         let mut blocked = vec![false; self.land.points().len()];
         for unit in self.visible_units(player) {

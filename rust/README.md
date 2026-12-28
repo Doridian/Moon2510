@@ -142,6 +142,36 @@ building. The last remaining side wins. If no armed units survive and
 no player could afford to field one, the game declares a draw. The draw
 check estimates possible income. Impassable routes can still stall play.
 
+## Starting from a campaign
+
+Use the printed campaign script name or its stem. The launcher runs the
+campaign setup and checks up to 200 further ticks for a playable surface
+or a mission offer. If a choice is required, use `--select` with an offered
+slot. A registered mission may be locked or waiting for an earlier event.
+
+```sh
+cargo run --release --locked -- campaigns "$WD"
+cargo run --release --locked -- demo --campaign "$WD" TutorialED --fog
+cargo run --release --locked -- demo --campaign "$WD" campaignUCS_LS --fog
+cargo run --release --locked -- demo --campaign "$WD" campaignED_LS --select 1 --builders --fog
+cargo run --release --locked -- demo --campaign "$WD" campaignlc_ds --select 0 --builders --fog
+cargo run --release --locked -- demo --mission "$WD" '!TutorialED' --builders --players 3
+cargo run --release --locked -- audit "$WD" '!dS_EDmission1'
+```
+
+The first two demos play the supported ED and UCS objectives. The
+`--builders` option starts a separate economic skirmish on the selected
+terrain. All sides use the installed ED design and 20,000 starting credits.
+Starts can move to keep the builders on connected ground near ore.
+An unsuitable map is rejected. Use the same map options on resume and
+replay. The saved game contains the match. Campaign progression after
+the outcome is still open.
+
+The audit command observes a mission's initial state. Omit the name to
+scan all registrations. It assumes default difficulty, available player
+slots and successful unit creation. A request for an unsupported live
+world query stops that script. The audit does not place units.
+
 ## Fog of war
 
 Add `--fog` when starting a match, including on each network peer.

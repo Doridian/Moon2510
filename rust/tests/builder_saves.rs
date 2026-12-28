@@ -85,3 +85,51 @@ fn changed_economy_still_round_trips() {
         eprintln!("Tick {tick}, {accepted} of {checked} changed checkpoints accepted");
     }
 }
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles for every installed builder start"]
+fn installed_builder_openings() {
+    let dir = std::env::var_os("MOON_WD").expect("set MOON_WD");
+    let data = moon2510::archive::Archive::open(std::path::Path::new(&dir)).unwrap();
+    let params = data.parameters().unwrap();
+    let mut counts = [0; 3];
+    for name in data.missions() {
+        let (mission, land) = data.mission(name).unwrap();
+        for players in 2..=4 {
+            let mut game = match skirmish::installed_builders(
+                land.clone(),
+                &mission,
+                &params,
+                players,
+                2510,
+            ) {
+                Ok(game) => game,
+                Err(error) if error.kind() == std::io::ErrorKind::Unsupported => {
+                    continue;
+                }
+                Err(error) => panic!("{name}, {players} players, {error}"),
+            };
+            counts[usize::from(players - 2)] += 1;
+            while game.world().tick() < 2500 {
+                advance(&mut game);
+            }
+            let state = game.save();
+            let restored = Session::restore(land.clone(), &state).unwrap();
+            assert_eq!(restored.save(), state);
+            let w = restored.world();
+            for p in w.players() {
+                assert!(w.income(p) > 0, "{name} P{} has no income", p.0);
+                assert_eq!(
+                    w.units()
+                        .filter(|u| u.player() == p && u.building().is_some() && w.powered(u.id()))
+                        .count(),
+                    5,
+                    "{name} P{}",
+                    p.0
+                );
+            }
+        }
+    }
+    eprintln!("Installed builder openings for 2, 3 and 4 players: {counts:?}");
+    assert!(counts.iter().all(|&n| n > 0));
+}

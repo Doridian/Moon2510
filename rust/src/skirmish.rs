@@ -1,7 +1,7 @@
 //! Skirmish setup and a simple opponent. The bot submits ordinary orders
 //! once per turn. Its choices are outside the authoritative tick loop.
 mod builders;
-pub use builders::builders;
+pub use builders::{builders, installed_builders};
 mod formation;
 pub use formation::formation;
 

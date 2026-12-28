@@ -11,13 +11,12 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: rust-${{ github.ref }}
-  # Let a checkpoint reach the macOS runner even during frequent port pushes.
-  cancel-in-progress: ${{ github.ref_type == 'branch' && github.ref_name != 'rust-port' }}
-
 jobs:
   native:
+    # A capacity queue on one platform must not hold up the other builds.
+    concurrency:
+      group: rust-${{ github.ref }}-${{ matrix.host }}
+      cancel-in-progress: ${{ github.ref_type == 'branch' && github.ref_name != 'rust-port' }}
     strategy:
       fail-fast: false
       matrix:

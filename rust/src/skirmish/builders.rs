@@ -1,6 +1,8 @@
-//! A self-contained economy for multiplayer tests and play without WD files.
+//! Builder skirmishes with either self-contained rules or an installed ED recipe.
+mod installed;
 use super::{Land, Player, Pos, Session, World, invalid, io};
 use crate::world::{Building, Combat, Plan, Product, Recipe, Weapon};
+pub use installed::installed_builders;
 
 fn hull(max_hp: u16, sight: u8) -> Combat {
     Combat {

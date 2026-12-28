@@ -1,4 +1,5 @@
 //! Front ends share the same match driver and fixed-tick command path.
+mod campaigns;
 #[cfg(feature = "graphics")]
 mod display;
 mod recovery_file;
@@ -27,203 +28,8 @@ use std::time::Duration;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-const HELP: &str = "Moon2510 | Rust skirmish
-  moon2510 demo                 Run bots to victory or the turn limit
-  moon2510 play                 Command your side against bots
-  moon2510 host IP:PORT         Accept trusted peers
-  moon2510 join IP:PORT         Connect to a host
-  moon2510 replay FILE          Verify every tick of a recording
-  moon2510 maps ARCHIVE         List missions, starts and terrain fingerprints
-  moon2510 scripts ARCHIVE      Validate ECO scripts and list entry points
-  moon2510 campaigns WDFILES    Show registered missions and initial levels
-  moon2510 verify-ed WDFILES    Compare the ED lessons with the installed script
-  moon2510 verify-ucs WDFILES   Compare the UCS surface route with the installed script
-
-  --players N                   Participants, 2 to 16 (default 2)
-  --slot N                      Guest player ID (default first non-host)
-  --host-slot N                 Host player ID on all peers (default 0)
-  --arena                       Synthetic map with water and deposits
-  --builders                    Base-building skirmish on Basin (2 to 4 players)
-  --fog                         Limit visibility to friendly sight on a new map
-  --tutorial WDFILES            ED construction, scouting and combat
-  --ucs WDFILES                 UCS mission 1, surface route
-  --mission ARCHIVE NAME        Use the first N active mission starts
-  --placements PARAMS.wd        Start from placed ground vehicles and factories
-  --land FILE                   Use a loose .lnd with generated starts
-  --seed N                      Initial seed (default 2510)
-  --auto                        Have a bot issue local network commands
-  --turns N                     Stop after N more turns (200, scripted 4000)
-  --record FILE                 Write a new recording
-  --save FILE                   Write a new checkpoint on exit
-  --load FILE                   Resume a checkpoint using the same terrain
-  --autosave FILE               Update a fresh network recovery file each turn
-  --recover FILE                Reconnect at the latest shared turn on new sockets
-  --window                      Open the tactical view (graphics feature)
-  --trace                       Print tick, world hash and order hash
-
-Default map is a flat 32 x 16 grid. TCP has no authentication or encryption.";
-
-enum Mode {
-    Demo,
-    Play,
-    Host(String),
-    Join(String),
-    Replay(String),
-}
-
-enum Map {
-    Flat,
-    Arena,
-    Builders,
-    Loose(String),
-    Mission(String, String),
-    Tutorial(PathBuf),
-    Ucs(PathBuf),
-}
-
-struct Options {
-    mode: Mode,
-    map: Map,
-    seed: Option<u64>,
-    turns: Option<u32>,
-    players: Option<u8>,
-    slot: Option<u8>,
-    host_slot: Option<u8>,
-    placements: Option<String>,
-    auto: bool,
-    fog: bool,
-    record: Option<String>,
-    save: Option<String>,
-    load: Option<String>,
-    autosave: Option<PathBuf>,
-    recover: Option<PathBuf>,
-    trace: bool,
-    window: bool,
-}
-
-fn parse(first: String, mut args: impl Iterator<Item = String>) -> Result<Options> {
-    let mut param = || args.next().ok_or("missing address or path");
-    let mode = match first.as_str() {
-        "demo" => Mode::Demo,
-        "play" => Mode::Play,
-        "host" => Mode::Host(param()?),
-        "join" => Mode::Join(param()?),
-        "replay" => Mode::Replay(param()?),
-        _ => return Err(format!("unknown mode {first}\n{HELP}").into()),
-    };
-    let mut opts = Options {
-        mode,
-        map: Map::Flat,
-        seed: None,
-        turns: None,
-        players: None,
-        slot: None,
-        host_slot: None,
-        placements: None,
-        auto: false,
-        fog: false,
-        record: None,
-        save: None,
-        load: None,
-        autosave: None,
-        recover: None,
-        trace: false,
-        window: false,
-    };
-    while let Some(flag) = args.next() {
-        let mut value = || {
-            args.next()
-                .ok_or_else(|| format!("missing value for {flag}"))
-        };
-        match flag.as_str() {
-            "--host-slot" => opts.host_slot = Some(value()?.parse()?),
-            "--builders" if matches!(opts.map, Map::Flat) => opts.map = Map::Builders,
-            "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
-            "--ucs" if matches!(opts.map, Map::Flat) => opts.map = Map::Ucs(value()?.into()),
-            "--tutorial" if matches!(opts.map, Map::Flat) => {
-                opts.map = Map::Tutorial(value()?.into())
-            }
-            "--mission" if matches!(opts.map, Map::Flat) => {
-                opts.map = Map::Mission(value()?, value()?)
-            }
-            "--land" if matches!(opts.map, Map::Flat) => opts.map = Map::Loose(value()?),
-            "--players" => opts.players = Some(value()?.parse()?),
-            "--slot" => opts.slot = Some(value()?.parse()?),
-            "--placements" => opts.placements = Some(value()?),
-            "--seed" => opts.seed = Some(value()?.parse()?),
-            "--turns" => opts.turns = Some(value()?.parse()?),
-            "--record" => opts.record = Some(value()?),
-            "--save" => opts.save = Some(value()?),
-            "--load" => opts.load = Some(value()?),
-            "--autosave" => opts.autosave = Some(value()?.into()),
-            "--recover" => opts.recover = Some(value()?.into()),
-            "--trace" => opts.trace = true,
-            "--window" => opts.window = true,
-            "--auto" => opts.auto = true,
-            "--fog" => opts.fog = true,
-            _ => return Err(format!("unknown or conflicting option {flag}").into()),
-        }
-    }
-    if (opts.autosave.is_some() || opts.recover.is_some())
-        && !matches!(opts.mode, Mode::Host(_) | Mode::Join(_))
-    {
-        return Err("--autosave and --recover require host or join".into());
-    }
-    if opts.recover.is_some()
-        && (opts.load.is_some()
-            || opts.players.is_some()
-            || opts.placements.is_some()
-            || opts.seed.is_some()
-            || opts.fog)
-    {
-        return Err("--recover already specifies the match, players, seed and visibility".into());
-    }
-    if opts.placements.is_some()
-        && (!matches!(opts.map, Map::Mission(..))
-            || opts.load.is_some()
-            || matches!(opts.mode, Mode::Replay(_)))
-    {
-        return Err("--placements needs a new match with --mission".into());
-    }
-    if matches!(opts.map, Map::Tutorial(_) | Map::Ucs(_)) && opts.players.is_some_and(|n| n != 2) {
-        return Err("scripted missions use exactly two players".into());
-    }
-    if opts.window && !cfg!(feature = "graphics") {
-        return Err("--window needs a build with --features graphics".into());
-    }
-    if opts.slot.is_some() && !matches!(opts.mode, Mode::Join(_)) {
-        return Err("--slot only applies to join".into());
-    }
-    if matches!(opts.map, Map::Builders) && opts.players.is_some_and(|n| !(2..=4).contains(&n)) {
-        return Err("builder skirmishes need 2 to 4 players".into());
-    }
-    if opts.players.is_some_and(|n| !(2..=16).contains(&n)) {
-        return Err("expected 2 to 16 players".into());
-    }
-    if opts.players.is_some() && (opts.load.is_some() || matches!(opts.mode, Mode::Replay(_))) {
-        return Err("a replay or checkpoint specifies the player count".into());
-    }
-    if (opts.auto || opts.host_slot.is_some())
-        && !matches!(opts.mode, Mode::Host(_) | Mode::Join(_))
-    {
-        return Err("--auto and --host-slot are for host and join".into());
-    }
-    if matches!(opts.mode, Mode::Replay(_))
-        && (opts.record.is_some()
-            || opts.load.is_some()
-            || opts.turns.is_some()
-            || opts.seed.is_some())
-    {
-        return Err("replay takes its starting state and turn count from the recording".into());
-    }
-    if opts.load.is_some() && opts.seed.is_some() {
-        return Err("a checkpoint already contains the random state".into());
-    }
-    if opts.fog && (opts.load.is_some() || matches!(opts.mode, Mode::Replay(_))) {
-        return Err("the checkpoint or replay already defines fog of war".into());
-    }
-    Ok(opts)
-}
+mod options;
+use options::{HELP, Map, Mode, parse};
 
 fn read_file(path: impl AsRef<Path>, limit: usize) -> Result<Vec<u8>> {
     let path = path.as_ref();
@@ -278,14 +84,15 @@ fn maps(path: &str, params: Option<String>) -> Result<()> {
 fn terrain(map: Map) -> Result<(Land, Option<Mission>)> {
     Ok(match map {
         Map::Flat => (Land::flat(32, 16)?, None),
-        Map::Builders => (Land::basin(), None),
         Map::Arena => (Land::arena(), None),
         Map::Loose(file) => (Land::parse(&read_file(&file, 1024 * 1024)?, None)?, None),
         Map::Mission(path, name) => {
             let (mission, land) = archive(&path)?.mission(&name)?;
             (land, Some(mission))
         }
-        Map::Tutorial(_) | Map::Ucs(_) => return Err("expected a mission library".into()),
+        Map::Tutorial(_) | Map::Ucs(_) | Map::Campaign(..) => {
+            return Err("expected a mission library".into());
+        }
     })
 }
 
@@ -529,10 +336,18 @@ fn run() -> Result<()> {
             }
             return match first.as_str() {
                 "scripts" => scriptcheck::list(&archive(path)?),
-                "campaigns" => scriptcheck::campaigns(&Archive::open(Path::new(&path))?),
+                "campaigns" => campaigns::list(&Archive::open(Path::new(&path))?),
                 "verify-ucs" => scriptcheck::ucs(Path::new(&path)),
                 _ => scriptcheck::ed(Path::new(&path)),
             };
+        }
+        "audit" => {
+            let path = args.next().ok_or("audit needs the WDFiles directory")?;
+            let mission = args.next();
+            if args.next().is_some() {
+                return Err("audit WDFILES [MISSION]".into());
+            }
+            return campaigns::audit(&Archive::open(Path::new(&path))?, mission.as_deref());
         }
         "maps" => {
             let path = args.next().ok_or("maps requires a WD archive")?;
@@ -548,7 +363,10 @@ fn run() -> Result<()> {
         }
         _ => {}
     }
-    let opts = parse(first, args)?;
+    let mut opts = parse(first, args)?;
+    if let Map::Campaign(dir, name) = opts.map {
+        opts.map = campaigns::choose(dir, &name, opts.selected, opts.builders)?;
+    }
     #[cfg(feature = "graphics")]
     let wd_dir = match &opts.map {
         Map::Mission(path, _) if Path::new(path).is_dir() => Some(path.into()),
@@ -556,19 +374,21 @@ fn run() -> Result<()> {
         Map::Tutorial(dir) | Map::Ucs(dir) => Some(dir.clone()),
         _ => None,
     };
-    let builders = matches!(opts.map, Map::Builders);
+    let builders = opts.builders;
     let tutorial = matches!(opts.map, Map::Tutorial(_));
     let ucs = matches!(opts.map, Map::Ucs(_));
     let placement_path = opts.placements.map(PathBuf::from);
     let (land, mission, params) = match opts.map {
-        Map::Tutorial(dir) | Map::Ucs(dir) => {
-            let data = Archive::open(&dir)?;
-            let name = if tutorial {
-                "Levels/!TutorialED.mis"
-            } else {
-                "Levels/!ds_ucsmission1.mis"
+        Map::Flat if builders => (Land::basin(), None, None),
+        map if tutorial || ucs || builders => {
+            let (dir, name) = match map {
+                Map::Tutorial(dir) => (dir, String::from("Levels/!TutorialED.mis")),
+                Map::Ucs(dir) => (dir, String::from("Levels/!ds_ucsmission1.mis")),
+                Map::Mission(path, name) => (PathBuf::from(path), name),
+                _ => return Err("expected a mission and its WDFiles directory".into()),
             };
-            let (mission, land) = data.mission(name)?;
+            let data = Archive::open(&dir)?;
+            let (mission, land) = data.mission(&name)?;
             let params = if opts.load.is_some()
                 || opts.recover.is_some()
                 || matches!(opts.mode, Mode::Replay(_))
@@ -607,10 +427,10 @@ fn run() -> Result<()> {
     } else {
         let seed = opts.seed.unwrap_or(2510);
         let players = opts.players.unwrap_or(2);
-        let session = if builders {
-            skirmish::builders(players, seed)?
-        } else if let (Some(params), Some(m)) = (params, &mission) {
-            if ucs {
+        let session = if let (Some(params), Some(m)) = (params, &mission) {
+            if builders {
+                skirmish::installed_builders(land, m, &params, players, seed)?
+            } else if ucs {
                 Deployment::ucs(land, m, &params, seed)?
             } else {
                 let deployment = Deployment::read(land, m, &params, seed)?;
@@ -620,6 +440,8 @@ fn run() -> Result<()> {
                     deployment.start(players)?
                 }
             }
+        } else if builders {
+            skirmish::builders(players, seed)?
         } else {
             let starts = mission.map(|m| {
                 m.starts()

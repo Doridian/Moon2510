@@ -12,6 +12,7 @@ pub mod campaign;
 pub mod ed;
 pub mod machine;
 mod runtime;
+pub mod startup;
 pub mod ucs;
 pub use runtime::{Instance, Natives};
 

@@ -18,6 +18,7 @@ The [client guide](README.md) covers controls and command lines.
 | `cde3ca21` | The [native comparison](https://github.com/Doridian/Moon2510/actions/runs/52276221263) passed on Linux, Windows MSVC and Apple silicon, including the factory save fault test. | Synthetic maps only. |
 | `b8f6b4e7` | UCS mission 1 reaches timed victory and handles vehicle loss. | Surface route only. No tunnel diversion, cutscenes or reinforcements. |
 | `41dcdd96` | Added fog, persistent exploration, scouting bots and ED goal 8. [The earlier UCS build](https://github.com/Doridian/Moon2510/actions/runs/52277427814) passed the native comparison. | Daytime radius model. Fog is opt-in. |
+| `9262a187` | Group orders and reconnect with rollback to a common turn. [The fog comparison](https://github.com/Doridian/Moon2510/actions/runs/52278272498) passed on all three targets. | Manual reconnect. Reissue orders from a rolled-back turn. |
 
 The [native recovery comparison](https://github.com/Doridian/Moon2510/actions/runs/52279259338)
 and [interpreter build at 1c0a3794](https://github.com/Doridian/Moon2510/actions/runs/52281282117)
@@ -30,11 +31,32 @@ added construction. The local Apple silicon build at `cdad738c` replayed
 all three native Windows MSVC and Linux recordings from that run and resumed
 both tick 40 battle saves. The final saves matched byte for byte.
 
-| `9262a187` | Group orders and reconnect with rollback to a common turn. [The fog comparison](https://github.com/Doridian/Moon2510/actions/runs/52278272498) passed on all three targets. | Manual reconnect. Reissue orders from a rolled-back turn. |
-
 ## Current work
 
-Rules 10, world snapshot 11, save format 3 and TCP protocol 5 are in use.
+Rules 11, world snapshot 12, save format 3 and TCP protocol 5 are in use.
+The campaign runtime in `src/eco/campaign/selection.rs` handles initial
+offers and event 0. ED offered slot 1 and LC slot 0 at tick 101. Both
+loaded their first surface at tick 102. The other 46 slots were unavailable
+for selection during the check. A 41-byte selection checkpoint reproduces
+the startup and event. Actual matches start after this point. They have
+their own checkpoints and do not advance the campaign.
+
+The mission startup audit returned from 41 of 48 first states. The remaining
+seven stopped on native 542 (unit count) or 1093/1094 (tile lookup). These
+need live unit data. Use `audit "$WD" NAME` to inspect setup requests.
+Builder starts on installed terrain passed 77 two-player, 74 three-player
+and 73 four-player setups. All 668 players across these 224 matches had
+income and five powered buildings by tick 2,500. All saves reloaded.
+On ED and LC first mission terrain the builder demos ran for 11,965 and
+10,590 ticks. Both matched replay and a restart at tick 2,055.
+
+### Multiplayer at `4749475f`
+
+All 24 files from the [Windows and Linux jobs](https://github.com/Doridian/Moon2510/actions/runs/52284069731)
+matched. The four-player recording, trace and midgame and final saves also
+matched local Apple silicon. The hosted Mac job was still queued at that
+check. The workflow now gives each platform its own concurrency group.
+
 The built-in `--builders` skirmish supports 2–4 players. All slots have
 their own power, construction, production and delivery accounts. The map
 and recipe are synthetic. See [the guide](README.md#multiplayer-base-building).
@@ -157,7 +179,7 @@ The only approved clock read is for window presentation deadlines.
 
 Next, check the latest [native workflow](https://github.com/Doridian/Moon2510/actions/workflows/rust.yml?query=branch%3Arust-port).
 Run a live match on native Windows alongside Linux and macOS. Useful next
-steps include campaign selection, scripted rewards and a replacement
+steps include mission outcome dispatch, scripted rewards and a replacement
 builder if the original is destroyed. See [the script notes](../docs/SCRIPTS.md)
 for event ordering. General gameplay callbacks, night vision and campaign
 progression are open.
@@ -185,7 +207,7 @@ cargo fmt --all --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked
 cargo test --locked --features graphics
-cargo test --locked --release --test builder_saves -- --ignored --nocapture
+MOON_WD="$WD" cargo test --locked --release --test builder_saves -- --ignored --nocapture
 MOON_WD="$WD" cargo test --locked --features graphics --bin moon2510 -- --ignored
 MOON_WD="$WD" cargo test --locked --release --lib -- --ignored
 MOON_ECO="$WD" cargo test --locked --release --test eco_reference -- --ignored --nocapture

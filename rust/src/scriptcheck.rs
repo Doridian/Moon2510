@@ -1,7 +1,7 @@
 //! Compare the installed mission script with the Rust simulation without
 //! adding the player's script bytes to any save, recording or network turn.
 use super::{Archive, Deployment, Player, Result, automatic_orders, local_turn};
-use moon2510::eco::{campaign::Campaign, ed::Lesson, ucs::Route};
+use moon2510::eco::{ed::Lesson, ucs::Route};
 use moon2510::objective::EdLesson;
 use std::path::Path;
 
@@ -21,47 +21,6 @@ pub(super) fn list(data: &Archive) -> Result<()> {
         count += 1;
     }
     eprintln!("{count} scripts validated");
-    Ok(())
-}
-
-pub(super) fn campaigns(data: &Archive) -> Result<()> {
-    let mut count = 0;
-    let mut missions = 0;
-    for name in data.scripts() {
-        let script = data.script(name)?;
-        if script.events().len() != 20 {
-            continue;
-        }
-        let campaign = Campaign::discover(&script)?;
-        println!("{}", name.replace('\\', "/").escape_default());
-        for entry in campaign.missions() {
-            let (_, land) = data.mission(&format!("Levels/{}", entry.mission_name))?;
-            let logic = data.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
-            if logic.events().len() != 22 {
-                return Err("campaign points to a non-mission script".into());
-            }
-            let status = match campaign
-                .initial_levels()
-                .iter()
-                .find(|l| l.slot == entry.slot)
-            {
-                Some(level) if level.active => format!("active level {}", level.level),
-                Some(level) => format!("loaded level {}", level.level),
-                None => String::from("registered"),
-            };
-            println!(
-                "  {:2}  {:3}x{:<3}  {:16} {}",
-                entry.slot,
-                land.width(),
-                land.height(),
-                status,
-                entry.mission_name.escape_default()
-            );
-            missions += 1;
-        }
-        count += 1;
-    }
-    eprintln!("{count} campaigns, {missions} registered missions");
     Ok(())
 }
 

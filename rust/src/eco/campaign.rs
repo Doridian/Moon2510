@@ -1,4 +1,5 @@
-//! Campaign setup, following start_campaign in src/campaignscript.cpp.
+//! Campaign setup and player choice, following start_campaign in
+//! src/campaignscript.cpp and tick_campaign in src/script.cpp.
 //! Bindings come from calls during the first tick. A later player choice
 //! may invoke event zero and load a surface mission.
 
@@ -6,6 +7,9 @@ use super::{Instance, Natives, Script, TEXTS_AT};
 use crate::session::invalid;
 use std::collections::BTreeMap;
 use std::io;
+
+mod selection;
+pub use selection::CampaignRuntime;
 
 /// Relative WD names as passed to AddMission, without adding extensions.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,23 +38,7 @@ pub struct Campaign {
 
 impl Campaign {
     pub fn discover(script: &Script) -> io::Result<Self> {
-        if script.handlers().len() != 3 || script.events().len() != 20 {
-            return Err(invalid("expected a campaign script"));
-        }
-        let mut host = Setup {
-            script,
-            participating: 0,
-            campaign: Self {
-                entries: BTreeMap::new(),
-                levels: Vec::new(),
-                selection_event: script.events()[0] != 0,
-            },
-        };
-        Instance::new(script, 0)?.tick(&mut host)?;
-        for load in &mut host.campaign.levels {
-            load.active = host.participating & (1 << load.level) != 0;
-        }
-        Ok(host.campaign)
+        Ok(CampaignRuntime::start(script)?.campaign().clone())
     }
 
     /// Only registered slots, in ascending order. Slots may be sparse.
@@ -77,6 +65,9 @@ struct Setup<'a> {
     script: &'a Script,
     participating: i32,
     campaign: Campaign,
+    levels: Vec<Level>,
+    menu: selection::Menu,
+    registering: bool,
 }
 
 impl Setup<'_> {
@@ -108,7 +99,9 @@ impl Natives for Setup<'_> {
             // The five AddMission variants share these fields. The rest
             // describe groups, map coordinates, travel times and next slots.
             // Limits match port/runtime/nativenumbers.cpp.
-            (451..=455, [slot @ 0..=999, map, script, text_key, ..]) => {
+            (451..=455, [slot @ 0..=999, map, script, text_key, groups, ..])
+                if self.registering =>
+            {
                 let slot = *slot as u32;
                 self.text(*text_key)?;
                 let entry = Entry {
@@ -119,6 +112,7 @@ impl Natives for Setup<'_> {
                 if self.campaign.entries.insert(slot, entry).is_some() {
                     return Err(invalid("unsupported campaign slot reassignment"));
                 }
+                self.menu.register(slot, *groups, &args[10..]);
             }
             (435 | 436, [level @ 0..=3, slot, rest @ ..]) => {
                 let level = *level as u8;
@@ -131,24 +125,37 @@ impl Natives for Setup<'_> {
                 if self.campaign.mission(slot).is_none() {
                     return Err(invalid("campaign loaded an unregistered slot"));
                 }
-                if self.campaign.levels.iter().any(|load| load.level == level) {
+                if self.levels.iter().any(|load| load.level == level) {
                     return Err(invalid("unsupported campaign level reassignment"));
                 }
-                self.campaign.levels.push(Level {
+                self.levels.push(Level {
                     level,
                     slot,
                     player,
-                    active: false,
+                    active: self.participating & (1 << level) != 0,
                 });
             }
             (407, []) => return Ok(self.participating),
-            (408, [mask]) => self.participating = *mask,
-            // Void calls for presentation, player setup and mission offers.
-            // No query of those effects is supported during discovery.
-            (405 | 423 | 428 | 429 | 431..=434 | 445 | 449 | 450, _) => {}
+            (408, [mask]) => {
+                self.participating = *mask;
+                for level in &mut self.levels {
+                    level.active = self.participating & (1 << level.level) != 0;
+                }
+            }
+            (437, []) => {
+                return Ok(self
+                    .levels
+                    .iter()
+                    .find(|l| l.level == 0)
+                    .map_or(-1, |l| l.slot as i32));
+            }
+            (421 | 422 | 429 | 438..=450, _) => return self.menu.call(index, args),
+            // Void presentation and player setup effects. Queries depending
+            // on those effects, mission events and custom timers fail closed.
+            (405 | 423 | 428 | 431..=434, _) => {}
             _ => {
                 return Err(invalid(format!(
-                    "unsupported campaign setup call #{index} or invalid arguments"
+                    "unsupported campaign call #{index} or invalid arguments"
                 )));
             }
         }
@@ -186,6 +193,105 @@ mod tests {
     }
 
     const ADD: [i32; 10] = [17, TEXTS_AT, TEXTS_AT + 4, TEXTS_AT + 13, 0, 0, 0, 0, 0, 0];
+
+    fn chooser() -> Script {
+        let register = |id, groups| {
+            let mut entry = ADD;
+            entry[0] = id;
+            entry[4] = groups;
+            entry
+        };
+        let mut script = setup(&[
+            (451, &register(1, 1)),
+            (451, &register(3, 2)),
+            (451, &register(5, 3)),
+            (451, &register(7, 1)),
+            (451, &register(9, 1)),
+            (445, &[1, 1]),    // Open all groups sharing bit zero.
+            (448, &[3, 1, 1]), // Offer only group one under mask three.
+            (450, &[3, 1]),    // Offered, but closed.
+            (422, &[7, 2]),    // Already resolved.
+            (408, &[1]),
+            (429, &[1]),
+        ]);
+        let delay = script.code.len() - 7;
+        script.code[delay] = 12;
+        script.events[0] = script.code.len() as u32;
+        // LoadMission(0, event_arg). Read the slot from the real event
+        // frame, so successful selection depends on the actual argument.
+        script.code.extend([0x55, 0x8b, 0xec, 0x8b, 0x45, 12, 0x50]);
+        script.code.extend([0xb8, 0, 0, 0, 0, 0x50, 0xe8]);
+        script.links.insert(script.code.len() as u32, 436);
+        script.code.extend([0, 0, 0, 0, 0x5d, 0xc2, 8, 0]);
+        script
+    }
+
+    #[test]
+    fn choose_only_open_offered_unresolved_slots_and_replay_the_vm() -> io::Result<()> {
+        let script = chooser();
+        let mut game = CampaignRuntime::start(&script)?;
+        assert_eq!(game.choices().map(|e| e.slot).collect::<Vec<_>>(), [1, 9]);
+        let initial = game.save();
+        for slot in [0, 3, 5, 7, u32::MAX] {
+            assert!(game.select(slot).is_err());
+            assert_eq!(game.save(), initial);
+        }
+        for slot in [1, 9] {
+            let mut selected = CampaignRuntime::restore(&script, &initial)?;
+            selected.tick()?;
+            selected.select(slot)?;
+            assert_eq!(selected.ticks(), 2);
+            assert!(selected.campaign().initial_levels().is_empty());
+            assert!(selected.levels()[0].active);
+            assert_eq!(selected.levels()[0].slot, slot);
+            assert!(selected.select(slot).is_err());
+            let bytes = selected.save();
+            let mut resumed = CampaignRuntime::restore(&script, &bytes)?;
+            assert_eq!(resumed.levels(), selected.levels());
+            assert!(!resumed.can_choose());
+            resumed.tick()?;
+            selected.tick()?;
+            assert_eq!(resumed.save(), selected.save());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn failed_event_rolls_back_tick_menu_and_level_changes() -> io::Result<()> {
+        let mut script = chooser();
+        let after_load = script.code.len() - 4;
+        script.code[after_load] = 0xff;
+        let mut game = CampaignRuntime::start(&script)?;
+        let before = game.save();
+        assert!(game.select(1).is_err());
+        assert!(game.can_choose());
+        assert!(game.levels().is_empty());
+        assert_eq!(before, game.save());
+        Ok(())
+    }
+
+    #[test]
+    fn checkpoints_reject_impossible_choice_even_with_a_valid_checksum() -> io::Result<()> {
+        use crate::session::checksum;
+        let script = chooser();
+        let mut game = CampaignRuntime::start(&script)?;
+        game.select(1)?;
+        let bytes = game.save();
+        for len in 0..bytes.len() {
+            assert!(CampaignRuntime::restore(&script, &bytes[..len]).is_err());
+        }
+        let mut other = script.clone();
+        other.id += 1;
+        assert!(CampaignRuntime::restore(&other, &bytes).is_err());
+        for (offset, n) in [(13, u32::MAX), (17, 2), (21, 3), (25, 0)] {
+            let mut forged = bytes.clone();
+            forged[offset..offset + 4].copy_from_slice(&n.to_le_bytes());
+            let (data, sum) = forged.split_last_chunk_mut::<8>().unwrap();
+            *sum = checksum(data).to_le_bytes();
+            assert!(CampaignRuntime::restore(&script, &forged).is_err());
+        }
+        Ok(())
+    }
 
     #[test]
     fn sparse_registration_and_final_participation_mask() {
@@ -268,12 +374,16 @@ mod tests {
         let root = std::path::PathBuf::from(std::env::var_os("MOON_WD").expect("set MOON_WD"));
         let archive = Library::open(&root)?;
         let mut counts = (0, 0, 0, 0);
+        let mut choices = Vec::new();
         for name in archive.scripts() {
             let script = archive.script(name)?;
             if script.events().len() != 20 {
                 continue;
             }
-            let campaign = Campaign::discover(&script)?;
+            let mut runtime = CampaignRuntime::start(&script)?;
+            assert!(!runtime.can_choose());
+            runtime.advance_to_choice(200)?;
+            let campaign = runtime.campaign();
             counts.0 += 1;
             counts.1 += campaign.missions().len();
             counts.2 += campaign.initial_levels().len();
@@ -286,7 +396,22 @@ mod tests {
             } else {
                 assert!(campaign.has_selection_event());
             }
+            let before = runtime.save();
+            for choice in runtime.choices() {
+                let mut branch = CampaignRuntime::restore(&script, &before)?;
+                branch.select(choice.slot)?;
+                let surface = branch.levels().iter().find(|l| l.level == 0).unwrap();
+                assert!(surface.active && surface.slot == choice.slot);
+                assert!(!branch.can_choose());
+                assert_eq!(branch.levels().len(), campaign.initial_levels().len() + 1);
+                let resumed = CampaignRuntime::restore(&script, &branch.save())?;
+                assert_eq!(resumed.levels(), branch.levels());
+                choices.push((runtime.ticks(), choice.slot));
+            }
             for entry in campaign.missions() {
+                if !runtime.choices().any(|e| e.slot == entry.slot) {
+                    assert!(runtime.clone().select(entry.slot).is_err());
+                }
                 archive.mission(&format!("Levels\\{}", entry.mission_name))?;
                 let mission =
                     archive.script(&format!("Scripts\\Campaigns\\{}", entry.script_name))?;
@@ -294,6 +419,8 @@ mod tests {
             }
         }
         assert_eq!(counts, (9, 48, 18, 6));
+        choices.sort();
+        assert_eq!(choices, [(101, 0), (101, 1)]);
         Ok(())
     }
 }

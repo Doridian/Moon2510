@@ -125,8 +125,16 @@ impl Unit {
 }
 
 impl World {
+    pub(crate) fn set_installed_builders(&mut self, recipe: Recipe) -> Result<(), Error> {
+        self.start_builders(recipe, Scenario::InstalledBuilders)
+    }
+
     /// Convert the complete, contiguous initial deployment in one operation.
     pub(crate) fn set_builders(&mut self, recipe: Recipe) -> Result<(), Error> {
+        self.start_builders(recipe, Scenario::Builders)
+    }
+
+    fn start_builders(&mut self, recipe: Recipe, scenario: Scenario) -> Result<(), Error> {
         if self.tick != 0
             || self.scenario != Scenario::Skirmish
             || self.recipe.is_some()
@@ -147,7 +155,7 @@ impl World {
         {
             return Err(Error::InvalidProfile);
         }
-        self.scenario = Scenario::Builders;
+        self.scenario = scenario;
         self.recipe = Some(recipe);
         let count = self.units.len();
         let credits = self.starting_credits(0);
