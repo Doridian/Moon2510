@@ -34,6 +34,8 @@ pub struct Archive {
     levels: Vec<Member>,
     missions: Vec<Member>,
     parameters: Vec<Member>,
+    tile_sets: Vec<Member>,
+    textures: Vec<Member>,
 }
 
 struct Member {
@@ -174,6 +176,8 @@ impl Archive {
         let mut levels = Vec::new();
         let mut missions = Vec::new();
         let mut parameters = Vec::new();
+        let mut tile_sets = Vec::new();
+        let mut textures = Vec::new();
         let mut seen = BTreeSet::new();
         for _ in 0..count {
             let path = dir.string()?;
@@ -192,7 +196,20 @@ impl Archive {
             if !compressed && stored != size {
                 return Err(invalid("inconsistent raw WD member size"));
             }
+            let terrain = path.get(..9).is_some_and(|p| {
+                p.eq_ignore_ascii_case(b"terrains\\") || p.eq_ignore_ascii_case(b"terrains/")
+            });
             let (members, limit) = match path.last_chunk::<4>() {
+                Some(ext)
+                    if terrain
+                        && ext.eq_ignore_ascii_case(b".dat")
+                        && !path[9..].eq_ignore_ascii_case(b"terrains.dat") =>
+                {
+                    (&mut tile_sets, 64 * 1024)
+                }
+                Some(ext) if terrain && ext.eq_ignore_ascii_case(b".tex") => {
+                    (&mut textures, 32 * 1024 * 1024)
+                }
                 Some(ext) if ext.eq_ignore_ascii_case(b".lnd") => (&mut levels, MAX_LAND),
                 Some(ext) if ext.eq_ignore_ascii_case(b".mis") => (&mut missions, MAX_MISSION),
                 Some(ext) if ext.eq_ignore_ascii_case(b".par") => {
@@ -230,6 +247,8 @@ impl Archive {
             levels,
             missions,
             parameters,
+            tile_sets,
+            textures,
         })
     }
 
@@ -253,6 +272,28 @@ impl Archive {
 
     pub fn missions(&self) -> impl Iterator<Item = &str> {
         self.missions.iter().map(|member| member.path.as_str())
+    }
+
+    /// Resolve the artwork separately so headless peers need only the level.
+    pub fn terrain_dat(&self, id: [u8; 16]) -> Result<(u32, Vec<u8>)> {
+        let mut matches = self.tile_sets.iter().filter(|m| m.id == Some(id));
+        let member = matches
+            .next()
+            .ok_or_else(|| Error::new(ErrorKind::NotFound, "tile set ID absent from WD archive"))?;
+        if matches.next().is_some() {
+            return Err(invalid("ambiguous tile set ID"));
+        }
+        Ok((member.value, self.contents(member)?.into_owned()))
+    }
+
+    pub fn terrain_dat_by_name(&self, name: &str) -> Result<(u32, Vec<u8>)> {
+        let member = Self::find(&self.tile_sets, &format!("Terrains\\{name}"), ".dat")?;
+        Ok((member.value, self.contents(member)?.into_owned()))
+    }
+
+    pub fn terrain_tex(&self, name: &str) -> Result<Vec<u8>> {
+        let member = Self::find(&self.textures, &format!("Terrains\\{name}"), ".tex")?;
+        Ok(self.contents(member)?.into_owned())
     }
 
     /// A v7 mission selects terrain by ID even if filenames happen to match.
@@ -298,9 +339,12 @@ impl Archive {
             };
             target.eq_ignore_ascii_case(&key)
         });
-        let member = matches
-            .next()
-            .ok_or_else(|| Error::new(ErrorKind::NotFound, "level absent from WD archive"))?;
+        let member = matches.next().ok_or_else(|| {
+            Error::new(
+                ErrorKind::NotFound,
+                format!("{name} absent from WD archive"),
+            )
+        })?;
         if matches.next().is_some() {
             return Err(Error::new(
                 ErrorKind::InvalidInput,
@@ -419,7 +463,10 @@ mod tests {
             );
             let a = archive.land("a").unwrap();
             assert_eq!((a.width(), a.height(), a.border()), (32, 64, 2));
-            assert_eq!(archive.land("levels/b.lnd").unwrap(), a);
+            let b = archive.land("levels/b.lnd").unwrap();
+            assert_eq!(b.points(), a.points());
+            assert_eq!(a.tiles_id(), Some([0; 16]));
+            assert_eq!(b.tiles_id(), None);
             assert_eq!(
                 archive.land("linked").unwrap_err().kind(),
                 ErrorKind::NotFound
@@ -455,6 +502,37 @@ mod tests {
                 .unwrap_err()
                 .kind(),
             ErrorKind::NotFound
+        );
+    }
+
+    #[test]
+    fn terrain_artwork_uses_only_local_tile_sets_and_textures() {
+        let data = fixture(
+            true,
+            &[
+                ("Terrains/X.dat", ID | COMPRESSED),
+                ("Terrains/Terrains.dat", ID),
+                ("Terrains/X.tex", 0),
+                ("Other/Y.tex", 0),
+            ],
+        );
+        let a = Archive::parse(data).unwrap();
+        assert_eq!(
+            a.terrain_dat([7; 16]).unwrap(),
+            a.terrain_dat_by_name("x").unwrap()
+        );
+        assert_eq!(
+            a.terrain_dat([7; 16]).unwrap().1,
+            a.terrain_tex("x").unwrap()
+        );
+        assert!(a.terrain_tex("Y").is_err());
+        assert!(a.terrain_dat([0; 16]).is_err());
+        let duplicate = fixture(false, &[("Terrains/A.dat", ID), ("Terrains/B.dat", ID)]);
+        assert!(
+            Archive::parse(duplicate)
+                .unwrap()
+                .terrain_dat([7; 16])
+                .is_err()
         );
     }
 

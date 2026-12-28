@@ -25,7 +25,16 @@ pub struct Land {
     width: u16,
     height: u16,
     border: u16,
+    tiles: Tiles,
     points: Vec<Point>,
+}
+
+// Appearance is independent of simulation terrain identity.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Tiles {
+    Generated,
+    Name(String),
+    Id([u8; 16]),
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -73,10 +82,9 @@ fn word(input: &mut &[u8]) -> Result<u32, LandError> {
     Ok(u32::from_le_bytes(*bytes))
 }
 
-fn skip_name(input: &mut &[u8]) -> Result<(), LandError> {
+fn name<'a>(input: &mut &'a [u8]) -> Result<&'a [u8], LandError> {
     let len = word(input)?;
-    take(input, len as usize)?;
-    Ok(())
+    take(input, len as usize)
 }
 
 impl Land {
@@ -104,12 +112,19 @@ impl Land {
         if border >= u32::from(width.min(height) / 2) {
             return Err(LandError::Border(border));
         }
-        skip_name(&mut bytes)?; // level name or translation key
-        if version == LND3 {
-            skip_name(&mut bytes)?; // tile set name
+        name(&mut bytes)?; // level name or translation key
+        let tiles = if version == LND3 {
+            let key = name(&mut bytes)?;
+            if key.is_empty() || key.len() > 255 || key.contains(&0) {
+                Tiles::Generated
+            } else {
+                Tiles::Name(key.iter().copied().map(char::from).collect())
+            }
         } else {
-            take(&mut bytes, 16)?; // tile set ID
-        }
+            let (id, rest) = bytes.split_first_chunk().ok_or(LandError::Truncated)?;
+            bytes = rest;
+            Tiles::Id(*id)
+        };
 
         // At most 256 × 256 points. Check all five grids before allocating.
         let n = usize::from(width) * usize::from(height);
@@ -142,6 +157,7 @@ impl Land {
             width,
             height,
             border: border as u16,
+            tiles,
             points,
         })
     }
@@ -160,6 +176,7 @@ impl Land {
             width,
             height,
             border: 0,
+            tiles: Tiles::Generated,
             points: vec![point; usize::from(width) * usize::from(height)],
         })
     }
@@ -215,6 +232,20 @@ impl Land {
 
     pub fn border(&self) -> u16 {
         self.border
+    }
+
+    pub fn tiles_id(&self) -> Option<[u8; 16]> {
+        match self.tiles {
+            Tiles::Id(id) => Some(id),
+            _ => None,
+        }
+    }
+
+    pub fn tiles_name(&self) -> Option<&str> {
+        match &self.tiles {
+            Tiles::Name(name) => Some(name),
+            _ => None,
+        }
     }
 
     /// In file order, starting at (0, 0) and moving across each row.
@@ -273,8 +304,15 @@ mod tests {
         let land = Land::parse(&v3, None).unwrap();
         assert_eq!(land, Land::parse(&v3, Some(0)).unwrap());
         assert_eq!(land, Land::parse(&v3, Some(0xffff)).unwrap());
-        assert_eq!(land, Land::parse(&v4, Some(LND4)).unwrap());
-        assert_eq!(land, Land::parse(&v4, None).unwrap());
+        let other = Land::parse(&v4, Some(LND4)).unwrap();
+        assert_eq!(other, Land::parse(&v4, None).unwrap());
+        assert_eq!(land.tiles_name(), Some("xy"));
+        assert_eq!(other.tiles_id(), Some([42; 16]));
+        assert_eq!(land.points(), other.points());
+        assert_eq!(
+            crate::session::terrain_id(&land),
+            crate::session::terrain_id(&other)
+        );
         assert_eq!((land.width(), land.height(), land.border()), (32, 16, 7));
         let marked = Point {
             height: 0x1234,
