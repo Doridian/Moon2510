@@ -18,6 +18,7 @@ mod ed3;
 mod ed4;
 mod ed5;
 mod ed6;
+mod ed7;
 mod lc;
 mod lc4;
 mod lc5;

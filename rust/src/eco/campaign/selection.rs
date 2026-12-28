@@ -63,7 +63,11 @@ impl Menu {
             (429, [enabled]) => self.enabled = *enabled != 0,
             (438, [id, index @ 0..=3]) => return Ok(self.slot(*id)?.next[*index as usize]),
             (439..=442, [mask, rest @ ..]) => {
-                let bit = if native % 2 == 0 { OFFERED } else { OPEN };
+                let bit = if native.is_multiple_of(2) {
+                    OFFERED
+                } else {
+                    OPEN
+                };
                 return Ok(i32::from(self.slots.values().any(|s| {
                     let group = s.groups & mask;
                     s.flags & bit != 0 && rest.first().map_or(group != 0, |&bits| group == bits)
@@ -121,6 +125,7 @@ enum Payout {
     Lc5 = 15,
     Lc6 = 16,
     Lc7 = 17,
+    Ed7 = 18,
 }
 
 // A mission can have an empty event 13. It still needs an immediate
@@ -377,6 +382,11 @@ impl<'s> CampaignRuntime<'s> {
         self.apply(Input::Payout(Payout::Lc7, cash))
     }
 
+    /// Return the remaining funds to the ED base after defending the dam.
+    pub fn finish_ed7(&mut self, cash: u32) -> io::Result<()> {
+        self.apply(Input::Payout(Payout::Ed7, cash))
+    }
+
     fn victory(&self, slot: u32) -> Option<Victory> {
         use Victory::{NoPayout, Transfer};
         let mission = self.campaign().mission(slot)?;
@@ -395,6 +405,7 @@ impl<'s> CampaignRuntime<'s> {
             (4, "!ds_edmission4", "ls_ed_m04", Transfer(Payout::Ed4)),
             (5, "!ds_edmission5", "ls_ed_m05", Transfer(Payout::Ed5)),
             (6, "!ds_edmission6", "ls_ed_m06", NoPayout),
+            (7, "!ds_edmission7", "ls_ed_m07", Transfer(Payout::Ed7)),
             (1, "!ds_ucsmission1", "ls_ucs_m01", NoPayout),
             (2, "!ds_ucsmission2", "ls_ucs_m02", NoPayout),
             (5, "!ds_ucsmission5", "ls_ucs_m05", NoPayout),
@@ -636,6 +647,7 @@ impl<'s> CampaignRuntime<'s> {
                     [15] => game.finish_lc5(u32::from_le_bytes(take(&mut path)?))?,
                     [16] => game.finish_lc6(u32::from_le_bytes(take(&mut path)?))?,
                     [17] => game.finish_lc7(u32::from_le_bytes(take(&mut path)?))?,
+                    [18] => game.finish_ed7(u32::from_le_bytes(take(&mut path)?))?,
                     _ => return Err(invalid("unknown campaign input")),
                 }
             }

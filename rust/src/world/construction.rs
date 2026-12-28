@@ -567,6 +567,8 @@ impl World {
                 self.validate_ed5()?;
             } else if self.ed6() {
                 self.validate_ed6()?;
+            } else if self.ed7() {
+                self.validate_ed7()?;
             }
             if self.ed2() && !self.has_constructor() {
                 return Err(Error::InvalidSnapshot);
@@ -574,6 +576,7 @@ impl World {
             if self.constructor_id.is_some_and(|id| {
                 self.tick == 0
                     && !self.ed6()
+                    && !self.ed7()
                     && (!(self.ed2() || self.ed4()) || self.last_id != id.get())
                     || !self.has_issued(id)
                     || self
@@ -626,12 +629,17 @@ impl World {
                     .demolition
                     .as_ref()
                     .is_some_and(|d| d.free_unit(unit.id))
+                    || self.dam.as_ref().is_some_and(|d| d.free_unit(unit.id))
                 {
                     continue;
                 }
                 if self.opening.is_some_and(|s| s.shape(unit.id).is_some())
                     || self
                         .demolition
+                        .as_ref()
+                        .is_some_and(|d| d.shape(unit.id).is_some())
+                    || self
+                        .dam
                         .as_ref()
                         .is_some_and(|d| d.shape(unit.id).is_some())
                 {
@@ -643,7 +651,10 @@ impl World {
                 // ED6 also has static human walls. Built facilities must
                 // retain the producer and plan mask.
                 if unit.is_outpost() {
-                    if !(player == Player(0) || self.ed5() && player == Player(2) || self.ed6())
+                    if !(player == Player(0)
+                        || self.ed5() && player == Player(2)
+                        || self.ed6()
+                        || self.ed7())
                         || unit.is_dormant()
                         || self.constructor_id.is_some_and(|id| unit.id >= id)
                     {
@@ -743,6 +754,7 @@ impl World {
                 Building::Base if self.ed4() => 2,
                 Building::PowerPlant if self.ed4() => 1,
                 _ if self.ed6() => ed6::Ed6::supplied(kind),
+                _ if self.ed7() => ed7::supplied(kind),
                 _ => 0,
             };
             completed[i] = count.checked_add(supplied).ok_or(Error::InvalidSnapshot)?;
@@ -779,8 +791,12 @@ impl World {
             let work = u128::from(ledger.launched) * u128::from(ticks) + u128::from(progress);
             let setup = u128::from(r.plan(kind).ticks);
             let now = u128::from(self.tick);
-            let capacity = if self.ed6() {
-                let free = u128::from(ed6::Ed6::supplied(kind));
+            let capacity = if self.ed6() || self.ed7() {
+                let free = u128::from(if self.ed7() {
+                    ed7::supplied(kind)
+                } else {
+                    ed6::Ed6::supplied(kind)
+                });
                 let paid = u128::from(completed[kind as usize]) - free;
                 (free + paid) * now - paid * (paid + 1) * setup / 2
             } else if self.ed4() || self.ed5() && kind == Building::Factory {

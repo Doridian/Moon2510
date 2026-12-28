@@ -165,6 +165,9 @@ impl World {
                     if let Some(product) = self.production_plan(id) {
                         self.apply_profile(vehicle, product.combat);
                     }
+                    if self.ed7() && !carrier {
+                        self.ed7_equip(vehicle);
+                    }
                     if self.has_account(player) {
                         self.accounts[usize::from(player.0)].production[usize::from(carrier)]
                             .launched += 1;

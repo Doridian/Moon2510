@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x2f";
+const VERSION: &[u8; 4] = b"M25\x30";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -237,7 +237,11 @@ impl World {
             Scenario::Ed4 => 16,
             Scenario::Ed5 => 18,
             Scenario::Ed6 => 23,
+            Scenario::Ed7 => 26,
         });
+        if self.ed7() {
+            self.write_ed7(&mut bytes);
+        }
         if self.ed6() {
             self.write_ed6(&mut bytes);
         }
@@ -525,6 +529,9 @@ impl World {
         if world.rescue.as_ref().is_some_and(|r| r.transferred) {
             eliminated &= !Player(3).bit()?;
         }
+        if world.ed7() {
+            eliminated &= world.ed7_deployed();
+        }
         if world.lc7() && !world.lc7_landed() {
             eliminated &= !Player(1).bit()?;
         }
@@ -542,7 +549,10 @@ impl World {
         for unit in world.units() {
             if !world.valid_fire_check(unit)
                 || !world.valid_flight(unit)
-                || unit.air.weapon != AirWeapon::None && !world.generic_skirmish() && !world.lc7()
+                || unit.air.weapon != AirWeapon::None
+                    && !world.generic_skirmish()
+                    && !world.lc7()
+                    && !world.ed7()
                 || unit.is_ship()
                     && (world.scenario != Scenario::Skirmish && !world.ucs7()
                         || !matches!(
@@ -610,6 +620,10 @@ impl World {
             [12] if self.participants == 3 && self.recipe.is_none() => {
                 self.escort = Some(input.escort(self.units.len())?);
                 Scenario::Ed3
+            }
+            [26] if self.participants == 7 && self.recipe.is_some() => {
+                self.read_ed7(input)?;
+                Scenario::Ed7
             }
             [23] if self.participants == 7 && self.recipe.is_some() => {
                 self.read_ed6(input)?;
@@ -919,7 +933,8 @@ impl World {
             let income = self.income[slot];
             let sold = if per_load {
                 if !income.is_multiple_of(super::ed1::SALE)
-                    || (slot == 0 || (self.ed5() || self.ed6()) && slot != 1) && income != 0
+                    || (slot == 0 || (self.ed5() || self.ed6() || self.ed7()) && slot != 1)
+                        && income != 0
                 {
                     return Err(Error::InvalidSnapshot);
                 }
@@ -955,6 +970,7 @@ impl World {
             if let Some(r) = self.recipe_for(player) {
                 let account = &self.accounts[slot];
                 if !self.ed6()
+                    && !self.ed7()
                     && (income != 0 || carrying[slot])
                     && (account.production[1].launched == 0
                         || self.completed_buildings(player, Building::Mine) == Some(0)
@@ -991,7 +1007,10 @@ impl World {
                         spent
                     };
                 let price = self.defender.map_or(super::VEHICLE_COST, |p| p.price);
-                if (self.ed5() || self.ed6() || (self.is_defense() || per_load) && slot == 0)
+                if (self.ed5()
+                    || self.ed6()
+                    || self.ed7()
+                    || (self.is_defense() || per_load) && slot == 0)
                     && spent != 0
                     || !spent.is_multiple_of(price)
                     || spent / price < queued
@@ -1009,9 +1028,16 @@ impl World {
                 .map(|a| u64::from(a.production[1].launched))
                 .sum();
             // ED6 supplies eight carriers before the first production order.
-            (launched + if self.ed6() { 8 } else { 0 })
-                .checked_sub(self.units().filter(|u| u.is_carrier()).count() as u64)
-                .ok_or(Error::InvalidSnapshot)?
+            (launched
+                + if self.ed6() {
+                    8
+                } else if self.ed7() {
+                    6
+                } else {
+                    0
+                })
+            .checked_sub(self.units().filter(|u| u.is_carrier()).count() as u64)
+            .ok_or(Error::InvalidSnapshot)?
         } else {
             u64::from(deaths)
         };
@@ -1157,7 +1183,7 @@ impl Reader<'_> {
             .ok_or(Error::InvalidSnapshot)
     }
 
-    fn weapon(&mut self, flags: u8) -> Result<Weapon, Error> {
+    pub(super) fn weapon(&mut self, flags: u8) -> Result<Weapon, Error> {
         Ok(Weapon {
             rounds: u16::from_le_bytes(self.take()?),
             damage: u16::from_le_bytes(self.take()?),
@@ -1435,7 +1461,7 @@ impl Reader<'_> {
     }
 }
 
-fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
+pub(super) fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
     bytes.extend(w.rounds.to_le_bytes());
     bytes.extend(w.damage.to_le_bytes());
     bytes.extend(w.range.half_tiles().to_le_bytes());

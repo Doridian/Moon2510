@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 47. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 48. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -39,7 +39,7 @@ and [Rust connection guide](README.md#play-between-machines) describe
 different ways to resume a game. A live handoff and replaying another
 platform's file exercise different paths.
 
-| Behavior | C++ at the reviewed revision | Rust at rules 47 and how to check |
+| Behavior | C++ at the reviewed revision | Rust at rules 48 and how to check |
 | --- | --- | --- |
 | Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. Lobby and invite support are open. |
 | Host leaves | With an external hub still running, the remaining players can continue under a new host. | The connection ends. Reconnect all slots using `--recover` and `--host-slot`. At most one confirmed turn rolls back. Check `reconnect_after_disconnect_with_a_different_host`. |
@@ -90,6 +90,19 @@ observations still need independent C++ playthroughs where indicated.
 - **UCS3, simplified.** Rust accepts the enabled End button immediately.
   The script's wait for player input is skipped. Check the campaign payout
   when the enemy falls before first contact in [the objective tests](src/objective/ucs3.rs).
+- **ED7, rules 48.** The [installed verifier](src/scriptcheck/ed7.rs)
+  checks the briefing, alliances, target points, wave requests, timers,
+  goals and payout. Rust keeps a defeat scheduled at 71,984 when the
+  cleanup timer fires at 72,000. The installed script can overwrite that
+  defeat and stall. See [the controlled trace in #266](https://github.com/Doridian/Moon2510/issues/266#issuecomment-8165761626).
+  The original 45 defenders keep their cannon loadouts. Production uses
+  one fixed EDUHT3 with EDWHL3, EDWSR3 and a level-three shield. It costs
+  2,600 credits and takes 2,800 ticks. One builder can construct, the
+  other two can move. Bunkers and the air base count as structures with
+  no production or active guns. The bot estimates incoming damage when
+  it assigns targets. The simulation resolves actual hits independently.
+  The [ED8 callback report](https://github.com/Doridian/Moon2510/issues/266#issuecomment-8166846939)
+  records a separate case to check during the next mission.
 - **LC7, rules 47.** The [installed verifier](src/scriptcheck/lc7.rs)
   checks the normal flyover, pickup before the flyover and defeat
   without a landing. Picking up the artifact early skips the scout,

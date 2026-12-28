@@ -17,8 +17,8 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52390678465) passed at rules 45. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | 20 of 30 numbered missions, ED 1–6, UCS and LC 1–7. The ED tutorial is separate. | 10 numbered missions, remaining tutorials, research, base logistics and transfers. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52395527810) passed at rules 47. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Campaign | 21 of 30 numbered missions, ED, UCS and LC 1–7. The ED tutorial is separate. | 9 numbered missions, remaining tutorials, research, base logistics and transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 47, world snapshot 47, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 46 are incompatible.
+Rules 48, world snapshot 48, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 47 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -64,7 +64,29 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### LC7 orbital construction and artifact retrieval
+### ED7 defend the dam
+
+Use `demo --ed7 "$WD" --fog --seed 12` or `verify-ed7 "$WD"`.
+Slot 1 starts with 75 buildings, 11 support vehicles and 45 defenders.
+The demo powers the northwest mine and refinery, then covers both
+approaches with tanks carrying separate anti-air weapons. The installed
+script confirmed all 19 waves including the opening assault, 679
+casualties and victory at 72,085. Nine attackers and 73 friendly
+structures survived. The script forwards 200 credits. For the timer
+race see [the drift log](DRIFT.md). The synthetic
+`fortification_interchange` fixture crosses the first mixed wave.
+
+The open-map run won at 75,721. Three local TCP peers switched hosts at
+6,875 just before the first mixed wave and 71,995 just before the final
+UCS wave. Each peer recorded the same orders, traces and saves in each
+leg. The full 72,085 ticks and final save matched uninterrupted play and
+replay with fog.
+
+### LC7 orbital construction and artifact retrieval at bf59af00
+
+[All three native jobs and the comparison](https://github.com/Doridian/Moon2510/actions/runs/52395527810)
+passed. An independent Foxcompute Linux build also matched all 136
+files from the local Apple silicon build.
 
 Use `demo --lc7 "$WD" --fog --seed 12` and `verify-lc7 "$WD"`.
 Player 1 has 30,000 credits and no units. Start with

@@ -93,6 +93,38 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
             writeln!(out, "Destroy all UCS buildings.")?;
         }
     }
+    if let crate::Objective::Ed7(goal) = game.objective() {
+        if !goal.may_order(player) {
+            writeln!(out, "Scripted sequence. Pass to advance.")?;
+        } else if player != Player(1) {
+            writeln!(
+                out,
+                "Destroy the defenders' buildings. Both attacking sides are allies."
+            )?;
+        } else {
+            if goal.countdown() > 0 {
+                writeln!(
+                    out,
+                    "Defend the dam for {} more ticks. Keep at least one building standing.",
+                    goal.countdown()
+                )?;
+            } else {
+                writeln!(
+                    out,
+                    "Keep a building standing and reduce the attacking force to fewer than ten vehicles."
+                )?;
+            }
+            let visible = game
+                .world()
+                .visible_units(player)
+                .filter(|u| u.player() != player)
+                .count();
+            writeln!(
+                out,
+                "{visible} enemies in sight. Build heavy tanks for ground and air defense."
+            )?;
+        }
+    }
     if let crate::Objective::Ed6(goal) = game.objective() {
         let world = game.world();
         if !goal.may_order(player) {
@@ -976,12 +1008,21 @@ fn draw_on(
                 writeln!(out, "Armed ship")?
             }
             None if u.is_aircraft() => writeln!(out, "Aircraft")?,
-            None if (world.lc2() || world.lc_outposts() || world.ed3() || world.ed6())
+            None if (world.lc2()
+                || world.lc_outposts()
+                || world.ed3()
+                || world.ed6()
+                || world.ed7())
                 && unarmed(u) =>
             {
                 writeln!(out, "Unarmed vehicle, move or stop")?
             }
-            None if world.lc2() || world.lc_outposts() || world.ed3() || world.ed6() => {
+            None if world.lc2()
+                || world.lc_outposts()
+                || world.ed3()
+                || world.ed6()
+                || world.ed7() =>
+            {
                 writeln!(out, "Armed vehicle")?
             }
             None if unarmed(u) && u.is_ship() => writeln!(out, "Unarmed ship")?,

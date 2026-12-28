@@ -164,6 +164,7 @@ cargo run --locked --release -- verify-ed3 /path/to/WDFiles
 cargo run --locked --release -- verify-ed4 /path/to/WDFiles
 cargo run --locked --release -- verify-ed5 /path/to/WDFiles
 cargo run --locked --release -- verify-ed6 /path/to/WDFiles
+cargo run --locked --release -- verify-ed7 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs /path/to/WDFiles
 cargo run --locked --release -- verify-ucs2 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs3 /path/to/WDFiles
@@ -183,7 +184,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first six ED, seven UCS and seven LC missions rebuild model assignments for placed
+The ED tutorial and the first seven missions of each campaign rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -482,6 +483,26 @@ the dam sequence, use 5 to find the two markers. Park one truck at
 (80, 178) and another at (113, 178). Leave them there through the next
 objective check. For TCP play use three peers. Slot 1 controls the
 trucks and slots 0 and 2 are allies.
+
+## ED mission 7
+
+```sh
+cargo run --locked --release --features graphics -- play --ed7 "$WD" --window --fog
+cargo run --locked --release -- demo --ed7 "$WD" --seed 12 --fog --save defense.save
+cargo run --locked --release -- verify-ed7 "$WD"
+```
+
+Keep at least one structure standing through the assault. After the
+last wave at tick 72,000, reduce the combined enemy force to fewer
+than ten vehicles. The script counts all your buildings. You can
+lose the five factories targeted in the briefing and still win.
+
+Controls unlock at tick 878. Press 2 to select the army, 4 for a carrier,
+6 for a factory, B to queue a heavy tank. Right-click a mine with a
+carrier selected. The additional deposit near (58, 40) needs a power
+plant, mine and refinery. The demo builds all three, then splits the
+army between the west and southeast approaches. TCP uses three peers.
+Slot 1 defends against slots 0 and 2. After victory select slot 8.
 
 ## LC mission 1
 

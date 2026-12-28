@@ -33,7 +33,7 @@ pub fn ed6_orders(w: &World, player: Player, m: Ed6) -> Vec<Command> {
                     commands.push(Command::Move { unit, to });
                 }
             }
-            economy(w, &mut commands);
+            economy(w, &mut commands, 75);
         }
     }
     let enemies: Vec<_> = w
@@ -82,13 +82,13 @@ pub fn ed6_orders(w: &World, player: Player, m: Ed6) -> Vec<Command> {
     commands
 }
 
-fn economy(w: &World, commands: &mut Vec<Command>) {
+pub(super) fn economy(w: &World, commands: &mut Vec<Command>, limit: usize) {
     let own = || w.units().filter(|u| u.player() == ED);
     let mut budget = w.credits(ED);
     let mut count = own().filter(|u| u.weapon_damage().is_some()).count();
     for f in own().filter(|u| u.is_factory()) {
         let cost = w.vehicle_cost(f.id());
-        if count < 75 && budget >= cost && f.production() == Some((0, 0)) && w.powered(f.id()) {
+        if count < limit && budget >= cost && f.production() == Some((0, 0)) && w.powered(f.id()) {
             commands.push(Command::Produce { unit: f.id() });
             budget -= cost;
             count += 1;
@@ -107,6 +107,7 @@ fn economy(w: &World, commands: &mut Vec<Command>) {
             })
             .min_by_key(|m| {
                 (
+                    w.ed7() && w.mine_deposit(m.pos()).is_none(),
                     assigned.contains(&m.id()),
                     u.pos().distance(m.pos()),
                     m.id(),

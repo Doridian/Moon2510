@@ -16,6 +16,7 @@ mod ed3;
 mod ed4;
 mod ed5;
 mod ed6;
+mod ed7;
 pub(crate) use ed3::Ed3Kit;
 mod air;
 use air::AirDefense;
@@ -497,6 +498,7 @@ enum Scenario {
     Ed4,
     Ed5,
     Ed6,
+    Ed7,
     Lc,
     Lc3,
     Lc4,
@@ -520,6 +522,7 @@ pub struct World {
     opening: Option<ed4::Opening>,
     defection: Option<ed5::Defection>,
     demolition: Option<ed6::Ed6>,
+    dam: Option<ed7::Dam>,
     convoy: Option<siege::Convoy>,
     fleet: Option<ucs7::Fleet>,
     rescue: Option<ucs6::Rescue>,
@@ -561,6 +564,7 @@ impl World {
             opening: None,
             defection: None,
             demolition: None,
+            dam: None,
             convoy: None,
             rebellion: None,
             fleet: None,
@@ -691,6 +695,8 @@ impl World {
             (Scenario::Ed4 | Scenario::Ed6, 1) => 15_000,
             (Scenario::Ed3, 0) => 100_000,
             (Scenario::Ed3, 1) => 5000,
+            (Scenario::Ed7, 1) => 10000,
+            (Scenario::Ed7, _) => 0,
             (Scenario::Ed3, _) => 0,
             (Scenario::Lc, slot) if self.lc7() => {
                 [120000, 30000, 300000].get(slot).copied().unwrap_or(0)
@@ -884,6 +890,7 @@ impl World {
                     | Scenario::Ed4
                     | Scenario::Ed5
                     | Scenario::Ed6
+                    | Scenario::Ed7
                     | Scenario::Lc
                     | Scenario::Lc3
                     | Scenario::Lc4
@@ -896,6 +903,7 @@ impl World {
                     || self.ucs7()
                     || self.ed5()
                     || self.ed6()
+                    || self.ed7()
                     || self.lc_scripted_side()
                 {
                     2
@@ -1009,6 +1017,9 @@ impl World {
             {
                 Err(Error::WrongUnitType)
             }
+            Order::Rally(to) if self.ed7() && !self.ed7_can_rally(unit, to) => {
+                Err(Error::WrongUnitType)
+            }
             Order::Rally(to) if self.ed6() && !self.ed6_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
@@ -1038,6 +1049,7 @@ impl World {
                     && !self.ucs7()
                     && !self.ucs6()
                     && !self.ed6()
+                    && !self.ed7()
                     && !self.lc_scripted_side()
                     && (unit.player != Player(0)
                         || self.lc3()
@@ -1086,6 +1098,9 @@ impl World {
             || (self.lc_scripted_side() || self.lc7()) && player == Player(2)
         {
             return Err(Error::WrongUnitType);
+        }
+        if self.ed7() && self.tick < 878 {
+            return Err(Error::Busy);
         }
         let (id, order) = match command {
             Command::Orbit { building, at } => return self.orbit_order(player, building, at),

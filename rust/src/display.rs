@@ -159,6 +159,7 @@ impl App {
             crate::Objective::Ucs6(g) => !g.may_order(state.player),
             crate::Objective::Ucs7(g) => !g.may_order(state.player),
             crate::Objective::Ed6(g) => !g.may_order(state.player),
+            crate::Objective::Ed7(g) => !g.may_order(state.player),
             crate::Objective::Ed5(g) => !g.may_order(state.player),
             crate::Objective::Lc6(g) => !g.may_order(state.player),
             crate::Objective::Lc7(g) => !g.may_order(state.player),
@@ -401,6 +402,7 @@ impl App {
                         && !world.ed3()
                         && !world.ed5()
                         && !world.ed6()
+                        && !world.ed7()
                         && (world.spare_power(state.player).is_none()
                             && !world.ucs5()
                             && !world.ucs6()

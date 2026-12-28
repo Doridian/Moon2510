@@ -476,6 +476,7 @@ mod tests {
             ("ucs", 4),
             ("ucs", 6),
             ("ed", 4),
+            ("ed", 7),
             ("lc", 3),
             ("lc", 4),
             ("lc", 5),
@@ -492,6 +493,7 @@ mod tests {
             ("ucs", 4) => game.finish_ucs4(amount),
             ("ucs", 6) => game.finish_ucs6(amount),
             ("ed", 4) => game.finish_ed4(amount),
+            ("ed", 7) => game.finish_ed7(amount),
             ("lc", 3) => game.finish_lc4(amount),
             ("lc", 4) => game.finish_lc5(amount),
             ("lc", 5) => game.finish_lc6(amount),
@@ -549,6 +551,9 @@ mod tests {
         }
         if (faction, slot) != ("ed", 4) {
             assert!(game.finish_ed4(75).is_err());
+        }
+        if (faction, slot) != ("ed", 7) {
+            assert!(game.finish_ed7(75).is_err());
         }
         if (faction, slot) != ("lc", 3) {
             assert!(game.finish_lc4(75).is_err());
@@ -1028,6 +1033,78 @@ mod tests {
         let bases = run.bases(archive)?;
         assert_eq!(bases[1].grants, [10000, 2500, 3250, 1234, 123]);
         assert_eq!(bases[1].cash, 47107);
+        check_ed7(archive, campaign, run)
+    }
+
+    fn check_ed7(
+        archive: &Library,
+        campaign: &Script,
+        mut run: CampaignRuntime<'_>,
+    ) -> io::Result<()> {
+        use crate::eco::ed7::{Inputs, MissionRun};
+        // Slot six loads this map automatically. Selection and a second
+        // payout must both be rejected before the new script reports.
+        assert!(run.select(7).is_err());
+        assert!(run.finish_ed7(2142).is_err());
+        let (map, _) = archive.mission("!ds_edmission7")?;
+        let code = archive.script("ls_ed_m07")?;
+        let mut mission = MissionRun::new(&code, &map, &archive.parameters()?, archive)?;
+        let input = Inputs {
+            human_buildings: 75,
+            human_armed: 45,
+            enemy_units: 5,
+            ucs_units: 4,
+            random: 12,
+            occupied: [true; 5],
+        };
+        for _ in 0..41000 {
+            run.tick()?;
+            mission.step(input)?;
+        }
+        let mut lost = run.clone();
+        let mut destroyed = mission.clone();
+        destroyed.casualty(true)?;
+        for _ in 41001..=41099 {
+            lost.tick()?;
+            destroyed.step(Inputs {
+                human_buildings: 0,
+                ..input
+            })?;
+        }
+        let result = destroyed.campaign_message().unwrap();
+        assert_eq!(result, (7, 2));
+        lost.tell_campaign(result.0, result.1)?;
+        assert!(lost.ended());
+        assert!(lost.finish_ed7(2142).is_err());
+        for t in 41001..=72085 {
+            run.tick()?;
+            mission.step(input)?;
+            if t == 72000 {
+                mission.casualty(false)?;
+            }
+        }
+        let result = mission.campaign_message().unwrap();
+        assert_eq!(result, (7, 1));
+        run.tell_campaign(result.0, result.1)?;
+        let mut resumed = CampaignRuntime::restore(campaign, &run.save())?;
+        assert!(resumed.finish_surface(true).is_err());
+        let offset = resumed.messages().len();
+        let cash = mission.finish(2142)?;
+        assert_eq!(cash, [3, 2142, 0, 0]);
+        resumed.finish_ed7(cash[1] as u32)?;
+        assert!(resumed.finish_ed7(2142).is_err());
+        resumed.advance_to_choice(200)?;
+        let run = CampaignRuntime::restore(campaign, &resumed.save())?;
+        let messages = [(0, 7), (1, 30), (2, 31), (3, 32)].map(|(level, slot)| MissionMessage {
+            level,
+            slot,
+            event: 14,
+            args: cash,
+        });
+        assert_eq!(&run.messages()[offset..], messages);
+        assert_eq!(run.outcome(7), Some(1));
+        assert!(run.choices().map(|e| e.slot).eq([8]));
+        assert_eq!(run.bases(archive)?[1].cash, 47107 + 2142);
         Ok(())
     }
 

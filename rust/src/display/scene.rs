@@ -12,6 +12,7 @@ mod ed3;
 mod ed4;
 mod ed5;
 mod ed6;
+mod ed7;
 mod lc;
 pub(super) mod minimap;
 pub(super) mod orbit;
@@ -1127,7 +1128,7 @@ impl super::App {
             } else {
                 "UCS DEFEAT".into()
             }
-        } else if done && world.ed6() {
+        } else if done && (world.ed6() || world.ed7()) {
             if state.game.frame_complete(self.frame_index) == (player == Player(1)) {
                 "VICTORY".into()
             } else {
@@ -1269,6 +1270,8 @@ impl super::App {
             ucs6::help(goal, player).into()
         } else if let Objective::Ed6(goal) = state.game.frame_objective(self.frame_index) {
             ed6::help(goal, player, selected).into()
+        } else if let Objective::Ed7(goal) = state.game.frame_objective(self.frame_index) {
+            ed7::help(goal, player, selected).into()
         } else if let Objective::Ed5(goal) = state.game.frame_objective(self.frame_index) {
             ed5::help(goal, player, selected).into()
         } else if defense.is_some() && world.tunnels_enabled() {

@@ -8,9 +8,9 @@ use moon2510::deployment::{Appearance, Deployment, Roster};
 use moon2510::mission::Mission;
 use moon2510::objective::Objective;
 use moon2510::parameters::{
-    ED_BUILDER, LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN, Parameters, Raider,
-    UCS_BUILDER, UCS_DEFENDER, UCS_DEFENDER_GUN, UCS_FACTORY, UCS_PLANT, UCS5_GUARD, UCS5_GUN,
-    UCS7_BOMB, UCS7_BOMBER,
+    ED_BUILDER, ED7_GUN, ED7_ROCKET, ED7_TANK, LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN,
+    Parameters, Raider, UCS_BUILDER, UCS_DEFENDER, UCS_DEFENDER_GUN, UCS_FACTORY, UCS_PLANT,
+    UCS5_GUARD, UCS5_GUN, UCS7_BOMB, UCS7_BOMBER,
 };
 use moon2510::session::Session;
 use moon2510::world::{Building, Orbital, Player, Unit, UnitId};
@@ -55,6 +55,7 @@ enum Product {
     CapturedHq,
     Ed5(usize),
     Ed6(usize),
+    Ed7(usize),
     Builder,
     Carrier,
     Vehicle,
@@ -104,6 +105,7 @@ impl Models {
             Objective::Lc(_) => Session::lc_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed4(_) => Session::ed4_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed6(_) => Session::ed6_with_roster(land, mission, &params, data, 0)?.1,
+            Objective::Ed7(_) => Session::ed7_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed5(_) => Session::ed5_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed3(_) => Session::ed3_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed2(_) => Session::ed2_with_roster(land, mission, &params, data, 0)?.1,
@@ -261,6 +263,40 @@ impl Models {
                     }
                     products.push((Product::Raider(raider), unit));
                 }
+            } else if game.world().ed7() {
+                // Keep all four slots, including holes, in script order.
+                for (i, (hull, parts)) in [
+                    ("EDUHT3", [Some("EDWHL3"), None, Some("EDWSR3"), None]),
+                    (
+                        "EDUBT2",
+                        [
+                            Some("EDWHL3"),
+                            Some("EDWHL3"),
+                            Some("EDWSI2"),
+                            Some("EDBANNER"),
+                        ],
+                    ),
+                    ("EDUA41", [Some("EDWAMR2"), None, None, None]),
+                    (
+                        "UCSUBL2",
+                        [Some("UCSWBHP3"), Some("UCSBANNER"), Some("UCSBANNER"), None],
+                    ),
+                    (
+                        "UCSUBL2",
+                        [Some("UCSWBHP3"), Some("UCSBANNER"), Some("UCSWSH3"), None],
+                    ),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    products.push((
+                        Product::Ed7(i),
+                        Appearance {
+                            hull: hull.into(),
+                            parts: parts.map(|p| p.map(Into::into)),
+                        },
+                    ));
+                }
             } else if game.world().ed6() {
                 for (i, (hull, gun, turret)) in [
                     ("EDUHT3", "EDWHC2", Some("EDBANNER")),
@@ -298,7 +334,11 @@ impl Models {
                 }
             }
             for carrier in [false, true] {
-                if let Ok((hull, part)) = params.ed_vehicle_design(carrier) {
+                if game.world().ed7() && !carrier {
+                    let mut heavy = design(ED7_TANK, Some(ED7_GUN));
+                    heavy.parts[2] = Some(ED7_ROCKET.into());
+                    products.push((Product::Vehicle, heavy));
+                } else if let Ok((hull, part)) = params.ed_vehicle_design(carrier) {
                     products.push((
                         if carrier {
                             Product::Carrier
@@ -454,7 +494,9 @@ impl Models {
         for (product, design) in products {
             let owner = match product {
                 Product::Ucs6(_, owner) => owner,
-                Product::Ucs7(0..=2) | Product::Ed6(2) | Product::Ucs5(2..) => Player(2),
+                Product::Ucs7(0..=2) | Product::Ed6(2) | Product::Ed7(3..) | Product::Ucs5(2..) => {
+                    Player(2)
+                }
                 Product::Lc4(0..=4) | Product::Lc5(2..) | Product::Lc6(_) | Product::Lc7(_) => {
                     Player(0)
                 }
@@ -463,6 +505,7 @@ impl Models {
                 | Product::Ucs5(_)
                 | Product::Ed5(_)
                 | Product::Ed6(_)
+                | Product::Ed7(_)
                 | Product::Ucs7(_) => Player(0),
                 _ => Player(1),
             };
@@ -523,6 +566,7 @@ impl Models {
                     .then_some(Product::CapturedHq)
             })
             .or_else(|| world.ed5_arrival(unit).map(Product::Ed5))
+            .or_else(|| world.ed7_arrival(unit).map(Product::Ed7))
             // The three mission trucks are in the original roster.
             .or_else(|| world.ed6_arrival(unit).filter(|&i| i < 3).map(Product::Ed6))
         {
@@ -956,6 +1000,7 @@ mod tests {
             ("!ds_edmission4", 368),
             ("!ds_edmission5", 376),
             ("!ds_edmission6", 417),
+            ("!ds_edmission7", 131),
             ("!ds_lcmission1", 92),
             ("!ds_lcmission2", 251),
             ("!ds_lcmission3", 180),
@@ -981,6 +1026,7 @@ mod tests {
                 "!ds_edmission2" => Session::ed2(land, &mission, &params, &data, 2510)?,
                 "!ds_edmission4" => Session::ed4(land, &mission, &params, &data, 2510)?,
                 "!ds_edmission6" => Session::ed6(land, &mission, &params, &data, 2510)?,
+                "!ds_edmission7" => Session::ed7(land, &mission, &params, &data, 2510)?,
                 "!ds_edmission5" => Session::ed5(land, &mission, &params, &data, 2510)?,
                 "!ds_lcmission7" => Session::lc7(land, &mission, &params, &data, 2510)?,
                 "!ds_lcmission6" => {
@@ -1027,7 +1073,7 @@ mod tests {
                         5
                     } else if game.world().ed4() {
                         9
-                    } else if game.world().ed5() {
+                    } else if game.world().ed5() || game.world().ed7() {
                         12
                     } else {
                         10

@@ -89,6 +89,7 @@ impl App {
             && !world.ucs7()
             && !world.ed5()
             && !world.ed6()
+            && !world.ed7()
         {
             return None;
         }
@@ -130,6 +131,9 @@ impl App {
             Objective::Ed4(goal) if goal.outcome().is_none() => Some(Guide::ed4(world, goal)),
             Objective::Ed6(goal) if goal.outcome().is_none() => {
                 Some(Guide::ed6(world, goal, state.player))
+            }
+            Objective::Ed7(goal) if goal.outcome().is_none() => {
+                Some(Guide::ed7(world, goal, state.player))
             }
             Objective::Ed5(goal) if goal.outcome().is_none() => {
                 Some(Guide::ed5(world, goal, state.player))

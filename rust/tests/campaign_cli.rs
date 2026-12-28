@@ -363,7 +363,7 @@ fn seven_ucs_results_open_the_eighth_map() -> Result<(), Box<dyn std::error::Err
 
 #[test]
 #[ignore = "release only, set MOON_WD to the installed WDFiles directory"]
-fn six_ed_results_open_the_seventh_map() -> Result<(), Box<dyn std::error::Error>> {
+fn seven_ed_results_open_the_eighth_map() -> Result<(), Box<dyn std::error::Error>> {
     play_missions("ED")
 }
 
@@ -526,55 +526,47 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
         // ED6 makes no transfer. The campaign loads ED7 automatically.
         assert!(end.world().ed6());
     }
-    seventh.extend(["--builders", "--turns", "1"]);
-    let next = run(&seventh)?;
+    seventh.extend(["--save-journal", "seven.journal", "--save", "seven.save"]);
+    let victory = run(&seventh)?;
+    let faction_id = faction.to_ascii_lowercase();
     assert!(
-        next.to_ascii_lowercase().contains(&format!(
-            "slot 7 opened !ds_{}mission7",
-            faction.to_ascii_lowercase()
-        )),
+        victory
+            .to_ascii_lowercase()
+            .contains(&format!("slot 7 opened !ds_{faction_id}mission7")),
+        "{victory}"
+    );
+    assert!(
+        victory.contains(&format!("Home base script balance {cash} credits")),
+        "{victory}"
+    );
+    assert!(victory.contains(&format!("{faction} victory")), "{victory}");
+    let (_, land) = archive.mission(&format!("!ds_{faction_id}mission7"))?;
+    let end = Session::restore(land, &fs::read(dir.join("seven.save"))?)?;
+    assert_eq!(end.next_sequences().len(), 3);
+    if faction == "UCS" {
+        assert!(end.world().ucs7());
+    } else {
+        assert!(end.world().ed7());
+        cash += end.world().credits(Player(1));
+    }
+    let next = run(&[
+        "--journal",
+        "seven.journal",
+        "--select",
+        "8",
+        "--builders",
+        "--turns",
+        "1",
+    ])?;
+    assert!(
+        next.to_ascii_lowercase()
+            .contains(&format!("slot 8 opened !ds_{faction_id}mission8")),
         "{next}"
     );
     assert!(
         next.contains(&format!("Home base script balance {cash} credits")),
         "{next}"
     );
-    if faction == "UCS" {
-        let victory = run(&[
-            "--journal",
-            "six.journal",
-            "--select",
-            "7",
-            "--save-journal",
-            "seven.journal",
-            "--save",
-            "seven.save",
-        ])?;
-        assert!(victory.contains("UCS victory"), "{victory}");
-        let (_, land) = archive.mission("!ds_ucsmission7")?;
-        let end = Session::restore(land, &fs::read(dir.join("seven.save"))?)?;
-        assert!(end.world().ucs7());
-        assert_eq!(end.next_sequences().len(), 3);
-        // UCS7 has no payout and the next map requires selection.
-        let next = run(&[
-            "--journal",
-            "seven.journal",
-            "--select",
-            "8",
-            "--builders",
-            "--turns",
-            "1",
-        ])?;
-        assert!(
-            next.to_ascii_lowercase()
-                .contains("slot 8 opened !ds_ucsmission8"),
-            "{next}"
-        );
-        assert!(
-            next.contains(&format!("Home base script balance {cash} credits")),
-            "{next}"
-        );
-    }
     fs::remove_dir_all(dir)?;
     Ok(())
 }

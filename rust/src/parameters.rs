@@ -38,6 +38,11 @@ pub const UCS_FACTORY: &str = "UCSBFA";
 /// Construction vehicle awarded by the first ED Lost Souls mission.
 pub const ED_BUILDER: &str = "EDUBU1";
 
+/// Same chassis and two fitted weapons as the ED7 opening heavy tanks.
+pub const ED7_TANK: &str = "EDUHT3";
+pub const ED7_GUN: &str = "EDWHL3";
+pub const ED7_ROCKET: &str = "EDWSR3";
+
 /// Scripted reinforcement design. A saved unit keeps only the resolved
 /// combat profile, so artwork can be chosen locally when a fit is unique.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -57,7 +62,7 @@ pub struct Parameters {
     // Data entries reserve their names in the same index (src/paramfile.cpp).
     entries: BTreeMap<String, Option<Object>>,
     // A reference to any entry in a shield group selects the whole table.
-    shields: BTreeMap<String, Arc<[Option<Shield>]>>,
+    shields: BTreeMap<String, Arc<[Option<ShieldDesign>]>>,
     // PlayerResearch::start_research chooses level zero of each unlocked
     // group. Preserve parameter ID order, independent of localized names.
     ed: Vec<Design>,
@@ -88,7 +93,16 @@ impl Design {
     }
 }
 
+#[derive(Clone, Copy)]
+struct ShieldDesign {
+    shield: Shield,
+    price: Option<u32>,
+}
+
 struct Object {
+    // Cost and duration for reproducing an installed loadout independent
+    // of the unlocked first-level designs in a new skirmish.
+    production: Option<(u32, u32)>,
     kind: u32,
     mesh: Option<String>,
     sight: u8,
@@ -173,7 +187,7 @@ impl<'a> Reader<'a> {
         name: &str,
         designs: Option<&mut Vec<Design>>,
         side: u32,
-        shields: &mut Vec<Option<Shield>>,
+        shields: &mut Vec<Option<ShieldDesign>>,
     ) -> io::Result<Option<Object>> {
         let prerequisites = self.words()?;
         let kinds = self.string()?;
@@ -206,7 +220,10 @@ impl<'a> Reader<'a> {
                     capacity: capacity.try_into().ok()?,
                     period: period.try_into().ok()?,
                 };
-                shield.valid().then_some(shield)
+                shield.valid().then_some(ShieldDesign {
+                    shield,
+                    price: values[0],
+                })
             }));
         }
         if matches!(group, 7..=10) {
@@ -391,6 +408,11 @@ impl<'a> Reader<'a> {
             });
         }
         Ok(Some(Object {
+            production: if side == 2 && matches!(group, 1 | 2) {
+                values[4].zip(values[5])
+            } else {
+                None
+            },
             kind,
             mesh: mesh
                 .filter(|s| !s.is_empty() && s.len() <= 255 && !s.contains(&0))
@@ -451,7 +473,7 @@ impl Parameters {
                 }
             }
             if group == 7 {
-                let levels: Arc<[Option<Shield>]> = generators.into();
+                let levels: Arc<[Option<ShieldDesign>]> = generators.into();
                 for name in names {
                     shields.insert(name, Arc::clone(&levels));
                 }
@@ -877,6 +899,65 @@ impl Parameters {
         Ok((amount(*hp)?, amount(*electronics)?))
     }
 
+    /// Reproduce the equipped ED7 tanks. PlayerResearch::add_up_costs
+    /// adds every fitted component's time and price, then the shield price.
+    pub(crate) fn ed7_recipe(&self) -> io::Result<Recipe> {
+        let mut recipe = self.ed_recipe()?;
+        let mut price = 0u32;
+        let mut ticks = 0u16;
+        for key in [ED7_TANK, ED7_GUN, ED7_ROCKET] {
+            let (cost, time) = self
+                .object(key)
+                .and_then(|d| d.production)
+                .filter(|&(cost, time)| cost > 0 && time > 0)
+                .ok_or_else(|| invalid("invalid ED7 production component"))?;
+            price = price
+                .checked_add(cost)
+                .ok_or_else(|| invalid("ED7 production cost overflow"))?;
+            ticks = u16::try_from(time)
+                .ok()
+                .and_then(|t| ticks.checked_add(t))
+                .ok_or_else(|| invalid("ED7 production time overflow"))?;
+        }
+        let shield_cost = match &self
+            .object(ED7_TANK)
+            .ok_or_else(|| invalid("missing ED7 tank"))?
+            .stats
+        {
+            Stats::Hull {
+                generator: Some((key, cap)),
+                ..
+            } => self
+                .shields
+                .get(key)
+                .and_then(|levels| levels.get((*cap).min(3) as usize))
+                .copied()
+                .flatten()
+                .and_then(|d| d.price),
+            _ => None,
+        }
+        .ok_or_else(|| invalid("invalid ED7 shield cost"))?;
+        let parts = [ED7_GUN.to_owned(), ED7_ROCKET.to_owned()];
+        let combat = self.combat_with_shield(ED7_TANK, &parts, 3)?;
+        if !self.drives_on_land(ED7_TANK)
+            || combat.shield.is_none()
+            || !matches!(self.air_weapon(&parts)?, AirWeapon::Separate(_))
+        {
+            return Err(invalid("invalid ED7 tank design"));
+        }
+        recipe.vehicle = Product {
+            combat,
+            ticks,
+            price: price
+                .checked_add(shield_cost)
+                .ok_or_else(|| invalid("ED7 shield cost overflow"))?,
+        };
+        if !recipe.valid() {
+            return Err(invalid("invalid ED7 construction recipe"));
+        }
+        Ok(recipe)
+    }
+
     pub(crate) fn ed_recipe(&self) -> io::Result<Recipe> {
         let plant = self.ed_building(Building::PowerPlant)?;
         let narrow = |value| u16::try_from(value).map_err(|_| invalid("ED recipe field overflow"));
@@ -961,7 +1042,8 @@ impl Parameters {
                         .and_then(|levels| levels.get(index))
                         .copied()
                         .flatten()
-                        .ok_or_else(|| invalid("missing or invalid shield level"))?,
+                        .ok_or_else(|| invalid("missing or invalid shield level"))?
+                        .shield,
                 )
             } else {
                 None
@@ -1217,6 +1299,28 @@ pub(crate) mod tests {
                 bytes.extend(word.to_le_bytes());
             }
         }
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ed7_recipe() -> io::Result<()> {
+        let wd = std::env::var_os("MOON_WD").unwrap();
+        let data = crate::archive::Archive::open(std::path::Path::new(&wd))?;
+        let p = data.parameters()?;
+        let tank = p.ed7_recipe()?.vehicle;
+        assert_eq!((tank.price, tank.ticks), (2600, 2800));
+        assert_eq!(tank.combat.shield.unwrap().capacity, 1800);
+        assert_eq!(tank.combat.weapon.unwrap().damage, 240);
+        let mut p = p;
+        p.entries
+            .get_mut(&ED7_ROCKET.to_ascii_lowercase())
+            .unwrap()
+            .as_mut()
+            .unwrap()
+            .production = Some((u32::MAX, 1));
+        assert!(p.ed7_recipe().is_err());
+        assert!(p.ed_recipe().is_ok());
+        Ok(())
     }
 
     #[test]
