@@ -58,6 +58,37 @@ pub(crate) fn blocking_guard(world: &World) -> Option<UnitId> {
 
 pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Command>>> {
     let mut out = io::stdout().lock();
+    if let crate::Objective::Ed6(goal) = game.objective() {
+        let world = game.world();
+        if !goal.may_order(player) {
+            writeln!(out, "Scripted sequence. Pass to advance.")?;
+        } else if player != Player(1) {
+            writeln!(out, "Defend the dam. Stop the ED trucks.")?;
+        } else {
+            write!(out, "Keep two mission trucks alive. IDs")?;
+            for id in world.ed6_trucks().into_iter().flatten() {
+                write!(out, " {}", id.get())?;
+            }
+            writeln!(out)?;
+            if goal.goals()[0] == 1 {
+                for (i, parked) in world.ed6_parked().into_iter().enumerate() {
+                    if let Some(at) = world.ed6_point(7 + i) {
+                        let status = if parked {
+                            "truck in position"
+                        } else {
+                            "park one truck here"
+                        };
+                        writeln!(out, "Dam site {},{}   {status}", at.x, at.y)?;
+                    }
+                }
+            } else {
+                writeln!(
+                    out,
+                    "Use build FACTORY_ID to produce tanks. Destroy all P0 buildings. P2 buildings are optional."
+                )?;
+            }
+        }
+    }
     if let crate::Objective::Lc3(goal) = game.objective() {
         lc3_briefing(game.world(), player, goal, &mut out)?;
     }
@@ -779,6 +810,7 @@ fn draw_on(
             continue;
         }
         match u.production() {
+            None if world.ed6_arrival(u) == Some(3) => writeln!(out, "Unarmed mission truck")?,
             None if world.lc6_target() == Some(u.id()) => writeln!(out, "Unarmed radar vehicle")?,
             None if world.lc4_hq() == Some(u.id()) || world.lc6_hq() == Some(u.id()) => {
                 writeln!(out, "Headquarters")?
@@ -826,10 +858,12 @@ fn draw_on(
                 _ => writeln!(out, "Builder")?,
             },
             None if u.is_aircraft() => writeln!(out, "Aircraft")?,
-            None if (world.lc2() || world.lc_outposts() || world.ed3()) && unarmed(u) => {
+            None if (world.lc2() || world.lc_outposts() || world.ed3() || world.ed6())
+                && unarmed(u) =>
+            {
                 writeln!(out, "Unarmed vehicle, move or stop")?
             }
-            None if world.lc2() || world.lc_outposts() || world.ed3() => {
+            None if world.lc2() || world.lc_outposts() || world.ed3() || world.ed6() => {
                 writeln!(out, "Armed vehicle")?
             }
             None if unarmed(u) && u.is_ship() => writeln!(out, "Unarmed ship")?,

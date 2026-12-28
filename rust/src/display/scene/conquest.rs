@@ -82,7 +82,13 @@ impl Guide {
 impl App {
     pub(in crate::display) fn mission_guide(&self, state: &Match) -> Option<Guide> {
         let world = self.visible_world(state);
-        if state.player != HUMAN && !world.lc() && !world.ucs5() && !world.ucs6() && !world.ed5() {
+        if state.player != HUMAN
+            && !world.lc()
+            && !world.ucs5()
+            && !world.ucs6()
+            && !world.ed5()
+            && !world.ed6()
+        {
             return None;
         }
         match state.game.frame_objective(self.frame_index) {
@@ -118,6 +124,9 @@ impl App {
             }
             Objective::Conquest(goal) if goal.outcome().is_none() => Some(Guide::new(world, goal)),
             Objective::Ed4(goal) if goal.outcome().is_none() => Some(Guide::ed4(world, goal)),
+            Objective::Ed6(goal) if goal.outcome().is_none() => {
+                Some(Guide::ed6(world, goal, state.player))
+            }
             Objective::Ed5(goal) if goal.outcome().is_none() => {
                 Some(Guide::ed5(world, goal, state.player))
             }

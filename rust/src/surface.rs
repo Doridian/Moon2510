@@ -12,6 +12,7 @@ pub(super) enum Surface {
     Ed3,
     Ed4,
     Ed5,
+    Ed6,
     Lc,
     Lc2,
     Lc3,
@@ -27,13 +28,14 @@ pub(super) enum Surface {
 }
 
 impl Surface {
-    pub(super) const ALL: [Self; 18] = [
+    pub(super) const ALL: [Self; 19] = [
         Self::Tutorial,
         Self::Ed1,
         Self::Ed2,
         Self::Ed3,
         Self::Ed4,
         Self::Ed5,
+        Self::Ed6,
         Self::Lc,
         Self::Lc2,
         Self::Lc3,
@@ -56,6 +58,7 @@ impl Surface {
             Self::Ed3 => ("!ds_edmission3", "ls_ed_m03"),
             Self::Ed4 => ("!ds_edmission4", "ls_ed_m04"),
             Self::Ed5 => ("!ds_edmission5", "ls_ed_m05"),
+            Self::Ed6 => ("!ds_edmission6", "ls_ed_m06"),
             Self::Lc => ("!ds_lcmission1", "ds_lc_M0101"),
             Self::Lc2 => ("!ds_lcmission2", "ds_lc_M0201"),
             Self::Lc3 => ("!ds_lcmission3", "ds_lc_M0301"),
@@ -107,6 +110,7 @@ impl Surface {
             Self::Ed3 => Session::ed3_with_roster(land, mission, &p, data, seed)?.0,
             Self::Ed4 => Session::ed4(land, mission, &p, data, seed)?,
             Self::Ed5 => Session::ed5(land, mission, &p, data, seed)?,
+            Self::Ed6 => Session::ed6(land, mission, &p, data, seed)?,
             Self::Lc => Session::lc(land, mission, &p, data, seed)?,
             Self::Lc2 => Session::lc2_with_roster(land, mission, &p, data, seed)?.0,
             Self::Lc3 => Session::lc3_with_roster(land, mission, &p, data, seed)?.0,
@@ -136,6 +140,7 @@ impl Surface {
             Self::Ed3 => objective.is_ed3(),
             Self::Ed4 => objective.is_ed4(),
             Self::Ed5 => objective.is_ed5(),
+            Self::Ed6 => matches!(objective, Objective::Ed6(_)),
             Self::Lc => matches!(objective, Objective::Lc(_)),
             Self::Lc2 => matches!(objective, Objective::Lc2(_)),
             Self::Lc3 => matches!(objective, Objective::Lc3(_)),
@@ -159,7 +164,7 @@ impl Surface {
             }
             Self::Ed1 | Self::Lc | Self::Ucs2 | Self::Ucs3 => 14_000,
             Self::Ucs4 => 32_000,
-            Self::Ed4 | Self::Ed5 | Self::Ucs5 | Self::Ucs6 => 80_000,
+            Self::Ed4 | Self::Ed5 | Self::Ed6 | Self::Ucs5 | Self::Ucs6 => 80_000,
         }
     }
 
@@ -187,6 +192,7 @@ impl Surface {
             (3, Objective::Ed3(e)) => e.result_tick(),
             (4, Objective::Ed4(e)) => e.result_tick(),
             (5, Objective::Ed5(e)) => e.result_tick(),
+            (6, Objective::Ed6(e)) => e.result_tick(),
             (1, Objective::Ucs(route)) => route.result_tick(),
             (2, Objective::Defense(d)) => d.result_tick(),
             (3, Objective::Conquest(c)) => c.result_tick(),

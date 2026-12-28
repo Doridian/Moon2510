@@ -9,7 +9,7 @@ impl World {
     }
 
     pub fn ed_campaign(&self) -> bool {
-        self.ed1() || self.ed2() || self.ed3() || self.ed4() || self.ed5()
+        self.ed1() || self.ed2() || self.ed3() || self.ed4() || self.ed5() || self.ed6()
     }
 
     pub(crate) fn set_ed2(
@@ -35,10 +35,19 @@ impl World {
         if self.tick != 0
             || self.scenario != Scenario::Skirmish
             || self.participants != 3
-            || self.recipe.is_some()
-            || !recipe.valid()
             || builder.get() != self.last_id
         {
+            return Err(Error::InvalidProfile);
+        }
+        self.enable_constructor(recipe, builder)
+    }
+
+    pub(super) fn enable_constructor(
+        &mut self,
+        recipe: Recipe,
+        builder: UnitId,
+    ) -> Result<(), Error> {
+        if self.recipe.is_some() || !recipe.valid() {
             return Err(Error::InvalidProfile);
         }
         // Initial soldiers all precede the constructor, so later vehicles

@@ -49,6 +49,7 @@ enum Product {
     Lc6(usize),
     CapturedHq,
     Ed5(usize),
+    Ed6(usize),
     Builder,
     Carrier,
     Vehicle,
@@ -96,6 +97,7 @@ impl Models {
             Objective::Lc2(_) => Session::lc2_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc(_) => Session::lc_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed4(_) => Session::ed4_with_roster(land, mission, &params, data, 0)?.1,
+            Objective::Ed6(_) => Session::ed6_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed5(_) => Session::ed5_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed3(_) => Session::ed3_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed2(_) => Session::ed2_with_roster(land, mission, &params, data, 0)?.1,
@@ -238,6 +240,19 @@ impl Models {
                         unit.parts[2] = Some("UCSBANNER".into());
                     }
                     products.push((Product::Raider(raider), unit));
+                }
+            } else if game.world().ed6() {
+                for (i, (hull, gun, turret)) in [
+                    ("EDUHT3", "EDWHC2", Some("EDBANNER")),
+                    ("EDUHT3", "EDWHL3", Some("EDWSR3")),
+                    ("EDUA41", "EDWAMR2", None),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    let mut unit = design(hull, Some(gun));
+                    unit.parts[2] = turret.map(Into::into);
+                    products.push((Product::Ed6(i), unit));
                 }
             } else if game.world().ed5() {
                 products.push((Product::Builder, design(ED_BUILDER, None)));
@@ -398,11 +413,13 @@ impl Models {
         for (product, design) in products {
             let owner = match product {
                 Product::Ucs6(_, owner) => owner,
-                Product::Ucs5(2..) => Player(2),
+                Product::Ed6(2) | Product::Ucs5(2..) => Player(2),
                 Product::Lc4(0..=4) | Product::Lc5(2..) | Product::Lc6(_) => Player(0),
-                Product::Raider(_) | Product::Escort(3..) | Product::Ucs5(_) | Product::Ed5(_) => {
-                    Player(0)
-                }
+                Product::Raider(_)
+                | Product::Escort(3..)
+                | Product::Ucs5(_)
+                | Product::Ed5(_)
+                | Product::Ed6(_) => Player(0),
                 _ => Player(1),
             };
             if let Some(index) = resolve(design, owner) {
@@ -443,6 +460,8 @@ impl Models {
                     .then_some(Product::CapturedHq)
             })
             .or_else(|| world.ed5_arrival(unit).map(Product::Ed5))
+            // The three mission trucks are in the original roster.
+            .or_else(|| world.ed6_arrival(unit).filter(|&i| i < 3).map(Product::Ed6))
         {
             return self
                 .products
@@ -873,6 +892,7 @@ mod tests {
             ("!ds_edmission3", 261),
             ("!ds_edmission4", 368),
             ("!ds_edmission5", 376),
+            ("!ds_edmission6", 417),
             ("!ds_lcmission1", 92),
             ("!ds_lcmission2", 251),
             ("!ds_lcmission3", 180),
@@ -895,6 +915,7 @@ mod tests {
                 }
                 "!ds_edmission2" => Session::ed2(land, &mission, &params, &data, 2510)?,
                 "!ds_edmission4" => Session::ed4(land, &mission, &params, &data, 2510)?,
+                "!ds_edmission6" => Session::ed6(land, &mission, &params, &data, 2510)?,
                 "!ds_edmission5" => Session::ed5(land, &mission, &params, &data, 2510)?,
                 "!ds_lcmission6" => {
                     Session::lc6_with_roster(land, &mission, &params, &data, 2510)?.0

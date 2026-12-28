@@ -139,6 +139,7 @@ fn interchange_native_recordings() {
             (Land::flat(32, 32).unwrap(), "capture"),
             (Land::flat(32, 32).unwrap(), "pact"),
             (Land::flat(32, 32).unwrap(), "radar"),
+            (Land::flat(32, 32).unwrap(), "dam"),
             (Land::flat(16, 16).unwrap(), "expansion"),
             (Land::flat(32, 32).unwrap(), "travel"),
             (Land::flat(16, 16).unwrap(), "capacity"),

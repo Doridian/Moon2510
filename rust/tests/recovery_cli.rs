@@ -456,6 +456,13 @@ fn installed_lc6_radar_recovery() {
     recover_mission::<2>("--lc6", 2125);
 }
 
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ed6_wave_recovery() {
+    // Both enemy timers fire at 13,064. The second one counts the first wave.
+    recover_mission::<3>("--ed6", 13_060);
+}
+
 fn recover_mission<const N: usize>(flag: &str, frontier: u32) {
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("moon{flag}-reconnect-{}", std::process::id()));

@@ -11,6 +11,7 @@ mod ed2;
 mod ed3;
 mod ed4;
 mod ed5;
+mod ed6;
 mod lc;
 pub(super) mod minimap;
 mod sites;
@@ -1118,6 +1119,12 @@ impl super::App {
             } else {
                 "UCS DEFEAT".into()
             }
+        } else if done && world.ed6() {
+            if state.game.frame_complete(self.frame_index) == (player == Player(1)) {
+                "VICTORY".into()
+            } else {
+                "DEFEAT".into()
+            }
         } else if done && world.ed5() {
             if state.game.frame_complete(self.frame_index) {
                 "ALLIANCE VICTORY".into()
@@ -1246,6 +1253,8 @@ impl super::App {
             ucs5::help(goal, player).into()
         } else if let Objective::Ucs6(goal) = state.game.frame_objective(self.frame_index) {
             ucs6::help(goal, player).into()
+        } else if let Objective::Ed6(goal) = state.game.frame_objective(self.frame_index) {
+            ed6::help(goal, player, selected).into()
         } else if let Objective::Ed5(goal) = state.game.frame_objective(self.frame_index) {
             ed5::help(goal, player, selected).into()
         } else if defense.is_some() && world.tunnels_enabled() {
@@ -1491,7 +1500,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             "SCRIPTED BOMBER".into()
         } else if w.ucs6_arrival(u) == Some(0) {
             format!("CONVOY TRUCK  {task}")
-        } else if w.truck(u) {
+        } else if w.truck(u) || w.ed6_arrival(u) == Some(3) {
             format!("TRUCK  {task}")
         } else if w.ed3_arrival(u) == Some(1) || u.is_builder() {
             format!("BUILDER  {task}")

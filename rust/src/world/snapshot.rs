@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x2c";
+const VERSION: &[u8; 4] = b"M25\x2d";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -234,7 +234,11 @@ impl World {
             Scenario::Ed3 => 12,
             Scenario::Ed4 => 16,
             Scenario::Ed5 => 18,
+            Scenario::Ed6 => 23,
         });
+        if self.ed6() {
+            self.write_ed6(&mut bytes);
+        }
         if self.lc6() {
             self.write_lc6(&mut bytes);
         }
@@ -587,6 +591,10 @@ impl World {
                 self.escort = Some(input.escort(self.units.len())?);
                 Scenario::Ed3
             }
+            [23] if self.participants == 7 && self.recipe.is_some() => {
+                self.read_ed6(input)?;
+                Scenario::Ed6
+            }
             [22] if self.participants == 7 && self.recipe.is_none() => {
                 self.read_lc6(input)?;
                 Scenario::Lc6
@@ -880,7 +888,7 @@ impl World {
             let income = self.income[slot];
             let sold = if per_load {
                 if !income.is_multiple_of(super::ed1::SALE)
-                    || (slot == 0 || self.ed5() && slot != 1) && income != 0
+                    || (slot == 0 || (self.ed5() || self.ed6()) && slot != 1) && income != 0
                 {
                     return Err(Error::InvalidSnapshot);
                 }
@@ -915,7 +923,8 @@ impl World {
             }
             if let Some(r) = self.recipe_for(player) {
                 let account = &self.accounts[slot];
-                if (income != 0 || carrying[slot])
+                if !self.ed6()
+                    && (income != 0 || carrying[slot])
                     && (account.production[1].launched == 0
                         || self.completed_buildings(player, Building::Mine) == Some(0)
                         || self.completed_buildings(player, Building::Refinery) == Some(0))
@@ -951,7 +960,8 @@ impl World {
                         spent
                     };
                 let price = self.defender.map_or(super::VEHICLE_COST, |p| p.price);
-                if (self.ed5() || (self.is_defense() || per_load) && slot == 0) && spent != 0
+                if (self.ed5() || self.ed6() || (self.is_defense() || per_load) && slot == 0)
+                    && spent != 0
                     || !spent.is_multiple_of(price)
                     || spent / price < queued
                 {
@@ -967,7 +977,10 @@ impl World {
                 .iter()
                 .map(|a| u64::from(a.production[1].launched))
                 .sum();
-            launched - self.units().filter(|u| u.is_carrier()).count() as u64
+            // ED6 supplies eight carriers before the first production order.
+            (launched + if self.ed6() { 8 } else { 0 })
+                .checked_sub(self.units().filter(|u| u.is_carrier()).count() as u64)
+                .ok_or(Error::InvalidSnapshot)?
         } else {
             u64::from(deaths)
         };

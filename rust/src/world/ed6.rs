@@ -1,0 +1,572 @@
+//! LS_ED_M06 starts with an industrial base and three scripted demolition
+//! trucks. Keep the preplaced IDs distinct from paid production after losses.
+use super::*;
+
+const HUMAN: Player = Player(1);
+const GROUND: Player = Player(0);
+const AIR: Player = Player(2);
+const SUPPLIED: [u32; 5] = [10, 5, 2, 8, 4];
+
+#[derive(Debug, Clone)]
+pub(super) struct Ed6 {
+    points: [Pos; 18],
+    profiles: [Combat; 3],
+    sites: BTreeMap<UnitId, (Building, Footprint)>,
+    carriers: [UnitId; 8],
+    trucks: [UnitId; 3],
+    pub(super) losses: (bool, bool),
+}
+
+impl Ed6 {
+    pub(super) fn shape(&self, id: UnitId) -> Option<Footprint> {
+        self.sites.get(&id).map(|s| s.1)
+    }
+    pub(super) fn supplied(kind: Building) -> u32 {
+        SUPPLIED[kind as usize]
+    }
+    pub(super) fn free_unit(&self, id: UnitId) -> bool {
+        self.carriers.contains(&id) || self.trucks.contains(&id)
+    }
+}
+
+impl World {
+    pub fn ed6(&self) -> bool {
+        self.scenario == Scenario::Ed6
+    }
+
+    pub(crate) fn ed6_facility(
+        &mut self,
+        at: Pos,
+        kind: Building,
+        profile: Combat,
+        footprint: Footprint,
+    ) -> Result<UnitId, Error> {
+        let role = match kind {
+            Building::Factory | Building::Base => {
+                Role::Producer(kind, Production::default(), footprint)
+            }
+            _ => Role::Building(kind, footprint),
+        };
+        let id = self.place(HUMAN, at, role)?;
+        self.set_initial_profile(id, profile, 100)?;
+        Ok(id)
+    }
+
+    pub(crate) fn set_ed6(
+        &mut self,
+        recipe: Recipe,
+        points: [Pos; 18],
+        profiles: [Combat; 3],
+        trucks: [UnitId; 3],
+    ) -> Result<(), Error> {
+        if self.scenario != Scenario::Skirmish
+            || self.tick != 0
+            || self.participants != 7
+            || self.recipe.is_some()
+            || trucks[2].get() != self.last_id
+        {
+            return Err(Error::InvalidProfile);
+        }
+        let builder = self
+            .last_id
+            .checked_sub(3)
+            .and_then(UnitId::new)
+            .ok_or(Error::InvalidProfile)?;
+        self.enable_constructor(recipe, builder)?;
+        let mut carriers = Vec::new();
+        let mut sites = BTreeMap::new();
+        for u in self
+            .units
+            .values_mut()
+            .filter(|u| u.player == HUMAN && u.id < builder && !u.is_outpost())
+        {
+            if let Role::Vehicle { kind, .. } = &mut u.role {
+                *kind = VehicleKind::Carrier;
+                carriers.push(u.id);
+            } else {
+                sites.insert(
+                    u.id,
+                    (u.building().ok_or(Error::InvalidProfile)?, u.footprint()),
+                );
+            }
+        }
+        self.scenario = Scenario::Ed6;
+        self.demolition = Some(Ed6 {
+            points,
+            profiles,
+            sites,
+            carriers: carriers.try_into().map_err(|_| Error::InvalidProfile)?,
+            trucks,
+            losses: (false, false),
+        });
+        self.credits[2] = self.starting_credits(2);
+        self.finish_ed_setup()
+    }
+
+    pub fn ed6_point(&self, i: usize) -> Option<Pos> {
+        self.demolition.as_ref()?.points.get(i).copied()
+    }
+    pub fn ed6_trucks(&self) -> [Option<UnitId>; 3] {
+        self.demolition.as_ref().map_or([None; 3], |d| {
+            d.trucks.map(|id| self.unit(id).map(Unit::id))
+        })
+    }
+    pub fn ed6_parked(&self) -> [bool; 2] {
+        let Some(d) = &self.demolition else {
+            return [false; 2];
+        };
+        [7, 8].map(|i| {
+            d.trucks
+                .iter()
+                .filter_map(|&id| self.unit(id))
+                .any(|u| WeaponRange::half_distance(u.pos, d.points[i]) < 6)
+        })
+    }
+    pub fn ed6_arrival(&self, u: &Unit) -> Option<usize> {
+        let d = self.demolition.as_ref()?;
+        if d.trucks.contains(&u.id) {
+            return Some(3);
+        }
+        if u.id <= d.trucks[2] {
+            return None;
+        }
+        match u.player {
+            GROUND => d.profiles[..2].iter().position(|p| *p == u.combat),
+            AIR if d.profiles[2] == u.combat => Some(2),
+            _ => None,
+        }
+    }
+    pub(crate) fn ed6_losses(&self) -> (bool, bool) {
+        self.demolition
+            .as_ref()
+            .map_or((false, false), |d| d.losses)
+    }
+    pub(super) fn ed6_can_rally(&self, u: &Unit, to: Pos) -> bool {
+        self.ed6_arrival(u).is_some_and(|i| i < 3)
+            && self
+                .demolition
+                .as_ref()
+                .is_some_and(|d| d.points[13..].contains(&to))
+    }
+
+    // Timer 2 recomputes the balance after timer 1 has added ground units.
+    pub(crate) fn ed6_wave(&mut self, air: bool) {
+        let Some(d) = &self.demolition else { return };
+        let points = d.points;
+        let profiles = d.profiles;
+        let to = points[13 + usize::from(self.draw_random() % 5)];
+        let n = 1
+            + (self.armed_count(HUMAN) - self.armed_count(GROUND) - self.armed_count(AIR)).max(0)
+                as usize;
+        let (side, entry, count) = if air {
+            (AIR, points[10], (n / 5).min(40))
+        } else {
+            (
+                GROUND,
+                points[11 + usize::from(self.draw_random() % 2)],
+                (n * 8 / 10).min(40) / 2 * 2,
+            )
+        };
+        for (i, at) in self.shore_tiles(entry, count).into_iter().enumerate() {
+            if self.require_spare_id().is_err() {
+                break;
+            }
+            let Ok(id) = self.place_vehicle(side, at, false) else {
+                break;
+            };
+            self.apply_profile(id, profiles[if air { 2 } else { i % 2 }]);
+        }
+        // AttackOnPoint applies to surviving armed units too.
+        for u in self.units.values_mut() {
+            if u.player == side
+                && u.combat.weapon.is_some()
+                && let Role::Vehicle { order, .. } = &mut u.role
+            {
+                *order = Order::Rally(to);
+                u.check = None;
+            }
+        }
+        self.refresh_vision();
+    }
+
+    pub(super) fn write_ed6(&self, bytes: &mut Vec<u8>) {
+        let d = self.demolition.as_ref().expect("ED6");
+        for p in d.points {
+            bytes.extend(p.x.to_le_bytes());
+            bytes.extend(p.y.to_le_bytes());
+        }
+        for c in d.profiles {
+            snapshot::write_combat(bytes, c)
+        }
+        for id in d.carriers.into_iter().chain(d.trucks) {
+            bytes.extend(id.get().to_le_bytes())
+        }
+        for (&id, &(kind, shape)) in &d.sites {
+            bytes.extend(id.get().to_le_bytes());
+            bytes.push(kind as u8);
+            bytes.extend(shape.raw().to_le_bytes());
+        }
+    }
+
+    pub(super) fn read_ed6(&mut self, input: &mut snapshot::Reader<'_>) -> Result<(), Error> {
+        let bad = Error::InvalidSnapshot;
+        let mut points = [Pos { x: 0, y: 0 }; 18];
+        for p in &mut points {
+            *p = input.pos()?;
+        }
+        let mut profiles = [Combat::STOCK; 3];
+        for p in &mut profiles {
+            *p = input.combat()?;
+        }
+        let mut id = || UnitId::new(u32::from_le_bytes(input.take()?)).ok_or(bad);
+        let mut carriers = [id()?; 8];
+        for c in &mut carriers[1..] {
+            *c = id()?;
+        }
+        let trucks = [id()?, id()?, id()?];
+        self.constructor_id = trucks[0].get().checked_sub(1).and_then(UnitId::new);
+        let mut sites = BTreeMap::new();
+        for _ in 0..SUPPLIED.iter().sum::<u32>() {
+            let id = UnitId::new(u32::from_le_bytes(input.take()?)).ok_or(bad)?;
+            let [kind] = input.take()?;
+            let kind = *Building::ALL.get(usize::from(kind)).ok_or(bad)?;
+            let shape = Footprint::decode(u32::from_le_bytes(input.take()?)).map_err(|_| bad)?;
+            if sites.last_key_value().is_some_and(|(&prev, _)| prev >= id) {
+                return Err(bad);
+            }
+            sites.insert(id, (kind, shape));
+        }
+        self.demolition = Some(Ed6 {
+            points,
+            profiles,
+            sites,
+            carriers,
+            trucks,
+            losses: (false, false),
+        });
+        Ok(())
+    }
+
+    pub(super) fn validate_ed6(&self) -> Result<(), Error> {
+        let bad = Error::InvalidSnapshot;
+        let d = self.demolition.as_ref().ok_or(bad)?;
+        let builder = self.constructor_id.ok_or(bad)?;
+        let initial = d.trucks[2].get();
+        if !Self::ed2_profiles(d.profiles)
+            || self.participants != 7
+            || initial as usize > self.land.points().len()
+            || initial > self.last_id
+            || self.tick == 0 && (initial != self.last_id || self.lost_units() != 0)
+            || !d.carriers.windows(2).all(|ids| ids[0] < ids[1])
+            || d.points.iter().any(|p| self.land.point(p.x, p.y).is_none())
+            || [0, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17]
+                .into_iter()
+                .any(|i| !self.standable(d.points[i]))
+            || d.points[7].distance(d.points[8]) < 5
+        {
+            return Err(bad);
+        }
+        for (i, &id) in d.trucks.iter().enumerate() {
+            if id.get().checked_sub(builder.get()) != Some(i as u32 + 1)
+                || self.unit(id).is_some_and(|u| {
+                    u.player != HUMAN
+                        || u.combat.weapon.is_some()
+                        || !matches!(
+                            u.role,
+                            Role::Vehicle {
+                                kind: VehicleKind::Profiled,
+                                cargo: 0,
+                                ..
+                            }
+                        )
+                })
+            {
+                return Err(bad);
+            }
+        }
+        for id in d.carriers {
+            if id >= builder
+                || d.sites.contains_key(&id)
+                || self.unit(id).is_some_and(|u| {
+                    u.player != HUMAN || !u.is_carrier() || u.combat.weapon.is_some()
+                })
+            {
+                return Err(bad);
+            }
+        }
+        let mut supplied = [0; 5];
+        for (&id, &(kind, shape)) in &d.sites {
+            supplied[kind as usize] += 1;
+            if id >= builder
+                || self.unit(id).is_some_and(|u| {
+                    u.player != HUMAN
+                        || u.is_outpost()
+                        || u.building() != Some(kind)
+                        || u.footprint() != shape
+                })
+            {
+                return Err(bad);
+            }
+        }
+        if supplied != SUPPLIED {
+            return Err(bad);
+        }
+        // IDs issued since the last truck are either paid completions or
+        // wave arrivals. A damaged or destroyed unit does not refund its ID.
+        let mut paid = self.accounts[1]
+            .production
+            .iter()
+            .map(|l| u64::from(l.launched))
+            .sum::<u64>();
+        for kind in Building::ALL {
+            paid += u64::from(self.completed_buildings(HUMAN, kind).ok_or(bad)?);
+        }
+        let sent = u64::from(self.last_id - initial)
+            .checked_sub(paid)
+            .ok_or(bad)?;
+        let cycles = self.tick.saturating_sub(64) / 13000;
+        let mut live = [0u64; 2];
+        for u in self.units() {
+            if u.id < builder {
+                if u.player == HUMAN {
+                    if !u.is_outpost()
+                        && !d.sites.contains_key(&u.id)
+                        && !d.carriers.contains(&u.id)
+                    {
+                        return Err(bad);
+                    }
+                } else if u.weapon_damage().is_some() {
+                    return Err(bad);
+                }
+            } else if u.id.get() > initial && u.player != HUMAN {
+                if self.ed6_arrival(u).is_none() {
+                    return Err(bad);
+                }
+                live[usize::from(u.player == AIR)] += 1;
+            }
+        }
+        if live.iter().sum::<u64>() > sent
+            || sent > cycles * 80
+            || live.into_iter().any(|n| n > cycles * 40)
+        {
+            return Err(bad);
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        objective::Objective,
+        replay::{self, Recorder},
+        session::Session,
+        turns::{MachineId, OrderSource, Turn},
+    };
+    use std::io::Write;
+
+    fn start() -> Session {
+        let mut w = World::new(Land::flat(32, 32).unwrap(), 33);
+        let mut recipe = crate::world::tests::builder_recipe();
+        recipe.vehicle.price = 100;
+        recipe.capacity = 500;
+        recipe.reach = 32;
+        let profiles = [1, 2, 3].map(|armor| Combat {
+            armor,
+            ..recipe.vehicle.combat
+        });
+        let mut points = [Pos { x: 18, y: 19 }; 18];
+        points[7] = Pos { x: 4, y: 20 };
+        points[8] = Pos { x: 15, y: 22 };
+        for (player, x) in [(GROUND, 4), (AIR, 26)] {
+            let id = w
+                .hostile_outpost(player, Pos { x, y: 9 }, false, Footprint::SINGLE)
+                .unwrap();
+            w.set_initial_profile(id, recipe.plan(Building::PowerPlant).combat, 100)
+                .unwrap();
+        }
+        for kind in Building::ALL {
+            for i in 0..SUPPLIED[kind as usize] {
+                let at = Pos {
+                    x: if kind == Building::Factory {
+                        16 + 3 * i as u16
+                    } else {
+                        1 + i as u16
+                    },
+                    y: kind as u16 + 1,
+                };
+                w.ed6_facility(at, kind, recipe.plan(kind).combat, Footprint::SINGLE)
+                    .unwrap();
+            }
+        }
+        // Eight working carriers, the builder, then three registered trucks.
+        let mut spawn = |x| {
+            let id = w.spawn(HUMAN, Pos { x, y: 8 }).unwrap();
+            w.set_initial_profile(id, recipe.carrier.combat, 100)
+                .unwrap();
+            id
+        };
+        for x in 10..19 {
+            spawn(x);
+        }
+        let trucks = [22, 23, 24].map(spawn);
+        Session::start_ed6(w, recipe, points, profiles, trucks).unwrap()
+    }
+    fn goal(game: &Session) -> crate::objective::Ed6 {
+        let Objective::Ed6(e) = game.objective() else {
+            panic!("missing ED6")
+        };
+        e
+    }
+    fn restore(game: &Session) -> Session {
+        let saved = game.save();
+        let reloaded = Session::restore(game.world().land().clone(), &saved).unwrap();
+        assert!(saved == reloaded.save());
+        reloaded
+    }
+
+    #[test]
+    fn truck_loss_resumes_at_next_state_wake() {
+        let game = start();
+        let mut obj = game.objective();
+        let mut w = game.world().clone();
+        for t in 1..=167 {
+            let before = obj.before_battle(&mut w);
+            w.step().unwrap();
+            if t == 70 {
+                for id in w.ed6_trucks().into_iter().flatten().take(2) {
+                    w.units.remove(&id);
+                }
+                w.demolition.as_mut().unwrap().losses.0 = true;
+            }
+            obj.after_battle(&w, before);
+            if t == 70 {
+                w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+                obj = Objective::decode(&obj.encode(), &w).unwrap();
+            }
+            if let Objective::Ed6(e) = obj {
+                assert_eq!(e.goals()[1], if t < 70 { 0 } else { 2 });
+                assert_eq!(e.outcome(), (t == 167).then_some(false));
+            }
+        }
+    }
+
+    #[test]
+    fn simultaneous_waves_use_updated_counts_and_validate_issued_ids() {
+        let game = start();
+        let mut w = game.world().clone();
+        let factories: Vec<_> = w.units().filter(|u| u.is_factory()).map(Unit::id).collect();
+        for _ in 0..4 {
+            for &unit in &factories {
+                w.issue(HUMAN, Command::Produce { unit }).unwrap();
+            }
+            w.step().unwrap();
+            w.step().unwrap();
+        }
+        assert_eq!(w.armed_count(HUMAN), 20);
+        w.tick = 13064;
+        w.ed6_wave(false);
+        w.ed6_wave(true);
+        assert_eq!((w.armed_count(GROUND), w.armed_count(AIR)), (16, 1));
+        assert!(!w.hostile(GROUND, AIR));
+        let land = w.land().clone();
+        let mut forged = World::restore(land.clone(), &w.snapshot()).unwrap();
+        forged.tick = 13063;
+        assert!(World::restore(land.clone(), &forged.snapshot()).is_err());
+        let d = w.demolition.as_mut().unwrap();
+        d.carriers[0] = d.carriers[1];
+        assert!(World::restore(land, &w.snapshot()).is_err());
+    }
+
+    #[test]
+    fn dam_interchange() {
+        let mut game = restore(&start());
+        let mut tape = Recorder::start(Vec::new(), &game).unwrap();
+        let mut source = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
+        let mut trace = Vec::new();
+        let mut mid = Vec::new();
+        let land = game.world().land().clone();
+        while goal(&game).outcome().is_none() {
+            let w = game.world();
+            let t = w.tick();
+            assert!(t < 750);
+            let commands = match t {
+                65 => {
+                    let unit = w.units().find(|u| u.is_factory()).unwrap().id();
+                    vec![Command::Produce { unit }]
+                }
+                70 => {
+                    let target = w.units().find(|u| u.player == GROUND).unwrap().id;
+                    let unit = w
+                        .units()
+                        .find(|u| u.player == HUMAN && u.weapon_damage().is_some())
+                        .unwrap()
+                        .id;
+                    vec![Command::Attack { unit, target }]
+                }
+                455 => [7, 8]
+                    .into_iter()
+                    .zip(w.ed6_trucks())
+                    .map(|(i, unit)| Command::Move {
+                        unit: unit.unwrap(),
+                        to: w.ed6_point(i).unwrap(),
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            };
+            let turn = Turn {
+                number: game.next_turn(),
+                orders: commands
+                    .into_iter()
+                    .map(|c| source.issue(c).unwrap())
+                    .collect(),
+            };
+            let ticks = game.advance(turn.clone()).unwrap();
+            tape.record(&turn, &ticks).unwrap();
+            trace.extend(ticks);
+            match game.world().tick() {
+                70 | 180 | 450 | 455 => game = restore(&game),
+                100 => {
+                    let mut state = game.objective().encode();
+                    assert_eq!(state[1], 1);
+                    state[1] = 0;
+                    assert!(Objective::decode(&state, game.world()).is_err());
+                    game = restore(&game);
+                }
+                200 => {
+                    assert_eq!(goal(&game).timers(), [20, 0, 13064, 0]);
+                    assert!(!goal(&game).controls());
+                    mid = game.save();
+                    game = restore(&game);
+                }
+                _ => (),
+            }
+        }
+        assert_eq!(goal(&game).goals(), [1; 3]);
+        assert_eq!(goal(&game).result_tick(), Some(554));
+        let recording = tape.finish().unwrap();
+        let saved = restore(&game).save();
+        let mut replayed = Vec::new();
+        let end = replay::play(land, &recording[..], |tick| replayed.push(tick)).unwrap();
+        assert_eq!(replayed, trace);
+        assert!(end.save() == saved);
+        if let Some(dir) = std::env::var_os("MOON_TEST_OUTPUT") {
+            let mut log = Vec::new();
+            for tick in trace {
+                writeln!(log, "{tick}").unwrap()
+            }
+            for (name, bytes) in [
+                ("dam.rec", recording),
+                ("dam.txt", log),
+                ("dam-mid.save", mid),
+                ("dam.save", saved),
+            ] {
+                std::fs::File::create_new(std::path::Path::new(&dir).join(name))
+                    .unwrap()
+                    .write_all(&bytes)
+                    .unwrap();
+            }
+        }
+    }
+}

@@ -18,11 +18,13 @@ mod ed2;
 mod ed3;
 mod ed4;
 mod ed5;
+mod ed6;
 pub use ed1::Ed1;
 pub use ed2::Ed2;
 pub use ed3::Ed3;
 pub use ed4::Ed4;
 pub use ed5::Ed5;
+pub use ed6::Ed6;
 mod ucs;
 mod ucs2;
 mod ucs3;
@@ -68,6 +70,7 @@ pub enum Objective {
     Ed3(Ed3),
     Ed4(Ed4),
     Ed5(Ed5),
+    Ed6(Ed6),
     Lc(Lc),
     Lc2(Lc2),
     Lc3(Lc3),
@@ -228,6 +231,7 @@ impl Objective {
             Self::Ed3(e) => e.step(w),
             Self::Ed4(e) => e.step(w),
             Self::Ed5(e) => e.step(w),
+            Self::Ed6(e) => e.step(w),
             Self::Lc(e) => e.step(w),
             Self::Lc2(e) => e.step(w),
             Self::Lc3(e) => e.step(w),
@@ -250,6 +254,7 @@ impl Objective {
             Self::Lc5(e) => e.after_step(w),
             Self::Ed4(e) => e.after_step(w, w.lost_units() > before),
             Self::Ed5(e) => e.after_step(w),
+            Self::Ed6(e) => e.after_step(w),
             Self::Ed1(e) => e.after_step(w.lost_units() > before),
             _ => (),
         }
@@ -330,6 +335,7 @@ impl Objective {
             Self::Ed3(e) => e.outcome() == Some(true),
             Self::Ed4(e) => e.outcome() == Some(true),
             Self::Ed5(e) => e.outcome() == Some(true),
+            Self::Ed6(e) => e.outcome() == Some(true),
             Self::Lc(e) => e.outcome() == Some(true),
             Self::Lc2(e) => e.outcome() == Some(true),
             Self::Lc3(e) => e.outcome() == Some(true),
@@ -355,6 +361,7 @@ impl Objective {
             Self::Ed3(e) => e.outcome().is_some(),
             Self::Ed4(e) => e.outcome().is_some(),
             Self::Ed5(e) => e.outcome().is_some(),
+            Self::Ed6(e) => e.outcome().is_some(),
             Self::Lc(e) => e.outcome().is_some(),
             Self::Lc2(e) => e.outcome().is_some(),
             Self::Lc3(e) => e.outcome().is_some(),
@@ -381,6 +388,7 @@ impl Objective {
             Self::Ed3(e) => Some(e.description()),
             Self::Ed4(e) => Some(e.description()),
             Self::Ed5(e) => Some(e.description()),
+            Self::Ed6(e) => Some(e.description()),
             Self::Lc(e) => Some(e.description()),
             Self::Lc2(e) => Some(e.description()),
             Self::Lc3(e) => Some(e.description()),
@@ -442,6 +450,7 @@ impl Objective {
             Self::Ed3(e) => e.encode(),
             Self::Ed4(e) => e.encode(),
             Self::Ed5(e) => e.encode(),
+            Self::Ed6(e) => e.encode(),
             Self::Lc(e) => e.encode(),
             Self::Lc2(e) => e.encode(),
             Self::Lc3(e) => e.encode(),
@@ -469,6 +478,7 @@ impl Objective {
             [12, rest @ ..] => return Ed3::decode(rest, world).map(Self::Ed3),
             [14, rest @ ..] => return Ed4::decode(rest, world).map(Self::Ed4),
             [16, rest @ ..] => return Ed5::decode(rest, world).map(Self::Ed5),
+            [21, rest @ ..] => return Ed6::decode(rest, world).map(Self::Ed6),
             [7, rest @ ..] => return Ed1::decode(rest, world).map(Self::Ed1),
             [13, rest @ ..] => return Siege::decode(rest, world).map(Self::Siege),
             [17, rest @ ..] => return Ucs6::decode(rest, world).map(Self::Ucs6),

@@ -554,12 +554,16 @@ impl World {
                 self.validate_opening()?;
             } else if self.ed5() {
                 self.validate_ed5()?;
+            } else if self.ed6() {
+                self.validate_ed6()?;
             }
             if self.ed2() && !self.has_constructor() {
                 return Err(Error::InvalidSnapshot);
             }
             if self.constructor_id.is_some_and(|id| {
-                self.tick == 0 && (!(self.ed2() || self.ed4()) || self.last_id != id.get())
+                self.tick == 0
+                    && !self.ed6()
+                    && (!(self.ed2() || self.ed4()) || self.last_id != id.get())
                     || !self.has_issued(id)
                     || self
                         .unit(id)
@@ -607,16 +611,28 @@ impl World {
                 }
             }
             if self.ed_campaign() {
-                if self.opening.is_some_and(|s| s.shape(unit.id).is_some()) {
+                if self
+                    .demolition
+                    .as_ref()
+                    .is_some_and(|d| d.free_unit(unit.id))
+                {
+                    continue;
+                }
+                if self.opening.is_some_and(|s| s.shape(unit.id).is_some())
+                    || self
+                        .demolition
+                        .as_ref()
+                        .is_some_and(|d| d.shape(unit.id).is_some())
+                {
                     if !unit.is_outpost() {
                         preplaced[unit.building().ok_or(Error::InvalidSnapshot)? as usize] += 1;
                     }
                     continue;
                 }
-                // Only the other factions' starting structures are outposts. A base
-                // constructed later must retain its producer and plan mask.
+                // ED6 also has static human walls. Built facilities must
+                // retain the producer and plan mask.
                 if unit.is_outpost() {
-                    if !(player == Player(0) || self.ed5() && player == Player(2))
+                    if !(player == Player(0) || self.ed5() && player == Player(2) || self.ed6())
                         || unit.is_dormant()
                         || self.constructor_id.is_some_and(|id| unit.id >= id)
                     {
@@ -635,7 +651,7 @@ impl World {
                             ..
                         }
                     ) && (unit.combat.weapon.is_some()
-                        || self.ed5() && player != Player(1)
+                        || (self.ed5() || self.ed6()) && player != Player(1)
                         || (self.ed2() || self.ed4())
                             && player == Player(0)
                             && self.constructor_id.is_some_and(|id| unit.id < id));
@@ -715,6 +731,7 @@ impl World {
             let supplied = match kind {
                 Building::Base if self.ed4() => 2,
                 Building::PowerPlant if self.ed4() => 1,
+                _ if self.ed6() => ed6::Ed6::supplied(kind),
                 _ => 0,
             };
             completed[i] = count.checked_add(supplied).ok_or(Error::InvalidSnapshot)?;
@@ -751,7 +768,11 @@ impl World {
             let work = u128::from(ledger.launched) * u128::from(ticks) + u128::from(progress);
             let setup = u128::from(r.plan(kind).ticks);
             let now = u128::from(self.tick);
-            let capacity = if self.ed4() || self.ed5() && kind == Building::Factory {
+            let capacity = if self.ed6() {
+                let free = u128::from(ed6::Ed6::supplied(kind));
+                let paid = u128::from(completed[kind as usize]) - free;
+                (free + paid) * now - paid * (paid + 1) * setup / 2
+            } else if self.ed4() || self.ed5() && kind == Building::Factory {
                 // Free bases can work from tick zero. Paid factories can
                 // start no earlier than setup, 2*setup, ..., count*setup.
                 // Use wide arithmetic even for forged counts and dates.

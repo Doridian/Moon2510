@@ -5,6 +5,8 @@ pub(crate) mod defense;
 mod ed3;
 pub(crate) mod ed4;
 pub(crate) mod ed5;
+mod ed6;
+pub(crate) use ed6::verify_ed6;
 pub(crate) mod siege;
 pub(crate) mod ucs5;
 pub(crate) mod ucs6;

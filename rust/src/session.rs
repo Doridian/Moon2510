@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 44;
+pub const RULES: u32 = 45;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -269,6 +269,21 @@ impl Session {
         Ok(game)
     }
 
+    pub(crate) fn start_ed6(
+        world: World,
+        recipe: crate::world::Recipe,
+        points: [Pos; 18],
+        profiles: [crate::world::Combat; 3],
+        trucks: [UnitId; 3],
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 3)?;
+        game.world
+            .set_ed6(recipe, points, profiles, trucks)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Ed6(crate::objective::Ed6::new(&game.world)?);
+        Ok(game)
+    }
+
     pub(crate) fn start_ed5(
         world: World,
         recipe: crate::world::Recipe,
@@ -521,6 +536,7 @@ impl Session {
             if !matches!(self.objective,Objective::Ucs5(m) if !m.controls())
                 && !matches!(self.objective, Objective::Ucs6(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Ed5(m) if !m.may_order(Player(id)))
+                && !matches!(self.objective, Objective::Ed6(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Lc4(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Lc5(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Lc6(m) if !m.may_order(Player(id)))
@@ -638,6 +654,7 @@ impl Session {
             || objective.is_ed2() != world.ed2()
             || objective.is_ed4() != world.ed4()
             || objective.is_ed5() != world.ed5()
+            || matches!(objective, Objective::Ed6(_)) != world.ed6()
             || objective.is_ed3() != world.ed3()
             || objective.is_lc() != world.lc()
             || matches!(objective, Objective::Lc2(_)) != world.lc2()
@@ -661,7 +678,7 @@ impl Session {
                     || world.fog_enabled())
             || (objective != Objective::None
                 && machines
-                    != if world.ucs5() || world.ucs6() || world.ed5() {
+                    != if world.ucs5() || world.ucs6() || world.ed5() || world.ed6() {
                         3
                     } else {
                         2
@@ -695,6 +712,56 @@ pub(crate) fn take<const N: usize>(data: &mut &[u8]) -> io::Result<[u8; N]> {
 mod tests {
     use super::*;
     use crate::{archive::Archive, turns::OrderSource};
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ed6_three_peers_consume_orders_during_briefing() -> io::Result<()> {
+        let archive = Archive::open(std::path::Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
+        let (mission, land) = archive.mission("!ds_edmission6")?;
+        let mut game = Session::ed6(land.clone(), &mission, &archive.parameters()?, &archive, 12)?
+            .with_fog()?;
+        assert_eq!(game.next_sequences().len(), 3);
+        for n in [2, 4] {
+            let mut forged = game.fork();
+            forged.replica = Replica::new(n).unwrap();
+            assert!(Session::restore(land.clone(), &forged.save()).is_err());
+        }
+        let factory = game
+            .world()
+            .units()
+            .find(|u| u.player() == Player(1) && u.is_factory())
+            .unwrap()
+            .id();
+        let produce = Command::Produce { unit: factory };
+        let mut human = OrderSource::new(MachineId(1), OrderNo(0)).unwrap();
+        game.advance(Turn {
+            number: game.next_turn(),
+            orders: vec![human.issue(produce).unwrap()],
+        })?;
+        assert_eq!(game.next_sequences(), [OrderNo(0), OrderNo(1), OrderNo(0)]);
+        assert_eq!(
+            game.world().unit(factory).unwrap().production(),
+            Some((0, 0))
+        );
+        while game.world().tick() < 65 {
+            game.advance(Turn {
+                number: game.next_turn(),
+                orders: vec![],
+            })?;
+        }
+        let mut restored = Session::restore(land, &game.save())?;
+        let turn = Turn {
+            number: game.next_turn(),
+            orders: vec![human.issue(produce).unwrap()],
+        };
+        assert_eq!(game.advance(turn.clone())?, restored.advance(turn)?);
+        assert_ne!(
+            game.world().unit(factory).unwrap().production(),
+            Some((0, 0))
+        );
+        assert!(game.save() == restored.save());
+        Ok(())
+    }
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]

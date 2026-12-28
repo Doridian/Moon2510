@@ -1719,3 +1719,48 @@ fn invalid_speed_and_impossible_motion_cannot_enter_saves() {
 }
 
 mod sites;
+
+#[test]
+fn carriers_use_the_ordered_mine_and_reroute_when_refinery_loses_power() {
+    use Building::{Mine, PowerPlant, Refinery};
+    let (mut w, _, _) = construction_world();
+    let mut place = |kind, x, y| {
+        w.place(
+            BLUE,
+            pos(x, y),
+            Role::Building(kind, crate::mesh::Footprint::SINGLE),
+        )
+        .unwrap()
+    };
+    place(PowerPlant, 5, 6);
+    place(Mine, 5, 7);
+    place(Refinery, 6, 6);
+    let plant = place(PowerPlant, 10, 9);
+    let mine = place(Mine, 10, 10);
+    // Equidistant. The earlier ID wins.
+    place(Refinery, 11, 9);
+    place(Refinery, 9, 9);
+    let truck = w.place_vehicle(BLUE, pos(10, 11), true).unwrap();
+    let at = pos(10, 10);
+    w.remaining.insert(at, 25);
+    w.remaining.insert(pos(5, 7), 50);
+    w.issue(BLUE, Command::Harvest { unit: truck, at }).unwrap();
+    w.tick_harvest();
+    assert_eq!(w.unit(truck).unwrap().cargo(), 25);
+    assert_eq!(w.resources(pos(5, 7)), 50);
+    w.units.get_mut(&truck).unwrap().pos = pos(12, 9);
+    let mut outage = w.clone();
+    w.tick_harvest();
+    assert_eq!(w.unit(truck).unwrap().cargo(), 0);
+    outage.units.remove(&plant);
+    outage.tick_harvest();
+    assert_eq!(outage.unit(truck).unwrap().cargo(), 25);
+    outage.units.get_mut(&truck).unwrap().pos = pos(7, 6);
+    outage.tick_harvest();
+    assert_eq!(outage.unit(truck).unwrap().cargo(), 0);
+    // A destroyed mine never silently changes a carrier's order.
+    let mut lost = w;
+    lost.units.remove(&mine);
+    lost.tick_harvest();
+    assert_eq!(lost.unit(truck).unwrap().command(), None);
+}

@@ -18,7 +18,12 @@ fn vehicle(u: &Unit) -> bool {
 
 pub(super) fn ground_weapon(world: &World, u: &Unit) -> bool {
     u.can_attack_ground()
-        && (!(world.conquest() || world.lc2() || world.lc_outposts() || world.ed3() || world.ed5())
+        && (!(world.conquest()
+            || world.lc2()
+            || world.lc_outposts()
+            || world.ed3()
+            || world.ed5()
+            || world.ed6())
             || u.weapon_damage().is_some())
 }
 

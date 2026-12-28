@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 44. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 45. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -39,7 +39,7 @@ and [Rust connection guide](README.md#play-between-machines) describe
 different ways to resume a game. A live handoff and replaying another
 platform's file exercise different paths.
 
-| Behavior | C++ at the reviewed revision | Rust at rules 44 and how to check |
+| Behavior | C++ at the reviewed revision | Rust at rules 45 and how to check |
 | --- | --- | --- |
 | Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. Lobby and invite support are open. |
 | Host leaves | With an external hub still running, the remaining players can continue under a new host. | The connection ends. Reconnect all slots using `--recover` and `--host-slot`. At most one confirmed turn rolls back. Check `reconnect_after_disconnect_with_a_different_host`. |
@@ -90,6 +90,19 @@ observations still need independent C++ playthroughs where indicated.
 - **UCS3, simplified.** Rust accepts the enabled End button immediately.
   The script's wait for player input is skipped. Check the campaign payout
   when the enemy falls before first contact in [the objective tests](src/objective/ucs3.rs).
+- **ED6, rules 45.** The [installed comparison](src/scriptcheck/ed6.rs)
+  checks the two enemy timers in execution order. The air wave counts
+  ground reinforcements spawned on the same tick. Only slot 0 buildings
+  gate the dam sequence. Both sites require a surviving truck within
+  script range at the same poll. Fewer than two trucks triggers failure
+  immediately, with defeat reported on the next script wake.
+  Rust keeps the supplied factories, mines and refineries. It uses the
+  shared ED production recipe, a surface vehicle for the air wave and
+  one simplified ore route per carrier. The order selects a mine and
+  the nearest powered refinery wins, with ties broken by ID. The
+  [route test](src/world/tests.rs) covers power loss and destruction of
+  the selected mine. Camera timing pauses controls, with map reveals
+  and objective markers replacing the cinematic.
 - **LC6, rules 44.** The [installed comparison](src/scriptcheck/lc6.rs)
   checks the radar route, guard stop, command windows, waves, outcome
   and payout. The script keeps the neutral truck handle and uses

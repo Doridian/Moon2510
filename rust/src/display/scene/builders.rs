@@ -23,12 +23,12 @@ fn contains([x, y, w, h]: [f32; 4], [u, v]: [f32; 2]) -> bool {
 }
 
 pub(super) fn ed_factory(world: &World, player: Player) -> bool {
-    player == Player(1) && (world.ed2() || world.ed4() || world.ed5())
+    player == Player(1) && (world.ed2() || world.ed4() || world.ed5() || world.ed6())
 }
 
 // Drawing and hit testing must agree for all three command sides.
 fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
-    if world.ed5() && player != Player(1) {
+    if (world.ed5() || world.ed6()) && player != Player(1) {
         return matches!(key, KeyCode::Digit2 | KeyCode::Digit3);
     }
     if super::lc::research_defense(world) && player == Player(0)
@@ -40,6 +40,9 @@ fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
 }
 
 fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
+    if world.ed6() && key == KeyCode::Digit7 {
+        return u.player() == Player(1) && world.ed6_arrival(u) == Some(3);
+    }
     if world.lc6() {
         return match (u.player(), key) {
             (Player(1), KeyCode::Digit1) => world.lc6_target() == Some(u.id()),
@@ -69,7 +72,7 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
             _ => false,
         };
     }
-    if world.lc3() || world.ed5() && u.player() != Player(1) {
+    if world.lc3() || (world.ed5() || world.ed6()) && u.player() != Player(1) {
         return key == KeyCode::Digit3 && u.building().is_none() && u.weapon_damage().is_none();
     }
     if world.lc2() {
@@ -97,7 +100,7 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
 
 impl App {
     pub(in crate::display) fn focus_builder_unit(&mut self, key: KeyCode) -> Result<bool> {
-        if !matches!(key, KeyCode::Digit5 | KeyCode::Digit6)
+        if !matches!(key, KeyCode::Digit5 | KeyCode::Digit6 | KeyCode::Digit7)
             && !SHORTCUTS.iter().any(|&(k, _)| key == k)
         {
             return Ok(false);
@@ -124,6 +127,7 @@ impl App {
         }
         if key == KeyCode::Digit5 && !(world.ed_campaign() || world.lc2())
             || key == KeyCode::Digit6 && !ed_factory(world, state.player)
+            || key == KeyCode::Digit7 && !(world.ed6() && state.player == Player(1))
         {
             return Ok(false);
         }
@@ -376,7 +380,7 @@ impl App {
                 (Some(_), KeyCode::Digit3)
                     if world.lc3()
                         || world.lc2() && player == Player(0)
-                        || world.ed5() && player != Player(1) =>
+                        || (world.ed5() || world.ed6()) && player != Player(1) =>
                 {
                     ("3 SUPPORT", available, active)
                 }

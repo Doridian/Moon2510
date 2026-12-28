@@ -162,6 +162,7 @@ cargo run --locked --release -- verify-ed2 /path/to/WDFiles
 cargo run --locked --release -- verify-ed3 /path/to/WDFiles
 cargo run --locked --release -- verify-ed4 /path/to/WDFiles
 cargo run --locked --release -- verify-ed5 /path/to/WDFiles
+cargo run --locked --release -- verify-ed6 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs /path/to/WDFiles
 cargo run --locked --release -- verify-ucs2 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs3 /path/to/WDFiles
@@ -180,7 +181,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first five ED, six UCS and six LC missions rebuild model assignments for placed
+The ED tutorial, first six ED, six UCS and six LC missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -460,6 +461,25 @@ For TCP play use three peers. Slot 1 commands the relief force, slot 0 the
 rebels and slot 2 the allies. Each slot has its own sight and command timing.
 Aircraft use surface movement. The opposition follows scripted arrival
 points and uses bot targeting in local play.
+
+## ED mission 6
+
+```sh
+cargo run --locked --release --features graphics -- play --ed6 "$WD" --window --fog
+cargo run --locked --release -- demo --ed6 "$WD" --seed 12 --fog --save dam.save
+cargo run --locked --release -- verify-ed6 "$WD"
+```
+
+Keep at least two of the three demolition trucks alive. Use 7 to cycle
+through them. Move them west of the base before the counterattack. Press
+4 to select a carrier and right-click a mine to start hauling. Use 6 to
+select a factory, B to produce a tank and 2 to select the army.
+
+Destroy every building belonging to the ground force in slot 0. After
+the dam sequence, use 5 to find the two markers. Park one truck at
+(80, 178) and another at (113, 178). Leave them there through the next
+objective check. For TCP play use three peers. Slot 1 controls the
+trucks and slots 0 and 2 are allies.
 
 ## LC mission 1
 

@@ -155,6 +155,7 @@ impl App {
         let paused = |objective| match objective {
             crate::Objective::Ucs5(g) => !g.controls(),
             crate::Objective::Ucs6(g) => !g.may_order(state.player),
+            crate::Objective::Ed6(g) => !g.may_order(state.player),
             crate::Objective::Ed5(g) => !g.may_order(state.player),
             crate::Objective::Lc6(g) => !g.may_order(state.player),
             crate::Objective::Lc5(g) => !g.may_order(state.player),
@@ -379,6 +380,7 @@ impl App {
                         && !world.lc()
                         && !world.ed3()
                         && !world.ed5()
+                        && !world.ed6()
                         && (world.spare_power(state.player).is_none()
                             && !world.ucs5()
                             && !world.ucs6()

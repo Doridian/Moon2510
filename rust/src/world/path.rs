@@ -319,7 +319,9 @@ impl World {
             let known = views.get(&unit.player.0).unwrap_or(occupied);
             let step = match order {
                 Order::Idle => continue,
-                Order::Harvest(_) if unit.is_carrier() => docks[usize::from(unit.player.0)]
+                Order::Harvest(at) if unit.is_carrier() => docks[usize::from(unit.player.0)]
+                    .iter()
+                    .find(|d| d.mine.at == at)
                     .and_then(|d| {
                         let dock = if unit.cargo() == 0 {
                             d.mine

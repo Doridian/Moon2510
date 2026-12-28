@@ -387,6 +387,7 @@ impl<'s> CampaignRuntime<'s> {
             (3, "!ds_edmission3", "ls_ed_m03", Transfer(Payout::Ed3)),
             (4, "!ds_edmission4", "ls_ed_m04", Transfer(Payout::Ed4)),
             (5, "!ds_edmission5", "ls_ed_m05", Transfer(Payout::Ed5)),
+            (6, "!ds_edmission6", "ls_ed_m06", NoPayout),
             (1, "!ds_ucsmission1", "ls_ucs_m01", NoPayout),
             (2, "!ds_ucsmission2", "ls_ucs_m02", NoPayout),
             (5, "!ds_ucsmission5", "ls_ucs_m05", NoPayout),

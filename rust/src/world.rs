@@ -15,6 +15,7 @@ mod ed2;
 mod ed3;
 mod ed4;
 mod ed5;
+mod ed6;
 pub(crate) use ed3::Ed3Kit;
 mod air;
 use air::AirDefense;
@@ -487,6 +488,7 @@ enum Scenario {
     Ed3,
     Ed4,
     Ed5,
+    Ed6,
     Lc,
     Lc3,
     Lc4,
@@ -509,6 +511,7 @@ pub struct World {
     escort: Option<ed3::Escort>,
     opening: Option<ed4::Opening>,
     defection: Option<ed5::Defection>,
+    demolition: Option<ed6::Ed6>,
     convoy: Option<siege::Convoy>,
     rescue: Option<ucs6::Rescue>,
     raid: Option<lc4::Lc4>,
@@ -547,6 +550,7 @@ impl World {
             escort: None,
             opening: None,
             defection: None,
+            demolition: None,
             convoy: None,
             rebellion: None,
             rescue: None,
@@ -668,10 +672,10 @@ impl World {
             (Scenario::Ed1, 0) => 60_000,
             (Scenario::Ed2, 0) => 50_000,
             (Scenario::Ed2, 1) => 16_000,
-            (Scenario::Ed4 | Scenario::Ed5, 0) => 500_000,
+            (Scenario::Ed4 | Scenario::Ed5 | Scenario::Ed6, 0) => 500_000,
             (Scenario::Ed5, 1) => 10_000,
-            (Scenario::Ed5, 2) => 200_000,
-            (Scenario::Ed4, 1) => 15_000,
+            (Scenario::Ed5 | Scenario::Ed6, 2) => 200_000,
+            (Scenario::Ed4 | Scenario::Ed6, 1) => 15_000,
             (Scenario::Ed3, 0) => 100_000,
             (Scenario::Ed3, 1) => 5000,
             (Scenario::Ed3, _) => 0,
@@ -857,6 +861,7 @@ impl World {
                     | Scenario::Ed3
                     | Scenario::Ed4
                     | Scenario::Ed5
+                    | Scenario::Ed6
                     | Scenario::Lc
                     | Scenario::Lc3
                     | Scenario::Lc4
@@ -865,7 +870,7 @@ impl World {
             ) && player.0
                 > if self.ucs6() {
                     3
-                } else if self.ucs5() || self.ed5() || self.lc_scripted_side() {
+                } else if self.ucs5() || self.ed5() || self.ed6() || self.lc_scripted_side() {
                     2
                 } else {
                     1
@@ -977,6 +982,9 @@ impl World {
             {
                 Err(Error::WrongUnitType)
             }
+            Order::Rally(to) if self.ed6() && !self.ed6_can_rally(unit, to) => {
+                Err(Error::WrongUnitType)
+            }
             Order::Rally(to) if self.lc6() && !self.lc6_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
@@ -995,6 +1003,7 @@ impl World {
             Order::Rally(_)
                 if !self.ucs5()
                     && !self.ucs6()
+                    && !self.ed6()
                     && !self.lc_scripted_side()
                     && (unit.player != Player(0)
                         || self.lc3()
@@ -1144,6 +1153,9 @@ impl World {
         if night != self.night() {
             self.refresh_vision();
         }
+        if let Some(d) = &mut self.demolition {
+            d.losses = (false, false);
+        }
         if let Some(d) = &mut self.defection {
             d.losses = (false, false);
         }
@@ -1288,6 +1300,10 @@ impl World {
             if unit.hp == 0 {
                 if let Some((kind, _, _)) = unit.construction() {
                     self.accounts[usize::from(unit.player.0)].cancelled = Some(kind);
+                }
+                if let Some(d) = &mut self.demolition {
+                    d.losses.0 |= unit.building().is_none();
+                    d.losses.1 |= unit.building().is_some();
                 }
                 if let Some(d) = &mut self.defection {
                     d.losses.0 |= unit.building().is_none();

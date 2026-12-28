@@ -955,6 +955,74 @@ mod tests {
                 .iter()
                 .any(|l| l.active && l.level == 0 && l.slot == 5)
         );
+        resumed.tell_campaign(5, 1)?;
+        resumed.finish_ed5(123)?;
+        resumed.advance_to_choice(200)?;
+        assert!(resumed.choices().map(|e| e.slot).eq([6]));
+        resumed.select(6)?;
+        check_ed6(archive, campaign, resumed)
+    }
+
+    fn check_ed6(
+        archive: &Library,
+        campaign: &Script,
+        mut resumed: CampaignRuntime<'_>,
+    ) -> io::Result<()> {
+        use crate::eco::ed6::{Dam, Inputs};
+        let map = archive.mission("!ds_edmission6")?.0;
+        let code = archive.script("ls_ed_m06")?;
+        let mut dam = Dam::new(&code, &map, &archive.parameters()?, archive)?;
+        let mut input = Inputs {
+            enemy_buildings: 1,
+            south_buildings: 125,
+            ..Inputs::default()
+        };
+        let mut loss = resumed.clone();
+        assert!(loss.tell_campaign(5, 2).is_err());
+        loss.tell_campaign(6, 2)?;
+        assert!(loss.ended());
+        assert!(resumed.finish_surface(true).is_err());
+        for tick in 1..=554 {
+            resumed.tick()?;
+            let effects = dam.step(input)?;
+            if tick == 1 {
+                for (slot, truck) in effects.spawns.iter().enumerate() {
+                    input.trucks[slot] = Some(truck.at);
+                }
+            }
+            if tick == 70 {
+                input.enemy_buildings = 0;
+                dam.casualty(true, input.trucks)?;
+            }
+            if dam.goals()[0] == 1 {
+                input.trucks[0] = map.point(7);
+                input.trucks[1] = map.point(8);
+            }
+            if dam.outcome().is_some() {
+                break;
+            }
+        }
+        let (slot, status) = dam.campaign_message().unwrap();
+        assert_eq!((slot, status), (6, 1));
+        resumed.tell_campaign(slot, status)?;
+        dam.finish()?;
+        let mut run = CampaignRuntime::restore(campaign, &resumed.save())?;
+        assert!(run.finish_ucs6(125).is_err());
+        assert!(run.finish_ed5(100).is_err());
+        assert!(run.finish_surface(false).is_err());
+        run.finish_surface(true)?;
+        run.advance_to_choice(200)?;
+        let run = CampaignRuntime::restore(campaign, &run.save())?;
+        assert_eq!(run.outcome(6), Some(1));
+        assert!(run.choices().next().is_none());
+        assert!(
+            run.levels()
+                .iter()
+                .any(|l| l.active && l.level == 0 && l.slot == 7)
+        );
+        let bases = run.bases(archive)?;
+        assert_eq!(bases[1].grants, [10000, 2500, 3250, 1234, 123]);
+        assert_eq!(bases[1].cash, 47107);
         Ok(())
     }
 

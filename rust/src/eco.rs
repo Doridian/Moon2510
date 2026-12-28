@@ -16,6 +16,7 @@ pub mod ed2;
 pub mod ed3;
 pub mod ed4;
 pub mod ed5;
+pub mod ed6;
 pub mod ed_mission;
 pub mod lc;
 pub mod lc2;
