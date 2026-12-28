@@ -783,11 +783,21 @@ fn construction_world() -> (World, UnitId, UnitId) {
         weapon: None,
     };
     let recipe = Recipe {
-        plant,
-        factory: Combat {
-            max_hp: 300,
-            ..plant
-        },
+        buildings: Building::ALL.map(|kind| {
+            let (max_hp, price, ticks, demand) = match kind {
+                Building::PowerPlant => (1, 900, 2, 0),
+                Building::Factory => (300, 1_750, 3, 30),
+                Building::Base => (400, 40, 4, 10),
+                Building::Mine => (500, 50, 5, 15),
+                Building::Refinery => (600, 60, 6, 25),
+            };
+            Plan {
+                combat: Combat { max_hp, ..plant },
+                price,
+                ticks,
+                demand,
+            }
+        }),
         vehicle: Combat {
             max_hp: 240,
             armor: 15,
@@ -799,14 +809,9 @@ fn construction_world() -> (World, UnitId, UnitId) {
                 bypass: false,
             }),
         },
-        plant_price: 900,
-        factory_price: 1_750,
         vehicle_price: 625,
-        plant_ticks: 2,
-        factory_ticks: 3,
         vehicle_ticks: 1_200,
         capacity: 80,
-        demand: 30,
         reach: 2,
     };
     w.set_construction(builder, recipe).unwrap();
@@ -994,6 +999,82 @@ fn first_powered_factory() -> World {
         advance(&mut w, duration);
     }
     w
+}
+
+#[test]
+fn lesson_buildings_reserve_charge_resume_and_share_power() {
+    let mut w = first_powered_factory();
+    let unit = w.units().find(|u| u.is_builder()).unwrap().id();
+    for (building, kind, at, hp, ticks, price, spare) in [
+        (Building::Base, 5, pos(4, 3), 400, 4, 40, 40),
+        (Building::Mine, 9, pos(3, 3), 500, 5, 50, 25),
+        (Building::Refinery, 10, pos(3, 5), 600, 6, 60, 0),
+    ] {
+        let command = Command::Construct { unit, at, building };
+        let before = w.credits(BLUE);
+        assert_eq!(w.issue(RED, command), Err(Error::WrongOwner));
+        w.issue(BLUE, command).unwrap();
+        assert_eq!(w.spawn(RED, at), Err(Error::Occupied));
+        advance(&mut w, ticks - 1);
+        let mut resumed = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert!(!resumed.ordered_building(building));
+        assert_eq!(
+            resumed.unit(unit).unwrap().construction(),
+            Some((building, at, 1))
+        );
+        resumed.step().unwrap();
+        w.step().unwrap();
+        assert_eq!(resumed.snapshot(), w.snapshot());
+        assert_eq!(w.credits(BLUE), before - price);
+        let built = w.units().find(|u| u.pos() == at).unwrap();
+        assert_eq!(built.building().map(Building::kind), Some(kind));
+        assert!(w.ordered_building(building));
+        assert_eq!(built.hp(), hp);
+        let id = built.id();
+        assert!(w.powered(id));
+        assert_eq!(w.spare_power(BLUE), Some(spare));
+        assert_eq!(
+            w.issue(
+                BLUE,
+                Command::Move {
+                    unit: id,
+                    to: pos(4, 5)
+                }
+            ),
+            Err(Error::WrongUnitType)
+        );
+        assert_eq!(
+            w.issue(BLUE, Command::Produce { unit: id }),
+            Err(Error::WrongUnitType)
+        );
+        assert_eq!(
+            w.issue(
+                BLUE,
+                Command::Construct {
+                    unit,
+                    building,
+                    at: pos(4, 5)
+                }
+            ),
+            Err(Error::Busy)
+        );
+        let mut forged = w.clone();
+        forged.units.get_mut(&id).unwrap().role = Role::Building(Building::Factory);
+        assert!(World::restore(forged.land().clone(), &forged.snapshot()).is_err());
+        let mut forged = w.clone();
+        forged.credits[1] += price;
+        assert!(World::restore(forged.land().clone(), &forged.snapshot()).is_err());
+        w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    }
+    // An undersupplied grid leaves the last consumer off across a restore.
+    w.recipe.as_mut().unwrap().capacity -= 1;
+    let w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    let refinery = w
+        .units()
+        .find(|u| u.building() == Some(Building::Refinery))
+        .unwrap();
+    assert!(!w.powered(refinery.id()));
+    assert_eq!(w.spare_power(BLUE), Some(25 - 1));
 }
 
 fn before_first_vehicle() -> World {

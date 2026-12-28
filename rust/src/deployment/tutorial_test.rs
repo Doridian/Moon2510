@@ -80,24 +80,23 @@ fn ed_construction_to_goal() {
         let builder = world.units().find(|u| u.is_builder()).unwrap();
         let human = Player(1);
         match tick {
-            200 | 600 => {
+            200 | 450 | 550 | 650 | 900 => {
                 let (kind, _, remaining) = builder.construction().unwrap();
-                assert_eq!(remaining, 200);
-                assert_eq!(
-                    kind,
-                    if tick == 200 {
-                        Building::PowerPlant
-                    } else {
-                        Building::Factory
-                    }
-                );
+                let (wanted, left) = match tick {
+                    200 => (Building::PowerPlant, 200),
+                    450 => (Building::Base, 50),
+                    550 => (Building::Mine, 50),
+                    650 => (Building::Refinery, 50),
+                    _ => (Building::Factory, 200),
+                };
+                assert_eq!((kind, remaining), (wanted, left));
                 milestones.push(tick);
             }
-            900 => {
+            1200 => {
                 let factory = world.units().find(|u| u.is_factory()).unwrap();
                 assert!(world.powered(factory.id()));
                 assert_eq!(world.spare_power(human), Some(2));
-                assert_eq!(world.credits(human), 20_000 - 83 - 94 - 73);
+                assert_eq!(world.credits(human), 20_000 - 83 - 3 * 40 - 94 - 73);
                 assert_eq!(factory.production(), Some((1, 221)));
                 milestones.push(tick);
             }
@@ -121,7 +120,13 @@ fn ed_construction_to_goal() {
         recorder.record(&turn, &ticks).unwrap();
         trace.extend(ticks);
     }
-    assert_eq!(milestones, [200, 600, 900]);
+    assert_eq!(milestones, [200, 450, 550, 650, 900, 1200]);
+    for goal in 0..=3 {
+        assert_eq!(
+            game.objective().ed_lesson(goal),
+            Some(PowerLesson::Complete)
+        );
+    }
     assert!(game.objective().complete());
     let tape = recorder.finish().unwrap();
     let mut replayed = Vec::new();

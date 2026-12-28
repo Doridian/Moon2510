@@ -130,18 +130,20 @@ fn build_order(world: &World, builder: &Unit, budget: u32) -> Option<(Command, u
     if builder.construction().is_some() {
         return None;
     }
-    let owns = |test: fn(&Unit) -> bool| {
-        world
-            .units()
-            .any(|u| u.player() == builder.player() && test(u))
-    };
-    let building = if !owns(Unit::is_power_plant) {
-        Building::PowerPlant
-    } else if !owns(Unit::is_factory) {
-        Building::Factory
-    } else {
-        return None;
-    };
+    let building = [
+        Building::PowerPlant,
+        Building::Base,
+        Building::Mine,
+        Building::Refinery,
+        Building::Factory,
+    ]
+    .into_iter()
+    .find(|&kind| {
+        world.construction_cost(kind).is_some()
+            && !world
+                .units()
+                .any(|u| u.player() == builder.player() && u.building() == Some(kind))
+    })?;
     let cost = world.construction_cost(building)?;
     if budget < cost {
         return None;
@@ -196,21 +198,21 @@ pub fn bot_with_marker(world: &World, player: Player, marker: Option<Pos>) -> Ve
                 commands.push(cmd);
                 budget -= cost;
             }
-        } else if actor.is_power_plant() {
-            continue;
         } else if let Some((queued, _)) = actor.production() {
             let cost = world.vehicle_cost(unit);
             if queued == 0 && budget >= cost && world.powered(unit) {
                 commands.push(Command::Produce { unit });
                 budget -= cost;
             }
+        } else if actor.building().is_some() {
+            continue;
         } else if let Some(enemy) = world
             .visible_units(player)
             .filter(|u| u.player() != player)
             .min_by_key(|u| {
                 (
                     actor.pos().distance(u.pos()),
-                    u.is_factory() || u.is_power_plant(),
+                    u.building().is_some(),
                     u.id(),
                 )
             })

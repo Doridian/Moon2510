@@ -2,7 +2,7 @@
 mod minimap;
 mod waypoint;
 
-use super::{Canvas, Vertex, art, terrain};
+use super::{Canvas, KeyCode, Vertex, art, terrain};
 use font8x8::{BASIC_FONTS, UnicodeFonts};
 use minimap::Minimap;
 use moon2510::world::{Building, CARGO_CAPACITY, Command, Player, Pos, UnitId, World};
@@ -15,6 +15,38 @@ const GOLD: u32 = 0xffcc59;
 const TOP: f32 = 64.;
 const BOTTOM: f32 = 90.;
 const UNSEEN: u32 = 0x0f1b27;
+
+// The same five slots drive keyboard input, pointer hit tests and drawing.
+const BUILD_MENU: [(KeyCode, &str, Building); 5] = [
+    (KeyCode::KeyP, "P", Building::PowerPlant),
+    (KeyCode::KeyF, "F", Building::Factory),
+    (KeyCode::KeyH, "H", Building::Base),
+    (KeyCode::KeyM, "M", Building::Mine),
+    (KeyCode::KeyR, "R", Building::Refinery),
+];
+const BUTTON_WIDTH: f32 = 162.;
+const BUTTON_HEIGHT: f32 = 42.;
+
+fn button_origin(c: &Canvas, index: usize) -> [f32; 2] {
+    [24. + index as f32 * (BUTTON_WIDTH + 6.), c.h - 50.]
+}
+
+pub(super) fn build_button(c: &Canvas, [x, y]: [f32; 2]) -> Option<Building> {
+    BUILD_MENU
+        .iter()
+        .enumerate()
+        .find_map(|(i, &(_, _, building))| {
+            let [l, t] = button_origin(c, i);
+            ((l..l + BUTTON_WIDTH).contains(&x) && (t..t + BUTTON_HEIGHT).contains(&y))
+                .then_some(building)
+        })
+}
+
+pub(super) fn build_key(key: KeyCode) -> Option<Building> {
+    BUILD_MENU
+        .iter()
+        .find_map(|&(k, _, building)| (key == k).then_some(building))
+}
 
 #[derive(PartialEq, Eq)]
 enum Visibility {
@@ -397,6 +429,76 @@ fn visible_orders(
 }
 
 impl super::App {
+    fn build_panel(
+        &self,
+        c: &mut Canvas,
+        world: &World,
+        player: Player,
+        local: bool,
+        action: Option<Command>,
+    ) {
+        let current = match action {
+            Some(Command::Construct { building, .. }) => Some(building),
+            _ => None,
+        };
+        for (i, &(_, shortcut, building)) in BUILD_MENU.iter().enumerate() {
+            let [x, y] = button_origin(c, i);
+            let selected = self.placing == Some(building);
+            let owned = world
+                .units()
+                .any(|u| u.player() == player && u.building() == Some(building));
+            let (cost, color) = match world.construction_cost(building) {
+                _ if owned => ("BUILT".into(), 0x76e9ac),
+                _ if current == Some(building) => ("ASSIGNED".into(), GOLD),
+                Some(n) if n > world.credits(player) => (format!("{n} CR"), 0xff7964),
+                Some(n) => (format!("{n} CR"), MUTED),
+                None => ("UNAVAILABLE".into(), MUTED),
+            };
+            c.rect(
+                x,
+                y,
+                BUTTON_WIDTH,
+                BUTTON_HEIGHT,
+                if selected { 0x443720 } else { 0x172833 },
+            );
+            c.rect(
+                x,
+                y,
+                3.,
+                BUTTON_HEIGHT,
+                if selected { GOLD } else { 0x365162 },
+            );
+            c.text(x + 11., y + 14., shortcut, 1.9, GOLD);
+            c.text(x + 36., y + 8., building_name(building), 1.22, PAPER);
+            c.text(x + 36., y + 25., &cost, 1.16, color);
+        }
+        let primary = if self.placing.is_some() {
+            "RMB ADJACENT TILE"
+        } else if current.is_some() {
+            "BUILDER BUSY"
+        } else {
+            "CLICK BUILD   RMB MOVE"
+        };
+        let secondary = if self.placing.is_some() {
+            "BACKSPACE CANCEL"
+        } else if !local {
+            "ENTER RUN/PAUSE"
+        } else if self.fast {
+            "ENTER RUN/PAUSE   TAB 1X"
+        } else {
+            "ENTER RUN/PAUSE   TAB 8X"
+        };
+        let text = self.notice.as_deref().unwrap_or(primary);
+        c.text(
+            880.,
+            c.h - 42.,
+            text,
+            (295. / (9. * text.len() as f32)).min(1.32),
+            GOLD,
+        );
+        c.text(880., c.h - 24., secondary, 1.25, MUTED);
+    }
+
     pub(super) fn frame(&self, c: &mut Canvas, state: &crate::Match) {
         let world = self.visible_world(state);
         let player = state.player;
@@ -603,27 +705,22 @@ impl super::App {
         );
         c.text(c.w - 256., y + 19., "SPACE  NEXT TURN", 1.6, GOLD);
         let selected = selected.and_then(|id| world.unit(id));
+        if !state.auto && selected.is_some_and(|u| u.is_builder()) {
+            self.build_panel(c, world, player, state.peer.is_none(), action);
+            return;
+        }
         let mut help = if state.auto {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
         } else if group {
             "SHIFT CLICK TOGGLE   RMB MOVE/ATTACK   S STOP   BACKSPACE UNDO".into()
-        } else if let Some(building) = self.placing {
-            format!(
-                "PLACE {}   RMB ADJACENT TILE   BACKSPACE CANCEL",
-                building_name(building)
-            )
         } else if let Some(u) = selected.filter(|u| u.is_factory()) {
             format!(
                 "B VEHICLE {} CR / {} TICKS   LMB SELECT",
                 world.vehicle_cost(u.id()),
                 world.vehicle_ticks(u.id())
             )
-        } else if selected.is_some_and(|u| u.is_builder()) {
-            format!(
-                "P POWER PLANT {} CR   F FACTORY {} CR   RMB MOVE",
-                world.construction_cost(Building::PowerPlant).unwrap_or(0),
-                world.construction_cost(Building::Factory).unwrap_or(0)
-            )
+        } else if selected.is_some_and(|u| u.building().is_some()) {
+            "LMB SELECT   DRAG VEHICLES   ARROWS PAN   +/- ZOOM".into()
         } else {
             "LMB CLICK/DRAG   SHIFT TOGGLE   RMB MOVE/ATTACK/HARVEST   S STOP   ARROWS PAN   +/- ZOOM".into()
         };
@@ -650,6 +747,9 @@ fn building_name(building: Building) -> &'static str {
     match building {
         Building::PowerPlant => "POWER PLANT",
         Building::Factory => "FACTORY",
+        Building::Base => "BASE",
+        Building::Mine => "MINE",
+        Building::Refinery => "REFINERY",
     }
 }
 
@@ -657,9 +757,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
     let Some(u) = selected.and_then(|id| w.unit(id)) else {
         return "NO SELECTION".into();
     };
-    let kind = if u.is_power_plant() {
-        "POWER PLANT".into()
-    } else if let Some((building, _, left)) = u.construction() {
+    let kind = if let Some((building, _, left)) = u.construction() {
         format!("BUILDING {}  {left} TICKS LEFT", building_name(building))
     } else if let Some((queue, left)) = u.production() {
         if !w.powered(u.id()) {
@@ -668,6 +766,15 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             "FACTORY  IDLE".into()
         } else {
             format!("FACTORY  {queue} QUEUED  {left} TICKS")
+        }
+    } else if let Some(building) = u.building() {
+        let name = building_name(building);
+        if building == Building::PowerPlant {
+            name.into()
+        } else if w.powered(u.id()) {
+            format!("{name}  POWERED")
+        } else {
+            format!("{name}  NO POWER")
         }
     } else {
         let task = match order {
@@ -695,6 +802,21 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    #[test]
+    fn build_buttons_share_shortcuts_and_exclude_gaps_at_all_scales() {
+        for (width, height) in [(800, 500), (2400, 1480), (1800, 740)] {
+            let c = Canvas::new(width, height);
+            for (i, &(key, _, building)) in BUILD_MENU.iter().enumerate() {
+                let [x, y] = button_origin(&c, i);
+                assert_eq!(build_key(key), Some(building));
+                assert_eq!(build_button(&c, [x + 1., y + 1.]), Some(building));
+                assert_eq!(build_button(&c, [x - 1., y + 1.]), None);
+                assert_eq!(build_button(&c, [x, y + BUTTON_HEIGHT]), None);
+            }
+        }
+        assert_eq!(build_key(KeyCode::KeyB), None);
+    }
 
     #[test]
     fn lost_sight_keeps_dim_terrain_and_hides_pending_attack_details() {

@@ -14,12 +14,7 @@ pub fn formation(world: &World, player: Player, selected: &[UnitId], target: Pos
     let units: BTreeMap<_, _> = selection
         .into_iter()
         .filter_map(|id| world.unit(id))
-        .filter(|u| {
-            u.player() == player
-                && !u.is_factory()
-                && !u.is_power_plant()
-                && u.construction().is_none()
-        })
+        .filter(|u| u.player() == player && u.building().is_none() && u.construction().is_none())
         .take(ORDERS_PER_MACHINE as usize)
         .map(|u| (u.pos(), u.id()))
         .collect();

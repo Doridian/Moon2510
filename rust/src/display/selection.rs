@@ -12,7 +12,7 @@ pub(super) enum GroupOrder {
 }
 
 fn vehicle(u: &Unit) -> bool {
-    !u.is_factory() && !u.is_power_plant()
+    u.building().is_none()
 }
 
 pub(super) fn toggle(

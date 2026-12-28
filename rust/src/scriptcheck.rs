@@ -123,17 +123,24 @@ pub(super) fn ed(dir: &Path) -> Result<()> {
             }
             let actual = game.frame_objective(i);
             let goals = lesson.goals();
-            let power = if goals[0] == 1 {
-                PowerLesson::Complete
-            } else if lesson.enabled()[0] {
-                PowerLesson::Active
-            } else {
-                PowerLesson::Waiting
-            };
-            if actual.power_lesson() != Some(power)
-                || actual.found_base() != (goals[8] == 1)
-                || actual.complete() != (goals[9] == 1)
-            {
+            for (index, &status) in goals[..4].iter().enumerate() {
+                let expected = if status == 1 {
+                    PowerLesson::Complete
+                } else if lesson.enabled()[index] {
+                    PowerLesson::Active
+                } else {
+                    PowerLesson::Waiting
+                };
+                let observed = actual.ed_lesson(index);
+                if observed != Some(expected) {
+                    return Err(format!(
+                        "ED goal {index} at tick {} expected {expected:?}, got {observed:?}",
+                        tick.number
+                    )
+                    .into());
+                }
+            }
+            if actual.found_base() != (goals[8] == 1) || actual.complete() != (goals[9] == 1) {
                 return Err(format!("ED goal mismatch at tick {}", tick.number).into());
             }
             for (index, done) in completed.iter_mut().enumerate() {
@@ -144,11 +151,11 @@ pub(super) fn ed(dir: &Path) -> Result<()> {
             }
         }
     }
-    if !game.objective().complete() {
+    if !game.objective().complete() || ![0, 1, 2, 3, 8, 9].into_iter().all(|i| completed[i]) {
         return Err("ED demonstration did not finish".into());
     }
     println!(
-        "Goals 0, 8 and 9 matched on all {} ticks",
+        "Goals 0 through 3, 8 and 9 matched on all {} ticks",
         game.world().tick()
     );
     Ok(())

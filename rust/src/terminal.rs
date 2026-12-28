@@ -18,8 +18,14 @@ fn read_turn(
     if let Some(spare) = world.spare_power(player) {
         writeln!(
             out,
-            "Power available {spare}    plant ID X Y    factory ID X Y    (adjacent tile)"
+            "Power available {spare}    Place next to the builder with plant ID X Y"
         )?;
+        for (name, kind) in SITES {
+            if let Some(cost) = world.construction_cost(kind) {
+                write!(out, "{name} {cost}   ")?;
+            }
+        }
+        writeln!(out)?;
     }
     writeln!(
         out,
@@ -43,6 +49,14 @@ fn read_turn(
     }
 }
 
+const SITES: [(&str, Building); 5] = [
+    ("plant", Building::PowerPlant),
+    ("base", Building::Base),
+    ("mine", Building::Mine),
+    ("refinery", Building::Refinery),
+    ("factory", Building::Factory),
+];
+
 fn command(input: &str) -> Result<Command, &'static str> {
     let id = |s: &str| {
         s.parse()
@@ -55,18 +69,6 @@ fn command(input: &str) -> Result<Command, &'static str> {
         match input.split_whitespace().collect::<Vec<_>>().as_slice() {
             ["stop", unit] => Command::Stop { unit: id(unit)? },
             ["build", unit] => Command::Produce { unit: id(unit)? },
-            [kind @ ("plant" | "factory"), unit, x, y] => Command::Construct {
-                unit: id(unit)?,
-                building: if *kind == "plant" {
-                    Building::PowerPlant
-                } else {
-                    Building::Factory
-                },
-                at: Pos {
-                    x: coord(x)?,
-                    y: coord(y)?,
-                },
-            },
             ["attack", unit, target] => Command::Attack {
                 unit: id(unit)?,
                 target: id(target)?,
@@ -85,7 +87,19 @@ fn command(input: &str) -> Result<Command, &'static str> {
                     y: coord(y)?,
                 },
             },
-            _ => return Err("expected move, attack, harvest, stop, build, plant or factory"),
+            [name, unit, x, y] => Command::Construct {
+                building: SITES
+                    .into_iter()
+                    .find(|(key, _)| key == name)
+                    .ok_or("unknown construction order")?
+                    .1,
+                unit: id(unit)?,
+                at: Pos {
+                    x: coord(x)?,
+                    y: coord(y)?,
+                },
+            },
+            _ => return Err("expected move, attack, harvest, stop, build or a construction order"),
         },
     )
 }
@@ -148,7 +162,7 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
     let mut cells = BTreeMap::new();
     let mut width = map.width().to_string().len() + 1;
     for unit in world.visible_units(player) {
-        let base = if unit.is_factory() || unit.is_power_plant() {
+        let base = if unit.building().is_some() {
             b'A'
         } else {
             b'a'
@@ -174,7 +188,7 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
     )?;
     writeln!(
         out,
-        "a/A P0, b/B P1, ...    Uppercase factories    ~ water  # border  + ore"
+        "a/A P0, b/B P1, ...    Uppercase buildings    ~ water  # border  + ore"
     )?;
     if world.fog_enabled() {
         writeln!(
@@ -220,6 +234,11 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
         )?;
         match u.production() {
             None if u.is_power_plant() => writeln!(out, "Power plant")?,
+            None if u.building().is_some() => {
+                if let Some(kind) = u.building() {
+                    writeln!(out, "{kind:?}")?;
+                }
+            }
             None if u.is_builder() => match u.construction() {
                 Some((building, at, ticks))
                     if u.player() == player || world.visible(player, at) =>
@@ -304,6 +323,22 @@ mod tests {
         for text in ["Command 2", "a1", "A2", "b3", "Factory idle", "credits"] {
             assert!(display.contains(text));
         }
+    }
+
+    #[test]
+    fn construction_order_names_are_distinct() {
+        for (name, building) in SITES {
+            assert_eq!(
+                command(&format!("{name} 3 9 10")).unwrap(),
+                Command::Construct {
+                    unit: UnitId::new(3).unwrap(),
+                    building,
+                    at: Pos { x: 9, y: 10 }
+                }
+            );
+            assert!(command(&format!("{name} 3 9")).is_err());
+        }
+        assert!(command("mines 3 9 10").is_err());
     }
 
     #[test]

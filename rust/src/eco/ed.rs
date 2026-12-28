@@ -4,7 +4,7 @@
 use super::{Instance, Natives, Script};
 use crate::mission::Mission;
 use crate::session::invalid;
-use crate::world::{Player, Pos, Unit, World};
+use crate::world::{Player, Pos, World};
 use std::io;
 
 const OWNER: i32 = 17;
@@ -44,7 +44,6 @@ impl Natives for Host<'_> {
                 .then_some(n as usize)
                 .ok_or_else(|| invalid("unknown ED goal"))
         };
-        let building = |u: &Unit| u.is_factory() || u.is_power_plant();
         match (index, args) {
             (1110, [OWNER, n]) => {
                 slot(*n)?;
@@ -74,24 +73,20 @@ impl Natives for Host<'_> {
             }
             (538, [n, kind]) => {
                 return Ok(party(*n)?
-                    .filter(|u| match kind {
-                        1 => u.is_power_plant(),
-                        6 => u.is_factory(),
-                        _ => false,
-                    })
+                    .filter(|u| u.building().is_some_and(|b| b.kind() == *kind))
                     .count() as i32);
             }
-            (539, [n]) => return Ok(party(*n)?.filter(|u| building(u)).count() as i32),
+            (539, [n]) => return Ok(party(*n)?.filter_map(|u| u.building()).count() as i32),
             (541, [n, mask]) => {
                 return Ok(party(*n)?
                     .filter(|u| {
-                        !building(u)
+                        u.building().is_none()
                             && mask & 1 != 0
                             && mask & if u.is_builder() { 0x200 } else { 0x2000 } != 0
                     })
                     .count() as i32);
             }
-            (542, [n]) => return Ok(party(*n)?.filter(|u| !building(u)).count() as i32),
+            (542, [n]) => return Ok(party(*n)?.filter(|u| u.building().is_none()).count() as i32),
             (556, [n]) => return Ok(self.world.credits(slot(*n)?) as i32),
             // Camera, build/research permissions, AI, initial funding,
             // reference bookkeeping, briefing text, goal labels and snow.

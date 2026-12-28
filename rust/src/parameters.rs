@@ -2,7 +2,7 @@
 //! tools/par.py. Skip data groups and fields the current simulation cannot use.
 //! All names use the same byte-preserving conversion as the mission reader.
 use crate::session::{invalid, take};
-use crate::world::{Combat, Recipe, Weapon};
+use crate::world::{Building, Combat, Plan, Recipe, Weapon};
 use std::{collections::BTreeMap, io};
 
 const BUILDING: u32 = 0x0001_0101;
@@ -330,7 +330,8 @@ impl Parameters {
     }
 
     pub(crate) fn ed_recipe(&self) -> io::Result<Recipe> {
-        let building = |purpose| {
+        let building = |kind: Building| {
+            let purpose = kind.kind() as u32;
             self.ed
                 .iter()
                 .find(|d| {
@@ -341,13 +342,9 @@ impl Parameters {
                 })
                 .ok_or_else(|| invalid(format!("missing ED building kind {purpose}")))
         };
-        let plant = building(1)?;
-        let factory = building(6)?;
+        let plant = building(Building::PowerPlant)?;
         let (hull, gun, vehicle) = self.ed_vehicle()?;
-        if [plant, factory, hull, gun]
-            .iter()
-            .any(|d| d.price == 0 || d.ticks == 0)
-        {
+        if [hull, gun].iter().any(|d| d.price == 0 || d.ticks == 0) {
             return Err(invalid("invalid ED component cost or build time"));
         }
         let narrow = |value| u16::try_from(value).map_err(|_| invalid("ED recipe field overflow"));
@@ -356,30 +353,30 @@ impl Parameters {
             a.checked_add(b)
                 .ok_or_else(|| invalid("ED production overflow"))
         };
+        let plan = |kind| -> io::Result<Plan> {
+            let d = building(kind)?;
+            Ok(Plan {
+                combat: self.combat(&d.name, &[])?,
+                price: d.price,
+                ticks: narrow(d.ticks)?,
+                demand: narrow(d.demand)?,
+            })
+        };
         let recipe = Recipe {
-            factory: self.combat(&factory.name, &[])?,
-            plant: self.combat(&plant.name, &[])?,
+            buildings: [
+                plan(Building::PowerPlant)?,
+                plan(Building::Factory)?,
+                plan(Building::Base)?,
+                plan(Building::Mine)?,
+                plan(Building::Refinery)?,
+            ],
             vehicle,
-            plant_price: plant.price,
-            plant_ticks: narrow(plant.ticks)?,
-            factory_price: factory.price,
-            factory_ticks: narrow(factory.ticks)?,
             vehicle_price: sum(hull.price, gun.price)?,
             vehicle_ticks: narrow(sum(hull.ticks, gun.ticks)?)?,
             capacity: narrow(plant.capacity)?,
             reach: narrow(plant.reach)?,
-            demand: narrow(factory.demand)?,
         };
-        if !recipe.valid()
-            || recipe.vehicle.weapon.is_none()
-            || [
-                recipe.plant_price,
-                recipe.factory_price,
-                recipe.vehicle_price,
-            ]
-            .iter()
-            .any(|&price| price > i32::MAX as u32)
-        {
+        if !recipe.valid() {
             return Err(invalid("invalid ED construction recipe"));
         }
         Ok(recipe)
@@ -609,7 +606,7 @@ pub(crate) mod tests {
         building[14] = 300;
         building[21] = 2;
         building[31] = 1;
-        building[57] = 14;
+        building[57] = 17;
         building[58] = 7;
         add(2, 4, b"plant", &building, None, false);
         building[31] = 6;
@@ -620,6 +617,13 @@ pub(crate) mod tests {
         add(2, 4, b"factory", &building, None, false);
         building[4] = 1;
         add(2, 4, b"alternate", &building, None, false);
+        building[4] = 40;
+        building[5] = 100;
+        building[53] = 1;
+        for (kind, name) in [(5, "base"), (9, "mine"), (10, "refinery")] {
+            building[31] = kind;
+            add(2, 4, name.as_bytes(), &building, None, false);
+        }
         let mut hull = [0; 64];
         hull[0] = BUILDER;
         hull[4] = 51;
@@ -658,17 +662,23 @@ pub(crate) mod tests {
         assert!(p.is_builder("BUILDER"));
         assert!(!p.is_builder("hull"));
         let r = p.ed_recipe().unwrap();
+        let plant = r.plan(Building::PowerPlant);
+        let factory = r.plan(Building::Factory);
+        for kind in [Building::Base, Building::Mine, Building::Refinery] {
+            let plan = r.plan(kind);
+            assert_eq!((plan.price, plan.ticks, plan.demand), (40, 100, 1));
+        }
+        assert_eq!((plant.price, factory.price, r.vehicle_price), (83, 94, 73));
         assert_eq!(
-            (r.plant_price, r.factory_price, r.vehicle_price),
-            (83, 94, 73)
-        );
-        assert_eq!(
-            (r.plant_ticks, r.factory_ticks, r.vehicle_ticks),
+            (plant.ticks, factory.ticks, r.vehicle_ticks),
             (400, 400, 321)
         );
-        assert_eq!((r.capacity, r.reach, r.demand), (14, 7, 12));
+        assert_eq!((r.capacity, r.reach, factory.demand), (17, 7, 12));
         assert_eq!(r.vehicle.weapon.unwrap().damage, 18);
-        assert_eq!((r.vehicle.sight, r.factory.sight, r.plant.sight), (3, 2, 2));
+        assert_eq!(
+            (r.vehicle.sight, factory.combat.sight, plant.combat.sight),
+            (3, 2, 2)
+        );
     }
 
     #[test]
@@ -679,7 +689,7 @@ pub(crate) mod tests {
             p.ed.retain(|d| d.group != group);
             assert!(p.ed_recipe().is_err());
         }
-        for name in ["gun", "factory", "plant"] {
+        for name in ["gun", "factory", "plant", "base", "mine", "refinery"] {
             let mut p = load();
             let design = p.ed.iter_mut().find(|d| d.name == name).unwrap();
             design.ticks = u16::MAX as u32 + 1;

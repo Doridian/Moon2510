@@ -36,7 +36,7 @@ const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 maps ARCHIVE         List missions, starts and terrain fingerprints
   moon2510 scripts ARCHIVE      Validate ECO scripts and list entry points
   moon2510 campaigns WDFILES    Show registered missions and initial levels
-  moon2510 verify-ed WDFILES    Compare ED scouting and combat with the installed script
+  moon2510 verify-ed WDFILES    Compare the ED lessons with the installed script
   moon2510 verify-ucs WDFILES   Compare the UCS surface route with the installed script
 
   --players N                   Participants, 2 to 16 (default 2)
@@ -44,7 +44,7 @@ const HELP: &str = "Moon2510 | Rust skirmish
   --host-slot N                 Host player ID on all peers (default 0)
   --arena                       Synthetic map with water and deposits
   --fog                         Limit visibility to friendly sight on a new map
-  --tutorial WDFILES            ED tutorial combat exercise, goal 9
+  --tutorial WDFILES            ED construction, scouting and combat
   --ucs WDFILES                 UCS mission 1, surface route
   --mission ARCHIVE NAME        Use the first N active mission starts
   --placements PARAMS.wd        Start from placed ground vehicles and factories

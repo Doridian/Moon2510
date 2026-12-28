@@ -25,13 +25,13 @@ display effects and stay out of saves and tick checksums.
 
 | Control | Action |
 | --- | --- |
-| Left click | Select one of your vehicles or factories |
+| Left click | Select one of your vehicles or buildings |
 | Drag with the left button | Select your vehicles in a rectangle |
 | Shift and left click or drag | Toggle a vehicle or add vehicles to the selection |
 | Left click on the minimap | Pan to that part of the map without changing selection or issuing an order |
 | Right click | Move a formation, attack an enemy or harvest an orange deposit with one vehicle |
 | B | Queue one vehicle at the selected factory |
-| P or F, then right click | With the ED builder selected, place a power plant or factory on a highlighted tile |
+| P, H, M, R or F, then right click | With the ED builder selected, place a power plant, base, mine, refinery or factory on a highlighted tile |
 | S | Stop selected vehicles |
 | Backspace | Cancel placement or undo the last unsent gesture, including a whole group order |
 | Space | Commit one turn and pause |
@@ -130,27 +130,37 @@ orders require current sight. The bot explores when no enemies are visible.
 This uses daytime sight radii without weather, promotion or obstruction
 modifiers. Every trusted lockstep peer holds the whole world in memory.
 
-## ED tutorial scouting and combat
+## ED tutorial construction, scouting and combat
 
 ```sh
 cargo run --locked --release --features graphics -- demo --tutorial /path/to/WDFiles --window
 cargo run --locked --release --features graphics -- play --tutorial /path/to/WDFiles --window
 ```
 
-This runs goals 0, 8 and 9 of the ED tutorial using the installed terrain and placements.
-The power lesson starts at tick 703 and checks the first plant at tick 804,
-then every 61 ticks until one is present.
-The human controls player 1. Player 0 starts with stationary targets.
-Select your builder, press P and right click an adjacent tile. Press Enter
-to run. When the plant is complete, press F and place a factory nearby.
-Select the powered factory and press B to order an armed vehicle. Select
-that vehicle and right click an enemy. The builder cannot attack.
+This runs goals 0–3, 8 and 9 using installed terrain and placements.
+You control player 1. Player 0 starts with stationary targets.
+Select the unarmed builder and click a building in the construction menu
+or use its hotkey. Right click an adjacent tile and press Enter to run.
+Build in this order for the construction lessons.
 
-In the terminal the new commands are `plant ID X Y` and `factory ID X Y`.
-The builder supports one plant and one factory at a time. Both have
-single-tile footprints. Placement charges once, reserves the tile and
-keeps the builder busy. Losing power pauses vehicle production. The game
-selects one compatible hull and gun from the local ED parameter table.
+| Building | Key | Terminal order |
+| --- | --- | --- |
+| Power plant | P | `plant ID X Y` |
+| Base | H | `base ID X Y` |
+| Mine | M | `mine ID X Y` |
+| Refinery | R | `refinery ID X Y` |
+| Vehicle factory | F | `factory ID X Y` |
+
+There is room for one of each type. Placement charges once, reserves
+the tile and keeps the builder busy. The power lesson starts at tick 703.
+The first check comes 101 ticks after each lesson opens. A missed check
+repeats every 61 ticks for power and base, every 101 for mine and refinery.
+You can build ahead. The mine and refinery do not yet process ore.
+
+The plant powers nearby buildings in unit ID order. Select the factory
+and press B to order an armed vehicle. Losing power pauses production.
+The game selects a compatible hull and gun from the ED parameter table.
+Select the new vehicle and right click an enemy.
 
 Scout the marked enemy start to complete goal 8. Exploration is remembered
 even with fog disabled. Every 100 ticks before units act, each goal checks

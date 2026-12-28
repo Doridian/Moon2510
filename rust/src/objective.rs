@@ -1,16 +1,14 @@
-//! Hand-ported mission objectives. ED timer 1 checks goals 8 and 9
-//! independently. UCS tracks the mission vehicle on the surface.
+//! Hand-ported mission objectives. ED construction lessons run separately
+//! from the scouting and elimination timer. UCS follows the surface route.
+mod ed;
 mod ucs;
 use crate::session::invalid;
 use crate::world::{Player, Pos, UnitId, World};
+pub use ed::BuildLessons;
 use std::io;
 pub use ucs::Ucs;
 
 const PERIOD: u64 = 100;
-// ED's initial waits end at 703. After the first 100-tick wait,
-// a failed power lesson waits 60 ticks before entering the state again.
-const POWER_ENABLED: u64 = 703;
-const POWER_POLL: u64 = 804;
 const ENEMY: Player = Player(0);
 const HUMAN: Player = Player(1);
 
@@ -23,7 +21,7 @@ pub enum Objective {
     },
     EdScout {
         start: Pos,
-        power: PowerLesson,
+        lessons: BuildLessons,
         found: bool,
         complete: bool,
     },
@@ -57,7 +55,7 @@ impl Objective {
         }
         Ok(Self::EdScout {
             start: enemy_start,
-            power: PowerLesson::Waiting,
+            lessons: BuildLessons::default(),
             found: false,
             complete: false,
         })
@@ -91,8 +89,13 @@ impl Objective {
     }
 
     pub fn power_lesson(self) -> Option<PowerLesson> {
+        self.ed_lesson(0)
+    }
+
+    /// TutorialEDmis goals 0 to 3, in construction order.
+    pub fn ed_lesson(self, goal: usize) -> Option<PowerLesson> {
         match self {
-            Self::EdScout { power, .. } => Some(power),
+            Self::EdScout { lessons, .. } => lessons.status(goal),
             _ => None,
         }
     }
@@ -116,23 +119,17 @@ impl Objective {
             return;
         }
         if let Self::EdScout {
-            power,
+            lessons,
             complete: false,
             ..
         } = self
+            && let Some(tick) = world.tick().checked_add(1)
         {
-            let before = world.tick();
-            if before == POWER_ENABLED - 1 {
-                *power = PowerLesson::Active;
-            } else if *power == PowerLesson::Active
-                && before >= POWER_POLL - 1
-                && (before - (POWER_POLL - 1)).is_multiple_of(61)
-                && world
+            lessons.step(tick, |kind| {
+                world
                     .units()
-                    .any(|u| u.player() == HUMAN && u.is_power_plant())
-            {
-                *power = PowerLesson::Complete;
-            }
+                    .any(|u| u.player() == HUMAN && u.building() == Some(kind))
+            });
         }
         // Turn padding can cross a timer after a draw.
         if !self.is_ed()
@@ -151,7 +148,7 @@ impl Objective {
             // GetNumberOfUnits_542 counts vehicles, excluding buildings.
             *complete = !world
                 .units()
-                .any(|u| u.player() == ENEMY && !u.is_factory());
+                .any(|u| u.player() == ENEMY && u.building().is_none());
         }
     }
 
@@ -193,12 +190,12 @@ impl Objective {
             Self::TutorialEd { complete: true } => Some("ED goal 9 complete".into()),
             Self::EdScout {
                 start,
-                power,
+                lessons,
                 found,
                 complete,
             } => {
-                if power == PowerLesson::Active && !complete {
-                    return Some("ED goal 0 - build a power plant (P)".into());
+                if !complete && let Some(text) = lessons.description() {
+                    return Some(text.into());
                 }
                 let base = if found {
                     "base found".into()
@@ -222,18 +219,14 @@ impl Objective {
             Self::TutorialEd { complete: true } => vec![2],
             Self::EdScout {
                 start,
-                power,
+                lessons,
                 found,
                 complete,
             } => {
-                let mut bytes = vec![
-                    4,
-                    u8::from(found)
-                        | (u8::from(complete) << 1)
-                        | (u8::from(power == PowerLesson::Complete) << 2),
-                ];
+                let mut bytes = vec![4, u8::from(found) | (u8::from(complete) << 1)];
                 bytes.extend(start.x.to_le_bytes());
                 bytes.extend(start.y.to_le_bytes());
+                lessons.encode(&mut bytes);
                 bytes
             }
             Self::Ucs(ucs) => {
@@ -249,27 +242,14 @@ impl Objective {
             [0] => return Ok(Self::None),
             [3, rest @ ..] => return Ucs::decode(rest, world).map(Self::Ucs),
             &[tag @ (1 | 2)] => Self::TutorialEd { complete: tag == 2 },
-            &[4, bits @ 0..=7, x0, x1, y0, y1] => {
+            &[4, bits @ 0..=3, x0, x1, y0, y1, ref rest @ ..] => {
                 let start = Pos {
                     x: u16::from_le_bytes([x0, x1]),
                     y: u16::from_le_bytes([y0, y1]),
                 };
                 let found = bits & 1 != 0;
                 let complete = bits & 2 != 0;
-                let power = if bits & 4 != 0 {
-                    if world.tick() < POWER_POLL
-                        || world
-                            .construction_ticks(crate::world::Building::PowerPlant)
-                            .is_none()
-                    {
-                        return Err(invalid("invalid ED power state"));
-                    }
-                    PowerLesson::Complete
-                } else if world.tick() >= POWER_ENABLED {
-                    PowerLesson::Active
-                } else {
-                    PowerLesson::Waiting
-                };
+                let lessons = BuildLessons::decode(rest, world)?;
                 // Movement after a poll may reveal the cell on that same
                 // tick. A completed elimination already froze movement.
                 if !world.tracks_exploration()
@@ -281,7 +261,7 @@ impl Objective {
                 }
                 Self::EdScout {
                     start,
-                    power,
+                    lessons,
                     found,
                     complete,
                 }
@@ -290,9 +270,9 @@ impl Objective {
         };
         // Both sides start with vehicles. Only the human can construct buildings.
         if !world.players().eq([ENEMY, HUMAN])
-            || world.units().any(|u| {
-                (u.is_factory() || u.is_power_plant()) && (world.tick() == 0 || u.player() != HUMAN)
-            })
+            || world
+                .units()
+                .any(|u| u.building().is_some() && (world.tick() == 0 || u.player() != HUMAN))
         {
             return Err(invalid("invalid tutorial deployment"));
         }

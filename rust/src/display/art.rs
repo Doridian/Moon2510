@@ -218,6 +218,76 @@ impl Sprite<'_> {
         }
     }
 
+    fn base(&mut self, color: u32) {
+        // Bunker with a strip of windows and a rooftop radar dish.
+        self.box_at(2, 16, 28, 12, INK);
+        self.box_at(4, 17, 24, 8, shade(color, -48));
+        self.box_at(6, 12, 20, 12, INK);
+        self.box_at(7, 13, 18, 4, color);
+        self.box_at(8, 18, 16, 3, 0x92e3f6);
+        for x in [12, 18] {
+            self.box_at(x, 18, 2, 3, INK);
+        }
+        self.box_at(8, 22, 16, 3, color);
+        self.box_at(14, 8, 4, 5, 0x607787);
+        self.face([7, 4], [22, 11], [11, 13], INK);
+        self.face([7, 4], [23, 10], [12, 12], 0xd1e3df);
+        self.stroke([15, 9], [20, 4], 0xd1e3df);
+        self.box_at(19, 4, 4, 3, color);
+    }
+
+    fn mine(&mut self, color: u32) {
+        // Triangular headframe, suspended drill and a heap of ore.
+        self.box_at(2, 22, 28, 6, INK);
+        self.face([2, 24], [16, 2], [30, 24], INK);
+        self.face([4, 24], [16, 5], [28, 24], color);
+        self.face([10, 24], [16, 11], [22, 24], INK);
+        self.box_at(15, 10, 2, 10, 0xd0e0e1);
+        self.box_at(10, 5, 12, 6, INK);
+        self.box_at(11, 6, 10, 3, color);
+        self.face([9, 25], [16, 18], [23, 25], 0xe58529);
+        self.face([9, 25], [16, 18], [15, 25], 0xffdc66);
+    }
+
+    fn refinery(&mut self, color: u32) {
+        // Two stepped storage tanks connected by an overhead pipe.
+        self.box_at(2, 23, 28, 5, INK);
+        self.box_at(11, 7, 15, 5, INK);
+        self.box_at(11, 8, 14, 2, 0xa8bfca);
+        self.box_at(22, 9, 3, 5, 0x869fad);
+        for (x, y) in [(3, 4), (17, 12)] {
+            self.box_at(x, y, 12, 27 - y, INK);
+            self.box_at(x + 1, y + 2, 10, 23 - y, 0x566a79);
+            self.box_at(x + 2, y + 2, 3, 23 - y, 0xa8bfca);
+            self.box_at(x + 1, y + 4, 10, 5, color);
+            self.box_at(x + 2, y + 4, 3, 5, shade(color, 48));
+            self.box_at(x + 1, 22, 10, 2, 0xffc35c);
+        }
+    }
+
+    // Shared blueprint marks on construction sites and at distant zoom.
+    fn symbol(&mut self, building: Building) {
+        let blue = 0x8edaff;
+        match building {
+            Building::PowerPlant => self.bolt(),
+            Building::Factory => {
+                for y in [12, 16, 20] {
+                    self.box_at(10, y, 12, 2, blue);
+                }
+            }
+            Building::Base => {
+                self.box_at(10, 9, 3, 14, blue);
+                self.box_at(19, 9, 3, 14, blue);
+                self.box_at(10, 15, 12, 3, blue);
+            }
+            Building::Mine => self.face([9, 22], [16, 9], [23, 22], 0xffc35c),
+            Building::Refinery => {
+                self.box_at(10, 9, 5, 14, blue);
+                self.box_at(17, 15, 5, 8, blue);
+            }
+        }
+    }
+
     fn bar(&mut self, y: i32, fill: f32, color: u32) {
         // At low zoom keep even a critically damaged unit's last pip visible.
         let [x, y] = self.at([5, y]);
@@ -250,14 +320,7 @@ pub(super) fn site(
             site.stroke([x, y + 4], [x + 4, y], 0xffce46);
         }
     }
-    match building {
-        Building::PowerPlant => site.bolt(),
-        Building::Factory => {
-            for y in [12, 16, 20] {
-                site.box_at(10, y, 12, 2, 0x8edaff);
-            }
-        }
-    }
+    site.symbol(building);
     site.bar(28, progress, 0x8edaff);
 }
 
@@ -280,19 +343,21 @@ pub(super) fn unit(
     if size < 16.0 {
         icon.box_at(2, 3, 28, 26, INK);
         icon.box_at(5, 6, 22, 20, color);
-        if unit.is_factory() {
-            icon.box_at(11, 14, 10, 12, INK);
-        } else if unit.is_power_plant() {
+        if let Some(building) = unit.building() {
             icon.box_at(9, 6, 14, 20, INK);
-            icon.bolt();
+            icon.symbol(building);
         } else if unit.is_builder() {
             icon.box_at(12, 6, 15, 10, INK);
             icon.stroke([13, 17], [26, 6], 0xffd551);
         }
-    } else if unit.is_factory() {
-        icon.factory(color);
-    } else if unit.is_power_plant() {
-        icon.power_plant(color);
+    } else if let Some(building) = unit.building() {
+        match building {
+            Building::PowerPlant => icon.power_plant(color),
+            Building::Factory => icon.factory(color),
+            Building::Base => icon.base(color),
+            Building::Mine => icon.mine(color),
+            Building::Refinery => icon.refinery(color),
+        }
     } else if unit.is_builder() {
         icon.builder(color);
     } else {
@@ -318,7 +383,11 @@ pub(super) fn unit(
         };
         icon.bar(1, hp, health);
     }
-    if unit.is_factory() && !world.powered(unit.id()) {
+    if unit
+        .building()
+        .is_some_and(|kind| kind != Building::PowerPlant)
+        && !world.powered(unit.id())
+    {
         icon.box_at(9, 7, 14, 19, INK);
         icon.bolt();
         icon.stroke([8, 7], [24, 25], 0xff6545);

@@ -4,7 +4,7 @@
 
 mod construction;
 pub use construction::Building;
-pub(crate) use construction::Recipe;
+pub(crate) use construction::{Plan, Recipe};
 mod harvest;
 mod path;
 mod production;
@@ -111,7 +111,7 @@ enum Role {
         order: Order,
     },
     Factory(Production),
-    PowerPlant,
+    Building(Building),
     Builder {
         order: Order,
         site: Option<(Building, Pos, u16)>,
@@ -122,7 +122,7 @@ impl Role {
     fn max_hp(&self) -> u16 {
         match self {
             Self::Vehicle { .. } | Self::Builder { .. } => VEHICLE_HP,
-            Self::Factory(_) | Self::PowerPlant => FACTORY_HP,
+            Self::Factory(_) | Self::Building(_) => FACTORY_HP,
         }
     }
 }
@@ -208,7 +208,7 @@ impl Unit {
     fn order(&self) -> Order {
         match self.role {
             Role::Vehicle { order, .. } | Role::Builder { order, .. } => order,
-            Role::Factory(_) | Role::PowerPlant => Order::Idle,
+            Role::Factory(_) | Role::Building(_) => Order::Idle,
         }
     }
 
@@ -320,7 +320,7 @@ pub struct World {
     credits: [u32; 16],
     scenario: Scenario,
     recipe: Option<Recipe>,
-    building_orders: [u32; 2],
+    building_orders: [u32; Building::ALL.len()],
     income: [u32; 16],
     remaining: BTreeMap<Pos, u8>,
     participants: u16, // includes eliminated players, even after a save
@@ -339,7 +339,7 @@ impl World {
             credits: [0; 16],
             scenario: Scenario::Skirmish,
             recipe: None,
-            building_orders: [0; 2],
+            building_orders: [0; Building::ALL.len()],
             income: [0; 16],
             remaining: BTreeMap::new(),
             participants: 0,
@@ -583,7 +583,7 @@ impl World {
         if unit.construction().is_some() {
             return Err(Error::Busy);
         }
-        if unit.is_factory() || unit.is_power_plant() {
+        if unit.building().is_some() {
             return Err(Error::WrongUnitType);
         }
         self.validate_order(unit, order)?;
@@ -606,7 +606,7 @@ impl World {
         if self.winner().is_some() {
             return true;
         }
-        if self.units().any(|u| !u.is_factory() && !u.is_power_plant()) {
+        if self.units().any(|u| u.building().is_none()) {
             return false;
         }
         // Only immobile bases remain. An obstructed exit can never clear

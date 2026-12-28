@@ -19,6 +19,10 @@ The [client guide](README.md) covers controls and command lines.
 | `b8f6b4e7` | UCS mission 1 reaches timed victory and handles vehicle loss. | Surface route only. No tunnel diversion, cutscenes or reinforcements. |
 | `41dcdd96` | Added fog, persistent exploration, scouting bots and ED goal 8. [The earlier UCS build](https://github.com/Doridian/Moon2510/actions/runs/52277427814) passed the native comparison. | Daytime radius model. Fog is opt-in. |
 
+The [native recovery comparison](https://github.com/Doridian/Moon2510/actions/runs/52279259338)
+and [interpreter build at 1c0a3794](https://github.com/Doridian/Moon2510/actions/runs/52281282117)
+passed on Linux, native Windows MSVC and Apple silicon.
+
 The [native comparison at 20d9f681](https://github.com/Doridian/Moon2510/actions/runs/52273651766)
 passed on Linux, native Windows and Apple silicon. It covered the synthetic
 battle and delivery. The [run at 1b878a62](https://github.com/Doridian/Moon2510/actions/runs/52274756593)
@@ -30,7 +34,21 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-The ECO interpreter and WD library now power `scripts`, `campaigns`,
+The builder menu and keyboard now support the base, mine and refinery.
+One power plant can supply all four nearby consumers in the installed ED
+tutorial. Supply is assigned by unit ID. With seed 12 and fog, goals 0–3
+completed at ticks 804, 1,027, 1,532 and 2,037. Goals 8 and 9 passed at
+3,800 and 7,000. The installed script and Rust agreed every tick. A
+two-peer TCP run changed hosts at tick 1,530. A separate run restarted
+at ticks 450, 805, 1,025, 1,530, 2,035, 2,200, 3,000, 3,750 and 6,995.
+Both runs and a replay matched their offline traces and final saves.
+The synthetic tutorial now restores one peer every turn through all five
+construction jobs. The local window test places all five with both mouse
+and keyboard controls.
+
+### Earlier checks
+
+The ECO interpreter and WD library at `1c0a3794` power `scripts`, `campaigns`,
 `verify-ed` and `verify-ucs`. The local install has 17 archives, 83 effective
 mission pairs and 119 active scripts. All 48 registrations across nine
 campaigns resolved. Startup requested 18 levels. Six campaigns activated
@@ -41,13 +59,13 @@ and two-peer host swaps still matched each offline run.
 The C reference and Rust interpreter agreed on 12,828 invocations of
 190 script versions using four seeds and stub native responses. This
 compares returns, variables and ordered calls. Actual mission queries
-are tested separately. In the installed ED demo, goal 0 opened at tick
+are tested separately. At `1c0a3794`, ED goal 0 opened at tick
 703 and passed at 804. Goals 8 and 9 passed at 2,300 and 5,500. The UCS
 route and outcome matched across all 400 ticks. The script checks observe
 the world without controlling it. C++ registration arities are checked
 with `python3 tools/check_rust_eco.py` from the repository root.
 
-Rules 7, world snapshot 8, save format 3 and TCP protocol 4 are in use.
+Rules 8, world snapshot 9, save format 3 and TCP protocol 5 are in use.
 Recovery bundle 1 stores a checkpoint and up to one turn. In a live
 three-player fog match a guest left at tick 35. Linux x86-64 and macOS
 arm64 exchanged bundles, moved hosting from Linux to Mac, then matched the
@@ -60,7 +78,7 @@ wire commands. Hidden obstacles and moving units can still obstruct paths.
 Selection and undo history stay local to the window.
 
 Start with `--fog` to activate sight checks and terrain memory. Installed
-daylight radii match the raw tables for all 3,392 deployed units. The ED
+daylight radii match the raw tables for all 3,392 deployed units. The earlier ED
 demo with fog discovered the base (goal 8) and finished goal 9 at tick
 5,500. A two-peer loopback run changed hosts at tick 4,900 and matched
 the offline trace and final save exactly. The three-player synthetic fog
@@ -75,8 +93,8 @@ The synthetic route in `tests/waypoints.rs` eliminates the enemy, continues
 to the exit and checks the final turn after victory on tick 198. Run
 `cargo test --locked --test waypoints` without installed data.
 
-The ED builder is unarmed. It builds a plant and a factory. The factory
-uses power and produces armed vehicles. The local seed 12 exercise finished
+The first unarmed ED builder could build a plant and a factory. The factory
+uses power and produces armed vehicles. That seed 12 exercise finished
 at tick 5,500. The full recording, a run restarted at ticks 250, 750, 1,400,
 2,200, 3,000 and 5,495, and two local TCP peers handing off the host at
 tick 1,400 matched the offline run byte for byte.
@@ -104,13 +122,13 @@ floating-point arithmetic and unchecked unwraps in the library.
 The only approved clock read is for window presentation deadlines.
 
 Next, check the latest [native workflow](https://github.com/Doridian/Moon2510/actions/workflows/rust.yml?query=branch%3Arust-port).
-Run a live match on native Windows alongside Linux and macOS. A useful next
-gameplay step is the earlier ED lesson sequence. Read the event ordering
-in [the script notes](../docs/SCRIPTS.md) before adding new conditions.
-The present exercise jumps directly to the combat objective.
+Run a live match on native Windows alongside Linux and macOS. For ED
+lessons 4–7, add carrier production at the base, ore delivery to the
+refinery, a credit increase and the armed unit count. See
+[the script notes](../docs/SCRIPTS.md) for event ordering.
 
-The ED exercise covers goals 0, 8 and 9. Lessons 1 through 7, general
-gameplay callbacks, night vision and campaign progression are open.
+The ED exercise covers goals 0–3, 8 and 9. Mine and refinery production,
+general gameplay callbacks, night vision and campaign progression are open.
 Networking uses trusted TCP peers. Recovery needs all slots on fresh
 connections. The renderer uses a tactical view and procedural units.
 

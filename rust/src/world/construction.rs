@@ -1,4 +1,4 @@
-//! One ED builder can maintain one power plant and one vehicle factory.
+//! One ED builder can maintain one building of each supported kind.
 //! A site reserves one tile and one future ID until completion or builder loss.
 use super::*;
 
@@ -6,45 +6,85 @@ use super::*;
 pub enum Building {
     PowerPlant = 0,
     Factory = 1,
+    Base = 2,
+    Mine = 3,
+    Refinery = 4,
+}
+
+impl Building {
+    // Recipe and order slots, also used by the world snapshot.
+    pub(crate) const ALL: [Self; 5] = [
+        Self::PowerPlant,
+        Self::Factory,
+        Self::Base,
+        Self::Mine,
+        Self::Refinery,
+    ];
+
+    /// Building purpose (parameter field 31), used by ECO mission scripts.
+    pub fn kind(self) -> i32 {
+        match self {
+            Self::PowerPlant => 1,
+            Self::Base => 5,
+            Self::Factory => 6,
+            Self::Mine => 9,
+            Self::Refinery => 10,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Plan {
+    pub combat: Combat,
+    pub price: u32,
+    pub ticks: u16,
+    pub demand: u16,
 }
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Recipe {
-    pub plant: Combat,
-    pub factory: Combat,
+    pub buildings: [Plan; Building::ALL.len()],
     pub vehicle: Combat,
-    pub plant_price: u32,
-    pub factory_price: u32,
     pub vehicle_price: u32,
-    pub plant_ticks: u16,
-    pub factory_ticks: u16,
     pub vehicle_ticks: u16,
     pub capacity: u16,
-    pub demand: u16,
     pub reach: u16,
 }
 
 impl Recipe {
-    pub(crate) fn valid(self) -> bool {
-        self.plant.valid(true)
-            && self.factory.valid(true)
-            && self.vehicle.valid(false)
+    pub(crate) fn plan(&self, kind: Building) -> Plan {
+        self.buildings[kind as usize]
+    }
+
+    pub(crate) fn valid(&self) -> bool {
+        let prices = 1..=i32::MAX as u32;
+        self.vehicle.valid(false)
             && self.vehicle.weapon.is_some()
-            && self.plant_price > 0
-            && self.factory_price > 0
-            && self.vehicle_price > 0
-            && self.plant_ticks > 0
-            && self.factory_ticks > 0
+            && prices.contains(&self.vehicle_price)
             && self.vehicle_ticks > 0
-            && self.demand > 0
-            && self.capacity >= self.demand
             && self.reach > 0
+            && Building::ALL.into_iter().all(|kind| {
+                let plan = self.plan(kind);
+                plan.combat.valid(true)
+                    && prices.contains(&plan.price)
+                    && plan.ticks > 0
+                    && plan.demand <= self.capacity
+                    && (plan.demand == 0) == (kind == Building::PowerPlant)
+            })
     }
 }
 
 impl Unit {
+    pub fn building(&self) -> Option<Building> {
+        match self.role {
+            Role::Factory(_) => Some(Building::Factory),
+            Role::Building(kind) => Some(kind),
+            _ => None,
+        }
+    }
+
     pub fn is_power_plant(&self) -> bool {
-        matches!(self.role, Role::PowerPlant)
+        self.building() == Some(Building::PowerPlant)
     }
 
     pub fn is_builder(&self) -> bool {
@@ -96,26 +136,28 @@ impl World {
     }
 
     pub fn construction_cost(&self, building: Building) -> Option<u32> {
-        let recipe = self.recipe?;
-        Some(match building {
-            Building::PowerPlant => recipe.plant_price,
-            Building::Factory => recipe.factory_price,
-        })
+        Some(self.recipe.as_ref()?.plan(building).price)
     }
 
     pub fn construction_ticks(&self, building: Building) -> Option<u16> {
-        let recipe = self.recipe?;
-        Some(match building {
-            Building::PowerPlant => recipe.plant_ticks,
-            Building::Factory => recipe.factory_ticks,
-        })
+        Some(self.recipe.as_ref()?.plan(building).ticks)
     }
 
-    pub(super) fn recipe_for(&self, player: Player) -> Option<Recipe> {
-        self.recipe.filter(|_| player == Player(1))
+    // Necessary for a completed lesson even after the building is destroyed.
+    // A lost builder can also leave a paid order without a surviving site.
+    pub(crate) fn ordered_building(&self, kind: Building) -> bool {
+        let pending = self.units().any(|u| {
+            u.construction()
+                .is_some_and(|(building, _, _)| building == kind)
+        });
+        self.building_orders[kind as usize] > u32::from(pending)
     }
 
-    fn factory_recipe(&self, id: UnitId) -> Option<Recipe> {
+    pub(super) fn recipe_for(&self, player: Player) -> Option<&Recipe> {
+        self.recipe.as_ref().filter(|_| player == Player(1))
+    }
+
+    fn factory_recipe(&self, id: UnitId) -> Option<&Recipe> {
         self.recipe_for(self.unit(id)?.player)
     }
 
@@ -130,39 +172,42 @@ impl World {
     }
 
     pub fn powered(&self, id: UnitId) -> bool {
-        let Some(factory) = self.unit(id).filter(|u| u.is_factory()) else {
+        let Some(unit) = self.unit(id).filter(|u| u.building().is_some()) else {
             return false;
         };
-        let Some(recipe) = self.recipe_for(factory.player) else {
-            return true;
-        };
-        self.units().any(|plant| {
-            // Building power distance in src/building.cpp.
-            let dx = plant.pos.x.abs_diff(factory.pos.x);
-            let dy = plant.pos.y.abs_diff(factory.pos.y);
-            plant.player == factory.player
-                && plant.is_power_plant()
-                && recipe.capacity >= recipe.demand
-                && dx.max(dy) + dx.min(dy) / 2 <= recipe.reach
-        })
+        self.recipe_for(unit.player)
+            .is_none_or(|recipe| self.power_grid(unit.player, recipe, Some(id)).0)
     }
 
     pub fn spare_power(&self, player: Player) -> Option<u16> {
-        let recipe = self.recipe_for(player)?;
-        if !self
+        Some(self.power_grid(player, self.recipe_for(player)?, None).1)
+    }
+
+    // A single plant supplies in-range consumers in ascending unit ID order.
+    // Return whether the requested building has power and the remaining supply.
+    fn power_grid(&self, player: Player, recipe: &Recipe, query: Option<UnitId>) -> (bool, u16) {
+        let Some(plant) = self
             .units()
-            .any(|u| u.player == player && u.is_power_plant())
-        {
-            return Some(0);
+            .find(|u| u.player == player && u.is_power_plant())
+        else {
+            return (false, 0);
+        };
+        let mut spare = recipe.capacity;
+        let mut powered = false;
+        for unit in self.units().filter(|u| u.player == player) {
+            let Some(building) = unit.building() else {
+                continue;
+            };
+            // Building power distance in src/building.cpp.
+            let dx = plant.pos.x.abs_diff(unit.pos.x);
+            let dy = plant.pos.y.abs_diff(unit.pos.y);
+            let demand = recipe.plan(building).demand;
+            if dx.max(dy) + dx.min(dy) / 2 <= recipe.reach && demand <= spare {
+                spare -= demand;
+                powered |= query == Some(unit.id);
+            }
         }
-        let active = self
-            .units()
-            .any(|u| u.player == player && u.is_factory() && self.powered(u.id));
-        Some(if active {
-            recipe.capacity - recipe.demand
-        } else {
-            recipe.capacity
-        })
+        (powered, spare)
     }
 
     pub(super) fn check_site(
@@ -180,13 +225,10 @@ impl World {
         if self.units().any(|u| u.pos == at) {
             return Err(Error::Occupied);
         }
-        if self.units().any(|u| {
-            u.player == builder.player
-                && match building {
-                    Building::PowerPlant => u.is_power_plant(),
-                    Building::Factory => u.is_factory(),
-                }
-        }) {
+        if self
+            .units()
+            .any(|u| u.player == builder.player && u.building() == Some(building))
+        {
             return Err(Error::Busy);
         }
         Ok(())
@@ -240,9 +282,10 @@ impl World {
         if *left > 0 {
             return;
         }
-        let (role, combat) = match building {
-            Building::PowerPlant => (Role::PowerPlant, recipe.plant),
-            Building::Factory => (Role::Factory(Production::default()), recipe.factory),
+        let combat = recipe.plan(*building).combat;
+        let role = match *building {
+            Building::Factory => Role::Factory(Production::default()),
+            kind => Role::Building(kind),
         };
         let (player, at) = (builder.player, *at);
         *site = None;
@@ -258,7 +301,7 @@ impl World {
 
     pub(super) fn validate_construction(&self, deaths: u32) -> Result<(), Error> {
         let mut builders = 0;
-        let mut buildings = [0; 2];
+        let mut buildings = [0; Building::ALL.len()];
         // One builder and one production queue. Lost assets may have cost
         // additional time, but the surviving work cannot have run in parallel
         // with other work of the same kind.
@@ -273,7 +316,7 @@ impl World {
                 }
             }
             let Some(r) = self.recipe_for(unit.player) else {
-                if unit.is_power_plant() || unit.is_builder() {
+                if matches!(unit.role, Role::Building(_) | Role::Builder { .. }) {
                     return Err(Error::InvalidSnapshot);
                 }
                 continue;
@@ -295,19 +338,16 @@ impl World {
                     construction_ticks += u64::from(total - remaining);
                     buildings[kind as usize] += 1;
                 }
-            } else if unit.is_power_plant() {
-                buildings[0] += 1;
-                construction_ticks += u64::from(r.plant_ticks);
-                if unit.combat != r.plant {
+            } else if let Some(kind) = unit.building() {
+                let plan = r.plan(kind);
+                buildings[kind as usize] += 1;
+                construction_ticks += u64::from(plan.ticks);
+                if unit.combat != plan.combat {
                     return Err(Error::InvalidSnapshot);
                 }
-            } else if let Some((queued, remaining)) = unit.production() {
-                buildings[1] += 1;
-                construction_ticks += u64::from(r.factory_ticks);
-                if unit.combat != r.factory {
-                    return Err(Error::InvalidSnapshot);
-                }
-                if queued != 0 {
+                if let Some((queued, remaining)) = unit.production()
+                    && queued != 0
+                {
                     producing = true;
                     production_ticks += u64::from(r.vehicle_ticks - remaining);
                 }
@@ -320,7 +360,8 @@ impl World {
         if let Some(r) = self.recipe {
             // Progress includes the current queue head. Otherwise a timer
             // could finish before its vehicle can legally appear in a save.
-            let first_queue = u64::from(r.plant_ticks) + u64::from(r.factory_ticks);
+            let first_queue = u64::from(r.plan(Building::PowerPlant).ticks)
+                + u64::from(r.plan(Building::Factory).ticks);
             if self.participants & 2 == 0
                 || builders == 0 && deaths == 0
                 || construction_ticks > self.tick

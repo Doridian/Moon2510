@@ -160,6 +160,44 @@ impl App {
         sites
     }
 
+    fn choose_building(&mut self, building: Building) -> Result<()> {
+        let Some(state) = &self.state else {
+            return Ok(());
+        };
+        if state.auto || state.finished() {
+            return Ok(());
+        }
+        self.placing = None;
+        let world = state.game.world();
+        let builder = self
+            .single()
+            .and_then(|id| world.unit(id))
+            .filter(|u| u.is_builder() && u.player() == state.player)
+            .ok_or("Select a builder first")?;
+        if builder.construction().is_some()
+            || self
+                .inputs
+                .iter()
+                .any(|cmd| matches!(cmd, Command::Construct { unit, .. } if *unit == builder.id()))
+        {
+            return Err("Builder busy".into());
+        }
+        let cost = world
+            .construction_cost(building)
+            .ok_or("Building unavailable")?;
+        if world
+            .units()
+            .any(|u| u.player() == state.player && u.building() == Some(building))
+        {
+            return Err("Already built".into());
+        }
+        if cost > world.credits(state.player) {
+            return Err(format!("Need {cost} credits").into());
+        }
+        self.placing = Some(building);
+        Ok(())
+    }
+
     fn pointer(&self, size: PhysicalSize<u32>, world: &World) -> (Canvas, scene::View, [f32; 2]) {
         let c = Canvas::new(size.width, size.height);
         let cursor = self.cursor.map(|p| p / c.scale);
@@ -173,6 +211,15 @@ impl App {
         };
         let world = self.visible_world(state);
         let (c, view, cursor) = self.pointer(size, world);
+        if button == MouseButton::Left
+            && self
+                .single()
+                .and_then(|id| world.unit(id))
+                .is_some_and(|u| u.is_builder())
+            && let Some(building) = scene::build_button(&c, cursor)
+        {
+            return self.choose_building(building);
+        }
         if button == MouseButton::Left
             && let Some(focus) = view.minimap_focus(cursor)
         {
@@ -241,6 +288,9 @@ impl App {
     }
 
     fn key(&mut self, key: KeyCode) -> Result<()> {
+        if let Some(building) = scene::build_key(key) {
+            return self.choose_building(building);
+        }
         if matches!(
             key,
             KeyCode::ArrowLeft | KeyCode::ArrowRight | KeyCode::ArrowUp | KeyCode::ArrowDown
@@ -278,30 +328,6 @@ impl App {
             }
             KeyCode::Equal => self.zoom(1.25),
             KeyCode::Minus => self.zoom(0.8),
-            KeyCode::KeyP | KeyCode::KeyF => {
-                if let Some(state) = &self.state
-                    && !state.auto
-                    && !state.finished()
-                {
-                    let world = self.visible_world(state);
-                    if !self
-                        .single()
-                        .and_then(|id| world.unit(id))
-                        .is_some_and(|u| u.is_builder())
-                    {
-                        return Err("Select a builder first".into());
-                    }
-                    let building = if key == KeyCode::KeyP {
-                        Building::PowerPlant
-                    } else {
-                        Building::Factory
-                    };
-                    if world.construction_cost(building).is_none() {
-                        return Err("Building unavailable".into());
-                    }
-                    self.placing = Some(building);
-                }
-            }
             KeyCode::KeyB => {
                 if let Some(unit) = self.single() {
                     self.queue(&[Command::Produce { unit }])?;
@@ -732,11 +758,23 @@ mod tests {
         app.key(KeyCode::KeyP)?;
         app.key(KeyCode::Backspace)?;
         assert_eq!(app.placing, None);
-        for (key, building) in [
-            (KeyCode::KeyP, Building::PowerPlant),
-            (KeyCode::KeyF, Building::Factory),
+        for (key, building, button_x) in [
+            (KeyCode::KeyP, Building::PowerPlant, 105.),
+            (KeyCode::KeyH, Building::Base, 441.),
+            (KeyCode::KeyM, Building::Mine, 609.),
+            (KeyCode::KeyR, Building::Refinery, 777.),
+            (KeyCode::KeyF, Building::Factory, 273.),
         ] {
             app.key(key)?;
+            assert_eq!(app.placing, Some(building));
+            app.key(KeyCode::Backspace)?;
+            // The HUD must send the same order without initiating a drag.
+            app.cursor = [button_x, 710.];
+            app.select_button(size, ElementState::Pressed)?;
+            app.select_button(size, ElementState::Released)?;
+            assert!(app.drag_start.is_none());
+            assert_eq!(app.single(), Some(unit));
+            assert_eq!(app.placing, Some(building));
             let state = app.state.as_ref().unwrap();
             let at = app.sites(state)[0];
             let old = state.game.world();
@@ -755,13 +793,31 @@ mod tests {
             app.frame_index = TICKS_PER_TURN;
             let w = world(&app);
             let built = w.units().find(|u| u.pos() == at).unwrap();
+            assert_eq!(built.building(), Some(building));
+            assert!(app.key(key).is_err());
+            assert_eq!(app.placing, None);
             if building == Building::PowerPlant {
                 assert!(built.is_power_plant());
                 assert!(w.spare_power(Player(1)).unwrap() > 0);
             } else {
-                assert!(built.is_factory() && w.powered(built.id()));
-                factory = Some(built.id());
+                assert!(w.powered(built.id()));
+                if built.is_factory() {
+                    factory = Some(built.id());
+                }
             }
+        }
+        // Exercise all five completed sprites, their distant symbols, and
+        // the builder panel without a GPU or desktop window.
+        for zoom in [0.5, 1.] {
+            app.camera.zoom = zoom;
+            let mut frame = Canvas::new(size.width, size.height);
+            app.frame(&mut frame, app.state.as_ref().unwrap());
+            assert!(
+                frame
+                    .vertices
+                    .iter()
+                    .all(|v| v.pos.iter().all(|p| p.is_finite()))
+            );
         }
         app.click(size, MouseButton::Left)?;
         assert_eq!(app.single(), factory);

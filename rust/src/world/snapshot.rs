@@ -2,13 +2,13 @@
 //! The enclosing session identifies the immutable terrain and rules.
 use super::production::{Production, QUEUE_LIMIT};
 use super::{
-    Building, CARGO_CAPACITY, Combat, Error, Order, Player, Pos, Recipe, Role, Scenario, Unit,
-    UnitId, Weapon, World,
+    Building, CARGO_CAPACITY, Combat, Error, Order, Plan, Player, Pos, Recipe, Role, Scenario,
+    Unit, UnitId, Weapon, World,
 };
 use crate::land::Land;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x08";
+const VERSION: &[u8; 4] = b"M25\x09";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -37,8 +37,8 @@ impl World {
                     bytes.extend([0, *reload, *cargo]);
                     *order
                 }
-                Role::PowerPlant => {
-                    bytes.push(3);
+                Role::Building(kind) => {
+                    bytes.extend([3, *kind as u8]);
                     continue;
                 }
                 Role::Builder { order, site } => {
@@ -86,20 +86,15 @@ impl World {
         }
         if let Some(r) = self.recipe {
             bytes.push(1);
-            for profile in [r.plant, r.factory, r.vehicle] {
-                write_combat(&mut bytes, profile);
+            for plan in r.buildings {
+                write_combat(&mut bytes, plan.combat);
+                bytes.extend(plan.price.to_le_bytes());
+                bytes.extend(plan.ticks.to_le_bytes());
+                bytes.extend(plan.demand.to_le_bytes());
             }
-            for price in [r.plant_price, r.factory_price, r.vehicle_price] {
-                bytes.extend(price.to_le_bytes());
-            }
-            for n in [
-                r.plant_ticks,
-                r.factory_ticks,
-                r.vehicle_ticks,
-                r.capacity,
-                r.demand,
-                r.reach,
-            ] {
+            write_combat(&mut bytes, r.vehicle);
+            bytes.extend(r.vehicle_price.to_le_bytes());
+            for n in [r.vehicle_ticks, r.capacity, r.reach] {
                 bytes.extend(n.to_le_bytes());
             }
             for orders in self.building_orders {
@@ -198,17 +193,17 @@ impl World {
             [0] => (),
             [1] => {
                 let recipe = Recipe {
-                    plant: input.combat()?,
-                    factory: input.combat()?,
+                    buildings: [
+                        input.plan()?,
+                        input.plan()?,
+                        input.plan()?,
+                        input.plan()?,
+                        input.plan()?,
+                    ],
                     vehicle: input.combat()?,
-                    plant_price: u32::from_le_bytes(input.take()?),
-                    factory_price: u32::from_le_bytes(input.take()?),
                     vehicle_price: u32::from_le_bytes(input.take()?),
-                    plant_ticks: u16::from_le_bytes(input.take()?),
-                    factory_ticks: u16::from_le_bytes(input.take()?),
                     vehicle_ticks: u16::from_le_bytes(input.take()?),
                     capacity: u16::from_le_bytes(input.take()?),
-                    demand: u16::from_le_bytes(input.take()?),
                     reach: u16::from_le_bytes(input.take()?),
                 };
                 if !recipe.valid() {
@@ -310,7 +305,7 @@ impl World {
                     for (count, price) in self
                         .building_orders
                         .into_iter()
-                        .zip([r.plant_price, r.factory_price])
+                        .zip(r.buildings.map(|p| p.price))
                     {
                         balance = count
                             .checked_mul(price)
@@ -324,7 +319,10 @@ impl World {
                         .filter(|u| u.player == Player(1) && matches!(u.role, Role::Vehicle { .. }))
                         .count() as u32;
                     if balance / r.vehicle_price < queued + live
-                        || balance != 0 && self.building_orders.contains(&0)
+                        || balance != 0
+                            && [Building::PowerPlant, Building::Factory]
+                                .iter()
+                                .any(|&kind| !self.ordered_building(kind))
                     {
                         return Err(Error::InvalidSnapshot);
                     }
@@ -361,6 +359,22 @@ impl Reader<'_> {
             x: u16::from_le_bytes(self.take()?),
             y: u16::from_le_bytes(self.take()?),
         })
+    }
+
+    fn plan(&mut self) -> Result<Plan, Error> {
+        Ok(Plan {
+            combat: self.combat()?,
+            price: u32::from_le_bytes(self.take()?),
+            ticks: u16::from_le_bytes(self.take()?),
+            demand: u16::from_le_bytes(self.take()?),
+        })
+    }
+
+    fn building(tag: u8) -> Result<Building, Error> {
+        Building::ALL
+            .get(usize::from(tag))
+            .copied()
+            .ok_or(Error::InvalidSnapshot)
     }
 
     fn combat(&mut self) -> Result<Combat, Error> {
@@ -426,23 +440,21 @@ impl Reader<'_> {
                 [2] => {
                     let site = match self.take()? {
                         [0] => None,
-                        [tag @ (1 | 2)] => Some((
-                            if tag == 1 {
-                                Building::PowerPlant
-                            } else {
-                                Building::Factory
-                            },
+                        [tag] => Some((
+                            Self::building(tag - 1)?,
                             self.pos()?,
                             u16::from_le_bytes(self.take()?),
                         )),
-                        _ => return Err(Error::InvalidSnapshot),
                     };
                     Role::Builder {
                         order: self.order()?,
                         site,
                     }
                 }
-                [3] => Role::PowerPlant,
+                [3] => match Self::building(self.take::<1>()?[0])? {
+                    Building::Factory => return Err(Error::InvalidSnapshot),
+                    kind => Role::Building(kind),
+                },
                 _ => return Err(Error::InvalidSnapshot),
             },
         })

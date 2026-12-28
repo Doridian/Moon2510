@@ -34,14 +34,13 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                 data.push(match order.command {
                     Command::Move { .. } => 1,
                     Command::Harvest { .. } => 4,
-                    Command::Construct {
-                        building: Building::PowerPlant,
-                        ..
-                    } => 5,
-                    Command::Construct {
-                        building: Building::Factory,
-                        ..
-                    } => 6,
+                    Command::Construct { building, .. } => match building {
+                        Building::PowerPlant => 5,
+                        Building::Factory => 6,
+                        Building::Base => 7,
+                        Building::Mine => 8,
+                        Building::Refinery => 9,
+                    },
                     _ => unreachable!(),
                 });
                 data.extend(unit.get().to_le_bytes());
@@ -82,7 +81,7 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
         let unit = id(&mut data)?;
         let command = match kind {
             0 => Command::Stop { unit },
-            1 | 4..=6 => {
+            1 | 4..=9 => {
                 let at = Pos {
                     x: u16::from_le_bytes(take(&mut data)?),
                     y: u16::from_le_bytes(take(&mut data)?),
@@ -90,15 +89,17 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                 match kind {
                     1 => Command::Move { unit, to: at },
                     4 => Command::Harvest { unit, at },
-                    5 => Command::Construct {
-                        unit,
-                        at,
-                        building: Building::PowerPlant,
-                    },
                     _ => Command::Construct {
                         unit,
                         at,
-                        building: Building::Factory,
+                        building: match kind {
+                            5 => Building::PowerPlant,
+                            6 => Building::Factory,
+                            7 => Building::Base,
+                            8 => Building::Mine,
+                            9 => Building::Refinery,
+                            _ => unreachable!(),
+                        },
                     },
                 }
             }
@@ -141,7 +142,7 @@ mod tests {
             0, 2, 0, 0, 1, 0, 3, 10, 0, 0, 0, 1, 1, 1, 0, 0, 17, 0, 83, 0,
         ];
         assert_eq!(encode(&turn).unwrap(), expected);
-        for (i, value) in [(4, 0), (5, 255), (11, 7)] {
+        for (i, value) in [(4, 0), (5, 255), (11, 10)] {
             let mut bad = expected;
             bad[i] = value;
             assert!(decode(&bad).is_err());
@@ -169,7 +170,13 @@ mod tests {
                 })
                 .unwrap(),
         );
-        for building in [Building::PowerPlant, Building::Factory] {
+        for building in [
+            Building::PowerPlant,
+            Building::Factory,
+            Building::Base,
+            Building::Mine,
+            Building::Refinery,
+        ] {
             turn.orders.push(
                 source
                     .issue(Command::Construct {
@@ -181,6 +188,14 @@ mod tests {
             );
         }
         let mut bytes = encode(&turn).unwrap();
+        for (index, site) in bytes[bytes.len() - 5 * 14..]
+            .as_chunks::<14>()
+            .0
+            .iter()
+            .enumerate()
+        {
+            assert_eq!(site[5], 5 + index as u8);
+        }
         assert_eq!(decode(&bytes).unwrap(), turn);
         for n in 0..bytes.len() {
             assert!(decode(&bytes[..n]).is_err());
