@@ -1,0 +1,371 @@
+//! Simulation grids from a level's .lnd (src/levelfile.cpp and docs/FORMATS.md).
+//! Coordinates are local to this level, including its impassable border.
+
+use std::fmt;
+
+const LND3: u32 = u32::from_le_bytes(*b"LD\0\x03");
+const LND4: u32 = u32::from_le_bytes(*b"LD\0\x04");
+const HEIGHT_MASK: u16 = 0x1fff;
+
+/// A grid point. Four neighbouring points define the corners of a cell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Point {
+    pub height: u16,
+    /// The low 13 bits hold the water (or lava) surface height.
+    pub water: u16,
+    /// Tunnel kind below 0x40, absent at 0x40, forbidden at 0x41.
+    pub tunnel: u8,
+    /// Terrain kind in the low three bits, with the other flags preserved.
+    pub terrain: u8,
+    pub resources: u8,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Land {
+    width: u16,
+    height: u16,
+    border: u16,
+    points: Vec<Point>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum LandError {
+    Magic(u32),
+    Dimensions(u32, u32),
+    Border(u32),
+    Height(u16),
+    Truncated,
+    TrailingBytes(usize),
+}
+
+impl fmt::Display for LandError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Magic(magic) => write!(f, "unexpected land file marker {magic:#010x}"),
+            Self::Dimensions(w, h) => write!(f, "invalid land dimensions {w} × {h}"),
+            Self::Border(n) => write!(f, "land border of {n} leaves no interior"),
+            Self::Height(z) => write!(f, "ground height {z} exceeds the surface layer"),
+            Self::Truncated => f.write_str("incomplete land file"),
+            Self::TrailingBytes(n) => write!(f, "{n} extra bytes after land grids"),
+        }
+    }
+}
+
+impl std::error::Error for LandError {}
+
+fn dimensions(w: u32, h: u32) -> Result<(u16, u16), LandError> {
+    let valid = |n: u32| (16..=256).contains(&n) && n & 15 == 0;
+    if !valid(w) || !valid(h) {
+        return Err(LandError::Dimensions(w, h));
+    }
+    Ok((w as u16, h as u16))
+}
+
+fn take<'a>(input: &mut &'a [u8], n: usize) -> Result<&'a [u8], LandError> {
+    let (bytes, rest) = input.split_at_checked(n).ok_or(LandError::Truncated)?;
+    *input = rest;
+    Ok(bytes)
+}
+
+fn word(input: &mut &[u8]) -> Result<u32, LandError> {
+    let (bytes, rest) = input.split_first_chunk().ok_or(LandError::Truncated)?;
+    *input = rest;
+    Ok(u32::from_le_bytes(*bytes))
+}
+
+fn skip_name(input: &mut &[u8]) -> Result<(), LandError> {
+    let len = word(input)?;
+    take(input, len as usize)?;
+    Ok(())
+}
+
+impl Land {
+    /// Pass the WD index value for an archive member, including zero. With
+    /// no index, recognise a loose v3 file by its marker, otherwise try v4.
+    pub fn parse(mut bytes: &[u8], value: Option<u32>) -> Result<Self, LandError> {
+        let version = match value {
+            Some(v) if v >> 16 != 0 => {
+                if v != LND4 {
+                    return Err(LandError::Magic(v));
+                }
+                LND4
+            }
+            None if !bytes.starts_with(&LND3.to_le_bytes()) => LND4,
+            _ => {
+                let magic = word(&mut bytes)?;
+                if magic != LND3 {
+                    return Err(LandError::Magic(magic));
+                }
+                LND3
+            }
+        };
+        let (width, height) = dimensions(word(&mut bytes)?, word(&mut bytes)?)?;
+        let border = word(&mut bytes)?;
+        if border >= u32::from(width.min(height) / 2) {
+            return Err(LandError::Border(border));
+        }
+        skip_name(&mut bytes)?; // level name or translation key
+        if version == LND3 {
+            skip_name(&mut bytes)?; // tile set name
+        } else {
+            take(&mut bytes, 16)?; // tile set ID
+        }
+
+        // At most 256 × 256 points. Check all five grids before allocating.
+        let n = usize::from(width) * usize::from(height);
+        let heights = take(&mut bytes, 2 * n)?;
+        let tunnels = take(&mut bytes, n)?;
+        let terrain = take(&mut bytes, n)?;
+        let resources = take(&mut bytes, n)?;
+        let _map_base_height = word(&mut bytes)?; // for minimap colours
+        let water = take(&mut bytes, 2 * n)?;
+        if !bytes.is_empty() {
+            return Err(LandError::TrailingBytes(bytes.len()));
+        }
+
+        let mut points = Vec::with_capacity(n);
+        for i in 0..n {
+            let height = u16::from_le_bytes([heights[2 * i], heights[2 * i + 1]]);
+            // A position packs the layer above the height (src/groundobjects.cpp).
+            if height > HEIGHT_MASK {
+                return Err(LandError::Height(height));
+            }
+            points.push(Point {
+                height,
+                water: u16::from_le_bytes([water[2 * i], water[2 * i + 1]]) & HEIGHT_MASK,
+                tunnel: tunnels[i],
+                terrain: terrain[i],
+                resources: resources[i],
+            });
+        }
+        Ok(Self {
+            width,
+            height,
+            border: border as u16,
+            points,
+        })
+    }
+
+    /// A borderless map with the surface defaults of Level::make_flat.
+    pub fn flat(width: u16, height: u16) -> Result<Self, LandError> {
+        dimensions(width.into(), height.into())?;
+        let point = Point {
+            height: 0x800,
+            water: 0,
+            tunnel: 0x40,
+            terrain: 3,
+            resources: 0,
+        };
+        Ok(Self {
+            width,
+            height,
+            border: 0,
+            points: vec![point; usize::from(width) * usize::from(height)],
+        })
+    }
+
+    /// Synthetic test arena. Two offset lakes leave a dry crossing and
+    /// clear outer routes. Rotate the northern half to give both sides
+    /// the same approaches, shoreline and resource deposits.
+    pub fn arena() -> Self {
+        const NORTH: [&[u8; 32]; 8] = [
+            b"ggGGG..rrRrr....gGGgg..rrrr..gGG",
+            b"gGG..rrRRRr..ggggGGGg.rRRRrr..gg",
+            b"GG..rRR..rssssgGGg...rRooRrr..gg",
+            b"G...rrr.ss~~~~ssgg..rRRoRr...ggG",
+            b"gg....gs~~~ww~~sssg..rrr..gGGGgg",
+            b"gg.oo.Ggs~~wwwww~~ss...gggGGg...",
+            b"..rroGGG.ss~~~ssssgggGGG..gg..rr",
+            b"..rrr.Gggg..sss..ggGGRoRr...rrRr",
+        ];
+        let mut land = Self::flat(32, 16).expect("valid arena dimensions");
+        for (i, &symbol) in NORTH.into_iter().flatten().enumerate() {
+            let (terrain, height, water, resources) = match symbol {
+                b'.' => (3, 0x800, 0, 0),
+                b'g' => (7, 0x7c0, 0, 0),
+                b'G' => (4, 0x840, 0, 0),
+                b'r' => (2, 0x8c0, 0, 0),
+                b'R' => (1, 0x980, 0, 0),
+                b'o' => (1, 0x900, 0, 160),
+                b's' => (5, 0x780, 0, 0),
+                b'~' => (6, 0x6c0, 0x780, 0),
+                b'w' => (6, 0x500, 0x780, 0),
+                _ => unreachable!("unknown arena symbol"),
+            };
+            let point = Point {
+                terrain,
+                height,
+                water,
+                resources,
+                tunnel: 0x40,
+            };
+            land.points[i] = point;
+            land.points[32 * 16 - 1 - i] = point;
+        }
+        land
+    }
+
+    pub fn width(&self) -> u16 {
+        self.width
+    }
+
+    pub fn height(&self) -> u16 {
+        self.height
+    }
+
+    pub fn border(&self) -> u16 {
+        self.border
+    }
+
+    /// In file order, starting at (0, 0) and moving across each row.
+    pub fn points(&self) -> &[Point] {
+        &self.points
+    }
+
+    pub fn point(&self, x: u16, y: u16) -> Option<Point> {
+        if x >= self.width || y >= self.height {
+            return None;
+        }
+        Some(self.points[usize::from(y) * usize::from(self.width) + usize::from(x)])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Rectangular to catch a swapped stride, with one distinctive point (2, 1).
+    fn fixture(version: u8) -> Vec<u8> {
+        let mut data = Vec::new();
+        if version == 3 {
+            data.extend(b"LD\0\x03");
+        }
+        for n in [32_u32, 16, 7, 3] {
+            data.extend(n.to_le_bytes());
+        }
+        data.extend(b"abc");
+        if version == 3 {
+            data.extend(b"\x02\0\0\0xy");
+        } else {
+            data.extend([42; 16]);
+        }
+        const N: usize = 32 * 16;
+        const I: usize = 32 + 2;
+        let mut heights = [0; 2 * N];
+        heights[2 * I..2 * I + 2].copy_from_slice(&[0x34, 0x12]);
+        data.extend(heights);
+        for marker in [0x41, 0x8e, 55] {
+            let mut grid = [0; N];
+            grid[I] = marker;
+            data.extend(grid);
+        }
+        data.extend(1234_u32.to_le_bytes());
+        let mut water = [0; 2 * N];
+        water[2 * I..2 * I + 2].copy_from_slice(&[0x67, 0xe5]);
+        data.extend(water);
+        data
+    }
+
+    #[test]
+    fn loose_and_indexed_versions_have_the_same_grid() {
+        let v3 = fixture(3);
+        let v4 = fixture(4);
+        let land = Land::parse(&v3, None).unwrap();
+        assert_eq!(land, Land::parse(&v3, Some(0)).unwrap());
+        assert_eq!(land, Land::parse(&v3, Some(0xffff)).unwrap());
+        assert_eq!(land, Land::parse(&v4, Some(LND4)).unwrap());
+        assert_eq!(land, Land::parse(&v4, None).unwrap());
+        assert_eq!((land.width(), land.height(), land.border()), (32, 16, 7));
+        let marked = Point {
+            height: 0x1234,
+            water: 0x567,
+            tunnel: 0x41,
+            terrain: 0x8e,
+            resources: 55,
+        };
+        assert_eq!(land.point(2, 1), Some(marked));
+        assert_eq!(land.points()[34], marked);
+        assert_eq!(land.point(32, 0), None);
+        assert_eq!(land.point(0, 16), None);
+        assert_eq!(land.point(u16::MAX, u16::MAX), None);
+    }
+
+    #[test]
+    fn index_value_controls_where_to_read_magic() {
+        assert_eq!(Land::parse(&fixture(4), Some(0)), Err(LandError::Magic(32)));
+        assert_eq!(
+            Land::parse(&fixture(3), Some(LND3)),
+            Err(LandError::Magic(LND3))
+        );
+        assert!(Land::parse(&fixture(3), Some(LND4)).is_err());
+        assert!(Land::parse(&fixture(4), Some(0x0500444c)).is_err());
+    }
+
+    #[test]
+    fn rejects_every_truncation_and_trailing_data() {
+        for (version, value) in [(3, Some(0)), (4, Some(LND4))] {
+            let mut data = fixture(version);
+            for end in 0..data.len() {
+                assert_eq!(Land::parse(&data[..end], value), Err(LandError::Truncated));
+            }
+            data.push(0);
+            assert_eq!(Land::parse(&data, value), Err(LandError::TrailingBytes(1)));
+        }
+    }
+
+    #[test]
+    fn validate_before_narrowing_or_allocating() {
+        for (offset, value) in [
+            (0, 65568_u32),
+            (4, 17),
+            (8, 8),
+            (8, u32::MAX),
+            (12, u32::MAX),
+        ] {
+            let mut data = fixture(4);
+            data[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+            assert!(Land::parse(&data, None).is_err());
+        }
+        let mut data = fixture(4);
+        let first_height = 16 + 3 + 16;
+        data[first_height + 1] = 0x20;
+        assert_eq!(Land::parse(&data, None), Err(LandError::Height(0x2000)));
+    }
+
+    #[test]
+    fn arena_has_rotational_symmetry_and_clear_starting_routes() {
+        let arena = Land::arena();
+        assert_eq!((arena.width(), arena.height(), arena.border()), (32, 16, 0));
+        assert!(arena.points().iter().eq(arena.points().iter().rev()));
+        assert!(arena.points().iter().any(|p| p.water > p.height));
+        assert!(arena.points().iter().any(|p| p.resources > 0));
+        for y in 0..16 {
+            for x in 0..32 {
+                let p = arena.point(x, y).unwrap();
+                if matches!(x, 0 | 31) || matches!(y, 0 | 7 | 8 | 15) || p.resources > 0 {
+                    assert!(p.height >= p.water);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn flat_map_allows_the_full_grid() {
+        let land = Land::flat(256, 256).unwrap();
+        assert_eq!(land.points().len(), 65536);
+        assert_eq!(land.border(), 0);
+        assert_eq!(
+            land.point(255, 255),
+            Some(Point {
+                height: 0x800,
+                water: 0,
+                tunnel: 0x40,
+                terrain: 3,
+                resources: 0,
+            })
+        );
+        assert!(Land::flat(0, 16).is_err());
+        assert!(Land::flat(16, 272).is_err());
+        assert!(Land::flat(16, 17).is_err());
+    }
+}

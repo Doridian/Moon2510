@@ -1,0 +1,162 @@
+# Rust skirmish
+
+The Rust client runs a small multiplayer skirmish alongside the C++ port.
+It reads terrain and starting positions from the player's installation.
+The included test arena needs no installation. Both use the same simulation.
+
+## Watch or play
+
+From `rust/` with stable Rust and the native linker for your platform, run
+
+```sh
+cargo run --locked --features graphics -- demo --window --arena --seed 12
+cargo run --locked --features graphics -- play --window --arena
+```
+
+The window uses wgpu with Metal, Vulkan or DirectX 12. In a local match you
+command player 0. Bots control the other players. The simulation starts paused
+for a human and advances five ticks per turn, at four turns per second when running.
+The window plays back the five ticks of each committed turn at 20 Hz. It shows
+the selected unit's orders, health and cargo. Shots and order markers are local
+display effects and stay out of saves and tick checksums.
+
+| Control | Action |
+| --- | --- |
+| Left click | Select one of your vehicles or factories |
+| Right click | Move, attack an enemy or harvest an orange deposit |
+| B | Queue one vehicle at the selected factory |
+| S | Stop the selected vehicle |
+| Backspace | Undo the last command before sending |
+| Space | Commit one turn and pause |
+| Enter | Run or pause |
+| Arrows and scroll wheel or +/- | Pan and zoom |
+| Escape | Close the window |
+
+For a terminal match run `cargo run --locked -- play --arena`. The roster gives
+positions and IDs. Try `build 1, attack 2 4` or `harvest 2 4 5` on the first turn.
+Enter passes and `quit` ends the session. For command-line help run
+`cargo run --locked -- --help`.
+
+The default setup gives each player one factory, one vehicle and 500 credits.
+A vehicle costs 100 credits when queued and takes 20 ticks. A blocked factory
+retains the completed vehicle until an exit opens. Vehicles route around water
+and other units, chase assigned targets and fire simultaneous volleys. Destroy
+all enemy assets to win. If only factories remain and none can deploy a vehicle,
+the game ends in a draw. The turn limit defaults to 200. A limit or unreachable
+enemy can leave a match in progress.
+
+Vehicles carry up to 100 ore. A harvesting order repeats until the deposit is
+empty. Each unit of ore earns one credit on delivery to a friendly factory.
+Changing orders keeps the cargo. To resume delivery, order the vehicle to
+harvest again, even if it carried off the last load. Destroyed vehicles lose
+their cargo. The current bot orders production and attacks only.
+
+## Use installed levels
+
+```sh
+cargo run --locked -- maps /path/to/WDFiles/Levels.wd
+cargo run --locked --features graphics -- play --window --mission /path/to/WDFiles/Levels.wd NAME
+```
+
+Choose a listed name with enough starts. The first N active starts in slot order
+become players 0 through N−1. A blocked or duplicate start moves to the nearest
+free dry tile. Use `--land FILE.lnd` for a loose level with generated starts.
+Omitting the map uses a flat 32 × 16 test grid.
+
+To use the vehicles and factories from a mission, list the available sides
+and choose a name with at least as many sides as players.
+
+```sh
+cargo run --locked -- maps /path/to/WDFiles/Levels.wd --placements /path/to/WDFiles/Parameters.wd
+cargo run --locked --features graphics -- play --window --mission /path/to/WDFiles/Levels.wd NAME --placements /path/to/WDFiles/Parameters.wd
+```
+
+This mode takes the first N active owners with usable units in slot order.
+It keeps live surface vehicles and vehicle factories on dry tiles, using each
+unit's position and health percentage. The first usable object on a tile wins.
+The skirmish uses one vehicle design and one factory design for all factions.
+Air, water and underground units, bridges and other buildings are skipped.
+The loader reads script points but does not execute scripts. It resolves
+terrain within one archive and rejects terrain deltas. Campaign objectives,
+audio and 3D models remain open.
+
+## Record, inspect and resume
+
+Use fresh output names. Saves and recordings are local files. Keep them out of git.
+
+```sh
+mkdir -p ../scratch
+cargo build --locked --release
+target/release/moon2510 demo --arena --seed 12 --turns 8 --record ../scratch/opening.rec --save ../scratch/t40.save --trace
+target/release/moon2510 replay ../scratch/opening.rec --arena --trace
+target/release/moon2510 demo --arena --load ../scratch/t40.save --trace
+```
+
+To watch the recording while verifying it, run
+
+```sh
+cargo run --locked --features graphics -- replay ../scratch/opening.rec --arena --window
+```
+
+A checkpoint includes the world, RNG, active orders, factory queues, credits,
+cargo, remaining ore, player membership, turn and next order sequences.
+Provide the same terrain
+when loading or replaying. Omit `--placements` because the starting units are
+already in the file. Rules and formats are versioned independently of C++.
+The Rust client cannot join C++ peers or read their saves and recordings.
+
+## Play between machines
+
+This direct TCP transport is for trusted peers only. It has no authentication
+or encryption. The following example uses three terminals on the same host.
+On a trusted network replace the loopback address with the host's address.
+Each participant can independently add `--window` with a graphics build.
+Remove `--auto` on any machine for human control.
+
+```sh
+target/release/moon2510 host 127.0.0.1:2510 --players 3 --arena --seed 12 --auto --trace
+target/release/moon2510 join 127.0.0.1:2510 --players 3 --arena --seed 12 --auto --slot 1 --trace
+target/release/moon2510 join 127.0.0.1:2510 --players 3 --arena --seed 12 --auto --slot 2 --trace
+```
+
+All 2–16 participants must connect before play begins. The host orders inputs
+by machine and sequence. Every slot sends a batch for every turn, even if empty.
+A slow peer stalls everyone. A timeout never substitutes a pass. Each participant
+compares world and command checksums for every tick before continuing.
+These checks detect disagreement and provide no protection against cheating.
+
+For a planned host handoff, stop all peers at the same turn with `--turns 8`
+and use `--save` with a different local file per participant. Restart with
+`--load FILE --arena --host-slot 1` on all peers. Omit `--players` and `--seed`.
+Player 1 now runs `host`. The others run `join` with their unchanged `--slot`,
+including slot 0. A disconnect ends the connection. A lost confirmation can
+reach only some players, so resume from a checkpoint shared by everyone.
+Automatic election and reconnection remain open.
+
+## Checks for changes
+
+```sh
+cargo fmt --all --check
+cargo clippy --locked --all-targets --all-features -- -D warnings
+cargo test --locked
+cargo test --locked --features graphics
+cargo test --locked --features graphics offscreen_triangle -- --ignored
+MOON_ARCHIVES=/path/to/WDFiles/Levels.wd MOON_PARAMETERS=/path/to/WDFiles/Parameters.wd cargo test --release --locked --test installed -- --ignored --nocapture
+```
+
+The last two need a GPU or software Vulkan and the player's level archive,
+respectively. For multiple archives use the platform path separator.
+Omit `MOON_PARAMETERS` to test only terrain and player starts.
+
+The [Rust workflow](../.github/workflows/rust.yml) runs native builds and
+compares every line of the trace as well as the binary recording and saves.
+It checks a three-player battle and a delivery interrupted while the vehicle
+holds cargo and its factory is building a reinforcement.
+Columns are tick, dynamic world checksum and committed order checksum.
+The latter includes terrain identity, rules, sequence counters and the exact
+turn bytes. Checksums use FNV-1a over explicit little-endian encodings.
+Rendering, host timing and arrival order never feed back into the world.
+
+When a rule changes intentionally, review the simulation version in
+`src/session.rs` and extend the regression tests. Verify live cross-play
+separately from the offline comparison.

@@ -1,0 +1,77 @@
+//! Local smoke test. Only the user supplies WD archives. The suite never
+//! extracts a map, writes a recording, or includes game data in a fixture.
+use moon2510::archive::Archive;
+use moon2510::deployment::Deployment;
+use moon2510::session::Session;
+use moon2510::skirmish;
+use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
+use moon2510::world::{Player, Pos};
+use std::{env, error::Error, fs};
+
+#[test]
+#[ignore = "set MOON_ARCHIVES to the platform path list of local level archives"]
+fn installed_missions() -> Result<(), Box<dyn Error>> {
+    let archives = env::var_os("MOON_ARCHIVES").ok_or("missing MOON_ARCHIVES")?;
+    let mut pairs = 0;
+    let mut deployed = 0;
+    let mut spawned = 0;
+    let params = match env::var_os("MOON_PARAMETERS") {
+        Some(path) => Some(Archive::parse(fs::read(path)?)?.parameters()?),
+        None => None,
+    };
+    let mut skirmishes = 0;
+    for path in env::split_paths(&archives) {
+        let archive = Archive::parse(fs::read(path)?)?;
+        for name in archive.missions() {
+            let (mission, land) = archive.mission(name)?;
+            pairs += 1;
+            let starts: Vec<_> = mission
+                .starts()
+                .iter()
+                .map(|s| Pos { x: s.x, y: s.y })
+                .collect();
+            if starts.len() < 2 {
+                continue;
+            }
+            if let Some(p) = &params {
+                let deployment = Deployment::read(land.clone(), &mission, p, 12)?;
+                if deployment.slots().len() >= 2 {
+                    let count = deployment.slots().len() as u8;
+                    let n = deployment.unit_count();
+                    let mut deployed_game = deployment.start(count)?;
+                    assert_eq!(deployed_game.world().units().count(), n);
+                    assert_eq!(deployed_game.world().players().count(), usize::from(count));
+                    check_resume(&mut deployed_game, count)?;
+                    deployed += 1;
+                    spawned += n;
+                }
+            }
+            let mut game = skirmish::start_match(land, 2, Some(&starts), 12)?;
+            check_resume(&mut game, 2)?;
+            skirmishes += 1;
+        }
+    }
+    eprintln!("Checked {pairs} mission and terrain pairs, resumed {skirmishes} skirmishes");
+    if params.is_some() {
+        eprintln!("Loaded {spawned} vehicles and factories in {deployed} mission deployments");
+    }
+    assert!(skirmishes > 0, "no playable starting positions found");
+    Ok(())
+}
+
+fn check_resume(game: &mut Session, count: u8) -> Result<(), Box<dyn Error>> {
+    let mut host = Host::new(count)?;
+    for m in 0..count {
+        let mut source = OrderSource::new(MachineId(m), OrderNo(0))?;
+        for cmd in skirmish::bot(game.world(), Player(m)) {
+            host.submit(source.issue(cmd)?)?;
+        }
+    }
+    game.advance(host.seal()?)?;
+    let mut resumed = Session::restore(game.world().land().clone(), &game.save())?;
+    let turn = host.seal()?;
+    assert_eq!(game.advance(turn.clone())?, resumed.advance(turn)?);
+    assert_eq!(game.save(), resumed.save());
+
+    Ok(())
+}

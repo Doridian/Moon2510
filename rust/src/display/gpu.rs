@@ -1,0 +1,340 @@
+//! Draw the display's triangles in submission order. The simulation never
+//! reads GPU state or depends on whether the window can present a frame.
+
+use super::Vertex;
+use pollster::block_on;
+use std::sync::{Arc, OnceLock};
+use wgpu::{CurrentSurfaceTexture as Frame, TextureFormat};
+use winit::{dpi::PhysicalSize, window::Window};
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+const STRIDE: u64 = 6 * 4;
+const SHADER: &str = r#"
+struct Varyings {
+    @builtin(position) position: vec4f,
+    @location(0) color: vec4f,
+}
+
+@vertex fn vertex(@location(0) pos: vec2f, @location(1) color: vec4f) -> Varyings {
+    return Varyings(vec4f(pos, 0.0, 1.0), color);
+}
+
+@fragment fn encoded(v: Varyings) -> @location(0) vec4f {
+    return v.color;
+}
+
+// sRGB attachments apply the transfer function on store. Decode first so
+// the display's authored sRGB values reach the screen exactly once.
+@fragment fn linear_color(v: Varyings) -> @location(0) vec4f {
+    let c = v.color.rgb;
+    let high = pow((c + 0.055) / 1.055, vec3f(2.4));
+    return vec4f(select(high, c / 12.92, c <= vec3f(0.04045)), v.color.a);
+}
+"#;
+
+pub(super) struct Gpu {
+    window: Arc<Window>,
+    surface: Option<wgpu::Surface<'static>>,
+    config: wgpu::SurfaceConfiguration,
+    renderer: Renderer,
+}
+
+impl Gpu {
+    pub(super) fn new(window: Arc<Window>) -> Result<Self> {
+        let instance = wgpu::Instance::default();
+        let surface = instance.create_surface(window.clone())?;
+        let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            compatible_surface: Some(&surface),
+            ..Default::default()
+        }))?;
+        let mut config = surface
+            .get_default_config(&adapter, 1, 1)
+            .ok_or("no compatible window surface format")?;
+        if let Some(format) = surface
+            .get_capabilities(&adapter)
+            .formats
+            .into_iter()
+            .find(|f| matches!(f, TextureFormat::Bgra8Unorm | TextureFormat::Rgba8Unorm))
+        {
+            config.format = format;
+        }
+        let renderer = Renderer::new(&adapter, config.format)?;
+        let size = window.inner_size();
+        let mut gpu = Self {
+            window,
+            surface: Some(surface),
+            config,
+            renderer,
+        };
+        gpu.resize(size);
+        gpu.renderer.check()?;
+        Ok(gpu)
+    }
+
+    pub(super) fn resize(&mut self, size: PhysicalSize<u32>) {
+        let max = self.renderer.device.limits().max_texture_dimension_2d;
+        self.config.width = size.width.min(max);
+        self.config.height = size.height.min(max);
+        if size.width > 0
+            && size.height > 0
+            && let Some(surface) = &self.surface
+        {
+            surface.configure(&self.renderer.device, &self.config);
+        }
+    }
+
+    pub(super) fn draw(&mut self, vertices: &[Vertex]) -> Result<()> {
+        self.renderer.check()?;
+        if self.config.width == 0 || self.config.height == 0 {
+            return Ok(());
+        }
+        let surface = self.surface.as_ref().ok_or("missing GPU surface")?;
+        let (frame, suboptimal) = match surface.get_current_texture() {
+            Frame::Success(frame) => (frame, false),
+            Frame::Suboptimal(frame) => (frame, true),
+            Frame::Timeout | Frame::Occluded => return Ok(()),
+            Frame::Outdated => {
+                self.resize(self.window.inner_size());
+                self.window.request_redraw();
+                return self.renderer.check();
+            }
+            Frame::Lost => {
+                // Release the old swapchain before attaching to this window again.
+                self.surface.take();
+                *self = Self::new(self.window.clone())?;
+                self.window.request_redraw();
+                return Ok(());
+            }
+            Frame::Validation => return Err("invalid GPU surface configuration".into()),
+        };
+        self.renderer.draw(&frame.texture, vertices)?;
+        self.window.pre_present_notify();
+        self.renderer.queue.present(frame);
+        if suboptimal {
+            self.resize(self.window.inner_size());
+        }
+        self.renderer.check()
+    }
+}
+
+struct Renderer {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    pipeline: wgpu::RenderPipeline,
+    clear: wgpu::Color,
+    vertices: wgpu::Buffer,
+    packed: Vec<u8>,
+    error: Arc<OnceLock<String>>,
+}
+
+impl Renderer {
+    fn new(adapter: &wgpu::Adapter, format: TextureFormat) -> Result<Self> {
+        let (device, queue) = block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            required_limits: wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits()),
+            ..Default::default()
+        }))?;
+        // Return a diagnostic to the event loop instead of panicking in a
+        // driver callback. Preserve the first error if later calls also fail.
+        let error = Arc::new(OnceLock::new());
+        let uncaptured = error.clone();
+        device.on_uncaptured_error(Arc::new(move |e| {
+            let _ = uncaptured.set(format!("GPU error: {e}"));
+        }));
+        let lost = error.clone();
+        device.set_device_lost_callback(move |reason, message| {
+            let _ = lost.set(format!("GPU device lost ({reason:?}): {message}"));
+        });
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("map and overlay"),
+            source: wgpu::ShaderSource::Wgsl(SHADER.into()),
+        });
+        let srgb = format.has_srgb_suffix();
+        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("colored triangles"),
+            layout: None,
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: Some("vertex"),
+                compilation_options: Default::default(),
+                buffers: &[Some(wgpu::VertexBufferLayout {
+                    array_stride: STRIDE,
+                    step_mode: wgpu::VertexStepMode::Vertex,
+                    attributes: &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x4],
+                })],
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &shader,
+                entry_point: Some(if srgb { "linear_color" } else { "encoded" }),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: Default::default(),
+            depth_stencil: None,
+            multisample: Default::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+        let [r, g, b] = [0.045_f64, 0.078, 0.14].map(|c| {
+            if srgb {
+                ((c + 0.055) / 1.055).powf(2.4)
+            } else {
+                c
+            }
+        });
+        let vertices = Self::buffer(&device, 4096);
+        let renderer = Self {
+            device,
+            queue,
+            pipeline,
+            vertices,
+            packed: Vec::new(),
+            clear: wgpu::Color { r, g, b, a: 1.0 },
+            error,
+        };
+        renderer.check()?;
+        Ok(renderer)
+    }
+
+    fn check(&self) -> Result<()> {
+        if let Some(message) = self.error.get() {
+            return Err(message.clone().into());
+        }
+        Ok(())
+    }
+
+    fn buffer(device: &wgpu::Device, size: u64) -> wgpu::Buffer {
+        device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("vertices"),
+            size,
+            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        })
+    }
+
+    fn draw(&mut self, target: &wgpu::Texture, vertices: &[Vertex]) -> Result<()> {
+        let count = u32::try_from(vertices.len())?;
+        let bytes = u64::from(count) * STRIDE;
+        if bytes > self.vertices.size() {
+            let limit = self.device.limits().max_buffer_size;
+            if bytes > limit {
+                return Err("frame exceeds GPU vertex buffer limit".into());
+            }
+            self.vertices = Self::buffer(&self.device, bytes.next_power_of_two().min(limit));
+            self.check()?;
+        }
+        self.packed.clear();
+        self.packed.reserve(bytes as usize);
+        for v in vertices {
+            self.packed
+                .extend_from_slice(v.pos.map(f32::to_ne_bytes).as_flattened());
+            self.packed
+                .extend_from_slice(v.color.map(f32::to_ne_bytes).as_flattened());
+        }
+        if count > 0 {
+            self.queue.write_buffer(&self.vertices, 0, &self.packed);
+        }
+        let view = target.create_view(&Default::default());
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(self.clear),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.pipeline);
+            pass.set_vertex_buffer(0, self.vertices.slice(..));
+            pass.draw(0..count, 0..1);
+        }
+        let submission = self.queue.submit([encoder.finish()]);
+        self.check()?;
+        submission.ok_or("GPU rejected draw submission")?;
+        Ok(())
+    }
+}
+
+#[test]
+#[ignore = "requires a working GPU adapter or software Vulkan"]
+fn offscreen_triangle() -> Result<()> {
+    use std::{sync::mpsc, time::Duration};
+
+    let instance = wgpu::Instance::default();
+    for format in [TextureFormat::Rgba8Unorm, TextureFormat::Rgba8UnormSrgb] {
+        let adapter = block_on(instance.request_adapter(&Default::default()))?;
+        let mut renderer = Renderer::new(&adapter, format)?;
+        let device = renderer.device.clone();
+        let target = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("offscreen"),
+            size: wgpu::Extent3d {
+                width: 16,
+                height: 16,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            texture_binding_view_dimension: None,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        // A transparent second triangle must leave the first one's color intact.
+        let mut vertices = Vec::new();
+        for color in [[0.25, 0.5, 0.75, 1.0], [1.0, 0.0, 0.0, 0.0]] {
+            for pos in [[-1.0, -1.0], [1.0, -1.0], [0.0, 1.0]] {
+                vertices.push(Vertex { pos, color });
+            }
+        }
+        renderer.draw(&target, &vertices)?;
+        let readback = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("center pixel"),
+            size: 4,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut encoder = device.create_command_encoder(&Default::default());
+        encoder.copy_texture_to_buffer(
+            wgpu::TexelCopyTextureInfo {
+                origin: wgpu::Origin3d { x: 8, y: 8, z: 0 },
+                ..target.as_image_copy()
+            },
+            wgpu::TexelCopyBufferInfo {
+                buffer: &readback,
+                layout: Default::default(),
+            },
+            wgpu::Extent3d::default(),
+        );
+        let submission_index = renderer.queue.submit([encoder.finish()]);
+        let (tx, rx) = mpsc::channel();
+        readback.map_async(wgpu::MapMode::Read, .., move |result| {
+            let _ = tx.send(result);
+        });
+        device.poll(wgpu::PollType::Wait {
+            submission_index,
+            timeout: Some(Duration::from_secs(10)),
+        })?;
+        renderer.check()?;
+        rx.recv_timeout(Duration::from_secs(1))??;
+        let pixel = readback.get_mapped_range(..)?;
+        for (value, expected) in pixel.iter().zip([64, 128, 191, 255]) {
+            assert!(
+                value.abs_diff(expected) <= 1,
+                "{format:?} center pixel was {:?}",
+                &*pixel
+            );
+        }
+        drop(pixel);
+        readback.unmap();
+    }
+    Ok(())
+}

@@ -1,0 +1,813 @@
+//! Two to sixteen trusted players. Guests connect directly to their host.
+//! A new host can take over at a shared checkpoint by opening a fresh session.
+//! No authentication, encryption, automatic host election or live reconnect.
+//! Each guest proposes inputs. The host commits one turn, then everyone
+//! compares every tick before proceeding.
+//! A transport timeout stops the match. It never inserts an empty turn.
+//!
+//! All integers are little-endian. The hello carries magic, protocol, slot,
+//! machine count, expected host, rules and initial state checksum. A ready byte follows once
+//! all slots are filled. Turn messages have a u32 length then the recording
+//! format. Guests report one triple per tick. After all reports arrive, host
+//! sends 0xff and its own report for success, or the first diverging slot
+//! and the two conflicting tick records to everyone.
+
+use crate::session::{RULES, Session, TICKS_PER_TURN, Tick, checksum, invalid, take};
+use crate::turns::{Host, MachineId, ORDERS_PER_MACHINE, OrderSource, Turn, TurnNo};
+use crate::wire::{MAX_FRAME, decode, encode};
+use crate::world::Command;
+use std::collections::BTreeMap;
+use std::io::{self, Read, Write};
+use std::net::{Shutdown, TcpStream};
+use std::time::Duration;
+
+const PROTOCOL: u16 = 3;
+const AGREED: u8 = 0xff; // Every slot, zero included, may be a guest.
+const READY: u8 = 1;
+const HOST: MachineId = MachineId(0);
+type Guests = BTreeMap<MachineId, TcpStream>;
+type Report = [Tick; TICKS_PER_TURN];
+const TIMEOUT: Duration = Duration::from_secs(30);
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Role {
+    Host,
+    Guest,
+}
+
+enum Links {
+    Host(Guests),
+    Guest(TcpStream),
+}
+
+pub struct Peer {
+    links: Links,
+    machine: MachineId,
+    count: usize,
+    next: Option<TurnNo>,
+    last: Option<Turn<Command>>,
+}
+
+impl Peer {
+    /// Convenience for a two-player session. The guest uses slot 1.
+    pub fn connect(stream: TcpStream, role: Role, session: &Session) -> io::Result<Self> {
+        if session.next_sequences().len() != 2 {
+            return Err(invalid("connect requires exactly two machines"));
+        }
+        match role {
+            Role::Host => Self::host(vec![stream], session),
+            Role::Guest => Self::join(stream, MachineId(1), session),
+        }
+    }
+
+    /// Bind guest sockets by their requested slots, independent of arrival order.
+    pub fn host(streams: Vec<TcpStream>, session: &Session) -> io::Result<Self> {
+        Self::host_as(streams, HOST, session)
+    }
+
+    /// Host at an agreed slot without renumbering players or pending sequences.
+    pub fn host_as(
+        streams: Vec<TcpStream>,
+        machine: MachineId,
+        session: &Session,
+    ) -> io::Result<Self> {
+        let count = session.next_sequences().len();
+        if usize::from(machine.0) >= count {
+            return Err(invalid("invalid host slot"));
+        }
+        if streams.is_empty() || streams.len() + 1 != count {
+            return Err(invalid("expected one connection per guest"));
+        }
+        let mut guests = Guests::new();
+        for mut stream in streams {
+            let slot = hello(&mut stream, machine, machine, session)?;
+            if guests.insert(slot, stream).is_some() {
+                return Err(invalid(format!("duplicate guest slot {}", slot.0)));
+            }
+        }
+        for stream in guests.values_mut() {
+            stream.write_all(&[READY])?;
+        }
+        Ok(Self::new(Links::Host(guests), machine, session))
+    }
+
+    /// Join a match hosted by slot zero.
+    pub fn join(stream: TcpStream, machine: MachineId, session: &Session) -> io::Result<Self> {
+        Self::join_host(stream, machine, HOST, session)
+    }
+
+    /// Require the expected host even when reconnecting to the same address.
+    pub fn join_host(
+        mut stream: TcpStream,
+        machine: MachineId,
+        host: MachineId,
+        session: &Session,
+    ) -> io::Result<Self> {
+        let count = session.next_sequences().len();
+        if usize::from(host.0) >= count {
+            return Err(invalid("invalid host slot"));
+        }
+        if machine == host || usize::from(machine.0) >= count {
+            return Err(invalid("invalid guest slot"));
+        }
+        hello(&mut stream, machine, host, session)?;
+        let mut ready = [0];
+        stream.read_exact(&mut ready)?;
+        if ready != [READY] {
+            return Err(invalid("host did not confirm all slots"));
+        }
+        Ok(Self::new(Links::Guest(stream), machine, session))
+    }
+
+    fn new(links: Links, machine: MachineId, session: &Session) -> Self {
+        Self {
+            links,
+            machine,
+            count: session.next_sequences().len(),
+            next: Some(session.next_turn()),
+            last: None,
+        }
+    }
+
+    /// The last turn whose tick reports matched, including every player's inputs.
+    pub fn last_turn(&self) -> Option<&Turn<Command>> {
+        self.last.as_ref()
+    }
+
+    /// An error closes all links and leaves the caller's session untouched.
+    /// A lost final confirmation can reach some peers only. Resume everyone
+    /// from a checkpoint agreed by the group.
+    pub fn advance(
+        &mut self,
+        session: &mut Session,
+        commands: &[Command],
+    ) -> io::Result<[Tick; TICKS_PER_TURN]> {
+        match self.exchange(session, commands) {
+            Ok(ticks) => {
+                self.next = Some(session.next_turn());
+                Ok(ticks)
+            }
+            Err(error) => {
+                match &self.links {
+                    Links::Host(guests) => {
+                        for stream in guests.values() {
+                            let _ = stream.shutdown(Shutdown::Both);
+                        }
+                    }
+                    Links::Guest(stream) => {
+                        let _ = stream.shutdown(Shutdown::Both);
+                    }
+                }
+                Err(error)
+            }
+        }
+    }
+
+    fn exchange(
+        &mut self,
+        session: &mut Session,
+        commands: &[Command],
+    ) -> io::Result<[Tick; TICKS_PER_TURN]> {
+        let number = session.next_turn();
+        if self.next.take() != Some(number) || session.next_sequences().len() != self.count {
+            return Err(invalid("peer and session out of step"));
+        }
+        if commands.len() > ORDERS_PER_MACHINE as usize {
+            return Err(invalid("too many local commands"));
+        }
+        let machine = self.machine;
+        let mut source =
+            OrderSource::new(machine, session.next_sequences()[usize::from(machine.0)])
+                .map_err(queue_error)?;
+        let orders = commands
+            .iter()
+            .map(|&command| source.issue(command))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(queue_error)?;
+
+        let proposal = Turn { number, orders };
+        let turn = match &mut self.links {
+            Links::Host(guests) => commit(guests, session, proposal)?,
+            Links::Guest(stream) => {
+                send_turn(stream, &proposal)?;
+                let turn = receive_turn(stream)?;
+                let mine = turn.orders.iter().filter(|o| o.key.machine == machine);
+                if turn.number != number || mine.ne(&proposal.orders) {
+                    return Err(invalid("guest inputs differ from committed turn"));
+                }
+                turn
+            }
+        };
+        let mut candidate = session.fork();
+        let ticks = candidate.advance(turn.clone())?;
+        match &mut self.links {
+            Links::Host(guests) => confirm(guests, &ticks)?,
+            Links::Guest(stream) => compare_ticks(stream, &ticks)?,
+        }
+        *session = candidate;
+        self.last = Some(turn);
+        Ok(ticks)
+    }
+}
+
+fn hello(
+    stream: &mut TcpStream,
+    machine: MachineId,
+    host: MachineId,
+    session: &Session,
+) -> io::Result<MachineId> {
+    stream.set_nodelay(true)?;
+    if stream.read_timeout()?.is_none() {
+        stream.set_read_timeout(Some(TIMEOUT))?;
+    }
+    if stream.write_timeout()?.is_none() {
+        stream.set_write_timeout(Some(TIMEOUT))?;
+    }
+
+    // Exclude the save's own trailing checksum.
+    let count = session.next_sequences().len() as u8;
+    let save = session.save();
+    let state = checksum(&save[..save.len() - 8]);
+    let mut hello = Vec::from(*b"M25P");
+    hello.extend(PROTOCOL.to_le_bytes());
+    hello.extend([machine.0, count, host.0]);
+    hello.extend(RULES.to_le_bytes());
+    hello.extend(state.to_le_bytes());
+    stream.write_all(&hello)?;
+    stream.read_exact(&mut hello)?;
+    let mut input = hello.as_slice();
+    if &take(&mut input)? != b"M25P" || u16::from_le_bytes(take(&mut input)?) != PROTOCOL {
+        return Err(invalid("incompatible peer protocol"));
+    }
+    let [slot, machines, expected_host] = take(&mut input)?;
+    if count != machines {
+        return Err(invalid("different machine counts"));
+    }
+    if expected_host != host.0 {
+        return Err(invalid("different host slots"));
+    }
+    if slot >= count || (slot == host.0) == (machine == host) {
+        return Err(invalid("expected one host and one guest per connection"));
+    }
+    if u32::from_le_bytes(take(&mut input)?) != RULES {
+        return Err(invalid("incompatible simulation rules"));
+    }
+    if u64::from_le_bytes(take(&mut input)?) != state {
+        return Err(invalid("different starting state or map"));
+    }
+    Ok(MachineId(slot))
+}
+
+fn queue_error(e: crate::turns::Error) -> io::Error {
+    invalid(e.to_string())
+}
+
+fn commit(
+    guests: &mut Guests,
+    session: &Session,
+    mut proposed: Turn<Command>,
+) -> io::Result<Turn<Command>> {
+    for (&slot, stream) in guests.iter_mut() {
+        let next = receive_turn(stream)?;
+        if next.number != proposed.number
+            || next.orders.len() > ORDERS_PER_MACHINE as usize
+            || next.orders.iter().any(|o| o.key.machine != slot)
+        {
+            return Err(invalid(format!("invalid proposal from slot {}", slot.0)));
+        }
+        proposed.orders.extend(next.orders);
+    }
+    // Host commands occupy their own slot, even after a host change. Preserve
+    // each sender's order so the comparison below still catches bad sequences.
+    proposed.orders.sort_by_key(|order| order.key.machine);
+    let mut host = Host::resume(proposed.number, session.next_sequences()).map_err(queue_error)?;
+    for order in &proposed.orders {
+        host.submit(order.clone()).map_err(queue_error)?;
+    }
+    let turn = host.seal().map_err(queue_error)?;
+    // Sealing would drop stale, repeated or gapped orders. Reject these
+    // before anyone applies the turn.
+    if turn != proposed {
+        return Err(invalid("guest inputs differ from committed turn"));
+    }
+    for stream in guests.values_mut() {
+        send_turn(stream, &turn)?;
+    }
+    Ok(turn)
+}
+
+fn send_turn(stream: &mut TcpStream, turn: &Turn<Command>) -> io::Result<()> {
+    let bytes = encode(turn)?;
+    stream.write_all(&(bytes.len() as u32).to_le_bytes())?;
+    stream.write_all(&bytes)
+}
+
+fn receive_turn(stream: &mut TcpStream) -> io::Result<Turn<Command>> {
+    let mut size = [0; 4];
+    stream.read_exact(&mut size)?;
+    let size = u32::from_le_bytes(size) as usize;
+    if size > MAX_FRAME {
+        return Err(invalid("oversized turn frame"));
+    }
+    let mut bytes = vec![0; size];
+    stream.read_exact(&mut bytes)?;
+    decode(&bytes)
+}
+
+fn write_ticks(stream: &mut TcpStream, ticks: &[Tick]) -> io::Result<()> {
+    let mut bytes = Vec::with_capacity(24 * ticks.len());
+    for tick in ticks {
+        bytes.extend(tick.number.to_le_bytes());
+        bytes.extend(tick.world.to_le_bytes());
+        bytes.extend(tick.orders.to_le_bytes());
+    }
+    stream.write_all(&bytes)
+}
+
+fn read_ticks<const N: usize>(stream: &mut TcpStream) -> io::Result<[Tick; N]> {
+    let mut bytes = vec![0; 24 * N];
+    stream.read_exact(&mut bytes)?;
+    let mut input = bytes.as_slice();
+    let mut ticks = [Tick {
+        number: 0,
+        world: 0,
+        orders: 0,
+    }; N];
+    for tick in &mut ticks {
+        *tick = Tick {
+            number: u64::from_le_bytes(take(&mut input)?),
+            world: u64::from_le_bytes(take(&mut input)?),
+            orders: u64::from_le_bytes(take(&mut input)?),
+        };
+    }
+    Ok(ticks)
+}
+
+fn desync(slot: MachineId, host: Tick, other: Tick) -> io::Error {
+    invalid(format!(
+        "desync at tick {} (tick, world, orders), host [{host}], slot {} [{other}]",
+        host.number, slot.0
+    ))
+}
+
+/// Read every report before confirming to anyone. Pick the first differing
+/// tick across all guests, breaking ties by machine number.
+fn confirm(guests: &mut Guests, ticks: &Report) -> io::Result<()> {
+    let mut reports = Vec::new();
+    for (&slot, stream) in guests.iter_mut() {
+        reports.push((slot, read_ticks::<TICKS_PER_TURN>(stream)?));
+    }
+    for (i, &local) in ticks.iter().enumerate() {
+        for (slot, remote) in &reports {
+            if local != remote[i] {
+                for stream in guests.values_mut() {
+                    stream.write_all(&[slot.0])?;
+                    write_ticks(stream, &[local, remote[i]])?;
+                }
+                return Err(desync(*slot, local, remote[i]));
+            }
+        }
+    }
+    for stream in guests.values_mut() {
+        stream.write_all(&[AGREED])?;
+        write_ticks(stream, ticks)?;
+    }
+    Ok(())
+}
+
+fn compare_ticks(stream: &mut TcpStream, ticks: &Report) -> io::Result<()> {
+    write_ticks(stream, ticks)?;
+    let mut slot = [0];
+    stream.read_exact(&mut slot)?;
+    if slot != [AGREED] {
+        let [host, other] = read_ticks(stream)?;
+        return Err(desync(MachineId(slot[0]), host, other));
+    }
+    if read_ticks::<TICKS_PER_TURN>(stream)? != *ticks {
+        return Err(invalid("host confirmed a different tick report"));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::land::Land;
+    use crate::turns::{OrderNo, OrderSource};
+    use crate::world::{Player, Pos, UnitId, World};
+    use std::net::TcpListener;
+    use std::thread;
+
+    fn sockets() -> (TcpStream, TcpStream) {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let guest = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        (listener.accept().unwrap().0, guest)
+    }
+
+    fn session(seed: u64) -> Session {
+        session_with_map(seed, 16)
+    }
+
+    fn session_with_map(seed: u64, width: u16) -> Session {
+        let mut world = World::new(Land::flat(width, 16).unwrap(), seed);
+        world.spawn(Player(0), Pos { x: 4, y: 4 }).unwrap();
+        world.spawn(Player(1), Pos { x: 12, y: 12 }).unwrap();
+        Session::new(world, 2).unwrap()
+    }
+
+    fn socket(peer: &mut Peer) -> &mut TcpStream {
+        match &mut peer.links {
+            Links::Host(guests) => guests.values_mut().next().unwrap(),
+            Links::Guest(stream) => stream,
+        }
+    }
+
+    fn peers() -> (Peer, Peer) {
+        let (host, guest) = sockets();
+        let handle = thread::spawn(move || Peer::connect(host, Role::Host, &session(1)));
+        let follower = Peer::connect(guest, Role::Guest, &session(1)).unwrap();
+        (handle.join().unwrap().unwrap(), follower)
+    }
+
+    fn match_for(count: u8) -> Session {
+        let mut world = World::new(Land::flat(16, 16).unwrap(), 42);
+        for i in 0..count {
+            world
+                .spawn(
+                    Player(i),
+                    Pos {
+                        x: u16::from(i),
+                        y: 4,
+                    },
+                )
+                .unwrap();
+        }
+        Session::new(world, count).unwrap()
+    }
+
+    fn network(count: u8) -> Vec<Peer> {
+        network_at(&match_for(count), HOST)
+    }
+
+    // The host sees sockets in reverse order to that requested by players.
+    fn network_at(start: &Session, host_slot: MachineId) -> Vec<Peer> {
+        let mut streams = vec![];
+        let mut handles = vec![];
+        for slot in 0..start.next_sequences().len() as u8 {
+            if slot == host_slot.0 {
+                continue;
+            }
+            let (host, guest) = sockets();
+            streams.push(host);
+            let game = start.fork();
+            handles.push(thread::spawn(move || {
+                Peer::join_host(guest, MachineId(slot), host_slot, &game).unwrap()
+            }));
+        }
+        streams.reverse();
+        let host = Peer::host_as(streams, host_slot, start).unwrap();
+        let mut peers: Vec<_> = handles.into_iter().map(|h| h.join().unwrap()).collect();
+        peers.insert(usize::from(host_slot.0), host);
+        peers
+    }
+
+    #[test]
+    fn changing_hosts_at_a_checkpoint_preserves_commands_and_state() {
+        fn play(start: &Session, host: MachineId, y: u16) -> (Turn<Command>, Report, Vec<u8>) {
+            let mut handles = vec![];
+            for (i, mut peer) in network_at(start, host).into_iter().enumerate() {
+                let mut game = start.fork();
+                handles.push(thread::spawn(move || {
+                    let unit = UnitId::new(i as u32 + 1).unwrap();
+                    let to = Pos { x: i as u16, y };
+                    // Unequal sequence counts make a slot swap visible.
+                    let mut orders = vec![Command::Stop { unit }; i];
+                    orders.push(Command::Move { unit, to });
+                    let ticks = peer.advance(&mut game, &orders).unwrap();
+                    assert_eq!(game.world().unit(unit).unwrap().pos(), to);
+                    (peer.last_turn().unwrap().clone(), ticks, game.save())
+                }));
+            }
+            let one = handles.remove(0).join().unwrap();
+            for h in handles {
+                assert_eq!(h.join().unwrap(), one);
+            }
+            one
+        }
+        let (_, _, save) = play(&match_for(3), HOST, 7);
+        let start = Session::restore(Land::flat(16, 16).unwrap(), &save).unwrap();
+        assert_eq!(
+            start.next_sequences(),
+            &[OrderNo(1), OrderNo(2), OrderNo(3)]
+        );
+        assert_eq!(play(&start, HOST, 10), play(&start, MachineId(1), 10));
+    }
+
+    #[test]
+    fn reject_disagreement_on_the_host() {
+        let (host, guest) = sockets();
+        let handle = thread::spawn(move || Peer::host(vec![host], &session(1)));
+        let result = Peer::join_host(guest, MachineId(0), MachineId(1), &session(1));
+        for peer in [handle.join().unwrap(), result] {
+            assert!(
+                peer.err()
+                    .unwrap()
+                    .to_string()
+                    .contains("different host slots")
+            );
+        }
+    }
+
+    #[test]
+    fn losing_confirmation_preserves_the_local_checkpoint() {
+        let (mut host, mut guest) = peers();
+        let handle = thread::spawn(move || {
+            let stream = socket(&mut host);
+            let proposal = receive_turn(stream).unwrap();
+            send_turn(stream, &proposal).unwrap();
+            read_ticks::<TICKS_PER_TURN>(stream).unwrap();
+            // Close before sending the final agreement.
+        });
+        let mut game = session(1);
+        let before = game.save();
+        let command = Command::Move {
+            unit: UnitId::new(2).unwrap(),
+            to: Pos { x: 10, y: 9 },
+        };
+        assert!(guest.advance(&mut game, &[command]).is_err());
+        assert_eq!(game.save(), before);
+        assert_eq!(guest.last_turn(), None);
+        handle.join().unwrap();
+    }
+
+    #[test]
+    fn reversed_connections_keep_player_slots_and_identical_turns() {
+        for count in [3, 16] {
+            let mut handles = vec![];
+            for (i, mut peer) in network(count).into_iter().enumerate() {
+                handles.push(thread::spawn(move || {
+                    let mut session = match_for(count);
+                    let unit = UnitId::new(i as u32 + 1).unwrap();
+                    let to = Pos { x: i as u16, y: 7 };
+                    let ticks = peer
+                        .advance(&mut session, &[Command::Move { unit, to }])
+                        .unwrap();
+                    assert_eq!(session.world().unit(unit).unwrap().pos(), to);
+                    let turn = peer.last_turn().unwrap().clone();
+                    assert_eq!(turn.orders.len(), usize::from(count));
+                    peer.advance(&mut session, &[]).unwrap();
+                    (turn, ticks, session.save())
+                }));
+            }
+            let host = handles.remove(0).join().unwrap();
+            for h in handles {
+                assert_eq!(h.join().unwrap(), host);
+            }
+        }
+    }
+
+    #[test]
+    fn disconnected_guest_releases_other_machines_without_inventing_a_turn() {
+        let mut peers = network(3);
+        drop(peers.pop().unwrap());
+        let mut guest = peers.pop().unwrap();
+        let mut host = peers.pop().unwrap();
+        let play = |peer: &mut Peer| {
+            let mut session = match_for(3);
+            assert!(peer.advance(&mut session, &[]).is_err());
+            assert_eq!(peer.last_turn(), None);
+            assert_eq!(session.next_turn(), TurnNo(0));
+        };
+        let handle = thread::spawn(move || play(&mut host));
+        play(&mut guest);
+        handle.join().unwrap();
+    }
+
+    #[test]
+    fn duplicate_slot_prevents_start_on_every_machine() {
+        let mut streams = vec![];
+        let mut handles = vec![];
+        for _ in 0..2 {
+            let (host, guest) = sockets();
+            streams.push(host);
+            handles.push(thread::spawn(move || {
+                Peer::join(guest, MachineId(1), &match_for(3))
+            }));
+        }
+        let error = Peer::host(streams, &match_for(3)).err().unwrap();
+        assert!(error.to_string().contains("duplicate guest slot"));
+        for handle in handles {
+            assert!(handle.join().unwrap().is_err());
+        }
+    }
+
+    #[test]
+    fn invalid_slots_and_missing_connections_fail_locally() {
+        for slot in [0, 3, 255] {
+            let (_host, guest) = sockets();
+            assert!(Peer::join(guest, MachineId(slot), &match_for(3)).is_err());
+        }
+        let (host, _guest) = sockets();
+        assert!(Peer::host(vec![host], &match_for(3)).is_err());
+    }
+
+    #[test]
+    fn a_later_slot_can_diverge_first_and_must_stop_everyone() {
+        let mut handles = vec![];
+        for (slot, mut peer) in network_at(&match_for(4), MachineId(1))
+            .into_iter()
+            .enumerate()
+        {
+            handles.push(thread::spawn(move || {
+                let mut session = match_for(4);
+                let error = if slot == 1 || slot == 3 {
+                    let before = session.save();
+                    let error = peer.advance(&mut session, &[]).unwrap_err();
+                    assert_eq!(peer.last_turn(), None);
+                    assert_eq!(session.save(), before);
+                    error
+                } else {
+                    let stream = socket(&mut peer);
+                    send_turn(
+                        stream,
+                        &Turn {
+                            number: TurnNo(0),
+                            orders: vec![],
+                        },
+                    )
+                    .unwrap();
+                    let mut ticks = session.advance(receive_turn(stream).unwrap()).unwrap();
+                    // Slot 0 diverges at tick 3. Slot 2 diverges at tick 2.
+                    ticks[2 - slot / 2].world ^= 1;
+                    compare_ticks(stream, &ticks).unwrap_err()
+                };
+                error.to_string()
+            }));
+        }
+        for h in handles {
+            let message = h.join().unwrap();
+            assert!(
+                message.contains("desync at tick 2") && message.contains("slot 2"),
+                "{message}"
+            );
+        }
+    }
+
+    #[test]
+    fn loopback_matches_through_empty_turns_and_resume() {
+        fn play(socket: TcpStream, role: Role, mut game: Session) -> Session {
+            let mut peer = Peer::connect(socket, role, &game).unwrap();
+            let (id, x) = match role {
+                Role::Host => (1, 7),
+                Role::Guest => (2, 9),
+            };
+            let unit = UnitId::new(id).unwrap();
+            let commands = [
+                Command::Stop { unit },
+                Command::Move {
+                    unit,
+                    to: Pos { x, y: 8 },
+                },
+            ];
+            let number = game.next_turn();
+            assert_eq!(peer.last_turn(), None);
+            peer.advance(&mut game, &commands).unwrap();
+            let recorded = peer.last_turn().unwrap();
+            assert_eq!(recorded.number, number);
+            assert_eq!(recorded.orders.len(), 4);
+            for (i, order) in recorded.orders.iter().enumerate() {
+                assert_eq!(usize::from(order.key.machine.0), i / 2);
+            }
+            peer.advance(&mut game, &[]).unwrap();
+            assert!(peer.last_turn().unwrap().orders.is_empty());
+            assert_eq!(game.world().unit(unit).unwrap().pos(), Pos { x, y: 8 });
+            game
+        }
+        let mut game = session(7);
+        for expected in [2, 4] {
+            let (host, guest) = sockets();
+            let restored = Session::restore(Land::flat(16, 16).unwrap(), &game.save()).unwrap();
+            let handle = thread::spawn(move || play(host, Role::Host, game));
+            let follower = play(guest, Role::Guest, restored);
+            game = handle.join().unwrap();
+            assert_eq!(game.save(), follower.save());
+            assert_eq!(game.next_sequences(), &[OrderNo(expected); 2]);
+            assert_eq!(game.next_turn(), TurnNo(expected));
+        }
+    }
+
+    #[test]
+    fn refuse_incompatible_sessions_before_the_first_tick() {
+        for (role, seed, width, message) in [
+            (Role::Host, 1, 16, "one host and one guest"),
+            (Role::Guest, 2, 16, "different starting state"),
+            (Role::Guest, 1, 32, "different starting state"),
+        ] {
+            let (host, guest) = sockets();
+            let handle = thread::spawn(move || Peer::connect(host, Role::Host, &session(1)));
+            let result = Peer::connect(guest, role, &session_with_map(seed, width));
+            for connection in [handle.join().unwrap(), result] {
+                assert!(connection.err().unwrap().to_string().contains(message));
+            }
+        }
+    }
+
+    #[test]
+    fn handshake_checks_protocol_and_rules_independently() {
+        for (offset, reason) in [
+            (4, "peer protocol"),
+            (7, "machine counts"),
+            (8, "host slots"),
+            (9, "simulation rules"),
+        ] {
+            let (host, mut guest) = sockets();
+            let handle = thread::spawn(move || Peer::connect(host, Role::Host, &session(1)));
+            let mut hello = [0; 21];
+            guest.read_exact(&mut hello).unwrap();
+            hello[6] = 1;
+            hello[offset] ^= 1;
+            guest.write_all(&hello).unwrap();
+            let error = handle.join().unwrap().err().unwrap();
+            assert!(error.to_string().contains(reason));
+        }
+    }
+
+    #[test]
+    fn reject_forged_and_missing_guest_inputs_before_simulation() {
+        for (machine, seq) in [(0, 0), (1, 1)] {
+            let (mut host, mut guest) = peers();
+            let mut source = OrderSource::new(MachineId(machine), OrderNo(seq)).unwrap();
+            let command = Command::Stop {
+                unit: UnitId::new(1).unwrap(),
+            };
+            let fake = Turn {
+                number: TurnNo(0),
+                orders: vec![source.issue(command).unwrap()],
+            };
+            send_turn(socket(&mut guest), &fake).unwrap();
+            let mut game = session(1);
+            let error = host.advance(&mut game, &[]).unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+            assert_eq!(game.world().tick(), 0);
+        }
+    }
+
+    #[test]
+    fn guest_refuses_a_host_that_drops_its_order() {
+        let (mut host, mut guest) = peers();
+        send_turn(
+            socket(&mut host),
+            &Turn {
+                number: TurnNo(0),
+                orders: vec![],
+            },
+        )
+        .unwrap();
+        let mut game = session(1);
+        let command = Command::Stop {
+            unit: UnitId::new(2).unwrap(),
+        };
+        let error = guest.advance(&mut game, &[command]).unwrap_err();
+        assert!(error.to_string().contains("guest inputs differ"));
+        assert_eq!(game.world().tick(), 0);
+        assert_eq!(guest.last_turn(), None);
+    }
+
+    #[test]
+    fn oversized_frames_fail_before_reading_payload() {
+        let (mut host, mut guest) = peers();
+        socket(&mut guest)
+            .write_all(&u32::MAX.to_le_bytes())
+            .unwrap();
+        let error = host.advance(&mut session(1), &[]).unwrap_err();
+        assert!(error.to_string().contains("oversized"));
+    }
+
+    #[test]
+    fn report_the_first_different_tick_on_both_peers() {
+        let mut peers = network_at(&session(1), MachineId(1));
+        let mut host = peers.pop().unwrap();
+        let mut guest = peers.pop().unwrap();
+        let mut expected = session(1);
+        let turn = Turn {
+            number: TurnNo(0),
+            orders: vec![],
+        };
+        let mut changed = expected.advance(turn.clone()).unwrap();
+        changed[2].world ^= 1;
+        changed[4].orders ^= 1;
+        let handle = thread::spawn(move || {
+            let result = host.advance(&mut session(1), &[]);
+            assert_eq!(host.last_turn(), None);
+            result
+        });
+        send_turn(socket(&mut guest), &turn).unwrap();
+        assert_eq!(receive_turn(socket(&mut guest)).unwrap(), turn);
+        let remote = compare_ticks(socket(&mut guest), &changed).unwrap_err();
+        let local = handle.join().unwrap().unwrap_err();
+        for err in [local, remote] {
+            assert!(err.to_string().contains("desync at tick 3"));
+            assert!(err.to_string().contains("slot 0"));
+        }
+    }
+}

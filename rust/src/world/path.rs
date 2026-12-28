@@ -1,0 +1,112 @@
+//! Breadth-first search over the surface, one tile per tick. Replan from the
+//! current occupancy each tick so there is no cached route to invalidate or save.
+use super::{Order, Pos, RANGE, Role, World};
+use std::collections::VecDeque;
+
+// Prefer cardinal steps over diagonals, clockwise within each group.
+pub(super) const DIRECTIONS: [(i16, i16); 8] = [
+    (0, -1),
+    (1, 0),
+    (0, 1),
+    (-1, 0),
+    (1, -1),
+    (1, 1),
+    (-1, 1),
+    (-1, -1),
+];
+
+impl World {
+    fn index(&self, pos: Pos) -> usize {
+        usize::from(pos.y) * usize::from(self.land.width()) + usize::from(pos.x)
+    }
+
+    fn free(&self, pos: Pos, occupied: &[bool]) -> bool {
+        self.standable(pos) && !occupied[self.index(pos)]
+    }
+
+    fn next_step(&self, from: Pos, goals: &[Pos], range: u16, occupied: &[bool]) -> Option<Pos> {
+        let reached = |p: Pos| goals.iter().any(|goal| p.distance(*goal) <= range);
+        if goals.is_empty() || reached(from) || (range == 0 && occupied[self.index(goals[0])]) {
+            return None;
+        }
+        let mut seen = vec![false; occupied.len()];
+        let mut queue = VecDeque::from([(from, from)]);
+        while let Some((pos, first)) = queue.pop_front() {
+            for (dx, dy) in DIRECTIONS {
+                let Some(x) = pos.x.checked_add_signed(dx) else {
+                    continue;
+                };
+                let Some(y) = pos.y.checked_add_signed(dy) else {
+                    continue;
+                };
+                let next = Pos { x, y };
+                if !self.free(next, occupied) || seen[self.index(next)] {
+                    continue;
+                }
+                // Neither land nor vehicles allow cutting a corner.
+                if dx != 0
+                    && dy != 0
+                    && (!self.free(Pos { x, y: pos.y }, occupied)
+                        || !self.free(Pos { x: pos.x, y }, occupied))
+                {
+                    continue;
+                }
+                let first = if pos == from { next } else { first };
+                if reached(next) {
+                    return Some(first);
+                }
+                seen[self.index(next)] = true;
+                queue.push_back((next, first));
+            }
+        }
+        None
+    }
+
+    pub(super) fn move_units(&mut self) {
+        if self.units().all(|unit| unit.order() == Order::Idle) {
+            return;
+        }
+        let area = usize::from(self.land.width()) * usize::from(self.land.height());
+        let mut occupied = vec![false; area];
+        for unit in self.units() {
+            occupied[self.index(unit.pos)] = true;
+        }
+        // Reserve the start and end of each move for this whole tick. Smaller
+        // IDs get first choice. All chasers see the target's start position.
+        let factories = self.factories();
+        let mut steps = Vec::new();
+        for unit in self.units() {
+            let step = match unit.order() {
+                Order::Idle => continue,
+                // Search for the closest reachable unloading tile. A blocked
+                // factory can't hide another one behind it in the ID list.
+                Order::Harvest(_) if unit.cargo() != 0 => self.next_step(
+                    unit.pos,
+                    &factories[usize::from(unit.player.0)],
+                    1,
+                    &occupied,
+                ),
+                Order::Move(to) | Order::Harvest(to) => {
+                    self.next_step(unit.pos, &[to], 0, &occupied)
+                }
+                Order::Attack(target) => {
+                    self.next_step(unit.pos, &[self.units[&target].pos], RANGE, &occupied)
+                }
+            };
+            if let Some(next) = step {
+                occupied[self.index(next)] = true;
+                steps.push((unit.id, next));
+            }
+        }
+        for (id, next) in steps {
+            self.units.get_mut(&id).unwrap().pos = next;
+        }
+        for unit in self.units.values_mut() {
+            if let Role::Vehicle { order, .. } = &mut unit.role
+                && *order == Order::Move(unit.pos)
+            {
+                *order = Order::Idle;
+            }
+        }
+    }
+}

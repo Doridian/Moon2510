@@ -1,4 +1,176 @@
-# Rust?
+# Rust port
+
+## First playable milestone, 28 December 2026
+
+The [Rust skirmish](../rust/README.md) now has its own world, lockstep turns,
+terminal and wgpu clients, and versioned checkpoints and recordings. The
+estimates below predate the prototype. The current rules exercise ground
+movement, combat, resource deliveries, one factory recipe and a simple
+opponent. Broader gameplay remains unmeasured.
+
+A live three-player arena match with seed 12 ran on macOS arm64, Linux x86-64
+and the Windows x86-64 build under Wine. The peers paused and resumed from
+their own checkpoints, transferring host responsibility at ticks 40 and 80
+without renumbering players. All 135 tick reports and the final save matched
+an uninterrupted offline run. This covers a planned handoff. Native Windows,
+unplanned host loss, network impairment and campaign play still need testing.
+
+The local Steam archives supplied 149 mission and terrain pairs including
+updates. All loaded. The 131 entries with two or more starts also passed a
+short skirmish and checkpoint test. With the base parameter table, 99 entries
+had at least two owners with usable placements. These tests loaded 3,392
+vehicles and factories and checked continuation after a save. Positions and
+health percentages come from the mission. The two generic unit types use
+skirmish rules. Mission scripts and objectives remain open.
+
+## Reassessment, 28 December 2026
+
+**Plan a Rust game alongside the playable C++ release. Aim for a playable skirmish
+in 4–7 days and a first build covering the current feature set in 10–20 days.**
+The goal for [#180](https://github.com/Doridian/Moon2510/issues/180) is to catch
+mistakes as the game changes. Let Rust own its world from the first tick. Use the
+C++ code to understand the rules and investigate surprises. Fix broken behavior
+as it turns up, and capture the intended behavior in a regression test.
+
+### Required from the first tick
+
+**Determinism and cross-platform play are release requirements.** For the same
+simulation version, game data, initial state, seed and ordered inputs, Linux x86-64,
+Windows x86-64 and macOS arm64 must produce identical authoritative state after every
+tick. This includes future-affecting state such as random streams, pending events
+and script state. Presentation, clocks and network timing stay outside the simulation.
+A deliberate change to the rules can change the result across versions. Any divergence
+between supported peers running the same rules blocks release.
+
+- Run the same command recording twice on each target and compare canonical per-tick
+  state hashes across targets from day one. On mismatch, report the first tick and
+  compare per-system snapshots. Prove the check by injecting a one-tick difference.
+- Use fixed ticks, explicit numeric rounding and overflow rules, stable iteration and
+  tie-breaking, seeded random streams and a defined order for committing parallel work.
+  Keep host clocks, unordered collection traversal and rendering out of game decisions.
+- Play a live three-platform match with each platform taking a turn as host. Exercise
+  loss, delay, reconnect, host departure and save/resume across platforms. Require the
+  same committed orders, world state and outcome. Offline replay alone cannot pass this
+  check. Refuse incompatible rules and content before the match starts.
+
+### Other correctness checks
+
+- Load the existing game assets, maps and scripts. Check outcomes such as a mission
+  advancing, a destroyed unit losing its target links and a factory charging once.
+  Old traces help locate differences. A different tick alone doesn't fail the build.
+- Version saves, recordings and the network protocol. A Rust save resumed at a tick
+  must produce the same simulation as uninterrupted play given the same inputs.
+  The estimate assumes no requirement to resume old C++ saves, replay old recordings
+  exactly or join a C++ match. Reject unsupported versions with a clear message.
+- Keep the existing C++ checks for the released game. Give Rust its own tests for
+  gameplay rules, malformed data, repeatability and intentional fixes.
+
+### What changed in 63 commits
+
+From the [second evaluation](https://github.com/Doridian/Moon2510/issues/180#issuecomment-8084641107)
+at `e558a830` to `6440754e`, counting tracked source lines including comments and blanks in
+`.cpp` and `.h` files (also the one test `.c` file where present):
+
+| Where | 25 Dec | 28 Dec |
+| --- | ---: | ---: |
+| `src/` | 242,824 | 242,027 |
+| `port/` outside harness and tests | 18,765 | 32,091 |
+| `port/` harness and tests | 7,223 | 14,795 |
+
+- VC6 and function matching left in #202 and #204. We can now change the game's own
+  types. The original file formats, generated layouts and virtual calls remain. The old
+  306-file call cycle was measured in December's second round and hasn't been recounted.
+  One current example of shared state is `g_panels_shown`. Cameras read `ScreenState.bits`,
+  the campaign page reads byte two through its own `Menu`, and the editor declares an
+  `unsigned`. One declaration with named accessors would help immediately in C++.
+- [#251](https://github.com/Doridian/Moon2510/pull/251) reports 16 recordings on Apple
+  silicon matching Linux clang for 48,481 common ticks. The GCC comparison covered
+  11,271 ticks. That strengthens the case for portable arithmetic. Neither comparison ran
+  Rust or checked those Mac runs against the original. Windows and Mac are now release
+  targets alongside Linux. All three need a working link before shipping a Rust component.
+- CI now checks turns, setup and damaged files. The game gained mod support and network
+  saves since the evaluation. #232 fixed a script count missing at construction.
+  #263 fixed a reference into an empty set of regions. Deriving the count from the script list
+  and resolving a region ID against the loaded table before use would address those
+  mistakes. A Rust struct with an independent count and an integer index still allows both.
+- No Rust crate or runnable comparison from the trials is in this tree. The previous
+  80 million events exercised `port/net/session.cpp`'s incoming messages. Host takeover
+  and the assignment of orders to turns live in a different queue, `src/turnqueue.cpp`.
+
+### An example for the network team
+
+Start with the data in [turnorders.h](../src/turnorders.h) and the rules in
+[NETPLAY.md](NETPLAY.md). In `take_back`, assigning the old `.order` to the new `.turn`
+is **correct**. The field changes meaning once the order leaves a turn. In the other
+direction, `take_state_of_follower` compares a pending `.turn` with an assigned `.order`.
+Renaming the field or wrapping every occurrence in `TurnNo` would bake in a mistake.
+
+| Past fault | Change to the model | What still needs a test |
+| --- | --- | --- |
+| `owner`, `player` | Require an `OrderKey { machine: MachineId, sequence: OrderNo }` to construct a player order. Keep retransmissions separate. Decode the packed byte once. | The right machine was selected and encoded. Handle the no-machine marker before masking. |
+| `place`, `again` | Separate pending and assigned orders. Keep sent status outside the number. Expose removal by full key only. | Taken-back orders precede younger ones. The right key was supplied. |
+| `reached`, `own` | Require an acknowledgement mask when constructing a turn. Keep its constructor private to the queue. | The current turn hasn't been acknowledged too early. |
+| `numbers`, `twice` | Allocate sequence numbers in one place. Merge reports through one operation that owns the pending list and the assigned keys. | A delayed report never executes an order twice. All peers can agree on the same wrong result. |
+
+Rust can reject mixed IDs, missing fields and unhandled enum variants in exhaustive matches.
+Make the fields private, omit blanket defaults and conversions, and keep raw integers at
+the wire boundary. Ownership can stop reuse of a moved order. The same order arriving in
+two messages is two values, so ownership alone cannot deduplicate it.
+
+Use the existing `twice`, `numbers` and `again` scenarios in
+[made_games.h](../port/tests/turns/made_games.h) as regression tests. Give each
+simulated machine its own queue. Compare pending and assigned keys, waiting peers
+and emitted actions after a follower report. Test delayed and duplicate reports
+even when the final worlds agree.
+
+### Effort with parallel agents
+
+**Plan around two weeks elapsed for the first feature-complete build.** Allow another
+week or two for broader playtesting and fixing crashes before replacing the C++
+release. The previous estimate already assumed parallel agents. The saving here
+comes from dropping the need to reproduce every tick and maintain a shared C++
+object layout. These are planning ranges, without a timed Rust integration run.
+
+The first commit was on 15 December. By the end of the 21st the tree had 127,135
+production C++ and header lines. The switch to Lost Souls brought that to 223,156
+on the 22nd, with work carried over from the sibling game. The native game was playable
+on the 24th (#137). Windows and Mac builds landed on the 26th (#247, #251).
+That's a useful measure of how fast this project can integrate whole subsystems.
+The big jumps include work merged in batches, so dividing lines by days would give
+a misleading rate.
+
+Assume six to eight active agents with one responsible for integration. Keep the
+Go hub and Python tools. Split ownership by interface so agents can test against
+small examples while the rest of the game comes together.
+
+| Parallel work | Interface to agree on first |
+| --- | --- |
+| World and integration | Typed entity IDs, spawn/removal rules, tick phases, random streams |
+| Assets and persistence | Validated game data, stable save IDs and versioning |
+| Terrain and movement | Map queries, routes and movement orders |
+| Units, buildings and economy | Commands, damage, production and research events |
+| AI, scripts and campaigns | World queries, actions and mission events |
+| Rendering and audio | Read-only frame data and sound events |
+| UI and editor | Input commands, selection and map edits |
+| Networking and test harness | Ordered commands, state comparisons and fault scenarios |
+
+With six agents, combine movement with units and UI with presentation. Start
+platform builds and cross-platform trace comparison on day one. Merge a working path through the game daily.
+
+| Elapsed from start | Demonstration |
+| --- | --- |
+| 1–2 days | Load a real map, spawn a unit and compare identical command runs across all three platforms |
+| 4–7 days | Play a skirmish with production, combat and a win condition. Exchange live commands between platforms |
+| 7–12 days | Play a campaign mission, save and resume, and finish a live Linux, Windows and Mac match |
+| 10–20 days | Cover the current game modes, menus, editor, mods, audio and networking in builds for all three systems |
+| 17–34 days | Candidate to replace C++ after all determinism and cross-play checks plus wider campaign, save and crash testing |
+
+Reforecast after the first two days. The useful measurement is whether independently
+written systems work together. Run a unit through movement, destruction and reload,
+then replay the same Rust commands twice. If that requires redesigning the world
+interface, the schedule moves. More agents won't resolve conflicting ownership rules.
+
+## Historical evaluation, 25 December 2026
 
 *Written while `src/` still had to compile with Visual C++ 6 and to match the original's code.
 That ended soon after (tag `vc6-last`): what stands here against Rust for that reason alone

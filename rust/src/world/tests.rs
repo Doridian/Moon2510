@@ -1,0 +1,664 @@
+use super::*;
+
+const RED: Player = Player(0);
+const BLUE: Player = Player(1);
+
+fn pos(x: u16, y: u16) -> Pos {
+    Pos { x, y }
+}
+
+fn world() -> World {
+    World::new(Land::flat(16, 16).unwrap(), 1)
+}
+
+fn advance(world: &mut World, ticks: u32) {
+    for _ in 0..ticks {
+        world.step().unwrap();
+    }
+}
+
+#[test]
+fn invalid_commands_do_not_cancel_a_previous_move() {
+    let mut w = world();
+    let unit = w.spawn(RED, pos(0, 0)).unwrap();
+    assert_eq!(unit.get(), 1);
+    assert_eq!(w.spawn(BLUE, pos(0, 0)), Err(Error::Occupied));
+    assert_eq!(w.spawn(Player(16), pos(0, 1)), Err(Error::InvalidPlayer));
+    w.issue(
+        RED,
+        Command::Move {
+            unit,
+            to: pos(2, 0),
+        },
+    )
+    .unwrap();
+    let before = w.snapshot();
+    assert_eq!(
+        w.issue(BLUE, Command::Stop { unit }),
+        Err(Error::WrongOwner)
+    );
+    assert_eq!(
+        w.issue(
+            RED,
+            Command::Move {
+                unit,
+                to: pos(u16::MAX, 0)
+            }
+        ),
+        Err(Error::Blocked)
+    );
+    assert_eq!(
+        w.issue(RED, Command::Attack { unit, target: unit }),
+        Err(Error::FriendlyTarget)
+    );
+    assert_eq!(w.snapshot(), before);
+    w.step().unwrap();
+    assert_eq!(w.unit(unit).unwrap().pos(), pos(1, 0));
+    assert_eq!(
+        w.unit(unit).unwrap().command(),
+        Some(Command::Move {
+            unit,
+            to: pos(2, 0)
+        })
+    );
+    w.issue(RED, Command::Stop { unit }).unwrap();
+    w.step().unwrap();
+    assert_eq!(w.unit(unit).unwrap().pos(), pos(1, 0));
+    assert!(!w.finished());
+}
+
+#[test]
+fn collision_priority_follows_id_even_when_orders_arrive_reversed() {
+    let mut w = world();
+    let first = w.spawn(RED, pos(0, 0)).unwrap();
+    let second = w.spawn(RED, pos(2, 0)).unwrap();
+    for unit in [second, first] {
+        w.issue(
+            RED,
+            Command::Move {
+                unit,
+                to: pos(1, 0),
+            },
+        )
+        .unwrap();
+    }
+    w.step().unwrap();
+    assert_eq!(w.unit(first).unwrap().pos(), pos(1, 0));
+    assert_eq!(w.unit(second).unwrap().pos(), pos(2, 0));
+    w.issue(
+        RED,
+        Command::Move {
+            unit: first,
+            to: pos(1, 1),
+        },
+    )
+    .unwrap();
+    w.step().unwrap();
+    // Both ends of each step stay reserved for the entire tick.
+    assert_eq!(w.unit(second).unwrap().pos(), pos(2, 0));
+    w.step().unwrap();
+    assert_eq!(w.unit(second).unwrap().pos(), pos(1, 0));
+}
+
+#[test]
+fn path_avoids_water_border_and_cutting_corners() {
+    // Minimal loose LND4, 16 by 16, impassable border of 1 and water at (2,1).
+    let mut bytes = vec![0; 32 + 16 * 16 * 7 + 4];
+    bytes[0] = 16;
+    bytes[4] = 16;
+    bytes[8] = 1;
+    bytes[32 + 16 * 16 * 5 + 4 + 2 * 18] = 1;
+    let mut w = World::new(Land::parse(&bytes, None).unwrap(), 1);
+    assert_eq!(w.spawn(RED, pos(1, 0)), Err(Error::Blocked));
+    assert_eq!(w.spawn(RED, pos(2, 1)), Err(Error::Blocked));
+    let unit = w.spawn(RED, pos(1, 1)).unwrap();
+    w.issue(
+        RED,
+        Command::Move {
+            unit,
+            to: pos(3, 1),
+        },
+    )
+    .unwrap();
+    for expected in [pos(1, 2), pos(2, 2), pos(3, 2), pos(3, 1)] {
+        w.step().unwrap();
+        assert_eq!(w.unit(unit).unwrap().pos(), expected);
+    }
+}
+
+#[test]
+fn chasing_destruction_and_resume_preserve_every_tick() {
+    let mut w = world();
+    let unit = w.spawn(RED, pos(0, 0)).unwrap();
+    let target = w.spawn(BLUE, pos(15, 0)).unwrap();
+    w.issue(RED, Command::Attack { unit, target }).unwrap();
+    advance(&mut w, 11);
+    assert_eq!(w.unit(target).unwrap().hp(), 100);
+    assert!(w.shots().is_empty());
+    w.step().unwrap();
+    assert_eq!(w.unit(unit).unwrap().pos(), pos(12, 0));
+    assert_eq!(w.unit(target).unwrap().hp(), 75); // first Random(8) = 41 % 8
+    assert_eq!(
+        w.unit(unit).unwrap().command(),
+        Some(Command::Attack { unit, target })
+    );
+    assert_eq!(w.shots(), &[(pos(12, 0), pos(15, 0))]);
+    let mut resumed = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    assert!(resumed.shots().is_empty());
+    assert_eq!(resumed.snapshot(), w.snapshot());
+    for _ in 0..20 {
+        w.step().unwrap();
+        resumed.step().unwrap();
+        assert_eq!(resumed.shots(), w.shots());
+        assert_eq!(resumed.snapshot(), w.snapshot());
+    }
+    assert!(w.unit(target).is_none());
+    assert_eq!(w.unit(unit).unwrap().command(), None);
+    assert!(w.finished());
+    assert_eq!(w.winner(), Some(RED));
+    let loaded = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    assert_eq!(loaded.winner(), Some(RED));
+    assert_eq!(loaded.players().collect::<Vec<_>>(), [RED, BLUE]);
+}
+
+#[test]
+fn both_sides_get_the_last_shot() {
+    let mut w = world();
+    let a = w.spawn(RED, pos(1, 1)).unwrap();
+    let b = w.spawn(BLUE, pos(2, 2)).unwrap();
+    w.issue(RED, Command::Attack { unit: a, target: b })
+        .unwrap();
+    w.issue(BLUE, Command::Attack { unit: b, target: a })
+        .unwrap();
+    advance(&mut w, 16);
+    assert!(w.finished());
+    assert_eq!(w.winner(), None);
+    assert_eq!(w.units().count(), 0);
+    assert_eq!(w.shots(), &[(pos(1, 1), pos(2, 2)), (pos(2, 2), pos(1, 1))]);
+    w.step().unwrap();
+    assert!(w.shots().is_empty());
+}
+
+#[test]
+fn corrupted_snapshots_never_install_partial_state() {
+    let mut w = world();
+    let unit = w.spawn(RED, pos(0, 0)).unwrap();
+    let target = w.spawn(BLUE, pos(1, 1)).unwrap();
+    w.issue(RED, Command::Attack { unit, target }).unwrap();
+    let bytes = w.snapshot();
+    let load = |bytes: &[u8]| World::restore(w.land().clone(), bytes);
+    assert_eq!(load(&bytes).unwrap().snapshot(), bytes);
+    for n in 0..bytes.len() {
+        assert!(load(&bytes[..n]).is_err());
+    }
+    let mut extra = bytes.clone();
+    extra.push(0);
+    assert!(load(&extra).is_err());
+    for (offset, value) in [
+        (3, 99),   // version
+        (22, 255), // count exceeds allocated IDs
+        (26, 0),   // invalid unit ID
+        (30, 16),  // invalid owner
+        (35, 0),   // dead unit
+        (38, 6),   // impossible reload timer
+        (39, 101), // overloaded vehicle
+        (40, 9),   // unknown order
+        (41, 3),   // attack on missing unit
+        (45, 1),   // duplicate ID
+    ] {
+        let mut changed = bytes.clone();
+        changed[offset] = value;
+        assert!(load(&changed).is_err(), "offset {offset}");
+    }
+}
+
+#[test]
+fn exhausted_counters_fail_without_wrapping_or_partial_actions() {
+    let mut w = world();
+    w.tick = u64::MAX;
+    w.last_id = u32::MAX;
+    let before = w.snapshot();
+    assert_eq!(w.step(), Err(Error::TicksExhausted));
+    assert_eq!(w.spawn(RED, pos(0, 0)), Err(Error::UnitIdsExhausted));
+    assert_eq!(w.snapshot(), before);
+}
+
+#[test]
+fn factories_charge_the_owner_once_per_accepted_order_and_share_funds() {
+    let mut w = world();
+    let a = w.spawn_factory(RED, pos(4, 4)).unwrap();
+    let b = w.spawn_factory(RED, pos(6, 4)).unwrap();
+    let vehicle = w.spawn(BLUE, pos(8, 4)).unwrap();
+    assert_eq!(w.credits(RED), 500);
+    let before = w.snapshot();
+    assert_eq!(
+        w.issue(BLUE, Command::Produce { unit: a }),
+        Err(Error::WrongOwner)
+    );
+    assert_eq!(
+        w.issue(BLUE, Command::Produce { unit: vehicle }),
+        Err(Error::WrongUnitType)
+    );
+    assert_eq!(
+        w.issue(
+            RED,
+            Command::Move {
+                unit: a,
+                to: pos(3, 3)
+            }
+        ),
+        Err(Error::WrongUnitType)
+    );
+    assert_eq!(w.snapshot(), before);
+    for unit in [a, b, a, b, a] {
+        w.issue(RED, Command::Produce { unit }).unwrap();
+    }
+    assert_eq!(w.credits(RED), 0);
+    assert_eq!(w.credits(BLUE), 500);
+    assert_eq!(
+        w.issue(RED, Command::Produce { unit: b }),
+        Err(Error::InsufficientCredits)
+    );
+    advance(&mut w, 19);
+    assert_eq!(w.units().count(), 3);
+    assert_eq!(w.unit(a).unwrap().production(), Some((3, 1)));
+    let mut resumed = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    for _ in 0..41 {
+        resumed.step().unwrap();
+        w.step().unwrap();
+        assert_eq!(resumed.snapshot(), w.snapshot());
+    }
+    assert_eq!(w.credits(RED), 0);
+    assert_eq!(w.units().count(), 8);
+    assert_eq!(w.unit(a).unwrap().production(), Some((0, 0)));
+    assert_eq!(w.unit(b).unwrap().production(), Some((0, 0)));
+    assert_eq!(w.unit(UnitId::new(4).unwrap()).unwrap().pos(), pos(4, 3));
+    assert_eq!(w.unit(UnitId::new(5).unwrap()).unwrap().pos(), pos(6, 3));
+}
+
+#[test]
+fn blocked_factory_retries_after_resume_without_recharging() {
+    let mut w = world();
+    let factory = w.spawn_factory(RED, pos(0, 0)).unwrap();
+    let guard = w.spawn(RED, pos(1, 0)).unwrap();
+    w.spawn(RED, pos(0, 1)).unwrap();
+    w.spawn(RED, pos(1, 1)).unwrap();
+    w.issue(RED, Command::Produce { unit: factory }).unwrap();
+    advance(&mut w, 50);
+    assert_eq!(w.unit(factory).unwrap().production(), Some((1, 0)));
+    let mut resumed = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    resumed
+        .issue(
+            RED,
+            Command::Move {
+                unit: guard,
+                to: pos(2, 0),
+            },
+        )
+        .unwrap();
+    resumed.step().unwrap();
+    assert_eq!(resumed.units().count(), 5);
+    assert_eq!(
+        resumed.unit(UnitId::new(5).unwrap()).unwrap().pos(),
+        pos(1, 0)
+    );
+    assert_eq!(resumed.unit(factory).unwrap().production(), Some((0, 0)));
+    assert_eq!(resumed.credits(RED), 400);
+    advance(&mut resumed, 25);
+    assert_eq!(resumed.units().count(), 5);
+}
+
+#[test]
+fn factory_destroyed_on_completion_tick_cannot_launch() {
+    let mut w = world();
+    let factory = w.spawn_factory(RED, pos(4, 4)).unwrap();
+    let survivor = w.spawn(RED, pos(12, 12)).unwrap();
+    let attackers: Vec<_> = (1..=3)
+        .flat_map(|x| (1..=3).map(move |y| pos(x, y)))
+        .map(|at| w.spawn(BLUE, at).unwrap())
+        .collect();
+    w.issue(RED, Command::Produce { unit: factory }).unwrap();
+    advance(&mut w, 19);
+    for unit in attackers {
+        w.issue(
+            BLUE,
+            Command::Attack {
+                unit,
+                target: factory,
+            },
+        )
+        .unwrap();
+    }
+    w.step().unwrap();
+    assert!(w.unit(factory).is_none());
+    assert!(!w.finished());
+    advance(&mut w, 30);
+    assert_eq!(w.credits(RED), 400);
+    assert_eq!(
+        w.units()
+            .filter(|u| u.player() == RED)
+            .map(Unit::id)
+            .collect::<Vec<_>>(),
+        [survivor]
+    );
+    assert_eq!(
+        w.issue(RED, Command::Produce { unit: factory }),
+        Err(Error::UnknownUnit)
+    );
+    assert_ne!(w.spawn_factory(RED, pos(4, 4)).unwrap(), factory);
+}
+
+#[test]
+fn sole_factory_counts_for_victory() {
+    let mut w = world();
+    let target = w.spawn_factory(RED, pos(0, 0)).unwrap();
+    let unit = w.spawn(BLUE, pos(1, 0)).unwrap();
+    w.issue(BLUE, Command::Attack { unit, target }).unwrap();
+    advance(&mut w, 20);
+    assert!(!w.finished());
+    advance(&mut w, 25);
+    assert_eq!(w.winner(), Some(BLUE));
+}
+
+#[test]
+fn inconsistent_factory_saves_cannot_grant_unpaid_units() {
+    let mut w = world();
+    let factory = w.spawn_factory(RED, pos(1, 1)).unwrap();
+    w.issue(RED, Command::Produce { unit: factory }).unwrap();
+    let bytes = w.snapshot();
+    for (offset, value) in [
+        (38, 0),    // idle queue with a live timer
+        (38, 2),    // two vehicles, only one paid for
+        (39, 21),   // too many ticks
+        (39, 0),    // instant completion on the initial tick
+        (40, 0xf4), // restored balance of 500 with one paid vehicle queued
+    ] {
+        let mut changed = bytes.clone();
+        changed[offset] = value;
+        assert!(World::restore(w.land().clone(), &changed).is_err());
+    }
+}
+
+#[test]
+fn queued_vehicle_keeps_the_last_id_across_resume() {
+    let mut w = world();
+    let unit = w.spawn_factory(RED, pos(0, 0)).unwrap();
+    w.spawn(BLUE, pos(15, 15)).unwrap();
+    w.tick = 1 << 32;
+    w.last_id = u32::MAX - 1;
+    w.issue(RED, Command::Produce { unit }).unwrap();
+    let before = w.snapshot();
+    let mut resumed = World::restore(w.land().clone(), &before).unwrap();
+    assert_eq!(
+        resumed.issue(RED, Command::Produce { unit }),
+        Err(Error::UnitIdsExhausted)
+    );
+    assert_eq!(resumed.spawn(BLUE, pos(7, 8)), Err(Error::UnitIdsExhausted));
+    assert_eq!(
+        resumed.spawn_factory(BLUE, pos(7, 8)),
+        Err(Error::UnitIdsExhausted)
+    );
+    assert_eq!(resumed.snapshot(), before);
+    advance(&mut resumed, 20);
+    assert_eq!(
+        resumed
+            .unit(UnitId::new(u32::MAX).unwrap())
+            .unwrap()
+            .player(),
+        RED
+    );
+    assert_eq!(resumed.unit(unit).unwrap().production(), Some((0, 0)));
+    assert_eq!(
+        resumed.issue(RED, Command::Produce { unit }),
+        Err(Error::UnitIdsExhausted)
+    );
+    assert_eq!(resumed.credits(RED), 400);
+    w.last_id = u32::MAX;
+    assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
+}
+
+#[test]
+fn checkpointed_commands_preserve_target_cleanup_and_blocked_production() {
+    let mut w = world();
+    let green = Player(2);
+    let factory = w.spawn_factory(RED, pos(0, 0)).unwrap();
+    let a = w.spawn(RED, pos(1, 0)).unwrap();
+    let b = w.spawn(RED, pos(1, 1)).unwrap();
+    w.spawn(RED, pos(0, 1)).unwrap();
+    let enemy = w.spawn_factory(BLUE, pos(15, 15)).unwrap();
+    let target = w.spawn(green, pos(3, 0)).unwrap();
+    let mut loaded = w.clone();
+    for tick in 0..55 {
+        if tick % 7 == 0 {
+            loaded = World::restore(loaded.land().clone(), &loaded.snapshot()).unwrap();
+        }
+        let mut issue = |player, cmd, expected| {
+            assert_eq!(w.issue(player, cmd), expected);
+            assert_eq!(loaded.issue(player, cmd), expected);
+        };
+        match tick {
+            0 => {
+                issue(RED, Command::Produce { unit: factory }, Ok(()));
+                issue(BLUE, Command::Produce { unit: enemy }, Ok(()));
+                for unit in [a, b] {
+                    issue(RED, Command::Attack { unit, target }, Ok(()));
+                }
+            }
+            19 => issue(RED, Command::Stop { unit: b }, Ok(())),
+            24 => issue(
+                RED,
+                Command::Move {
+                    unit: a,
+                    to: pos(3, 3),
+                },
+                Ok(()),
+            ),
+            25 => {
+                issue(
+                    RED,
+                    Command::Attack {
+                        unit: a,
+                        target: enemy,
+                    },
+                    Ok(()),
+                );
+                issue(
+                    RED,
+                    Command::Attack { unit: a, target },
+                    Err(Error::UnknownUnit),
+                );
+                issue(
+                    green,
+                    Command::Stop { unit: target },
+                    Err(Error::UnknownUnit),
+                );
+            }
+            _ => {}
+        }
+        w.step().unwrap();
+        loaded.step().unwrap();
+        assert_eq!(loaded.snapshot(), w.snapshot(), "after tick {tick}");
+        if tick == 20 {
+            assert!(w.unit(target).is_none());
+            assert_eq!(w.unit(a).unwrap().order(), Order::Idle);
+            assert_eq!(w.unit(factory).unwrap().production(), Some((1, 0)));
+        }
+    }
+    assert_eq!(w.unit(factory).unwrap().production(), Some((0, 0)));
+    assert!(w.unit(enemy).unwrap().hp() < FACTORY_HP);
+}
+
+#[test]
+fn ore_is_removed_on_loading_and_credited_once_per_delivery_across_resume() {
+    let mut w = World::new(Land::arena(), 3);
+    let factory = w.spawn_factory(RED, pos(0, 5)).unwrap();
+    let unit = w.spawn(RED, pos(1, 5)).unwrap();
+    let at = pos(4, 5);
+    let harvest = Command::Harvest { unit, at };
+    w.issue(RED, harvest).unwrap();
+    advance(&mut w, 5);
+    assert_eq!(
+        (
+            w.resources(at),
+            w.unit(unit).unwrap().cargo(),
+            w.credits(RED)
+        ),
+        (60, 100, 500)
+    );
+    let mut loaded = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    assert_eq!(loaded.unit(unit).unwrap().command(), Some(harvest));
+    assert_eq!(loaded.unit(factory).unwrap().command(), None);
+    for tick in 6..=18 {
+        loaded.step().unwrap();
+        w.step().unwrap();
+        assert_eq!(loaded.snapshot(), w.snapshot());
+        let cargo = w.unit(unit).unwrap().cargo();
+        assert_eq!(
+            w.credits(RED) + u32::from(cargo) + u32::from(w.resources(at)),
+            660
+        );
+        assert_eq!(w.credits(RED), if tick < 12 { 600 } else { 660 });
+    }
+    assert_eq!(w.unit(unit).unwrap().order(), Order::Idle);
+    assert_eq!(w.issue(RED, harvest), Err(Error::NoResources));
+
+    let produce = Command::Produce { unit: factory };
+    for _ in 0..5 {
+        w.issue(RED, produce).unwrap();
+    }
+    assert_eq!(w.issue(RED, produce), Err(Error::QueueFull));
+    assert_eq!(w.credits(RED), 160);
+    advance(&mut w, 20);
+    w.issue(RED, produce).unwrap();
+    assert_eq!(
+        World::restore(w.land().clone(), &w.snapshot())
+            .unwrap()
+            .credits(RED),
+        60
+    );
+}
+
+#[test]
+fn simultaneous_workers_compete_for_one_tile_without_duplicating_ore() {
+    let mut w = World::new(Land::arena(), 4);
+    let at = pos(4, 5);
+    w.spawn_factory(RED, pos(0, 5)).unwrap();
+    let first = w.spawn(RED, pos(3, 5)).unwrap();
+    w.spawn_factory(BLUE, pos(7, 5)).unwrap();
+    let second = w.spawn(BLUE, pos(5, 5)).unwrap();
+    for (player, unit) in [(BLUE, second), (RED, first)] {
+        w.issue(player, Command::Harvest { unit, at }).unwrap();
+    }
+    w.step().unwrap();
+    assert_eq!(w.unit(first).unwrap().cargo(), 100);
+    assert_eq!(w.unit(second).unwrap().cargo(), 0);
+    advance(&mut w, 20);
+    assert_eq!(
+        (w.credits(RED), w.credits(BLUE), w.resources(at)),
+        (600, 560, 0)
+    );
+    assert_eq!(w.unit(first).unwrap().order(), Order::Idle);
+    assert_eq!(w.unit(second).unwrap().order(), Order::Idle);
+}
+
+#[test]
+fn factory_loss_and_interruption_preserve_the_last_load() {
+    let mut w = World::new(Land::arena(), 5);
+    let factory = w.spawn_factory(RED, pos(0, 5)).unwrap();
+    w.set_initial_hp(factory, 1).unwrap();
+    assert_eq!(w.unit(factory).unwrap().hp(), 2);
+    let unit = w.spawn(RED, pos(3, 5)).unwrap();
+    let enemy = w.spawn(BLUE, pos(0, 3)).unwrap();
+    let harvest = Command::Harvest {
+        unit,
+        at: pos(4, 5),
+    };
+    w.issue(RED, harvest).unwrap();
+    advance(&mut w, 9);
+    assert_eq!(w.unit(unit).unwrap().cargo(), 60);
+    w.issue(
+        BLUE,
+        Command::Attack {
+            unit: enemy,
+            target: factory,
+        },
+    )
+    .unwrap();
+    w.step().unwrap();
+    assert!(w.unit(factory).is_none());
+    assert_eq!(w.unit(unit).unwrap().order(), Order::Idle);
+    assert_eq!(w.issue(RED, harvest), Err(Error::NoFactory));
+    assert_eq!(w.set_initial_hp(unit, 50), Err(Error::InvalidInitialHp));
+    let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    w.spawn_factory(RED, pos(0, 5)).unwrap();
+    w.issue(RED, harvest).unwrap();
+    w.issue(RED, Command::Stop { unit }).unwrap();
+    advance(&mut w, 10);
+    assert_eq!((w.unit(unit).unwrap().cargo(), w.credits(RED)), (60, 600));
+    w.issue(RED, harvest).unwrap();
+    advance(&mut w, 10);
+    assert_eq!((w.unit(unit).unwrap().cargo(), w.credits(RED)), (0, 660));
+}
+
+#[test]
+fn blocked_returns_wait_and_switch_to_an_accessible_factory() {
+    let mut w = World::new(Land::arena(), 6);
+    w.spawn_factory(RED, pos(0, 0)).unwrap();
+    for at in [pos(1, 0), pos(0, 1), pos(1, 1)] {
+        w.spawn(RED, at).unwrap();
+    }
+    let unit = w.spawn(RED, pos(3, 5)).unwrap();
+    w.issue(
+        RED,
+        Command::Harvest {
+            unit,
+            at: pos(4, 5),
+        },
+    )
+    .unwrap();
+    advance(&mut w, 10);
+    assert_eq!(w.unit(unit).unwrap().cargo(), 100);
+    assert_eq!(w.credits(RED), 500);
+    w.spawn_factory(RED, pos(12, 5)).unwrap_err(); // lake
+    w.spawn_factory(RED, pos(14, 7)).unwrap();
+    advance(&mut w, 50);
+    assert_eq!(w.credits(RED), 660);
+}
+
+#[test]
+fn destroyed_cargo_is_lost_and_cannot_be_recredited_by_a_checkpoint() {
+    let mut w = World::new(Land::arena(), 7);
+    w.spawn_factory(RED, pos(0, 5)).unwrap();
+    let unit = w.spawn(RED, pos(3, 5)).unwrap();
+    w.set_initial_hp(unit, 1).unwrap();
+    let enemy = w.spawn(BLUE, pos(5, 5)).unwrap();
+    let at = pos(4, 5);
+    w.issue(RED, Command::Harvest { unit, at }).unwrap();
+    w.step().unwrap();
+    let reject =
+        |world: &World| assert!(World::restore(world.land().clone(), &world.snapshot()).is_err());
+    let mut forged = w.clone();
+    forged.credits[0] += 100;
+    forged.income[0] += 100;
+    reject(&forged);
+    let mut forged = w.clone();
+    forged.remaining.insert(at, 160);
+    reject(&forged);
+    w.issue(
+        BLUE,
+        Command::Attack {
+            unit: enemy,
+            target: unit,
+        },
+    )
+    .unwrap();
+    w.step().unwrap();
+    assert!(w.unit(unit).is_none());
+    assert_eq!((w.resources(at), w.credits(RED)), (60, 500));
+    assert_eq!(
+        World::restore(w.land().clone(), &w.snapshot())
+            .unwrap()
+            .snapshot(),
+        w.snapshot()
+    );
+}

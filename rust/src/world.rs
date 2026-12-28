@@ -1,0 +1,508 @@
+//! Ground skirmishes. Commands take effect in the order committed by the host.
+//! Each tick moves vehicles, resolves one simultaneous volley, removes casualties,
+//! then transfers ore and finishes vehicles due from surviving factories.
+
+mod harvest;
+mod path;
+mod production;
+mod snapshot;
+
+use crate::land::Land;
+use production::{Production, STARTING_CREDITS};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+use std::num::NonZeroU32;
+use std::sync::Arc;
+
+pub const CARGO_CAPACITY: u8 = 100;
+pub const VEHICLE_COST: u32 = production::PRICE;
+pub const BUILD_TICKS: u8 = production::BUILD_TICKS;
+pub const TICKS_PER_SECOND: u32 = 20;
+const VEHICLE_HP: u16 = 100;
+const FACTORY_HP: u16 = 200;
+const RANGE: u16 = 3;
+const RELOAD: u8 = 5;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Player(pub u8);
+
+impl Player {
+    // The 16 slots of g_players. Keep validation here for both spawn and load.
+    fn bit(self) -> Result<u16, Error> {
+        1u16.checked_shl(u32::from(self.0))
+            .ok_or(Error::InvalidPlayer)
+    }
+}
+
+/// Map coordinates including the border. Only the interior can hold units.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub struct Pos {
+    pub x: u16,
+    pub y: u16,
+}
+
+impl Pos {
+    // Eight directions, each costing one tick.
+    pub(crate) fn distance(self, other: Pos) -> u16 {
+        self.x.abs_diff(other.x).max(self.y.abs_diff(other.y))
+    }
+}
+
+/// Monotonic, never recycled. A delayed order cannot select a replacement unit.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
+pub struct UnitId(NonZeroU32);
+
+impl UnitId {
+    pub fn new(id: u32) -> Option<Self> {
+        NonZeroU32::new(id).map(Self)
+    }
+
+    pub fn get(self) -> u32 {
+        self.0.get()
+    }
+}
+
+/// Stop, move, attack, produce and set a harvest point (src/commandnumbers.h).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Command {
+    Stop { unit: UnitId },
+    Move { unit: UnitId, to: Pos },
+    Attack { unit: UnitId, target: UnitId },
+    Produce { unit: UnitId },
+    Harvest { unit: UnitId, at: Pos },
+}
+
+// Once on the unit there's only the destination or target to keep.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Order {
+    Idle,
+    Move(Pos),
+    Attack(UnitId),
+    Harvest(Pos),
+}
+
+#[derive(Clone, Debug)]
+enum Role {
+    Vehicle { reload: u8, cargo: u8, order: Order },
+    Factory(Production),
+}
+
+impl Role {
+    fn max_hp(&self) -> u16 {
+        match self {
+            Self::Vehicle { .. } => VEHICLE_HP,
+            Self::Factory(_) => FACTORY_HP,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Unit {
+    id: UnitId,
+    player: Player,
+    pos: Pos,
+    hp: u16,
+    role: Role,
+}
+
+impl Unit {
+    pub fn max_hp(&self) -> u16 {
+        self.role.max_hp()
+    }
+
+    pub fn is_factory(&self) -> bool {
+        matches!(self.role, Role::Factory(_))
+    }
+
+    fn order(&self) -> Order {
+        match self.role {
+            Role::Vehicle { order, .. } => order,
+            Role::Factory(_) => Order::Idle,
+        }
+    }
+
+    /// Current vehicle order, including the original deposit on a return trip.
+    /// Factories expose their queue through `production` instead.
+    pub fn command(&self) -> Option<Command> {
+        let unit = self.id;
+        match self.order() {
+            Order::Idle => None,
+            Order::Move(to) => Some(Command::Move { unit, to }),
+            Order::Attack(target) => Some(Command::Attack { unit, target }),
+            Order::Harvest(at) => Some(Command::Harvest { unit, at }),
+        }
+    }
+
+    pub fn id(&self) -> UnitId {
+        self.id
+    }
+
+    pub fn player(&self) -> Player {
+        self.player
+    }
+
+    pub fn pos(&self) -> Pos {
+        self.pos
+    }
+
+    pub fn hp(&self) -> u16 {
+        self.hp
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Error {
+    InvalidPlayer,
+    InvalidInitialHp,
+    Blocked,
+    Occupied,
+    UnknownUnit,
+    WrongOwner,
+    WrongUnitType,
+    InsufficientCredits,
+    QueueFull,
+    NoFactory,
+    NoResources,
+    FriendlyTarget,
+    Finished,
+    UnitIdsExhausted,
+    TicksExhausted,
+    UnsupportedSnapshot,
+    InvalidSnapshot,
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::InvalidInitialHp => "initial health must be 1 to 100 percent at tick zero",
+            Self::InvalidPlayer => "player outside the 16 slots",
+            Self::Blocked => "position outside dry playable terrain",
+            Self::Occupied => "position already occupied",
+            Self::UnknownUnit => "unit does not exist",
+            Self::WrongUnitType => "this unit cannot execute the requested command",
+            Self::InsufficientCredits => "insufficient credits for production",
+            Self::WrongOwner => "player does not own this unit",
+            Self::FriendlyTarget => "cannot attack a friendly unit",
+            Self::QueueFull => "factory queue is full",
+            Self::NoFactory => "no friendly factory to unload at",
+            Self::NoResources => "no resources to collect here",
+            Self::Finished => "skirmish has ended",
+            Self::UnitIdsExhausted => "unit IDs exhausted",
+            Self::TicksExhausted => "tick counter exhausted",
+            Self::UnsupportedSnapshot => "unsupported world snapshot version",
+            Self::InvalidSnapshot => "invalid world snapshot",
+        })
+    }
+}
+
+impl std::error::Error for Error {}
+
+#[derive(Clone, Debug)]
+pub struct World {
+    land: Arc<Land>,
+    tick: u64,
+    random: u32,
+    last_id: u32,
+    credits: [u32; 16],
+    income: [u32; 16],
+    remaining: BTreeMap<Pos, u8>,
+    participants: u16, // includes eliminated players, even after a save
+    units: BTreeMap<UnitId, Unit>,
+    shots: Vec<(Pos, Pos)>,
+}
+
+impl World {
+    pub fn new(land: Land, seed: u64) -> Self {
+        Self {
+            land: Arc::new(land),
+            tick: 0,
+            random: (seed ^ (seed >> 32)) as u32,
+            last_id: 0,
+            credits: [0; 16],
+            income: [0; 16],
+            remaining: BTreeMap::new(),
+            participants: 0,
+            units: BTreeMap::new(),
+            shots: Vec::new(),
+        }
+    }
+
+    pub fn land(&self) -> &Land {
+        &self.land
+    }
+
+    pub fn tick(&self) -> u64 {
+        self.tick
+    }
+
+    /// Presentation only. Firing and impact tiles in shooter ID order for
+    /// the last completed tick, including shots from units destroyed in it.
+    /// Snapshots omit these events, so a restored world starts with none.
+    pub fn shots(&self) -> &[(Pos, Pos)] {
+        &self.shots
+    }
+
+    /// Participants in slot order, including eliminated players.
+    pub fn players(&self) -> impl Iterator<Item = Player> {
+        (0..16)
+            .filter(|i| (self.participants >> i) & 1 != 0)
+            .map(Player)
+    }
+
+    pub fn unit(&self, id: UnitId) -> Option<&Unit> {
+        self.units.get(&id)
+    }
+
+    pub fn units(&self) -> impl Iterator<Item = &Unit> {
+        self.units.values()
+    }
+
+    /// Static terrain check. Ground below the water surface is impassable.
+    pub fn standable(&self, pos: Pos) -> bool {
+        let border = self.land.border();
+        (border..self.land.width() - border).contains(&pos.x)
+            && (border..self.land.height() - border).contains(&pos.y)
+            && self
+                .land
+                .point(pos.x, pos.y)
+                .is_some_and(|p| p.height >= p.water)
+    }
+
+    // Reserve capacity, not specific numbers. IDs are assigned in the order
+    // vehicles actually emerge. Destroying a factory frees its reservations.
+    fn spare_ids(&self) -> Option<u32> {
+        let pending: u32 = self
+            .units()
+            .filter_map(Unit::production)
+            .map(|(queued, _)| u32::from(queued))
+            .sum();
+        (u32::MAX - self.last_id).checked_sub(pending)
+    }
+
+    fn require_spare_id(&self) -> Result<(), Error> {
+        match self.spare_ids() {
+            None | Some(0) => Err(Error::UnitIdsExhausted),
+            Some(_) => Ok(()),
+        }
+    }
+
+    pub fn spawn(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
+        self.require_spare_id()?;
+        self.place_vehicle(player, at)
+    }
+
+    fn place_vehicle(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
+        self.place(
+            player,
+            at,
+            Role::Vehicle {
+                reload: 0,
+                cargo: 0,
+                order: Order::Idle,
+            },
+        )
+    }
+
+    fn place(&mut self, player: Player, at: Pos, role: Role) -> Result<UnitId, Error> {
+        let bit = player.bit()?;
+        // At tick zero, only a prefix of the deployment may be present.
+        // In particular, a later factory can still break an apparent draw.
+        if self.tick != 0 && self.finished() {
+            return Err(Error::Finished);
+        }
+        if !self.standable(at) {
+            return Err(Error::Blocked);
+        }
+        if self.units().any(|u| u.pos == at) {
+            return Err(Error::Occupied);
+        }
+        let id = self
+            .last_id
+            .checked_add(1)
+            .and_then(UnitId::new)
+            .ok_or(Error::UnitIdsExhausted)?;
+        self.last_id = id.get();
+        if self.participants & bit == 0 {
+            self.credits[usize::from(player.0)] = STARTING_CREDITS;
+            self.participants |= bit;
+        }
+        self.units.insert(
+            id,
+            Unit {
+                id,
+                player,
+                pos: at,
+                hp: role.max_hp(),
+                role,
+            },
+        );
+        Ok(id)
+    }
+
+    pub(crate) fn set_initial_hp(&mut self, unit: UnitId, percent: u8) -> Result<(), Error> {
+        if self.tick != 0 || !(1..=100).contains(&percent) {
+            return Err(Error::InvalidInitialHp);
+        }
+        let unit = self.units.get_mut(&unit).ok_or(Error::UnknownUnit)?;
+        unit.hp = unit.max_hp() * u16::from(percent) / 100;
+        Ok(())
+    }
+
+    fn validate_order(&self, unit: &Unit, order: Order) -> Result<(), Error> {
+        match order {
+            Order::Move(to) if !self.standable(to) => Err(Error::Blocked),
+            Order::Harvest(at) => self.validate_harvest(unit, at),
+            Order::Attack(target) => {
+                let enemy = self.unit(target).ok_or(Error::UnknownUnit)?;
+                if unit.player == enemy.player {
+                    return Err(Error::FriendlyTarget);
+                }
+                Ok(())
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// Rejecting a command leaves the previous one in effect.
+    pub fn issue(&mut self, player: Player, command: Command) -> Result<(), Error> {
+        if self.finished() {
+            return Err(Error::Finished);
+        }
+        let (id, order) = match command {
+            Command::Produce { unit } => return self.queue_vehicle(player, unit),
+            Command::Harvest { unit, at } => (unit, Order::Harvest(at)),
+            Command::Stop { unit } => (unit, Order::Idle),
+            Command::Move { unit, to } => (unit, Order::Move(to)),
+            Command::Attack { unit, target } => (unit, Order::Attack(target)),
+        };
+        let unit = self.unit(id).ok_or(Error::UnknownUnit)?;
+        if unit.player != player {
+            return Err(Error::WrongOwner);
+        }
+        if unit.is_factory() {
+            return Err(Error::WrongUnitType);
+        }
+        self.validate_order(unit, order)?;
+        let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
+        let Role::Vehicle { order: active, .. } = &mut unit.role else {
+            return Err(Error::WrongUnitType);
+        };
+        *active = order;
+        Ok(())
+    }
+
+    /// Only contested skirmishes can end. If every vehicle has been lost and
+    /// no factory can replace one, the remaining bases have fought to a draw.
+    pub fn finished(&self) -> bool {
+        if self.participants.count_ones() < 2 {
+            return false;
+        }
+        if self.winner().is_some() {
+            return true;
+        }
+        if self.units().any(|u| !u.is_factory()) {
+            return false;
+        }
+        // Only immobile bases remain. An obstructed exit can never clear
+        // unless some other base can deploy a vehicle first.
+        let occupied: BTreeSet<_> = self.units().map(|u| (u.pos.x, u.pos.y)).collect();
+        let spare = self.require_spare_id().is_ok();
+        !self.units().any(|unit| {
+            let Some((queued, _)) = unit.production() else {
+                return false;
+            };
+            if queued == 0 && (!spare || self.credits(unit.player) < VEHICLE_COST) {
+                return false;
+            }
+            path::DIRECTIONS.into_iter().any(|(dx, dy)| {
+                let Some(x) = unit.pos.x.checked_add_signed(dx) else {
+                    return false;
+                };
+                let Some(y) = unit.pos.y.checked_add_signed(dy) else {
+                    return false;
+                };
+                self.standable(Pos { x, y }) && !occupied.contains(&(x, y))
+            })
+        })
+    }
+
+    pub fn winner(&self) -> Option<Player> {
+        if self.participants.count_ones() < 2 {
+            return None;
+        }
+        let player = self.units().next()?.player;
+        self.units()
+            .all(|unit| unit.player == player)
+            .then_some(player)
+    }
+
+    /// Keep consuming ticks after victory so peers can finish the same turn.
+    pub fn step(&mut self) -> Result<(), Error> {
+        self.tick = self.tick.checked_add(1).ok_or(Error::TicksExhausted)?;
+        self.shots.clear();
+        if !self.finished() {
+            self.move_units();
+            self.fire();
+            self.tick_harvest();
+            if !self.finished() {
+                self.tick_factories();
+            }
+        }
+        Ok(())
+    }
+
+    fn fire(&mut self) {
+        let mut damage = BTreeMap::<UnitId, u16>::new();
+        let mut shooters = BTreeSet::new();
+        for (&id, unit) in &self.units {
+            let Role::Vehicle {
+                reload,
+                order: Order::Attack(target),
+                ..
+            } = unit.role
+            else {
+                continue;
+            };
+            let impact = self.units[&target].pos;
+            if reload > 1 || unit.pos.distance(impact) > RANGE {
+                continue;
+            }
+            // Random() in src/natives_mission.cpp. One draw per shot, in unit ID order.
+            self.random = self.random.wrapping_mul(214013).wrapping_add(2531011);
+            let hit = 24 + ((self.random >> 16) & 0x7fff) as u16 % 8;
+            let total = damage.entry(target).or_default();
+            *total = total.saturating_add(hit);
+            shooters.insert(id);
+            self.shots.push((unit.pos, impact));
+        }
+        let mut dead = BTreeSet::new();
+        self.units.retain(|id, unit| {
+            if let Some(&hit) = damage.get(id) {
+                if hit >= unit.hp {
+                    dead.insert(*id);
+                    return false;
+                }
+                unit.hp -= hit;
+            }
+            if let Role::Vehicle { reload, .. } = &mut unit.role {
+                *reload = if shooters.contains(id) {
+                    RELOAD
+                } else {
+                    reload.saturating_sub(1)
+                };
+            }
+            true
+        });
+        // Clear every reference to a destroyed target before the tick is visible.
+        for unit in self.units.values_mut() {
+            if let Role::Vehicle { order, .. } = &mut unit.role
+                && matches!(*order, Order::Attack(target) if dead.contains(&target))
+            {
+                *order = Order::Idle;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

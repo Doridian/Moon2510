@@ -1,0 +1,236 @@
+//! The boundary between turn delivery and the game. A checkpoint contains
+//! only committed inputs. Peers re-send any uncommitted inputs after resume.
+use crate::land::Land;
+use crate::turns::{MachineId, OrderNo, Replica, Turn, TurnNo};
+use crate::world::{Command, Player, World};
+use std::io::{self, ErrorKind};
+
+pub const TICKS_PER_TURN: usize = 5;
+pub const RULES: u32 = 2;
+const SAVE: &[u8; 4] = b"M25S";
+const SAVE_VERSION: u16 = 1;
+
+pub(crate) fn invalid(reason: impl Into<String>) -> io::Error {
+    io::Error::new(ErrorKind::InvalidData, reason.into())
+}
+
+// FNV-1a over explicit bytes. A desync diagnostic, never an authenticator.
+pub fn checksum(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf29ce484222325, |h, &b| {
+        (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+    })
+}
+
+/// The terrain is immutable. Hash it once when setting up a match.
+pub fn terrain_id(land: &Land) -> u64 {
+    let mut bytes = Vec::with_capacity(6 + 7 * land.points().len());
+    for n in [land.width(), land.height(), land.border()] {
+        bytes.extend(n.to_le_bytes());
+    }
+    for p in land.points() {
+        bytes.extend(p.height.to_le_bytes());
+        bytes.extend(p.water.to_le_bytes());
+        bytes.extend([p.tunnel, p.terrain, p.resources]);
+    }
+    checksum(&bytes)
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Tick {
+    pub number: u64,
+    pub world: u64,
+    pub orders: u64,
+}
+
+impl std::fmt::Display for Tick {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{} {:016x} {:016x}",
+            self.number, self.world, self.orders
+        )
+    }
+}
+
+pub struct Session {
+    world: World,
+    terrain: u64,
+    replica: Replica<Command>,
+    // Optional presentation history. The last tick lives in world itself.
+    frames: Option<Vec<World>>,
+}
+
+impl Session {
+    pub fn new(world: World, machines: u8) -> io::Result<Self> {
+        if world.tick() != 0 || world.players().any(|p| p.0 >= machines) {
+            return Err(invalid("invalid initial tick or player"));
+        }
+        Ok(Self {
+            terrain: terrain_id(world.land()),
+            world,
+            replica: Replica::new(machines).map_err(invalid_queue)?,
+            frames: None,
+        })
+    }
+
+    /// Start a tentative network turn from the committed frontier.
+    /// The immutable map is shared. Transport history belongs to the peer.
+    pub(crate) fn fork(&self) -> Self {
+        Self {
+            world: self.world.clone(),
+            terrain: self.terrain,
+            frames: self
+                .frames
+                .as_ref()
+                .map(|_| Vec::with_capacity(TICKS_PER_TURN - 1)),
+            replica: Replica::resume(self.next_turn(), self.next_sequences())
+                .expect("validated replica cursors"),
+        }
+    }
+
+    pub fn world(&self) -> &World {
+        &self.world
+    }
+
+    /// Request the intermediate ticks of subsequent turns for presentation.
+    pub fn capture_frames(&mut self) {
+        self.frames
+            .get_or_insert_with(|| Vec::with_capacity(TICKS_PER_TURN - 1));
+    }
+
+    /// Return the visible tick, falling back to the committed world at rest.
+    pub fn frame(&self, index: usize) -> &World {
+        self.frames
+            .as_ref()
+            .and_then(|f| f.get(index))
+            .unwrap_or(&self.world)
+    }
+
+    pub fn next_turn(&self) -> TurnNo {
+        self.replica.next_turn()
+    }
+
+    pub fn next_sequences(&self) -> &[OrderNo] {
+        self.replica.next_sequences()
+    }
+
+    /// The caller buffers late packets. Enter here once for each committed
+    /// turn. Player identity comes from the machine that submitted the order.
+    pub fn advance(&mut self, turn: Turn<Command>) -> io::Result<[Tick; TICKS_PER_TURN]> {
+        if turn.number != self.next_turn() {
+            return Err(invalid(format!(
+                "expected turn {}, got {}",
+                self.next_turn().0,
+                turn.number.0
+            )));
+        }
+        self.replica.receive(turn).map_err(invalid_queue)?;
+        let turn = self
+            .replica
+            .pop()
+            .map_err(invalid_queue)?
+            .ok_or_else(|| invalid("missing committed turn"))?;
+        // Include the commands themselves. Two different stale orders can
+        // consume the same sequence and leave the same world behind.
+        let mut report = self.header();
+        report.extend(crate::wire::encode(&turn)?);
+        for order in turn.orders {
+            let MachineId(id) = order.key.machine;
+            // A unit can die between command submission and execution.
+            // All peers consume the sequence even when the action is a no-op.
+            let _ = self.world.issue(Player(id), order.command);
+        }
+        let orders = checksum(&report);
+        let mut ticks = [Tick {
+            number: 0,
+            world: 0,
+            orders,
+        }; TICKS_PER_TURN];
+        if let Some(frames) = &mut self.frames {
+            frames.clear();
+        }
+        for (i, tick) in ticks.iter_mut().enumerate() {
+            self.world.step().map_err(|e| invalid(e.to_string()))?;
+            tick.number = self.world.tick();
+            tick.world = checksum(&self.world.snapshot());
+            if i + 1 < TICKS_PER_TURN
+                && let Some(frames) = &mut self.frames
+            {
+                frames.push(self.world.clone());
+            }
+        }
+        Ok(ticks)
+    }
+
+    fn header(&self) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        bytes.extend(SAVE);
+        bytes.extend(SAVE_VERSION.to_le_bytes());
+        bytes.extend(RULES.to_le_bytes());
+        bytes.extend(self.terrain.to_le_bytes());
+        bytes.extend(self.next_turn().0.to_le_bytes());
+        bytes.push(self.next_sequences().len() as u8);
+        for seq in self.next_sequences() {
+            bytes.extend(seq.0.to_le_bytes());
+        }
+        bytes
+    }
+
+    /// Save at a turn boundary. No transport queues or native layouts.
+    pub fn save(&self) -> Vec<u8> {
+        let mut bytes = self.header();
+        bytes.extend(self.world.snapshot());
+        bytes.extend(checksum(&bytes).to_le_bytes());
+        bytes
+    }
+
+    pub fn restore(land: Land, bytes: &[u8]) -> io::Result<Self> {
+        let (mut data, sum) = bytes
+            .split_last_chunk::<8>()
+            .ok_or_else(|| invalid("short save"))?;
+        if checksum(data) != u64::from_le_bytes(*sum) {
+            return Err(invalid("damaged save"));
+        }
+        if &take(&mut data)? != SAVE || u16::from_le_bytes(take(&mut data)?) != SAVE_VERSION {
+            return Err(invalid("unsupported save format"));
+        }
+        if u32::from_le_bytes(take(&mut data)?) != RULES {
+            return Err(invalid("incompatible simulation rules"));
+        }
+        let terrain = u64::from_le_bytes(take(&mut data)?);
+        if terrain != terrain_id(&land) {
+            return Err(invalid("save belongs to a different map"));
+        }
+        let next = TurnNo(u32::from_le_bytes(take(&mut data)?));
+        let [machines] = take(&mut data)?;
+        let mut sequences = Vec::new();
+        for _ in 0..machines {
+            sequences.push(OrderNo(u32::from_le_bytes(take(&mut data)?)));
+        }
+        let replica = Replica::resume(next, &sequences).map_err(invalid_queue)?;
+        let world = World::restore(land, data).map_err(|e| invalid(e.to_string()))?;
+        if world.tick() != u64::from(next.0) * TICKS_PER_TURN as u64
+            || world.players().any(|p| p.0 >= machines)
+        {
+            return Err(invalid("inconsistent world and turn state"));
+        }
+        Ok(Self {
+            world,
+            terrain,
+            replica,
+            frames: None,
+        })
+    }
+}
+
+fn invalid_queue(e: impl std::fmt::Display) -> io::Error {
+    invalid(format!("invalid turn queue: {e}"))
+}
+
+pub(crate) fn take<const N: usize>(data: &mut &[u8]) -> io::Result<[u8; N]> {
+    let (value, rest) = data
+        .split_first_chunk()
+        .ok_or_else(|| invalid("truncated data"))?;
+    *data = rest;
+    Ok(*value)
+}

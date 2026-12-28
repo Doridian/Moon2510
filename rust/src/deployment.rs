@@ -1,0 +1,189 @@
+//! Import the subset of mission objects that can act in the skirmish.
+//! Class bits and building purposes come from the selected parameter file.
+//! A mission owner keeps its relative slot order even if some slots are absent.
+use crate::land::Land;
+use crate::mission::{Layer, Mission, PlacementKind};
+use crate::parameters::Parameters;
+use crate::session::{Session, invalid};
+use crate::world::{Player, Pos, World};
+use std::collections::BTreeSet;
+use std::io;
+
+struct Spawn {
+    owner: u8,
+    at: Pos,
+    factory: bool,
+    hp: u8,
+}
+
+pub struct Deployment {
+    world: World,
+    slots: Vec<u8>,
+    spawns: Vec<Spawn>,
+}
+
+impl Deployment {
+    pub fn read(land: Land, mission: &Mission, params: &Parameters, seed: u64) -> io::Result<Self> {
+        mission.validate_land(&land)?;
+        let world = World::new(land, seed);
+        let mut spawns = Vec::new();
+        let mut used = BTreeSet::new();
+        let active: BTreeSet<_> = mission.starts().iter().map(|s| s.slot).collect();
+        let mut owners = BTreeSet::new();
+        for (kind, object) in mission.units_by_kind(|name| params.kind(name)) {
+            if object.at.layer != Layer::Surface
+                || object.hp == 0
+                || !active.contains(&object.player)
+            {
+                continue;
+            }
+            let factory = match kind {
+                PlacementKind::Building if params.is_factory(&object.entry) => true,
+                PlacementKind::Vehicle if params.drives_on_land(&object.entry) => false,
+                _ => continue,
+            };
+            let at = Pos {
+                x: object.at.x,
+                y: object.at.y,
+            };
+            // Units have single-tile footprints. First usable record wins.
+            if !world.standable(at) || !used.insert(at) {
+                continue;
+            }
+            owners.insert(object.player);
+            spawns.push(Spawn {
+                owner: object.player,
+                at,
+                factory,
+                hp: object.hp,
+            });
+        }
+        Ok(Self {
+            world,
+            slots: owners.into_iter().collect(),
+            spawns,
+        })
+    }
+
+    pub fn slots(&self) -> &[u8] {
+        &self.slots
+    }
+    pub fn unit_count(&self) -> usize {
+        self.spawns.len()
+    }
+
+    pub fn start(mut self, players: u8) -> io::Result<Session> {
+        if !(2..=16).contains(&players) || usize::from(players) > self.slots.len() {
+            return Err(invalid(format!(
+                "need {players} players, found {} with usable placements",
+                self.slots.len()
+            )));
+        }
+        self.slots.truncate(usize::from(players));
+        // Keep the existing vehicle-first ID assignment. The world accepts
+        // all initial placements before enforcing a terminal result.
+        self.spawns.sort_by_key(|s| s.factory);
+        for spawn in self.spawns {
+            let Ok(slot) = self.slots.binary_search(&spawn.owner) else {
+                continue;
+            };
+            let player = Player(slot as u8);
+            let id = if spawn.factory {
+                self.world.spawn_factory(player, spawn.at)
+            } else {
+                self.world.spawn(player, spawn.at)
+            }
+            .map_err(|e| invalid(e.to_string()))?;
+            self.world
+                .set_initial_hp(id, spawn.hp)
+                .map_err(|e| invalid(e.to_string()))?;
+        }
+        Session::new(self.world, players)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{mission::tests::fixture_with_body, parameters::tests::fixture};
+
+    #[test]
+    fn enclosed_first_factories_do_not_end_deployment() {
+        // Flood the eight neighbours of each of the first two factories.
+        const AREA: usize = 32 * 64;
+        let mut bytes = vec![0; 32 + 7 * AREA + 4];
+        bytes[0] = 32;
+        bytes[4] = 64;
+        for centre in [2, 8] {
+            for x in centre - 1..=centre + 1 {
+                for y in 1..=3 {
+                    if (x, y) != (centre, 2) {
+                        bytes[32 + 5 * AREA + 4 + 2 * (32 * y + x)] = 1;
+                    }
+                }
+            }
+        }
+        let land = Land::parse(&bytes, None).unwrap();
+        let params = Parameters::parse(&fixture()).unwrap();
+        let objects: &[&[u8]] = &[
+            b"2,2,0,0,2,100,0,0,-1 a",
+            b"8,2,0,0,15,100,0,0,-1 a",
+            b"16,4,0,0,2,100,0,0,-1 a",
+        ];
+        let deploy = |count| {
+            let body = fixture_with_body(false, &[], &objects[..count]);
+            let mission = Mission::parse(&body, None).unwrap();
+            Deployment::read(land.clone(), &mission, &params, 1)
+                .unwrap()
+                .start(2)
+                .unwrap()
+        };
+        let mut drawn = deploy(2).world().clone();
+        assert!(drawn.finished());
+        drawn.step().unwrap();
+        assert_eq!(
+            drawn.spawn_factory(Player(0), Pos { x: 16, y: 4 }),
+            Err(crate::world::Error::Finished)
+        );
+        let session = deploy(3);
+        assert_eq!(session.world().units().count(), 3);
+        assert!(!session.world().finished());
+    }
+
+    #[test]
+    fn sparse_owners_health_and_single_tile_priority() {
+        let params = Parameters::parse(&fixture()).unwrap();
+        let bytes = fixture_with_body(
+            false,
+            &[],
+            &[
+                b"8,9,0,0,15,65,0,0,-1 a", // factory
+                b"8,9,0,0,2,100,0,0,-1 b", // blocked by earlier object
+                b"7,9,0,0,2,81,0,0,-1 b",  // land vehicle
+                b"6,9,0,0,2,100,0,0,-1 c", // aircraft
+                b"5,9,1,0,2,100,0,0,-1 b", // tunnel
+                b"4,9,0,0,4,100,0,0,-1 b", // inactive slot
+                b"3,9,0,0,15,0,0,0,-1 b",  // destroyed
+            ],
+        );
+        let mission = Mission::parse(&bytes, None).unwrap();
+        let load = || Deployment::read(Land::flat(32, 64).unwrap(), &mission, &params, 42).unwrap();
+        let d = load();
+        assert_eq!(d.slots(), [2, 15]);
+        assert_eq!(d.unit_count(), 2);
+        assert!(load().start(3).is_err());
+        let game = d.start(2).unwrap();
+        let units: Vec<_> = game
+            .world()
+            .units()
+            .map(|u| (u.player(), u.pos(), u.is_factory(), u.hp()))
+            .collect();
+        assert_eq!(
+            units,
+            [
+                (Player(0), Pos { x: 7, y: 9 }, false, 81),
+                (Player(1), Pos { x: 8, y: 9 }, true, 130),
+            ]
+        );
+    }
+}

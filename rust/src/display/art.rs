@@ -1,0 +1,279 @@
+//! Procedural map symbols in screen space. Nothing here advances the world.
+use super::Canvas;
+use moon2510::{
+    land::Point,
+    world::{BUILD_TICKS, CARGO_CAPACITY, Player, Unit},
+};
+
+const INK: u32 = 0x09171e;
+
+pub(super) fn team(player: Player) -> u32 {
+    const COLORS: [u32; 16] = [
+        0x48e6f4, 0xff7964, 0xffcc59, 0xb39aff, 0x8de870, 0xff8acb, 0x719bff, 0xf4f4dc, 0xff9e44,
+        0x42ca93, 0xbeef43, 0xdeb899, 0xec4d84, 0x58b1da, 0xea91fe, 0x90b3ac,
+    ];
+    COLORS[usize::from(player.0) % COLORS.len()]
+}
+
+fn shade(rgb: u32, delta: i32) -> u32 {
+    let channel = |shift: u32| (((rgb >> shift) & 255) as i32 + delta).clamp(0, 255) as u32;
+    channel(16) << 16 | channel(8) << 8 | channel(0)
+}
+
+pub(super) fn tile(
+    canvas: &mut Canvas,
+    point: Point,
+    origin: [f32; 2],
+    size: f32,
+    border: bool,
+    x: u16,
+    y: u16,
+) {
+    // Mix the coordinates locally. Scrolling and zooming leave the details in place.
+    let key = (u32::from(x) << 16) | u32::from(y);
+    let noise = (key ^ key.rotate_right(13)).wrapping_mul(0x9e37_79b9);
+    let noise = (noise ^ (noise >> 16)).wrapping_mul(0x85eb_ca6b);
+    let wet = point.water > point.height;
+    let base = if border {
+        0x15232a
+    } else if wet {
+        let depth = i32::from(point.water - point.height);
+        shade(0x1a4b63, -(depth / 48).min(19))
+    } else {
+        let ground = [
+            0x39403b, 0x39454c, 0x303e47, 0x293f3c, 0x30483a, 0x4d483a, 0x494137, 0x254339,
+        ][usize::from(point.terrain & 7)];
+        let elevation = (i32::from(point.height) - 2048) / 64;
+        shade(ground, elevation.clamp(-12, 22))
+    };
+    let ground = shade(base, (noise >> 29) as i32 - 3);
+    let [u, v] = origin;
+    canvas.rect(u, v, size, size, ground);
+    if size < 8.0 {
+        return;
+    }
+    if size >= 16.0 {
+        let edge = shade(ground, -8);
+        canvas.rect(u, v + size - 1.0, size, 1.0, edge);
+        canvas.rect(u + size - 1.0, v, 1.0, size, edge);
+    }
+    let mut tile = Sprite {
+        canvas,
+        origin,
+        scale: size / 32.0,
+        flip: false,
+    };
+    let a = 6 + ((noise >> 8) & 15) as i32;
+    let b = 7 + ((noise >> 16) & 15) as i32;
+    if border {
+        tile.stroke([10, 22], [22, 10], shade(ground, 10));
+    } else if wet {
+        if noise & 4 == 0 {
+            tile.box_at(a - 3, b, 9, 1, shade(ground, 23));
+            tile.box_at(a, b + 3, 4, 1, shade(ground, 13));
+        }
+    } else if point.resources > 0 {
+        let peak = 10 - i32::from(point.resources / 48);
+        tile.face([5, 23], [17, peak], [26, 24], 0x73482b);
+        tile.face([6, 21], [17, peak], [15, 22], 0xffbb43);
+        tile.face([15, 22], [17, peak], [23, 20], 0xe27b29);
+        tile.face([20, 23], [25, 14], [27, 22], 0xffda77);
+    } else if size >= 16.0 && (noise >> 24) & 3 == 0 {
+        // Scattered rock facets and their leeward shadows.
+        tile.face([a, b], [a + 5, b - 3], [a + 8, b + 2], shade(ground, -10));
+        tile.face([a, b], [a + 5, b - 3], [a + 3, b + 1], shade(ground, 13));
+        tile.box_at(a - 3, b + 3, 2, 1, shade(ground, 10));
+    }
+}
+
+// One design grid of 32 × 32 for all zoom levels. The light comes from above.
+struct Sprite<'a> {
+    canvas: &'a mut Canvas,
+    origin: [f32; 2],
+    scale: f32,
+    flip: bool,
+}
+
+impl Sprite<'_> {
+    fn at(&self, [x, y]: [i32; 2]) -> [f32; 2] {
+        let x = if self.flip { 32 - x } else { x };
+        [
+            self.origin[0] + x as f32 * self.scale,
+            self.origin[1] + y as f32 * self.scale,
+        ]
+    }
+
+    fn box_at(&mut self, x: i32, y: i32, w: i32, h: i32, rgb: u32) {
+        let [x, y] = self.at([if self.flip { x + w } else { x }, y]);
+        self.canvas
+            .rect(x, y, w as f32 * self.scale, h as f32 * self.scale, rgb);
+    }
+
+    fn face(&mut self, a: [i32; 2], b: [i32; 2], c: [i32; 2], rgb: u32) {
+        self.canvas.tri(self.at(a), self.at(b), self.at(c), rgb);
+    }
+
+    fn stroke(&mut self, a: [i32; 2], b: [i32; 2], rgb: u32) {
+        self.canvas
+            .line(self.at(a), self.at(b), self.scale.max(1.0), rgb);
+    }
+
+    fn vehicle(&mut self, color: u32) {
+        // Treads, armoured hull and a raised gun with a muzzle brake.
+        self.box_at(4, 9, 22, 18, INK);
+        for y in [6, 21] {
+            self.box_at(3, y, 21, 5, INK);
+            self.box_at(4, y + 1, 19, 2, 0x758d93);
+            if self.scale >= 0.8 {
+                for x in (5..23).step_by(3) {
+                    self.box_at(x, y + 1, 1, 3, 0x263941);
+                }
+            }
+        }
+        self.box_at(4, 11, 21, 10, shade(color, -93));
+        self.box_at(5, 10, 18, 9, color);
+        self.face([23, 10], [26, 14], [23, 19], shade(color, -33));
+        self.box_at(5, 10, 17, 1, shade(color, 62));
+        self.box_at(6, 12, 3, 6, 0x23363f);
+        self.box_at(18, 14, 13, 5, INK);
+        self.box_at(18, 15, 12, 2, 0xd2e6e8);
+        self.box_at(28, 14, 2, 4, 0x849da5);
+        self.box_at(10, 11, 11, 10, INK);
+        self.box_at(11, 10, 9, 9, 0x526974);
+        self.face([11, 10], [20, 10], [11, 18], 0x8da5ab);
+        self.box_at(13, 12, 5, 5, 0x1a303d);
+        self.box_at(14, 12, 4, 4, color);
+    }
+
+    fn factory(&mut self, color: u32) {
+        // Raised roof over a recessed loading bay, flanked by two stacks.
+        self.box_at(3, 7, 27, 22, INK);
+        self.box_at(2, 5, 27, 22, 0x1a2934);
+        self.box_at(3, 6, 25, 18, 0x6f8387);
+        self.box_at(4, 7, 23, 6, color);
+        self.face([4, 7], [27, 7], [4, 10], shade(color, 48));
+        self.box_at(7, 14, 17, 12, INK);
+        self.box_at(9, 15, 13, 7, 0x394e59);
+        for y in [16, 18, 20] {
+            self.box_at(9, y, 13, 1, 0x152832);
+        }
+        for x in [3, 21] {
+            self.box_at(x, 4, 7, 9, 0x263947);
+            self.box_at(x, 4, 7, 6, 0x9db2b2);
+            self.box_at(x + 1, 5, 5, 4, INK);
+            self.box_at(x + 2, 7, 3, 2, 0x48616a);
+        }
+        for x in [3, 24] {
+            self.box_at(x, 14, 4, 11, shade(color, -55));
+            self.box_at(x, 14, 4, 6, color);
+        }
+        for x in [9, 13, 17, 21] {
+            self.stroke([x - 1, 26], [x + 1, 23], 0xffc35c);
+        }
+    }
+
+    fn bar(&mut self, y: i32, fill: f32, color: u32) {
+        // At low zoom keep even a critically damaged unit's last pip visible.
+        let [x, y] = self.at([5, y]);
+        let w = 22.0 * self.scale;
+        let h = (2.4 * self.scale).clamp(1.4, 5.0);
+        self.canvas.rect(x - 1., y - 1., w + 2., h + 2., INK);
+        if fill > 0. {
+            self.canvas.rect(x, y, (w * fill).max(1.), h, color);
+        }
+    }
+}
+
+pub(super) fn unit(canvas: &mut Canvas, unit: &Unit, center: [f32; 2], size: f32, selected: bool) {
+    let color = team(unit.player());
+    let origin = center.map(|v| v - size / 2.0);
+    let mut icon = Sprite {
+        canvas,
+        origin,
+        scale: size / 32.0,
+        flip: false,
+    };
+    if size < 16.0 {
+        icon.box_at(2, 3, 28, 26, INK);
+        icon.box_at(5, 6, 22, 20, color);
+        if unit.is_factory() {
+            icon.box_at(11, 14, 10, 12, INK);
+        }
+    } else if unit.is_factory() {
+        icon.factory(color);
+    } else {
+        icon.flip = unit.player().0 % 2 == 1;
+        icon.vehicle(color);
+        if unit.cargo() > 0 {
+            // A loaded vehicle keeps its ore when given a different order.
+            icon.box_at(2, 10, 8, 11, INK);
+            icon.box_at(3, 11, 6, 8, 0xbd6d1c);
+            icon.box_at(3, 11, 6, 5, 0xffc33d);
+            icon.box_at(3, 11, 6, 2, 0xffed9a);
+        }
+        icon.flip = false;
+    }
+    if size >= 16. || selected || unit.hp() < unit.max_hp() {
+        let hp = f32::from(unit.hp()) / f32::from(unit.max_hp());
+        let health = if hp < 0.33 {
+            0xff6545
+        } else if hp < 0.66 {
+            0xffc65b
+        } else {
+            0x76e9ac
+        };
+        icon.bar(1, hp, health);
+    }
+    if unit.cargo() > 0 {
+        icon.bar(
+            29,
+            f32::from(unit.cargo()) / f32::from(CARGO_CAPACITY),
+            0xffc33d,
+        );
+    } else if let Some((queued, ticks)) = unit.production()
+        && queued > 0
+    {
+        icon.bar(
+            29,
+            1.0 - f32::from(ticks) / f32::from(BUILD_TICKS),
+            0x8edaff,
+        );
+    }
+    if selected {
+        for x in [0, 31] {
+            for y in [0, 31] {
+                icon.stroke([x, y], [if x == 0 { 6 } else { 25 }, y], 0xf5ffff);
+                icon.stroke([x, y], [x, if y == 0 { 6 } else { 25 }], 0xf5ffff);
+            }
+        }
+    }
+}
+
+/// One tick of muzzle flash, tracer and impact. Positions come from the
+/// shot event so a destroyed unit can still fire its final volley.
+pub(super) fn shot(canvas: &mut Canvas, from: [f32; 2], to: [f32; 2], size: f32) {
+    let [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+    let len = dx.hypot(dy);
+    if len < 0.001 {
+        return;
+    }
+    let width = (size * 0.055).clamp(1.4, 4.0);
+    let inset = size * 0.24 / len;
+    let muzzle = [from[0] + dx * inset, from[1] + dy * inset];
+    let hit = [to[0] - dx * inset, to[1] - dy * inset];
+    canvas.line(muzzle, hit, width * 2.1, 0xef7128);
+    canvas.line(muzzle, hit, width, 0xfff9cc);
+    let r = (size * 0.27).clamp(3., 18.);
+    for ([x, y], radius) in [(muzzle, r * 0.5), (hit, r)] {
+        for [u, v] in [[1., 0.], [-1., 0.], [0., 1.], [0., -1.]] {
+            canvas.tri(
+                [x + u * radius, y + v * radius],
+                [x + v * radius * 0.4, y - u * radius * 0.4],
+                [x - v * radius * 0.4, y + u * radius * 0.4],
+                0xffb02e,
+            );
+        }
+        let d = radius * 0.36;
+        canvas.rect(x - d, y - d, d * 2., d * 2., 0xffffde);
+    }
+}

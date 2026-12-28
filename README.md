@@ -70,6 +70,12 @@ make port-play  # builds the game and starts it
 `ARGS=--help` lists the rest. Settings and saved games are in
 `~/.local/share/moon2510-player`. More: [docs/PORT.md](docs/PORT.md).
 
+## Rust skirmish prototype
+
+[Build and play the Rust client](rust/README.md) in a terminal or a wgpu
+window. It can run a small match on synthetic terrain or a level from your
+installation. The playable C++ release and its build instructions above are unchanged.
+
 ## Working on it
 
 [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) has the setup and the rules, for

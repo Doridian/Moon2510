@@ -1,0 +1,409 @@
+//! Pixel-space geometry, converted to clip space only at the draw boundary.
+use super::{Canvas, Vertex, art};
+use font8x8::{BASIC_FONTS, UnicodeFonts};
+use moon2510::world::{CARGO_CAPACITY, Command, Player, Pos, UnitId, World};
+use std::collections::BTreeMap;
+
+const INK: u32 = 0x0a111b;
+const PAPER: u32 = 0xe0efed;
+const MUTED: u32 = 0x93aebd;
+const GOLD: u32 = 0xffcc59;
+const TOP: f32 = 64.;
+const BOTTOM: f32 = 90.;
+
+impl Canvas {
+    pub(super) fn new(width: u32, height: u32) -> Self {
+        // A responsive logical viewport keeps type legible on high DPI screens.
+        let w = width.max(1) as f32;
+        let h = height.max(1) as f32;
+        let scale = (w / 1200.).min(h / 740.);
+        Self {
+            w: w / scale,
+            h: h / scale,
+            vertices: Vec::new(),
+        }
+    }
+
+    pub(super) fn tri(&mut self, a: [f32; 2], b: [f32; 2], c: [f32; 2], rgb: u32) {
+        let color = [
+            ((rgb >> 16) & 255) as f32 / 255.,
+            ((rgb >> 8) & 255) as f32 / 255.,
+            (rgb & 255) as f32 / 255.,
+            1.,
+        ];
+        for [x, y] in [a, b, c] {
+            self.vertices.push(Vertex {
+                pos: [2. * x / self.w - 1., 1. - 2. * y / self.h],
+                color,
+            });
+        }
+    }
+
+    pub(super) fn rect(&mut self, x: f32, y: f32, w: f32, h: f32, rgb: u32) {
+        self.tri([x, y], [x + w, y], [x + w, y + h], rgb);
+        self.tri([x, y], [x + w, y + h], [x, y + h], rgb);
+    }
+
+    pub(super) fn line(&mut self, [x, y]: [f32; 2], [u, v]: [f32; 2], width: f32, rgb: u32) {
+        let (dx, dy) = (u - x, v - y);
+        let len = dx.hypot(dy);
+        if len < 0.001 {
+            return;
+        }
+        let (a, b) = (dy * width / (2. * len), -dx * width / (2. * len));
+        self.tri([x + a, y + b], [u + a, v + b], [u - a, v - b], rgb);
+        self.tri([x + a, y + b], [x - a, y - b], [u - a, v - b], rgb);
+    }
+
+    fn text(&mut self, x: f32, y: f32, msg: &str, s: f32, color: u32) {
+        for (i, c) in msg.chars().enumerate() {
+            let Some(rows) = BASIC_FONTS.get(c) else {
+                continue;
+            };
+            let left = x + i as f32 * 9. * s;
+            for (j, bits) in rows.into_iter().enumerate() {
+                for k in 0..8 {
+                    if bits & (1 << k) != 0 {
+                        self.rect(left + k as f32 * s, y + j as f32 * s, s, s, color);
+                    }
+                }
+            }
+        }
+    }
+}
+
+pub(super) struct Camera {
+    pub focus: [f32; 2],
+    pub zoom: f32,
+}
+
+impl Camera {
+    pub fn new(w: &World, player: Player) -> Self {
+        let focus = w
+            .units()
+            .find(|u| u.player() == player)
+            .map(|u| [u.pos().x as f32 + 0.5, u.pos().y as f32 + 0.5])
+            .unwrap_or([
+                w.land().width() as f32 * 0.5,
+                w.land().height() as f32 * 0.5,
+            ]);
+        Self { focus, zoom: 1. }
+    }
+
+    pub fn view(&self, c: &Canvas, w: &World) -> View {
+        let [cols, rows] = [w.land().width() as f32, w.land().height() as f32];
+        let width = c.w - 40.;
+        let height = c.h - TOP - BOTTOM - 24.;
+        let size = (width / cols).min(height / rows).clamp(22., 64.) * self.zoom;
+        let offset = |space: f32, extent: f32, focus: f32| {
+            let extra = space - extent * size;
+            if extra >= 0. {
+                extra / 2.
+            } else {
+                (space / 2. - focus * size).clamp(extra, 0.)
+            }
+        };
+        View {
+            x: 20. + offset(width, cols, self.focus[0]),
+            y: TOP + 12. + offset(height, rows, self.focus[1]),
+            size,
+        }
+    }
+}
+
+pub(super) struct View {
+    x: f32,
+    y: f32,
+    size: f32,
+}
+
+impl View {
+    fn center(&self, p: Pos) -> [f32; 2] {
+        [
+            self.x + self.size * (p.x as f32 + 0.5),
+            self.y + self.size * (p.y as f32 + 0.5),
+        ]
+    }
+
+    pub fn pick(&self, c: &Canvas, world: &World, at: [f32; 2]) -> Option<Pos> {
+        let [x, y] = at;
+        if x < self.x || y < self.y || !(TOP..c.h - BOTTOM).contains(&y) {
+            return None;
+        }
+        let p = Pos {
+            x: ((x - self.x) / self.size) as u16,
+            y: ((y - self.y) / self.size) as u16,
+        };
+        world.land().point(p.x, p.y).map(|_| p)
+    }
+
+    fn terrain(&self, c: &mut Canvas, w: &World) {
+        let s = self.size;
+        let first_x = (-self.x / s).floor() as u16;
+        let first_y = ((TOP - self.y) / s).floor() as u16;
+        for y in first_y..w.land().height() {
+            let top = self.y + s * y as f32;
+            if top >= c.h - BOTTOM {
+                break;
+            }
+            for x in first_x..w.land().width() {
+                let left = self.x + s * x as f32;
+                if left >= c.w {
+                    break;
+                }
+                let mut point = w.land().point(x, y).unwrap();
+                point.resources = w.resources(Pos { x, y });
+                let b = w.land().border();
+                let border =
+                    x < b || y < b || x >= w.land().width() - b || y >= w.land().height() - b;
+                art::tile(c, point, [left, top], s, border, x, y);
+            }
+        }
+    }
+
+    fn orders(&self, c: &mut Canvas, world: &World, orders: &BTreeMap<UnitId, Command>) {
+        for (&id, &order) in orders {
+            let Some(unit) = world.unit(id) else { continue };
+            let (to, color) = match order {
+                Command::Move { to, .. } => (to, 0x75efff),
+                Command::Harvest { at, .. } => (at, GOLD),
+                Command::Attack { target, .. } => {
+                    let Some(t) = world.unit(target) else {
+                        continue;
+                    };
+                    (t.pos(), 0xff806b)
+                }
+                Command::Stop { .. } | Command::Produce { .. } => continue,
+            };
+            let [a, b] = self.center(unit.pos());
+            let [x, y] = self.center(to);
+            let (dx, dy) = (x - a, y - b);
+            let distance = dx.hypot(dy);
+            // While carrying ore the vehicle heads for a factory. The
+            // highlighted deposit remains its collection point.
+            let returning = matches!(order, Command::Harvest { .. }) && unit.cargo() > 0;
+            if !returning && distance > self.size {
+                let at = |d: f32| [a + d * dx / distance, b + d * dy / distance];
+                let mut d = self.size * 0.5;
+                let end = distance - d;
+                while d < end {
+                    c.line(at(d), at((d + 6.).min(end)), 1.8, color);
+                    d += 11.;
+                }
+            }
+            let r = self.size * 0.43;
+            for (thickness, paint) in [(4., INK), (2., color)] {
+                for [u, v] in [[1., 0.], [0., 1.], [-1., 0.], [0., -1.]] {
+                    let edge = [x + u * r, y + v * r];
+                    match order {
+                        Command::Attack { .. } => {
+                            // Four inward ticks leave the target itself visible.
+                            c.line(edge, [x + u * r * 1.4, y + v * r * 1.4], thickness, paint);
+                        }
+                        Command::Harvest { .. } => {
+                            c.line(edge, [x - v * r, y + u * r], thickness, paint);
+                        }
+                        _ => {
+                            c.line(
+                                [x + u * r * 0.55, y + v * r * 0.55],
+                                [x, y],
+                                thickness,
+                                paint,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Show the active order of the selection, plus each unit's final planned
+// order. A pending stop suppresses the old marker immediately.
+fn visible_orders(
+    world: &World,
+    selected: Option<UnitId>,
+    inputs: &[Command],
+) -> BTreeMap<UnitId, Command> {
+    let mut orders = BTreeMap::new();
+    if let Some(u) = selected.and_then(|id| world.unit(id))
+        && let Some(order) = u.command()
+    {
+        orders.insert(u.id(), order);
+    }
+    for &input in inputs {
+        match input {
+            Command::Attack { unit, .. }
+            | Command::Move { unit, .. }
+            | Command::Harvest { unit, .. }
+            | Command::Stop { unit } => {
+                orders.insert(unit, input);
+            }
+            Command::Produce { .. } => {}
+        }
+    }
+    orders
+}
+
+impl super::App {
+    pub(super) fn frame(&self, c: &mut Canvas, state: &crate::Match) {
+        let world = self.visible_world(state);
+        let team = art::team(state.player);
+        let view = self.camera.view(c, world);
+        c.rect(0., 0., c.w, c.h, INK);
+        view.terrain(c, world);
+        let orders = visible_orders(world, self.selected, &self.inputs);
+        for unit in world.units() {
+            art::unit(
+                c,
+                unit,
+                view.center(unit.pos()),
+                view.size,
+                Some(unit.id()) == self.selected,
+            );
+        }
+        view.orders(c, world, &orders);
+        for &(from, to) in world.shots() {
+            art::shot(c, view.center(from), view.center(to), view.size);
+        }
+        c.rect(0., 0., c.w, TOP, INK);
+        c.rect(0., TOP - 2., c.w, 2., 0x304653);
+        c.rect(25., 19., 5., 26., team);
+        c.text(45., 22., "MOON2510", 2.8, PAPER);
+        c.text(
+            285.,
+            25.,
+            &format!("P{}   {} CR", state.player.0, world.credits(state.player)),
+            2.,
+            team,
+        );
+        c.text(555., 25., &format!("TICK {:05}", world.tick()), 2., MUTED);
+        let at_limit = state.finished() && world.tick() == state.game.world().tick();
+        let status = if let Some(p) = world.winner() {
+            if p == state.player {
+                "VICTORY".into()
+            } else {
+                format!("DEFEAT   P{} WON", p.0)
+            }
+        } else if world.finished() {
+            "DRAW".into()
+        } else if at_limit {
+            "TURN LIMIT".into()
+        } else if self.running {
+            "RUNNING".into()
+        } else {
+            "PLANNING".into()
+        };
+        c.text(
+            c.w - 26. - status.len() as f32 * 18.,
+            25.,
+            &status,
+            2.,
+            GOLD,
+        );
+        let y = c.h - BOTTOM;
+        c.rect(0., y, c.w, BOTTOM, INK);
+        c.rect(0., y, c.w, 2., 0x304653);
+        let action = self.selected.and_then(|id| orders.get(&id)).copied();
+        let details = selected_text(world, self.selected, action);
+        let scale = (630. / (9. * details.len() as f32)).min(1.65);
+        c.text(24., y + 19., &details, scale, PAPER);
+        if at_limit || world.finished() {
+            c.text(c.w - 160., y + 19., "ESC EXIT", 1.65, GOLD);
+            c.text(
+                24.,
+                y + 55.,
+                "MATCH COMPLETE   ARROWS PAN   +/- ZOOM",
+                1.32,
+                MUTED,
+            );
+            return;
+        }
+        c.text(
+            680.,
+            y + 19.,
+            &format!("{} QUEUED", self.inputs.len()),
+            1.8,
+            team,
+        );
+        c.text(c.w - 256., y + 19., "SPACE  NEXT TURN", 1.6, GOLD);
+        let help = "LMB SELECT   RMB MOVE/ATTACK/HARVEST   B BUILD   S STOP   ENTER RUN/PAUSE   ARROWS PAN   +/- ZOOM";
+        c.text(
+            24.,
+            y + 55.,
+            self.notice.as_deref().unwrap_or(help),
+            1.32,
+            if self.notice.is_some() { GOLD } else { MUTED },
+        );
+    }
+}
+
+fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) -> String {
+    let Some(u) = selected.and_then(|id| w.unit(id)) else {
+        return "NO SELECTION".into();
+    };
+    let kind = if let Some((queue, left)) = u.production() {
+        if queue == 0 {
+            "FACTORY  IDLE".into()
+        } else {
+            format!("FACTORY  {queue} QUEUED  {left} TICKS")
+        }
+    } else {
+        let task = match order {
+            Some(Command::Attack { target, .. }) => format!("ATTACK #{}", target.get()),
+            Some(Command::Move { to, .. }) => format!("MOVE {},{}", to.x, to.y),
+            Some(Command::Harvest { .. }) if u.cargo() > 0 => "RETURNING".into(),
+            Some(Command::Harvest { at, .. }) => format!("HARVEST {} ORE", w.resources(at)),
+            Some(Command::Stop { .. }) => "STOP".into(),
+            _ => "IDLE".into(),
+        };
+        format!("CARGO {}/{CARGO_CAPACITY}  {task}", u.cargo())
+    };
+    format!("#{}  HP {}/{}  {kind}", u.id().get(), u.hp(), u.max_hp())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use moon2510::land::Land;
+
+    #[test]
+    fn pending_orders_replace_the_active_marker_and_stop_clears_it() {
+        let mut world = World::new(Land::flat(16, 16).unwrap(), 9);
+        let unit = world.spawn(Player(0), Pos { x: 3, y: 4 }).unwrap();
+        let target = world.spawn(Player(1), Pos { x: 6, y: 4 }).unwrap();
+        let attack = Command::Attack { unit, target };
+        world.issue(Player(0), attack).unwrap();
+        let selected = Some(unit);
+        assert_eq!(visible_orders(&world, selected, &[])[&unit], attack);
+        let next = Command::Move {
+            unit,
+            to: Pos { x: 2, y: 5 },
+        };
+        let queued = visible_orders(&world, selected, &[attack, next]);
+        assert_eq!(queued.len(), 1);
+        assert_eq!(queued[&unit], next);
+        let stopped = visible_orders(&world, selected, &[next, Command::Stop { unit }]);
+        let mut canvas = Canvas::new(1200, 740);
+        Camera::new(&world, Player(0))
+            .view(&canvas, &world)
+            .orders(&mut canvas, &world, &stopped);
+        assert!(canvas.vertices.is_empty());
+        assert_eq!(world.unit(unit).unwrap().command(), Some(attack));
+    }
+
+    #[test]
+    fn loaded_vehicle_shows_cargo_and_return_leg() {
+        let mut world = World::new(Land::arena(), 9);
+        let at = Pos { x: 3, y: 5 };
+        world.spawn_factory(Player(0), Pos { x: 1, y: 4 }).unwrap();
+        let unit = world.spawn(Player(0), at).unwrap();
+        let order = Command::Harvest { unit, at };
+        world.issue(Player(0), order).unwrap();
+        assert!(selected_text(&world, Some(unit), Some(order)).contains("HARVEST 160 ORE"));
+        world.step().unwrap();
+        let text = selected_text(&world, Some(unit), Some(order));
+        assert!(text.contains("CARGO 100/100"));
+        assert!(text.contains("RETURNING"));
+    }
+}

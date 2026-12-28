@@ -42,3 +42,6 @@ __pycache__/
 /.env
 .vscode/
 .claude/worktrees/
+
+# Rust build products
+/rust/target/
