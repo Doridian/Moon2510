@@ -1,5 +1,4 @@
-//! Local controls for the shared builder skirmish. The header shows only
-//! participant colors and the current player's economy and shortcuts.
+//! Local shortcuts and queue controls shared by builder modes.
 use super::{Canvas, GOLD, INK, KeyCode, MUTED, PAPER, art};
 use crate::{Match, Result, display::App};
 use moon2510::world::{Building, Command, Player, QUEUE_LIMIT, Unit, UnitId, World};
@@ -11,7 +10,7 @@ const SHORTCUTS: [(KeyCode, &str); 4] = [
     (KeyCode::Digit4, "4 CARRIER"),
 ];
 
-fn shortcut_box(i: usize) -> [f32; 4] {
+pub(super) fn shortcut_box(i: usize) -> [f32; 4] {
     [640. + i as f32 * 136., 35., 130., 23.]
 }
 
@@ -42,10 +41,14 @@ impl App {
             return Ok(false);
         };
         let world = self.visible_world(state);
-        if !world.builder_skirmish() {
+        if let Some(guide) = self.conquest_guide(state) {
+            if matches!(key, KeyCode::Digit2 | KeyCode::Digit4) {
+                return self.focus_conquest(key, &guide);
+            }
+        } else if !world.builder_skirmish() {
             return Ok(false);
         }
-        // Cycle multiple carriers in stable unit ID order.
+        // Cycle carriers or factories in stable unit ID order.
         let mut choices = world
             .units()
             .filter(|u| u.player() == state.player && matches_key(u, key));
@@ -122,6 +125,16 @@ impl App {
                 *color,
             );
         }
+        self.shortcuts(c, world, player, None);
+    }
+
+    pub(super) fn shortcuts(
+        &self,
+        c: &mut Canvas,
+        world: &World,
+        player: Player,
+        guide: Option<&super::conquest::Guide>,
+    ) {
         for (i, &(key, label)) in SHORTCUTS.iter().enumerate() {
             let [x, y, w, h] = shortcut_box(i);
             let available = world
@@ -131,6 +144,19 @@ impl App {
                 .single()
                 .and_then(|id| world.unit(id))
                 .is_some_and(|u| matches_key(u, key));
+            let (label, available, active) = match (guide, key) {
+                (Some(_), KeyCode::Digit2) => {
+                    let mut army = super::conquest::army(world).peekable();
+                    let available = army.peek().is_some();
+                    (
+                        "2 ARMY",
+                        available,
+                        available && army.map(Unit::id).eq(self.selected.iter().copied()),
+                    )
+                }
+                (Some(goal), KeyCode::Digit4) => ("4 TARGET", goal.target.is_some(), false),
+                _ => (label, available, active),
+            };
             c.rect(x, y, w, h, if active { 0x304653 } else { 0x172833 });
             if active {
                 c.rect(x, y + h - 2., w, 2., art::team(player));
@@ -216,6 +242,8 @@ impl App {
             "QUEUE FULL"
         } else if !enabled {
             "INSUFFICIENT CREDITS"
+        } else if world.conquest() {
+            "3 NEXT FACTORY   2 ARMY   RMB MOVE OR ATTACK"
         } else if u.is_factory() {
             "SELECT VEHICLES THEN RMB TO MOVE OR ATTACK"
         } else {

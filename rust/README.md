@@ -104,11 +104,12 @@ cargo run --locked --release -- campaigns /path/to/WDFiles
 cargo run --locked --release -- verify-ed /path/to/WDFiles
 cargo run --locked --release -- verify-ucs /path/to/WDFiles
 cargo run --locked --release -- verify-ucs2 /path/to/WDFiles
+cargo run --locked --release -- verify-ucs3 /path/to/WDFiles
 ```
 
 The first command validates the installed ECO images. The second runs each
 campaign's startup script and resolves its mission registrations. The last
-three run installed mission scripts alongside a demonstration, comparing the
+four run installed mission scripts alongside a demonstration, comparing the
 supported goals each tick. The interpreter uses a bounded stack and
 instruction budget. The demos still use Rust objectives for gameplay.
 The comparison covers specific observations. It does not apply mission
@@ -116,8 +117,10 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The UCS command vehicle uses its installed mesh and texture if available.
-The other unit markers stay visible on machines without model data.
+The ED and first two UCS missions rebuild model assignments for placed
+units using local hull and equipment names. ED construction and production
+also use the corresponding designs. Units without available models and
+textures retain their tactical markers.
 Visual assets never affect the match checksum.
 
 ## Multiplayer base building
@@ -169,8 +172,7 @@ Starts can move to keep the builders on connected ground near ore.
 An unsuitable map is rejected. Use the same map options on resume and
 replay. A save contains one match. The first UCS mission can unlock the
 second with `--after` as shown below. Repeat `--after` with both victory
-saves in order and use `--select 3 --builders` for a separate skirmish
-on the third mission map. A defeat ends the campaign.
+saves in order and use `--select 3` to start the third mission. A defeat ends the campaign.
 
 The audit command observes a mission's initial state. Omit the name to
 scan all registrations. It assumes default difficulty, available player
@@ -299,6 +301,31 @@ enter this surface battle. Bombers move on the ground. Shields absorb eligible h
 recover a point per recharge period. Select a unit to inspect its charge.
 The defense uses one fixed factory design, with research and campaign
 resource transfers still open. The demo can lose before the deadline.
+
+## UCS mission 3
+
+```sh
+cargo run --locked --release --features graphics -- play --ucs3 "$WD" --fog --window
+cargo run --locked --release -- demo --campaign "$WD" campaignUCS_LS --after first.save --after second.save --select 3 --fog
+```
+
+Press 2 to select your army and 4 to center on the current objective.
+Scout the base at (96, 159). When the builder arrives, press 1 to select
+it. Build a power plant with P and four factories with F. Right click a
+different adjacent tile for each order. Press 3 to cycle factories and B
+to queue a heavy plasma vehicle. Intercept the reinforcements and destroy
+the remaining active enemy vehicles and structures. Dormant outposts
+join the enemy if the transfer timer fires before victory.
+
+The demo accepts the mission end button immediately. The script broadcasts
+leftover credits on victory. The auxiliary bases do not spend those funds.
+After three wins, use all three `--after` saves in order with
+`--select 4 --builders` to play a separate skirmish on the fourth map.
+
+Only the two opposing armies fight. The neutral ED army and base levels are
+omitted. Structures occupy a single tile and the air wave moves on land.
+The script checks the loss of all human units and buildings. Scouting,
+construction, reinforcements and transfers survive a checkpoint.
 
 ## Record, inspect and resume
 

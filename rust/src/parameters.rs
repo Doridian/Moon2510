@@ -321,7 +321,7 @@ impl Parameters {
                 // Neutral ammunition is available to every side.
                 let designs = match (side, group, level) {
                     (2, _, 0) | (0, 3, 0) => Some(&mut ed),
-                    (1, 1 | 2, _) => Some(&mut ucs),
+                    (1, 1 | 2 | 4, _) => Some(&mut ucs),
                     _ => None,
                 };
                 let object = r.object(group, &key, designs, side == 1, &mut generators)?;
@@ -420,7 +420,40 @@ impl Parameters {
         Ok(product)
     }
 
-    fn ed_product(&self, carrier: bool) -> io::Result<Product> {
+    pub(crate) fn conquest_kit(&self) -> io::Result<crate::world::ConquestKit> {
+        let design = |key: &str, kind: Building| {
+            self.ucs
+                .iter()
+                .find(|d| {
+                    d.group == 4
+                        && d.name.eq_ignore_ascii_case(key)
+                        && self
+                            .object(&d.name)
+                            .is_some_and(|o| o.purpose == Some(kind.kind() as u32))
+                })
+                .ok_or_else(|| invalid(format!("missing UCS facility {key}")))
+        };
+        let narrow = |v| u16::try_from(v).map_err(|_| invalid("UCS facility field overflow"));
+        let plan = |d: &Design| -> io::Result<Plan> {
+            Ok(Plan {
+                combat: self.combat(&d.name, &[])?,
+                price: d.price,
+                ticks: narrow(d.ticks)?,
+                demand: narrow(d.demand)?,
+            })
+        };
+        let plant = design("UCSBPP", Building::PowerPlant)?;
+        Ok(crate::world::ConquestKit {
+            plant: plan(plant)?,
+            factory: plan(design("UCSBFA", Building::Factory)?)?,
+            builder: self.combat_with_shield("UCSUBU1", &[], 3)?,
+            vehicle: self.ucs_defender()?,
+            capacity: narrow(plant.capacity)?,
+            reach: narrow(plant.reach)?,
+        })
+    }
+
+    fn ed_components(&self, carrier: bool) -> io::Result<(&Design, &Design)> {
         // PlayerResearch::list_fitting_equipment checks the hull's first
         // mount against unlocked weapons (2) and equipment (6), in ID order.
         let group = if carrier { 6 } else { 2 };
@@ -451,7 +484,7 @@ impl Parameters {
                         continue;
                     }
                 }
-                return self.product(hull, part);
+                return Ok((hull, part));
             }
         }
         Err(invalid(
@@ -459,23 +492,38 @@ impl Parameters {
         ))
     }
 
+    fn ed_product(&self, carrier: bool) -> io::Result<Product> {
+        let (hull, part) = self.ed_components(carrier)?;
+        self.product(hull, part)
+    }
+
+    pub fn ed_vehicle_design(&self, carrier: bool) -> io::Result<(&str, &str)> {
+        let (hull, part) = self.ed_components(carrier)?;
+        Ok((&hull.name, &part.name))
+    }
+
+    pub fn ed_building_design(&self, kind: Building) -> io::Result<&str> {
+        Ok(&self.ed_building(kind)?.name)
+    }
+
+    fn ed_building(&self, kind: Building) -> io::Result<&Design> {
+        let purpose = kind.kind() as u32;
+        self.ed
+            .iter()
+            .find(|d| {
+                d.group == 4
+                    && self.object(&d.name).is_some_and(|o| {
+                        o.kind & BUILDING == BUILDING && o.purpose == Some(purpose)
+                    })
+            })
+            .ok_or_else(|| invalid(format!("missing ED building kind {purpose}")))
+    }
+
     pub(crate) fn ed_recipe(&self) -> io::Result<Recipe> {
-        let building = |kind: Building| {
-            let purpose = kind.kind() as u32;
-            self.ed
-                .iter()
-                .find(|d| {
-                    d.group == 4
-                        && self.object(&d.name).is_some_and(|o| {
-                            o.kind & BUILDING == BUILDING && o.purpose == Some(purpose)
-                        })
-                })
-                .ok_or_else(|| invalid(format!("missing ED building kind {purpose}")))
-        };
-        let plant = building(Building::PowerPlant)?;
+        let plant = self.ed_building(Building::PowerPlant)?;
         let narrow = |value| u16::try_from(value).map_err(|_| invalid("ED recipe field overflow"));
         let plan = |kind| -> io::Result<Plan> {
-            let d = building(kind)?;
+            let d = self.ed_building(kind)?;
             Ok(Plan {
                 combat: self.combat(&d.name, &[])?,
                 price: d.price,

@@ -1,0 +1,271 @@
+//! UCS construction and mission 3 deployment. The one construction vehicle
+//! can build a power grid with several factories. Their queues are independent.
+use super::*;
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ConquestKit {
+    pub plant: Plan,
+    pub factory: Plan,
+    pub capacity: u16,
+    pub reach: u16,
+    pub builder: Combat,
+    pub vehicle: Product,
+}
+
+impl ConquestKit {
+    pub(super) fn valid(&self) -> bool {
+        self.plant.demand == 0
+            && self.factory.demand > 0
+            && self.capacity >= self.factory.demand
+            && self.reach > 0
+            && self.builder.valid(true)
+            && [self.plant, self.factory]
+                .iter()
+                .all(|p| p.combat.valid(true) && p.ticks > 0 && p.price > 0)
+            && self.vehicle.combat.valid(false)
+            && self.vehicle.combat.weapon.is_some()
+            && self.vehicle.price > 0
+            && self.vehicle.ticks > 0
+    }
+
+    pub(super) fn plan(&self, kind: Building) -> Option<Plan> {
+        match kind {
+            Building::Factory => Some(self.factory),
+            Building::PowerPlant => Some(self.plant),
+            _ => None,
+        }
+    }
+}
+
+impl Unit {
+    pub fn is_dormant(&self) -> bool {
+        matches!(self.role, Role::Outpost { dormant: true })
+    }
+
+    pub fn is_outpost(&self) -> bool {
+        matches!(self.role, Role::Outpost { .. })
+    }
+}
+
+impl World {
+    pub(crate) fn has_constructor(&self) -> bool {
+        self.constructor_id.is_some()
+    }
+    pub fn conquest(&self) -> bool {
+        self.scenario == Scenario::UcsConquest
+    }
+
+    pub(super) fn has_account(&self, player: Player) -> bool {
+        self.recipe_for(player).is_some() || self.conquest() && player == Player(1)
+    }
+
+    pub(crate) fn conquest_counts(&self, player: Player) -> (u32, u32) {
+        let mut counts = (0, 0);
+        for u in self
+            .units()
+            .filter(|u| u.player == player && !u.is_dormant())
+        {
+            if u.building().is_some() {
+                counts.1 += 1;
+            } else {
+                counts.0 += 1;
+            }
+        }
+        counts
+    }
+
+    pub(crate) fn lost_units(&self) -> u32 {
+        self.last_id - self.units.len() as u32
+    }
+
+    pub(crate) fn outpost(&mut self, at: Pos, dormant: bool) -> Result<UnitId, Error> {
+        if self.tick != 0 || self.scenario != Scenario::Skirmish || self.recipe.is_some() {
+            return Err(Error::InvalidProfile);
+        }
+        self.place(Player(0), at, Role::Outpost { dormant })
+    }
+
+    pub(crate) fn set_conquest(
+        &mut self,
+        kit: ConquestKit,
+        profiles: [Combat; 3],
+    ) -> Result<(), Error> {
+        if self.tick != 0
+            || self.participants != 3
+            || self.recipe.is_some()
+            || self.scenario != Scenario::Skirmish
+            || !kit.valid()
+            || !profiles.iter().all(|p| p.valid(false))
+        {
+            return Err(Error::InvalidProfile);
+        }
+        self.scenario = Scenario::UcsConquest;
+        self.kit = Some(kit);
+        self.reinforcements = Some(profiles);
+        self.credits[0] = self.starting_credits(0);
+        self.credits[1] = self.starting_credits(1);
+        self.start_exploration(false)?;
+        self.validate_conquest(kit)
+    }
+
+    pub(crate) fn deploy_constructor(&mut self, at: Pos) {
+        let Some(kit) = self.kit else { return };
+        if self.constructor_id.is_some() || self.require_spare_id().is_err() {
+            return;
+        }
+        for pos in self.arrival_tiles(at) {
+            if let Ok(id) = self.place(
+                Player(1),
+                pos,
+                Role::Builder {
+                    order: Order::Idle,
+                    site: None,
+                },
+            ) {
+                self.apply_profile(id, kit.builder);
+                self.constructor_id = Some(id);
+                self.refresh_vision();
+                break;
+            }
+        }
+    }
+
+    pub(crate) fn activate_outposts(&mut self, ids: [UnitId; 3]) {
+        for id in ids {
+            if let Some(Unit {
+                role: Role::Outpost { dormant },
+                ..
+            }) = self.units.get_mut(&id)
+            {
+                *dormant = false;
+            }
+        }
+        self.refresh_vision();
+    }
+
+    // A single builder serializes construction. A factory can be lost with
+    // paid orders, so aggregate queues by owner before comparing its ledger.
+    pub(super) fn validate_conquest(&self, kit: ConquestKit) -> Result<(), Error> {
+        let account = &self.accounts[1];
+        let vehicle = account.production[0];
+        let mut facilities = [0u32; 2];
+        let mut queued = 0;
+        let mut built_units = 0;
+        let mut elapsed = 0u64;
+        let mut builder = false;
+        let bad = Error::InvalidSnapshot;
+        if self
+            .constructor_id
+            .is_some_and(|id| self.tick == 0 || !self.has_issued(id))
+            || self.income != [0; 16]
+            || self.credits[0] != self.starting_credits(0)
+            || self.units().filter(|u| u.is_dormant()).count() > 3
+            || account.production[1].paid != 0
+            || account.production[1].launched != 0
+            || account.building_orders[2..] != [0; 3]
+            || self.constructor_id.is_none()
+                && (account.building_orders != [0; 5] || account.cancelled.is_some())
+            || account
+                .cancelled
+                .is_some_and(|kind| kit.plan(kind).is_none())
+        {
+            return Err(bad);
+        }
+        for u in self.units() {
+            if u.cargo() != 0
+                || u.is_carrier()
+                || (self.constructor_id == Some(u.id)) != u.is_builder()
+            {
+                return Err(bad);
+            }
+            match (u.player.0, &u.role) {
+                (0, Role::Vehicle { .. } | Role::Outpost { .. }) => {}
+                (1, Role::Vehicle { .. }) => {
+                    if self.constructor_id.is_some_and(|id| u.id > id) {
+                        if u.combat != kit.vehicle.combat {
+                            return Err(bad);
+                        }
+                        built_units += 1;
+                    }
+                }
+                (1, Role::Builder { site, .. }) => {
+                    if builder || u.combat != kit.builder || account.cancelled.is_some() {
+                        return Err(bad);
+                    }
+                    builder = true;
+                    if let Some((kind, at, left)) = *site {
+                        self.check_site(u, kind, at)
+                            .map_err(|_| Error::InvalidSnapshot)?;
+                        let ticks = kit.plan(kind).ok_or(Error::InvalidSnapshot)?.ticks;
+                        if u.order() != Order::Idle || !(1..=ticks).contains(&left) {
+                            return Err(bad);
+                        }
+                        elapsed += u64::from(ticks - left);
+                    }
+                }
+                (
+                    1,
+                    Role::Building(Building::PowerPlant) | Role::Producer(Building::Factory, _),
+                ) => {
+                    let kind = u.building().ok_or(Error::InvalidSnapshot)?;
+                    let plan = kit.plan(kind).ok_or(Error::InvalidSnapshot)?;
+                    if u.combat != plan.combat || !self.constructor_id.is_some_and(|id| u.id > id) {
+                        return Err(bad);
+                    }
+                    facilities[kind as usize] += 1;
+                    if let Some((n, remaining)) = u.production() {
+                        if remaining > kit.vehicle.ticks
+                            || n > 0 && u64::from(kit.vehicle.ticks - remaining) > self.tick
+                        {
+                            return Err(bad);
+                        }
+                        queued += u32::from(n);
+                    }
+                }
+                _ => return Err(bad),
+            }
+        }
+        let mut spent = u128::from(vehicle.paid) * u128::from(kit.vehicle.price);
+        let mut destroyed = u64::from(self.constructor_id.is_some() && !builder);
+        let mut completed = [0u32; 2];
+        for (i, (kind, plan)) in [
+            (Building::PowerPlant, kit.plant),
+            (Building::Factory, kit.factory),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let total = self
+                .completed_buildings(Player(1), kind)
+                .ok_or(Error::InvalidSnapshot)?;
+            if total < facilities[i] || i == 0 && facilities[i] > 1 {
+                return Err(bad);
+            }
+            completed[i] = total;
+            spent += u128::from(account.building_orders[i]) * u128::from(plan.price);
+            elapsed += u64::from(total) * u64::from(plan.ticks);
+            destroyed += u64::from(total - facilities[i]);
+        }
+        let cancelled = vehicle
+            .paid
+            .checked_sub(vehicle.launched)
+            .and_then(|n| n.checked_sub(queued))
+            .ok_or(Error::InvalidSnapshot)?;
+        if spent + u128::from(self.credits[1]) != u128::from(self.starting_credits(1))
+            || elapsed > self.tick
+            || vehicle.paid > 0 && completed.contains(&0)
+            || vehicle.launched < built_units
+            || destroyed + u64::from(vehicle.launched - built_units) > u64::from(self.lost_units())
+            || cancelled
+                > (completed[1] - facilities[1]).saturating_mul(u32::from(production::QUEUE_LIMIT))
+            || u64::from(vehicle.launched) * u64::from(kit.vehicle.ticks)
+                > self.tick.saturating_mul(u64::from(completed[1]))
+        {
+            return Err(bad);
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests;

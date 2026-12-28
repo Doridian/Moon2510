@@ -64,7 +64,13 @@ pub(super) fn choose(
         let slot = match i {
             0 => 1,
             1 => 2,
-            _ => return Err("only UCS missions 1 and 2 have result handlers".into()),
+            2 => {
+                // The second victory offers slot 3. Reproduce the choice
+                // made before starting the third saved surface.
+                run.select(3)?;
+                3
+            }
+            _ => return Err("only the first three UCS results are supported".into()),
         };
         let entry = run
             .levels()
@@ -87,6 +93,7 @@ pub(super) fn choose(
         let at = match (slot, previous.objective()) {
             (1, crate::Objective::Ucs(route)) => route.result_tick(),
             (2, crate::Objective::Defense(d)) => d.result_tick(),
+            (3, crate::Objective::Conquest(c)) => c.result_tick(),
             _ => return Err(format!("expected a UCS mission {slot} result").into()),
         }
         .ok_or("the previous mission is still running")?;
@@ -100,11 +107,16 @@ pub(super) fn choose(
         if run.ended() || !won {
             return Err("the UCS campaign ended in defeat".into());
         }
-        run.finish_surface(true)?;
-        if !run.messages().is_empty() {
+        let count = run.messages().len();
+        if slot == 3 {
+            run.finish_ucs3(previous.world().credits(crate::Player(1)))?;
+        } else {
+            run.finish_surface(true)?;
+        }
+        if run.messages().len() > count {
             eprintln!(
                 "Campaign queued {} base messages. Auxiliary bases are not simulated.",
-                run.messages().len()
+                run.messages().len() - count
             );
         }
         run.advance_to_choice(200)?;
@@ -152,6 +164,10 @@ pub(super) fn choose(
     if map.eq_ignore_ascii_case("!ds_ucsmission2") && logic.id() == data.script("ls_ucs_m02")?.id()
     {
         return Ok(Map::Defense(dir.into()));
+    }
+    if map.eq_ignore_ascii_case("!ds_ucsmission3") && logic.id() == data.script("ls_ucs_m03")?.id()
+    {
+        return Ok(Map::Conquest(dir.into()));
     }
     Err(format!(
         "{} has no playable objective yet. Add --builders to play a skirmish on its terrain",

@@ -2,7 +2,9 @@
 //! once per turn. Its choices are outside the authoritative tick loop.
 mod builders;
 pub use builders::{builders, installed_builders};
+mod conquest;
 mod formation;
+pub use conquest::conquest_orders;
 pub use formation::formation;
 
 use crate::land::Land;
@@ -143,9 +145,15 @@ fn build_order(world: &World, builder: &Unit, budget: u32) -> Option<(Command, u
     .into_iter()
     .find(|&kind| {
         world.construction_cost(kind).is_some()
-            && !world
+            && world
                 .units()
-                .any(|u| u.player() == builder.player() && u.building() == Some(kind))
+                .filter(|u| u.player() == builder.player() && u.building() == Some(kind))
+                .count()
+                < if world.conquest() && kind == Building::Factory {
+                    4
+                } else {
+                    1
+                }
     })?;
     let cost = world.construction_cost(building)?;
     if budget < cost {

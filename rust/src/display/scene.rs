@@ -1,5 +1,6 @@
 //! Pixel-space geometry, converted to clip space only at the draw boundary.
 mod builders;
+mod conquest;
 mod defense;
 mod minimap;
 mod waypoint;
@@ -28,6 +29,14 @@ const BUILD_MENU: [(KeyCode, &str, Building); 5] = [
     (KeyCode::KeyM, "M", Building::Mine),
     (KeyCode::KeyR, "R", Building::Refinery),
 ];
+
+pub(super) fn already_built(world: &World, player: Player, building: Building) -> bool {
+    !(world.conquest() && building == Building::Factory)
+        && world
+            .units()
+            .any(|u| u.player() == player && u.building() == Some(building))
+}
+
 const BUTTON_WIDTH: f32 = 162.;
 const BUTTON_HEIGHT: f32 = 42.;
 
@@ -97,7 +106,7 @@ impl Canvas {
             h: h / scale,
             scale,
             vertices: Vec::new(),
-            placement: None,
+            placements: Default::default(),
         }
     }
 
@@ -191,6 +200,12 @@ impl Camera {
     pub fn home(state: &crate::Match, index: usize) -> Self {
         let world = state.game.frame(index);
         let mut camera = Self::new(world, state.player);
+        if world.conquest()
+            && state.player == Player(1)
+            && let Some(tank) = conquest::army(world).next()
+        {
+            camera.focus = [f32::from(tank.pos().x) + 0.5, f32::from(tank.pos().y) + 0.5];
+        }
         let tracked = match state.game.frame_objective(index) {
             Objective::Defense(d) => Some(d.tracked()),
             _ => state.game.frame_destination(index).map(|(id, _)| id),
@@ -475,14 +490,13 @@ impl super::App {
         for (i, &(_, shortcut, building)) in BUILD_MENU.iter().enumerate() {
             let [x, y] = button_origin(c, i);
             let selected = self.placing == Some(building);
-            let owned = world
-                .units()
-                .any(|u| u.player() == player && u.building() == Some(building));
+            let owned = already_built(world, player, building);
             let (cost, color) = match world.construction_cost(building) {
                 _ if owned => ("BUILT".into(), 0x76e9ac),
                 _ if current == Some(building) => ("ASSIGNED".into(), GOLD),
                 Some(n) if n > self.available(world, player) => (format!("{n} CR"), 0xff7964),
                 Some(n) => (format!("{n} CR"), MUTED),
+                None if world.conquest() => continue,
                 None => ("UNAVAILABLE".into(), MUTED),
             };
             c.rect(
@@ -502,6 +516,22 @@ impl super::App {
             c.text(x + 11., y + 14., shortcut, 1.9, GOLD);
             c.text(x + 36., y + 8., building_name(building), 1.22, PAPER);
             c.text(x + 36., y + 25., &cost, 1.16, color);
+        }
+        if world.conquest() {
+            c.text(
+                370.,
+                c.h - 42.,
+                "POWER NEAR FACTORIES   3 CYCLE FACTORIES",
+                1.27,
+                PAPER,
+            );
+            c.text(
+                370.,
+                c.h - 24.,
+                "KEEP AN ADJACENT EXIT OPEN   B QUEUE TANK",
+                1.21,
+                MUTED,
+            );
         }
         let primary = if self.placing == Some(Building::Mine) {
             "GREEN WITHIN 4 OF ORE"
@@ -567,6 +597,37 @@ impl super::App {
             }
         }
         let orders = visible_orders(world, player, self.selected.iter().copied(), &self.inputs);
+        let visual = |u: &moon2510::world::Unit| {
+            if view.size < 16. {
+                return None;
+            }
+            self.model.as_ref()?.index(u)
+        };
+        if self.model.is_some() && view.size >= 16. {
+            for unit in world.visible_units(player) {
+                let [x, y] = view.center(unit.pos());
+                if !view.on_board(c, [x, y]) {
+                    continue;
+                }
+                let Some(index) = visual(unit) else { continue };
+                let size = view.size;
+                c.rect(x - size * 0.375, y, size * 0.75, size * 0.375, INK);
+                c.rect(
+                    x - size * 0.28,
+                    y + size * 0.375,
+                    size * 0.56,
+                    size * 0.065,
+                    art::team(unit.player()),
+                );
+                c.placements.instances.entry(index).or_default().push([
+                    2. * x / c.w - 1.,
+                    1. - 2. * y / c.h,
+                    2. * size / c.w,
+                    -2. * size / c.h,
+                ]);
+            }
+            c.placements.split = c.vertices.len();
+        }
         for unit in world.visible_units(player) {
             if let Some((building, at, left)) = unit.construction()
                 && (unit.player() == player || world.visible(player, at))
@@ -582,9 +643,7 @@ impl super::App {
                 );
             }
             let at = view.center(unit.pos());
-            let modeled = view.size >= 16.
-                && self.model.as_ref().is_some_and(|m| m.unit == unit.id())
-                && view.on_board(c, at);
+            let modeled = visual(unit).is_some() && view.on_board(c, at);
             art::unit(
                 c,
                 world,
@@ -603,11 +662,13 @@ impl super::App {
         }
         let done = state.game.frame_finished(self.frame_index);
         // Mission guidance stays visible without disclosing units at the goal.
+        let guide = self.conquest_guide(state);
         let destination = state
             .game
             .frame_destination(self.frame_index)
             .map(|(_, at)| at)
             .or_else(|| state.game.frame_scout_target(self.frame_index))
+            .or_else(|| guide.as_ref()?.target)
             .filter(|_| !done);
         if let Some(at) = destination {
             view.waypoint(c, at);
@@ -649,6 +710,9 @@ impl super::App {
         let objective = state.game.frame_objective_text(self.frame_index);
         let title = if world.builder_skirmish() {
             self.builder_header(c, world, player);
+            12.
+        } else if let Some(guide) = &guide {
+            self.conquest_header(c, world, guide);
             12.
         } else if defense.is_some() && player == Player(1) {
             c.defense_header(world.tick(), command);
@@ -796,7 +860,7 @@ impl super::App {
             self.build_panel(c, world, player, state.peer.is_none(), action);
             return;
         }
-        if world.builder_skirmish()
+        if (world.builder_skirmish() || world.conquest())
             && !state.auto
             && let Some(producer) = selected.filter(|u| u.production().is_some())
         {
@@ -805,6 +869,8 @@ impl super::App {
         }
         let mut help = if state.auto {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
+        } else if guide.is_some() {
+            "2 ARMY   4 TARGET   RMB MOVE/ATTACK   S STOP   HOME CENTER".into()
         } else if group {
             "SHIFT CLICK TOGGLE   RMB MOVE/ATTACK   S STOP   BACKSPACE UNDO".into()
         } else if let Some(u) = selected.filter(|u| u.production().is_some()) {
@@ -836,7 +902,7 @@ impl super::App {
         if state.peer.is_none() {
             help.push_str("   ");
             help.push_str(self.speed.tab_hint());
-            if defense.is_some() || state.auto {
+            if defense.is_some() || guide.is_some() || state.auto {
                 help.push_str(if self.speed == Speed::Turbo {
                     "   SHIFT+TAB 1X"
                 } else {
@@ -890,6 +956,13 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         } else {
             format!("{name}  {queue} QUEUED  {left} TICKS")
         }
+    } else if u.is_outpost() {
+        if u.is_dormant() {
+            "DORMANT OUTPOST"
+        } else {
+            "OUTPOST"
+        }
+        .into()
     } else if let Some(building) = u.building() {
         let name = building_name(building);
         if building == Building::PowerPlant {

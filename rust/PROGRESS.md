@@ -33,11 +33,40 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 13, world snapshot 14, save format 3 and TCP protocol 5 are in use.
+Rules 14, world snapshot 15, save format 3 and TCP protocol 5 are in use.
 The [native matrix at f4bd8eb3](https://github.com/Doridian/Moon2510/actions/runs/52285096241)
 passed on all three platforms.
 
-### First 3D model
+### UCS3 capture and construction
+
+Use `demo --ucs3 "$WD" --fog --seed 12` and `verify-ucs3 "$WD"`.
+This surface branch begins with 10 UCS vehicles, 21 enemy vehicles,
+110 stationary buildings and three outposts. It skips the neutral ED
+army and the base levels. The third mission uses separate production
+ledgers from the ED scenarios and supports more than one factory.
+
+At seed 12, the installed script and the game agreed on the builder at
+167, five structures at 2,692, the six attackers at 3,292, contact at
+3,399, 137 casualties and victory at 5,116. The script issued a credit
+transfer of 1,800 on teardown. Campaign event 12 and mission event 14
+are recorded before unloading the surface. Slot 4 is the next offer.
+The auxiliary economies have no live consumers yet.
+
+All 5,120 fog ticks matched replay, 21 restarts and a two-peer host swap
+at 3,295. The installed window controls passed from initial selection
+through scouting, five construction orders and a vehicle order. The
+native synthetic game `replay_concurrent_ucs_factories_and_reinforcements`
+restores every turn. The release-only `conquest_save_sweep` changes
+one byte at a time, recalculates the checksum and tries a further turn.
+Across ticks 65, 115, 135 and 765, all 70,730 accepted mutations of
+732,615 reloaded. This covers an active site and four simultaneous
+factory launches. Run the sweep again when changing state layout.
+
+The local renderer can rebuild the roster of all 96 initial ED and UCS1–2
+units, ED building completions and both ED production designs. Missing
+models, unrecognized reinforcements and synthetic units use symbols.
+
+### First 3D model at `0283e5b7`
 
 The tactical viewer draws the marked UCS command hull at its original
 model-space proportions using local texture data. Its hull has no MI
@@ -52,7 +81,7 @@ outside the surface simulation.
 `src/eco/ucs3.rs` now runs a third mission script comparison with
 synthetic observations for both outcomes. It checks building counts,
 exploration, ownership changes, attack requests and the cash broadcast.
-The game driver still needs to supply these observations.
+The first check used synthetic inputs.
 
 ### Shields and startup lookups at `07f2405b`
 

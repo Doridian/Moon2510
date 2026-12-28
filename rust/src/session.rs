@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 13;
+pub const RULES: u32 = 14;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -139,6 +139,28 @@ impl Session {
         Ok(self)
     }
 
+    pub(crate) fn start_conquest(
+        world: World,
+        kit: crate::world::ConquestKit,
+        profiles: [crate::world::Combat; 3],
+        [start, base, entry, contact]: [Pos; 4],
+        dormant: [UnitId; 3],
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 2)?;
+        game.world
+            .set_conquest(kit, profiles)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Conquest(crate::objective::Conquest::new(
+            &game.world,
+            start,
+            base,
+            entry,
+            contact,
+            dormant,
+        )?);
+        Ok(game)
+    }
+
     pub(crate) fn start_defense(
         &mut self,
         tracked: UnitId,
@@ -264,6 +286,7 @@ impl Session {
         }
         for (i, tick) in ticks.iter_mut().enumerate() {
             self.objective.step(&self.world);
+            let lost = self.objective.before_conquest(&mut self.world);
             let before = self.objective.reinforce(&mut self.world);
             if self.objective.is_ucs() && self.finished() {
                 self.world.advance_clock()
@@ -272,6 +295,7 @@ impl Session {
             }
             .map_err(|e| invalid(e.to_string()))?;
             self.objective.after_step(&self.world);
+            self.objective.after_conquest(&self.world, lost);
             self.objective.casualties(&self.world, before);
             tick.number = self.world.tick();
             let mut state = self.world.snapshot();
@@ -346,7 +370,9 @@ impl Session {
         if objective.is_ed() != world.tutorial_credits()
             || objective.is_ucs() != world.is_ucs()
             || objective.is_defense() != world.is_defense()
-            || world.tracks_exploration() != (objective.is_scout() || world.fog_enabled())
+            || objective.is_conquest() != world.conquest()
+            || world.tracks_exploration()
+                != (objective.is_scout() || objective.is_conquest() || world.fog_enabled())
             || (objective != Objective::None && machines != 2)
         {
             return Err(invalid("inconsistent mission setup"));

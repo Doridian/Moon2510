@@ -6,12 +6,24 @@ use crate::land::Land;
 use crate::mission::{Layer, Mission, PlacementKind};
 use crate::parameters::Parameters;
 use crate::session::{Session, invalid};
-use crate::world::{Combat, Player, Pos, World};
+use crate::world::{Combat, Player, Pos, UnitId, World};
 use std::collections::BTreeSet;
 use std::io;
 
 mod campaign;
+mod conquest;
 pub use campaign::CampaignDeployment;
+
+/// Local parameter keys, kept separate from the world and session. The
+/// client may resolve these against its installed artwork or ignore them.
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Appearance {
+    pub hull: String,
+    pub parts: [Option<String>; 4],
+}
+
+/// Successful placements in unit-ID order. Rebuild locally on load.
+pub type Roster = Vec<(UnitId, Player, Appearance)>;
 
 struct Spawn {
     owner: u8,
@@ -20,6 +32,7 @@ struct Spawn {
     builder: bool,
     hp: u8,
     combat: Combat,
+    design: Appearance,
 }
 
 pub struct Deployment {
@@ -85,6 +98,10 @@ impl Deployment {
                 builder: params.is_builder(&object.entry),
                 hp: object.hp,
                 combat,
+                design: Appearance {
+                    hull: object.entry.clone(),
+                    parts: std::array::from_fn(|i| object.parts.get(i).cloned()),
+                },
             });
         }
         Ok(Self {
@@ -110,6 +127,11 @@ impl Deployment {
         Session::new(self.into_world(players)?, players)
     }
 
+    /// Use exactly the same slot filtering and vehicle-first order as start.
+    pub fn roster(self, players: u8) -> io::Result<Roster> {
+        self.deploy(players).map(|(_, roster)| roster)
+    }
+
     /// LS_UCS_M01 creates a separate command vehicle at point 0 after the
     /// level objects load. The nearby placed vehicles are not the tracked unit.
     pub fn ucs(
@@ -118,13 +140,22 @@ impl Deployment {
         params: &Parameters,
         seed: u64,
     ) -> io::Result<Session> {
+        Self::ucs_with_roster(land, mission, params, seed).map(|(game, _)| game)
+    }
+
+    pub fn ucs_with_roster(
+        land: Land,
+        mission: &Mission,
+        params: &Parameters,
+        seed: u64,
+    ) -> io::Result<(Session, Roster)> {
         let mut deployment = Self::read(land, mission, params, seed)?;
         if deployment.slot_one_start.is_none() || !deployment.slots.contains(&3) {
             return Err(invalid("expected UCS mission 1 human and opponent slots"));
         }
         // Player 1 controls UCS. Slot 6 owns the tunnel entrance at the exit.
         deployment.slots = vec![3, 1];
-        let mut world = deployment.into_world(2)?;
+        let (mut world, mut roster) = deployment.deploy(2)?;
         let surface = |number| {
             mission
                 .point(number)
@@ -136,8 +167,8 @@ impl Deployment {
         let (start, first, exit) = (surface(0)?, surface(1)?, surface(3)?);
         // The script's hull, weapon and equipment parameter keys.
         let hull = "UCSU4L1";
-        let combat =
-            params.combat_with_shield(hull, &["UCSWDHP2".into(), "UCSBANNER".into()], 3)?;
+        let parts = ["UCSWDHP2".into(), "UCSBANNER".into()];
+        let combat = params.combat_with_shield(hull, &parts, 3)?;
         if !params.drives_on_land(hull) || params.is_builder(hull) || combat.weapon.is_none() {
             return Err(invalid("invalid UCS command vehicle or weapon"));
         }
@@ -147,7 +178,19 @@ impl Deployment {
         world
             .set_initial_profile(tracked, combat, 100)
             .map_err(|e| invalid(e.to_string()))?;
-        Session::new(world, 2)?.with_ucs(tracked, first, exit)
+        let [gun, banner] = parts;
+        roster.push((
+            tracked,
+            Player(1),
+            Appearance {
+                hull: hull.into(),
+                parts: [Some(gun), Some(banner), None, None],
+            },
+        ));
+        Ok((
+            Session::new(world, 2)?.with_ucs(tracked, first, exit)?,
+            roster,
+        ))
     }
 
     /// The mission gives its human side a single unarmed construction vehicle.
@@ -175,7 +218,11 @@ impl Deployment {
         Session::new(world, 2)?.with_ed_scout(&slots, enemy_start)
     }
 
-    fn into_world(mut self, players: u8) -> io::Result<World> {
+    fn into_world(self, players: u8) -> io::Result<World> {
+        self.deploy(players).map(|(world, _)| world)
+    }
+
+    fn deploy(mut self, players: u8) -> io::Result<(World, Roster)> {
         if !(2..=16).contains(&players) || usize::from(players) > self.slots.len() {
             return Err(invalid(format!(
                 "need {players} players, found {} with usable placements",
@@ -186,6 +233,7 @@ impl Deployment {
         // Keep the existing vehicle-first ID assignment. The world accepts
         // all initial placements before enforcing a terminal result.
         self.spawns.sort_by_key(|s| s.factory);
+        let mut roster = Roster::new();
         for spawn in self.spawns {
             let Some(slot) = self.slots.iter().position(|&owner| owner == spawn.owner) else {
                 continue;
@@ -200,8 +248,9 @@ impl Deployment {
             self.world
                 .set_initial_profile(id, spawn.combat, spawn.hp)
                 .map_err(|e| invalid(e.to_string()))?;
+            roster.push((id, player, spawn.design));
         }
-        Ok(self.world)
+        Ok((self.world, roster))
     }
 }
 

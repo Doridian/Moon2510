@@ -14,6 +14,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-ed WDFILES    Compare the ED lessons with the installed script
   moon2510 verify-ucs WDFILES   Compare the UCS surface route with the installed script
   moon2510 verify-ucs2 WDFILES  Check UCS defense waves and outcome
+  moon2510 verify-ucs3 WDFILES  Check UCS capture, production and mission results
 
   --players N                   Participants, 2 to 16 (default 2)
   --slot N                      Guest player ID (default first non-host)
@@ -25,6 +26,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --tutorial WDFILES            ED construction, scouting and combat
   --ucs WDFILES                 UCS mission 1, surface route
   --ucs2 WDFILES                UCS mission 2, surface defense
+  --ucs3 WDFILES                UCS mission 3, capture and build
   --after SAVE                  Follow a UCS result, repeat in mission order
   --mission ARCHIVE NAME        Use the first N active mission starts
   --placements PARAMS.wd        Start from placed ground vehicles and factories
@@ -59,6 +61,7 @@ pub(super) enum Map {
     Tutorial(PathBuf),
     Ucs(PathBuf),
     Defense(PathBuf),
+    Conquest(PathBuf),
 }
 
 pub(super) struct Options {
@@ -125,7 +128,8 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--host-slot" => opts.host_slot = Some(value()?.parse()?),
             "--builders" if !opts.builders => opts.builders = true,
             "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
-            "--after" if opts.after.len() < 2 => opts.after.push(value()?.into()),
+            "--after" if opts.after.len() < 3 => opts.after.push(value()?.into()),
+            "--ucs3" if matches!(opts.map, Map::Flat) => opts.map = Map::Conquest(value()?.into()),
             "--ucs2" if matches!(opts.map, Map::Flat) => opts.map = Map::Defense(value()?.into()),
             "--ucs" if matches!(opts.map, Map::Flat) => opts.map = Map::Ucs(value()?.into()),
             "--tutorial" if matches!(opts.map, Map::Flat) => {
@@ -186,7 +190,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     if !opts.builders
         && matches!(
             opts.map,
-            Map::Tutorial(_) | Map::Ucs(_) | Map::Defense(_) | Map::Campaign(..)
+            Map::Tutorial(_) | Map::Ucs(_) | Map::Defense(_) | Map::Conquest(_) | Map::Campaign(..)
         )
         && opts.players.is_some_and(|n| n != 2)
     {
@@ -252,6 +256,8 @@ mod tests {
         for args in [
             &["--builders", "--players", "5"][..],
             &["--select", "2"],
+            &["--ucs3", "data", "--players", "3"],
+            &["--ucs3", "data", "--builders"],
             &["--after", "file"],
             &[
                 "--campaign",
@@ -263,6 +269,8 @@ mod tests {
                 "2",
                 "--after",
                 "3",
+                "--after",
+                "4",
             ],
             &["--builders", "--tutorial", "data"],
             &["--builders", "--arena"],

@@ -12,6 +12,9 @@ pub(super) struct Vision {
 const CELL: u16 = 4;
 
 fn reveal(cells: &mut [u16], width: u16, height: u16, unit: &Unit) {
+    if unit.is_dormant() {
+        return;
+    }
     let x = unit.pos.x / CELL;
     let y = unit.pos.y / CELL;
     let r = u16::from(unit.sight());
@@ -150,7 +153,7 @@ impl World {
         *input = rest;
         self.vision.fog = match mode {
             0 => return Ok(()),
-            1 if self.tutorial_credits() => false,
+            1 if self.tutorial_credits() || self.conquest() => false,
             2 => true,
             _ => return Err(Error::InvalidSnapshot),
         };

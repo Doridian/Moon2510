@@ -8,7 +8,7 @@ use super::{
 use crate::land::Land;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x0e";
+const VERSION: &[u8; 4] = b"M25\x0f";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -41,6 +41,10 @@ impl World {
                 } => {
                     bytes.extend([if *carrier { 5 } else { 0 }, *reload, *cargo]);
                     *order
+                }
+                Role::Outpost { dormant } => {
+                    bytes.push(if *dormant { 7 } else { 6 });
+                    continue;
                 }
                 Role::Building(kind) => {
                     bytes.extend([3, *kind as u8]);
@@ -115,6 +119,7 @@ impl World {
             Scenario::Builders => 3,
             Scenario::InstalledBuilders => 4,
             Scenario::UcsDefense => 5,
+            Scenario::UcsConquest => 6,
         });
         if let Some(profiles) = self.reinforcements {
             for combat in profiles {
@@ -126,9 +131,24 @@ impl World {
             bytes.extend(product.price.to_le_bytes());
             bytes.extend(product.ticks.to_le_bytes());
         }
+        if let Some(k) = self.kit {
+            for p in [k.plant, k.factory] {
+                write_combat(&mut bytes, p.combat);
+                bytes.extend(p.price.to_le_bytes());
+                bytes.extend(p.ticks.to_le_bytes());
+                bytes.extend(p.demand.to_le_bytes());
+            }
+            bytes.extend(k.capacity.to_le_bytes());
+            bytes.extend(k.reach.to_le_bytes());
+            write_combat(&mut bytes, k.builder);
+            write_combat(&mut bytes, k.vehicle.combat);
+            bytes.extend(k.vehicle.price.to_le_bytes());
+            bytes.extend(k.vehicle.ticks.to_le_bytes());
+            bytes.extend(self.constructor_id.map_or(0, UnitId::get).to_le_bytes());
+        }
         // One shared recipe. Even eliminated players retain individual
         // histories so a destroyed unit cannot be spent a second time.
-        for player in self.players().filter(|&p| self.recipe_for(p).is_some()) {
+        for player in self.players().filter(|&p| self.has_account(p)) {
             let account = &self.accounts[usize::from(player.0)];
             for count in account.building_orders {
                 bytes.extend(count.to_le_bytes());
@@ -248,6 +268,24 @@ impl World {
             [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
             [1] if self.participants == 3 => Scenario::TutorialEd,
             [2] if self.participants == 3 && self.recipe.is_none() => Scenario::Ucs,
+            [6] if self.participants == 3 && self.recipe.is_none() => {
+                let profiles = [input.combat()?, input.combat()?, input.combat()?];
+                let kit = super::ConquestKit {
+                    plant: input.plan()?,
+                    factory: input.plan()?,
+                    capacity: u16::from_le_bytes(input.take()?),
+                    reach: u16::from_le_bytes(input.take()?),
+                    builder: input.combat()?,
+                    vehicle: input.product()?,
+                };
+                if !kit.valid() || !profiles.iter().all(|p| p.valid(false)) {
+                    return Err(Error::InvalidSnapshot);
+                }
+                self.constructor_id = UnitId::new(u32::from_le_bytes(input.take()?));
+                self.kit = Some(kit);
+                self.reinforcements = Some(profiles);
+                Scenario::UcsConquest
+            }
             [5] if self.participants == 3 && self.recipe.is_none() => {
                 let profiles = [input.combat()?, input.combat()?, input.combat()?];
                 if !profiles.iter().all(|p| p.valid(false))
@@ -276,7 +314,7 @@ impl World {
             _ => return Err(Error::InvalidSnapshot),
         };
         for slot in 0..self.accounts.len() {
-            if self.recipe_for(Player(slot as u8)).is_none() {
+            if !self.has_account(Player(slot as u8)) {
                 continue;
             }
             let account = &mut self.accounts[slot];
@@ -294,7 +332,7 @@ impl World {
         }
         self.validate_construction(deaths)?;
         let count = u32::from_le_bytes(input.take()?) as usize;
-        if count > self.land.points().len() || (count != 0 && self.tick == 0) {
+        if count > self.land.points().len() || (count != 0 && (self.tick == 0 || self.conquest())) {
             return Err(Error::InvalidSnapshot);
         }
         let mut extracted = 0u32;
@@ -375,6 +413,9 @@ impl World {
                 .checked_sub(self.credits[slot])
                 .ok_or(Error::InvalidSnapshot)?;
             let player = Player(slot as u8);
+            if self.conquest() {
+                continue;
+            }
             if let Some(r) = self.recipe_for(player) {
                 let account = &self.accounts[slot];
                 if (income != 0 || carrying[slot])
@@ -579,6 +620,7 @@ impl Reader<'_> {
                         site,
                     }
                 }
+                [tag @ (6 | 7)] => Role::Outpost { dormant: tag == 7 },
                 [3] => match Self::building(self.take::<1>()?[0])? {
                     Building::Factory | Building::Base => return Err(Error::InvalidSnapshot),
                     kind => Role::Building(kind),

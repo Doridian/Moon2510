@@ -69,7 +69,7 @@ impl World {
         let price = self.vehicle_cost(id);
         let ticks = self.vehicle_ticks(id);
         let powered = self.powered(id);
-        let tracked = self.recipe_for(player).is_some();
+        let tracked = self.has_account(player);
         let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
         if unit.player != player {
             return Err(Error::WrongOwner);
@@ -134,14 +134,14 @@ impl World {
                 // This queue entry already reserved capacity for one ID.
                 if let Ok(vehicle) = self.place_vehicle(player, Pos { x, y }, carrier) {
                     let ticks = self.vehicle_ticks(id);
-                    if let Some(recipe) = self.recipe_for(player) {
-                        self.apply_profile(vehicle, recipe.product(carrier).combat);
+                    if let Some(product) = self.production_plan(id) {
+                        self.apply_profile(vehicle, product.combat);
+                    }
+                    if self.has_account(player) {
                         self.accounts[usize::from(player.0)].production[usize::from(carrier)]
                             .launched += 1;
                     }
-                    if let Some(product) = self.defender {
-                        self.apply_profile(vehicle, product.combat);
-                    }
+
                     let Role::Producer(_, q) = &mut self
                         .units
                         .get_mut(&id)

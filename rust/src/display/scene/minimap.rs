@@ -136,18 +136,16 @@ impl Minimap {
         for outline in [true, false] {
             for unit in world.visible_units(player) {
                 let [x, y] = self.center(unit.pos());
-                let size = if world.builder_skirmish() && unit.building().is_some() {
-                    3.3
-                } else {
-                    2.3
-                };
+                let building =
+                    (world.builder_skirmish() || world.conquest()) && unit.building().is_some();
+                let size = if building { 3.3 } else { 2.3 };
                 let (r, color) = if outline {
                     (size + 1.2, INK)
                 } else {
-                    (size, art::team(unit.player()))
+                    (size, art::unit_color(unit))
                 };
                 c.rect(x - r, y - r, 2. * r, 2. * r, color);
-                if !outline && world.builder_skirmish() && unit.building().is_some() {
+                if !outline && building {
                     c.rect(x - 1., y - 1., 2., 2., INK);
                 }
             }

@@ -2,6 +2,8 @@
 //! Each tick moves vehicles, resolves one simultaneous volley, removes casualties,
 //! then transfers ore and finishes vehicles due from surviving factories.
 
+mod conquest;
+pub(crate) use conquest::ConquestKit;
 mod construction;
 pub use construction::Building;
 pub(crate) use construction::{Plan, Product, Recipe};
@@ -116,6 +118,9 @@ enum Role {
         order: Order,
     },
     Producer(Building, Production),
+    Outpost {
+        dormant: bool,
+    },
     Building(Building),
     Builder {
         order: Order,
@@ -127,7 +132,7 @@ impl Role {
     fn max_hp(&self) -> u16 {
         match self {
             Self::Vehicle { .. } | Self::Builder { .. } => VEHICLE_HP,
-            Self::Producer(_, _) | Self::Building(_) => FACTORY_HP,
+            Self::Producer(_, _) | Self::Building(_) | Self::Outpost { .. } => FACTORY_HP,
         }
     }
 }
@@ -226,7 +231,7 @@ impl Unit {
     fn order(&self) -> Order {
         match self.role {
             Role::Vehicle { order, .. } | Role::Builder { order, .. } => order,
-            Role::Producer(_, _) | Role::Building(_) => Order::Idle,
+            Role::Producer(_, _) | Role::Building(_) | Role::Outpost { .. } => Order::Idle,
         }
     }
 
@@ -331,6 +336,7 @@ enum Scenario {
     Builders,
     InstalledBuilders,
     UcsDefense,
+    UcsConquest,
 }
 
 #[derive(Clone, Debug)]
@@ -344,6 +350,8 @@ pub struct World {
     scenario: Scenario,
     reinforcements: Option<[Combat; 3]>,
     defender: Option<Product>,
+    kit: Option<ConquestKit>,
+    constructor_id: Option<UnitId>,
     recipe: Option<Recipe>,
     accounts: [construction::Account; 4],
     income: [u32; 16],
@@ -365,6 +373,8 @@ impl World {
             scenario: Scenario::Skirmish,
             reinforcements: None,
             defender: None,
+            kit: None,
+            constructor_id: None,
             recipe: None,
             accounts: [construction::Account::default(); 4],
             income: [0; 16],
@@ -413,7 +423,10 @@ impl World {
     }
 
     pub(crate) fn is_ucs(&self) -> bool {
-        matches!(self.scenario, Scenario::Ucs | Scenario::UcsDefense)
+        matches!(
+            self.scenario,
+            Scenario::Ucs | Scenario::UcsDefense | Scenario::UcsConquest
+        )
     }
 
     pub(crate) fn has_issued(&self, id: UnitId) -> bool {
@@ -436,6 +449,8 @@ impl World {
                 }
             }
             (Scenario::UcsDefense, 1) => 4_000,
+            (Scenario::UcsConquest, 0) => 100_000,
+            (Scenario::UcsConquest, 1) => 15_000,
             (Scenario::TutorialEd, 0) => 0,
             (Scenario::TutorialEd, 1) => 20_000,
             _ => STARTING_CREDITS,
@@ -528,7 +543,7 @@ impl World {
         if self.builder_skirmish() && self.participants & bit == 0
             || matches!(
                 self.scenario,
-                Scenario::TutorialEd | Scenario::Ucs | Scenario::UcsDefense
+                Scenario::TutorialEd | Scenario::Ucs | Scenario::UcsDefense | Scenario::UcsConquest
             ) && player.0 > 1
         {
             return Err(Error::InvalidPlayer);
@@ -602,9 +617,16 @@ impl World {
 
     fn validate_order(&self, unit: &Unit, order: Order) -> Result<(), Error> {
         match order {
-            Order::Attack(_) if unit.is_builder() || unit.is_carrier() => Err(Error::WrongUnitType),
+            Order::Attack(_)
+                if unit.is_builder()
+                    || unit.is_carrier()
+                    || self.conquest() && unit.weapon_damage().is_none() =>
+            {
+                Err(Error::WrongUnitType)
+            }
             Order::Harvest(_)
                 if unit.is_builder()
+                    || self.conquest()
                     || (self.recipe_for(unit.player).is_some() && !unit.is_carrier()) =>
             {
                 Err(Error::WrongUnitType)

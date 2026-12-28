@@ -111,6 +111,8 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --test waypoints
       - name: Resume and replay the first UCS defense wave
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib resume_and_replay_first_defense_wave
+      - name: Compare four concurrent factories and the UCS3 reinforcement wave
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib replay_concurrent_ucs_factories_and_reinforcements
       - name: Reconnect three participants on a different host after a disconnect
         run: MOON_TEST_OUTPUT=verified cargo test --locked --test recovery_cli
       - name: Exchange scouting knowledge through a checkpoint
@@ -168,9 +170,13 @@ jobs:
             cmp "$linux/route.rec" "$peer/route.rec"
             cmp "$linux/route.save" "$peer/route.save"
             diff -U0 "$linux/defense.txt" "$peer/defense.txt"
+            diff -U0 "$linux/conquest.txt" "$peer/conquest.txt"
             cmp "$linux/defense-mid.save" "$peer/defense-mid.save"
+            cmp "$linux/conquest-mid.save" "$peer/conquest-mid.save"
             cmp "$linux/defense.rec" "$peer/defense.rec"
+            cmp "$linux/conquest.rec" "$peer/conquest.rec"
             cmp "$linux/defense.save" "$peer/defense.save"
+            cmp "$linux/conquest.save" "$peer/conquest.save"
             cmp "$linux/fog-mid.save" "$peer/fog-mid.save"
             cmp "$linux/fog.rec" "$peer/fog.rec"
             cmp "$linux/fog.save" "$peer/fog.save"

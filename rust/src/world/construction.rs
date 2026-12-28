@@ -105,6 +105,7 @@ impl Unit {
     pub fn building(&self) -> Option<Building> {
         match self.role {
             Role::Producer(kind, _) | Role::Building(kind) => Some(kind),
+            Role::Outpost { .. } => Some(Building::Base),
             _ => None,
         }
     }
@@ -207,12 +208,19 @@ impl World {
         Ok(())
     }
 
+    fn plan(&self, kind: Building) -> Option<Plan> {
+        if let Some(kit) = self.kit {
+            return kit.plan(kind);
+        }
+        Some(self.recipe.as_ref()?.plan(kind))
+    }
+
     pub fn construction_cost(&self, building: Building) -> Option<u32> {
-        Some(self.recipe.as_ref()?.plan(building).price)
+        Some(self.plan(building)?.price)
     }
 
     pub fn construction_ticks(&self, building: Building) -> Option<u16> {
-        Some(self.recipe.as_ref()?.plan(building).ticks)
+        Some(self.plan(building)?.ticks)
     }
 
     // ED lesson validation is always relative to the human player.
@@ -221,7 +229,7 @@ impl World {
             .is_some_and(|n| n > 0)
     }
 
-    pub(super) fn completed_buildings(&self, player: Player, kind: Building) -> Option<u32> {
+    pub(crate) fn completed_buildings(&self, player: Player, kind: Building) -> Option<u32> {
         let account = self.accounts.get(usize::from(player.0))?;
         let pending = self.units().any(|u| {
             u.player == player
@@ -242,8 +250,14 @@ impl World {
         })
     }
 
-    fn production_plan(&self, id: UnitId) -> Option<Product> {
+    pub(super) fn production_plan(&self, id: UnitId) -> Option<Product> {
         let unit = self.unit(id)?;
+        if let Some(kit) = self.kit
+            && unit.player == Player(1)
+            && unit.is_factory()
+        {
+            return Some(kit.vehicle);
+        }
         if self.is_defense() && unit.player == Player(1) {
             return self.defender;
         }
@@ -267,31 +281,39 @@ impl World {
         let Some(unit) = self.unit(id).filter(|u| u.building().is_some()) else {
             return false;
         };
-        self.recipe_for(unit.player)
-            .is_none_or(|recipe| self.power_grid(unit.player, recipe, Some(id)).0)
+        !self.has_account(unit.player) || self.power_grid(unit.player, Some(id)).0
     }
 
     pub fn spare_power(&self, player: Player) -> Option<u16> {
-        Some(self.power_grid(player, self.recipe_for(player)?, None).1)
+        self.has_account(player)
+            .then(|| self.power_grid(player, None).1)
     }
 
     // A single plant supplies in-range consumers in ascending unit ID order.
     // Return whether the requested building has power and the remaining supply.
-    fn power_grid(&self, player: Player, recipe: &Recipe, query: Option<UnitId>) -> (bool, u16) {
+    fn power_grid(&self, player: Player, query: Option<UnitId>) -> (bool, u16) {
         let Some(plant) = self
             .units()
             .find(|u| u.player == player && u.is_power_plant())
         else {
             return (false, 0);
         };
-        let mut spare = recipe.capacity;
+        let (mut spare, reach) = if let Some(kit) = self.kit {
+            (kit.capacity, kit.reach)
+        } else if let Some(recipe) = self.recipe_for(player) {
+            (recipe.capacity, recipe.reach)
+        } else {
+            return (false, 0);
+        };
         let mut powered = false;
         for unit in self.units().filter(|u| u.player == player) {
             let Some(building) = unit.building() else {
                 continue;
             };
-            let demand = recipe.plan(building).demand;
-            if power_distance(plant.pos, unit.pos) <= recipe.reach && demand <= spare {
+            let Some(Plan { demand, .. }) = self.plan(building) else {
+                continue;
+            };
+            if power_distance(plant.pos, unit.pos) <= reach && demand <= spare {
                 spare -= demand;
                 powered |= query == Some(unit.id);
             }
@@ -305,7 +327,10 @@ impl World {
         building: Building,
         at: Pos,
     ) -> Result<(), Error> {
-        if !builder.is_builder() || self.recipe_for(builder.player).is_none() {
+        if !builder.is_builder()
+            || !self.has_account(builder.player)
+            || self.plan(building).is_none()
+        {
             return Err(Error::WrongUnitType);
         }
         if builder.pos.distance(at) != 1 || !self.standable(at) {
@@ -317,9 +342,10 @@ impl World {
         }) {
             return Err(Error::Occupied);
         }
-        if self
-            .units()
-            .any(|u| u.player == builder.player && u.building() == Some(building))
+        if !(self.conquest() && building == Building::Factory)
+            && self
+                .units()
+                .any(|u| u.player == builder.player && u.building() == Some(building))
         {
             return Err(Error::Busy);
         }
@@ -362,7 +388,9 @@ impl World {
     }
 
     pub(super) fn tick_construction(&mut self) {
-        let Some(recipe) = self.recipe else { return };
+        if self.recipe.is_none() && self.kit.is_none() {
+            return;
+        }
         let mut completed = Vec::new();
         for unit in self.units.values_mut() {
             if let Role::Builder { site, .. } = &mut unit.role
@@ -382,7 +410,7 @@ impl World {
                 _ => Role::Building(kind),
             };
             let id = self.place(player, at, role).expect("reserved site and ID");
-            self.apply_profile(id, recipe.plan(kind).combat);
+            self.apply_profile(id, self.plan(kind).expect("validated site").combat);
         }
     }
 
@@ -498,6 +526,12 @@ impl World {
     }
 
     pub(super) fn validate_construction(&self, deaths: u32) -> Result<(), Error> {
+        if let Some(kit) = self.kit {
+            return self.validate_conquest(kit);
+        }
+        if self.units().any(Unit::is_outpost) {
+            return Err(Error::InvalidSnapshot);
+        }
         let mut lost = 0u64;
         for player in self.players() {
             lost += self.validate_player(player)?;

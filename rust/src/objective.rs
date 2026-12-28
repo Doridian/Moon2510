@@ -3,12 +3,14 @@
 mod ed;
 mod ucs;
 mod ucs2;
+mod ucs3;
 use crate::session::invalid;
 use crate::world::{Player, Pos, UnitId, World};
 pub use ed::BuildLessons;
 use std::io;
 pub use ucs::Ucs;
 pub use ucs2::{DEADLINE, Defense, WAVE_INTERVAL};
+pub use ucs3::Conquest;
 
 const PERIOD: u64 = 100;
 const ENEMY: Player = Player(0);
@@ -29,6 +31,7 @@ pub enum Objective {
     },
     Ucs(Ucs),
     Defense(Defense),
+    Conquest(Conquest),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -114,7 +117,26 @@ impl Objective {
     }
 
     pub fn is_ucs(self) -> bool {
-        matches!(self, Self::Ucs(_) | Self::Defense(_))
+        matches!(self, Self::Ucs(_) | Self::Defense(_) | Self::Conquest(_))
+    }
+
+    pub fn is_conquest(self) -> bool {
+        matches!(self, Self::Conquest(_))
+    }
+
+    pub(crate) fn before_conquest(&mut self, w: &mut World) -> u32 {
+        if let Self::Conquest(c) = self {
+            c.step(w);
+            w.lost_units()
+        } else {
+            0
+        }
+    }
+
+    pub(crate) fn after_conquest(&mut self, w: &World, before: u32) {
+        if let Self::Conquest(c) = self {
+            c.after_step(w, w.lost_units() > before);
+        }
     }
 
     pub fn is_defense(self) -> bool {
@@ -183,6 +205,7 @@ impl Objective {
             Self::TutorialEd { complete } | Self::EdScout { complete, .. } => complete,
             Self::Ucs(ucs) => ucs.complete(),
             Self::Defense(d) => d.outcome() == Some(true),
+            Self::Conquest(c) => c.outcome() == Some(true),
         }
     }
 
@@ -193,6 +216,7 @@ impl Objective {
             Self::None => world.finished(),
             Self::Ucs(ucs) => ucs.finished(),
             Self::Defense(d) => d.outcome().is_some(),
+            Self::Conquest(c) => c.outcome().is_some(),
             Self::TutorialEd { complete } | Self::EdScout { complete, .. } => {
                 complete || (world.finished() && world.winner() != Some(HUMAN))
             }
@@ -204,6 +228,7 @@ impl Objective {
             Self::None => None,
             Self::Ucs(ucs) => Some(ucs.description()),
             Self::Defense(d) => Some(d.description()),
+            Self::Conquest(c) => Some(c.description()),
             Self::TutorialEd { complete: false } => {
                 Some("ED goal 9 - destroy all enemy vehicles (checked every 100 ticks)".into())
             }
@@ -250,6 +275,7 @@ impl Objective {
                 bytes
             }
             Self::Defense(d) => d.encode(),
+            Self::Conquest(c) => c.encode(),
             Self::Ucs(ucs) => {
                 let mut bytes = vec![3];
                 ucs.encode(&mut bytes);
@@ -261,6 +287,7 @@ impl Objective {
     pub fn decode(data: &[u8], world: &World) -> io::Result<Self> {
         let objective = match data {
             [0] => return Ok(Self::None),
+            [6, rest @ ..] => return Conquest::decode(rest, world).map(Self::Conquest),
             [5, rest @ ..] => return Defense::decode(rest, world).map(Self::Defense),
             [3, rest @ ..] => return Ucs::decode(rest, world).map(Self::Ucs),
             &[tag @ (1 | 2)] => Self::TutorialEd { complete: tag == 2 },

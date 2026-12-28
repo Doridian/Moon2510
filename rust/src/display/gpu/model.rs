@@ -1,7 +1,7 @@
 //! One depth-tested pass between the map and the tactical overlay. The
 //! vertex buffer is static; panning and zooming only change the placement.
 use super::{Renderer, Result};
-use crate::display::models::Model;
+use crate::display::models::{Model, Placements};
 use std::ops::Range;
 use wgpu::TextureFormat;
 
@@ -9,7 +9,7 @@ const DEPTH: TextureFormat = TextureFormat::Depth24Plus;
 
 pub(super) struct Pass {
     pipeline: wgpu::RenderPipeline,
-    batches: Vec<(Range<u32>, wgpu::BindGroup)>,
+    batches: Vec<Vec<(Range<u32>, wgpu::BindGroup)>>,
     mesh: wgpu::Buffer,
     placement: wgpu::Buffer,
     depth: Option<wgpu::Texture>,
@@ -21,7 +21,7 @@ impl Pass {
         queue: &wgpu::Queue,
         format: TextureFormat,
         shader: &wgpu::ShaderModule,
-        model: &Model,
+        models: &[Model],
     ) -> Result<Self> {
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("unit mesh"),
@@ -66,16 +66,25 @@ impl Pass {
             cache: None,
         });
         let mut batches = Vec::new();
-        for (range, picture) in &model.batches {
-            let texture = Renderer::upload(device, queue, &pipeline, picture.size, &picture.pixels);
-            batches.push((range.clone(), texture));
+        let mut bytes = Vec::new();
+        let mut offset = 0;
+        for model in models {
+            let mut parts = Vec::new();
+            for (range, picture) in &model.batches {
+                let texture =
+                    Renderer::upload(device, queue, &pipeline, picture.size, &picture.pixels);
+                parts.push((offset + range.start..offset + range.end, texture));
+            }
+            batches.push(parts);
+            bytes.extend(
+                model
+                    .vertices
+                    .as_flattened()
+                    .iter()
+                    .flat_map(|n| n.to_ne_bytes()),
+            );
+            offset += u32::try_from(model.vertices.len())?;
         }
-        let bytes = model
-            .vertices
-            .as_flattened()
-            .iter()
-            .flat_map(|n| n.to_ne_bytes())
-            .collect::<Vec<_>>();
         let size = u64::try_from(bytes.len())?;
         if size == 0 || size > device.limits().max_buffer_size {
             return Err("invalid model vertex buffer size".into());
@@ -98,13 +107,23 @@ impl Pass {
         encoder: &mut wgpu::CommandEncoder,
         view: &wgpu::TextureView,
         size: wgpu::Extent3d,
-        rect: [f32; 4],
-    ) {
-        queue.write_buffer(
-            &self.placement,
-            0,
-            rect.map(f32::to_ne_bytes).as_flattened(),
-        );
+        placements: &Placements,
+    ) -> Result<()> {
+        let bytes = placements
+            .instances
+            .values()
+            .flatten()
+            .flatten()
+            .flat_map(|n| n.to_ne_bytes())
+            .collect::<Vec<_>>();
+        let len = u64::try_from(bytes.len())?;
+        if len > self.placement.size() {
+            if len > device.limits().max_buffer_size {
+                return Err("model placements exceed buffer limit".into());
+            }
+            self.placement = Renderer::buffer(device, len);
+        }
+        queue.write_buffer(&self.placement, 0, &bytes);
         self.depth.take_if(|t| t.size() != size);
         let depth = self.depth.get_or_insert_with(|| {
             device.create_texture(&wgpu::TextureDescriptor {
@@ -143,9 +162,15 @@ impl Pass {
         pass.set_pipeline(&self.pipeline);
         pass.set_vertex_buffer(0, self.mesh.slice(..));
         pass.set_vertex_buffer(1, self.placement.slice(..));
-        for (range, texture) in &self.batches {
-            pass.set_bind_group(0, texture, &[]);
-            pass.draw(range.clone(), 0..1);
+        let mut first = 0;
+        for (index, instances) in &placements.instances {
+            let end = first + u32::try_from(instances.len())?;
+            for (range, texture) in self.batches.get(*index).ok_or("missing model batch")? {
+                pass.set_bind_group(0, texture, &[]);
+                pass.draw(range.clone(), first..end);
+            }
+            first = end;
         }
+        Ok(())
     }
 }

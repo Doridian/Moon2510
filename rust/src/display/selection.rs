@@ -114,7 +114,10 @@ impl App {
             .iter()
             .filter_map(|&id| world.unit(id))
             .filter(|u| u.player() == state.player && vehicle(u) && u.construction().is_none())
-            .filter(|u| !matches!(order, GroupOrder::Attack(_)) || u.range() != 0)
+            .filter(|u| {
+                !matches!(order, GroupOrder::Attack(_))
+                    || u.range() != 0 && (!world.conquest() || u.weapon_damage().is_some())
+            })
             .map(Unit::id)
             .collect();
         if units.len() > ORDERS_PER_MACHINE as usize {

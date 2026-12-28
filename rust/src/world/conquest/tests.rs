@@ -1,0 +1,241 @@
+use super::*;
+use crate::replay::{self, Recorder};
+use crate::session::Session;
+use crate::turns::{Host, MachineId, OrderSource};
+use std::io::Write;
+
+fn opening() -> Session {
+    let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
+    let building = Combat {
+        max_hp: 100,
+        armor: 0,
+        sight: 1,
+        shield: None,
+        weapon: None,
+    };
+    let soldier = Combat {
+        weapon: Some(Weapon {
+            damage: 50,
+            delay: 3,
+            range: 5,
+            harm: 2,
+        }),
+        ..building
+    };
+    let plan = |demand| Plan {
+        combat: building,
+        price: 500,
+        ticks: 10,
+        demand,
+    };
+    let kit = ConquestKit {
+        plant: plan(0),
+        factory: plan(50),
+        capacity: 200,
+        reach: 8,
+        builder: building,
+        vehicle: Product {
+            combat: soldier,
+            price: 1000,
+            ticks: 20,
+        },
+    };
+    let human = w.spawn(Player(1), Pos { x: 6, y: 8 }).unwrap();
+    w.set_initial_profile(human, soldier, 100).unwrap();
+    w.outpost(Pos { x: 27, y: 27 }, false).unwrap();
+    let dormant = [3, 4, 5].map(|x| w.outpost(Pos { x, y: 2 }, true).unwrap());
+    Session::start_conquest(
+        w,
+        kit,
+        [soldier; 3],
+        [
+            Pos { x: 8, y: 8 },
+            Pos { x: 8, y: 9 },
+            Pos { x: 22, y: 24 },
+            Pos { x: 25, y: 25 },
+        ],
+        dormant,
+    )
+    .unwrap()
+    .with_fog()
+    .unwrap()
+}
+
+#[test]
+fn replay_concurrent_ucs_factories_and_reinforcements() {
+    let mut game = opening();
+    let land = game.world().land().clone();
+    let mut log = Vec::new();
+    let mut ticks = Vec::new();
+    let mut tape = Recorder::start(Vec::new(), &game).unwrap();
+    let mut checkpoint = None;
+    while game.world().tick() < 780 {
+        let t = game.world().tick();
+        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        let mut orders = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
+        let mut submit = |cmd| host.submit(orders.issue(cmd).unwrap()).unwrap();
+        if (70..120).contains(&t) && t.is_multiple_of(10) {
+            let (x, y) = [(7, 7), (8, 7), (9, 7), (9, 8), (9, 9)][((t - 70) / 10) as usize];
+            let builder = game.world().units().find(|u| u.is_builder()).unwrap();
+            submit(Command::Construct {
+                unit: builder.id(),
+                at: Pos { x, y },
+                building: if t == 70 {
+                    Building::PowerPlant
+                } else {
+                    Building::Factory
+                },
+            });
+        }
+        if t == 120 {
+            assert_eq!(game.world().spare_power(Player(1)), Some(0));
+            for u in game.world().units().filter(|u| u.is_factory()) {
+                assert!(game.world().powered(u.id()));
+                submit(Command::Produce { unit: u.id() });
+            }
+        }
+        let turn = host.seal().unwrap();
+        let report = game.advance(turn.clone()).unwrap();
+        tape.record(&turn, &report).unwrap();
+        ticks.extend(report);
+        if t == 125 {
+            let world = game.world();
+            assert_eq!(world.credits(Player(1)), 8500);
+            assert_eq!(
+                world
+                    .units()
+                    .filter(|u| u.production() == Some((1, 10)))
+                    .count(),
+                4
+            );
+            checkpoint = Some(game.save());
+            for edit in 0..4 {
+                let mut forged = world.clone();
+                match edit {
+                    0 => forged.accounts[1].production[0].paid -= 1,
+                    1 => forged.credits[1] += 1,
+                    2 => forged.constructor_id = None,
+                    _ => {
+                        forged.accounts[1].building_orders = [u32::MAX; 5];
+                        forged.kit.as_mut().unwrap().factory.price = u32::MAX;
+                    }
+                }
+                assert!(World::restore(land.clone(), &forged.snapshot()).is_err());
+            }
+        }
+        if t == 135 {
+            assert_eq!(game.world().conquest_counts(Player(1)), (6, 5));
+        }
+        // Retain the uninterrupted recording while replacing the live
+        // session with its portable form at every turn boundary.
+        let save = game.save();
+        game = Session::restore(land.clone(), &save).unwrap();
+        assert_eq!(game.save(), save);
+    }
+    assert_eq!(game.world().conquest_counts(Player(0)), (6, 1));
+    let recording = tape.finish().unwrap();
+    let mut played = Vec::new();
+    let end = replay::play(land, &recording[..], |tick| played.push(tick)).unwrap();
+    assert_eq!(ticks, played);
+    assert_eq!(game.save(), end.save());
+    if let Some(dir) = std::env::var_os("MOON_TEST_OUTPUT") {
+        let write = |name: &str, bytes: &[u8]| {
+            std::fs::File::create_new(std::path::Path::new(&dir).join(name))
+                .unwrap()
+                .write_all(bytes)
+                .unwrap();
+        };
+        for tick in ticks {
+            writeln!(log, "{tick}").unwrap();
+        }
+        write("conquest.txt", &log);
+        write("conquest-mid.save", &checkpoint.unwrap());
+        write("conquest.rec", &recording);
+        write("conquest.save", &game.save());
+    }
+}
+
+#[test]
+#[ignore = "release-mode sweep of every byte at the constructor, factory and wave boundaries"]
+fn conquest_save_sweep() {
+    use crate::session::checksum;
+    let mut game = opening();
+    let land = game.world().land().clone();
+    let mut checked = 0;
+    let mut loaded = 0;
+    let predict = |s: &mut Session| {
+        let mut host = Host::resume(s.next_turn(), s.next_sequences()).unwrap();
+        let commands = match s.objective() {
+            crate::objective::Objective::Conquest(c) => {
+                crate::skirmish::conquest_orders(s.world(), Player(1), c)
+            }
+            _ => panic!("wrong objective"),
+        };
+        let mut source = OrderSource::new(MachineId(1), s.next_sequences()[1]).unwrap();
+        for cmd in commands {
+            host.submit(source.issue(cmd).unwrap()).unwrap();
+        }
+        s.advance(host.seal().unwrap()).unwrap();
+    };
+    for end in [65, 115, 135, 765] {
+        while game.world().tick() < end {
+            // Keep both armies alive so this covers pending production
+            // and scripted arrivals independently of the combat AI.
+            if game.world().tick() < 120 {
+                predict(&mut game);
+            } else {
+                let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+                if game.world().tick() == 120 {
+                    let mut source =
+                        OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
+                    for u in game.world().units().filter(|u| u.is_factory()) {
+                        host.submit(source.issue(Command::Produce { unit: u.id() }).unwrap())
+                            .unwrap();
+                    }
+                }
+                let turn = host.seal().unwrap();
+                game.advance(turn).unwrap();
+            }
+        }
+        if end == 135 {
+            assert_eq!(
+                game.world()
+                    .units()
+                    .filter(|u| u.production() == Some((1, 5)))
+                    .count(),
+                4
+            );
+        }
+        let mut bytes = game.save();
+        let size = bytes.len() - 8;
+        for i in 0..size {
+            let original = bytes[i];
+            for changed in 0..=u8::MAX {
+                if original == changed {
+                    continue;
+                }
+                checked += 1;
+                bytes[i] = changed;
+                let sum = checksum(&bytes[..size]);
+                bytes[size..].copy_from_slice(&sum.to_le_bytes());
+                let Ok(mut branch) = Session::restore(land.clone(), &bytes) else {
+                    continue;
+                };
+                loaded += 1;
+                assert_eq!(branch.save(), bytes);
+                if !branch.finished() {
+                    predict(&mut branch);
+                }
+                let save = branch.save();
+                let next = Session::restore(land.clone(), &save);
+                assert!(
+                    next.is_ok(),
+                    "tick {end} byte {i} changed {original} to {changed}"
+                );
+            }
+            bytes[i] = original;
+        }
+    }
+    eprintln!("Restored {loaded} of {checked} altered UCS3 saves and reloaded the next turn");
+    assert!(loaded > 0 && loaded < checked);
+}

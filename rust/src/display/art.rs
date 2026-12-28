@@ -17,6 +17,14 @@ pub(super) fn team(player: Player) -> u32 {
     COLORS[usize::from(player.0) % COLORS.len()]
 }
 
+pub(super) fn unit_color(unit: &Unit) -> u32 {
+    if unit.is_dormant() {
+        0x93aebd
+    } else {
+        team(unit.player())
+    }
+}
+
 fn shade(rgb: u32, delta: i32) -> u32 {
     let channel = |shift: u32| (((rgb >> shift) & 255) as i32 + delta).clamp(0, 255) as u32;
     channel(16) << 16 | channel(8) << 8 | channel(0)
@@ -128,6 +136,51 @@ impl Sprite<'_> {
     fn stroke(&mut self, a: [i32; 2], b: [i32; 2], rgb: u32) {
         self.canvas
             .line(self.at(a), self.at(b), self.scale.max(1.0), rgb);
+    }
+
+    fn body(&mut self, unit: &Unit, size: f32) {
+        let color = unit_color(unit);
+        if size < 16.0 {
+            self.box_at(2, 3, 28, 26, INK);
+            self.box_at(5, 6, 22, 20, color);
+            if let Some(building) = unit.building() {
+                self.box_at(9, 6, 14, 20, INK);
+                self.symbol(building);
+            } else if unit.is_builder() {
+                self.box_at(12, 6, 15, 10, INK);
+                self.stroke([13, 17], [26, 6], 0xffd551);
+            } else if unit.is_carrier() {
+                self.box_at(7, 9, 12, 14, INK);
+                if unit.cargo() > 0 {
+                    self.box_at(9, 11, 8, 10, 0xffc33d);
+                }
+            }
+        } else if let Some(building) = unit.building() {
+            match building {
+                Building::PowerPlant => self.power_plant(color),
+                Building::Factory => self.factory(color),
+                Building::Base => self.base(color),
+                Building::Mine => self.mine(color),
+                Building::Refinery => self.refinery(color),
+            }
+        } else if unit.is_builder() {
+            self.builder(color);
+        } else if unit.is_carrier() {
+            self.flip = unit.player().0 % 2 == 1;
+            self.carrier(color, unit.cargo() > 0);
+            self.flip = false;
+        } else {
+            self.flip = unit.player().0 % 2 == 1;
+            self.vehicle(color);
+            if unit.cargo() > 0 {
+                // A loaded vehicle keeps its ore when given a different order.
+                self.box_at(2, 10, 8, 11, INK);
+                self.box_at(3, 11, 6, 8, 0xbd6d1c);
+                self.box_at(3, 11, 6, 5, 0xffc33d);
+                self.box_at(3, 11, 6, 2, 0xffed9a);
+            }
+            self.flip = false;
+        }
     }
 
     fn vehicle(&mut self, color: u32) {
@@ -378,7 +431,6 @@ pub(super) fn unit(
     selected: bool,
     modeled: bool,
 ) {
-    let color = team(unit.player());
     let origin = center.map(|v| v - size / 2.0);
     let mut icon = Sprite {
         canvas,
@@ -386,60 +438,8 @@ pub(super) fn unit(
         scale: size / 32.0,
         flip: false,
     };
-    if modeled {
-        // A dark contact shadow separates the mesh from textured ground.
-        icon.box_at(4, 16, 24, 12, INK);
-        icon.box_at(7, 28, 18, 2, color);
-        let c = &mut icon.canvas;
-        c.placement = Some(super::models::Placement {
-            split: c.vertices.len(),
-            rect: [
-                2. * center[0] / c.w - 1.,
-                1. - 2. * center[1] / c.h,
-                2. * size / c.w,
-                -2. * size / c.h,
-            ],
-        });
-    } else if size < 16.0 {
-        icon.box_at(2, 3, 28, 26, INK);
-        icon.box_at(5, 6, 22, 20, color);
-        if let Some(building) = unit.building() {
-            icon.box_at(9, 6, 14, 20, INK);
-            icon.symbol(building);
-        } else if unit.is_builder() {
-            icon.box_at(12, 6, 15, 10, INK);
-            icon.stroke([13, 17], [26, 6], 0xffd551);
-        } else if unit.is_carrier() {
-            icon.box_at(7, 9, 12, 14, INK);
-            if unit.cargo() > 0 {
-                icon.box_at(9, 11, 8, 10, 0xffc33d);
-            }
-        }
-    } else if let Some(building) = unit.building() {
-        match building {
-            Building::PowerPlant => icon.power_plant(color),
-            Building::Factory => icon.factory(color),
-            Building::Base => icon.base(color),
-            Building::Mine => icon.mine(color),
-            Building::Refinery => icon.refinery(color),
-        }
-    } else if unit.is_builder() {
-        icon.builder(color);
-    } else if unit.is_carrier() {
-        icon.flip = unit.player().0 % 2 == 1;
-        icon.carrier(color, unit.cargo() > 0);
-        icon.flip = false;
-    } else {
-        icon.flip = unit.player().0 % 2 == 1;
-        icon.vehicle(color);
-        if unit.cargo() > 0 {
-            // A loaded vehicle keeps its ore when given a different order.
-            icon.box_at(2, 10, 8, 11, INK);
-            icon.box_at(3, 11, 6, 8, 0xbd6d1c);
-            icon.box_at(3, 11, 6, 5, 0xffc33d);
-            icon.box_at(3, 11, 6, 2, 0xffed9a);
-        }
-        icon.flip = false;
+    if !modeled {
+        icon.body(unit, size);
     }
     if size >= 16. || selected || unit.hp() < unit.max_hp() || unit.shield_timer() != 0 {
         let hp = f32::from(unit.hp()) / f32::from(unit.max_hp());

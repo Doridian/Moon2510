@@ -59,14 +59,14 @@ struct Canvas {
     h: f32,
     scale: f32,
     vertices: Vec<Vertex>,
-    placement: Option<models::Placement>,
+    placements: models::Placements,
 }
 
 struct App {
     window: Option<Arc<Window>>,
     gpu: Option<gpu::Gpu>,
     terrain: Option<Arc<terrain::Terrain>>,
-    model: Option<Arc<models::Model>>,
+    model: Option<Arc<models::Models>>,
     camera: scene::Camera,
     cursor: [f32; 2],
     selected: BTreeSet<UnitId>,
@@ -228,10 +228,7 @@ impl App {
         let cost = world
             .construction_cost(building)
             .ok_or("Building unavailable")?;
-        if world
-            .units()
-            .any(|u| u.player() == state.player && u.building() == Some(building))
-        {
+        if scene::already_built(world, state.player, building) {
             return Err("Already built".into());
         }
         if cost > self.available(world, state.player) {
@@ -263,7 +260,7 @@ impl App {
             return Ok(());
         }
         if button == MouseButton::Left
-            && world.builder_skirmish()
+            && (world.builder_skirmish() || self.conquest_guide(state).is_some())
             && let Some(key) = self.builder_hud_hit(&c, state, cursor)
         {
             return self.key(key);
@@ -274,6 +271,7 @@ impl App {
                 .and_then(|id| world.unit(id))
                 .is_some_and(|u| u.is_builder())
             && let Some(building) = scene::build_button(&c, cursor)
+            && world.construction_cost(building).is_some()
         {
             return self.choose_building(building);
         }
@@ -737,7 +735,11 @@ impl ApplicationHandler for App {
     }
 }
 
-pub(super) fn run(state: Match, wd_dir: Option<&std::path::Path>) -> Result<Match> {
+pub(super) fn run(
+    state: Match,
+    wd_dir: Option<&std::path::Path>,
+    mission: Option<&moon2510::mission::Mission>,
+) -> Result<Match> {
     let data = wd_dir.and_then(|dir| match crate::Archive::open(dir) {
         Ok(data) => Some(data),
         Err(error) => {
@@ -754,21 +756,16 @@ pub(super) fn run(state: Match, wd_dir: Option<&std::path::Path>) -> Result<Matc
             }
         }
     });
-    let objective = state.game.objective();
-    let tracked = match objective {
-        moon2510::objective::Objective::Defense(d) => Some(d.tracked()),
-        _ => objective.destination().map(|(id, _)| id),
-    };
-    let model = data.as_ref().and_then(|data| {
-        let unit = state.game.world().unit(tracked?)?;
-        match models::Model::load(data, objective, unit.id(), unit.player()) {
-            Ok(model) => Some(Arc::new(model)),
-            Err(error) => {
-                eprintln!("Using command vehicle symbol: {error}");
-                None
-            }
-        }
-    });
+    let model =
+        data.as_ref().and_then(
+            |data| match models::Models::load(data, &state.game, mission?) {
+                Ok(model) => Some(Arc::new(model)),
+                Err(error) => {
+                    eprintln!("Using procedural unit symbols: {error}");
+                    None
+                }
+            },
+        );
     drop(data);
     let mut app = App::new(state);
     app.terrain = terrain;
@@ -1035,7 +1032,17 @@ mod tests {
             crate::Deployment::read(land, &mission, &params, 2510)?.start_ed_tutorial(&params)?;
         state.player = Player(1);
         state.remaining = 4000;
+        let assets = Arc::new(models::Models::load(&data, &state.game, &mission)?);
+        assert!(
+            state
+                .game
+                .world()
+                .units()
+                .filter(|u| u.is_builder())
+                .all(|u| assets.index(u).is_some())
+        );
         let mut app = App::new(state);
+        app.model = Some(assets.clone());
         let unit = app.single().unwrap();
         let size = PhysicalSize::new(1200, 740);
         let canvas = Canvas::new(size.width, size.height);
@@ -1091,6 +1098,10 @@ mod tests {
             let w = world(&app);
             let built = w.units().find(|u| u.pos() == at).unwrap();
             assert_eq!(built.building(), Some(building));
+            assert!(
+                assets.index(built).is_some(),
+                "missing {building:?} geometry"
+            );
             assert!(app.key(key).is_err());
             assert_eq!(app.placing, None);
             if building == Building::PowerPlant {
@@ -1174,6 +1185,16 @@ mod tests {
         let credits = produced.credits(Player(1));
         assert_eq!(credits + w.vehicle_cost(base.id()), w.credits(Player(1)));
         let carrier = produced.units().find(|u| u.is_carrier()).unwrap();
+        assert!(assets.index(carrier).is_some());
+        assert!(assets.index(armed).is_some());
+        let state = app.state.as_ref().unwrap();
+        let saved = state.game.save();
+        let resumed = crate::Session::restore(produced.land().clone(), &saved)?;
+        let rebuilt = models::Models::load(&data, &resumed, &mission)?;
+        for u in resumed.world().units() {
+            assert_eq!(assets.index(u), rebuilt.index(u));
+        }
+        assert_eq!(saved, resumed.save());
         app.cursor = view.center(carrier.pos());
         app.click(size, MouseButton::Left)?;
         app.cursor = view.center(mine.pos());
@@ -1239,7 +1260,7 @@ mod tests {
     }
 
     // Gold on this flat board comes only from the two goal markers.
-    fn markers(app: &App) -> (bool, bool) {
+    pub(super) fn markers(app: &App) -> (bool, bool) {
         let state = app.state.as_ref().unwrap();
         let mut c = Canvas::new(1200, 740);
         let view = app.camera.view(&c, app.visible_world(state));
@@ -1311,12 +1332,10 @@ mod tests {
         let mut app = App::new(state);
         let state = app.state.as_ref().unwrap();
         let world = state.game.world();
-        let unit = world.unit(app.single().unwrap()).unwrap();
-        app.model = Some(Arc::new(models::Model::load(
+        app.model = Some(Arc::new(models::Models::load(
             &data,
-            state.game.objective(),
-            unit.id(),
-            unit.player(),
+            &state.game,
+            &mission,
         )?));
         app.terrain = Some(Arc::new(terrain::Terrain::load(&data, world.land())?));
         Ok(app)
@@ -1339,25 +1358,36 @@ mod tests {
         let command = world.unit(d.tracked()).unwrap();
         assert_eq!(command.shield(), Some((1800, 1800)));
         let mut canvas = Canvas::new(1200, 740);
-        let [x, y] = app.camera.view(&canvas, world).center(command.pos());
+        let view = app.camera.view(&canvas, world);
+        let [x, y] = view.center(command.pos());
         app.frame(&mut canvas, state);
-        let placement = canvas.placement.unwrap();
-        let strip = canvas.vertices[placement.split..].iter().filter(|v| {
-            v.color == [85. / 255., 187. / 255., 1., 1.]
-                && ((v.pos[0] + 1.) * canvas.w * 0.5 - x).abs() < 11.
-                && ((1. - v.pos[1]) * canvas.h * 0.5 - y).abs() < 11.
-        });
+        assert!(canvas.placements.instances.len() > 1);
+        let visible = world
+            .visible_units(state.player)
+            .filter(|u| view.on_board(&canvas, view.center(u.pos())))
+            .count();
+        assert_eq!(
+            canvas.placements.instances.values().flatten().count(),
+            visible
+        );
+        let index = app.model.as_ref().unwrap().index(command).unwrap();
+        let rect = canvas.placements.instances[&index][0];
+        let strip = canvas.vertices[canvas.placements.split..]
+            .iter()
+            .filter(|v| {
+                v.color == [85. / 255., 187. / 255., 1., 1.]
+                    && ((v.pos[0] + 1.) * canvas.w * 0.5 - x).abs() < 11.
+                    && ((1. - v.pos[1]) * canvas.h * 0.5 - y).abs() < 11.
+            });
         assert_eq!(strip.count(), 6);
         for zoom in [0.4, 3.] {
             app.camera.zoom = zoom;
             let mut canvas = Canvas::new(1200, 740);
             app.frame(&mut canvas, state);
             if zoom < 1. {
-                assert!(canvas.placement.is_none());
+                assert!(canvas.placements.instances.is_empty());
             } else {
-                assert!(
-                    (canvas.placement.unwrap().rect[2] - 3. * placement.rect[2]).abs() < 1.0e-5
-                );
+                assert!((canvas.placements.instances[&index][0][2] - 3. * rect[2]).abs() < 1.0e-5);
             }
         }
         app.camera.zoom = 1.;

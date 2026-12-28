@@ -2,13 +2,16 @@
 //! and are never serialized or used to identify a unit in the simulation.
 use super::terrain::Reader;
 use crate::{Archive, Result, geometry};
+use moon2510::deployment::{Appearance, Deployment, Roster};
+use moon2510::mission::Mission;
 use moon2510::objective::Objective;
-use moon2510::world::{Player, UnitId};
+use moon2510::parameters::Parameters;
+use moon2510::session::Session;
+use moon2510::world::{Building, Player, Unit, UnitId};
 use std::collections::BTreeMap;
 use std::ops::Range;
 
 pub(super) struct Model {
-    pub unit: UnitId,
     // Orthographic position including depth, light and UV. Precomputed once.
     pub vertices: Vec<[f32; 8]>,
     pub batches: Vec<(Range<u32>, Picture)>,
@@ -19,60 +22,177 @@ pub(super) struct Picture {
     pub pixels: Vec<u8>,
 }
 
-#[derive(Clone, Copy)]
-pub(super) struct Placement {
+#[derive(Default)]
+pub(super) struct Placements {
     pub split: usize,
-    pub rect: [f32; 4],
+    pub instances: BTreeMap<usize, Vec<[f32; 4]>>,
+}
+
+#[derive(Default)]
+pub(super) struct Models {
+    pub meshes: Vec<Model>,
+    initial: BTreeMap<UnitId, (Player, usize)>,
+    last_initial: u32,
+    products: Vec<(Option<Building>, bool, usize)>,
+}
+
+impl Models {
+    pub fn load(data: &Archive, game: &Session, mission: &Mission) -> Result<Self> {
+        let params = data.parameters()?;
+        let land = game.world().land().clone();
+        let objective = game.objective();
+        // Replay just the deployment, even when loading a later save. The
+        // seed cannot change initial unit IDs. Existing damage and movement
+        // must not participate in visual design resolution.
+        let roster = match objective {
+            Objective::Ucs(_) => Deployment::ucs_with_roster(land, mission, &params, 0)?.1,
+            Objective::Defense(_) => {
+                let script = data.script("ls_ucs_m02")?;
+                let setup = moon2510::eco::startup::audit(&script, mission)?;
+                Deployment::campaign(land, mission, &params, &setup, &[3, 1], 0)?.roster
+            }
+            Objective::None if !game.world().builder_skirmish() => {
+                Deployment::read(land, mission, &params, 0)?
+                    .roster(game.next_sequences().len().try_into()?)?
+            }
+            obj if obj.is_ed() => Deployment::read(land, mission, &params, 0)?.roster(2)?,
+            _ => return Err("no visual roster for this scenario".into()),
+        };
+        let mut products = Vec::new();
+        if objective.is_ed() {
+            for b in [
+                Building::Factory,
+                Building::Base,
+                Building::PowerPlant,
+                Building::Mine,
+                Building::Refinery,
+            ] {
+                if let Ok(hull) = params.ed_building_design(b) {
+                    products.push((Some(b), false, design(hull, None)));
+                }
+            }
+            for carrier in [false, true] {
+                if let Ok((hull, part)) = params.ed_vehicle_design(carrier) {
+                    products.push((None, carrier, design(hull, Some(part))));
+                }
+            }
+        } else if objective.is_defense() {
+            // Parameters::ucs_defender is the only human production recipe.
+            products.push((None, false, design("UCSUHL1", Some("UCSWBHP1"))));
+        }
+        let models = Self::catalog(roster, products, |design, player| {
+            Model::load(data, &params, design, player)
+        });
+        if models.meshes.is_empty() {
+            return Err("no compatible installed unit artwork".into());
+        }
+        Ok(models)
+    }
+
+    fn catalog(
+        roster: Roster,
+        products: Vec<(Option<Building>, bool, Appearance)>,
+        mut load: impl FnMut(&Appearance, Player) -> Result<Model>,
+    ) -> Self {
+        let mut models = Self::default();
+        let mut cached = BTreeMap::new();
+        let mut remaining = 64 * 1024 * 1024;
+        let mut resolve = |design: Appearance, owner: Player| {
+            let key = (design, owner.0);
+            if let Some(&cached) = cached.get(&key) {
+                return cached;
+            }
+            // Bound both successful and failed lookups of local resources.
+            if cached.len() >= 64 {
+                return None;
+            }
+            let index = load(&key.0, owner).ok().and_then(|model| {
+                let bytes = model.vertices.len() * 32
+                    + model
+                        .batches
+                        .iter()
+                        .map(|(_, p)| p.pixels.len())
+                        .sum::<usize>();
+                if bytes > remaining {
+                    return None;
+                }
+                remaining -= bytes;
+                let index = models.meshes.len();
+                models.meshes.push(model);
+                Some(index)
+            });
+            cached.insert(key, index);
+            index
+        };
+        for (id, owner, design) in roster {
+            models.last_initial = models.last_initial.max(id.get());
+            if let Some(index) = resolve(design, owner) {
+                models.initial.insert(id, (owner, index));
+            }
+        }
+        for (building, carrier, design) in products {
+            if let Some(index) = resolve(design, Player(1)) {
+                models.products.push((building, carrier, index));
+            }
+        }
+        models
+    }
+
+    pub fn index(&self, unit: &Unit) -> Option<usize> {
+        if unit.id().get() <= self.last_initial {
+            let (owner, index) = self.initial.get(&unit.id())?;
+            return (*owner == unit.player()).then_some(*index);
+        }
+        // No inference for enemy waves, generic skirmish production or
+        // builders. Their actual design cannot be determined from role.
+        if unit.player() != Player(1) || unit.is_builder() {
+            return None;
+        }
+        self.products
+            .iter()
+            .find(|(b, carrier, _)| *b == unit.building() && *carrier == unit.is_carrier())
+            .map(|p| p.2)
+    }
+}
+
+fn design(hull: &str, part: Option<&str>) -> Appearance {
+    Appearance {
+        hull: hull.into(),
+        parts: [part.map(str::to_owned), None, None, None],
+    }
 }
 
 impl Model {
-    /// These two deployments explicitly identify their command vehicle.
-    /// Ordinary skirmish units carry no visual design ID.
-    pub fn load(
+    fn load(
         data: &Archive,
-        objective: Objective,
-        unit: UnitId,
+        params: &Parameters,
+        design: &Appearance,
         player: Player,
     ) -> Result<Self> {
-        let (hull, weapon) = match objective {
-            Objective::Ucs(_) => ("UCSU4L1".into(), Some("UCSWDHP2".into())),
-            Objective::Defense(_) => {
-                let (mission, _) = data.mission("!ds_ucsmission2")?;
-                let script = data.script("ls_ucs_m02")?;
-                let setup = moon2510::eco::startup::audit(&script, &mission)?;
-                let first = setup
-                    .spawns
-                    .first()
-                    .filter(|s| s.player == 1)
-                    .ok_or("missing command vehicle")?;
-                (first.hull.clone(), first.parts[0].clone())
-            }
-            _ => return Err("no model for this objective".into()),
-        };
-        let params = data.parameters()?;
         let read = |key: &str| -> Result<_> {
             let name = params.mesh_name(key).ok_or("missing unit mesh name")?;
             Ok(geometry::read(data, name)?)
         };
-        let mut nodes = read(&hull)?;
-        if let Some(weapon) = weapon
-            && let Some(offset) = nodes.iter().find_map(|node| node.attachments[0])
-        {
-            let mut turret = read(&weapon)?;
-            for v in turret.iter_mut().flat_map(|node| &mut node.vertices) {
+        let mut nodes = read(&design.hull)?;
+        let slots: [Option<[f32; 3]>; 4] =
+            std::array::from_fn(|i| nodes.iter().find_map(|n| n.attachments[i]));
+        for (name, slot) in design.parts.iter().zip(slots) {
+            let (Some(name), Some(offset)) = (name, slot) else {
+                continue;
+            };
+            let key = name.split_once('@').map_or(name.as_str(), |s| s.0);
+            let Ok(mut part) = read(key) else { continue };
+            for v in part.iter_mut().flat_map(|node| &mut node.vertices) {
                 for (x, d) in v.position.iter_mut().zip(offset) {
                     *x += d;
                 }
             }
-            nodes.extend(turret);
+            nodes.extend(part);
         }
-        Self::build(unit, &nodes, |name| {
-            Picture::read(&data.texture(name)?, player)
-        })
+        Self::build(&nodes, |name| Picture::read(&data.texture(name)?, player))
     }
 
     fn build(
-        unit: UnitId,
         nodes: &[geometry::Node],
         mut texture: impl FnMut(&str) -> Result<Picture>,
     ) -> Result<Self> {
@@ -126,11 +246,7 @@ impl Model {
             v[1] = (v[1] - lo[1] - (hi[1] - lo[1]) * 0.5) / span + 0.09;
             v[2] = 0.05 + 0.9 * ((v[2] - lo[2]) / (hi[2] - lo[2]).max(0.001));
         }
-        Ok(Self {
-            unit,
-            vertices,
-            batches,
-        })
+        Ok(Self { vertices, batches })
     }
 }
 
@@ -255,7 +371,6 @@ mod tests {
 
     #[test]
     fn projection_fits_one_tile_and_leaves_status_bars_clear() -> Result<()> {
-        let id = UnitId::new(1).unwrap();
         let mut node = Node {
             texture: "test".into(),
             vertices: [[1., 2., 0.], [-3., 0., 1.], [2., 20., 3.]]
@@ -269,7 +384,7 @@ mod tests {
             attachments: [None; 4],
         };
         let build = |node: &Node| {
-            Model::build(id, std::slice::from_ref(node), |_| {
+            Model::build(std::slice::from_ref(node), |_| {
                 Ok(Picture {
                     size: [1, 1],
                     pixels: vec![255; 4],
@@ -288,5 +403,94 @@ mod tests {
         node.faces[0] = [0; 3];
         assert!(build(&node).is_err());
         Ok(())
+    }
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_initial_models() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let params = data.parameters()?;
+        for (name, expected) in [
+            ("!TutorialED", 8),
+            ("!ds_ucsmission1", 58),
+            ("!ds_ucsmission2", 30),
+        ] {
+            let (mission, land) = data.mission(name)?;
+            let game = match name {
+                "!TutorialED" => {
+                    Deployment::read(land, &mission, &params, 2510)?.start_ed_tutorial(&params)?
+                }
+                "!ds_ucsmission1" => Deployment::ucs(land, &mission, &params, 2510)?,
+                _ => Session::ucs_defense(
+                    land,
+                    &mission,
+                    &params,
+                    &data.script("ls_ucs_m02")?,
+                    2510,
+                )?,
+            };
+            let models = Models::load(&data, &game, &mission)?;
+            let count = game.world().units().count();
+            let known = game
+                .world()
+                .units()
+                .filter(|u| models.index(u).is_some())
+                .count();
+            assert_eq!(count, expected, "{name}");
+            assert_eq!(known, count, "{name}");
+            assert!(models.meshes.len() > 1);
+            if game.objective().is_defense() {
+                assert!(
+                    models
+                        .products
+                        .iter()
+                        .any(|(b, carrier, _)| b.is_none() && !carrier)
+                );
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn missing_initial_art_does_not_fall_through_to_production() {
+        use moon2510::{
+            land::Land,
+            world::{Pos, World},
+        };
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 0);
+        let ids = (0..6)
+            .map(|x| {
+                w.spawn(if x == 5 { Player(0) } else { Player(1) }, Pos { x, y: 1 })
+                    .unwrap()
+            })
+            .collect::<Vec<_>>();
+        let mut reads = 0;
+        let models = Models::catalog(
+            vec![
+                (ids[0], Player(1), design("same", None)),
+                (ids[1], Player(1), design("same", None)),
+                (ids[2], Player(1), design("missing", None)),
+                (ids[3], Player(0), design("wrong side", None)),
+            ],
+            vec![(None, false, design("built", None))],
+            |model, _| {
+                reads += 1;
+                if model.hull == "missing" {
+                    return Err("missing artwork".into());
+                }
+                Ok(Model {
+                    vertices: Vec::new(),
+                    batches: Vec::new(),
+                })
+            },
+        );
+        assert_eq!(reads, 4);
+        let index = |i: usize| models.index(w.unit(ids[i]).unwrap());
+        assert_eq!(index(0), Some(0));
+        assert_eq!(index(1), index(0));
+        assert_eq!(index(2), None);
+        assert_eq!(index(3), None);
+        assert_eq!(index(4), Some(2));
+        assert_eq!(index(5), None);
     }
 }

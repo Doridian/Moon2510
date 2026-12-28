@@ -1,0 +1,247 @@
+//! UCS3 guidance reads the same presented tick as the units on the board.
+//! Script landmarks remain visible in fog. Assault markers require sight.
+use super::{Canvas, GOLD, KeyCode, Objective, Player, Pos, World};
+use crate::{Match, Result, display::App};
+use moon2510::objective::Conquest;
+use moon2510::world::Unit;
+
+const HUMAN: Player = Player(1);
+
+pub(super) fn army(w: &World) -> impl Iterator<Item = &Unit> {
+    w.units()
+        .filter(|u| u.player() == HUMAN && u.range() > 0 && u.weapon_damage().is_some())
+}
+
+pub(in crate::display) struct Guide {
+    pub(super) target: Option<Pos>,
+    label: String,
+}
+
+impl Guide {
+    fn new(w: &World, goal: Conquest) -> Self {
+        let goals = goal.goals();
+        let (target, label) = if goals[0] == 0 {
+            let at = goal.base();
+            let line = if w.explored(HUMAN, at) {
+                "BASE SCOUTED   AWAITING BUILDER".into()
+            } else {
+                format!("SCOUT {},{} TO UNLOCK BUILDER", at.x, at.y)
+            };
+            (Some(at), line)
+        } else if goals[2] == 0 {
+            let own = || w.units().filter(|u| u.player() == HUMAN);
+            let builder = own().find(|u| u.is_builder()).map(Unit::pos);
+            let plants = own().filter(|u| u.is_power_plant()).count();
+            let factories = own().filter(|u| u.is_factory()).count();
+            let line = if plants + factories >= 5 {
+                "5 STRUCTURES   AWAITING CONFIRMATION".into()
+            } else if builder.is_none() {
+                "BUILDER LOST   CONSTRUCTION BLOCKED".into()
+            } else {
+                format!("BUILD   POWER {plants}/1   FACTORIES {factories}/4")
+            };
+            (builder, line)
+        } else if !goal.enemy_ai() {
+            let at = goal.contact();
+            (
+                Some(at),
+                format!("INTERCEPT REINFORCEMENTS AT {},{}", at.x, at.y),
+            )
+        } else {
+            return Self::assault(w);
+        };
+        Self { target, label }
+    }
+
+    fn assault(w: &World) -> Self {
+        let origin = army(w)
+            .next()
+            .or_else(|| w.units().find(|u| u.player() == HUMAN))
+            .map(Unit::pos);
+        let mut count = 0;
+        let target = w
+            .visible_units(HUMAN)
+            .filter(|u| u.player() != HUMAN && !u.is_dormant())
+            .inspect(|_| count += 1)
+            .map(Unit::pos)
+            .min_by_key(|p| origin.map(|o| o.x.abs_diff(p.x).max(o.y.abs_diff(p.y))));
+        let label = if target.is_some() {
+            format!("DESTROY ENEMY FORCE   {count} IN SIGHT")
+        } else {
+            "SCOUT FOR ENEMY VEHICLES AND BUILDINGS".into()
+        };
+        Self { target, label }
+    }
+}
+
+impl App {
+    pub(in crate::display) fn conquest_guide(&self, state: &Match) -> Option<Guide> {
+        let Objective::Conquest(goal) = state.game.frame_objective(self.frame_index) else {
+            return None;
+        };
+        (state.player == HUMAN && goal.outcome().is_none())
+            .then(|| Guide::new(self.visible_world(state), goal))
+    }
+
+    pub(super) fn conquest_header(&self, c: &mut Canvas, w: &World, guide: &Guide) {
+        let line = format!("UCS 3   {}", guide.label);
+        c.text(
+            45.,
+            41.,
+            &line,
+            (580. / (line.len() as f32 * 9.)).min(1.45),
+            GOLD,
+        );
+        self.shortcuts(c, w, HUMAN, Some(guide));
+    }
+
+    pub(super) fn focus_conquest(&mut self, key: KeyCode, guide: &Guide) -> Result<bool> {
+        let Some(state) = &self.state else {
+            return Ok(false);
+        };
+        let at = match key {
+            KeyCode::Digit2 => {
+                let mut units = army(self.visible_world(state)).peekable();
+                let at = units.peek().ok_or("No armed vehicles available")?.pos();
+                self.selected = units.map(Unit::id).collect();
+                at
+            }
+            KeyCode::Digit4 => guide.target.ok_or("No objective in sight")?,
+            _ => return Ok(false),
+        };
+        self.camera.focus = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
+        self.camera.following = None;
+        self.drag_start = None;
+        self.placing = None;
+        Ok(true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::builders::shortcut_box;
+    use super::*;
+    use crate::display::{MouseButton, PhysicalSize, TICKS_PER_TURN, tests::client};
+    use moon2510::{
+        land::Land,
+        world::{Building, Command},
+    };
+
+    #[test]
+    fn assault_tracks_only_enemies_in_sight() {
+        let mut world = World::new(Land::flat(96, 96).unwrap(), 12);
+        world.spawn(HUMAN, Pos { x: 3, y: 45 }).unwrap();
+        world.spawn(Player(0), Pos { x: 80, y: 45 }).unwrap();
+        let mut seen = world.clone();
+        let near = Pos { x: 5, y: 45 };
+        seen.spawn(Player(0), near).unwrap();
+        world.enable_fog().unwrap();
+        seen.enable_fog().unwrap();
+        assert_eq!(Guide::assault(&world).target, None);
+        let guide = Guide::assault(&seen);
+        assert_eq!(guide.target, Some(near));
+        assert!(guide.label.contains("1 IN SIGHT"));
+    }
+
+    fn click_tile(app: &mut App, at: Pos) -> Result<()> {
+        let canvas = Canvas::new(1200, 740);
+        let state = app.state.as_ref().unwrap();
+        let view = app.camera.view(&canvas, app.visible_world(state));
+        app.cursor = view.center(at);
+        app.click(PhysicalSize::new(1200, 740), MouseButton::Right)
+    }
+
+    fn turn(app: &mut App) -> Result<()> {
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_scout_build_and_cycle_factories() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_ucsmission3")?;
+        let mut state = client().state.unwrap();
+        state.game = crate::Session::ucs_conquest(land, &mission, &data.parameters()?, &data, 12)?
+            .with_fog()?;
+        state.player = HUMAN;
+        state.remaining = 4000;
+        let Objective::Conquest(goal) = state.game.objective() else {
+            panic!()
+        };
+        let mut app = App::new(state);
+        assert!(app.key(KeyCode::Digit1).is_err());
+        for i in [1, 3] {
+            let [x, y, w, h] = shortcut_box(i);
+            app.cursor = [x + w * 0.5, y + h * 0.5];
+            app.click(PhysicalSize::new(1200, 740), MouseButton::Left)?;
+            assert_eq!(app.selected.len(), 10);
+        }
+        let at = goal.base();
+        assert_eq!(crate::display::tests::markers(&app), (true, true));
+        assert_eq!(app.camera.focus, [at.x as f32 + 0.5, at.y as f32 + 0.5]);
+        click_tile(&mut app, at)?;
+        assert_eq!(app.inputs.len(), 10);
+        for _ in 0..200 {
+            turn(&mut app)?;
+            if app.key(KeyCode::Digit1).is_ok() {
+                break;
+            }
+        }
+        let builder = app.single().ok_or("builder did not arrive")?;
+        let state = app.state.as_ref().unwrap();
+        assert_eq!(
+            app.conquest_guide(state).unwrap().target,
+            Some(state.game.world().unit(builder).unwrap().pos())
+        );
+        assert!(app.choose_building(Building::Mine).is_err());
+        for kind in [
+            Building::PowerPlant,
+            Building::Factory,
+            Building::Factory,
+            Building::Factory,
+            Building::Factory,
+        ] {
+            app.choose_building(kind)?;
+            let state = app.state.as_ref().unwrap();
+            let at = app.sites(state)[0];
+            let ticks = state.game.world().construction_ticks(kind).unwrap();
+            app.frame(&mut Canvas::new(800, 500), state);
+            click_tile(&mut app, at)?;
+            assert_eq!(
+                app.inputs,
+                [Command::Construct {
+                    unit: builder,
+                    building: kind,
+                    at
+                }]
+            );
+            for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+                turn(&mut app)?;
+            }
+        }
+        let mut factories = std::collections::BTreeSet::new();
+        for _ in 0..4 {
+            app.key(KeyCode::Digit3)?;
+            assert!(factories.insert(app.single().unwrap()));
+        }
+        for _ in 0..21 {
+            turn(&mut app)?;
+        }
+        let state = app.state.as_ref().unwrap();
+        assert_eq!(
+            app.conquest_guide(state).unwrap().target,
+            Some(goal.contact())
+        );
+        app.key(KeyCode::KeyB)?;
+        assert_eq!(
+            app.inputs,
+            [Command::Produce {
+                unit: app.single().unwrap()
+            }]
+        );
+        Ok(())
+    }
+}

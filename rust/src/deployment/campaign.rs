@@ -1,6 +1,8 @@
 //! Materialize the surface combat units requested by a campaign's first
 //! script state. The session handles money, objectives and later events.
-use super::{Deployment, Land, Layer, Mission, Parameters, Player, Pos, World, invalid};
+use super::{
+    Appearance, Deployment, Land, Layer, Mission, Parameters, Player, Pos, Roster, World, invalid,
+};
 use crate::eco::startup::Report;
 use crate::world::UnitId;
 use std::io;
@@ -11,6 +13,8 @@ pub struct CampaignDeployment {
     pub slots: Vec<u8>,
     /// One live unit per startup request, in script call order.
     pub spawned: Vec<UnitId>,
+    /// Includes both preplaced units and script requests. Presentation only.
+    pub roster: Roster,
 }
 
 impl Deployment {
@@ -38,7 +42,7 @@ impl Deployment {
         }
         let mut deployment = Self::read_for(land, mission, params, seed, Some(slots))?;
         deployment.slots = slots.to_vec();
-        let mut world = deployment.into_world(slots.len() as u8)?;
+        let (mut world, mut roster) = deployment.deploy(slots.len() as u8)?;
         let mut spawned = Vec::with_capacity(report.spawns.len());
         for spawn in &report.spawns {
             let owner = slots
@@ -73,6 +77,14 @@ impl Deployment {
                 .set_initial_profile(id, combat, 100)
                 .map_err(|e| invalid(e.to_string()))?;
             spawned.push(id);
+            roster.push((
+                id,
+                Player(owner as u8),
+                Appearance {
+                    hull: spawn.hull.clone(),
+                    parts: spawn.parts.clone(),
+                },
+            ));
         }
         if world.players().count() != slots.len() {
             return Err(invalid("campaign player has no usable units"));
@@ -81,6 +93,7 @@ impl Deployment {
             world,
             slots: slots.to_vec(),
             spawned,
+            roster,
         })
     }
 }
@@ -140,7 +153,7 @@ mod tests {
         };
         // Slot 3 has only script requests. Ignore slot 15 before reserving
         // its tile. The unarmed chassis must not turn into a skirmish tank.
-        let game = deploy(&report, &[3, 2]).unwrap();
+        let mut game = deploy(&report, &[3, 2]).unwrap();
         assert_eq!(game.slots, [3, 2]);
         assert_eq!(
             game.spawned.iter().map(|id| id.get()).collect::<Vec<_>>(),
@@ -166,6 +179,23 @@ mod tests {
             ]
         );
         let bytes = game.world.snapshot();
+        assert_eq!(
+            game.roster
+                .iter()
+                .map(|(id, p, a)| (id.get(), p.0, a.hull.as_str()))
+                .collect::<Vec<_>>(),
+            [
+                (1, 1, "hull"),
+                (2, 1, "base"),
+                (3, 1, "HULL"),
+                (4, 0, "HULL"),
+                (5, 0, "HULL")
+            ]
+        );
+        assert_eq!(game.roster[0].2.parts[0].as_deref(), Some("gun"));
+        assert_eq!(game.roster[2].2.parts, report.spawns[0].parts);
+        game.roster.clear();
+        assert_eq!(game.world.snapshot(), bytes);
         assert_eq!(deploy(&report, &[3, 2]).unwrap().world.snapshot(), bytes);
         assert_eq!(
             World::restore(game.world.land().clone(), &bytes)

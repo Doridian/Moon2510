@@ -61,14 +61,14 @@ pub(super) struct Gpu {
     config: wgpu::SurfaceConfiguration,
     renderer: Renderer,
     terrain: Option<Arc<terrain::Terrain>>,
-    model: Option<Arc<models::Model>>,
+    model: Option<Arc<models::Models>>,
 }
 
 impl Gpu {
     pub(super) fn new(
         window: Arc<Window>,
         terrain: Option<Arc<terrain::Terrain>>,
-        model: Option<Arc<models::Model>>,
+        model: Option<Arc<models::Models>>,
     ) -> Result<Self> {
         let instance = wgpu::Instance::default();
         let surface = instance.create_surface(window.clone())?;
@@ -91,7 +91,7 @@ impl Gpu {
             &adapter,
             config.format,
             terrain.as_ref().map(|t| t.pixels.as_slice()),
-            model.as_deref(),
+            model.as_ref().map(|m| m.meshes.as_slice()),
         )?;
         let size = window.inner_size();
         let mut gpu = Self {
@@ -148,7 +148,7 @@ impl Gpu {
             Frame::Validation => return Err("invalid GPU surface configuration".into()),
         };
         self.renderer
-            .draw(&frame.texture, &canvas.vertices, canvas.placement)?;
+            .draw(&frame.texture, &canvas.vertices, Some(&canvas.placements))?;
         self.window.pre_present_notify();
         self.renderer.queue.present(frame);
         if suboptimal {
@@ -175,7 +175,7 @@ impl Renderer {
         adapter: &wgpu::Adapter,
         format: TextureFormat,
         pixels: Option<&[u8]>,
-        model: Option<&models::Model>,
+        model: Option<&[models::Model]>,
     ) -> Result<Self> {
         let (device, queue) = block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             required_limits: wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits()),
@@ -335,7 +335,7 @@ impl Renderer {
         &mut self,
         target: &wgpu::Texture,
         vertices: &[Vertex],
-        placement: Option<models::Placement>,
+        placement: Option<&models::Placements>,
     ) -> Result<()> {
         let count = u32::try_from(vertices.len())?;
         let bytes = u64::from(count) * STRIDE;
@@ -380,7 +380,7 @@ impl Renderer {
             pass.set_vertex_buffer(0, self.vertices.slice(..));
             pass.draw(range, 0..1);
         };
-        if let Some(p) = placement {
+        if let Some(p) = placement.filter(|p| !p.instances.is_empty()) {
             let split = u32::try_from(p.split)?;
             let model = self.model.as_mut().ok_or("missing unit geometry")?;
             layer(&mut encoder, 0..split, wgpu::LoadOp::Clear(self.clear));
@@ -390,8 +390,8 @@ impl Renderer {
                 &mut encoder,
                 &view,
                 target.size(),
-                p.rect,
-            );
+                p,
+            )?;
             layer(&mut encoder, split..count, wgpu::LoadOp::Load);
         } else {
             layer(&mut encoder, 0..count, wgpu::LoadOp::Clear(self.clear));
@@ -460,7 +460,6 @@ fn offscreen_triangle() -> Result<()> {
         }
     }
     let model = models::Model {
-        unit: moon2510::world::UnitId::new(1).unwrap(),
         vertices: faces,
         batches: vec![(
             0..6,
@@ -483,7 +482,12 @@ fn offscreen_triangle() -> Result<()> {
             bytes[..4].copy_from_slice(&[64, 128, 191, 255]);
             bytes
         });
-        let mut renderer = Renderer::new(&adapter, format, pixels.as_deref(), Some(&model))?;
+        let mut renderer = Renderer::new(
+            &adapter,
+            format,
+            pixels.as_deref(),
+            Some(std::slice::from_ref(&model)),
+        )?;
         let device = renderer.device.clone();
         let target = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("offscreen"),
@@ -526,10 +530,11 @@ fn offscreen_triangle() -> Result<()> {
                 pixel
             );
         }
-        let placement = Some(models::Placement {
+        let draws = models::Placements {
             split: 3,
-            rect: [0., 0., 1., 1.],
-        });
+            instances: [(0, vec![[0., 0., 1., 1.]])].into(),
+        };
+        let placement = Some(&draws);
         renderer.draw(&target, &vertices, placement)?;
         let frame = read_frame(&renderer, &target)?;
         assert_eq!(&frame[at..at + 4], [255, 0, 0, 255]);
@@ -555,7 +560,7 @@ fn installed_command_offscreen() -> Result<()> {
         &adapter,
         format,
         app.terrain.as_ref().map(|t| t.pixels.as_slice()),
-        app.model.as_deref(),
+        app.model.as_ref().map(|m| m.meshes.as_slice()),
     )?;
     let target = renderer.device.create_texture(&wgpu::TextureDescriptor {
         label: Some("command vehicle test"),
@@ -577,14 +582,23 @@ fn installed_command_offscreen() -> Result<()> {
         app.camera.zoom = zoom;
         let mut canvas = Canvas::new(target.width(), target.height());
         app.frame(&mut canvas, app.state.as_ref().unwrap());
-        let placement = canvas.placement.unwrap();
+        let placement = &canvas.placements;
+        let unit = app
+            .state
+            .as_ref()
+            .unwrap()
+            .game
+            .world()
+            .unit(app.single().unwrap())
+            .unwrap();
+        let index = app.model.as_ref().unwrap().index(unit).unwrap();
         renderer.draw(&target, &canvas.vertices, None)?;
         let base = read_frame(&renderer, &target)?;
         renderer.draw(&target, &canvas.vertices, Some(placement))?;
         let frame = read_frame(&renderer, &target)?;
         let mut changed = 0;
         let mut shield = 0;
-        let [cx, cy, w, h] = placement.rect;
+        let [cx, cy, w, h] = placement.instances[&index][0];
         for (i, (before, after)) in base
             .as_chunks::<4>()
             .0
@@ -596,8 +610,16 @@ fn installed_command_offscreen() -> Result<()> {
             let y = 1. - 2. * ((i / 1280) as f32 + 0.5) / 768.;
             let tile = (x - cx).abs() <= w * 0.5 && (y - cy).abs() <= h.abs() * 0.5;
             if before != after {
-                assert!(tile, "command geometry spilled outside its tile");
-                changed += 1;
+                assert!(
+                    placement
+                        .instances
+                        .values()
+                        .flatten()
+                        .any(|[cx, cy, w, h]| (x - cx).abs() <= w * 0.5
+                            && (y - cy).abs() <= h.abs() * 0.5),
+                    "geometry spilled outside its tile"
+                );
+                changed += usize::from(tile);
             }
             if tile && *after == [85, 187, 255, 255] {
                 shield += 1;
