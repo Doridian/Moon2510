@@ -838,8 +838,11 @@ port's can be saved by the host, for everybody, and gone on with later (#242).
 - The host has "Save" in the game's menu, and the key for a quick save. A guest is told that only
   the host can save. Everybody is told that the game is saved, as in a game alone.
 - The game saves itself too, by the settings that there are for a game alone (every 5 minutes, if they
-  weren't changed): the host's count. The last three of each game are kept, and twelve in all; the same goes for
-  quick saves. Those saved by hand stay until they're deleted, or another gets the same title.
+  weren't changed): the host's count. Of these the last three of each game are kept, and at most
+  twelve over all games (`KEPT_OF_ALL`): with a new one the oldest goes, of whatever game it is. So a game that wasn't
+  played for long can lose the last save that it made by itself. Quick saves are counted in the same way, but separately:
+  another three of each game, twelve in all. Those saved by hand stay until they're deleted, or another of the same game
+  gets the same title.
 - "Continue saved game", on the page for network games, lists what this player has: title, map, time, who
   played, and whether it can be gone on with here. The host opens one as a session, and the others join by
   the invite. The map and the choices are the save's and can't be changed.
