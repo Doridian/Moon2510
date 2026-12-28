@@ -1,5 +1,6 @@
-//! Instanced tactical models. Geometry and textures come from the local install
-//! and are never serialized or used to identify a unit in the simulation.
+//! Instanced tactical models. Only the installed data identifies units.
+//! Optional building art stays entirely on the presentation side.
+mod replacements;
 use super::facing::{COS, Facing, SIN};
 use super::terrain::Reader;
 use crate::{Archive, Result, geometry};
@@ -12,6 +13,7 @@ use moon2510::parameters::{
 };
 use moon2510::session::Session;
 use moon2510::world::{Building, Player, Unit, UnitId};
+use replacements::Artwork;
 use std::collections::BTreeMap;
 use std::ops::Range;
 
@@ -72,6 +74,10 @@ pub(super) struct Models {
 
 impl Models {
     pub fn load(data: &Archive, game: &Session, mission: &Mission) -> Result<Self> {
+        Self::with_art(data, game, mission, &Artwork::discover())
+    }
+
+    fn with_art(data: &Archive, game: &Session, mission: &Mission, art: &Artwork) -> Result<Self> {
         let params = data.parameters()?;
         let land = game.world().land().clone();
         let objective = game.objective();
@@ -271,9 +277,12 @@ impl Models {
                 ));
             }
         }
-        let models = Self::catalog(roster, products, |design, player| {
-            Model::load(data, &params, design, player)
-        });
+        let models = Self::catalog(
+            roster,
+            products,
+            |design, player| Model::load(data, &params, design, player, None),
+            |design, player| Model::load(data, &params, design, player, Some(art)).ok(),
+        );
         if models.meshes.is_empty() {
             return Err("no compatible installed unit artwork".into());
         }
@@ -284,6 +293,7 @@ impl Models {
         roster: Roster,
         products: Vec<(Product, Appearance)>,
         mut load: impl FnMut(&Appearance, Player) -> Result<Model>,
+        mut upgrade: impl FnMut(&Appearance, Player) -> Option<Model>,
     ) -> Self {
         let mut models = Self::default();
         let mut cached = BTreeMap::new();
@@ -298,13 +308,7 @@ impl Models {
                 return None;
             }
             let index = load(&key.0, owner).ok().and_then(|model| {
-                let bytes = std::mem::size_of_val(model.vertices.as_slice())
-                    + std::mem::size_of_val(model.muzzles.as_slice())
-                    + model
-                        .batches
-                        .iter()
-                        .map(|(_, p)| p.pixels.len())
-                        .sum::<usize>();
+                let bytes = model.bytes();
                 if bytes > remaining {
                     return None;
                 }
@@ -333,6 +337,18 @@ impl Models {
             };
             if let Some(index) = resolve(design, owner) {
                 models.products.push((product, index));
+            }
+        }
+        // Reserve the original catalog first. Large optional textures must
+        // never crowd a later unit or a reinforcement out of the budget.
+        for ((design, owner), index) in cached {
+            let Some(index) = index else { continue };
+            if let Some(model) = upgrade(&design, Player(owner)) {
+                let available = remaining + models.meshes[index].bytes();
+                if model.bytes() <= available {
+                    remaining = available - model.bytes();
+                    models.meshes[index] = model;
+                }
             }
         }
         models
@@ -393,17 +409,36 @@ fn design(hull: &str, part: Option<&str>) -> Appearance {
 }
 
 impl Model {
+    fn bytes(&self) -> usize {
+        std::mem::size_of_val(self.vertices.as_slice())
+            + std::mem::size_of_val(self.muzzles.as_slice())
+            + self
+                .batches
+                .iter()
+                .map(|(_, p)| p.pixels.len())
+                .sum::<usize>()
+    }
+
     fn load(
         data: &Archive,
         params: &Parameters,
         design: &Appearance,
         player: Player,
+        art: Option<&Artwork>,
     ) -> Result<Self> {
         let read = |key: &str| -> Result<_> {
             let name = params.mesh_name(key).ok_or("missing unit mesh name")?;
             Ok(geometry::read(data, name)?)
         };
-        let mut hull = read(&design.hull)?;
+        let mut hull = match art {
+            Some(art) => art.hull(data, params.mesh_name(&design.hull).ok_or("missing hull")?)?,
+            None => read(&design.hull)?,
+        };
+        let hull_textures: Vec<_> = hull
+            .nodes
+            .iter()
+            .map(|node| node.texture.to_ascii_lowercase())
+            .collect();
         for (name, slot) in design.parts.iter().zip(hull.mounts) {
             let (Some(name), Some(offset)) = (name, slot) else {
                 continue;
@@ -418,6 +453,12 @@ impl Model {
             .kind(&design.hull)
             .is_some_and(|kind| kind & 0x00c0_0101 == 0x00c0_0101);
         Self::build(&hull.nodes, mobile, |name| {
+            if let Some(art) = art
+                && hull_textures.iter().any(|n| n == name)
+                && let Some(image) = art.picture(name, player)
+            {
+                return image;
+            }
             // The native renderer creates Banner.tex at runtime from player
             // emblems (screendraw.cpp). Use the team's color on that fabric.
             let texture = match name.rsplit(['/', '\\']).next() {
@@ -716,7 +757,7 @@ mod tests {
         ] {
             let mut appearance = design(hull, Some(gun));
             appearance.parts[1] = second.map(str::to_owned);
-            let model = Model::load(&data, &params, &appearance, Player(1))?;
+            let model = Model::load(&data, &params, &appearance, Player(1), None)?;
             let mut expected = triangles(hull)?;
             for part in appearance.parts.iter().flatten() {
                 let n = triangles(part)?;
@@ -892,6 +933,7 @@ mod tests {
                     batches: Vec::new(),
                 })
             },
+            |_, _| None,
         );
         assert_eq!(reads, 4);
         let index = |i: usize| models.index(w.unit(ids[i]).unwrap());

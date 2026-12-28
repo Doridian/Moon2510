@@ -1,9 +1,8 @@
 # Where Rust and C++ behave differently
 
-Reviewed 28 December 2026 against [C++ main at cfa57cf8](https://github.com/Doridian/Moon2510/tree/cfa57cf8)
+Reviewed 28 December 2026 against [C++ main at 077f3108](https://github.com/Doridian/Moon2510/tree/077f3108)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 41. The C++ files on the Rust branch are still at
-`6440754e`. Links to later C++ changes point to the reviewed revision.
+simulation rules 41. The Rust branch includes this revision via merge `a2f6d0af`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -18,8 +17,8 @@ revision. These commands leave the current checkout in place.
 
 ```sh
 git fetch origin main
-git log --first-parent --oneline cfa57cf8..FETCH_HEAD
-git diff --stat cfa57cf8 FETCH_HEAD
+git log --first-parent --oneline 077f3108..FETCH_HEAD
+git diff --stat 077f3108 FETCH_HEAD
 ```
 
 For each player-visible change, record the C++ commit or PR, the observed
@@ -121,6 +120,21 @@ observations still need independent C++ playthroughs where indicated.
   count to that value. At a baseline of 48, 38 buildings survive the
   check and 37 fail it. Recheck event ordering before changing the rule.
   See [the controlled script test](src/eco/ed5.rs) and [#266](https://github.com/Doridian/Moon2510/issues/266).
+
+## Replacement buildings
+
+[Main #268](https://github.com/Doridian/Moon2510/pull/268) adds the port's
+[own models](../art/README.md#the-models). Both clients check the installed
+mesh header, node flags, barrel and animation layout before using new
+triangles. The Rust graphics client reads PNGs directly, uses the intact
+frame and player side color, and caps each side at 1024. Missing PNGs can
+use installed TEX data. An unusable replacement leaves the original model
+in place. The 64 MiB catalog reserves all resolved installed designs first.
+
+Rust uses `MOON_MODELS` for an explicit directory or opt-out. It lacks the
+C++ mod and CustomWDFiles precedence rules, damage variants and full mip
+chain. Test `installed_buildings`, `installed_catalog_keeps_original_when_texture_fails`
+and `installed_artwork_is_local_to_each_peer` with the installed archives.
 
 ## Other recent C++ work to revisit
 

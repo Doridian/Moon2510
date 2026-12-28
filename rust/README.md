@@ -184,6 +184,15 @@ textures retain their tactical markers. Hulls turn with visible movement.
 Turrets follow their targets. The firing effect starts at the rotated
 muzzle. Bookmarks keep those angles inside the window. Loading from disk
 starts a new visual history.
+
+The graphics client looks for [replacement buildings](../art/README.md#the-models)
+in `../share/moon2510/models` relative to the executable, then in the
+checkout's `art/models`. Set `MOON_MODELS=off` for the installed art or set
+`MOON_MODELS` to a directory containing `meshes` and `Textures` to select a pack.
+The renderer keeps installed buildings when the mesh layout differs, an
+image fails to load or the replacement would exceed the catalog budget.
+Players in the same match can use different art.
+
 Textures and rendered geometry never affect the match checksum. For
 stationary outposts the rotated collision mask is gameplay data. Click
 any occupied tile to attack the building, including tiles over water.

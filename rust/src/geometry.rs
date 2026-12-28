@@ -184,7 +184,51 @@ pub fn read(data: &Archive, name: &str) -> Result<Geometry> {
     parse(&data.mesh_bytes(name)?)
 }
 
+/// Visual replacements may change topology and texture names. Keep the
+/// gameplay header and the node contract from src/meshes.cpp::moon_model_fault.
+pub fn replacement(data: &Archive, name: &str, candidate: &[u8]) -> Result<Geometry> {
+    checked_replacement(&data.mesh_bytes(name)?, candidate)
+}
+
+#[derive(PartialEq, Eq)]
+struct NodeLayout {
+    flags: u32,
+    barrel: u8,
+    animation: usize,
+    // Byte lengths encode counts exactly for these fixed-stride arrays.
+    keys: [usize; 3],
+}
+
+fn checked_replacement(original: &[u8], candidate: &[u8]) -> Result<Geometry> {
+    // Compare the raw bytes, including float encodings such as signed zero.
+    if original.get(..HEADER) != candidate.get(..HEADER) {
+        return Err(invalid("replacement mesh header differs from original"));
+    }
+    let mut nodes = Vec::new();
+    decode(original, |node| {
+        nodes.push(node);
+        Ok(())
+    })?;
+    let mut expected = nodes.into_iter();
+    let geometry = decode(candidate, |node| {
+        if expected.next() != Some(node) {
+            return Err(invalid(
+                "replacement mesh node layout differs from original",
+            ));
+        }
+        Ok(())
+    })?;
+    if expected.next().is_some() {
+        return Err(invalid("missing replacement mesh nodes"));
+    }
+    Ok(geometry)
+}
+
 fn parse(bytes: &[u8]) -> Result<Geometry> {
+    decode(bytes, |_| Ok(()))
+}
+
+fn decode(bytes: &[u8], mut visit: impl FnMut(NodeLayout) -> Result<()>) -> Result<Geometry> {
     if Mesh::parse(bytes)?.is_tree() {
         return Err(invalid("tree mesh has no standalone geometry"));
     }
@@ -216,8 +260,14 @@ fn parse(bytes: &[u8]) -> Result<Geometry> {
         let rotations = r.array(64)?;
         let animation = r.word()? as usize;
         let position = floats::<3>(r.take(12)?)?;
-        r.take(1)?; // barrel ID, at rest
+        let barrel = r.take(1)?[0];
         let more = r.word()?;
+        visit(NodeLayout {
+            flags,
+            barrel,
+            animation,
+            keys: [scales.len(), translations.len(), rotations.len()],
+        })?;
         for _ in 0..flags & 255 {
             matrix = stack
                 .pop()
@@ -299,6 +349,83 @@ fn parse(bytes: &[u8]) -> Result<Geometry> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn replacements_preserve_header_and_node_contract() {
+        fn model(nodes: usize, flags: u32, barrel: u8, animation: u32, keys: [u32; 3]) -> Vec<u8> {
+            let mut bytes = vec![0; HEADER];
+            bytes[..4].copy_from_slice(b"MESH");
+            bytes[4] = 1;
+            bytes.extend(1u32.to_le_bytes());
+            for i in 0..nodes {
+                bytes.extend([0; 8]); // no vertices or blocks
+                bytes.extend(flags.to_le_bytes());
+                bytes.extend([0; 8]); // empty texture and face list
+                for (count, stride) in keys.into_iter().zip([12, 12, 64]) {
+                    bytes.extend(count.to_le_bytes());
+                    bytes.resize(bytes.len() + count as usize * stride, 0);
+                }
+                bytes.extend(animation.to_le_bytes());
+                bytes.extend([0; 12]);
+                bytes.push(barrel);
+                bytes.extend(u32::from(i + 1 < nodes).to_le_bytes());
+            }
+            bytes
+        }
+        let original = model(2, 0, 0, 0, [0; 3]);
+        let mut signed_zero = original.clone();
+        signed_zero[0x18..0x1c].copy_from_slice(&(-0.0_f32).to_le_bytes());
+        for different in [
+            signed_zero,
+            model(1, 0, 0, 0, [0; 3]),
+            model(3, 0, 0, 0, [0; 3]),
+            model(2, 0x100, 0, 0, [0; 3]),
+            model(2, 0, 1, 0, [0; 3]),
+            model(2, 0, 0, 1, [0; 3]),
+            model(2, 0, 0, 0, [1, 0, 0]),
+            model(2, 0, 0, 0, [0, 1, 0]),
+            model(2, 0, 0, 0, [0, 0, 1]),
+        ] {
+            parse(&different).unwrap();
+            assert!(checked_replacement(&original, &different).is_err());
+        }
+        let mut art = original.clone();
+        art[HEADER + 4..HEADER + 12].copy_from_slice(&[1, 0, 0, 0, 1, 0, 0, 0]);
+        art.splice(HEADER + 12..HEADER + 12, [0; 160]);
+        assert_eq!(
+            checked_replacement(&original, &art).unwrap().nodes[0]
+                .vertices
+                .len(),
+            1
+        );
+        art.pop();
+        assert!(checked_replacement(&original, &art).is_err());
+        assert!(checked_replacement(&[], &[]).is_err());
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the local WDFiles directory"]
+    fn installed_replacement_models() -> Result<()> {
+        let root = std::env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&root))?;
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../art/models/meshes");
+        let mut count = 0;
+        for entry in std::fs::read_dir(dir)? {
+            let path = entry?.path();
+            if path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("msh"))
+            {
+                let name = path.file_name().unwrap().to_str().unwrap();
+                replacement(&data, name, &std::fs::read(&path)?)
+                    .map_err(|e| invalid(&format!("{name}: {e}")))?;
+                count += 1;
+            }
+        }
+        eprintln!("Checked {count} replacement models");
+        assert!(count >= 77);
+        Ok(())
+    }
 
     #[test]
     fn static_pose_and_invalid_node_boundaries() {
