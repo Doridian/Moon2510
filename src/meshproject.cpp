@@ -122,6 +122,16 @@ extern "C" CellLookArray *g_near_cell_looks;
 extern "C" int g_corners_in_row;
 extern "C" int g_shown_corners_left;
 extern "C" int g_shown_corners_top;
+extern "C" int g_shown_corners_right;
+extern "C" int g_shown_corners_bottom;
+
+// The cell at a column and a row, or the nearest to it of those drawn
+static inline int nearest_cell(int column, int row)
+{
+    column = max(g_shown_corners_left, min(column, g_shown_corners_right));
+    row = max(g_shown_corners_top, min(row, g_shown_corners_bottom));
+    return (row - g_shown_corners_top) * g_corners_in_row + column - g_shown_corners_left;
+}
 
 // A vertex on the screen, and whether it's off it: by 200 pixels, or its
 // depth outside near to 1. The camera never leans to a side, so x across
@@ -208,11 +218,7 @@ static float map_fog(float x, float y)
 {
     int column = nearest(x - 0.5f);
     int row = nearest(y - 0.5f);
-    int at = (row - g_shown_corners_top) * g_corners_in_row - g_shown_corners_left + column;
-    if (at >= g_near_cell_looks->count)
-        at = g_near_cell_looks->count - 1;
-    if (at < 0)
-        at = 0;
+    int at = nearest_cell(column, row);
     const CellLook *cells = g_near_cell_looks->elements;
     float across = x - column, down = y - row;
     switch (cells[at].alike_sides) {
@@ -292,11 +298,7 @@ extern "C" int project_node_one_colour(const MeshNode *node, const Colour *color
         PROJECT_UP(v, x, y, z, double, double);
         column = nearest(x - 0.5f);
         row = nearest(y - 0.5f);
-        int at = (row - g_shown_corners_top) * g_corners_in_row - g_shown_corners_left + column;
-        if (at >= g_near_cell_looks->count)
-            at = g_near_cell_looks->count - 1;
-        if (at < 0)
-            at = 0;
+        int at = nearest_cell(column, row);
         const CellLook *cells = g_near_cell_looks->elements;
         switch (cells[at].alike_sides) {
         case 1: {
@@ -462,7 +464,6 @@ extern "C" float g_node_light_share;    // 0.5: how much of the map's lights a n
 extern "C" int project_node_near_lights(const MeshNode *node)
 {
     int count = node->vertices;
-    int first = g_corners_in_row * g_shown_corners_top + g_shown_corners_left;
     float left = 10000.0f;
     float right = -10000.0f;
     float top = 10000.0f;
@@ -488,11 +489,7 @@ extern "C" int project_node_near_lights(const MeshNode *node)
         PROJECT_UP(v, x, y, z, double, double);
         int column = nearest(x - 0.5f);
         int row = nearest(y - 0.5f);
-        int at = g_corners_in_row * row - first + column;
-        if (at >= g_near_cell_looks->count)
-            at = g_near_cell_looks->count - 1;
-        if (at < 0)
-            at = 0;
+        int at = nearest_cell(column, row);
         const CellLook *cells = g_near_cell_looks->elements;
         switch (cells[at].alike_sides) {
         case 1: {
@@ -598,7 +595,8 @@ void moon_model_scene(render::ModelScene *scene)
         scene->sun_in_water[i] = g_underwater_sun_colour[i];
         scene->ambient_in_water[i] = g_underwater_ambient_colour[i];
     }
-    scene->cell_offset = g_corners_in_row * g_shown_corners_top + g_shown_corners_left;
+    scene->first_column = g_shown_corners_left;
+    scene->first_row = g_shown_corners_top;
     scene->cells_in_row = g_corners_in_row;
     scene->cell_count = g_near_cell_looks->count;
 }
@@ -808,12 +806,7 @@ static inline void among_whole(ScreenVertex *v, const CellLook *cells, double ov
 
 static inline const CellLook *cells_at(int column, int row)
 {
-    int at = (row - g_shown_corners_top) * g_corners_in_row + (column - g_shown_corners_left);
-    if (at >= g_near_cell_looks->count)
-        at = g_near_cell_looks->count - 1;
-    if (at < 0)
-        at = 0;
-    return &g_near_cell_looks->elements[at];
+    return &g_near_cell_looks->elements[nearest_cell(column, row)];
 }
 
 #define SPREAD(v, x, y, dim, AMONG) \

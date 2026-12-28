@@ -25,9 +25,8 @@ struct ModelScene {
     float sun[4];                       // red, green, blue; one unused
     float sun_in_water[4];              // the same a tile deep, and the light everywhere there
     float ambient_in_water[4];
-    int32_t cell_offset;                // row * cells_in_row + column - this: a cell's place
+    int32_t first_column, first_row;    // of the cells
     int32_t cells_in_row, cell_count;
-    int32_t unused;
 };
 
 // Where a model is, and what's its own of the light

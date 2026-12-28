@@ -42,6 +42,7 @@ extern "C" const char g_side_colour_texture_name[];  // that texture's file
 
 #define MARGIN 4                        // tiles more than what's in sight, on each side
 #define CELL 4                          // tiles across a cell of the grid
+#define TILE (1 / 256.0f)               // a position's unit
 
 #define IS(object, kind) (((object)->class_bits() & (kind)) == (kind))
 
@@ -60,7 +61,25 @@ static inline int footprint_seen(PlacedObject *object, int x, int y)
     return 0;
 }
 
-// Put in the list it's drawn from, if where it stands is seen
+// Whether a tile that it stands on is seen: all that the original asks
+static inline int stands_in_sight(PlacedObject *object)
+{
+    int x = (WORD)object->position.x >> 8;
+    int y = (WORD)object->position.y >> 8;
+    return object->is_one_tile ? cell_corner_bits(x, y) : corners(x, y) || footprint_seen(object, x, y);
+}
+
+// Whether a building that stands beyond the view's edge may reach into it, as a tower does at the lower
+// one. The box is larger than any building with what's on it
+static inline int reaches_into_sight(PlacedObject *object)
+{
+    const float AROUND = 3.0f, HEIGHT = 4.0f;       // tiles
+    const Position &place = object->position;
+    return IS(object, OBJECT_BUILDING)
+        && is_box_in_sight((WORD)place.x * TILE, (WORD)place.y * TILE, (place.z & 0x1fff) * TILE, AROUND, HEIGHT);
+}
+
+// Put in the list it's drawn from, if something of it is seen
 static inline void gather(PlacedObject *object)
 {
     Mesh *mesh = object->mesh;
@@ -68,12 +87,9 @@ static inline void gather(PlacedObject *object)
     mesh->add_spot_lights(object);
     mesh->add_omni_lights(object);
     if (!object->is_one_tile) {
-        int x = (WORD)object->position.x >> 8;
-        int y = (WORD)object->position.y >> 8;
-        if (corners(x, y) || footprint_seen(object, x, y))
+        if (stands_in_sight(object) || reaches_into_sight(object))
             g_seen_objects.add(object);
-    } else if (cell_corner_bits((WORD)object->position.x >> 8,
-                                (WORD)object->position.y >> 8)) {
+    } else if (stands_in_sight(object) || reaches_into_sight(object)) {
         if (!mesh->mesh_kind && !IS(object, 0x80401))
             g_seen_objects.add(object);
         else if (mesh->mesh_kind && ((TreeMesh *)mesh)->is_drawn_first())
@@ -158,7 +174,6 @@ extern "C" int nearer_first(const void *a, const void *b)
     return distance(*(MapObject *const *)b) - first;
 }
 
-#define TILE (1 / 256.0f)               // a position's unit
 #define FAR_AWAY 10000.0f
 #define NO_SLOT 0x8000                  // a slot the mesh doesn't have
 #define MARK_SLOT 0x2d                  // where the marks go
@@ -343,21 +358,21 @@ extern "C" void draw_objects(MapObject **under)
         set_looks(object, texture);
         if (!mesh->mesh_kind && !((GeometryMesh *)mesh)->first_node.texture)
             MessageBoxA(0, g_untextured_mesh_caption, mesh->name.chars(), 0);
-        if (mesh->draw(object) && g_looks_under_mouse && object->is_numbered())
+        // (what only reaches into the view can't be clicked, as in the original)
+        int can_be_clicked = g_looks_under_mouse && object->is_numbered() && stands_in_sight(object);
+        if (mesh->draw(object) && can_be_clicked)
             UNDER_MOUSE(object_depth(object));
         for (int slot = 0; slot < 4; slot++) {
             MapObject *part = object->child(slot);
             if (!part)
                 continue;
             push_matrix();
-            if (draw_part(part, mesh->points_of_slots[slot]) && g_looks_under_mouse
-                && object->is_numbered())
+            if (draw_part(part, mesh->points_of_slots[slot]) && can_be_clicked)
                 UNDER_MOUSE(node_depth());
             MapObject *on_it = part->child(0);
             if (on_it) {
                 push_matrix();
-                if (draw_part(on_it, part->mesh->points_of_slots[0]) && g_looks_under_mouse
-                    && object->is_numbered())
+                if (draw_part(on_it, part->mesh->points_of_slots[0]) && can_be_clicked)
                     UNDER_MOUSE(node_depth());
                 g_matrix_stack_size--;
             }
