@@ -26,12 +26,14 @@ display effects and stay out of saves and tick checksums.
 | Control | Action |
 | --- | --- |
 | Left click | Select one of your vehicles or factories |
+| Drag with the left button | Select your vehicles in a rectangle |
+| Shift and left click or drag | Toggle a vehicle or add vehicles to the selection |
 | Left click on the minimap | Pan to that part of the map without changing selection or issuing an order |
-| Right click | Move, attack an enemy or harvest an orange deposit |
+| Right click | Move a formation, attack an enemy or harvest an orange deposit with one vehicle |
 | B | Queue one vehicle at the selected factory |
 | P or F, then right click | With the ED builder selected, place a power plant or factory on a highlighted tile |
-| S | Stop the selected vehicle |
-| Backspace | Cancel placement or undo the last unsent command |
+| S | Stop selected vehicles |
+| Backspace | Cancel placement or undo the last unsent gesture, including a whole group order |
 | Space | Commit one turn and pause |
 | Enter | Run or pause |
 | Tab | Toggle 8× playback in a local game or replay |
@@ -209,8 +211,31 @@ and use `--save` with a different local file per participant. Restart with
 `--load FILE --arena --host-slot 1` on all peers. Omit `--players` and `--seed`.
 Player 1 now runs `host`. The others run `join` with their unchanged `--slot`,
 including slot 0. A disconnect ends the connection. A lost confirmation can
-reach only some players, so resume from a checkpoint shared by everyone.
-Automatic election and reconnection remain open.
+reach only some players. Use recovery files when a common save is unavailable.
+
+### Recover from a disconnect
+
+Give each peer a fresh local filename with `--autosave FILE` when starting
+the match. The client writes the initial state and replaces its file after
+each confirmed turn. Keep the adjacent `.part` name free for updates.
+If a player disconnects, agree on a new host and have every slot reconnect
+with its own `--recover FILE` and the same map. For example, for a three-player
+arena with slot 2 taking over, start these in separate terminals.
+
+```sh
+target/release/moon2510 host 127.0.0.1:2511 --arena --host-slot 2 --recover p2.resume --autosave new2.resume
+target/release/moon2510 join 127.0.0.1:2511 --arena --host-slot 2 --slot 0 --recover p0.resume --autosave new0.resume
+target/release/moon2510 join 127.0.0.1:2511 --arena --host-slot 2 --slot 1 --recover p1.resume --autosave new1.resume
+```
+
+The peers agree on the latest common turn before play resumes. A player
+one turn ahead rolls back if their previous checkpoint matches. Reissue
+any inputs after the reported tick. A wider gap or conflicting histories
+requires everyone to load a shared save. Recovery files and regular saves
+have distinct formats. Use a fresh `--record` path for the resumed segment.
+The previous recording can overlap by one turn on a peer that rolled back.
+Recovery requires all slots and a manual restart. There is no automatic
+host election.
 
 ## Checks for changes
 

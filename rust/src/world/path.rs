@@ -1,7 +1,7 @@
 //! Breadth-first search over the surface, one tile per tick. Replan from the
 //! current occupancy each tick so there is no cached route to invalidate or save.
-use super::{Order, Pos, Role, Unit, World};
-use std::collections::VecDeque;
+use super::{Order, Player, Pos, Role, Unit, UnitId, World};
+use std::collections::{BTreeMap, VecDeque};
 
 // Prefer cardinal steps over diagonals, clockwise within each group.
 pub(super) const DIRECTIONS: [(i16, i16); 8] = [
@@ -22,6 +22,52 @@ impl World {
 
     fn free(&self, pos: Pos, occupied: &[bool]) -> bool {
         self.standable(pos) && !occupied[self.index(pos)]
+    }
+
+    /// Components containing selected movers. A diagonal move requires
+    /// both intervening tiles to be free, so cardinal steps alone find
+    /// exactly the same connected tiles. Moving members can vacate a tile.
+    pub(crate) fn movement_regions(
+        &self,
+        player: Player,
+        movers: &BTreeMap<Pos, UnitId>,
+    ) -> Vec<Vec<Pos>> {
+        let mut blocked = vec![false; self.land.points().len()];
+        for unit in self.visible_units(player) {
+            if !movers.contains_key(&unit.pos) {
+                blocked[self.index(unit.pos)] = true;
+            }
+            if let Some((_, at, _)) = unit.construction() {
+                blocked[self.index(at)] = true;
+            }
+        }
+        let mut regions = Vec::new();
+        for &at in movers.keys() {
+            if blocked[self.index(at)] {
+                continue;
+            }
+            blocked[self.index(at)] = true;
+            let mut region = vec![at];
+            let mut cursor = 0;
+            while cursor < region.len() {
+                let pos = region[cursor];
+                cursor += 1;
+                for &(dx, dy) in &DIRECTIONS[..4] {
+                    let (Some(x), Some(y)) =
+                        (pos.x.checked_add_signed(dx), pos.y.checked_add_signed(dy))
+                    else {
+                        continue;
+                    };
+                    let next = Pos { x, y };
+                    if self.free(next, &blocked) {
+                        blocked[self.index(next)] = true;
+                        region.push(next);
+                    }
+                }
+            }
+            regions.push(region);
+        }
+        regions
     }
 
     fn next_step(&self, from: Pos, goals: &[Pos], range: u16, occupied: &[bool]) -> Option<Pos> {

@@ -1,0 +1,154 @@
+//! Exercise the actual binary, including interrupted recordings and fresh
+//! connections. A host using port zero announces its assigned address.
+use std::fs;
+use std::io::{BufRead, BufReader};
+use std::path::Path;
+use std::process::{Command, Output, Stdio};
+
+fn client(dir: &Path) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_moon2510"));
+    command
+        .current_dir(dir)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    command
+}
+
+fn check(output: &Output) {
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+fn connect(
+    dir: &Path,
+    name: &str,
+    host: usize,
+    files: Option<[&str; 3]>,
+    limits: [u32; 3],
+) -> [Output; 3] {
+    let start = |slot: usize, addr: &str| {
+        let mut cmd = client(dir);
+        if slot == host {
+            cmd.args(["host", addr]);
+        } else {
+            cmd.args(["join", addr, "--slot", &slot.to_string()]);
+        }
+        if let Some(paths) = files {
+            cmd.args(["--recover", paths[slot]]);
+        } else {
+            cmd.args(["--seed", "12", "--players", "3", "--fog"]);
+        }
+        let stem = format!("{name}-{slot}");
+        cmd.args([
+            "--arena",
+            "--auto",
+            "--trace",
+            "--host-slot",
+            &host.to_string(),
+            "--turns",
+            &limits[slot].to_string(),
+            "--autosave",
+            &format!("{stem}.resume"),
+            "--save",
+            &format!("{stem}.save"),
+            "--record",
+            &format!("{stem}.rec"),
+        ]);
+        cmd.spawn().unwrap()
+    };
+    let mut server = start(host, "127.0.0.1:0");
+    let mut address = String::new();
+    BufReader::new(server.stderr.as_mut().unwrap())
+        .read_line(&mut address)
+        .unwrap();
+    let address = address
+        .trim()
+        .strip_prefix("Waiting for 2 peer(s) on ")
+        .expect("listening host");
+    let mut server = Some(server);
+    let peers: [_; 3] = std::array::from_fn(|slot| {
+        if slot == host {
+            server.take().unwrap()
+        } else {
+            start(slot, address)
+        }
+    });
+    peers.map(|peer| peer.wait_with_output().unwrap())
+}
+
+#[test]
+fn reconnect_after_disconnect_with_a_different_host() {
+    let dir = std::env::temp_dir().join(format!("moon-reconnect-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let run = |args: &[&str]| {
+        let result = client(&dir).args(args).output().unwrap();
+        check(&result);
+        result.stdout
+    };
+    let full = run(&[
+        "demo",
+        "--arena",
+        "--seed",
+        "12",
+        "--players",
+        "3",
+        "--fog",
+        "--trace",
+        "--save",
+        "offline.save",
+    ]);
+    let prefix = connect(&dir, "break", 0, None, [200, 200, 7]);
+    for (slot, result) in prefix.iter().enumerate() {
+        // The third participant exits while the other two are still playing.
+        assert_eq!(result.status.success(), slot == 2);
+        assert_eq!(result.stdout, prefix[2].stdout);
+        let verified = run(&["replay", &format!("break-{slot}.rec"), "--arena", "--trace"]);
+        assert_eq!(result.stdout, verified);
+    }
+    assert_eq!(
+        prefix[2].stdout.split_inclusive(|&b| b == b'\n').count(),
+        35
+    );
+    // Construct the one-turn skew of a lost final acknowledgement.
+    let files = ["break-0.resume", "break-1.resume", "break-2.resume"];
+    for output in connect(&dir, "plus", 1, Some(files), [1; 3]) {
+        check(&output);
+    }
+    let skew = ["plus-0.resume", "break-1.resume", "plus-2.resume"];
+    let final_peers = connect(&dir, "end", 2, Some(skew), [200; 3]);
+    let offline = fs::read(dir.join("offline.save")).unwrap();
+    for (slot, result) in final_peers.iter().enumerate() {
+        check(result);
+        let err = String::from_utf8_lossy(&result.stderr);
+        assert!(err.contains("Reconnected at tick 35"), "{err}");
+        assert_eq!(err.contains("Rolled back"), slot != 1);
+        let mut trace = prefix[2].stdout.clone();
+        trace.extend(&result.stdout);
+        assert_eq!(trace, full);
+        assert_eq!(
+            fs::read(dir.join(format!("end-{slot}.save"))).unwrap(),
+            offline
+        );
+        let replayed = run(&["replay", &format!("end-{slot}.rec"), "--arena", "--trace"]);
+        assert_eq!(replayed, result.stdout);
+    }
+    if let Some(out) = std::env::var_os("MOON_TEST_OUTPUT") {
+        for name in ["break-1.resume", "plus-0.resume", "end-2.resume"] {
+            let bytes = fs::read(dir.join(name)).unwrap();
+            for slot in 0..3 {
+                let prefix = name.split_once('-').unwrap().0;
+                assert_eq!(
+                    fs::read(dir.join(format!("{prefix}-{slot}.resume"))).unwrap(),
+                    bytes
+                );
+            }
+            let mut file = fs::File::create_new(Path::new(&out).join(name)).unwrap();
+            std::io::Write::write_all(&mut file, &bytes).unwrap();
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

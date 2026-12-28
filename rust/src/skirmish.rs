@@ -1,5 +1,8 @@
 //! Skirmish setup and a simple opponent. The bot submits ordinary orders
 //! once per turn. Its choices are outside the authoritative tick loop.
+mod formation;
+pub use formation::formation;
+
 use crate::land::Land;
 use crate::session::{Session, invalid};
 use crate::turns::ORDERS_PER_MACHINE;

@@ -1,6 +1,7 @@
 //! Front ends share the same match driver and fixed-tick command path.
 #[cfg(feature = "graphics")]
 mod display;
+mod recovery_file;
 mod terminal;
 
 use moon2510::archive::Archive;
@@ -8,12 +9,13 @@ use moon2510::deployment::Deployment;
 use moon2510::land::Land;
 use moon2510::mission::Mission;
 use moon2510::objective::Objective;
-use moon2510::peer::Peer;
+use moon2510::peer::{MAX_RECOVERY, Peer, Recovery};
 use moon2510::replay::{self, Recorder};
 use moon2510::session::{Session, terrain_id};
 use moon2510::skirmish;
 use moon2510::turns::{Host, MachineId, OrderSource, Turn};
 use moon2510::world::{Command, Player, Pos};
+use recovery_file::RecoveryFile;
 use std::error::Error;
 use std::fs::File;
 use std::io::{BufReader, BufWriter, Read, Write};
@@ -48,6 +50,8 @@ const HELP: &str = "Moon2510 | Rust skirmish
   --record FILE                 Write a new recording
   --save FILE                   Write a new checkpoint on exit
   --load FILE                   Resume a checkpoint using the same terrain
+  --autosave FILE               Update a fresh network recovery file each turn
+  --recover FILE                Reconnect at the latest shared turn on new sockets
   --window                      Open the tactical view (graphics feature)
   --trace                       Print tick, world hash and order hash
 
@@ -84,6 +88,8 @@ struct Options {
     record: Option<String>,
     save: Option<String>,
     load: Option<String>,
+    autosave: Option<PathBuf>,
+    recover: Option<PathBuf>,
     trace: bool,
     window: bool,
 }
@@ -112,6 +118,8 @@ fn parse(first: String, mut args: impl Iterator<Item = String>) -> Result<Option
         record: None,
         save: None,
         load: None,
+        autosave: None,
+        recover: None,
         trace: false,
         window: false,
     };
@@ -139,12 +147,28 @@ fn parse(first: String, mut args: impl Iterator<Item = String>) -> Result<Option
             "--record" => opts.record = Some(value()?),
             "--save" => opts.save = Some(value()?),
             "--load" => opts.load = Some(value()?),
+            "--autosave" => opts.autosave = Some(value()?.into()),
+            "--recover" => opts.recover = Some(value()?.into()),
             "--trace" => opts.trace = true,
             "--window" => opts.window = true,
             "--auto" => opts.auto = true,
             "--fog" => opts.fog = true,
             _ => return Err(format!("unknown or conflicting option {flag}").into()),
         }
+    }
+    if (opts.autosave.is_some() || opts.recover.is_some())
+        && !matches!(opts.mode, Mode::Host(_) | Mode::Join(_))
+    {
+        return Err("--autosave and --recover require host or join".into());
+    }
+    if opts.recover.is_some()
+        && (opts.load.is_some()
+            || opts.players.is_some()
+            || opts.placements.is_some()
+            || opts.seed.is_some()
+            || opts.fog)
+    {
+        return Err("--recover already specifies the match, players, seed and visibility".into());
     }
     if opts.placements.is_some()
         && (!matches!(opts.map, Map::Mission(..))
@@ -259,15 +283,41 @@ fn terrain(map: Map) -> Result<(Land, Option<Mission>)> {
     })
 }
 
-fn connect(mode: &Mode, player: Player, host: MachineId, game: &Session) -> Result<Option<Peer>> {
-    if usize::from(host.0) >= game.next_sequences().len() {
+enum Start {
+    Game(Box<Session>),
+    Recover(Box<Recovery>),
+}
+
+impl Start {
+    fn new(session: Session) -> Self {
+        Self::Game(Box::new(session))
+    }
+
+    fn game(&self) -> &Session {
+        match self {
+            Self::Game(game) => game,
+            Self::Recover(state) => state.latest(),
+        }
+    }
+}
+
+fn connect(
+    mode: &Mode,
+    player: Player,
+    host: MachineId,
+    start: Start,
+) -> Result<(Session, Option<Peer>)> {
+    let count = start.game().next_sequences().len();
+    let local_tick = start.game().world().tick();
+    let recovering = matches!(start, Start::Recover(_));
+    if usize::from(host.0) >= count {
         return Err("host slot outside this match".into());
     }
     let timeout = Some(Duration::from_secs(300));
-    Ok(Some(match mode {
+    let (peer, game) = match mode {
         Mode::Host(addr) => {
             let listener = TcpListener::bind(addr)?;
-            let guests = game.next_sequences().len() - 1;
+            let guests = count - 1;
             eprintln!("Waiting for {guests} peer(s) on {}", listener.local_addr()?);
             let mut streams = Vec::with_capacity(guests);
             for _ in 0..guests {
@@ -275,18 +325,38 @@ fn connect(mode: &Mode, player: Player, host: MachineId, game: &Session) -> Resu
                 stream.set_read_timeout(timeout)?;
                 streams.push(stream);
             }
-            Peer::host_as(streams, host, game)?
+            match start {
+                Start::Game(game) => (Peer::host_as(streams, host, &game)?, *game),
+                Start::Recover(state) => Peer::recover_as(streams, host, *state)?,
+            }
         }
         Mode::Join(addr) => {
-            if player.0 == host.0 || usize::from(player.0) >= game.next_sequences().len() {
+            if player.0 == host.0 || usize::from(player.0) >= count {
                 return Err("join requires a non-host player slot in this match".into());
             }
             let stream = TcpStream::connect(addr)?;
             stream.set_read_timeout(timeout)?;
-            Peer::join_host(stream, MachineId(player.0), host, game)?
+            let me = MachineId(player.0);
+            match start {
+                Start::Game(game) => (Peer::join_host(stream, me, host, &game)?, *game),
+                Start::Recover(state) => Peer::rejoin(stream, me, host, *state)?,
+            }
         }
-        _ => return Ok(None),
-    }))
+        _ => {
+            return match start {
+                Start::Game(game) => Ok((*game, None)),
+                Start::Recover(_) => Err("network recovery requires host or join".into()),
+            };
+        }
+    };
+    if recovering {
+        let tick = game.world().tick();
+        eprintln!("Reconnected at tick {tick}, local recovery file was at tick {local_tick}");
+        if tick < local_tick {
+            eprintln!("Rolled back the last turn. Reissue any orders after tick {tick}.");
+        }
+    }
+    Ok((game, Some(peer)))
 }
 
 fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
@@ -335,6 +405,7 @@ struct Match {
     game: Session,
     player: Player,
     peer: Option<Peer>,
+    recovery: Option<RecoveryFile>,
     playback: Option<replay::Replay<BufReader<File>>>,
     recording: Option<Recorder<BufWriter<File>>>,
     remaining: u32,
@@ -365,7 +436,38 @@ impl Match {
             };
             let local;
             let (turn, ticks) = if let Some(peer) = &mut self.peer {
-                let ticks = peer.advance(&mut self.game, &commands)?;
+                let ticks = match peer.advance(&mut self.game, &commands) {
+                    Ok(ticks) => ticks,
+                    Err(error) => {
+                        let tick = self.game.world().tick();
+                        if let Some(path) = &self.recovery {
+                            eprintln!(
+                                "Reconnect with --recover {:?} and the same map",
+                                path.path()
+                            );
+                        }
+                        if let Some(writer) = self.recording.take()
+                            && let Err(e) = writer.finish()
+                        {
+                            eprintln!("Could not finish recording: {e}");
+                        }
+                        if matches!(
+                            error.kind(),
+                            std::io::ErrorKind::UnexpectedEof
+                                | std::io::ErrorKind::ConnectionReset
+                                | std::io::ErrorKind::BrokenPipe
+                                | std::io::ErrorKind::ConnectionAborted
+                        ) {
+                            return Err(format!("peer disconnected after local tick {tick}").into());
+                        }
+                        return Err(
+                            format!("network turn after tick {tick} failed: {error}").into()
+                        );
+                    }
+                };
+                if let Some(file) = &self.recovery {
+                    file.update(peer, &self.game)?;
+                }
                 (peer.last_turn().ok_or("missing confirmed turn")?, ticks)
             } else {
                 local = local_turn(&self.game, self.player, commands)?;
@@ -442,12 +544,21 @@ fn run() -> Result<()> {
         _ => opts.placements.map(PathBuf::from),
     };
     let (land, mission) = terrain(opts.map)?;
-    let (game, playback) = if let Mode::Replay(ref path) = opts.mode {
+    let (start, playback) = if let Some(path) = opts.recover {
+        let bytes = read_file(path, MAX_RECOVERY)?;
+        (
+            Start::Recover(Box::new(Recovery::decode(land, &bytes)?)),
+            None,
+        )
+    } else if let Mode::Replay(ref path) = opts.mode {
         let (game, reader) = replay::Replay::open(land, BufReader::new(File::open(path)?))?;
-        (game, Some(reader))
+        (Start::new(game), Some(reader))
     } else if let Some(path) = opts.load {
         (
-            Session::restore(land, &read_file(&path, replay::MAX_SAVE)?)?,
+            Start::new(Session::restore(
+                land,
+                &read_file(&path, replay::MAX_SAVE)?,
+            )?),
             None,
         )
     } else {
@@ -475,14 +586,15 @@ fn run() -> Result<()> {
             skirmish::start_match(land, players, starts.as_deref(), seed)?
         };
         (
-            if opts.fog {
+            Start::new(if opts.fog {
                 session.with_fog()?
             } else {
                 session
-            },
+            }),
             None,
         )
     };
+    let game = start.game();
     if game.next_sequences().len() < 2 && playback.is_none() {
         return Err("skirmish requires at least two machines".into());
     }
@@ -499,7 +611,16 @@ fn run() -> Result<()> {
     } else {
         host.0
     });
-    let peer = connect(&opts.mode, player, host, &game)?;
+    let (game, peer) = connect(&opts.mode, player, host, start)?;
+    let recovery = if let Some(path) = opts.autosave {
+        Some(RecoveryFile::create(
+            path,
+            peer.as_ref().ok_or("missing network peer")?,
+            &game,
+        )?)
+    } else {
+        None
+    };
     let recording = opts
         .record
         .map(|path| Recorder::start(BufWriter::new(File::create_new(path)?), &game))
@@ -508,6 +629,7 @@ fn run() -> Result<()> {
         game,
         player,
         peer,
+        recovery,
         recording,
         remaining: if playback.is_some() {
             u32::MAX

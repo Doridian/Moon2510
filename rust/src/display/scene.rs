@@ -45,6 +45,7 @@ impl Canvas {
         Self {
             w: w / scale,
             h: h / scale,
+            scale,
             vertices: Vec::new(),
         }
     }
@@ -215,9 +216,13 @@ impl View {
         ]
     }
 
+    pub(super) fn on_board(&self, c: &Canvas, [x, y]: [f32; 2]) -> bool {
+        (0. ..c.w).contains(&x) && (TOP..c.h - BOTTOM).contains(&y) && !self.over_minimap([x, y])
+    }
+
     pub fn pick(&self, c: &Canvas, world: &World, at: [f32; 2]) -> Option<Pos> {
         let [x, y] = at;
-        if self.over_minimap(at) || x < self.x || y < self.y || !(TOP..c.h - BOTTOM).contains(&y) {
+        if !self.on_board(c, at) || x < self.x || y < self.y {
             return None;
         }
         let p = Pos {
@@ -357,14 +362,14 @@ impl View {
 fn visible_orders(
     world: &World,
     player: Player,
-    selected: Option<UnitId>,
+    selected: impl IntoIterator<Item = UnitId>,
     inputs: &[Command],
 ) -> BTreeMap<UnitId, Command> {
     let mut orders = BTreeMap::new();
-    if let Some(u) = selected.and_then(|id| world.unit(id))
-        && let Some(order) = u.command()
-    {
-        orders.insert(u.id(), order);
+    for id in selected {
+        if let Some(order) = world.unit(id).and_then(|u| u.command()) {
+            orders.insert(id, order);
+        }
     }
     for &input in inputs {
         match input {
@@ -396,7 +401,7 @@ impl super::App {
         let world = self.visible_world(state);
         let player = state.player;
         let selected = self
-            .selected
+            .single()
             .filter(|&id| world.unit(id).is_some_and(|u| u.player() == player));
         let team = art::team(state.player);
         let view = self.camera.view(c, world);
@@ -411,7 +416,7 @@ impl super::App {
                 c.line(corner, [corner[0], y + r * dy * 0.4], 1.6, GOLD);
             }
         }
-        let orders = visible_orders(world, player, selected, &self.inputs);
+        let orders = visible_orders(world, player, self.selected.iter().copied(), &self.inputs);
         for unit in world.visible_units(player) {
             if let Some((building, at, left)) = unit.construction()
                 && (unit.player() == player || world.visible(player, at))
@@ -431,7 +436,7 @@ impl super::App {
                 unit,
                 view.center(unit.pos()),
                 view.size,
-                Some(unit.id()) == selected,
+                self.selected.contains(&unit.id()),
             );
         }
         view.orders(c, world, &orders);
@@ -450,6 +455,19 @@ impl super::App {
             .filter(|_| !done);
         if let Some(at) = destination {
             view.waypoint(c, at);
+        }
+        if let Some([l, t, r, b]) = self.selection_box(c) {
+            let start = c.vertices.len();
+            c.rect(l, t, r - l, b - t, team);
+            for v in &mut c.vertices[start..] {
+                v.color[3] = 0.12;
+            }
+            for x in [l, r] {
+                c.line([x, t], [x, b], 1.6, PAPER);
+            }
+            for y in [t, b] {
+                c.line([l, y], [r, y], 1.6, PAPER);
+            }
         }
         if let Some(map) = &view.minimap {
             map.draw(c, world, player, &view);
@@ -551,7 +569,18 @@ impl super::App {
         c.rect(0., y, c.w, BOTTOM, INK);
         c.rect(0., y, c.w, 2., 0x304653);
         let action = selected.and_then(|id| orders.get(&id)).copied();
-        let details = selected_text(world, selected, action);
+        let group = self.selected.len() > 1;
+        let details = if group {
+            let armed = self
+                .selected
+                .iter()
+                .filter_map(|&id| world.unit(id))
+                .filter(|u| u.range() > 0)
+                .count();
+            format!("{} SELECTED    {armed} ARMED", self.selected.len())
+        } else {
+            selected_text(world, selected, action)
+        };
         let scale = (630. / (9. * details.len() as f32)).min(1.65);
         c.text(24., y + 19., &details, scale, PAPER);
         if at_limit || done {
@@ -576,6 +605,8 @@ impl super::App {
         let selected = selected.and_then(|id| world.unit(id));
         let mut help = if state.auto {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
+        } else if group {
+            "SHIFT CLICK TOGGLE   RMB MOVE/ATTACK   S STOP   BACKSPACE UNDO".into()
         } else if let Some(building) = self.placing {
             format!(
                 "PLACE {}   RMB ADJACENT TILE   BACKSPACE CANCEL",
@@ -594,7 +625,7 @@ impl super::App {
                 world.construction_cost(Building::Factory).unwrap_or(0)
             )
         } else {
-            "LMB SELECT   RMB MOVE/ATTACK/HARVEST   S STOP   ARROWS PAN   +/- ZOOM".into()
+            "LMB CLICK/DRAG   SHIFT TOGGLE   RMB MOVE/ATTACK/HARVEST   S STOP   ARROWS PAN   +/- ZOOM".into()
         };
         help.push_str("   ENTER RUN/PAUSE");
         if state.peer.is_none() {

@@ -1,0 +1,262 @@
+//! Selection is local. Peers and replays receive ordinary per-unit commands.
+use super::{App, Canvas, ElementState, MouseButton, PhysicalSize, Result};
+use moon2510::skirmish;
+use moon2510::turns::ORDERS_PER_MACHINE;
+use moon2510::world::{Command, Pos, Unit, UnitId, World};
+use std::collections::BTreeSet;
+
+pub(super) enum GroupOrder {
+    Move(Pos),
+    Attack(UnitId),
+    Stop,
+}
+
+fn vehicle(u: &Unit) -> bool {
+    !u.is_factory() && !u.is_power_plant()
+}
+
+pub(super) fn toggle(
+    selected: &mut BTreeSet<UnitId>,
+    world: &World,
+    hit: Option<&Unit>,
+    shift: bool,
+) {
+    if !shift {
+        selected.clear();
+    }
+    let Some(unit) = hit else { return };
+    if selected.remove(&unit.id()) {
+        return;
+    }
+    // Buildings keep their own single-selection command panels.
+    if vehicle(unit) {
+        selected.retain(|&id| world.unit(id).is_some_and(vehicle));
+    } else {
+        selected.clear();
+    }
+    selected.insert(unit.id());
+}
+
+impl App {
+    pub(super) fn single(&self) -> Option<UnitId> {
+        if self.selected.len() == 1 {
+            self.selected.first().copied()
+        } else {
+            None
+        }
+    }
+
+    pub(super) fn selection_box(&self, c: &Canvas) -> Option<[f32; 4]> {
+        let [x, y] = self.drag_start?.map(|v| v / c.scale);
+        let [u, v] = self.cursor.map(|v| v / c.scale);
+        if (x - u).abs().max((y - v).abs()) < 5. {
+            return None;
+        }
+        Some([x.min(u), y.min(v), x.max(u), y.max(v)])
+    }
+
+    pub(super) fn select_button(
+        &mut self,
+        size: PhysicalSize<u32>,
+        button: ElementState,
+    ) -> Result<()> {
+        let Some(state) = &self.state else {
+            self.drag_start = None;
+            return Ok(());
+        };
+        let world = self.visible_world(state);
+        let (c, view, cursor) = self.pointer(size, world);
+        if button == ElementState::Pressed {
+            self.drag_start = None;
+            if view.on_board(&c, cursor) {
+                self.drag_start = Some(self.cursor);
+                return Ok(());
+            }
+            // Navigation is immediate. A minimap press cannot begin a drag.
+            return self.click(size, MouseButton::Left);
+        }
+        if self.drag_start.is_none() {
+            return Ok(());
+        }
+        let rect = self.selection_box(&c);
+        self.drag_start = None;
+        let Some([left, top, right, bottom]) = rect else {
+            return self.click(size, MouseButton::Left);
+        };
+        self.placing = None;
+        self.selected
+            .retain(|&id| self.shift && world.unit(id).is_some_and(vehicle));
+        for unit in world
+            .units()
+            .filter(|u| u.player() == state.player && vehicle(u))
+        {
+            let [x, y] = view.center(unit.pos());
+            if (left..=right).contains(&x)
+                && (top..=bottom).contains(&y)
+                && view.on_board(&c, [x, y])
+            {
+                self.selected.insert(unit.id());
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn group_order(&mut self, order: GroupOrder) -> Result<()> {
+        let Some(state) = &self.state else {
+            return Ok(());
+        };
+        if state.auto || state.finished() {
+            return Ok(());
+        }
+        let world = self.visible_world(state);
+        let units: Vec<_> = self
+            .selected
+            .iter()
+            .filter_map(|&id| world.unit(id))
+            .filter(|u| u.player() == state.player && vehicle(u) && u.construction().is_none())
+            .filter(|u| !matches!(order, GroupOrder::Attack(_)) || u.range() != 0)
+            .map(Unit::id)
+            .collect();
+        if units.len() > ORDERS_PER_MACHINE as usize {
+            return Err(format!("Select at most {ORDERS_PER_MACHINE} vehicles").into());
+        }
+        let commands = match order {
+            GroupOrder::Attack(target) => units
+                .into_iter()
+                .map(|unit| Command::Attack { unit, target })
+                .collect(),
+            GroupOrder::Move(at) => skirmish::formation(world, state.player, &units, at),
+            GroupOrder::Stop => units
+                .into_iter()
+                .map(|unit| Command::Stop { unit })
+                .collect(),
+        };
+        self.queue(&commands)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::display::tests::client;
+    use moon2510::{land::Land, session::Session, world::Player};
+    use winit::keyboard::KeyCode;
+
+    const SIZE: PhysicalSize<u32> = PhysicalSize::new(2400, 1480);
+
+    fn point(app: &mut App, x: u16, y: u16) {
+        let state = app.state.as_ref().unwrap();
+        let (c, view, _) = app.pointer(SIZE, app.visible_world(state));
+        app.cursor = view.center(Pos { x, y }).map(|p| p * c.scale);
+    }
+
+    fn left_click(app: &mut App, x: u16, y: u16) {
+        point(app, x, y);
+        app.select_button(SIZE, ElementState::Pressed).unwrap();
+        app.select_button(SIZE, ElementState::Released).unwrap();
+    }
+
+    fn squad() -> (App, [UnitId; 2], UnitId) {
+        let mut w = World::new(Land::flat(32, 16).unwrap(), 4);
+        let a = w.spawn(Player(0), Pos { x: 3, y: 5 }).unwrap();
+        let b = w.spawn(Player(0), Pos { x: 5, y: 5 }).unwrap();
+        w.spawn_factory(Player(0), Pos { x: 4, y: 5 }).unwrap();
+        let enemy = w.spawn(Player(1), Pos { x: 5, y: 7 }).unwrap();
+        w.spawn(Player(1), Pos { x: 23, y: 5 }).unwrap();
+        let mut state = client().state.unwrap();
+        state.game = Session::new(w, 2).unwrap().with_fog().unwrap();
+        let mut app = App::new(state);
+        // Drag in reverse over a factory and an enemy on a high-DPI display.
+        point(&mut app, 6, 8);
+        app.select_button(SIZE, ElementState::Pressed).unwrap();
+        point(&mut app, 2, 4);
+        assert!(
+            app.selection_box(&Canvas::new(SIZE.width, SIZE.height))
+                .is_some()
+        );
+        app.select_button(SIZE, ElementState::Released).unwrap();
+        assert_eq!(app.selected, BTreeSet::from([a, b]));
+        (app, [a, b], enemy)
+    }
+
+    #[test]
+    fn shift_toggles_vehicles_and_buildings_keep_single_shortcuts() {
+        let (mut app, [a, b], _) = squad();
+        app.shift = true;
+        left_click(&mut app, 3, 5);
+        assert_eq!(app.single(), Some(b));
+        left_click(&mut app, 3, 5);
+        left_click(&mut app, 5, 7);
+        assert_eq!(app.selected, BTreeSet::from([a, b]));
+        left_click(&mut app, 4, 5);
+        let factory = app.single().unwrap();
+        app.key(KeyCode::KeyB).unwrap();
+        assert_eq!(app.inputs, [Command::Produce { unit: factory }]);
+    }
+
+    #[test]
+    fn group_orders_respect_fog_and_undo_whole_gestures() {
+        let (mut app, units, target) = squad();
+        point(&mut app, 23, 5);
+        app.click(SIZE, MouseButton::Right).unwrap();
+        let moves = app.inputs.clone();
+        assert!(
+            matches!(moves.as_slice(), [Command::Move{to:a,..}, Command::Move{to:b,..}] if a != b)
+        );
+        point(&mut app, 5, 7);
+        app.click(SIZE, MouseButton::Right).unwrap();
+        assert_eq!(
+            app.inputs[2..],
+            units.map(|unit| Command::Attack { unit, target })
+        );
+        app.key(KeyCode::KeyS).unwrap();
+        assert_eq!(app.inputs[4..], units.map(|unit| Command::Stop { unit }));
+        app.key(KeyCode::Backspace).unwrap();
+        app.key(KeyCode::Backspace).unwrap();
+        assert_eq!(app.inputs, moves);
+        app.submit().unwrap();
+        assert!(app.inputs.is_empty() && app.undo.is_empty());
+    }
+
+    #[test]
+    fn casualties_leave_the_group_on_their_visible_tick() {
+        let mut w = World::new(Land::flat(32, 16).unwrap(), 4);
+        let target = w.spawn(Player(0), Pos { x: 8, y: 8 }).unwrap();
+        let survivor = w.spawn(Player(0), Pos { x: 24, y: 8 }).unwrap();
+        for (x, y) in [(2, 8), (14, 8), (8, 2), (8, 14), (2, 2), (14, 14)] {
+            let unit = w.spawn(Player(1), Pos { x, y }).unwrap();
+            w.issue(Player(1), Command::Attack { unit, target })
+                .unwrap();
+        }
+        let mut state = client().state.unwrap();
+        state.game = Session::new(w, 2).unwrap();
+        let mut app = App::new(state);
+        app.selected.insert(survivor);
+        let game = &mut app.state.as_mut().unwrap().game;
+        game.advance(crate::Host::new(2).unwrap().seal().unwrap())
+            .unwrap();
+        assert!(game.world().unit(target).is_none());
+        app.after_turn();
+        assert_eq!(app.selected, BTreeSet::from([target, survivor]));
+        for _ in 1..super::super::TICKS_PER_TURN {
+            app.present(app.next).unwrap();
+            let visible = app.visible_world(app.state.as_ref().unwrap());
+            assert_eq!(
+                app.selected.contains(&target),
+                visible.unit(target).is_some()
+            );
+        }
+        assert_eq!(app.single(), Some(survivor));
+    }
+
+    #[test]
+    fn group_over_budget_never_partially_queues() {
+        let (mut app, [unit, _], _) = squad();
+        let previous = vec![Command::Stop { unit }; ORDERS_PER_MACHINE as usize - 1];
+        app.queue(&previous).unwrap();
+        assert!(app.key(KeyCode::KeyS).is_err());
+        assert_eq!(app.inputs, previous);
+        app.key(KeyCode::Backspace).unwrap();
+        assert!(app.inputs.is_empty());
+    }
+}

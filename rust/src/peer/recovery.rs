@@ -1,0 +1,418 @@
+//! One-turn recovery for trusted peers. The final confirmation can reach
+//! only part of the group, but the next turn needs a proposal from *every*
+//! slot. This bounds the skew to one turn. All slots (or their replacements)
+//! reconnect on fresh TCP streams and compute the same common checkpoint.
+//! Unconfirmed inputs and any rolled-back turn must be submitted again.
+use super::{Guests, Links, Peer, identify, state_checksum};
+use crate::land::Land;
+use crate::replay::MAX_SAVE;
+use crate::session::{Session, checksum, invalid, take};
+use crate::turns::{MachineId, Turn};
+use crate::wire::{self, MAX_FRAME};
+use crate::world::Command;
+use std::hash::{BuildHasher, RandomState};
+use std::io::{self, Read, Write};
+use std::net::TcpStream;
+
+const FORMAT: &[u8; 6] = b"M25B\x01\x00";
+pub const MAX_RECOVERY: usize = FORMAT.len() + 4 + MAX_SAVE + MAX_FRAME + 8 + 8;
+
+/// An ordinary save plus at most one locally confirmed turn. No peer slot,
+/// network timing or transport identifiers are stored in the bundle.
+pub struct Recovery {
+    latest: Session,
+    last: Option<(Session, Turn<Command>)>,
+}
+
+impl Recovery {
+    pub fn new(session: &Session) -> Self {
+        Self {
+            latest: session.fork(),
+            last: None,
+        }
+    }
+
+    pub fn latest(&self) -> &Session {
+        &self.latest
+    }
+
+    pub fn into_latest(self) -> Session {
+        self.latest
+    }
+
+    pub fn encode(&self) -> io::Result<Vec<u8>> {
+        bundle(&self.latest, self.last.as_ref())
+    }
+
+    pub fn decode(land: Land, bytes: &[u8]) -> io::Result<Self> {
+        if !(FORMAT.len() + 20..=MAX_RECOVERY).contains(&bytes.len()) {
+            return Err(invalid("invalid recovery bundle length"));
+        }
+        let (mut data, mut trailer) = bytes.split_at(bytes.len() - 8);
+        if checksum(data) != u64::from_le_bytes(take(&mut trailer)?) || &take(&mut data)? != FORMAT
+        {
+            return Err(invalid("invalid recovery bundle"));
+        }
+        let length = u32::from_le_bytes(take(&mut data)?) as usize;
+        if length > MAX_SAVE || length > data.len() - 8 {
+            return Err(invalid("invalid recovery checkpoint length"));
+        }
+        let (save, rest) = data.split_at(length);
+        let (frame, mut expected) = rest.split_at(rest.len() - 8);
+        let base = Session::restore(land, save)?;
+        let result = if frame.is_empty() {
+            Self {
+                latest: base,
+                last: None,
+            }
+        } else {
+            let turn = wire::decode(frame)?;
+            let mut latest = base.fork();
+            latest.advance(turn.clone())?;
+            Self {
+                latest,
+                last: Some((base, turn)),
+            }
+        };
+        if state_checksum(&result.latest) != u64::from_le_bytes(take(&mut expected)?) {
+            return Err(invalid("recovery turn does not reproduce its checkpoint"));
+        }
+        Ok(result)
+    }
+
+    fn select(self, next: u32) -> io::Result<Session> {
+        if self.latest.next_turn().0 == next {
+            return Ok(self.latest);
+        }
+        self.last
+            .map(|(base, _)| base)
+            .filter(|base| base.next_turn().0 == next)
+            .ok_or_else(|| invalid("missing shared checkpoint"))
+    }
+}
+
+fn bundle(latest: &Session, last: Option<&(Session, Turn<Command>)>) -> io::Result<Vec<u8>> {
+    let base = last.map_or(latest, |(base, _)| base);
+    let save = base.save();
+    if save.len() > MAX_SAVE {
+        return Err(invalid("recovery checkpoint too large"));
+    }
+    let mut out = Vec::from(*FORMAT);
+    out.extend((save.len() as u32).to_le_bytes());
+    out.extend(save);
+    if let Some((_, turn)) = last {
+        if turn.number != base.next_turn()
+            || turn.number.0.checked_add(1) != Some(latest.next_turn().0)
+        {
+            return Err(invalid("peer and recovery session out of step"));
+        }
+        out.extend(wire::encode(turn)?);
+    }
+    out.extend(state_checksum(latest).to_le_bytes());
+    out.extend(checksum(&out).to_le_bytes());
+    Ok(out)
+}
+
+const MAGIC: [u8; 4] = *b"M25Q";
+const ACK: u8 = 1;
+const READY: u8 = 2;
+const OFFER: usize = 8 + 4 + 8 + 1 + 8 + 8;
+type Offer = [u8; OFFER];
+
+// Fresh even after a process restart. This only distinguishes attempts on
+// trusted links and never enters the simulation, save, or recording.
+fn challenge() -> u64 {
+    RandomState::new().hash_one(())
+}
+
+fn offer(recovery: &Recovery, attempt: u64) -> io::Result<Offer> {
+    let mut bytes = [0; OFFER];
+    bytes[..8].copy_from_slice(&attempt.to_le_bytes());
+    bytes[8..12].copy_from_slice(&recovery.latest.next_turn().0.to_le_bytes());
+    bytes[12..20].copy_from_slice(&state_checksum(&recovery.latest).to_le_bytes());
+    if let Some((base, turn)) = &recovery.last {
+        if base.next_turn() != turn.number
+            || turn.number.0.checked_add(1) != Some(recovery.latest.next_turn().0)
+        {
+            return Err(invalid("noncontiguous recovery checkpoints"));
+        }
+        bytes[20] = 1;
+        bytes[21..29].copy_from_slice(&state_checksum(base).to_le_bytes());
+        bytes[29..].copy_from_slice(&checksum(&wire::encode(turn)?).to_le_bytes());
+    }
+    Ok(bytes)
+}
+
+#[derive(Clone, Copy)]
+struct Tip {
+    next: u32,
+    state: u64,
+    // The turn digest catches different commands with identical effects.
+    prior: Option<(u64, u64)>,
+}
+
+fn tip(bytes: &Offer) -> io::Result<Tip> {
+    let mut data = &bytes[8..];
+    let next = u32::from_le_bytes(take(&mut data)?);
+    let state = u64::from_le_bytes(take(&mut data)?);
+    let [flag] = take(&mut data)?;
+    let base = u64::from_le_bytes(take(&mut data)?);
+    let turn = u64::from_le_bytes(take(&mut data)?);
+    let prior = match flag {
+        0 if base == 0 && turn == 0 => None,
+        1 if next > 0 => Some((base, turn)),
+        _ => return Err(invalid("invalid recovery offer")),
+    };
+    Ok(Tip { next, state, prior })
+}
+
+// Never hide a desync by falling back when two equal-height tips differ.
+fn common(offers: &[Offer]) -> io::Result<u32> {
+    let tips = offers.iter().map(tip).collect::<io::Result<Vec<_>>>()?;
+    let first = tips
+        .iter()
+        .min_by_key(|t| t.next)
+        .ok_or_else(|| invalid("no recovery offers"))?;
+    for t in &tips {
+        if t.next != first.next
+            && (t.next - first.next != 1 || t.prior.map(|p| p.0) != Some(first.state))
+        {
+            return Err(invalid("no shared checkpoint within one turn"));
+        }
+        for other in &tips {
+            if t.next == other.next
+                && (t.state != other.state || t.prior.zip(other.prior).is_some_and(|(a, b)| a != b))
+            {
+                return Err(invalid("conflicting recovery checkpoints or commands"));
+            }
+        }
+    }
+    Ok(first.next)
+}
+
+// Bind the acknowledgement to the full slot-ordered offers (including this
+// attempt's challenges), host, sender, chosen turn and phase.
+fn confirmation(
+    offers: &[Offer],
+    host: MachineId,
+    slot: MachineId,
+    next: u32,
+    phase: u8,
+) -> [u8; 8] {
+    let mut bytes = Vec::from([host.0, slot.0, phase]);
+    bytes.extend(next.to_le_bytes());
+    bytes.extend(offers.as_flattened());
+    checksum(&bytes).to_le_bytes()
+}
+
+fn expect(stream: &mut TcpStream, expected: [u8; 8]) -> io::Result<()> {
+    let mut received = [0; 8];
+    stream.read_exact(&mut received)?;
+    if received != expected {
+        return Err(invalid("stale or invalid recovery confirmation"));
+    }
+    Ok(())
+}
+
+impl Peer {
+    /// Capture a portable recovery point even after an exchange failed.
+    pub fn recovery(&self, session: &Session) -> Recovery {
+        Recovery {
+            latest: session.fork(),
+            last: self.last.as_ref().map(|(s, turn)| (s.fork(), turn.clone())),
+        }
+    }
+
+    /// Encode directly for periodic persistence without cloning either world.
+    pub fn encode_recovery(&self, session: &Session) -> io::Result<Vec<u8>> {
+        bundle(session, self.last.as_ref())
+    }
+
+    /// Reopen all slots under the chosen host. Only the common checkpoint
+    /// survives, even if this host's local file was one turn ahead.
+    pub fn recover_as(
+        streams: Vec<TcpStream>,
+        host: MachineId,
+        recovery: Recovery,
+    ) -> io::Result<(Self, Session)> {
+        let count = recovery.latest.next_sequences().len();
+        if usize::from(host.0) >= count || streams.is_empty() || streams.len() + 1 != count {
+            return Err(invalid("invalid recovery host slot or guest count"));
+        }
+        let attempt = challenge();
+        let mut offers = vec![[0; OFFER]; count];
+        offers[usize::from(host.0)] = offer(&recovery, attempt)?;
+        let mut guests = Guests::new();
+        for mut stream in streams {
+            let (slot, challenge) = identify(&mut stream, host, host, count as u8, MAGIC, attempt)?;
+            if guests.contains_key(&slot) {
+                return Err(invalid("duplicate recovery slot"));
+            }
+            let remote = &mut offers[usize::from(slot.0)];
+            stream.read_exact(remote)?;
+            if remote[..8] != challenge.to_le_bytes() {
+                return Err(invalid("stale recovery offer"));
+            }
+            guests.insert(slot, stream);
+        }
+        let next = common(&offers)?;
+        for stream in guests.values_mut() {
+            stream.write_all(offers.as_flattened())?;
+        }
+        for (&slot, stream) in &mut guests {
+            expect(stream, confirmation(&offers, host, slot, next, ACK))?;
+        }
+        for (&slot, stream) in &mut guests {
+            stream.write_all(&confirmation(&offers, host, slot, next, READY))?;
+        }
+        let game = recovery.select(next)?;
+        Ok((Self::new(Links::Host(guests), host, &game), game))
+    }
+
+    /// Reconnect using the original machine number, regardless of who hosts.
+    /// A normal join cannot negotiate a rollback.
+    pub fn rejoin(
+        mut stream: TcpStream,
+        slot: MachineId,
+        host: MachineId,
+        recovery: Recovery,
+    ) -> io::Result<(Self, Session)> {
+        let count = recovery.latest.next_sequences().len();
+        if host == slot || usize::from(host.0.max(slot.0)) >= count {
+            return Err(invalid("invalid recovery guest or host slot"));
+        }
+        let attempt = challenge();
+        let own = offer(&recovery, attempt)?;
+        let (remote, challenge) = identify(&mut stream, slot, host, count as u8, MAGIC, attempt)?;
+        if remote != host {
+            return Err(invalid("unexpected recovery host"));
+        }
+        stream.write_all(&own)?;
+        let mut offers = vec![[0; OFFER]; count];
+        stream.read_exact(offers.as_flattened_mut())?;
+        if offers[usize::from(slot.0)] != own
+            || offers[usize::from(host.0)][..8] != challenge.to_le_bytes()
+        {
+            return Err(invalid("stale recovery selection"));
+        }
+        let next = common(&offers)?;
+        stream.write_all(&confirmation(&offers, host, slot, next, ACK))?;
+        expect(&mut stream, confirmation(&offers, host, slot, next, READY))?;
+        let game = recovery.select(next)?;
+        Ok((Self::new(Links::Guest(stream), slot, &game), game))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::peer::tests::{match_for, sockets};
+    use crate::turns::{OrderNo, OrderSource};
+    use crate::world::{Pos, UnitId};
+    use std::thread;
+
+    fn extend(base: Session, commands: &[Command]) -> Recovery {
+        let mut source = OrderSource::new(MachineId(0), base.next_sequences()[0]).unwrap();
+        let turn = Turn {
+            number: base.next_turn(),
+            orders: commands.iter().map(|&c| source.issue(c).unwrap()).collect(),
+        };
+        let mut latest = base.fork();
+        latest.advance(turn.clone()).unwrap();
+        Recovery {
+            latest,
+            last: Some((base, turn)),
+        }
+    }
+
+    #[test]
+    fn bundle_requires_an_intact_checkpoint_and_a_reproducible_tail() {
+        let load = |data: &[u8]| Recovery::decode(Land::flat(16, 16).unwrap(), data);
+        for bundle in [Recovery::new(&match_for(2)), extend(match_for(2), &[])] {
+            let data = bundle.encode().unwrap();
+            let recovered = load(&data).unwrap();
+            assert_eq!(recovered.encode().unwrap(), data);
+            assert_eq!(recovered.into_latest().save(), bundle.latest().save());
+            for n in 0..data.len() {
+                assert!(load(&data[..n]).is_err());
+            }
+            assert!(Recovery::decode(Land::flat(32, 16).unwrap(), &data).is_err());
+            for changed in [FORMAT.len(), data.len() - 16] {
+                let mut broken = data[..data.len() - 8].to_vec();
+                broken[changed] ^= 1;
+                broken.extend(checksum(&broken).to_le_bytes());
+                assert!(load(&broken).is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn latest_common_turn_requires_matching_state_and_commands() {
+        let unit = UnitId::new(1).unwrap();
+        let starting = Recovery::new(&match_for(2));
+        let a = extend(match_for(2), &[Command::Stop { unit }]);
+        let b = extend(
+            match_for(2),
+            &[Command::Move {
+                unit,
+                to: Pos { x: 0, y: 4 },
+            }],
+        );
+        let c = extend(
+            match_for(2),
+            &[Command::Move {
+                unit,
+                to: Pos { x: 0, y: 8 },
+            }],
+        );
+        assert_eq!(a.latest().save(), b.latest().save());
+        let choose = |one: &Recovery, two: &Recovery| {
+            common(&[offer(one, 1).unwrap(), offer(two, 2).unwrap()])
+        };
+        assert_eq!(choose(&a, &a).unwrap(), 1);
+        assert_eq!(choose(&starting, &a).unwrap(), 0);
+        assert!(choose(&a, &b).is_err());
+        assert!(choose(&a, &c).is_err());
+        assert!(choose(&starting, &Recovery::new(a.latest())).is_err());
+        let two = extend(c.into_latest(), &[]);
+        assert!(choose(&two, &starting).is_err());
+        assert!(choose(&a, &two).is_err());
+        assert_eq!(two.latest().next_sequences()[0], OrderNo(1));
+    }
+
+    #[test]
+    fn a_stale_ack_prevents_every_slot_from_starting() {
+        let (one, good) = sockets();
+        let (two, mut stale) = sockets();
+        let host = MachineId(0);
+        let slot = MachineId(2);
+        let recovery = || Recovery::new(&match_for(3));
+        let server = thread::spawn(move || Peer::recover_as(vec![one, two], host, recovery()));
+        let guest = thread::spawn(move || Peer::rejoin(good, MachineId(1), host, recovery()));
+        identify(&mut stale, slot, host, 3, MAGIC, 77).unwrap();
+        stale.write_all(&offer(&recovery(), 77).unwrap()).unwrap();
+        let mut offers = [[0; OFFER]; 3];
+        stale.read_exact(offers.as_flattened_mut()).unwrap();
+        offers[0][0] ^= 1; // Earlier host attempt with the same saved state.
+        stale
+            .write_all(&confirmation(&offers, host, slot, 0, ACK))
+            .unwrap();
+        let failure = server.join().unwrap().err().unwrap();
+        assert!(failure.to_string().contains("stale"));
+        assert!(guest.join().unwrap().is_err());
+    }
+
+    #[test]
+    fn normal_connections_cannot_negotiate_a_rollback() {
+        let (server, client) = sockets();
+        let host = thread::spawn(move || Peer::host(vec![server], &match_for(2)));
+        let guest = Peer::rejoin(
+            client,
+            MachineId(1),
+            MachineId(0),
+            Recovery::new(&match_for(2)),
+        );
+        assert!(host.join().unwrap().is_err());
+        assert!(guest.is_err());
+    }
+}

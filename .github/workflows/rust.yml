@@ -96,6 +96,8 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib ed_construction_to_goal
       - name: Replay and resume the UCS surface route at every turn
         run: MOON_TEST_OUTPUT=verified cargo test --locked --test waypoints
+      - name: Reconnect three participants on a different host after a disconnect
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --test recovery_cli
       - name: Exchange scouting knowledge through a checkpoint
         run: |
           play_fog() {
@@ -150,4 +152,7 @@ jobs:
             cmp "$linux/fog.rec" "$peer/fog.rec"
             cmp "$linux/fog.save" "$peer/fog.save"
             diff -U0 "$linux/fog.txt" "$peer/fog.txt"
+            for file in break-1.resume plus-0.resume end-2.resume; do
+              cmp "$linux/$file" "$peer/$file"
+            done
           done

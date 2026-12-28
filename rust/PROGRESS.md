@@ -17,6 +17,7 @@ The [client guide](README.md) covers controls and command lines.
 | `cdad738c` | Added the clickable minimap and rejected inconsistent construction, production and cargo saves. Reran the full installed ED exercise, replay, six restarts and host handoff. | The minimap shows all units. Save checks cover known invariants and cannot prove an arbitrary snapshot was reachable. |
 | `cde3ca21` | The [native comparison](https://github.com/Doridian/Moon2510/actions/runs/52276221263) passed on Linux, Windows MSVC and Apple silicon, including the factory save fault test. | Synthetic maps only. |
 | `b8f6b4e7` | UCS mission 1 reaches timed victory and handles vehicle loss. | Surface route only. No tunnel diversion, cutscenes or reinforcements. |
+| `41dcdd96` | Added fog, persistent exploration, scouting bots and ED goal 8. [The earlier UCS build](https://github.com/Doridian/Moon2510/actions/runs/52277427814) passed the native comparison. | Daytime radius model. Fog is opt-in. |
 
 The [native comparison at 20d9f681](https://github.com/Doridian/Moon2510/actions/runs/52273651766)
 passed on Linux, native Windows and Apple silicon. It covered the synthetic
@@ -28,6 +29,17 @@ both tick 40 battle saves. The final saves matched byte for byte.
 ## Current work
 
 Rules 6, world snapshot 8, save format 3 and TCP protocol 4 are in use.
+Recovery bundle 1 stores a checkpoint and up to one turn. In a live
+three-player fog match a guest left at tick 35. Linux x86-64 and macOS
+arm64 exchanged bundles, moved hosting from Linux to Mac, then matched the
+entire offline 170-tick trace, final save and recovery file. The CLI test
+in `tests/recovery_cli.rs` also exercises a one-turn rollback. The peer
+test interrupts a confirmation after only one guest receives it.
+
+Drag and Shift-click now select groups. Formation orders use the ordinary
+wire commands. Hidden obstacles and moving units can still obstruct paths.
+Selection and undo history stay local to the window.
+
 Start with `--fog` to activate sight checks and terrain memory. Installed
 daylight radii match the raw tables for all 3,392 deployed units. The ED
 demo with fog discovered the base (goal 8) and finished goal 9 at tick
@@ -66,7 +78,7 @@ Track related C++ findings and potential regressions in
 [issue #266](https://github.com/Doridian/Moon2510/issues/266). Reproduce
 failures independently in C++ before marking them confirmed there.
 
-The local graphics suite passed 147 tests. The three opt-in checks for
+The local graphics suite passed 163 tests. The three opt-in checks for
 Metal, tutorial controls and installed levels also passed. An isolated
 negative test confirmed Clippy rejects hash collections, clock reads,
 floating-point arithmetic and unchecked unwraps in the library.
@@ -80,8 +92,8 @@ The present exercise jumps directly to the combat objective.
 
 The ED exercise covers two independent goals. The full tutorial,
 general script execution, night vision and campaign progression are open.
-Networking uses trusted TCP peers. Disconnect recovery requires a checkpoint
-everyone shares. The renderer uses a tactical view and procedural units.
+Networking uses trusted TCP peers. Recovery needs all slots on fresh
+connections. The renderer uses a tactical view and procedural units.
 
 ## Where changes belong
 

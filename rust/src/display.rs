@@ -3,12 +3,15 @@
 mod art;
 mod gpu;
 mod scene;
+mod selection;
 mod terrain;
 
 use crate::{Match, Result};
 use moon2510::session::TICKS_PER_TURN;
 use moon2510::turns::ORDERS_PER_MACHINE;
 use moon2510::world::{Building, Command, Pos, TICKS_PER_SECOND, UnitId, World};
+use selection::GroupOrder;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -35,6 +38,7 @@ struct Vertex {
 struct Canvas {
     w: f32,
     h: f32,
+    scale: f32,
     vertices: Vec<Vertex>,
 }
 
@@ -44,9 +48,12 @@ struct App {
     terrain: Option<Arc<terrain::Terrain>>,
     camera: scene::Camera,
     cursor: [f32; 2],
-    selected: Option<UnitId>,
+    selected: BTreeSet<UnitId>,
+    shift: bool,
+    drag_start: Option<[f32; 2]>,
     placing: Option<Building>,
     inputs: Vec<Command>,
+    undo: Vec<usize>,
     notice: Option<String>,
     state: Option<Match>,
     exchange: Option<JoinHandle<std::result::Result<Match, String>>>,
@@ -74,9 +81,12 @@ impl App {
             terrain: None,
             camera,
             cursor: [0.; 2],
-            selected,
+            selected: selected.into_iter().collect(),
+            shift: false,
+            drag_start: None,
             placing: None,
             inputs: Vec::new(),
+            undo: Vec::new(),
             notice: None,
             running: state.auto,
             fast: false,
@@ -92,32 +102,37 @@ impl App {
         state.game.frame(self.frame_index)
     }
 
-    fn queue(&mut self, command: Command) -> Result<()> {
+    fn queue(&mut self, commands: &[Command]) -> Result<()> {
         let Some(state) = &self.state else {
             return Ok(());
         };
         if state.auto || state.finished() {
             return Ok(());
         }
-        self.preview(state, command)?;
-        self.inputs.push(command);
+        if commands.is_empty() {
+            return Err("No eligible vehicles or reachable destinations".into());
+        }
+        // A single gesture is validated and undone as a whole.
+        self.preview(state, commands)?;
+        self.undo.push(self.inputs.len());
+        self.inputs.extend_from_slice(commands);
         Ok(())
     }
 
-    fn preview(&self, state: &Match, command: Command) -> Result<()> {
-        if self.inputs.len() >= ORDERS_PER_MACHINE as usize {
+    fn preview(&self, state: &Match, commands: &[Command]) -> Result<()> {
+        if self.inputs.len() + commands.len() > ORDERS_PER_MACHINE as usize {
             return Err("too many orders".into());
         }
         let w = state.game.world();
         let mut preview = w.clone();
-        for &input in self.inputs.iter().chain([&command]) {
+        for &input in self.inputs.iter().chain(commands) {
             preview.issue(state.player, input)?;
         }
         Ok(())
     }
 
     fn sites(&self, state: &Match) -> Vec<Pos> {
-        let (Some(unit), Some(building)) = (self.selected, self.placing) else {
+        let (Some(unit), Some(building)) = (self.single(), self.placing) else {
             return Vec::new();
         };
         let Some(builder) = self.visible_world(state).unit(unit) else {
@@ -135,7 +150,7 @@ impl App {
                 };
                 let at = Pos { x, y };
                 if self
-                    .preview(state, Command::Construct { unit, at, building })
+                    .preview(state, &[Command::Construct { unit, at, building }])
                     .is_ok()
                 {
                     sites.push(at);
@@ -147,10 +162,7 @@ impl App {
 
     fn pointer(&self, size: PhysicalSize<u32>, world: &World) -> (Canvas, scene::View, [f32; 2]) {
         let c = Canvas::new(size.width, size.height);
-        let cursor = [
-            self.cursor[0] * c.w / size.width.max(1) as f32,
-            self.cursor[1] * c.h / size.height.max(1) as f32,
-        ];
+        let cursor = self.cursor.map(|p| p / c.scale);
         let view = self.camera.view(&c, world);
         (c, view, cursor)
     }
@@ -174,9 +186,15 @@ impl App {
         let hit = world.visible_units(state.player).find(|u| u.pos() == pos);
         if button == MouseButton::Left {
             self.placing = None;
-            self.selected = hit.filter(|u| u.player() == state.player).map(|u| u.id());
+            let friendly = hit.filter(|u| u.player() == state.player);
+            selection::toggle(&mut self.selected, world, friendly, self.shift);
+        } else if button == MouseButton::Right && self.selected.len() > 1 {
+            let order = hit
+                .filter(|u| u.player() != state.player)
+                .map_or(GroupOrder::Move(pos), |u| GroupOrder::Attack(u.id()));
+            self.group_order(order)?;
         } else if button == MouseButton::Right
-            && let Some(unit) = self.selected
+            && let Some(unit) = self.single()
         {
             let command = if let Some(building) = self.placing {
                 Command::Construct {
@@ -202,7 +220,7 @@ impl App {
             } else {
                 Command::Move { unit, to: pos }
             };
-            self.queue(command)?;
+            self.queue(&[command])?;
             self.placing = None;
         }
         Ok(())
@@ -254,7 +272,9 @@ impl App {
             }
             KeyCode::Backspace if self.placing.is_some() => self.placing = None,
             KeyCode::Backspace => {
-                self.inputs.pop();
+                if let Some(start) = self.undo.pop() {
+                    self.inputs.truncate(start);
+                }
             }
             KeyCode::Equal => self.zoom(1.25),
             KeyCode::Minus => self.zoom(0.8),
@@ -265,7 +285,7 @@ impl App {
                 {
                     let world = self.visible_world(state);
                     if !self
-                        .selected
+                        .single()
                         .and_then(|id| world.unit(id))
                         .is_some_and(|u| u.is_builder())
                     {
@@ -283,14 +303,16 @@ impl App {
                 }
             }
             KeyCode::KeyB => {
-                if let Some(unit) = self.selected {
-                    self.queue(Command::Produce { unit })?;
+                if let Some(unit) = self.single() {
+                    self.queue(&[Command::Produce { unit }])?;
                 }
             }
             KeyCode::KeyS => {
                 self.placing = None;
-                if let Some(unit) = self.selected {
-                    self.queue(Command::Stop { unit })?;
+                if let Some(unit) = self.single() {
+                    self.queue(&[Command::Stop { unit }])?;
+                } else if !self.selected.is_empty() {
+                    self.group_order(GroupOrder::Stop)?;
                 }
             }
             KeyCode::ArrowLeft => self.camera.focus[0] -= 4.,
@@ -315,6 +337,7 @@ impl App {
             return Ok(());
         }
         let commands = std::mem::take(&mut self.inputs);
+        self.undo.clear();
         self.frame_index = TICKS_PER_TURN;
         if state.peer.is_some() {
             let mut state = self
@@ -339,22 +362,26 @@ impl App {
     }
 
     fn after_turn(&mut self) {
-        self.frame_index = 0;
+        self.show_frame(0);
         self.next = presentation_time() + self.frame_time();
+        if let Some(window) = &self.window {
+            window.set_title("Moon2510");
+            window.request_redraw();
+        }
+    }
+
+    fn show_frame(&mut self, index: usize) {
+        self.frame_index = index;
         if let Some(state) = &self.state {
-            self.selected = self
-                .selected
-                .filter(|id| state.game.world().unit(*id).is_some());
-            if self.selected.is_none() {
+            // A confirmed casualty can still be alive in earlier frames.
+            let world = state.game.frame(index);
+            self.selected.retain(|&id| world.unit(id).is_some());
+            if self.selected.is_empty() {
                 self.placing = None;
             }
             if state.finished() {
                 self.running = false;
             }
-        }
-        if let Some(window) = &self.window {
-            window.set_title("Moon2510");
-            window.request_redraw();
         }
     }
 
@@ -367,7 +394,7 @@ impl App {
         // At 8x more than one recorded frame may fall between redraws.
         // Coalesce presentation only. Every turn still goes through submit.
         while self.frame_index < TICKS_PER_TURN && now >= self.next {
-            self.frame_index += 1;
+            self.show_frame(self.frame_index + 1);
             if self.frame_index < TICKS_PER_TURN {
                 self.next += self.frame_time();
                 if let Some(window) = &self.window {
@@ -466,6 +493,7 @@ impl ApplicationHandler for App {
                 return;
             }
             WindowEvent::Resized(size) => {
+                self.drag_start = None;
                 if let Some(gpu) = &mut self.gpu {
                     gpu.resize(size);
                 }
@@ -479,13 +507,33 @@ impl ApplicationHandler for App {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = [position.x as f32, position.y as f32];
+                if self.drag_start.is_some() {
+                    window.request_redraw();
+                }
                 return;
             }
+            WindowEvent::ModifiersChanged(modifiers) => {
+                self.shift = modifiers.state().shift_key();
+                return;
+            }
+            WindowEvent::Focused(false) => {
+                self.shift = false;
+                self.drag_start = None;
+                Ok(())
+            }
+            WindowEvent::MouseInput {
+                button: MouseButton::Left,
+                state,
+                ..
+            } => self.select_button(window.inner_size(), state),
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
                 button,
                 ..
-            } => self.click(window.inner_size(), button),
+            } => {
+                self.drag_start = None;
+                self.click(window.inner_size(), button)
+            }
             WindowEvent::MouseWheel { delta, .. } => {
                 let dy = match delta {
                     MouseScrollDelta::LineDelta(_, y) => y,
@@ -560,7 +608,7 @@ mod tests {
         world::{Player, Pos},
     };
 
-    fn client() -> App {
+    pub(super) fn client() -> App {
         client_on(Land::flat(32, 16).unwrap())
     }
 
@@ -570,6 +618,7 @@ mod tests {
             player: Player(0),
             peer: None,
             recording: None,
+            recovery: None,
             playback: None,
             remaining: 200,
             auto: false,
@@ -625,7 +674,7 @@ mod tests {
         // leave all geometry identical, including team dots on the minimap.
         assert!(canvas(&app).eq(canvas(&hidden)));
         let size = PhysicalSize::new(1200, 740);
-        let unit = app.selected.unwrap();
+        let unit = app.single().unwrap();
         let target = world.units().find(|u| u.pos() == enemy).unwrap().id();
         app.cursor = app
             .camera
@@ -674,7 +723,7 @@ mod tests {
         state.player = Player(1);
         state.remaining = 4000;
         let mut app = App::new(state);
-        let unit = app.selected.unwrap();
+        let unit = app.single().unwrap();
         let size = PhysicalSize::new(1200, 740);
         let canvas = Canvas::new(size.width, size.height);
         let world = |a: &App| a.state.as_ref().unwrap().game.world().clone();
@@ -714,7 +763,7 @@ mod tests {
             }
         }
         app.click(size, MouseButton::Left)?;
-        assert_eq!(app.selected, factory);
+        assert_eq!(app.single(), factory);
         app.key(KeyCode::KeyB)?;
         let ticks = world(&app).vehicle_ticks(factory.unwrap());
         for _ in (0..ticks).step_by(TICKS_PER_TURN) {
@@ -740,7 +789,7 @@ mod tests {
     fn minimap_click_pans_without_selecting_or_commanding_the_board_underneath() {
         let mut app = client_on(Land::flat(96, 96).unwrap());
         let size = PhysicalSize::new(800, 500);
-        let selected = app.selected;
+        let selected = app.selected.clone();
         let start = app.camera.focus;
         app.camera.following = Some(Player(0));
         let before = app.state.as_ref().unwrap().game.save();
@@ -838,7 +887,7 @@ mod tests {
             .with_ucs(tracked, first, exit)
             .unwrap();
         let mut app = App::new(state);
-        assert_eq!(app.selected, Some(tracked));
+        assert_eq!(app.single(), Some(tracked));
         app.key(KeyCode::ArrowDown).unwrap();
         app.key(KeyCode::Home).unwrap();
         assert_eq!(app.camera.focus, [48.5, 48.5]);
@@ -903,7 +952,7 @@ mod tests {
     #[test]
     fn right_click_deposit_shows_pickup_before_credit_delivery() {
         let mut app = client_on(Land::arena());
-        let unit = app.selected.unwrap();
+        let unit = app.single().unwrap();
         let at = Pos { x: 3, y: 5 };
         app.cursor = [161., 269.]; // Center of the western ore deposit.
         app.click(PhysicalSize::new(1200, 740), MouseButton::Right)
@@ -955,7 +1004,7 @@ mod tests {
         app.cursor = [38., 388.]; // P0 factory, (0,8)
         app.click(PhysicalSize::new(1200, 740), MouseButton::Left)
             .unwrap();
-        assert_eq!(app.selected.unwrap().get(), 1);
+        assert_eq!(app.single().unwrap().get(), 1);
         app.key(KeyCode::KeyB).unwrap();
         assert_eq!(app.inputs.len(), 1);
         assert_eq!(app.state.as_ref().unwrap().game.save(), before);
