@@ -15,6 +15,7 @@ pub mod objective;
 pub mod parameters;
 pub mod peer;
 pub mod replay;
+pub mod research;
 pub mod session;
 pub mod skirmish;
 pub mod turns;

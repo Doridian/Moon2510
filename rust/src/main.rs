@@ -5,6 +5,7 @@ mod display;
 #[cfg(feature = "graphics")]
 mod geometry;
 mod journal;
+mod planning;
 mod recovery_file;
 mod scriptcheck;
 mod surface;
@@ -548,6 +549,7 @@ fn run() -> Result<()> {
                 _ => scriptcheck::ed(Path::new(&path)),
             };
         }
+        "research" => return planning::run(args, io::stdout().lock()),
         "audit" => {
             let path = args.next().ok_or("audit needs the WDFiles directory")?;
             let mission = args.next();

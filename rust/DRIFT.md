@@ -10,6 +10,22 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Research permissions and planning
+
+The [base planner](src/eco/base/research.rs) applies script grants even
+across factions. Like [AddResearch](../src/natives_player.cpp#L727-L738)
+and [EnableResearch](../src/production.cpp#L726-L746), it skips unknown
+names. LC's startup script references five absent names in Update21,
+including `RES_LC_ULU1`. The preview reports those names.
+
+[Player::queue_with_needed_items](../src/research.cpp#L70-L99) can enqueue
+part of a dependency chain before reaching a locked item. Rust rejects
+the whole request. The queue uses integer time scaling and caps spending
+at the contributor's balance. C++ rounds rate changes through single
+precision. Test cancellation and refunds with `cargo test --lib research`.
+Surface missions still use fixed designs. The planner excludes surface
+script grants and live resource collection.
+
 ## Reviewing the next C++ changes
 
 From the repository root, list everything merged since the reviewed

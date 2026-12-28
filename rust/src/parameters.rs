@@ -10,7 +10,9 @@ use crate::world::{
 use std::{collections::BTreeMap, io, sync::Arc};
 
 mod lc;
+mod research;
 pub use lc::{LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN};
+pub use research::Research;
 
 const BUILDING: u32 = 0x0001_0101;
 const VEHICLE: u32 = 0x00c0_0101;
@@ -59,6 +61,7 @@ impl Raider {
 }
 
 pub struct Parameters {
+    research: research::Catalog,
     // Data entries reserve their names in the same index (src/paramfile.cpp).
     entries: BTreeMap<String, Option<Object>>,
     // A reference to any entry in a shield group selects the whole table.
@@ -172,16 +175,6 @@ impl<'a> Reader<'a> {
         self.consume(n)
     }
 
-    fn words(&mut self) -> io::Result<usize> {
-        let count = self.word()? as usize;
-        self.consume(
-            count
-                .checked_mul(4)
-                .ok_or_else(|| invalid("parameter word count overflow"))?,
-        )?;
-        Ok(count)
-    }
-
     fn object(
         &mut self,
         group: u32,
@@ -189,8 +182,8 @@ impl<'a> Reader<'a> {
         designs: Option<&mut Vec<Design>>,
         side: u32,
         shields: &mut Vec<Option<ShieldDesign>>,
+        unlocked: bool,
     ) -> io::Result<Option<Object>> {
-        let prerequisites = self.words()?;
         let kinds = self.string()?;
         let mut values = [None; 66];
         let mut mesh = None;
@@ -388,9 +381,7 @@ impl<'a> Reader<'a> {
             Stats::Other
         };
         if let Some(designs) = designs
-            && (prerequisites == 0
-                || side == 1
-                || (side == 3 && (group == 4 || lc::campaign_part(name))))
+            && (unlocked || side == 1 || (side == 3 && (group == 4 || lc::campaign_part(name))))
             && matches!(group, 1..=4 | 6)
         {
             // src/building.h BuildingValues, src/unitvalues.h UnitValue.
@@ -437,6 +428,7 @@ impl Parameters {
         let groups = r.word()?;
         r.word()?;
         let mut entries = BTreeMap::new();
+        let mut requirements = BTreeMap::new();
         let mut shields = BTreeMap::new();
         let mut ed = Vec::new();
         let mut ucs = Vec::new();
@@ -466,7 +458,20 @@ impl Parameters {
                     (3, 1 | 2, _) if lc::campaign_part(&key) => Some(&mut lc),
                     _ => None,
                 };
-                let object = r.object(group, &key, designs, side, &mut generators)?;
+                // The research table follows the entries. Each distinct
+                // requirement needs a complete item in the remaining input.
+                let needs = r.requirements(r.0.len() / research::Catalog::MIN_ITEM_BYTES)?;
+                let object = r.object(
+                    group,
+                    &key,
+                    designs,
+                    side,
+                    &mut generators,
+                    needs.is_empty(),
+                )?;
+                if !needs.is_empty() {
+                    requirements.insert(key.clone(), needs);
+                }
                 if group == 7 {
                     names.push(key.clone());
                 }
@@ -481,23 +486,12 @@ impl Parameters {
                 }
             }
         }
-        // Validate item framing as well. A truncated second collection must
-        // not look like a complete, compatible rules database.
-        let items = r.word()?;
-        r.word()?;
-        for _ in 0..items {
-            r.consume(24)?;
-            r.string()?;
-            r.string()?;
-            r.word()?;
-            r.string()?;
-            r.word()?;
-            r.words()?;
-        }
+        let research = research::Catalog::read(&mut r, requirements)?;
         if !matches!(r.0, [] | [0]) {
             return Err(invalid("trailing data in parameters"));
         }
         Ok(Self {
+            research,
             entries,
             shields,
             ed,
@@ -1461,9 +1455,7 @@ pub(crate) mod tests {
             fields[38] = moves;
             entry(&mut bytes, name, &fields, None);
         }
-        bytes.extend(1u32.to_le_bytes());
-        bytes.extend(u32::MAX.to_le_bytes());
-        bytes.extend([0; 48]); // fixed item with empty strings and word list
+        research::test_table(&mut bytes);
         bytes
     }
 
@@ -1550,7 +1542,7 @@ pub(crate) mod tests {
                 bytes.splice(at..at + 4, [1, 0, 0, 0, 0, 0, 0, 0]);
             }
         }
-        bytes.extend([0; 8]);
+        research::test_table(&mut bytes);
         let mut params = Parameters::parse(&bytes).unwrap();
         let defender = params.ucs_defender().unwrap();
         assert_eq!((defender.price, defender.ticks), (1900, 2400));
@@ -1668,9 +1660,7 @@ pub(crate) mod tests {
         ammo[33] = 8;
         add(0, 3, b"round", &ammo, None, false);
         bytes[8..12].copy_from_slice(&groups.to_le_bytes());
-        bytes.extend(1u32.to_le_bytes());
-        bytes.extend(u32::MAX.to_le_bytes());
-        bytes.extend([0; 48]);
+        research::test_table(&mut bytes);
         bytes
     }
 

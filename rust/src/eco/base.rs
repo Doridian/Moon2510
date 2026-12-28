@@ -11,6 +11,9 @@ use crate::mission::{Layer, Mission};
 use crate::session::invalid;
 use std::{io, rc::Rc};
 
+mod research;
+pub use research::BaseResearch;
+
 const OWNER: i32 = 17;
 const PLAYER: i32 = 256;
 const MAX_CALLS: u32 = 2048;

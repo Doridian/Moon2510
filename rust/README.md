@@ -301,6 +301,24 @@ use mission placements, including rotated building footprints. A request
 for an unsupported live world query stops that script. The audit does
 not simulate placement conflicts or movement.
 
+## Preview campaign research
+
+```sh
+cargo run --release --locked -- research "$WD" campaignED_LS
+cargo run --release --locked -- research "$WD" campaignED_LS --select 1 --plan RES_ED_MOBART
+cargo run --release --locked -- research "$WD" campaignlc_ds --journal through2.journal
+```
+
+Use a journal from the same campaign and version. The report lists
+completed grants, ready projects and missing script keys. Use `--plan`
+to list unfinished prerequisites in queue order and estimate the total
+cost and duration. The ED example costs 22,000 credits over 26,400 base
+ticks before laboratory modifiers.
+
+The preview uses the balance from the base scripts. Planning a project
+leaves the journal and battle unchanged. Live spending, map-specific
+modifiers and applying unlocks to production are pending.
+
 ## Fog of war
 
 Add `--fog` when starting a match, including on each network peer.

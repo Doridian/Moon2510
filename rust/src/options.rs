@@ -10,6 +10,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 maps ARCHIVE         List missions, starts and terrain fingerprints
   moon2510 scripts ARCHIVE      Validate ECO scripts and list entry points
   moon2510 campaigns WDFILES    Show registered missions and choices
+  moon2510 research WDFILES CAMPAIGN [--journal FILE] [--select SLOT] [--plan KEY]
   moon2510 audit WDFILES [NAME] Check mission startup requests
   moon2510 verify-ed WDFILES    Compare the ED lessons with the installed script
   moon2510 verify-ucs-tunnels WDFILES  Check the UCS underground detour

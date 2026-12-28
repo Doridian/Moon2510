@@ -64,7 +64,26 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Windows recovery stack
+### Research permissions and queue
+
+See [the planner](README.md#preview-campaign-research) for examples.
+The original parameters contain 270 items and Update21 contains 276.
+Resolve names again for each version. The updated catalog includes
+31 forward references and seven self-gated items.
+
+- [Parameter reader](src/parameters/research.rs) validates dependencies,
+  names, factions, prices and durations.
+- [Base replay](src/eco/base/research.rs) applies grants and permissions.
+- [Queue](src/research.rs) tracks laboratory contributions and refunds,
+  pause, cancellation, grants and recurring payments. The synthetic
+  `research_interchange` trace matched byte for byte over 300 ticks on
+  Apple silicon and Foxcompute Linux x86-64.
+
+The next step is to persist queue orders and funding between missions
+and connect completed projects to the production menu. The planner is
+read-only. No rules change at this checkpoint.
+
+### Windows recovery stack at 78323839
 
 The [rules 50 Windows job](https://github.com/Doridian/Moon2510/actions/runs/52409946929)
 hit a stack overflow in two debug recovery tests. Linux reproduced both
