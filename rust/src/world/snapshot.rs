@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x29";
+const VERSION: &[u8; 4] = b"M25\x2a";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -228,10 +228,14 @@ impl World {
             Scenario::Lc if self.lc2() => 10,
             Scenario::Lc => 9,
             Scenario::Lc3 => 11,
+            Scenario::Lc4 => 20,
             Scenario::Ed3 => 12,
             Scenario::Ed4 => 16,
             Scenario::Ed5 => 18,
         });
+        if self.lc4() {
+            self.write_lc4(&mut bytes);
+        }
         if let Some(shaft) = self.shaft {
             bytes.extend(shaft.builder.get().to_le_bytes());
             match shaft.state {
@@ -569,6 +573,10 @@ impl World {
                 self.escort = Some(input.escort(self.units.len())?);
                 Scenario::Ed3
             }
+            [20] if self.participants == 7 && self.recipe.is_none() => {
+                self.read_lc4(input)?;
+                Scenario::Lc4
+            }
             [11] if self.participants == 3 && self.recipe.is_none() => Scenario::Lc3,
             [tag @ (9 | 10)] if self.participants == 3 && self.recipe.is_none() => {
                 self.lc_kit = Some(super::lc::LcKit {
@@ -768,7 +776,7 @@ impl World {
         self.restore_sites()?;
         self.validate_construction(deaths)?;
         let count = u32::from_le_bytes(input.take()?) as usize;
-        if self.lc3() || self.ed3() {
+        if self.lc3() || self.lc4() || self.ed3() {
             return if count == 0 {
                 Ok(())
             } else {
@@ -955,16 +963,16 @@ impl World {
     }
 }
 
-struct Reader<'a>(&'a [u8]);
+pub(super) struct Reader<'a>(&'a [u8]);
 
 impl Reader<'_> {
-    fn take<const N: usize>(&mut self) -> Result<[u8; N], Error> {
+    pub(super) fn take<const N: usize>(&mut self) -> Result<[u8; N], Error> {
         let (bytes, rest) = self.0.split_first_chunk().ok_or(Error::InvalidSnapshot)?;
         self.0 = rest;
         Ok(*bytes)
     }
 
-    fn flag(&mut self) -> Result<bool, Error> {
+    pub(super) fn flag(&mut self) -> Result<bool, Error> {
         match self.take()? {
             [0] => Ok(false),
             [1] => Ok(true),
@@ -1050,7 +1058,7 @@ impl Reader<'_> {
         UnitId::new(u32::from_le_bytes(self.take()?)).ok_or(Error::InvalidSnapshot)
     }
 
-    fn pos(&mut self) -> Result<Pos, Error> {
+    pub(super) fn pos(&mut self) -> Result<Pos, Error> {
         Ok(Pos {
             x: u16::from_le_bytes(self.take()?),
             y: u16::from_le_bytes(self.take()?),
@@ -1136,7 +1144,7 @@ impl Reader<'_> {
         Ok((flight, air))
     }
 
-    fn combat(&mut self) -> Result<Combat, Error> {
+    pub(super) fn combat(&mut self) -> Result<Combat, Error> {
         let max_hp = u16::from_le_bytes(self.take()?);
         let [armor, sight, flags] = self.take()?;
         if flags > 127 || flags & 1 == 0 && flags & (4 | 16) != 0 {
@@ -1376,7 +1384,7 @@ fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
     }
 }
 
-fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
+pub(super) fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
     bytes.extend(combat.max_hp.to_le_bytes());
     bytes.push(combat.armor);
     bytes.push(combat.sight);

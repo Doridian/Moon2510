@@ -226,6 +226,15 @@ impl World {
             }
         }
         self.use_gates();
+        self.tick_lc4();
+    }
+
+    fn attack_position(&self, unit: &Unit, p: Pos, enemy: &Unit) -> bool {
+        if self.lc4_can_capture(unit, enemy.id) {
+            enemy.tiles().any(|at| p.distance(at) == 1)
+        } else {
+            unit.reaches_target_from(p, enemy)
+        }
     }
 
     fn move_layer(&mut self, layer: Layer) {
@@ -238,18 +247,23 @@ impl World {
         // it becomes occupied. Re-evaluate at every step, including reservations.
         let vicinity = self.ed_campaign();
         let rescue = self.ucs6();
-        let rally_range = |unit: &Unit, to: Pos, blocked: &[bool]| {
-            // A convoy stops within three tiles on each axis. Even at
-            // the corners its script distance is 3 + floor(3/2) < 5.
-            if rescue && unit.player == super::Player(3) {
-                return 3;
-            }
-            if vicinity || blocked[usize::from(to.y) * width + usize::from(to.x)] {
-                unit.range().min(4)
-            } else {
-                0
-            }
-        };
+        let last = self.last_id;
+        let rally_range =
+            |unit: &Unit, to: Pos, blocked: &[bool], raid: Option<&super::lc4::Lc4>| {
+                if raid.is_some_and(|r| r.marker(unit.id, last).is_some()) {
+                    return 1;
+                }
+                // A convoy stops within three tiles on each axis. Even at
+                // the corners its script distance is 3 + floor(3/2) < 5.
+                if rescue && unit.player == super::Player(3) {
+                    return 3;
+                }
+                if vicinity || blocked[usize::from(to.y) * width + usize::from(to.x)] {
+                    unit.range().min(4)
+                } else {
+                    0
+                }
+            };
         for u in self.units().filter(|u| u.layer() == layer) {
             let occupied = &mut lanes[usize::from(u.airborne())].occupied;
             if occupied.is_empty() {
@@ -282,7 +296,7 @@ impl World {
                 continue;
             }
             if matches!(order, Order::Enter(to) if unit.pos == to)
-                || matches!(order, Order::Attack(target) if unit.reaches_target_from(unit.pos, &self.units[&target]))
+                || matches!(order, Order::Attack(target) if self.attack_position(unit,unit.pos,&self.units[&target]))
             {
                 // Waiting on a gate or firing cannot bank movement time.
                 if unit.travel_progress != 0 {
@@ -331,7 +345,7 @@ impl World {
                     unit.domain(),
                     unit.pos,
                     &[to],
-                    rally_range(unit, to, known),
+                    rally_range(unit, to, known, self.raid.as_ref()),
                     known,
                 ),
                 Order::Move(to) | Order::Enter(to) => self
@@ -341,7 +355,7 @@ impl World {
                 Order::Attack(target) => {
                     let enemy = &self.units[&target];
                     self.search(unit.domain(), unit.pos, known, |p| {
-                        unit.reaches_target_from(p, enemy)
+                        self.attack_position(unit, p, enemy)
                     })
                     .map(|(first, _)| first)
                 }
@@ -394,7 +408,7 @@ impl World {
                     };
                     unit.pos == to
                         || blocked.is_some_and(|grid| {
-                            unit.pos.distance(to) <= rally_range(unit, to, grid)
+                            unit.pos.distance(to) <= rally_range(unit, to, grid, self.raid.as_ref())
                         })
                 }
                 _ => false,

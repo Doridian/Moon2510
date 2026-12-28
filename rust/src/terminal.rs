@@ -49,6 +49,53 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
     if let crate::Objective::Lc3(goal) = game.objective() {
         lc3_briefing(game.world(), player, goal, &mut out)?;
     }
+    if let crate::Objective::Lc4(goal) = game.objective() {
+        let world = game.world();
+        if !goal.may_order(player) {
+            writeln!(out, "Scripted sequence. Pass to advance.")?;
+        } else if player == Player(0) {
+            writeln!(out, "Protect the UCS headquarters.")?;
+        } else if world.lc4_captured() {
+            writeln!(
+                out,
+                "Headquarters captured. Move clear of the final strike."
+            )?;
+        } else if let Some(ticks) = world.lc4_requisition() {
+            if ticks == 0 {
+                writeln!(out, "Clear the landing zone for the replacement hacker.")?;
+            } else {
+                writeln!(out, "Replacement hacker arrives in {ticks} ticks.")?;
+            }
+        } else if world.lc4_can_replace()
+            && let Some(lz) = world.lc4_lz()
+        {
+            writeln!(
+                out,
+                "Order a replacement hacker with 'build {}' for {} credits in {} ticks.",
+                lz.get(),
+                world.vehicle_cost(lz),
+                world.vehicle_ticks(lz)
+            )?;
+        } else if let Some(id) = world.lc4_hacker() {
+            if let Some(hq) = world
+                .visible_units(player)
+                .find(|u| Some(u.id()) == world.lc4_hq())
+            {
+                writeln!(
+                    out,
+                    "Capture the HQ with 'attack {} {}'. Keep it intact.",
+                    id.get(),
+                    hq.id().get()
+                )?;
+            } else {
+                writeln!(
+                    out,
+                    "Find the UCS headquarters and escort hacker #{}.",
+                    id.get()
+                )?;
+            }
+        }
+    }
     if let crate::Objective::Ed3(goal) = game.objective()
         && player == Player(1)
     {
@@ -247,7 +294,7 @@ fn read_at(
     let command = tracked.and_then(|id| world.unit(id));
     let mut layer = command.map_or(Layer::Surface, |u| u.layer());
     draw_on(world, player, layer, command.map(|u| u.pos()), &mut out)?;
-    if world.lc() && !world.lc3() && player == Player(1) {
+    if world.lc() && !world.lc3() && !world.lc4() && player == Player(1) {
         if !world.lc2() {
             writeln!(out, "Protect all three research centers.")?;
         }
@@ -330,7 +377,7 @@ fn read_at(
                 .filter(|u| u.player() != player && u.building().is_some())
                 .count();
             writeln!(out, "Destroy all {opponent} buildings. {visible} in sight.")?;
-        } else if !world.lc3() && player == Player(0) {
+        } else if !world.lc3() && !world.lc4() && player == Player(0) {
             writeln!(out, "Destroy a research center before the last wave ends.")?;
         }
         writeln!(out, "move ID X Y    attack ID TARGET    stop ID")?;
@@ -679,6 +726,13 @@ fn draw_on(
             continue;
         }
         match u.production() {
+            None if world.lc4_hq() == Some(u.id()) => writeln!(out, "Headquarters")?,
+            None if world.lc4_hacker() == Some(u.id()) && u.player() == player => {
+                writeln!(out, "Hacker, capture progress {}/200", world.lc4_work())?
+            }
+            None if world.lc4_hacker() == Some(u.id()) => writeln!(out, "Hacker")?,
+            None if world.lc4_arrival(u) == Some(0) => writeln!(out, "Scripted bomber")?,
+            None if world.lc4_lz() == Some(u.id()) => writeln!(out, "Landing zone")?,
             None if world.ed3_allied(u) && u.player() == player => writeln!(
                 out,
                 "Allied building, {}",
@@ -716,10 +770,12 @@ fn draw_on(
                 _ => writeln!(out, "Builder")?,
             },
             None if u.is_aircraft() => writeln!(out, "Aircraft")?,
-            None if (world.lc2() || world.lc3() || world.ed3()) && unarmed(u) => {
+            None if (world.lc2() || world.lc3() || world.lc4() || world.ed3()) && unarmed(u) => {
                 writeln!(out, "Unarmed vehicle, move or stop")?
             }
-            None if world.lc2() || world.lc3() || world.ed3() => writeln!(out, "Armed vehicle")?,
+            None if world.lc2() || world.lc3() || world.lc4() || world.ed3() => {
+                writeln!(out, "Armed vehicle")?
+            }
             None if unarmed(u) && u.is_ship() => writeln!(out, "Unarmed ship")?,
             None if unarmed(u) => writeln!(out, "Unarmed vehicle, cargo {}", u.cargo())?,
             None => writeln!(out, "Vehicle, cargo {}", u.cargo())?,

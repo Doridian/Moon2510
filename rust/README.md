@@ -154,6 +154,7 @@ cargo run --locked --release -- verify-ed /path/to/WDFiles
 cargo run --locked --release -- verify-lc /path/to/WDFiles
 cargo run --locked --release -- verify-lc2 /path/to/WDFiles
 cargo run --locked --release -- verify-lc3 /path/to/WDFiles
+cargo run --locked --release -- verify-lc4 /path/to/WDFiles
 cargo run --locked --release -- verify-ed1 /path/to/WDFiles
 cargo run --locked --release -- verify-ed2 /path/to/WDFiles
 cargo run --locked --release -- verify-ed3 /path/to/WDFiles
@@ -177,7 +178,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first five ED, six UCS and three LC missions rebuild model assignments for placed
+The ED tutorial, first five ED, six UCS and four LC missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -520,7 +521,32 @@ ED building. Keep at least one LC vehicle alive.
 Under fog, a scripted reveal exposes buildings and terrain. Moving enemies
 still need live sight. Both forces use their starting roster. There is no
 resupply or production. After winning, add `--after lc3.save` to the two
-previous results and use `--select 3 --builders` for a skirmish on map 4.
+previous results and use `--select 3` for LC mission 4.
+
+## LC mission 4
+
+```sh
+cargo run --locked --release --features graphics -- play --lc4 "$WD" --fog --window
+cargo run --locked --release -- demo --campaign "$WD" campaignlc_ds --after lc.save --after lc2.save --after lc3.save --select 3 --fog --save lc4.save
+cargo run --locked --release -- verify-lc4 "$WD"
+```
+
+Wait for the opening raids on the ED and LC bases. Six escorts and a
+hacker arrive at the surviving landing zone. Scout southwest for UCS
+headquarters. Leave the building intact. Press 1 to select the hacker
+and right-click the visible headquarters. In the terminal, use the
+hacker's attack order on the headquarters. Hold an adjacent tile for 200
+ticks. A new destination cancels progress. Repeating the capture order
+keeps it. When capture succeeds, move clear of the final strike.
+
+If the hacker dies, press 3 to select the landing zone and B to order
+another, or use `build LANDING_ZONE_ID` in the terminal. Delivery takes
+600 ticks and costs 800 credits. Clear an exit if the landing zone is
+blocked. Its destruction cancels a pending delivery.
+
+For network play, slot 1 commands LC and slot 0 commands UCS. The opening
+ED units and the scripted bombers need no additional player. The campaign
+journal opens slot 4 after a win.
 
 ## UCS mission 1
 

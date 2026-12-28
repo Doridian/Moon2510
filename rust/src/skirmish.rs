@@ -19,6 +19,8 @@ mod formation;
 pub use escort::escort_orders;
 mod layout;
 mod lc;
+mod lc4;
+pub use lc4::lc4_orders;
 mod patrol;
 #[cfg(test)]
 mod targeting;

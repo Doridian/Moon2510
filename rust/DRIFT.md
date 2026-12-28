@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 8b5a52e5](https://github.com/Doridian/Moon2510/tree/8b5a52e5)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 41. The Rust branch includes this revision via merge `f7983816`.
+simulation rules 42. The Rust branch includes this revision via merge `f7983816`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -39,7 +39,7 @@ and [Rust connection guide](README.md#play-between-machines) describe
 different ways to resume a game. A live handoff and replaying another
 platform's file exercise different paths.
 
-| Behavior | C++ at the reviewed revision | Rust at rules 41 and how to check |
+| Behavior | C++ at the reviewed revision | Rust at rules 42 and how to check |
 | --- | --- | --- |
 | Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. Lobby and invite support are open. |
 | Host leaves | With an external hub still running, the remaining players can continue under a new host. | The connection ends. Reconnect all slots using `--recover` and `--host-slot`. At most one confirmed turn rolls back. Check `reconnect_after_disconnect_with_a_different_host`. |
@@ -90,6 +90,24 @@ observations still need independent C++ playthroughs where indicated.
 - **UCS3, simplified.** Rust accepts the enabled End button immediately.
   The script's wait for player input is skipped. Check the campaign payout
   when the enemy falls before first contact in [the objective tests](src/objective/ucs3.rs).
+- **LC4, rules 42.** The [installed mission comparison](src/scriptcheck/lc4.rs)
+  checks normal difficulty, scripted strikes, controls, goals, timers and
+  campaign messages. Slot 3 reports `(3, 1)` on victory and surprisingly
+  `(2, 2)` on defeat. The journal preserves the latter only for this mission.
+  Rust delivers the six home-base fighters and a capture vehicle to the
+  landing zone after the opening strikes. This substitutes for operating
+  the home base, researching LCSBC1 and arranging transfers. The mission
+  script does not grant these seven units. After a hacker loss Rust permits
+  a replacement through the landing zone for 800 credits and 600 ticks.
+  That combines the hull and attachment costs and build times into one
+  order. A destroyed landing zone cancels the order without a refund.
+  The opening ED hauler routes,
+  orbital construction and full UCS economy remain open.
+  Scripted bombers approach from free cells near the entry marker and use
+  the air layer with a four-tile blast. The hacker uses the normal attack
+  order on the actual headquarters and needs 200 continuous ticks beside
+  its footprint. Rust omits the attachment animation. The final alliance
+  stops LC fire against UCS while the hostile airstrike continues.
 - **UCS6, rules 41.** The installed script polls the third truck by identity.
   Rust stops the convoy within three tiles on both axes, so even a corner
   satisfies the script distance test. Occupied entry tiles use a deterministic

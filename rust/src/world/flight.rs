@@ -24,6 +24,14 @@ pub(super) struct Flight {
 }
 
 impl Flight {
+    pub(super) fn cruising() -> Self {
+        Self {
+            rotor: false,
+            phase: Flying,
+            elapsed: 0,
+        }
+    }
+
     pub(super) fn new(rotor: bool) -> Self {
         Self {
             rotor,
@@ -111,7 +119,8 @@ impl World {
 
     pub(super) fn valid_flight(&self, u: &Unit) -> bool {
         let Some(f) = u.flight else { return true };
-        if self.scenario != Scenario::Skirmish
+        let scripted = matches!(self.lc4_arrival(u), Some(0 | 1)) && !f.rotor;
+        if self.scenario != Scenario::Skirmish && !scripted
             || u.layer != Layer::Surface
             || !matches!(
                 u.role,
@@ -153,7 +162,8 @@ impl World {
         let mut changes = Vec::new();
         for u in self.units() {
             let Some(mut flight) = u.flight else { continue };
-            let active = u.order() != Order::Idle && u.order() != Order::Move(u.pos);
+            let active =
+                self.lc4_fixed(u) || u.order() != Order::Idle && u.order() != Order::Move(u.pos);
             let slots = occupied[index(u.pos)];
             flight.tick(
                 active,

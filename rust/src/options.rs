@@ -21,6 +21,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-ed3 WDFILES   Check the ED repair and escort mission
   moon2510 verify-ed2 WDFILES   Check the ED attack on the UCS base
   moon2510 verify-lc WDFILES    Check the LC research defense
+  moon2510 verify-lc4 WDFILES   Check the LC headquarters capture
   moon2510 verify-lc3 WDFILES   Check the LC artillery assault
   moon2510 verify-lc2 WDFILES   Check the LC assault on ED
   moon2510 verify-ucs6 WDFILES  Verify the convoy rescue and scouting loss
@@ -41,6 +42,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --ucs WDFILES                 UCS mission 1, surface route
   --ucs2 WDFILES                UCS mission 2, surface defense
   --lc WDFILES                  LC mission 1, defend three research centers
+  --lc4 WDFILES                 LC mission 4, capture the UCS headquarters
   --lc3 WDFILES                 LC mission 3, clear artillery and destroy ED buildings
   --lc2 WDFILES                 LC mission 2, destroy the ED base
   --ed1 WDFILES                 ED mission 1, assault and mining
@@ -184,6 +186,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--lc" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Lc)
             }
+            "--lc4" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Lc4)
+            }
             "--lc3" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Lc3)
             }
@@ -315,7 +320,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             _ => n != 2,
         })
     {
-        return Err("UCS5 and ED5 have three players, other scripted missions have two".into());
+        return Err(
+            "UCS5, UCS6 and ED5 have three players, other scripted missions have two".into(),
+        );
     }
     if opts.window && !cfg!(feature = "graphics") {
         return Err("--window needs a build with --features graphics".into());
@@ -396,6 +403,23 @@ mod tests {
         ] {
             assert!(check(args).is_err(), "{args}");
         }
+    }
+
+    #[test]
+    fn lc4_keeps_the_ed_script_out_of_the_peer_count() {
+        let launch = |n: &str| {
+            parse(
+                "host".to_owned(),
+                ["addr", "--lc4", "wd", "--players", n]
+                    .into_iter()
+                    .map(str::to_owned),
+            )
+        };
+        assert!(matches!(
+            launch("2").unwrap().map,
+            Map::Surface(_, Surface::Lc4)
+        ));
+        assert!(launch("3").is_err());
     }
 
     #[test]

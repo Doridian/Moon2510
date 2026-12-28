@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 41;
+pub const RULES: u32 = 42;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -75,8 +75,12 @@ pub struct Session {
 
 impl Session {
     pub fn new(world: World, machines: u8) -> io::Result<Self> {
+        Self::opening(world, machines, machines)
+    }
+
+    fn opening(world: World, machines: u8, players: u8) -> io::Result<Self> {
         if world.tick() != 0
-            || world.players().any(|p| p.0 >= machines)
+            || world.players().any(|p| p.0 >= players)
             || world.builder_skirmish() && world.players().count() != usize::from(machines)
             || world.ed_campaign()
             || world.lc3()
@@ -166,6 +170,21 @@ impl Session {
         let mut game = Self::new(world, 2)?;
         game.objective = Objective::ucs_with_tunnels(&game.world, tracked, first, tunnel, exit)?;
         game.world.set_ucs();
+        Ok(game)
+    }
+
+    pub(crate) fn start_lc4(
+        world: World,
+        points: [Pos; 14],
+        profiles: [crate::world::Combat; 8],
+    ) -> io::Result<Self> {
+        // The ED opening force belongs to the script. Only UCS and LC
+        // have command streams, including while the ED still exists.
+        let mut game = Self::opening(world, 2, 3)?;
+        game.world
+            .set_lc4(points, profiles)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Lc4(crate::objective::Lc4::new(&game.world)?);
         Ok(game)
     }
 
@@ -472,6 +491,7 @@ impl Session {
             if !matches!(self.objective,Objective::Ucs5(m) if !m.controls())
                 && !matches!(self.objective, Objective::Ucs6(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Ed5(m) if !m.may_order(Player(id)))
+                && !matches!(self.objective, Objective::Lc4(m) if !m.may_order(Player(id)))
             {
                 let _ = self.world.issue(Player(id), order.command);
             }
@@ -570,9 +590,10 @@ impl Session {
             .ok_or_else(|| invalid("truncated objective"))?;
         let world = World::restore(land, snapshot).map_err(|e| invalid(e.to_string()))?;
         if world.tick() != u64::from(next.0) * TICKS_PER_TURN as u64
-            || world
-                .players()
-                .any(|p| p.0 >= machines && !(world.ucs6() && p == Player(3)))
+            || world.players().any(|p| {
+                p.0 >= machines
+                    && !(world.ucs6() && p == Player(3) || world.lc4() && p == Player(2))
+            })
             || world.builder_skirmish() && world.players().count() != usize::from(machines)
         {
             return Err(invalid("inconsistent world and turn state"));
@@ -588,6 +609,7 @@ impl Session {
             || objective.is_lc() != world.lc()
             || matches!(objective, Objective::Lc2(_)) != world.lc2()
             || matches!(objective, Objective::Lc3(_)) != world.lc3()
+            || matches!(objective, Objective::Lc4(_)) != world.lc4()
             || objective.is_defense() != world.is_defense()
             || objective.is_conquest()
                 != (world.conquest() && !world.siege() && !world.ucs5() && !world.ucs6())
@@ -601,6 +623,7 @@ impl Session {
                     || world.tunnels_enabled()
                     || world.ed_campaign()
                     || world.lc3()
+                    || world.lc4()
                     || world.fog_enabled())
             || (objective != Objective::None
                 && machines
@@ -632,4 +655,58 @@ pub(crate) fn take<const N: usize>(data: &mut &[u8]) -> io::Result<[u8; N]> {
         .ok_or_else(|| invalid("truncated data"))?;
     *data = rest;
     Ok(*value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{archive::Archive, turns::OrderSource};
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_lc4_two_peers_and_one_scripted_side() -> io::Result<()> {
+        let archive = Archive::open(std::path::Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
+        let (mission, land) = archive.mission("!ds_lcmission4")?;
+        let params = archive.parameters()?;
+        let mut game = Session::lc4(land.clone(), &mission, &params, &archive, 12)?.with_fog()?;
+        assert_eq!(game.world().players().count(), 3);
+        assert_eq!(game.next_sequences().len(), 2);
+        let mut forged = game.fork();
+        forged.replica = Replica::new(3).unwrap();
+        assert!(Session::restore(land.clone(), &forged.save()).is_err());
+        let initial = game.save();
+        let mut idle = Session::restore(land.clone(), &initial)?;
+        let command = Command::Move {
+            unit: game
+                .world()
+                .units()
+                .find(|u| u.player() == Player(0) && u.building().is_none())
+                .unwrap()
+                .id(),
+            to: game.world().lc4_point(0).unwrap(),
+        };
+        // The ED has no input slot. An early UCS order consumes its real
+        // sequence but cannot move a unit during the scripted opening.
+        let turn = |slot| Turn {
+            number: TurnNo(0),
+            orders: vec![
+                OrderSource::new(MachineId(slot), OrderNo(0))
+                    .unwrap()
+                    .issue(command)
+                    .unwrap(),
+            ],
+        };
+        assert!(game.advance(turn(2)).is_err());
+        assert!(game.save() == initial);
+        idle.advance(Turn {
+            number: TurnNo(0),
+            orders: Vec::new(),
+        })?;
+        game.advance(turn(0))?;
+        assert!(game.world().snapshot() == idle.world().snapshot());
+        assert_eq!(game.next_sequences(), [OrderNo(1), OrderNo(0)]);
+        let saved = game.save();
+        assert!(Session::restore(land, &saved)?.save() == saved);
+        Ok(())
+    }
 }

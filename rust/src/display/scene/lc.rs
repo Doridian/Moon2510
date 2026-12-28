@@ -2,14 +2,14 @@
 //! first-tick credit grant and scripted attacks.
 use super::{Canvas, GOLD, INK, Player, View, World, conquest::Guide};
 use moon2510::{
-    objective::{Lc, Lc2, Lc3},
+    objective::{Lc, Lc2, Lc3, Lc4},
     world::Unit,
 };
 
 const HUMAN: Player = Player(1);
 
 pub(super) fn research_defense(world: &World) -> bool {
-    world.lc() && !world.lc2() && !world.lc3()
+    world.lc() && !world.lc2() && !world.lc3() && !world.lc4()
 }
 
 pub(super) fn labs(world: &World) -> impl Iterator<Item = &Unit> {
@@ -17,6 +17,50 @@ pub(super) fn labs(world: &World) -> impl Iterator<Item = &Unit> {
 }
 
 impl Guide {
+    pub(super) fn lc4(world: &World, goal: Lc4, player: Player) -> Self {
+        // Focus an actually visible tile. Seeing one corner of the HQ
+        // doesn't make its anchor visible, or disclose it to a rival.
+        let hq = world.lc4_hq();
+        let target = world
+            .visible_units(player)
+            .filter(|u| world.hostile(player, u.player()))
+            .filter_map(|u| {
+                let at = u.tiles().find(|&at| world.visible(player, at))?;
+                Some((Some(u.id()) != hq, u.id(), at))
+            })
+            .min()
+            .map(|(_, _, at)| at);
+        let label = if !goal.may_order(player) {
+            "SCRIPTED SEQUENCE   ORDERS PAUSED".into()
+        } else if player != HUMAN {
+            "DEFEND THE HEADQUARTERS".into()
+        } else if !goal.deployed() {
+            "AIR RAID   AWAIT THE LANDING FORCE".into()
+        } else if goal.captured() || world.lc4_captured() {
+            "HQ CAPTURED   MOVE CLEAR FOR THE FINAL STRIKE".into()
+        } else if let Some(left) = world.lc4_requisition() {
+            if left == 0 {
+                "CLEAR THE LANDING ZONE FOR THE HACKER".into()
+            } else {
+                format!("REPLACEMENT HACKER IN {left} TICKS")
+            }
+        } else if world.lc4_can_replace() {
+            "HACKER LOST   3 LANDING ZONE   B REQUEST REPLACEMENT".into()
+        } else if world.lc4_hacker().is_none() {
+            "HACKER LOST   NO REPLACEMENT AVAILABLE".into()
+        } else if world.lc4_work() != 0 {
+            format!(
+                "CAPTURING HQ   {}/200   PROTECT THE HACKER",
+                world.lc4_work()
+            )
+        } else if goal.discovered() {
+            "1 HACKER   RIGHT-CLICK THE HQ   KEEP IT INTACT".into()
+        } else {
+            "SCOUT FOR THE UCS HQ   PROTECT THE HACKER".into()
+        };
+        Self { target, label }
+    }
+
     pub(super) fn lc3(world: &World, goal: Lc3, player: Player) -> Self {
         let origin = super::conquest::army(world, player).next().map(Unit::pos);
         let distance = |p: &super::Pos| origin.map(|o| o.x.abs_diff(p.x).max(o.y.abs_diff(p.y)));
@@ -211,6 +255,119 @@ mod tests {
         display::{App, KeyCode, MouseButton, PhysicalSize, TICKS_PER_TURN, tests::client},
     };
     use moon2510::world::Command;
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_lc4_hacker_targets_only_visible_hq() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_lcmission4")?;
+        let params = data.parameters()?;
+        for fog in [true, false] {
+            let (game, _) =
+                crate::Session::lc4_with_roster(land.clone(), &mission, &params, &data, 12)?;
+            let mut state = client().state.unwrap();
+            state.player = HUMAN;
+            state.remaining = 1000;
+            state.game = if fog { game.with_fog()? } else { game };
+            let mut app = App::new(state);
+            assert!(app.key(KeyCode::Digit1).is_err());
+            app.key(KeyCode::Digit3)?;
+            let mut host = crate::Host::new(2)?;
+            let game = &mut app.state.as_mut().unwrap().game;
+            while game.world().lc4_hacker().is_none() && game.world().tick() < 2000 {
+                game.advance(host.seal()?)?;
+            }
+            let hacker = game.world().lc4_hacker().unwrap();
+            let hq = game.world().lc4_hq().unwrap();
+            let at = game.world().lc4_point(8).unwrap();
+            assert!(game.world().unit(hacker).unwrap().weapon_damage().is_none());
+            app.show_frame(TICKS_PER_TURN);
+            app.key(KeyCode::Digit2)?;
+            let escort = *app.selected.first().unwrap();
+            assert!(!app.selected.contains(&hacker));
+            app.key(KeyCode::Digit1)?;
+            assert_eq!(app.single(), Some(hacker));
+            let state = app.state.as_ref().unwrap();
+            let world = app.visible_world(state);
+            let guide = app.mission_guide(state).unwrap();
+            assert_eq!(world.visible(HUMAN, at), !fog);
+            assert_eq!(
+                guide
+                    .target
+                    .is_some_and(|tile| world.unit_at(tile).is_some_and(|u| u.id() == hq)),
+                !fog
+            );
+            app.camera.focus = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
+            let mut canvas = Canvas::new(1200, 740);
+            app.frame(&mut canvas, state);
+            app.cursor = app.camera.view(&canvas, world).center(at);
+            let size = PhysicalSize::new(1200, 740);
+            app.click(size, MouseButton::Right)?;
+            if fog {
+                assert_eq!(
+                    app.inputs,
+                    [Command::Move {
+                        unit: hacker,
+                        to: at
+                    }]
+                );
+            } else {
+                let capture = Command::Attack {
+                    unit: hacker,
+                    target: hq,
+                };
+                assert_eq!(app.inputs, [capture]);
+                app.selected.insert(escort);
+                app.click(size, MouseButton::Right)?;
+                assert_eq!(app.inputs, [capture, capture]);
+                replacement(&mut app, capture)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn replacement(app: &mut App, capture: Command) -> Result<()> {
+        use moon2510::turns::{MachineId, OrderSource};
+
+        // Send the hacker alone and order the opposing ground vehicles
+        // to intercept it. No AI or manual world edits in this branch.
+        app.key(KeyCode::Backspace)?;
+        app.key(KeyCode::Backspace)?;
+        let game = &mut app.state.as_mut().unwrap().game;
+        let unit = game.world().lc4_hacker().unwrap();
+        let mut host = crate::Host::resume(game.next_turn(), game.next_sequences())?;
+        let mut orders = OrderSource::new(MachineId(0), game.next_sequences()[0])?;
+        for u in game.world().units().filter(|u| {
+            u.player() == Player(0)
+                && u.building().is_none()
+                && !u.is_aircraft()
+                && u.weapon_damage().is_some()
+        }) {
+            host.submit(orders.issue(Command::Attack {
+                unit: u.id(),
+                target: unit,
+            })?)?;
+        }
+        let mut human = OrderSource::new(MachineId(1), game.next_sequences()[1])?;
+        host.submit(human.issue(capture)?)?;
+        while game.world().lc4_hacker().is_some() && game.world().tick() < 6000 {
+            game.advance(host.seal()?)?;
+        }
+        let lz = game.world().lc4_lz().unwrap();
+        assert!(game.world().lc4_can_replace());
+        app.show_frame(TICKS_PER_TURN);
+        app.key(KeyCode::Digit3)?;
+        assert_eq!(app.single(), Some(lz));
+        app.key(KeyCode::KeyB)?;
+        assert_eq!(app.inputs, [Command::Produce { unit: lz }]);
+        assert!(app.key(KeyCode::KeyB).is_err());
+        let w = app.state.as_ref().unwrap().game.world();
+        assert_eq!(app.planned_cost(w), w.vehicle_cost(lz));
+        app.key(KeyCode::Backspace)?;
+        assert!(app.inputs.is_empty());
+        Ok(())
+    }
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]

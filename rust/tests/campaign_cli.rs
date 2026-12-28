@@ -191,6 +191,8 @@ fn lc_victories_unlock_the_fourth_map() -> Result<(), Box<dyn std::error::Error>
         "2",
         "--save",
         "third.save",
+        "--save-journal",
+        "through3.journal",
     ])?;
     assert!(
         third.status.success(),
@@ -211,9 +213,8 @@ fn lc_victories_unlock_the_fourth_map() -> Result<(), Box<dyn std::error::Error>
         "third.save",
         "--select",
         "3",
-        "--builders",
-        "--turns",
-        "1",
+        "--save",
+        "fourth.save",
     ])?;
     assert!(
         fourth.status.success(),
@@ -226,6 +227,62 @@ fn lc_victories_unlock_the_fourth_map() -> Result<(), Box<dyn std::error::Error>
             .contains("!ds_lcmission4")
     );
     check_base(&fourth, cash, 3, 4);
+    let victory = fs::read(dir.join("fourth.save"))?;
+    let (_, land) = archive.mission("!ds_lcmission4")?;
+    let won = Session::restore(land, &victory)?;
+    assert!(
+        matches!(won.objective(), Objective::Lc4(g) if g.outcome()==Some(true) && g.goals()==[1;3])
+    );
+    assert_eq!(won.next_sequences().len(), 2);
+    assert_eq!(won.world().credits(Player(1)), 2000);
+    let from_journal = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+        .current_dir(&dir)
+        .args(["demo", "--seed", "12", "--fog", "--campaign"])
+        .arg(&data)
+        .args([
+            "campaignlc_ds",
+            "--journal",
+            "through3.journal",
+            "--select",
+            "3",
+            "--save",
+            "journal.save",
+            "--save-journal",
+            "through4.journal",
+        ])
+        .output()?;
+    assert!(
+        from_journal.status.success(),
+        "{}",
+        String::from_utf8_lossy(&from_journal.stderr)
+    );
+    check_base(&from_journal, cash, 3, 4);
+    assert!(fs::read(dir.join("journal.save"))? == victory);
+    let fifth = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+        .current_dir(&dir)
+        .args(["demo", "--seed", "12", "--campaign"])
+        .arg(&data)
+        .args([
+            "campaignlc_ds",
+            "--journal",
+            "through4.journal",
+            "--select",
+            "4",
+            "--builders",
+            "--turns",
+            "1",
+        ])
+        .output()?;
+    let log = String::from_utf8_lossy(&fifth.stderr);
+    assert!(fifth.status.success(), "{log}");
+    assert!(log.to_ascii_lowercase().contains("!ds_lcmission5"), "{log}");
+    assert!(
+        log.contains(&format!(
+            "Home base script balance {} credits, 4 grants",
+            cash + 2000
+        )),
+        "{log}"
+    );
     let wrong = launch(&[
         "--after",
         "first.save",

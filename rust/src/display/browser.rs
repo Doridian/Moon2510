@@ -88,6 +88,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "1 guns   2 army   3 support   4 target",
         ),
+        Surface::Lc4 => (
+            "LC 4  Capture the UCS headquarters",
+            [
+                "Escort the hacker to the enemy HQ.",
+                "Right-click the HQ to capture it.",
+            ],
+            "1 hacker   2 army   3 landing   4 target",
+        ),
         Surface::Ucs1 => (
             "UCS 1  Command route",
             [

@@ -20,6 +20,7 @@ pub mod ed_mission;
 pub mod lc;
 pub mod lc2;
 pub mod lc3;
+pub mod lc4;
 pub mod machine;
 mod runtime;
 pub mod startup;

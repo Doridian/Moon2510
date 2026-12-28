@@ -14,6 +14,8 @@ mod lc2;
 pub(crate) use lc2::verify_lc2;
 mod lc3;
 pub(crate) use lc3::verify_lc3;
+mod lc4;
+pub(crate) use lc4::verify_lc4;
 mod raid;
 use super::{Archive, Deployment, Player, Result, automatic_orders, local_turn};
 pub(crate) use lc::lc;

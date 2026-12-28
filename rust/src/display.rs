@@ -104,7 +104,7 @@ impl App {
                 .find(|u| {
                     u.player() == state.player
                         && u.layer() == camera.layer
-                        && if world.lc2() || world.lc3() || world.ed3() {
+                        && if world.lc2() || world.lc3() || world.lc4() || world.ed3() {
                             u.building().is_none() && u.weapon_damage().is_some()
                         } else {
                             u.is_builder()
@@ -156,9 +156,10 @@ impl App {
             crate::Objective::Ucs5(g) => !g.controls(),
             crate::Objective::Ucs6(g) => !g.may_order(state.player),
             crate::Objective::Ed5(g) => !g.may_order(state.player),
+            crate::Objective::Lc4(g) => !g.may_order(state.player),
             _ => false,
         };
-        // ED5 can pause or reopen command input partway through a turn.
+        // Scripted scenes can pause or reopen input partway through a turn.
         // The next batch will be checked against the confirmed boundary.
         if paused(state.game.frame_objective(self.frame_index)) || paused(state.game.objective()) {
             return Err("Scripted sequence. Advance the turn to continue".into());
@@ -307,6 +308,19 @@ impl App {
             })
         {
             return Err("Cannot attack an allied unit".into());
+        }
+        if button == MouseButton::Right
+            && let Some(unit) = world.lc4_hacker()
+            && self.selected.contains(&unit)
+            && let Some(hq) =
+                hit.filter(|u| Some(u.id()) == world.lc4_hq() && u.player() != state.player)
+        {
+            // A mixed selection should capture the target without ordering
+            // the escort to destroy it at the same time.
+            return self.queue(&[Command::Attack {
+                unit,
+                target: hq.id(),
+            }]);
         }
         if button == MouseButton::Right
             && world.ed3()
@@ -484,16 +498,18 @@ impl App {
                     && !state.auto
                     && !state.finished()
                 {
+                    let world = state.game.world();
                     let unit = self
                         .single()
                         .filter(|&id| {
-                            state
-                                .game
-                                .world()
-                                .unit(id)
-                                .is_some_and(|u| u.production().is_some())
+                            world.unit(id).is_some_and(|u| u.production().is_some())
+                                || world.lc4_lz() == Some(id)
                         })
-                        .ok_or("Select a factory or base first")?;
+                        .ok_or(if world.lc4() {
+                            "Select the landing zone with 3"
+                        } else {
+                            "Select a factory or base first"
+                        })?;
                     self.queue(&[Command::Produce { unit }])?;
                 }
             }

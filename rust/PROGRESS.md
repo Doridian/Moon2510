@@ -18,8 +18,8 @@ use simplified mechanics. Running a skirmish on its map does not count.
 | Area | Working | Open |
 | --- | --- | --- |
 | Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52369829051) passed at rules 40. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | 14 of 30 numbered missions, ED 1–5, UCS 1–6 and LC 1–3. The ED tutorial is separate. | 16 numbered missions, remaining tutorials, research, base logistics and transfers. |
-| Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements. | Campaign flight, more weapon combinations, projectile timing and supply. |
+| Campaign | 15 of 30 numbered missions, ED 1–5, UCS 1–6 and LC 1–4. The ED tutorial is separate. | 15 numbered missions, remaining tutorials, research, base logistics and transfers. |
+| Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
 See [current work](#current-work) for the rules version and recent checks.
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 41, world snapshot 41, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 40 are incompatible.
+Rules 42, world snapshot 42, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 41 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +63,33 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### LC4 headquarters capture
+
+Use `demo --lc4 "$WD" --fog --seed 12` or `verify-lc4 "$WD"`. The roster
+starts with 216 units and structures across three factions. Two command
+streams control UCS and LC. ED is scripted. On normal difficulty, the
+installed script and the Rust fog run agreed on the two nine-aircraft
+strikes at ticks 204 and 540, LC relief at 953, discovery at 2,115, capture
+recognition and six more aircraft at 3,529, victory at 3,799 and a 2,000
+credit payout. The last turn ends at 3,800. The open-map demo ended at
+2,790. A deliberate attack on the headquarters after the ground and air
+waves at 7,953 and 11,953 matched defeat at 13,478.
+
+Replay and two local TCP peers matched all 3,800 fog ticks, recordings
+between peers and final save bytes with host changes at 200 and 3,350.
+The two-peer recovery case switches hosts and rolls back the final strike
+to tick 3,525. The synthetic `capture_interchange` recording stops and
+restarts the hacker, reissues the same order, and saves at 95 of 200
+ticks. CI compares its recording, trace and saves on all targets.
+Read [LC4 differences](DRIFT.md#campaign-behavior) before extending
+production or the home base.
+
+Local verification passed formatting, strict Clippy, headless and graphics
+suites, installed Metal rendering, 190 ECO images and 12,828 reference
+invocations, 149 map pairs, 103 deployments, 224 builder openings, four
+campaign tests and three installed TCP recovery scenarios. Retested the
+LC4 cases separately after tightening the wave and replacement checks.
 
 ### Main through 8b5a52e5 and Rust building models
 
@@ -109,7 +136,7 @@ The local matrix passed strict Clippy, both clients, installed graphics
 and library tests, script comparison, archive checks and campaign journals.
 The new synthetic case and the duplicate-name test were also run separately.
 [The latest C++ review](DRIFT.md) covers #267, including the different
-handling of duplicate names. Recheck CI for the native rules 41 result.
+handling of duplicate names.
 
 ### Unarmed ground vehicles and ships at ee90c398
 

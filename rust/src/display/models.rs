@@ -44,6 +44,8 @@ enum Product {
     Escort(usize),
     Ucs5(usize),
     Ucs6(usize, Player),
+    Lc4(usize),
+    CapturedHq,
     Ed5(usize),
     Builder,
     Carrier,
@@ -85,6 +87,7 @@ impl Models {
         // seed cannot change initial unit IDs. Existing damage and movement
         // must not participate in visual design resolution.
         let roster = match objective {
+            Objective::Lc4(_) => Session::lc4_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc3(_) => Session::lc3_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc2(_) => Session::lc2_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc(_) => Session::lc_with_roster(land, mission, &params, data, 0)?.1,
@@ -118,7 +121,30 @@ impl Models {
             _ => return Err("no visual roster for this scenario".into()),
         };
         let mut products = Vec::new();
-        if game.world().lc() && !game.world().lc3() {
+        if game.world().lc4() {
+            // Arrival indices distinguish the two bomber profiles even
+            // though their shields do not change the model.
+            for (i, (hull, part)) in [
+                ("UCSUA32", "UCSWAPB2"),
+                ("UCSUA32", "UCSWAPB2"),
+                ("UCSUHL3", "UCSWBHP3"),
+                ("UCSUHL3", "UCSWBHP3"),
+                ("UCSUHL3", "UCSWBHC2"),
+                ("LCULU3", "LCWCH2"),
+                ("LCULU3", "LCWSR3"),
+                ("LCULU1", "LCSBC1"),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let mut vehicle = design(hull, Some(part));
+                if matches!(i, 2 | 3) {
+                    vehicle.parts[2] = Some(["UCSWSSP1", "UCSBANNER"][i - 2].into());
+                }
+                products.push((Product::Lc4(i), vehicle));
+            }
+            products.push((Product::CapturedHq, design("UCSBHQ", None)));
+        } else if game.world().lc() && !game.world().lc3() {
             products.push((Product::Vehicle, design(LC_DEFENDER, Some(LC_DEFENDER_GUN))));
             if !game.world().lc2() {
                 for raider in params.lc_raiders()? {
@@ -330,6 +356,7 @@ impl Models {
             let owner = match product {
                 Product::Ucs6(_, owner) => owner,
                 Product::Ucs5(2..) => Player(2),
+                Product::Lc4(0..=4) => Player(0),
                 Product::Raider(_) | Product::Escort(3..) | Product::Ucs5(_) | Product::Ed5(_) => {
                     Player(0)
                 }
@@ -365,6 +392,11 @@ impl Models {
                     .map(|i| Product::Ucs6(i, unit.player()))
             })
             .or_else(|| world.ucs5_arrival(unit).map(Product::Ucs5))
+            .or_else(|| world.lc4_arrival(unit).map(Product::Lc4))
+            .or_else(|| {
+                (world.lc4_hq() == Some(unit.id()) && unit.player() == Player(1))
+                    .then_some(Product::CapturedHq)
+            })
             .or_else(|| world.ed5_arrival(unit).map(Product::Ed5))
         {
             return self
@@ -795,6 +827,7 @@ mod tests {
             ("!ds_lcmission1", 92),
             ("!ds_lcmission2", 251),
             ("!ds_lcmission3", 180),
+            ("!ds_lcmission4", 216),
             ("!ds_ucsmission1", 58),
             ("!ds_ucsmission2", 31),
             ("!ds_ucsmission3", 144),
@@ -812,6 +845,9 @@ mod tests {
                 "!ds_edmission2" => Session::ed2(land, &mission, &params, &data, 2510)?,
                 "!ds_edmission4" => Session::ed4(land, &mission, &params, &data, 2510)?,
                 "!ds_edmission5" => Session::ed5(land, &mission, &params, &data, 2510)?,
+                "!ds_lcmission4" => {
+                    Session::lc4_with_roster(land, &mission, &params, &data, 2510)?.0
+                }
                 "!ds_lcmission3" => {
                     Session::lc3_with_roster(land, &mission, &params, &data, 2510)?.0
                 }
@@ -856,7 +892,9 @@ mod tests {
             if game.world().lc() {
                 assert_eq!(
                     models.products.len(),
-                    if game.world().lc3() {
+                    if game.world().lc4() {
+                        9
+                    } else if game.world().lc3() {
                         0
                     } else if game.world().lc2() {
                         1

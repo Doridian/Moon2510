@@ -424,17 +424,24 @@ fn interchange_recovery() {
 #[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ucs5_contact_recovery() {
     // First contact at 2,217.
-    recover_mission("--ucs5", 2215);
+    recover_mission::<3>("--ucs5", 2215);
 }
 
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ucs6_transfer_recovery() {
     // Truck ownership changes at 59,767, then LC arrives at 59,788.
-    recover_mission("--ucs6", 59_765);
+    recover_mission::<3>("--ucs6", 59_765);
 }
 
-fn recover_mission(flag: &str, frontier: u32) {
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_lc4_capture_recovery() {
+    // HQ capture is recognized at 3529. Roll back the launch of the final strike.
+    recover_mission::<2>("--lc4", 3525);
+}
+
+fn recover_mission<const N: usize>(flag: &str, frontier: u32) {
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("moon{flag}-reconnect-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
@@ -469,12 +476,14 @@ fn recover_mission(flag: &str, frontier: u32) {
         "--save",
         "offline.save",
     ]);
+    let mut limits = [8; N];
+    limits[0] = 3;
     let prefix = connect_map(
         &dir,
         "before",
         1,
-        Start::Load(["start.save"; 3]),
-        [3, 8, 8],
+        Start::Load(["start.save"; N]),
+        limits,
         Some((flag, &wd)),
         false,
     );
@@ -483,26 +492,32 @@ fn recover_mission(flag: &str, frontier: u32) {
         assert_eq!(p.stdout, prefix[0].stdout);
         assert_eq!(p.stdout, run(&["replay", &format!("before-{slot}.rec")]));
     }
-    let files = ["before-0.resume", "before-1.resume", "before-2.resume"];
+    let files: [String; N] = std::array::from_fn(|slot| format!("before-{slot}.resume"));
     for p in connect_map(
         &dir,
         "after",
         0,
-        Start::Recover(files),
-        [1; 3],
+        Start::Recover(files.each_ref().map(String::as_str)),
+        [1; N],
         Some((flag, &wd)),
         false,
     ) {
         check(&p);
     }
-    // Two peers have witnessed the event. The old host lacks that turn.
-    let skew = ["after-0.resume", "before-1.resume", "after-2.resume"];
+    // Only the original host lacks the event.
+    let skew: [String; N] = std::array::from_fn(|slot| {
+        if slot == 1 {
+            files[slot].clone()
+        } else {
+            format!("after-{slot}.resume")
+        }
+    });
     let peers = connect_map(
         &dir,
         "finish",
-        2,
-        Start::Recover(skew),
-        [165; 3],
+        N - 1,
+        Start::Recover(skew.each_ref().map(String::as_str)),
+        [165; N],
         Some((flag, &wd)),
         false,
     );

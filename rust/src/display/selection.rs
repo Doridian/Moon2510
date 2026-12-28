@@ -18,7 +18,12 @@ fn vehicle(u: &Unit) -> bool {
 
 pub(super) fn ground_weapon(world: &World, u: &Unit) -> bool {
     u.can_attack_ground()
-        && (!(world.conquest() || world.lc2() || world.lc3() || world.ed3() || world.ed5())
+        && (!(world.conquest()
+            || world.lc2()
+            || world.lc3()
+            || world.lc4()
+            || world.ed3()
+            || world.ed5())
             || u.weapon_damage().is_some())
 }
 
@@ -76,9 +81,14 @@ impl App {
         enemies
             .clone()
             .find(|target| {
-                self.selected
-                    .iter()
-                    .any(|&id| world.unit(id).is_some_and(|u| can_fire(world, u, target)))
+                (world.lc4_hq() == Some(target.id())
+                    && world
+                        .lc4_hacker()
+                        .is_some_and(|id| self.selected.contains(&id)))
+                    || self
+                        .selected
+                        .iter()
+                        .any(|&id| world.unit(id).is_some_and(|u| can_fire(world, u, target)))
             })
             .or_else(|| enemies.next())
             .or(Some(pair[0]))
@@ -170,6 +180,7 @@ impl App {
                 u.player() == state.player
                     && u.layer() == self.camera.layer
                     && vehicle(u)
+                    && world.lc4_arrival(u) != Some(0)
                     && u.construction().is_none()
                     && !world.shaft_busy(u.id())
             })

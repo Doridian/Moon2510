@@ -117,6 +117,7 @@ enum Payout {
     Ed4 = 11,
     Ed5 = 12,
     Ucs6 = 13,
+    Lc4 = 14,
 }
 
 // A mission can have an empty event 13. It still needs an immediate
@@ -353,6 +354,11 @@ impl<'s> CampaignRuntime<'s> {
         self.apply(Input::Payout(Payout::Lc3, cash))
     }
 
+    /// Slot three returns the remaining LC balance via mission event 13.
+    pub fn finish_lc4(&mut self, cash: u32) -> io::Result<()> {
+        self.apply(Input::Payout(Payout::Lc4, cash))
+    }
+
     fn victory(&self, slot: u32) -> Option<Victory> {
         use Victory::{NoPayout, Transfer};
         let mission = self.campaign().mission(slot)?;
@@ -361,6 +367,7 @@ impl<'s> CampaignRuntime<'s> {
             (0, "!ds_lcmission1", "ds_lc_M0101", Transfer(Payout::Lc)),
             (1, "!ds_lcmission2", "ds_lc_M0201", Transfer(Payout::Lc2)),
             (2, "!ds_lcmission3", "ds_lc_M0301", Transfer(Payout::Lc3)),
+            (3, "!ds_lcmission4", "ds_lc_M0401", Transfer(Payout::Lc4)),
             (1, "!ds_edmission1", "ls_ed_m01", Transfer(Payout::Ed1)),
             (2, "!ds_edmission2", "ls_ed_m02", Transfer(Payout::Ed2)),
             (3, "!ds_edmission3", "ls_ed_m03", Transfer(Payout::Ed3)),
@@ -414,13 +421,18 @@ impl<'s> CampaignRuntime<'s> {
                 }
             }
             Input::Tell(first, second) => {
-                if self.victory(first as u32).is_some()
-                    && (!matches!(second, 1 | 2)
-                        || !self
-                            .levels()
-                            .iter()
-                            .any(|l| l.level == 0 && l.active && l.slot == first as u32))
+                let active = self.levels().iter().find(|l| l.level == 0 && l.active);
+                // DS_LC_M0401 reports slot three on victory but sends (2, 2)
+                // on defeat. Only this mission may use that mismatched slot.
+                let valid = if active.and_then(|l| self.victory(l.slot))
+                    == Some(Victory::Transfer(Payout::Lc4))
                 {
+                    matches!((first, second), (3, 1) | (2, 2))
+                } else {
+                    self.victory(first as u32).is_none()
+                        || matches!(second, 1 | 2) && active.is_some_and(|l| l.slot == first as u32)
+                };
+                if !valid {
                     return Err(invalid("unexpected campaign result"));
                 }
                 // A loaded auxiliary level may talk to the campaign before
@@ -597,6 +609,7 @@ impl<'s> CampaignRuntime<'s> {
                     [11] => game.finish_ed4(u32::from_le_bytes(take(&mut path)?))?,
                     [12] => game.finish_ed5(u32::from_le_bytes(take(&mut path)?))?,
                     [13] => game.finish_ucs6(u32::from_le_bytes(take(&mut path)?))?,
+                    [14] => game.finish_lc4(u32::from_le_bytes(take(&mut path)?))?,
                     _ => return Err(invalid("unknown campaign input")),
                 }
             }

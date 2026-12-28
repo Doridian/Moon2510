@@ -27,6 +27,7 @@ use firing::FireCheck;
 mod harvest;
 mod lc;
 mod lc3;
+mod lc4;
 pub(crate) use lc::LcSite;
 mod outpost;
 mod path;
@@ -486,6 +487,7 @@ enum Scenario {
     Ed5,
     Lc,
     Lc3,
+    Lc4,
 }
 
 #[derive(Clone, Debug)]
@@ -505,6 +507,7 @@ pub struct World {
     defection: Option<ed5::Defection>,
     convoy: Option<siege::Convoy>,
     rescue: Option<ucs6::Rescue>,
+    raid: Option<lc4::Lc4>,
     rebellion: Option<ucs5::Rebellion>,
     kit: Option<ConquestKit>,
     constructor_id: Option<UnitId>,
@@ -541,6 +544,7 @@ impl World {
             convoy: None,
             rebellion: None,
             rescue: None,
+            raid: None,
             kit: None,
             constructor_id: None,
             recipe: None,
@@ -663,6 +667,9 @@ impl World {
             (Scenario::Ed3, 0) => 100_000,
             (Scenario::Ed3, 1) => 5000,
             (Scenario::Ed3, _) => 0,
+            (Scenario::Lc4, 0) if self.tick > 0 => 4000,
+            (Scenario::Lc4, 1) if self.tick > 0 => 2000,
+            (Scenario::Lc4, _) => 0,
             (Scenario::Lc3, 0) if self.tick > 0 => 20_000,
             (Scenario::Lc, 0) if self.tick > 0 && self.lc2() => 20_000,
             (Scenario::Lc, 1) if self.tick > 0 && self.lc2() => 2000,
@@ -837,10 +844,11 @@ impl World {
                     | Scenario::Ed5
                     | Scenario::Lc
                     | Scenario::Lc3
+                    | Scenario::Lc4
             ) && player.0
                 > if self.ucs6() {
                     3
-                } else if self.ucs5() || self.ed5() {
+                } else if self.ucs5() || self.ed5() || self.lc4() {
                     2
                 } else {
                     1
@@ -928,11 +936,12 @@ impl World {
 
     fn validate_order(&self, unit: &Unit, order: Order) -> Result<(), Error> {
         match order {
-            Order::Attack(_)
+            Order::Attack(target)
                 if unit.is_builder()
                     || unit.is_carrier()
                     || (self.conquest() || self.ed_campaign() || self.lc())
-                        && unit.weapon_damage().is_none() =>
+                        && unit.weapon_damage().is_none()
+                        && !self.lc4_can_capture(unit, target) =>
             {
                 Err(Error::WrongUnitType)
             }
@@ -951,6 +960,9 @@ impl World {
             {
                 Err(Error::WrongUnitType)
             }
+            Order::Rally(to) if self.lc4() && !self.lc4_can_rally(unit, to) => {
+                Err(Error::WrongUnitType)
+            }
             Order::Rally(to) if self.ucs6() && !self.ucs6_can_rally(unit, to) => {
                 Err(Error::WrongUnitType)
             }
@@ -960,6 +972,7 @@ impl World {
             Order::Rally(_)
                 if !self.ucs5()
                     && !self.ucs6()
+                    && !self.lc4()
                     && (unit.player != Player(0)
                         || self.lc3()
                         || (self.ed_campaign() || self.lc2() || self.siege())
@@ -989,7 +1002,7 @@ impl World {
                 if !self.hostile(unit.player, enemy.player) {
                     return Err(Error::FriendlyTarget);
                 }
-                if !unit.can_attack(enemy) {
+                if !unit.can_attack(enemy) && !self.lc4_can_capture(unit, target) {
                     return Err(Error::WrongUnitType);
                 }
                 Ok(())
@@ -1011,6 +1024,7 @@ impl World {
             Command::Construct { unit, at, building } => {
                 return self.construct(player, unit, building, at);
             }
+            Command::Produce { unit } if self.lc4() => return self.lc4_produce(player, unit),
             Command::Produce { unit } => return self.queue_vehicle(player, unit),
             Command::Harvest { at, .. } if !self.visible(player, at) => {
                 return Err(Error::NoResources);
@@ -1025,13 +1039,18 @@ impl World {
         if unit.player != player {
             return Err(Error::WrongOwner);
         }
-        if unit.construction().is_some() || self.shaft_busy(id) || self.quake_gun(id) {
+        if unit.construction().is_some()
+            || self.shaft_busy(id)
+            || self.quake_gun(id)
+            || self.lc4_fixed(unit)
+        {
             return Err(Error::Busy);
         }
         if unit.building().is_some() {
             return Err(Error::WrongUnitType);
         }
         self.validate_order(unit, order)?;
+        self.lc4_redirect(id, order);
         let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
         let (Role::Vehicle { order: active, .. } | Role::Builder { order: active, .. }) =
             &mut unit.role
@@ -1108,6 +1127,9 @@ impl World {
         if let Some(r) = &mut self.rescue {
             r.losses = (false, false);
         }
+        if let Some(r) = &mut self.raid {
+            r.losses = (false, false);
+        }
         self.shots.clear();
         self.underground_shots.clear();
         if self.lc() && self.tick == 1 {
@@ -1133,7 +1155,7 @@ impl World {
             self.tick_shaft();
             if self.ed3() {
                 self.tick_repairs();
-            } else if !self.lc3() {
+            } else if !self.lc3() && !self.lc4() {
                 if self.lc() {
                     self.tick_lc_mines();
                 } else {
@@ -1157,6 +1179,7 @@ impl World {
         let mut hits = Vec::new();
         let mut shooters = BTreeSet::new();
         self.tick_quake(&mut hits, &mut shooters);
+        self.lc4_bomb(&mut hits, &mut shooters);
         let mut auxiliary_shots = BTreeSet::new();
         let mut checks = BTreeMap::new();
         let powered = (self.scenario == Scenario::Lc && self.tick >= 94).then(|| self.lc_power().0);
@@ -1176,6 +1199,9 @@ impl World {
                 }
                 _ => continue,
             };
+            if self.lc4_can_capture(unit, target) {
+                continue;
+            }
             let enemy = &self.units[&target];
             let impact = enemy.closest_tile(from);
             if (unit.is_aircraft() && !unit.in_flight())
@@ -1236,6 +1262,10 @@ impl World {
                     d.losses.1 |= unit.building().is_some();
                 }
                 if let Some(r) = &mut self.rescue {
+                    r.losses.0 |= unit.building().is_none();
+                    r.losses.1 |= unit.building().is_some();
+                }
+                if let Some(r) = &mut self.raid {
                     r.losses.0 |= unit.building().is_none();
                     r.losses.1 |= unit.building().is_some();
                 }

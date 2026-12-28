@@ -11,6 +11,7 @@ pub(super) fn army(w: &World, player: Player) -> impl Iterator<Item = &Unit> {
     w.units().filter(move |u| {
         u.player() == player
             && u.building().is_none()
+            && w.lc4_arrival(u) != Some(0)
             && u.range() > 0
             && u.weapon_damage().is_some()
     })
@@ -125,6 +126,9 @@ impl App {
             }
             Objective::Ed2(goal) if goal.goals()[0] == 0 => Some(Guide::ed2(world, goal)),
             Objective::Ed1(goal) if goal.goals()[1] == 0 => Some(Guide::ed1(world, goal)),
+            Objective::Lc4(goal) if goal.outcome().is_none() => {
+                Some(Guide::lc4(world, goal, state.player))
+            }
             Objective::Lc3(goal) if goal.outcome().is_none() => {
                 Some(Guide::lc3(world, goal, state.player))
             }
@@ -145,7 +149,9 @@ impl App {
                 super::ed2::factory_button(c, w);
             }
         } else {
-            let mode = if w.lc() && player != HUMAN {
+            let mode = if w.lc4() {
+                if player == HUMAN { "LC 4" } else { "UCS" }
+            } else if w.lc() && player != HUMAN {
                 "ED"
             } else if w.lc() {
                 "LC"

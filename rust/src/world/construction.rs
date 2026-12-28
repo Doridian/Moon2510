@@ -268,17 +268,23 @@ impl World {
     }
 
     pub fn vehicle_ticks(&self, producer: UnitId) -> u16 {
+        if self.lc4_lz() == Some(producer) {
+            return super::lc4::LC4_TICKS;
+        }
         self.production_plan(producer)
             .map_or(BUILD_TICKS, |p| p.ticks)
     }
 
     pub fn vehicle_cost(&self, producer: UnitId) -> u32 {
+        if self.lc4_lz() == Some(producer) {
+            return super::lc4::LC4_COST;
+        }
         self.production_plan(producer)
             .map_or(VEHICLE_COST, |p| p.price)
     }
 
     pub fn powered(&self, id: UnitId) -> bool {
-        if self.lc3() {
+        if self.lc3() || self.lc4() {
             return false;
         }
         let Some(unit) = self.unit(id).filter(|u| u.building().is_some()) else {
@@ -291,7 +297,7 @@ impl World {
     }
 
     pub fn spare_power(&self, player: Player) -> Option<u16> {
-        if self.lc3() {
+        if self.lc3() || self.lc4() {
             return None;
         }
         if self.lc() {
@@ -521,6 +527,9 @@ impl World {
     pub(super) fn validate_construction(&self, deaths: u32) -> Result<(), Error> {
         if self.ed3() {
             return self.validate_ed3();
+        }
+        if self.lc4() {
+            return self.validate_lc4();
         }
         if self.lc3() {
             return self.validate_lc3();

@@ -40,6 +40,15 @@ fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
 }
 
 fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
+    if world.lc4() {
+        return match (u.player(), key) {
+            (Player(1), KeyCode::Digit1) => Some(u.id()) == world.lc4_hacker(),
+            (Player(0), KeyCode::Digit1) => Some(u.id()) == world.lc4_hq(),
+            (Player(1), KeyCode::Digit3) => Some(u.id()) == world.lc4_lz(),
+            (Player(0), KeyCode::Digit3) => u.building().is_none() && u.weapon_damage().is_none(),
+            _ => false,
+        };
+    }
     if world.ed3() {
         return match key {
             KeyCode::Digit1 => world.repairer(u),
@@ -196,7 +205,7 @@ impl App {
         let id = self.single()?;
         if state.auto
             || state.finished()
-            || self.visible_world(state).unit(id)?.production().is_none()
+            || world.unit(id)?.production().is_none() && world.lc4_lz() != Some(id)
         {
             return None;
         }
@@ -262,6 +271,24 @@ impl App {
                 .and_then(|id| world.unit(id))
                 .is_some_and(|u| matches_key(u, key, world));
             let (label, available, active) = match (guide, key) {
+                (Some(_), KeyCode::Digit1) if world.lc4() => (
+                    if player == Player(1) {
+                        "1 HACKER"
+                    } else {
+                        "1 HQ"
+                    },
+                    available,
+                    active,
+                ),
+                (Some(_), KeyCode::Digit3) if world.lc4() => (
+                    if player == Player(1) {
+                        "3 LANDING"
+                    } else {
+                        "3 SUPPORT"
+                    },
+                    available,
+                    active,
+                ),
                 (Some(_), KeyCode::Digit1 | KeyCode::Digit3) if world.ed3() => {
                     let label = if key == KeyCode::Digit1 {
                         "1 REPAIR"
@@ -337,10 +364,17 @@ impl App {
 
     pub(super) fn producer_panel(&self, c: &mut Canvas, world: &World, u: &Unit, local: bool) {
         let id = u.id();
-        let Some((queued, _)) = u.production() else {
+        let landing = world.lc4_lz() == Some(id);
+        let (queued, limit) = if landing {
+            (usize::from(world.lc4_requisition().is_some()), 1)
+        } else if let Some((queued, _)) = u.production() {
+            (usize::from(queued), usize::from(QUEUE_LIMIT))
+        } else {
             return;
         };
-        let item = if world.lc() {
+        let item = if landing {
+            "HACKER"
+        } else if world.lc() {
             "DEFENDER"
         } else if u.is_factory() {
             "VEHICLE"
@@ -352,11 +386,14 @@ impl App {
             .iter()
             .filter(|&&cmd| cmd == Command::Produce { unit: id })
             .count();
-        let total = usize::from(queued) + pending;
+        let total = queued + pending;
         let price = world.vehicle_cost(id);
-        let enabled = total < usize::from(QUEUE_LIMIT)
-            && world.powered(id)
-            && self.available(world, u.player()) >= price;
+        let available = if landing {
+            world.lc4_can_replace()
+        } else {
+            world.powered(id)
+        };
+        let enabled = total < limit && available && self.available(world, u.player()) >= price;
         let [x, y, w, h] = producer_box(c, 0);
         c.rect(x, y, w, h, 0x172833);
         c.rect(
@@ -390,7 +427,7 @@ impl App {
         c.text(
             x + 12.,
             y + 7.,
-            &format!("QUEUE {total}/{QUEUE_LIMIT}"),
+            &format!("QUEUE {total}/{limit}"),
             1.35,
             PAPER,
         );
@@ -406,11 +443,21 @@ impl App {
             1.08,
             if undo { GOLD } else { MUTED },
         );
-        let hint = if !world.powered(id) && world.lc() {
+        let hint = if landing {
+            if enabled {
+                "B REQUEST REPLACEMENT HACKER"
+            } else if total != 0 {
+                "DELIVERY PENDING"
+            } else if self.available(world, u.player()) < price {
+                "INSUFFICIENT CREDITS"
+            } else {
+                "REPLACEMENT UNAVAILABLE"
+            }
+        } else if !world.powered(id) && world.lc() {
             "GRID OFFLINE"
         } else if !world.powered(id) {
             "POWER PLANT NEEDED NEARBY"
-        } else if total >= usize::from(QUEUE_LIMIT) {
+        } else if total >= limit {
             "QUEUE FULL"
         } else if !enabled {
             "INSUFFICIENT CREDITS"

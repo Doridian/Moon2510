@@ -471,7 +471,7 @@ mod tests {
 
     #[test]
     fn payout_order_and_replay_are_checked_even_if_the_vm_ignores_the_balance() -> io::Result<()> {
-        for (faction, slot) in [("ucs", 3), ("ucs", 4), ("ucs", 6), ("ed", 4)] {
+        for (faction, slot) in [("ucs", 3), ("ucs", 4), ("ucs", 6), ("ed", 4), ("lc", 3)] {
             check_payout(faction, slot)?;
         }
         Ok(())
@@ -483,9 +483,15 @@ mod tests {
             ("ucs", 4) => game.finish_ucs4(amount),
             ("ucs", 6) => game.finish_ucs6(amount),
             ("ed", 4) => game.finish_ed4(amount),
+            ("lc", 3) => game.finish_lc4(amount),
             _ => unreachable!(),
         };
-        let level = format!("!ds_{faction}mission{slot}\0");
+        let (number, key) = if faction == "lc" {
+            (slot + 1, format!("ds_lc_M0{}01", slot + 1))
+        } else {
+            (slot, format!("ls_{faction}_m0{slot}"))
+        };
+        let level = format!("!ds_{faction}mission{number}\0");
         let mut entry = ADD;
         entry[0] = slot;
         entry[1] = TEXTS_AT + 19;
@@ -498,9 +504,7 @@ mod tests {
             (408, &[1]),
         ]);
         assert_eq!(script.strings.len(), 19);
-        script
-            .strings
-            .extend(format!("{level}ls_{faction}_m0{slot}\0").bytes());
+        script.strings.extend(format!("{level}{key}\0").bytes());
         let delay = script.code.len() - 7;
         script.code[delay] = 12;
         // Distinguish the nested callback, the pre-destruction campaign
@@ -513,13 +517,25 @@ mod tests {
         let mut game = CampaignRuntime::start(&script)?;
         assert!(finish(&mut game, 0).is_err());
         assert!(game.finish_surface(true).is_err());
+        if faction == "lc" {
+            assert!(game.tell_campaign(2, 1).is_err());
+            assert!(game.tell_campaign(3, 2).is_err());
+            game.clone().tell_campaign(2, 2)?;
+        }
         game.tell_campaign(slot, 1)?;
         let pending = game.save();
         let mut game = CampaignRuntime::restore(&script, &pending)?;
         assert!(game.tick().is_err());
         assert!(game.tell_campaign(slot, 1).is_err());
         assert!(game.finish_surface(true).is_err());
-        // Slot 4 belongs to both campaigns. Check the active registration too.
+        // Slots 3 and 4 are shared. Check the active registration too.
+        if slot == 3 {
+            if faction == "lc" {
+                assert!(game.finish_ucs3(75).is_err());
+            } else {
+                assert!(game.finish_lc4(75).is_err());
+            }
+        }
         if faction == "ucs" && slot == 4 {
             assert!(game.finish_ucs3(75).is_err());
             assert!(game.finish_ed4(75).is_err());
@@ -959,6 +975,117 @@ mod tests {
             game.messages(),
             CampaignRuntime::restore(&script, &game.save())?.messages()
         );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_lc4_payout_and_loss_slot() -> io::Result<()> {
+        use crate::eco::lc4::{Inputs, MissionRun, Occupant};
+        let root = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+        let archive = Library::open(&root)?;
+        let script = archive.script("campaignlc_ds")?;
+        let mut game = CampaignRuntime::start(&script)?;
+        for slot in 0..3 {
+            game.advance_to_choice(200)?;
+            game.select(slot)?;
+            game.tell_campaign(slot as i32, 1)?;
+            match slot {
+                0 => game.finish_lc(500)?,
+                1 => game.finish_lc2(750)?,
+                _ => game.finish_lc3(1750)?,
+            }
+        }
+        game.advance_to_choice(200)?;
+        assert!(game.choices().map(|e| e.slot).eq([3]));
+        assert!(game.tell_campaign(2, 2).is_err());
+        game.select(3)?;
+        assert!(game.finish_lc4(500).is_err());
+        let entry = game.campaign().mission(3).unwrap();
+        let (map, _) = archive.mission(&entry.mission_name)?;
+        let logic = archive.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
+        let mut mission = MissionRun::new(&logic, &map)?;
+        let mut input = Inputs {
+            hq: Some(Occupant {
+                slot: 1,
+                building: true,
+            }),
+            ..Inputs::default()
+        };
+        // Empty strike targets. The script starts the ground phase at 297.
+        for _ in 0..297 {
+            game.tick()?;
+            mission.step(input)?;
+        }
+        let initial = game.save();
+        for (slot, result) in [(2, 1), (1, 2), (3, 2), (4, 2)] {
+            assert!(game.tell_campaign(slot, result).is_err());
+        }
+        assert_eq!(game.save(), initial);
+        let mut lost = game.clone();
+        let mut wiped = mission.clone();
+        wiped.lost(false)?;
+        for _ in 298..=449 {
+            lost.tick()?;
+            wiped.step(input)?;
+        }
+        let (slot, result) = wiped.campaign_message().unwrap();
+        assert_eq!((slot, result), (2, 2));
+        lost.tell_campaign(slot, result)?;
+        assert!(lost.ended() && lost.finish_lc4(500).is_err());
+        assert!(CampaignRuntime::restore(&script, &lost.save())?.ended());
+        assert_eq!(lost.outcome(2), Some(1));
+
+        input.hq_explored = true;
+        input.lc_units = 1;
+        // Follow discovery with capture and the last strike on the HQ.
+        for tick in 298..=800 {
+            if tick == 450 {
+                input.hq = Some(Occupant {
+                    slot: 3,
+                    building: true,
+                });
+            }
+            game.tick()?;
+            mission.step(input)?;
+            if mission.goals()[2] == 1 && input.hq.take().is_some() {
+                mission.lost(true)?;
+            }
+            if mission.outcome().is_some() {
+                break;
+            }
+        }
+        let (slot, result) = mission.campaign_message().unwrap();
+        assert_eq!((slot, result), (3, 1));
+        game.tell_campaign(slot, result)?;
+        let pending = game.save();
+        let mut game = CampaignRuntime::restore(&script, &pending)?;
+        assert!(game.finish_surface(true).is_err());
+        assert!(game.finish_lc3(500).is_err());
+        assert!(game.finish_lc4(u32::MAX).is_err());
+        assert_eq!(game.save(), pending);
+        let offset = game.messages().len();
+        let payout = mission.finish(500)?;
+        assert_eq!(payout, [3, 500, 0, 0]);
+        game.finish_lc4(payout[1] as u32)?;
+        assert!(game.finish_lc4(500).is_err());
+        game.advance_to_choice(200)?;
+        let mut resumed = CampaignRuntime::restore(&script, &game.save())?;
+        assert_eq!(resumed.outcome(3), Some(1));
+        assert!(resumed.choices().map(|e| e.slot).eq([4]));
+        assert_eq!(
+            &resumed.messages()[offset..offset + 4],
+            [(0, 3), (1, 30), (2, 31), (3, 32)].map(|(level, slot)| MissionMessage {
+                level,
+                slot,
+                event: 14,
+                args: [3, 500, 0, 0],
+            })
+        );
+        let bases = resumed.bases(&archive)?;
+        assert_eq!(bases[2].grants, [500, 750, 1750, 500]);
+        assert_eq!(bases[2].cash, 8500);
+        resumed.select(4)?;
         Ok(())
     }
 
