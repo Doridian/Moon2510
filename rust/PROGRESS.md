@@ -33,7 +33,7 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 25, world snapshot 25, save format 3 and TCP protocol 5 are in use.
+Rules 26, world snapshot 26, save format 3 and TCP protocol 5 are in use.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -42,7 +42,29 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Vehicle headings and turret aim
+### LC3 artillery mission
+
+`--lc3` and LC slot 2 support 180 units including four script arrivals.
+The first timer requires every artillery point to be empty. It checks
+LC elimination first. The second timer gives ED building elimination
+priority on simultaneous losses. Neither force gains units after setup,
+so zero counts imply the relevant destruction events. The installed
+script comparison independently delivers each event and checks every
+tick. Scripted map reveals expose fixed buildings and hide moving enemies
+outside current sight. No ED production, supply routes or film playback.
+
+The seed 12 fog run cleared all 16 sites at 5,521, won at 31,237 and
+forwarded 3,000 credits. Replay, 33 restarts and a TCP host change at
+5,525 matched all 31,240 committed ticks. The installed campaign test
+carries three wins into the fourth map as a builder skirmish. Synthetic
+CI covers a save at the first goal change and victory on tick 496.
+
+The local Apple silicon build matched all 60 Windows MSVC and Linux
+files for [44e97d92](https://github.com/Doridian/Moon2510/actions/runs/52303940900)
+and passed recovery with all three platforms' files. The LC3 local
+artifact test contains 64 files.
+
+### Vehicle headings and turret aim at `f912013e`
 
 Rendering uses visible motion and the local player's destination. Hull
 and turret turn independently along the shorter arc. Confirmed shots

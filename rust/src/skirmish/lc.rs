@@ -115,6 +115,17 @@ pub fn lc2_orders(world: &World, player: Player, mission: crate::objective::Lc2)
     if !mission.enabled() || mission.goal() != 0 {
         return vec![];
     }
+    assault(world, player)
+}
+
+pub fn lc3_orders(world: &World, player: Player, mission: crate::objective::Lc3) -> Vec<Command> {
+    if !mission.enabled()[0] || mission.goals().contains(&2) || mission.outcome().is_some() {
+        return vec![];
+    }
+    assault(world, player)
+}
+
+fn assault(world: &World, player: Player) -> Vec<Command> {
     let opponents: Vec<_> = world
         .visible_units(player)
         .filter(|u| u.player() != player)

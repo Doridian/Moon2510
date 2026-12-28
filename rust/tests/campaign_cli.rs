@@ -112,7 +112,7 @@ fn surface_entries_and_incomplete_results() {
 /// orders. Let both bots take over in the next mission.
 #[test]
 #[ignore = "set MOON_WD to the installed WDFiles directory"]
-fn lc_victories_unlock_the_third_map() -> Result<(), Box<dyn std::error::Error>> {
+fn lc_victories_unlock_the_fourth_map() -> Result<(), Box<dyn std::error::Error>> {
     use moon2510::{
         archive::Archive,
         objective::Objective,
@@ -176,6 +176,45 @@ fn lc_victories_unlock_the_third_map() -> Result<(), Box<dyn std::error::Error>>
         String::from_utf8_lossy(&next.stderr)
             .to_ascii_lowercase()
             .contains("!ds_lcmission3")
+    );
+    let third = launch(&[
+        "--after",
+        "second.save",
+        "--select",
+        "2",
+        "--save",
+        "third.save",
+    ])?;
+    assert!(
+        third.status.success(),
+        "{}",
+        String::from_utf8_lossy(&third.stderr)
+    );
+    let (_, land) = archive.mission("!ds_lcmission3")?;
+    let won = Session::restore(land, &fs::read(dir.join("third.save"))?)?;
+    assert!(
+        matches!(won.objective(),Objective::Lc3(g) if g.outcome()==Some(true) && g.goals()==[1,1])
+    );
+    let fourth = launch(&[
+        "--after",
+        "second.save",
+        "--after",
+        "third.save",
+        "--select",
+        "3",
+        "--builders",
+        "--turns",
+        "1",
+    ])?;
+    assert!(
+        fourth.status.success(),
+        "{}",
+        String::from_utf8_lossy(&fourth.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&fourth.stderr)
+            .to_ascii_lowercase()
+            .contains("!ds_lcmission4")
     );
     let wrong = launch(&[
         "--after",

@@ -230,7 +230,7 @@ impl Camera {
         let world = state.game.frame(index);
         let mut camera = Self::new(world, state.player);
         if ((world.conquest() || world.ed_campaign()) && state.player == Player(1)
-            || world.lc() && (world.lc2() || state.player == Player(0)))
+            || world.lc() && (world.lc2() || world.lc3() || state.player == Player(0)))
             && let Some(tank) = conquest::army(world, state.player).next()
         {
             camera.focus = [f32::from(tank.pos().x) + 0.5, f32::from(tank.pos().y) + 0.5];
@@ -245,7 +245,7 @@ impl Camera {
             camera.mission_unit = Some(id);
             camera.focus = [f32::from(unit.pos().x) + 0.5, f32::from(unit.pos().y) + 0.5];
         }
-        if world.lc() && !world.lc2() && state.player == Player(1) {
+        if lc::research_defense(world) && state.player == Player(1) {
             if let Some(lab) = lc::labs(world).next() {
                 camera.focus = symbol(lab).0;
             }
@@ -261,7 +261,7 @@ impl Camera {
                 self.mission_unit
                     .and_then(|id| world.unit(id))
                     .or_else(|| {
-                        if world.lc2() {
+                        if world.lc2() || world.lc3() {
                             conquest::army(world, p).next()
                         } else {
                             world.units().find(|u| u.player() == p && u.range() > 0)
@@ -794,7 +794,7 @@ impl super::App {
         }
         view.orders(c, world, &orders);
         self.placement(c, &view, state);
-        if world.lc() && !world.lc2() && player == Player(1) {
+        if lc::research_defense(world) && player == Player(1) {
             view.mark_labs(c, world);
         }
         let mut volley = BTreeMap::new();
@@ -819,6 +819,13 @@ impl super::App {
         let done = state.game.frame_finished(self.frame_index);
         // Mission guidance stays visible without disclosing units at the goal.
         let guide = self.mission_guide(state);
+        let guns = self.known_guns();
+        for &at in &guns {
+            let center = view.center(at);
+            if view.on_board(c, center) {
+                c.waypoint_ring(center, (view.size * 0.42).clamp(6., 24.));
+            }
+        }
         let destination = state
             .game
             .frame_destination(self.frame_index)
@@ -854,6 +861,9 @@ impl super::App {
         }
         if let Some(map) = &view.minimap {
             map.draw(c, world, player, &view);
+            for &at in &guns {
+                c.waypoint_ring(map.center(at), 3.5);
+            }
             if let Some(at) = destination {
                 c.waypoint_ring(map.center(at), 5.);
             }
@@ -971,7 +981,9 @@ impl super::App {
                 .selected
                 .iter()
                 .filter_map(|&id| world.unit(id))
-                .filter(|u| u.range() > 0 && (!world.lc2() || u.weapon_damage().is_some()))
+                .filter(|u| {
+                    u.range() > 0 && (!(world.lc2() || world.lc3()) || u.weapon_damage().is_some())
+                })
                 .count();
             format!("{} SELECTED    {armed} ARMED", self.selected.len())
         } else {
@@ -1035,6 +1047,12 @@ impl super::App {
         }
         let mut help = if state.auto {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
+        } else if world.lc3() {
+            if selected.is_some_and(|u| u.building().is_none() && u.weapon_damage().is_none()) {
+                "UNARMED   RMB MOVE   S STOP   3 NEXT SUPPORT   2 ARMY".into()
+            } else {
+                "1 CYCLE GUNS   2 ARMY   3 SUPPORT   4 TARGET   RMB MOVE OR ATTACK".into()
+            }
         } else if world.lc2() {
             if selected.is_some_and(|u| u.building().is_none() && u.weapon_damage().is_none()) {
                 "UNARMED   RMB MOVE   S STOP   5 NEXT SUPPORT   2 ARMY".into()
@@ -1196,11 +1214,11 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             format!("BUILDER  {task}")
         } else if u.is_carrier() {
             format!("CARRIER {}/{}  {task}", u.cargo(), w.cargo_capacity())
-        } else if w.lc2() && u.weapon_damage().is_none() {
+        } else if (w.lc2() || w.lc3()) && u.weapon_damage().is_none() {
             format!("UNARMED  {task}")
         } else if u.shield().is_some() && u.cargo() == 0 {
             task
-        } else if w.lc2() || w.spare_power(u.player()).is_some() {
+        } else if w.lc2() || w.lc3() || w.spare_power(u.player()).is_some() {
             format!("VEHICLE  {task}")
         } else {
             format!("CARGO {}/{}  {task}", u.cargo(), w.cargo_capacity())

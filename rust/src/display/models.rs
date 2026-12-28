@@ -74,6 +74,7 @@ impl Models {
         // seed cannot change initial unit IDs. Existing damage and movement
         // must not participate in visual design resolution.
         let roster = match objective {
+            Objective::Lc3(_) => Session::lc3_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc2(_) => Session::lc2_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc(_) => Session::lc_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed2(_) => Session::ed2_with_roster(land, mission, &params, data, 0)?.1,
@@ -95,7 +96,7 @@ impl Models {
             _ => return Err("no visual roster for this scenario".into()),
         };
         let mut products = Vec::new();
-        if game.world().lc() {
+        if game.world().lc() && !game.world().lc3() {
             products.push((Product::Vehicle, design(LC_DEFENDER, Some(LC_DEFENDER_GUN))));
             if !game.world().lc2() {
                 for raider in params.lc_raiders()? {
@@ -623,6 +624,7 @@ mod tests {
             ("!ds_edmission2", 143),
             ("!ds_lcmission1", 92),
             ("!ds_lcmission2", 251),
+            ("!ds_lcmission3", 180),
             ("!ds_ucsmission1", 58),
             ("!ds_ucsmission2", 30),
             ("!ds_ucsmission3", 144),
@@ -633,6 +635,9 @@ mod tests {
                     Deployment::read(land, &mission, &params, 2510)?.start_ed_tutorial(&params)?
                 }
                 "!ds_edmission2" => Session::ed2(land, &mission, &params, &data, 2510)?,
+                "!ds_lcmission3" => {
+                    Session::lc3_with_roster(land, &mission, &params, &data, 2510)?.0
+                }
                 "!ds_lcmission2" => {
                     Session::lc2_with_roster(land, &mission, &params, &data, 2510)?.0
                 }
@@ -661,7 +666,13 @@ mod tests {
             if game.world().lc() {
                 assert_eq!(
                     models.products.len(),
-                    if game.world().lc2() { 1 } else { 6 }
+                    if game.world().lc3() {
+                        0
+                    } else if game.world().lc2() {
+                        1
+                    } else {
+                        6
+                    }
                 );
             }
             if game.objective().is_conquest() {

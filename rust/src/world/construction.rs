@@ -267,7 +267,7 @@ impl World {
         {
             return Some(kit.vehicle);
         }
-        if (self.is_defense() || self.lc()) && unit.player == Player(1) {
+        if (self.is_defense() || self.scenario == Scenario::Lc) && unit.player == Player(1) {
             return self.defender;
         }
         Some(
@@ -287,6 +287,9 @@ impl World {
     }
 
     pub fn powered(&self, id: UnitId) -> bool {
+        if self.lc3() {
+            return false;
+        }
         let Some(unit) = self.unit(id).filter(|u| u.building().is_some()) else {
             return false;
         };
@@ -297,6 +300,9 @@ impl World {
     }
 
     pub fn spare_power(&self, player: Player) -> Option<u16> {
+        if self.lc3() {
+            return None;
+        }
         if self.lc() {
             return (player == Player(1)).then(|| self.lc_power().1);
         }
@@ -503,6 +509,9 @@ impl World {
     }
 
     pub(super) fn validate_construction(&self, deaths: u32) -> Result<(), Error> {
+        if self.lc3() {
+            return self.validate_lc3();
+        }
         if self.lc() {
             return self.validate_lc(deaths);
         }

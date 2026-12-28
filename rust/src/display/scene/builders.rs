@@ -23,6 +23,9 @@ fn contains([x, y, w, h]: [f32; 4], [u, v]: [f32; 2]) -> bool {
 }
 
 fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
+    if world.lc3() {
+        return key == KeyCode::Digit3 && u.building().is_none() && u.weapon_damage().is_none();
+    }
     if world.lc2() {
         return match key {
             KeyCode::Digit1 if u.player() == Player(0) => u.is_outpost(),
@@ -61,6 +64,25 @@ impl App {
             return Ok(false);
         }
         if let Some(guide) = self.mission_guide(state) {
+            if world.lc3() && key == KeyCode::Digit1 {
+                let guns = self.known_guns();
+                if guns.is_empty() {
+                    return Err("No artillery marked".into());
+                }
+                let mut next = guns
+                    .iter()
+                    .map(|p| [f32::from(p.x) + 0.5, f32::from(p.y) + 0.5]);
+                let from = self.camera.position(world);
+                let first = next.clone().next().expect("at least one marked gun");
+                self.camera.focus = if next.any(|p| p == from) {
+                    next.next().unwrap_or(first)
+                } else {
+                    first
+                };
+                self.camera.following = None;
+                self.drag_start = None;
+                return Ok(true);
+            }
             let target = if world.ed_campaign() {
                 KeyCode::Digit5
             } else {
@@ -107,8 +129,7 @@ impl App {
         }
         for (i, &(key, _)) in SHORTCUTS.iter().enumerate() {
             if contains(shortcut_box(i), cursor)
-                && !(world.lc()
-                    && !world.lc2()
+                && !(super::lc::research_defense(world)
                     && state.player == Player(0)
                     && matches!(key, KeyCode::Digit1 | KeyCode::Digit3))
             {
@@ -172,8 +193,7 @@ impl App {
         guide: Option<&super::conquest::Guide>,
     ) {
         for (i, &(key, label)) in SHORTCUTS.iter().enumerate() {
-            if world.lc()
-                && !world.lc2()
+            if super::lc::research_defense(world)
                 && player == Player(0)
                 && matches!(key, KeyCode::Digit1 | KeyCode::Digit3)
             {
@@ -188,6 +208,9 @@ impl App {
                 .and_then(|id| world.unit(id))
                 .is_some_and(|u| matches_key(u, key, world));
             let (label, available, active) = match (guide, key) {
+                (Some(_), KeyCode::Digit1) if world.lc3() => {
+                    ("1 GUNS", !self.known_guns().is_empty(), false)
+                }
                 (Some(_), KeyCode::Digit1) if world.lc2() => (
                     if player == Player(0) {
                         "1 OUTPOST"
@@ -197,7 +220,7 @@ impl App {
                     available,
                     active,
                 ),
-                (Some(_), KeyCode::Digit3) if world.lc2() && player == Player(0) => {
+                (Some(_), KeyCode::Digit3) if world.lc3() || world.lc2() && player == Player(0) => {
                     ("3 SUPPORT", available, active)
                 }
                 (Some(_), KeyCode::Digit1) if world.lc() => ("1 LABS", available, active),
@@ -212,7 +235,7 @@ impl App {
                 }
                 (Some(_), KeyCode::Digit3) if world.ed_campaign() => ("3 BASE", available, active),
                 (Some(goal), KeyCode::Digit4)
-                    if world.lc() && !world.lc2() && player == Player(1) =>
+                    if super::lc::research_defense(world) && player == Player(1) =>
                 {
                     ("4 THREAT", goal.target.is_some(), false)
                 }

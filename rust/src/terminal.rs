@@ -4,8 +4,56 @@ use moon2510::world::{Building, Command, Player, Pos, UnitId, World};
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
 
-pub fn prompt(world: &World, player: Player) -> io::Result<Option<Vec<Command>>> {
-    read_turn(world, player, io::stdin().lock(), io::stdout().lock())
+pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Command>>> {
+    let mut out = io::stdout().lock();
+    if let crate::Objective::Lc3(goal) = game.objective() {
+        lc3_briefing(game.world(), player, goal, &mut out)?;
+    }
+    read_turn(game.world(), player, io::stdin().lock(), out)
+}
+
+/// ShowArea reveals buildings, but never the vehicles crossing their ruins.
+pub(crate) fn artillery(
+    world: &World,
+    viewer: Player,
+    goal: moon2510::objective::Lc3,
+) -> Vec<(Pos, UnitId)> {
+    goal.anchors()
+        .into_iter()
+        .filter_map(|at| {
+            let unit = world.visible_unit_at(viewer, at)?;
+            unit.building().is_some().then_some((at, unit.id()))
+        })
+        .collect()
+}
+
+fn lc3_briefing(
+    world: &World,
+    player: Player,
+    goal: moon2510::objective::Lc3,
+    out: &mut impl Write,
+) -> io::Result<()> {
+    if player == Player(0) {
+        writeln!(out, "Defend the ED base. Eliminate the LC vehicles.")?;
+    } else if goal.goals()[0] == 1 {
+        let known = world
+            .visible_units(player)
+            .filter(|u| u.player() != player && u.building().is_some())
+            .count();
+        return writeln!(
+            out,
+            "Goal 2 of 2. Destroy all ED buildings. {known} marked."
+        );
+    } else {
+        writeln!(
+            out,
+            "Goal 1 of 2. Destroy the artillery and keep vehicles off the gun positions."
+        )?;
+    }
+    for (at, id) in artillery(world, player, goal) {
+        writeln!(out, "Artillery #{} at {},{}", id.get(), at.x, at.y)?;
+    }
+    Ok(())
 }
 
 pub(crate) fn lc_site_name(kind: i32) -> &'static str {
@@ -29,7 +77,7 @@ fn read_turn(
     mut out: impl Write,
 ) -> io::Result<Option<Vec<Command>>> {
     draw(world, player, &mut out)?;
-    if world.lc() && player == Player(1) {
+    if world.lc() && !world.lc3() && player == Player(1) {
         if !world.lc2() {
             writeln!(out, "Protect all three research centers.")?;
         }
@@ -75,7 +123,7 @@ fn read_turn(
                 .filter(|u| u.player() != player && u.building().is_some())
                 .count();
             writeln!(out, "Destroy all {opponent} buildings. {visible} in sight.")?;
-        } else if player == Player(0) {
+        } else if !world.lc3() && player == Player(0) {
             writeln!(out, "Destroy a research center before the last wave ends.")?;
         }
         writeln!(out, "move ID X Y    attack ID TARGET    stop ID")?;
@@ -350,10 +398,10 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
                 }
                 _ => writeln!(out, "Builder")?,
             },
-            None if world.lc2() && u.weapon_damage().is_none() => {
+            None if (world.lc2() || world.lc3()) && u.weapon_damage().is_none() => {
                 writeln!(out, "Unarmed vehicle, move or stop")?
             }
-            None if world.lc2() => writeln!(out, "Armed vehicle")?,
+            None if world.lc2() || world.lc3() => writeln!(out, "Armed vehicle")?,
             None => writeln!(out, "Vehicle, cargo {}", u.cargo())?,
             Some((n, t)) if u.building() == Some(Building::Base) => {
                 let status = if world.powered(u.id()) {
@@ -453,6 +501,39 @@ mod tests {
             assert_eq!(text.matches("Unarmed vehicle").count(), unarmed);
             assert_eq!(text.contains("Spare power"), player == Player(1));
         }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_lc3_artillery_briefing_respects_fog() -> crate::Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_lcmission3")?;
+        let (game, _) =
+            crate::Session::lc3_with_roster(land, &mission, &data.parameters()?, &data, 12)?;
+        let mut game = game.with_fog()?;
+        let briefing = |game: &crate::Session, viewer| -> crate::Result<String> {
+            let crate::Objective::Lc3(goal) = game.objective() else {
+                panic!()
+            };
+            let mut out = Vec::new();
+            lc3_briefing(game.world(), viewer, goal, &mut out)?;
+            read_turn(game.world(), viewer, &b"\n"[..], &mut out)?;
+            Ok(String::from_utf8(out)?)
+        };
+        let lc = briefing(&game, Player(1))?;
+        assert!(!lc.contains("Artillery #") && !lc.contains("Spare power"));
+        assert!(lc.contains("Unarmed vehicle"));
+        let ed = briefing(&game, Player(0))?;
+        assert_eq!(ed.matches("Artillery #").count(), 16);
+        assert!(!ed.contains("research center"));
+        let mut host = crate::Host::resume(game.next_turn(), game.next_sequences())?;
+        game.advance(host.seal()?)?;
+        assert_eq!(
+            briefing(&game, Player(1))?.matches("Artillery #").count(),
+            16
+        );
         Ok(())
     }
 

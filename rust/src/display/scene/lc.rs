@@ -2,17 +2,71 @@
 //! first-tick credit grant and scripted attacks.
 use super::{Canvas, GOLD, INK, Player, View, World, conquest::Guide};
 use moon2510::{
-    objective::{Lc, Lc2},
+    objective::{Lc, Lc2, Lc3},
     world::Unit,
 };
 
 const HUMAN: Player = Player(1);
+
+pub(super) fn research_defense(world: &World) -> bool {
+    world.lc() && !world.lc2() && !world.lc3()
+}
 
 pub(super) fn labs(world: &World) -> impl Iterator<Item = &Unit> {
     world.units().filter(|u| u.lc_kind() == Some(12))
 }
 
 impl Guide {
+    pub(super) fn lc3(world: &World, goal: Lc3, player: Player) -> Self {
+        let origin = super::conquest::army(world, player).next().map(Unit::pos);
+        let distance = |p: &super::Pos| origin.map(|o| o.x.abs_diff(p.x).max(o.y.abs_diff(p.y)));
+        let guns = crate::terminal::artillery(world, player, goal);
+        let nearest = guns.iter().map(|&(p, _)| p).min_by_key(distance);
+        if player != HUMAN {
+            let target = world
+                .visible_units(player)
+                .filter(|u| u.player() == HUMAN)
+                .map(Unit::pos)
+                .min_by_key(distance)
+                .or(nearest);
+            return Self {
+                target,
+                label: format!("DEFEND THE BASE   {} GUNS LEFT", guns.len()),
+            };
+        }
+        let (target, label) = if goal.goals().contains(&2) {
+            (None, "LC FORCE LOST".into())
+        } else if goal.goals()[0] == 1 {
+            let mut count = 0;
+            let target = world
+                .visible_units(player)
+                .filter(|u| u.player() != player && u.building().is_some())
+                .inspect(|_| count += 1)
+                .map(Unit::pos)
+                .min_by_key(distance);
+            let label = if count == 0 {
+                "2/2   SCOUT FOR ED BUILDINGS".into()
+            } else {
+                format!("2/2   DESTROY ED BUILDINGS   {count} MARKED")
+            };
+            (target, label)
+        } else if let Some(at) = nearest {
+            (
+                Some(at),
+                format!("1/2   CLEAR ARTILLERY POSITIONS   {} MARKED", guns.len()),
+            )
+        } else if !goal.enabled()[0] {
+            (None, "LOCATING ED ARTILLERY".into())
+        } else {
+            let blocker = goal
+                .anchors()
+                .into_iter()
+                .find(|&at| world.visible_unit_at(player, at).is_some());
+            (blocker, "1/2   KEEP GUN POSITIONS CLEAR".into())
+        };
+        Self { target, label }
+    }
+
     pub(super) fn lc2(world: &World, goal: Lc2, player: Player) -> Self {
         let origin = super::conquest::army(world, player)
             .next()
@@ -102,6 +156,21 @@ impl Guide {
     }
 }
 
+impl crate::display::App {
+    pub(super) fn known_guns(&self) -> Vec<super::Pos> {
+        let Some(state) = &self.state else {
+            return Vec::new();
+        };
+        let crate::Objective::Lc3(goal) = state.game.frame_objective(self.frame_index) else {
+            return Vec::new();
+        };
+        crate::terminal::artillery(self.visible_world(state), state.player, goal)
+            .into_iter()
+            .map(|(p, _)| p)
+            .collect()
+    }
+}
+
 impl View {
     pub(super) fn mark_labs(&self, c: &mut Canvas, world: &World) {
         for lab in labs(world) {
@@ -142,6 +211,60 @@ mod tests {
         display::{App, KeyCode, MouseButton, PhysicalSize, TICKS_PER_TURN, tests::client},
     };
     use moon2510::world::Command;
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_lc3_reveal_and_focus_follow_presented_tick() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_lcmission3")?;
+        let (game, _) =
+            crate::Session::lc3_with_roster(land, &mission, &data.parameters()?, &data, 12)?;
+        let mut state = client().state.unwrap();
+        state.player = HUMAN;
+        state.game = game.with_fog()?;
+        let mut app = App::new(state);
+        assert!(app.known_guns().is_empty());
+        assert!(app.key(KeyCode::Digit1).is_err());
+        app.submit()?;
+        app.show_frame(1);
+        assert!(app.known_guns().is_empty());
+        app.show_frame(2);
+        let guns = app.known_guns();
+        assert_eq!(guns.len(), 16);
+        app.show_frame(TICKS_PER_TURN);
+        app.key(KeyCode::Digit3)?;
+        let support = app.single().unwrap();
+        app.key(KeyCode::Digit2)?;
+        assert!(!app.selected.contains(&support));
+        let army = app.selected.clone();
+        assert!(army.len() > 1);
+        app.key(KeyCode::Digit1)?;
+        let first = app.camera.focus;
+        app.key(KeyCode::Digit1)?;
+        assert_ne!(first, app.camera.focus);
+        app.key(KeyCode::Digit4)?;
+        assert_eq!(app.selected, army);
+        let state = app.state.as_ref().unwrap();
+        let guide = app.mission_guide(state).unwrap();
+        let at = guide.target.unwrap();
+        assert!(guns.contains(&at));
+        let world = app.visible_world(state);
+        assert!(!world.visible(HUMAN, at));
+        assert!(world.unit(support).unwrap().weapon_damage().is_none());
+        let target = world.visible_unit_at(HUMAN, at).unwrap().id();
+        let mut canvas = Canvas::new(1200, 740);
+        app.frame(&mut canvas, state);
+        app.cursor = app.camera.view(&canvas, world).center(at);
+        app.click(PhysicalSize::new(1200, 740), MouseButton::Right)?;
+        assert_eq!(app.inputs.len(), army.len());
+        assert!(
+            app.inputs
+                .iter()
+                .all(|cmd| matches!(cmd, Command::Attack {target:id,..} if *id == target))
+        );
+        Ok(())
+    }
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]

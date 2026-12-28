@@ -9,7 +9,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x19";
+const VERSION: &[u8; 4] = b"M25\x1a";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -163,6 +163,7 @@ impl World {
             Scenario::Ed2 => 8,
             Scenario::Lc if self.lc2() => 10,
             Scenario::Lc => 9,
+            Scenario::Lc3 => 11,
         });
         if let Some(profiles) = self.reinforcements {
             for combat in profiles {
@@ -325,6 +326,7 @@ impl World {
             [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
             [1] if self.participants == 3 => Scenario::TutorialEd,
             [2] if self.participants == 3 && self.recipe.is_none() => Scenario::Ucs,
+            [11] if self.participants == 3 && self.recipe.is_none() => Scenario::Lc3,
             [tag @ (9 | 10)] if self.participants == 3 && self.recipe.is_none() => {
                 self.lc_kit = Some(super::lc::LcKit {
                     profiles: if tag == 9 {
@@ -429,6 +431,13 @@ impl World {
         self.restore_sites()?;
         self.validate_construction(deaths)?;
         let count = u32::from_le_bytes(input.take()?) as usize;
+        if self.lc3() {
+            return if count == 0 {
+                Ok(())
+            } else {
+                Err(Error::InvalidSnapshot)
+            };
+        }
         if count > self.land.points().len() || (count != 0 && (self.tick == 0 || self.conquest())) {
             return Err(Error::InvalidSnapshot);
         }

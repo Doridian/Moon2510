@@ -112,7 +112,13 @@ impl World {
 
     /// A sighting of any occupied tile reveals the entire structure.
     pub fn visible_unit(&self, viewer: Player, unit: &Unit) -> bool {
-        unit.player == viewer || unit.tiles().any(|tile| self.visible(viewer, tile))
+        // LC3 marks fixed emplacements on the map. Scouting those cells
+        // never grants continued sight of the vehicles passing through.
+        let known = self.lc3() && viewer == Player(1) && unit.building().is_some();
+        unit.player == viewer
+            || unit
+                .tiles()
+                .any(|tile| self.visible(viewer, tile) || known && self.explored(viewer, tile))
     }
 
     pub fn unit_at(&self, at: Pos) -> Option<&Unit> {

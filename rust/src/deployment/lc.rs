@@ -1,5 +1,4 @@
-//! LC campaign opening. Slot three defends the surface installations.
-//! The slot two vehicles already on the map precede the scripted waves.
+//! LC surface missions. Slot three controls LC, slot two controls ED.
 use super::{
     Appearance, Land, Layer, Mission, Parameters, PlacementKind, Player, Pos, Roster, Session,
     World, invalid,
@@ -9,6 +8,13 @@ use std::io;
 
 const ED: u8 = 2;
 const LC: u8 = 3;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Opening {
+    Defense,
+    Assault,
+    Artillery,
+}
 
 impl Session {
     pub fn lc(
@@ -28,7 +34,7 @@ impl Session {
         data: &Archive,
         seed: u64,
     ) -> io::Result<(Self, Roster)> {
-        Self::lc_map(land, mission, params, data, seed, false)
+        Self::lc_map(land, mission, params, data, seed, Opening::Defense)
     }
 
     pub fn lc2_with_roster(
@@ -38,7 +44,17 @@ impl Session {
         data: &Archive,
         seed: u64,
     ) -> io::Result<(Self, Roster)> {
-        Self::lc_map(land, mission, params, data, seed, true)
+        Self::lc_map(land, mission, params, data, seed, Opening::Assault)
+    }
+
+    pub fn lc3_with_roster(
+        land: Land,
+        mission: &Mission,
+        params: &Parameters,
+        data: &Archive,
+        seed: u64,
+    ) -> io::Result<(Self, Roster)> {
+        Self::lc_map(land, mission, params, data, seed, Opening::Artillery)
     }
 
     fn lc_map(
@@ -47,7 +63,7 @@ impl Session {
         params: &Parameters,
         data: &Archive,
         seed: u64,
-        assault: bool,
+        opening: Opening,
     ) -> io::Result<(Self, Roster)> {
         mission.validate_land(&land)?;
         let point = |n| {
@@ -57,16 +73,16 @@ impl Session {
                 .map(|p| Pos { x: p.x, y: p.y })
                 .ok_or_else(|| invalid(format!("missing LC surface point {n}")))
         };
-        let (script, funding) = if assault {
-            ("ds_lc_m0201", [(ED, 20_000), (LC, 2000)].into())
-        } else {
-            ("ds_lc_m0101", [(LC, 3000)].into())
+        let (script, funding, arrivals) = match opening {
+            Opening::Defense => ("ds_lc_m0101", [(LC, 3000)].into(), 0),
+            Opening::Assault => ("ds_lc_m0201", [(ED, 20_000), (LC, 2000)].into(), 0),
+            Opening::Artillery => ("ds_lc_m0301", [(ED, 20_000), (LC, 3000)].into(), 4),
         };
         let report = startup::audit_with_assets(&data.script(script)?, mission, params, data)?;
         if report.unsupported.is_some()
             || report.wait.is_none()
             || report.funding != funding
-            || !report.spawns.is_empty()
+            || report.spawns.len() != arrivals
             || report.timers != [0; 8]
         {
             return Err(invalid("unexpected LC opening state"));
@@ -85,7 +101,7 @@ impl Session {
             };
             let player = Player(u8::from(unit.player == LC));
             let (id, combat, parts) = match (unit.player, kind) {
-                (LC, PlacementKind::Building) => {
+                (LC, PlacementKind::Building) if opening != Opening::Artillery => {
                     let d = params
                         .lc_facility(unit, shape(unit)?)
                         .map_err(|e| invalid(format!("{}: {e}", unit.entry)))?;
@@ -95,14 +111,16 @@ impl Session {
                         d.parts,
                     )
                 }
-                (ED, PlacementKind::Building) if assault => (
+                (ED, PlacementKind::Building) if opening != Opening::Defense => (
                     world.outpost(at, false, shape(unit)?).map_err(install)?,
                     params.placed_combat(unit)?,
                     std::array::from_fn(|i| unit.parts.get(i).cloned()),
                 ),
-                (_, PlacementKind::Vehicle) if assault || params.drives_on_land(&unit.entry) => {
+                (_, PlacementKind::Vehicle)
+                    if opening != Opening::Defense || params.drives_on_land(&unit.entry) =>
+                {
                     let combat = params.placed_combat(unit)?;
-                    if !assault && combat.weapon.is_none() {
+                    if opening == Opening::Defense && combat.weapon.is_none() {
                         return Err(invalid("unarmed ED attacker"));
                     }
                     let parts = std::array::from_fn(|i| unit.parts.get(i).cloned());
@@ -127,7 +145,36 @@ impl Session {
                 },
             ));
         }
-        if assault {
+        if opening == Opening::Artillery {
+            for request in &report.spawns {
+                if request.player != LC {
+                    return Err(invalid("unexpected LC3 arrival owner"));
+                }
+                super::campaign::place_request(
+                    &mut world,
+                    &mut roster,
+                    mission,
+                    params,
+                    request,
+                    Player(1),
+                )?;
+            }
+            let mut anchors = [Pos { x: 0, y: 0 }; 16];
+            let mut seen = std::collections::BTreeSet::new();
+            for (i, at) in anchors.iter_mut().enumerate() {
+                *at = point(30 + i as u32)?;
+                let gun = world
+                    .unit_at(*at)
+                    .filter(|u| u.player() == Player(0) && u.is_outpost())
+                    .ok_or_else(|| invalid("missing LC3 artillery emplacement"))?;
+                if !seen.insert(gun.id()) {
+                    return Err(invalid("duplicate LC3 artillery emplacement"));
+                }
+            }
+            let reveals = [point(1)?, point(2)?, point(3)?, point(4)?];
+            return Ok((Self::start_lc3(world, anchors, reveals)?, roster));
+        }
+        if opening == Opening::Assault {
             return Ok((
                 Self::start_lc2(world, params.lc_defender()?, [point(0)?, point(1)?])?,
                 roster,
@@ -145,6 +192,37 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_lc_artillery() -> io::Result<()> {
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&dir))?;
+        let (mission, land) = data.mission("!ds_lcmission3")?;
+        let (game, roster) =
+            Session::lc3_with_roster(land, &mission, &data.parameters()?, &data, 12)?;
+        let w = game.world();
+        assert!(w.lc3() && w.lc() && !w.lc2());
+        assert_eq!(roster.len(), 180);
+        assert_eq!(w.conquest_counts(Player(0)), (19, 144));
+        assert_eq!(w.conquest_counts(Player(1)), (17, 0));
+        for n in 30..46 {
+            let p = mission.point(n).unwrap();
+            let gun = w.unit_at(Pos { x: p.x, y: p.y }).unwrap();
+            assert_eq!(gun.player(), Player(0));
+            assert!(gun.is_outpost());
+            assert!(roster.iter().any(|(id, _, appearance)| *id == gun.id()
+                && appearance.hull.eq_ignore_ascii_case("EDBART")));
+        }
+        for (id, owner, appearance) in roster.iter().rev().take(4) {
+            assert_eq!(*owner, Player(1));
+            assert!(appearance.parts[0].is_some());
+            assert!(w.unit(*id).unwrap().weapon_damage().is_some());
+        }
+        let restored = Session::restore(w.land().clone(), &game.save())?;
+        assert_eq!(restored.save(), game.save());
+        Ok(())
+    }
 
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]

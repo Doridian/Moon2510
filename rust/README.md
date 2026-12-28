@@ -126,6 +126,7 @@ cargo run --locked --release -- campaigns /path/to/WDFiles
 cargo run --locked --release -- verify-ed /path/to/WDFiles
 cargo run --locked --release -- verify-lc /path/to/WDFiles
 cargo run --locked --release -- verify-lc2 /path/to/WDFiles
+cargo run --locked --release -- verify-lc3 /path/to/WDFiles
 cargo run --locked --release -- verify-ed1 /path/to/WDFiles
 cargo run --locked --release -- verify-ed2 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs /path/to/WDFiles
@@ -143,7 +144,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first two ED missions, first three UCS missions and first two LC missions rebuild model assignments for placed
+The ED tutorial, first two ED missions, first three UCS missions and first three LC missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -374,8 +375,26 @@ Press 1 for a solar controller, 2 for combat units, 3 for a factory,
 4 for a visible enemy building and 5 for support vehicles. B queues
 a defender. Player 0 controls ED in multiplayer. On that side 1 finds
 an outpost, 3 also selects support units and 4 can show the ED rally
-point. For a skirmish on the third campaign map use
-`--campaign "$WD" campaignlc_ds --after lc.save --after lc2.save --select 2 --builders`.
+point. Save the second win with `--save lc2.save` to continue.
+
+## LC mission 3
+
+```sh
+cargo run --locked --release --features graphics -- play --lc3 "$WD" --fog --window
+cargo run --locked --release -- demo --campaign "$WD" campaignlc_ds --after lc.save --after lc2.save --select 2 --fog --save lc3.save
+cargo run --locked --release -- verify-lc3 "$WD"
+```
+
+Lead 17 vehicles against four artillery batteries. Press 1 to cycle the
+gun positions, 2 for combat units, 3 for support and 4 to focus on a
+target. Destroy the guns and move off all 16 marked tiles. Any vehicle
+standing on one of them delays the next goal. Finish by destroying every
+ED building. Keep at least one LC vehicle alive.
+
+Under fog, a scripted reveal exposes buildings and terrain. Moving enemies
+still need live sight. Both forces use their starting roster. There is no
+resupply or production. After winning, add `--after lc3.save` to the two
+previous results and use `--select 3 --builders` for a skirmish on map 4.
 
 ## UCS mission 1
 

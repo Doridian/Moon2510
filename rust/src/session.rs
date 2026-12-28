@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 25;
+pub const RULES: u32 = 26;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -68,6 +68,7 @@ impl Session {
             || world.players().any(|p| p.0 >= machines)
             || world.builder_skirmish() && world.players().count() != usize::from(machines)
             || world.ed_campaign()
+            || world.lc3()
             || world.lc()
             || world.is_ucs()
             || world.tutorial_credits()
@@ -139,6 +140,17 @@ impl Session {
         self.objective = Objective::ucs(&self.world, tracked, first, exit)?;
         self.world.set_ucs();
         Ok(self)
+    }
+
+    pub(crate) fn start_lc3(
+        world: World,
+        anchors: [Pos; 16],
+        reveals: [Pos; 4],
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 2)?;
+        game.world.set_lc3().map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Lc3(crate::objective::Lc3::new(&game.world, anchors, reveals)?);
+        Ok(game)
     }
 
     pub(crate) fn start_lc2(
@@ -426,6 +438,12 @@ impl Session {
             .split_at_checked(length)
             .ok_or_else(|| invalid("truncated objective"))?;
         let world = World::restore(land, snapshot).map_err(|e| invalid(e.to_string()))?;
+        if world.tick() != u64::from(next.0) * TICKS_PER_TURN as u64
+            || world.players().any(|p| p.0 >= machines)
+            || world.builder_skirmish() && world.players().count() != usize::from(machines)
+        {
+            return Err(invalid("inconsistent world and turn state"));
+        }
         let objective = Objective::decode(state, &world)?;
         if objective.is_ed() != world.tutorial_credits()
             || objective.is_ucs() != world.is_ucs()
@@ -433,22 +451,18 @@ impl Session {
             || objective.is_ed2() != world.ed2()
             || objective.is_lc() != world.lc()
             || matches!(objective, Objective::Lc2(_)) != world.lc2()
+            || matches!(objective, Objective::Lc3(_)) != world.lc3()
             || objective.is_defense() != world.is_defense()
             || objective.is_conquest() != world.conquest()
             || world.tracks_exploration()
                 != (objective.is_scout()
                     || objective.is_conquest()
                     || world.ed_campaign()
+                    || world.lc3()
                     || world.fog_enabled())
             || (objective != Objective::None && machines != 2)
         {
             return Err(invalid("inconsistent mission setup"));
-        }
-        if world.tick() != u64::from(next.0) * TICKS_PER_TURN as u64
-            || world.players().any(|p| p.0 >= machines)
-            || world.builder_skirmish() && world.players().count() != usize::from(machines)
-        {
-            return Err(invalid("inconsistent world and turn state"));
         }
         Ok(Self {
             world,

@@ -71,7 +71,7 @@ impl Unit {
 
 impl World {
     pub fn lc(&self) -> bool {
-        self.scenario == Scenario::Lc
+        matches!(self.scenario, Scenario::Lc | Scenario::Lc3)
     }
     pub fn lc2(&self) -> bool {
         self.lc_kit.is_some_and(|k| k.profiles.is_none())

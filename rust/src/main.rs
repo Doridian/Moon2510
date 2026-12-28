@@ -180,6 +180,9 @@ fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
     if let Objective::Lc(l) = game.objective() {
         return skirmish::lc_orders(game.world(), player, l);
     }
+    if let Objective::Lc3(l) = game.objective() {
+        return skirmish::lc3_orders(game.world(), player, l);
+    }
     if let Objective::Lc2(l) = game.objective() {
         return skirmish::lc2_orders(game.world(), player, l);
     }
@@ -329,7 +332,7 @@ impl Match {
             }
             let commands = if self.auto || self.game.world().finished() {
                 Vec::new()
-            } else if let Some(commands) = terminal::prompt(self.game.world(), self.player)? {
+            } else if let Some(commands) = terminal::prompt(&self.game, self.player)? {
                 commands
             } else {
                 break;
@@ -349,7 +352,7 @@ fn run() -> Result<()> {
             return Ok(());
         }
         "scripts" | "verify-ed" | "verify-ucs" | "verify-ucs2" | "verify-ed1" | "verify-lc"
-        | "verify-lc2" | "verify-ed2" | "verify-ucs3" | "campaigns" => {
+        | "verify-lc2" | "verify-lc3" | "verify-ed2" | "verify-ucs3" | "campaigns" => {
             let path = args.next().ok_or("expected a data path")?;
             if args.next().is_some() {
                 return Err("expected a single data path".into());
@@ -359,6 +362,7 @@ fn run() -> Result<()> {
                 "campaigns" => campaigns::list(&Archive::open(Path::new(&path))?),
                 "verify-ucs2" => scriptcheck::defense::verify(Path::new(&path)),
                 "verify-lc" => scriptcheck::lc(Path::new(&path)),
+                "verify-lc3" => scriptcheck::verify_lc3(Path::new(&path)),
                 "verify-lc2" => scriptcheck::verify_lc2(Path::new(&path)),
                 "verify-ed2" => scriptcheck::assault(Path::new(&path)),
                 "verify-ed1" => scriptcheck::raid(Path::new(&path)),

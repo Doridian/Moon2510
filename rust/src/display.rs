@@ -102,7 +102,7 @@ impl App {
                 .units()
                 .find(|u| {
                     u.player() == state.player
-                        && if world.lc2() {
+                        && if world.lc2() || world.lc3() {
                             u.building().is_none() && u.weapon_damage().is_some()
                         } else {
                             u.is_builder() || u.range() > 0
@@ -298,7 +298,7 @@ impl App {
                     building,
                 }
             } else if let Some(enemy) = hit.filter(|u| u.player() != state.player) {
-                if world.lc2() && selected.weapon_damage().is_none() {
+                if (world.lc2() || world.lc3()) && selected.weapon_damage().is_none() {
                     return Err("Unarmed unit. Select the army with 2 to attack".into());
                 }
                 Command::Attack {

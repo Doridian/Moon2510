@@ -88,6 +88,9 @@ impl App {
             Objective::Conquest(goal) if goal.outcome().is_none() => Some(Guide::new(world, goal)),
             Objective::Ed2(goal) if goal.goals()[0] == 0 => Some(Guide::ed2(world, goal)),
             Objective::Ed1(goal) if goal.goals()[1] == 0 => Some(Guide::ed1(world, goal)),
+            Objective::Lc3(goal) if goal.outcome().is_none() => {
+                Some(Guide::lc3(world, goal, state.player))
+            }
             Objective::Lc2(goal) if goal.outcome().is_none() => {
                 Some(Guide::lc2(world, goal, state.player))
             }

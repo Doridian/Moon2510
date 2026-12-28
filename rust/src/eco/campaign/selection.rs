@@ -103,6 +103,7 @@ enum Input {
     Ed2Payout(u32),
     LcPayout(u32),
     Lc2Payout(u32),
+    Lc3Payout(u32),
 }
 
 // ED1 and LC2 both use slot one but have different teardown protocols.
@@ -113,6 +114,7 @@ enum Payout {
     Ed2,
     Lc,
     Lc2,
+    Lc3,
 }
 
 /// Live campaign interpreter. The caller runs the surface mission and
@@ -299,12 +301,18 @@ impl<'s> CampaignRuntime<'s> {
         self.apply(Input::Lc2Payout(cash))
     }
 
+    /// Slot two forwards the remaining balance after the artillery mission.
+    pub fn finish_lc3(&mut self, cash: u32) -> io::Result<()> {
+        self.apply(Input::Lc3Payout(cash))
+    }
+
     fn victory_payout(&self, slot: u32) -> Option<Payout> {
         let mission = self.campaign().mission(slot)?;
         let key = mission.script_name.rsplit(['/', '\\']).next()?;
         [
             (0, "!ds_lcmission1", "ds_lc_M0101", Payout::Lc),
             (1, "!ds_lcmission2", "ds_lc_M0201", Payout::Lc2),
+            (2, "!ds_lcmission3", "ds_lc_M0301", Payout::Lc3),
             (1, "!ds_edmission1", "ls_ed_m01", Payout::Ed1),
             (2, "!ds_edmission2", "ls_ed_m02", Payout::Ed2),
             (3, "!ds_ucsmission3", "ls_ucs_m03", Payout::Ucs3),
@@ -336,6 +344,7 @@ impl<'s> CampaignRuntime<'s> {
             Input::Ed2Payout(_) => Some(Payout::Ed2),
             Input::LcPayout(_) => Some(Payout::Lc),
             Input::Lc2Payout(_) => Some(Payout::Lc2),
+            Input::Lc3Payout(_) => Some(Payout::Lc3),
             _ => None,
         };
         if self.pending_payout() != payout {
@@ -370,7 +379,8 @@ impl<'s> CampaignRuntime<'s> {
             Input::Ucs3Payout(cash)
             | Input::Ed2Payout(cash)
             | Input::LcPayout(cash)
-            | Input::Lc2Payout(cash) => next.finish(true, Some(cash))?,
+            | Input::Lc2Payout(cash)
+            | Input::Lc3Payout(cash) => next.finish(true, Some(cash))?,
             Input::Ed1Payout => next.finish(true, Some(10_000))?,
         }
         next.history.push((self.ticks, input));
@@ -446,6 +456,10 @@ impl<'s> CampaignRuntime<'s> {
                     }
                     Input::Finish(won) => bytes.extend([2, u8::from(won)]),
                     Input::Ed1Payout => bytes.push(4),
+                    Input::Lc3Payout(cash) => {
+                        bytes.push(8);
+                        bytes.extend(cash.to_le_bytes());
+                    }
                     Input::LcPayout(cash) | Input::Lc2Payout(cash) => {
                         bytes.push(if matches!(input, Input::LcPayout(_)) {
                             6
@@ -476,6 +490,7 @@ impl<'s> CampaignRuntime<'s> {
                     | Input::Ed2Payout(_)
                     | Input::LcPayout(_)
                     | Input::Lc2Payout(_)
+                    | Input::Lc3Payout(_)
             )
         }) {
             for m in self.messages() {
@@ -545,6 +560,7 @@ impl<'s> CampaignRuntime<'s> {
                     [4] => game.finish_ed1()?,
                     [6] => game.finish_lc(u32::from_le_bytes(take(&mut path)?))?,
                     [7] => game.finish_lc2(u32::from_le_bytes(take(&mut path)?))?,
+                    [8] => game.finish_lc3(u32::from_le_bytes(take(&mut path)?))?,
                     [5] => game.finish_ed2(u32::from_le_bytes(take(&mut path)?))?,
                     [3] => game.finish_ucs3(u32::from_le_bytes(take(&mut path)?))?,
                     _ => return Err(invalid("unknown campaign input")),

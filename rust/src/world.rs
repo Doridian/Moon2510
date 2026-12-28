@@ -16,6 +16,7 @@ mod firing;
 use firing::FireCheck;
 mod harvest;
 mod lc;
+mod lc3;
 pub(crate) use lc::LcSite;
 mod outpost;
 mod path;
@@ -389,6 +390,7 @@ enum Scenario {
     Ed1,
     Ed2,
     Lc,
+    Lc3,
 }
 
 #[derive(Clone, Debug)]
@@ -533,10 +535,11 @@ impl World {
             (Scenario::Ed1, 0) => 60_000,
             (Scenario::Ed2, 0) => 50_000,
             (Scenario::Ed2, 1) => 16_000,
+            (Scenario::Lc3, 0) if self.tick > 0 => 20_000,
             (Scenario::Lc, 0) if self.tick > 0 && self.lc2() => 20_000,
             (Scenario::Lc, 1) if self.tick > 0 && self.lc2() => 2000,
-            (Scenario::Lc, 1) if self.tick > 0 => 3000,
-            (Scenario::Lc, _) => 0,
+            (Scenario::Lc | Scenario::Lc3, 1) if self.tick > 0 => 3000,
+            (Scenario::Lc | Scenario::Lc3, _) => 0,
             (Scenario::TutorialEd, 0) => 0,
             (Scenario::TutorialEd, 1) => 20_000,
             _ => STARTING_CREDITS,
@@ -636,6 +639,7 @@ impl World {
                     | Scenario::Ed1
                     | Scenario::Ed2
                     | Scenario::Lc
+                    | Scenario::Lc3
             ) && player.0 > 1
         {
             return Err(Error::InvalidPlayer);
@@ -717,7 +721,7 @@ impl World {
             Order::Attack(_)
                 if unit.is_builder()
                     || unit.is_carrier()
-                    || (self.conquest() || self.ed_campaign() || self.lc2())
+                    || (self.conquest() || self.ed_campaign() || self.lc())
                         && unit.weapon_damage().is_none() =>
             {
                 Err(Error::WrongUnitType)
@@ -732,6 +736,7 @@ impl World {
             }
             Order::Rally(_)
                 if unit.player != Player(0)
+                    || self.lc3()
                     || (self.ed_campaign() || self.lc2()) && unit.combat.weapon.is_none()
                     || !self.lc()
                         && self
@@ -870,14 +875,16 @@ impl World {
                 self.refresh_vision();
             }
             self.fire();
-            if self.lc() {
-                self.tick_lc_mines();
-            } else {
-                self.tick_harvest();
-            }
-            if !self.finished() {
-                self.tick_construction();
-                self.tick_factories();
+            if !self.lc3() {
+                if self.lc() {
+                    self.tick_lc_mines();
+                } else {
+                    self.tick_harvest();
+                }
+                if !self.finished() {
+                    self.tick_construction();
+                    self.tick_factories();
+                }
             }
         }
         self.refresh_vision();
@@ -892,7 +899,7 @@ impl World {
         let mut hits = Vec::new();
         let mut shooters = BTreeSet::new();
         let mut checks = BTreeMap::new();
-        let powered = (self.lc() && self.tick >= 94).then(|| self.lc_power().0);
+        let powered = (self.scenario == Scenario::Lc && self.tick >= 94).then(|| self.lc_power().0);
         for (&id, unit) in &self.units {
             let (target, from, guns) = match unit.role {
                 Role::Vehicle {

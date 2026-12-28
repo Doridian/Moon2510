@@ -5,6 +5,8 @@ pub(crate) mod defense;
 mod lc;
 mod lc2;
 pub(crate) use lc2::verify_lc2;
+mod lc3;
+pub(crate) use lc3::verify_lc3;
 mod raid;
 use super::{Archive, Deployment, Player, Result, automatic_orders, local_turn};
 pub(crate) use lc::lc;

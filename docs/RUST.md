@@ -4,7 +4,7 @@
 
 The [Rust handoff log](../rust/PROGRESS.md) tracks tested commits, remaining
 gaps and validation commands. The [client guide](../rust/README.md) covers the
-ED tutorial, two ED missions, three UCS surface missions, two LC missions, fog,
+ED tutorial, two ED missions, three UCS surface missions, three LC missions, fog,
 group orders and multiplayer recovery.
 Use `demo --builders --players 4 --fog --window` with the graphics build
 for a four-player economy and combat demo without installed assets.
@@ -20,7 +20,8 @@ The second ED mission adds an assault on a UCS base with timed reinforcements.
 The LC opener adds powered defenses and solar generation. Protect all
 three research centers through six waves of ED reinforcements.
 The second LC mission reverses the objective. Destroy the ED base while
-defending against timed counterattacks. Use `play --browse "$WD" --window`
+defending against timed counterattacks. In LC3 clear sixteen artillery
+sites and destroy the remaining ED buildings using a fixed force. Use `play --browse "$WD" --window`
 with graphics to select a standalone mission.
 Campaign victory saves unlock the next surface where supported.
 Installed construction now checks the entire building footprint, reserves
