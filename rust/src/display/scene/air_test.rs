@@ -55,6 +55,18 @@ fn installed_air_stack_selection_models_and_attacks() -> Result<()> {
         })
         .unwrap()
         .id();
+    let support = w
+        .units()
+        .find(|u| {
+            u.player() == Player(0)
+                && u.building().is_none()
+                && !u.is_aircraft()
+                && u.weapon_damage().is_none()
+                && u.anti_air_damage().is_none()
+        })
+        .expect("unarmed ground vehicle")
+        .id();
+    assert!(selected_text(w, Some(support), None).contains("UNARMED"));
     assert!(selected_text(w, Some(aa), None).contains("AA ONLY"));
     assert!(selected_text(w, Some(tank), None).contains("DUAL"));
     assert!(selected_text(w, Some(plane), None).contains("FLYING ALT 8/8"));
@@ -68,7 +80,7 @@ fn installed_air_stack_selection_models_and_attacks() -> Result<()> {
     app.state.as_mut().unwrap().player = Player(0);
     for (cursor, attacker, target) in [(top, aa, plane), (bottom, ground, tank)] {
         app.inputs.clear();
-        app.selected = [aa, ground].into();
+        app.selected = [aa, ground, support].into();
         app.cursor = cursor;
         app.click(size, MouseButton::Right)?;
         assert_eq!(

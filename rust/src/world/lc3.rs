@@ -44,7 +44,7 @@ impl World {
                 (
                     Player(0 | 1),
                     Role::Vehicle {
-                        carrier: false,
+                        kind: VehicleKind::Profiled,
                         cargo: 0,
                         reload,
                         ..

@@ -3,7 +3,7 @@
 use super::production::{Production, QUEUE_LIMIT};
 use super::quake::{Gun, Quake};
 use super::shaft::{Shaft, ShaftState};
-use super::{AirDefense, AirWeapon, Flight, Layer, Travel};
+use super::{AirDefense, AirWeapon, Flight, Layer, Travel, VehicleKind};
 use super::{
     Building, CARGO_CAPACITY, Combat, Error, Magazine, Order, Plan, Player, Pos, Product, Recipe,
     Role, Scenario, Shield, Unit, UnitId, Weapon, World,
@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x27";
+const VERSION: &[u8; 4] = b"M25\x28";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -92,12 +92,17 @@ impl World {
             }
             let order = match &unit.role {
                 Role::Vehicle {
-                    carrier,
+                    kind,
                     reload,
                     order,
                     cargo,
                 } => {
-                    bytes.extend([if *carrier { 5 } else { 0 }, *reload, *cargo]);
+                    let tag = match kind {
+                        VehicleKind::Arena => 0,
+                        VehicleKind::Carrier => 5,
+                        VehicleKind::Profiled => 9,
+                    };
+                    bytes.extend([tag, *reload, *cargo]);
                     *order
                 }
                 Role::Lc(site, state) => {
@@ -439,6 +444,7 @@ impl World {
                     .valid_placed(!matches!(unit.role, Role::Vehicle { .. } | Role::Lc(..)))
                 || !(1..=unit.max_hp()).contains(&unit.hp)
                 || !unit.valid_charge(world.tick)
+                || unit.arena_gun() && unit.combat != Combat::STOCK
                 // Both mounts must be validated before checking fire timers.
                 || !unit.valid_air(world.tick)
                 || !unit.valid_ammo(world.tick)
@@ -485,7 +491,7 @@ impl World {
                         || !matches!(
                             unit.role,
                             Role::Vehicle {
-                                carrier: false,
+                                kind: VehicleKind::Profiled,
                                 cargo: 0,
                                 ..
                             }
@@ -1214,14 +1220,18 @@ impl Reader<'_> {
                 None
             },
             role: match self.take()? {
-                [tag @ (0 | 5)] => {
+                [tag @ (0 | 5 | 9)] => {
                     let [reload, cargo] = self.take()?;
                     if cargo > CARGO_CAPACITY {
                         return Err(Error::InvalidSnapshot);
                     }
                     let order = self.order()?;
                     Role::Vehicle {
-                        carrier: tag == 5,
+                        kind: match tag {
+                            0 => VehicleKind::Arena,
+                            5 => VehicleKind::Carrier,
+                            _ => VehicleKind::Profiled,
+                        },
                         reload,
                         order,
                         cargo,

@@ -128,8 +128,8 @@ impl Deployment {
             if !factory && !world.can_place_combat(combat, at) {
                 continue;
             }
-            // A vehicle with no imported weapon would otherwise receive
-            // the default skirmish gun, even on a construction chassis.
+            // The scripted campaign roster includes armed vehicles here.
+            // Generic placements also retain unarmed support vehicles.
             if campaign.is_some() && !factory && combat.weapon.is_none() {
                 continue;
             }
@@ -553,6 +553,75 @@ mod tests {
     }
 
     #[test]
+    fn empty_placement_moves_and_delivers_ore_without_gaining_a_gun()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use crate::parameters::tests::armed_fixture;
+        use crate::skirmish;
+        use crate::turns::{Host, MachineId, OrderNo, OrderSource};
+        use crate::world::{Command, Error, UnitId};
+
+        // Identical chassis. Only the second player fitted a weapon.
+        let params = Parameters::parse(&armed_fixture(false, 18, b"round"))?;
+        let mut bytes = fixture_with_body(
+            true,
+            &[],
+            &[
+                b"4,5,0,0,2,100,0,0,-1 hull",
+                b"9,6,0,0,15,100,0,0,-1 hull # gun",
+                b"2,5,0,0,2,100,0,0,-1 base",
+            ],
+        );
+        bytes[21..25].copy_from_slice(&7_u32.to_le_bytes()); // mission ore total
+        let mission = Mission::parse(&bytes, None)?;
+        let at = Pos { x: 9, y: 5 };
+        let land = Land::flat(32, 64)?.with_deposit(at.x, at.y, 7);
+        let mut game = Deployment::read(land.clone(), &mission, &params, 42)?.start(2)?;
+        let unit = UnitId::new(1).unwrap();
+        let target = UnitId::new(2).unwrap();
+        let invalid = Command::Attack { unit, target };
+        let armed = Command::Attack {
+            unit: target,
+            target: unit,
+        };
+        let check = |world: &World| {
+            let hull = world.unit(unit).unwrap();
+            assert!(!hull.can_attack_ground());
+            assert_eq!((hull.range(), hull.fire_delay()), (0, 0));
+            assert!(hull.weapon_damage().is_none() && hull.anti_air_damage().is_none());
+            assert!(!skirmish::bot(world, Player(0)).contains(&invalid));
+            assert!(skirmish::bot(world, Player(1)).contains(&armed));
+            let mut trial = world.clone();
+            assert_eq!(trial.issue(Player(0), invalid), Err(Error::WrongUnitType));
+            assert_eq!(trial.unit(unit).unwrap().command(), hull.command());
+        };
+        check(game.world());
+        let random = game.world().random_state();
+        let mut host = Host::new(2)?;
+        let mut owner = OrderSource::new(MachineId(0), OrderNo(0))?;
+        let mut enemy = OrderSource::new(MachineId(1), OrderNo(0))?;
+        let to = Pos { x: 5, y: 5 };
+        host.submit(owner.issue(Command::Move { unit, to })?)?;
+        host.submit(enemy.issue(armed)?)?;
+        game.advance(host.seal()?)?;
+        assert_eq!(game.world().unit(unit).unwrap().pos(), to);
+        assert!(game.world().unit(unit).unwrap().hp() < 32000);
+        host.submit(owner.issue(Command::Harvest { unit, at })?)?;
+        game.advance(host.seal()?)?;
+        assert_eq!(game.world().unit(unit).unwrap().cargo(), 7);
+        let mut loaded = Session::restore(land, &game.save())?;
+        check(loaded.world());
+        // A rejected order in a committed turn must leave delivery intact.
+        host.submit(owner.issue(invalid)?)?;
+        let turn = host.seal()?;
+        assert_eq!(game.advance(turn.clone())?, loaded.advance(turn)?);
+        assert_eq!(game.save(), loaded.save());
+        assert_eq!(loaded.world().income(Player(0)), 7);
+        assert_eq!(loaded.world().unit(target).unwrap().hp(), 32000);
+        assert_eq!(loaded.world().random_state(), random);
+        Ok(())
+    }
+
+    #[test]
     fn enclosed_first_factories_do_not_end_deployment() {
         // Flood the eight neighbours of each of the first two factories.
         const AREA: usize = 32 * 64;
@@ -598,11 +667,15 @@ mod tests {
     #[test]
     fn mixed_placement_depths_keep_ids_and_motion_on_restore()
     -> Result<(), Box<dyn std::error::Error>> {
-        use crate::parameters::tests::{entry, group};
+        use crate::parameters::tests::{armed_fixture, entry};
         use crate::turns::{Host, MachineId, OrderNo, OrderSource};
         use crate::world::Command;
 
-        let mut bytes = group(5);
+        // Keep a real armed ground unit so this movement exercise cannot
+        // end immediately as a draw between two unarmed sides.
+        let mut bytes = armed_fixture(false, 18, b"round");
+        bytes.truncate(bytes.len() - 8);
+        bytes[24..28].copy_from_slice(&9u32.to_le_bytes());
         for (name, flags, dry, shallow, deep) in [
             (b"ground".as_slice(), 0, 3, 0, 0),
             (b"hover", 8, 3, 6, 7),
@@ -647,7 +720,7 @@ mod tests {
                 b"15,6,0,0,4,100,0,0,-1 boat",  // inactive owner
                 b"16,6,0,0,15,100,0,0,-1 boat", // partly dry shore
                 b"18,6,0,0,15,100,0,0,-1 boat", // dry
-                b"18,6,0,0,2,100,0,0,-1 ground",
+                b"18,6,0,0,2,100,0,0,-1 ground # gun",
                 b"19,6,0,0,15,100,0,0,-1 plane",
             ],
         );
@@ -691,6 +764,7 @@ mod tests {
         let mut source = OrderSource::new(MachineId(1), OrderNo(0))?;
         let unit = roster[1].0;
         let plane = roster[4].0;
+        assert!(!world.unit(unit).unwrap().can_attack_ground());
         assert!(world.unit(plane).unwrap().is_aircraft());
         assert!(!world.unit(plane).unwrap().airborne());
         assert!(!world.unit(plane).unwrap().can_attack_ground());
@@ -708,6 +782,7 @@ mod tests {
         assert_eq!(game.advance(turn.clone())?, resumed.advance(turn)?);
         assert_eq!(game.save(), resumed.save());
         assert_eq!(resumed.world().unit(unit).unwrap().pos(), to);
+        assert!(!resumed.world().unit(unit).unwrap().can_attack_ground());
         Ok(())
     }
 

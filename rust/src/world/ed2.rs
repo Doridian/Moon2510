@@ -49,7 +49,7 @@ impl World {
             || !matches!(
                 unit.role,
                 Role::Vehicle {
-                    carrier: false,
+                    kind: VehicleKind::Arena | VehicleKind::Profiled,
                     order: Order::Idle,
                     ..
                 }

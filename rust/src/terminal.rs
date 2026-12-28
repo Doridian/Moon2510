@@ -38,6 +38,12 @@ pub(crate) fn air_weapons(unit: &Unit) -> Option<String> {
     })
 }
 
+// A generic skirmish weapon can roll damage rather than have a fixed value.
+// Conversely, a dedicated anti-air mount has no ground attack.
+pub(crate) fn unarmed(unit: &Unit) -> bool {
+    !unit.can_attack_ground() && unit.anti_air_damage().is_none()
+}
+
 pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Command>>> {
     let mut out = io::stdout().lock();
     if let crate::Objective::Lc3(goal) = game.objective() {
@@ -710,13 +716,12 @@ fn draw_on(
                 _ => writeln!(out, "Builder")?,
             },
             None if u.is_aircraft() => writeln!(out, "Aircraft")?,
-            None if (world.lc2() || world.lc3() || world.ed3())
-                && u.weapon_damage().is_none()
-                && u.anti_air_damage().is_none() =>
-            {
+            None if (world.lc2() || world.lc3() || world.ed3()) && unarmed(u) => {
                 writeln!(out, "Unarmed vehicle, move or stop")?
             }
             None if world.lc2() || world.lc3() || world.ed3() => writeln!(out, "Armed vehicle")?,
+            None if unarmed(u) && u.is_ship() => writeln!(out, "Unarmed ship")?,
+            None if unarmed(u) => writeln!(out, "Unarmed vehicle, cargo {}", u.cargo())?,
             None => writeln!(out, "Vehicle, cargo {}", u.cargo())?,
             Some((n, t)) if u.building() == Some(Building::Base) => {
                 let status = if world.powered(u.id()) {
@@ -830,6 +835,12 @@ mod tests {
         let other = String::from_utf8(hidden)?;
         assert!(!other.contains(&cell) && !other.contains("FLYING ALT"));
         assert!(other.contains("AA ONLY"));
+        assert!(other.contains("Unarmed vehicle, cargo 0"));
+        assert!(
+            !other
+                .lines()
+                .any(|line| line.contains("AA ONLY") && line.contains("Unarmed"))
+        );
         Ok(())
     }
 
@@ -1038,6 +1049,7 @@ mod tests {
         );
         assert_eq!(w.snapshot(), before);
         let display = String::from_utf8(out).unwrap();
+        assert!(!display.contains("Unarmed"));
         for text in [
             "Command 2",
             "a1",

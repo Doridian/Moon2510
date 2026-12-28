@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52354052600) passed at rules 38. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52358488799) passed at rules 39. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | 13 of 30 numbered missions, ED 1–5, UCS 1–5 and LC 1–3. The ED tutorial is separate. | 17 numbered missions, remaining tutorials, research, base logistics and transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements. | Campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 39, world snapshot 39, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 38 are incompatible.
+Rules 40, world snapshot 40, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 39 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -64,10 +64,29 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
+### Unarmed ground vehicles and ships
+
+The old client could hand a random gun to an imported truck or ship when
+no supported weapon was installed. Rules 40 distinguish synthetic vehicles,
+vehicles with an explicit profile and carriers in the world and snapshot.
+An empty profile stays unarmed even if its other values match the synthetic
+vehicle exactly. Both clients show the distinction. Mixed groups skip
+incompatible shooters.
+
+The installed sweep counted 1,693 unarmed vehicles across 103 deployments,
+including repeated maps. The delivery test restores a loaded truck, rejects
+an attack and checks the cargo, income and RNG. A generic LC2 match with
+seed 12 and fog reproduced 2,000 ticks and the final save under replay and
+two local TCP peers, including a host change at tick 1,180.
+Generic placement probes with fog still ended with the same winners on
+LC2, LC3 and LC6 as in rules 38. They ended at ticks 8,980, 23,525 and
+5,735 respectively. These are skirmishes with no campaign objectives.
+
 ### Armor and shield damage per round at a8b0e9f6
 
-The [native Windows MSVC and Linux artifacts](https://github.com/Doridian/Moon2510/actions/runs/52358488799)
-matched all 108 local Apple silicon files. Playback, the mixed-file recovery
+The [native matrix](https://github.com/Doridian/Moon2510/actions/runs/52358488799)
+passed on all three platforms. All 108 Windows MSVC and Linux files also
+matched local Apple silicon. Playback, the mixed-file recovery
 test and the two flight handoffs passed locally. The installed ED5 run
 matched replay and 48 restarts through 27,565 ticks. UCS5 matched replay
 and 47 restarts through 26,460 ticks. Three local TCP peers changed hosts

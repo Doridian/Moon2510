@@ -154,7 +154,7 @@ impl World {
         }
         let role = Role::Vehicle {
             order: Order::Rally(to),
-            carrier: false,
+            kind: VehicleKind::Profiled,
             cargo: 0,
             reload: 0,
         };

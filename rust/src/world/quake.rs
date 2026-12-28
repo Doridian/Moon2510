@@ -123,7 +123,7 @@ impl World {
                 || !matches!(
                     u.role,
                     Role::Vehicle {
-                        carrier: false,
+                        kind: super::VehicleKind::Profiled,
                         cargo: 0,
                         ..
                     }

@@ -393,7 +393,7 @@ impl World {
                 (
                     Player(0 | 1),
                     Role::Vehicle {
-                        carrier: false,
+                        kind: VehicleKind::Profiled,
                         cargo: 0,
                         ..
                     },
@@ -401,7 +401,7 @@ impl World {
                 (
                     Player(1),
                     Role::Vehicle {
-                        carrier: false,
+                        kind: VehicleKind::Profiled,
                         cargo: 0,
                         ..
                     },
@@ -409,7 +409,7 @@ impl World {
                 (
                     Player(0),
                     Role::Vehicle {
-                        carrier: false,
+                        kind: VehicleKind::Profiled,
                         cargo: 0,
                         ..
                     },

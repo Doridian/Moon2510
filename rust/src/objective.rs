@@ -491,7 +491,7 @@ mod tests {
             sight: 2,
             armor: 0,
             shield: None,
-            weapon: None,
+            weapon: Some(crate::world::Weapon::test_gun()),
         };
         for id in [enemy, human] {
             world.set_initial_profile(id, fragile, 100).unwrap();

@@ -116,7 +116,7 @@ impl World {
             || !matches!(
                 u.role,
                 Role::Vehicle {
-                    carrier: false,
+                    kind: VehicleKind::Profiled,
                     cargo: 0,
                     ..
                 }

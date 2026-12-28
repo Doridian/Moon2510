@@ -189,7 +189,7 @@ impl World {
             match u.role {
                 Role::Outpost { dormant: false, .. } if u.id.get() <= s.initial => (),
                 Role::Vehicle {
-                    carrier: false,
+                    kind: VehicleKind::Profiled,
                     cargo: 0,
                     reload,
                     ..

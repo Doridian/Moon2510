@@ -112,8 +112,10 @@ use their first supported ground weapon, with range, damage and reload time
 resolved from the mount and ammunition. The displayed damage is the raw
 total for one volley. Its rounds arrive together. Shields absorb damage
 first when the ammunition allows it, then armor reduces each penetrating
-round separately. Surface vehicles without either type of weapon still
-use generic skirmish fire.
+round separately. An imported vehicle with no supported weapon can move
+and scout. Eligible ground units can also haul ore. In a mixed group,
+only units with a compatible weapon receive the attack order. The random
+gun belongs to synthetic skirmish units, including generic factory products.
 This deployment skips underground units and other buildings.
 
 Try `demo --mission "$WD" '!ds_lcmission2' --placements "$WD" --fog --seed 12`

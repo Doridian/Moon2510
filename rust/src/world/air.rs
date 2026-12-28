@@ -39,11 +39,17 @@ impl AirDefense {
 }
 
 impl Unit {
+    pub(super) fn arena_gun(&self) -> bool {
+        matches!(
+            self.role,
+            Role::Vehicle {
+                kind: VehicleKind::Arena,
+                ..
+            }
+        )
+    }
     pub fn can_attack_ground(&self) -> bool {
-        self.combat.weapon.is_some()
-            || (matches!(self.role, Role::Vehicle { carrier: false, .. })
-                && !self.is_aircraft()
-                && self.air.weapon == AirWeapon::None)
+        self.combat.weapon.is_some() || self.arena_gun()
     }
     pub fn can_attack(&self, target: &Unit) -> bool {
         if target.airborne() {
@@ -101,7 +107,13 @@ impl Unit {
         }
         // Ground vehicles carry their mounts through tunnel gates.
         // Only flight itself is restricted to the surface.
-        if !matches!(self.role, Role::Vehicle { carrier: false, .. }) {
+        if !matches!(
+            self.role,
+            Role::Vehicle {
+                kind: VehicleKind::Profiled,
+                ..
+            }
+        ) {
             return false;
         }
         let Some(w) = self.anti_air() else {
@@ -122,7 +134,7 @@ impl Unit {
 }
 
 impl World {
-    // Only scouts and dedicated anti-air weapons remain. Count grounded
+    // Only unarmed units and dedicated anti-air weapons remain. Count grounded
     // aircraft too since they can take off. A factory may still launch a
     // ground attacker, including after a vehicle collects more resources.
     pub(super) fn aviation_stalemate(&self) -> bool {

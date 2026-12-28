@@ -1,8 +1,8 @@
 # Where Rust and C++ behave differently
 
 Reviewed 28 December 2026 against [C++ main at 6440754e](https://github.com/Doridian/Moon2510/tree/6440754e)
-and [Rust at a8b0e9f6](https://github.com/Doridian/Moon2510/tree/a8b0e9f6/rust),
-simulation rules 39. Both trees contain the same C++ baseline. Features
+and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
+simulation rules 40. Both trees contain the same C++ baseline. Features
 in that source still need a separate implementation in the Rust client.
 
 The target is deterministic play among Rust machines across operating
@@ -40,7 +40,7 @@ and [Rust connection guide](README.md#play-between-machines) describe
 different ways to resume a game. A live handoff and replaying another
 platform's file exercise different paths.
 
-| Behavior | C++ at the reviewed revision | Rust at rules 39 and how to check |
+| Behavior | C++ at the reviewed revision | Rust at rules 40 and how to check |
 | --- | --- | --- |
 | Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. Lobby and invite support are open. |
 | Host leaves | With an external hub still running, the remaining players can continue under a new host. | The connection ends. Reconnect all slots using `--recover` and `--host-slot`. At most one confirmed turn rolls back. Check `reconnect_after_disconnect_with_a_different_host`. |
@@ -62,7 +62,7 @@ exception for duplicate integral LC mounts.
 | Area and C++ reference | Rust behavior | Check |
 | --- | --- | --- |
 | Mounted weapons in [vehicle.cpp](../src/vehicle.cpp#L1020-L1037) | C++ can fire several compatible guns. Rust selects the first supported ground gun and shares it for air if possible, otherwise the first supported AA gun. Additional mounts remain open. | Equip two cannons and a child launcher. Save after one fires and inspect each reload and magazine. |
-| Unarmed hulls in [deployment.rs](src/deployment.rs) | In generic placements an unarmed ground vehicle can receive the synthetic skirmish attack, drawing 24–31 damage from the game RNG. C++ needs an installed weapon. Aircraft and AA-only units are excluded from the fallback. This is a gameplay gap. | Order an empty truck to attack. Compare with an unarmed aircraft and a synthetic arena unit. Check the next RNG draw. |
+| Unarmed hulls in [deployment.rs](src/deployment.rs) | **Corrected in rules 40.** C++ needs an installed weapon. Imported Rust trucks and ships with empty loadouts now stay unarmed after a save. Only synthetic arena vehicles and generic factory products keep the random gun. | Run `empty_placement_moves_and_delivers_ore_without_gaining_a_gun` and `only_arena_units_roll_damage_even_with_otherwise_identical_stats`. Check the cargo order survives and only the arena shooter advances the RNG. |
 | First shot and supply in [weapon.cpp](../src/weapon.cpp#L1658-L1676) | C++ initializes loading and requests external ammunition. Rust starts ready, tracks self-refilling magazines and assumes external supplies are available. | Compare first-hit ticks for a new reinforcement and an initial unit. Fire a 100-round EDWAA1 without resupply and check the 26th four-round volley. |
 | Impact in [weapon.cpp](../src/weapon.cpp#L1314-L1351) and [unitbase.cpp](../src/unitbase.cpp#L647-L676) | C++ can check intervening units, heat and electronics. Rust resolves direct hits immediately with armor and shields. Beam duration, obstruction and general electronic disablement remain open. | Place a friendly unit in a straight shot's path. Separately try an electronics-only hit on an unshielded vehicle. |
 | Armor per projectile | **Corrected in rules 39.** The earlier Rust combined hit gave EDWAA1 75 damage against 25% armor. Four hits now deal 72. Each gun still starts one reload. | Run `installed_anti_air_damage_uses_per_projectile_rounding` and `aviation_interchange`. The latter saves between takeoff and the next burst. |

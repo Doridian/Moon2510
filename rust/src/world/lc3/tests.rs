@@ -21,8 +21,12 @@ fn only_explored_structures_remain_targetable() {
         .outpost(at, false, Footprint::decode(0xc000).unwrap())
         .unwrap();
     assert_eq!(w.unit_at(wing).unwrap().id(), gun);
-    let mobile = w.spawn(ED, Pos { x: 25, y: 21 }).unwrap();
-    let unit = w.spawn(LC, Pos { x: 1, y: 1 }).unwrap();
+    let mobile = w
+        .spawn_profile(ED, Pos { x: 25, y: 21 }, Combat::STOCK, 100)
+        .unwrap();
+    let unit = w
+        .spawn_profile(LC, Pos { x: 1, y: 1 }, Combat::STOCK, 100)
+        .unwrap();
     w.set_lc3().unwrap();
     w.enable_fog().unwrap();
     w.step().unwrap();
@@ -86,7 +90,7 @@ fn play_artillery(overnight: bool) {
     let unit = w.spawn(LC, Pos { x: 2, y: 2 }).unwrap();
     let watch = Pos { x: 10, y: 2 };
     if overnight {
-        w.spawn(ED, watch).unwrap();
+        w.spawn_profile(ED, watch, Combat::STOCK, 100).unwrap();
     }
     let armed = Combat {
         weapon: Some(Weapon {

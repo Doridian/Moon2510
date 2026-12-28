@@ -153,10 +153,18 @@ enum Order {
     Harvest(Pos),
 }
 
+/// Only vehicles created without a profile use the arena's random gun.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum VehicleKind {
+    Arena,
+    Profiled,
+    Carrier,
+}
+
 #[derive(Clone, Debug)]
 enum Role {
     Vehicle {
-        carrier: bool,
+        kind: VehicleKind,
         reload: u8,
         cargo: u8,
         order: Order,
@@ -186,7 +194,7 @@ impl Role {
 }
 
 /// Resolved at deployment. Saves do not depend on table indices or an
-/// installed parameter archive. None uses the skirmish weapon for vehicles.
+/// installed parameter archive. Only arena units have an implicit gun.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct Combat {
     pub max_hp: u16,
@@ -212,6 +220,21 @@ pub(crate) struct Weapon {
     pub harm: u8,
 }
 
+#[cfg(test)]
+impl Weapon {
+    pub(crate) fn test_gun() -> Self {
+        Self {
+            damage: 25,
+            rounds: 1,
+            range: 3.into(),
+            delay: 5,
+            harm: 2,
+            burst_hold: None,
+            magazine: None,
+        }
+    }
+}
+
 struct Volley {
     target: UnitId,
     damage: u16,
@@ -220,6 +243,15 @@ struct Volley {
 }
 
 impl Combat {
+    const STOCK: Self = Self {
+        max_hp: VEHICLE_HP,
+        armor: 0,
+        sight: 2,
+        travel: Travel::Instant,
+        shield: None,
+        weapon: None,
+    };
+
     // Recipes and scripted arrivals deploy on dry land or in tunnels.
     fn valid(self, factory: bool) -> bool {
         !matches!(self.travel, Travel::Ship { .. }) && self.valid_placed(factory)
@@ -267,6 +299,11 @@ pub struct Unit {
 
 impl Unit {
     fn equip(&mut self, combat: Combat) {
+        if let Role::Vehicle { kind, .. } = &mut self.role
+            && *kind == VehicleKind::Arena
+        {
+            *kind = VehicleKind::Profiled;
+        }
         self.combat = combat;
         self.hp = combat.max_hp;
         self.charge = combat.shield.map_or(0, |s| s.capacity);
@@ -295,9 +332,7 @@ impl Unit {
     }
 
     pub fn range(&self) -> u16 {
-        if !matches!(self.role, Role::Vehicle { carrier: false, .. })
-            && !(self.lc_kind().is_some() && self.combat.weapon.is_some())
-        {
+        if !self.can_attack_ground() {
             0
         } else {
             self.combat.weapon.map_or(RANGE, |w| w.range.tiles())
@@ -305,22 +340,26 @@ impl Unit {
     }
 
     pub fn fire_delay(&self) -> u8 {
-        if !matches!(self.role, Role::Vehicle { carrier: false, .. })
-            && !(self.lc_kind().is_some() && self.combat.weapon.is_some())
-        {
+        if !self.can_attack_ground() {
             0
         } else {
             self.combat.weapon.map_or(RELOAD, |w| w.delay)
         }
     }
 
-    /// Fixed damage before armor. Generic skirmish vehicles roll each shot.
+    /// Fixed damage before armor. Arena vehicles roll each shot.
     pub fn weapon_damage(&self) -> Option<u16> {
         self.combat.weapon.map(|w| w.damage)
     }
 
     pub fn is_carrier(&self) -> bool {
-        matches!(self.role, Role::Vehicle { carrier: true, .. })
+        matches!(
+            self.role,
+            Role::Vehicle {
+                kind: VehicleKind::Carrier,
+                ..
+            }
+        )
     }
 
     pub fn is_factory(&self) -> bool {
@@ -721,7 +760,7 @@ impl World {
         }
         self.require_spare_id()?;
         let role = Role::Vehicle {
-            carrier: false,
+            kind: VehicleKind::Profiled,
             reload: 0,
             cargo: 0,
             order: Order::Idle,
@@ -740,7 +779,11 @@ impl World {
             player,
             at,
             Role::Vehicle {
-                carrier,
+                kind: if carrier {
+                    VehicleKind::Carrier
+                } else {
+                    VehicleKind::Arena
+                },
                 reload: 0,
                 cargo: 0,
                 order: Order::Idle,
@@ -823,11 +866,7 @@ impl World {
                 check: None,
                 combat: Combat {
                     max_hp: role.max_hp(),
-                    armor: 0,
-                    sight: 2,
-                    travel: Travel::Instant,
-                    shield: None,
-                    weapon: None,
+                    ..Combat::STOCK
                 },
                 role,
             },
@@ -1129,7 +1168,8 @@ impl World {
             let (damage, rounds, harm) = if let Some(weapon) = auxiliary.or(unit.combat.weapon) {
                 (weapon.damage, weapon.rounds, weapon.harm)
             } else {
-                // Random() in src/natives_mission.cpp. One draw per generic shot.
+                // Random() in src/natives_mission.cpp. One draw per arena shot.
+                debug_assert!(unit.arena_gun());
                 (24 + Self::next_random(&mut self.random) % 8, 1, 2)
             };
             // Identical integral mounts share aim and recharge, but shields

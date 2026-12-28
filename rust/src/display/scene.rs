@@ -1160,15 +1160,13 @@ impl super::App {
         c.rect(0., y, c.w, 2., 0x304653);
         let action = selected.and_then(|id| orders.get(&id)).copied();
         let group = self.selected.len() > 1;
+        let armed = self
+            .selected
+            .iter()
+            .filter_map(|&id| world.unit(id))
+            .filter(|u| super::selection::ground_weapon(world, u) || u.anti_air_damage().is_some())
+            .count();
         let details = if group {
-            let armed = self
-                .selected
-                .iter()
-                .filter_map(|&id| world.unit(id))
-                .filter(|u| {
-                    super::selection::ground_weapon(world, u) || u.anti_air_damage().is_some()
-                })
-                .count();
             format!("{} SELECTED    {armed} ARMED", self.selected.len())
         } else {
             selected_text(world, selected, action)
@@ -1231,7 +1229,13 @@ impl super::App {
             self.producer_panel(c, world, producer, state.peer.is_none());
             return;
         }
-        let mut help = if !stacks.is_empty() {
+        let mut help = if !stacks.is_empty()
+            && armed == 0
+            && (group || selected.is_some_and(|u| u.building().is_none()))
+            && !state.auto
+        {
+            "STACK   TOP AIR   BOTTOM GROUND   LMB SELECT   RMB MOVE   S STOP".into()
+        } else if !stacks.is_empty() {
             "STACK   TOP AIR   BOTTOM GROUND   LMB SELECT   RMB ATTACK WITH COMPATIBLE WEAPONS"
                 .into()
         } else if state.auto {
@@ -1247,13 +1251,13 @@ impl super::App {
         } else if world.ed3() {
             ed3::help(world, player, &self.selected).into()
         } else if world.lc3() {
-            if selected.is_some_and(|u| u.building().is_none() && u.weapon_damage().is_none()) {
+            if selected.is_some_and(|u| u.building().is_none() && crate::terminal::unarmed(u)) {
                 "UNARMED   RMB MOVE   S STOP   3 NEXT SUPPORT   2 ARMY".into()
             } else {
                 "1 CYCLE GUNS   2 ARMY   3 SUPPORT   4 TARGET   RMB MOVE OR ATTACK".into()
             }
         } else if world.lc2() {
-            if selected.is_some_and(|u| u.building().is_none() && u.weapon_damage().is_none()) {
+            if selected.is_some_and(|u| u.building().is_none() && crate::terminal::unarmed(u)) {
                 "UNARMED   RMB MOVE   S STOP   5 NEXT SUPPORT   2 ARMY".into()
             } else if player == Player(0) {
                 "DESTROY LC BUILDINGS   2 ARMY   3 SUPPORT   4 TARGET   RMB ATTACK".into()
@@ -1274,6 +1278,8 @@ impl super::App {
             ed1::help(world, selected, goal).into()
         } else if guide.is_some() {
             "2 ARMY   4 TARGET   RMB MOVE/ATTACK   S STOP   HOME CENTER".into()
+        } else if group && armed == 0 {
+            "SHIFT CLICK TOGGLE   RMB MOVE   S STOP   BACKSPACE UNDO".into()
         } else if group {
             "SHIFT CLICK TOGGLE   RMB MOVE/ATTACK   S STOP   BACKSPACE UNDO".into()
         } else if let Some(u) = selected.filter(|u| u.production().is_some()) {
@@ -1287,6 +1293,8 @@ impl super::App {
                 world.vehicle_cost(u.id()),
                 world.vehicle_ticks(u.id())
             )
+        } else if selected.is_some_and(|u| u.is_aircraft() && crate::terminal::unarmed(u)) {
+            "RMB MOVE   S STOP   BLUE ALTITUDE   GOLD LANDED".into()
         } else if selected.is_some_and(Unit::is_aircraft) {
             "RMB MOVE OR ATTACK   S STOP   BLUE ALTITUDE   GOLD LANDED".into()
         } else if selected.is_some_and(|u| u.is_carrier()) {
@@ -1297,6 +1305,12 @@ impl super::App {
             "SELECT CARRIER   RMB MINE   POWER MINE AND REFINERY TO TRANSFER".into()
         } else if selected.is_some_and(|u| u.building().is_some()) {
             "LMB SELECT   DRAG VEHICLES   ARROWS PAN   +/- ZOOM".into()
+        } else if selected.is_some_and(crate::terminal::unarmed) {
+            if selected.is_some_and(Unit::is_ship) || world.spare_power(player).is_some() {
+                "RMB MOVE   S STOP".into()
+            } else {
+                "RMB MOVE/HARVEST   S STOP".into()
+            }
         } else if world.spare_power(player).is_some() {
             "LMB CLICK/DRAG   SHIFT TOGGLE   RMB MOVE/ATTACK   S STOP   ARROWS PAN   +/- ZOOM"
                 .into()
@@ -1446,8 +1460,16 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             format!("{phase}  {task}")
         } else if u.anti_air_damage().is_some() && u.cargo() == 0 {
             task
-        } else if (w.lc2() || w.lc3() || w.ed3()) && u.weapon_damage().is_none() {
-            format!("UNARMED  {task}")
+        } else if crate::terminal::unarmed(u) {
+            if u.cargo() > 0 {
+                format!(
+                    "UNARMED  CARGO {}/{}  {task}",
+                    u.cargo(),
+                    w.cargo_capacity()
+                )
+            } else {
+                format!("UNARMED  {task}")
+            }
         } else if u.shield().is_some() && u.cargo() == 0 {
             task
         } else if w.lc2() || w.lc3() || w.ed3() || w.spare_power(u.player()).is_some() {

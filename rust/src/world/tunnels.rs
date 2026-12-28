@@ -12,7 +12,7 @@ impl Unit {
             && matches!(
                 self.role,
                 Role::Vehicle {
-                    carrier: false,
+                    kind: VehicleKind::Arena | VehicleKind::Profiled,
                     cargo: 0,
                     ..
                 }
@@ -76,7 +76,7 @@ impl World {
             player,
             at,
             Role::Vehicle {
-                carrier: false,
+                kind: VehicleKind::Arena,
                 reload: 0,
                 cargo: 0,
                 order: Order::Idle,

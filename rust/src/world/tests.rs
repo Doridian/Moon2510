@@ -185,6 +185,52 @@ fn chasing_destruction_and_resume_preserve_every_tick() {
 }
 
 #[test]
+fn only_arena_units_roll_damage_even_with_otherwise_identical_stats() {
+    let mut w = world();
+    let arena = w.spawn(RED, pos(2, 3)).unwrap();
+    let empty = w
+        .spawn_profile(BLUE, pos(3, 3), Combat::STOCK, 100)
+        .unwrap();
+    let save = w.snapshot();
+    let mut w = World::restore(w.land().clone(), &save).unwrap();
+    assert_eq!(w.snapshot(), save);
+    assert_eq!(w.unit(arena).unwrap().combat, w.unit(empty).unwrap().combat);
+    assert!(w.unit(arena).unwrap().can_attack_ground());
+    assert!(!w.unit(empty).unwrap().can_attack_ground());
+    assert_eq!(
+        w.issue(
+            BLUE,
+            Command::Attack {
+                unit: empty,
+                target: arena
+            }
+        ),
+        Err(Error::WrongUnitType)
+    );
+    assert_eq!(w.snapshot(), save);
+    w.issue(
+        RED,
+        Command::Attack {
+            unit: arena,
+            target: empty,
+        },
+    )
+    .unwrap();
+    let mut rng = w.random;
+    let expected = 24 + World::next_random(&mut rng) % 8;
+    w.step().unwrap();
+    assert_eq!(w.random, rng);
+    assert_eq!(w.unit(empty).unwrap().hp(), VEHICLE_HP - expected);
+    assert_eq!(w.unit(arena).unwrap().hp(), VEHICLE_HP);
+    let mut bad = w.clone();
+    let Role::Vehicle { reload, .. } = &mut bad.units.get_mut(&empty).unwrap().role else {
+        unreachable!()
+    };
+    *reload = 1;
+    assert!(World::restore(bad.land().clone(), &bad.snapshot()).is_err());
+}
+
+#[test]
 fn both_sides_get_the_last_shot() {
     let mut w = world();
     let a = w.spawn(RED, pos(1, 1)).unwrap();
@@ -264,7 +310,7 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
     let restored = World::restore(w.land().clone(), &bytes).unwrap();
     assert_eq!(restored.unit(unit).unwrap().hp(), u16::MAX);
     assert_eq!(restored.unit(unit).unwrap().sight(), 31);
-    assert_eq!(&bytes[42..52], &[1, 0, 40, 0, 14, 0, 9, 2, 0, 0]);
+    assert_eq!(&bytes[42..52], &[1, 0, 40, 0, 14, 0, 9, 2, 9, 0]);
     for (offset, value) in [
         (42, 0),  // no projectiles
         (42, 3),  // impossible split of 40 damage into equal hits
@@ -273,6 +319,7 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
         (47, 2),  // range exceeds largest possible grid span
         (48, 0),  // no delay
         (49, 8),  // unknown harm bit
+        (50, 0),  // arena gun on top of an imported weapon
         (51, 10), // reload longer than this weapon's delay
     ] {
         let mut changed = bytes.clone();

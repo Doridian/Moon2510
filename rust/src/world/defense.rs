@@ -105,7 +105,7 @@ impl World {
                 break;
             }
             let role = Role::Vehicle {
-                carrier: false,
+                kind: super::VehicleKind::Profiled,
                 reload: 0,
                 cargo: 0,
                 order: Order::Move(q.target),
@@ -167,7 +167,8 @@ mod tests {
         let to = Pos { x: 13, y: 8 };
         let blocker = w.spawn(Player(1), Pos { x: 13, y: 7 }).unwrap();
         let guard = w.spawn(Player(0), Pos { x: 1, y: 1 }).unwrap();
-        let combat = w.unit(guard).unwrap().combat;
+        let mut combat = w.unit(guard).unwrap().combat;
+        combat.weapon = Some(crate::world::Weapon::test_gun());
         w.set_defense(
             [combat; 3],
             Product {

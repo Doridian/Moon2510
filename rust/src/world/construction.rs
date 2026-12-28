@@ -95,15 +95,6 @@ pub(super) struct Account {
     pub(super) cancelled: Option<Building>,
 }
 
-const STOCK: Combat = Combat {
-    max_hp: VEHICLE_HP,
-    armor: 0,
-    sight: 2,
-    travel: Travel::Instant,
-    shield: None,
-    weapon: None,
-};
-
 impl Unit {
     pub fn building(&self) -> Option<Building> {
         match self.role {
@@ -153,8 +144,8 @@ impl World {
             || !matches!(self.participants, 3 | 7 | 15)
             || self.units.len() != self.participants.count_ones() as usize
             || self.units().any(|u| {
-                u.combat != STOCK
-                    || u.hp != STOCK.max_hp
+                u.combat != Combat::STOCK
+                    || u.hp != Combat::STOCK.max_hp
                     || !matches!(
                         u.role,
                         Role::Vehicle {
@@ -621,7 +612,7 @@ impl World {
                     let soldier = matches!(
                         unit.role,
                         Role::Vehicle {
-                            carrier: false,
+                            kind: VehicleKind::Arena | VehicleKind::Profiled,
                             cargo: 0,
                             ..
                         }
@@ -657,7 +648,8 @@ impl World {
             if self.builder_skirmish()
                 && (unit.is_builder() != (unit.id.get() <= self.participants.count_ones())
                     || unit.is_builder()
-                        && (unit.combat != STOCK || self.tick == 0 && unit.hp != STOCK.max_hp))
+                        && (unit.combat != Combat::STOCK
+                            || self.tick == 0 && unit.hp != Combat::STOCK.max_hp))
             {
                 return Err(Error::InvalidSnapshot);
             }
