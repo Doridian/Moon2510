@@ -18,7 +18,11 @@ impl World {
     pub(crate) fn firing_regions(&self, actor: &Unit) -> FiringRegions<'_> {
         let movers: BTreeMap<_, _> = self
             .visible_units_on(actor.player, actor.layer)
-            .filter(|u| u.building().is_none() && self.can_stand(actor, u.pos))
+            .filter(|u| {
+                u.building().is_none()
+                    && (!u.airborne() || actor.is_aircraft())
+                    && self.can_stand(actor, u.pos)
+            })
             .map(|u| (u.pos, ()))
             .collect();
         let mut labels = vec![0; self.land.points().len()];
@@ -48,7 +52,7 @@ impl FiringRegions<'_> {
         }
         let land = self.world.land();
         // A rotated 4x4 mask can extend three cells from its anchor.
-        let r = actor.range()
+        let r = actor.range_against(target).tiles()
             + if target.footprint() == Footprint::SINGLE {
                 0
             } else {

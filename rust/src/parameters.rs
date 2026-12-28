@@ -4,7 +4,8 @@
 use crate::mesh::Footprint;
 use crate::session::{invalid, take};
 use crate::world::{
-    Building, Combat, Magazine, Plan, Product, Recipe, Shield, Travel, Weapon, WeaponRange,
+    AirWeapon, Building, Combat, Magazine, Plan, Product, Recipe, Shield, Travel, Weapon,
+    WeaponRange,
 };
 use std::{collections::BTreeMap, io, sync::Arc};
 
@@ -18,6 +19,9 @@ const WEAPON: u32 = 0x102;
 const REPAIR_PART: u32 = 0x202;
 const WORKING_MOUNT: u32 = 0x402;
 const AMMUNITION: u32 = 0x10401;
+// WeaponValues::target_kinds (src/weapon.cpp), distinct from search categories.
+const GROUND: u8 = 1;
+const AIR: u8 = 2;
 
 // Fixed UCS mission recipes. The graphics client uses the same hull and
 // equipment keys to resolve local artwork for post-deployment units.
@@ -113,6 +117,7 @@ enum Stats {
     Mount {
         ammo: String,
         kind: u32,
+        targets: u8,
         distance: u32,
         damage: u32,
         loading: u32,
@@ -322,8 +327,8 @@ impl<'a> Reader<'a> {
                 return Err(invalid("invalid ammunition name"));
             }
             let firing = word(26)?;
-            if word(27)? & 1 == 0 || !matches!(firing, 1 | 3..=8 | 10..=14 | 17) || name.is_empty()
-            {
+            let targets = (word(27)? & 3) as u8;
+            if targets == 0 || !matches!(firing, 1 | 3..=8 | 10..=14 | 17) || name.is_empty() {
                 Stats::Other
             } else {
                 // weapon_values_with_best counts rounds in a burst this way.
@@ -335,6 +340,7 @@ impl<'a> Reader<'a> {
                 Stats::Mount {
                     ammo: name.iter().copied().map(char::from).collect(),
                     kind: firing,
+                    targets,
                     distance: word(28)?,
                     damage: word(29)?,
                     loading: word(31)?,
@@ -621,13 +627,14 @@ impl Parameters {
                         continue;
                     }
                 } else {
-                    let Stats::Mount { ammo, .. } = &object.stats else {
+                    let Stats::Mount { ammo, targets, .. } = &object.stats else {
                         continue;
                     };
-                    if !self
-                        .ed
-                        .iter()
-                        .any(|d| d.group == 3 && d.name.eq_ignore_ascii_case(ammo))
+                    if targets & GROUND == 0
+                        || !self
+                            .ed
+                            .iter()
+                            .any(|d| d.group == 3 && d.name.eq_ignore_ascii_case(ammo))
                     {
                         continue;
                     }
@@ -949,16 +956,49 @@ impl Parameters {
             };
             profile.sight = profile.sight.max(mount.sight);
             if object.kind & VEHICLE == VEHICLE && profile.weapon.is_none() {
-                profile.weapon = self.weapon(&mount.stats)?;
+                profile.weapon = self.weapon(&mount.stats, GROUND)?;
             }
         }
         Ok(profile)
     }
 
-    fn weapon(&self, stats: &Stats) -> io::Result<Option<Weapon>> {
+    /// Placements retain the first ground gun for ground attacks. A dual
+    /// gun must keep the same magazine and reload across target changes.
+    pub(crate) fn air_weapon(&self, parts: &[String]) -> io::Result<AirWeapon> {
+        let mut ground = false;
+        let mut air = None;
+        for key in parts.iter().flat_map(|slot| slot.split('@')) {
+            let Some(stats @ Stats::Mount { targets, .. }) = self.object(key).map(|o| &o.stats)
+            else {
+                continue;
+            };
+            if !ground && targets & GROUND != 0 {
+                if targets & AIR != 0 {
+                    return Ok(AirWeapon::Shared);
+                }
+                ground = true;
+            }
+            if air.is_none() && targets & AIR != 0 {
+                air = Some(stats);
+            }
+            if ground && air.is_some() {
+                break;
+            }
+        }
+        match air {
+            None => Ok(AirWeapon::None),
+            Some(stats) => self
+                .weapon(stats, AIR)?
+                .map(AirWeapon::Separate)
+                .ok_or_else(|| invalid("missing air weapon")),
+        }
+    }
+
+    fn weapon(&self, stats: &Stats, domain: u8) -> io::Result<Option<Weapon>> {
         let Stats::Mount {
             ammo,
             kind,
+            targets,
             distance,
             damage,
             loading,
@@ -968,6 +1008,9 @@ impl Parameters {
         else {
             return Ok(None);
         };
+        if targets & domain == 0 {
+            return Ok(None);
+        }
         let Some(Stats::Shot {
             distance: extra,
             damage: hit,
@@ -976,7 +1019,7 @@ impl Parameters {
             ..
         }) = self.object(ammo).map(|o| &o.stats)
         else {
-            return Err(invalid("ground weapon references invalid ammunition"));
+            return Err(invalid("weapon references invalid ammunition"));
         };
         // Rank zero. Collapse a burst into one hit. Weapon::weapon_range
         // scales kinds 8 and 17 by 3/4, with half a tile of tolerance.
@@ -1051,6 +1094,22 @@ impl Parameters {
                 ..
             })
         )
+    }
+
+    /// VALUE_MOVES bits 3..5 are the movement class. The low bits select
+    /// the animation, including the rotor spin-up (src/unitvalues.h).
+    pub(crate) fn aircraft_rotor(&self, name: &str) -> Option<bool> {
+        let object = self.object(name)?;
+        let bits = object.moves?;
+        (matches!((bits >> 3) & 7, 3..=5)
+            && matches!(
+                object.stats,
+                Stats::Hull {
+                    travel: Some(Travel::Vehicle { .. }),
+                    ..
+                }
+            ))
+        .then_some(bits & 7 == 2)
     }
 
     pub fn drives_on_land(&self, name: &str) -> bool {
@@ -1530,6 +1589,41 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn air_targets_include_attachments_and_preserve_the_ground_gun() -> io::Result<()> {
+        let mut bytes = armed_fixture(false, 18, b"round");
+        bytes.truncate(bytes.len() - 8);
+        bytes[24..28].copy_from_slice(&8u32.to_le_bytes());
+        for (name, kind, targets, added) in [
+            (b"aa".as_slice(), 13, 2, 6),
+            (b"dual", 6, 3, 3),
+            (b"special", 9, 3, 5),
+            (b"bad", 4, 2, u32::MAX),
+        ] {
+            let mut gun = [0; 37];
+            gun[0] = WEAPON;
+            gun[26..35].copy_from_slice(&[kind, targets, 6, added, 0, 5, 0, 15, 100]);
+            entry(&mut bytes, name, &gun, Some(b"round"));
+        }
+        bytes.extend([0; 8]);
+        let p = Parameters::parse(&bytes)?;
+        let parts = ["gun@gun".into(), "special@aa".into(), "dual".into()];
+        assert_eq!(p.combat("hull", &parts)?.weapon.unwrap().damage, 50);
+        let AirWeapon::Separate(aa) = p.air_weapon(&parts)? else {
+            panic!("expected independent anti-air gun");
+        };
+        assert_eq!(
+            (aa.damage, aa.delay, aa.magazine.unwrap().period),
+            (24, 5, 16)
+        );
+        assert!(p.combat("hull", &["aa".into()])?.weapon.is_none());
+        assert_eq!(p.air_weapon(&["aa".into()])?, AirWeapon::Separate(aa));
+        assert_eq!(p.air_weapon(&["aa@dual".into()])?, AirWeapon::Shared);
+        assert_eq!(p.air_weapon(&["special@gun".into()])?, AirWeapon::None);
+        assert!(p.air_weapon(&["gun@bad".into()]).is_err());
+        Ok(())
+    }
+
+    #[test]
     fn only_straight_shots_wait_for_the_end_of_the_burst() {
         let mut p = Parameters::parse(&armed_fixture(false, 18, b"round")).unwrap();
         for (firing, hold) in [(1, 4), (3, 4), (8, 0)] {
@@ -1614,6 +1708,14 @@ pub(crate) mod tests {
             let params = parse(flags, 10, 15, 12).unwrap();
             let profile = params.combat("unit", &[]).unwrap();
             assert_eq!(profile.travel, Travel::Vehicle { straight });
+            assert_eq!(
+                params.aircraft_rotor("unit"),
+                match flags {
+                    26 => Some(true),
+                    36 | 44 => Some(false),
+                    _ => None,
+                }
+            );
         }
         for (flags, normal) in [(0, 0), (0, 50_000), (0, 65_536), (48, 10)] {
             assert!(parse(flags, normal, 15, 12).is_err());
@@ -1653,6 +1755,36 @@ pub(crate) mod tests {
         assert!(flag.combat("unit", &[]).is_err());
         let params = Parameters::parse(&fixture()).unwrap();
         assert_eq!(params.combat("a", &[]).unwrap().travel, Travel::Instant);
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_air_profiles() -> io::Result<()> {
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        let p = crate::archive::Archive::open(std::path::Path::new(&dir))?.parameters()?;
+        for (name, rotor, straight) in [
+            ("EDUA11", true, 7),
+            ("EDUA41", true, 10),
+            ("UCSUAS1", false, 8),
+            ("LCUBO2", false, 10),
+        ] {
+            assert_eq!(p.aircraft_rotor(name), Some(rotor));
+            assert_eq!(p.combat(name, &[])?.travel, Travel::Vehicle { straight });
+        }
+        assert!(p.combat("UCSUCS", &["UCSCAA2".into()])?.weapon.is_none());
+        assert_eq!(p.air_weapon(&["EDWMR3".into()])?, AirWeapon::Shared);
+        for (parts, damage, delay) in [
+            (vec!["UCSCAA2".into()], 220, 5),
+            (vec!["EDWAA1".into()], 100, 10),
+            (vec!["UCSWBHC1@UCSWSSR3".into()], 60, 26),
+            (vec!["EDWHL3@EDWSL3".into(), "EDWMR1".into()], 76, 32),
+        ] {
+            let AirWeapon::Separate(gun) = p.air_weapon(&parts)? else {
+                panic!("expected an independent anti-air gun");
+            };
+            assert_eq!((gun.damage, gun.delay), (damage, delay));
+        }
+        Ok(())
     }
 
     #[test]

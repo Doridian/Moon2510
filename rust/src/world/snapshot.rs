@@ -3,15 +3,15 @@
 use super::production::{Production, QUEUE_LIMIT};
 use super::quake::{Gun, Quake};
 use super::shaft::{Shaft, ShaftState};
+use super::{AirDefense, AirWeapon, Flight, Layer, Travel};
 use super::{
     Building, CARGO_CAPACITY, Combat, Error, Magazine, Order, Plan, Player, Pos, Product, Recipe,
     Role, Scenario, Shield, Unit, UnitId, Weapon, World,
 };
-use super::{Layer, Travel};
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x25";
+const VERSION: &[u8; 4] = b"M25\x26";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -39,7 +39,28 @@ impl World {
         }
         for unit in self.units() {
             bytes.extend(unit.id.get().to_le_bytes());
-            bytes.push(unit.player.0);
+            // Four low bits identify the slot. Upper bits tag flight and
+            // precisely one AA configuration, omitted for ordinary units.
+            let air_tag = match unit.air.weapon {
+                AirWeapon::None => 0,
+                AirWeapon::Shared => 0x20,
+                AirWeapon::Separate(_) => 0x40,
+            };
+            bytes.push(unit.player.0 | air_tag | u8::from(unit.flight.is_some()) << 4);
+            if let Some(flight) = unit.flight {
+                bytes.extend(flight.encode());
+            }
+            if let Some(w) = unit.air.separate() {
+                bytes.extend([
+                    u8::from(w.magazine.is_some()) << 2 | u8::from(w.burst_hold.is_some()) << 4,
+                    unit.air.reload,
+                ]);
+                write_weapon(&mut bytes, w);
+                if w.magazine.is_some() {
+                    bytes.extend(unit.air.rounds.to_le_bytes());
+                    bytes.extend(unit.air.ammo_ticks.to_le_bytes());
+                }
+            }
             if layered {
                 bytes.push(u8::from(unit.layer == Layer::Tunnel));
             }
@@ -58,9 +79,14 @@ impl World {
             if unit.combat.travel != Travel::Instant {
                 bytes.extend(unit.travel_progress.to_le_bytes());
             }
-            if unit.combat.weapon.is_some_and(|w| w.burst_hold.is_some()) {
+            if unit.combat.weapon.is_some_and(|w| w.burst_hold.is_some())
+                || unit.air.separate().is_some_and(|w| w.burst_hold.is_some())
+            {
                 bytes.push(unit.fire_check_ticks());
                 if let Some(c) = unit.check {
+                    if unit.air.separate().is_some() {
+                        bytes.push(u8::from(c.separate));
+                    }
                     bytes.extend(c.target.get().to_le_bytes());
                 }
             }
@@ -394,7 +420,7 @@ impl World {
             }
         }
         if count > world.last_id
-            || count as usize > world.land.points().len() * if layered { 2 } else { 1 }
+            || count as usize > world.land.points().len() * if layered { 3 } else { 2 }
         {
             return Err(Error::InvalidSnapshot);
         }
@@ -413,6 +439,8 @@ impl World {
                     .valid_placed(!matches!(unit.role, Role::Vehicle { .. } | Role::Lc(..)))
                 || !(1..=unit.max_hp()).contains(&unit.hp)
                 || !unit.valid_charge(world.tick)
+                // Both mounts must be validated before checking fire timers.
+                || !unit.valid_air(world.tick)
                 || !unit.valid_ammo(world.tick)
                 || !unit.valid_travel(&world)
                 || matches!(unit.role, Role::Vehicle { reload, .. } if reload > unit.fire_delay() || world.tick == 0 && reload != 0)
@@ -450,6 +478,8 @@ impl World {
         }
         for unit in world.units() {
             if !world.valid_fire_check(unit)
+                || !world.valid_flight(unit)
+                || unit.air.weapon != AirWeapon::None && !world.generic_skirmish()
                 || unit.is_ship()
                     && (world.scenario != Scenario::Skirmish
                         || !matches!(
@@ -1008,6 +1038,58 @@ impl Reader<'_> {
             .ok_or(Error::InvalidSnapshot)
     }
 
+    fn weapon(&mut self, flags: u8) -> Result<Weapon, Error> {
+        Ok(Weapon {
+            damage: u16::from_le_bytes(self.take()?),
+            range: super::WeaponRange::from_half_tiles(u16::from_le_bytes(self.take()?))
+                .ok_or(Error::InvalidSnapshot)?,
+            delay: self.take::<1>()?[0],
+            harm: self.take::<1>()?[0],
+            burst_hold: if flags & 16 != 0 {
+                Some(self.take::<1>()?[0])
+            } else {
+                None
+            },
+            magazine: if flags & 4 != 0 {
+                Some(Magazine {
+                    capacity: u16::from_le_bytes(self.take()?),
+                    cost: u16::from_le_bytes(self.take()?),
+                    period: u16::from_le_bytes(self.take()?),
+                })
+            } else {
+                None
+            },
+        })
+    }
+
+    fn aviation(&mut self, tag: u8) -> Result<(Option<Flight>, AirDefense), Error> {
+        let flight = if tag & 0x10 != 0 {
+            Some(Flight::decode(self.take()?)?)
+        } else {
+            None
+        };
+        let mut air = AirDefense::default();
+        match tag & 0xe0 {
+            0 => (),
+            0x20 => air.weapon = AirWeapon::Shared,
+            0x40 => {
+                let [flags, reload] = self.take()?;
+                if flags & !(4 | 16) != 0 {
+                    return Err(Error::InvalidSnapshot);
+                }
+                let w = self.weapon(flags)?;
+                air.weapon = AirWeapon::Separate(w);
+                air.reload = reload;
+                if w.magazine.is_some() {
+                    air.rounds = u16::from_le_bytes(self.take()?);
+                    air.ammo_ticks = u16::from_le_bytes(self.take()?);
+                }
+            }
+            _ => return Err(Error::InvalidSnapshot),
+        }
+        Ok((flight, air))
+    }
+
     fn combat(&mut self) -> Result<Combat, Error> {
         let max_hp = u16::from_le_bytes(self.take()?);
         let [armor, sight, flags] = self.take()?;
@@ -1039,27 +1121,7 @@ impl Reader<'_> {
             sight,
             travel,
             weapon: if flags & 1 != 0 {
-                Some(Weapon {
-                    damage: u16::from_le_bytes(self.take()?),
-                    range: super::WeaponRange::from_half_tiles(u16::from_le_bytes(self.take()?))
-                        .ok_or(Error::InvalidSnapshot)?,
-                    delay: self.take::<1>()?[0],
-                    harm: self.take::<1>()?[0],
-                    burst_hold: if flags & 16 != 0 {
-                        Some(self.take::<1>()?[0])
-                    } else {
-                        None
-                    },
-                    magazine: if flags & 4 != 0 {
-                        Some(Magazine {
-                            capacity: u16::from_le_bytes(self.take()?),
-                            cost: u16::from_le_bytes(self.take()?),
-                            period: u16::from_le_bytes(self.take()?),
-                        })
-                    } else {
-                        None
-                    },
-                })
+                Some(self.weapon(flags)?)
             } else {
                 None
             },
@@ -1088,7 +1150,9 @@ impl Reader<'_> {
 
     fn unit(&mut self, layered: bool) -> Result<Unit, Error> {
         let id = self.id()?;
-        let player = Player(self.take::<1>()?[0]);
+        let [tag] = self.take()?;
+        let player = Player(tag & 15);
+        let (flight, air) = self.aviation(tag)?;
         let layer = if layered {
             match self.take()? {
                 [0] => Layer::Surface,
@@ -1115,6 +1179,8 @@ impl Reader<'_> {
             (0, 0)
         };
         Ok(Unit {
+            flight,
+            air,
             layer,
             id,
             player,
@@ -1130,12 +1196,15 @@ impl Reader<'_> {
             } else {
                 u16::from_le_bytes(self.take()?)
             },
-            check: if combat.weapon.is_some_and(|w| w.burst_hold.is_some()) {
+            check: if combat.weapon.is_some_and(|w| w.burst_hold.is_some())
+                || air.separate().is_some_and(|w| w.burst_hold.is_some())
+            {
                 let [skip] = self.take()?;
                 if skip == 0 {
                     None
                 } else {
                     Some(super::FireCheck {
+                        separate: air.separate().is_some() && self.flag()?,
                         target: self.id()?,
                         skip,
                     })
@@ -1242,6 +1311,20 @@ impl Reader<'_> {
     }
 }
 
+fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
+    bytes.extend(w.damage.to_le_bytes());
+    bytes.extend(w.range.half_tiles().to_le_bytes());
+    bytes.extend([w.delay, w.harm]);
+    if let Some(hold) = w.burst_hold {
+        bytes.push(hold);
+    }
+    if let Some(m) = w.magazine {
+        bytes.extend(m.capacity.to_le_bytes());
+        bytes.extend(m.cost.to_le_bytes());
+        bytes.extend(m.period.to_le_bytes());
+    }
+}
+
 fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
     bytes.extend(combat.max_hp.to_le_bytes());
     bytes.push(combat.armor);
@@ -1277,17 +1360,7 @@ fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
         }
     }
     if let Some(w) = combat.weapon {
-        bytes.extend(w.damage.to_le_bytes());
-        bytes.extend(w.range.half_tiles().to_le_bytes());
-        bytes.extend([w.delay, w.harm]);
-        if let Some(hold) = w.burst_hold {
-            bytes.push(hold);
-        }
-        if let Some(m) = w.magazine {
-            bytes.extend(m.capacity.to_le_bytes());
-            bytes.extend(m.cost.to_le_bytes());
-            bytes.extend(m.period.to_le_bytes());
-        }
+        write_weapon(bytes, w);
     }
     if let Some(s) = combat.shield {
         bytes.extend(s.capacity.to_le_bytes());

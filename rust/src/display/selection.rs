@@ -1,8 +1,9 @@
 //! Selection is local. Peers and replays receive ordinary per-unit commands.
 use super::{App, Canvas, ElementState, MouseButton, PhysicalSize, Result};
+use moon2510::mission::Layer;
 use moon2510::skirmish;
 use moon2510::turns::ORDERS_PER_MACHINE;
-use moon2510::world::{Command, Pos, Unit, UnitId, World};
+use moon2510::world::{Command, Player, Pos, Unit, UnitId, World};
 use std::collections::BTreeSet;
 
 pub(super) enum GroupOrder {
@@ -13,6 +14,16 @@ pub(super) enum GroupOrder {
 
 fn vehicle(u: &Unit) -> bool {
     u.building().is_none()
+}
+
+pub(super) fn ground_weapon(world: &World, u: &Unit) -> bool {
+    u.can_attack_ground()
+        && (!(world.conquest() || world.lc2() || world.lc3() || world.ed3() || world.ed5())
+            || u.weapon_damage().is_some())
+}
+
+pub(super) fn can_fire(world: &World, u: &Unit, target: &Unit) -> bool {
+    u.can_attack(target) && (target.airborne() || ground_weapon(world, u))
 }
 
 pub(super) fn toggle(
@@ -38,6 +49,41 @@ pub(super) fn toggle(
 }
 
 impl App {
+    // A stack draws the airborne unit above its ground neighbor. Prefer
+    // the clicked half, then try the other visible slot for this gesture.
+    pub(super) fn click_unit<'a>(
+        &self,
+        world: &'a World,
+        player: Player,
+        at: Pos,
+        upper: bool,
+        button: MouseButton,
+    ) -> Option<&'a Unit> {
+        let ground = world.visible_unit_at_on(player, self.camera.layer, at);
+        if self.camera.layer != Layer::Surface {
+            return ground;
+        }
+        let air = world.visible_aircraft_at(player, at);
+        let (Some(air), Some(ground)) = (air, ground) else {
+            return air.or(ground);
+        };
+        let pair = if upper { [air, ground] } else { [ground, air] };
+        if button == MouseButton::Left {
+            return pair.into_iter().find(|u| u.player() == player);
+        }
+        let hostile = |target: &&Unit| world.hostile(player, target.player());
+        let mut enemies = pair.into_iter().filter(hostile);
+        enemies
+            .clone()
+            .find(|target| {
+                self.selected
+                    .iter()
+                    .any(|&id| world.unit(id).is_some_and(|u| can_fire(world, u, target)))
+            })
+            .or_else(|| enemies.next())
+            .or(Some(pair[0]))
+    }
+
     pub(super) fn single(&self) -> Option<UnitId> {
         if self.selected.len() == 1 {
             self.selected.first().copied()
@@ -92,11 +138,12 @@ impl App {
         self.placing = None;
         self.selected
             .retain(|&id| self.shift && world.unit(id).is_some_and(vehicle));
+        let stacks = view.stacks(world, state.player);
         for unit in world
             .units()
             .filter(|u| u.player() == state.player && u.layer() == self.camera.layer && vehicle(u))
         {
-            let [x, y] = view.center(unit.pos());
+            let [x, y] = view.placement(unit, &stacks).0;
             if (left..=right).contains(&x)
                 && (top..=bottom).contains(&y)
                 && view.on_board(&c, [x, y])
@@ -126,15 +173,11 @@ impl App {
                     && u.construction().is_none()
                     && !world.shaft_busy(u.id())
             })
-            .filter(|u| {
-                !matches!(order, GroupOrder::Attack(_))
-                    || u.range() != 0
-                        && (!(world.conquest()
-                            || world.lc2()
-                            || world.lc3()
-                            || world.ed3()
-                            || world.ed5())
-                            || u.weapon_damage().is_some())
+            .filter(|u| match order {
+                GroupOrder::Attack(target) => {
+                    world.unit(target).is_some_and(|t| can_fire(world, u, t))
+                }
+                _ => true,
             })
             .map(Unit::id)
             .collect();

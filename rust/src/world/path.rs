@@ -4,7 +4,7 @@ mod firing;
 #[cfg(test)]
 mod layers;
 mod room;
-use super::{Domain, Order, Player, Pos, Role, Unit, World};
+use super::{Domain, Order, Player, Pos, Role, Unit, UnitId, World};
 use crate::mission::Layer;
 use std::collections::{BTreeMap, VecDeque};
 
@@ -19,6 +19,15 @@ pub(super) const DIRECTIONS: [(i16, i16); 8] = [
     (-1, 1),
     (-1, -1),
 ];
+
+// Air and surface occupancy are independent. Both plan against the same
+// start positions, including when aircraft and vehicles chase each other.
+#[derive(Default)]
+struct Lane {
+    occupied: Vec<bool>,
+    views: BTreeMap<u8, Vec<bool>>,
+    requests: BTreeMap<UnitId, Pos>,
+}
 
 impl World {
     fn index(&self, pos: Pos) -> usize {
@@ -49,8 +58,14 @@ impl World {
     ) -> Vec<Vec<Pos>> {
         let layer = domain.layer();
         let mut blocked = vec![false; self.land.points().len()];
-        self.mark_shaft(&mut blocked, layer, Some(player));
-        for unit in self.visible_units_on(player, layer) {
+        let air = domain == Domain::Air;
+        if !air {
+            self.mark_shaft(&mut blocked, layer, Some(player));
+        }
+        for unit in self
+            .visible_units_on(player, layer)
+            .filter(|u| u.airborne() == air)
+        {
             if !movers.contains_key(&unit.pos) {
                 for p in unit.tiles() {
                     blocked[self.index(p)] = true;
@@ -110,7 +125,7 @@ impl World {
     pub(crate) fn scout(&self, unit: &Unit, marker: Option<Pos>, claimed: &[Pos]) -> Option<Pos> {
         let player = unit.player();
         let layer = unit.layer();
-        let occupied = self.known_obstacles(player, layer);
+        let occupied = self.known_obstacles(player, layer, unit.is_aircraft());
         let available = |at: Pos| !claimed.contains(&at) && !self.explored_on(player, layer, at);
         if let Some(goal) = marker.filter(|&p| available(p))
             && let Some((_, end)) = self.search(unit.domain(), unit.pos, &occupied, |p| p == goal)
@@ -132,11 +147,14 @@ impl World {
         }
     }
 
-    fn known_obstacles(&self, player: Player, layer: Layer) -> Vec<bool> {
+    fn known_obstacles(&self, player: Player, layer: Layer, air: bool) -> Vec<bool> {
         let mut occupied = vec![false; self.land.points().len()];
-        self.mark_shaft(&mut occupied, layer, Some(player));
+        if !air {
+            self.mark_shaft(&mut occupied, layer, Some(player));
+        }
         for at in self
             .visible_units_on(player, layer)
+            .filter(|u| u.airborne() == air)
             .flat_map(Unit::reserved_tiles)
         {
             occupied[self.index(at)] = true;
@@ -196,6 +214,7 @@ impl World {
     }
 
     pub(super) fn move_units(&mut self) {
+        self.tick_flight();
         // Resolve both layers before any gate transfer. A vehicle
         // crossing between them gets one movement step per tick.
         for layer in [Layer::Surface, Layer::Tunnel] {
@@ -211,8 +230,10 @@ impl World {
 
     fn move_layer(&mut self, layer: Layer) {
         let width = usize::from(self.land.width());
-        let mut occupied = vec![false; width * usize::from(self.land.height())];
-        self.mark_shaft(&mut occupied, layer, None);
+        let mut lanes = [Lane::default(), Lane::default()];
+        let size = self.land.points().len();
+        lanes[0].occupied.resize(size, false);
+        self.mark_shaft(&mut lanes[0].occupied, layer, None);
         // ED waves screen a base. UCS scripts request the exact marker unless
         // it becomes occupied. Re-evaluate at every step, including reservations.
         let vicinity = self.ed_campaign();
@@ -223,34 +244,35 @@ impl World {
                 0
             }
         };
-        for at in self
-            .units()
-            .filter(|u| u.layer() == layer)
-            .flat_map(Unit::reserved_tiles)
-        {
-            occupied[self.index(at)] = true;
+        for u in self.units().filter(|u| u.layer() == layer) {
+            let occupied = &mut lanes[usize::from(u.airborne())].occupied;
+            if occupied.is_empty() {
+                occupied.resize(size, false);
+            }
+            for at in u.reserved_tiles() {
+                occupied[self.index(at)] = true;
+            }
         }
         // Reserve the start and end of each move for this whole tick. Smaller
         // IDs get first choice. All chasers see the target's start position.
         let factories = self.factories();
         let docks = self.all_docks();
-        let mut views = BTreeMap::new();
         if self.fog_enabled() {
             for unit in self.units().filter(|u| {
                 u.layer() == layer
                     && u.order() != Order::Idle
                     && u.travel_progress + 1 >= self.step_ticks(u)
             }) {
-                views
+                lanes[usize::from(unit.airborne())]
+                    .views
                     .entry(unit.player.0)
-                    .or_insert_with(|| self.known_obstacles(unit.player, layer));
+                    .or_insert_with(|| self.known_obstacles(unit.player, layer, unit.airborne()));
             }
         }
         let mut steps = Vec::new();
-        let mut requests = BTreeMap::new();
         for unit in self.units().filter(|u| u.layer() == layer) {
             let order = unit.order();
-            if order == Order::Idle {
+            if order == Order::Idle || unit.is_aircraft() && !unit.in_flight() {
                 continue;
             }
             if matches!(order, Order::Enter(to) if unit.pos == to)
@@ -269,7 +291,12 @@ impl World {
                 steps.push((unit.id, unit.pos, elapsed));
                 continue;
             }
-            let known = views.get(&unit.player.0).unwrap_or(&occupied);
+            let Lane {
+                occupied,
+                views,
+                requests,
+            } = &mut lanes[usize::from(unit.airborne())];
+            let known = views.get(&unit.player.0).unwrap_or(occupied);
             let step = match order {
                 Order::Idle => continue,
                 Order::Harvest(_) if unit.is_carrier() => docks[usize::from(unit.player.0)]
@@ -303,7 +330,7 @@ impl World {
                 ),
                 Order::Move(to) | Order::Enter(to) => self
                     .next_step(unit.domain(), unit.pos, &[to], 0, known)
-                    .or_else(|| self.make_room(unit, to, known, &mut requests)),
+                    .or_else(|| self.make_room(unit, to, known, requests)),
                 Order::Harvest(to) => self.next_step(unit.domain(), unit.pos, &[to], 0, known),
                 Order::Attack(target) => {
                     let enemy = &self.units[&target];
@@ -314,7 +341,7 @@ impl World {
                 }
             };
             if let Some(next) =
-                step.filter(|&p| self.clear_step(unit.domain(), unit.pos, p, &occupied))
+                step.filter(|&p| self.clear_step(unit.domain(), unit.pos, p, occupied))
             {
                 if unit.pos.x != next.x
                     && unit.pos.y != next.y
@@ -323,7 +350,7 @@ impl World {
                     steps.push((unit.id, unit.pos, elapsed));
                 } else {
                     occupied[self.index(next)] = true;
-                    for (&slot, view) in &mut views {
+                    for (&slot, view) in views {
                         if slot == unit.player.0 || self.visible_on(Player(slot), layer, next) {
                             view[self.index(next)] = true;
                         }
@@ -334,7 +361,9 @@ impl World {
                 steps.push((unit.id, unit.pos, 0));
             }
         }
-        self.ask_to_move(requests, &occupied);
+        for lane in &mut lanes {
+            self.ask_to_move(std::mem::take(&mut lane.requests), &lane.occupied);
+        }
         for (id, next, elapsed) in steps {
             let unit = self
                 .units
@@ -349,6 +378,9 @@ impl World {
             let arrived = match unit.order() {
                 Order::Move(to) => unit.pos == to,
                 Order::Rally(to) => {
+                    let Lane {
+                        views, occupied, ..
+                    } = &lanes[usize::from(unit.airborne())];
                     let blocked = if fog {
                         views.get(&unit.player.0).map(Vec::as_slice)
                     } else {

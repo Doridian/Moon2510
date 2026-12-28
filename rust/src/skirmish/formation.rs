@@ -14,7 +14,7 @@ pub fn formation(world: &World, player: Player, selected: &[UnitId], target: Pos
     let selection: BTreeSet<_> = selected.iter().copied().collect();
     // Apply the budget globally by ID. A shared domain means that the
     // same connected tiles are reachable, even at different step speeds.
-    let mut groups = BTreeMap::<Domain, BTreeMap<Pos, UnitId>>::new();
+    let mut groups = BTreeMap::<(Domain, bool), BTreeMap<Pos, UnitId>>::new();
     for unit in selection
         .into_iter()
         .filter_map(|id| world.unit(id))
@@ -22,14 +22,16 @@ pub fn formation(world: &World, player: Player, selected: &[UnitId], target: Pos
         .take(ORDERS_PER_MACHINE as usize)
     {
         groups
-            .entry(unit.domain())
+            .entry((unit.domain(), unit.airborne()))
             .or_default()
             .insert(unit.pos(), unit.id());
     }
     let mut orders = BTreeMap::new();
-    let mut claimed = BTreeMap::<Layer, BTreeSet<Pos>>::new();
-    for (domain, units) in groups {
-        let taken = claimed.entry(domain.layer()).or_default();
+    let mut claimed = BTreeMap::<(Layer, bool), BTreeSet<Pos>>::new();
+    for ((domain, _), units) in groups {
+        let taken = claimed
+            .entry((domain.layer(), domain == Domain::Air))
+            .or_default();
         let planned = formation_on(world, player, domain, &units, target, taken);
         taken.extend(planned.values().copied());
         orders.extend(planned);

@@ -1,9 +1,42 @@
 //! A turn at a time. Only the commands leave this terminal.
 use moon2510::mission::Layer;
 use moon2510::turns::ORDERS_PER_MACHINE;
-use moon2510::world::{Building, Command, Player, Pos, UnitId, World};
+use moon2510::world::{Building, Command, FlightPhase, Player, Pos, Unit, UnitId, World};
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
+
+/// Shared with the graphical selection panel. Touching down changes which
+/// weapons can hit the aircraft, even if its tile stays the same.
+pub(crate) fn flight_status(unit: &Unit) -> Option<String> {
+    let phase = match unit.flight_phase()? {
+        FlightPhase::Grounded => "LANDED",
+        FlightPhase::SpinUp => "SPIN UP",
+        FlightPhase::Rising => "RISING",
+        FlightPhase::Flying => "FLYING",
+        FlightPhase::Landing => "LANDING",
+    };
+    Some(format!("{phase} ALT {}/8", unit.altitude()))
+}
+
+pub(crate) fn air_weapons(unit: &Unit) -> Option<String> {
+    if let Some(damage) = unit.anti_air_damage() {
+        let range = unit.anti_air_range()?;
+        let role = if unit.can_attack_ground() {
+            "DUAL"
+        } else {
+            "AA ONLY"
+        };
+        return Some(format!("{role}  AIR {damage} DMG R{range}"));
+    }
+    unit.is_aircraft().then(|| {
+        if unit.can_attack_ground() {
+            "GROUND ONLY"
+        } else {
+            "UNARMED"
+        }
+        .into()
+    })
+}
 
 pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Command>>> {
     let mut out = io::stdout().lock();
@@ -483,6 +516,7 @@ fn draw_on(
         });
     let gates: std::collections::BTreeSet<_> = world.gates().collect();
     let mut cells = BTreeMap::new();
+    let mut aircraft = false;
     let mut width = map.width().to_string().len() + 1;
     for unit in world.visible_units_on(player, layer) {
         let base = if unit.building().is_some() {
@@ -491,10 +525,19 @@ fn draw_on(
             b'a'
         };
         let letter = char::from(base + unit.player().0);
+        aircraft |= unit.is_aircraft();
         let label = format!("{letter}{}", unit.id().get());
-        width = width.max(label.len() + 1);
         for at in unit.tiles() {
-            cells.insert((at.x, at.y), label.clone());
+            // Keep both visible IDs, always ground first, regardless of
+            // which was spawned first.
+            let cell = cells.entry((at.x, at.y)).or_insert_with(String::new);
+            if unit.airborne() {
+                cell.push('^');
+                cell.push_str(&label);
+            } else {
+                cell.insert_str(0, &label);
+            }
+            width = width.max(cell.len() + 1);
         }
     }
     let cols = map.width().min((74 / width) as u16);
@@ -515,6 +558,12 @@ fn draw_on(
         out,
         "a/A P0, b/B P1, ...    Uppercase buildings    ~ water  # border  + ore"
     )?;
+    if aircraft {
+        writeln!(
+            out,
+            "^ airborne    a1^b2 means unit 2 flies over unit 1. Attack by ID."
+        )?;
+    }
     if world.tunnels_enabled() {
         writeln!(out, "{layer:?}   G gate   # impassable")?;
     }
@@ -590,13 +639,19 @@ fn draw_on(
                 write!(out, "+1 in {ticks}t  ")?;
             }
         }
-        if u.player() == player && u.building().is_none() && u.travel_ticks() > 1 {
+        if let Some(phase) = flight_status(u) {
+            write!(out, "{phase}  ")?;
+        }
+        if let Some(weapon) = air_weapons(u) {
+            write!(out, "{weapon}  ")?;
+        }
+        if u.player() == player && u.building().is_none() && world.step_ticks(u) > 1 {
             write!(
                 out,
                 "Step {}t, straight {}t, diagonal {}t  ",
                 u.travel_progress(),
-                u.travel_ticks(),
-                u.diagonal_ticks()
+                world.step_ticks(u),
+                world.diagonal_ticks(u)
             )?;
         }
         if let Some(kind) = u.lc_kind()
@@ -654,7 +709,11 @@ fn draw_on(
                 }
                 _ => writeln!(out, "Builder")?,
             },
-            None if (world.lc2() || world.lc3() || world.ed3()) && u.weapon_damage().is_none() => {
+            None if u.is_aircraft() => writeln!(out, "Aircraft")?,
+            None if (world.lc2() || world.lc3() || world.ed3())
+                && u.weapon_damage().is_none()
+                && u.anti_air_damage().is_none() =>
+            {
                 writeln!(out, "Unarmed vehicle, move or stop")?
             }
             None if world.lc2() || world.lc3() || world.ed3() => writeln!(out, "Armed vehicle")?,
@@ -693,10 +752,86 @@ pub(crate) fn tunnel_fixture() -> World {
     w
 }
 
+/// Move a landed aircraft over a friendly dual-purpose tank using ordinary
+/// lockstep turns. The two front ends can inspect the very same stack.
+#[cfg(test)]
+pub(crate) fn aircraft_stack(
+    data: &crate::Archive,
+    fog: bool,
+) -> crate::Result<(crate::Session, UnitId, UnitId)> {
+    use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
+    let (mission, land) = data.mission("!ds_lcmission2")?;
+    let mut game = crate::Deployment::read(land, &mission, &data.parameters()?, 12)?.start(2)?;
+    if fog {
+        game = game.with_fog()?;
+    }
+    let w = game.world();
+    let ground = w
+        .units()
+        .find(|u| {
+            u.player() == Player(1)
+                && u.anti_air_damage().is_some()
+                && u.can_attack_ground()
+                && !u.is_aircraft()
+        })
+        .ok_or("no dual weapon")?;
+    let (side, tank, to) = (ground.player(), ground.id(), ground.pos());
+    let air = w
+        .units()
+        .find(|u| u.player() == side && u.is_aircraft() && !u.can_attack_ground())
+        .ok_or("no support aircraft")?;
+    assert!(flight_status(air).unwrap().contains("LANDED"));
+    let unit = air.id();
+    let mut host = Host::new(2)?;
+    let mut source = OrderSource::new(MachineId(side.0), OrderNo(0))?;
+    host.submit(source.issue(Command::Move { unit, to })?)?;
+    for _ in 0..80 {
+        game.advance(host.seal()?)?;
+        if game
+            .world()
+            .unit(unit)
+            .is_some_and(|u| u.airborne() && u.pos() == to)
+        {
+            return Ok((game, unit, tank));
+        }
+    }
+    Err("aircraft never reached friendly tank".into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_air_and_ground_share_a_terminal_cell_only_in_sight() -> crate::Result<()> {
+        let path = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+        let data = crate::Archive::open(&path)?;
+        let (game, plane, tank) = aircraft_stack(&data, true)?;
+        let w = game.world();
+        let owner = w.unit(plane).unwrap().player();
+        let at = w.unit(tank).unwrap().pos();
+        let symbol = char::from(b'a' + owner.0);
+        let cell = format!("{symbol}{}^{symbol}{}", tank.get(), plane.get());
+        let mut out = Vec::new();
+        draw_on(w, owner, Layer::Surface, Some(at), &mut out)?;
+        let text = String::from_utf8(out)?;
+        assert!(text.contains(&cell) && text.contains("FLYING ALT 8/8"));
+        assert!(text.contains("DUAL") && text.contains("UNARMED"));
+        let mut hidden = Vec::new();
+        draw_on(
+            w,
+            Player(1 - owner.0),
+            Layer::Surface,
+            Some(at),
+            &mut hidden,
+        )?;
+        let other = String::from_utf8(hidden)?;
+        assert!(!other.contains(&cell) && !other.contains("FLYING ALT"));
+        assert!(other.contains("AA ONLY"));
+        Ok(())
+    }
 
     #[test]
     fn shaft_order_is_distinct_from_gate_crossing() {

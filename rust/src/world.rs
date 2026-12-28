@@ -16,6 +16,12 @@ mod ed3;
 mod ed4;
 mod ed5;
 pub(crate) use ed3::Ed3Kit;
+mod air;
+use air::AirDefense;
+pub(crate) use air::AirWeapon;
+mod flight;
+use flight::Flight;
+pub use flight::FlightPhase;
 mod firing;
 use firing::FireCheck;
 mod harvest;
@@ -241,6 +247,8 @@ pub struct Unit {
     rounds: u16,
     ammo_ticks: u16,
     travel_progress: u16,
+    flight: Option<Flight>,
+    air: AirDefense,
     check: Option<FireCheck>,
     combat: Combat,
     role: Role,
@@ -799,6 +807,8 @@ impl World {
                 rounds: 0,
                 ammo_ticks: 0,
                 travel_progress: 0,
+                air: AirDefense::default(),
+                flight: None,
                 check: None,
                 combat: Combat {
                     max_hp: role.max_hp(),
@@ -862,6 +872,7 @@ impl World {
             Order::Harvest(_)
                 if unit.layer == Layer::Tunnel
                     || unit.is_ship()
+                    || unit.is_aircraft()
                     || unit.is_builder()
                     || self.conquest()
                         && (!(self.siege() || self.ucs5())
@@ -906,6 +917,9 @@ impl World {
                 }
                 if !self.hostile(unit.player, enemy.player) {
                     return Err(Error::FriendlyTarget);
+                }
+                if !unit.can_attack(enemy) {
+                    return Err(Error::WrongUnitType);
                 }
                 Ok(())
             }
@@ -960,8 +974,8 @@ impl World {
         Ok(())
     }
 
-    /// Only contested skirmishes can end. If every vehicle has been lost and
-    /// no factory can replace one, the remaining bases have fought to a draw.
+    /// Only contested skirmishes can end. A draw requires that the remaining
+    /// units and production cannot bring a weapon to bear.
     pub fn finished(&self) -> bool {
         if self.lc() || self.is_ucs() || self.ed_campaign() || self.participants.count_ones() < 2 {
             return false;
@@ -974,7 +988,7 @@ impl World {
                 && !self.players().any(|player| self.can_arm(player));
         }
         if self.units().any(|u| u.building().is_none()) {
-            return false;
+            return self.generic_skirmish() && self.aviation_stalemate();
         }
         // Only immobile bases remain. An obstructed exit can never clear
         // unless some other base can deploy a vehicle first.
@@ -1066,6 +1080,7 @@ impl World {
         let mut hits = Vec::new();
         let mut shooters = BTreeSet::new();
         self.tick_quake(&mut hits, &mut shooters);
+        let mut auxiliary_shots = BTreeSet::new();
         let mut checks = BTreeMap::new();
         let powered = (self.scenario == Scenario::Lc && self.tick >= 94).then(|| self.lc_power().0);
         for (&id, unit) in &self.units {
@@ -1084,18 +1099,23 @@ impl World {
                 }
                 _ => continue,
             };
-            let impact = self.units[&target].closest_tile(from);
-            if !unit.reaches_from(from, impact) {
+            let enemy = &self.units[&target];
+            let impact = enemy.closest_tile(from);
+            if (unit.is_aircraft() && !unit.in_flight())
+                || !unit.can_attack(enemy)
+                || !unit.range_against(enemy).includes(from, impact)
+            {
                 continue;
             }
-            let (fire, check) = unit.check_fire(target);
+            let auxiliary = unit.air.separate().filter(|_| enemy.airborne());
+            let (fire, check) = unit.check_fire(target, auxiliary);
             if let Some(check) = check {
                 checks.insert(id, check);
             }
             if !fire {
                 continue;
             }
-            let (amount, harm) = if let Some(weapon) = unit.combat.weapon {
+            let (amount, harm) = if let Some(weapon) = auxiliary.or(unit.combat.weapon) {
                 (weapon.damage, weapon.harm)
             } else {
                 // Random() in src/natives_mission.cpp. One draw per generic shot.
@@ -1110,7 +1130,11 @@ impl World {
                     Layer::Surface => self.shots.push((from, impact)),
                 }
             }
-            shooters.insert(id);
+            if auxiliary.is_some() {
+                auxiliary_shots.insert(id);
+            } else {
+                shooters.insert(id);
+            }
         }
         // Commit all shots before casualties. Resolve expanding waves first,
         // then conventional hits in shooter ID order for armor and shields.
@@ -1134,6 +1158,7 @@ impl World {
                 return false;
             }
             unit.check = checks.remove(id);
+            unit.air.tick(auxiliary_shots.contains(id));
             let fired = shooters.contains(id);
             if fired {
                 unit.spend_ammo();

@@ -87,7 +87,14 @@ impl Headings {
             .iter()
             .copied()
             .filter(|&(from, to)| {
-                seen(world, viewer, layer, from) && seen(world, viewer, layer, to)
+                // Shot events identify tiles only. Never rotate both occupants
+                // of a stack based on one unit's shot.
+                from != to
+                    && seen(world, viewer, layer, from)
+                    && seen(world, viewer, layer, to)
+                    && !(layer == Layer::Surface
+                        && world.visible_aircraft_at(viewer, from).is_some()
+                        && world.visible_unit_at_on(viewer, layer, from).is_some())
             })
             .collect();
         self.units.retain(|&id, _| {
@@ -106,7 +113,9 @@ impl Headings {
                 world
                     .unit(target)
                     .filter(|v| v.layer() == layer && world.visible_unit(viewer, v))
-                    .map(|v| bearing(pos, v.closest_tile(pos)))
+                    .map(|v| v.closest_tile(pos))
+                    .filter(|&at| at != pos)
+                    .map(|at| bearing(pos, at))
             } else {
                 None
             };

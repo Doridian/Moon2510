@@ -17,6 +17,8 @@ fn installed_missions() -> Result<(), Box<dyn Error>> {
     let mut deployed = 0;
     let mut spawned = 0;
     let mut ships = 0;
+    let mut aircraft = 0;
+    let mut air_defenses = 0;
     let mut wet_hovercraft = 0;
     let params = match env::var_os("MOON_PARAMETERS") {
         Some(path) => Some(Archive::parse(fs::read(path)?)?.parameters()?),
@@ -59,7 +61,21 @@ fn installed_missions() -> Result<(), Box<dyn Error>> {
                             world.can_stand(unit, unit.pos()),
                             "initial terrain in {name}"
                         );
-                        if unit.is_ship() {
+                        if unit.anti_air_damage().is_some() {
+                            air_defenses += 1;
+                            assert_eq!(unit.anti_air_reload(), Some(0));
+                            if unit.weapon_damage().is_none() {
+                                assert!(
+                                    !unit.can_attack_ground(),
+                                    "generic gun on AA unit in {name}"
+                                );
+                            }
+                        }
+                        if unit.is_aircraft() {
+                            assert!(world.standable(unit.pos()), "wet aircraft in {name}");
+                            assert!(!unit.airborne(), "airborne at spawn in {name}");
+                            aircraft += 1;
+                        } else if unit.is_ship() {
                             assert!(!world.standable(unit.pos()), "dry ship in {name}");
                             ships += 1;
                         } else if !world.standable(unit.pos()) {
@@ -81,7 +97,7 @@ fn installed_missions() -> Result<(), Box<dyn Error>> {
     );
     if params.is_some() {
         eprintln!(
-            "Loaded {spawned} vehicles and factories in {deployed} deployments, including {ships} ships and {wet_hovercraft} hovercraft on water"
+            "Loaded {spawned} vehicles and factories in {deployed} deployments, including {ships} ships, {wet_hovercraft} hovercraft on water, {aircraft} aircraft and {air_defenses} units with anti-air weapons"
         );
     }
     assert!(skirmishes > 0, "no playable starting positions found");

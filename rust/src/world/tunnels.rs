@@ -8,6 +8,7 @@ impl Unit {
     }
     pub(super) fn can_enter(&self) -> bool {
         !self.is_ship()
+            && !self.is_aircraft()
             && matches!(
                 self.role,
                 Role::Vehicle {
@@ -86,7 +87,8 @@ impl World {
         Ok(id)
     }
     pub fn unit_at_on(&self, layer: Layer, at: Pos) -> Option<&Unit> {
-        self.units().find(|u| u.layer == layer && u.occupies(at))
+        self.units()
+            .find(|u| u.layer == layer && !u.airborne() && u.occupies(at))
     }
     pub fn visible_unit_at_on(&self, viewer: Player, layer: Layer, at: Pos) -> Option<&Unit> {
         self.unit_at_on(layer, at)

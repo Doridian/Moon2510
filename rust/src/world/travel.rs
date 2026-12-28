@@ -28,6 +28,7 @@ pub(crate) enum Domain {
     Ship { shallow: bool, deep: bool },
     Water { shallow: bool, deep: bool },
     Tunnel,
+    Air,
 }
 
 impl Domain {
@@ -87,7 +88,11 @@ impl Unit {
     }
 
     pub(crate) fn domain(&self) -> Domain {
-        self.combat.travel.domain(self.layer)
+        if self.is_aircraft() {
+            Domain::Air
+        } else {
+            self.combat.travel.domain(self.layer)
+        }
     }
 
     /// Elapsed ticks toward the next step. The destination is re-evaluated
@@ -127,12 +132,17 @@ impl World {
         match domain {
             Domain::Ship { .. } => self.land.ship_depth(at.x, at.y),
             Domain::Water { .. } => self.land.water_depth(at.x, at.y),
-            Domain::Ground | Domain::Tunnel => None,
+            Domain::Ground | Domain::Tunnel | Domain::Air => None,
         }
     }
 
     pub(super) fn traversable(&self, domain: Domain, at: Pos) -> bool {
         let (shallow, deep) = match domain {
+            Domain::Air => {
+                let b = self.land.border();
+                return (b..self.land.width() - b).contains(&at.x)
+                    && (b..self.land.height() - b).contains(&at.y);
+            }
             Domain::Ground | Domain::Tunnel => return self.standable_on(domain.layer(), at),
             Domain::Water { .. } if self.standable(at) => return true,
             Domain::Water { shallow, deep } | Domain::Ship { shallow, deep } => (shallow, deep),

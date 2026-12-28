@@ -1,0 +1,310 @@
+use super::*;
+use crate::replay::{self, Recorder};
+use crate::session::Session;
+use crate::turns::{Host, MachineId, OrderSource};
+use std::io::Write;
+
+const GUNNER: Player = Player(0);
+const PILOT: Player = Player(1);
+fn p(x: u16, y: u16) -> Pos {
+    Pos { x, y }
+}
+
+fn gun(damage: u16) -> Weapon {
+    Weapon {
+        damage,
+        delay: 40,
+        range: 8.into(),
+        harm: 2,
+        burst_hold: Some(3),
+        magazine: Some(Magazine {
+            capacity: 4,
+            cost: 2,
+            period: 45,
+        }),
+    }
+}
+
+fn exercise(main: bool, air: AirWeapon) -> (World, UnitId, UnitId) {
+    let mut world = World::new(Land::arena(), 12);
+    let unarmed = Combat {
+        max_hp: 500,
+        armor: 0,
+        sight: 5,
+        shield: None,
+        travel: Travel::Vehicle { straight: 2 },
+        weapon: None,
+    };
+    let unit = world
+        .spawn_profile(
+            GUNNER,
+            p(5, 4),
+            Combat {
+                weapon: main.then(|| gun(13)),
+                ..unarmed
+            },
+            100,
+        )
+        .unwrap();
+    world.configure_aviation(unit, None, air).unwrap();
+    let target = world.spawn_profile(PILOT, p(6, 4), unarmed, 100).unwrap();
+    world
+        .configure_aviation(target, Some(true), AirWeapon::None)
+        .unwrap();
+    (world, unit, target)
+}
+
+#[test]
+fn takeoff_and_landing_recheck_target_class() {
+    for (ground, anti) in [
+        (true, AirWeapon::None),
+        (false, AirWeapon::Separate(gun(7))),
+    ] {
+        let (mut w, unit, target) = exercise(ground, anti);
+        let attack = Command::Attack { unit, target };
+        assert_eq!(
+            w.issue(
+                PILOT,
+                Command::Attack {
+                    unit: target,
+                    target: unit
+                }
+            ),
+            Err(Error::WrongUnitType)
+        );
+        assert_eq!(w.issue(GUNNER, attack).is_ok(), ground);
+        w.issue(
+            PILOT,
+            Command::Move {
+                unit: target,
+                to: p(7, 4),
+            },
+        )
+        .unwrap();
+        for t in 1..=40 {
+            w.step().unwrap();
+            let u = w.unit(unit).unwrap();
+            let plane = w.unit(target).unwrap();
+            if t == 23 {
+                assert!(plane.airborne());
+                assert!(u.command().is_none());
+                assert_eq!(w.issue(GUNNER, attack).is_ok(), !ground);
+            }
+            if t == 40 {
+                assert!(!w.unit(target).unwrap().airborne());
+                assert!(w.unit(unit).unwrap().command().is_none());
+                assert_eq!(w.issue(GUNNER, attack).is_ok(), ground);
+            }
+            let save = w.snapshot();
+            w = World::restore(Land::arena(), &save).unwrap();
+        }
+        assert_eq!(w.unit(target).unwrap().hp(), if ground { 487 } else { 493 });
+    }
+}
+
+#[test]
+fn liftoff_cancels_a_ground_chase_before_the_next_step() {
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 1);
+    let from = p(2, 4);
+    let unit = w.spawn(GUNNER, from).unwrap();
+    let mut combat = w.unit(unit).unwrap().combat;
+    combat.travel = Travel::Vehicle { straight: 2 };
+    let target = w.spawn_profile(PILOT, p(11, 4), combat, 100).unwrap();
+    w.configure_aviation(target, Some(false), AirWeapon::None)
+        .unwrap();
+    w.issue(GUNNER, Command::Attack { unit, target }).unwrap();
+    w.issue(
+        PILOT,
+        Command::Move {
+            unit: target,
+            to: p(12, 4),
+        },
+    )
+    .unwrap();
+    w.step().unwrap();
+    assert!(w.unit(target).unwrap().airborne());
+    assert_eq!(w.unit(unit).unwrap().pos(), from);
+    assert!(w.unit(unit).unwrap().command().is_none());
+}
+
+#[test]
+fn anti_air_vehicles_keep_their_mounts_through_tunnel_gates() {
+    let at = p(4, 3);
+    for air in [AirWeapon::Shared, AirWeapon::Separate(gun(7))] {
+        let land = Land::flat(16, 16).unwrap().with_tunnel(at.x, at.y);
+        let mut w = World::new(land.clone(), 12);
+        w.setup_tunnels(&[at]).unwrap();
+        let mut combat = crate::world::tests::builder_recipe().vehicle.combat;
+        combat.weapon = Some(gun(13));
+        let unit = w.spawn_profile(GUNNER, at, combat, 100).unwrap();
+        w.configure_aviation(unit, None, air).unwrap();
+        for layer in [Layer::Tunnel, Layer::Surface] {
+            w.issue(GUNNER, Command::Enter { unit, to: at }).unwrap();
+            w.step().unwrap();
+            let save = w.snapshot();
+            w = World::restore(land.clone(), &save).unwrap();
+            let u = w.unit(unit).unwrap();
+            assert_eq!(u.layer(), layer);
+            assert_eq!(u.air.weapon, air);
+            assert_eq!(w.snapshot(), save);
+        }
+    }
+}
+
+#[test]
+fn stranded_scouts_and_air_defenses_draw_only_without_a_possible_enemy_target() {
+    let aa = AirWeapon::Separate(gun(7));
+    let (mut w, first, second) = exercise(false, aa);
+    assert!(!w.finished(), "the enemy aircraft could take off");
+    w.configure_aviation(second, None, aa).unwrap();
+    assert!(w.finished(), "two AA vehicles cannot fight each other");
+    assert_eq!(w.winner(), None);
+    w.configure_aviation(first, Some(false), AirWeapon::None)
+        .unwrap();
+    assert!(!w.finished());
+    w.configure_aviation(second, Some(true), AirWeapon::None)
+        .unwrap();
+    assert!(w.finished(), "unarmed scouts");
+    assert!(
+        World::restore(Land::arena(), &w.snapshot())
+            .unwrap()
+            .finished()
+    );
+    w.spawn_factory(PILOT, p(7, 4)).unwrap();
+    assert!(!w.finished(), "production can break the draw");
+}
+
+#[test]
+fn dual_mount_cannot_skip_its_reload_on_liftoff() {
+    let (mut w, unit, target) = exercise(true, AirWeapon::Shared);
+    w.issue(GUNNER, Command::Attack { unit, target }).unwrap();
+    w.issue(
+        PILOT,
+        Command::Move {
+            unit: target,
+            to: p(10, 4),
+        },
+    )
+    .unwrap();
+    for _ in 0..39 {
+        w.step().unwrap();
+    }
+    let u = w.unit(unit).unwrap();
+    assert_eq!(u.ammo(), Some((2, 4)));
+    assert_eq!(u.ammo(), u.anti_air_ammo());
+    assert_eq!(Some(u.reload_ticks()), u.anti_air_reload());
+    assert_eq!(w.unit(target).unwrap().hp(), 487);
+    assert!(w.unit(target).unwrap().airborne());
+}
+
+// Spin up under fire, cross water and land again. The primary is still
+// cooling down when the independent AA gun fires at the same target.
+#[test]
+fn aviation_interchange() {
+    let (w, unit, target) = exercise(true, AirWeapon::Separate(gun(7)));
+    let mut game = Session::new(w, 2).unwrap().with_fog().unwrap();
+    let mut tape = Recorder::start(Vec::new(), &game).unwrap();
+    let mut mid = None;
+    let mut trace = Vec::new();
+    while game.world().tick() < 100 {
+        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        for (slot, cmd) in match game.world().tick() {
+            0 => vec![
+                (GUNNER, Command::Attack { unit, target }),
+                (
+                    PILOT,
+                    Command::Move {
+                        unit: target,
+                        to: p(10, 4),
+                    },
+                ),
+            ],
+            55 => vec![(
+                PILOT,
+                Command::Move {
+                    unit: target,
+                    to: p(7, 4),
+                },
+            )],
+            _ => vec![],
+        } {
+            let mut src = OrderSource::new(
+                MachineId(slot.0),
+                game.next_sequences()[usize::from(slot.0)],
+            )
+            .unwrap();
+            assert!(host.submit(src.issue(cmd).unwrap()).unwrap());
+        }
+        let turn = host.seal().unwrap();
+        let ticks = game.advance(turn.clone()).unwrap();
+        tape.record(&turn, &ticks).unwrap();
+        for tick in ticks {
+            writeln!(&mut trace, "{tick}").unwrap();
+        }
+        let w = game.world();
+        let u = w.unit(unit).unwrap();
+        let plane = w.unit(target).unwrap();
+        match w.tick() {
+            20 => {
+                assert_eq!(plane.hp(), 487);
+                assert_eq!(u.anti_air_ammo(), Some((4, 4)));
+            }
+            25 => {
+                assert_eq!(plane.hp(), 480);
+                assert_eq!(plane.altitude(), 3);
+                assert_eq!((u.reload_ticks(), u.anti_air_reload()), (16, Some(38)));
+                assert_eq!(u.anti_air_ammo(), Some((2, 4)));
+                assert!(u.check.unwrap().separate);
+                mid = Some(game.save());
+                for field in 0..6 {
+                    let mut bad = w.clone();
+                    let damaged = bad.units.get_mut(&unit).unwrap();
+                    match field {
+                        0 => damaged.air.rounds = 5,
+                        1 => damaged.air.ammo_ticks = 0,
+                        2 => damaged.air.reload = 41,
+                        3 => damaged.check.as_mut().unwrap().separate = false,
+                        _ => {
+                            let AirWeapon::Separate(ref mut weapon) = damaged.air.weapon else {
+                                unreachable!()
+                            };
+                            // A corrupt hold must be rejected before any u8
+                            // arithmetic with the firing delay or skip time.
+                            weapon.burst_hold = Some(if field == 4 { 41 } else { 255 });
+                        }
+                    }
+                    assert!(World::restore(Land::arena(), &bad.snapshot()).is_err());
+                }
+            }
+            50 => {
+                assert_eq!(plane.pos(), p(10, 4));
+                assert!(plane.in_flight());
+                assert_eq!(u.ammo(), Some((3, 4)));
+            }
+            75 => {
+                assert!(!plane.airborne());
+                assert_eq!(u.anti_air_ammo(), Some((3, 4)));
+            }
+            _ => (),
+        }
+        let bytes = game.save();
+        game = Session::restore(Land::arena(), &bytes).unwrap();
+        assert!(game.save() == bytes);
+    }
+    let recording = tape.finish().unwrap();
+    let played = replay::play(Land::arena(), &recording[..], |_| ()).unwrap();
+    assert!(played.save() == game.save());
+    if let Some(dir) = std::env::var_os("MOON_TEST_OUTPUT") {
+        for (name, bytes) in [
+            ("flight.rec", recording),
+            ("flight.txt", trace),
+            ("flight-mid.save", mid.unwrap()),
+            ("flight.save", game.save()),
+        ] {
+            std::fs::File::create_new(std::path::Path::new(&dir).join(name))
+                .unwrap()
+                .write_all(&bytes)
+                .unwrap();
+        }
+    }
+}

@@ -34,6 +34,8 @@ impl World {
             if !known[self.index(to)]
                 || !self.units().any(|u| {
                     u.layer() == layer
+                        && u.airborne() == unit.airborne()
+                        && (!u.is_aircraft() || u.in_flight())
                         && u.player == unit.player
                         && u.pos == to
                         && u.building().is_none()
@@ -66,6 +68,8 @@ impl World {
         }
         let other = self.units().find(|u| {
             u.layer() == layer
+                && u.airborne() == unit.airborne()
+                && (!u.is_aircraft() || u.in_flight())
                 && u.pos == at
                 && u.player == unit.player
                 && u.building().is_none()

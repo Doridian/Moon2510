@@ -1,0 +1,199 @@
+//! A dual-purpose mount shares its ammunition and mechanical cooldown.
+//! A dedicated anti-air mount reloads independently even while idle.
+use super::*;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum AirWeapon {
+    #[default]
+    None,
+    Shared,
+    Separate(Weapon),
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct AirDefense {
+    pub(super) weapon: AirWeapon,
+    pub(super) reload: u8,
+    pub(super) rounds: u16,
+    pub(super) ammo_ticks: u16,
+}
+impl AirDefense {
+    pub(super) fn separate(self) -> Option<Weapon> {
+        if let AirWeapon::Separate(w) = self.weapon {
+            Some(w)
+        } else {
+            None
+        }
+    }
+    pub(super) fn tick(&mut self, fired: bool) {
+        let Some(w) = self.separate() else { return };
+        self.reload = if fired {
+            w.delay
+        } else {
+            self.reload.saturating_sub(1)
+        };
+        if fired && let Some(m) = w.magazine {
+            m.spend(&mut self.rounds, &mut self.ammo_ticks);
+        }
+    }
+}
+
+impl Unit {
+    pub fn can_attack_ground(&self) -> bool {
+        self.combat.weapon.is_some()
+            || (matches!(self.role, Role::Vehicle { carrier: false, .. })
+                && !self.is_aircraft()
+                && self.air.weapon == AirWeapon::None)
+    }
+    pub fn can_attack(&self, target: &Unit) -> bool {
+        if target.airborne() {
+            self.air.weapon != AirWeapon::None
+        } else {
+            self.can_attack_ground()
+        }
+    }
+    fn anti_air(&self) -> Option<Weapon> {
+        match self.air.weapon {
+            AirWeapon::None => None,
+            AirWeapon::Shared => self.combat.weapon,
+            AirWeapon::Separate(w) => Some(w),
+        }
+    }
+    pub fn anti_air_damage(&self) -> Option<u16> {
+        self.anti_air().map(|w| w.damage)
+    }
+    pub fn anti_air_range(&self) -> Option<u16> {
+        self.anti_air().map(|w| w.range.tiles())
+    }
+    pub fn anti_air_reload(&self) -> Option<u8> {
+        self.anti_air().map(|_| {
+            if self.air.separate().is_some() {
+                self.air.reload
+            } else {
+                self.reload_ticks()
+            }
+        })
+    }
+    pub fn anti_air_ammo(&self) -> Option<(u16, u16)> {
+        let m = self.anti_air()?.magazine?;
+        Some((
+            if self.air.separate().is_some() {
+                self.air.rounds
+            } else {
+                self.rounds
+            },
+            m.capacity,
+        ))
+    }
+
+    pub(super) fn range_against(&self, target: &Unit) -> WeaponRange {
+        if target.airborne()
+            && let Some(w) = self.anti_air()
+        {
+            w.range
+        } else {
+            self.weapon_range()
+        }
+    }
+    pub(super) fn valid_air(&self, tick: u64) -> bool {
+        if self.air.weapon == AirWeapon::None {
+            return true;
+        }
+        // Ground vehicles carry their mounts through tunnel gates.
+        // Only flight itself is restricted to the surface.
+        if !matches!(self.role, Role::Vehicle { carrier: false, .. }) {
+            return false;
+        }
+        let Some(w) = self.anti_air() else {
+            return false;
+        };
+        if self.air.weapon == AirWeapon::Shared {
+            return true;
+        }
+        (Combat {
+            weapon: Some(w),
+            ..self.combat
+        })
+        .valid_placed(false)
+            && self.air.reload <= w.delay
+            && (tick != 0 || self.air.reload == 0)
+            && Magazine::valid_state(w.magazine, self.air.rounds, self.air.ammo_ticks, tick)
+    }
+}
+
+impl World {
+    // Only scouts and dedicated anti-air weapons remain. Count grounded
+    // aircraft too since they can take off. A factory may still launch a
+    // ground attacker, including after a vehicle collects more resources.
+    pub(super) fn aviation_stalemate(&self) -> bool {
+        let mut aircraft = 0u16;
+        let mut guns = 0u16;
+        for u in self.units() {
+            if u.can_attack_ground() || u.production().is_some() {
+                return false;
+            }
+            let owner = 1u16 << u.player.0;
+            if u.is_aircraft() {
+                aircraft |= owner;
+            }
+            if u.air.weapon != AirWeapon::None {
+                guns |= owner;
+            }
+        }
+        guns == 0 || aircraft == 0 || (guns | aircraft).count_ones() == 1
+    }
+
+    pub(crate) fn configure_aviation(
+        &mut self,
+        id: UnitId,
+        rotor: Option<bool>,
+        weapon: AirWeapon,
+    ) -> Result<(), Error> {
+        if self.tick != 0 || !self.generic_skirmish() {
+            return Err(Error::InvalidProfile);
+        }
+        let mut unit = self.unit(id).ok_or(Error::UnknownUnit)?.clone();
+        unit.flight = rotor.map(Flight::new);
+        unit.air = AirDefense {
+            weapon,
+            ..AirDefense::default()
+        };
+        unit.air.rounds = unit
+            .air
+            .separate()
+            .and_then(|w| w.magazine)
+            .map_or(0, |m| m.capacity);
+        if !unit.valid_air(0) || !self.valid_flight(&unit) {
+            return Err(Error::InvalidProfile);
+        }
+        self.units.insert(id, unit);
+        Ok(())
+    }
+
+    // A grounded aircraft can become untargetable on liftoff. Cancel the
+    // obsolete order before horizontal movement, including progress toward a chase.
+    pub(super) fn clear_invalid_targets(&mut self) {
+        let stale: Vec<_> = self
+            .units()
+            .filter_map(|u| {
+                let Order::Attack(id) = u.order() else {
+                    return None;
+                };
+                let target = self.unit(id)?;
+                (!u.can_attack(target)).then_some(u.id)
+            })
+            .collect();
+        for id in stale {
+            if let Some(u) = self.units.get_mut(&id)
+                && let Role::Vehicle { order, .. } = &mut u.role
+            {
+                *order = Order::Idle;
+                u.check = None;
+                u.travel_progress = 0;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

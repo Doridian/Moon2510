@@ -34,16 +34,7 @@ impl Unit {
     }
 
     pub(super) fn valid_ammo(&self, tick: u64) -> bool {
-        let Some(m) = self.combat.magazine() else {
-            return self.rounds == 0 && self.ammo_ticks == 0;
-        };
-        if self.rounds == m.capacity {
-            self.ammo_ticks == 0
-        } else {
-            self.rounds < m.capacity
-                && (1..=m.period).contains(&self.ammo_ticks)
-                && tick > u64::from(m.period - self.ammo_ticks)
-        }
+        Magazine::valid_state(self.combat.magazine(), self.rounds, self.ammo_ticks, tick)
     }
 
     pub(super) fn has_ammo(&self) -> bool {
@@ -52,23 +43,54 @@ impl Unit {
 
     pub(super) fn spend_ammo(&mut self) {
         if let Some(m) = self.combat.magazine() {
-            self.rounds -= m.cost;
-            // shoot_at_target resets loading_ticks, never an active shot_ticks.
-            if self.ammo_ticks == 0 {
-                self.ammo_ticks = m.period;
-            }
+            m.spend(&mut self.rounds, &mut self.ammo_ticks);
         }
     }
 
     pub(super) fn refill_ammo(&mut self) {
-        if self.ammo_ticks != 0
-            && let Some(m) = self.combat.magazine()
-        {
-            self.ammo_ticks -= 1;
-            if self.ammo_ticks == 0 {
-                self.rounds += 1;
-                if self.rounds < m.capacity {
-                    self.ammo_ticks = m.period;
+        if let Some(m) = self.combat.magazine() {
+            m.refill(&mut self.rounds, &mut self.ammo_ticks);
+        }
+        if let Some(m) = self.air.separate().and_then(|w| w.magazine) {
+            m.refill(&mut self.air.rounds, &mut self.air.ammo_ticks);
+        }
+    }
+}
+
+impl Magazine {
+    pub(super) fn valid_state(
+        magazine: Option<Self>,
+        rounds: u16,
+        ammo_ticks: u16,
+        tick: u64,
+    ) -> bool {
+        let Some(m) = magazine else {
+            return rounds == 0 && ammo_ticks == 0;
+        };
+        if rounds == m.capacity {
+            ammo_ticks == 0
+        } else {
+            rounds < m.capacity
+                && (1..=m.period).contains(&ammo_ticks)
+                && tick > u64::from(m.period - ammo_ticks)
+        }
+    }
+
+    pub(super) fn spend(self, rounds: &mut u16, ticks: &mut u16) {
+        *rounds -= self.cost;
+        // A new shot never restarts a refill already in progress.
+        if *ticks == 0 {
+            *ticks = self.period;
+        }
+    }
+
+    fn refill(self, rounds: &mut u16, ticks: &mut u16) {
+        if *ticks != 0 {
+            *ticks -= 1;
+            if *ticks == 0 {
+                *rounds += 1;
+                if *rounds < self.capacity {
+                    *ticks = self.period;
                 }
             }
         }

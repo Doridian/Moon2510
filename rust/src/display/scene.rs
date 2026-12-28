@@ -1,4 +1,6 @@
 //! Pixel-space geometry, converted to clip space only at the draw boundary.
+#[cfg(test)]
+mod air_test;
 pub(super) mod bookmarks;
 mod bridge;
 mod builders;
@@ -23,7 +25,7 @@ use moon2510::mesh::Footprint;
 use moon2510::mission::Layer;
 use moon2510::objective::Objective;
 use moon2510::world::{Building, Command, Player, Pos, Unit, UnitId, World};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) const INK: u32 = 0x0a111b;
 pub(super) const PAPER: u32 = 0xe0efed;
@@ -369,11 +371,39 @@ fn symbol(unit: &Unit) -> ([f32; 2], f32) {
 }
 
 impl View {
+    // Both the drag rectangle and the renderer must use the *visible*
+    // occupants. A unit hidden by fog cannot shrink a friendly symbol.
+    pub(super) fn stacks(&self, world: &World, player: Player) -> BTreeSet<Pos> {
+        let air: BTreeSet<_> = world
+            .visible_units_on(player, self.layer)
+            .filter(|u| u.airborne())
+            .map(Unit::pos)
+            .collect();
+        if air.is_empty() {
+            return air;
+        }
+        world
+            .visible_units_on(player, self.layer)
+            .filter(|u| !u.airborne() && air.contains(&u.pos()))
+            .map(Unit::pos)
+            .collect()
+    }
+
+    pub(super) fn placement(&self, unit: &Unit, stacks: &BTreeSet<Pos>) -> ([f32; 2], f32) {
+        if stacks.contains(&unit.pos()) {
+            let [x, y] = self.center(unit.pos());
+            let offset = if unit.airborne() { -0.25 } else { 0.25 };
+            return ([x, y + offset * self.size], self.size * 0.5);
+        }
+        self.unit_symbol(unit)
+    }
+
     pub(super) fn unit_symbol(&self, unit: &Unit) -> ([f32; 2], f32) {
         let ([x, y], scale) = symbol(unit);
+        let lift = f32::from(unit.altitude()) / 64.;
         (
-            [self.x + x * self.size, self.y + y * self.size],
-            scale * self.size,
+            [self.x + x * self.size, self.y + (y - lift) * self.size],
+            (scale - 2. * lift) * self.size,
         )
     }
 
@@ -534,7 +564,13 @@ impl View {
         }
     }
 
-    fn orders(&self, c: &mut Canvas, world: &World, orders: &BTreeMap<UnitId, Command>) {
+    fn orders(
+        &self,
+        c: &mut Canvas,
+        world: &World,
+        orders: &BTreeMap<UnitId, Command>,
+        stacks: &BTreeSet<Pos>,
+    ) {
         for (&id, &order) in orders {
             let Some(unit) = world.unit(id) else { continue };
             if unit.layer() != self.layer {
@@ -574,8 +610,16 @@ impl View {
                 }
                 Command::Stop { .. } | Command::Produce { .. } => continue,
             };
-            let [a, b] = self.center(unit.pos());
-            let [x, y] = self.center(to);
+            let [a, b] = self.placement(unit, stacks).0;
+            let ([x, y], size) = match order {
+                Command::Attack { target, .. }
+                    if let Some(unit) = world.unit(target)
+                        && unit.footprint() == Footprint::SINGLE =>
+                {
+                    self.placement(unit, stacks)
+                }
+                _ => (self.center(to), self.size),
+            };
             let (dx, dy) = (x - a, y - b);
             let distance = dx.hypot(dy);
             // Skirmish vehicles can choose among several factories. Keep
@@ -589,7 +633,7 @@ impl View {
                     d += 11.;
                 }
             }
-            let r = self.size * 0.43;
+            let r = size * 0.43;
             for (thickness, paint) in [(4., INK), (2., color)] {
                 for [u, v] in [[1., 0.], [0., 1.], [-1., 0.], [0., -1.]] {
                     let edge = [x + u * r, y + v * r];
@@ -808,6 +852,7 @@ impl super::App {
             }
         }
         view.foundations(c, world, player);
+        let stacks = view.stacks(world, player);
         let visual = |u: &moon2510::world::Unit| {
             if view.size < 16. {
                 return None;
@@ -818,7 +863,7 @@ impl super::App {
             && view.size >= 16.
         {
             for unit in world.visible_units_on(player, view.layer) {
-                let ([x, y], size) = view.unit_symbol(unit);
+                let ([x, y], size) = view.placement(unit, &stacks);
                 if !view.on_board(c, [x, y]) {
                     continue;
                 }
@@ -871,11 +916,21 @@ impl super::App {
                     1. - f32::from(left) / f32::from(total),
                 );
             }
-            let (at, size) = view.unit_symbol(unit);
+            let (at, size) = view.placement(unit, &stacks);
             if !view.intersects(c, at) {
                 continue;
             }
             let modeled = view.on_board(c, at) && visual(unit).is_some();
+            if unit.airborne() && !stacks.contains(&unit.pos()) {
+                let [x, y] = view.center(unit.pos());
+                c.rect(
+                    x - size * 0.25,
+                    y + view.size * 0.39,
+                    size * 0.5,
+                    size * 0.07,
+                    INK,
+                );
+            }
             art::unit(
                 c,
                 world,
@@ -889,7 +944,7 @@ impl super::App {
                 ed3::symbol(c, world, unit, at, size);
             }
         }
-        view.orders(c, world, &orders);
+        view.orders(c, world, &orders, &stacks);
         self.placement(c, &view, state);
         if lc::research_defense(world) && player == Player(1) {
             view.mark_labs(c, world);
@@ -900,7 +955,15 @@ impl super::App {
                 && super::facing::seen(world, player, view.layer, to)
             {
                 let mut muzzle = None;
-                if let Some(unit) = world.visible_unit_at_on(player, view.layer, from)
+                if !stacks.contains(&from)
+                    && let Some(unit) =
+                        world
+                            .visible_unit_at_on(player, view.layer, from)
+                            .or_else(|| {
+                                (view.layer == Layer::Surface)
+                                    .then(|| world.visible_aircraft_at(player, from))
+                                    .flatten()
+                            })
                     && let Some(index) = visual(unit)
                     && let Some(models) = &self.model
                     && let (center, size) = view.unit_symbol(unit)
@@ -1103,9 +1166,7 @@ impl super::App {
                 .iter()
                 .filter_map(|&id| world.unit(id))
                 .filter(|u| {
-                    u.range() > 0
-                        && (!(world.lc2() || world.lc3() || world.ed3())
-                            || u.weapon_damage().is_some())
+                    super::selection::ground_weapon(world, u) || u.anti_air_damage().is_some()
                 })
                 .count();
             format!("{} SELECTED    {armed} ARMED", self.selected.len())
@@ -1170,7 +1231,10 @@ impl super::App {
             self.producer_panel(c, world, producer, state.peer.is_none());
             return;
         }
-        let mut help = if state.auto {
+        let mut help = if !stacks.is_empty() {
+            "STACK   TOP AIR   BOTTOM GROUND   LMB SELECT   RMB ATTACK WITH COMPATIBLE WEAPONS"
+                .into()
+        } else if state.auto {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
         } else if let Objective::Ucs5(goal) = state.game.frame_objective(self.frame_index) {
             ucs5::help(goal, player).into()
@@ -1223,6 +1287,8 @@ impl super::App {
                 world.vehicle_cost(u.id()),
                 world.vehicle_ticks(u.id())
             )
+        } else if selected.is_some_and(Unit::is_aircraft) {
+            "RMB MOVE OR ATTACK   S STOP   BLUE ALTITUDE   GOLD LANDED".into()
         } else if selected.is_some_and(|u| u.is_carrier()) {
             "RMB MINE TO HAUL TO REFINERY   S STOP   RMB GROUND MOVE".into()
         } else if selected
@@ -1376,6 +1442,10 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             format!("BUILDER  {task}")
         } else if u.is_carrier() {
             format!("CARRIER {}/{}  {task}", u.cargo(), w.cargo_capacity())
+        } else if let Some(phase) = crate::terminal::flight_status(u) {
+            format!("{phase}  {task}")
+        } else if u.anti_air_damage().is_some() && u.cargo() == 0 {
+            task
         } else if (w.lc2() || w.lc3() || w.ed3()) && u.weapon_damage().is_none() {
             format!("UNARMED  {task}")
         } else if u.shield().is_some() && u.cargo() == 0 {
@@ -1398,6 +1468,9 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         if let ticks @ 1.. = u.ammo_timer() {
             details.push_str(&format!(" +1 IN {ticks}T"));
         }
+    }
+    if let Some(weapons) = crate::terminal::air_weapons(u) {
+        details.push_str(&format!("  {weapons}"));
     }
     format!("{details}  {kind}")
 }
@@ -1530,9 +1603,12 @@ mod tests {
         assert_eq!(queued[&unit], next);
         let stopped = visible_orders(&world, Player(0), selected, &[next, Command::Stop { unit }]);
         let mut canvas = Canvas::new(1200, 740);
-        Camera::new(&world, Player(0))
-            .view(&canvas, &world)
-            .orders(&mut canvas, &world, &stopped);
+        Camera::new(&world, Player(0)).view(&canvas, &world).orders(
+            &mut canvas,
+            &world,
+            &stopped,
+            &BTreeSet::new(),
+        );
         assert!(canvas.vertices.is_empty());
         assert_eq!(world.unit(unit).unwrap().command(), Some(attack));
     }

@@ -13,6 +13,7 @@ impl Weapon {
 #[derive(Clone, Copy, Debug)]
 pub(super) struct FireCheck {
     pub target: UnitId,
+    pub separate: bool,
     pub skip: u8,
 }
 
@@ -31,29 +32,54 @@ impl Unit {
         self.check.map_or(0, |c| c.skip)
     }
 
-    pub(super) fn check_fire(&self, target: UnitId) -> (bool, Option<FireCheck>) {
-        let ready = self.reload_ticks() <= 1 && self.has_ammo();
-        let Some(hold) = self.combat.weapon.and_then(|w| w.burst_hold) else {
+    pub(super) fn check_fire(
+        &self,
+        target: UnitId,
+        auxiliary: Option<Weapon>,
+    ) -> (bool, Option<FireCheck>) {
+        let separate = auxiliary.is_some();
+        let ready = if let Some(w) = auxiliary {
+            self.air.reload <= 1 && w.magazine.is_none_or(|m| self.air.rounds >= m.cost)
+        } else {
+            self.reload_ticks() <= 1 && self.has_ammo()
+        };
+        let Some(hold) = auxiliary.or(self.combat.weapon).and_then(|w| w.burst_hold) else {
             return (ready, None);
         };
-        if let Some(c) = self.check.filter(|c| c.target == target) {
+        if let Some(c) = self
+            .check
+            .filter(|c| c.target == target && c.separate == separate)
+        {
             return (
                 false,
                 (c.skip > 1).then_some(FireCheck {
                     target,
+                    separate,
                     skip: c.skip - 1,
                 }),
             );
         }
         let skip = SKIP + if ready { hold } else { 0 };
-        (ready, Some(FireCheck { target, skip }))
+        (
+            ready,
+            Some(FireCheck {
+                target,
+                separate,
+                skip,
+            }),
+        )
     }
 }
 
 impl World {
     pub(super) fn valid_fire_check(&self, u: &Unit) -> bool {
         let Some(check) = u.check else { return true };
-        let Some(weapon) = u.combat.weapon else {
+        let (gun, reload) = if check.separate {
+            (u.air.separate(), u.air.reload)
+        } else {
+            (u.combat.weapon, u.reload_ticks())
+        };
+        let Some(weapon) = gun else {
             return false;
         };
         let Some(hold) = weapon.burst_hold else {
@@ -72,7 +98,9 @@ impl World {
         };
         (1..=SKIP + hold).contains(&check.skip)
             && self.tick >= start + u64::from(SKIP.saturating_sub(check.skip))
-            && (check.skip <= SKIP || u.reload_ticks() == weapon.delay - hold + (check.skip - SKIP))
+            && (check.skip <= SKIP || reload == weapon.delay - hold + (check.skip - SKIP))
+            && (!u.is_aircraft() || u.in_flight())
+            && check.separate == (target.airborne() && u.air.separate().is_some())
             && target.layer == u.layer
             && target.player != u.player
             && self.visible_unit(u.player, target)
@@ -182,7 +210,11 @@ mod tests {
             (UnitId::new(9).unwrap(), 10),
         ] {
             let mut bad = w.clone();
-            bad.units.get_mut(&unit).unwrap().check = Some(FireCheck { target: id, skip });
+            bad.units.get_mut(&unit).unwrap().check = Some(FireCheck {
+                target: id,
+                separate: false,
+                skip,
+            });
             assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
         }
         w.issue(

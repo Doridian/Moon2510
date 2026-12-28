@@ -6,7 +6,7 @@ use crate::land::Land;
 use crate::mission::{Layer, Mission, PlacementKind};
 use crate::parameters::Parameters;
 use crate::session::{Session, invalid};
-use crate::world::{Combat, Player, Pos, UnitId, World};
+use crate::world::{AirWeapon, Combat, Player, Pos, UnitId, World};
 use std::collections::BTreeSet;
 use std::io;
 
@@ -59,6 +59,8 @@ struct Spawn {
     builder: bool,
     hp: u8,
     combat: Combat,
+    rotor: Option<bool>,
+    air: AirWeapon,
     design: Appearance,
 }
 
@@ -84,6 +86,7 @@ impl Deployment {
         mission.validate_land(&land)?;
         let world = World::new(land, seed);
         let mut spawns = Vec::new();
+        let mut aircraft = Vec::new();
         let mut used = BTreeSet::new();
         let active: BTreeSet<_> = match campaign {
             Some(slots) => slots.iter().copied().collect(),
@@ -97,11 +100,13 @@ impl Deployment {
             {
                 continue;
             }
+            let rotor = params.aircraft_rotor(&object.entry);
             let factory = match kind {
                 PlacementKind::Building if params.is_factory(&object.entry) => true,
                 PlacementKind::Vehicle
                     if params.drives_on_land(&object.entry)
-                        || campaign.is_none() && params.is_ship(&object.entry) =>
+                        || campaign.is_none()
+                            && (rotor.is_some() || params.is_ship(&object.entry)) =>
                 {
                     false
                 }
@@ -114,7 +119,7 @@ impl Deployment {
             // A generic vehicle may start in water if its actual hull can
             // traverse that depth. Keep scripted ground deployments dry.
             if used.contains(&at)
-                || (factory || campaign.is_some()) && !world.standable(at)
+                || (factory || campaign.is_some() || rotor.is_some()) && !world.standable(at)
                 || factory && world.land().bridge(at.x, at.y).is_some()
             {
                 continue;
@@ -128,21 +133,39 @@ impl Deployment {
             if campaign.is_some() && !factory && combat.weapon.is_none() {
                 continue;
             }
-            // Only an accepted placement may claim the tile or owner slot.
-            used.insert(at);
-            owners.insert(object.player);
-            spawns.push(Spawn {
+            let spawn = Spawn {
                 owner: object.player,
                 at,
                 factory,
                 builder: params.is_builder(&object.entry),
                 hp: object.hp,
                 combat,
+                rotor,
+                air: if !factory && campaign.is_none() {
+                    params.air_weapon(&object.parts)?
+                } else {
+                    AirWeapon::None
+                },
                 design: Appearance {
                     hull: object.entry.clone(),
                     parts: std::array::from_fn(|i| object.parts.get(i).cloned()),
                 },
-            });
+            };
+            if rotor.is_some() {
+                aircraft.push(spawn);
+            } else {
+                used.insert(at);
+                owners.insert(object.player);
+                spawns.push(spawn);
+            }
+        }
+        // Aircraft start landed. Give existing ground placements priority
+        // even if a plane comes first in the file.
+        for plane in aircraft {
+            if used.insert(plane.at) {
+                owners.insert(plane.owner);
+                spawns.push(plane);
+            }
         }
         Ok(Self {
             world,
@@ -161,6 +184,17 @@ impl Deployment {
     }
     pub fn unit_count(&self) -> usize {
         self.spawns.len()
+    }
+
+    // The tutorial and UCS scout share the generic reader, but their
+    // scripted opponents and reinforcement profiles still fight on land.
+    fn ground_scenario(&mut self) {
+        self.spawns.retain_mut(|spawn| {
+            spawn.air = AirWeapon::None;
+            spawn.rotor.is_none()
+        });
+        self.slots
+            .retain(|slot| self.spawns.iter().any(|spawn| spawn.owner == *slot));
     }
 
     pub fn start(self, players: u8) -> io::Result<Session> {
@@ -200,6 +234,7 @@ impl Deployment {
         tunnels: bool,
     ) -> io::Result<(Session, Roster)> {
         let mut deployment = Self::read(land, mission, params, seed)?;
+        deployment.ground_scenario();
         if deployment.slot_one_start.is_none() || !deployment.slots.contains(&3) {
             return Err(invalid("expected UCS mission 1 human and opponent slots"));
         }
@@ -318,7 +353,8 @@ impl Deployment {
 
     /// The mission gives its human side a single unarmed construction vehicle.
     /// Resolve the build options once, so remote peers agree on the recipe too.
-    pub fn start_ed_tutorial(self, params: &Parameters) -> io::Result<Session> {
+    pub fn start_ed_tutorial(mut self, params: &Parameters) -> io::Result<Session> {
+        self.ground_scenario();
         let slots = self.slots.clone();
         let enemy_start = self
             .slot_one_start
@@ -374,6 +410,11 @@ impl Deployment {
                     .spawn_profile(player, spawn.at, spawn.combat, spawn.hp)
                     .map_err(setup)?
             };
+            if spawn.rotor.is_some() || !matches!(spawn.air, AirWeapon::None) {
+                self.world
+                    .configure_aviation(id, spawn.rotor, spawn.air)
+                    .map_err(setup)?;
+            }
             roster.push((id, player, spawn.design));
         }
         Ok((self.world, roster))
@@ -593,6 +634,7 @@ mod tests {
             false,
             &[],
             &[
+                b"18,6,0,0,15,100,0,0,-1 plane", // ground occupant takes priority
                 b"10,6,0,0,2,100,0,0,-1 ground", // submerged
                 b"10,6,0,0,2,75,0,0,-1 hover",
                 b"11,6,0,0,2,100,0,0,-1 plane",
@@ -610,7 +652,9 @@ mod tests {
         );
         let mission = Mission::parse(&body, None)?;
         let read = |terrain| Deployment::read(terrain, &mission, &params, 42);
-        assert_eq!(read(land.clone().with_lava(true))?.slots(), &[2]);
+        let lava = read(land.clone().with_lava(true))?;
+        assert_eq!(lava.unit_count(), 2);
+        assert_eq!(lava.slots(), &[2, 15]);
         let deployed = read(land.clone())?;
         assert_eq!(deployed.slots(), &[2, 15]);
         let roster = read(land.clone())?.roster(2)?;
@@ -619,7 +663,7 @@ mod tests {
                 .iter()
                 .map(|(_, _, a)| a.hull.as_str())
                 .collect::<Vec<_>>(),
-            ["hover", "boat", "shoal", "ground"]
+            ["hover", "boat", "shoal", "ground", "plane"]
         );
         let mut game = deployed.start(2)?;
         let world = game.world();
@@ -638,21 +682,101 @@ mod tests {
                 (Player(0), 10, 75, false, 7),
                 (Player(1), 11, 60, true, 8),
                 (Player(1), 14, 100, true, 9),
-                (Player(0), 18, 100, false, 3)
+                (Player(0), 18, 100, false, 3),
+                (Player(1), 19, 100, false, 4)
             ]
         );
         let mut host = Host::new(2)?;
         let mut source = OrderSource::new(MachineId(1), OrderNo(0))?;
         let unit = roster[1].0;
+        let plane = roster[4].0;
+        assert!(world.unit(plane).unwrap().is_aircraft());
+        assert!(!world.unit(plane).unwrap().airborne());
+        assert!(!world.unit(plane).unwrap().can_attack_ground());
         let to = Pos { x: 11, y: 7 };
         host.submit(source.issue(Command::Move { unit, to })?)?;
+        host.submit(source.issue(Command::Move {
+            unit: plane,
+            to: Pos { x: 21, y: 6 },
+        })?)?;
         game.advance(host.seal()?)?;
+        assert!(game.world().unit(plane).unwrap().airborne());
         assert_eq!(game.world().unit(unit).unwrap().pos().y, 6);
         let mut resumed = Session::restore(land, &game.save())?;
         let turn = host.seal()?;
         assert_eq!(game.advance(turn.clone())?, resumed.advance(turn)?);
         assert_eq!(game.save(), resumed.save());
         assert_eq!(resumed.world().unit(unit).unwrap().pos(), to);
+        Ok(())
+    }
+
+    #[test]
+    fn placed_rotor_and_anti_air_magazine_resume_during_liftoff()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use crate::parameters::tests::{armed_fixture, entry};
+        use crate::world::{Command, FlightPhase};
+
+        let mut bytes = armed_fixture(false, 18, b"round");
+        bytes.truncate(bytes.len() - 8);
+        bytes[24..28].copy_from_slice(&6u32.to_le_bytes());
+        let mut hull = [0; 49];
+        hull[0] = 0x00c0_0101;
+        hull[14] = 100;
+        hull[37..39].copy_from_slice(&[7, 26]);
+        entry(&mut bytes, b"rotor", &hull, None);
+        let mut aa = [0; 37];
+        aa[0] = 0x102;
+        aa[26..35].copy_from_slice(&[13, 2, 5, 0, 0, 5, 0, 15, 100]);
+        entry(&mut bytes, b"aa", &aa, Some(b"round"));
+        bytes.extend([0; 8]);
+        let params = Parameters::parse(&bytes)?;
+        let mission = Mission::parse(
+            &fixture_with_body(
+                false,
+                &[],
+                &[
+                    b"5,5,0,0,2,100,0,0,-1 hull # aa",
+                    b"8,5,0,0,15,100,0,0,-1 rotor",
+                ],
+            ),
+            None,
+        )?;
+        let land = Land::flat(32, 64)?;
+        let mut world = Deployment::read(land.clone(), &mission, &params, 12)?.into_world(2)?;
+        let unit = UnitId::new(1).unwrap();
+        let target = UnitId::new(2).unwrap();
+        assert!(!world.unit(unit).unwrap().can_attack_ground());
+        assert!(
+            world
+                .issue(Player(0), Command::Attack { unit, target })
+                .is_err()
+        );
+        world.issue(
+            Player(1),
+            Command::Move {
+                unit: target,
+                to: Pos { x: 12, y: 5 },
+            },
+        )?;
+        world.step()?;
+        assert_eq!(
+            world.unit(target).unwrap().flight_phase(),
+            Some(FlightPhase::SpinUp)
+        );
+        for _ in 0..22 {
+            world.step()?;
+        }
+        assert!(world.unit(target).unwrap().airborne());
+        world.issue(Player(0), Command::Attack { unit, target })?;
+        world.step()?;
+        assert_eq!(world.unit(target).unwrap().hp(), 82);
+        assert_eq!(world.unit(unit).unwrap().anti_air_ammo(), Some((99, 100)));
+        let mut restored = World::restore(land, &world.snapshot())?;
+        for _ in 0..20 {
+            world.step()?;
+            restored.step()?;
+            assert_eq!(restored.snapshot(), world.snapshot());
+        }
         Ok(())
     }
 
@@ -676,7 +800,10 @@ mod tests {
         let load = || Deployment::read(Land::flat(32, 64).unwrap(), &mission, &params, 42).unwrap();
         let d = load();
         assert_eq!(d.slots(), [2, 15]);
-        assert_eq!(d.unit_count(), 2);
+        assert_eq!(d.unit_count(), 3);
+        let mut grounded = load();
+        grounded.ground_scenario();
+        assert_eq!(grounded.unit_count(), 2);
         assert!(load().start(3).is_err());
         let game = d.start(2).unwrap();
         let units: Vec<_> = game
@@ -688,6 +815,7 @@ mod tests {
             units,
             [
                 (Player(0), Pos { x: 7, y: 9 }, false, 81),
+                (Player(0), Pos { x: 6, y: 9 }, false, 100),
                 (Player(1), Pos { x: 8, y: 9 }, true, 130),
             ]
         );

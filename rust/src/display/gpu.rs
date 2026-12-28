@@ -631,6 +631,55 @@ fn installed_target(app: &super::App) -> Result<(Renderer, wgpu::Texture)> {
 
 #[test]
 #[ignore = "requires a GPU adapter and MOON_WD"]
+fn installed_air_stack_offscreen() -> Result<()> {
+    let wd = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+    let data = crate::Archive::open(&wd)?;
+    let (mission, _) = data.mission("!ds_lcmission2")?;
+    let (game, plane, tank) = crate::terminal::aircraft_stack(&data, false)?;
+    let models = models::Models::load(&data, &game, &mission)?;
+    let at = game.world().unit(plane).unwrap().pos();
+    let mut state = super::tests::client().state.unwrap();
+    state.game = game;
+    state.player = crate::Player(1);
+    let mut app = super::App::new(state);
+    app.model = Some(Arc::new(models));
+    app.camera.focus = [at.x as f32 + 0.5, at.y as f32 + 0.5];
+    app.camera.zoom = 3.;
+    let (mut renderer, target) = installed_target(&app)?;
+    let state = app.state.as_ref().unwrap();
+    let w = state.game.world();
+    let mut canvas = Canvas::new(target.width(), target.height());
+    let view = app.camera.view(&canvas, w);
+    let stacks = view.stacks(w, state.player);
+    app.frame(&mut canvas, state);
+    renderer.draw(&target, &canvas.vertices, None)?;
+    let base = read_frame(&renderer, &target)?;
+    renderer.draw(&target, &canvas.vertices, Some(&canvas.placements))?;
+    let frame = read_frame(&renderer, &target)?;
+    for id in [plane, tank] {
+        let (center, size) = view.placement(w.unit(id).unwrap(), &stacks);
+        let [cx, cy] = center.map(|v| v * canvas.scale);
+        let radius = size * canvas.scale * 0.5;
+        let width = target.width() as usize;
+        assert!(
+            base.as_chunks::<4>()
+                .0
+                .iter()
+                .zip(frame.as_chunks::<4>().0)
+                .enumerate()
+                .any(|(i, (a, b))| {
+                    a != b
+                        && ((i % width) as f32 - cx).abs() < radius
+                        && ((i / width) as f32 - cy).abs() < radius
+                }),
+            "missing model in stack for unit {id:?}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires a GPU adapter and MOON_WD"]
 fn installed_command_offscreen() -> Result<()> {
     let mut app = super::tests::installed_defense()?;
     let (mut renderer, target) = installed_target(&app)?;

@@ -63,10 +63,11 @@ impl Unit {
     pub(super) fn reaches_target_from(&self, from: Pos, target: &Unit) -> bool {
         // Reject distant search nodes before examining any part of the 4x4
         // mask. A corner anchor is at most three steps from any other tile.
-        if from.distance(target.pos) > self.range() + 3 {
+        if from.distance(target.pos) > self.range_against(target).tiles() + 3 {
             return false;
         }
-        self.reaches_from(from, target.closest_tile(from))
+        self.range_against(target)
+            .includes(from, target.closest_tile(from))
     }
 }
 
@@ -124,7 +125,7 @@ impl World {
             .is_some_and(|tile| shape.contains(at, tile))
             || self
                 .units()
-                .filter(|u| u.layer == super::Layer::Surface)
+                .filter(|u| u.layer == super::Layer::Surface && !u.airborne())
                 .flat_map(Unit::reserved_tiles)
                 .any(|tile| shape.contains(at, tile))
         {

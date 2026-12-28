@@ -141,7 +141,16 @@ impl Sprite<'_> {
 
     fn body(&mut self, unit: &Unit, size: f32) {
         let color = unit_color(unit);
-        if size < 16.0 {
+        if unit.is_aircraft() {
+            // Swept wings and two tail fins remain distinct from the tank
+            // symbol at zoom levels below the installed mesh threshold.
+            self.face([1, 23], [16, 3], [31, 23], INK);
+            self.face([4, 20], [16, 6], [28, 20], color);
+            self.box_at(12, 11, 8, 18, INK);
+            self.box_at(14, 8, 4, 20, color);
+            self.box_at(8, 24, 16, 3, color);
+            self.box_at(14, 9, 4, 5, 0xd6eff9);
+        } else if size < 16.0 {
             self.box_at(2, 3, 28, 26, INK);
             self.box_at(5, 6, 22, 20, color);
             if let Some(building) = unit.building() {
@@ -442,6 +451,15 @@ pub(super) fn unit(
     if !modeled {
         icon.body(unit, size);
     }
+    if unit.airborne() {
+        // Use the same altitude marker on sprites and local 3D meshes.
+        let y = 26 - 2 * i32::from(unit.altitude());
+        icon.box_at(0, 6, 4, 23, INK);
+        icon.box_at(1, y, 2, 28 - y, 0x70deff);
+        icon.stroke([1, y], [5, y + 4], 0x70deff);
+    } else if unit.is_aircraft() {
+        icon.box_at(6, 28, 20, 2, 0xffcd71);
+    }
     if size >= 16. || selected || unit.hp() < unit.max_hp() || unit.shield_timer() != 0 {
         let hp = f32::from(unit.hp()) / f32::from(unit.max_hp());
         let health = if hp < 0.33 {
@@ -512,17 +530,19 @@ pub(super) fn shot(
 ) {
     let [dx, dy] = [to[0] - from[0], to[1] - from[1]];
     let len = dx.hypot(dy);
-    if len < 0.001 {
-        return;
-    }
+    // A vertical air/ground shot has no horizontal direction. Show an
+    // impact at the tile center without inventing a tracer or a muzzle.
     let width = (size * 0.055).clamp(1.4, 4.0);
-    let inset = size * 0.24 / len;
+    let inset = size * 0.24 / len.max(0.001);
     let muzzle = muzzle.unwrap_or([from[0] + dx * inset, from[1] + dy * inset]);
     let hit = [to[0] - dx * inset, to[1] - dy * inset];
-    canvas.line(muzzle, hit, width * 2.1, 0xef7128);
-    canvas.line(muzzle, hit, width, 0xfff9cc);
+    if len >= 0.001 {
+        canvas.line(muzzle, hit, width * 2.1, 0xef7128);
+        canvas.line(muzzle, hit, width, 0xfff9cc);
+    }
     let r = (size * 0.27).clamp(3., 18.);
-    for ([x, y], radius) in [(muzzle, r * 0.5), (hit, r)] {
+    let flash = (len >= 0.001).then_some((muzzle, r * 0.5));
+    for ([x, y], radius) in flash.into_iter().chain([(hit, r)]) {
         for [u, v] in [[1., 0.], [-1., 0.], [0., 1.], [0., -1.]] {
             canvas.tri(
                 [x + u * radius, y + v * radius],

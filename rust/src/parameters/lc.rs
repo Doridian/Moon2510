@@ -133,7 +133,7 @@ impl Parameters {
                 .ok_or_else(|| invalid("missing integral LC equipment"))?;
             if mount.kind == WEAPON {
                 let gun = self
-                    .weapon(&mount.stats)?
+                    .weapon(&mount.stats, super::GROUND)?
                     .ok_or_else(|| invalid("unsupported LC defense weapon"))?;
                 if combat.weapon.is_some_and(|w| w != gun) {
                     return Err(invalid("unsupported mixed LC defense weapons"));

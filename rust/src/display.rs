@@ -107,7 +107,10 @@ impl App {
                         && if world.lc2() || world.lc3() || world.ed3() {
                             u.building().is_none() && u.weapon_damage().is_some()
                         } else {
-                            u.is_builder() || u.range() > 0
+                            u.is_builder()
+                                || u.range() > 0
+                                || u.is_aircraft()
+                                || u.anti_air_damage().is_some()
                         }
                 })
                 .map(|u| u.id())
@@ -290,7 +293,13 @@ impl App {
         let Some(pos) = view.pick(&c, world, cursor) else {
             return Ok(());
         };
-        let hit = world.visible_unit_at_on(state.player, self.camera.layer, pos);
+        let hit = self.click_unit(
+            world,
+            state.player,
+            pos,
+            cursor[1] < view.center(pos)[1],
+            button,
+        );
         if button == MouseButton::Right
             && hit.is_some_and(|u| {
                 u.player() != state.player && !world.hostile(state.player, u.player())
@@ -329,10 +338,13 @@ impl App {
                     building,
                 }
             } else if let Some(enemy) = hit.filter(|u| u.player() != state.player) {
-                if (world.lc2() || world.lc3() || world.ed3() || world.ucs5() || world.ed5())
-                    && selected.weapon_damage().is_none()
-                {
-                    return Err("Unarmed unit. Select the army with 2 to attack".into());
+                if !selection::can_fire(world, selected, enemy) {
+                    return Err(if enemy.airborne() {
+                        "Airborne target. Select an anti-air weapon"
+                    } else {
+                        "Select a unit with a ground weapon"
+                    }
+                    .into());
                 }
                 Command::Attack {
                     unit,
@@ -356,6 +368,7 @@ impl App {
                                 && world.siege_escort(unit).is_none())
                         && !selected.is_builder()
                         && !selected.is_ship()
+                        && !selected.is_aircraft()
                         && selected.building().is_none()
                         && world.visible(state.player, pos)
                         && (world.resources(pos) > 0

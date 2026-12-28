@@ -36,7 +36,7 @@ impl WeaponRange {
         2 * dx.max(dy) + dx.min(dy)
     }
 
-    fn includes(self, a: Pos, b: Pos) -> bool {
+    pub(super) fn includes(self, a: Pos, b: Pos) -> bool {
         Self::half_distance(a, b) <= u32::from(self.0) + 1
     }
 }
@@ -48,7 +48,7 @@ impl From<u8> for WeaponRange {
 }
 
 impl Unit {
-    fn weapon_range(&self) -> WeaponRange {
+    pub(super) fn weapon_range(&self) -> WeaponRange {
         self.combat
             .weapon
             .map_or(WeaponRange(2 * RANGE), |w| w.range)
@@ -62,7 +62,7 @@ impl Unit {
     /// Zero means a direct shot from the current tile is in range.
     pub(crate) fn firing_gap(&self, target: &Unit) -> u32 {
         WeaponRange::half_distance(self.pos, target.closest_tile(self.pos))
-            .saturating_sub(u32::from(self.weapon_range().half_tiles()) + 1)
+            .saturating_sub(u32::from(self.range_against(target).half_tiles()) + 1)
             .div_ceil(2)
     }
 }

@@ -78,6 +78,7 @@ impl World {
             .units()
             .filter(|u| {
                 u.layer == Layer::Surface
+                    && !u.airborne()
                     && u.id != builder.id
                     && (!preview || self.visible_unit(builder.player, u))
             })
@@ -142,7 +143,7 @@ impl World {
                 || u.construction_tiles().any(|p|self.land.bridge(p.x,p.y).is_some())
                 || u.building().is_some() && !u.is_outpost() && u.tiles().any(|p|self.land.bridge(p.x,p.y).is_some())
                 // Only preplaced platforms may extend over water.
-                || !u.reserved_tiles().all(|p| occupied.insert((u.layer,p)) && (u.is_outpost() || self.can_stand(u,p)))
+                || !u.reserved_tiles().all(|p| occupied.insert((u.layer,u.airborne(),p)) && (u.is_outpost() || self.can_stand(u,p)))
             {
                 return Err(Error::InvalidSnapshot);
             }

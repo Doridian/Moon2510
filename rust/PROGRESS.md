@@ -33,7 +33,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 37, world snapshot 37, save format 3 and TCP protocol 7 are in use.
+Rules 38, world snapshot 38, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 37 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -42,7 +43,39 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Naval targeting and closed output pipes
+### Aircraft and anti-air combat
+
+The ED tutorial, ED 1–5, UCS 1–5 and LC 1–3 have playable routes.
+Use generic `--placements` for flight. Scripted missions retain surface
+movement until their objectives and weapons support flight.
+
+The installed sweep loaded 4,152 units and factories in 103 deployments
+across four archives, counting repeated maps. It included 705 aircraft,
+452 units with anti-air guns and 51 ships. On the LC2 map with fog and
+seed 12 the five aircraft flew and anti-air guns fired 37 volleys by tick
+1,600. The replay matched all ticks and the final save. The installed
+offscreen Metal check covers models and stacked selection.
+
+The flight test in `src/world/air/tests.rs` saves on tick 25 during ascent
+with both guns reloading. CI compares the recording, two saves and trace.
+On a live two-player run from this save, Apple silicon hosted to tick 30,
+x86-64 Linux to tick 50 and Windows GNU under Wine to tick 225. The two
+peers independently recovered after both swaps. Recordings, recovery files,
+traces and saves matched each leg. All 200 ticks matched uninterrupted play.
+Three peers also repeated the 1,600-tick builder match with the forced
+autosave failure at tick 280. Native Windows live play remains open.
+
+Regression tests cover simultaneous ground and air occupation, interrupted
+landing, loss of a legal target on liftoff, AA vehicles entering tunnels,
+malformed weapon timers and draws between unarmed scouts. Planar range,
+instant hits and one selected weapon per target type remain simplifications.
+The display places shot effects at the tile center when units share a tile.
+
+### Naval targeting and closed output pipes at 6bec89fe
+
+All 104 Linux and Windows MSVC files from [the native build](https://github.com/Doridian/Moon2510/actions/runs/52347567960)
+matched the Apple silicon fixtures at 0bcbf279. Local mixed-file recovery
+and playback passed on the updated build.
 
 The generic skirmish bot checks reachable firing positions before selecting
 a target. Visible buildings can divide a region. A hidden building cannot

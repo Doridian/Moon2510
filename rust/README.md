@@ -105,13 +105,28 @@ cargo run --locked --features graphics -- play --window --mission /path/to/WDFil
 This mode takes the first N active owners with usable units in slot order.
 It keeps surface vehicles on terrain their hull supports and vehicle
 factories on dry land, using each unit's position and health percentage.
-The first usable object on a tile wins.
+The first usable ground object on a tile wins. Landed aircraft fill any
+remaining dry tiles in placement order.
 Placed units get hull strength and armor from the parameter table. Vehicles
 use their first supported ground weapon, with range, damage and reload time
-resolved from the mount and ammunition. A burst lands as one hit. Vehicles
-without a supported weapon use skirmish fire outside the tutorial.
-This generic deployment skips aircraft, underground units and other
-buildings. Try `!TutorialLC` or `!ds_lcmission10` for ships. Ships need
+resolved from the mount and ammunition. A burst lands as one hit. Surface
+vehicles without either type of weapon still use generic skirmish fire.
+This deployment skips underground units and other buildings.
+
+Try `demo --mission "$WD" '!ds_lcmission2' --placements "$WD" --fog --seed 12`
+for aircraft and anti-air combat. Move an aircraft to take off. Rotors
+spin up for 22 ticks. Climbing and landing each take eight ticks. An idle
+aircraft lands on clear ground and hovers over water or an occupied tile.
+An airborne unit can fly over a ground unit. Click the upper half for the
+aircraft or the lower half for the ground unit. In the terminal, `a1^b2`
+shows unit 2 above unit 1. Target either by ID.
+
+Airborne targets require an anti-air weapon. A dual-purpose gun shares
+its ammunition and reload between both target types. A separate anti-air
+gun reloads independently. Unarmed aircraft can scout. Firing range is
+horizontal. Scripted campaigns still use their existing surface movement.
+
+Try `!TutorialLC` or `!ds_lcmission10` for ships. Ships need
 four submerged corners, can attack shore targets and cannot mine or use
 gates. Mission bridges are walkable. The terminal shows decks as
 `=`. A bridge cannot support a new building. Amphibious vehicles use
@@ -720,7 +735,8 @@ Omit `MOON_PARAMETERS` to test only terrain and player starts.
 The [Rust workflow](../.github/workflows/rust.yml) runs native builds and
 compares every line of the trace as well as the binary recording and saves.
 It checks a three-player battle, a delivery interrupted while the vehicle
-holds cargo, a four-player base game, fog, disconnect recovery and synthetic
+holds cargo, a four-player base game, flight during reloading, fog,
+disconnect recovery and synthetic
 versions of the ED, LC and UCS missions. The Linux comparison job then
 replays each platform's recordings from another platform's checkpoints.
 Three peers reconnect over loopback with recovery files from all three
