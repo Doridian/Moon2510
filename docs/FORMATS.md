@@ -459,7 +459,10 @@ loaded: at the end of 0x4baa50, 0x4bb0b0 indexes the entries by name (each
 must be used once) and 0x4be190 checks them against a schema
 that static objects register before WinMain (their initializers are at
 0x4bbc70–0x4bd9e0). 0x4baa50 ignores both answers, so a file that breaks
-the schema is loaded all the same.
+the schema is loaded all the same. The game's own newest file does: four names
+in it are of no entry. At a name that's there twice 0x4bb0b0 stops, and what comes
+after isn't found; the port goes on, takes the first entry of the name and says so
+in its log.
 
 **Value 0 is the kind of object the entry makes.** Each kind is the
 constant that slot 0 of one class returns, and a class's kind has its

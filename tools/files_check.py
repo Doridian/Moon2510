@@ -145,6 +145,9 @@ def made_parameters() -> Iterator[bytes]:
     item = par.Item([0, 1, 100, 200, 3, 4], b"RES_ONE", b"text", 2, b"tried", 1, [0])
     yield par.Params(1, par.NO_INDEX, [special, things], par.NO_INDEX, [item, item]).pack()
     yield par.Params(1, par.NO_INDEX, [things, special], par.NO_INDEX, [item, item]).pack()
+    # (a name twice, in other case, before those that have to be found all the same)
+    twice = par.Group(1, 1, [entry(name, 1, b"tried", *([0] * 25)) for name in (b"ONE", b"one", b"Last")])
+    yield par.Params(1, par.NO_INDEX, [twice, special], par.NO_INDEX, [item, item]).pack()
 
 
 def made_languages() -> Iterator[bytes]:
