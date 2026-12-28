@@ -31,6 +31,11 @@ void moon_file_refused(const char *name)
         platform::note("files: %s isn't used: %s", name ? name : "?", why);
 }
 
+void moon_file_odd(const char *name, const char *what)
+{
+    platform::log_line("files: %s is used, but %s", name, what);
+}
+
 int moon_files_refused()
 {
     return refused;

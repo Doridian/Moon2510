@@ -10,6 +10,8 @@ bool moon_fault(const char *why);
 // A file, or a part of one, isn't used: a line in the log with what was wrong with it, for the
 // first ones, and after them only in what's kept for a crash
 void moon_file_refused(const char *name);
+// A file is used although something is wrong with it: a line in the log
+void moon_file_odd(const char *name, const char *what);
 int moon_files_refused();               // how many so far
 
 // Nothing's wrong so far: before a file is read whose faults are told
