@@ -1126,21 +1126,30 @@ the repository. A collection that somebody does hand out has to name what made i
 that asks for it: UniverSR's weights are CC BY 4.0, so a text file beside the sounds says
 "made with UniverSR (woongzip1/universr-audio), CC BY 4.0, changed", with links to both.
 
-`tools/sound_review.py` is for choosing among several versions of a sound: a page in the
-browser, for this computer only. Versions are changed while they play, equally loud, and
-their names can be hidden. Several can be chosen for one sound, to take turns. What's chosen, and any feedback written there, is saved at once in
-two files (`decisions.json`, `feedback.json`); `again` lists
-what is to be done again, `take --to DIR` copies what was taken, under the names above. Its `--help` says how the
-list of sounds looks.
+### Looking at and listening to what's new
 
-### Looking at new pictures
+`tools/review.py` is a page in the browser, for this computer only, where new pictures, models and sounds are beside
+the original's, in one list of what's still open. Good or Change is said with a key. Verdicts and notes are saved
+at once in `decisions.json` and `feedback.json`, and Done ends the program.
 
-`tools/picture_review.py` is the same for pictures: new drawings and models of buildings beside the
-original's, in the browser, for this computer only. Pictures zoom and move together, can be swapped in place or
-compared by a slider, and a click puts a numbered pin where something's wrong. Verdicts and notes are saved
-at once in `decisions.json` and `feedback.json`, and Done ends the program, as on the sounds' page. `add` puts things in, or in again for the next round;
-`again` lists what is to be changed, with a picture of each pin's place in the original and the new one. Its
-`--help` says how the list looks. It lies outside the repository with its pictures, as they're made from the game's.
+- Pictures zoom and move together, can be swapped in place or compared by a slider, and a click puts a
+  numbered pin where something's wrong. `add` puts them in, or in again for the next round.
+- Versions of a sound are changed while they play, equally loud, and their names can be hidden. Several can be
+  chosen for one sound, to take turns. `take --to DIR` copies what was chosen, under the names above.
+- `again` lists what is to be changed, with a picture of each pin's place in the original and the new one.
+
+Its `--help` says how the lists look, for sounds `tools/review_sounds.py`.
+
+`tools/review.py model LCBHQ FOLDER` puts in a new model, which the page shows in 3D beside the original
+mesh from the player's files: turned and moved together, from the game's camera to begin with, with the four states
+of damage, the moving parts, wires, plain grey, night, and a check that marks what has nothing opposite it. Pins
+stay on the surface. `tools/review_models.py` reads the meshes and textures, `tools/review_models.js` draws them as the
+game does: lit at each corner by the noon's or the midnight's sun, faces from behind left out, what's partly clear last. What's different:
+no shadow, land, fog, snow or lights from the map, no beams of the spot lights and no guns, which are models of their own; a wide texture
+isn't bent as the game's are, which it doesn't correct for the distance. Laid over the game's own picture from the same
+camera, LC's Headquarters agrees within a few pixels.
+
+A review lies outside the repository with its pictures and sounds, as they're made from the game's.
 
 ### The text
 
