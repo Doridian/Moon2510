@@ -3,9 +3,9 @@
 See [port progress and handoff notes](PROGRESS.md) for tested checkpoints,
 current limits and the next integration checks.
 
-The Rust client runs a small multiplayer skirmish alongside the C++ port.
-It reads terrain and starting positions from the player's installation.
-The included test arena needs no installation. Both use the same simulation.
+The Rust client runs skirmishes and selected ED, UCS and LC missions.
+It reads installed maps, vehicle parameters and artwork from the player's
+installation. The included test arena needs no installation.
 
 ## Watch or play
 
@@ -16,7 +16,7 @@ cargo run --locked --features graphics -- demo --window --arena --seed 12
 cargo run --locked --features graphics -- play --window --arena
 ```
 
-The window uses wgpu with Metal, Vulkan or DirectX 12. In a local match you
+The window uses wgpu with Metal, Vulkan or DirectX 12. In local arena play you
 command player 0. Bots control the other players. The simulation starts paused
 for a human and advances five ticks per turn, at four turns per second when running.
 The window plays back the five ticks of each committed turn at 20 Hz. It shows
@@ -37,9 +37,21 @@ display effects and stay out of saves and tick checksums.
 | Space | Commit one turn and pause |
 | Enter | Run or pause |
 | Tab or Shift+Tab | Toggle 8× or 64× playback in a local game or replay. Actual speed depends on simulation load. |
+| F6 or Bookmarks | Pause a local game and open or close the three-slot panel. Select a slot with 1, 2 or 3. |
+| F5 or F9 | Save or restore the selected local bookmark. Restoring leaves the game paused. |
 | Home | Recenter on your side or follow the mission vehicle in a demo |
 | Arrows and scroll wheel or +/- | Pan and zoom |
 | Escape | Close the window |
+
+Bookmarks last until the window closes. They restore the committed turn,
+camera, selection and remaining turn budget. Submit or undo outstanding
+orders first. Bookmarks are disabled for network play, recordings and
+replays. Use `--save` and `--load` for files that survive a restart.
+
+Installed vehicles take several ticks to cross a tile. A diagonal step
+takes 11/8 of the straight time, rounded down. Progress survives repeated
+move commands and saving mid-step. A blocked step can still delay a queue
+of units. Turning, slopes and weather do not affect travel time yet.
 
 For a terminal match run `cargo run --locked -- play --arena`. The roster gives
 positions and IDs. Try `build 1, attack 2 4` or `harvest 2 4 5` on the first turn.

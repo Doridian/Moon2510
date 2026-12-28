@@ -334,6 +334,7 @@ mod tests {
         w.spawn(LC, Pos { x: 33, y: 32 }).unwrap();
         let gun = w.spawn(LC, Pos { x: 35, y: 32 }).unwrap();
         let combat = Combat {
+            travel: crate::world::Travel::Instant,
             max_hp: 100,
             armor: 0,
             sight: 2,

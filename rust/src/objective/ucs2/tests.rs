@@ -9,6 +9,7 @@ const TARGET: Pos = Pos { x: 14, y: 14 };
 
 fn combat(damage: u16) -> Combat {
     Combat {
+        travel: crate::world::Travel::Instant,
         max_hp: 1,
         armor: 0,
         sight: 2,

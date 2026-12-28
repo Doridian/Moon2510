@@ -51,6 +51,7 @@ impl World {
                 && matches!(order, Order::Attack(_))
             {
                 *order = Order::Idle;
+                u.travel_progress = 0;
             }
             true
         });

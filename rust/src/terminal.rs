@@ -291,6 +291,15 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
                 write!(out, "+1 in {ticks}t  ")?;
             }
         }
+        if u.player() == player && u.building().is_none() && u.travel_ticks() > 1 {
+            write!(
+                out,
+                "Step {}t, straight {}t, diagonal {}t  ",
+                u.travel_progress(),
+                u.travel_ticks(),
+                u.diagonal_ticks()
+            )?;
+        }
         if let Some(kind) = u.lc_kind()
             && world.fog_enabled()
             && u.player() != player
@@ -383,6 +392,32 @@ mod tests {
         }
         assert!(commands(&w, player, "attack 1 2").is_ok());
         assert!(commands(&w, player, "move 1 16 3").is_ok());
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_lc_grid_and_research_labels_are_private_in_fog() -> crate::Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_lcmission1")?;
+        let game =
+            crate::Session::lc(land, &mission, &data.parameters()?, &data, 12)?.with_fog()?;
+        let view = |viewer| -> crate::Result<String> {
+            let mut out = Vec::new();
+            read_turn(game.world(), viewer, &b"\n"[..], &mut out)?;
+            Ok(String::from_utf8(out)?)
+        };
+        let owner = view(Player(1))?;
+        assert_eq!(owner.matches("RESEARCH CENTER").count(), 3);
+        assert!(!owner.contains("Step "));
+        assert!(owner.contains("Spare power") && owner.contains("starting credits"));
+        assert!(!owner.contains("carrier"));
+        let ed = view(Player(0))?;
+        assert_eq!(ed.matches("Step ").count(), 28);
+        assert!(ed.contains("straight") && ed.contains("diagonal"));
+        assert!(!ed.contains("RESEARCH CENTER"));
+        assert!(!ed.contains("powered") && !ed.contains("Spare power"));
+        Ok(())
     }
 
     #[test]

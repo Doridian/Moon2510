@@ -75,6 +75,7 @@ struct App {
     placing: Option<Building>,
     inputs: Vec<Command>,
     undo: Vec<usize>,
+    bookmarks: scene::bookmarks::Bookmarks,
     notice: Option<String>,
     state: Option<Match>,
     exchange: Option<JoinHandle<std::result::Result<Match, String>>>,
@@ -109,6 +110,7 @@ impl App {
             placing: None,
             inputs: Vec::new(),
             undo: Vec::new(),
+            bookmarks: Default::default(),
             notice: None,
             running: state.auto,
             speed: Speed::Normal,
@@ -246,11 +248,16 @@ impl App {
     }
 
     fn click(&mut self, size: PhysicalSize<u32>, button: MouseButton) -> Result<()> {
+        let c = Canvas::new(size.width, size.height);
+        let cursor = self.cursor.map(|p| p / c.scale);
+        if self.bookmark_click(&c, cursor, button)? {
+            return Ok(());
+        }
         let Some(state) = &self.state else {
             return Ok(());
         };
         let world = self.visible_world(state);
-        let (c, view, cursor) = self.pointer(size, world);
+        let view = self.camera.view(&c, world);
         if button == MouseButton::Left
             && state.peer.is_none()
             && !state.finished()
@@ -346,6 +353,9 @@ impl App {
     }
 
     fn scroll(&mut self, size: PhysicalSize<u32>, dy: f32) {
+        if self.bookmarks.open {
+            return;
+        }
         if let Some(state) = &self.state {
             let (_, view, cursor) = self.pointer(size, self.visible_world(state));
             if view.over_minimap(cursor) {
@@ -356,6 +366,9 @@ impl App {
     }
 
     fn key(&mut self, key: KeyCode) -> Result<()> {
+        if self.bookmarks.open || matches!(key, KeyCode::F5 | KeyCode::F6 | KeyCode::F9) {
+            return self.bookmark_key(key);
+        }
         if self.focus_builder_unit(key)? {
             return Ok(());
         }
@@ -446,6 +459,9 @@ impl App {
     }
 
     fn submit(&mut self) -> Result<()> {
+        if self.bookmarks.open {
+            return Ok(());
+        }
         let Some(state) = &mut self.state else {
             return Ok(());
         };
@@ -498,6 +514,7 @@ impl App {
                 self.running = false;
             }
         }
+        self.finish_bookmark();
     }
 
     fn set_speed(&mut self, speed: Speed) {
@@ -578,6 +595,7 @@ impl App {
         }
         self.present(presentation_time())?;
         if self.frame_index == TICKS_PER_TURN
+            && !self.bookmarks.open
             && self.state.as_ref().is_some_and(|s| s.remaining == 0)
         {
             events.exit();
@@ -706,13 +724,13 @@ impl ApplicationHandler for App {
                 let PhysicalKey::Code(key) = event.physical_key else {
                     return;
                 };
-                if key == KeyCode::Escape {
+                if key == KeyCode::Escape && !self.bookmarks.open {
                     events.exit();
                     return;
                 }
                 // Invalid input can be corrected. A failed turn can include
                 // a desync or a recording I/O error and must stop the match.
-                if key == KeyCode::Space {
+                if key == KeyCode::Space && !self.bookmarks.open {
                     self.running = false;
                     if let Err(error) = self.submit() {
                         self.fail(events, error);
@@ -997,6 +1015,9 @@ mod tests {
             state.playback = Some(replay);
             state.auto = true;
             let mut app = App::new(state);
+            assert!(app.key(KeyCode::F5).is_err());
+            assert!(app.key(KeyCode::F9).is_err());
+            assert!(app.running && !app.bookmarks.open);
             app.set_speed(Speed::Turbo);
             let result = app.present(app.next + Duration::from_millis(30));
             let state = app.state.as_ref().unwrap();
@@ -1205,8 +1226,25 @@ mod tests {
             at: mine.pos(),
         };
         assert_eq!(app.inputs, [route]);
-        for _ in 0..10 {
+        // Leave time for the same route at the loaded chassis speed.
+        let route_turns = 10 * usize::from(carrier.diagonal_ticks());
+        for turn in 0..route_turns {
             app.submit()?;
+            if turn == 0 {
+                let state = app.state.as_ref().unwrap();
+                let moving = app.visible_world(state).unit(carrier.id()).unwrap();
+                assert_eq!(moving.travel_progress(), 1);
+                assert_eq!(moving.pos(), carrier.pos());
+                let mut c = Canvas::new(size.width, size.height);
+                app.frame(&mut c, state);
+                let progress = c
+                    .vertices
+                    .iter()
+                    .filter(|v| v.color == [97. / 255., 242. / 255., 213. / 255., 1.])
+                    .count();
+                // Both the selected vehicle and its timing strip.
+                assert_eq!(progress, 12);
+            }
             if world(&app).unit(carrier.id()).unwrap().cargo() > 0 {
                 break;
             }
@@ -1225,7 +1263,12 @@ mod tests {
         assert_eq!(world(&app).unit(carrier.id()).unwrap().cargo(), cargo);
         app.click(size, MouseButton::Right)?;
         assert_eq!(app.inputs, [route]);
-        app.submit()?;
+        for _ in 0..route_turns {
+            app.submit()?;
+            if world(&app).credits(Player(1)) > loaded.credits(Player(1)) {
+                break;
+            }
+        }
         assert!(world(&app).credits(Player(1)) >= loaded.credits(Player(1)) + u32::from(cargo));
         Ok(())
     }

@@ -23,6 +23,8 @@ mod production;
 mod shield;
 pub(crate) use shield::Shield;
 mod snapshot;
+mod travel;
+pub(crate) use travel::Travel;
 mod vision;
 
 use crate::land::Land;
@@ -159,6 +161,7 @@ pub(crate) struct Combat {
     pub max_hp: u16,
     pub armor: u8,
     pub sight: u8,
+    pub travel: Travel,
     pub shield: Option<Shield>,
     pub weapon: Option<Weapon>,
 }
@@ -178,6 +181,7 @@ impl Combat {
         self.max_hp != 0
             && self.armor <= 100
             && self.sight <= 31
+            && self.travel.valid()
             && self.shield.is_none_or(Shield::valid)
             && self.weapon.is_none_or(|w| {
                 !factory
@@ -200,6 +204,7 @@ pub struct Unit {
     shield_ticks: u8,
     rounds: u16,
     ammo_ticks: u16,
+    travel_progress: u16,
     combat: Combat,
     role: Role,
 }
@@ -645,10 +650,12 @@ impl World {
                 shield_ticks: 0,
                 rounds: 0,
                 ammo_ticks: 0,
+                travel_progress: 0,
                 combat: Combat {
                     max_hp: role.max_hp(),
                     armor: 0,
                     sight: 2,
+                    travel: Travel::Instant,
                     shield: None,
                     weapon: None,
                 },
@@ -674,6 +681,7 @@ impl World {
         }
         let placed = self.units.get_mut(&unit).ok_or(Error::UnknownUnit)?;
         if !combat.valid(!matches!(placed.role, Role::Vehicle { .. } | Role::Lc(..)))
+            || placed.building().is_some() && combat.travel != Travel::Instant
             || matches!(placed.role,Role::Lc(site,_) if !site.valid(combat))
         {
             return Err(Error::InvalidProfile);
@@ -770,6 +778,9 @@ impl World {
         else {
             return Err(Error::WrongUnitType);
         };
+        if order == Order::Idle {
+            unit.travel_progress = 0;
+        }
         *active = order;
         Ok(())
     }
@@ -951,6 +962,7 @@ impl World {
                 && matches!(*order, Order::Attack(target) if dead.contains(&target))
             {
                 *order = Order::Idle;
+                unit.travel_progress = 0;
             }
         }
     }
@@ -958,3 +970,6 @@ impl World {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod travel_test;

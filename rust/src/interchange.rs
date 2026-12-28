@@ -101,6 +101,7 @@ fn interchange_native_recordings() {
             ),
             (Land::flat(32, 32).unwrap(), "siege"),
             (Land::flat(32, 32).unwrap().with_deposit(8, 8, 17), "lc"),
+            (Land::flat(32, 32).unwrap(), "travel"),
             (Land::arena(), "fog"),
         ] {
             check(

@@ -1,5 +1,5 @@
-//! Breadth-first search over the surface, one tile per tick. Replan from the
-//! current occupancy each tick so there is no cached route to invalidate or save.
+//! Breadth-first search over the surface. Replan when a step can finish
+//! using current occupancy. No cached route or reservation needs saving.
 use super::{Order, Player, Pos, Role, Unit, World};
 use std::collections::{BTreeMap, VecDeque};
 
@@ -84,10 +84,7 @@ impl World {
     /// mission marker, then the closest reachable unexplored square.
     pub(crate) fn scout(&self, unit: &Unit, marker: Option<Pos>, claimed: &[Pos]) -> Option<Pos> {
         let player = unit.player();
-        let mut occupied = vec![false; self.land.points().len()];
-        for at in self.visible_units(player).flat_map(Unit::reserved_tiles) {
-            occupied[self.index(at)] = true;
-        }
+        let occupied = self.known_obstacles(player);
         let available = |at: Pos| !claimed.contains(&at) && !self.explored(player, at);
         if let Some(goal) = marker.filter(|&p| available(p))
             && let Some((_, end)) = self.search(unit.pos, &occupied, |p| p == goal)
@@ -96,6 +93,25 @@ impl World {
         }
         self.search(unit.pos, &occupied, available)
             .map(|(_, end)| end)
+    }
+
+    fn known_obstacles(&self, player: Player) -> Vec<bool> {
+        let mut occupied = vec![false; self.land.points().len()];
+        for at in self.visible_units(player).flat_map(Unit::reserved_tiles) {
+            occupied[self.index(at)] = true;
+        }
+        occupied
+    }
+
+    // A destination or obstacle under fog cannot influence the route.
+    // Commit only one step, checking actual collisions including the two
+    // intervening cells of a diagonal and earlier movers' reservations.
+    fn clear_step(&self, from: Pos, to: Pos, occupied: &[bool]) -> bool {
+        self.free(to, occupied)
+            && (from.x == to.x
+                || from.y == to.y
+                || self.free(Pos { x: from.x, y: to.y }, occupied)
+                    && self.free(Pos { x: to.x, y: from.y }, occupied))
     }
 
     fn search(
@@ -160,9 +176,41 @@ impl World {
         // IDs get first choice. All chasers see the target's start position.
         let factories = self.factories();
         let docks = self.all_docks();
+        let mut views = BTreeMap::new();
+        if self.fog_enabled() {
+            for unit in self
+                .units()
+                .filter(|u| u.order() != Order::Idle && u.travel_progress + 1 >= u.travel_ticks())
+            {
+                views
+                    .entry(unit.player.0)
+                    .or_insert_with(|| self.known_obstacles(unit.player));
+            }
+        }
         let mut steps = Vec::new();
         for unit in self.units() {
-            let step = match unit.order() {
+            let order = unit.order();
+            if order == Order::Idle {
+                continue;
+            }
+            if let Order::Attack(target) = order
+                && unit.reaches_target_from(unit.pos, &self.units[&target])
+            {
+                // No movement time can be banked while firing.
+                if unit.travel_progress != 0 {
+                    steps.push((unit.id, unit.pos, 0));
+                }
+                continue;
+            }
+            // Progress follows the mover, including while redirecting it.
+            // Wait for the minimum step time before paying for a path search.
+            let elapsed = unit.travel_progress + 1;
+            if elapsed < unit.travel_ticks() {
+                steps.push((unit.id, unit.pos, elapsed));
+                continue;
+            }
+            let known = views.get(&unit.player.0).unwrap_or(&occupied);
+            let step = match order {
                 Order::Idle => continue,
                 Order::Harvest(_) if unit.is_carrier() => docks[usize::from(unit.player.0)]
                     .and_then(|d| {
@@ -171,54 +219,113 @@ impl World {
                         } else {
                             d.refinery
                         };
-                        self.next_step(unit.pos, &[dock], 1, &occupied)
+                        self.next_step(unit.pos, &[dock], 1, known)
                     }),
                 // Search for the closest reachable unloading tile. A blocked
                 // factory can't hide another one behind it in the ID list.
-                Order::Harvest(_) if unit.cargo() != 0 => self.next_step(
-                    unit.pos,
-                    &factories[usize::from(unit.player.0)],
-                    1,
-                    &occupied,
-                ),
+                Order::Harvest(_) if unit.cargo() != 0 => {
+                    self.next_step(unit.pos, &factories[usize::from(unit.player.0)], 1, known)
+                }
                 Order::Rally(to) => {
-                    self.next_step(unit.pos, &[to], rally_range(unit, to, &occupied), &occupied)
+                    self.next_step(unit.pos, &[to], rally_range(unit, to, known), known)
                 }
-                Order::Move(to) | Order::Harvest(to) => {
-                    self.next_step(unit.pos, &[to], 0, &occupied)
-                }
+                Order::Move(to) | Order::Harvest(to) => self.next_step(unit.pos, &[to], 0, known),
                 Order::Attack(target) => {
                     let enemy = &self.units[&target];
-                    if unit.reaches_target_from(unit.pos, enemy) {
-                        None
-                    } else {
-                        self.search(unit.pos, &occupied, |p| unit.reaches_target_from(p, enemy))
-                            .map(|(first, _)| first)
-                    }
+                    self.search(unit.pos, known, |p| unit.reaches_target_from(p, enemy))
+                        .map(|(first, _)| first)
                 }
             };
-            if let Some(next) = step {
-                occupied[self.index(next)] = true;
-                steps.push((unit.id, next));
+            if let Some(next) = step.filter(|&p| self.clear_step(unit.pos, p, &occupied)) {
+                if unit.pos.x != next.x && unit.pos.y != next.y && elapsed < unit.diagonal_ticks() {
+                    steps.push((unit.id, unit.pos, elapsed));
+                } else {
+                    occupied[self.index(next)] = true;
+                    for (&slot, view) in &mut views {
+                        if slot == unit.player.0 || self.visible(Player(slot), next) {
+                            view[self.index(next)] = true;
+                        }
+                    }
+                    steps.push((unit.id, next, 0));
+                }
+            } else if unit.travel_progress != 0 {
+                steps.push((unit.id, unit.pos, 0));
             }
         }
-        for (id, next) in steps {
-            self.units
+        for (id, next, elapsed) in steps {
+            let unit = self
+                .units
                 .get_mut(&id)
-                .expect("all movers still present before combat")
-                .pos = next;
+                .expect("all movers still present before combat");
+            unit.pos = next;
+            unit.travel_progress = elapsed;
         }
+        let fog = self.fog_enabled();
         for unit in self.units.values_mut() {
             let arrived = match unit.order() {
                 Order::Move(to) => unit.pos == to,
-                Order::Rally(to) => unit.pos.distance(to) <= rally_range(unit, to, &occupied),
+                Order::Rally(to) => {
+                    let blocked = if fog {
+                        views.get(&unit.player.0).map(Vec::as_slice)
+                    } else {
+                        Some(occupied.as_slice())
+                    };
+                    unit.pos == to
+                        || blocked.is_some_and(|grid| {
+                            unit.pos.distance(to) <= rally_range(unit, to, grid)
+                        })
+                }
                 _ => false,
             };
             if arrived
                 && let Role::Vehicle { order, .. } | Role::Builder { order, .. } = &mut unit.role
             {
                 *order = Order::Idle;
+                unit.travel_progress = 0;
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::land::Land;
+    use crate::world::Command;
+    #[test]
+    fn a_hidden_factory_does_not_stop_a_column_at_its_spawn() {
+        let target = Pos { x: 59, y: 8 };
+        let start = Pos { x: 3, y: 8 };
+        let setup = |enemy| {
+            let mut w = World::new(Land::flat(64, 16).unwrap(), 55);
+            let id = w.spawn(Player(0), start).unwrap();
+            w.spawn_factory(Player(1), enemy).unwrap();
+            w.enable_fog().unwrap();
+            w.issue(
+                Player(0),
+                Command::Move {
+                    unit: id,
+                    to: target,
+                },
+            )
+            .unwrap();
+            (w, id)
+        };
+        let (mut w, id) = setup(target);
+        let (mut other, _) = setup(Pos { x: 60, y: 14 });
+        assert!(!w.visible(Player(0), target));
+        while !w.visible(Player(0), target) {
+            w.step().unwrap();
+            other.step().unwrap();
+            assert_eq!(w.unit(id).unwrap().pos(), other.unit(id).unwrap().pos());
+            assert!(w.tick() < 64);
+        }
+        let at = w.unit(id).unwrap().pos();
+        assert_ne!(at, start);
+        assert_ne!(at, target);
+        for _ in 0..10 {
+            w.step().unwrap();
+            assert_eq!(w.unit(id).unwrap().pos(), at);
         }
     }
 }

@@ -1,5 +1,6 @@
 //! Canonical dynamic state, also the input to the per-tick world checksum.
 //! The enclosing session identifies the immutable terrain and rules.
+use super::Travel;
 use super::production::{Production, QUEUE_LIMIT};
 use super::{
     Building, CARGO_CAPACITY, Combat, Error, Magazine, Order, Plan, Player, Pos, Product, Recipe,
@@ -9,7 +10,7 @@ use crate::land::Land;
 use crate::mesh::Footprint;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x15";
+const VERSION: &[u8; 4] = b"M25\x16";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -36,6 +37,9 @@ impl World {
             if unit.combat.magazine().is_some() {
                 bytes.extend(unit.rounds.to_le_bytes());
                 bytes.extend(unit.ammo_ticks.to_le_bytes());
+            }
+            if matches!(unit.combat.travel, Travel::Vehicle { .. }) {
+                bytes.extend(unit.travel_progress.to_le_bytes());
             }
             let order = match &unit.role {
                 Role::Vehicle {
@@ -244,6 +248,7 @@ impl World {
                 || !(1..=unit.max_hp()).contains(&unit.hp)
                 || !unit.valid_charge(world.tick)
                 || !unit.valid_ammo(world.tick)
+                || !unit.valid_travel(world.tick)
                 || matches!(unit.role, Role::Vehicle { reload, .. } if reload > unit.fire_delay() || world.tick == 0 && reload != 0)
                 || !world.standable(unit.pos)
                 // Validate every signed offset before calling tiles(). The
@@ -626,13 +631,23 @@ impl Reader<'_> {
     fn combat(&mut self) -> Result<Combat, Error> {
         let max_hp = u16::from_le_bytes(self.take()?);
         let [armor, sight, flags] = self.take()?;
-        if flags > 7 || flags & 5 == 4 {
+        if flags > 15 || flags & 5 == 4 {
             return Err(Error::InvalidSnapshot);
         }
         Ok(Combat {
             max_hp,
             armor,
             sight,
+            travel: if flags & 8 != 0 {
+                let straight = u16::from_le_bytes(self.take()?);
+                let speed = Travel::Vehicle { straight };
+                if !speed.valid() {
+                    return Err(Error::InvalidSnapshot);
+                }
+                speed
+            } else {
+                Travel::Instant
+            },
             weapon: if flags & 1 != 0 {
                 Some(Weapon {
                     damage: u16::from_le_bytes(self.take()?),
@@ -704,6 +719,10 @@ impl Reader<'_> {
             shield_ticks,
             rounds,
             ammo_ticks,
+            travel_progress: match combat.travel {
+                Travel::Instant => 0,
+                Travel::Vehicle { .. } => u16::from_le_bytes(self.take()?),
+            },
             role: match self.take()? {
                 [tag @ (0 | 5)] => {
                     let [reload, cargo] = self.take()?;
@@ -796,8 +815,12 @@ fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
     bytes.push(
         u8::from(combat.weapon.is_some())
             | (u8::from(combat.shield.is_some()) << 1)
-            | (u8::from(combat.magazine().is_some()) << 2),
+            | (u8::from(combat.magazine().is_some()) << 2)
+            | (u8::from(matches!(combat.travel, Travel::Vehicle { .. })) << 3),
     );
+    if let Travel::Vehicle { straight } = combat.travel {
+        bytes.extend(straight.to_le_bytes());
+    }
     if let Some(w) = combat.weapon {
         bytes.extend(w.damage.to_le_bytes());
         bytes.extend(w.range.half_tiles().to_le_bytes());

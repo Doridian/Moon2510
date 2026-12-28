@@ -387,6 +387,7 @@ mod tests {
         let enemy = world.spawn(ENEMY, Pos { x: 2, y: 2 }).unwrap();
         let human = world.spawn(HUMAN, Pos { x: 3, y: 2 }).unwrap();
         let fragile = Combat {
+            travel: crate::world::Travel::Instant,
             max_hp: 1,
             sight: 2,
             armor: 0,

@@ -54,6 +54,7 @@ fn opening(ambush: bool) -> (Session, Command) {
         .unwrap();
     let unit = w.spawn(HUMAN, Pos { x: 1, y: 1 }).unwrap();
     let plain = Combat {
+        travel: crate::world::Travel::Instant,
         max_hp: 150,
         armor: 0,
         sight: 2,

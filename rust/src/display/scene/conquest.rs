@@ -221,7 +221,12 @@ mod tests {
         assert_eq!(app.camera.focus, [at.x as f32 + 0.5, at.y as f32 + 0.5]);
         click_tile(&mut app, at)?;
         assert_eq!(app.inputs.len(), 10);
-        for _ in 0..200 {
+        let travel = army(app.state.as_ref().unwrap().game.world(), HUMAN)
+            .map(Unit::diagonal_ticks)
+            .max()
+            .unwrap();
+        // The scouting route takes up to a map width of timed steps.
+        for _ in 0..200 * usize::from(travel).div_ceil(TICKS_PER_TURN) {
             turn(&mut app)?;
             if app.key(KeyCode::Digit1).is_ok() {
                 break;

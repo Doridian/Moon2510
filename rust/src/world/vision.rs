@@ -147,10 +147,12 @@ impl World {
         for id in lost {
             if let Some(Unit {
                 role: Role::Vehicle { order, .. },
+                travel_progress,
                 ..
             }) = self.units.get_mut(&id)
             {
                 *order = Order::Idle;
+                *travel_progress = 0;
             }
         }
     }

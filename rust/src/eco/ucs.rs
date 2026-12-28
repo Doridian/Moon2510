@@ -271,7 +271,9 @@ mod tests {
         let mut tracked = Some(start);
         let mut source = OrderSource::new(MachineId(1), OrderNo(0))?;
         let mut queue = Queue::new(2)?;
-        for _ in 0..200 {
+        // Allow the same turn budget as the client. Repeated orders must
+        // preserve progress toward the next step on the installed chassis.
+        for _ in 0..4000 {
             let to = route.destination().unwrap();
             queue.submit(source.issue(Command::Move { unit, to })?)?;
             for (i, _) in game.advance(queue.seal()?)?.iter().enumerate() {

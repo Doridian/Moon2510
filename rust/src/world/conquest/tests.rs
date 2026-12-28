@@ -10,6 +10,7 @@ fn opening() -> Session {
         max_hp: 100,
         armor: 0,
         sight: 1,
+        travel: Travel::Instant,
         shield: None,
         weapon: None,
     };

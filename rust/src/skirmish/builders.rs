@@ -6,6 +6,7 @@ pub use installed::installed_builders;
 
 fn hull(max_hp: u16, sight: u8) -> Combat {
     Combat {
+        travel: crate::world::Travel::Instant,
         max_hp,
         armor: 0,
         sight,

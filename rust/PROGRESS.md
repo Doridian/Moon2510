@@ -33,11 +33,35 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 20, world snapshot 21, save format 3 and TCP protocol 5 are in use.
+Rules 21, world snapshot 22, save format 3 and TCP protocol 5 are in use.
 The [native matrix at e42bd21c](https://github.com/Doridian/Moon2510/actions/runs/52295983050)
 passed on all three platforms.
 
-### LC research base defense
+### Vehicle timing, fog and local bookmarks
+
+The vehicle table supplies normal travel time. A diagonal step takes
+`floor(11 * straight / 8)` ticks. The arena still uses one tick. A unit
+keeps progress across redirects and loses it on a stop. No separate
+acceleration, slope, turn or weather costs yet. Under fog, route planning
+uses visible obstacles. Each step still checks all real collision cells.
+Previously six LC units in UCS2 could stay at spawn because their rally
+markers contained hidden enemy factories. The new synthetic travel case
+saves at tick 10 during a 12-tick diagonal and replays through tick 115.
+
+Seed 12 with fog reached UCS2 victory at 60,077. All 60,080 committed
+ticks matched replay, 12 restarts and a TCP handoff just before the last
+wave. UCS3 won at 18,145 and the victory chain opened map 4 for builders.
+ED1 and ED2 won at 16,195 and 45,130, opening map 3 for builders. LC
+lost at 7,080 and matched replay, 29 restarts and a host change. With
+scripted ED orders only, LC held all six waves to 46,425. LC restores
+now check factory time already spent, wave size, random target, rally
+orders, surviving attackers and required research centers.
+
+In local window play, F6 opens three in-memory bookmarks. F5 saves a
+confirmed turn and F9 restores it paused. Network games, recording,
+playback and pending orders block bookmark changes.
+
+### LC research base defense at `3955f275`
 
 `--lc "$WD"` and `--campaign "$WD" campaignlc_ds --select 0` start the
 same mission. ED has slot 0 and LC has slot 1. LC must keep three research

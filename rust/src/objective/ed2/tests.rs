@@ -20,6 +20,7 @@ fn opening() -> Session {
     // victory thresholds but can neither fire nor block the entire wave.
     w.spawn(ENEMY, ENTRY).unwrap();
     let soldier = |damage| Combat {
+        travel: crate::world::Travel::Instant,
         max_hp: 150,
         armor: 0,
         sight: 4,

@@ -8,11 +8,16 @@ use std::io::Write;
 const HUMAN: Player = Player(1);
 
 fn opening() -> Session {
-    let mut w = World::new(Land::flat(32, 32).unwrap().with_deposit(8, 8, 17), 12);
+    opening_on(32)
+}
+
+fn opening_on(size: u16) -> Session {
+    let mut w = World::new(Land::flat(size, size).unwrap().with_deposit(8, 8, 17), 12);
     let plain = Combat {
         max_hp: 100,
         armor: 0,
         sight: 3,
+        travel: Travel::Instant,
         shield: None,
         weapon: None,
     };
@@ -59,7 +64,8 @@ fn opening() -> Session {
         )
         .unwrap();
     }
-    let points = [(5, 5), (6, 9), (10, 10), (26, 26), (26, 3)].map(|(x, y)| Pos { x, y });
+    let edge = size - 6;
+    let points = [(5, 5), (6, 9), (10, 10), (edge, edge), (edge, 3)].map(|(x, y)| Pos { x, y });
     Session::start_lc(
         w,
         Product {
@@ -73,6 +79,88 @@ fn opening() -> Session {
     .unwrap()
     .with_fog()
     .unwrap()
+}
+
+#[test]
+fn a_queued_vehicle_cannot_reuse_an_earlier_launch_period() {
+    let game = opening();
+    let mut w = game.world().clone();
+    let mut objective = game.objective();
+    let unit = w.units().find(|u| u.is_factory()).unwrap().id();
+    while w.tick() < 1205 {
+        if w.tick() == 5 {
+            for _ in 0..2 {
+                w.issue(HUMAN, Command::Produce { unit }).unwrap();
+            }
+        }
+        objective.before_battle(&mut w);
+        w.step().unwrap();
+    }
+    let decode = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+    assert_eq!(w.unit(unit).unwrap().production(), Some((1, 1200)));
+    assert!(decode(&w).is_ok());
+    // The normal save has just launched its first vehicle. An already
+    // finished second vehicle would make the next tick unrestorable.
+    let (_, queue) = w.units.get_mut(&unit).unwrap().producer_mut().unwrap();
+    queue.remaining = 0;
+    assert!(decode(&w).is_err());
+}
+
+#[test]
+fn wave_validation_allows_a_full_map_but_rejects_missing_arrivals_and_labs() {
+    for size in [16, 32] {
+        let game = opening_on(size);
+        let mut w = game.world().clone();
+        let mut objective = game.objective();
+        while w.tick() < 195 {
+            objective.before_battle(&mut w);
+            w.step().unwrap();
+        }
+        // Exercise just the six timer callbacks, without casualties. The
+        // smaller map will run out of space during the final wave.
+        for wave in 1..=6 {
+            w.tick = 195 + 7000 * wave - 1;
+            if wave == 1 {
+                let mut skipped = w.clone();
+                skipped.tick += 1;
+                let mut bytes = objective.encode();
+                bytes[1] = (skipped.draw_random() % 3) as u8;
+                assert!(Objective::decode(&bytes, &skipped).is_err());
+            }
+            objective.before_battle(&mut w);
+            w.advance_clock().unwrap();
+            assert_eq!(
+                Objective::decode(&objective.encode(), &w).unwrap(),
+                objective
+            );
+        }
+        assert_eq!(w.lc_arrivals().unwrap() < 288, size == 16);
+        w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        let mut wrong = objective.encode();
+        wrong[1] = (wrong[1] + 1) % 3;
+        assert!(Objective::decode(&wrong, &w).is_err());
+        let mut stale = w.clone();
+        let ed = stale
+            .units
+            .values_mut()
+            .find(|u| u.player == Player(0))
+            .unwrap();
+        if let Role::Vehicle { order, .. } = &mut ed.role {
+            *order = Order::Rally(Pos { x: 14, y: 14 });
+        }
+        assert!(Objective::decode(&objective.encode(), &stale).is_err());
+        w.tick = 42203;
+        objective.before_battle(&mut w);
+        w.advance_clock().unwrap();
+        assert!(
+            Objective::decode(&objective.encode(), &w)
+                .unwrap()
+                .complete()
+        );
+        let lab = w.units().find(|u| u.lc_kind() == Some(12)).unwrap().id();
+        w.units.remove(&lab);
+        assert!(Objective::decode(&objective.encode(), &w).is_err());
+    }
 }
 
 #[test]

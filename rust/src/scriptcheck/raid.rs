@@ -164,6 +164,7 @@ fn compare<const N: usize>(
     wait_for_wave: bool,
 ) -> Result<()> {
     let slot = reference.number();
+    let limit = if slot == 2 { 70_000 } else { 40_000 };
     let funds = [game.world().credits(ED), game.world().credits(ENEMY)];
     let mut ai = false;
     let mut result = None;
@@ -171,11 +172,11 @@ fn compare<const N: usize>(
     let mut contact = None;
     let mut evacuated = false;
     game.capture_frames();
-    while !game.finished() && game.world().tick() < 40_000 {
+    while !game.finished() && game.world().tick() < limit {
         let mut orders = automatic_orders(game, ED);
         // A fast economy can finish before the first reinforcement timer.
-        // The installed regression delays only the player's harvest orders.
-        if wait_for_wave && waves == 0 {
+        // Delay only harvest orders until the first wave reaches combat.
+        if wait_for_wave && contact.is_none() {
             orders.retain(|c| !matches!(c, Command::Harvest { .. }));
         }
         let turn = local_turn(game, ED, orders)?;
@@ -262,7 +263,7 @@ fn compare<const N: usize>(
             }
         }
     }
-    let t = result.ok_or("ED demonstration did not end by tick 40000")?;
+    let t = result.ok_or_else(|| format!("ED{slot} demonstration did not end by tick {limit}"))?;
     if wait_for_wave
         && (waves == 0 || contact.is_none() || !evacuated || reference.outcome() != Some(true))
     {

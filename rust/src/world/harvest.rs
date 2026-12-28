@@ -155,6 +155,7 @@ impl World {
                 unreachable!("only vehicles can collect ore");
             };
             if deliver {
+                unit.travel_progress = 0;
                 let load = std::mem::take(cargo);
                 let delivered = if per_load {
                     super::ed1::SALE
@@ -164,6 +165,7 @@ impl World {
                 self.income[slot] += delivered;
                 self.credits[slot] += delivered;
             } else if let Some(source) = collect {
+                unit.travel_progress = 0;
                 let left = self.remaining.entry(source).or_insert_with(|| {
                     self.land
                         .point(source.x, source.y)
@@ -188,6 +190,7 @@ impl World {
             };
             if stop && let Role::Vehicle { order, .. } = &mut unit.role {
                 *order = Order::Idle;
+                unit.travel_progress = 0;
             }
         }
     }

@@ -19,9 +19,12 @@ impl ConquestKit {
             && self.capacity >= self.factory.demand
             && self.reach > 0
             && self.builder.valid(true)
-            && [self.plant, self.factory]
-                .iter()
-                .all(|p| p.combat.valid(true) && p.ticks > 0 && p.price > 0)
+            && [self.plant, self.factory].iter().all(|p| {
+                p.combat.valid(true)
+                    && p.combat.travel == Travel::Instant
+                    && p.ticks > 0
+                    && p.price > 0
+            })
             && self.vehicle.combat.valid(false)
             && self.vehicle.combat.weapon.is_some()
             && self.vehicle.price > 0

@@ -247,6 +247,7 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
         max_hp: u16::MAX,
         armor: 10,
         sight: 31,
+        travel: Travel::Instant,
         shield: None,
         weapon: Some(Weapon {
             magazine: None,
@@ -785,6 +786,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
         max_hp: 1,
         armor: 0,
         sight: 2,
+        travel: Travel::Instant,
         shield: None,
         weapon: None,
     };
@@ -809,6 +811,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
                 max_hp: 240,
                 armor: 15,
                 sight: 3,
+                travel: Travel::Instant,
                 shield: None,
                 weapon: Some(Weapon {
                     magazine: None,
@@ -1552,4 +1555,109 @@ fn builder_kill_cancels_only_the_victims_site_and_survives_terminal_restore() {
     assert_eq!(w.accounts[1].cancelled, Some(Building::Base));
     assert_eq!(w.accounts[0].cancelled, None);
     assert_eq!(w.credits(BLUE), 1400);
+}
+
+fn traveling_vehicle(w: &mut World, at: Pos, straight: u16) -> UnitId {
+    let id = w.spawn(RED, at).unwrap();
+    let mut combat = w.unit(id).unwrap().combat;
+    combat.travel = Travel::Vehicle { straight };
+    w.set_initial_profile(id, combat, 100).unwrap();
+    id
+}
+
+#[test]
+fn timed_steps_charge_before_moving_and_resume_during_a_diagonal() {
+    let mut w = world();
+    let unit = traveling_vehicle(&mut w, pos(1, 1), 10);
+    assert_eq!(w.unit(unit).unwrap().diagonal_ticks(), 13);
+    // An AI can keep redirecting its chase without restarting each step.
+    for x in [8, 8, 9, 8, 7, 8, 9, 10, 8, 8] {
+        w.issue(
+            RED,
+            Command::Move {
+                unit,
+                to: pos(x, 1),
+            },
+        )
+        .unwrap();
+        assert_eq!(w.unit(unit).unwrap().pos(), pos(1, 1));
+        w.step().unwrap();
+    }
+    assert_eq!(w.unit(unit).unwrap().pos(), pos(2, 1));
+    let to = pos(3, 2);
+    w.issue(RED, Command::Move { unit, to }).unwrap();
+    advance(&mut w, 12);
+    assert_eq!(w.unit(unit).unwrap().travel_progress(), 12);
+    assert_eq!(w.unit(unit).unwrap().pos(), pos(2, 1));
+    let mut restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    w.step().unwrap();
+    restored.step().unwrap();
+    assert_eq!(w.snapshot(), restored.snapshot());
+    assert_eq!(w.unit(unit).unwrap().pos(), to);
+    assert_eq!(w.unit(unit).unwrap().travel_progress(), 0);
+    assert_eq!(w.unit(unit).unwrap().command(), None);
+}
+
+#[test]
+fn timing_does_not_reserve_a_destination_or_bank_stopped_time() {
+    let mut w = world();
+    let slow = traveling_vehicle(&mut w, pos(1, 1), 5);
+    let fast = w.spawn(RED, pos(3, 1)).unwrap();
+    let to = pos(2, 1);
+    w.issue(RED, Command::Move { unit: slow, to }).unwrap();
+    advance(&mut w, 3);
+    w.issue(RED, Command::Move { unit: fast, to }).unwrap();
+    advance(&mut w, 2);
+    assert_eq!(w.unit(fast).unwrap().pos(), to);
+    assert_eq!(w.unit(slow).unwrap().travel_progress(), 0);
+    assert_eq!(w.unit(slow).unwrap().pos(), pos(1, 1));
+    w.issue(
+        RED,
+        Command::Move {
+            unit: fast,
+            to: pos(3, 1),
+        },
+    )
+    .unwrap();
+    advance(&mut w, 4);
+    w.issue(RED, Command::Stop { unit: slow }).unwrap();
+    assert_eq!(w.unit(slow).unwrap().travel_progress(), 0);
+    w.issue(RED, Command::Move { unit: slow, to }).unwrap();
+    advance(&mut w, 4);
+    assert_eq!(w.unit(slow).unwrap().pos(), pos(1, 1));
+    w.step().unwrap();
+    assert_eq!(w.unit(slow).unwrap().pos(), to);
+}
+
+#[test]
+fn invalid_speed_and_impossible_motion_cannot_enter_saves() {
+    let mut w = world();
+    let unit = traveling_vehicle(&mut w, pos(1, 1), 8);
+    let factory = w.spawn_factory(RED, pos(4, 3)).unwrap();
+    let profile = w.unit(unit).unwrap().combat;
+    assert_eq!(
+        w.set_initial_profile(factory, profile, 100),
+        Err(Error::InvalidProfile)
+    );
+    w.issue(
+        RED,
+        Command::Move {
+            unit,
+            to: pos(2, 2),
+        },
+    )
+    .unwrap();
+    advance(&mut w, 10);
+    let save = w.snapshot();
+    for (offset, value) in [(42, 0u16), (42, u16::MAX), (44, 11)] {
+        let mut bad = save.clone();
+        bad[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
+        assert!(World::restore(w.land().clone(), &bad).is_err());
+    }
+    w.units.get_mut(&factory).unwrap().combat.travel = profile.travel;
+    assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
+    w.units.get_mut(&factory).unwrap().combat.travel = Travel::Instant;
+    w.issue(RED, Command::Stop { unit }).unwrap();
+    w.units.get_mut(&unit).unwrap().travel_progress = 1;
+    assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
 }

@@ -7,6 +7,7 @@ use moon2510::{
 
 const INK: u32 = 0x09171e;
 pub(super) const SHIELD: u32 = 0x55bbff;
+pub(super) const TRAVEL: u32 = 0x61f2d5;
 const SHIELD_TRACK: u32 = 0x1b4567;
 
 pub(super) fn team(player: Player) -> u32 {
@@ -473,6 +474,12 @@ pub(super) fn unit(
             29,
             f32::from(unit.cargo()) / f32::from(world.cargo_capacity()),
             0xffc33d,
+        );
+    } else if selected && unit.player() == viewer && unit.travel_progress() > 0 {
+        icon.bar(
+            29,
+            f32::from(unit.travel_progress()) / f32::from(unit.diagonal_ticks()),
+            TRAVEL,
         );
     } else if let Some((queued, ticks)) = unit.production()
         && queued > 0

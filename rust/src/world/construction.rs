@@ -77,6 +77,7 @@ impl Recipe {
             && Building::ALL.into_iter().all(|kind| {
                 let plan = self.plan(kind);
                 plan.combat.valid(true)
+                    && plan.combat.travel == Travel::Instant
                     && prices.contains(&plan.price)
                     && plan.ticks > 0
                     && plan.demand <= self.capacity
@@ -97,6 +98,7 @@ const STOCK: Combat = Combat {
     max_hp: VEHICLE_HP,
     armor: 0,
     sight: 2,
+    travel: Travel::Instant,
     shield: None,
     weapon: None,
 };
@@ -392,6 +394,7 @@ impl World {
             .checked_sub(price)
             .ok_or(Error::InsufficientCredits)?;
         self.accounts[usize::from(player.0)].building_orders[building as usize] += 1;
+        unit.travel_progress = 0;
         unit.role = Role::Builder {
             order: Order::Idle,
             site: Some((building, at, ticks)),

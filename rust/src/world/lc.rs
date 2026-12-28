@@ -35,6 +35,7 @@ pub(super) struct LcKit {
 impl LcSite {
     pub(super) fn valid(self, c: Combat) -> bool {
         c.valid(self.guns == 0)
+            && c.travel == Travel::Instant
             && self.guns <= 2
             && (self.guns != 0) == c.weapon.is_some()
             && (self.guns == 0 || self.kind == 0)
@@ -146,6 +147,7 @@ impl World {
                 && matches!(order, Order::Attack(_))
             {
                 *order = Order::Idle;
+                u.travel_progress = 0;
             }
             true
         });
@@ -239,10 +241,47 @@ impl World {
 }
 
 impl World {
-    pub(crate) fn lc_arrivals(&self) -> Option<u32> {
+    fn lc_arrivals(&self) -> Option<u32> {
         self.last_id
             .checked_sub(self.lc_kit?.initial)?
             .checked_sub(self.accounts[1].production[0].launched)
+    }
+
+    /// Rallies are script orders. Player commands can replace them with
+    /// normal moves, but cannot redirect them or create new rallies.
+    pub(crate) fn valid_lc_waves(
+        &self,
+        requested: u32,
+        target: Option<Pos>,
+        cleared: bool,
+    ) -> bool {
+        let (Some(kit), Some(arrivals)) = (self.lc_kit, self.lc_arrivals()) else {
+            return false;
+        };
+        let mut survivors = 0;
+        for u in self.units().filter(|u| u.player == Player(0)) {
+            if u.id.get() > kit.initial {
+                survivors += 1;
+            } else if cleared {
+                return false;
+            }
+            if matches!(u.order(), Order::Rally(to) if Some(to) != target) {
+                return false;
+            }
+        }
+        if survivors > arrivals || arrivals > requested {
+            return false;
+        }
+        if arrivals == requested {
+            return true;
+        }
+        // A failed placement requires a full map. shore_tiles checks every
+        // dry cell. Allow each initial object its maximum 4x4 footprint
+        // and one tile per later vehicle, even for objects lost since then.
+        let capacity = (kit.initial as usize * 15).saturating_add(self.last_id as usize);
+        let dry = (0..self.land.height())
+            .flat_map(|y| (0..self.land.width()).filter(move |&x| self.standable(Pos { x, y })));
+        dry.count() <= capacity
     }
 
     pub(super) fn validate_lc(&self, deaths: u32) -> Result<(), Error> {
@@ -274,6 +313,8 @@ impl World {
         let mut mines = 0;
         let mut queued = 0u32;
         let mut survivors = 0;
+        let period = u64::from(d.ticks);
+        let mut launch_capacity = 0u64;
         for u in self.units() {
             match (u.player, &u.role) {
                 (Player(1), Role::Lc(s, state)) => {
@@ -288,10 +329,21 @@ impl World {
                     if q.queued > production::QUEUE_LIMIT
                         || q.queued == 0 && q.remaining != 0
                         || q.remaining > d.ticks
-                        || q.queued > 0
-                            && (s.kind != 33 || u64::from(d.ticks - q.remaining) > self.tick)
+                        || q.queued > 0 && s.kind != 33
                     {
                         return Err(bad);
+                    }
+                    // Count complete production periods per factory. The
+                    // active order has already used some of this time, even
+                    // if it is finished and waiting for a free exit.
+                    if s.kind == 33 {
+                        let spent = if q.queued == 0 {
+                            0
+                        } else {
+                            d.ticks - q.remaining
+                        };
+                        let available = self.tick.checked_sub(u64::from(spent)).ok_or(bad)?;
+                        launch_capacity = launch_capacity.saturating_add(available / period);
                     }
                     queued += u32::from(q.queued);
                     factories += u32::from(s.kind == 33);
@@ -332,6 +384,9 @@ impl World {
             }
         }
         let lost_factories = u32::from(kit.factories).checked_sub(factories).ok_or(bad)?;
+        // Lost factories may have been active right up to this tick.
+        launch_capacity = launch_capacity
+            .saturating_add((self.tick / period).saturating_mul(u64::from(lost_factories)));
         let lost_mines = u32::from(kit.mines).checked_sub(mines).ok_or(bad)?;
         let canceled = ledger
             .paid
@@ -343,8 +398,7 @@ impl World {
                 > deaths.saturating_sub(lost_factories + lost_mines + lost_labs)
             || lost_factories + lost_mines + lost_labs > deaths
             || canceled > lost_factories * u32::from(production::QUEUE_LIMIT)
-            || u64::from(ledger.launched) * u64::from(d.ticks)
-                > self.tick.saturating_mul(u64::from(kit.factories))
+            || u64::from(ledger.launched) > launch_capacity
         {
             return Err(bad);
         }

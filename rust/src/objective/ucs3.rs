@@ -331,6 +331,7 @@ mod tests {
     fn setup() -> (World, Conquest, UnitId, UnitId) {
         let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
         let plain = Combat {
+            travel: crate::world::Travel::Instant,
             max_hp: 1,
             armor: 0,
             sight: 1,

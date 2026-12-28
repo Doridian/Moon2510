@@ -229,6 +229,7 @@ mod tests {
         assert_eq!(guide.target, Some(mine));
         assert!(guide.label.contains("50000 CR"));
         let before = w.income(HUMAN);
+        let step_ticks = usize::from(w.unit(carrier).unwrap().diagonal_ticks());
         order(&mut app, mine)?;
         assert_eq!(
             app.inputs.last(),
@@ -237,7 +238,8 @@ mod tests {
                 at: mine
             })
         );
-        for _ in 0..20 {
+        // Allow up to twenty timed steps for collection and delivery.
+        for _ in (0..20 * step_ticks).step_by(crate::display::TICKS_PER_TURN) {
             app.submit()?;
             app.show_frame(crate::display::TICKS_PER_TURN);
             let state = app.state.as_ref().unwrap();

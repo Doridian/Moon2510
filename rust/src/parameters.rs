@@ -3,7 +3,7 @@
 //! All names use the same byte-preserving conversion as the mission reader.
 use crate::session::{invalid, take};
 use crate::world::{
-    Building, Combat, Magazine, Plan, Product, Recipe, Shield, Weapon, WeaponRange,
+    Building, Combat, Magazine, Plan, Product, Recipe, Shield, Travel, Weapon, WeaponRange,
 };
 use std::{collections::BTreeMap, io, sync::Arc};
 
@@ -94,6 +94,7 @@ enum Stats {
     Hull {
         max_hp: u16,
         armor: u8,
+        travel: Option<Travel>,
         generator: Option<(String, u32)>,
     },
     Mount {
@@ -222,14 +223,36 @@ impl<'a> Reader<'a> {
                 return Err(invalid("building has no purpose"));
             }
         }
-        if kind & VEHICLE == VEHICLE {
+        let travel = if kind & VEHICLE == VEHICLE {
             if kinds.len() < 49 {
                 return Err(invalid("short vehicle entry"));
             }
-            if moves.is_none() {
-                return Err(invalid("vehicle has no movement class"));
+            // src/unitvalues.h VALUE_SPEEDS / VALUE_MOVES. Use straight
+            // travel on normal terrain for each domain. A flat surface
+            // with corner kind 3 maps to ground 0 (src/editorland.cpp).
+            let flags = word(38)?;
+            let ticks = match (flags >> 3) & 7 {
+                0 | 1 => word(31)?,
+                2 => word(35)?,
+                3..=5 => word(37)?,
+                _ => return Err(invalid("unknown vehicle movement class")),
+            };
+            if ticks == 0 && flags & 0x1000 != 0 {
+                // MOVES_PUT_ANYWHERE is used for stationary flags. Keep
+                // the entry in the index but never deploy it as a mover.
+                None
+            } else {
+                let straight =
+                    u16::try_from(ticks).map_err(|_| invalid("vehicle travel overflow"))?;
+                let profile = Travel::Vehicle { straight };
+                if !profile.valid() {
+                    return Err(invalid("invalid vehicle travel time"));
+                }
+                Some(profile)
             }
-        }
+        } else {
+            Some(Travel::Instant)
+        };
         // UnitValue, WeaponValues and AmmunitionValues in src/unitvalues.h,
         // src/weapon.h and src/shot.h. Resolve names after all groups load.
         let stats = if kind & VEHICLE == VEHICLE || kind & BUILDING == BUILDING {
@@ -241,6 +264,7 @@ impl<'a> Reader<'a> {
             Stats::Hull {
                 max_hp,
                 armor: armor as u8,
+                travel,
                 generator: match reference.filter(|name| !name.is_empty()) {
                     Some(name) if name.len() > 255 || name.contains(&0) => {
                         return Err(invalid("invalid shield group name"));
@@ -652,6 +676,7 @@ impl Parameters {
         let Stats::Hull {
             max_hp,
             armor,
+            travel,
             ref generator,
         } = object.stats
         else {
@@ -686,6 +711,7 @@ impl Parameters {
         let mut profile = Combat {
             max_hp,
             armor,
+            travel: travel.ok_or_else(|| invalid("stationary vehicle cannot move"))?,
             sight: object.sight,
             shield,
             weapon: None,
@@ -782,7 +808,15 @@ impl Parameters {
 
     pub fn drives_on_land(&self, name: &str) -> bool {
         self.object(name).is_some_and(|o| {
-            o.kind & VEHICLE == VEHICLE && o.moves.is_some_and(|bits| (bits >> 3) & 7 <= 1)
+            o.kind & VEHICLE == VEHICLE
+                && o.moves.is_some_and(|bits| (bits >> 3) & 7 <= 1)
+                && matches!(
+                    o.stats,
+                    Stats::Hull {
+                        travel: Some(_),
+                        ..
+                    }
+                )
         })
     }
 }
@@ -854,6 +888,7 @@ pub(crate) mod tests {
         hull[14] = 100;
         hull[25] = u32::MAX; // Unresolved index, resolved by name after parsing.
         hull[26] = 1;
+        hull[31] = 1;
         named_entry(&mut bytes, b"hull", &hull, Some(b"Rig"), Some(b"SMALL"));
         for n in [1u32, 7, 3] {
             bytes.extend(n.to_le_bytes());
@@ -921,6 +956,9 @@ pub(crate) mod tests {
             fields[14] = if kind == BUILDING { 200 } else { 100 };
             fields[21] = 2;
             fields[31] = purpose;
+            if kind & VEHICLE == VEHICLE {
+                fields[31..38].fill(1);
+            }
             fields[38] = moves;
             entry(&mut bytes, name, &fields, None);
         }
@@ -937,6 +975,7 @@ pub(crate) mod tests {
         hull[14] = 32000;
         hull[16] = 25;
         hull[21] = 2;
+        hull[31] = 1;
         entry(&mut bytes, b"hull", &hull, None);
         let mut base = [0; 82];
         base[0] = BUILDING;
@@ -983,6 +1022,7 @@ pub(crate) mod tests {
         hull[14] = 900;
         hull[16] = 75;
         hull[27] = 256;
+        hull[31] = 1;
         let mut gun = [0; 37];
         gun[0] = WEAPON;
         gun[4..6].copy_from_slice(&[700, 1200]);
@@ -1094,6 +1134,7 @@ pub(crate) mod tests {
         hull[5] = 201;
         hull[14] = 150;
         hull[21] = 2;
+        hull[31] = 1;
         add(2, 1, b"builder", &hull, None, false);
         hull[0] = VEHICLE;
         hull[27] = 12;
@@ -1249,6 +1290,7 @@ pub(crate) mod tests {
             let mut hull = [0; 49];
             hull[0] = VEHICLE;
             hull[14] = 100;
+            hull[31] = 1;
             hull[i] = value;
             let mut bytes = group(1);
             entry(&mut bytes, b"hull", &hull, None);
@@ -1264,6 +1306,34 @@ pub(crate) mod tests {
             let p = Parameters::parse(&armed_fixture(false, hit, ammo.as_bytes())).unwrap();
             assert!(p.combat("hull", &["gun".into()]).is_err());
         }
+    }
+
+    #[test]
+    fn travel_uses_the_hull_domain_and_checks_the_selected_time() {
+        let parse = |flags, normal| {
+            let mut bytes = group(1);
+            let mut hull = [0; 49];
+            hull[0] = VEHICLE;
+            hull[14] = 100;
+            hull[31..39].copy_from_slice(&[normal, 9, 14, 16, 15, 12, 7, flags]);
+            entry(&mut bytes, b"unit", &hull, None);
+            bytes.extend([0; 8]);
+            Parameters::parse(&bytes)
+        };
+        for (flags, straight) in [(0x101, 10), (8, 10), (16, 15), (26, 7), (36, 7), (44, 7)] {
+            let params = parse(flags, 10).unwrap();
+            let profile = params.combat("unit", &[]).unwrap();
+            assert_eq!(profile.travel, Travel::Vehicle { straight });
+        }
+        for (flags, normal) in [(0, 0), (0, 50_000), (0, 65_536), (48, 10)] {
+            assert!(parse(flags, normal).is_err());
+        }
+        let flag = parse(0x1100, 0).unwrap();
+        assert!(flag.kind("unit").is_some());
+        assert!(!flag.drives_on_land("unit"));
+        assert!(flag.combat("unit", &[]).is_err());
+        let params = Parameters::parse(&fixture()).unwrap();
+        assert_eq!(params.combat("a", &[]).unwrap().travel, Travel::Instant);
     }
 
     #[test]

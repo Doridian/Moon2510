@@ -178,6 +178,9 @@ impl Lc {
 
     fn validated(self, w: &World) -> io::Result<Self> {
         let research = w.research_centers();
+        // All LC mission weapons have fixed damage. Only wave selection
+        // draws from this generator, once per wave.
+        let last_aim = (((w.random_state() >> 16) & 0x7fff) % 3) as u8;
         if !w.lc()
             || self.aim > 2
             || self.points.iter().any(|p| !w.standable(*p))
@@ -188,12 +191,14 @@ impl Lc {
                     || self.loss <= self.grant
                     || self.grant != 0 && self.loss - self.grant > LAST
                     || research == 3)
-            || self.wave() == 0 && self.aim != 2
-            || w.lc_arrivals()
-                .is_none_or(|n| n > [0, 36, 72, 144, 180, 216, 288][usize::from(self.wave())])
-            || self.grant != 0
-                && (self.wave() == 0 || self.outcome() == Some(true))
-                && w.units().any(|u| u.player() == ENEMY)
+            || self.aim != if self.wave() == 0 { 2 } else { last_aim }
+            || !w.valid_lc_waves(
+                [0, 36, 72, 144, 180, 216, 288][usize::from(self.wave())],
+                self.enemy_ai().then(|| self.target()),
+                self.grant != 0,
+            )
+            || self.outcome() == Some(true)
+                && (research != 3 || w.units().any(|u| u.player() == ENEMY))
             || self
                 .result_tick()
                 .is_some_and(|end| self.tick - end >= crate::session::TICKS_PER_TURN as u64)

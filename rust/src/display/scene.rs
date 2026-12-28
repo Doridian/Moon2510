@@ -1,4 +1,5 @@
 //! Pixel-space geometry, converted to clip space only at the draw boundary.
+pub(super) mod bookmarks;
 mod builders;
 mod conquest;
 mod defense;
@@ -100,6 +101,28 @@ impl Visibility {
 }
 
 impl Canvas {
+    /// A straight step spends fewer ticks than a diagonal. Mark both
+    /// thresholds without predicting the pathfinder's next free cell.
+    fn travel(&mut self, y: f32, unit: &Unit) {
+        let straight = unit.travel_ticks();
+        let diagonal = unit.diagonal_ticks();
+        let elapsed = unit.travel_progress();
+        self.text(
+            24.,
+            y,
+            &format!("STEP {elapsed}T   STRAIGHT {straight}T   DIAGONAL {diagonal}T"),
+            1.18,
+            MUTED,
+        );
+        let width = 132.;
+        let offset = |ticks: u16| width * f32::from(ticks.min(diagonal)) / f32::from(diagonal);
+        self.rect(490., y + 2., width, 5., 0x304653);
+        if elapsed > 0 {
+            self.rect(490., y + 2., offset(elapsed), 5., art::TRAVEL);
+        }
+        self.rect(489. + offset(straight), y, 2., 9., PAPER);
+    }
+
     pub(super) fn new(width: u32, height: u32) -> Self {
         // A responsive logical viewport keeps type legible on high DPI screens.
         let w = width.max(1) as f32;
@@ -176,6 +199,7 @@ impl Canvas {
     }
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct Camera {
     pub focus: [f32; 2],
     pub zoom: f32,
@@ -664,6 +688,11 @@ impl super::App {
     }
 
     pub(super) fn frame(&self, c: &mut Canvas, state: &crate::Match) {
+        self.match_frame(c, state);
+        self.draw_bookmarks(c, state);
+    }
+
+    fn match_frame(&self, c: &mut Canvas, state: &crate::Match) {
         let world = self.visible_world(state);
         let player = state.player;
         let selected = self
@@ -865,11 +894,12 @@ impl super::App {
             (380. / (9. * resources.len() as f32)).min(2.),
             team,
         );
+        let tick = format!("TICK {:05}", world.tick());
         c.text(
-            680.,
+            661.,
             title,
-            &format!("TICK {:05}", world.tick()),
-            1.65,
+            &tick,
+            (146. / (9. * tick.len() as f32)).min(1.6),
             MUTED,
         );
         let at_limit = state.finished() && world.tick() == state.game.world().tick();
@@ -899,11 +929,12 @@ impl super::App {
                 format!("{mode} {}X", self.speed as u32)
             }
         };
+        let scale = ((c.w - 968.) / (9. * status.len() as f32)).min(2.);
         c.text(
-            c.w - 26. - status.len() as f32 * 18.,
+            c.w - 26. - status.len() as f32 * 9. * scale,
             title,
             &status,
-            2.,
+            scale,
             GOLD,
         );
         let y = c.h - BOTTOM;
@@ -924,7 +955,15 @@ impl super::App {
         };
         // Leave a gutter between the command vehicle's status and queue.
         let scale = (600. / (9. * details.len() as f32)).min(1.65);
-        c.text(24., y + 19., &details, scale, PAPER);
+        if let Some(unit) = selected.and_then(|id| world.unit(id))
+            && unit.building().is_none()
+            && unit.travel_ticks() > 1
+        {
+            c.text(24., y + 8., &details, scale, PAPER);
+            c.travel(y + 26., unit);
+        } else {
+            c.text(24., y + 19., &details, scale, PAPER);
+        }
         if at_limit || done {
             c.text(c.w - 160., y + 19., "ESC EXIT", 1.65, GOLD);
             c.text(
