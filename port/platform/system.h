@@ -144,6 +144,8 @@ void call_at_exit(void (*call)(int status));            // at exit(), with its n
 // says what it was and where the stack was (0: unknown); then the program ends. Where the
 // system can tell a program that stands still to end, all its threads are written, too
 void watch_crashes(void (*report)(const char *what, uintptr_t stack));
+// The line for a program that was told to end: no mistake of its own
+extern const char TOLD_TO_END[];
 // All that a thread of the C++ library's does goes through this: on Windows that library
 // ends the program at a fault in one, before the report is asked for
 void run_watched(const std::function<void()> &body);

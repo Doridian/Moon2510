@@ -163,7 +163,12 @@ says which).
   isn't written is a line of the log ("gone on without") and gives 0.
   `MOON_GO_ON=0` ends the program there instead, as the replay does.
 - A crash writes where it was and the last hundred things done (keys, buttons,
-  files opened) into the log. For a game that stands still, control and `\` in
+  files opened) into the log. The next start says that the last one ended so, names the
+  file (`moon2510.log.old` by then) and has a button for its folder. It knows by the report's
+  first two lines, so also where the rest was never written. It's the next start and not a
+  second program watching this one: nothing more runs, the crashed program does nothing more, and
+  the message never comes over a full screen that hangs. The harness says nothing.
+- For a game that stands still, control and `\` in
   the terminal (SIGQUIT) writes where each thread is, and ends it.
 - For tests: `MOON_PACE=10` says the frames and ticks a second every ten
   seconds, `MOON_BETWEEN=2` draws as many frames between whatever the clock
@@ -998,7 +1003,7 @@ neither SDL nor Windows in them:
 | `threads.h` | semaphores, signals (Windows' events), threads, waiting for any of several |
 | `files.h` | the game's paths: `G:` is the player's install, never written, `U:` the user's own directory; case ignored |
 | `settings.h` | the registry's keys and values, the player's in an .ini file |
-| `window.h` | the one window, what's pressed in it, the window as the renderer takes it, the clipboard, the choice of a folder |
+| `window.h` | the one window, what's pressed in it, the window as the renderer takes it, the clipboard, the choice of a folder, one shown |
 | `sound.h`, `track.h` | the device, the mixer of the game's 32 channels, our own reader of the music (MPEG-1 layer II) |
 | `rates.h` | one rate of samples made another |
 | `ownsounds.h` | WAV files read, and the player's own sounds found and chosen |

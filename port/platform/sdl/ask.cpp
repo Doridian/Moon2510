@@ -1,30 +1,41 @@
 // Message boxes and the choice of a folder, by SDL3
 #include "../clock.h"
 #include "../error.h"
+#include "../system.h"
 #include "../window.h"
 #include <SDL3/SDL.h>
 #include <atomic>
 
 namespace platform {
 
-static const size_t LINE = 76;          // characters
+// Characters. SDL's own box is as wide as its longest line; Windows' has a width of its
+// own, and cuts off a path that's longer
+#ifdef SDL_PLATFORM_WINDOWS
+static const size_t LINE = 50;
+#else
+static const size_t LINE = 76;
+#endif
 
-// SDL's own box is as wide as its longest line
 static std::string wrapped(const char *text)
 {
     std::string made = text;
-    size_t start = 0, blank = 0;
+    size_t start = 0, blank = 0, slash = 0;
     for (size_t i = 0; i < made.size(); i++) {
         if (made[i] == '\n')
             start = i + 1;
         else if (made[i] == ' ')
             blank = i;
+        else if (made[i] == '/' || made[i] == '\\')
+            slash = i;
         if (i - start < LINE || made[i] == '\n')
             continue;
         if (blank > start) {
             made[blank] = '\n';
             start = blank + 1;
-        } else if ((made[i] & 0xc0) != 0x80) {  // a long path; not within a character
+        } else if (slash > start && slash < i) {    // a long path
+            made.insert(slash + 1, 1, '\n');
+            start = slash + 2;
+        } else if ((made[i] & 0xc0) != 0x80) {  // a long name; not within a character
             made.insert(i, 1, '\n');
             start = i + 1;
         }
@@ -51,6 +62,7 @@ Answer ask(const char *title, const char *text, Choices choices)
         {{Answer::Yes, "Yes"}, {Answer::No, "No"}, {Answer::Cancel, "Cancel"}},
         {{Answer::Retry, "Retry"}, {Answer::Cancel, "Cancel"}},
         {{Answer::Abort, "Abort"}, {Answer::Retry, "Retry"}, {Answer::Ignore, "Ignore"}},
+        {{Answer::Folder, "Open folder"}, {Answer::Continue, "Continue"}},
     };
     const Named *set = sets[(int)choices];
     int count = 0;
@@ -116,6 +128,24 @@ bool choose_folder(std::string *folder)
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
     *folder = choice.folder;
     return !choice.failed;
+}
+
+bool show_folder(const std::string &folder)
+{
+    std::string there = os::real_path(folder), address = os::shown_path(there.empty() ? folder : there);
+    if (address[0] == '/') {            // (Windows takes a path of its own as it is)
+        std::string made = "file://";
+        for (unsigned char c : address) {
+            char code[4];
+            snprintf(code, sizeof code, SDL_isalnum(c) || strchr("/-._~", c) ? "%c" : "%%%02X", c);
+            made += code;
+        }
+        address = made;
+    }
+    if (SDL_OpenURL(address.c_str()))
+        return true;
+    set_last_error(SDL_GetError());
+    return false;
 }
 
 }

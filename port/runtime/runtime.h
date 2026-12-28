@@ -36,6 +36,8 @@ void moon_run_starts();
 // From here on a fault says in the log where it was and what was done before
 // it, and ends the program as it would have
 void moon_watch_faults();
+// Whether a game that's over wrote such a report into its log
+bool moon_ended_by_mistake(const char *log);
 
 // A line of how many there are, every few seconds (pace.cpp)
 void moon_tell_pace(int mouse_x, int mouse_y);

@@ -9,6 +9,8 @@
 
 namespace platform::os {
 
+const char TOLD_TO_END[] = "moon2510: told to end (SIGQUIT); its threads:\n";
+
 void *open_library(const char *name) { return dlopen(name, RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE); }
 const char *library_error() { return dlerror(); }
 void *find_function(void *library, const char *name) { return dlsym(library, name); }

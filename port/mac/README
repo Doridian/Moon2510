@@ -46,7 +46,8 @@ Settings, players, saved games and the log are in the folder
 
 In the Finder choose Go, Go to Folder, and paste that line. The log is moon2510.log.
 If something goes wrong, please send it with your report. It has the names of folders
-and players in it.
+and players in it. After a crash the next start tells you, and the log to send is
+moon2510.log.old then.
 
 
 More

@@ -5,11 +5,14 @@
 #include <initializer_list>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "runtime.h"
 
 namespace os = platform::os;
 
 static const int STANDARD_ERROR = 2;    // its number, on any system
+
+static const char BEFORE_IT[] = "what came before it (seconds since the start):\n";
 
 static void report(const char *what, uintptr_t stack)
 {
@@ -20,7 +23,7 @@ static void report(const char *what, uintptr_t stack)
             continue;
         os::say(file, what);
         if (file != STANDARD_ERROR) {
-            os::say(file, "what came before it (seconds since the start):\n");
+            os::say(file, BEFORE_IT);
             platform::write_notes(file);
         }
         if (stack)
@@ -61,3 +64,21 @@ extern "C" void moon_missing(const char *name)
 }
 
 void moon_watch_faults() { os::watch_crashes(report); }
+
+// By the first two lines of a report, which are there even if the rest of it never
+// came to be written
+bool moon_ended_by_mistake(const char *log)
+{
+    FILE *file = os::open_stream(log, "r");
+    if (!file)
+        return false;
+    char line[400];
+    bool begins = true, what = false, found = false;    // begins: a line, not the rest of a long one
+    while (!found && fgets(line, sizeof line, file)) {
+        found = what && !strcmp(line, BEFORE_IT);
+        what = begins && !strncmp(line, "moon2510: ", 10) && strcmp(line, os::TOLD_TO_END) != 0;
+        begins = strchr(line, '\n') != nullptr;
+    }
+    fclose(file);
+    return found;
+}
