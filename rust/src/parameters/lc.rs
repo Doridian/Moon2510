@@ -181,6 +181,7 @@ mod tests {
         assert_eq!(wave[3].combat, wave[4].combat);
         let (mission, _) = data.mission("!ds_lcmission1")?;
         let mut totals = [0u32; 6];
+        let mut dual_towers = 0;
         for (_, u) in mission
             .units_by_kind(|key| params.kind(key))
             .filter(|(_, u)| u.player == 3)
@@ -194,6 +195,10 @@ mod tests {
             totals[5] += u32::from(d.site.battery_room);
             if d.site.guns > 0 {
                 let gun = d.combat.weapon.unwrap();
+                // Each physical mount fires once, including the identical
+                // pairs on the five cannon and four rocket installations.
+                assert_eq!(gun.rounds, 1);
+                dual_towers += u32::from(d.site.guns == 2);
                 let stats = (gun.damage, gun.delay);
                 assert!(matches!(stats, (15, 20) | (20, 18)));
             }
@@ -202,6 +207,7 @@ mod tests {
             }
         }
         assert_eq!(totals, [64, 2000, 20, 1015, 29, 2000]);
+        assert_eq!(dual_towers, 9);
         Ok(())
     }
 }

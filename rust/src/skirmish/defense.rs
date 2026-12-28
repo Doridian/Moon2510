@@ -524,6 +524,7 @@ mod tests {
             sight: 2,
             shield: None,
             weapon: Some(Weapon {
+                rounds: 1,
                 burst_hold: None,
                 damage: 50,
                 range: 20.into(),

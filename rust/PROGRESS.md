@@ -5,7 +5,26 @@ The C++ port remains playable on `main`. Check `git status -sb` before
 editing. Other agents may be changing files in this worktree.
 The [client guide](README.md) covers controls and command lines.
 
-## Latest tested work, 28 December 2026
+## Completion estimate, 28 December 2026
+
+About **40%** of the full port is playable and tested, with a rough range
+of **35–45%**. This estimate weighs shared systems, campaign coverage and
+verification. A mission counts here once the Rust client can play its
+objectives and check the result against the installed script. It may still
+use simplified mechanics. Running a skirmish on its map does not count.
+
+| Area | Working | Open |
+| --- | --- | --- |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52354052600) passed at rules 38. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Campaign | 13 of 30 numbered missions, ED 1–5, UCS 1–5 and LC 1–3. The ED tutorial is separate. | 17 numbered missions, remaining tutorials, research, base logistics and transfers. |
+| Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements. | Campaign flight, more weapon combinations, projectile timing and supply. |
+| Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
+
+See [current work](#current-work) for the rules version and recent checks.
+Run `campaigns "$WD"` to inspect the registered maps. Each main campaign
+has ten numbered missions plus separate bases.
+
+## Earlier checkpoints
 
 | Checkpoint | Result | Remaining limits |
 | --- | --- | --- |
@@ -33,8 +52,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 38, world snapshot 38, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 37 are incompatible.
+Rules 39, world snapshot 39, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 38 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -43,7 +62,28 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### CLI output errors
+### Armor and shield damage per round
+
+Of 200 installed direct weapons, 122 fire one round, 65 fire two, four
+fire three and nine fire four. Rust keeps a total damage value and an
+explicit projectile count for each weapon. Saves reject zero rounds and
+totals that cannot split into equal hits. Each mount still spends one
+volley's ammunition and starts one reload. Beam timing and projectile
+travel remain simplified.
+
+EDWAA1 now deals 72 hull damage against 25% armor. The old combined hit
+dealt 75. A shield can absorb whole rounds and part of the next round.
+The shield tests compare grouped damage against repeated individual hits
+for all eight harm flags. A zero-damage quake at the edge of the blast
+no longer starts a recharge timer on a full shield.
+
+Installed script comparisons still agree on outcomes. ED2 wins at 65,330
+after eight waves, ED3 at 40,451 and LC2 at 37,782. ED5 wins at 27,562
+with 74 vehicle losses and 306 building losses. On the generic LC2 map
+with seed 12 and fog, a restart at tick 1,180 just before anti-air combat
+and a replay both matched the uninterrupted trace and save at tick 1,600.
+
+### CLI output errors at 890b9c1a
 
 Closing a pipe during `campaigns`, `scripts`, `audit` or mission verification
 now returns an I/O error. The original `campaigns "$WD" | head -46` run

@@ -54,7 +54,19 @@ impl Unit {
         }
     }
 
-    pub(super) fn take_hit(&mut self, mut amount: u16, harm: u8) {
+    #[cfg(test)]
+    fn take_hit(&mut self, amount: u16, harm: u8) {
+        self.take_volley(amount, harm, 1);
+    }
+
+    /// One gun, equal rounds, no recharge between projectiles.
+    pub(super) fn take_volley(&mut self, total: u16, harm: u8, rounds: u16) {
+        // Quake falloff can round to zero. A full shield must retain
+        // a zero timer unless the blast actually spent charge.
+        if total == 0 {
+            return;
+        }
+        let mut amount = total;
         if let Some(s) = self.combat.shield
             && self.charge > 0
         {
@@ -72,7 +84,17 @@ impl Unit {
         }
         // PlacedObject::take_hit applies armor only to damage that got through.
         if harm & 1 == 0 {
-            amount = (u32::from(amount) * u32::from(100 - self.armor()) / 100) as u16;
+            let scale = u32::from(100 - self.armor());
+            let armored = |hit: u16| (u32::from(hit) * scale / 100) as u16;
+            amount = if rounds == 1 || amount == 0 {
+                armored(amount)
+            } else {
+                // Absorption leaves at most one partial hit followed by
+                // intact rounds. Armor rounds down separately on each.
+                // Both terms together are bounded by the original total.
+                let hit = total / rounds;
+                armored(amount % hit) + (amount / hit) * armored(hit)
+            };
         }
         self.hp = self.hp.saturating_sub(amount);
     }
@@ -100,6 +122,7 @@ mod tests {
             burst_hold: None,
             magazine: None,
             damage: 2,
+            rounds: 1,
             range: 2.into(),
             delay: 1,
             harm: 5,
@@ -121,6 +144,8 @@ mod tests {
     fn active_shield_filters_before_armor_and_only_drains_on_absorbed_hits() {
         let (world, _, target) = duel();
         let mut unit = world.unit(target).unwrap().clone();
+        unit.take_volley(0, 4, 1); // quake fringe
+        assert!(unit.valid_charge(1));
         unit.take_hit(7, 0); // neither pass nor absorb
         unit.take_hit(7, 1);
         assert_eq!(unit.hp(), 100);
@@ -140,6 +165,61 @@ mod tests {
         assert_eq!(exact.hp(), 88);
         unit.take_hit(8, 4); // Only the excess five points face armor.
         assert_eq!((unit.hp(), unit.shield()), (88, Some((0, 3))));
+    }
+
+    #[test]
+    fn installed_anti_air_damage_uses_per_projectile_rounding() {
+        let (w, _, id) = duel();
+        let mut unit = w.unit(id).unwrap().clone();
+        unit.combat.max_hp = 500;
+        unit.hp = 500;
+        unit.combat.armor = 25;
+        unit.combat.shield = Some(Shield {
+            capacity: 100,
+            period: 3,
+        });
+        unit.charge = 100;
+        // EDWAA1 passes the charge and delivers floor(25 * 0.75) four times.
+        unit.take_volley(100, 2, 4);
+        assert_eq!((unit.hp, unit.charge, unit.shield_ticks), (428, 100, 0));
+        // UCSCAA2's first round spends 100 charge and penetrates for 10.
+        // The second deals 110. Both ignore armor.
+        unit.take_volley(220, 5, 2);
+        assert_eq!((unit.hp, unit.charge, unit.shield_ticks), (308, 0, 3));
+    }
+
+    #[test]
+    fn grouped_hits_match_repeated_hits_including_partial_shield_and_overkill() {
+        let (w, _, id) = duel();
+        let mut victim = w.unit(id).unwrap().clone();
+        victim.combat.max_hp = u16::MAX;
+        for (hit, rounds) in [(1, 3), (3, 4), (25, 4), (110, 2), (257, 255), (1, u16::MAX)] {
+            for armor in [0, 1, 25, 50, 99, 100] {
+                victim.combat.armor = armor;
+                for harm in 0..8 {
+                    for charge in [None, Some(0), Some(1), Some(hit), Some(hit + 1), Some(500)] {
+                        victim.combat.shield = charge.map(|_| Shield {
+                            capacity: 500,
+                            period: 8,
+                        });
+                        victim.charge = charge.unwrap_or(0);
+                        victim.shield_ticks = if matches!(charge, Some(0..500)) { 3 } else { 0 };
+                        victim.hp = if armor == 1 { 2 } else { u16::MAX };
+                        let mut actual = victim.clone();
+                        actual.take_volley(hit * rounds, harm, rounds);
+                        let mut expected = victim.clone();
+                        for _ in 0..rounds {
+                            expected.take_hit(hit, harm);
+                        }
+                        assert_eq!(
+                            (actual.hp, actual.charge, actual.shield_ticks),
+                            (expected.hp, expected.charge, expected.shield_ticks),
+                            "{rounds} x {hit}, harm {harm}, armor {armor}, charge {charge:?}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     #[test]

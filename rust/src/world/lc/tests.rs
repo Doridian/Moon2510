@@ -23,6 +23,7 @@ fn opening_on(size: u16) -> Session {
     };
     let armed = |damage| Combat {
         weapon: Some(Weapon {
+            rounds: 1,
             burst_hold: None,
             damage,
             delay: 5,

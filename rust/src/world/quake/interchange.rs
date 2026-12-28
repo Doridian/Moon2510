@@ -33,6 +33,7 @@ fn quake_interchange() {
     let builder = w.setup_shaft(Pos { x: 5, y: 7 }, profile).unwrap();
     let defender = Combat {
         weapon: Some(Weapon {
+            rounds: 1,
             damage: 100,
             range: 8.into(),
             delay: 5,
@@ -46,6 +47,7 @@ fn quake_interchange() {
     let gun = Combat {
         travel: Travel::Vehicle { straight: 13 },
         weapon: Some(Weapon {
+            rounds: 1,
             damage: 40,
             range: WeaponRange::from_parameters(5, true).unwrap(),
             delay: 40,

@@ -29,6 +29,7 @@ fn opening() -> (Session, UnitId, UnitId) {
     let plain = w.unit(attacker).unwrap().combat;
     let armed = Combat {
         weapon: Some(Weapon {
+            rounds: 1,
             damage: 500,
             delay: 5,
             range: 8.into(),

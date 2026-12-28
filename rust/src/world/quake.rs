@@ -144,7 +144,7 @@ impl World {
 
     pub(super) fn tick_quake(
         &mut self,
-        hits: &mut Vec<(UnitId, u16, u8)>,
+        hits: &mut Vec<super::Volley>,
         shooters: &mut BTreeSet<UnitId>,
     ) {
         let Some(q) = self.quake.as_mut() else { return };
@@ -166,7 +166,12 @@ impl World {
                     let d = WeaponRange::half_distance(origin, u.closest_tile(origin));
                     if d < reach && 2 * d + 1 == u32::from(age) {
                         let damage = (reach - d) * u32::from(weapon.damage) / reach;
-                        hits.push((u.id, damage as u16, weapon.harm));
+                        hits.push(super::Volley {
+                            target: u.id,
+                            damage: damage as u16,
+                            rounds: 1,
+                            harm: weapon.harm,
+                        });
                     }
                 }
                 gun.blast = (age < DURATION).then_some((origin, age));
@@ -236,6 +241,7 @@ mod tests {
         let id = w.spawn_tunnel(Player(0), lane(x)).unwrap();
         let mut c = w.unit(id).unwrap().combat;
         c.weapon = Some(Weapon {
+            rounds: 1,
             damage: 40,
             range: WeaponRange::from_parameters(5, true).unwrap(),
             delay: 40,

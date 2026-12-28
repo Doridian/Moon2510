@@ -12,6 +12,7 @@ fn p(x: u16, y: u16) -> Pos {
 
 fn gun(damage: u16) -> Weapon {
     Weapon {
+        rounds: 1,
         damage,
         delay: 40,
         range: 8.into(),
@@ -201,7 +202,15 @@ fn dual_mount_cannot_skip_its_reload_on_liftoff() {
 // cooling down when the independent AA gun fires at the same target.
 #[test]
 fn aviation_interchange() {
-    let (w, unit, target) = exercise(true, AirWeapon::Separate(gun(7)));
+    // Both mounts fire pairs against 25% armor. Ground fire deals
+    // 2 * floor(9 * .75) = 12 and AA deals 2 * floor(5 * .75) = 6.
+    let pair = |damage| Weapon {
+        rounds: 2,
+        ..gun(damage)
+    };
+    let (mut w, unit, target) = exercise(true, AirWeapon::Separate(pair(10)));
+    w.units.get_mut(&unit).unwrap().combat.weapon = Some(pair(18));
+    w.units.get_mut(&target).unwrap().combat.armor = 25;
     let mut game = Session::new(w, 2).unwrap().with_fog().unwrap();
     let mut tape = Recorder::start(Vec::new(), &game).unwrap();
     let mut mid = None;
@@ -246,17 +255,17 @@ fn aviation_interchange() {
         let plane = w.unit(target).unwrap();
         match w.tick() {
             20 => {
-                assert_eq!(plane.hp(), 487);
+                assert_eq!(plane.hp(), 488);
                 assert_eq!(u.anti_air_ammo(), Some((4, 4)));
             }
             25 => {
-                assert_eq!(plane.hp(), 480);
+                assert_eq!(plane.hp(), 482);
                 assert_eq!(plane.altitude(), 3);
                 assert_eq!((u.reload_ticks(), u.anti_air_reload()), (16, Some(38)));
                 assert_eq!(u.anti_air_ammo(), Some((2, 4)));
                 assert!(u.check.unwrap().separate);
                 mid = Some(game.save());
-                for field in 0..6 {
+                for field in 0..10 {
                     let mut bad = w.clone();
                     let damaged = bad.units.get_mut(&unit).unwrap();
                     match field {
@@ -264,13 +273,22 @@ fn aviation_interchange() {
                         1 => damaged.air.ammo_ticks = 0,
                         2 => damaged.air.reload = 41,
                         3 => damaged.check.as_mut().unwrap().separate = false,
+                        6 | 7 => {
+                            damaged.combat.weapon.as_mut().unwrap().rounds =
+                                if field == 6 { 0 } else { 4 };
+                        }
                         _ => {
                             let AirWeapon::Separate(ref mut weapon) = damaged.air.weapon else {
                                 unreachable!()
                             };
                             // A corrupt hold must be rejected before any u8
                             // arithmetic with the firing delay or skip time.
-                            weapon.burst_hold = Some(if field == 4 { 41 } else { 255 });
+                            match field {
+                                4 => weapon.burst_hold = Some(41),
+                                5 => weapon.burst_hold = Some(255),
+                                8 => weapon.rounds = 0,
+                                _ => weapon.rounds = 3,
+                            }
                         }
                     }
                     assert!(World::restore(Land::arena(), &bad.snapshot()).is_err());

@@ -109,8 +109,11 @@ The first usable ground object on a tile wins. Landed aircraft fill any
 remaining dry tiles in placement order.
 Placed units get hull strength and armor from the parameter table. Vehicles
 use their first supported ground weapon, with range, damage and reload time
-resolved from the mount and ammunition. A burst lands as one hit. Surface
-vehicles without either type of weapon still use generic skirmish fire.
+resolved from the mount and ammunition. The displayed damage is the raw
+total for one volley. Its rounds arrive together. Shields absorb damage
+first when the ammunition allows it, then armor reduces each penetrating
+round separately. Surface vehicles without either type of weapon still
+use generic skirmish fire.
 This deployment skips underground units and other buildings.
 
 Try `demo --mission "$WD" '!ds_lcmission2' --placements "$WD" --fog --seed 12`
@@ -740,7 +743,9 @@ disconnect recovery and synthetic
 versions of the ED, LC and UCS missions. The Linux comparison job then
 replays each platform's recordings from another platform's checkpoints.
 Three peers reconnect over loopback with recovery files from all three
-builds, testing a host swap with a one-turn discrepancy.
+builds, testing a host swap with a one-turn discrepancy. Two peers also
+load a save made during takeoff and switch hosts twice while comparing
+their traces with uninterrupted play.
 Columns are tick, dynamic world checksum and committed order checksum.
 The latter includes terrain identity, rules, sequence counters and the exact
 turn bytes. Checksums use FNV-1a over explicit little-endian encodings.

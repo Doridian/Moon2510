@@ -509,7 +509,8 @@ mod tests {
             None,
         )
         .unwrap();
-        for (bypass, damage) in [(false, 25), (true, 50)] {
+        // Two 25-point hits against 50% armor each deliver 12.
+        for (bypass, damage) in [(false, 24), (true, 50)] {
             let params = Parameters::parse(&armed_fixture(bypass, 18, b"ROUND")).unwrap();
             let land = Land::flat(32, 64).unwrap();
             let game = Deployment::read(land.clone(), &mission, &params, 42)

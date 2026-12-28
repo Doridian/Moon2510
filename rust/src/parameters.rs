@@ -331,7 +331,9 @@ impl<'a> Reader<'a> {
             if targets == 0 || !matches!(firing, 1 | 3..=8 | 10..=14 | 17) || name.is_empty() {
                 Stats::Other
             } else {
-                // weapon_values_with_best counts rounds in a burst this way.
+                // Weapon::own_make_from_entry. Each direct firing path loops
+                // ammunition_to_wait_for times and spends that many rounds.
+                // burst_shots alone only gives the muzzle cycle length.
                 let count = match word(30)? {
                     1 => word(23)?,
                     2 => word(23)? / 2,
@@ -1021,13 +1023,16 @@ impl Parameters {
         else {
             return Err(invalid("weapon references invalid ammunition"));
         };
-        // Rank zero. Collapse a burst into one hit. Weapon::weapon_range
-        // scales kinds 8 and 17 by 3/4, with half a tile of tolerance.
+        // Weapon::weapon_range scales kinds 8 and 17 by 3/4, with half
+        // a tile of tolerance.
         let range = WeaponRange::from_parameters(
             u64::from(*distance) + u64::from(*extra),
             matches!(kind, 8 | 17),
         )
         .ok_or_else(|| invalid("invalid weapon range"))?;
+        let rounds = u16::try_from(*count).map_err(|_| invalid("weapon round count overflow"))?;
+        // Keep rank-zero total damage for comparisons. Armor acts on each
+        // projectile independently, including externally supplied weapons.
         let volley = damage
             .checked_add(*hit)
             .and_then(|n| n.checked_mul(*count))
@@ -1055,13 +1060,14 @@ impl Parameters {
             }
             Some(Magazine {
                 capacity: capacity as u16,
-                cost: *count as u16,
+                cost: rounds,
                 period: ticks as u16 + 1,
             })
         } else {
             None
         };
         Ok(Some(Weapon {
+            rounds,
             magazine,
             range,
             delay: delay as u8,
@@ -1639,6 +1645,37 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn projectile_count_matches_the_ammunition_mode() -> io::Result<()> {
+        let mut bytes = armed_fixture(false, 18, b"round");
+        bytes.truncate(bytes.len() - 8);
+        bytes[24..28].copy_from_slice(&8u32.to_le_bytes());
+        for mode in 0..4 {
+            let mut gun = [0; 37];
+            gun[0] = WEAPON;
+            gun[23] = 4;
+            gun[26..35].copy_from_slice(&[6, 1, 6, 2, mode, 10, 1, 0, 100]);
+            entry(
+                &mut bytes,
+                format!("mode{mode}").as_bytes(),
+                &gun,
+                Some(b"round"),
+            );
+        }
+        bytes.extend([0; 8]);
+        let p = Parameters::parse(&bytes)?;
+        for (mode, rounds) in [1, 4, 2, 1].into_iter().enumerate() {
+            let weapon = p.combat("hull", &[format!("mode{mode}")])?.weapon.unwrap();
+            assert_eq!(weapon.rounds, rounds);
+            assert_eq!(weapon.damage, 20 * rounds);
+            assert!(weapon.magazine.is_none());
+        }
+        let gun = p.combat("hull", &["gun".into()])?.weapon.unwrap();
+        assert_eq!(gun.rounds, gun.magazine.unwrap().cost);
+        assert_eq!((gun.rounds, gun.damage), (2, 50));
+        Ok(())
+    }
+
+    #[test]
     fn weapon_magazine_uses_wait_mode_and_validates_refill_bounds() {
         let mut p = Parameters::parse(&armed_fixture(false, 18, b"round")).unwrap();
         let gun = |p: &Parameters| {
@@ -1759,6 +1796,36 @@ pub(crate) mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_projectile_counts() -> io::Result<()> {
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        let p = crate::archive::Archive::open(std::path::Path::new(&dir))?.parameters()?;
+        let mut counts = [0; 5];
+        for object in p.entries.values().flatten() {
+            let Some(gun) = p.weapon(&object.stats, GROUND | AIR)? else {
+                continue;
+            };
+            assert!((1..=4).contains(&gun.rounds));
+            assert_eq!(gun.damage % gun.rounds, 0);
+            if let Some(magazine) = gun.magazine {
+                assert_eq!(magazine.cost, gun.rounds);
+            }
+            counts[usize::from(gun.rounds)] += 1;
+        }
+        assert_eq!(counts, [0, 122, 65, 4, 9]);
+        for (key, rounds, total) in [
+            ("EDWSR1", 1, 20),
+            ("EDWSR3", 2, 40),
+            ("EDWHC2", 2, 100),
+            ("EDWHL3", 4, 240),
+        ] {
+            let gun = p.weapon(&p.object(key).unwrap().stats, GROUND)?.unwrap();
+            assert_eq!((gun.rounds, gun.damage), (rounds, total));
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_air_profiles() -> io::Result<()> {
         let dir = std::env::var_os("MOON_WD").unwrap();
         let p = crate::archive::Archive::open(std::path::Path::new(&dir))?.parameters()?;
@@ -1773,16 +1840,16 @@ pub(crate) mod tests {
         }
         assert!(p.combat("UCSUCS", &["UCSCAA2".into()])?.weapon.is_none());
         assert_eq!(p.air_weapon(&["EDWMR3".into()])?, AirWeapon::Shared);
-        for (parts, damage, delay) in [
-            (vec!["UCSCAA2".into()], 220, 5),
-            (vec!["EDWAA1".into()], 100, 10),
-            (vec!["UCSWBHC1@UCSWSSR3".into()], 60, 26),
-            (vec!["EDWHL3@EDWSL3".into(), "EDWMR1".into()], 76, 32),
+        for (parts, rounds, damage, delay) in [
+            (vec!["UCSCAA2".into()], 2, 220, 5),
+            (vec!["EDWAA1".into()], 4, 100, 10),
+            (vec!["UCSWBHC1@UCSWSSR3".into()], 3, 60, 26),
+            (vec!["EDWHL3@EDWSL3".into(), "EDWMR1".into()], 1, 76, 32),
         ] {
             let AirWeapon::Separate(gun) = p.air_weapon(&parts)? else {
                 panic!("expected an independent anti-air gun");
             };
-            assert_eq!((gun.damage, gun.delay), (damage, delay));
+            assert_eq!((gun.rounds, gun.damage, gun.delay), (rounds, damage, delay));
         }
         Ok(())
     }

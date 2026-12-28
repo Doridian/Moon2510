@@ -22,6 +22,7 @@ fn opening() -> Session {
     };
     let soldier = Combat {
         weapon: Some(Weapon {
+            rounds: 1,
             damage: 250,
             range: 10.into(),
             delay: 2,

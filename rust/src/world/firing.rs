@@ -119,6 +119,7 @@ mod tests {
         let target = w.spawn(Player(1), Pos { x: 4, y: 3 }).unwrap();
         let mut c = w.unit(unit).unwrap().combat;
         c.weapon = Some(Weapon {
+            rounds: 1,
             damage: 1,
             range: 8.into(),
             delay,

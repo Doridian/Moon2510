@@ -18,6 +18,7 @@ fn timed_movement_interchange() {
             travel: Travel::Vehicle { straight },
             shield: None,
             weapon: Some(Weapon {
+                rounds: 1,
                 burst_hold: Some(3),
                 damage,
                 delay: 7,
@@ -317,6 +318,7 @@ fn gunboat() -> Combat {
         },
         shield: None,
         weapon: Some(Weapon {
+            rounds: 1,
             burst_hold: None,
             damage: 40,
             delay: 9,

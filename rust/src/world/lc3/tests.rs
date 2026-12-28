@@ -90,6 +90,7 @@ fn play_artillery(overnight: bool) {
     }
     let armed = Combat {
         weapon: Some(Weapon {
+            rounds: 1,
             damage: 500,
             delay: 2,
             range: 32.into(),

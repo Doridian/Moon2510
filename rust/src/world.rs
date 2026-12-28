@@ -199,7 +199,9 @@ pub(crate) struct Combat {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct Weapon {
+    /// Unmitigated total, split equally among the projectiles in one volley.
     pub damage: u16,
+    pub rounds: u16,
     pub range: WeaponRange,
     pub delay: u8,
     /// Imported weapons poll after this many sustained-shot ticks.
@@ -208,6 +210,13 @@ pub(crate) struct Weapon {
     pub magazine: Option<Magazine>,
     /// Low three harm_kinds bits from AmmunitionValues.
     pub harm: u8,
+}
+
+struct Volley {
+    target: UnitId,
+    damage: u16,
+    rounds: u16,
+    harm: u8,
 }
 
 impl Combat {
@@ -225,6 +234,8 @@ impl Combat {
             && self.weapon.is_none_or(|w| {
                 !factory
                     && w.damage > 0
+                    && w.rounds > 0
+                    && w.damage.is_multiple_of(w.rounds)
                     && w.range.half_tiles() > 0
                     && w.delay > 0
                     && w.burst_hold
@@ -1115,16 +1126,21 @@ impl World {
             if !fire {
                 continue;
             }
-            let (amount, harm) = if let Some(weapon) = auxiliary.or(unit.combat.weapon) {
-                (weapon.damage, weapon.harm)
+            let (damage, rounds, harm) = if let Some(weapon) = auxiliary.or(unit.combat.weapon) {
+                (weapon.damage, weapon.rounds, weapon.harm)
             } else {
                 // Random() in src/natives_mission.cpp. One draw per generic shot.
-                (24 + Self::next_random(&mut self.random) % 8, 2)
+                (24 + Self::next_random(&mut self.random) % 8, 1, 2)
             };
             // Identical integral mounts share aim and recharge, but shields
             // and armor absorb each hit separately.
             for _ in 0..guns {
-                hits.push((target, amount, harm));
+                hits.push(Volley {
+                    target,
+                    damage,
+                    rounds,
+                    harm,
+                });
                 match unit.layer {
                     Layer::Tunnel => self.underground_shots.push((from, impact)),
                     Layer::Surface => self.shots.push((from, impact)),
@@ -1138,11 +1154,9 @@ impl World {
         }
         // Commit all shots before casualties. Resolve expanding waves first,
         // then conventional hits in shooter ID order for armor and shields.
-        for (target, amount, harm) in hits {
-            self.units
-                .get_mut(&target)
-                .expect("live volley target")
-                .take_hit(amount, harm);
+        for hit in hits {
+            let target = self.units.get_mut(&hit.target).expect("live volley target");
+            target.take_volley(hit.damage, hit.harm, hit.rounds);
         }
         let mut dead = BTreeSet::new();
         self.units.retain(|id, unit| {

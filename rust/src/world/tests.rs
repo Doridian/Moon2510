@@ -250,6 +250,7 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
         travel: Travel::Instant,
         shield: None,
         weapon: Some(Weapon {
+            rounds: 1,
             burst_hold: None,
             magazine: None,
             damage: 40,
@@ -263,13 +264,16 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
     let restored = World::restore(w.land().clone(), &bytes).unwrap();
     assert_eq!(restored.unit(unit).unwrap().hp(), u16::MAX);
     assert_eq!(restored.unit(unit).unwrap().sight(), 31);
+    assert_eq!(&bytes[42..52], &[1, 0, 40, 0, 14, 0, 9, 2, 0, 0]);
     for (offset, value) in [
-        (42, 0),  // no damage
-        (44, 0),  // no range
-        (45, 2),  // range exceeds largest possible grid span
-        (46, 0),  // no delay
-        (47, 8),  // unknown harm bit
-        (49, 10), // reload longer than this weapon's delay
+        (42, 0),  // no projectiles
+        (42, 3),  // impossible split of 40 damage into equal hits
+        (44, 0),  // no damage
+        (46, 0),  // no range
+        (47, 2),  // range exceeds largest possible grid span
+        (48, 0),  // no delay
+        (49, 8),  // unknown harm bit
+        (51, 10), // reload longer than this weapon's delay
     ] {
         let mut changed = bytes.clone();
         changed[offset] = value;
@@ -816,6 +820,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
                 travel: Travel::Instant,
                 shield: None,
                 weapon: Some(Weapon {
+                    rounds: 1,
                     burst_hold: None,
                     magazine: None,
                     damage: 29,
