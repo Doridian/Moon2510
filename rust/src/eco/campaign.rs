@@ -769,7 +769,7 @@ mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
-    fn installed_ed1_payout() -> io::Result<()> {
+    fn installed_ed_payouts() -> io::Result<()> {
         let root = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
         let archive = Library::open(&root)?;
         let campaign = archive.script("campaignED_LS")?;
@@ -799,6 +799,30 @@ mod tests {
         }
         game.advance_to_choice(200)?;
         assert!(game.choices().map(|e| e.slot).eq([2]));
+        let resumed = CampaignRuntime::restore(&campaign, &game.save())?;
+        assert_eq!(game.messages(), resumed.messages());
+        assert!(game.tell_campaign(2, 1).is_err());
+        game.select(2)?;
+        let mut lost = game.clone();
+        lost.tell_campaign(2, 2)?;
+        assert!(lost.ended());
+        game.tell_campaign(2, 1)?;
+        let mut game = CampaignRuntime::restore(&campaign, &game.save())?;
+        assert!(game.finish_surface(true).is_err());
+        assert!(game.finish_ed1().is_err());
+        assert!(game.finish_ucs3(2500).is_err());
+        let start = game.messages().len();
+        game.finish_ed2(2500)?;
+        let broadcasts = &game.messages()[start..];
+        assert_eq!(broadcasts.len(), 4);
+        assert!(
+            broadcasts
+                .iter()
+                .all(|m| m.event == 14 && m.args == [3, 2500, 0, 0])
+        );
+        assert_eq!(game.outcome(2), Some(1));
+        game.advance_to_choice(200)?;
+        assert!(game.choices().map(|e| e.slot).eq([3]));
         let resumed = CampaignRuntime::restore(&campaign, &game.save())?;
         assert_eq!(game.messages(), resumed.messages());
         Ok(())

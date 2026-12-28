@@ -26,7 +26,7 @@ impl Unit {
 
 impl World {
     pub fn cargo_capacity(&self) -> u8 {
-        if self.ed1() {
+        if self.ed_campaign() {
             super::ed1::LOAD
         } else {
             CARGO_CAPACITY
@@ -116,7 +116,7 @@ impl World {
         if !self.units().any(|u| matches!(u.order(), Order::Harvest(_))) {
             return;
         }
-        let ed1 = self.ed1();
+        let per_load = self.ed_campaign();
         let capacity = self.cargo_capacity();
         let factories = self.factories();
         let docks = self.all_docks();
@@ -156,7 +156,7 @@ impl World {
             };
             if deliver {
                 let load = std::mem::take(cargo);
-                let delivered = if ed1 {
+                let delivered = if per_load {
                     super::ed1::SALE
                 } else {
                     u32::from(load)

@@ -99,6 +99,7 @@ fn interchange_native_recordings() {
                 }),
                 "raid",
             ),
+            (Land::flat(32, 32).unwrap(), "siege"),
             (Land::arena(), "fog"),
         ] {
             check(

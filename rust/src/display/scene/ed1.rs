@@ -4,7 +4,14 @@ use super::{Building, Canvas, GOLD, INK, PAPER, Player, World, conquest::Guide};
 use moon2510::{objective::Ed1, world::Unit};
 
 const HUMAN: Player = Player(1);
-pub(super) const TARGET_BOX: [f32; 4] = [24., 35., 606., 23.];
+pub(super) fn target_box(world: &World) -> [f32; 4] {
+    let right = if world.ed2() {
+        super::ed2::FACTORY_BOX[0] - 8.
+    } else {
+        630.
+    };
+    [24., 35., right - 24., 23.]
+}
 
 impl Guide {
     pub(super) fn ed1(world: &World, goal: Ed1) -> Self {
@@ -48,8 +55,8 @@ impl Guide {
         }
     }
 
-    pub(super) fn draw_ed_target(&self, c: &mut Canvas) {
-        let [x, y, w, h] = TARGET_BOX;
+    pub(super) fn draw_ed_target(&self, c: &mut Canvas, world: &World) {
+        let [x, y, w, h] = target_box(world);
         c.rect(x, y, w, h, 0x263541);
         c.rect(x, y, 25., h, GOLD);
         c.text(x + 7., y + 6., "5", 1.48, INK);
@@ -71,6 +78,8 @@ pub(super) fn next_build_step(world: &World) -> &'static str {
     };
     if !built(Building::PowerPlant) {
         "P POWER NEAR ORE"
+    } else if world.ed2() && !built(Building::Factory) {
+        "F FACTORY NEAR POWER"
     } else if !built(Building::Base) {
         "H BASE NEAR POWER"
     } else if !built(Building::Mine) {
@@ -155,7 +164,8 @@ mod tests {
         let army = app.selected.clone();
         assert_eq!(army.len(), 20);
         let start = app.camera.focus;
-        click(&mut app, TARGET_BOX)?;
+        let target = target_box(app.state.as_ref().unwrap().game.world());
+        click(&mut app, target)?;
         let state = app.state.as_ref().unwrap();
         assert!(
             app.mission_guide(state)

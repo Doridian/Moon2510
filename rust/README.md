@@ -103,6 +103,7 @@ cargo run --locked --release -- scripts /path/to/WDFiles
 cargo run --locked --release -- campaigns /path/to/WDFiles
 cargo run --locked --release -- verify-ed /path/to/WDFiles
 cargo run --locked --release -- verify-ed1 /path/to/WDFiles
+cargo run --locked --release -- verify-ed2 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs /path/to/WDFiles
 cargo run --locked --release -- verify-ucs2 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs3 /path/to/WDFiles
@@ -118,7 +119,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first ED mission and first three UCS missions rebuild model assignments for placed
+The ED tutorial, first two ED missions and first three UCS missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers.
@@ -260,7 +261,7 @@ and recordings are incompatible with the new combat and objective state.
 ```sh
 cargo run --locked --release --features graphics -- play --ed1 "$WD" --fog --window
 cargo run --locked --release -- demo --ed1 "$WD" --fog --seed 12 --save assault.save
-cargo run --locked --release -- demo --campaign "$WD" campaignED_LS --after assault.save --select 2 --builders
+cargo run --locked --release -- demo --campaign "$WD" campaignED_LS --after assault.save --select 2 --fog --seed 12 --save siege.save
 ```
 
 Press 2 to select the army and 5 to center on the LC stronghold. Destroy
@@ -275,7 +276,21 @@ for 250 credits, including the final partial load. Reinforcements attack
 if you take too long. Losing the whole army while LC buildings remain
 ends in defeat. The installed script can stall in this case. The campaign
 requests a 10,000-credit transfer on victory and offers the second map.
-Only the skirmish on that map is available at this checkpoint.
+Use `--after assault.save --select 2` with the ED campaign to play it.
+
+## ED mission 2
+
+```sh
+cargo run --locked --release --features graphics -- play --ed2 "$WD" --window --fog
+cargo run --locked --release -- demo --campaign "$WD" campaignED_LS --after assault.save --after siege.save --select 3 --builders
+```
+
+Reduce the UCS force to fewer than ten vehicles and fewer than five
+buildings. Press 2 to select your tanks and 5 to center on the UCS
+base. Use 1 for the builder, 3 for the base, 4 for carriers and 6 for
+the factory. The enemy receives reinforcements every 6,688 ticks until
+the base is sufficiently damaged. Remaining ED credits transfer to
+the campaign on victory. The third map supports builder skirmishes.
 
 ## UCS mission 1
 

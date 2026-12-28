@@ -1,14 +1,18 @@
-//! Differential test of the surface simulation against LS_ED_M01. Observe
+//! Differential test of the surface simulation against LS_ED_M01 and LS_ED_M02. Observe
 //! each tick after committed orders (including costs), before unit actions.
 use super::{Archive, Player, Result, automatic_orders, local_turn};
 use crate::{Command, Objective, Pos, Session};
-use moon2510::eco::ed1::{Effects, Inputs, Raid};
+use moon2510::eco::{
+    ed_mission::{EdMission, Effects, Inputs},
+    ed1::Raid,
+    ed2::Assault,
+};
 use moon2510::mission::Location;
 use moon2510::world::World;
 use std::path::Path;
 
 const ED: Player = Player(1);
-const LC: Player = Player(0);
+const ENEMY: Player = Player(0);
 
 fn observe(w: &World) -> Inputs {
     let mut inputs = Inputs {
@@ -38,51 +42,61 @@ fn pos(p: Location) -> Pos {
     Pos { x: p.x, y: p.y }
 }
 
-fn effects_match(effects: &Effects, before: &World, after: &World) -> Result<()> {
+fn effects_match(
+    effects: &Effects,
+    before: &World,
+    after: &World,
+    funds: [u32; 2],
+    objective: Objective,
+) -> Result<()> {
+    let enemy_slot = if before.ed1() { 3 } else { 1 };
     let tick = after.tick();
     if after.random_state() != effects.random.unwrap_or(before.random_state()) {
-        return Err(format!("ED1 random state diverged at tick {tick}").into());
+        return Err(format!("ED random state diverged at tick {tick}").into());
     }
     for &point in &effects.show {
         if !after.explored(ED, pos(point)) {
-            return Err(format!("ED1 missing map reveal at tick {tick}").into());
+            return Err(format!("ED missing map reveal at tick {tick}").into());
         }
     }
     if effects.clear_human && after.units().any(|u| u.player() == ED) {
-        return Err(format!("ED1 evacuation failed at tick {tick}").into());
+        return Err(format!("ED evacuation failed at tick {tick}").into());
     }
     // Startup units were placed by deployment before the first turn.
     if tick == 1 {
-        if effects.funding.get(&2) != Some(&before.credits(ED))
-            || effects.funding.get(&3) != Some(&before.credits(LC))
+        if effects.funding.get(&2) != Some(&funds[0])
+            || effects.funding.get(&enemy_slot) != Some(&funds[1])
         {
-            return Err("ED1 funding mismatch".into());
+            return Err("ED funding mismatch".into());
         }
         for spawn in &effects.spawns {
             if !before
                 .units()
                 .any(|u| u.player() == ED && u.pos() == pos(spawn.at))
             {
-                return Err("missing ED1 initial arrival".into());
+                return Err("missing ED initial arrival".into());
             }
         }
         return Ok(());
     }
     if !effects.funding.is_empty() {
-        return Err(format!("unexpected ED1 funding at tick {tick}").into());
+        return Err(format!("unexpected ED funding at tick {tick}").into());
     }
     // Human factory deliveries are independent of script requests.
     let mut arrivals = after
         .units()
-        .filter(|u| (u.player() == LC || u.is_builder()) && before.unit(u.id()).is_none());
-    for request in &effects.spawns {
+        .filter(|u| (u.player() == ENEMY || u.is_builder()) && before.unit(u.id()).is_none());
+    for (i, request) in effects.spawns.iter().enumerate() {
+        if effects.failed.contains(&i) {
+            continue;
+        }
         let unit = arrivals
             .next()
-            .ok_or_else(|| format!("missing ED1 arrival at tick {tick}"))?;
+            .ok_or_else(|| format!("missing ED arrival at tick {tick}"))?;
         let owner_and_order = match (request.player, effects.attack) {
             (2, None) => unit.player() == ED && unit.is_builder(),
-            (3, Some(target)) => {
-                unit.player() == LC
+            (slot, Some(target)) if slot == enemy_slot => {
+                unit.player() == ENEMY
                     && unit.command()
                         == Some(Command::Move {
                             unit: unit.id(),
@@ -91,30 +105,66 @@ fn effects_match(effects: &Effects, before: &World, after: &World) -> Result<()>
             }
             _ => false,
         };
-        // Placement may search eight tiles away before one movement step.
-        if !owner_and_order
-            || unit.pos().x.abs_diff(request.at.x) > 9
-            || unit.pos().y.abs_diff(request.at.y) > 9
-        {
-            return Err(format!("wrong ED1 arrival at tick {tick}").into());
+        let placement = match objective {
+            // The first mission searches eight tiles before one move.
+            Objective::Ed1(_) => {
+                unit.pos().x.abs_diff(request.at.x) <= 9 && unit.pos().y.abs_diff(request.at.y) <= 9
+            }
+            // The second mission starts offshore. A surface proxy searches
+            // all the way to shore, so check the origin and landing separately.
+            Objective::Ed2(m) => m.point(5) == Some(pos(request.at)) && after.standable(unit.pos()),
+            _ => false,
+        };
+        if !owner_and_order || !placement {
+            return Err(format!("wrong ED arrival at tick {tick}").into());
         }
     }
     if arrivals.next().is_some() {
-        return Err(format!("unexpected ED1 arrival at tick {tick}").into());
+        return Err(format!("unexpected ED arrival at tick {tick}").into());
     }
     Ok(())
 }
 
-pub(crate) fn raid(dir: &Path) -> Result<()> {
-    compare(dir, false)
+pub(crate) fn assault(dir: &Path) -> Result<()> {
+    let data = Archive::open(dir)?;
+    let (mission, land) = data.mission("!ds_edmission2")?;
+    let script = data.script("ls_ed_m02")?;
+    let params = data.parameters()?;
+    let mut reference = Assault::new(&script, &mission, &params)?;
+    let mut game = Session::ed2(land, &mission, &params, &data, 12)?.with_fog()?;
+    compare(&mut game, &mut reference, false)?;
+    let [3, amount, 0, 0] = reference.finish(game.world().credits(ED))? else {
+        return Err("unexpected ED2 payout".into());
+    };
+    println!("Script forwarded {amount} credits");
+    Ok(())
 }
 
-fn compare(dir: &Path, wait_for_wave: bool) -> Result<()> {
+pub(crate) fn raid(dir: &Path) -> Result<()> {
+    run_raid(dir, false)
+}
+
+fn run_raid(dir: &Path, wait_for_wave: bool) -> Result<()> {
     let data = Archive::open(dir)?;
     let (mission, land) = data.mission("!ds_edmission1")?;
     let script = data.script("ls_ed_m01")?;
     let mut reference = Raid::new(&script, &mission)?;
     let mut game = Session::ed1(land, &mission, &data.parameters()?, &data, 12)?.with_fog()?;
+    compare(&mut game, &mut reference, wait_for_wave)?;
+    let [3, amount @ 10_000, 0, 0] = reference.finish()? else {
+        return Err("unexpected ED1 payout".into());
+    };
+    println!("Script forwarded {amount} credits");
+    Ok(())
+}
+
+fn compare<const N: usize>(
+    game: &mut Session,
+    reference: &mut EdMission<'_, N>,
+    wait_for_wave: bool,
+) -> Result<()> {
+    let slot = reference.number();
+    let funds = [game.world().credits(ED), game.world().credits(ENEMY)];
     let mut ai = false;
     let mut result = None;
     let mut waves = 0;
@@ -122,13 +172,13 @@ fn compare(dir: &Path, wait_for_wave: bool) -> Result<()> {
     let mut evacuated = false;
     game.capture_frames();
     while !game.finished() && game.world().tick() < 40_000 {
-        let mut orders = automatic_orders(&game, ED);
+        let mut orders = automatic_orders(game, ED);
         // A fast economy can finish before the first reinforcement timer.
         // The installed regression delays only the player's harvest orders.
         if wait_for_wave && waves == 0 {
             orders.retain(|c| !matches!(c, Command::Harvest { .. }));
         }
-        let turn = local_turn(&game, ED, orders)?;
+        let turn = local_turn(game, ED, orders)?;
         let mut start = game.world().clone();
         for order in &turn.orders {
             // As in Session::advance, invalid orders consume their sequence.
@@ -139,12 +189,10 @@ fn compare(dir: &Path, wait_for_wave: bool) -> Result<()> {
             let t = tick.number;
             let before = if i == 0 { &start } else { game.frame(i - 1) };
             let after = game.frame(i);
-            let Objective::Ed1(actual) = game.frame_objective(i) else {
-                return Err("missing ED1 objective".into());
-            };
+            let actual = game.frame_objective(i);
             let goals = reference.goals();
             let effects = reference.step(observe(before))?;
-            effects_match(&effects, before, after)?;
+            effects_match(&effects, before, after, funds, actual)?;
             if let Some(on) = effects.enemy_ai {
                 ai = on;
             }
@@ -155,32 +203,51 @@ fn compare(dir: &Path, wait_for_wave: bool) -> Result<()> {
             if outcome.is_some() {
                 result.get_or_insert(t);
             }
-            let message = actual.outcome().map(|won| (1, if won { 1 } else { 2 }));
-            if actual.goals() != reference.goals()
-                || actual.enabled() != reference.enabled()
-                || actual.enemy_ai() != ai
-                || actual.wave_period() != u64::from(reference.timers()[2])
-                || actual.outcome() != outcome
-                || actual.result_tick() != result
+            let (goals_match, ai_on, period, decision, at) = match actual {
+                Objective::Ed1(m) if slot == 1 => (
+                    m.goals().as_slice() == reference.goals()
+                        && m.enabled().as_slice() == reference.enabled(),
+                    m.enemy_ai(),
+                    m.wave_period(),
+                    m.outcome(),
+                    m.result_tick(),
+                ),
+                Objective::Ed2(m) if slot == 2 => (
+                    m.goals().as_slice() == reference.goals()
+                        && m.enabled().as_slice() == reference.enabled(),
+                    m.enemy_ai(),
+                    m.wave_period(),
+                    m.outcome(),
+                    m.result_tick(),
+                ),
+                _ => return Err(format!("missing ED{slot} objective").into()),
+            };
+            let message = decision.map(|won| (slot, if won { 1 } else { 2 }));
+            if !goals_match
+                || ai_on != ai
+                || period != u64::from(reference.wave_period())
+                || decision != outcome
+                || at != result
                 || reference.campaign_message() != message
                 || game.frame_finished(i) != outcome.is_some()
                 || game.frame_complete(i) != (outcome == Some(true))
             {
                 return Err(format!(
-                    "ED1 tick {t} expected goals {:?}, enabled {:?}, outcome {outcome:?}, AI {ai}, timers {:?}, message {:?}. Observed {actual:?}",
+                    "ED{slot} tick {t} expected goals {:?}, enabled {:?}, outcome {outcome:?}, AI {ai}, timers {:?}, message {:?}. Observed {actual:?}",
                     reference.goals(), reference.enabled(), reference.timers(), reference.campaign_message()
                 ).into());
             }
             if effects.attack.is_some() {
                 waves += 1;
                 println!(
-                    "Tick {t}   LC wave {waves} with {} arrivals",
-                    effects.spawns.len()
+                    "Tick {t}   Wave {waves} with {} arrivals and {} failed requests",
+                    effects.spawns.len() - effects.failed.len(),
+                    effects.failed.len()
                 );
             }
             if waves > 0 && contact.is_none() && !after.shots().is_empty() {
                 contact = Some(t);
-                println!("Tick {t}   First shots after LC reinforcements");
+                println!("Tick {t}   First shots after reinforcements");
             }
             if effects.clear_human {
                 evacuated = true;
@@ -188,30 +255,25 @@ fn compare(dir: &Path, wait_for_wave: bool) -> Result<()> {
             }
             if goals != reference.goals() {
                 println!(
-                    "Tick {t}   ED1 goals {:?}   {} credits",
+                    "Tick {t}   ED{slot} goals {:?}   {} credits",
                     reference.goals(),
                     before.credits(ED)
                 );
             }
         }
     }
-    let t = result.ok_or("ED1 demonstration did not end by tick 40000")?;
+    let t = result.ok_or("ED demonstration did not end by tick 40000")?;
     if wait_for_wave
         && (waves == 0 || contact.is_none() || !evacuated || reference.outcome() != Some(true))
     {
         return Err("ED1 delayed harvest did not cover combat and evacuation".into());
     }
-    let [3, amount @ 10_000, 0, 0] = reference.finish()? else {
-        return Err("unexpected ED1 payout".into());
-    };
     let outcome = if reference.outcome() == Some(true) {
         "victory"
     } else {
         "defeat"
     };
-    println!(
-        "ED1 {outcome} at tick {t}. Goals, {waves} waves and campaign result matched. Script forwarded {amount} credits"
-    );
+    println!("ED{slot} {outcome} at tick {t}. Goals, {waves} waves and campaign result matched.");
     Ok(())
 }
 
@@ -224,5 +286,11 @@ fn installed_verify_raid() {
 #[test]
 #[ignore = "release only, set MOON_WD to local WDFiles"]
 fn installed_verify_raid_with_delayed_harvest() {
-    compare(Path::new(&std::env::var_os("MOON_WD").unwrap()), true).unwrap();
+    run_raid(Path::new(&std::env::var_os("MOON_WD").unwrap()), true).unwrap();
+}
+
+#[test]
+#[ignore = "release only, set MOON_WD to local WDFiles"]
+fn installed_verify_assault() {
+    assault(Path::new(&std::env::var_os("MOON_WD").unwrap())).unwrap();
 }

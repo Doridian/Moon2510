@@ -100,6 +100,7 @@ enum Input {
     Finish(bool),
     Ucs3Payout(u32),
     Ed1Payout,
+    Ed2Payout(u32),
 }
 
 /// Live campaign interpreter. The caller runs the surface mission and
@@ -271,9 +272,15 @@ impl<'s> CampaignRuntime<'s> {
         self.apply(Input::Ed1Payout)
     }
 
+    /// ED2 forwards the balance left when the victory button is accepted.
+    pub fn finish_ed2(&mut self, cash: u32) -> io::Result<()> {
+        self.apply(Input::Ed2Payout(cash))
+    }
+
     fn pays_on_victory(&self, slot: u32) -> bool {
         let (level, script) = match slot {
             1 => ("!ds_edmission1", "ls_ed_m01"),
+            2 => ("!ds_edmission2", "ls_ed_m02"),
             3 => ("!ds_ucsmission3", "ls_ucs_m03"),
             _ => return false,
         };
@@ -301,6 +308,7 @@ impl<'s> CampaignRuntime<'s> {
         let payout = match input {
             Input::Ucs3Payout(_) => Some(3),
             Input::Ed1Payout => Some(1),
+            Input::Ed2Payout(_) => Some(2),
             _ => None,
         };
         if self.pending_payout() != payout {
@@ -332,7 +340,7 @@ impl<'s> CampaignRuntime<'s> {
                 next.vm.event(3, &[slot, first, second], &mut next.host)?;
             }
             Input::Finish(won) => next.finish(won, None)?,
-            Input::Ucs3Payout(cash) => next.finish(true, Some(cash))?,
+            Input::Ucs3Payout(cash) | Input::Ed2Payout(cash) => next.finish(true, Some(cash))?,
             Input::Ed1Payout => next.finish(true, Some(10_000))?,
         }
         next.history.push((self.ticks, input));
@@ -408,8 +416,12 @@ impl<'s> CampaignRuntime<'s> {
                     }
                     Input::Finish(won) => bytes.extend([2, u8::from(won)]),
                     Input::Ed1Payout => bytes.push(4),
-                    Input::Ucs3Payout(cash) => {
-                        bytes.push(3);
+                    Input::Ucs3Payout(cash) | Input::Ed2Payout(cash) => {
+                        bytes.push(if matches!(input, Input::Ucs3Payout(_)) {
+                            3
+                        } else {
+                            5
+                        });
                         bytes.extend(cash.to_le_bytes());
                     }
                 }
@@ -418,11 +430,12 @@ impl<'s> CampaignRuntime<'s> {
         let mut state = self.vm.save();
         // The campaign can forward the balance without storing it in the
         // VM. Bind its generated recipients and amounts to newer saves.
-        if self
-            .history
-            .iter()
-            .any(|(_, input)| matches!(input, Input::Ucs3Payout(_) | Input::Ed1Payout))
-        {
+        if self.history.iter().any(|(_, input)| {
+            matches!(
+                input,
+                Input::Ucs3Payout(_) | Input::Ed1Payout | Input::Ed2Payout(_)
+            )
+        }) {
             for m in self.messages() {
                 state.extend([m.level, m.event as u8]);
                 state.extend(m.slot.to_le_bytes());
@@ -488,6 +501,7 @@ impl<'s> CampaignRuntime<'s> {
                         _ => return Err(invalid("invalid mission result")),
                     },
                     [4] => game.finish_ed1()?,
+                    [5] => game.finish_ed2(u32::from_le_bytes(take(&mut path)?))?,
                     [3] => game.finish_ucs3(u32::from_le_bytes(take(&mut path)?))?,
                     _ => return Err(invalid("unknown campaign input")),
                 }

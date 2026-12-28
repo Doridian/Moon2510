@@ -82,14 +82,18 @@ impl App {
         let world = self.visible_world(state);
         match state.game.frame_objective(self.frame_index) {
             Objective::Conquest(goal) if goal.outcome().is_none() => Some(Guide::new(world, goal)),
+            Objective::Ed2(goal) if goal.goals()[0] == 0 => Some(Guide::ed2(world, goal)),
             Objective::Ed1(goal) if goal.goals()[1] == 0 => Some(Guide::ed1(world, goal)),
             _ => None,
         }
     }
 
     pub(super) fn mission_header(&self, c: &mut Canvas, w: &World, guide: &Guide) {
-        if w.ed1() {
-            guide.draw_ed_target(c);
+        if w.ed_campaign() {
+            guide.draw_ed_target(c, w);
+            if w.ed2() {
+                super::ed2::factory_button(c, w);
+            }
         } else {
             let line = format!("UCS 3   {}", guide.label);
             c.text(

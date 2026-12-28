@@ -8,15 +8,17 @@ use moon2510::world::Player;
 pub(super) enum Surface {
     Tutorial,
     Ed1,
+    Ed2,
     Ucs1,
     Ucs2,
     Ucs3,
 }
 
 impl Surface {
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 6] = [
         Self::Tutorial,
         Self::Ed1,
+        Self::Ed2,
         Self::Ucs1,
         Self::Ucs2,
         Self::Ucs3,
@@ -26,6 +28,7 @@ impl Surface {
         match self {
             Self::Tutorial => ("!TutorialED", "TutorialEDmis"),
             Self::Ed1 => ("!ds_edmission1", "ls_ed_m01"),
+            Self::Ed2 => ("!ds_edmission2", "ls_ed_m02"),
             Self::Ucs1 => ("!ds_ucsmission1", "ls_ucs_m01"),
             Self::Ucs2 => ("!ds_ucsmission2", "ls_ucs_m02"),
             Self::Ucs3 => ("!ds_ucsmission3", "ls_ucs_m03"),
@@ -64,6 +67,7 @@ impl Surface {
         Ok(match self {
             Self::Tutorial => Deployment::read(land, mission, &p, seed)?.start_ed_tutorial(&p)?,
             Self::Ed1 => Session::ed1(land, mission, &p, data, seed)?,
+            Self::Ed2 => Session::ed2(land, mission, &p, data, seed)?,
             Self::Ucs1 => Deployment::ucs(land, mission, &p, seed)?,
             Self::Ucs2 => Session::ucs_defense(
                 land,
@@ -80,6 +84,7 @@ impl Surface {
         match self {
             Self::Tutorial => objective.is_ed(),
             Self::Ed1 => objective.is_ed1(),
+            Self::Ed2 => objective.is_ed2(),
             Self::Ucs1 => matches!(objective, Objective::Ucs(_)),
             Self::Ucs2 => objective.is_defense(),
             Self::Ucs3 => objective.is_conquest(),
@@ -89,7 +94,7 @@ impl Surface {
     pub(super) fn turns(self) -> u32 {
         match self {
             Self::Tutorial | Self::Ucs1 => 4000,
-            Self::Ed1 | Self::Ucs2 | Self::Ucs3 => 14_000,
+            Self::Ed1 | Self::Ed2 | Self::Ucs2 | Self::Ucs3 => 14_000,
         }
     }
 
@@ -107,6 +112,7 @@ impl Surface {
         // ticks of padding which must not advance the campaign clock.
         let at = match (slot, mission) {
             (1, Objective::Ed1(e)) => e.result_tick(),
+            (2, Objective::Ed2(e)) => e.result_tick(),
             (1, Objective::Ucs(route)) => route.result_tick(),
             (2, Objective::Defense(d)) => d.result_tick(),
             (3, Objective::Conquest(c)) => c.result_tick(),
@@ -124,6 +130,7 @@ impl Surface {
         let count = run.messages().len();
         match self {
             Self::Ed1 => run.finish_ed1()?,
+            Self::Ed2 => run.finish_ed2(previous.world().credits(Player(1)))?,
             Self::Ucs3 => run.finish_ucs3(previous.world().credits(Player(1)))?,
             _ => run.finish_surface(true)?,
         }

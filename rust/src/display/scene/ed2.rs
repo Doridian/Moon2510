@@ -1,0 +1,119 @@
+//! ED Lost Souls mission 2. Keep the scripted UCS base marker distinct
+//! from live unit counts, which always use the current viewer's sight.
+use super::{Canvas, MUTED, PAPER, Player, World, conquest::Guide};
+use moon2510::{objective::Ed2, world::Unit};
+
+const HUMAN: Player = Player(1);
+pub(super) const FACTORY_BOX: [f32; 4] = [514., 35., 116., 23.];
+
+impl Guide {
+    pub(super) fn ed2(world: &World, goal: Ed2) -> Self {
+        let target = goal.point(1);
+        let mut buildings = 0;
+        let mut vehicles = 0;
+        for unit in world.visible_units(HUMAN).filter(|u| u.player() != HUMAN) {
+            if unit.building().is_some() {
+                buildings += 1;
+            } else {
+                vehicles += 1;
+            }
+        }
+        let location = target.map_or(String::new(), |p| format!("{},{}", p.x, p.y));
+        Self {
+            target,
+            label: format!("ED 2  UCS {location}   IN SIGHT {vehicles} VEH {buildings} BLDG"),
+        }
+    }
+}
+
+pub(super) fn factory_button(c: &mut Canvas, world: &World) {
+    let [x, y, w, h] = FACTORY_BOX;
+    let active = world.units().any(|u| u.player() == HUMAN && u.is_factory());
+    c.rect(x, y, w, h, 0x172833);
+    c.text(
+        x + 8.,
+        y + 6.,
+        "6 FACTORY",
+        1.23,
+        if active { PAPER } else { MUTED },
+    );
+}
+
+pub(super) fn help(selected: Option<&Unit>) -> &'static str {
+    if selected.is_some_and(Unit::is_carrier) {
+        "RMB MINE TO HAUL   4 NEXT CARRIER   S STOP"
+    } else {
+        "2 ARMY  5 UCS  RMB ATTACK   LEAVE <10 VEHICLES AND <5 BUILDINGS"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        Result,
+        display::{
+            App, KeyCode, MouseButton, PhysicalSize, TICKS_PER_TURN,
+            tests::{client, markers},
+        },
+    };
+    use moon2510::world::{Building, Command};
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ed2_builder_army_and_factory() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_edmission2")?;
+        let mut state = client().state.unwrap();
+        state.game =
+            crate::Session::ed2(land, &mission, &data.parameters()?, &data, 12)?.with_fog()?;
+        state.player = HUMAN;
+        state.remaining = 500;
+        let crate::Objective::Ed2(goal) = state.game.objective() else {
+            panic!()
+        };
+        let target = goal.point(1).unwrap();
+        let mut app = App::new(state);
+        app.key(KeyCode::Digit2)?;
+        assert_eq!(app.selected.len(), 6);
+        app.key(KeyCode::Digit5)?;
+        assert_eq!(
+            app.camera.focus,
+            [target.x as f32 + 0.5, target.y as f32 + 0.5]
+        );
+        assert_eq!(markers(&app), (true, true));
+        let label = app
+            .mission_guide(app.state.as_ref().unwrap())
+            .unwrap()
+            .label;
+        assert!(label.contains("IN SIGHT 0 VEH 0 BLDG"));
+        app.key(KeyCode::Digit1)?;
+        let unit = app.single().unwrap();
+        assert!(app.key(KeyCode::Digit6).is_err());
+        for building in [Building::PowerPlant, Building::Factory] {
+            app.choose_building(building)?;
+            let state = app.state.as_ref().unwrap();
+            let at = app.sites(state)[0];
+            let ticks = state.game.world().construction_ticks(building).unwrap();
+            let c = Canvas::new(800, 500);
+            app.cursor = app
+                .camera
+                .view(&c, app.visible_world(state))
+                .center(at)
+                .map(|v| v * c.scale);
+            app.click(PhysicalSize::new(800, 500), MouseButton::Right)?;
+            assert_eq!(app.inputs, [Command::Construct { unit, building, at }]);
+            for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+                app.submit()?;
+            }
+            app.show_frame(TICKS_PER_TURN);
+        }
+        let [x, y, w, h] = FACTORY_BOX;
+        app.cursor = [x + w * 0.5, y + h * 0.5];
+        app.click(PhysicalSize::new(1200, 740), MouseButton::Left)?;
+        let factory = app.single().unwrap();
+        app.key(KeyCode::KeyB)?;
+        assert_eq!(app.inputs, [Command::Produce { unit: factory }]);
+        Ok(())
+    }
+}

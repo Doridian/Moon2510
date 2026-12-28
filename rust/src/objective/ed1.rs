@@ -94,7 +94,7 @@ impl Ed1 {
         }
         if (60..=340).contains(&tick) && tick.is_multiple_of(20) {
             for &point in &self.points[1..] {
-                w.show_ed_area(point);
+                w.show_ed_area(point, 6);
             }
         }
         if self.decision == 0 && poll(tick) {
@@ -125,18 +125,7 @@ impl Ed1 {
         let period = self.wave_period();
         if period != 0 && tick.is_multiple_of(period) {
             w.draw_random();
-            let armed = |player| {
-                w.units()
-                    .filter(|u| {
-                        u.player() == player
-                            && u.building().is_none()
-                            && !u.is_builder()
-                            && !u.is_carrier()
-                            && u.weapon_damage().is_some()
-                    })
-                    .count() as i32
-            };
-            let pairs = (2 + (armed(HUMAN) - armed(ENEMY)) / 2).clamp(5, 20);
+            let pairs = (2 + (w.armed_count(HUMAN) - w.armed_count(ENEMY)) / 2).clamp(5, 20);
             w.send_wave(self.entry(), self.base(), &[0, 1].repeat(pairs as usize));
         }
     }

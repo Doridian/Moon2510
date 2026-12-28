@@ -1,0 +1,240 @@
+use super::*;
+use crate::land::Land;
+use crate::objective::Objective;
+use crate::parameters::{Parameters, tests::ed_fixture};
+use crate::replay::{self, Recorder};
+use crate::session::Session;
+use crate::turns::{Host, MachineId, OrderSource};
+use crate::world::{Building, Combat, Command, Weapon};
+use std::io::Write;
+
+const ENTRY: Pos = Pos { x: 27, y: 27 };
+
+fn opening() -> Session {
+    let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
+    for x in 1..=9 {
+        w.outpost(Pos { x, y: 2 }, false).unwrap();
+    }
+    // An unarmed UCS transport at the landing marker counts toward
+    // victory thresholds but can neither fire nor block the entire wave.
+    w.spawn(ENEMY, ENTRY).unwrap();
+    let soldier = |damage| Combat {
+        max_hp: 150,
+        armor: 0,
+        sight: 4,
+        shield: None,
+        weapon: Some(Weapon {
+            damage,
+            range: 10,
+            delay: 2,
+            harm: 2,
+            magazine: None,
+        }),
+    };
+    let gun = w.spawn(HUMAN, Pos { x: 1, y: 1 }).unwrap();
+    w.set_initial_profile(gun, soldier(2000), 100).unwrap();
+    let builder = w.spawn(HUMAN, Pos { x: 16, y: 16 }).unwrap();
+    let r = Parameters::parse(&ed_fixture())
+        .unwrap()
+        .ed_recipe()
+        .unwrap();
+    let mut points = [Pos { x: 28, y: 3 }; 9];
+    points[5] = ENTRY;
+    points[7] = Pos { x: 3, y: 23 };
+    points[8] = Pos { x: 21, y: 4 };
+    Session::start_ed2(
+        w,
+        r,
+        [soldier(10), soldier(20), soldier(30)],
+        points,
+        builder,
+    )
+    .unwrap()
+    .with_fog()
+    .unwrap()
+}
+
+fn mission(game: &Session) -> Ed2 {
+    let Objective::Ed2(e) = game.objective() else {
+        panic!()
+    };
+    e
+}
+
+#[test]
+fn siege_replays_wave_and_base_defeat() {
+    let mut game = opening();
+    let land = game.world().land().clone();
+    let mut tape = Recorder::start(Vec::new(), &game).unwrap();
+    let mut ticks = Vec::new();
+    let mut checkpoint = None;
+    while !game.finished() && game.world().tick() < 7000 {
+        let w = game.world();
+        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        let cmd = match w.tick() {
+            // Hold at eight buildings until the wave, then drop below
+            // the two distinct count thresholds on consecutive polls.
+            0 | 6690 | 6750 | 6755 | 6760 => Some(Command::Attack {
+                unit: w
+                    .units()
+                    .find(|u| u.player() == HUMAN && u.weapon_damage().is_some())
+                    .unwrap()
+                    .id(),
+                target: w.units().find(|u| u.is_outpost()).unwrap().id(),
+            }),
+            5 => Some(Command::Construct {
+                unit: w.units().find(|u| u.is_builder()).unwrap().id(),
+                building: Building::PowerPlant,
+                at: Pos { x: 16, y: 15 },
+            }),
+            _ => None,
+        };
+        if let Some(cmd) = cmd {
+            let mut src = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
+            host.submit(src.issue(cmd).unwrap()).unwrap();
+        }
+        let turn = host.seal().unwrap();
+        let report = game.advance(turn.clone()).unwrap();
+        tape.record(&turn, &report).unwrap();
+        ticks.extend(report);
+        let w = game.world();
+        let e = mission(&game);
+        match w.tick() {
+            100 => assert!(w.explored(HUMAN, e.point(1).unwrap())),
+            690 => {
+                assert_eq!(e.enabled(), [true]);
+                assert_eq!(e.wave_period(), WAVE);
+                assert_eq!(w.conquest_counts(ENEMY), (1, 8));
+                assert!(w.units().any(|u| u.is_power_plant()));
+            }
+            6685 => {
+                assert_eq!(w.random_state(), 12);
+                let bytes = game.save();
+                game = Session::restore(land.clone(), &bytes).unwrap();
+                checkpoint = Some(bytes);
+            }
+            6690 => {
+                assert_eq!(w.conquest_counts(ENEMY), (7, 8));
+                let state = 12 * 214013 + 2531011;
+                assert_eq!(w.random_state(), state);
+                let target = e.point(7 + ((state >> 16) % 2) as usize).unwrap();
+                let wave = w
+                    .units()
+                    .filter(|u| u.player() == ENEMY && u.weapon_damage().is_some());
+                for (u, damage) in wave.zip([10, 20, 10, 20, 30, 30]) {
+                    assert_eq!(u.weapon_damage(), Some(damage));
+                    assert_eq!(
+                        u.command(),
+                        Some(Command::Move {
+                            unit: u.id(),
+                            to: target
+                        })
+                    );
+                }
+                let bytes = game.save();
+                assert_eq!(
+                    Session::restore(land.clone(), &bytes).unwrap().save(),
+                    bytes
+                );
+            }
+            6750 => {
+                assert_eq!(e.wave_period(), 0);
+                assert_eq!(e.goals(), [0]);
+            }
+            _ => (),
+        }
+    }
+    assert_eq!(mission(&game).outcome(), Some(true));
+    assert_eq!(mission(&game).result_tick(), Some(6851));
+    let checkpoint = checkpoint.unwrap();
+    let recording = tape.finish().unwrap();
+    let mut trace = Vec::new();
+    let end = replay::play(land, &recording[..], |tick| trace.push(tick)).unwrap();
+    assert_eq!(ticks, trace);
+    assert_eq!(end.save(), game.save());
+    if let Some(dir) = std::env::var_os("MOON_TEST_OUTPUT") {
+        let write = |name: &str, bytes: &[u8]| {
+            std::fs::File::create_new(std::path::Path::new(&dir).join(name))
+                .unwrap()
+                .write_all(bytes)
+                .unwrap();
+        };
+        let mut log = Vec::new();
+        for tick in ticks {
+            writeln!(log, "{tick}").unwrap();
+        }
+        write("siege.txt", &log);
+        write("siege.rec", &recording);
+        write("siege-mid.save", &checkpoint);
+        write("siege.save", &game.save());
+    }
+}
+
+#[test]
+fn offshore_search_skips_occupied_marker_and_loss_is_delayed() {
+    let game = opening();
+    let mut w = game.world().clone();
+    let mut e = mission(&game);
+    assert_eq!(
+        w.shore_tiles(ENTRY, 4),
+        [
+            Pos { x: 28, y: 27 },
+            Pos { x: 26, y: 27 },
+            Pos { x: 27, y: 28 },
+            Pos { x: 27, y: 26 }
+        ]
+    );
+    w.evacuate_ed();
+    while w.tick() < 711 {
+        e.step(&mut w);
+        w.step().unwrap();
+        assert_eq!(e.outcome(), (w.tick() == 711).then_some(false));
+    }
+    let bytes = e.encode();
+    assert_eq!(Objective::decode(&bytes, &w).unwrap(), Objective::Ed2(e));
+    for offset in [1, 2, 3, 11] {
+        let mut bad = bytes.clone();
+        bad[offset] = 255;
+        assert!(Objective::decode(&bad, &w).is_err());
+    }
+}
+
+#[test]
+fn victory_poll_can_share_its_tick_with_a_final_wave() {
+    let game = opening();
+    let mut w = game.world().clone();
+    let mut e = mission(&game);
+    let unit = w
+        .units()
+        .find(|u| u.player() == HUMAN && u.weapon_damage().is_some())
+        .unwrap()
+        .id();
+    let targets = w
+        .units()
+        .filter(|u| u.is_outpost())
+        .take(5)
+        .map(|u| u.id())
+        .collect::<Vec<_>>();
+    for target in targets {
+        w.issue(HUMAN, Command::Attack { unit, target }).unwrap();
+        for _ in 0..3 {
+            w.step().unwrap();
+        }
+    }
+    for p in &e.points[..5] {
+        w.show_ed_area(*p, 7);
+    }
+    w.send_wave(ENTRY, e.points[7], &[0; 7]);
+    assert_eq!(w.conquest_counts(ENEMY), (8, 4));
+    while w.tick() < 13 * WAVE - 1 {
+        w.advance_clock().unwrap();
+    }
+    e.step(&mut w);
+    w.advance_clock().unwrap();
+    assert_eq!(e.outcome(), Some(true));
+    assert_eq!(w.conquest_counts(ENEMY), (14, 4));
+    assert_eq!(
+        Objective::decode(&e.encode(), &w).unwrap(),
+        Objective::Ed2(e)
+    );
+}

@@ -72,12 +72,17 @@ impl World {
         if wave.is_empty() {
             return;
         }
-        let advance = if self.ed1() {
+        let advance = if self.ed_campaign() {
             Order::Rally(destination)
         } else {
             Order::Move(destination)
         };
-        for (at, &index) in self.arrival_tiles(at).into_iter().zip(wave) {
+        let places = if self.ed2() {
+            self.shore_tiles(at, wave.len())
+        } else {
+            self.arrival_tiles(at)
+        };
+        for (at, &index) in places.into_iter().zip(wave) {
             if self.require_spare_id().is_err() {
                 break;
             }

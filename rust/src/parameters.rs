@@ -23,16 +23,16 @@ pub const UCS_FACTORY: &str = "UCSBFA";
 /// Construction vehicle awarded by the first ED Lost Souls mission.
 pub const ED_BUILDER: &str = "EDUBU1";
 
-/// The LC reinforcements in ED1 use two fits on the same chassis. Saved
-/// vehicles retain their resolved combat profile, not parameter names.
+/// Scripted reinforcement design. A saved unit keeps only the resolved
+/// combat profile, so artwork can be chosen locally when a fit is unique.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub struct Ed1Raider {
+pub struct Raider {
     pub hull: &'static str,
     pub gun: &'static str,
     pub(crate) combat: Combat,
 }
 
-impl Ed1Raider {
+impl Raider {
     pub fn matches(self, unit: &crate::world::Unit) -> bool {
         unit.matches_combat(self.combat)
     }
@@ -548,16 +548,32 @@ impl Parameters {
             .ok_or_else(|| invalid(format!("missing ED building kind {purpose}")))
     }
 
-    pub fn ed1_raiders(&self) -> io::Result<[Ed1Raider; 2]> {
-        let raider = |gun: &'static str| -> io::Result<_> {
-            let hull = "LCUMO2";
-            let combat = self.combat_with_shield(hull, &[gun.to_owned()], 2)?;
-            if combat.weapon.is_none() {
-                return Err(invalid("unsupported ED1 reinforcement weapon"));
-            }
-            Ok(Ed1Raider { hull, gun, combat })
-        };
-        Ok([raider("LCWSR3")?, raider("LCWSL2")?])
+    fn raider(&self, hull: &'static str, gun: &'static str, shield: i32) -> io::Result<Raider> {
+        let combat = self.combat_with_shield(hull, &[gun.to_owned()], shield)?;
+        if combat.weapon.is_none() {
+            return Err(invalid("unsupported reinforcement weapon"));
+        }
+        Ok(Raider { hull, gun, combat })
+    }
+
+    pub fn ed1_raiders(&self) -> io::Result<[Raider; 2]> {
+        Ok([
+            self.raider("LCUMO2", "LCWSR3", 2)?,
+            self.raider("LCUMO2", "LCWSL2", 2)?,
+        ])
+    }
+
+    pub fn ed2_raiders(&self) -> io::Result<[Raider; 3]> {
+        // The final scripted design names a missing hull. As in
+        // src/aibuild.cpp::make_unit_by_names, no unit is produced.
+        if self.kind("UCSUSS3").is_some() {
+            return Err(invalid("unsupported fourth ED2 reinforcement design"));
+        }
+        Ok([
+            self.raider("UCSUSL3", "UCSWTSP2", 0)?,
+            self.raider("UCSUML3", "UCSWSSP2", 3)?,
+            self.raider("UCSUA13", "UCSWAP2", 1)?,
+        ])
     }
 
     pub(crate) fn ed_recipe(&self) -> io::Result<Recipe> {

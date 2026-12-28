@@ -529,9 +529,12 @@ impl World {
         if let Some(kit) = self.kit {
             return self.validate_conquest(kit);
         }
-        if self.ed1() {
+        if self.ed_campaign() {
+            if self.ed2() && !self.has_constructor() {
+                return Err(Error::InvalidSnapshot);
+            }
             if self.constructor_id.is_some_and(|id| {
-                self.tick == 0
+                self.tick == 0 && (!self.ed2() || self.last_id != id.get())
                     || !self.has_issued(id)
                     || self
                         .unit(id)
@@ -572,8 +575,8 @@ impl World {
                     return Err(Error::InvalidSnapshot);
                 }
             }
-            if self.ed1() {
-                // All ED vehicles preceding the granted constructor were
+            if self.ed_campaign() {
+                // All ED vehicles preceding the constructor were
                 // deployed by the script. Only later ones cost credits.
                 if player == Player(0) || self.constructor_id.is_none_or(|id| unit.id < id) {
                     let soldier = matches!(
@@ -583,7 +586,10 @@ impl World {
                             cargo: 0,
                             ..
                         }
-                    ) && unit.combat.weapon.is_some();
+                    ) && (unit.combat.weapon.is_some()
+                        || self.ed2()
+                            && player == Player(0)
+                            && self.constructor_id.is_some_and(|id| unit.id < id));
                     if !(soldier || player == Player(0) && unit.is_outpost() && !unit.is_dormant())
                     {
                         return Err(Error::InvalidSnapshot);
@@ -591,7 +597,8 @@ impl World {
                     continue;
                 }
                 if unit.is_builder() != (self.constructor_id == Some(unit.id))
-                    || unit.is_builder()
+                    || self.ed1()
+                        && unit.is_builder()
                         && self
                             .reinforcements
                             .is_none_or(|p| !unit.matches_combat(p[2]))

@@ -3,6 +3,7 @@ mod builders;
 mod conquest;
 mod defense;
 mod ed1;
+mod ed2;
 mod minimap;
 mod waypoint;
 
@@ -201,7 +202,7 @@ impl Camera {
     pub fn home(state: &crate::Match, index: usize) -> Self {
         let world = state.game.frame(index);
         let mut camera = Self::new(world, state.player);
-        if (world.conquest() || world.ed1())
+        if (world.conquest() || world.ed_campaign())
             && state.player == Player(1)
             && let Some(tank) = conquest::army(world).next()
         {
@@ -546,7 +547,7 @@ impl super::App {
             "RMB ADJACENT TILE"
         } else if current.is_some() {
             "BUILDER BUSY"
-        } else if world.ed1() {
+        } else if world.ed_campaign() {
             ed1::next_build_step(world)
         } else {
             "CLICK BUILD   RMB MOVE"
@@ -873,7 +874,7 @@ impl super::App {
             self.build_panel(c, world, player, state.peer.is_none(), action);
             return;
         }
-        if (world.builder_skirmish() || world.conquest() || world.ed1())
+        if (world.builder_skirmish() || world.conquest() || world.ed_campaign())
             && !state.auto
             && let Some(producer) = selected.filter(|u| u.production().is_some())
         {
@@ -882,6 +883,8 @@ impl super::App {
         }
         let mut help = if state.auto {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
+        } else if world.ed2() && guide.is_some() {
+            ed2::help(selected).into()
         } else if let Objective::Ed1(goal) = state.game.frame_objective(self.frame_index)
             && guide.is_some()
         {

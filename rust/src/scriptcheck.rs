@@ -6,7 +6,7 @@ mod raid;
 use super::{Archive, Deployment, Player, Result, automatic_orders, local_turn};
 use moon2510::eco::{ed::Lesson, ucs::Route};
 use moon2510::objective::EdLesson;
-pub(crate) use raid::raid;
+pub(crate) use raid::{assault, raid};
 use std::path::Path;
 
 pub(super) fn list(data: &Archive) -> Result<()> {

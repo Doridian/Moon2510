@@ -33,11 +33,28 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 16, world snapshot 17, save format 3 and TCP protocol 5 are in use.
+Rules 17, world snapshot 18, save format 3 and TCP protocol 5 are in use.
 The [native matrix at f4bd8eb3](https://github.com/Doridian/Moon2510/actions/runs/52285096241)
 passed on all three platforms.
 
-### ED Lost Souls mission 1
+### ED Lost Souls mission 2
+
+The ED2 surface starts with a constructor, six heavy tanks, 132 UCS
+structures and four unarmed supply craft. All 143 objects have artwork.
+The missing ship hull UCSUSS3 makes those script requests fail as in
+the C++ lookup. The other requests search outwards from the offshore
+map marker for free land. Aircraft share the ground layer.
+Use `verify-ed2 "$WD"` for per-tick comparison with the installed ECO.
+
+Seed 12 with fog reached victory at 24,324. Waves at 6,688, 13,376
+and 20,064 deployed eight, eight and six vehicles. Three ship requests
+failed each time. All 24,325 ticks matched replay, 22 restarts and a
+host swap at 13,375. The campaign accepted both ED saves, broadcast
+69,500 credits and offered slot 3. Its map opened for a skirmish.
+Tests also cover a goal check coinciding with a wave at 86,944.
+CI now generates 40 files including the synthetic siege and raid.
+
+### ED Lost Souls mission 1 at `d6bdf3e2`
 
 The ED1 surface starts with 12 tanks plus eight scripted reinforcements
 and faces 24 vehicles and 86 LC buildings. The installed model test

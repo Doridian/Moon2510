@@ -11,6 +11,7 @@ pub use construction::Building;
 pub(crate) use construction::{Plan, Product, Recipe};
 mod defense;
 mod ed1;
+mod ed2;
 mod harvest;
 mod path;
 mod production;
@@ -356,6 +357,7 @@ enum Scenario {
     UcsDefense,
     UcsConquest,
     Ed1,
+    Ed2,
 }
 
 #[derive(Clone, Debug)]
@@ -402,6 +404,18 @@ impl World {
             units: BTreeMap::new(),
             shots: Vec::new(),
         }
+    }
+
+    pub(crate) fn armed_count(&self, player: Player) -> i32 {
+        self.units()
+            .filter(|u| {
+                u.player == player
+                    && u.building().is_none()
+                    && !u.is_builder()
+                    && !u.is_carrier()
+                    && u.weapon_damage().is_some()
+            })
+            .count() as i32
     }
 
     pub fn random_state(&self) -> u32 {
@@ -484,6 +498,8 @@ impl World {
             (Scenario::UcsConquest, 0) => 100_000,
             (Scenario::UcsConquest | Scenario::Ed1, 1) => 15_000,
             (Scenario::Ed1, 0) => 60_000,
+            (Scenario::Ed2, 0) => 50_000,
+            (Scenario::Ed2, 1) => 16_000,
             (Scenario::TutorialEd, 0) => 0,
             (Scenario::TutorialEd, 1) => 20_000,
             _ => STARTING_CREDITS,
@@ -545,7 +561,7 @@ impl World {
 
     pub fn spawn(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
         self.require_spare_id()?;
-        if self.ed1() || self.recipe_for(player).is_some() {
+        if self.ed_campaign() || self.recipe_for(player).is_some() {
             return Err(Error::WrongUnitType);
         }
         // At tick zero, only a prefix of the deployment may be present.
@@ -581,6 +597,7 @@ impl World {
                     | Scenario::UcsDefense
                     | Scenario::UcsConquest
                     | Scenario::Ed1
+                    | Scenario::Ed2
             ) && player.0 > 1
         {
             return Err(Error::InvalidPlayer);
@@ -634,7 +651,10 @@ impl World {
         combat: Combat,
         percent: u8,
     ) -> Result<(), Error> {
-        if self.tick != 0 || self.builder_skirmish() || self.ed1() || !(1..=100).contains(&percent)
+        if self.tick != 0
+            || self.builder_skirmish()
+            || self.ed_campaign()
+            || !(1..=100).contains(&percent)
         {
             return Err(Error::InvalidInitialHp);
         }
@@ -660,7 +680,8 @@ impl World {
             Order::Attack(_)
                 if unit.is_builder()
                     || unit.is_carrier()
-                    || (self.conquest() || self.ed1()) && unit.weapon_damage().is_none() =>
+                    || (self.conquest() || self.ed_campaign())
+                        && unit.weapon_damage().is_none() =>
             {
                 Err(Error::WrongUnitType)
             }
@@ -672,11 +693,11 @@ impl World {
                 Err(Error::WrongUnitType)
             }
             Order::Rally(_)
-                if !self.ed1()
+                if !self.ed_campaign()
                     || unit.player != Player(0)
-                    || self
-                        .reinforcements
-                        .is_none_or(|p| !p[..2].contains(&unit.combat)) =>
+                    || self.reinforcements.is_none_or(|p| {
+                        unit.combat.weapon.is_none() || !p.contains(&unit.combat)
+                    }) =>
             {
                 Err(Error::WrongUnitType)
             }
@@ -738,7 +759,7 @@ impl World {
     /// Only contested skirmishes can end. If every vehicle has been lost and
     /// no factory can replace one, the remaining bases have fought to a draw.
     pub fn finished(&self) -> bool {
-        if self.is_ucs() || self.ed1() || self.participants.count_ones() < 2 {
+        if self.is_ucs() || self.ed_campaign() || self.participants.count_ones() < 2 {
             return false;
         }
         if self.winner().is_some() {
@@ -777,7 +798,7 @@ impl World {
     }
 
     pub fn winner(&self) -> Option<Player> {
-        if self.is_ucs() || self.ed1() || self.participants.count_ones() < 2 {
+        if self.is_ucs() || self.ed_campaign() || self.participants.count_ones() < 2 {
             return None;
         }
         let player = self.units().next()?.player;

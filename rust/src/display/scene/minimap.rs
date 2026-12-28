@@ -75,7 +75,7 @@ impl Minimap {
             Visibility::Unseen => UNSEEN,
             Visibility::Explored => (ground(x, y) & 0xfefefe) >> 1,
             Visibility::Visible
-                if (world.builder_skirmish() || world.ed1())
+                if (world.builder_skirmish() || world.ed_campaign())
                     && world.resources(Pos { x, y }) > 0 =>
             {
                 ORE
@@ -137,8 +137,9 @@ impl Minimap {
         for outline in [true, false] {
             for unit in world.visible_units(player) {
                 let [x, y] = self.center(unit.pos());
-                let building = (world.builder_skirmish() || world.conquest() || world.ed1())
-                    && unit.building().is_some();
+                let building =
+                    (world.builder_skirmish() || world.conquest() || world.ed_campaign())
+                        && unit.building().is_some();
                 let size = if building { 3.3 } else { 2.3 };
                 let (r, color) = if outline {
                     (size + 1.2, INK)

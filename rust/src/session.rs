@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 16;
+pub const RULES: u32 = 17;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -67,7 +67,7 @@ impl Session {
         if world.tick() != 0
             || world.players().any(|p| p.0 >= machines)
             || world.builder_skirmish() && world.players().count() != usize::from(machines)
-            || world.ed1()
+            || world.ed_campaign()
             || world.is_ucs()
             || world.tutorial_credits()
         {
@@ -138,6 +138,21 @@ impl Session {
         self.objective = Objective::ucs(&self.world, tracked, first, exit)?;
         self.world.set_ucs();
         Ok(self)
+    }
+
+    pub(crate) fn start_ed2(
+        world: World,
+        recipe: crate::world::Recipe,
+        profiles: [crate::world::Combat; 3],
+        points: [Pos; 9],
+        builder: UnitId,
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 2)?;
+        game.world
+            .set_ed2(recipe, profiles, builder)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Ed2(crate::objective::Ed2::new(&game.world, points)?);
+        Ok(game)
     }
 
     pub(crate) fn start_ed1(
@@ -303,7 +318,7 @@ impl Session {
             self.objective.step(&self.world);
             let lost = self.objective.before_battle(&mut self.world);
             let before = self.objective.reinforce(&mut self.world);
-            if (self.objective.is_ucs() || self.objective.is_ed1()) && self.finished() {
+            if (self.objective.is_ucs() || self.world.ed_campaign()) && self.finished() {
                 self.world.advance_clock()
             } else {
                 self.world.step()
@@ -385,12 +400,13 @@ impl Session {
         if objective.is_ed() != world.tutorial_credits()
             || objective.is_ucs() != world.is_ucs()
             || objective.is_ed1() != world.ed1()
+            || objective.is_ed2() != world.ed2()
             || objective.is_defense() != world.is_defense()
             || objective.is_conquest() != world.conquest()
             || world.tracks_exploration()
                 != (objective.is_scout()
                     || objective.is_conquest()
-                    || objective.is_ed1()
+                    || world.ed_campaign()
                     || world.fog_enabled())
             || (objective != Objective::None && machines != 2)
         {
