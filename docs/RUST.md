@@ -4,16 +4,18 @@
 
 The [Rust handoff log](../rust/PROGRESS.md) tracks tested commits, remaining
 gaps and validation commands. The [client guide](../rust/README.md) covers the
-ED tutorial, three ED missions, three UCS surface missions, three LC missions, fog,
+ED tutorial, three ED missions, three UCS missions, three LC missions, fog,
 group orders and multiplayer recovery.
 Use `demo --builders --players 4 --fog --window` with the graphics build
 for a four-player economy and combat demo without installed assets.
 The Rust interpreter runs installed campaign startup scripts and compares
-all ten ED goals, the UCS surface route and the second UCS defense
+all ten ED goals, both UCS scout routes and the second UCS defense
 against gameplay. The demonstrations at
 `01ded485` matched the observed script events for 10,400, 400 and 60,080
 ticks respectively. After adding shields the UCS defense test matched
-a loss at tick 54,118. UCS3 now supports scouting, base construction
+a loss at tick 54,118. In UCS1 use `--detour` for the underground route.
+The scout crossed the same shaft twice and won at tick 5,540. A host
+change underground preserved every tick of the replay. UCS3 now supports scouting, base construction
 with several factories, scripted reinforcements and a victory payout. The first ED mission
 combines a base assault, scripted constructor, mining quota and evacuation.
 The second ED mission adds an assault on a UCS base with timed reinforcements.

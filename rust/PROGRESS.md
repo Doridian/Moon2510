@@ -33,7 +33,7 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 28, world snapshot 28, save format 3 and TCP protocol 5 are in use.
+Rules 29, world snapshot 29, save format 3 and TCP protocol 6 are in use.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -42,7 +42,29 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### ED3 convoy and mission bridges
+### UCS1 paired tunnel entrances
+
+The [native comparison at c7655c17](https://github.com/Doridian/Moon2510/actions/runs/52304969498)
+passed. Local Apple silicon also matched the Windows MSVC and Linux
+artifacts at [57d4d9c2](https://github.com/Doridian/Moon2510/actions/runs/52306543089)
+and [2f9e0f69](https://github.com/Doridian/Moon2510/actions/runs/52308547047)
+on all 68 and 72 files respectively, including recovery across the three builds.
+
+Run `verify-ucs-tunnels "$WD"` or `demo --ucs "$WD" --detour --window --fog`.
+The installed scout crosses at 1,823, discovers point 2 at 2,510 and comes
+back up at 3,163. The exits are in disconnected underground regions. Victory
+matched the script at 5,540 with the detour and 4,140 on the direct route.
+The detour replay, 22 save restarts and a TCP host change at tick 2,500
+agreed on all 5,540 ticks. The delayed route runs through two timer draws.
+Native CI adds a synthetic blocked gate save, two-way crossing and replay.
+
+Surface IDs stay stable. The 17 underground vehicles can share horizontal
+coordinates with other units. Each layer has its own path reservations,
+target checks, shots, visible cells and exploration. Entrances are static.
+Excavation, destruction, door animation and occlusion by tunnel walls are open.
+The late UCS1 wave and UCS2 underground attack still need implementation.
+
+### ED3 convoy and mission bridges at 2f9e0f69
 
 The ED3 force has 261 initial objects and 29 disabled structures.
 Restoring electronics is distinct from repairing the hull. Idle adjacent

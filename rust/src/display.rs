@@ -97,12 +97,13 @@ impl App {
         let world = state.game.world();
         let camera = scene::Camera::home(&state, TICKS_PER_TURN);
         let mut headings = facing::Headings::default();
-        headings.observe(world, state.player);
+        headings.observe(world, state.player, camera.layer);
         let selected = camera.mission_unit.or_else(|| {
             world
                 .units()
                 .find(|u| {
                     u.player() == state.player
+                        && u.layer() == camera.layer
                         && if world.lc2() || world.lc3() || world.ed3() {
                             u.building().is_none() && u.weapon_damage().is_some()
                         } else {
@@ -278,7 +279,7 @@ impl App {
         let Some(pos) = view.pick(&c, world, cursor) else {
             return Ok(());
         };
-        let hit = world.visible_unit_at(state.player, pos);
+        let hit = world.visible_unit_at_on(state.player, self.camera.layer, pos);
         if button == MouseButton::Right
             && world.ed3()
             && let Some(target) = hit.filter(|u| u.player() == state.player && u.is_outpost())
@@ -326,7 +327,8 @@ impl App {
                         u.player() == state.player && u.building() == Some(Building::Mine)
                     })
                 } else {
-                    !world.lc()
+                    self.camera.layer == moon2510::mission::Layer::Surface
+                        && !world.lc()
                         && !world.ed3()
                         && world.spare_power(state.player).is_none()
                         && selected.building().is_none()
@@ -371,6 +373,9 @@ impl App {
         if self.bookmarks.open || matches!(key, KeyCode::F5 | KeyCode::F6 | KeyCode::F9) {
             return self.bookmark_key(key);
         }
+        if matches!(key, KeyCode::KeyL | KeyCode::KeyE) && self.layer_key(key)? {
+            return Ok(());
+        }
         if self.focus_builder_unit(key)? {
             return Ok(());
         }
@@ -392,6 +397,15 @@ impl App {
                     let mut camera = scene::Camera::home(state, self.frame_index);
                     camera.zoom = self.camera.zoom;
                     self.camera = camera;
+                    if state.game.world().gates().next().is_some() {
+                        self.selected = camera.mission_unit.into_iter().collect();
+                        self.drag_start = None;
+                        self.headings.observe(
+                            self.visible_world(state),
+                            state.player,
+                            camera.layer,
+                        );
+                    }
                 }
             }
             KeyCode::Enter => {
@@ -508,10 +522,26 @@ impl App {
         if let Some(state) = &self.state {
             // A confirmed casualty can still be alive in earlier frames.
             let world = state.game.frame(index);
-            if self.model.is_some() {
-                self.headings.observe(world, state.player);
+            let tracked = self
+                .single()
+                .or_else(|| self.camera.following.and(self.camera.mission_unit));
+            if let Some(u) = tracked
+                .and_then(|id| world.unit(id))
+                .filter(|u| u.player() == state.player && u.layer() != self.camera.layer)
+            {
+                self.camera.layer = u.layer();
+                self.camera.focus = [f32::from(u.pos().x) + 0.5, f32::from(u.pos().y) + 0.5];
+                self.drag_start = None;
             }
-            self.selected.retain(|&id| world.unit(id).is_some());
+            if self.model.is_some() {
+                self.headings
+                    .observe(world, state.player, self.camera.layer);
+            }
+            self.selected.retain(|&id| {
+                world
+                    .unit(id)
+                    .is_some_and(|u| u.layer() == self.camera.layer)
+            });
             if self.selected.is_empty() {
                 self.placing = None;
             }
@@ -841,6 +871,7 @@ mod tests {
             playback: None,
             remaining: 200,
             auto: false,
+            detour: false,
             trace: false,
         })
     }

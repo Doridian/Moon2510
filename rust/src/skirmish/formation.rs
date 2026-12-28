@@ -1,5 +1,6 @@
 //! Group moves compile into independent orders. Nothing about the selection
 //! or its layout needs to be trusted, sent over the wire, or saved.
+use crate::mission::Layer;
 use crate::turns::ORDERS_PER_MACHINE;
 use crate::world::{Command, Player, Pos, UnitId, World};
 use std::collections::{BTreeMap, BTreeSet};
@@ -11,15 +12,39 @@ pub fn formation(world: &World, player: Player, selected: &[UnitId], target: Pos
         return Vec::new();
     }
     let selection: BTreeSet<_> = selected.iter().copied().collect();
-    let units: BTreeMap<_, _> = selection
+    // Apply the budget globally by ID before assigning each layer's
+    // formation. Coincident tiles on separate layers are independent.
+    let mut groups = BTreeMap::<Layer, BTreeMap<Pos, UnitId>>::new();
+    for unit in selection
         .into_iter()
         .filter_map(|id| world.unit(id))
         .filter(|u| u.player() == player && u.building().is_none() && u.construction().is_none())
         .take(ORDERS_PER_MACHINE as usize)
-        .map(|u| (u.pos(), u.id()))
-        .collect();
+    {
+        groups
+            .entry(unit.layer())
+            .or_default()
+            .insert(unit.pos(), unit.id());
+    }
     let mut orders = BTreeMap::new();
-    for mut region in world.movement_regions(player, &units) {
+    for (layer, units) in groups {
+        orders.extend(formation_on(world, player, layer, &units, target));
+    }
+    orders
+        .into_iter()
+        .map(|(unit, to)| Command::Move { unit, to })
+        .collect()
+}
+
+fn formation_on(
+    world: &World,
+    player: Player,
+    layer: Layer,
+    units: &BTreeMap<Pos, UnitId>,
+    target: Pos,
+) -> BTreeMap<UnitId, Pos> {
+    let mut orders = BTreeMap::new();
+    for mut region in world.movement_regions_on(layer, player, units) {
         let mut movers: Vec<_> = region
             .iter()
             .copied()
@@ -123,9 +148,6 @@ pub fn formation(world: &World, player: Player, selected: &[UnitId], target: Pos
         }
     }
     orders
-        .into_iter()
-        .map(|(unit, to)| Command::Move { unit, to })
-        .collect()
 }
 
 fn squared(a: Pos, b: Pos) -> u32 {
@@ -145,6 +167,50 @@ mod tests {
 
     fn p(x: u16, y: u16) -> Pos {
         Pos { x, y }
+    }
+
+    #[test]
+    fn overlapping_groups_plan_and_reserve_independent_slots_on_each_layer() {
+        let land = (1..=12).fold(Land::flat(16, 16).unwrap(), |land, x| {
+            land.with_tunnel(x, 4)
+        });
+        let mut world = World::new(land, 7);
+        world.setup_tunnels(&[p(8, 4)]).unwrap();
+        let a = world.spawn(OURS, p(2, 4)).unwrap();
+        let b = world.spawn_tunnel(OURS, p(2, 4)).unwrap();
+        let c = world.spawn_tunnel(OURS, p(3, 4)).unwrap();
+        let d = world.spawn(OURS, p(3, 4)).unwrap();
+        world.enable_fog().unwrap();
+        let selected = [c, b, d, a, b];
+        let commands = formation(&world, OURS, &selected, p(8, 4));
+        let expected = [(a, 8), (b, 8), (c, 9), (d, 9)];
+        assert_eq!(
+            commands,
+            expected.map(|(unit, x)| Command::Move { unit, to: p(x, 4) })
+        );
+        let split = formation(&world, OURS, &[c, a], p(8, 8));
+        assert_eq!(
+            split,
+            [
+                Command::Move {
+                    unit: a,
+                    to: p(8, 8)
+                },
+                Command::Move {
+                    unit: c,
+                    to: p(8, 4)
+                }
+            ]
+        );
+        for command in commands {
+            world.issue(OURS, command).unwrap();
+        }
+        for _ in 0..14 {
+            world.step().unwrap();
+        }
+        for (id, x) in expected {
+            assert_eq!(world.unit(id).unwrap().pos(), p(x, 4));
+        }
     }
 
     #[test]

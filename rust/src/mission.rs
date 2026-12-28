@@ -23,7 +23,7 @@ pub struct Start {
     pub y: u16,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Layer {
     Surface,
     Tunnel,

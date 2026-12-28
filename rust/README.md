@@ -430,10 +430,11 @@ previous results and use `--select 3 --builders` for a skirmish on map 4.
 
 ## UCS mission 1
 
-Point both commands at your local WDFiles directory.
+Point these commands at your local WDFiles directory.
 
 ```sh
-cargo run --locked --release --features graphics -- demo --ucs /path/to/WDFiles --window
+cargo run --locked --release --features graphics -- demo --ucs /path/to/WDFiles --window --fog --detour
+cargo run --locked --release -- verify-ucs-tunnels /path/to/WDFiles
 cargo run --locked --release --features graphics -- play --ucs /path/to/WDFiles --window
 ```
 
@@ -444,9 +445,16 @@ that vehicle ends the mission in defeat even when other allies survive.
 You can use `--ucs` with host, join, replay and checkpoint loading too.
 Player 1 controls UCS and player 0 controls the opposing side.
 
-This implements the surface route and its timed win and loss conditions
-directly in Rust. Automated opponents remain stationary. The tunnel branch,
-films and first-mission reinforcements remain open.
+For the optional detour, press E near the waypoint to enter the closest
+known shaft. Move south to explore the tunnel near (147, 154), return via
+the same shaft, then drive to the exit above ground. The two entrances
+are in separate tunnel systems. A vehicle waits if the other side is occupied.
+L switches views. Home locates your command vehicle. In the terminal use
+`layer` and `enter ID X Y`. Right-click movement stays on the current level.
+
+Omit `--detour` for the direct surface demo. The demo uses ordinary commands
+and records the route in the replay. The 17 underground opponents start
+stationary. Films, excavation and late reinforcements remain open.
 
 ## UCS mission 2
 

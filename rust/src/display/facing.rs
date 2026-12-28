@@ -1,5 +1,6 @@
 //! Visual headings are reconstructed from presented frames only. No command,
 //! save, replay or network packet carries this presentation history.
+use moon2510::mission::Layer;
 use moon2510::world::{Command, Player, Pos, UnitId, World};
 use std::{
     collections::BTreeMap,
@@ -37,7 +38,7 @@ struct Pose {
 
 #[derive(Clone, Default)]
 pub(super) struct Headings {
-    last: Option<(Player, u64)>,
+    last: Option<(Player, u64, Layer)>,
     units: BTreeMap<UnitId, Pose>,
 }
 
@@ -58,8 +59,8 @@ fn turn(from: f32, to: f32, rate: f32) -> f32 {
     }
 }
 
-pub(super) fn seen(world: &World, player: Player, pos: Pos) -> bool {
-    world.visible(player, pos) || world.visible_unit_at(player, pos).is_some()
+pub(super) fn seen(world: &World, player: Player, layer: Layer, pos: Pos) -> bool {
+    world.visible_on(player, layer, pos) || world.visible_unit_at_on(player, layer, pos).is_some()
 }
 
 impl Headings {
@@ -69,31 +70,32 @@ impl Headings {
             .map_or_else(Facing::default, |p| p.facing)
     }
 
-    pub fn observe(&mut self, world: &World, viewer: Player) {
-        let now = (viewer, world.tick());
+    pub fn observe(&mut self, world: &World, viewer: Player, layer: Layer) {
+        let now = (viewer, world.tick(), layer);
         if self.last == Some(now) {
             return;
         }
         // Never infer motion across a save load, a seek or a visibility gap.
-        if self
-            .last
-            .is_none_or(|(who, t)| who != viewer || t.checked_add(1) != Some(now.1))
-        {
+        if self.last.is_none_or(|(who, t, z)| {
+            z != layer || who != viewer || t.checked_add(1) != Some(now.1)
+        }) {
             self.units.clear();
         }
         self.last = Some(now);
         let shots: BTreeMap<_, _> = world
-            .shots()
+            .shots_on(layer)
             .iter()
             .copied()
-            .filter(|&(from, to)| seen(world, viewer, from) && seen(world, viewer, to))
+            .filter(|&(from, to)| {
+                seen(world, viewer, layer, from) && seen(world, viewer, layer, to)
+            })
             .collect();
         self.units.retain(|&id, _| {
             world
                 .unit(id)
-                .is_some_and(|u| world.visible_unit(viewer, u))
+                .is_some_and(|u| u.layer() == layer && world.visible_unit(viewer, u))
         });
-        for u in world.visible_units(viewer) {
+        for u in world.visible_units_on(viewer, layer) {
             let pos = u.pos();
             let order = if u.player() == viewer {
                 u.command()
@@ -103,7 +105,7 @@ impl Headings {
             let aim = if let Some(Command::Attack { target, .. }) = order {
                 world
                     .unit(target)
-                    .filter(|v| world.visible_unit(viewer, v))
+                    .filter(|v| v.layer() == layer && world.visible_unit(viewer, v))
                     .map(|v| bearing(pos, v.closest_tile(pos)))
             } else {
                 None
@@ -115,7 +117,7 @@ impl Headings {
                     .find_map(|at| shots.get(&at).map(|&to| bearing(at, to)))
             };
             let destination = match order {
-                Some(Command::Move { to, .. }) if pos != to => Some(to),
+                Some(Command::Move { to, .. } | Command::Enter { to, .. }) if pos != to => Some(to),
                 _ => None,
             };
             let pose = self.units.entry(u.id()).or_insert_with(|| {
@@ -174,7 +176,7 @@ mod tests {
         let unit = w.spawn(me, at(3, 8)).unwrap();
         let foe = w.spawn(Player(1), at(12, 6)).unwrap();
         let mut poses = Headings::default();
-        poses.observe(&w, me);
+        poses.observe(&w, me, Layer::Surface);
         w.issue(
             me,
             Command::Move {
@@ -186,16 +188,16 @@ mod tests {
         for _ in 0..16 {
             w.step().unwrap();
             let saved = w.snapshot();
-            poses.observe(&w, me);
+            poses.observe(&w, me, Layer::Surface);
             let f = poses.get(unit);
-            poses.observe(&w, me);
+            poses.observe(&w, me, Layer::Surface);
             assert_eq!(f, poses.get(unit));
             assert_eq!(w.snapshot(), saved);
         }
         assert_eq!(poses.get(unit).hull, FRAC_PI_2);
         w.issue(me, Command::Attack { unit, target: foe }).unwrap();
         w.step().unwrap();
-        poses.observe(&w, me);
+        poses.observe(&w, me, Layer::Surface);
         assert_eq!(w.shots(), &[(at(12, 8), at(12, 6))]);
         assert_eq!(
             poses.get(unit),
@@ -206,7 +208,7 @@ mod tests {
         );
         let restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
         let mut fresh = Headings::default();
-        fresh.observe(&restored, me);
+        fresh.observe(&restored, me, Layer::Surface);
         assert_eq!(fresh.get(unit).turret, 0.);
         assert_eq!(fresh.get(unit).hull, REST);
     }
@@ -227,7 +229,7 @@ mod tests {
         )
         .unwrap();
         let mut poses = Headings::default();
-        poses.observe(&w, me);
+        poses.observe(&w, me, Layer::Surface);
         // The enemy is in sight. Its aim stays private until it fires.
         assert!(poses.units.contains_key(&foe));
         assert_eq!(poses.get(foe), Facing::default());
@@ -240,7 +242,7 @@ mod tests {
         )
         .unwrap();
         w.step().unwrap();
-        poses.observe(&w, me);
+        poses.observe(&w, me, Layer::Surface);
         assert!(!poses.units.contains_key(&foe));
         w.issue(
             other,
@@ -251,7 +253,7 @@ mod tests {
         )
         .unwrap();
         w.step().unwrap();
-        poses.observe(&w, me);
+        poses.observe(&w, me, Layer::Surface);
         assert!(poses.units.contains_key(&foe));
         assert_eq!(poses.get(foe), Facing::default());
     }

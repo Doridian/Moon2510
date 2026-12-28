@@ -176,6 +176,46 @@ fn connect(
     Ok((game, Some(peer)))
 }
 
+fn scout_orders(
+    game: &Session,
+    player: Player,
+    route: moon2510::objective::Ucs,
+    detour: bool,
+) -> Vec<Command> {
+    use moon2510::mission::Layer;
+    let Some((unit, to)) = game.objective().destination() else {
+        return Vec::new();
+    };
+    let Some(u) = game.world().unit(unit).filter(|u| u.player() == player) else {
+        return Vec::new();
+    };
+    let command = match (u.layer(), route.tunnel()) {
+        (Layer::Tunnel, Some(point)) if !route.discovered() => {
+            if u.pos() == point {
+                return vec![];
+            }
+            Command::Move { unit, to: point }
+        }
+        (Layer::Tunnel, _) => Command::Enter {
+            unit,
+            to: route.first(),
+        },
+        (Layer::Surface, Some(_)) if detour && route.goals()[0] && !route.discovered() => {
+            Command::Enter {
+                unit,
+                to: route.first(),
+            }
+        }
+        _ if u.pos() == to => return vec![],
+        _ => Command::Move { unit, to },
+    };
+    if u.command() == Some(command) {
+        vec![]
+    } else {
+        vec![command]
+    }
+}
+
 fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
     if let Objective::Lc(l) = game.objective() {
         return skirmish::lc_orders(game.world(), player, l);
@@ -201,20 +241,8 @@ fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
     // The other scripted scenarios start with stationary opponents.
     if game.objective() != Objective::None && player == Player(0) {
         Vec::new()
-    } else if game.objective().is_ucs() {
-        let Some((unit, to)) = game.objective().destination() else {
-            return Vec::new();
-        };
-        let command = Command::Move { unit, to };
-        if game
-            .world()
-            .unit(unit)
-            .is_some_and(|u| u.player() == player && u.pos() != to && u.command() != Some(command))
-        {
-            vec![command]
-        } else {
-            Vec::new()
-        }
+    } else if let Objective::Ucs(route) = game.objective() {
+        scout_orders(game, player, route, false)
     } else {
         skirmish::mission_bot(game, player)
     }
@@ -248,6 +276,7 @@ struct Match {
     recording: Option<Recorder<BufWriter<File>>>,
     remaining: u32,
     auto: bool,
+    detour: bool,
     trace: bool,
 }
 
@@ -267,7 +296,11 @@ impl Match {
             };
             ticks
         } else {
-            let commands = if self.auto {
+            let commands = if self.detour
+                && let Objective::Ucs(route) = self.game.objective()
+            {
+                scout_orders(&self.game, self.player, route, true)
+            } else if self.auto {
                 automatic_orders(&self.game, self.player)
             } else {
                 commands
@@ -354,9 +387,9 @@ fn run() -> Result<()> {
             println!("{HELP}");
             return Ok(());
         }
-        "scripts" | "verify-ed" | "verify-ucs" | "verify-ucs2" | "verify-ed1" | "verify-lc"
-        | "verify-lc2" | "verify-lc3" | "verify-ed2" | "verify-ed3" | "verify-ucs3"
-        | "campaigns" => {
+        "scripts" | "verify-ed" | "verify-ucs-tunnels" | "verify-ucs" | "verify-ucs2"
+        | "verify-ed1" | "verify-lc" | "verify-lc2" | "verify-lc3" | "verify-ed2"
+        | "verify-ed3" | "verify-ucs3" | "campaigns" => {
             let path = args.next().ok_or("expected a data path")?;
             if args.next().is_some() {
                 return Err("expected a single data path".into());
@@ -372,6 +405,7 @@ fn run() -> Result<()> {
                 "verify-ed2" => scriptcheck::assault(Path::new(&path)),
                 "verify-ed1" => scriptcheck::raid(Path::new(&path)),
                 "verify-ucs3" => scriptcheck::conquest::verify(Path::new(&path)),
+                "verify-ucs-tunnels" => scriptcheck::ucs_tunnels(Path::new(&path)),
                 "verify-ucs" => scriptcheck::ucs(Path::new(&path)),
                 _ => scriptcheck::ed(Path::new(&path)),
             };
@@ -547,6 +581,9 @@ fn prepare(mut opts: options::Options) -> Result<Prepared> {
     {
         return Err(format!("expected a {} recording or checkpoint", kind.name()).into());
     }
+    if opts.detour && !matches!(game.objective(),Objective::Ucs(m) if m.tunnel().is_some()) {
+        return Err("--detour requires a UCS mission 1 game with tunnel entrances".into());
+    }
     drop(library);
     let default_slot = u8::from(game.objective() != Objective::None);
     let host = MachineId(opts.host_slot.unwrap_or(default_slot));
@@ -589,6 +626,7 @@ fn prepare(mut opts: options::Options) -> Result<Prepared> {
                 )
             })
         },
+        detour: opts.detour,
         auto: playback.is_some() || opts.auto || matches!(opts.mode, Mode::Demo),
         playback,
         trace: opts.trace,

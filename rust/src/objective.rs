@@ -1,5 +1,5 @@
 //! Hand-ported mission objectives. ED production lessons run separately
-//! from the scouting and elimination timer. UCS follows the surface route.
+//! from the scouting and elimination timer. UCS can also discover tunnel points.
 mod ed;
 mod ed1;
 mod lc;
@@ -88,7 +88,17 @@ impl Objective {
     }
 
     pub fn ucs(world: &World, tracked: UnitId, first: Pos, exit: Pos) -> io::Result<Self> {
-        Ucs::new(world, tracked, first, exit).map(Self::Ucs)
+        Ucs::new(world, tracked, first, None, exit).map(Self::Ucs)
+    }
+
+    pub fn ucs_with_tunnels(
+        world: &World,
+        tracked: UnitId,
+        first: Pos,
+        tunnel: Pos,
+        exit: Pos,
+    ) -> io::Result<Self> {
+        Ucs::new(world, tracked, first, Some(tunnel), exit).map(Self::Ucs)
     }
 
     pub fn is_ed(self) -> bool {
@@ -160,6 +170,7 @@ impl Objective {
 
     pub(crate) fn before_battle(&mut self, w: &mut World) -> u32 {
         match self {
+            Self::Ucs(ucs) => ucs.group_timer(w),
             Self::Conquest(c) => c.step(w),
             Self::Ed1(e) => e.step(w),
             Self::Ed2(e) => e.step(w),
@@ -514,6 +525,76 @@ mod tests {
             world.advance_clock().unwrap();
         }
         assert!(Objective::decode(&bytes, &world).is_err());
+    }
+
+    #[test]
+    fn ucs_discovers_only_the_lower_point_and_checks_the_exit_layer() {
+        use crate::mission::Layer;
+        let tunnel = Pos {
+            x: FIRST.x,
+            y: EXIT.y - 2,
+        };
+        let mut land = Land::flat(32, 32).unwrap();
+        for y in FIRST.y..=EXIT.y {
+            land = land.with_tunnel(FIRST.x, y);
+        }
+        for x in FIRST.x..=EXIT.x {
+            land = land.with_tunnel(x, EXIT.y);
+        }
+        let mut world = World::new(land, 42);
+        world.spawn(ENEMY, Pos { x: 21, y: 20 }).unwrap();
+        let unit = world.spawn(HUMAN, FIRST).unwrap();
+        world.spawn(HUMAN, tunnel).unwrap();
+        let start = |w: &World, p| Objective::ucs_with_tunnels(w, unit, FIRST, p, EXIT);
+        assert!(start(&world, tunnel).is_err());
+        world.setup_tunnels(&[FIRST, EXIT]).unwrap();
+        assert!(start(&world, Pos { x: 8, y: 4 }).is_err());
+        let mut goal = start(&world, tunnel).unwrap();
+        world.set_ucs();
+        assert!(world.explored_on(HUMAN, Layer::Surface, tunnel));
+        assert!(!world.explored_on(HUMAN, Layer::Tunnel, tunnel));
+        let state = |obj| match obj {
+            Objective::Ucs(ucs) => ucs,
+            _ => panic!("expected UCS objective"),
+        };
+        until(&mut world, &mut goal, 84);
+        assert_eq!(state(goal).enabled(), [true, false, true]);
+        until(&mut world, &mut goal, 90);
+        assert_eq!(state(goal).goals(), [true, false, false]);
+        world
+            .issue(HUMAN, Command::Enter { unit, to: FIRST })
+            .unwrap();
+        until(&mut world, &mut goal, 187);
+        assert!(!state(goal).discovered());
+        world
+            .issue(HUMAN, Command::Move { unit, to: tunnel })
+            .unwrap();
+        until(&mut world, &mut goal, 287);
+        assert!(world.explored_on(HUMAN, Layer::Tunnel, tunnel));
+        assert!(!state(goal).discovered());
+        until(&mut world, &mut goal, 288);
+        assert!(state(goal).discovered());
+        let bytes = goal.encode();
+        for n in 0..bytes.len() {
+            assert!(Objective::decode(&bytes[..n], &world).is_err());
+        }
+        let mut forged = bytes.clone();
+        forged[bytes.len() - 5] = 2;
+        assert!(Objective::decode(&forged, &world).is_err());
+        world
+            .issue(HUMAN, Command::Move { unit, to: EXIT })
+            .unwrap();
+        until(&mut world, &mut goal, 389);
+        assert_eq!(world.unit(unit).unwrap().pos(), EXIT);
+        assert!(!goal.complete());
+        world
+            .issue(HUMAN, Command::Enter { unit, to: EXIT })
+            .unwrap();
+        until(&mut world, &mut goal, 489);
+        assert!(!goal.complete());
+        until(&mut world, &mut goal, 490);
+        assert!(goal.complete());
+        assert_eq!(state(goal).goals(), [true; 3]);
     }
 
     #[test]

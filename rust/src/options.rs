@@ -12,6 +12,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 campaigns WDFILES    Show registered missions and choices
   moon2510 audit WDFILES [NAME] Check mission startup requests
   moon2510 verify-ed WDFILES    Compare the ED lessons with the installed script
+  moon2510 verify-ucs-tunnels WDFILES  Check the UCS underground detour
   moon2510 verify-ucs WDFILES   Compare the UCS surface route with the installed script
   moon2510 verify-ucs2 WDFILES  Check UCS defense waves and outcome
   moon2510 verify-ed1 WDFILES   Check the ED assault and mining mission
@@ -46,6 +47,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --placements PARAMS.wd        Start from placed ground vehicles and factories
   --land FILE                   Use a loose .lnd with generated starts
   --seed N                      Initial seed (default 2510)
+  --detour                      Have the UCS mission 1 bot scout underground
   --auto                        Have a bot issue local network commands
   --turns N                     Stop after N more turns (default depends on mission)
   --record FILE                 Write a new recording
@@ -92,6 +94,7 @@ pub(super) struct Options {
     pub(super) selected: Option<u32>,
     pub(super) builders: bool,
     pub(super) auto: bool,
+    pub(super) detour: bool,
     pub(super) fog: bool,
     pub(super) record: Option<String>,
     pub(super) save: Option<String>,
@@ -136,6 +139,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         selected: None,
         builders: false,
         auto: false,
+        detour: false,
         fog: false,
         record: None,
         save: None,
@@ -207,9 +211,15 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--trace" => opts.trace = true,
             "--window" => opts.window = true,
             "--auto" => opts.auto = true,
+            "--detour" => opts.detour = true,
             "--fog" => opts.fog = true,
             _ => return Err(format!("unknown or conflicting option {flag}").into()),
         }
+    }
+    if opts.detour
+        && (matches!(opts.mode, Mode::Replay(_)) || !(opts.auto || matches!(opts.mode, Mode::Demo)))
+    {
+        return Err("--detour requires demo or --auto".into());
     }
     if (opts.autosave.is_some() || opts.recover.is_some())
         && !matches!(opts.mode, Mode::Host(_) | Mode::Join(_))

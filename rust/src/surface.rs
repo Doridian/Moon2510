@@ -84,7 +84,7 @@ impl Surface {
             Self::Lc => Session::lc(land, mission, &p, data, seed)?,
             Self::Lc2 => Session::lc2_with_roster(land, mission, &p, data, seed)?.0,
             Self::Lc3 => Session::lc3_with_roster(land, mission, &p, data, seed)?.0,
-            Self::Ucs1 => Deployment::ucs(land, mission, &p, seed)?,
+            Self::Ucs1 => Session::ucs_with_tunnels(land, mission, &p, seed)?,
             Self::Ucs2 => Session::ucs_defense(
                 land,
                 mission,

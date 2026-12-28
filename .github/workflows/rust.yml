@@ -129,6 +129,8 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib artillery_interchange
       - name: Resume at dusk and cross dawn during the final mission turn
         run: MOON_TEST_OUTPUT=verified cargo test --locked --release --lib daylight_interchange
+      - name: Resume two opposing units waiting at the same tunnel gate
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib tunnel_interchange
       - name: Exchange the largest legal turn from sixteen players
         run: MOON_TEST_OUTPUT=verified cargo test --locked --release --lib maximum_turn_interchange
       - name: Resume construction of a multi-tile factory
@@ -200,7 +202,7 @@ jobs:
             cmp "$linux/conquest.rec" "$peer/conquest.rec"
             cmp "$linux/defense.save" "$peer/defense.save"
             cmp "$linux/conquest.save" "$peer/conquest.save"
-            for scenario in raid siege escort lc assault artillery daylight travel capacity sites; do
+            for scenario in raid siege escort lc assault artillery daylight travel capacity sites tunnel; do
               for suffix in .rec .txt -mid.save .save; do
                 cmp "$linux/$scenario$suffix" "$peer/$scenario$suffix"
               done

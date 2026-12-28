@@ -1,4 +1,5 @@
 //! A turn at a time. Only the commands leave this terminal.
+use moon2510::mission::Layer;
 use moon2510::turns::ORDERS_PER_MACHINE;
 use moon2510::world::{Building, Command, Player, Pos, UnitId, World};
 use std::collections::BTreeMap;
@@ -21,6 +22,48 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
             out,
             "Idle repair crews work next to friendly structures. Escort four trucks within 15 tiles of the exit."
         )?;
+    }
+    if let crate::Objective::Ucs(g) = game.objective()
+        && let Some(site) = g.tunnel()
+        && player == Player(1)
+    {
+        let first = g.first();
+        let exit = g.exit();
+        writeln!(
+            out,
+            "Command #{}   First gate {},{}   Exit {},{} on surface",
+            g.tracked().get(),
+            first.x,
+            first.y,
+            exit.x,
+            exit.y
+        )?;
+        if g.discovered()
+            && game
+                .world()
+                .unit(g.tracked())
+                .is_some_and(|u| u.layer() == Layer::Surface)
+        {
+            writeln!(out, "Site found. Move to the surface exit.")?;
+        } else if g.discovered() {
+            writeln!(
+                out,
+                "Site found. Return through the first gate, then move to the exit."
+            )?;
+        } else {
+            writeln!(
+                out,
+                "Optional detour through the first gate to {},{} below. Return by the same gate.",
+                site.x, site.y
+            )?;
+        }
+        return read_at(
+            game.world(),
+            player,
+            io::stdin().lock(),
+            out,
+            Some(g.tracked()),
+        );
     }
     read_turn(game.world(), player, io::stdin().lock(), out)
 }
@@ -149,10 +192,22 @@ pub(crate) fn lc_site_name(kind: i32) -> &'static str {
 fn read_turn(
     world: &World,
     player: Player,
+    input: impl BufRead,
+    out: impl Write,
+) -> io::Result<Option<Vec<Command>>> {
+    read_at(world, player, input, out, None)
+}
+
+fn read_at(
+    world: &World,
+    player: Player,
     mut input: impl BufRead,
     mut out: impl Write,
+    tracked: Option<UnitId>,
 ) -> io::Result<Option<Vec<Command>>> {
-    draw(world, player, &mut out)?;
+    let command = tracked.and_then(|id| world.unit(id));
+    let mut layer = command.map_or(Layer::Surface, |u| u.layer());
+    draw_on(world, player, layer, command.map(|u| u.pos()), &mut out)?;
     if world.lc() && !world.lc3() && player == Player(1) {
         if !world.lc2() {
             writeln!(out, "Protect all three research centers.")?;
@@ -193,7 +248,13 @@ fn read_turn(
             "build BASE_ID for a carrier, then harvest CARRIER_ID MINE_X MINE_Y"
         )?;
     }
-    if world.ed3() {
+    if world.gates().next().is_some() {
+        writeln!(
+            out,
+            "enter ID X Y changes layer at a gate. Type layer to switch views. A move stays on this layer."
+        )?;
+        writeln!(out, "move ID X Y    attack ID TARGET    stop ID")?;
+    } else if world.ed3() {
         writeln!(out, "move ID X Y    attack ID TARGET    stop ID")?;
     } else if world.lc() {
         if world.lc2() {
@@ -224,7 +285,16 @@ fn read_turn(
         if input.read_line(&mut line)? == 0 || line.trim() == "quit" {
             return Ok(None);
         }
-        match commands(world, player, line.trim()) {
+        if line.trim() == "layer" && world.gates().next().is_some() {
+            layer = if layer == Layer::Tunnel {
+                Layer::Surface
+            } else {
+                Layer::Tunnel
+            };
+            draw_on(world, player, layer, command.map(|u| u.pos()), &mut out)?;
+            continue;
+        }
+        match commands_on(world, player, layer, line.trim()) {
             Ok(turn) => return Ok(Some(turn)),
             Err(error) => writeln!(out, "{error}. Re-enter the whole turn.")?,
         }
@@ -262,6 +332,13 @@ fn command(input: &str) -> Result<Command, &'static str> {
                     y: coord(y)?,
                 },
             },
+            ["enter", unit, x, y] => Command::Enter {
+                unit: id(unit)?,
+                to: Pos {
+                    x: coord(x)?,
+                    y: coord(y)?,
+                },
+            },
             ["move", unit, x, y] => Command::Move {
                 unit: id(unit)?,
                 to: Pos {
@@ -286,7 +363,17 @@ fn command(input: &str) -> Result<Command, &'static str> {
     )
 }
 
+#[cfg(test)]
 fn commands(world: &World, player: Player, line: &str) -> Result<Vec<Command>, String> {
+    commands_on(world, player, Layer::Surface, line)
+}
+
+fn commands_on(
+    world: &World,
+    player: Player,
+    layer: Layer,
+    line: &str,
+) -> Result<Vec<Command>, String> {
     if line.is_empty() {
         return Ok(Vec::new());
     }
@@ -302,23 +389,27 @@ fn commands(world: &World, player: Player, line: &str) -> Result<Vec<Command>, S
             ));
         }
         let order = command(text).map_err(|e| format!("Command {n}, {e}"))?;
-        if preview.fog_enabled() {
+        if preview.fog_enabled() || world.gates().next().is_some() {
             // Do not reveal hidden IDs through distinct owner/lookup errors.
             let unit = match order {
                 Command::Move { unit, .. }
+                | Command::Enter { unit, .. }
                 | Command::Stop { unit }
                 | Command::Attack { unit, .. }
                 | Command::Harvest { unit, .. }
                 | Command::Produce { unit }
                 | Command::Construct { unit, .. } => unit,
             };
-            if preview.unit(unit).is_none_or(|u| u.player() != player) {
+            if preview
+                .unit(unit)
+                .is_none_or(|u| u.player() != player || u.layer() != layer)
+            {
                 return Err(format!("Command {n}, unknown player unit"));
             }
             if let Command::Attack { target, .. } = order
                 && preview
                     .unit(target)
-                    .is_none_or(|u| !preview.visible_unit(player, u))
+                    .is_none_or(|u| u.layer() != layer || !preview.visible_unit(player, u))
             {
                 return Err(format!("Command {n}, target not visible"));
             }
@@ -331,19 +422,34 @@ fn commands(world: &World, player: Player, line: &str) -> Result<Vec<Command>, S
     Ok(orders)
 }
 
+#[cfg(test)]
 fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
+    draw_on(world, player, Layer::Surface, None, out)
+}
+
+fn draw_on(
+    world: &World,
+    player: Player,
+    layer: Layer,
+    focus: Option<Pos>,
+    out: &mut impl Write,
+) -> io::Result<()> {
     let map = world.land();
-    let focus = world
-        .units()
-        .find(|u| u.player() == player)
-        .map(|u| u.pos())
+    let focus = focus
+        .or_else(|| {
+            world
+                .units()
+                .find(|u| u.player() == player && u.layer() == layer)
+                .map(|u| u.pos())
+        })
         .unwrap_or(Pos {
             x: map.width() / 2,
             y: map.height() / 2,
         });
+    let gates: std::collections::BTreeSet<_> = world.gates().collect();
     let mut cells = BTreeMap::new();
     let mut width = map.width().to_string().len() + 1;
-    for unit in world.visible_units(player) {
+    for unit in world.visible_units_on(player, layer) {
         let base = if unit.building().is_some() {
             b'A'
         } else {
@@ -374,6 +480,9 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
         out,
         "a/A P0, b/B P1, ...    Uppercase buildings    ~ water  # border  + ore"
     )?;
+    if world.gates().next().is_some() {
+        writeln!(out, "{layer:?}   G gate   # impassable")?;
+    }
     if world.fog_enabled() {
         writeln!(
             out,
@@ -389,10 +498,20 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
         write!(out, "{y:>4}")?;
         for x in xs.clone() {
             let at = Pos { x, y };
-            let visible = world.visible(player, at);
+            let visible = world.visible_on(player, layer, at);
             let label = match cells.get(&(x, y)) {
                 Some(id) => id.as_str(),
-                None if !visible && !world.explored(player, at) => "?",
+                None if !visible && !world.explored_on(player, layer, at) => "?",
+                None if gates.contains(&at) => "G",
+                None if layer == Layer::Tunnel => {
+                    if !world.standable_on(layer, at) {
+                        "#"
+                    } else if visible {
+                        "."
+                    } else {
+                        ","
+                    }
+                }
                 None if map.bridge(x, y).is_some() && world.standable(at) => "=",
                 None => match map.point(x, y) {
                     Some(p) if p.water > p.height => "~",
@@ -407,7 +526,7 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
         writeln!(out)?;
     }
     writeln!(out, "  ID Side   X   Y     Hull HP      Shield  Unit")?;
-    for u in world.visible_units(player) {
+    for u in world.visible_units_on(player, layer) {
         let shield = match u.shield() {
             Some((charge, max)) => format!("{charge}/{max}"),
             None => "-".into(),
@@ -517,9 +636,48 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
 }
 
 #[cfg(test)]
+pub(crate) fn tunnel_fixture() -> World {
+    // Flat LND4 with both planes accessible and two co-located scouts.
+    let mut bytes = vec![0; 32 + 7 * 32 * 16 + 4];
+    bytes[0] = 32;
+    bytes[4] = 16;
+    let land = moon2510::land::Land::parse(&bytes, None).unwrap();
+    let mut w = World::new(land, 9);
+    w.setup_tunnels(&[Pos { x: 6, y: 6 }]).unwrap();
+    let at = Pos { x: 5, y: 6 };
+    w.spawn(Player(0), at).unwrap();
+    w.spawn_tunnel(Player(0), at).unwrap();
+    w.spawn(Player(1), Pos { x: 28, y: 6 }).unwrap();
+    w.enable_fog().unwrap();
+    w
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    #[test]
+    fn layer_switch_is_local_and_scopes_orders_and_visibility() {
+        let w = tunnel_fixture();
+        let input = &b"layer\nenter 1 6 6\nenter 2 6 6\n"[..];
+        let mut out = Vec::new();
+        let orders = read_turn(&w, Player(0), input, &mut out).unwrap().unwrap();
+        assert_eq!(
+            orders,
+            [Command::Enter {
+                unit: UnitId::new(2).unwrap(),
+                to: Pos { x: 6, y: 6 }
+            }]
+        );
+        let text = String::from_utf8(out).unwrap();
+        let (above, below) = text.split_once("Tunnel   G gate").unwrap();
+        assert!(above.contains("a1") && !above.contains("a2"));
+        assert!(below.contains("a2") && !below.contains("a1"));
+        assert!(below.contains("unknown player unit"));
+        assert!(!text.contains("b3"));
+        assert_eq!(w.tick(), 0);
+    }
 
     fn game() -> World {
         let mut w = World::new(Land::flat(16, 16).unwrap(), 1);

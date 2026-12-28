@@ -31,6 +31,8 @@ mod sites;
 mod snapshot;
 mod travel;
 pub(crate) use travel::Travel;
+mod tunnels;
+use crate::mission::Layer;
 mod vision;
 
 use crate::land::Land;
@@ -93,6 +95,10 @@ impl UnitId {
 /// Stop, move, attack, produce and set a harvest point (src/commandnumbers.h).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Command {
+    Enter {
+        unit: UnitId,
+        to: Pos,
+    },
     Stop {
         unit: UnitId,
     },
@@ -121,6 +127,7 @@ pub enum Command {
 // Once on the unit there's only the destination or target to keep.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Order {
+    Enter(Pos),
     Idle,
     Move(Pos),
     // Scripted reinforcements can approach a blocked destination.
@@ -208,6 +215,7 @@ impl Combat {
 
 #[derive(Clone, Debug)]
 pub struct Unit {
+    layer: Layer,
     id: UnitId,
     player: Player,
     pos: Pos,
@@ -296,6 +304,7 @@ impl Unit {
         }
         match self.order() {
             Order::Idle => None,
+            Order::Enter(to) => Some(Command::Enter { unit, to }),
             Order::Move(to) | Order::Rally(to) => Some(Command::Move { unit, to }),
             Order::Attack(target) => Some(Command::Attack { unit, target }),
             Order::Harvest(at) => Some(Command::Harvest { unit, at }),
@@ -418,6 +427,8 @@ pub struct World {
     participants: u16, // includes eliminated players, even after a save
     units: BTreeMap<UnitId, Unit>,
     shots: Vec<(Pos, Pos)>,
+    underground_shots: Vec<(Pos, Pos)>,
+    gates: BTreeSet<Pos>,
 }
 
 impl World {
@@ -443,6 +454,8 @@ impl World {
             participants: 0,
             units: BTreeMap::new(),
             shots: Vec::new(),
+            underground_shots: Vec::new(),
+            gates: BTreeSet::new(),
         }
     }
 
@@ -636,6 +649,15 @@ impl World {
     }
 
     fn place(&mut self, player: Player, at: Pos, role: Role) -> Result<UnitId, Error> {
+        self.place_on(player, at, role, Layer::Surface)
+    }
+    fn place_on(
+        &mut self,
+        player: Player,
+        at: Pos,
+        role: Role,
+        layer: Layer,
+    ) -> Result<UnitId, Error> {
         let bit = player.bit()?;
         if self.builder_skirmish() && self.participants & bit == 0
             || matches!(
@@ -653,7 +675,13 @@ impl World {
         {
             return Err(Error::InvalidPlayer);
         }
-        self.check_placement(at, &role)?;
+        if layer == Layer::Surface {
+            self.check_placement(at, &role)?;
+        } else if !self.standable_on(layer, at) {
+            return Err(Error::Blocked);
+        } else if self.unit_at_on(layer, at).is_some() {
+            return Err(Error::Occupied);
+        }
         let id = self
             .last_id
             .checked_add(1)
@@ -667,6 +695,7 @@ impl World {
         self.units.insert(
             id,
             Unit {
+                layer,
                 id,
                 player,
                 pos: at,
@@ -736,7 +765,8 @@ impl World {
                 Err(Error::WrongUnitType)
             }
             Order::Harvest(_)
-                if unit.is_builder()
+                if unit.layer == Layer::Tunnel
+                    || unit.is_builder()
                     || self.conquest()
                     || self.ed3()
                     || self.lc()
@@ -757,14 +787,19 @@ impl World {
             {
                 Err(Error::WrongUnitType)
             }
-            Order::Move(to) | Order::Rally(to) if !self.standable(to) => Err(Error::Blocked),
+            Order::Enter(to) if !self.gates.contains(&to) || !unit.can_enter() => {
+                Err(Error::Blocked)
+            }
+            Order::Move(to) | Order::Rally(to) if !self.standable_on(unit.layer, to) => {
+                Err(Error::Blocked)
+            }
             Order::Harvest(at) => self.validate_harvest(unit, at),
             Order::Attack(target) => {
                 let enemy = self.unit(target).ok_or(Error::UnknownUnit)?;
                 if unit.player == enemy.player {
                     return Err(Error::FriendlyTarget);
                 }
-                if !self.visible_unit(unit.player, enemy) {
+                if unit.layer != enemy.layer || !self.visible_unit(unit.player, enemy) {
                     return Err(Error::UnknownUnit);
                 }
                 Ok(())
@@ -788,6 +823,7 @@ impl World {
             }
             Command::Harvest { unit, at } => (unit, Order::Harvest(at)),
             Command::Stop { unit } => (unit, Order::Idle),
+            Command::Enter { unit, to } => (unit, Order::Enter(to)),
             Command::Move { unit, to } => (unit, Order::Move(to)),
             Command::Attack { unit, target } => (unit, Order::Attack(target)),
         };
@@ -873,6 +909,7 @@ impl World {
             self.refresh_vision();
         }
         self.shots.clear();
+        self.underground_shots.clear();
         if self.lc() && self.tick == 1 {
             self.credits[0] = self.starting_credits(0);
             self.credits[1] = self.starting_credits(1);
@@ -957,7 +994,10 @@ impl World {
             // and armor absorb each hit separately.
             for _ in 0..guns {
                 hits.push((target, amount, harm));
-                self.shots.push((from, impact));
+                match unit.layer {
+                    Layer::Tunnel => self.underground_shots.push((from, impact)),
+                    Layer::Surface => self.shots.push((from, impact)),
+                }
             }
             shooters.insert(id);
         }

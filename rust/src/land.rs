@@ -186,6 +186,13 @@ impl Land {
     }
 
     #[cfg(test)]
+    pub(crate) fn with_tunnel(mut self, x: u16, y: u16) -> Self {
+        assert!(x < self.width && y < self.height);
+        self.points[usize::from(y) * usize::from(self.width) + usize::from(x)].tunnel = 0;
+        self
+    }
+
+    #[cfg(test)]
     pub(crate) fn with_deposit(mut self, x: u16, y: u16, ore: u8) -> Self {
         assert!(x < self.width && y < self.height);
         self.points[usize::from(y) * usize::from(self.width) + usize::from(x)].resources = ore;

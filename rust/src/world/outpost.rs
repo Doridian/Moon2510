@@ -96,14 +96,17 @@ impl World {
                 self.land.border(),
             )
             || matches!(role, Role::Building(..) | Role::Producer(..))
-                && !shape
-                    .tiles(at)
-                    .all(|p| self.standable(p) && self.land.bridge(p.x, p.y).is_none())
+                && !shape.tiles(at).all(|p| {
+                    self.standable(p)
+                        && self.land.bridge(p.x, p.y).is_none()
+                        && !self.gates.contains(&p)
+                })
         {
             return Err(Error::Blocked);
         }
         if self
             .units()
+            .filter(|u| u.layer == super::Layer::Surface)
             .flat_map(Unit::reserved_tiles)
             .any(|tile| shape.contains(at, tile))
         {
@@ -118,13 +121,13 @@ impl World {
         // never grants continued sight of the vehicles passing through.
         let known = self.lc3() && viewer == Player(1) && unit.building().is_some();
         unit.player == viewer
-            || unit
-                .tiles()
-                .any(|tile| self.visible(viewer, tile) || known && self.explored(viewer, tile))
+            || unit.tiles().any(|tile| {
+                self.visible_on(viewer, unit.layer, tile) || known && self.explored(viewer, tile)
+            })
     }
 
     pub fn unit_at(&self, at: Pos) -> Option<&Unit> {
-        self.units().find(|u| u.occupies(at))
+        self.unit_at_on(super::Layer::Surface, at)
     }
 
     pub fn visible_unit_at(&self, viewer: Player, at: Pos) -> Option<&Unit> {

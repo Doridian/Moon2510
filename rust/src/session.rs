@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 28;
+pub const RULES: u32 = 29;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -111,7 +111,10 @@ impl Session {
     }
 
     pub fn with_ed_tutorial(mut self, slots: &[u8]) -> io::Result<Self> {
-        if self.next_sequences().len() != 2 || self.objective != Objective::None {
+        if self.next_sequences().len() != 2
+            || self.objective != Objective::None
+            || self.world.gates().next().is_some()
+        {
             return Err(invalid("the ED tutorial requires two slots"));
         }
         self.objective = Objective::tutorial_ed(slots, &self.world)?;
@@ -146,6 +149,19 @@ impl Session {
         self.objective = Objective::ucs(&self.world, tracked, first, exit)?;
         self.world.set_ucs();
         Ok(self)
+    }
+
+    pub(crate) fn start_scout(
+        world: World,
+        tracked: UnitId,
+        first: Pos,
+        tunnel: Pos,
+        exit: Pos,
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 2)?;
+        game.objective = Objective::ucs_with_tunnels(&game.world, tracked, first, tunnel, exit)?;
+        game.world.set_ucs();
+        Ok(game)
     }
 
     pub(crate) fn start_lc3(
@@ -477,6 +493,7 @@ impl Session {
             || world.tracks_exploration()
                 != (objective.is_scout()
                     || objective.is_conquest()
+                    || world.gates().next().is_some()
                     || world.ed_campaign()
                     || world.lc3()
                     || world.fog_enabled())

@@ -10,12 +10,14 @@ mod ed3;
 mod lc;
 pub(super) mod minimap;
 mod sites;
+mod tunnels;
 mod waypoint;
 
 use super::{Canvas, KeyCode, Speed, Vertex, art, terrain};
 use font8x8::{BASIC_FONTS, UnicodeFonts};
 use minimap::Minimap;
 use moon2510::mesh::Footprint;
+use moon2510::mission::Layer;
 use moon2510::objective::Objective;
 use moon2510::world::{Building, Command, Player, Pos, Unit, UnitId, World};
 use std::collections::BTreeMap;
@@ -93,9 +95,12 @@ enum Visibility {
 impl Visibility {
     fn at(world: &World, player: Player, at: Pos) -> Self {
         // Missions can track exploration even while fog is disabled.
-        if world.visible(player, at) {
+        Self::on(world, player, Layer::Surface, at)
+    }
+    fn on(world: &World, player: Player, layer: Layer, at: Pos) -> Self {
+        if world.visible_on(player, layer, at) {
             Self::Visible
-        } else if world.explored(player, at) {
+        } else if world.explored_on(player, layer, at) {
             Self::Explored
         } else {
             Self::Unseen
@@ -204,6 +209,7 @@ impl Canvas {
 
 #[derive(Clone, Copy)]
 pub(super) struct Camera {
+    pub layer: Layer,
     pub focus: [f32; 2],
     pub zoom: f32,
     pub following: Option<Player>,
@@ -212,15 +218,15 @@ pub(super) struct Camera {
 
 impl Camera {
     pub fn new(w: &World, player: Player) -> Self {
-        let focus = w
-            .units()
-            .find(|u| u.player() == player)
+        let first = w.units().find(|u| u.player() == player);
+        let focus = first
             .map(|u| [u.pos().x as f32 + 0.5, u.pos().y as f32 + 0.5])
             .unwrap_or([
                 w.land().width() as f32 * 0.5,
                 w.land().height() as f32 * 0.5,
             ]);
         Self {
+            layer: first.map_or(Layer::Surface, Unit::layer),
             focus,
             zoom: 1.,
             following: None,
@@ -238,12 +244,14 @@ impl Camera {
             camera.focus = [f32::from(tank.pos().x) + 0.5, f32::from(tank.pos().y) + 0.5];
         }
         let tracked = match state.game.frame_objective(index) {
+            Objective::Ucs(u) => Some(u.tracked()),
             Objective::Defense(d) => Some(d.tracked()),
             _ => state.game.frame_destination(index).map(|(id, _)| id),
         };
         if let Some(id) = tracked
             && let Some(unit) = world.unit(id).filter(|u| u.player() == state.player)
         {
+            camera.layer = unit.layer();
             camera.mission_unit = Some(id);
             camera.focus = [f32::from(unit.pos().x) + 0.5, f32::from(unit.pos().y) + 0.5];
         }
@@ -266,7 +274,9 @@ impl Camera {
                         if world.lc2() || world.lc3() || world.ed3() {
                             conquest::army(world, p).next()
                         } else {
-                            world.units().find(|u| u.player() == p && u.range() > 0)
+                            world.units().find(|u| {
+                                u.player() == p && u.layer() == self.layer && u.range() > 0
+                            })
                         }
                     })
                     .or_else(|| world.units().find(|u| u.player() == p && u.is_builder()))
@@ -294,6 +304,7 @@ impl Camera {
         };
         let reserve = minimap.as_ref().map_or(0., Minimap::frame_width);
         View {
+            layer: self.layer,
             x: 20. + offset(width, cols, focus[0], reserve),
             y: TOP + 12. + offset(height, rows, focus[1], 0.),
             size,
@@ -303,6 +314,7 @@ impl Camera {
 }
 
 pub(super) struct View {
+    layer: Layer,
     x: f32,
     y: f32,
     size: f32,
@@ -361,7 +373,7 @@ impl View {
         let radius = s * 0.5;
         let stroke = (s * 0.06).clamp(1., 3.);
         for unit in world
-            .visible_units(player)
+            .visible_units_on(player, self.layer)
             .filter(|u| u.footprint() != Footprint::SINGLE)
         {
             for tile in unit.tiles() {
@@ -436,7 +448,11 @@ impl View {
         terrain: Option<&terrain::Terrain>,
     ) {
         let s = self.size;
-        let light = super::light::Light::phase(w.day_phase());
+        let light = if self.layer == Layer::Tunnel {
+            super::light::Light::default()
+        } else {
+            super::light::Light::phase(w.day_phase())
+        };
         c.placements.light = light;
         let first_x = (-self.x / s).floor() as u16;
         let first_y = ((TOP - self.y) / s).floor() as u16;
@@ -451,12 +467,23 @@ impl View {
                     break;
                 }
                 let at = Pos { x, y };
-                let visibility = Visibility::at(w, player, at);
+                let visibility = Visibility::on(w, player, self.layer, at);
                 if visibility == Visibility::Unseen {
                     c.rect(left, top, s, s, UNSEEN);
                     continue;
                 }
                 let start = c.vertices.len();
+                if self.layer == Layer::Tunnel {
+                    tunnels::tile(c, w, player, at, [left, top], s);
+                    if visibility == Visibility::Explored {
+                        for vertex in &mut c.vertices[start..] {
+                            for ch in &mut vertex.color[..3] {
+                                *ch *= 0.5;
+                            }
+                        }
+                    }
+                    continue;
+                }
                 let mut point = w
                     .land()
                     .point(x, y)
@@ -501,9 +528,13 @@ impl View {
     fn orders(&self, c: &mut Canvas, world: &World, orders: &BTreeMap<UnitId, Command>) {
         for (&id, &order) in orders {
             let Some(unit) = world.unit(id) else { continue };
+            if unit.layer() != self.layer {
+                continue;
+            }
             let returning = matches!(order, Command::Harvest { .. }) && unit.cargo() > 0;
             let (to, color) = match order {
                 Command::Move { to, .. } => (to, 0x75efff),
+                Command::Enter { to, .. } => (to, tunnels::ACCESS),
                 Command::Harvest { .. } if returning && unit.is_carrier() => {
                     let Some(refinery) = world.units().find(|u| {
                         u.player() == unit.player() && u.building() == Some(Building::Refinery)
@@ -589,6 +620,7 @@ fn visible_orders(
     for &input in inputs {
         match input {
             Command::Attack { unit, .. }
+            | Command::Enter { unit, .. }
             | Command::Move { unit, .. }
             | Command::Construct { unit, .. }
             | Command::Harvest { unit, .. }
@@ -600,13 +632,15 @@ fn visible_orders(
     }
     // Filter after merging so a hidden target never revives the prior order.
     orders.retain(|&id, order| {
-        world.unit(id).is_some_and(|u| u.player() == player)
-            && match *order {
-                Command::Attack { target, .. } => world
-                    .unit(target)
-                    .is_some_and(|u| world.visible_unit(player, u)),
-                _ => true,
-            }
+        let Some(owner) = world.unit(id).filter(|u| u.player() == player) else {
+            return false;
+        };
+        match *order {
+            Command::Attack { target, .. } => world
+                .unit(target)
+                .is_some_and(|u| u.layer() == owner.layer() && world.visible_unit(player, u)),
+            _ => true,
+        }
     });
     orders
 }
@@ -723,6 +757,14 @@ impl super::App {
         c.rect(0., 0., c.w, c.h, INK);
         view.terrain(c, world, player, self.terrain.as_deref());
         let orders = visible_orders(world, player, self.selected.iter().copied(), &self.inputs);
+        for at in world.gates() {
+            let pos = view.center(at);
+            if view.intersects(c, pos)
+                && Visibility::on(world, player, view.layer, at) != Visibility::Unseen
+            {
+                tunnels::gate(c, pos, view.size, view.layer);
+            }
+        }
         view.foundations(c, world, player);
         let visual = |u: &moon2510::world::Unit| {
             if view.size < 16. {
@@ -733,7 +775,7 @@ impl super::App {
         if let Some(models) = &self.model
             && view.size >= 16.
         {
-            for unit in world.visible_units(player) {
+            for unit in world.visible_units_on(player, view.layer) {
                 let ([x, y], size) = view.unit_symbol(unit);
                 if !view.on_board(c, [x, y]) {
                     continue;
@@ -764,7 +806,7 @@ impl super::App {
             }
             c.placements.split = c.vertices.len();
         }
-        for unit in world.visible_units(player) {
+        for unit in world.visible_units_on(player, view.layer) {
             if unit.construction().is_some() {
                 view.reservation(
                     c,
@@ -811,10 +853,12 @@ impl super::App {
             view.mark_labs(c, world);
         }
         let mut volley = BTreeMap::new();
-        for &(from, to) in world.shots() {
-            if super::facing::seen(world, player, from) && super::facing::seen(world, player, to) {
+        for &(from, to) in world.shots_on(view.layer) {
+            if super::facing::seen(world, player, view.layer, from)
+                && super::facing::seen(world, player, view.layer, to)
+            {
                 let mut muzzle = None;
-                if let Some(unit) = world.visible_unit_at(player, from)
+                if let Some(unit) = world.visible_unit_at_on(player, view.layer, from)
                     && let Some(index) = visual(unit)
                     && let Some(models) = &self.model
                     && let (center, size) = view.unit_symbol(unit)
@@ -839,13 +883,23 @@ impl super::App {
                 c.waypoint_ring(center, (view.size * 0.42).clamp(6., 24.));
             }
         }
-        let destination = state
-            .game
-            .frame_destination(self.frame_index)
-            .map(|(_, at)| at)
-            .or_else(|| state.game.frame_scout_target(self.frame_index))
-            .or_else(|| guide.as_ref()?.target)
-            .filter(|_| !done);
+        let route = match state.game.frame_objective(self.frame_index) {
+            Objective::Ucs(g) if g.tunnel().is_some() && player == Player(1) => Some(g),
+            _ => None,
+        };
+        let destination = if let Some(g) = route {
+            world
+                .unit(g.tracked())
+                .map(|u| tunnels::landmark(g, view.layer, u.pos()))
+        } else {
+            state
+                .game
+                .frame_destination(self.frame_index)
+                .map(|(_, at)| at)
+                .or_else(|| state.game.frame_scout_target(self.frame_index))
+                .or_else(|| guide.as_ref()?.target)
+        }
+        .filter(|_| !done);
         if let Some(at) = destination {
             view.waypoint(c, at);
         }
@@ -898,12 +952,17 @@ impl super::App {
             12.
         } else if let Some(objective) = &objective {
             let mut line = objective.to_ascii_uppercase();
+            if let (Some(g), Some(at)) = (route, destination) {
+                line = tunnels::hint(g, view.layer, at);
+            } else if world.gates().next().is_some() {
+                line = format!("{:?}   |   {line}", view.layer).to_ascii_uppercase();
+            }
             if !done {
                 if destination.is_some() && view.minimap.is_some() {
                     line.push_str("   |   MAP PAN   HOME CENTER");
                 } else if destination.is_none() {
                     let targets = world
-                        .visible_units(player)
+                        .visible_units_on(player, view.layer)
                         .filter(|u| u.player() != state.player && u.range() > 0)
                         .count();
                     let label = if world.fog_enabled() {
@@ -1057,6 +1116,8 @@ impl super::App {
         }
         let mut help = if state.auto {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
+        } else if world.gates().next().is_some() {
+            "RMB MOVE   E ENTER NEAREST KNOWN GATE   L SWITCH VIEW   HOME FIND UNIT".into()
         } else if world.ed3() {
             ed3::help(world, player, &self.selected).into()
         } else if world.lc3() {
@@ -1217,6 +1278,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         let task = match order {
             Some(Command::Attack { target, .. }) => format!("ATTACK #{}", target.get()),
             Some(Command::Move { to, .. }) => format!("MOVE {},{}", to.x, to.y),
+            Some(Command::Enter { to, .. }) => format!("ENTER {},{}", to.x, to.y),
             Some(Command::Construct { building, .. }) => {
                 format!("{} QUEUED", building_name(building))
             }

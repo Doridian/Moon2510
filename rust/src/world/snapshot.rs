@@ -1,15 +1,15 @@
 //! Canonical dynamic state, also the input to the per-tick world checksum.
 //! The enclosing session identifies the immutable terrain and rules.
-use super::Travel;
 use super::production::{Production, QUEUE_LIMIT};
 use super::{
     Building, CARGO_CAPACITY, Combat, Error, Magazine, Order, Plan, Player, Pos, Product, Recipe,
     Role, Scenario, Shield, Unit, UnitId, Weapon, World,
 };
+use super::{Layer, Travel};
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x1c";
+const VERSION: &[u8; 4] = b"M25\x1d";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -21,10 +21,23 @@ impl World {
         bytes.extend(self.random.to_le_bytes());
         bytes.extend(self.last_id.to_le_bytes());
         bytes.extend(self.participants.to_le_bytes());
-        bytes.extend((self.units.len() as u32).to_le_bytes());
+        // Counts are at most two 256 by 256 grids. The top bit introduces
+        // the shaft table and a layer tag on each subsequent unit.
+        let layered = !self.gates.is_empty();
+        bytes.extend((self.units.len() as u32 | (u32::from(layered) << 31)).to_le_bytes());
+        if layered {
+            bytes.extend((self.gates.len() as u32).to_le_bytes());
+            for p in self.gates() {
+                bytes.extend(p.x.to_le_bytes());
+                bytes.extend(p.y.to_le_bytes());
+            }
+        }
         for unit in self.units() {
             bytes.extend(unit.id.get().to_le_bytes());
             bytes.push(unit.player.0);
+            if layered {
+                bytes.push(u8::from(unit.layer == Layer::Tunnel));
+            }
             bytes.extend(unit.pos.x.to_le_bytes());
             bytes.extend(unit.pos.y.to_le_bytes());
             bytes.extend(unit.hp.to_le_bytes());
@@ -110,6 +123,11 @@ impl World {
             };
             match order {
                 Order::Idle => bytes.push(5),
+                Order::Enter(to) => {
+                    bytes.push(10);
+                    bytes.extend(to.x.to_le_bytes());
+                    bytes.extend(to.y.to_le_bytes());
+                }
                 Order::Move(to) | Order::Rally(to) => {
                     bytes.push(if matches!(order, Order::Rally(_)) {
                         9
@@ -262,8 +280,28 @@ impl World {
         world.random = u32::from_le_bytes(input.take()?);
         world.last_id = u32::from_le_bytes(input.take()?);
         world.participants = u16::from_le_bytes(input.take()?);
-        let count = u32::from_le_bytes(input.take()?);
-        if count > world.last_id || count as usize > world.land.points().len() {
+        let tagged = u32::from_le_bytes(input.take()?);
+        let layered = tagged >> 31 != 0;
+        let count = tagged & 0x7fff_ffff;
+        if layered {
+            let n = u32::from_le_bytes(input.take()?) as usize;
+            if n == 0 || n > world.land.points().len() {
+                return Err(Error::InvalidSnapshot);
+            }
+            for _ in 0..n {
+                let at = input.pos()?;
+                if !world.standable(at)
+                    || !world.standable_on(Layer::Tunnel, at)
+                    || world.gates.last().is_some_and(|&p| p >= at)
+                {
+                    return Err(Error::InvalidSnapshot);
+                }
+                world.gates.insert(at);
+            }
+        }
+        if count > world.last_id
+            || count as usize > world.land.points().len() * if layered { 2 } else { 1 }
+        {
             return Err(Error::InvalidSnapshot);
         }
 
@@ -271,7 +309,7 @@ impl World {
         let mut eliminated = world.participants;
         let mut pending = [0u32; 16];
         for _ in 0..count {
-            let unit = input.unit()?;
+            let unit = input.unit(layered)?;
             let bit = unit.player.bit().map_err(|_| Error::InvalidSnapshot)?;
             if unit.id.get() <= last
                 || unit.id.get() > world.last_id
@@ -284,7 +322,8 @@ impl World {
                 || !unit.valid_ammo(world.tick)
                 || !unit.valid_travel(world.tick)
                 || matches!(unit.role, Role::Vehicle { reload, .. } if reload > unit.fire_delay() || world.tick == 0 && reload != 0)
-                || !world.standable(unit.pos)
+                || unit.layer == Layer::Tunnel && !unit.can_enter()
+                || !world.standable_on(unit.layer, unit.pos)
             {
                 return Err(Error::InvalidSnapshot);
             }
@@ -297,6 +336,12 @@ impl World {
         }
         let deaths = world.last_id - count;
         world.restore_economy(&mut input, pending, deaths)?;
+        if layered
+            && (!matches!(world.scenario, Scenario::Skirmish | Scenario::Ucs)
+                || world.recipe.is_some())
+        {
+            return Err(Error::InvalidSnapshot);
+        }
         world.read_vision(&mut input.0)?;
         if !input.0.is_empty()
             || world.spare_ids().is_none()
@@ -776,6 +821,7 @@ impl Reader<'_> {
         Ok(match self.take()? {
             [5] => Order::Idle,
             [7] => Order::Move(self.pos()?),
+            [10] => Order::Enter(self.pos()?),
             [9] => Order::Rally(self.pos()?),
             [8] => Order::Attack(self.id()?),
             [0x0d] => Order::Harvest(self.pos()?),
@@ -783,9 +829,18 @@ impl Reader<'_> {
         })
     }
 
-    fn unit(&mut self) -> Result<Unit, Error> {
+    fn unit(&mut self, layered: bool) -> Result<Unit, Error> {
         let id = self.id()?;
         let player = Player(self.take::<1>()?[0]);
+        let layer = if layered {
+            match self.take()? {
+                [0] => Layer::Surface,
+                [1] => Layer::Tunnel,
+                _ => return Err(Error::InvalidSnapshot),
+            }
+        } else {
+            Layer::Surface
+        };
         let pos = self.pos()?;
         let hp = u16::from_le_bytes(self.take()?);
         let combat = self.combat()?;
@@ -803,6 +858,7 @@ impl Reader<'_> {
             (0, 0)
         };
         Ok(Unit {
+            layer,
             id,
             player,
             pos,

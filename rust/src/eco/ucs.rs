@@ -1,10 +1,10 @@
-//! LS_UCS_M01 surface route oracle. The installed script decides when to
+//! LS_UCS_M01 route oracle. The installed script decides when to
 //! poll, complete goals and end the mission. A caller supplies observations
 //! of the command vehicle that Deployment::ucs already placed at point 0.
-//! Tunnels stay unexplored. AI attacks and reinforcement spawns are unsupported
-//! and stop the comparison when requested by a timer.
+//! The AI timer reports its group attack target. Reinforcement spawns at
+//! tick 54000 remain unsupported and stop the comparison.
 use super::{Instance, Natives, Script};
-use crate::mission::{Layer, Mission};
+use crate::mission::{Layer, Location, Mission};
 use crate::session::invalid;
 use crate::world::Pos;
 use std::io;
@@ -17,11 +17,19 @@ const VEHICLE: i32 = 18;
 struct Host {
     start: Pos,
     points: [Pos; 4],
+    targets: [Option<Pos>; 4],
+    random: Option<u32>,
+    draw: Option<u32>,
+    attack: Option<Pos>,
     tracked: Option<Pos>,
+    layer: Layer,
+    explored: bool,
+    discovered: bool,
     spawned: bool,
     timers: [u32; 8],
     tick: u32,
     goals: [bool; 3],
+    enabled: [bool; 3],
     outcome: Option<bool>,
     message: Option<(i32, i32)>,
 }
@@ -41,7 +49,34 @@ impl Natives for Host {
                     _ => p.x.into(),
                 });
             }
-            (531, [1, x, y, 1]) if matches(self.points[2], *x, *y) => return Ok(0),
+            (1080..=1081, [OWNER, n @ 10..=13]) => {
+                let p = self.targets[*n as usize - 10]
+                    .ok_or_else(|| invalid("missing UCS attack point"))?;
+                return Ok(if index == 1080 { p.y } else { p.x }.into());
+            }
+            (5, [2]) if self.draw.is_none() => {
+                let r = self
+                    .random
+                    .ok_or_else(|| invalid("missing UCS random state"))?
+                    .wrapping_mul(214013)
+                    .wrapping_add(2531011);
+                self.draw = Some(r);
+                return Ok(((r >> 16) & 1) as i32);
+            }
+            (493, [3, x, y, 0]) if self.attack.is_none() => {
+                self.attack = Some(
+                    self.targets
+                        .iter()
+                        .flatten()
+                        .copied()
+                        .find(|&p| matches(p, *x, *y))
+                        .ok_or_else(|| invalid("unknown UCS attack target"))?,
+                );
+            }
+            (531, [1, x, y, 1]) if matches(self.points[2], *x, *y) => {
+                self.discovered |= self.explored;
+                return Ok(i32::from(self.explored));
+            }
             (462, [1, x, y, 0, ..]) if !self.spawned && matches(self.points[0], *x, *y) => {
                 self.spawned = true;
                 return Ok(VEHICLE);
@@ -49,7 +84,7 @@ impl Natives for Host {
             (65..=67, [VEHICLE]) if self.spawned => {
                 let p = self.tracked.ok_or_else(|| invalid("missing UCS vehicle"))?;
                 return Ok(match index {
-                    65 => 0,
+                    65 => i32::from(self.layer == Layer::Tunnel),
                     66 => p.y.into(),
                     _ => p.x.into(),
                 });
@@ -59,7 +94,8 @@ impl Natives for Host {
                 let d = u64::from(dx.max(dy)) + u64::from(dx.min(dy)) / 2;
                 return i32::try_from(d).map_err(|_| invalid("invalid UCS distance"));
             }
-            (1072, [OWNER, 0..=2, _]) | (1109, [OWNER, 0..=2, 1]) => {}
+            (1072, [OWNER, 0..=2, _]) => {}
+            (1109, [OWNER, n @ 0..=2, 1]) => self.enabled[*n as usize] = true,
             (1108, [OWNER, n @ 0..=2, 1]) => self.goals[*n as usize] = true,
             (1111, [OWNER]) => return Ok(self.tick as i32),
             (1112, [OWNER, result @ (0 | 1)]) if self.outcome.is_none() => {
@@ -127,11 +163,19 @@ impl<'s> Route<'s> {
                     y: start.y,
                 },
                 points,
+                targets: [10, 11, 12, 13].map(|n| point(n, Layer::Surface).ok()),
+                random: None,
+                draw: None,
+                attack: None,
                 tracked: Some(points[0]),
+                layer: Layer::Surface,
+                explored: false,
+                discovered: false,
                 spawned: false,
                 timers: [0; 8],
                 tick: 0,
                 goals: [false; 3],
+                enabled: [false; 3],
                 outcome: None,
                 message: None,
             },
@@ -143,21 +187,53 @@ impl<'s> Route<'s> {
     /// Supply the position before each movement tick, or None after death.
     /// The destruction event changes the pending state without waking it.
     pub fn step(&mut self, tracked: Option<Pos>) -> io::Result<()> {
+        self.step_on(
+            tracked.map(|p| Location {
+                x: p.x,
+                y: p.y,
+                layer: Layer::Surface,
+            }),
+            false,
+        )
+    }
+
+    /// Observe both the command vehicle and the player's permanent exploration
+    /// of tunnel point 2. The script polls the latter separately from position.
+    pub fn step_on(&mut self, vehicle: Option<Location>, explored: bool) -> io::Result<()> {
+        self.step_with_random(vehicle, explored, None)
+    }
+
+    /// The periodic AI event needs the world RNG immediately before this
+    /// tick. Missing inputs reject the tick without consuming the script wait.
+    pub fn step_with_random(
+        &mut self,
+        vehicle: Option<Location>,
+        explored: bool,
+        random: Option<u32>,
+    ) -> io::Result<()> {
         if self.outcome().is_some() {
             return Ok(());
         }
-        if (self.host.tick == 0 && tracked != self.host.tracked)
+        let tracked = vehicle.map(|p| Pos { x: p.x, y: p.y });
+        let layer = vehicle.map_or(self.host.layer, |p| p.layer);
+        if (self.host.tick == 0 && (tracked != self.host.tracked || layer != Layer::Surface))
+            || (self.host.explored && !explored)
             || (self.host.tracked.is_none() && tracked.is_some())
             || tracked.is_some_and(|p| p.x >= self.width || p.y >= self.height)
         {
             return Err(invalid("invalid UCS command vehicle observation"));
         }
         let mut host = self.host.clone();
+        host.random = random;
+        host.draw = None;
+        host.attack = None;
         let mut instance = self.instance.clone();
         if host.tracked.is_some() && tracked.is_none() {
             instance.event(11, &[VEHICLE], &mut host)?;
         }
         host.tracked = tracked;
+        host.layer = layer;
+        host.explored = explored;
         host.tick = host
             .tick
             .checked_add(1)
@@ -168,6 +244,9 @@ impl<'s> Route<'s> {
         }
         let tick = host.tick;
         instance.mission_timers(&mut host, tick.into(), |h| &h.timers)?;
+        if host.draw.is_some() != host.attack.is_some() {
+            return Err(invalid("incomplete UCS group attack"));
+        }
         self.instance = instance;
         self.host = host;
         Ok(())
@@ -175,6 +254,20 @@ impl<'s> Route<'s> {
 
     pub fn goals(&self) -> [bool; 3] {
         self.host.goals
+    }
+
+    pub fn enabled(&self) -> [bool; 3] {
+        self.host.enabled
+    }
+
+    /// Updated RNG state and destination of the latest tick's AI group order.
+    pub fn attack(&self) -> Option<(u32, Pos)> {
+        self.host.draw.zip(self.host.attack)
+    }
+
+    /// True once the script itself observed point 2 via IsPointLocated.
+    pub fn discovered(&self) -> bool {
+        self.host.discovered
     }
 
     /// EndMission reports true on victory and false on defeat.
@@ -227,11 +320,19 @@ mod tests {
             host: Host {
                 start,
                 points: [start; 4],
+                targets: [None; 4],
+                random: None,
+                draw: None,
+                attack: None,
                 tracked: Some(start),
+                layer: Layer::Surface,
+                explored: false,
+                discovered: false,
                 spawned: true,
                 timers: [0; 8],
                 tick: 1,
                 goals: [false; 3],
+                enabled: [false; 3],
                 outcome: None,
                 message: None,
             },
@@ -253,6 +354,84 @@ mod tests {
         route.step(next).unwrap();
         assert_eq!(route.host.tracked, next);
         assert_eq!(route.instance.wait(), 2);
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ucs_group_timer_switches_points_after_waypoint() -> io::Result<()> {
+        let wd = env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&wd))?;
+        let script = data.script("ls_ucs_m01")?;
+        let (mission, _) = data.mission("!ds_ucsmission1")?;
+        let mut route = Route::new(&script, &mission)?;
+        for tick in 1..=12000 {
+            let at = mission.point(u32::from(tick > 6000));
+            if tick == 6000 {
+                assert!(route.step_on(at, false).is_err());
+                assert_eq!(route.ticks(), 5999);
+            }
+            route.step_with_random(at, false, Some(0))?;
+            let target = match tick {
+                6000 => mission.point(10),
+                12000 => mission.point(12),
+                _ => None,
+            };
+            assert_eq!(
+                route.attack(),
+                target.map(|p| (2531011, Pos { x: p.x, y: p.y }))
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ucs_route_observes_tunnel_and_requires_surface_exit() -> io::Result<()> {
+        let wd = env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&wd))?;
+        let script = data.script("ls_ucs_m01")?;
+        let (mission, _) = data.mission("!ds_ucsmission1")?;
+        let mut route = Route::new(&script, &mission)?;
+        let mut exit = mission.point(3).unwrap();
+        exit.layer = Layer::Tunnel;
+        assert!(route.step_on(Some(exit), false).is_err());
+        for tick in 1..=186 {
+            route.step_on(mission.point(u32::from(tick > 1)), false)?;
+            assert_eq!(route.enabled(), [tick >= 84, tick >= 86, tick >= 84]);
+        }
+        // When both are true on one poll, distance takes precedence over
+        // IsPointLocated. The second check after eleven ticks requires layer 0.
+        let mut shortcut = route.clone();
+        for tick in 187..=299 {
+            shortcut.step_on(
+                if tick < 299 {
+                    Some(exit)
+                } else {
+                    mission.point(3)
+                },
+                true,
+            )?;
+            assert!(!shortcut.discovered());
+            assert_eq!(shortcut.outcome(), (tick == 299).then_some(true));
+        }
+        for tick in 187..=591 {
+            let at = match tick {
+                187 => mission.point(1),
+                188..=288 => mission.point(2),
+                289..=490 => Some(exit),
+                _ => mission.point(3),
+            };
+            route.step_on(at, tick >= 188)?;
+            assert_eq!(route.discovered(), tick >= 288);
+            assert_eq!(route.outcome(), (tick == 591).then_some(true));
+            if tick == 288 {
+                assert!(route.step_on(at, false).is_err());
+                assert_eq!(route.ticks(), 288);
+            }
+        }
+        assert_eq!(route.goals(), [true; 3]);
+        assert_eq!(route.message(), Some((1, 1)));
+        Ok(())
     }
 
     #[test]

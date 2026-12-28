@@ -73,12 +73,12 @@ fn briefing(surface: Surface) -> Briefing {
             "1 guns   2 army   3 support   4 target",
         ),
         Surface::Ucs1 => (
-            "UCS 1  Surface route",
+            "UCS 1  Command route",
             [
-                "Guide your command unit through the",
-                "marked waypoint and on to the exit.",
+                "Reach the waypoint. Scout below or",
+                "stay on the surface for the exit.",
             ],
-            "Home command unit   Right click to move",
+            "E enter gate   L view   Home find unit",
         ),
         Surface::Ucs2 => (
             "UCS 2  Hold the line",

@@ -1,6 +1,6 @@
 //! A second projection of the same visible tick as the board.
 use super::{BOTTOM, Canvas, INK, MUTED, PAPER, Player, TOP, UNSEEN, View, Visibility, World, art};
-use moon2510::{land::Land, world::Pos};
+use moon2510::{land::Land, mission::Layer, world::Pos};
 
 const PAD: f32 = 6.;
 const EXTENT: f32 = 168.;
@@ -41,7 +41,7 @@ pub(in crate::display) fn preview(c: &mut Canvas, land: &Land, [x, y]: [f32; 2],
         h,
         scale,
     };
-    map.draw_ground(c, land, |x, y| ground_color(land, x, y));
+    map.draw_ground(c, land, Layer::Surface, |x, y| ground_color(land, x, y));
     map.decks(c, land, |_| Visibility::Visible);
 }
 
@@ -84,8 +84,19 @@ impl Minimap {
             .then_some([(x - self.x) / self.scale, (y - self.y) / self.scale])
     }
 
-    fn terrain(&self, c: &mut Canvas, world: &World, player: Player) {
+    fn terrain(&self, c: &mut Canvas, world: &World, player: Player, layer: Layer) {
         let land = world.land();
+        if layer == Layer::Tunnel {
+            self.draw_ground(c, land, layer, |x, y| {
+                let at = Pos { x, y };
+                match Visibility::on(world, player, layer, at) {
+                    Visibility::Visible => super::tunnels::ground(world, at),
+                    Visibility::Explored => (super::tunnels::ground(world, at) & 0xfefefe) >> 1,
+                    Visibility::Unseen => UNSEEN,
+                }
+            });
+            return;
+        }
         let ground = |x, y| ground_color(land, x, y);
         let shade = |x, y| match Visibility::at(world, player, Pos { x, y }) {
             Visibility::Unseen => UNSEEN,
@@ -98,7 +109,7 @@ impl Minimap {
             }
             Visibility::Visible => ground(x, y),
         };
-        self.draw_ground(c, land, shade);
+        self.draw_ground(c, land, layer, shade);
         self.decks(c, land, |p| Visibility::at(world, player, p));
     }
 
@@ -126,15 +137,25 @@ impl Minimap {
         }
     }
 
-    fn draw_ground(&self, c: &mut Canvas, land: &Land, shade: impl Fn(u16, u16) -> u32) {
+    fn draw_ground(
+        &self,
+        c: &mut Canvas,
+        land: &Land,
+        layer: Layer,
+        shade: impl Fn(u16, u16) -> u32,
+    ) {
         // Bound the sampling cost on large levels. Merge equal neighbours
         // along each scanline to avoid drawing a quad for every tile.
         // Keep every sample inside a single four-tile vision cell.
-        let step = land
-            .width()
-            .max(land.height())
-            .div_ceil(96)
-            .next_power_of_two();
+        // Sample every tunnel tile so narrow passages remain connected.
+        let step = if layer == Layer::Tunnel {
+            1
+        } else {
+            land.width()
+                .max(land.height())
+                .div_ceil(96)
+                .next_power_of_two()
+        };
         for y in (0..land.height()).step_by(usize::from(step)) {
             let mut x = 0;
             while x < land.width() {
@@ -172,7 +193,14 @@ impl Minimap {
                 color,
             );
         }
-        self.terrain(c, world, player);
+        self.terrain(c, world, player, view.layer);
+        for gate in world.gates() {
+            if Visibility::on(world, player, view.layer, gate) != Visibility::Unseen {
+                let [x, y] = self.center(gate);
+                c.rect(x - 3., y - 3., 6., 6., INK);
+                c.rect(x - 2., y - 2., 4., 4., super::tunnels::ACCESS);
+            }
+        }
         let [left, top, right, bottom] = self.viewport(c, view);
         for y in [top, bottom] {
             c.line([left, y], [right, y], 1.6, PAPER);
@@ -182,7 +210,7 @@ impl Minimap {
         }
         // Draw outlines first so one vehicle never erases a neighbour.
         for outline in [true, false] {
-            for unit in world.visible_units(player) {
+            for unit in world.visible_units_on(player, view.layer) {
                 let ([u, v], _) = super::symbol(unit);
                 let [x, y] = [self.x + u * self.scale, self.y + v * self.scale];
                 let building = (world.builder_skirmish()
@@ -235,13 +263,33 @@ mod tests {
                 .filter(|v| v[0].color[..3] == [225. / 255., 201. / 255., 147. / 255.])
                 .count()
         };
-        map.terrain(&mut c, &w, p);
+        map.terrain(&mut c, &w, p, Layer::Surface);
         assert_eq!(count(&c), 72);
         w.enable_fog()?;
         c.vertices.clear();
-        map.terrain(&mut c, &w, p);
+        map.terrain(&mut c, &w, p, Layer::Surface);
         assert_eq!(count(&c), 24);
         Ok(())
+    }
+
+    #[test]
+    fn explored_surface_does_not_unmask_or_paint_the_lower_map() {
+        let world = crate::terminal::tunnel_fixture();
+        let mut c = Canvas::new(1200, 740);
+        let map = Minimap::new(&c, world.land());
+        // Player 1 only has a surface vehicle. Player 0 has one on each plane.
+        for (viewer, layer, visible) in [
+            (Player(1), Layer::Tunnel, false),
+            (Player(1), Layer::Surface, true),
+            (Player(0), Layer::Tunnel, true),
+        ] {
+            c.vertices.clear();
+            map.terrain(&mut c, &world, viewer, layer);
+            assert_eq!(
+                c.vertices.iter().any(|v| v.color != c.vertices[0].color),
+                visible
+            );
+        }
     }
 
     #[test]
@@ -253,7 +301,7 @@ mod tests {
         let world = game.world();
         let mut c = Canvas::new(1200, 740);
         let map = Minimap::new(&c, world.land());
-        map.terrain(&mut c, world, Player(0));
+        map.terrain(&mut c, world, Player(0), Layer::Surface);
         let ore_rows: Vec<_> = c
             .vertices
             .as_chunks::<6>()

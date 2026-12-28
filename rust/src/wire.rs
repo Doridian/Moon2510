@@ -29,10 +29,12 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                 data.extend(unit.get().to_le_bytes());
             }
             Command::Move { unit, to }
+            | Command::Enter { unit, to }
             | Command::Harvest { unit, at: to }
             | Command::Construct { unit, at: to, .. } => {
                 data.push(match order.command {
                     Command::Move { .. } => 1,
+                    Command::Enter { .. } => 10,
                     Command::Harvest { .. } => 4,
                     Command::Construct { building, .. } => match building {
                         Building::PowerPlant => 5,
@@ -81,7 +83,7 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
         let unit = id(&mut data)?;
         let command = match kind {
             0 => Command::Stop { unit },
-            1 | 4..=9 => {
+            1 | 4..=10 => {
                 let at = Pos {
                     x: u16::from_le_bytes(take(&mut data)?),
                     y: u16::from_le_bytes(take(&mut data)?),
@@ -89,6 +91,7 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                 match kind {
                     1 => Command::Move { unit, to: at },
                     4 => Command::Harvest { unit, at },
+                    10 => Command::Enter { unit, to: at },
                     _ => Command::Construct {
                         unit,
                         at,
@@ -142,11 +145,22 @@ mod tests {
             0, 2, 0, 0, 1, 0, 3, 10, 0, 0, 0, 1, 1, 1, 0, 0, 17, 0, 83, 0,
         ];
         assert_eq!(encode(&turn).unwrap(), expected);
-        for (i, value) in [(4, 0), (5, 255), (11, 10)] {
+        for (i, value) in [(4, 0), (5, 255), (11, 11)] {
             let mut bad = expected;
             bad[i] = value;
             assert!(decode(&bad).is_err());
         }
+        let mut enter = expected;
+        enter[11] = 10;
+        let gate = decode(&enter).unwrap();
+        assert_eq!(
+            gate.orders[0].command,
+            Command::Enter {
+                unit,
+                to: Pos { x: 17, y: 83 }
+            }
+        );
+        assert_eq!(encode(&gate).unwrap(), enter);
         let mut bad = expected;
         bad[12..16].fill(0);
         assert!(decode(&bad).is_err());

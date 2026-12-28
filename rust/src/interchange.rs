@@ -7,6 +7,12 @@ use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
 
+pub(crate) fn tunnel_land() -> Land {
+    (2..=28).fold(Land::flat(32, 32).unwrap(), |land, x| {
+        land.with_tunnel(x, 14)
+    })
+}
+
 fn native_outputs() -> Option<[PathBuf; 3]> {
     let root = PathBuf::from(std::env::var_os("MOON_INTERCHANGE")?);
     Some(
@@ -108,6 +114,7 @@ fn interchange_native_recordings() {
             ),
             (Land::flat(32, 32).unwrap(), "artillery"),
             (Land::flat(32, 32).unwrap(), "daylight"),
+            (tunnel_land(), "tunnel"),
             (Land::flat(32, 32).unwrap(), "travel"),
             (Land::flat(16, 16).unwrap(), "capacity"),
             (Land::flat(16, 16).unwrap(), "sites"),

@@ -82,6 +82,9 @@ impl Models {
             Objective::Ed3(_) => Session::ed3_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed2(_) => Session::ed2_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed1(_) => Session::ed1_with_roster(land, mission, &params, data, 0)?.1,
+            Objective::Ucs(g) if g.tunnel().is_some() => {
+                Session::ucs_tunnels_with_roster(land, mission, &params, 0)?.1
+            }
             Objective::Ucs(_) => Deployment::ucs_with_roster(land, mission, &params, 0)?.1,
             Objective::Conquest(_) => {
                 Session::ucs_conquest_with_roster(land, mission, &params, data, 0)?.1

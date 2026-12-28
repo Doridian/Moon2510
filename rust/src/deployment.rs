@@ -175,6 +175,16 @@ impl Deployment {
         params: &Parameters,
         seed: u64,
     ) -> io::Result<(Session, Roster)> {
+        Self::scout_roster(land, mission, params, seed, false)
+    }
+
+    fn scout_roster(
+        land: Land,
+        mission: &Mission,
+        params: &Parameters,
+        seed: u64,
+        tunnels: bool,
+    ) -> io::Result<(Session, Roster)> {
         let mut deployment = Self::read(land, mission, params, seed)?;
         if deployment.slot_one_start.is_none() || !deployment.slots.contains(&3) {
             return Err(invalid("expected UCS mission 1 human and opponent slots"));
@@ -213,8 +223,73 @@ impl Deployment {
                 parts: [Some(gun), Some(banner), None, None],
             },
         ));
+        if !tunnels {
+            return Ok((
+                Session::new(world, 2)?.with_ucs(tracked, first, exit)?,
+                roster,
+            ));
+        }
+        // Preserve surface IDs in both route variants. Each shaft must
+        // actually exist on both planes in the installed object list.
+        for at in [first, exit] {
+            let gate = |layer| {
+                let mut found = mission.placements().iter().filter(|u| {
+                    u.hp > 0
+                        && u.player == 6
+                        && u.at.layer == layer
+                        && u.at.x == at.x
+                        && u.at.y == at.y
+                        && matches!(u.entry.as_str(), "UCSBEN1" | "UCSBEN2")
+                });
+                let g = found
+                    .next()
+                    .ok_or_else(|| invalid("missing UCS tunnel entrance"))?;
+                if found.next().is_some() {
+                    return Err(invalid("duplicate UCS tunnel entrance"));
+                }
+                Ok((g.facing, &g.entry))
+            };
+            let a = gate(Layer::Surface)?;
+            let b = gate(Layer::Tunnel)?;
+            if a.0 != b.0 || a.1 == b.1 {
+                return Err(invalid("mismatched UCS tunnel pair"));
+            }
+        }
+        let p = mission
+            .point(2)
+            .filter(|p| p.layer == Layer::Tunnel)
+            .ok_or_else(|| invalid("missing UCS tunnel objective"))?;
+        let tunnel = Pos { x: p.x, y: p.y };
+        let setup = |e: crate::world::Error| invalid(e.to_string());
+        world.setup_tunnels(&[first, exit]).map_err(setup)?;
+        for (kind, u) in mission.units_by_kind(|name| params.kind(name)) {
+            if u.at.layer != Layer::Tunnel
+                || u.player != 3
+                || u.hp == 0
+                || kind != PlacementKind::Vehicle
+            {
+                continue;
+            }
+            let combat = params.placed_combat(u)?;
+            let at = Pos {
+                x: u.at.x,
+                y: u.at.y,
+            };
+            let id = world
+                .spawn_tunnel(Player(0), at)
+                .map_err(|e| invalid(format!("{} at {at:?}: {e}", u.entry)))?;
+            world.set_initial_profile(id, combat, u.hp).map_err(setup)?;
+            roster.push((
+                id,
+                Player(0),
+                Appearance {
+                    hull: u.entry.clone(),
+                    parts: std::array::from_fn(|i| u.parts.get(i).cloned()),
+                },
+            ));
+        }
         Ok((
-            Session::new(world, 2)?.with_ucs(tracked, first, exit)?,
+            Session::start_scout(world, tracked, first, tunnel, exit)?,
             roster,
         ))
     }
@@ -283,6 +358,24 @@ impl Deployment {
 #[cfg(test)]
 mod tutorial_test;
 
+impl Session {
+    pub fn ucs_tunnels_with_roster(
+        land: Land,
+        mission: &Mission,
+        params: &Parameters,
+        seed: u64,
+    ) -> io::Result<(Self, Roster)> {
+        Deployment::scout_roster(land, mission, params, seed, true)
+    }
+    pub fn ucs_with_tunnels(
+        land: Land,
+        mission: &Mission,
+        params: &Parameters,
+        seed: u64,
+    ) -> io::Result<Self> {
+        Self::ucs_tunnels_with_roster(land, mission, params, seed).map(|(game, _)| game)
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

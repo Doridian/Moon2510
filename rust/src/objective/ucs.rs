@@ -1,7 +1,7 @@
-//! UCS mission 1, surface route. The tracked vehicle can go straight from
-//! point 1 to 3. The optional tunnel discovery branch, films, reinforcement
-//! events and campaign transitions are outside this scenario.
+//! UCS mission 1. From point 1 the tracked vehicle can go straight to
+//! point 3 or explore tunnel point 2 and return to the surface.
 use super::{ENEMY, HUMAN};
+use crate::mission::Layer;
 use crate::session::{TICKS_PER_TURN, invalid, take};
 use crate::world::{Pos, UnitId, World};
 use std::io;
@@ -24,12 +24,25 @@ enum Phase {
     Lost = 5,
 }
 
+// Preserve the last observed goal state even when the vehicle dies while
+// waiting for the next poll. IsPointLocated need not fire on the reveal tick.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+enum Progress {
+    Briefing,
+    Active,
+    Waypoint,
+    Explored,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ucs {
     tracked: UnitId,
     first: Pos,
+    tunnel: Option<Pos>,
     exit: Pos,
     phase: Phase,
+    progress: Progress,
     // Absolute mission tick of the next state call, or the terminal call.
     due: u64,
 }
@@ -42,18 +55,57 @@ fn near(a: Pos, b: Pos) -> bool {
 }
 
 impl Ucs {
-    pub(super) fn new(world: &World, tracked: UnitId, first: Pos, exit: Pos) -> io::Result<Self> {
+    pub(super) fn new(
+        world: &World,
+        tracked: UnitId,
+        first: Pos,
+        tunnel: Option<Pos>,
+        exit: Pos,
+    ) -> io::Result<Self> {
         if world.tick() != 0 {
             return Err(invalid("UCS mission must start at tick zero"));
         }
         Self {
             tracked,
             first,
+            tunnel,
             exit,
             phase: Phase::First,
+            progress: Progress::Briefing,
             due: FIRST_POLL,
         }
         .validated(world)
+    }
+
+    pub fn tracked(self) -> UnitId {
+        self.tracked
+    }
+
+    pub fn first(self) -> Pos {
+        self.first
+    }
+
+    pub fn tunnel(self) -> Option<Pos> {
+        self.tunnel
+    }
+
+    pub fn exit(self) -> Pos {
+        self.exit
+    }
+
+    pub fn goals(self) -> [bool; 3] {
+        let reached = matches!(self.progress, Progress::Waypoint | Progress::Explored);
+        [reached, self.complete(), self.complete()]
+    }
+
+    pub fn enabled(self) -> [bool; 3] {
+        let active = self.progress != Progress::Briefing;
+        [active, self.goals()[0], active]
+    }
+
+    /// The script has sampled the lower point's permanent exploration bit.
+    pub fn discovered(self) -> bool {
+        self.progress == Progress::Explored
     }
 
     pub(super) fn destination(self) -> Option<(UnitId, Pos)> {
@@ -96,7 +148,19 @@ impl Ucs {
         matches!(self.phase, Phase::Won | Phase::Lost)
     }
 
+    // Timer 0 chooses one of two points every 6000 ticks. Native Attack_493
+    // addresses the LC AI's assigned attack groups only. There are no such
+    // groups in this scenario, so the draw consumes RNG but moves no units.
+    pub(super) fn group_timer(self, world: &mut World) {
+        if world.tick() % 6000 == 5999 && self.result_tick().is_none_or(|t| t > world.tick()) {
+            world.draw_random();
+        }
+    }
+
     pub(super) fn step(&mut self, world: &World) {
+        if world.tick() == 83 && self.phase == Phase::First {
+            self.progress = Progress::Active;
+        }
         if self.finished() || world.tick() != self.due - 1 {
             return;
         }
@@ -106,12 +170,23 @@ impl Ucs {
         };
         let mut wait = POLL;
         match self.phase {
-            Phase::First if near(unit.pos(), self.first) => self.phase = Phase::Exit,
+            Phase::First if near(unit.pos(), self.first) => {
+                self.phase = Phase::Exit;
+                self.progress = Progress::Waypoint;
+            }
             Phase::Exit if near(unit.pos(), self.exit) => {
                 self.phase = Phase::Verify;
                 wait = VERIFY;
             }
-            Phase::Verify if near(unit.pos(), self.exit) => {
+            Phase::Exit
+                if self
+                    .tunnel
+                    .is_some_and(|p| world.explored_on(HUMAN, Layer::Tunnel, p)) =>
+            {
+                self.phase = Phase::Verify;
+                self.progress = Progress::Explored;
+            }
+            Phase::Verify if unit.layer() == Layer::Surface && near(unit.pos(), self.exit) => {
                 self.phase = Phase::Won;
                 return;
             }
@@ -140,6 +215,11 @@ impl Ucs {
             bytes.extend(n.to_le_bytes());
         }
         bytes.extend(self.due.to_le_bytes());
+        bytes.push(self.progress as u8);
+        if let Some(p) = self.tunnel {
+            bytes.extend(p.x.to_le_bytes());
+            bytes.extend(p.y.to_le_bytes());
+        }
     }
 
     pub(super) fn decode(mut data: &[u8], world: &World) -> io::Result<Self> {
@@ -163,14 +243,31 @@ impl Ucs {
         let first = pos()?;
         let exit = pos()?;
         let due = u64::from_le_bytes(take(&mut data)?);
+        let progress = match take(&mut data)? {
+            [0] => Progress::Briefing,
+            [1] => Progress::Active,
+            [2] => Progress::Waypoint,
+            [3] => Progress::Explored,
+            _ => return Err(invalid("invalid UCS mission progress")),
+        };
+        let tunnel = if data.is_empty() {
+            None
+        } else {
+            Some(Pos {
+                x: u16::from_le_bytes(take(&mut data)?),
+                y: u16::from_le_bytes(take(&mut data)?),
+            })
+        };
         if !data.is_empty() {
             return Err(invalid("trailing UCS objective data"));
         }
         Self {
             tracked,
             first,
+            tunnel,
             exit,
             phase,
+            progress,
             due,
         }
         .validated(world)
@@ -180,7 +277,18 @@ impl Ucs {
         let tick = world.tick();
         let unit = world.unit(self.tracked);
         let dead = matches!(self.phase, Phase::Destroyed | Phase::Lost);
+        let valid_tunnel = match self.tunnel {
+            Some(p) => {
+                world.tracks_exploration()
+                    && world.standable_on(Layer::Tunnel, p)
+                    && world.gates().any(|at| at == self.first)
+                    && world.gates().any(|at| at == self.exit)
+                    && (!self.discovered() || world.explored_on(HUMAN, Layer::Tunnel, p))
+            }
+            None => !self.discovered() && world.gates().next().is_none(),
+        };
         if !world.players().eq([ENEMY, HUMAN])
+            || !valid_tunnel
             || !world.standable(self.first)
             || !world.standable(self.exit)
             || self.first == self.exit
@@ -194,16 +302,37 @@ impl Ucs {
         }
         let due = self.due;
         let regular = due >= FIRST_POLL && (due - FIRST_POLL).is_multiple_of(POLL);
-        let verify = due >= FIRST_WIN && (due - FIRST_WIN).is_multiple_of(POLL);
+        let verify = if self.discovered() {
+            regular && due >= FIRST_POLL + 2 * POLL
+        } else {
+            due >= FIRST_WIN && (due - FIRST_WIN).is_multiple_of(POLL)
+        };
+        let valid_progress = match self.progress {
+            Progress::Briefing => {
+                if dead {
+                    matches!(due, 3 | 84)
+                } else {
+                    tick < 84
+                }
+            }
+            Progress::Active => tick >= 84,
+            Progress::Waypoint => tick >= FIRST_POLL,
+            Progress::Explored => tick >= FIRST_POLL + POLL,
+        };
+        let waiting = regular && due > FIRST_POLL && self.progress == Progress::Waypoint;
         let valid_phase = match self.phase {
-            Phase::First => regular,
-            Phase::Exit => regular && due > FIRST_POLL,
-            Phase::Verify => verify && tick >= FIRST_WIN - VERIFY,
-            Phase::Won => verify && unit.is_some_and(|u| near(u.pos(), self.exit)),
-            Phase::Destroyed | Phase::Lost => match due {
-                3 => tick > 0,
-                84 => tick >= 3,
-                _ => tick >= 84 && (regular || (verify && tick >= FIRST_WIN - VERIFY)),
+            Phase::First => regular && !self.goals()[0],
+            Phase::Exit => waiting,
+            Phase::Verify => self.goals()[0] && verify && tick >= FIRST_WIN - VERIFY,
+            Phase::Won => {
+                self.goals()[0]
+                    && verify
+                    && unit.is_some_and(|u| u.layer() == Layer::Surface && near(u.pos(), self.exit))
+            }
+            Phase::Destroyed | Phase::Lost => match self.progress {
+                Progress::Briefing => (due == 3 && tick > 0) || (due == 84 && tick >= 3),
+                Progress::Active => regular,
+                _ => waiting || (verify && tick >= FIRST_WIN - VERIFY),
             },
         };
         // The session pads the terminal turn with clock-only ticks.
@@ -213,7 +342,7 @@ impl Ucs {
         } else {
             due > tick && due - tick <= POLL
         };
-        if !valid_phase || !valid_time {
+        if !valid_progress || !valid_phase || !valid_time {
             return Err(invalid("invalid UCS mission schedule"));
         }
         Ok(self)

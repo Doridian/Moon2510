@@ -1,6 +1,6 @@
 //! Surface vision on the original 4 by 4 tile grid. A bit denotes one side,
 //! independent of unit order. Only permanent exploration needs to be saved.
-use super::{Error, Order, Player, Pos, Role, Unit, World};
+use super::{Error, Layer, Order, Player, Pos, Role, Unit, World};
 
 #[derive(Clone, Debug, Default)]
 pub(super) struct Vision {
@@ -17,7 +17,11 @@ fn reveal(cells: &mut [u16], width: u16, height: u16, unit: &Unit, night: bool) 
     }
     let x = unit.pos.x / CELL;
     let y = unit.pos.y / CELL;
-    let mut r = u16::from(unit.sight());
+    let mut r = if unit.layer == Layer::Tunnel {
+        1
+    } else {
+        u16::from(unit.sight())
+    };
     if night && r > 1 {
         r -= 1;
     }
@@ -64,22 +68,37 @@ impl World {
     }
 
     fn cell_count(&self) -> usize {
+        self.plane_size() * if self.gates.is_empty() { 1 } else { 2 }
+    }
+    fn plane_size(&self) -> usize {
         usize::from(self.land.width().div_ceil(CELL))
             * usize::from(self.land.height().div_ceil(CELL))
     }
 
-    fn sees(&self, player: Player, at: Pos, cells: &[u16]) -> bool {
+    fn sees(&self, player: Player, layer: Layer, at: Pos, cells: &[u16]) -> bool {
         let Ok(bit) = player.bit() else { return false };
         if at.x >= self.land.width() || at.y >= self.land.height() || self.participants & bit == 0 {
             return false;
         }
         let index = (at.y / CELL) * self.land.width().div_ceil(CELL) + at.x / CELL;
-        cells.is_empty() || cells[usize::from(index)] & bit != 0
+        let offset = if layer == Layer::Tunnel {
+            if self.gates.is_empty() {
+                return false;
+            }
+            self.plane_size()
+        } else {
+            0
+        };
+        cells.is_empty() || cells[usize::from(index) + offset] & bit != 0
     }
 
     pub fn visible(&self, player: Player, at: Pos) -> bool {
+        self.visible_on(player, Layer::Surface, at)
+    }
+    pub fn visible_on(&self, player: Player, layer: Layer, at: Pos) -> bool {
         self.sees(
             player,
+            layer,
             at,
             if self.vision.fog {
                 &self.vision.now
@@ -90,7 +109,10 @@ impl World {
     }
 
     pub fn explored(&self, player: Player, at: Pos) -> bool {
-        self.sees(player, at, &self.vision.seen)
+        self.explored_on(player, Layer::Surface, at)
+    }
+    pub fn explored_on(&self, player: Player, layer: Layer, at: Pos) -> bool {
+        self.sees(player, layer, at, &self.vision.seen)
     }
 
     pub fn visible_units(&self, viewer: Player) -> impl Iterator<Item = &Unit> {
@@ -145,8 +167,14 @@ impl World {
         self.vision.now.resize(self.cell_count(), 0);
         self.vision.now.fill(0);
         let night = self.night();
+        let plane = self.plane_size();
         for unit in self.units.values() {
-            reveal(&mut self.vision.now, width, height, unit, night);
+            let offset = if unit.layer == Layer::Tunnel {
+                plane
+            } else {
+                0
+            };
+            reveal(&mut self.vision.now[offset..], width, height, unit, night);
         }
     }
 
@@ -206,8 +234,13 @@ impl World {
         let (&mode, rest) = input.split_first().ok_or(Error::InvalidSnapshot)?;
         *input = rest;
         self.vision.fog = match mode {
-            0 if !self.lc3() && !self.ed3() => return Ok(()),
-            1 if self.tutorial_credits() || self.conquest() || self.ed_campaign() || self.lc3() => {
+            0 if !self.lc3() && !self.ed3() && self.gates.is_empty() => return Ok(()),
+            1 if !self.gates.is_empty()
+                || self.tutorial_credits()
+                || self.conquest()
+                || self.ed_campaign()
+                || self.lc3() =>
+            {
                 false
             }
             2 => true,

@@ -73,6 +73,7 @@ impl World {
         (1..=SKIP + hold).contains(&check.skip)
             && self.tick >= start + u64::from(SKIP.saturating_sub(check.skip))
             && (check.skip <= SKIP || u.reload_ticks() == weapon.delay - hold + (check.skip - SKIP))
+            && target.layer == u.layer
             && target.player != u.player
             && self.visible_unit(u.player, target)
             && u.reaches_target_from(u.closest_tile(target.pos), target)

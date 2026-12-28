@@ -94,7 +94,7 @@ impl App {
             .retain(|&id| self.shift && world.unit(id).is_some_and(vehicle));
         for unit in world
             .units()
-            .filter(|u| u.player() == state.player && vehicle(u))
+            .filter(|u| u.player() == state.player && u.layer() == self.camera.layer && vehicle(u))
         {
             let [x, y] = view.center(unit.pos());
             if (left..=right).contains(&x)
@@ -119,7 +119,12 @@ impl App {
             .selected
             .iter()
             .filter_map(|&id| world.unit(id))
-            .filter(|u| u.player() == state.player && vehicle(u) && u.construction().is_none())
+            .filter(|u| {
+                u.player() == state.player
+                    && u.layer() == self.camera.layer
+                    && vehicle(u)
+                    && u.construction().is_none()
+            })
             .filter(|u| {
                 !matches!(order, GroupOrder::Attack(_))
                     || u.range() != 0

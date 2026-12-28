@@ -12,7 +12,7 @@ pub(crate) use lc3::verify_lc3;
 mod raid;
 use super::{Archive, Deployment, Player, Result, automatic_orders, local_turn};
 pub(crate) use lc::lc;
-use moon2510::eco::{ed::Lesson, ucs::Route};
+use moon2510::eco::ed::Lesson;
 use moon2510::objective::EdLesson;
 pub(crate) use raid::{assault, raid};
 use std::path::Path;
@@ -36,41 +36,8 @@ pub(super) fn list(data: &Archive) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn ucs(dir: &Path) -> Result<()> {
-    let data = Archive::open(dir)?;
-    let (mission, land) = data.mission("!ds_ucsmission1")?;
-    let script = data.script("ls_ucs_m01")?;
-    let mut route = Route::new(&script, &mission)?;
-    let mut game = Deployment::ucs(land, &mission, &data.parameters()?, 12)?.with_fog()?;
-    let (unit, _) = game
-        .objective()
-        .destination()
-        .ok_or("missing command vehicle")?;
-    game.capture_frames();
-    let mut position = game.world().unit(unit).map(|u| u.pos());
-    while !game.finished() && game.world().tick() < 20000 {
-        let player = Player(1);
-        let turn = local_turn(&game, player, automatic_orders(&game, player))?;
-        for (i, tick) in game.advance(turn)?.iter().enumerate() {
-            route.step(position)?;
-            if game.frame_destination(i).map(|(_, p)| p) != route.destination()
-                || game.frame_finished(i) != route.outcome().is_some()
-                || game.frame_complete(i) != (route.outcome() == Some(true))
-            {
-                return Err(format!("UCS route mismatch at tick {}", tick.number).into());
-            }
-            position = game.frame(i).unit(unit).map(|u| u.pos());
-        }
-    }
-    if route.outcome() != Some(true) || route.goals() != [true; 3] {
-        return Err("UCS demonstration did not finish".into());
-    }
-    println!(
-        "All three UCS goals complete. Route and outcome matched on all {} ticks",
-        game.world().tick()
-    );
-    Ok(())
-}
+mod route;
+pub(super) use route::{ucs, ucs_tunnels};
 
 pub(super) fn ed(dir: &Path) -> Result<()> {
     let data = Archive::open(dir)?;
