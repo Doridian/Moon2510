@@ -10,6 +10,7 @@
 #include "mods.h"
 #include <windows.h>
 #include "runtime.h"
+#include "savenote.h"
 #include "../../src/index.h"
 #undef min
 #undef max
@@ -23,8 +24,6 @@ const char BETWEEN = '/';                       // the names in the setting: no 
 // that are on, from 1: so all of a mod's files are newer than the last one's, and among
 // themselves their dates count as they do for the game's
 const int DATE_BITS = 57, MODS_MOST = 63;
-const char MARK[] = "\nMoon2510 mods\n";        // in a saved game, after its end
-const size_t NOTE_MOST = 0x10000;
 const size_t PATH_MOST = 240;                   // the index has places of 260 for them
 
 uint64_t g_mods_place;                  // while a mod's files are put into the index: its place, else 0
@@ -251,17 +250,6 @@ Noted read_noted(const std::string &text)
     return mods;
 }
 
-// Where the game puts a file it writes by a name, or has one
-std::string path_of(const char *file)
-{
-    IndexRecord entry;
-    entry.init();
-    const char *path = g_index.find_file(file, &entry);
-    std::string found = path ? path : std::string(g_data_directory.buffer->text) + file;
-    entry.release();
-    return found;
-}
-
 }
 
 // --- the choice --------------------------------------------------------------------------
@@ -412,33 +400,16 @@ std::string moon_names_of_mods(const std::string &mods)
     return names;
 }
 
-// A saved game's own data say where they end, so what's after them is read by nobody else
 void moon_note_mods(const char *name)
 {
-    const std::string &mods = moon_mods_in_use();
-    platform::File file;
-    if (mods.empty() || !file.open(path_of(name).c_str(), platform::File::Change))
-        return;
-    std::string note = MARK + mods;
-    uint32_t size = (uint32_t)note.size();
-    file.seek(0, SEEK_END);
-    if (!file.write(note.data(), size) || !file.write(&size, sizeof size))
-        platform::log_line("the mods couldn't be noted in %s", name);
+    if (!moon_mods_in_use().empty())
+        moon_add_note(name, MODS_NOTE, moon_mods_in_use());
 }
 
 ModsOfSave moon_mods_of_save(const char *name, std::string *said)
 {
     std::string content;
-    platform::File file;
-    uint32_t size = 0;
-    if (file.open(path_of(name).c_str(), platform::File::Read) && file.seek(-(int64_t)sizeof size, SEEK_END) > 0
-        && file.read(&size, sizeof size) == sizeof size && size < NOTE_MOST
-        && file.seek(-(int64_t)(sizeof size + size), SEEK_END) >= 0) {
-        content.resize(size);
-        if (file.read(&content[0], size) != size || content.compare(0, strlen(MARK), MARK))
-            content.clear();
-        content.erase(0, strlen(MARK));
-    }
+    moon_read_note(name, MODS_NOTE, &content);
     const std::string &now = moon_mods_in_use();
     if (content == now)
         return MODS_SAME;

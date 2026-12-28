@@ -14,6 +14,8 @@ void moon_left_because(const char *why);
 // Why a session couldn't be made or joined, for a player; what the connection says itself goes
 // to the log, without addresses
 const char *moon_words_for(const char *error);
+// A session made, which others can reach if the page for sessions says so: "" or why there's none
+const char *moon_make_session();
 // Each frame, on the main thread
 void moon_pages_frame();
 

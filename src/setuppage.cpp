@@ -13,6 +13,7 @@
 #include "turnflags.h"
 #include "controlflags.h"
 #include "windowmessages.h"
+#include "../port/runtime/savedplay.h"
 
 extern "C" int g_resource_load;         // the resources are shown in steps of the first,
 extern "C" int g_money_per_load;        // as the second each
@@ -400,7 +401,8 @@ extern "C" int network_setup_procedure(Dialog *page, unsigned message, unsigned 
                 setup.begin_countdown(page);
             return 0;
         case BY_MAP_ID:
-            setup.switch_races_box(page);
+            if (!moon_is_saves_choice(id))
+                setup.switch_races_box(page);
             break;
         case TRANSFER_ID:
             if (setup.flags & 6
@@ -438,6 +440,8 @@ extern "C" int network_setup_procedure(Dialog *page, unsigned message, unsigned 
             break;
         int line = box(page, id)->list->selection();
         if ((g_turn_flags & MACHINE) == MACHINE_HOST) {
+            if (moon_is_saves_choice(id))
+                break;
             if (id == KINDS_ID)
                 setup.host_script_changed(page, line);
             else if (id >= CHOICES_ID && id <= CHOICES_ID + CHOICES)
@@ -468,7 +472,7 @@ extern "C" int network_setup_procedure(Dialog *page, unsigned message, unsigned 
         break;
     }
     case TOLD_LINE_CHOSEN:
-        if (id == MAPS_ID)
+        if (id == MAPS_ID && !moon_is_saves_choice(id))
             setup.host_map_changed(page, param);
         break;
     case TOLD_SLID:

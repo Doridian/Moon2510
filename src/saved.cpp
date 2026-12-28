@@ -21,6 +21,9 @@
 #include "arrays.h"
 #include "port.h"
 #include "gamestate.h"
+#include "../port/runtime/filefaults.h"
+#include "../port/runtime/fixes.h"
+#include "../port/runtime/wholesave.h"
 
 extern "C" HINSTANCE g_instance;        // the game's module
 
@@ -532,7 +535,13 @@ extern "C" int save_game_called(const char *file, const WCHAR *title, int keeps_
     if (CoCreateGuid(&id))
         stream.status = STATUS_FAILED;
     else
-        stream.write_header(&id, 0, SAVED_VERSION, 1);
+        stream.write_header(&id, 0, SAVED_VERSION, 0);
+    // A network game is saved while it's played: packed less, in half the time. But not the header
+    // before: the index packs that again, always at the usual level, to know where it ends
+    // (NameIndex::add_file)
+    if (moon_saves_whole)
+        stream.mode = stream.stream->mode = (stream.mode & ~MODE_LEVEL) | 0x1000;
+    stream.restart_zlib();
     g_is_one_level_file = 0;
     g_level_in_file = 0;
     write_save_header(&stream, title);
@@ -548,9 +557,11 @@ extern "C" int save_game_called(const char *file, const WCHAR *title, int keeps_
     if (!g_all_level_edges.write(&stream))
         stream.status = STATUS_MISUSE;
     write_word(&stream, g_all_due_next_tick);
+    moon_world_written(&stream);
     stream.write_object(counted(g_interface));
     write_map_view(&stream);
     write_views(&stream);
+    moon_write_left_out(&stream);
     stream.own_finish();
     if (keeps_copy) {
         int number = saved_game_number(file);
@@ -569,6 +580,7 @@ extern "C" int save_game_called(const char *file, const WCHAR *title, int keeps_
         }
     }
     stream.destruct_called();
+    moon_note_game(file);
     moon_note_mods(file);
     return 1;
 }
@@ -760,8 +772,22 @@ extern "C" void set_progress_title(const WCHAR *title)
 }
 
 
+static bool is_damaged(const char *file)
+{
+    IndexedFile packed;
+    moon_no_fault();
+    packed.construct_opened(file, MODE_READ | 0x6000);
+    bool is_whole = moon_unpacks(&packed);
+    packed.destruct_called();
+    if (!is_whole)
+        moon_file_refused(file);
+    return !is_whole;
+}
+
 extern "C" int load_game_called(const char *file, int takes_copy)
 {
+    if (is_damaged(file))
+        return 0;
     make_once(g_loaded_level_edges, g_load_game_statics, 1, destruct_loaded_level_edges);
     ByteText missing;
     missing.init();
@@ -795,6 +821,7 @@ extern "C" int load_game_called(const char *file, int takes_copy)
                 set_frame_rates(g_greatest_frame_rate, 5);
                 g_game_state = GAME_NONE;
             }
+            moon_own_mends_again();
             step_progress();
             if (read_terrain_and_rates(&stream)) {
                 read_campaign(&stream);
@@ -811,6 +838,7 @@ extern "C" int load_game_called(const char *file, int takes_copy)
                 read_field(&stream, &g_all_due_next_tick);
                 stream.read_object((CountedObject **)&g_interface);
                 read_map_view(&stream);
+                moon_hold_what_was_read(file, &stream);
                 Level *current = g_current_level;
                 for (level = g_levels; level < g_levels + 4; level++) {
                     if (*level) {
@@ -838,6 +866,7 @@ extern "C" int load_game_called(const char *file, int takes_copy)
                 run_tick_thread(1);
                 g_game_state = state;
                 read_views(&stream);
+                const int is_whole = moon_read_left_out(file, &stream);
                 stream.own_finish();
                 redraw_map_area(-1, -1, -1, -1, -1, 1);
                 if (g_interface)
@@ -864,7 +893,7 @@ extern "C" int load_game_called(const char *file, int takes_copy)
                 stream.destruct_called();
                 drop(title);
                 missing.release();
-                return 1;
+                return is_whole;
             }
         }
     }

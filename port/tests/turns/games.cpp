@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <tuple>
+#include "../../runtime/savedplay.h"
 #include "../../../src/turnflags.h"
 #include "../../../src/turnmessages.h"
 #include "../../../src/turnparts.h"
@@ -366,6 +367,8 @@ void Game::happens(const Planned &planned)
         Bytes order;
         for (int left = bytes.one_of({1, 4, 12, 30, 200}); left; left--)
             order += (char)bytes.below(256);
+        if (order[0] == ORDER_SAVE)             // (which only the one that decides may give)
+            order[0]++;
         who->order(rough ? who->tag() + order : order);
     } else if (what == "made up") {
         Random random(planned.value);

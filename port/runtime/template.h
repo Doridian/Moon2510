@@ -5,6 +5,7 @@
 #define MOON_TEMPLATE_H
 
 #include <string.h>
+#include <string>
 #include <vector>
 #include <windows.h>
 
@@ -74,6 +75,9 @@ inline std::vector<WCHAR> moon_wide(const char *text)
 }
 
 inline void put_text(Dialog *page, int id, const char *text) { page->set_text(id, moon_wide(text).data()); }
+
+// The same in lines as wide as the label, also where it has no blanks to break it at (modspage.cpp)
+void moon_put_wrapped(Dialog *page, int id, const std::string &text);
 
 // A text that tells the player of something: bright, as the game's messages are,
 // where a page's other texts are part of its picture. After src/looks.h

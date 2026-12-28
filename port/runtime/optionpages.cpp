@@ -19,6 +19,7 @@
 #include "../../src/looks.h"
 #include "optionpages.h"
 #include "modspage.h"
+#include "savespage.h"
 #include "template.h"
 
 extern "C" int default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
@@ -329,12 +330,16 @@ static int menu_options_message(Dialog *window, unsigned message, int id, int pa
     return default_dialog_procedure(window, message, id, param);
 }
 
-bool moon_is_menu_button(int id) { return id == MENU_OPTIONS || id == MENU_MODS; }
+bool moon_is_menu_button(int id) { return id == MENU_OPTIONS || id == MENU_MODS || id == MENU_SAVES; }
 
 void moon_open_menu_window(int id)
 {
     if (id == MENU_MODS) {
         moon_open_mods();
+        return;
+    }
+    if (id == MENU_SAVES) {
+        moon_open_saves();
         return;
     }
     Dialog *window = (Dialog *)allocate_cleared(sizeof(Dialog));

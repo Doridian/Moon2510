@@ -103,7 +103,7 @@ static std::string said_of(const Mod &mod)
 
 // A text in lines as wide as the label. The game breaks them at blanks only, and a directory's name can
 // be longer than that
-static void put_wrapped(Dialog *page, int id, const std::string &text)
+void moon_put_wrapped(Dialog *page, int id, const std::string &text)
 {
     Window *label = page->control(id);
     const GameFont *font = ((Control *)label)->look->state_font(0);
@@ -111,6 +111,12 @@ static void put_wrapped(Dialog *page, int id, const std::string &text)
     std::string made;
     size_t blank = std::string::npos;
     for (char c : text) {
+        if (c == '\n') {                // one of the text's own
+            made += c;
+            used = 0;
+            blank = std::string::npos;
+            continue;
+        }
         int wide = font->glyphs[(unsigned char)c].glyph_width;
         if (c == ' ')
             blank = made.size();
@@ -148,7 +154,7 @@ static void show_chosen(Dialog *window)
     ((Control *)window->control(MODS_SWITCH))->enable(mod && !mod->is_fixed && !mod->fault);
     ((Control *)window->control(MODS_UP))->enable(is_on(line) && is_on(line - 1));
     ((Control *)window->control(MODS_DOWN))->enable(is_on(line) && is_on(line + 1));
-    put_wrapped(window, MODS_SAID, mod ? said_of(*mod) : g_shown.empty() ? "No mods found." : "");
+    moon_put_wrapped(window, MODS_SAID, mod ? said_of(*mod) : g_shown.empty() ? "No mods found." : "");
 }
 
 static void fill_list(Dialog *window, int line)
@@ -217,7 +223,7 @@ static int mods_message(Dialog *window, unsigned message, int id, int param)
         std::string place = "Copy mods (.wd files or folders) to "
             + platform::bytes_of_utf8(platform::os::shown_path(moon_mods_directory()))
             + ". A mod lower in the list replaces files of those above it. Only use mods from sources you trust.";
-        put_wrapped(window, MODS_PLACE, place);
+        moon_put_wrapped(window, MODS_PLACE, place);
         return 1;
     }
     if (message == TOLD_CLOSED)

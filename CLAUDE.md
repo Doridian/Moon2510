@@ -103,6 +103,7 @@ make hub            # the network game's hub (port/net/hub, Go): the library bes
 make hub-check      # its tests, and two programs in a session by port/net/link.h (docs/NETPLAY.md, "The hub")
 make net-check      # whole network games among native programs here, and the menu's pages for them (docs/NETPLAY.md)
 make net-check-windows  # the same with the build for Windows, in Wine, alone and with Linux' (MOON_WINE=DIR; docs/NETPLAY.md)
+tools/save_check.py trial  # a game saved, loaded and played again beside itself; damaged: what damaged saves do (docs/NETPLAY.md, "Saved and gone on with")
 make turns-check    # a network game's turns in the port, several machines natively, each mend shown (docs/NETPLAY.md)
 make setup-check    # the port's checks of what other machines send before a game, with changed messages
 make files-check    # the readers of the game's, mods' and the player's own files, given changed ones (docs/PORT.md, "Damaged files")

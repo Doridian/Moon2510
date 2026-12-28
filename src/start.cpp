@@ -10,6 +10,7 @@
 #include "state.h"
 #include "saved.h"
 #include "editor.h"
+#include "../port/runtime/fixes.h"
 
 // --- the hash tables --------------------------------------------------------
 
@@ -111,6 +112,7 @@ extern "C" int start_campaign_by_name(const char *name)
     g_loaded_game_version = 0;
     leave();
     destroy_all(CALLS_DESTROY);
+    moon_own_mends_again();
     set_defaults();
     ByteText file;
     file.init();
@@ -191,6 +193,7 @@ extern "C" int start_game(const GameStart *settings)
     g_loaded_game_version = 0;
     leave();
     destroy_all(CALLS_DESTROY);
+    moon_own_mends_again();
     if (settings->start_flags & 0x80000000)
         forget_terrain_file();
     set_defaults();

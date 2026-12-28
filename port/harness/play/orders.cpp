@@ -259,6 +259,16 @@ const char *orders_install()
     return NULL;
 }
 
+DWORD orders_place()
+{
+    return g_inAt;
+}
+
+void orders_go_back(DWORD place)
+{
+    g_inAt = place;
+}
+
 void orders_close()
 {
     if (g_out != INVALID_HANDLE_VALUE)

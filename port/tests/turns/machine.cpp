@@ -592,7 +592,7 @@ const char Machine::PAUSE[] = "pause";
 Bytes Machine::tag()
 {
     int count = (int)given.size();
-    return Bytes(1, (char)number) + Bytes((const char *)&count, 4);
+    return Bytes(1, (char)('A' + number)) + Bytes((const char *)&count, 4);
 }
 void Machine::pause(int on)
 {

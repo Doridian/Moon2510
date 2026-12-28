@@ -8,6 +8,7 @@
 #include "fixes.h"
 #include "runtime.h"
 #include "samegame.h"
+#include "savedgame.h"
 #include "../net/pages.h"
 #include "../platform/error.h"
 #include "../../src/index.h"
@@ -25,6 +26,7 @@ extern "C" int send_line_to_players(const WCHAR *line, const WCHAR *shown, WORD 
 extern "C" int read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
 extern "C" ParameterDatabase g_parameters;
 extern "C" HINSTANCE g_instance;
+extern "C" int g_turn_flags;
 
 bool moon_sends_files = false;
 
@@ -38,6 +40,7 @@ namespace {
 GameSums g_hosts;                       // the host's, as they were read last,
 std::string g_hosts_map, g_hosts_kind;  // and what its map and its kind of game are called,
 std::string g_hosts_mods;               // and its mods
+std::string g_hosts_save;               // what it goes on with, or ""
 std::string g_lack;                     // what was said last of what this machine lacks, or ""
 
 // --- the sums ----------------------------------------------------------------------
@@ -159,7 +162,6 @@ const GameSums &of_the_files()
         return sums;
     is_known = true;
     memcpy(sums.program, moon_program_sum, sizeof sums.program);
-    sums.mends = moon_mends;
     std::vector<std::string> names;
     for (int i = 0; i < g_parameters.loaded_files.count; i++)
         names.push_back(path_of_parameters(g_parameters.loaded_files.elements[i]));
@@ -192,6 +194,7 @@ enum { KIND, MAP, GROUND, FIRST_COMPUTER };     // the places of a game's ids
 GameSums sums_of(const SessionSettings *game)
 {
     GameSums sums = of_the_files();
+    sums.mends = moon_goes_on_with() ? moon_goes_on_with()->mends : moon_own_mends();
     if (game->file_ids.count < FIRST_COMPUTER + game->computer_script_count)
         return sums;                    // (nothing is chosen yet)
     const GUID *ids = game->file_ids.elements;
@@ -267,7 +270,7 @@ std::string read_text(Stream *stream)
 
 // --- what's said --------------------------------------------------------------------
 
-enum { LINE_MOST = 56 };                // characters that the page's list has room for
+enum { LINE_MOST = 48 };                // characters that the page's list has room for, wide ones, too
 
 struct Said {
     std::string what;                   // on this machine,
@@ -361,6 +364,7 @@ void moon_write_sums(Stream *stream, const SessionSettings *game)
     write_text(stream, is_chosen ? map_name(game->file_ids.elements[MAP]) : "");
     write_text(stream, is_chosen ? kind_name(game->file_ids.elements[KIND]) : "");
     write_text(stream, shown_mods());
+    write_text(stream, moon_goes_on_with() ? moon_saved_for_guests(*moon_goes_on_with()) : "");
 }
 
 void moon_read_sums(Stream *stream)
@@ -369,6 +373,7 @@ void moon_read_sums(Stream *stream)
     g_hosts_map = read_text(stream);
     g_hosts_kind = read_text(stream);
     g_hosts_mods = read_text(stream);
+    g_hosts_save = read_text(stream);
 }
 
 int moon_what_is_missing(const SessionSettings *game, int missing)
@@ -392,7 +397,9 @@ int moon_what_is_missing(const SessionSettings *game, int missing)
         moon_left_because((why + " All players need the same files.").c_str());
         return DIFFERS | LEAVES;
     }
-    if (own.mends != g_hosts.mends) {
+    // (a save that's gone on with brings its own, so it's looked for first)
+    const std::string save = moon_find_hosts_save(g_hosts_save);
+    if (save.empty() && sums_of(game).mends != g_hosts.mends) {
         platform::log_line("not the same as the host's: %s", moon_mends_that_differ(g_hosts.mends));
         std::string why = "The host plays by other rules (MOON_MENDS).";
         g_lack.clear();
@@ -404,6 +411,11 @@ int moon_what_is_missing(const SessionSettings *game, int missing)
         missing = memcmp(own.kind, g_hosts.kind, SUM) ? 1 | DIFFERS : memcmp(own.map, g_hosts.map, SUM) ? 2 | DIFFERS
             : memcmp(own.computers, g_hosts.computers, SUM) ? 8 | DIFFERS : 0;
     Said said = missing ? said_of(missing) : Said();
+    if (!missing && !save.empty()) {
+        missing = LACKS_SAVE;
+        said = {save, "Copy it here from another player's computer, then restart the game.",
+                {"I don't have the same saved game.", "It has to be copied to my computer by hand."}};
+    }
     if (missing && said.what != g_lack)
         say(said);
     g_lack = said.what;
@@ -422,6 +434,15 @@ const WCHAR *moon_version_shown(const WCHAR *before)
         text[i] = (WCHAR)ours[i];
     return text;
 }
+
+void moon_joined_session()
+{
+    g_lack.clear();
+    g_hosts_save.clear();
+    moon_forget_hosts_save();
+}
+
+bool moon_host_goes_on() { return (g_turn_flags & 0xf) == 5 && !g_hosts_save.empty(); }
 
 const char *moon_what_was_missing()
 {

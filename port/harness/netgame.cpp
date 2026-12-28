@@ -29,6 +29,10 @@
 //                      question whether to
 //   MOON_NET_PAUSE=TICKS:SECONDS  the game is paused after so many ticks, as with its key, and
 //                      goes on after so many seconds of the real clock
+//   MOON_NET_SAVE=TICKS  the game is saved for all after so many ticks, as with its menu; the
+//                      orders of chance end 100 ticks before, as those on their way aren't saved.
+//                      Of the host only
+//   MOON_NET_GO_ON=1   the host's session goes on with the last game that was saved here
 //   MOON_NET_GIVE_UP=TICKS  after so many ticks each of the player's buildings is
 //                      ordered to destroy itself, and its vehicles to attack each
 //                      other, so that the game comes to its end
@@ -42,6 +46,8 @@
 #include <algorithm>                    // (before windows.h, whose max is a macro)
 #include <chrono>
 #include <set>
+#include <string>
+#include <vector>
 #include "../platform/system.h"
 #include <windows.h>
 #include <stdio.h>
@@ -50,6 +56,8 @@
 #include "../net/link.h"
 #include "../platform/windows_objects.h"
 #include "../net/session.h"
+#include "../runtime/savedgame.h"
+#include "../runtime/savedplay.h"
 #include "../runtime/smooth.h"
 #include "../../src/setuppage.h"
 #include "../../src/network.h"
@@ -514,8 +522,14 @@ static void play_by_chance()
 {
     static const int seed = number("MOON_NET_ORDERS", 0);
     static unsigned next;
+    static const unsigned until = (unsigned)number("MOON_NET_SAVE", 0);
+    static unsigned first;
     if (!seed || g_view_layout >= 4 || !(g_turn_flags & TURNS_RUNNING) || !g_interface
         || !g_interface->part || g_world_tick < next)
+        return;
+    if (!first)
+        first = g_world_tick;
+    if (until && g_world_tick + 100 > first + until)
         return;
     if (!next)
         g_chance = seed;
@@ -693,6 +707,22 @@ static void pause_in_time()
     }
 }
 
+static void save_in_time()
+{
+    static const unsigned ticks = (unsigned)number("MOON_NET_SAVE", 0);
+    static unsigned first;
+    static bool over;
+    if (!ticks || over || g_view_layout >= 4 || !moon_saves_for_all())
+        return;
+    if (!first)
+        first = g_world_tick;
+    if (g_world_tick - first < ticks)
+        return;
+    over = true;
+    static const WCHAR TITLE[] = {'t', 'e', 's', 't', 0};
+    moon_ask_for_save(SAVED_BY_HAND, TITLE);
+}
+
 bool net_game_draws()
 {
     static const DWORD between = number("MOON_NET_DRAWN", 0);
@@ -717,6 +747,12 @@ static void write_invite(const char *invite)
         say("the invite can't be written\n");
     if (file >= 0)
         os::close_file(file);
+    // (the player is known by now, and the session has no page yet)
+    if (number("MOON_NET_GO_ON", 0)) {
+        const std::vector<SavedGame> &saves = moon_saved_games(true);
+        moon_go_on_with(saves.empty() ? 0 : &saves[0]);
+        say(saves.empty() ? "no saved network game\n" : ("goes on with " + saves[0].title + "\n").c_str());
+    }
 }
 
 static const bool g_frames_asked = getenv("MOON_NET_FRAMES") && (moon_frames = number("MOON_NET_FRAMES", 20), true);
@@ -819,6 +855,7 @@ void net_game_frame()
     play_by_chance();
     leave_in_time();
     pause_in_time();
+    save_in_time();
     give_up_in_time();
     say_how_it_ends();
     static const int wanted = number("MOON_NET_START", 0);
@@ -836,7 +873,8 @@ void net_game_frame()
         return;
     if (!chosen) {
         chosen = true;
-        choose_all(page, map, late ? 0 : map_file);
+        if (!moon_goes_on_with())
+            choose_all(page, map, late ? 0 : map_file);
         return;
     }
     if (is_skirmish) {

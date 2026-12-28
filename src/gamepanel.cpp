@@ -25,6 +25,7 @@
 #include "turnflags.h"
 #include "race.h"
 #include "objectkind.h"
+#include "../port/runtime/savedplay.h"
 
 #pragma inline_depth(255)
 
@@ -52,8 +53,8 @@ const unsigned CHOSEN = 0x111;          // WM_COMMAND
 const unsigned TAB_CHANGED = 0xfffffdd8;
 
 // The ids of the menu's items
-const int MENU_SAVE = 0x2001;
-const int MENU_LOAD = 0x2002;
+const int MENU_LOAD = 0x2001;
+const int MENU_SAVE = 0x2002;
 const int MENU_AGAIN = 0x2004;
 const int MENU_ALLIES = 0x2007;
 
@@ -282,14 +283,14 @@ int GameInterface::interface_message(Dialog *window, unsigned message, int id, i
     case CHOSEN: {
         int load;
         switch (id) {
-        case MENU_SAVE:
+        case MENU_LOAD:
             if (g_turn_flags & TURNS_NETWORK || is_open(dialog))
                 return 1;
             close_building_tip();
             load = 1;
             break;
-        case MENU_LOAD:
-            if (g_turn_flags & TURNS_NETWORK || is_open(dialog))
+        case MENU_SAVE:
+            if (!moon_may_save() || is_open(dialog))
                 return 1;
             close_building_tip();
             load = 0;

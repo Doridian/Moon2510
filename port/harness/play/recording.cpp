@@ -489,6 +489,16 @@ DWORD recording_hash()
     return g_in || g_out != INVALID_HANDLE_VALUE ? 2166136261u : orders_hash();
 }
 
+DWORD recording_place()
+{
+    return g_inAt;
+}
+
+void recording_goes_back(DWORD place)
+{
+    g_inAt = place;
+}
+
 void recording_close()
 {
     if (g_out == INVALID_HANDLE_VALUE)

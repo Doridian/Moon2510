@@ -22,6 +22,7 @@
 #include "turns.h"
 #include "playing.h"
 #include "../port/runtime/smooth.h"
+#include "../port/runtime/savedplay.h"
 
 LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM, LPARAM);
 
@@ -263,6 +264,7 @@ extern "C" unsigned run_ticks(void *)
             play_frame_sounds(0);
             step_cameras_on_way();
             tick_world(0);
+            moon_tick_over();
             g_next_tick_time += g_tick_length;
             g_ticks_run++;
             int left = until_tick();

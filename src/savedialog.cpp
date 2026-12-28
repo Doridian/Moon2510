@@ -8,6 +8,7 @@
 #include "stream.h"
 #include "gamestate.h"
 #include "windowmessages.h"
+#include "../port/runtime/savedplay.h"
 
 // The dialog's controls
 enum {
@@ -317,7 +318,9 @@ int FilesDialog::do_answered()
                 START_STATIC(g_new_save_title_text, g_do_answered_statics, 1, destruct_new_save_title_text)
                 Control *title = (Control *)control(TITLE_ID);
                 title->get_text(&g_new_save_title_text);
-                if (save_game_called(file_names.at(index).buffer->text,
+                if (moon_is_network_game()) {
+                    moon_ask_for_save(SAVED_BY_HAND, g_new_save_title_text.buffer->text);
+                } else if (save_game_called(file_names.at(index).buffer->text,
                                      g_new_save_title_text.buffer->text, 1)) {
                     START_STATIC(g_console_save_message_in_savedialog_1_text, g_do_answered_statics, 2,
                                  destruct_console_save_message_in_savedialog_1_text)
@@ -325,7 +328,8 @@ int FilesDialog::do_answered()
                     show_message(g_console_save_message_in_savedialog_1_text.buffer->text);
                 }
             } else if (question == 2) {
-                if (remove_saved_game(file_names.at(index).buffer->text)) {
+                if (moon_is_network_game() ? moon_delete_saved_game(saved_game_number(*file_names.at_called(index)))
+                                           : remove_saved_game(file_names.at(index).buffer->text)) {
                     if (!is_loading) {
                         Control *title = (Control *)control(TITLE_ID);
                         if (title) {
@@ -605,6 +609,20 @@ extern "C" void destruct_save_numbers()
     destroy_array(g_save_numbers, &NumberArrayBase::vftable);
 }
 
+// In a network game: those of network games, which are its own
+static void list_network_saves(FileNameArray *files, WideTextArray *titles)
+{
+    files->set_size(0, -1, 1);
+    titles->set_size(0, -1, 1);
+    const char *file;
+    for (int i = 0; const WCHAR *title = moon_save_by_hand(i, &file); i++) {
+        files->set_size(i + 1, -1, 1);
+        files->elements[i].assign(file);
+        titles->set_size(i + 1, -1, 1);
+        titles->elements[i].assign(title);
+    }
+}
+
 void FilesDialog::fill_list()
 {
     if (!(g_fill_file_list_statics & 1)) {
@@ -616,8 +634,12 @@ void FilesDialog::fill_list()
         g_save_numbers.count = 0;
     memset(g_save_numbers_seen, 0, sizeof g_save_numbers_seen);
     file_list = (ListControl *)control(GAMES_ID);
-    list_saves(&file_names, &file_titles, &g_save_numbers, g_save_numbers_seen);
-    sort_saves(&file_names, &file_titles, &g_save_numbers, g_save_numbers_seen);
+    if (moon_is_network_game()) {
+        list_network_saves(&file_names, &file_titles);
+    } else {
+        list_saves(&file_names, &file_titles, &g_save_numbers, g_save_numbers_seen);
+        sort_saves(&file_names, &file_titles, &g_save_numbers, g_save_numbers_seen);
+    }
     // The last saved is the one chosen to load
     int count = file_titles.count;
     int last = -1;
@@ -653,7 +675,7 @@ void FilesDialog::fill_list()
         }
     }
     set_focus_child(file_list, 0);
-    if (!is_paused()) {
+    if (!is_paused() && !moon_is_network_game()) {
         pause_game(1);
         paused_game = 1;
     }
@@ -675,6 +697,20 @@ void FilesDialog::save_chosen()
     title->get_text(&g_typed_save_title);
     if (!g_typed_save_title.buffer->length)
         return;
+    if (moon_is_network_game()) {
+        // By its title, as it's on all machines: one that's there already is replaced
+        for (index = 0; index < file_titles.count; index++)
+            if (is_text(g_typed_save_title, file_titles.at(index).buffer->text))
+                break;
+        if (index < file_titles.count) {
+            file_list->select_line(index);
+        } else {
+            moon_ask_for_save(SAVED_BY_HAND, g_typed_save_title.buffer->text);
+            is_new_file = 0;
+            close(-1);
+            return;
+        }
+    }
     if (index != -1) {
         asked_entry = index;
         ask(1, &file_titles.at(index));

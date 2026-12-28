@@ -13,6 +13,7 @@
 #undef max
 #include "../turns/random.h"
 #include "../../runtime/received.h"
+#include "../../runtime/savedplay.h"
 #include "../../../src/network.h"
 #include "../../../src/turnflags.h"
 #include "../../../src/turnlink.h"
@@ -81,8 +82,12 @@ static Bytes noise(Random &random, int size)
 static Bytes orders(Random &random, int count, bool numbered)
 {
     Bytes all;
-    while (count--)
-        all += sized((numbered ? number(below(random, 1000)) : Bytes()) + noise(random, 1 + below(random, 20)));
+    while (count--) {
+        Bytes order = noise(random, 1 + below(random, 20));
+        if (!numbered && order[0] == ORDER_SAVE)        // (only the machine that decides gives it)
+            order[0]++;
+        all += sized((numbered ? number(below(random, 1000)) : Bytes()) + order);
+    }
     return all;
 }
 
@@ -172,6 +177,25 @@ static bool is_let_through(const Bytes &bytes, DWORD from)
     return good;
 }
 
+// The order to save: taken in a turn from the machine that decides, and from no other's orders
+static int save_faults()
+{
+    const Bytes save(1, (char)ORDER_SAVE);
+    const DWORD other = FIRST_PLAYER + 1;
+    g_session_players.count = 2;
+    g_next_order_numbers[1] = g_turn_number = 10;
+    g_deciding_player = other;
+    g_turn_flags = TURNS_NETWORK | TURNS_RUNNING | TURNS_FOLLOWS;
+    const bool from_host = is_let_through(sized(number(g_turn_number) + sized(number(0) + save)), other);
+    g_deciding_player = FIRST_PLAYER;
+    g_turn_flags = TURNS_NETWORK | TURNS_RUNNING;
+    const bool from_guest = is_let_through(sized(number(10) + sized(save)), other);
+    const bool others = is_let_through(sized(number(10) + sized(Bytes(1, (char)(ORDER_SAVE + 1)))), other);
+    if (!from_host || from_guest || !others)
+        printf("the order to save: from the host %d, from a guest %d, another of a guest's %d\n", from_host, from_guest, others);
+    return !from_host + from_guest + !others;
+}
+
 int main(int argc, char **argv)
 {
     int first = argc > 2 ? atoi(argv[1]) : 0, runs = argc > 2 ? atoi(argv[2]) : 20000;
@@ -180,7 +204,11 @@ int main(int argc, char **argv)
     // (its entries by the block, as the sanitizers want them; none is ever given back)
     SessionMachine *machines = (SessionMachine *)calloc(MACHINES, sizeof(SessionMachine));
     g_session_players.elements = machines;
-    int bad = 0, let = 0;
+    for (int i = 0; i < MACHINES; i++) {
+        machines[i].number = FIRST_PLAYER + i;
+        machines[i].machine_number = (BYTE)i;
+    }
+    int bad = save_faults(), let = 0;
     for (int seed = first; seed < first + runs; seed++) {
         Random random(seed);
         bool follows = below(random, 2), takes_over = !follows && !below(random, 3);
