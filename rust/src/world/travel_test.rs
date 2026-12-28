@@ -134,3 +134,122 @@ fn timed_movement_interchange() {
         write("travel.save", &game.save());
     }
 }
+
+fn shore_world() -> (World, UnitId) {
+    let mut w = World::new(Land::arena(), 12);
+    let id = w.spawn(Player(0), Pos { x: 7, y: 4 }).unwrap();
+    let profile = Combat {
+        max_hp: 100,
+        armor: 10,
+        sight: 2,
+        travel: Travel::Amphibious {
+            straight: 5,
+            shallow: 8,
+            deep: 13,
+        },
+        shield: None,
+        weapon: None,
+    };
+    w.set_initial_profile(id, profile, 100).unwrap();
+    w.spawn(Player(1), Pos { x: 26, y: 2 }).unwrap();
+    (w, id)
+}
+
+#[test]
+fn flooded_tiles_require_the_deployed_hull_and_matching_liquid() {
+    let (mut w, id) = shore_world();
+    let to = Pos { x: 12, y: 4 };
+    let cmd = Command::Move { unit: id, to };
+    w.issue(Player(0), cmd).unwrap();
+    for _ in 0..33 {
+        w.step().unwrap();
+    }
+    assert_eq!(w.unit(id).unwrap().pos(), Pos { x: 10, y: 4 });
+    let bytes = w.snapshot();
+    let land = w.land().clone();
+    assert!(World::restore(land.clone().with_lava(true), &bytes).is_err());
+    for travel in [
+        Travel::Vehicle { straight: 5 },
+        Travel::Amphibious {
+            straight: 5,
+            shallow: 8,
+            deep: 0,
+        },
+        Travel::Amphibious {
+            straight: 5,
+            shallow: 8,
+            deep: 3,
+        },
+    ] {
+        w.units.get_mut(&id).unwrap().combat.travel = travel;
+        assert!(World::restore(land.clone(), &w.snapshot()).is_err());
+    }
+    let mut w = World::restore(land, &bytes).unwrap();
+    w.step().unwrap();
+    assert_eq!(w.unit(id).unwrap().pos(), Pos { x: 11, y: 4 });
+}
+
+#[test]
+fn shoreline_interchange() {
+    let (w, unit) = shore_world();
+    let mut g = Session::new(w, 2).unwrap().with_fog().unwrap();
+    let mut tape = Recorder::start(Vec::new(), &g).unwrap();
+    let mut log = Vec::new();
+    let mut mid = None;
+    while g.world().tick() < 110 {
+        let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
+        let to = match g.world().tick() {
+            0 => Some(Pos { x: 12, y: 4 }),
+            50 => Some(Pos { x: 13, y: 5 }),
+            70 => Some(Pos { x: 18, y: 5 }),
+            _ => None,
+        };
+        if let Some(to) = to {
+            let mut src = OrderSource::new(MachineId(0), g.next_sequences()[0]).unwrap();
+            host.submit(src.issue(Command::Move { unit, to }).unwrap())
+                .unwrap();
+        }
+        let turn = host.seal().unwrap();
+        let ticks = g.advance(turn.clone()).unwrap();
+        tape.record(&turn, &ticks).unwrap();
+        for tick in ticks {
+            writeln!(&mut log, "{tick}").unwrap();
+        }
+        let w = g.world();
+        let u = w.unit(unit).unwrap();
+        let status = (u.pos.x, u.pos.y, w.step_ticks(u), u.travel_progress());
+        match w.tick() {
+            5 => assert_eq!(status, (8, 4, 8, 0)),
+            10 => assert_eq!(status, (8, 4, 8, 5)),
+            30 => assert_eq!(status, (10, 4, 13, 9)),
+            50 => assert_eq!(status, (12, 4, 13, 0)),
+            65 => {
+                assert_eq!(status, (12, 4, 13, 15));
+                assert_eq!(w.diagonal_ticks(u), 17);
+                mid = Some(g.save());
+            }
+            70 => assert_eq!((u.pos.x, u.pos.y), (13, 5)),
+            110 => assert_eq!(status, (18, 5, 5, 0)),
+            _ => (),
+        }
+        let save = g.save();
+        g = Session::restore(Land::arena(), &save).unwrap();
+        assert!(g.save() == save);
+    }
+    let recording = tape.finish().unwrap();
+    let played = replay::play(Land::arena(), &recording[..], |_| ()).unwrap();
+    assert!(played.save() == g.save());
+    if let Some(dir) = std::env::var_os("MOON_TEST_OUTPUT") {
+        for (name, bytes) in [
+            ("shore.rec", recording),
+            ("shore.txt", log),
+            ("shore-mid.save", mid.unwrap()),
+            ("shore.save", g.save()),
+        ] {
+            std::fs::File::create_new(std::path::Path::new(&dir).join(name))
+                .unwrap()
+                .write_all(&bytes)
+                .unwrap();
+        }
+    }
+}

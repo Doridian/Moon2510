@@ -309,8 +309,9 @@ mod tests {
         assert_eq!(app.camera.focus, [at.x as f32 + 0.5, at.y as f32 + 0.5]);
         click_tile(&mut app, at)?;
         assert_eq!(app.inputs.len(), 10);
-        let travel = army(app.state.as_ref().unwrap().game.world(), HUMAN)
-            .map(Unit::diagonal_ticks)
+        let world = app.state.as_ref().unwrap().game.world();
+        let travel = army(world, HUMAN)
+            .map(|u| world.diagonal_ticks(u))
             .max()
             .unwrap();
         // The scouting route takes up to a map width of timed steps.

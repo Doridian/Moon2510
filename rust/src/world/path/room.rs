@@ -46,7 +46,7 @@ impl World {
                 return None;
             }
             return self
-                .search(layer, from, known, |p| {
+                .search(unit.domain(), from, known, |p| {
                     p.x.abs_diff(to.x) + p.y.abs_diff(to.y) == 1
                 })
                 .map(|(first, _)| first);
@@ -58,7 +58,7 @@ impl World {
         let dy = (to.y as i16 - from.y as i16).signum();
         let first = offset(from, dx, dy)?;
         let mut at = first;
-        while self.free(layer, at, known) {
+        while self.free(unit.domain(), at, known) {
             if at == to {
                 return None;
             }
@@ -96,8 +96,10 @@ impl World {
 
         // A single passing bay is enough for through traffic. If the
         // passer stops here the yielding vehicle also needs an exit.
-        let side = |pos, passer: &Unit| {
-            let clear = |p| self.visible_on(unit.player, layer, p) && self.free(layer, p, known);
+        let side = |pos, yielding: &Unit, passer: &Unit| {
+            let clear = |p| {
+                self.visible_on(unit.player, layer, p) && self.free(yielding.domain(), p, known)
+            };
             for sign in [-1, 1] {
                 let shift = |p| offset(p, dy.abs() * sign, dx.abs() * sign);
                 if let Some(p) = shift(pos)
@@ -110,7 +112,7 @@ impl World {
             None
         };
         if idle {
-            let p = side(at, unit)?;
+            let p = side(at, other, unit)?;
             if !requests
                 .iter()
                 .any(|(id, &other)| other == p && self.units[id].player == unit.player)
@@ -118,11 +120,11 @@ impl World {
                 requests.entry(other.id).or_insert(p);
             }
             None
-        } else if unit.id < other.id && side(at, unit).is_some() {
+        } else if unit.id < other.id && side(at, other, unit).is_some() {
             // With two choices the lower ID keeps the lane.
             advance
         } else {
-            side(from, other).or(advance)
+            side(from, unit, other).or(advance)
         }
     }
 

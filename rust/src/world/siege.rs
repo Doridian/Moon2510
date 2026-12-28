@@ -158,7 +158,7 @@ impl World {
             })
             .collect();
         let destination = self
-            .movement_regions_on(Layer::Tunnel, Player(1), &movers)
+            .movement_regions_for(Domain::Tunnel, Player(1), &movers)
             .into_iter()
             .flatten()
             .filter(|&p| p != gate && !claimed.contains(&p))

@@ -246,7 +246,8 @@ impl<'a> Reader<'a> {
             // travel on normal terrain for each domain. A flat surface
             // with corner kind 3 maps to ground 0 (src/editorland.cpp).
             let flags = word(38)?;
-            let ticks = match (flags >> 3) & 7 {
+            let domain = (flags >> 3) & 7;
+            let ticks = match domain {
                 0 | 1 => word(31)?,
                 2 => word(35)?,
                 3..=5 => word(37)?,
@@ -257,9 +258,24 @@ impl<'a> Reader<'a> {
                 // the entry in the index but never deploy it as a mover.
                 None
             } else {
-                let straight =
-                    u16::try_from(ticks).map_err(|_| invalid("vehicle travel overflow"))?;
-                let profile = Travel::Vehicle { straight };
+                let time = |n| u16::try_from(n).map_err(|_| invalid("vehicle travel overflow"));
+                let straight = time(ticks)?;
+                // A zero water speed prohibits that depth. LCUTD has the
+                // hover class but cannot cross either kind of water.
+                let (shallow, deep) = if domain == 1 {
+                    (time(word(35)?)?, time(word(36)?)?)
+                } else {
+                    (0, 0)
+                };
+                let profile = if shallow == 0 && deep == 0 {
+                    Travel::Vehicle { straight }
+                } else {
+                    Travel::Amphibious {
+                        straight,
+                        shallow,
+                        deep,
+                    }
+                };
                 if !profile.valid() {
                     return Err(invalid("invalid vehicle travel time"));
                 }
@@ -1557,30 +1573,71 @@ pub(crate) mod tests {
 
     #[test]
     fn travel_uses_the_hull_domain_and_checks_the_selected_time() {
-        let parse = |flags, normal| {
+        let parse = |flags, normal, shallow, deep| {
             let mut bytes = group(1);
             let mut hull = [0; 49];
             hull[0] = VEHICLE;
             hull[14] = 100;
-            hull[31..39].copy_from_slice(&[normal, 9, 14, 16, 15, 12, 7, flags]);
+            hull[31..39].copy_from_slice(&[normal, 9, 14, 16, shallow, deep, 7, flags]);
             entry(&mut bytes, b"unit", &hull, None);
             bytes.extend([0; 8]);
             Parameters::parse(&bytes)
         };
-        for (flags, straight) in [(0x101, 10), (8, 10), (16, 15), (26, 7), (36, 7), (44, 7)] {
-            let params = parse(flags, 10).unwrap();
+        for (flags, straight) in [(0x101, 10), (16, 15), (26, 7), (36, 7), (44, 7)] {
+            let params = parse(flags, 10, 15, 12).unwrap();
             let profile = params.combat("unit", &[]).unwrap();
             assert_eq!(profile.travel, Travel::Vehicle { straight });
         }
         for (flags, normal) in [(0, 0), (0, 50_000), (0, 65_536), (48, 10)] {
-            assert!(parse(flags, normal).is_err());
+            assert!(parse(flags, normal, 15, 12).is_err());
         }
-        let flag = parse(0x1100, 0).unwrap();
+        for (shallow, deep) in [(15, 12), (0, 12), (15, 0)] {
+            let params = parse(0x108, 10, shallow.into(), deep.into()).unwrap();
+            assert_eq!(
+                params.combat("unit", &[]).unwrap().travel,
+                Travel::Amphibious {
+                    straight: 10,
+                    shallow,
+                    deep
+                }
+            );
+        }
+        let dry = parse(8, 10, 0, 0).unwrap();
+        assert_eq!(
+            dry.combat("unit", &[]).unwrap().travel,
+            Travel::Vehicle { straight: 10 }
+        );
+        for (shallow, deep) in [(50_000, 0), (0, 50_000), (65_536, 1), (1, 65_536)] {
+            assert!(parse(8, 10, shallow, deep).is_err());
+        }
+        let flag = parse(0x1100, 0, 15, 12).unwrap();
         assert!(flag.kind("unit").is_some());
         assert!(!flag.drives_on_land("unit"));
         assert!(flag.combat("unit", &[]).is_err());
         let params = Parameters::parse(&fixture()).unwrap();
         assert_eq!(params.combat("a", &[]).unwrap().travel, Travel::Instant);
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_amphibious_profiles() -> io::Result<()> {
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        let params = crate::archive::Archive::open(std::path::Path::new(&dir))?.parameters()?;
+        for (name, straight, water) in [("EDUHW1", 14, 16), ("LCUMO3", 9, 14), ("LCUCR3", 13, 13)] {
+            assert_eq!(
+                params.combat(name, &[])?.travel,
+                Travel::Amphibious {
+                    straight,
+                    shallow: water,
+                    deep: water
+                }
+            );
+        }
+        assert_eq!(
+            params.combat("LCUTD", &[])?.travel,
+            Travel::Vehicle { straight: 12 }
+        );
+        Ok(())
     }
 
     #[test]

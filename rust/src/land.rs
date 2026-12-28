@@ -4,6 +4,9 @@
 use crate::mission::Bridge;
 use std::{collections::BTreeMap, fmt};
 
+mod water;
+pub(crate) use water::WaterDepth;
+
 const LND3: u32 = u32::from_le_bytes(*b"LD\0\x03");
 const LND4: u32 = u32::from_le_bytes(*b"LD\0\x04");
 const HEIGHT_MASK: u16 = 0x1fff;
@@ -26,6 +29,7 @@ pub struct Land {
     width: u16,
     height: u16,
     border: u16,
+    lava: bool,
     tiles: Tiles,
     points: Vec<Point>,
     bridges: BTreeMap<(u16, u16), Bridge>,
@@ -157,6 +161,7 @@ impl Land {
         }
         Ok(Self {
             bridges: BTreeMap::new(),
+            lava: false,
             width,
             height,
             border: border as u16,
@@ -177,6 +182,7 @@ impl Land {
         };
         Ok(Self {
             bridges: BTreeMap::new(),
+            lava: false,
             width,
             height,
             border: 0,
@@ -298,7 +304,16 @@ impl Land {
         }
     }
 
-    /// In file order, starting at (0, 0) and moving across each row.
+    /// The mission supplies the liquid type. Standalone levels default to water.
+    pub fn is_lava(&self) -> bool {
+        self.lava
+    }
+
+    pub(crate) fn with_lava(mut self, lava: bool) -> Self {
+        self.lava = lava;
+        self
+    }
+
     /// Immutable mission overlay in row-major order. The water grid and
     /// the terrain below the deck retain their original heights.
     pub fn bridges(&self) -> impl Iterator<Item = &Bridge> {
@@ -314,6 +329,7 @@ impl Land {
         self
     }
 
+    /// In file order, starting at (0, 0) and moving across each row.
     pub fn points(&self) -> &[Point] {
         &self.points
     }

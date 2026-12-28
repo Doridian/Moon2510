@@ -478,7 +478,7 @@ pub(super) fn unit(
     } else if selected && unit.player() == viewer && unit.travel_progress() > 0 {
         icon.bar(
             29,
-            f32::from(unit.travel_progress()) / f32::from(unit.diagonal_ticks()),
+            f32::from(unit.travel_progress()) / f32::from(world.diagonal_ticks(unit)),
             TRAVEL,
         );
     } else if let Some((queued, ticks)) = unit.production()

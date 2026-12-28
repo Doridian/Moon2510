@@ -113,9 +113,9 @@ impl Visibility {
 impl Canvas {
     /// A straight step spends fewer ticks than a diagonal. Mark both
     /// thresholds without predicting the pathfinder's next free cell.
-    fn travel(&mut self, y: f32, unit: &Unit) {
-        let straight = unit.travel_ticks();
-        let diagonal = unit.diagonal_ticks();
+    fn travel(&mut self, y: f32, world: &World, unit: &Unit) {
+        let straight = world.step_ticks(unit);
+        let diagonal = world.diagonal_ticks(unit);
         let elapsed = unit.travel_progress();
         self.text(
             24.,
@@ -1109,10 +1109,10 @@ impl super::App {
         let scale = (600. / (9. * details.len() as f32)).min(1.65);
         if let Some(unit) = selected.and_then(|id| world.unit(id))
             && unit.building().is_none()
-            && unit.travel_ticks() > 1
+            && world.step_ticks(unit) > 1
         {
             c.text(24., y + 8., &details, scale, PAPER);
-            c.travel(y + 26., unit);
+            c.travel(y + 26., world, unit);
         } else {
             c.text(24., y + 19., &details, scale, PAPER);
         }

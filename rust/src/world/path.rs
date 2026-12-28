@@ -3,7 +3,7 @@
 #[cfg(test)]
 mod layers;
 mod room;
-use super::{Order, Player, Pos, Role, Unit, World};
+use super::{Domain, Order, Player, Pos, Role, Unit, World};
 use crate::mission::Layer;
 use std::collections::{BTreeMap, VecDeque};
 
@@ -24,8 +24,8 @@ impl World {
         usize::from(pos.y) * usize::from(self.land.width()) + usize::from(pos.x)
     }
 
-    fn free(&self, layer: Layer, pos: Pos, occupied: &[bool]) -> bool {
-        self.standable_on(layer, pos) && !occupied[self.index(pos)]
+    fn free(&self, domain: Domain, pos: Pos, occupied: &[bool]) -> bool {
+        self.traversable(domain, pos) && !occupied[self.index(pos)]
     }
 
     /// Surface-only construction planners.
@@ -34,18 +34,19 @@ impl World {
         player: Player,
         movers: &BTreeMap<Pos, T>,
     ) -> Vec<Vec<Pos>> {
-        self.movement_regions_on(Layer::Surface, player, movers)
+        self.movement_regions_for(Domain::Ground, player, movers)
     }
 
     /// Components containing selected movers. A diagonal move requires
     /// both intervening tiles to be free, so cardinal steps alone find
     /// exactly the same connected tiles. Moving members can vacate a tile.
-    pub(crate) fn movement_regions_on<T>(
+    pub(crate) fn movement_regions_for<T>(
         &self,
-        layer: Layer,
+        domain: Domain,
         player: Player,
         movers: &BTreeMap<Pos, T>,
     ) -> Vec<Vec<Pos>> {
+        let layer = domain.layer();
         let mut blocked = vec![false; self.land.points().len()];
         self.mark_shaft(&mut blocked, layer, Some(player));
         for unit in self.visible_units_on(player, layer) {
@@ -76,7 +77,7 @@ impl World {
                         continue;
                     };
                     let next = Pos { x, y };
-                    if self.free(layer, next, &blocked) {
+                    if self.free(domain, next, &blocked) {
                         blocked[self.index(next)] = true;
                         region.push(next);
                     }
@@ -89,7 +90,7 @@ impl World {
 
     fn next_step(
         &self,
-        layer: Layer,
+        domain: Domain,
         from: Pos,
         goals: &[Pos],
         range: u16,
@@ -99,7 +100,7 @@ impl World {
         if goals.is_empty() || reached(from) || (range == 0 && occupied[self.index(goals[0])]) {
             return None;
         }
-        self.search(layer, from, occupied, reached)
+        self.search(domain, from, occupied, reached)
             .map(|(first, _)| first)
     }
 
@@ -111,11 +112,11 @@ impl World {
         let occupied = self.known_obstacles(player, layer);
         let available = |at: Pos| !claimed.contains(&at) && !self.explored_on(player, layer, at);
         if let Some(goal) = marker.filter(|&p| available(p))
-            && let Some((_, end)) = self.search(layer, unit.pos, &occupied, |p| p == goal)
+            && let Some((_, end)) = self.search(unit.domain(), unit.pos, &occupied, |p| p == goal)
         {
             return Some(end);
         }
-        self.search(layer, unit.pos, &occupied, available)
+        self.search(unit.domain(), unit.pos, &occupied, available)
             .map(|(_, end)| end)
     }
 
@@ -145,17 +146,17 @@ impl World {
     // A destination or obstacle under fog cannot influence the route.
     // Commit only one step, checking actual collisions including the two
     // intervening cells of a diagonal and earlier movers' reservations.
-    fn clear_step(&self, layer: Layer, from: Pos, to: Pos, occupied: &[bool]) -> bool {
-        self.free(layer, to, occupied)
+    fn clear_step(&self, domain: Domain, from: Pos, to: Pos, occupied: &[bool]) -> bool {
+        self.free(domain, to, occupied)
             && (from.x == to.x
                 || from.y == to.y
-                || self.free(layer, Pos { x: from.x, y: to.y }, occupied)
-                    && self.free(layer, Pos { x: to.x, y: from.y }, occupied))
+                || self.free(domain, Pos { x: from.x, y: to.y }, occupied)
+                    && self.free(domain, Pos { x: to.x, y: from.y }, occupied))
     }
 
     fn search(
         &self,
-        layer: Layer,
+        domain: Domain,
         from: Pos,
         occupied: &[bool],
         reached: impl Fn(Pos) -> bool,
@@ -171,14 +172,14 @@ impl World {
                     continue;
                 };
                 let next = Pos { x, y };
-                if !self.free(layer, next, occupied) || seen[self.index(next)] {
+                if !self.free(domain, next, occupied) || seen[self.index(next)] {
                     continue;
                 }
                 // Neither land nor vehicles allow cutting a corner.
                 if dx != 0
                     && dy != 0
-                    && (!self.free(layer, Pos { x, y: pos.y }, occupied)
-                        || !self.free(layer, Pos { x: pos.x, y }, occupied))
+                    && (!self.free(domain, Pos { x, y: pos.y }, occupied)
+                        || !self.free(domain, Pos { x: pos.x, y }, occupied))
                 {
                     continue;
                 }
@@ -237,7 +238,7 @@ impl World {
             for unit in self.units().filter(|u| {
                 u.layer() == layer
                     && u.order() != Order::Idle
-                    && u.travel_progress + 1 >= u.travel_ticks()
+                    && u.travel_progress + 1 >= self.step_ticks(u)
             }) {
                 views
                     .entry(unit.player.0)
@@ -263,7 +264,7 @@ impl World {
             // Progress follows the mover, including while redirecting it.
             // Wait for the minimum step time before paying for a path search.
             let elapsed = unit.travel_progress + 1;
-            if elapsed < unit.travel_ticks() {
+            if elapsed < self.step_ticks(unit) {
                 steps.push((unit.id, unit.pos, elapsed));
                 continue;
             }
@@ -280,35 +281,44 @@ impl World {
                         if dock.adjacent(unit.pos) {
                             return None;
                         }
-                        self.search(layer, unit.pos, known, |p| dock.adjacent(p))
+                        self.search(unit.domain(), unit.pos, known, |p| dock.adjacent(p))
                             .map(|(first, _)| first)
                     }),
                 // Search for the closest reachable unloading tile. A blocked
                 // factory can't hide another one behind it in the ID list.
                 Order::Harvest(_) if unit.cargo() != 0 => self.next_step(
-                    layer,
+                    unit.domain(),
                     unit.pos,
                     &factories[usize::from(unit.player.0)],
                     1,
                     known,
                 ),
-                Order::Rally(to) => {
-                    self.next_step(layer, unit.pos, &[to], rally_range(unit, to, known), known)
-                }
+                Order::Rally(to) => self.next_step(
+                    unit.domain(),
+                    unit.pos,
+                    &[to],
+                    rally_range(unit, to, known),
+                    known,
+                ),
                 Order::Move(to) | Order::Enter(to) => self
-                    .next_step(layer, unit.pos, &[to], 0, known)
+                    .next_step(unit.domain(), unit.pos, &[to], 0, known)
                     .or_else(|| self.make_room(unit, to, known, &mut requests)),
-                Order::Harvest(to) => self.next_step(layer, unit.pos, &[to], 0, known),
+                Order::Harvest(to) => self.next_step(unit.domain(), unit.pos, &[to], 0, known),
                 Order::Attack(target) => {
                     let enemy = &self.units[&target];
-                    self.search(layer, unit.pos, known, |p| {
+                    self.search(unit.domain(), unit.pos, known, |p| {
                         unit.reaches_target_from(p, enemy)
                     })
                     .map(|(first, _)| first)
                 }
             };
-            if let Some(next) = step.filter(|&p| self.clear_step(layer, unit.pos, p, &occupied)) {
-                if unit.pos.x != next.x && unit.pos.y != next.y && elapsed < unit.diagonal_ticks() {
+            if let Some(next) =
+                step.filter(|&p| self.clear_step(unit.domain(), unit.pos, p, &occupied))
+            {
+                if unit.pos.x != next.x
+                    && unit.pos.y != next.y
+                    && elapsed < self.diagonal_ticks(unit)
+                {
                     steps.push((unit.id, unit.pos, elapsed));
                 } else {
                     occupied[self.index(next)] = true;

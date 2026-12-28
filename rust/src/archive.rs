@@ -355,7 +355,10 @@ impl Archive {
             LandRef::Name(stem) => self.find(&format!("Levels\\{stem}.lnd"), ".lnd")?,
             LandRef::Id(id) => self.by_id(*id, ".lnd")?,
         };
-        let land = self.read_land(level)?.with_bridges(mission.bridges());
+        let land = self
+            .read_land(level)?
+            .with_bridges(mission.bridges())
+            .with_lava(mission.is_lava());
         mission.validate_land(&land)?;
         Ok((mission, land))
     }
@@ -532,7 +535,7 @@ mod tests {
             );
             assert_eq!(lib.land("Tie").unwrap().tiles_id(), None);
             let current = lib.mission("SAME").unwrap().1;
-            assert_eq!(current, lib.land("LEVELS/A").unwrap());
+            assert_eq!(current, lib.land("LEVELS/A").unwrap().with_lava(true));
             assert_eq!(current.tiles_id(), Some([0; 16]));
             assert_eq!(lib.mission("specific").unwrap().1.tiles_id(), None);
         }
@@ -662,7 +665,10 @@ mod tests {
         for name in ["b", "levels/c.MIS"] {
             let (mission, land) = archive.mission(name).unwrap();
             assert_eq!(mission.starts().len(), 2);
-            assert_eq!(land, archive.land("a").unwrap());
+            let level = archive.land("a").unwrap();
+            assert!(!level.is_lava());
+            assert!(mission.is_lava());
+            assert_eq!(land, level.with_lava(true));
         }
         let no_id = fixture(false, &[("Levels/A.lnd", VALUE), ("Levels/A.mis", VALUE)]);
         assert_eq!(

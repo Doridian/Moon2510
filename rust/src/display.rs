@@ -1294,7 +1294,7 @@ mod tests {
         };
         assert_eq!(app.inputs, [route]);
         // Leave time for the same route at the loaded chassis speed.
-        let route_turns = 10 * usize::from(carrier.diagonal_ticks());
+        let route_turns = 10 * usize::from(produced.diagonal_ticks(carrier));
         for turn in 0..route_turns {
             app.submit()?;
             if turn == 0 {

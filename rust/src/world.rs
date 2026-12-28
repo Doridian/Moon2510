@@ -35,7 +35,7 @@ mod siege;
 mod sites;
 mod snapshot;
 mod travel;
-pub(crate) use travel::Travel;
+pub(crate) use travel::{Domain, Travel};
 mod tunnels;
 mod ucs5;
 use crate::mission::Layer;
@@ -827,9 +827,7 @@ impl World {
             Order::Enter(to) if !self.gates.contains(&to) || !unit.can_enter() => {
                 Err(Error::Blocked)
             }
-            Order::Move(to) | Order::Rally(to) if !self.standable_on(unit.layer, to) => {
-                Err(Error::Blocked)
-            }
+            Order::Move(to) | Order::Rally(to) if !self.can_stand(unit, to) => Err(Error::Blocked),
             Order::Harvest(at) => self.validate_harvest(unit, at),
             Order::Attack(target) => {
                 let enemy = self.unit(target).ok_or(Error::UnknownUnit)?;

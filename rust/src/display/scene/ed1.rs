@@ -229,7 +229,7 @@ mod tests {
         assert_eq!(guide.target, Some(mine));
         assert!(guide.label.contains("50000 CR"));
         let before = w.income(HUMAN);
-        let step_ticks = usize::from(w.unit(carrier).unwrap().diagonal_ticks());
+        let step_ticks = usize::from(w.diagonal_ticks(w.unit(carrier).unwrap()));
         order(&mut app, mine)?;
         assert_eq!(
             app.inputs.last(),

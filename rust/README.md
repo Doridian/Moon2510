@@ -70,7 +70,7 @@ Enter passes and `quit` ends the session. For command-line help run
 
 The default setup gives each player one factory, one vehicle and 500 credits.
 A vehicle costs 100 credits when queued and takes 20 ticks. A blocked factory
-retains the completed vehicle until an exit opens. Vehicles route around water
+retains the completed vehicle until an exit opens. Arena vehicles route around water
 and other units, chase assigned targets and fire simultaneous volleys. Destroy
 all enemy assets to win. If only factories remain and none can deploy a vehicle,
 the game ends in a draw. The turn limit defaults to 200. A limit or unreachable
@@ -111,7 +111,9 @@ resolved from the mount and ammunition. A burst lands as one hit. Vehicles
 without a supported weapon use skirmish fire outside the tutorial.
 This generic deployment skips air, water and underground units and other
 buildings. Mission bridges are walkable. The terminal shows decks as
-`=`. A bridge cannot support a new building.
+`=`. A bridge cannot support a new building. Amphibious vehicles use
+the current tile's land, shallow or deep travel time. A zero speed blocks
+that depth. Lava blocks water travel.
 Skirmishes read script points and ignore scripted events. The loader
 rejects terrain deltas. Audio remains open. The first 3D model is the UCS mission command hull.
 

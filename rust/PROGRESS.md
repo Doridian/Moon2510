@@ -33,7 +33,7 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 34, world snapshot 34, save format 3 and TCP protocol 7 are in use.
+Rules 35, world snapshot 35, save format 3 and TCP protocol 7 are in use.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -42,7 +42,24 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### UCS5 three-sided breakout
+### Amphibious movement
+
+Hovercraft can cross water. The current tile selects the straight and
+diagonal step time. A zero speed blocks that depth. Mixed shores with wet
+anchors count as shallow. A bridge uses dry timing and lava blocks travel.
+Movement, group destinations, fog, the HUD and save checks share the same
+terrain rules. The shoreline interchange test reloads every turn and saves
+at tick 65, fifteen ticks into a seventeen-tick diagonal step.
+
+LC cruisers can now reach the UCS5 ore field. The demo defends it until
+both factories are up. Seed 12 won at tick 26,460 with fog after 27
+scripted arrivals and 182 losses, and at 21,309 in the open. Replay, 47
+restarts and three local TCP hosts agreed through tick 26,460 with handoffs
+at 2,215 and 6,720. All campaign tests and the installed script comparisons
+passed. Native Windows and Linux files from the [previous build](https://github.com/Doridian/Moon2510/actions/runs/52321468548)
+matched all 92 local Apple silicon files and passed mixed-file recovery.
+
+### UCS5 three-sided breakout at 43768522
 
 Run `demo --ucs5 "$WD" --seed 12 --fog` and `verify-ucs5 "$WD"`.
 Eight escorts surface, twelve rebels arrive at 404 and contact LC at

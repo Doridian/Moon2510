@@ -2,7 +2,7 @@
 //! or its layout needs to be trusted, sent over the wire, or saved.
 use crate::mission::Layer;
 use crate::turns::ORDERS_PER_MACHINE;
-use crate::world::{Command, Player, Pos, UnitId, World};
+use crate::world::{Command, Domain, Player, Pos, UnitId, World};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Use the lowest eligible IDs if the selection exceeds the turn budget.
@@ -12,9 +12,9 @@ pub fn formation(world: &World, player: Player, selected: &[UnitId], target: Pos
         return Vec::new();
     }
     let selection: BTreeSet<_> = selected.iter().copied().collect();
-    // Apply the budget globally by ID before assigning each layer's
-    // formation. Coincident tiles on separate layers are independent.
-    let mut groups = BTreeMap::<Layer, BTreeMap<Pos, UnitId>>::new();
+    // Apply the budget globally by ID. A shared domain means that the
+    // same connected tiles are reachable, even at different step speeds.
+    let mut groups = BTreeMap::<Domain, BTreeMap<Pos, UnitId>>::new();
     for unit in selection
         .into_iter()
         .filter_map(|id| world.unit(id))
@@ -22,13 +22,17 @@ pub fn formation(world: &World, player: Player, selected: &[UnitId], target: Pos
         .take(ORDERS_PER_MACHINE as usize)
     {
         groups
-            .entry(unit.layer())
+            .entry(unit.domain())
             .or_default()
             .insert(unit.pos(), unit.id());
     }
     let mut orders = BTreeMap::new();
-    for (layer, units) in groups {
-        orders.extend(formation_on(world, player, layer, &units, target));
+    let mut claimed = BTreeMap::<Layer, BTreeSet<Pos>>::new();
+    for (domain, units) in groups {
+        let taken = claimed.entry(domain.layer()).or_default();
+        let planned = formation_on(world, player, domain, &units, target, taken);
+        taken.extend(planned.values().copied());
+        orders.extend(planned);
     }
     orders
         .into_iter()
@@ -39,12 +43,18 @@ pub fn formation(world: &World, player: Player, selected: &[UnitId], target: Pos
 fn formation_on(
     world: &World,
     player: Player,
-    layer: Layer,
+    domain: Domain,
     units: &BTreeMap<Pos, UnitId>,
     target: Pos,
+    claimed: &BTreeSet<Pos>,
 ) -> BTreeMap<UnitId, Pos> {
     let mut orders = BTreeMap::new();
-    for mut region in world.movement_regions_on(layer, player, units) {
+    for mut region in world.movement_regions_for(domain, player, units) {
+        // An earlier group can reserve a destination but does not close
+        // a passage. Regions already exclude other groups' starting cells.
+        if !claimed.is_empty() {
+            region.retain(|p| !claimed.contains(p));
+        }
         let mut movers: Vec<_> = region
             .iter()
             .copied()
@@ -167,6 +177,80 @@ mod tests {
 
     fn p(x: u16, y: u16) -> Pos {
         Pos { x, y }
+    }
+
+    #[test]
+    fn mixed_shore_groups_share_vacancies_and_keep_compatible_ranks() {
+        use crate::world::{Combat, Travel};
+        let mut w = World::new(Land::arena(), 7);
+        let a = w.spawn(OURS, p(1, 2)).unwrap();
+        let dry = w.spawn(OURS, p(3, 3)).unwrap();
+        let shallow = w.spawn(OURS, p(3, 4)).unwrap();
+        let b = w.spawn(OURS, p(1, 3)).unwrap();
+        for (unit, speed, deep) in [(a, 2, 4), (shallow, 2, 0), (b, 3, 5)] {
+            let profile = Combat {
+                max_hp: 100,
+                armor: 0,
+                sight: 2,
+                travel: Travel::Amphibious {
+                    straight: speed,
+                    shallow: speed + 1,
+                    deep,
+                },
+                shield: None,
+                weapon: None,
+            };
+            w.set_initial_profile(unit, profile, 100).unwrap();
+        }
+        let inland = p(25, 3);
+        w.spawn(THEIRS, inland).unwrap();
+        w.enable_fog().unwrap();
+        let lake = p(11, 4);
+        let ids = [a, dry, shallow, b];
+        let plan = |target| {
+            let orders = formation(&w, OURS, &ids, target);
+            assert_eq!(
+                orders,
+                formation(&w, OURS, &[b, shallow, dry, a, b], target)
+            );
+            let mut slots = BTreeSet::new();
+            let mut destinations = BTreeMap::new();
+            for &cmd in &orders {
+                let Command::Move { unit, to } = cmd else {
+                    panic!()
+                };
+                assert!(slots.insert(to));
+                assert!(w.can_stand(w.unit(unit).unwrap(), to));
+                destinations.insert(unit, to);
+            }
+            assert_eq!(destinations.len(), ids.len());
+            destinations
+        };
+        // Ground gets first choice regardless of unit ID. The distant
+        // enemy occupying that tile has not been spotted.
+        assert!(!w.visible(OURS, inland));
+        assert_eq!(plan(inland)[&dry], inland);
+        let bank = p(9, 4);
+        assert_eq!(plan(bank)[&shallow], bank);
+
+        // Same reach, different speeds. The pair retains its shape.
+        let destinations = plan(lake);
+        assert_eq!(destinations[&a], lake);
+        assert_eq!(destinations[&b], p(11, 5));
+        assert!(!w.can_stand(w.unit(shallow).unwrap(), lake));
+        assert!(!w.standable(destinations[&shallow]));
+        assert!(w.standable(destinations[&dry]));
+        for (&unit, &to) in &destinations {
+            w.issue(OURS, Command::Move { unit, to }).unwrap();
+        }
+        for _ in 0..96 {
+            w.step().unwrap();
+        }
+        for (id, ticks) in [(a, 4), (b, 5), (dry, 1), (shallow, 3)] {
+            let u = w.unit(id).unwrap();
+            assert_eq!(u.pos(), destinations[&id]);
+            assert_eq!(w.step_ticks(u), ticks);
+        }
     }
 
     #[test]

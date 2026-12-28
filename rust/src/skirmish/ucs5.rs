@@ -43,8 +43,9 @@ pub fn ucs5_orders(w: &World, player: Player, mission: Ucs5) -> Vec<Command> {
         && own().any(|u| {
             (u.weapon_damage().is_some()
                 && mission.point(18).is_some_and(|p| u.pos().distance(p) <= 64))
-                || u.production()
-                    .is_some_and(|(n, _)| n > 0 || budget >= w.vehicle_cost(u.id()))
+                || u.production().is_some_and(|(n, _)| {
+                    w.powered(u.id()) && (n > 0 || budget >= w.vehicle_cost(u.id()))
+                })
         });
     let Some(objective) = mission.point(if forming { 13 } else { marker }) else {
         return Vec::new();
@@ -87,7 +88,29 @@ pub fn ucs5_orders(w: &World, player: Player, mission: Ucs5) -> Vec<Command> {
         if u.weapon_damage().is_none() {
             continue;
         }
+        // Start the eastern attack once both factories can replace losses.
+        // Leave the long guns at home to cover the crossing from point 17.
+        if player == UCS && !mission.cleared() && (factories < 2 || u.range() > 10) {
+            continue;
+        }
         if forming {
+            // The LC cruisers can cross the water and reach the ore field.
+            // Defend before mining, without chasing them offshore.
+            if let Some(target) = contacts
+                .iter()
+                .filter(|t| t.weapon_damage().is_some() && u.firing_gap(t) == 0)
+                .min_by_key(|t| (t.hp(), t.id()))
+            {
+                let cmd = Command::Attack {
+                    unit,
+                    target: target.id(),
+                };
+                if u.command() != Some(cmd) {
+                    orders.push(cmd);
+                }
+                continue;
+            }
+
             if matches!(u.command(), Some(Command::Harvest { .. })) {
                 continue;
             }
@@ -103,8 +126,7 @@ pub fn ucs5_orders(w: &World, player: Player, mission: Ucs5) -> Vec<Command> {
         }
         // Push through the wall of buildings to spot the guns behind
         // it. Stopping to shoot the wall leaves the column under fire
-        // from beyond its sight radius. LC arrivals on the island need
-        // no pursuit because victory depends on the bases.
+        // from beyond its sight radius.
         let screen = mission.cleared() && u.pos().y > objective.y + 10;
         let target = contacts
             .iter()
@@ -223,6 +245,7 @@ mod tests {
             if fog {
                 game = game.with_fog()?;
             }
+            let mut defended = false;
             let mut history = (false, false, false);
             while !game.finished() && game.world().tick() < 48_000 {
                 let Objective::Ucs5(m) = game.objective() else {
@@ -239,10 +262,10 @@ mod tests {
                             assert!(game.world().visible(p, at));
                         }
                         if let Command::Attack { target, .. } = cmd {
-                            assert!(
-                                game.world()
-                                    .visible_unit(p, game.world().unit(target).unwrap())
-                            );
+                            let w = game.world();
+                            let enemy = w.unit(target).unwrap();
+                            assert!(w.visible_unit(p, enemy));
+                            defended |= p == UCS && w.ucs5_arrival(enemy) == Some(2);
                         }
                         host.submit(source.issue(cmd).unwrap()).unwrap();
                     }
@@ -264,6 +287,7 @@ mod tests {
                 m.result_tick(),
                 m.goals()
             );
+            assert!(defended);
             assert_eq!(history, (true, true, true));
             assert_eq!(m.goals(), [1, 1]);
             assert_eq!(m.outcome(), Some(true));

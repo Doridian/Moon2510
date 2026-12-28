@@ -11,7 +11,9 @@ use super::{Layer, Travel};
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x22";
+const VERSION: &[u8; 4] = b"M25\x23";
+const VEHICLE: u8 = 8;
+const AMPHIBIOUS: u8 = 32;
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -52,7 +54,7 @@ impl World {
                 bytes.extend(unit.rounds.to_le_bytes());
                 bytes.extend(unit.ammo_ticks.to_le_bytes());
             }
-            if matches!(unit.combat.travel, Travel::Vehicle { .. }) {
+            if unit.combat.travel != Travel::Instant {
                 bytes.extend(unit.travel_progress.to_le_bytes());
             }
             if unit.combat.weapon.is_some_and(|w| w.burst_hold.is_some()) {
@@ -399,10 +401,10 @@ impl World {
                 || !(1..=unit.max_hp()).contains(&unit.hp)
                 || !unit.valid_charge(world.tick)
                 || !unit.valid_ammo(world.tick)
-                || !unit.valid_travel(world.tick)
+                || !unit.valid_travel(&world)
                 || matches!(unit.role, Role::Vehicle { reload, .. } if reload > unit.fire_delay() || world.tick == 0 && reload != 0)
                 || unit.layer == Layer::Tunnel && !unit.can_enter()
-                || !world.standable_on(unit.layer, unit.pos)
+                || !world.can_stand(&unit, unit.pos)
             {
                 return Err(Error::InvalidSnapshot);
             }
@@ -966,23 +968,29 @@ impl Reader<'_> {
     fn combat(&mut self) -> Result<Combat, Error> {
         let max_hp = u16::from_le_bytes(self.take()?);
         let [armor, sight, flags] = self.take()?;
-        if flags > 31 || flags & 1 == 0 && flags & (4 | 16) != 0 {
+        if flags > 63 || flags & 1 == 0 && flags & (4 | 16) != 0 {
+            return Err(Error::InvalidSnapshot);
+        }
+        let travel = match flags & (VEHICLE | AMPHIBIOUS) {
+            0 => Travel::Instant,
+            VEHICLE => Travel::Vehicle {
+                straight: u16::from_le_bytes(self.take()?),
+            },
+            AMPHIBIOUS => Travel::Amphibious {
+                straight: u16::from_le_bytes(self.take()?),
+                shallow: u16::from_le_bytes(self.take()?),
+                deep: u16::from_le_bytes(self.take()?),
+            },
+            _ => return Err(Error::InvalidSnapshot),
+        };
+        if !travel.valid() {
             return Err(Error::InvalidSnapshot);
         }
         Ok(Combat {
             max_hp,
             armor,
             sight,
-            travel: if flags & 8 != 0 {
-                let straight = u16::from_le_bytes(self.take()?);
-                let speed = Travel::Vehicle { straight };
-                if !speed.valid() {
-                    return Err(Error::InvalidSnapshot);
-                }
-                speed
-            } else {
-                Travel::Instant
-            },
+            travel,
             weapon: if flags & 1 != 0 {
                 Some(Weapon {
                     damage: u16::from_le_bytes(self.take()?),
@@ -1070,9 +1078,10 @@ impl Reader<'_> {
             shield_ticks,
             rounds,
             ammo_ticks,
-            travel_progress: match combat.travel {
-                Travel::Instant => 0,
-                Travel::Vehicle { .. } => u16::from_le_bytes(self.take()?),
+            travel_progress: if combat.travel == Travel::Instant {
+                0
+            } else {
+                u16::from_le_bytes(self.take()?)
             },
             check: if combat.weapon.is_some_and(|w| w.burst_hold.is_some()) {
                 let [skip] = self.take()?;
@@ -1190,15 +1199,30 @@ fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
     bytes.extend(combat.max_hp.to_le_bytes());
     bytes.push(combat.armor);
     bytes.push(combat.sight);
+    let movement = match combat.travel {
+        Travel::Instant => 0,
+        Travel::Vehicle { .. } => VEHICLE,
+        Travel::Amphibious { .. } => AMPHIBIOUS,
+    };
     bytes.push(
         u8::from(combat.weapon.is_some())
             | (u8::from(combat.shield.is_some()) << 1)
             | (u8::from(combat.magazine().is_some()) << 2)
-            | (u8::from(matches!(combat.travel, Travel::Vehicle { .. })) << 3)
+            | movement
             | (u8::from(combat.weapon.is_some_and(|w| w.burst_hold.is_some())) << 4),
     );
-    if let Travel::Vehicle { straight } = combat.travel {
-        bytes.extend(straight.to_le_bytes());
+    match combat.travel {
+        Travel::Instant => {}
+        Travel::Vehicle { straight } => bytes.extend(straight.to_le_bytes()),
+        Travel::Amphibious {
+            straight,
+            shallow,
+            deep,
+        } => {
+            bytes.extend(straight.to_le_bytes());
+            bytes.extend(shallow.to_le_bytes());
+            bytes.extend(deep.to_le_bytes());
+        }
     }
     if let Some(w) = combat.weapon {
         bytes.extend(w.damage.to_le_bytes());
@@ -1216,5 +1240,45 @@ fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
     if let Some(s) = combat.shield {
         bytes.extend(s.capacity.to_le_bytes());
         bytes.push(s.period);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn amphibious_profile_has_one_canonical_encoding_per_depth_pair() {
+        for (shallow, deep) in [(0, 16), (9, 0), (9, 16)] {
+            let profile = Combat {
+                max_hp: 300,
+                armor: 25,
+                sight: 3,
+                travel: Travel::Amphibious {
+                    straight: 8,
+                    shallow,
+                    deep,
+                },
+                shield: None,
+                weapon: None,
+            };
+            let mut bytes = Vec::new();
+            write_combat(&mut bytes, profile);
+            let mut input = Reader(&bytes);
+            assert_eq!(input.combat().unwrap(), profile);
+            assert!(input.0.is_empty());
+            for n in 0..bytes.len() {
+                assert!(Reader(&bytes[..n]).combat().is_err());
+            }
+            // Both travel tags, zero land speed, no usable water depth,
+            // and depth times whose diagonal would overflow.
+            for (offset, value) in [(4, AMPHIBIOUS | VEHICLE), (5, 0), (8, 255), (10, 255)] {
+                let mut bad = bytes.clone();
+                bad[offset] = value;
+                assert!(Reader(&bad).combat().is_err());
+            }
+            bytes[7..].fill(0);
+            assert!(Reader(&bytes).combat().is_err());
+        }
     }
 }
