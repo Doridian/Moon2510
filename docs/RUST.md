@@ -1,5 +1,14 @@
 # Rust port
 
+## Current Rust work, 28 December 2026
+
+The [Rust handoff log](../rust/PROGRESS.md) tracks tested commits, remaining
+gaps and validation commands. The ED tutorial now supports an unarmed
+builder, a power plant, a powered vehicle factory and one combat objective.
+Two local TCP peers completed that exercise with a planned change of host
+during production. The run matched all 5,500 ticks and the final checkpoint
+of an uninterrupted demonstration. Other scripted lessons remain open.
+
 ## First playable milestone, 28 December 2026
 
 The [Rust skirmish](../rust/README.md) now has its own world, lockstep turns,
@@ -20,8 +29,8 @@ updates. All loaded. The 131 entries with two or more starts also passed a
 short skirmish and checkpoint test. With the base parameter table, 99 entries
 had at least two owners with usable placements. These tests loaded 3,392
 vehicles and factories and checked continuation after a save. Positions and
-health percentages come from the mission. The two generic unit types use
-skirmish rules. Mission scripts and objectives remain open.
+health percentages come from the mission. The first milestone used generic
+unit types. Later checkpoints read combat profiles from the parameter table.
 
 ## Reassessment, 28 December 2026
 

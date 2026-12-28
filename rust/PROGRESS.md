@@ -1,0 +1,85 @@
+# Rust port handoff
+
+Work on [`rust-port`](https://github.com/Doridian/Moon2510/tree/rust-port).
+The C++ port remains playable on `main`. Check `git status -sb` before
+editing. Other agents may be changing files in this worktree.
+The [client guide](README.md) covers controls and command lines.
+
+## Latest tested work, 28 December 2026
+
+| Checkpoint | Result | Remaining limits |
+| --- | --- | --- |
+| `e9a6c5d1` | A live three-player skirmish moved from a Mac host to Linux at tick 40, then to the Windows GNU build under Wine at tick 80. All 135 ticks and final saves matched an uninterrupted run. | Planned checkpoint handoff only. Native Windows still needs a live match. |
+| `3bfb0dfd` | The [native build matrix](../.github/workflows/rust.yml) passed on Windows MSVC and Linux. | Another push superseded this run while macOS was queued. Check Actions for the latest full comparison. |
+| `56743d8c` | Land preserves the tile set ID or name. Archive tests check duplicate IDs, missing artwork and identical simulation grids across tile set changes. | Artwork comes from the local installation. |
+| `20d9f681` | Added armor, hull HP, the first supported ground weapon, textured terrain and the ED goal 9 timer. Tested 149 mission/land pairs, 131 skirmish resumes and 3,392 placements in 99 deployments. A local ED run, replay and resume at tick 250 matched through tick 1,700. | This checkpoint gives the unarmed builder a generic weapon. The run verifies timing and persistence only. |
+| `1ac43322` | The builder now builds power and production facilities. Added strict Clippy rules, controls and synthetic exercise coverage. | One plant, one factory, one armed design and one combat goal. |
+
+The [native comparison at 20d9f681](https://github.com/Doridian/Moon2510/actions/runs/52273651766)
+passed on Linux, native Windows and Apple silicon. It covered the synthetic
+battle and delivery. The next run adds the construction scenario.
+
+## Current work
+
+Rules 4, world snapshot 6, save format 2 and TCP protocol 4 are in use.
+The ED builder is unarmed. It builds a plant and a factory. The factory
+uses power and produces armed vehicles. The local seed 12 exercise finished
+at tick 5,500. The full recording, a run restarted at ticks 250, 750, 1,400,
+2,200, 3,000 and 5,495, and two local TCP peers handing off the host at
+tick 1,400 matched the offline run byte for byte.
+The synthetic test in `src/deployment/tutorial_test.rs` restores one peer
+at every turn boundary and checks the final recording. Native CI compares
+that synthetic tape and save across the three targets.
+
+The local graphics suite passed 118 tests. The three opt-in checks for
+Metal, tutorial controls and installed levels also passed. An isolated
+negative test confirmed Clippy rejects hash collections, clock reads,
+floating-point arithmetic and unchecked unwraps in the library.
+The only approved clock read is for window presentation deadlines.
+
+Next, check the latest [native workflow](https://github.com/Doridian/Moon2510/actions/workflows/rust.yml?query=branch%3Arust-port).
+Run a live match on native Windows alongside Linux and macOS. A useful next
+gameplay step is the earlier ED lesson sequence. Read the event ordering
+in [the script notes](../docs/SCRIPTS.md) before adding new conditions.
+The present exercise jumps directly to the combat objective.
+
+The ED exercise covers one independent combat goal. The full tutorial,
+general script execution, fog of war and campaign progression are open.
+Networking uses trusted TCP peers. Disconnect recovery requires a checkpoint
+everyone shares. The renderer uses a tactical view and procedural units.
+
+## Where changes belong
+
+| Area | Files | Invariant |
+| --- | --- | --- |
+| Simulation | `src/world.rs`, `src/world/`, `src/skirmish.rs` | Stable IDs and tie breaks, integer state, no wall clock or graphics input. Bots issue ordinary orders. |
+| Installed levels | `src/archive.rs`, `land.rs`, `mission.rs`, `parameters.rs`, `deployment.rs` | Validate the data before placing units. Select owners in original slot order. |
+| Goals and persistence | `src/objective.rs`, `session.rs`, `world/snapshot.rs`, `replay.rs` | Run mission events before units act. Save every value that can affect future ticks, including the objective. |
+| Multiplayer | `src/turns.rs`, `wire.rs`, `peer.rs` | Preserve machine slots and sequences across resume. Check commands and world state on every tick before accepting a turn. |
+| Clients | `src/main.rs`, `terminal.rs`, `display.rs`, `display/` | Both clients submit the same commands. Frame histories, artwork and GUI timing stay out of checksums. |
+
+## Before pushing a checkpoint
+
+Run from `rust/` on stable Rust. Loopback sockets are needed for peer tests.
+Set `WD` to the local WDFiles directory for the installed-data checks.
+
+```sh
+cargo fmt --all --check
+cargo clippy --locked --all-targets --all-features -- -D warnings
+cargo test --locked
+cargo test --locked --features graphics
+cargo test --locked --features graphics offscreen_triangle -- --ignored
+MOON_WD="$WD" cargo test --locked --features graphics installed_builder -- --ignored
+MOON_PARAMETERS="$WD/Parameters.wd" MOON_ARCHIVES="$WD/Levels.wd" cargo test --locked --release --test installed -- --ignored --nocapture
+```
+
+Review the rules, save, world, recording and wire versions when changing
+their respective contracts. A rule change can alter outcomes across builds.
+Identical inputs on the same build must produce identical tick traces,
+recordings and saves on all supported platforms. Compare the first divergent
+tick and keep a synthetic regression case for every fix.
+
+Use synthetic data in CI. Keep the player's files, recordings of installed
+missions and derived data local. Run `python3 tools/guard.py` at the repository
+root after staging. Push tested commits to `rust-port` and record what passed,
+what was skipped and the next actionable work here.

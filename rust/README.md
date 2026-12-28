@@ -1,5 +1,8 @@
 # Rust skirmish
 
+See [port progress and handoff notes](PROGRESS.md) for tested checkpoints,
+current limits and the next integration checks.
+
 The Rust client runs a small multiplayer skirmish alongside the C++ port.
 It reads terrain and starting positions from the player's installation.
 The included test arena needs no installation. Both use the same simulation.
@@ -25,10 +28,13 @@ display effects and stay out of saves and tick checksums.
 | Left click | Select one of your vehicles or factories |
 | Right click | Move, attack an enemy or harvest an orange deposit |
 | B | Queue one vehicle at the selected factory |
+| P or F, then right click | With the ED builder selected, place a power plant or factory on a highlighted tile |
 | S | Stop the selected vehicle |
-| Backspace | Undo the last command before sending |
+| Backspace | Cancel placement or undo the last unsent command |
 | Space | Commit one turn and pause |
 | Enter | Run or pause |
+| Tab | Toggle 8× playback in a local game or replay |
+| Home | Resume camera tracking in the tutorial |
 | Arrows and scroll wheel or +/- | Pan and zoom |
 | Escape | Close the window |
 
@@ -77,7 +83,7 @@ unit's position and health percentage. The first usable object on a tile wins.
 Placed units get hull strength and armor from the parameter table. Vehicles
 use their first supported ground weapon, with range, damage and reload time
 resolved from the mount and ammunition. A burst lands as one hit. Vehicles
-without a supported weapon currently use skirmish fire, including builders.
+without a supported weapon use skirmish fire outside the tutorial.
 Air, water and underground units, bridges and other buildings are skipped.
 The loader reads script points but does not execute scripts. It resolves
 terrain within one archive and rejects terrain deltas. Campaign objectives,
@@ -91,12 +97,26 @@ Visual assets never affect the match checksum.
 
 ```sh
 cargo run --locked --release --features graphics -- demo --tutorial /path/to/WDFiles --window
+cargo run --locked --release --features graphics -- play --tutorial /path/to/WDFiles --window
 ```
 
 This runs goal 9 of the ED tutorial using the installed terrain and placements.
-The human controls player 1. Player 0 starts with stationary targets. The goal
-checks for surviving enemy vehicles every 100 ticks before units act.
-The exercise ends on completion without advancing the campaign.
+The human controls player 1. Player 0 starts with stationary targets.
+Select your builder, press P and right click an adjacent tile. Press Enter
+to run. When the plant is complete, press F and place a factory nearby.
+Select the powered factory and press B to order an armed vehicle. Select
+that vehicle and right click an enemy. The builder cannot attack.
+
+In the terminal the new commands are `plant ID X Y` and `factory ID X Y`.
+The builder supports one plant and one factory at a time. Both have
+single-tile footprints. Placement charges once, reserves the tile and
+keeps the builder busy. Losing power pauses vehicle production. The game
+selects one compatible hull and gun from the local ED parameter table.
+
+The goal checks for surviving enemy vehicles every 100 ticks before units act.
+The exercise ends on completion without advancing the campaign. This mode
+allows construction without completing the earlier lessons. It defaults to
+4,000 turns. The default host is player 1 and the default guest is player 0.
 Arrow keys interrupt camera tracking in the demo. Home resumes tracking.
 Use the same `--tutorial` option to resume or replay. Older prototype saves
 and recordings are incompatible with the new combat and objective state.
@@ -156,23 +176,30 @@ Automatic election and reconnection remain open.
 
 ## Checks for changes
 
+Clippy runs on all targets and features with warnings denied. The package
+rejects unfinished code, debug macros and production `unwrap()` calls.
+The simulation library also rejects floating-point arithmetic, hash maps,
+hash sets and reads of the system or monotonic clock. Window redraw timing
+has a single explicit exception in `display.rs`.
+
 ```sh
 cargo fmt --all --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked
 cargo test --locked --features graphics
 cargo test --locked --features graphics offscreen_triangle -- --ignored
+MOON_WD=/path/to/WDFiles cargo test --locked --features graphics installed_builder -- --ignored
 MOON_ARCHIVES=/path/to/WDFiles/Levels.wd MOON_PARAMETERS=/path/to/WDFiles/Parameters.wd cargo test --release --locked --test installed -- --ignored --nocapture
 ```
 
-The last two need a GPU or software Vulkan and the player's level archive,
-respectively. For multiple archives use the platform path separator.
+The offscreen test needs a GPU or software Vulkan. The final two checks
+use the player's installation. For multiple archives use the platform path separator.
 Omit `MOON_PARAMETERS` to test only terrain and player starts.
 
 The [Rust workflow](../.github/workflows/rust.yml) runs native builds and
 compares every line of the trace as well as the binary recording and saves.
-It checks a three-player battle and a delivery interrupted while the vehicle
-holds cargo and its factory is building a reinforcement.
+It checks a three-player battle, a delivery interrupted while the vehicle
+holds cargo and a synthetic tutorial from construction through goal completion.
 Columns are tick, dynamic world checksum and committed order checksum.
 The latter includes terrain identity, rules, sequence counters and the exact
 turn bytes. Checksums use FNV-1a over explicit little-endian encodings.
