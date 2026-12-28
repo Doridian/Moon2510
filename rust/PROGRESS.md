@@ -64,7 +64,16 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Mission 9 in all three campaigns
+### Windows recovery stack
+
+The [rules 50 Windows job](https://github.com/Doridian/Moon2510/actions/runs/52409946929)
+hit a stack overflow in two debug recovery tests. Linux reproduced both
+with a 1 MiB stack. A session now owns the world through a box. The five
+recovery tests passed with the same limit, which the Linux job repeats.
+The change preserves snapshot bytes and rules. A compile-time check
+limits the inline session size to 1 KiB.
+
+### Mission 9 in all three campaigns at edef4434
 
 | Mission | Installed script and fog demo | Replay or recovery boundary |
 | --- | --- | --- |
@@ -78,7 +87,8 @@ checked that each tenth map opens. Run `verify-ed9 "$WD"`, `verify-lc9 "$WD"`
 and `verify-ucs9 "$WD"` to compare the objectives with the installed scripts.
 Apple silicon and Foxcompute Linux x86-64 matched all 164 replay, trace,
 save and recovery files. Both passed strict Clippy and headless tests.
-All 101 installed client and graphics checks passed on macOS.
+All 101 installed client and graphics checks and 124 installed library
+checks passed on macOS. All 15 installed network recovery tests passed.
 
 ### Mission 8 in all three campaigns at 1a61e198
 

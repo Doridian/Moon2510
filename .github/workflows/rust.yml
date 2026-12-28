@@ -52,6 +52,11 @@ jobs:
           if [ "$RUNNER_OS" = Linux ]; then
             cargo test --locked --features graphics --bin moon2510
           fi
+      - name: Recover with a 1 MiB main thread stack
+        if: runner.os == 'Linux'
+        run: |
+          ulimit -s 1024
+          cargo test --locked --no-default-features --test recovery_cli
       - name: Formatting and Clippy
         if: runner.os == 'Linux'
         run: |

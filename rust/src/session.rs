@@ -65,13 +65,18 @@ impl std::fmt::Display for Tick {
 }
 
 pub struct Session {
-    world: World,
+    // Recovery and replay can hold several sessions on the main thread.
+    // Mission-specific world data must not grow every caller's stack frame.
+    world: Box<World>,
     terrain: u64,
     replica: Replica<Command>,
     objective: Objective,
     // Optional presentation history. The last tick lives in world itself.
     frames: Option<Vec<(World, Objective)>>,
 }
+
+// Keep moving a session inexpensive even as new scenarios are added.
+const _: () = assert!(std::mem::size_of::<Session>() <= 1024);
 
 impl Session {
     pub fn new(world: World, machines: u8) -> io::Result<Self> {
@@ -91,7 +96,7 @@ impl Session {
         }
         Ok(Self {
             terrain: terrain_id(world.land()),
-            world,
+            world: Box::new(world),
             replica: Replica::new(machines).map_err(invalid_queue)?,
             objective: Objective::None,
             frames: None,
@@ -717,7 +722,7 @@ impl Session {
             if i + 1 < TICKS_PER_TURN
                 && let Some(frames) = &mut self.frames
             {
-                frames.push((self.world.clone(), self.objective));
+                frames.push((self.world.as_ref().clone(), self.objective));
             }
         }
         Ok(ticks)
@@ -856,7 +861,7 @@ impl Session {
             return Err(invalid("inconsistent mission setup"));
         }
         Ok(Self {
-            world,
+            world: Box::new(world),
             terrain,
             replica,
             objective,
