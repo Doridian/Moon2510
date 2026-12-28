@@ -16,6 +16,7 @@ pub(super) mod minimap;
 mod sites;
 mod tunnels;
 mod ucs5;
+mod ucs6;
 mod waypoint;
 
 use super::{Canvas, KeyCode, Speed, Vertex, art, terrain};
@@ -1111,7 +1112,7 @@ impl super::App {
         let at_limit = state.finished() && world.tick() == state.game.world().tick();
         let status = if at_limit && !done {
             "TURN LIMIT".into()
-        } else if done && world.ucs5() {
+        } else if done && (world.ucs5() || world.ucs6()) {
             if state.game.frame_complete(self.frame_index) {
                 "UCS VICTORY".into()
             } else {
@@ -1242,6 +1243,8 @@ impl super::App {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
         } else if let Objective::Ucs5(goal) = state.game.frame_objective(self.frame_index) {
             ucs5::help(goal, player).into()
+        } else if let Objective::Ucs6(goal) = state.game.frame_objective(self.frame_index) {
+            ucs6::help(goal, player).into()
         } else if let Objective::Ed5(goal) = state.game.frame_objective(self.frame_index) {
             ed5::help(goal, player, selected).into()
         } else if defense.is_some() && world.tunnels_enabled() {
@@ -1450,6 +1453,8 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             format!("SHAFT {},{}   {left} TICKS LEFT", at.x, at.y)
         } else if w.repairer(u) {
             format!("REPAIRER  {task}")
+        } else if w.ucs6_arrival(u) == Some(0) {
+            format!("CONVOY TRUCK  {task}")
         } else if w.truck(u) {
             format!("TRUCK  {task}")
         } else if w.ed3_arrival(u) == Some(1) || u.is_builder() {

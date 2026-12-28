@@ -157,14 +157,19 @@ cargo run --locked --release -- verify-lc3 /path/to/WDFiles
 cargo run --locked --release -- verify-ed1 /path/to/WDFiles
 cargo run --locked --release -- verify-ed2 /path/to/WDFiles
 cargo run --locked --release -- verify-ed3 /path/to/WDFiles
+cargo run --locked --release -- verify-ed4 /path/to/WDFiles
+cargo run --locked --release -- verify-ed5 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs /path/to/WDFiles
 cargo run --locked --release -- verify-ucs2 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs3 /path/to/WDFiles
+cargo run --locked --release -- verify-ucs4 /path/to/WDFiles
+cargo run --locked --release -- verify-ucs5 /path/to/WDFiles
+cargo run --locked --release -- verify-ucs6 /path/to/WDFiles
 ```
 
 The first command validates the installed ECO images. The second runs each
-campaign's startup script and resolves its mission registrations. The last
-four run installed mission scripts alongside a demonstration, comparing the
+campaign's startup script and resolves its mission registrations. The
+verification commands run installed mission scripts alongside a demonstration, comparing the
 supported goals each tick. The interpreter uses a bounded stack and
 instruction budget. The demos still use Rust objectives for gameplay.
 The comparison covers specific observations. It does not apply mission
@@ -172,7 +177,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first five ED and UCS missions and first three LC missions rebuild model assignments for placed
+The ED tutorial, first five ED, six UCS and three LC missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -632,11 +637,35 @@ the opening, L to change layers and Home to follow the action. Orders
 unlock when the constructor arrives. Build power and a factory with P and
 F. Cycle factories with 3 and queue a long-range walker with B. Right-click
 ore with one walker selected. Press 2 for your army. Destroy the rebel base
-first, then the LC buildings. A fifth win unlocks `--select 6 --builders`.
+first, then the LC buildings. A fifth win unlocks `--select 6`.
 
 Network play here needs three peers. By default the host plays UCS in
 slot 1. Have one guest join with `--slot 0` for the rebels and the other
 with `--slot 2` for LC. Pass `--ucs5 "$WD" --fog --seed 12` to all three.
+
+## UCS mission 6
+
+```sh
+cargo run --locked --release --features graphics -- play --ucs6 "$WD" --fog --window
+cargo run --locked --release -- demo --campaign "$WD" campaignUCS_LS --journal five.m25j --select 6 --save-journal six.m25j --fog --seed 12
+cargo run --locked --release -- verify-ucs6 "$WD"
+```
+
+Build an army near the starting camp. Keep your scouts home until the
+convoy appears, even with fog disabled. The script checks whether you
+have explored the perimeter. The existing buildings are static. Use the
+builder to add a power plant and a working factory.
+
+Orders pause as five neutral trucks approach the ED base. Once the
+third truck arrives, destroy the ED buildings within 38,000 ticks.
+The trucks then join UCS. Press 5 to select the survivors. Keep at
+least three alive and destroy the LC buildings before the second
+38,000-tick deadline. The protection goal stays active through victory.
+A campaign win transfers the remaining cash and unlocks slot 7.
+
+For a network game use `--ucs6 "$WD" --fog --seed 12` with three peers.
+UCS occupies slot 1, ED slot 0 and LC slot 2. The simulation controls
+the convoy until ownership changes.
 
 ## Record, inspect and resume
 

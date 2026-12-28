@@ -81,12 +81,15 @@ impl Guide {
 impl App {
     pub(in crate::display) fn mission_guide(&self, state: &Match) -> Option<Guide> {
         let world = self.visible_world(state);
-        if state.player != HUMAN && !world.lc() && !world.ucs5() && !world.ed5() {
+        if state.player != HUMAN && !world.lc() && !world.ucs5() && !world.ucs6() && !world.ed5() {
             return None;
         }
         match state.game.frame_objective(self.frame_index) {
             Objective::Ucs5(goal) if goal.outcome().is_none() => {
                 Some(Guide::ucs5(world, goal, state.player, self.camera.layer))
+            }
+            Objective::Ucs6(goal) if goal.outcome().is_none() => {
+                Some(Guide::ucs6(world, goal, state.player))
             }
             Objective::Siege(goal) if goal.outcome().is_none() => {
                 let own = || world.units().filter(|u| u.player() == HUMAN);
@@ -146,6 +149,12 @@ impl App {
                 "ED"
             } else if w.lc() {
                 "LC"
+            } else if w.ucs6() {
+                match player {
+                    Player(0) => "ED",
+                    Player(2) => "LC",
+                    _ => "UCS 6",
+                }
             } else if w.ucs5() {
                 match player {
                     Player(0) => "REBELS",

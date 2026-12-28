@@ -237,7 +237,13 @@ impl World {
         // ED waves screen a base. UCS scripts request the exact marker unless
         // it becomes occupied. Re-evaluate at every step, including reservations.
         let vicinity = self.ed_campaign();
+        let rescue = self.ucs6();
         let rally_range = |unit: &Unit, to: Pos, blocked: &[bool]| {
+            // A convoy stops within three tiles on each axis. Even at
+            // the corners its script distance is 3 + floor(3/2) < 5.
+            if rescue && unit.player == super::Player(3) {
+                return 3;
+            }
             if vicinity || blocked[usize::from(to.y) * width + usize::from(to.x)] {
                 unit.range().min(4)
             } else {

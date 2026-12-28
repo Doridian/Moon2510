@@ -116,6 +116,7 @@ enum Payout {
     Ucs4 = 10,
     Ed4 = 11,
     Ed5 = 12,
+    Ucs6 = 13,
 }
 
 // A mission can have an empty event 13. It still needs an immediate
@@ -307,6 +308,11 @@ impl<'s> CampaignRuntime<'s> {
         self.apply(Input::Payout(Payout::Ucs4, cash))
     }
 
+    /// UCS6 pays the surviving human player's balance on mission event 13.
+    pub fn finish_ucs6(&mut self, cash: u32) -> io::Result<()> {
+        self.apply(Input::Payout(Payout::Ucs6, cash))
+    }
+
     /// ED1 always sends the same credit message, regardless of how much
     /// the mine produced between the last two goal polls.
     pub fn finish_ed1(&mut self) -> io::Result<()> {
@@ -365,6 +371,7 @@ impl<'s> CampaignRuntime<'s> {
             (5, "!ds_ucsmission5", "ls_ucs_m05", NoPayout),
             (3, "!ds_ucsmission3", "ls_ucs_m03", Transfer(Payout::Ucs3)),
             (4, "!ds_ucsmission4", "ls_ucs_m04", Transfer(Payout::Ucs4)),
+            (6, "!ds_ucsmission6", "ls_ucs_m06", Transfer(Payout::Ucs6)),
         ]
         .into_iter()
         .find_map(|(id, level, script, event)| {
@@ -589,6 +596,7 @@ impl<'s> CampaignRuntime<'s> {
                     [10] => game.finish_ucs4(u32::from_le_bytes(take(&mut path)?))?,
                     [11] => game.finish_ed4(u32::from_le_bytes(take(&mut path)?))?,
                     [12] => game.finish_ed5(u32::from_le_bytes(take(&mut path)?))?,
+                    [13] => game.finish_ucs6(u32::from_le_bytes(take(&mut path)?))?,
                     _ => return Err(invalid("unknown campaign input")),
                 }
             }

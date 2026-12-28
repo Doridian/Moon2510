@@ -45,6 +45,7 @@ mod travel;
 pub(crate) use travel::{Domain, Travel};
 mod tunnels;
 mod ucs5;
+mod ucs6;
 use crate::mission::Layer;
 mod vision;
 
@@ -503,6 +504,7 @@ pub struct World {
     opening: Option<ed4::Opening>,
     defection: Option<ed5::Defection>,
     convoy: Option<siege::Convoy>,
+    rescue: Option<ucs6::Rescue>,
     rebellion: Option<ucs5::Rebellion>,
     kit: Option<ConquestKit>,
     constructor_id: Option<UnitId>,
@@ -538,6 +540,7 @@ impl World {
             defection: None,
             convoy: None,
             rebellion: None,
+            rescue: None,
             kit: None,
             constructor_id: None,
             recipe: None,
@@ -644,7 +647,10 @@ impl World {
                 }
             }
             (Scenario::UcsDefense, 1) => 4_000,
-            (Scenario::UcsConquest, 2) if self.ucs5() => 100_000,
+            (Scenario::UcsConquest, 0) if self.ucs6() => 50_000,
+            (Scenario::UcsConquest, 1) if self.ucs6() => 20_000,
+            (Scenario::UcsConquest, 3) if self.ucs6() => 0,
+            (Scenario::UcsConquest, 2) if self.ucs5() || self.ucs6() => 100_000,
             (Scenario::UcsConquest, 0) => 100_000,
             (Scenario::UcsConquest | Scenario::Ed1, 1) => 15_000,
             (Scenario::Ed1, 0) => 60_000,
@@ -711,7 +717,11 @@ impl World {
                     .map_or(u32::from(u.construction().is_some()), |(q, _)| u32::from(q))
             })
             .sum();
-        (u32::MAX - self.last_id).checked_sub(pending)
+        // Leave room for the mission's two non-cancellable arrivals.
+        let reserved = self.ucs6_pending_arrivals();
+        (u32::MAX - self.last_id)
+            .checked_sub(pending)?
+            .checked_sub(reserved)
     }
 
     fn require_spare_id(&self) -> Result<(), Error> {
@@ -723,7 +733,7 @@ impl World {
 
     pub fn spawn(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
         self.require_spare_id()?;
-        if self.lc() || self.ed_campaign() || self.recipe_for(player).is_some() {
+        if self.lc() || self.ed_campaign() || self.ucs6() || self.recipe_for(player).is_some() {
             return Err(Error::WrongUnitType);
         }
         // At tick zero, only a prefix of the deployment may be present.
@@ -827,7 +837,14 @@ impl World {
                     | Scenario::Ed5
                     | Scenario::Lc
                     | Scenario::Lc3
-            ) && player.0 > if self.ucs5() || self.ed5() { 2 } else { 1 }
+            ) && player.0
+                > if self.ucs6() {
+                    3
+                } else if self.ucs5() || self.ed5() {
+                    2
+                } else {
+                    1
+                }
         {
             return Err(Error::InvalidPlayer);
         }
@@ -925,7 +942,7 @@ impl World {
                     || unit.is_aircraft()
                     || unit.is_builder()
                     || self.conquest()
-                        && (!(self.siege() || self.ucs5())
+                        && (!(self.siege() || self.ucs5() || self.ucs6())
                             || unit.player != Player(1)
                             || self.siege_escort(unit.id).is_some())
                     || self.ed3()
@@ -934,11 +951,15 @@ impl World {
             {
                 Err(Error::WrongUnitType)
             }
+            Order::Rally(to) if self.ucs6() && !self.ucs6_can_rally(unit, to) => {
+                Err(Error::WrongUnitType)
+            }
             Order::Rally(_) if self.ucs5() && !self.ucs5_can_rally(unit) => {
                 Err(Error::WrongUnitType)
             }
             Order::Rally(_)
                 if !self.ucs5()
+                    && !self.ucs6()
                     && (unit.player != Player(0)
                         || self.lc3()
                         || (self.ed_campaign() || self.lc2() || self.siege())
@@ -981,6 +1002,9 @@ impl World {
     pub fn issue(&mut self, player: Player, command: Command) -> Result<(), Error> {
         if self.finished() {
             return Err(Error::Finished);
+        }
+        if self.ucs6() && player == ucs6::TRUCKS {
+            return Err(Error::WrongUnitType);
         }
         let (id, order) = match command {
             Command::Shaft { unit, at } => return self.start_shaft(player, unit, at),
@@ -1080,6 +1104,9 @@ impl World {
         }
         if let Some(d) = &mut self.defection {
             d.losses = (false, false);
+        }
+        if let Some(r) = &mut self.rescue {
+            r.losses = (false, false);
         }
         self.shots.clear();
         self.underground_shots.clear();
@@ -1207,6 +1234,10 @@ impl World {
                 if let Some(d) = &mut self.defection {
                     d.losses.0 |= unit.building().is_none();
                     d.losses.1 |= unit.building().is_some();
+                }
+                if let Some(r) = &mut self.rescue {
+                    r.losses.0 |= unit.building().is_none();
+                    r.losses.1 |= unit.building().is_some();
                 }
                 dead.insert(*id);
                 return false;

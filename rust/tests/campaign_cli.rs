@@ -243,7 +243,7 @@ fn lc_victories_unlock_the_fourth_map() -> Result<(), Box<dyn std::error::Error>
 
 #[test]
 #[ignore = "release only, set MOON_WD to the installed WDFiles directory"]
-fn four_ucs_results_open_the_fifth_map() -> Result<(), Box<dyn std::error::Error>> {
+fn six_ucs_results_open_the_seventh_map() -> Result<(), Box<dyn std::error::Error>> {
     four_results_open_the_fifth_map("UCS")
 }
 
@@ -389,6 +389,41 @@ fn four_results_open_the_fifth_map(faction: &str) -> Result<(), Box<dyn std::err
         sixth.contains(&format!("Home base script balance {cash} credits")),
         "{sixth}"
     );
+    if faction == "UCS" {
+        let victory = run(&[
+            "--journal",
+            "five.journal",
+            "--select",
+            "6",
+            "--save-journal",
+            "six.journal",
+            "--save",
+            "six.save",
+        ])?;
+        assert!(victory.contains("UCS victory"), "{victory}");
+        let (_, land) = archive.mission("!ds_ucsmission6")?;
+        let end = Session::restore(land, &fs::read(dir.join("six.save"))?)?;
+        assert!(end.world().ucs6());
+        cash += end.world().credits(Player(1));
+        let next = run(&[
+            "--journal",
+            "six.journal",
+            "--select",
+            "7",
+            "--builders",
+            "--turns",
+            "1",
+        ])?;
+        assert!(
+            next.to_ascii_lowercase()
+                .contains("slot 7 opened !ds_ucsmission7"),
+            "{next}"
+        );
+        assert!(
+            next.contains(&format!("Home base script balance {cash} credits")),
+            "{next}"
+        );
+    }
     fs::remove_dir_all(dir)?;
     Ok(())
 }

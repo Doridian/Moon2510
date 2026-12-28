@@ -471,7 +471,7 @@ mod tests {
 
     #[test]
     fn payout_order_and_replay_are_checked_even_if_the_vm_ignores_the_balance() -> io::Result<()> {
-        for (faction, slot) in [("ucs", 3), ("ucs", 4), ("ed", 4)] {
+        for (faction, slot) in [("ucs", 3), ("ucs", 4), ("ucs", 6), ("ed", 4)] {
             check_payout(faction, slot)?;
         }
         Ok(())
@@ -481,6 +481,7 @@ mod tests {
         let finish = |game: &mut CampaignRuntime<'_>, amount| match (faction, slot) {
             ("ucs", 3) => game.finish_ucs3(amount),
             ("ucs", 4) => game.finish_ucs4(amount),
+            ("ucs", 6) => game.finish_ucs6(amount),
             ("ed", 4) => game.finish_ed4(amount),
             _ => unreachable!(),
         };
@@ -1153,6 +1154,7 @@ mod tests {
         assert!(game.tell_campaign(5, 1).is_err());
         assert!(game.finish_surface(false).is_err());
         assert!(game.finish_ucs4(100).is_err());
+        assert!(game.finish_ucs6(100).is_err());
         assert_eq!(game.save(), pending);
         mission.finish()?;
         game.finish_surface(true)?;
@@ -1172,6 +1174,102 @@ mod tests {
         let home = &restored.bases(data)?[0];
         assert_eq!(home.grants, [1800, 1234]);
         assert_eq!(home.cash, 20_000 + 1800 + 1234);
+        ucs6_result(data, campaign, restored)
+    }
+
+    fn ucs6_result(
+        data: &Library,
+        campaign: &Script,
+        mut game: CampaignRuntime<'_>,
+    ) -> io::Result<()> {
+        use crate::eco::ucs6::{Counts, Inputs, MissionRun};
+        let initial = game.save();
+        assert!(game.tell_campaign(6, 1).is_err());
+        assert!(game.select(7).is_err());
+        assert_eq!(game.save(), initial);
+        game.select(6)?;
+        assert!(
+            game.levels()
+                .iter()
+                .any(|l| l.level == 0 && l.slot == 6 && l.active)
+        );
+        assert!(game.finish_ucs6(99).is_err());
+        let mut lost = game.clone();
+        lost.tell_campaign(6, 2)?;
+        assert!(lost.ended() && lost.finish_ucs6(99).is_err());
+        let entry = game.campaign().mission(6).unwrap();
+        let (map, _) = data.mission(&entry.mission_name)?;
+        let logic = data.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
+        let mut mission = MissionRun::new(&logic, &map)?;
+        // Supply only observations: a surviving human base, five trucks
+        // reaching the destination, then the two enemy bases falling.
+        let mut input = Inputs {
+            human: Counts {
+                vehicles: 5,
+                buildings: 1,
+            },
+            ed_buildings: 1,
+            lc_buildings: 1,
+            ..Inputs::default()
+        };
+        for tick in 1..=25_000 {
+            game.tick()?;
+            mission.step(input)?;
+            match tick {
+                24_244 => input.trucks = [map.point(7); 5],
+                24_255 => {
+                    input.ed_buildings = 0;
+                    mission.lost(true, input.human, input.trucks)?;
+                }
+                24_400 => input.lc_explored = true,
+                24_500 => {
+                    input.lc_buildings = 0;
+                    mission.lost(true, input.human, input.trucks)?;
+                }
+                _ => {}
+            }
+            if mission.outcome().is_some() {
+                break;
+            }
+        }
+        assert_eq!(mission.outcome(), Some(true));
+        let (slot, status) = mission.campaign_message().unwrap();
+        game.tell_campaign(slot, status)?;
+        let pending = game.save();
+        let mut game = CampaignRuntime::restore(campaign, &pending)?;
+        assert!(game.finish_surface(true).is_err());
+        assert!(game.finish_ucs4(99).is_err());
+        assert_eq!(game.save(), pending);
+        let offset = game.messages().len();
+        mission.finish(99)?;
+        game.finish_ucs6(mission.payout().unwrap())?;
+        assert!(game.finish_ucs6(99).is_err());
+        game.advance_to_choice(200)?;
+        let restored = CampaignRuntime::restore(campaign, &game.save())?;
+        assert_eq!(restored.outcome(6), Some(1));
+        assert!(restored.choices().map(|e| e.slot).eq([7]));
+        // Event 13 pays all four levels before destroying the surface.
+        // Only the three bases receive the campaign's following message.
+        let destinations = [(0, 6), (1, 30), (2, 31), (3, 32)];
+        let messages = |args| {
+            destinations.map(|(level, slot)| MissionMessage {
+                level,
+                slot,
+                event: 14,
+                args,
+            })
+        };
+        assert_eq!(
+            &restored.messages()[offset..offset + 4],
+            messages([3, 99, 0, 0])
+        );
+        assert_eq!(
+            &restored.messages()[offset + 4..],
+            &messages([4, 0, 0, 0])[1..]
+        );
+        let home = &restored.bases(data)?[0];
+        assert_eq!(home.grants, [1800, 1234, 99]);
+        assert_eq!(home.cash, 20_000 + 1800 + 1234 + 99);
         Ok(())
     }
 

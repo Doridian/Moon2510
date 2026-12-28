@@ -1912,8 +1912,17 @@ pub(crate) mod tests {
         assert!(p.is_factory("FACTORY"));
         assert!(p.drives_on_land("cARÄ"));
         assert_eq!(p.kind("carä"), None);
-        let duplicate = table(&[(b"a", BUILDING, 82, 6, 0), (b"A", VEHICLE, 49, 0, 0)]);
-        assert!(Parameters::parse(&duplicate).is_err());
+        // C++ #267 retains the first entry and indexes the trailing one.
+        // Rust rejects the entire ambiguous table before starting a match.
+        let duplicate = table(&[
+            (b"a", BUILDING, 82, 6, 0),
+            (b"A", VEHICLE, 49, 0, 0),
+            (b"after", BUILDING, 82, 6, 0),
+        ]);
+        let Err(err) = Parameters::parse(&duplicate) else {
+            panic!("duplicate name accepted");
+        };
+        assert_eq!(err.to_string(), "duplicate parameter entry");
     }
 
     #[test]

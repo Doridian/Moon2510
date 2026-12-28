@@ -1,9 +1,9 @@
 # Where Rust and C++ behave differently
 
-Reviewed 28 December 2026 against [C++ main at 6440754e](https://github.com/Doridian/Moon2510/tree/6440754e)
+Reviewed 28 December 2026 against [C++ main at cfa57cf8](https://github.com/Doridian/Moon2510/tree/cfa57cf8)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 40. Both trees contain the same C++ baseline. Features
-in that source still need a separate implementation in the Rust client.
+simulation rules 41. The C++ files on the Rust branch are still at
+`6440754e`. Links to later C++ changes point to the reviewed revision.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -18,8 +18,8 @@ revision. These commands leave the current checkout in place.
 
 ```sh
 git fetch origin main
-git log --first-parent --oneline 6440754e..FETCH_HEAD
-git diff --stat 6440754e FETCH_HEAD
+git log --first-parent --oneline cfa57cf8..FETCH_HEAD
+git diff --stat cfa57cf8 FETCH_HEAD
 ```
 
 For each player-visible change, record the C++ commit or PR, the observed
@@ -40,11 +40,11 @@ and [Rust connection guide](README.md#play-between-machines) describe
 different ways to resume a game. A live handoff and replaying another
 platform's file exercise different paths.
 
-| Behavior | C++ at the reviewed revision | Rust at rules 40 and how to check |
+| Behavior | C++ at the reviewed revision | Rust at rules 41 and how to check |
 | --- | --- | --- |
 | Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. Lobby and invite support are open. |
 | Host leaves | With an external hub still running, the remaining players can continue under a new host. | The connection ends. Reconnect all slots using `--recover` and `--host-slot`. At most one confirmed turn rolls back. Check `reconnect_after_disconnect_with_a_different_host`. |
-| Network saves [#260](https://github.com/Doridian/Moon2510/pull/260) | A host order makes every machine save on the same tick. A saved session can restore names and assign computers to missing players. | Each player can save at exit or keep a rotating checkpoint per confirmed turn. Players reconnect by slot. An absent seat needs an explicit peer, which can use `--auto`. Test a different host and one stale file in `interchange_recovery`. |
+| Network saves [#260](https://github.com/Doridian/Moon2510/pull/260) | [Clarified in #267](https://github.com/Doridian/Moon2510/blob/cfa57cf8/docs/NETPLAY.md#L467-L471). The host can save for everyone during play. Once a connection ends there are no turns to carry a new save order. A saved session can restore names and assign computers to missing players. | Each player can save at exit or keep a rotating checkpoint per confirmed turn. Players reconnect by slot. An absent seat needs an explicit peer, which can use `--auto`. Test a different host and one stale file in `interchange_recovery`. |
 | Detecting drift | C++ compares world sums every eighth turn and warns while play continues. Saved games retain their chosen C++ fixes. | Rust compares command and world results for each tick of a five-tick turn before proceeding. A mismatch stops progress. A different rules version or terrain is refused. Keep these checks even as lobby features change. Run `cargo test --locked --lib peer::`. |
 | Damaged routes [#263](https://github.com/Doridian/Moon2510/pull/263) | The loader rejects invalid references in a saved region graph. | Rust stores movement state and reconstructs routes against current occupancy. There is no saved region graph to import. Test a blocked exit and a saved chase across liftoff. |
 
@@ -68,7 +68,7 @@ exception for duplicate integral LC mounts.
 | Armor per projectile | **Corrected in rules 39.** The earlier Rust combined hit gave EDWAA1 75 damage against 25% armor. Four hits now deal 72. Each gun still starts one reload. | Run `installed_anti_air_damage_uses_per_projectile_rounding` and `aviation_interchange`. The latter saves between takeoff and the next burst. |
 | Dry terrain in [vehicleway.cpp](../src/vehicleway.cpp) | Rust uses one dry speed and separate shallow and deep water timings. C++ can vary speed or block passage by terrain class. | Cross adjacent dry classes with different costs, including one with zero speed. Compare the route and arrival tick. |
 | Aircraft in [vehicleflight.cpp](../src/vehicleflight.cpp) and [weapon.cpp](../src/weapon.cpp#L1533-L1549) | C++ has multiple height bands and most weapons use height in range checks. Rust permits one airborne slot above one surface slot, uses planar range and only flies in generic deployments. Scripted bombers follow surface routes. | Fly over a moving vehicle, abort a landing, save on ascent and approach the AA range boundary at two heights. Check [flight tests](src/world/flight/tests.rs). |
-| Duplicate keys in [paramfile.cpp](../src/paramfile.cpp#L969-L989) | C++ can stop indexing early and continue loading. Rust deliberately rejects the table. Keep this guardrail. | Parse two keys differing only by ASCII case followed by a unique entry. See [#266](https://github.com/Doridian/Moon2510/issues/266). |
+| Duplicate names in [paramfile.cpp](https://github.com/Doridian/Moon2510/blob/cfa57cf8/src/paramfile.cpp#L969-L996) | [C++ #267](https://github.com/Doridian/Moon2510/pull/267) logs a warning, keeps the first definition and indexes later unique names. Rust intentionally rejects the whole table so a match never depends on which duplicate comes first. | Run `entry_names_fold_ascii_only_and_reject_collisions` with names a, A and after. C++ fixed the truncated index reported in [#266](https://github.com/Doridian/Moon2510/issues/266). |
 
 ## Campaign behavior
 
@@ -91,6 +91,15 @@ observations still need independent C++ playthroughs where indicated.
 - **UCS3, simplified.** Rust accepts the enabled End button immediately.
   The script's wait for player input is skipped. Check the campaign payout
   when the enemy falls before first contact in [the objective tests](src/objective/ucs3.rs).
+- **UCS6, rules 41.** The installed script polls the third truck by identity.
+  Rust stops the convoy within three tiles on both axes, so even a corner
+  satisfies the script distance test. Occupied entry tiles use a deterministic
+  search. Hostile fire cannot target neutral trucks. After transfer the third
+  truck loss triggers defeat. Victory leaves the protection goal active.
+  Rust accepts the [end button](../src/natives_mission.cpp#L182) immediately
+  and credits the journal once on progression. C++ lets the player continue
+  before ending. See [the verifier](src/scriptcheck/ucs6.rs) and
+  [the transfer test](tests/recovery_cli.rs).
 - **Orders and AI, intentional.** A scripted wave can approach an occupied
   marker while a human move still targets an exact tile. Generic fog bots
   revisit explored terrain every 100 ticks once the whole surface has been
@@ -102,7 +111,9 @@ observations still need independent C++ playthroughs where indicated.
   The Rust mission advances the timer RNG without the C++ AI's attack
   groups. The 17 underground opponents start stationary.
 - **Logistics, partial.** The ED3 builder can move but cannot start
-  production. UCS4 and UCS5 combat vehicles harvest directly. LC2 omits
+  production. UCS4 through UCS6 allow direct harvesting by combat vehicles.
+  UCS6 imports existing facilities as static structures. The builder can add
+  working plants and factories. The bot uses a fixed patrol around LC. LC2 omits
   the eight scripted hauling routes. Recheck deliveries, armor losses and
   time to victory when adding [C++ supply planning](../src/aiplan.cpp).
 - **ED5, preserved pending confirmation.** The ambush records an enemy

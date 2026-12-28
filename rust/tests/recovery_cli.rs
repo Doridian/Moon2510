@@ -54,7 +54,7 @@ fn connect_map<const N: usize>(
     host: usize,
     start: Start<'_, N>,
     limits: [u32; N],
-    ucs5: Option<&Path>,
+    mission: Option<(&str, &Path)>,
     close_host_trace: bool,
 ) -> [Output; N] {
     let launch = |slot: usize, addr: &str| {
@@ -64,8 +64,8 @@ fn connect_map<const N: usize>(
         } else {
             cmd.args(["join", addr, "--slot", &slot.to_string()]);
         }
-        if let Some(wd) = ucs5 {
-            cmd.arg("--ucs5").arg(wd);
+        if let Some((flag, wd)) = mission {
+            cmd.arg(flag).arg(wd);
         } else {
             cmd.arg("--arena");
         }
@@ -423,13 +423,25 @@ fn interchange_recovery() {
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ucs5_contact_recovery() {
+    // First contact at 2,217.
+    recover_mission("--ucs5", 2215);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ucs6_transfer_recovery() {
+    // Truck ownership changes at 59,767, then LC arrives at 59,788.
+    recover_mission("--ucs6", 59_765);
+}
+
+fn recover_mission(flag: &str, frontier: u32) {
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
-    let dir = std::env::temp_dir().join(format!("moon-ucs5-reconnect-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("moon{flag}-reconnect-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
     let run = |args: &[&str]| {
         let result = client(&dir)
             .args(args)
-            .arg("--ucs5")
+            .arg(flag)
             .arg(&wd)
             .arg("--trace")
             .output()
@@ -437,14 +449,14 @@ fn installed_ucs5_contact_recovery() {
         check(&result);
         result.stdout
     };
-    // Interrupt the cinematic just before first contact at 2,217.
+    // Give the first host three turns before the event.
     run(&[
         "demo",
         "--seed",
         "12",
         "--fog",
         "--turns",
-        "440",
+        &(frontier / 5 - 3).to_string(),
         "--save",
         "start.save",
     ]);
@@ -463,7 +475,7 @@ fn installed_ucs5_contact_recovery() {
         1,
         Start::Load(["start.save"; 3]),
         [3, 8, 8],
-        Some(&wd),
+        Some((flag, &wd)),
         false,
     );
     for (slot, p) in prefix.iter().enumerate() {
@@ -478,12 +490,12 @@ fn installed_ucs5_contact_recovery() {
         0,
         Start::Recover(files),
         [1; 3],
-        Some(&wd),
+        Some((flag, &wd)),
         false,
     ) {
         check(&p);
     }
-    // Two peers know the first casualty. The old host lacks that turn.
+    // Two peers have witnessed the event. The old host lacks that turn.
     let skew = ["after-0.resume", "before-1.resume", "after-2.resume"];
     let peers = connect_map(
         &dir,
@@ -491,14 +503,17 @@ fn installed_ucs5_contact_recovery() {
         2,
         Start::Recover(skew),
         [165; 3],
-        Some(&wd),
+        Some((flag, &wd)),
         false,
     );
     let expected = fs::read(dir.join("offline.save")).unwrap();
     for (slot, p) in peers.iter().enumerate() {
         check(p);
         let stderr = String::from_utf8_lossy(&p.stderr);
-        assert!(stderr.contains("Reconnected at tick 2215"), "{stderr}");
+        assert!(
+            stderr.contains(&format!("Reconnected at tick {frontier}")),
+            "{stderr}"
+        );
         assert_eq!(stderr.contains("Rolled back"), slot != 1);
         assert!([prefix[0].stdout.as_slice(), p.stdout.as_slice()].concat() == full);
         assert!(fs::read(dir.join(format!("finish-{slot}.save"))).unwrap() == expected);

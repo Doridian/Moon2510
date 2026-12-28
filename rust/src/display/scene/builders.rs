@@ -32,7 +32,7 @@ fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
         return matches!(key, KeyCode::Digit2 | KeyCode::Digit3);
     }
     if super::lc::research_defense(world) && player == Player(0)
-        || world.ucs5() && player != Player(1)
+        || (world.ucs5() || world.ucs6()) && player != Player(1)
     {
         return !matches!(key, KeyCode::Digit1 | KeyCode::Digit3);
     }
@@ -85,6 +85,22 @@ impl App {
             return Ok(false);
         };
         let world = self.visible_world(state);
+        if key == KeyCode::Digit5 && world.ucs6() && state.player == Player(1) {
+            let mut trucks = world
+                .units()
+                .filter(|u| u.player() == state.player && world.ucs6_arrival(u) == Some(0))
+                .peekable();
+            let at = trucks
+                .peek()
+                .ok_or("No convoy trucks under your control")?
+                .pos();
+            self.selected = trucks.map(Unit::id).collect();
+            self.camera.focus = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
+            self.camera.following = None;
+            self.drag_start = None;
+            self.placing = None;
+            return Ok(true);
+        }
         if key == KeyCode::Digit5 && !(world.ed_campaign() || world.lc2())
             || key == KeyCode::Digit6 && !ed_factory(world, state.player)
         {

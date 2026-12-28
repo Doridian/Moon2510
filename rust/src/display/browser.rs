@@ -112,6 +112,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "L layer   1 builder   2 army   4 target",
         ),
+        Surface::Ucs6 => (
+            "UCS 6  Capture the convoy",
+            [
+                "Stay clear until the convoy arrives.",
+                "Defeat ED and LC. Save three trucks.",
+            ],
+            "1 builder   2 army   3 factory   4 target",
+        ),
         Surface::Ucs4 => (
             "UCS 4  Tunnel convoy",
             [

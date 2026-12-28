@@ -41,6 +41,7 @@ enum Product {
     Raider(Raider),
     Escort(usize),
     Ucs5(usize),
+    Ucs6(usize, Player),
     Ed5(usize),
     Builder,
     Carrier,
@@ -94,6 +95,7 @@ impl Models {
                 Session::ucs_siege_with_roster(land, mission, &params, data, 0)?.1
             }
             Objective::Ucs5(_) => Session::ucs5_with_roster(land, mission, &params, data, 0)?.1,
+            Objective::Ucs6(_) => Session::ucs6_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Conquest(_) => {
                 Session::ucs_conquest_with_roster(land, mission, &params, data, 0)?.1
             }
@@ -203,7 +205,7 @@ impl Models {
             vehicle.parts[2] = Some("LCBANNER".into());
             products.push((Product::Raider(raider), vehicle));
         } else if objective.is_defense() || game.world().conquest() {
-            let (hull, gun) = if game.world().ucs5() {
+            let (hull, gun) = if game.world().ucs5() || game.world().ucs6() {
                 (UCS5_GUARD, UCS5_GUN)
             } else {
                 (UCS_DEFENDER, UCS_DEFENDER_GUN)
@@ -226,6 +228,21 @@ impl Models {
                     let mut vehicle = design("UCSUHL3", Some("UCSWBHP3"));
                     vehicle.parts[2] = Some(part.into());
                     products.push((Product::Escort(i), vehicle));
+                }
+            }
+            if game.world().ucs6() {
+                // The same truck keeps its ID and changes livery on transfer.
+                for owner in [Player(3), Player(1)] {
+                    products.push((Product::Ucs6(0, owner), design("EDUMM11", None)));
+                }
+                for (index, owner, hull, gun, mount) in [
+                    (1, Player(0), "EDUHT3", "EDWHC2", "EDWSR3"),
+                    (2, Player(0), "EDUHT3", "EDWHC2", "EDBANNER"),
+                    (3, Player(2), "LCUCR3", "LCWHL2", "LCBANNER"),
+                ] {
+                    let mut vehicle = design(hull, Some(gun));
+                    vehicle.parts[2] = Some(mount.into());
+                    products.push((Product::Ucs6(index, owner), vehicle));
                 }
             }
             if game.world().ucs5() {
@@ -307,6 +324,7 @@ impl Models {
         }
         for (product, design) in products {
             let owner = match product {
+                Product::Ucs6(_, owner) => owner,
                 Product::Ucs5(2..) => Player(2),
                 Product::Raider(_) | Product::Escort(3..) | Product::Ucs5(_) | Product::Ed5(_) => {
                     Player(0)
@@ -325,6 +343,11 @@ impl Models {
             .ed3_arrival(unit)
             .or_else(|| world.siege_escort(unit.id()).map(|n| (n % 4) / 2))
             .map(Product::Escort)
+            .or_else(|| {
+                world
+                    .ucs6_arrival(unit)
+                    .map(|i| Product::Ucs6(i, unit.player()))
+            })
             .or_else(|| world.ucs5_arrival(unit).map(Product::Ucs5))
             .or_else(|| world.ed5_arrival(unit).map(Product::Ed5))
         {
@@ -735,6 +758,7 @@ mod tests {
             ("!ds_ucsmission2", 31),
             ("!ds_ucsmission3", 144),
             ("!ds_ucsmission5", 164),
+            ("!ds_ucsmission6", 452),
         ] {
             let (mission, land) = data.mission(name)?;
             let game = match name {
@@ -758,6 +782,7 @@ mod tests {
                 "!ds_ucsmission1" => Deployment::ucs(land, &mission, &params, 2510)?,
                 "!ds_ucsmission3" => Session::ucs_conquest(land, &mission, &params, &data, 2510)?,
                 "!ds_ucsmission5" => Session::ucs5(land, &mission, &params, &data, 2510)?,
+                "!ds_ucsmission6" => Session::ucs6(land, &mission, &params, &data, 2510)?,
                 _ => Session::ucs_defense(
                     land,
                     &mission,
@@ -806,6 +831,16 @@ mod tests {
             }
             if game.world().ucs5() {
                 assert_eq!(models.products.len(), 8);
+            }
+            if game.world().ucs6() {
+                assert_eq!(models.products.len(), 8);
+                let trucks: Vec<_> = models
+                    .products
+                    .iter()
+                    .filter_map(|(kind, mesh)| matches!(kind, Product::Ucs6(0, _)).then_some(mesh))
+                    .collect();
+                assert_eq!(trucks.len(), 2);
+                assert_ne!(trucks[0], trucks[1]);
             }
             assert_eq!(count, expected, "{name}");
             assert_eq!(known, count, "{name}");

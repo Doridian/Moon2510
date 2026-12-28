@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x28";
+const VERSION: &[u8; 4] = b"M25\x29";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -219,6 +219,7 @@ impl World {
             Scenario::InstalledBuilders => 4,
             Scenario::UcsDefense if self.shaft.is_some() => 14,
             Scenario::UcsDefense => 5,
+            Scenario::UcsConquest if self.ucs6() => 19,
             Scenario::UcsConquest if self.ucs5() => 17,
             Scenario::UcsConquest if self.siege() => 15,
             Scenario::UcsConquest => 6,
@@ -299,6 +300,19 @@ impl World {
                 write_combat(&mut bytes, p);
             }
             bytes.extend(c.first.map_or(0, UnitId::get).to_le_bytes());
+        }
+        if let Some(r) = &self.rescue {
+            for profile in r.profiles {
+                write_combat(&mut bytes, profile);
+            }
+            for p in r.points {
+                bytes.extend(p.x.to_le_bytes());
+                bytes.extend(p.y.to_le_bytes());
+            }
+            for id in [r.initial, r.convoy, r.wave] {
+                bytes.extend(id.to_le_bytes());
+            }
+            bytes.push(u8::from(r.transferred));
         }
         if let Some(r) = self.rebellion {
             for p in r.profiles {
@@ -477,7 +491,8 @@ impl World {
         world.read_vision(&mut input.0)?;
         if !input.0.is_empty()
             || world.spare_ids().is_none()
-            || eliminated.count_ones() > deaths
+            // A neutral owner can hand over all five trucks with no loss.
+            || (if world.rescue.as_ref().is_some_and(|r| r.transferred) { eliminated & !8 } else { eliminated }).count_ones() > deaths
             || (deaths != 0 && (world.tick == 0 || world.participants.count_ones() < 2))
         {
             return Err(Error::InvalidSnapshot);
@@ -627,11 +642,33 @@ impl World {
                     Scenario::Ed2
                 }
             }
-            [tag @ (6 | 15 | 17)]
-                if self.participants == (if tag == 17 { 7 } else { 3 })
-                    && self.recipe.is_none() =>
+            [tag @ (6 | 15 | 17 | 19)]
+                if matches!(
+                    (tag, self.participants),
+                    (6 | 15, 3) | (17, 7) | (19, 7 | 15)
+                ) && self.recipe.is_none() =>
             {
-                if tag == 17 {
+                if tag == 19 {
+                    let profiles = [
+                        input.combat()?,
+                        input.combat()?,
+                        input.combat()?,
+                        input.combat()?,
+                    ];
+                    let mut points = [Pos { x: 0, y: 0 }; 50];
+                    for p in &mut points {
+                        *p = input.pos()?;
+                    }
+                    self.rescue = Some(super::ucs6::Rescue {
+                        profiles,
+                        points,
+                        initial: u32::from_le_bytes(input.take()?),
+                        convoy: u32::from_le_bytes(input.take()?),
+                        wave: u32::from_le_bytes(input.take()?),
+                        transferred: input.flag()?,
+                        losses: (false, false),
+                    });
+                } else if tag == 17 {
                     self.rebellion = Some(super::ucs5::Rebellion {
                         profiles: [
                             input.combat()?,
@@ -739,7 +776,9 @@ impl World {
             };
         }
         if count > self.land.points().len()
-            || (count != 0 && (self.tick == 0 || self.conquest() && !self.siege() && !self.ucs5()))
+            || (count != 0
+                && (self.tick == 0
+                    || self.conquest() && !self.siege() && !self.ucs5() && !self.ucs6()))
         {
             return Err(Error::InvalidSnapshot);
         }

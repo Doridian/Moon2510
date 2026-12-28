@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 40;
+pub const RULES: u32 = 41;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -280,6 +280,21 @@ impl Session {
         Ok(game)
     }
 
+    pub(crate) fn start_ucs6(
+        world: World,
+        kit: crate::world::ConquestKit,
+        profiles: [crate::world::Combat; 4],
+        points: [Pos; 50],
+        builder: Pos,
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 3)?;
+        game.world
+            .set_ucs6(kit, profiles, points, builder)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Ucs6(crate::objective::Ucs6::new(&game.world)?);
+        Ok(game)
+    }
+
     pub(crate) fn start_ucs5(
         world: World,
         kit: crate::world::ConquestKit,
@@ -455,6 +470,7 @@ impl Session {
             // A unit can die between command submission and execution.
             // All peers consume the sequence even when the action is a no-op.
             if !matches!(self.objective,Objective::Ucs5(m) if !m.controls())
+                && !matches!(self.objective, Objective::Ucs6(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Ed5(m) if !m.may_order(Player(id)))
             {
                 let _ = self.world.issue(Player(id), order.command);
@@ -554,7 +570,9 @@ impl Session {
             .ok_or_else(|| invalid("truncated objective"))?;
         let world = World::restore(land, snapshot).map_err(|e| invalid(e.to_string()))?;
         if world.tick() != u64::from(next.0) * TICKS_PER_TURN as u64
-            || world.players().any(|p| p.0 >= machines)
+            || world
+                .players()
+                .any(|p| p.0 >= machines && !(world.ucs6() && p == Player(3)))
             || world.builder_skirmish() && world.players().count() != usize::from(machines)
         {
             return Err(invalid("inconsistent world and turn state"));
@@ -571,18 +589,26 @@ impl Session {
             || matches!(objective, Objective::Lc2(_)) != world.lc2()
             || matches!(objective, Objective::Lc3(_)) != world.lc3()
             || objective.is_defense() != world.is_defense()
-            || objective.is_conquest() != (world.conquest() && !world.siege() && !world.ucs5())
+            || objective.is_conquest()
+                != (world.conquest() && !world.siege() && !world.ucs5() && !world.ucs6())
+            || matches!(objective, Objective::Ucs6(_)) != world.ucs6()
             || matches!(objective, Objective::Ucs5(_)) != world.ucs5()
             || matches!(objective, Objective::Siege(_)) != world.siege()
             || world.tracks_exploration()
                 != (objective.is_scout()
                     || objective.is_conquest()
+                    || world.ucs6()
                     || world.tunnels_enabled()
                     || world.ed_campaign()
                     || world.lc3()
                     || world.fog_enabled())
             || (objective != Objective::None
-                && machines != if world.ucs5() || world.ed5() { 3 } else { 2 })
+                && machines
+                    != if world.ucs5() || world.ucs6() || world.ed5() {
+                        3
+                    } else {
+                        2
+                    })
         {
             return Err(invalid("inconsistent mission setup"));
         }

@@ -204,7 +204,7 @@ fn regroup(w: &World, u: &Unit, at: Pos, radius: u16, period: u64) -> bool {
 
 // Newly produced walkers collect local ore while later orders finish.
 // Never send the column back to mine after crossing the assembly point.
-fn ore(w: &World, from: Pos, base: Pos, claimed: &[Pos]) -> Option<Pos> {
+pub(super) fn ore(w: &World, from: Pos, base: Pos, claimed: &[Pos]) -> Option<Pos> {
     const RADIUS: u16 = 12;
     if from.distance(base) > RADIUS + 2 {
         return None;

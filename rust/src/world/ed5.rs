@@ -51,6 +51,10 @@ impl World {
     }
 
     pub fn hostile(&self, a: Player, b: Player) -> bool {
+        if let Some(r) = &self.rescue {
+            // The convoy remains neutral. ED and LC break their truce on arrival.
+            return a != b && a.0 < 3 && b.0 < 3 && (a.0 == 1 || b.0 == 1 || r.convoy != 0);
+        }
         match &self.defection {
             None => a != b,
             Some(d) => match (a.0, b.0) {

@@ -17,8 +17,8 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52358488799) passed at rules 39. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | 13 of 30 numbered missions, ED 1–5, UCS 1–5 and LC 1–3. The ED tutorial is separate. | 17 numbered missions, remaining tutorials, research, base logistics and transfers. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52369829051) passed at rules 40. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Campaign | 14 of 30 numbered missions, ED 1–5, UCS 1–6 and LC 1–3. The ED tutorial is separate. | 16 numbered missions, remaining tutorials, research, base logistics and transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements. | Campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 40, world snapshot 40, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 39 are incompatible.
+Rules 41, world snapshot 41, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 40 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -64,7 +64,39 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Unarmed ground vehicles and ships
+### UCS6 convoy rescue
+
+Use `demo --ucs6 "$WD" --fog --seed 12` and `verify-ucs6 "$WD"`.
+The opening roster has 452 objects. Scouting the perimeter early caused
+defeat at 1,843. The last scouting check runs before the convoy arrives
+at 24,244. Truck 3 reached the rendezvous by the poll at 25,305. The
+five surviving trucks changed ownership at 59,767. Six LC cruisers
+arrived at 59,788. LC contact at 60,082 started the second deadline.
+
+On normal difficulty the installed script matched the fog run through
+victory at 81,313 with 27 scripted arrivals, 432 losses and 1,275 credits.
+Goal 4 stays enabled at zero. A campaign journal through six wins opened
+slot 7 with 23,585 home credits. The open-map demo won at 67,190.
+See [UCS6 differences](DRIFT.md#campaign-behavior) for simplified
+production, convoy routing and end-button handling.
+
+The installed fog match reproduced all 81,315 ticks including turn padding
+and the final save in replay and with three local TCP peers. The host moved
+from UCS to LC at 24,240 and then to ED at 59,765. A separate interrupted
+run rolled two peers back over the transfer to the third peer's checkpoint
+at 59,765. The synthetic `rescue_interchange` case saves one tick before
+transfer and compares recordings, traces and both saves across platforms.
+
+The local matrix passed strict Clippy, both clients, installed graphics
+and library tests, script comparison, archive checks and campaign journals.
+The new synthetic case and the duplicate-name test were also run separately.
+[The latest C++ review](DRIFT.md) covers #267, including the different
+handling of duplicate names. Recheck CI for the native rules 41 result.
+
+### Unarmed ground vehicles and ships at ee90c398
+
+The [native comparison](https://github.com/Doridian/Moon2510/actions/runs/52369829051)
+passed on Windows MSVC, Linux and Apple silicon.
 
 The old client could hand a random gun to an imported truck or ship when
 no supported weapon was installed. Rules 40 distinguish synthetic vehicles,
@@ -145,8 +177,8 @@ The [Linux and Windows MSVC artifacts](https://github.com/Doridian/Moon2510/acti
 matched all 108 local Apple silicon files byte for byte. Cross-platform
 playback and mixed recovery passed locally while the Mac runner was queued.
 
-The ED tutorial and 13 of the 30 numbered campaign missions have playable
-routes. These cover ED 1–5, UCS 1–5 and LC 1–3.
+At this checkpoint the ED tutorial and 13 of the 30 numbered campaign
+missions had playable routes. These covered ED 1–5, UCS 1–5 and LC 1–3.
 Use generic `--placements` for flight. Scripted missions retain surface
 movement until their objectives and weapons support flight.
 
@@ -1039,6 +1071,7 @@ cargo test --locked --features graphics
 MOON_WD="$WD" cargo test --locked --release --test builder_saves -- --ignored --nocapture
 MOON_WD="$WD" cargo test --locked --release --features graphics --bin moon2510 -- --ignored
 MOON_WD="$WD" cargo test --locked --release --test campaign_cli -- --ignored
+MOON_WD="$WD" cargo test --locked --release --test recovery_cli installed_ucs -- --ignored
 MOON_WD="$WD" cargo test --locked --release --lib -- --ignored
 MOON_ECO="$WD" cargo test --locked --release --test eco_reference -- --ignored --nocapture
 MOON_PARAMETERS="$WD/Parameters.wd" MOON_ARCHIVES="$WD/Levels.wd" cargo test --locked --release --test installed -- --ignored --nocapture

@@ -9,7 +9,7 @@ const LC: Player = Player(2);
 
 // Prefer buildings and mark a tile actually in sight, even if the
 // structure's anchor lies in fog.
-fn visible_target(w: &World, viewer: Player, side: Player, layer: Layer) -> Option<Pos> {
+pub(super) fn visible_target(w: &World, viewer: Player, side: Player, layer: Layer) -> Option<Pos> {
     let origin = w
         .units()
         .find(|u| u.player() == viewer && u.layer() == layer)?

@@ -366,6 +366,9 @@ impl World {
         self.check_site(unit, building, at)?;
         self.require_spare_id()?;
         let plan = self.plan(building).ok_or(Error::InvalidProfile)?;
+        if self.ucs6() {
+            self.reserve_ucs6_space(plan.footprint.offsets().count())?;
+        }
         let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
         let credits = &mut self.credits[usize::from(player.0)];
         *credits = credits

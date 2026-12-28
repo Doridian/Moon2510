@@ -807,13 +807,23 @@ fn installed_conquest_offscreen() -> Result<()> {
 #[test]
 #[ignore = "requires a GPU adapter and MOON_WD"]
 fn installed_ucs5_offscreen_visibility() -> Result<()> {
+    verify_ucs_visibility(crate::Surface::Ucs5)
+}
+
+#[test]
+#[ignore = "requires a GPU adapter and MOON_WD"]
+fn installed_ucs6_offscreen_visibility() -> Result<()> {
+    verify_ucs_visibility(crate::Surface::Ucs6)
+}
+
+#[cfg(test)]
+fn verify_ucs_visibility(surface: crate::Surface) -> Result<()> {
     use moon2510::world::Player;
     let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
     let data = crate::Archive::open(&wd)?;
-    let (mission, land) = data.mission("!ds_ucsmission5")?;
+    let (mission, land) = data.mission(surface.name())?;
     let mut state = super::tests::client().state.unwrap();
-    state.game =
-        crate::Session::ucs5(land, &mission, &data.parameters()?, &data, 12)?.with_fog()?;
+    state.game = surface.start(&data, land, &mission, 12)?.with_fog()?;
     state.player = Player(1);
     let mut app = super::App::new(state);
     let state = app.state.as_ref().unwrap();
@@ -832,8 +842,8 @@ fn installed_ucs5_offscreen_visibility() -> Result<()> {
         app.camera.focus = [unit.pos().x as f32 + 0.5, unit.pos().y as f32 + 0.5];
         let mut c = Canvas::new(target.width(), target.height());
         app.frame(&mut c, state);
-        // At launch the human column is underground and has no surface
-        // contacts. Panning to either rival must submit no models.
+        // At launch the human side has no contacts. Panning to either
+        // rival must submit no models, even with terrain in memory.
         assert_eq!(c.placements.instances.is_empty(), side != state.player);
         renderer.draw(&target, &c.vertices, None)?;
         let base = read_frame(&renderer, &target)?;
