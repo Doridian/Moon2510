@@ -1133,6 +1133,15 @@ two files (`decisions.json`, `feedback.json`); `again` lists
 what is to be done again, `take --to DIR` copies what was taken, under the names above. Its `--help` says how the
 list of sounds looks.
 
+### Looking at new pictures
+
+`tools/picture_review.py` is the same for pictures: new drawings and models of buildings beside the
+original's, in the browser, for this computer only. Pictures zoom and move together, can be swapped in place or
+compared by a slider, and a click puts a numbered pin where something's wrong. Verdicts and notes are saved
+at once in `decisions.json` and `feedback.json`, and Done ends the program, as on the sounds' page. `add` puts things in, or in again for the next round;
+`again` lists what is to be changed, with a picture of each pin's place in the original and the new one. Its
+`--help` says how the list looks. It lies outside the repository with its pictures, as they're made from the game's.
+
 ### The text
 
 The game has Windows draw each character once, one bit a pixel, and makes its

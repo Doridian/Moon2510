@@ -4,7 +4,8 @@
   sound_review.py [DIR] [--port 2511] [--no-open]
                       a page in the browser, for this computer only. Each decision is
                       written to DIR/decisions.json at once, and what's written about a sound to
-                      DIR/feedback.json, so stop and go on whenever
+                      DIR/feedback.json, so stop and go on whenever: "Done" on the page ends the program,
+                      Control and C as well
   sound_review.py again [DIR]          what is to be done again, with the notes: a list for the next round
   sound_review.py take [DIR] --to DIR  the versions that were taken, copied to where the game
                       finds them: Sounds in the player's directory. Several of one sound get the
@@ -67,6 +68,12 @@ class Review:
 
     def feedback(self) -> dict[str, dict[str, Any]]:
         return json.loads(self.written.read_text()) if self.written.exists() else {}
+
+    def summary(self) -> str:
+        """How far it is, in a few words."""
+        decided, sounds = self.decisions(), self.listed()["sounds"]
+        said = [decided[sound["id"]]["what"] for sound in sounds if sound["id"] in decided]
+        return f"{len(said)} of {len(sounds)} decided, {said.count('again')} of them to be done again"
 
     def file(self, name: str) -> Path | None:
         """A file the list names, and no other."""
@@ -182,6 +189,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             asked = json.loads(self.rfile.read(size))
         except ValueError:
             asked = None
+        if self.path == "/done" and asked == {}:
+            self.close_connection = True
+            self.say(200, {"said": self.review.summary()})
+            self.server.shutdown()      # (serve() goes on from there, and ends the program)
+            return
         keep = {"/decide": self.review.decide, "/feedback": self.review.write}.get(self.path)
         wrong = keep(asked) if keep and isinstance(asked, dict) else "that is no decision"
         self.say(400 if wrong else 200, {"error": wrong} if wrong else
@@ -199,14 +211,16 @@ def serve(review: Review, port: int, show: bool) -> int:
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     port = server.server_address[1]
     handler.hosts = (f"127.0.0.1:{port}", f"localhost:{port}")
-    print(f"The sounds are at http://127.0.0.1:{port}/ (only from this computer). Control and C ends it.", flush=True)
-    print(f"What you choose is kept in {review.kept}, what you write in {review.written.name} beside it", flush=True)
+    print(f"The sounds are at http://127.0.0.1:{port}/ (only from this computer). The button Done there ends this program, Control and C here too.", flush=True)
+    print(f"Nothing is lost either way: what you choose is saved at once in {review.kept}, what you write in {review.written.name} beside it.", flush=True)
     if show:
         threading.Timer(0.3, webbrowser.open, (f"http://127.0.0.1:{port}/",)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print()
+    with review.lock:                   # what's being written is written to its end
+        print(f"Everything is saved: {review.summary()}.", flush=True)
     return 0
 
 

@@ -2,6 +2,7 @@
 """tools/sound_review.py tried with a list and files made up here: what's decided is kept, and nobody else is answered."""
 import http.client
 import json
+import subprocess
 import sys
 import tempfile
 import threading
@@ -82,6 +83,15 @@ def main() -> int:
         assert review.decisions()["Sht/one"]["versions"] == ["other"]
         assert decide("one", "open") == 200 and "Sht/one" not in review.decisions()
         server.shutdown()
+
+        # Ended from the page, and from no other: the program says how far it is
+        with subprocess.Popen([sys.executable, "-I", str(Path(sound_review.__file__)), str(at), "--port", "0", "--no-open"], stdout=subprocess.PIPE, text=True) as program:
+            assert program.stdout is not None
+            port = int(program.stdout.readline().split("127.0.0.1:")[1].split("/")[0])
+            assert ask("/done", {}, Origin="http://elsewhere.example")[0] == 403 and ask("/done", {"x": 1})[0] == 400 and program.poll() is None
+            said = json.loads(ask("/done", {})[1])["said"]
+            assert program.wait(20) == 0 and program.stdout.read().splitlines()[-1] == f"Everything is saved: {said}."
+            assert said == "2 of 3 decided, 0 of them to be done again", said
     print("sound_review: ok")
     return 0
 
