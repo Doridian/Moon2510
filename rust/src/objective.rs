@@ -9,8 +9,10 @@ pub use lc::Lc;
 pub use lc2::Lc2;
 pub use lc3::Lc3;
 mod ed2;
+mod ed3;
 pub use ed1::Ed1;
 pub use ed2::Ed2;
+pub use ed3::Ed3;
 mod ucs;
 mod ucs2;
 mod ucs3;
@@ -44,6 +46,7 @@ pub enum Objective {
     Conquest(Conquest),
     Ed1(Ed1),
     Ed2(Ed2),
+    Ed3(Ed3),
     Lc(Lc),
     Lc2(Lc2),
     Lc3(Lc3),
@@ -139,6 +142,10 @@ impl Objective {
         matches!(self, Self::Lc(_) | Self::Lc2(_) | Self::Lc3(_))
     }
 
+    pub fn is_ed3(self) -> bool {
+        matches!(self, Self::Ed3(_))
+    }
+
     pub fn is_ed2(self) -> bool {
         matches!(self, Self::Ed2(_))
     }
@@ -156,6 +163,7 @@ impl Objective {
             Self::Conquest(c) => c.step(w),
             Self::Ed1(e) => e.step(w),
             Self::Ed2(e) => e.step(w),
+            Self::Ed3(e) => e.step(w),
             Self::Lc(e) => e.step(w),
             Self::Lc2(e) => e.step(w),
             Self::Lc3(e) => e.step(w),
@@ -167,6 +175,7 @@ impl Objective {
     pub(crate) fn after_battle(&mut self, w: &World, before: u32) {
         match self {
             Self::Conquest(c) => c.after_step(w, w.lost_units() > before),
+            Self::Ed3(e) => e.after_step(w),
             Self::Ed1(e) => e.after_step(w.lost_units() > before),
             _ => (),
         }
@@ -241,6 +250,7 @@ impl Objective {
             Self::Conquest(c) => c.outcome() == Some(true),
             Self::Ed1(e) => e.outcome() == Some(true),
             Self::Ed2(e) => e.outcome() == Some(true),
+            Self::Ed3(e) => e.outcome() == Some(true),
             Self::Lc(e) => e.outcome() == Some(true),
             Self::Lc2(e) => e.outcome() == Some(true),
             Self::Lc3(e) => e.outcome() == Some(true),
@@ -257,6 +267,7 @@ impl Objective {
             Self::Conquest(c) => c.outcome().is_some(),
             Self::Ed1(e) => e.outcome().is_some(),
             Self::Ed2(e) => e.outcome().is_some(),
+            Self::Ed3(e) => e.outcome().is_some(),
             Self::Lc(e) => e.outcome().is_some(),
             Self::Lc2(e) => e.outcome().is_some(),
             Self::Lc3(e) => e.outcome().is_some(),
@@ -274,6 +285,7 @@ impl Objective {
             Self::Conquest(c) => Some(c.description()),
             Self::Ed1(e) => Some(e.description()),
             Self::Ed2(e) => Some(e.description()),
+            Self::Ed3(e) => Some(e.description()),
             Self::Lc(e) => Some(e.description()),
             Self::Lc2(e) => Some(e.description()),
             Self::Lc3(e) => Some(e.description()),
@@ -326,6 +338,7 @@ impl Objective {
             Self::Conquest(c) => c.encode(),
             Self::Ed1(e) => e.encode(),
             Self::Ed2(e) => e.encode(),
+            Self::Ed3(e) => e.encode(),
             Self::Lc(e) => e.encode(),
             Self::Lc2(e) => e.encode(),
             Self::Lc3(e) => e.encode(),
@@ -344,6 +357,7 @@ impl Objective {
             [11, rest @ ..] => return Lc3::decode(rest, world).map(Self::Lc3),
             [9, rest @ ..] => return Lc::decode(rest, world).map(Self::Lc),
             [8, rest @ ..] => return Ed2::decode(rest, world).map(Self::Ed2),
+            [12, rest @ ..] => return Ed3::decode(rest, world).map(Self::Ed3),
             [7, rest @ ..] => return Ed1::decode(rest, world).map(Self::Ed1),
             [6, rest @ ..] => return Conquest::decode(rest, world).map(Self::Conquest),
             [5, rest @ ..] => return Defense::decode(rest, world).map(Self::Defense),

@@ -103,7 +103,7 @@ impl App {
                 .units()
                 .find(|u| {
                     u.player() == state.player
-                        && if world.lc2() || world.lc3() {
+                        && if world.lc2() || world.lc3() || world.ed3() {
                             u.building().is_none() && u.weapon_damage().is_some()
                         } else {
                             u.is_builder() || u.range() > 0
@@ -279,6 +279,17 @@ impl App {
             return Ok(());
         };
         let hit = world.visible_unit_at(state.player, pos);
+        if button == MouseButton::Right
+            && world.ed3()
+            && let Some(target) = hit.filter(|u| u.player() == state.player && u.is_outpost())
+            && self
+                .selected
+                .iter()
+                .any(|&id| world.unit(id).is_some_and(|u| world.repairer(u)))
+        {
+            let commands = self.repair_orders(world, target);
+            return self.queue(&commands);
+        }
         if button == MouseButton::Left {
             self.placing = None;
             let friendly = hit.filter(|u| u.player() == state.player);
@@ -299,7 +310,8 @@ impl App {
                     building,
                 }
             } else if let Some(enemy) = hit.filter(|u| u.player() != state.player) {
-                if (world.lc2() || world.lc3()) && selected.weapon_damage().is_none() {
+                if (world.lc2() || world.lc3() || world.ed3()) && selected.weapon_damage().is_none()
+                {
                     return Err("Unarmed unit. Select the army with 2 to attack".into());
                 }
                 Command::Attack {
@@ -315,6 +327,7 @@ impl App {
                     })
                 } else {
                     !world.lc()
+                        && !world.ed3()
                         && world.spare_power(state.player).is_none()
                         && selected.building().is_none()
                         && world.visible(state.player, pos)

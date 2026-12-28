@@ -23,6 +23,14 @@ fn contains([x, y, w, h]: [f32; 4], [u, v]: [f32; 2]) -> bool {
 }
 
 fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
+    if world.ed3() {
+        return match key {
+            KeyCode::Digit1 => world.repairer(u),
+            KeyCode::Digit3 => world.truck(u),
+            KeyCode::Digit4 => world.ed3_allied(u),
+            _ => false,
+        };
+    }
     if world.lc3() {
         return key == KeyCode::Digit3 && u.building().is_none() && u.weapon_damage().is_none();
     }
@@ -64,6 +72,19 @@ impl App {
             return Ok(false);
         }
         if let Some(guide) = self.mission_guide(state) {
+            if world.ed3() && matches!(key, KeyCode::Digit1 | KeyCode::Digit3) {
+                let units: Vec<_> = world
+                    .units()
+                    .filter(|u| u.player() == state.player && matches_key(u, key, world))
+                    .collect();
+                let first = units.first().ok_or("No matching vehicles available")?;
+                self.camera.focus = super::symbol(first).0;
+                self.camera.following = None;
+                self.drag_start = None;
+                self.placing = None;
+                self.selected = units.into_iter().map(Unit::id).collect();
+                return Ok(true);
+            }
             if world.lc3() && key == KeyCode::Digit1 {
                 let guns = self.known_guns();
                 if guns.is_empty() {
@@ -208,6 +229,23 @@ impl App {
                 .and_then(|id| world.unit(id))
                 .is_some_and(|u| matches_key(u, key, world));
             let (label, available, active) = match (guide, key) {
+                (Some(_), KeyCode::Digit1 | KeyCode::Digit3) if world.ed3() => {
+                    let label = if key == KeyCode::Digit1 {
+                        "1 REPAIR"
+                    } else {
+                        "3 TRUCKS"
+                    };
+                    let all = world
+                        .units()
+                        .filter(|u| u.player() == player && matches_key(u, key, world))
+                        .map(Unit::id);
+                    (
+                        label,
+                        available,
+                        available && all.eq(self.selected.iter().copied()),
+                    )
+                }
+                (Some(_), KeyCode::Digit4) if world.ed3() => ("4 ALLIES", available, active),
                 (Some(_), KeyCode::Digit1) if world.lc3() => {
                     ("1 GUNS", !self.known_guns().is_empty(), false)
                 }

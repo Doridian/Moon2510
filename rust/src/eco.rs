@@ -13,6 +13,7 @@ pub mod campaign;
 pub mod ed;
 pub mod ed1;
 pub mod ed2;
+pub mod ed3;
 pub mod ed_mission;
 pub mod lc;
 pub mod lc2;

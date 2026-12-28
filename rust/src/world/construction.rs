@@ -509,6 +509,9 @@ impl World {
     }
 
     pub(super) fn validate_construction(&self, deaths: u32) -> Result<(), Error> {
+        if self.ed3() {
+            return self.validate_ed3();
+        }
         if self.lc3() {
             return self.validate_lc3();
         }

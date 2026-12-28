@@ -12,6 +12,8 @@ pub(crate) use construction::{Plan, Product, Recipe};
 mod defense;
 mod ed1;
 mod ed2;
+mod ed3;
+pub(crate) use ed3::Ed3Kit;
 mod firing;
 use firing::FireCheck;
 mod harvest;
@@ -389,6 +391,7 @@ enum Scenario {
     UcsConquest,
     Ed1,
     Ed2,
+    Ed3,
     Lc,
     Lc3,
 }
@@ -405,6 +408,7 @@ pub struct World {
     reinforcements: Option<[Combat; 3]>,
     defender: Option<Product>,
     lc_kit: Option<lc::LcKit>,
+    escort: Option<ed3::Escort>,
     kit: Option<ConquestKit>,
     constructor_id: Option<UnitId>,
     recipe: Option<Recipe>,
@@ -429,6 +433,7 @@ impl World {
             reinforcements: None,
             defender: None,
             lc_kit: None,
+            escort: None,
             kit: None,
             constructor_id: None,
             recipe: None,
@@ -535,6 +540,9 @@ impl World {
             (Scenario::Ed1, 0) => 60_000,
             (Scenario::Ed2, 0) => 50_000,
             (Scenario::Ed2, 1) => 16_000,
+            (Scenario::Ed3, 0) => 100_000,
+            (Scenario::Ed3, 1) => 5000,
+            (Scenario::Ed3, _) => 0,
             (Scenario::Lc3, 0) if self.tick > 0 => 20_000,
             (Scenario::Lc, 0) if self.tick > 0 && self.lc2() => 20_000,
             (Scenario::Lc, 1) if self.tick > 0 && self.lc2() => 2000,
@@ -568,7 +576,7 @@ impl World {
         self.units.values()
     }
 
-    /// Static terrain check. Ground below the water surface is impassable.
+    /// Static terrain check. An installed bridge can span flooded terrain.
     pub fn standable(&self, pos: Pos) -> bool {
         let border = self.land.border();
         (border..self.land.width() - border).contains(&pos.x)
@@ -576,7 +584,7 @@ impl World {
             && self
                 .land
                 .point(pos.x, pos.y)
-                .is_some_and(|p| p.height >= p.water)
+                .is_some_and(|p| p.height >= p.water || self.land.bridge(pos.x, pos.y).is_some())
     }
 
     // Reserve capacity, not specific numbers. IDs are assigned in the order
@@ -638,6 +646,7 @@ impl World {
                     | Scenario::UcsConquest
                     | Scenario::Ed1
                     | Scenario::Ed2
+                    | Scenario::Ed3
                     | Scenario::Lc
                     | Scenario::Lc3
             ) && player.0 > 1
@@ -729,6 +738,7 @@ impl World {
             Order::Harvest(_)
                 if unit.is_builder()
                     || self.conquest()
+                    || self.ed3()
                     || self.lc()
                     || (self.recipe_for(unit.player).is_some() && !unit.is_carrier()) =>
             {
@@ -738,7 +748,9 @@ impl World {
                 if unit.player != Player(0)
                     || self.lc3()
                     || (self.ed_campaign() || self.lc2()) && unit.combat.weapon.is_none()
+                    || self.ed3() && !self.ed3_arrival(unit).is_some_and(|n| n >= 3)
                     || !self.lc()
+                        && !self.ed3()
                         && self
                             .reinforcements
                             .is_none_or(|p| !p.contains(&unit.combat)) =>
@@ -881,7 +893,9 @@ impl World {
                 self.refresh_vision();
             }
             self.fire();
-            if !self.lc3() {
+            if self.ed3() {
+                self.tick_repairs();
+            } else if !self.lc3() {
                 if self.lc() {
                     self.tick_lc_mines();
                 } else {

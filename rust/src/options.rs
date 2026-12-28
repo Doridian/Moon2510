@@ -15,6 +15,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-ucs WDFILES   Compare the UCS surface route with the installed script
   moon2510 verify-ucs2 WDFILES  Check UCS defense waves and outcome
   moon2510 verify-ed1 WDFILES   Check the ED assault and mining mission
+  moon2510 verify-ed3 WDFILES   Check the ED repair and escort mission
   moon2510 verify-ed2 WDFILES   Check the ED attack on the UCS base
   moon2510 verify-lc WDFILES    Check the LC research defense
   moon2510 verify-lc3 WDFILES   Check the LC artillery assault
@@ -37,6 +38,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --lc3 WDFILES                 LC mission 3, clear artillery and destroy ED buildings
   --lc2 WDFILES                 LC mission 2, destroy the ED base
   --ed1 WDFILES                 ED mission 1, assault and mining
+  --ed3 WDFILES                 ED mission 3, repair the base and escort the trucks
   --ed2 WDFILES                 ED mission 2, attack the UCS base
   --ucs3 WDFILES                UCS mission 3, capture and build
   --after SAVE                  Follow a result, repeat in mission order
@@ -161,6 +163,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             }
             "--lc2" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Lc2)
+            }
+            "--ed3" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Ed3)
             }
             "--ed2" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ed2)

@@ -37,6 +37,66 @@ pub struct Location {
     pub layer: Layer,
 }
 
+/// One surface tile from a named bridge record (src/objectfiles.cpp).
+/// Coordinates are relative to this level, as for ordinary placements.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Bridge {
+    pub entry: String,
+    pub x: u16,
+    pub y: u16,
+    pub facing: u8,
+    pub height: u16,
+    /// The editor stores the intermediate span marker as signed -1.
+    pub kind: u8,
+}
+
+impl Bridge {
+    fn parse(line: &[u8], width: u16, height: u16) -> Option<Self> {
+        let rest = line.strip_prefix(b"bridge")?;
+        if !rest.first()?.is_ascii_whitespace() {
+            return None;
+        }
+        let rest = rest.trim_ascii_start();
+        let (name, fields) = rest.split_at(rest.iter().position(u8::is_ascii_whitespace)?);
+        if name.len() > 255 || name.iter().any(u8::is_ascii_control) || name.contains(&b',') {
+            return None;
+        }
+        let mut fields = fields.split(|&b| b == b',');
+        let mut read = || {
+            std::str::from_utf8(fields.next()?.trim_ascii())
+                .ok()?
+                .parse::<i32>()
+                .ok()
+        };
+        let x = u16::try_from(read()?).ok()?;
+        let y = u16::try_from(read()?).ok()?;
+        let facing = u8::try_from(read()?).ok()?;
+        let z = u16::try_from(read()?).ok()?;
+        let kind = match read()? {
+            -1 => u8::MAX,
+            k @ 0..=3 => k as u8,
+            _ => return None,
+        };
+        // The high three bits of the elevation encode the layer.
+        if fields.next().is_some()
+            || x >= width
+            || y >= height
+            || z > 0x1fff
+            || !facing.is_multiple_of(64)
+        {
+            return None;
+        }
+        Some(Self {
+            entry: name.iter().copied().map(char::from).collect(),
+            x,
+            y,
+            facing,
+            height: z,
+            kind,
+        })
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlacementKind {
     Vehicle,
@@ -183,6 +243,7 @@ pub struct Mission {
     starts: Vec<Start>,
     points: BTreeMap<u32, Location>,
     placements: Vec<Placement>,
+    bridges: Vec<Bridge>,
     skipped_objects: usize,
 }
 
@@ -279,13 +340,30 @@ impl Mission {
             }
         }
         let mut placements = Vec::new();
+        let mut bridges = BTreeMap::new();
         let mut skipped_objects = 0;
         loop {
             let line = string(&mut bytes)?;
             if line.is_empty() {
                 break;
             }
-            if let Some(object) = Placement::parse(line, width, height) {
+            if let Some(part) = Bridge::parse(line, width, height) {
+                // Some maps use two scenery entries for the same span.
+                // Keep one tile and reject incompatible geometry.
+                match bridges.entry((part.y, part.x)) {
+                    std::collections::btree_map::Entry::Vacant(slot) => {
+                        slot.insert(part);
+                    }
+                    std::collections::btree_map::Entry::Occupied(slot) => {
+                        let tile = slot.get();
+                        if (tile.height, tile.facing, tile.kind)
+                            != (part.height, part.facing, part.kind)
+                        {
+                            return Err(invalid("conflicting bridge records"));
+                        }
+                    }
+                }
+            } else if let Some(object) = Placement::parse(line, width, height) {
                 placements.push(object);
             } else {
                 skipped_objects += 1;
@@ -303,6 +381,7 @@ impl Mission {
             starts,
             points,
             placements,
+            bridges: bridges.into_values().collect(),
             skipped_objects,
         })
     }
@@ -345,7 +424,12 @@ impl Mission {
         &self.placements
     }
 
-    /// Bridge records and malformed or unsupported object lines.
+    /// Unique bridge tiles in row-major order. Scenery keys are unresolved.
+    pub fn bridges(&self) -> &[Bridge] {
+        &self.bridges
+    }
+
+    /// Malformed or unsupported object lines.
     pub fn skipped_objects(&self) -> usize {
         self.skipped_objects
     }
@@ -524,10 +608,83 @@ pub(crate) mod tests {
             ],
         );
         let m = Mission::parse(&data, Some(MIS7)).unwrap();
-        assert_eq!(m.skipped_objects(), 8);
+        assert_eq!(m.skipped_objects(), 7);
+        assert_eq!(m.bridges().len(), 1);
         assert_eq!(m.placements().len(), 1);
         assert_eq!(m.placements()[0].at.layer, Layer::Tunnel);
         assert_eq!(m.placements()[0].entry, "valid");
+    }
+
+    #[test]
+    fn bridge_tiles_are_unique_and_reject_conflicting_geometry() {
+        let tile = b"bridge span 3, 4, 64, 8191, -1";
+        for modern in [false, true] {
+            let bytes = fixture_with_body(
+                modern,
+                &[],
+                &[
+                    tile,
+                    b"bridge second 3,4,64,8191,-1",
+                    b"bridge ramp\xe9 31,3,192,0,3",
+                ],
+            );
+            let m = Mission::parse(&bytes, None).unwrap();
+            assert_eq!(m.skipped_objects(), 0);
+            assert!(m.placements().is_empty());
+            assert_eq!(
+                m.bridges(),
+                &[
+                    Bridge {
+                        entry: "rampé".into(),
+                        x: 31,
+                        y: 3,
+                        facing: 192,
+                        height: 0,
+                        kind: 3
+                    },
+                    Bridge {
+                        entry: "span".into(),
+                        x: 3,
+                        y: 4,
+                        facing: 64,
+                        height: 8191,
+                        kind: 255
+                    },
+                ]
+            );
+            for conflict in [
+                b"bridge other 3,4,64,8189,-1".as_slice(),
+                b"bridge other 3,4,0,8191,-1",
+                b"bridge other 3,4,64,8191,3",
+            ] {
+                let bytes = fixture_with_body(modern, &[], &[tile, conflict]);
+                assert!(Mission::parse(&bytes, None).is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn malformed_bridges_cannot_open_water_tiles() {
+        let bytes = fixture_with_body(
+            true,
+            &[],
+            &[
+                b"bridge span 32,1,0,0,1",
+                b"bridge span 1,64,0,0,1",
+                b"bridge span -1,1,0,0,1",
+                b"bridge span 1,1,256,0,1",
+                b"bridge span 1,1,0,8192,1",
+                b"bridge span 1,1,0,-1,1",
+                b"bridge span 1,1,0,0,4",
+                b"bridge span 1,1,0,0,1,2",
+                b"bridge span 1,1,0,0",
+                b"bridge s\0pan 1,1,0,0,-1",
+                b"bridge span 4294967297,1,0,0,-1",
+            ],
+        );
+        let mission = Mission::parse(&bytes, None).unwrap();
+        assert!(mission.bridges().is_empty());
+        assert_eq!(mission.skipped_objects(), 11);
     }
 
     #[test]

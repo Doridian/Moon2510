@@ -13,6 +13,7 @@ use std::{env, error::Error, fs};
 fn installed_missions() -> Result<(), Box<dyn Error>> {
     let archives = env::var_os("MOON_ARCHIVES").ok_or("missing MOON_ARCHIVES")?;
     let mut pairs = 0;
+    let mut bridge_tiles = 0;
     let mut deployed = 0;
     let mut spawned = 0;
     let params = match env::var_os("MOON_PARAMETERS") {
@@ -24,6 +25,15 @@ fn installed_missions() -> Result<(), Box<dyn Error>> {
         let archive = Archive::parse(fs::read(path)?)?;
         for name in archive.missions() {
             let (mission, land) = archive.mission(name)?;
+            assert!(
+                land.bridges().eq(mission.bridges()),
+                "bridge overlay in {name}"
+            );
+            for tile in mission.bridges() {
+                assert_eq!(land.bridge(tile.x, tile.y), Some(tile), "{name}");
+                assert!(land.point(tile.x, tile.y).is_some(), "{name}");
+            }
+            bridge_tiles += mission.bridges().len();
             pairs += 1;
             let starts: Vec<_> = mission
                 .starts()
@@ -51,7 +61,9 @@ fn installed_missions() -> Result<(), Box<dyn Error>> {
             skirmishes += 1;
         }
     }
-    eprintln!("Checked {pairs} mission and terrain pairs, resumed {skirmishes} skirmishes");
+    eprintln!(
+        "Checked {pairs} mission and terrain pairs, {bridge_tiles} bridge tiles, resumed {skirmishes} skirmishes"
+    );
     if params.is_some() {
         eprintln!("Loaded {spawned} vehicles and factories in {deployed} mission deployments");
     }

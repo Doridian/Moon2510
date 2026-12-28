@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 27;
+pub const RULES: u32 = 28;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -32,6 +32,12 @@ pub fn terrain_id(land: &Land) -> u64 {
         bytes.extend(p.height.to_le_bytes());
         bytes.extend(p.water.to_le_bytes());
         bytes.extend([p.tunnel, p.terrain, p.resources]);
+    }
+    // Only the deck locations affect ground movement. Model names and
+    // graphical orientation are local. Raw LND maps have no overlay.
+    for b in land.bridges() {
+        bytes.extend(b.x.to_le_bytes());
+        bytes.extend(b.y.to_le_bytes());
     }
     checksum(&bytes)
 }
@@ -177,6 +183,19 @@ impl Session {
             .set_lc(defender, Some(profiles))
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::Lc(crate::objective::Lc::new(&game.world, points)?);
+        Ok(game)
+    }
+
+    pub(crate) fn start_ed3(
+        world: World,
+        kit: crate::world::Ed3Kit,
+        points: [Pos; 12],
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 2)?;
+        game.world
+            .set_ed3(kit)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Ed3(crate::objective::Ed3::new(&game.world, points)?);
         Ok(game)
     }
 
@@ -449,6 +468,7 @@ impl Session {
             || objective.is_ucs() != world.is_ucs()
             || objective.is_ed1() != world.ed1()
             || objective.is_ed2() != world.ed2()
+            || objective.is_ed3() != world.ed3()
             || objective.is_lc() != world.lc()
             || matches!(objective, Objective::Lc2(_)) != world.lc2()
             || matches!(objective, Objective::Lc3(_)) != world.lc3()

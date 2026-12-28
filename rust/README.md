@@ -109,7 +109,9 @@ Placed units get hull strength and armor from the parameter table. Vehicles
 use their first supported ground weapon, with range, damage and reload time
 resolved from the mount and ammunition. A burst lands as one hit. Vehicles
 without a supported weapon use skirmish fire outside the tutorial.
-Air, water and underground units, bridges and other buildings are skipped.
+This generic deployment skips air, water and underground units and other
+buildings. Mission bridges are walkable. The terminal shows decks as
+`=`. A bridge cannot support a new building.
 Skirmishes read script points and ignore scripted events. The loader
 rejects terrain deltas. Audio remains open. The first 3D model is the UCS mission command hull.
 
@@ -129,6 +131,7 @@ cargo run --locked --release -- verify-lc2 /path/to/WDFiles
 cargo run --locked --release -- verify-lc3 /path/to/WDFiles
 cargo run --locked --release -- verify-ed1 /path/to/WDFiles
 cargo run --locked --release -- verify-ed2 /path/to/WDFiles
+cargo run --locked --release -- verify-ed3 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs /path/to/WDFiles
 cargo run --locked --release -- verify-ucs2 /path/to/WDFiles
 cargo run --locked --release -- verify-ucs3 /path/to/WDFiles
@@ -144,7 +147,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first two ED missions, first three UCS missions and first three LC missions rebuild model assignments for placed
+The ED tutorial, first three ED missions, first three UCS missions and first three LC missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -332,7 +335,7 @@ Use `--after assault.save --select 2` with the ED campaign to play it.
 
 ```sh
 cargo run --locked --release --features graphics -- play --ed2 "$WD" --window --fog
-cargo run --locked --release -- demo --campaign "$WD" campaignED_LS --after assault.save --after siege.save --select 3 --builders
+cargo run --locked --release -- demo --campaign "$WD" campaignED_LS --after assault.save --after siege.save --select 3 --fog
 ```
 
 Reduce the UCS force to fewer than ten vehicles and fewer than five
@@ -340,7 +343,26 @@ buildings. Press 2 to select your tanks and 5 to center on the UCS
 base. Use 1 for the builder, 3 for the base, 4 for carriers and 6 for
 the factory. The enemy receives reinforcements every 6,688 ticks until
 the base is sufficiently damaged. Remaining ED credits transfer to
-the campaign on victory. The third map supports builder skirmishes.
+the campaign on victory.
+
+## ED mission 3
+
+```sh
+cargo run --locked --release --features graphics -- play --ed3 "$WD" --window --fog
+cargo run --locked --release -- demo --ed3 "$WD" --seed 12 --fog --save escort.save
+cargo run --locked --release -- verify-ed3 "$WD"
+```
+
+Press 2 for the army and break the opening attack. Select the repair
+crew with 1 and right click a damaged allied building. Idle repairers
+work on adjacent structures. Restore the three allied buildings before
+the deadline, then protect them for 36,000 ticks. Press 4 to cycle the
+buildings and 5 to locate the objective. When the trucks arrive, press 3.
+Get at least four trucks across the bridges to the exit near (25, 227).
+
+The builder only moves. There is no production or spending on this map.
+Player 0 controls LC and player 1 controls ED. Use the three victory saves
+in order with `--select 4 --builders` for a skirmish on the next map.
 
 ## LC mission 1
 

@@ -14,6 +14,7 @@ mod campaign;
 mod conquest;
 mod ed1;
 mod ed2;
+mod ed3;
 mod lc;
 pub use campaign::CampaignDeployment;
 
@@ -102,7 +103,10 @@ impl Deployment {
                 y: object.at.y,
             };
             // Units have single-tile footprints. First usable record wins.
-            if !world.standable(at) || used.contains(&at) {
+            if !world.standable(at)
+                || factory && world.land().bridge(at.x, at.y).is_some()
+                || used.contains(&at)
+            {
                 continue;
             }
             let combat = params.placed_combat(object)?;

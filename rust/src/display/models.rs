@@ -39,6 +39,7 @@ pub(super) struct Placements {
 enum Product {
     Structure(Building),
     Raider(Raider),
+    Escort(usize),
     Builder,
     Carrier,
     Vehicle,
@@ -78,6 +79,7 @@ impl Models {
             Objective::Lc3(_) => Session::lc3_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc2(_) => Session::lc2_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc(_) => Session::lc_with_roster(land, mission, &params, data, 0)?.1,
+            Objective::Ed3(_) => Session::ed3_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed2(_) => Session::ed2_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed1(_) => Session::ed1_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ucs(_) => Deployment::ucs_with_roster(land, mission, &params, 0)?.1,
@@ -112,6 +114,18 @@ impl Models {
                         ));
                     }
                 }
+            }
+        } else if game.world().ed3() {
+            // ED3 tracks the exact design of every arrival across saves.
+            products.extend([
+                (Product::Escort(0), design("EDUOH1", Some("EDREPAIR2"))),
+                (Product::Escort(1), design(ED_BUILDER, None)),
+                (Product::Escort(2), design("EDUMM11", None)),
+            ]);
+            for (i, raider) in params.ed3_raiders()?.into_iter().enumerate() {
+                let mut vehicle = design(raider.hull, Some(raider.gun));
+                vehicle.parts[2] = Some(["LCBANNER", "LCWSR3"][i].into());
+                products.push((Product::Escort(i + 3), vehicle));
             }
         } else if objective.is_ed() || game.world().ed_campaign() {
             let mut wave = |raider: Raider| {
@@ -223,7 +237,7 @@ impl Models {
             }
         }
         for (product, design) in products {
-            let owner = if matches!(product, Product::Raider(_)) {
+            let owner = if matches!(product, Product::Raider(_) | Product::Escort(3..)) {
                 Player(0)
             } else {
                 Player(1)
@@ -233,6 +247,17 @@ impl Models {
             }
         }
         models
+    }
+
+    pub fn resolve(&self, unit: &Unit, world: &moon2510::world::World) -> Option<usize> {
+        if let Some(arrival) = world.ed3_arrival(unit) {
+            return self
+                .products
+                .iter()
+                .find(|(kind, _)| *kind == Product::Escort(arrival))
+                .map(|p| p.1);
+        }
+        self.index(unit)
     }
 
     pub fn index(&self, unit: &Unit) -> Option<usize> {
@@ -623,6 +648,7 @@ mod tests {
             ("!TutorialED", 8),
             ("!ds_edmission1", 130),
             ("!ds_edmission2", 143),
+            ("!ds_edmission3", 261),
             ("!ds_lcmission1", 92),
             ("!ds_lcmission2", 251),
             ("!ds_lcmission3", 180),
@@ -634,6 +660,9 @@ mod tests {
             let game = match name {
                 "!TutorialED" => {
                     Deployment::read(land, &mission, &params, 2510)?.start_ed_tutorial(&params)?
+                }
+                "!ds_edmission3" => {
+                    Session::ed3_with_roster(land, &mission, &params, &data, 2510)?.0
                 }
                 "!ds_edmission2" => Session::ed2(land, &mission, &params, &data, 2510)?,
                 "!ds_lcmission3" => {
@@ -659,10 +688,13 @@ mod tests {
             let known = game
                 .world()
                 .units()
-                .filter(|u| models.index(u).is_some())
+                .filter(|u| models.resolve(u, game.world()).is_some())
                 .count();
             if game.world().ed_campaign() {
-                assert_eq!(models.products.len(), 10);
+                assert_eq!(
+                    models.products.len(),
+                    if game.world().ed3() { 5 } else { 10 }
+                );
             }
             if game.world().lc() {
                 assert_eq!(

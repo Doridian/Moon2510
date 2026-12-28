@@ -9,7 +9,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x1b";
+const VERSION: &[u8; 4] = b"M25\x1c";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -169,7 +169,28 @@ impl World {
             Scenario::Lc if self.lc2() => 10,
             Scenario::Lc => 9,
             Scenario::Lc3 => 11,
+            Scenario::Ed3 => 12,
         });
+        if let Some(s) = &self.escort {
+            let k = &s.kit;
+            for id in k.allies {
+                bytes.extend(id.get().to_le_bytes());
+            }
+            bytes.extend(s.initial.to_le_bytes());
+            for id in [s.crew, s.convoy] {
+                bytes.extend(id.map_or(0, UnitId::get).to_le_bytes());
+            }
+            for profile in [k.repairer, k.builder, k.truck, k.wave[0], k.wave[1]] {
+                write_combat(&mut bytes, profile);
+            }
+            bytes.extend(k.repair_hp.to_le_bytes());
+            bytes.extend(k.repair_electronics.to_le_bytes());
+            bytes.extend((k.disabled.len() as u32).to_le_bytes());
+            for (id, damage) in &k.disabled {
+                bytes.extend(id.get().to_le_bytes());
+                bytes.extend(damage.to_le_bytes());
+            }
+        }
         if let Some(profiles) = self.reinforcements {
             for combat in profiles {
                 write_combat(&mut bytes, combat);
@@ -203,7 +224,7 @@ impl World {
             bytes.extend(k.vehicle.price.to_le_bytes());
             bytes.extend(k.vehicle.ticks.to_le_bytes());
         }
-        if self.conquest() || self.ed_campaign() {
+        if self.conquest() || self.ed1() || self.ed2() {
             bytes.extend(self.constructor_id.map_or(0, UnitId::get).to_le_bytes());
         }
         // One shared recipe. Even eliminated players retain individual
@@ -331,6 +352,10 @@ impl World {
             [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
             [1] if self.participants == 3 => Scenario::TutorialEd,
             [2] if self.participants == 3 && self.recipe.is_none() => Scenario::Ucs,
+            [12] if self.participants == 3 && self.recipe.is_none() => {
+                self.escort = Some(input.escort(self.units.len())?);
+                Scenario::Ed3
+            }
             [11] if self.participants == 3 && self.recipe.is_none() => Scenario::Lc3,
             [tag @ (9 | 10)] if self.participants == 3 && self.recipe.is_none() => {
                 self.lc_kit = Some(super::lc::LcKit {
@@ -436,7 +461,7 @@ impl World {
         self.restore_sites()?;
         self.validate_construction(deaths)?;
         let count = u32::from_le_bytes(input.take()?) as usize;
-        if self.lc3() {
+        if self.lc3() || self.ed3() {
             return if count == 0 {
                 Ok(())
             } else {
@@ -616,6 +641,42 @@ impl Reader<'_> {
         let (bytes, rest) = self.0.split_first_chunk().ok_or(Error::InvalidSnapshot)?;
         self.0 = rest;
         Ok(*bytes)
+    }
+
+    fn escort(&mut self, count: usize) -> Result<super::ed3::Escort, Error> {
+        let allies = [self.id()?, self.id()?, self.id()?];
+        let initial = u32::from_le_bytes(self.take()?);
+        let crew = UnitId::new(u32::from_le_bytes(self.take()?));
+        let convoy = UnitId::new(u32::from_le_bytes(self.take()?));
+        let mut kit = super::Ed3Kit {
+            allies,
+            repairer: self.combat()?,
+            builder: self.combat()?,
+            truck: self.combat()?,
+            wave: [self.combat()?, self.combat()?],
+            repair_hp: u16::from_le_bytes(self.take()?),
+            repair_electronics: u16::from_le_bytes(self.take()?),
+            disabled: Default::default(),
+        };
+        let n = u32::from_le_bytes(self.take()?) as usize;
+        if n > count {
+            return Err(Error::InvalidSnapshot);
+        }
+        let mut previous = 0;
+        for _ in 0..n {
+            let id = self.id()?;
+            if id.get() <= previous {
+                return Err(Error::InvalidSnapshot);
+            }
+            previous = id.get();
+            kit.disabled.insert(id, u16::from_le_bytes(self.take()?));
+        }
+        Ok(super::ed3::Escort {
+            kit,
+            initial,
+            crew,
+            convoy,
+        })
     }
 
     fn id(&mut self) -> Result<UnitId, Error> {

@@ -14,7 +14,9 @@ use std::{io, rc::Rc};
 const OWNER: i32 = 17;
 const PLAYER: i32 = 256;
 const MAX_CALLS: u32 = 2048;
-const MAX_WAKES: u32 = 16_384;
+// Even the shortest repeating base wait (ten ticks) fits the full
+// campaign clock. Scripts waking every tick exhaust this limit earlier.
+const MAX_WAKES: u32 = 100_000;
 
 /// Requested player changes in script order. C++ applies research and
 /// military limits to the shared player and building permissions per level.

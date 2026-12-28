@@ -1,4 +1,4 @@
-//! Shared LS_ED_M01 and LS_ED_M02 mission oracles. Run the installed script
+//! Shared LS_ED_M01 through LS_ED_M03 mission oracles. Run the installed script
 //! with observations before object actions, then send the losses. Effects
 //! are requests only. Movies, camera, AI configuration and research are
 //! ignored. Campaign messages are returned to the caller, never dispatched.
@@ -23,6 +23,7 @@ const UCS: i32 = PLAYER + 1;
 pub(super) enum Scenario<'s> {
     Raid,
     Assault(&'s Parameters),
+    Escort,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -35,6 +36,7 @@ pub struct Inputs {
     pub cash: u32,
     /// Pre-action simulation random state, shared with combat.
     pub random: u32,
+    pub escort: super::ed3::Observations,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -66,6 +68,7 @@ struct Host<'s, const N: usize> {
     outcome: Option<bool>,
     payout: Option<[i32; 4]>,
     ending: bool,
+    trucks: [bool; 6],
 }
 
 fn number(n: u32) -> io::Result<i32> {
@@ -101,6 +104,7 @@ impl<const N: usize> Natives for Host<'_, N> {
         let (mission, enemy, timer, roll) = match self.scenario {
             Scenario::Raid => (1, LC, 2, 3),
             Scenario::Assault(_) => (2, UCS, 1, 2),
+            Scenario::Escort => (3, LC, 1, 3),
         };
         match (native, args) {
             (404, []) => return Ok(1),
@@ -124,7 +128,7 @@ impl<const N: usize> Natives for Host<'_, N> {
             (1112, [OWNER, result @ 0..=1]) if self.outcome.is_none() => {
                 self.outcome = Some(*result == 1)
             }
-            (1088, [OWNER, 1]) if mission == 2 && self.outcome.is_none() => {
+            (1088, [OWNER, 1]) if mission != 1 && self.outcome.is_none() => {
                 self.outcome = Some(true)
             }
             (403, [0, 3, cash, 0, 0]) if self.ending && self.payout.is_none() && *cash >= 0 => {
@@ -163,13 +167,13 @@ impl<const N: usize> Natives for Host<'_, N> {
             (539, [ED]) => return number(self.inputs.human.buildings),
             (539, [p]) if *p == enemy => return number(self.inputs.enemy.buildings),
             (542, [ED]) => return number(self.inputs.human.vehicles),
-            (542, [UCS]) if enemy == UCS => return number(self.inputs.enemy.vehicles),
+            (542, [p]) if *p == enemy && mission != 1 => return number(self.inputs.enemy.vehicles),
             (541, [ED, 0x200f]) => return number(self.inputs.human_armed),
             (541, [p, 0x200f]) if *p == enemy => return number(self.inputs.enemy_armed),
             (556, [ED]) => return number(self.inputs.cash),
             (557, [player, cash])
                 if (self.tick == 1 && (*player == ED || *player == enemy) && *cash >= 0)
-                    || (self.ending && mission == 2 && *player == ED && *cash == 0) =>
+                    || (self.ending && mission != 1 && *player == ED && *cash == 0) =>
             {
                 self.effects
                     .funding
@@ -191,11 +195,15 @@ impl<const N: usize> Natives for Host<'_, N> {
                     self.effects.failed.push(self.effects.spawns.len() - 1);
                     return Ok(0);
                 }
-                // No handles persist between ticks in this mission.
+                // ED3 remaps stored handles into stable convoy slots.
                 return Ok(4095 + self.effects.spawns.len() as i32);
             }
             (493, [p, x, y, 0]) if *p == enemy && self.effects.attack.is_none() => {
-                let points = if *p == LC { 14..=14 } else { 7..=8 };
+                let points = match mission {
+                    1 => 14..=14,
+                    2 => 7..=8,
+                    _ => 4..=6,
+                };
                 self.effects.attack = Some(self.target(*x, *y, points)?)
             }
             // Random from src/natives_mission.cpp. Record the new state even
@@ -212,6 +220,16 @@ impl<const N: usize> Natives for Host<'_, N> {
             (524, [ED]) => return Ok(42), // Name token used only by the briefing.
             (410..=412 | 473 | 479 | 480 | 483..=489 | 505..=508 | 526 | 527 | 535, _)
             | (560 | 561 | 938 | 1070 | 1084 | 1244, _) => {}
+            _ if mission == 3 => {
+                return super::ed3::native(
+                    native,
+                    args,
+                    self.mission,
+                    self.inputs.escort,
+                    &mut self.trucks,
+                    &self.effects,
+                );
+            }
             _ => {
                 return Err(invalid(format!(
                     "unsupported ED{mission} call #{native} at tick {}",
@@ -238,12 +256,12 @@ impl<'s, const N: usize> EdMission<'s, N> {
         let (states, timer) = match scenario {
             Scenario::Raid => (12, 2),
             Scenario::Assault(_) => (7, 1),
+            Scenario::Escort => (9, 1),
         };
         if script.events().len() != 22
             || script.states().len() != states
-            || [0, timer, 11, 12, 13]
-                .iter()
-                .any(|&i| script.events()[i] == 0)
+            || (!matches!(scenario, Scenario::Escort) && script.events()[0] == 0)
+            || [timer, 11, 12, 13].iter().any(|&i| script.events()[i] == 0)
         {
             return Err(invalid("unexpected ED mission script"));
         }
@@ -263,6 +281,7 @@ impl<'s, const N: usize> EdMission<'s, N> {
                 outcome: None,
                 payout: None,
                 ending: false,
+                trucks: [false; 6],
             },
         })
     }
@@ -293,14 +312,24 @@ impl<'s, const N: usize> EdMission<'s, N> {
     /// Both loss handlers mark the force counts dirty. Neither reads the
     /// object, its owner or its remaining hit points.
     pub fn lost(&mut self, building: bool) -> io::Result<()> {
+        if matches!(self.host.scenario, Scenario::Escort) {
+            return Err(invalid("ED3 loss requires updated player counts"));
+        }
+        self.lost_at(building, self.host.inputs.human)
+    }
+
+    pub(super) fn lost_at(&mut self, building: bool, human: Counts) -> io::Result<()> {
         if self.outcome().is_some() {
             return Ok(());
         }
         if self.host.tick == 0 {
             return Err(invalid("ED mission loss before startup"));
         }
+        let mut host = self.host.clone();
+        host.inputs.human = human;
         self.instance
-            .event(if building { 12 } else { 11 }, &[4000], &mut self.host)?;
+            .event(if building { 12 } else { 11 }, &[4000], &mut host)?;
+        self.host = host;
         Ok(())
     }
 
@@ -330,13 +359,14 @@ impl<'s, const N: usize> EdMission<'s, N> {
         match self.host.scenario {
             Scenario::Raid => 1,
             Scenario::Assault(_) => 2,
+            Scenario::Escort => 3,
         }
     }
 
     pub fn wave_period(&self) -> u32 {
         match self.host.scenario {
             Scenario::Raid => self.host.timers[2],
-            Scenario::Assault(_) => self.host.timers[1],
+            Scenario::Assault(_) | Scenario::Escort => self.host.timers[1],
         }
     }
 

@@ -18,7 +18,9 @@ impl World {
             self.land.width(),
             self.land.height(),
             self.land.border(),
-        ) && shape.tiles(at).all(|p| self.standable(p)))
+        ) && shape
+            .tiles(at)
+            .all(|p| self.standable(p) && self.land.bridge(p.x, p.y).is_none()))
         .then(|| shape.tiles(at))
     }
 
@@ -123,6 +125,8 @@ impl World {
         }
         for u in self.units() {
             if !fits(u.footprint(),u.pos)
+                || u.construction_tiles().any(|p|self.land.bridge(p.x,p.y).is_some())
+                || u.building().is_some() && !u.is_outpost() && u.tiles().any(|p|self.land.bridge(p.x,p.y).is_some())
                 // Only preplaced platforms may extend over water.
                 || !u.reserved_tiles().all(|p| occupied.insert(p) && (u.is_outpost() || self.standable(p)))
             {

@@ -87,7 +87,7 @@ impl World {
 
     pub(super) fn check_placement(&self, at: Pos, role: &Role) -> Result<(), Error> {
         let shape = role.footprint();
-        // The anchor must be dry. A coastal platform may extend over water.
+        // The anchor must be traversable. A coastal platform may extend over water.
         if !self.standable(at)
             || !shape.fits(
                 at,
@@ -96,7 +96,9 @@ impl World {
                 self.land.border(),
             )
             || matches!(role, Role::Building(..) | Role::Producer(..))
-                && !shape.tiles(at).all(|p| self.standable(p))
+                && !shape
+                    .tiles(at)
+                    .all(|p| self.standable(p) && self.land.bridge(p.x, p.y).is_none())
         {
             return Err(Error::Blocked);
         }

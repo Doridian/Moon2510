@@ -1,10 +1,12 @@
 //! Pixel-space geometry, converted to clip space only at the draw boundary.
 pub(super) mod bookmarks;
+mod bridge;
 mod builders;
 mod conquest;
 mod defense;
 mod ed1;
 mod ed2;
+mod ed3;
 mod lc;
 pub(super) mod minimap;
 mod sites;
@@ -261,7 +263,7 @@ impl Camera {
                 self.mission_unit
                     .and_then(|id| world.unit(id))
                     .or_else(|| {
-                        if world.lc2() || world.lc3() {
+                        if world.lc2() || world.lc3() || world.ed3() {
                             conquest::army(world, p).next()
                         } else {
                             world.units().find(|u| u.player() == p && u.range() > 0)
@@ -467,7 +469,9 @@ impl View {
                 let b = w.land().border();
                 let border =
                     x < b || y < b || x >= w.land().width() - b || y >= w.land().height() - b;
-                if !border
+                if !border && let Some(deck) = w.land().bridge(x, y) {
+                    bridge::draw(c, w, player, deck, [left, top], s);
+                } else if !border
                     && point.height >= point.water
                     && let Some(uv) = terrain.and_then(|t| t.cell(x, y))
                 {
@@ -724,7 +728,7 @@ impl super::App {
             if view.size < 16. {
                 return None;
             }
-            self.model.as_ref()?.index(u)
+            self.model.as_ref()?.resolve(u, world)
         };
         if let Some(models) = &self.model
             && view.size >= 16.
@@ -797,6 +801,9 @@ impl super::App {
                 self.selected.contains(&unit.id()),
                 modeled,
             );
+            if world.ed3() && unit.player() == player {
+                ed3::symbol(c, world, unit, at, size);
+            }
         }
         view.orders(c, world, &orders);
         self.placement(c, &view, state);
@@ -983,7 +990,9 @@ impl super::App {
                 .iter()
                 .filter_map(|&id| world.unit(id))
                 .filter(|u| {
-                    u.range() > 0 && (!(world.lc2() || world.lc3()) || u.weapon_damage().is_some())
+                    u.range() > 0
+                        && (!(world.lc2() || world.lc3() || world.ed3())
+                            || u.weapon_damage().is_some())
                 })
                 .count();
             format!("{} SELECTED    {armed} ARMED", self.selected.len())
@@ -1048,6 +1057,8 @@ impl super::App {
         }
         let mut help = if state.auto {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
+        } else if world.ed3() {
+            ed3::help(world, player, &self.selected).into()
         } else if world.lc3() {
             if selected.is_some_and(|u| u.building().is_none() && u.weapon_damage().is_none()) {
                 "UNARMED   RMB MOVE   S STOP   3 NEXT SUPPORT   2 ARMY".into()
@@ -1170,7 +1181,15 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         };
         format!("{}  {status}", crate::terminal::lc_site_name(kind))
     } else if u.is_outpost() {
-        if u.is_dormant() {
+        if w.ed3_allied(u) {
+            if w.disabled(u) {
+                "ALLY DISABLED"
+            } else {
+                "ALLY ONLINE"
+            }
+        } else if w.disabled(u) {
+            "OUTPOST DISABLED"
+        } else if u.is_dormant() {
             "DORMANT OUTPOST"
         } else {
             "OUTPOST"
@@ -1214,15 +1233,19 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             Some(Command::Stop { .. }) => "STOP".into(),
             _ => "IDLE".into(),
         };
-        if u.is_builder() {
+        if w.repairer(u) {
+            format!("REPAIRER  {task}")
+        } else if w.truck(u) {
+            format!("TRUCK  {task}")
+        } else if w.ed3_arrival(u) == Some(1) || u.is_builder() {
             format!("BUILDER  {task}")
         } else if u.is_carrier() {
             format!("CARRIER {}/{}  {task}", u.cargo(), w.cargo_capacity())
-        } else if (w.lc2() || w.lc3()) && u.weapon_damage().is_none() {
+        } else if (w.lc2() || w.lc3() || w.ed3()) && u.weapon_damage().is_none() {
             format!("UNARMED  {task}")
         } else if u.shield().is_some() && u.cargo() == 0 {
             task
-        } else if w.lc2() || w.lc3() || w.spare_power(u.player()).is_some() {
+        } else if w.lc2() || w.lc3() || w.ed3() || w.spare_power(u.player()).is_some() {
             format!("VEHICLE  {task}")
         } else {
             format!("CARGO {}/{}  {task}", u.cargo(), w.cargo_capacity())

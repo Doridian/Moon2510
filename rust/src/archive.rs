@@ -355,7 +355,7 @@ impl Archive {
             LandRef::Name(stem) => self.find(&format!("Levels\\{stem}.lnd"), ".lnd")?,
             LandRef::Id(id) => self.by_id(*id, ".lnd")?,
         };
-        let land = self.read_land(level)?;
+        let land = self.read_land(level)?.with_bridges(mission.bridges());
         mission.validate_land(&land)?;
         Ok((mission, land))
     }

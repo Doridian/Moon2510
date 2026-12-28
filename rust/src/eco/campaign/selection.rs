@@ -88,9 +88,9 @@ impl Menu {
     }
 }
 
-// Bound replay work even for scripts that wake each tick. The long UCS
-// defense can take 60,000 ticks on top of the previous surface's clock.
-const MAX_TICKS: u32 = 131_072;
+// Bound replay while leaving room for cumulative multi-mission runs,
+// including the timed defenses and any time spent awaiting a choice.
+const MAX_TICKS: u32 = 1_048_576;
 const MAX_EVENTS: usize = 256;
 
 #[derive(Clone, Copy)]
@@ -101,6 +101,7 @@ enum Input {
     Ucs3Payout(u32),
     Ed1Payout,
     Ed2Payout(u32),
+    Ed3Payout(u32),
     LcPayout(u32),
     Lc2Payout(u32),
     Lc3Payout(u32),
@@ -112,6 +113,7 @@ enum Payout {
     Ucs3,
     Ed1,
     Ed2,
+    Ed3,
     Lc,
     Lc2,
     Lc3,
@@ -304,6 +306,11 @@ impl<'s> CampaignRuntime<'s> {
         self.apply(Input::Ed2Payout(cash))
     }
 
+    /// ED3 returns the remaining balance after the convoy reaches safety.
+    pub fn finish_ed3(&mut self, cash: u32) -> io::Result<()> {
+        self.apply(Input::Ed3Payout(cash))
+    }
+
     /// Slot zero is the opening LC defense, with its own end handler.
     pub fn finish_lc(&mut self, cash: u32) -> io::Result<()> {
         self.apply(Input::LcPayout(cash))
@@ -328,6 +335,7 @@ impl<'s> CampaignRuntime<'s> {
             (2, "!ds_lcmission3", "ds_lc_M0301", Payout::Lc3),
             (1, "!ds_edmission1", "ls_ed_m01", Payout::Ed1),
             (2, "!ds_edmission2", "ls_ed_m02", Payout::Ed2),
+            (3, "!ds_edmission3", "ls_ed_m03", Payout::Ed3),
             (3, "!ds_ucsmission3", "ls_ucs_m03", Payout::Ucs3),
         ]
         .into_iter()
@@ -355,6 +363,7 @@ impl<'s> CampaignRuntime<'s> {
             Input::Ucs3Payout(_) => Some(Payout::Ucs3),
             Input::Ed1Payout => Some(Payout::Ed1),
             Input::Ed2Payout(_) => Some(Payout::Ed2),
+            Input::Ed3Payout(_) => Some(Payout::Ed3),
             Input::LcPayout(_) => Some(Payout::Lc),
             Input::Lc2Payout(_) => Some(Payout::Lc2),
             Input::Lc3Payout(_) => Some(Payout::Lc3),
@@ -391,6 +400,7 @@ impl<'s> CampaignRuntime<'s> {
             Input::Finish(won) => next.finish(won, None)?,
             Input::Ucs3Payout(cash)
             | Input::Ed2Payout(cash)
+            | Input::Ed3Payout(cash)
             | Input::LcPayout(cash)
             | Input::Lc2Payout(cash)
             | Input::Lc3Payout(cash) => next.finish(true, Some(cash))?,
@@ -471,6 +481,10 @@ impl<'s> CampaignRuntime<'s> {
                     }
                     Input::Finish(won) => bytes.extend([2, u8::from(won)]),
                     Input::Ed1Payout => bytes.push(4),
+                    Input::Ed3Payout(cash) => {
+                        bytes.push(9);
+                        bytes.extend(cash.to_le_bytes());
+                    }
                     Input::Lc3Payout(cash) => {
                         bytes.push(8);
                         bytes.extend(cash.to_le_bytes());
@@ -503,6 +517,7 @@ impl<'s> CampaignRuntime<'s> {
                 Input::Ucs3Payout(_)
                     | Input::Ed1Payout
                     | Input::Ed2Payout(_)
+                    | Input::Ed3Payout(_)
                     | Input::LcPayout(_)
                     | Input::Lc2Payout(_)
                     | Input::Lc3Payout(_)
@@ -577,6 +592,7 @@ impl<'s> CampaignRuntime<'s> {
                     [7] => game.finish_lc2(u32::from_le_bytes(take(&mut path)?))?,
                     [8] => game.finish_lc3(u32::from_le_bytes(take(&mut path)?))?,
                     [5] => game.finish_ed2(u32::from_le_bytes(take(&mut path)?))?,
+                    [9] => game.finish_ed3(u32::from_le_bytes(take(&mut path)?))?,
                     [3] => game.finish_ucs3(u32::from_le_bytes(take(&mut path)?))?,
                     _ => return Err(invalid("unknown campaign input")),
                 }

@@ -33,7 +33,7 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 27, world snapshot 27, save format 3 and TCP protocol 5 are in use.
+Rules 28, world snapshot 28, save format 3 and TCP protocol 5 are in use.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -42,7 +42,35 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Reconnect and replay state binding
+### ED3 convoy and mission bridges
+
+The ED3 force has 261 initial objects and 29 disabled structures.
+Restoring electronics is distinct from repairing the hull. Idle adjacent
+repairers work on structures with a simplified tick cadence. Damaged
+allied buildings can satisfy the repair goal. The constructor can move.
+Production, repair of vehicles and autonomous tower fire are still open.
+
+Fog demo, seed 12, cleared at 773 and repaired at 1,299. Six waves
+arrived. The trucks appeared at 37,299 and won at 40,350. A missed
+repair deadline lost at 5,663. Open map bots lost the convoy at 38,455.
+Replay, 33 restarts and TCP host change at 16,920 matched all 40,350
+ticks under fog. Three ED victories opened slot 4 for a separate
+skirmish with 119,950 script credits at the home base. Campaign replay
+now permits up to 1,048,576 ticks.
+
+All 149 installed mission pairs passed, including 5,858 unique bridge
+tiles on 69 maps. Four repeated deck records with matching geometry
+were coalesced. ED3 has 72 deck tiles. Without them the trucks stop
+49 distance units from an exit requiring less than 15. The overlay
+keeps water heights intact and fingerprints traversable deck locations.
+Supports fixed spans. Building or destroying a bridge remains open.
+
+The [previous run](https://github.com/Doridian/Moon2510/actions/runs/52306543089)
+matched 68 Windows and Linux files against the local Apple silicon build
+including mixed recovery. Local interchange now tests 72 files and
+includes a convoy win at 36,209 after a casualty.
+
+### Reconnect and replay state binding at `57d4d9c2`
 
 An equal-height reconnect keeps the previous confirmed input history.
 This catches a second reconnect with conflicting commands that happened

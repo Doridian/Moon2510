@@ -100,6 +100,7 @@ fn interchange_native_recordings() {
                 "raid",
             ),
             (Land::flat(32, 32).unwrap(), "siege"),
+            (Land::flat(32, 32).unwrap(), "escort"),
             (Land::flat(32, 32).unwrap().with_deposit(8, 8, 17), "lc"),
             (
                 Land::flat(16, 16).unwrap().with_deposit(4, 4, 17),

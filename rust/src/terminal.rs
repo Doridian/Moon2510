@@ -9,7 +9,83 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
     if let crate::Objective::Lc3(goal) = game.objective() {
         lc3_briefing(game.world(), player, goal, &mut out)?;
     }
+    if let crate::Objective::Ed3(goal) = game.objective()
+        && player == Player(1)
+    {
+        let (pos, label) = escort_goal(game.world(), goal);
+        writeln!(out, "{label}")?;
+        if let Some(at) = pos {
+            writeln!(out, "Objective {},{}", at.x, at.y)?;
+        }
+        writeln!(
+            out,
+            "Idle repair crews work next to friendly structures. Escort four trucks within 15 tiles of the exit."
+        )?;
+    }
     read_turn(game.world(), player, io::stdin().lock(), out)
+}
+
+/// Player 1 only. Shared by the client and terminal, with no host-only
+/// enemy counts or locations. The exit is a mission landmark.
+pub(crate) fn escort_goal(w: &World, g: moon2510::objective::Ed3) -> (Option<Pos>, String) {
+    let player = Player(1);
+    let goals = g.goals();
+    if goals.contains(&2) || g.outcome() == Some(false) {
+        return (None, "ED 3  MISSION FAILED".into());
+    }
+    if goals[3] == 1 {
+        return (None, "ED 3  CONVOY SAFE".into());
+    }
+    if goals[0] == 0 {
+        let mut hostiles = w
+            .visible_units(player)
+            .filter(|u| {
+                u.player() != player && u.weapon_damage().is_some() && u.building().is_none()
+            })
+            .peekable();
+        let target = hostiles.peek().map(|u| u.pos());
+        return (
+            target,
+            format!("ED 3  REPEL ATTACK   {} ARMED IN SIGHT", hostiles.count()),
+        );
+    }
+    if goals[2] == 1 {
+        let dest = g.exit();
+        let (trucks, near) = g.convoy_counts(w);
+        return (
+            Some(dest),
+            format!(
+                "ED 3  ESCORT {trucks} TRUCKS   {near}/4 AT EXIT {},{}",
+                dest.x, dest.y
+            ),
+        );
+    }
+    let allies = || w.units().filter(|u| w.ed3_allied(u));
+    let center = g.sites()[1];
+    if goals[1] == 0 {
+        let target = allies().find(|u| w.disabled(u)).map_or(center, |u| u.pos());
+        let left = g
+            .repair_deadline()
+            .unwrap_or_default()
+            .saturating_sub(w.tick());
+        let online = allies().filter(|u| !w.disabled(u)).count();
+        return (
+            Some(target),
+            format!("ED 3  REPAIR ALLIES   {online}/3 ONLINE   {left}T LEFT"),
+        );
+    }
+    let left = g.defense_end().unwrap_or_default().saturating_sub(w.tick());
+    let wave = match g.timer() {
+        0 => "WAVE IMMINENT".to_string(),
+        t => format!("WAVE IN {}T", t.saturating_sub(w.tick())),
+    };
+    (
+        g.target().or(Some(center)),
+        format!(
+            "ED 3  DEFEND {}/3   {left}T LEFT   {wave}",
+            allies().count()
+        ),
+    )
 }
 
 /// ShowArea reveals buildings, but never the vehicles crossing their ruins.
@@ -117,7 +193,9 @@ fn read_turn(
             "build BASE_ID for a carrier, then harvest CARRIER_ID MINE_X MINE_Y"
         )?;
     }
-    if world.lc() {
+    if world.ed3() {
+        writeln!(out, "move ID X Y    attack ID TARGET    stop ID")?;
+    } else if world.lc() {
         if world.lc2() {
             let opponent = if player == Player(0) { "LC" } else { "ED" };
             let visible = world
@@ -315,6 +393,7 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
             let label = match cells.get(&(x, y)) {
                 Some(id) => id.as_str(),
                 None if !visible && !world.explored(player, at) => "?",
+                None if map.bridge(x, y).is_some() && world.standable(at) => "=",
                 None => match map.point(x, y) {
                     Some(p) if p.water > p.height => "~",
                     _ if !world.standable(at) => "#",
@@ -379,6 +458,21 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
             continue;
         }
         match u.production() {
+            None if world.ed3_allied(u) && u.player() == player => writeln!(
+                out,
+                "Allied building, {}",
+                if world.disabled(u) {
+                    "disabled"
+                } else {
+                    "online"
+                }
+            )?,
+            None if u.player() == player && world.disabled(u) => {
+                writeln!(out, "Outpost, disabled")?
+            }
+            None if world.repairer(u) => writeln!(out, "Repair crew")?,
+            None if world.truck(u) => writeln!(out, "Convoy truck")?,
+            None if world.ed3_arrival(u) == Some(1) => writeln!(out, "Builder, move only")?,
             None if u.is_dormant() => writeln!(out, "Dormant outpost")?,
             None if u.is_outpost() => writeln!(out, "Outpost")?,
             None if u.is_power_plant() => writeln!(out, "Power plant")?,
@@ -400,10 +494,10 @@ fn draw(world: &World, player: Player, out: &mut impl Write) -> io::Result<()> {
                 }
                 _ => writeln!(out, "Builder")?,
             },
-            None if (world.lc2() || world.lc3()) && u.weapon_damage().is_none() => {
+            None if (world.lc2() || world.lc3() || world.ed3()) && u.weapon_damage().is_none() => {
                 writeln!(out, "Unarmed vehicle, move or stop")?
             }
-            None if world.lc2() || world.lc3() => writeln!(out, "Armed vehicle")?,
+            None if world.lc2() || world.lc3() || world.ed3() => writeln!(out, "Armed vehicle")?,
             None => writeln!(out, "Vehicle, cargo {}", u.cargo())?,
             Some((n, t)) if u.building() == Some(Building::Base) => {
                 let status = if world.powered(u.id()) {
@@ -456,6 +550,29 @@ mod tests {
         }
         assert!(commands(&w, player, "attack 1 2").is_ok());
         assert!(commands(&w, player, "move 1 16 3").is_ok());
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ed3_marks_allied_electronics_only_for_owner() -> crate::Result<()> {
+        let data = crate::Archive::open(std::path::Path::new(&std::env::var("MOON_WD")?))?;
+        let (mission, land) = data.mission("!ds_edmission3")?;
+        let (game, _) =
+            crate::Session::ed3_with_roster(land, &mission, &data.parameters()?, &data, 12)?;
+        let game = game.with_fog()?;
+        for player in [Player(0), Player(1)] {
+            let mut out = Vec::new();
+            read_turn(game.world(), player, &b"\n"[..], &mut out)?;
+            let text = String::from_utf8(out)?;
+            assert!(!text.contains("harvest") && !text.contains("build ID"));
+            if player == Player(1) {
+                assert_eq!(text.matches("Allied building, disabled").count(), 1);
+                assert_eq!(text.matches("Allied building, online").count(), 2);
+            } else {
+                assert!(!text.contains("Allied building"));
+            }
+        }
+        Ok(())
     }
 
     #[test]

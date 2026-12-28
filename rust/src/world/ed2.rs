@@ -9,7 +9,7 @@ impl World {
     }
 
     pub fn ed_campaign(&self) -> bool {
-        self.ed1() || self.ed2()
+        self.ed1() || self.ed2() || self.ed3()
     }
 
     pub(crate) fn set_ed2(

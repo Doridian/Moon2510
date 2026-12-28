@@ -123,7 +123,7 @@ impl App {
             .filter(|u| {
                 !matches!(order, GroupOrder::Attack(_))
                     || u.range() != 0
-                        && (!(world.conquest() || world.lc2() || world.lc3())
+                        && (!(world.conquest() || world.lc2() || world.lc3() || world.ed3())
                             || u.weapon_damage().is_some())
             })
             .map(Unit::id)

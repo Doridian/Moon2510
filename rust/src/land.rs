@@ -1,7 +1,8 @@
 //! Simulation grids from a level's .lnd (src/levelfile.cpp and docs/FORMATS.md).
 //! Coordinates are local to this level, including its impassable border.
 
-use std::fmt;
+use crate::mission::Bridge;
+use std::{collections::BTreeMap, fmt};
 
 const LND3: u32 = u32::from_le_bytes(*b"LD\0\x03");
 const LND4: u32 = u32::from_le_bytes(*b"LD\0\x04");
@@ -27,6 +28,7 @@ pub struct Land {
     border: u16,
     tiles: Tiles,
     points: Vec<Point>,
+    bridges: BTreeMap<(u16, u16), Bridge>,
 }
 
 // Appearance is independent of simulation terrain identity.
@@ -154,6 +156,7 @@ impl Land {
             });
         }
         Ok(Self {
+            bridges: BTreeMap::new(),
             width,
             height,
             border: border as u16,
@@ -173,6 +176,7 @@ impl Land {
             resources: 0,
         };
         Ok(Self {
+            bridges: BTreeMap::new(),
             width,
             height,
             border: 0,
@@ -288,6 +292,21 @@ impl Land {
     }
 
     /// In file order, starting at (0, 0) and moving across each row.
+    /// Immutable mission overlay in row-major order. The water grid and
+    /// the terrain below the deck retain their original heights.
+    pub fn bridges(&self) -> impl Iterator<Item = &Bridge> {
+        self.bridges.values()
+    }
+
+    pub fn bridge(&self, x: u16, y: u16) -> Option<&Bridge> {
+        self.bridges.get(&(y, x))
+    }
+
+    pub(crate) fn with_bridges(mut self, parts: &[Bridge]) -> Self {
+        self.bridges = parts.iter().map(|b| ((b.y, b.x), b.clone())).collect();
+        self
+    }
+
     pub fn points(&self) -> &[Point] {
         &self.points
     }
@@ -407,6 +426,54 @@ mod tests {
         let first_height = 16 + 3 + 16;
         data[first_height + 1] = 0x20;
         assert_eq!(Land::parse(&data, None), Err(LandError::Height(0x2000)));
+    }
+
+    #[test]
+    fn bridge_decks_connect_shores_and_bind_saves_without_draining_the_water() {
+        use crate::{
+            session::{Session, terrain_id},
+            world::{Command, Error, Player, Pos, World},
+        };
+        let mut dry = Land::flat(16, 16).unwrap();
+        for row in dry.points.as_chunks_mut::<16>().0 {
+            row[8].water = 0x900;
+        }
+        let at = Pos { x: 8, y: 7 };
+        let deck = Bridge {
+            entry: "test".into(),
+            x: 8,
+            y: 7,
+            facing: 0,
+            height: 0xa00,
+            kind: 255,
+        };
+        let cross = dry.clone().with_bridges(std::slice::from_ref(&deck));
+        let other = dry.clone().with_bridges(&[Bridge {
+            entry: "other".into(),
+            ..deck.clone()
+        }]);
+        assert_eq!(terrain_id(&cross), terrain_id(&other));
+        assert_ne!(terrain_id(&cross), terrain_id(&dry));
+        assert_eq!(cross.points(), dry.points());
+        let mut w = World::new(cross.clone(), 0);
+        assert_eq!(w.spawn_factory(Player(0), at), Err(Error::Blocked));
+        assert!(w.standable(at));
+        assert!(!w.standable(Pos { x: 8, y: 8 }));
+        let from = Pos { x: 7, y: 7 };
+        let to = Pos { x: 9, y: 7 };
+        let unit = w.spawn(Player(0), from).unwrap();
+        w.spawn(Player(1), Pos { x: 15, y: 15 }).unwrap();
+        let save = Session::new(w.clone(), 2).unwrap().save();
+        assert!(Session::restore(dry, &save).is_err());
+        assert!(Session::restore(other, &save).is_ok());
+        w.issue(Player(0), Command::Move { unit, to }).unwrap();
+        w.step().unwrap();
+        assert_eq!(w.unit(unit).unwrap().pos(), at);
+        let mut resumed = World::restore(cross, &w.snapshot()).unwrap();
+        w.step().unwrap();
+        resumed.step().unwrap();
+        assert_eq!(w.unit(unit).unwrap().pos(), to);
+        assert_eq!(w.snapshot(), resumed.snapshot());
     }
 
     #[test]

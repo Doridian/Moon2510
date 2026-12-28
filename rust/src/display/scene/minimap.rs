@@ -4,6 +4,7 @@ use moon2510::{land::Land, world::Pos};
 
 const PAD: f32 = 6.;
 const EXTENT: f32 = 168.;
+const DECK: u32 = 0xe1c993;
 const ORE: u32 = 0xffb53f;
 
 pub(super) struct Minimap {
@@ -41,6 +42,7 @@ pub(in crate::display) fn preview(c: &mut Canvas, land: &Land, [x, y]: [f32; 2],
         scale,
     };
     map.draw_ground(c, land, |x, y| ground_color(land, x, y));
+    map.decks(c, land, |_| Visibility::Visible);
 }
 
 impl Minimap {
@@ -97,6 +99,31 @@ impl Minimap {
             Visibility::Visible => ground(x, y),
         };
         self.draw_ground(c, land, shade);
+        self.decks(c, land, |p| Visibility::at(world, player, p));
+    }
+
+    // The ground sampler can skip both lanes on a 256-tile map.
+    // Keep the bridge overlay at full map resolution in previews too.
+    fn decks(&self, c: &mut Canvas, land: &Land, visibility: impl Fn(Pos) -> Visibility) {
+        let b = land.border();
+        for tile in land.bridges() {
+            let (x, y) = (tile.x, tile.y);
+            if x < b || y < b || x >= land.width() - b || y >= land.height() - b {
+                continue;
+            }
+            let color = match visibility(Pos { x, y }) {
+                Visibility::Unseen => continue,
+                Visibility::Explored => (DECK & 0xfefefe) >> 1,
+                Visibility::Visible => DECK,
+            };
+            c.rect(
+                self.x + f32::from(x) * self.scale,
+                self.y + f32::from(y) * self.scale,
+                self.scale,
+                self.scale,
+                color,
+            );
+        }
     }
 
     fn draw_ground(&self, c: &mut Canvas, land: &Land, shade: impl Fn(u16, u16) -> u32) {
@@ -167,7 +194,12 @@ impl Minimap {
                 let (r, color) = if outline {
                     (size + 1.2, INK)
                 } else {
-                    (size, art::unit_color(unit))
+                    let color = if unit.player() == player {
+                        super::ed3::highlight(world, unit).unwrap_or_else(|| art::unit_color(unit))
+                    } else {
+                        art::unit_color(unit)
+                    };
+                    (size, color)
                 };
                 c.rect(x - r, y - r, 2. * r, 2. * r, color);
                 if !outline && building {
@@ -183,6 +215,34 @@ mod tests {
     use super::super::Camera;
     use super::*;
     use moon2510::world::{Player, Pos};
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ed3_bridge_survives_minimap_subsampling() -> crate::Result<()> {
+        let data = crate::Archive::open(std::path::Path::new(&std::env::var("MOON_WD")?))?;
+        let (_, land) = data.mission("!ds_edmission3")?;
+        let mut w = World::new(land, 12);
+        let p = Player(1);
+        w.spawn(p, Pos { x: 22, y: 197 })?;
+        w.spawn(Player(0), Pos { x: 135, y: 97 })?;
+        let mut c = Canvas::new(1200, 740);
+        let map = Minimap::new(&c, w.land());
+        let count = |c: &Canvas| {
+            c.vertices
+                .as_chunks::<6>()
+                .0
+                .iter()
+                .filter(|v| v[0].color[..3] == [225. / 255., 201. / 255., 147. / 255.])
+                .count()
+        };
+        map.terrain(&mut c, &w, p);
+        assert_eq!(count(&c), 72);
+        w.enable_fog()?;
+        c.vertices.clear();
+        map.terrain(&mut c, &w, p);
+        assert_eq!(count(&c), 24);
+        Ok(())
+    }
 
     #[test]
     fn ore_markers_follow_the_viewers_fog() {

@@ -2,6 +2,8 @@
 //! adding the player's script bytes to any save, recording or network turn.
 pub(crate) mod conquest;
 pub(crate) mod defense;
+mod ed3;
+pub(crate) use ed3::verify_ed3;
 mod lc;
 mod lc2;
 pub(crate) use lc2::verify_lc2;

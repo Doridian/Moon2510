@@ -86,6 +86,9 @@ impl App {
         }
         match state.game.frame_objective(self.frame_index) {
             Objective::Conquest(goal) if goal.outcome().is_none() => Some(Guide::new(world, goal)),
+            Objective::Ed3(goal) if goal.outcome().is_none() && !goal.goals().contains(&2) => {
+                Some(Guide::ed3(world, goal))
+            }
             Objective::Ed2(goal) if goal.goals()[0] == 0 => Some(Guide::ed2(world, goal)),
             Objective::Ed1(goal) if goal.goals()[1] == 0 => Some(Guide::ed1(world, goal)),
             Objective::Lc3(goal) if goal.outcome().is_none() => {

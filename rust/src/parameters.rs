@@ -15,6 +15,7 @@ const BUILDING: u32 = 0x0001_0101;
 const VEHICLE: u32 = 0x00c0_0101;
 const BUILDER: u32 = 0x02c0_0101;
 const WEAPON: u32 = 0x102;
+const REPAIR_PART: u32 = 0x202;
 const WORKING_MOUNT: u32 = 0x402;
 const AMMUNITION: u32 = 0x10401;
 
@@ -98,8 +99,14 @@ enum Stats {
     Hull {
         max_hp: u16,
         armor: u8,
+        max_electronics: u32,
         travel: Option<Travel>,
         generator: Option<(String, u32)>,
+    },
+    Repair {
+        flags: u32,
+        hp: u32,
+        electronics: u32,
     },
     Mount {
         ammo: String,
@@ -204,7 +211,7 @@ impl<'a> Reader<'a> {
         // table has 32 rows, indexed in cells of four tiles.
         let sight = if kind & VEHICLE == VEHICLE || kind & BUILDING == BUILDING {
             word(21)?
-        } else if matches!(kind, WEAPON | 0x202 | WORKING_MOUNT | 0x802 | 0x2002) {
+        } else if matches!(kind, WEAPON | REPAIR_PART | WORKING_MOUNT | 0x802 | 0x2002) {
             word(14)?
         } else {
             0
@@ -268,6 +275,7 @@ impl<'a> Reader<'a> {
             Stats::Hull {
                 max_hp,
                 armor: armor as u8,
+                max_electronics: word(18)?,
                 travel,
                 generator: match reference.filter(|name| !name.is_empty()) {
                     Some(name) if name.len() > 255 || name.contains(&0) => {
@@ -281,6 +289,12 @@ impl<'a> Reader<'a> {
                     )),
                     None => None,
                 },
+            }
+        } else if kind == REPAIR_PART {
+            Stats::Repair {
+                flags: word(19)?,
+                hp: word(20)?,
+                electronics: word(21)?,
             }
         } else if kind == WEAPON {
             if kinds.len() < 37 {
@@ -652,6 +666,60 @@ impl Parameters {
         ])
     }
 
+    pub fn ed3_raiders(&self) -> io::Result<[Raider; 2]> {
+        let design = |gun: &'static str, secondary: &str| {
+            let hull = "LCUCR3";
+            let parts = [gun.to_owned(), secondary.to_owned()];
+            let combat = self.combat_with_shield(hull, &parts, 3)?;
+            if !self.drives_on_land(hull)
+                || self.kind(gun) != Some(WEAPON)
+                || self.kind(secondary).is_none_or(|k| k & 2 == 0)
+                || combat.weapon.is_none()
+            {
+                return Err(invalid("unsupported ED3 wave equipment"));
+            }
+            Ok(Raider { hull, gun, combat })
+        };
+        Ok([design("LCWHL2", "LCBANNER")?, design("LCWHS2", "LCWSR3")?])
+    }
+
+    /// set_strength in src/objectfiles.cpp disables on strict excess over
+    /// the hull's limit. Repair only needs to remove this excess.
+    pub(crate) fn disabled_excess(&self, name: &str, percent: u8) -> io::Result<u16> {
+        let Some(Stats::Hull {
+            max_electronics, ..
+        }) = self.object(name).map(|o| &o.stats)
+        else {
+            return Err(invalid("missing electronics threshold"));
+        };
+        if percent > 100 {
+            return Err(invalid("invalid electronics percentage"));
+        }
+        Ok(((u32::from(percent) << 10) / 100).saturating_sub(*max_electronics) as u16)
+    }
+
+    pub(crate) fn building_repair(&self, name: &str) -> io::Result<(u16, u16)> {
+        let Some(Stats::Repair {
+            flags,
+            hp,
+            electronics,
+        }) = self.object(name).map(|o| &o.stats)
+        else {
+            return Err(invalid("missing repair mount"));
+        };
+        // RepairPart::own_can_repair_buildings and RepairVehicle::repair.
+        if flags & 2 == 0 {
+            return Err(invalid("mount cannot repair buildings"));
+        }
+        let amount = |value| {
+            u16::try_from(value)
+                .ok()
+                .filter(|&v| v > 0)
+                .ok_or_else(|| invalid("invalid repair amount"))
+        };
+        Ok((amount(*hp)?, amount(*electronics)?))
+    }
+
     pub(crate) fn ed_recipe(&self) -> io::Result<Recipe> {
         let plant = self.ed_building(Building::PowerPlant)?;
         let narrow = |value| u16::try_from(value).map_err(|_| invalid("ED recipe field overflow"));
@@ -715,6 +783,7 @@ impl Parameters {
             armor,
             travel,
             ref generator,
+            ..
         } = object.stats
         else {
             return Err(invalid("placement has no hull"));
@@ -923,6 +992,34 @@ pub(crate) mod tests {
             } else {
                 bytes.extend(word.to_le_bytes());
             }
+        }
+    }
+
+    #[test]
+    fn electronics_threshold_and_building_repair_require_valid_fields() {
+        let parse = |flags: u32, electronics: u32| {
+            let mut bytes = group(2);
+            let mut hull = [0; 82];
+            hull[0] = BUILDING;
+            hull[14] = 100;
+            hull[18] = 512;
+            entry(&mut bytes, b"site", &hull, None);
+            let mut mount = [0; 22];
+            mount[0] = REPAIR_PART;
+            mount[19..22].copy_from_slice(&[flags, 7, electronics]);
+            entry(&mut bytes, b"repair", &mount, None);
+            bytes.extend([0; 8]);
+            Parameters::parse(&bytes).unwrap()
+        };
+        let params = parse(2, 17);
+        assert_eq!(params.disabled_excess("site", 50).unwrap(), 0);
+        assert_eq!(params.disabled_excess("site", 51).unwrap(), 10);
+        assert_eq!(params.disabled_excess("site", 100).unwrap(), 512);
+        assert!(params.disabled_excess("site", 101).is_err());
+        assert_eq!(params.building_repair("REPAIR").unwrap(), (7, 17));
+        assert!(params.building_repair("site").is_err());
+        for (flags, electronics) in [(1, 17), (2, 0), (2, 65_536)] {
+            assert!(parse(flags, electronics).building_repair("repair").is_err());
         }
     }
 

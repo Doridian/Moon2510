@@ -4,7 +4,7 @@
 
 The [Rust handoff log](../rust/PROGRESS.md) tracks tested commits, remaining
 gaps and validation commands. The [client guide](../rust/README.md) covers the
-ED tutorial, two ED missions, three UCS surface missions, three LC missions, fog,
+ED tutorial, three ED missions, three UCS surface missions, three LC missions, fog,
 group orders and multiplayer recovery.
 Use `demo --builders --players 4 --fog --window` with the graphics build
 for a four-player economy and combat demo without installed assets.
@@ -17,6 +17,8 @@ a loss at tick 54,118. UCS3 now supports scouting, base construction
 with several factories, scripted reinforcements and a victory payout. The first ED mission
 combines a base assault, scripted constructor, mining quota and evacuation.
 The second ED mission adds an assault on a UCS base with timed reinforcements.
+In ED3 repair the allied base, defend it and deliver four trucks across
+the bridges. Bridge locations now participate in terrain identity.
 The LC opener adds powered defenses and solar generation. Protect all
 three research centers through six waves of ED reinforcements.
 The second LC mission reverses the objective. Destroy the ED base while
@@ -28,7 +30,7 @@ Installed construction now checks the entire building footprint, reserves
 it while work is in progress and finds space around its edges for vehicles.
 The graphics client mounts weapons at the hull sockets and uses the
 weapon's own firing points to position muzzle effects.
-All nine scenarios now use a deterministic day and night cycle. Night
+All ten scenarios now use a deterministic day and night cycle. Night
 reduces sight and LC solar output falls to zero. Batteries store excess
 generation for later use. Campaign selection runs the installed base
 scripts and handles grants. Base transport and production, underground
