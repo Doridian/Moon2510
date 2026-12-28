@@ -953,8 +953,7 @@ fn setup_cannot_have_losses_or_reload_progress() {
     assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
 }
 
-#[test]
-fn saved_work_cannot_overlap_the_first_construction_and_vehicle_timers() {
+fn first_powered_factory() -> World {
     let (mut w, unit, _) = construction_world();
     for (building, at, duration) in [
         (Building::PowerPlant, pos(3, 4), 2),
@@ -964,15 +963,26 @@ fn saved_work_cannot_overlap_the_first_construction_and_vehicle_timers() {
             .unwrap();
         advance(&mut w, duration);
     }
+    w
+}
+
+fn before_first_vehicle() -> World {
+    let mut w = first_powered_factory();
+    let factory = w.units().find(|u| u.is_factory()).unwrap().id();
+    w.issue(BLUE, Command::Produce { unit: factory }).unwrap();
+    advance(&mut w, 1199);
+    w
+}
+
+#[test]
+fn saved_work_cannot_overlap_the_first_construction_and_vehicle_timers() {
     let restore_at = |w: &World, tick: u64| {
         let mut state = w.clone();
         state.tick = tick;
         World::restore(w.land().clone(), &state.snapshot())
     };
-    assert!(restore_at(&w, 3).is_err());
-    let factory = w.units().find(|u| u.is_factory()).unwrap().id();
-    w.issue(BLUE, Command::Produce { unit: factory }).unwrap();
-    advance(&mut w, 1199);
+    assert!(restore_at(&first_powered_factory(), 3).is_err());
+    let w = before_first_vehicle();
     // Accepting an earlier launch here would leave an unrestorable vehicle
     // after a single tick. At the exact boundary both saves must work.
     assert!(restore_at(&w, 1203).is_err());
@@ -980,6 +990,33 @@ fn saved_work_cannot_overlap_the_first_construction_and_vehicle_timers() {
     resumed.step().unwrap();
     assert!(resumed.units().any(|u| u.weapon_damage() == Some(29)));
     assert!(restore_at(&resumed, 1205).is_ok());
+}
+
+#[test]
+fn accepted_single_byte_changes_allow_another_save_after_production() {
+    // The first launch changes both the queue and the living unit count.
+    // Check every byte so this keeps covering the timers as the layout evolves.
+    let w = before_first_vehicle();
+    let mut bytes = w.snapshot();
+    for offset in 0..bytes.len() {
+        let original = bytes[offset];
+        for replacement in 0..=u8::MAX {
+            if replacement == original {
+                continue;
+            }
+            bytes[offset] = replacement;
+            let Ok(mut loaded) = World::restore(w.land().clone(), &bytes) else {
+                continue;
+            };
+            assert_eq!(loaded.snapshot(), bytes);
+            loaded.step().unwrap();
+            assert!(
+                World::restore(w.land().clone(), &loaded.snapshot()).is_ok(),
+                "failed after replacing byte {offset} ({original}) with {replacement}"
+            );
+        }
+        bytes[offset] = original;
+    }
 }
 
 #[test]

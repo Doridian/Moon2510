@@ -14,10 +14,14 @@ The [client guide](README.md) covers controls and command lines.
 | `56743d8c` | Land preserves the tile set ID or name. Archive tests check duplicate IDs, missing artwork and identical simulation grids across tile set changes. | Artwork comes from the local installation. |
 | `20d9f681` | Added armor, hull HP, the first supported ground weapon, textured terrain and the ED goal 9 timer. Tested 149 mission/land pairs, 131 skirmish resumes and 3,392 placements in 99 deployments. A local ED run, replay and resume at tick 250 matched through tick 1,700. | This checkpoint gives the unarmed builder a generic weapon. The run verifies timing and persistence only. |
 | `1ac43322` | The builder now builds power and production facilities. Added strict Clippy rules, controls and synthetic exercise coverage. | One plant, one factory, one armed design and one combat goal. |
+| `cdad738c` | Added the clickable minimap and rejected inconsistent construction, production and cargo saves. Reran the full installed ED exercise, replay, six restarts and host handoff. | The minimap shows all units. Save checks cover known invariants and cannot prove an arbitrary snapshot was reachable. |
 
 The [native comparison at 20d9f681](https://github.com/Doridian/Moon2510/actions/runs/52273651766)
 passed on Linux, native Windows and Apple silicon. It covered the synthetic
-battle and delivery. The next run adds the construction scenario.
+battle and delivery. The [run at 1b878a62](https://github.com/Doridian/Moon2510/actions/runs/52274756593)
+added construction. The local Apple silicon build at `cdad738c` replayed
+all three native Windows MSVC and Linux recordings from that run and resumed
+both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
@@ -31,7 +35,20 @@ The synthetic test in `src/deployment/tutorial_test.rs` restores one peer
 at every turn boundary and checks the final recording. Native CI compares
 that synthetic tape and save across the three targets.
 
-The local graphics suite passed 118 tests. The three opt-in checks for
+In a separate live run, an Apple silicon Mac and an x86-64 Linux peer
+exchanged saves and switched hosts at tick 900 during vehicle production.
+All 1,200 synthetic exercise ticks and the final save matched offline play.
+
+The factory validation regression is in `src/world/tests.rs`. Run
+`cargo test --locked --lib accepted_single_byte_changes` to try every
+single-byte replacement in a world saved one tick before vehicle deployment.
+The original sweep found 523 cases where the next save could not be read.
+After the fix all 8,408 accepted edits round-tripped through the next tick.
+Track related C++ findings and potential regressions in
+[issue #266](https://github.com/Doridian/Moon2510/issues/266). Reproduce
+failures independently in C++ before marking them confirmed there.
+
+The local graphics suite passed 125 tests. The three opt-in checks for
 Metal, tutorial controls and installed levels also passed. An isolated
 negative test confirmed Clippy rejects hash collections, clock reads,
 floating-point arithmetic and unchecked unwraps in the library.
