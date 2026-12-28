@@ -149,6 +149,10 @@ impl App {
         if state.auto || state.finished() {
             return Ok(());
         }
+        if matches!(state.game.frame_objective(self.frame_index), crate::Objective::Ucs5(g) if !g.controls())
+        {
+            return Err("Automatic opening. Advance the turn to continue".into());
+        }
         if commands.is_empty() {
             return Err("No eligible vehicles or reachable destinations".into());
         }
@@ -312,7 +316,8 @@ impl App {
                     building,
                 }
             } else if let Some(enemy) = hit.filter(|u| u.player() != state.player) {
-                if (world.lc2() || world.lc3() || world.ed3()) && selected.weapon_damage().is_none()
+                if (world.lc2() || world.lc3() || world.ed3() || world.ucs5())
+                    && selected.weapon_damage().is_none()
                 {
                     return Err("Unarmed unit. Select the army with 2 to attack".into());
                 }
@@ -321,7 +326,7 @@ impl App {
                     target: enemy.id(),
                 }
             } else {
-                // A carrier targets a mine. UCS4 tanks collect at a deposit
+                // A carrier targets a mine. UCS tanks collect at a deposit
                 // and deliver to a friendly factory as in skirmishes.
                 let harvest = if selected.is_carrier() {
                     hit.is_some_and(|u| {
@@ -331,8 +336,8 @@ impl App {
                     self.camera.layer == moon2510::mission::Layer::Surface
                         && !world.lc()
                         && !world.ed3()
-                        && (world.spare_power(state.player).is_none()
-                            || world.siege()
+                        && (world.spare_power(state.player).is_none() && !world.ucs5()
+                            || (world.siege() || world.ucs5())
                                 && state.player == crate::Player(1)
                                 && world.siege_escort(unit).is_none())
                         && !selected.is_builder()

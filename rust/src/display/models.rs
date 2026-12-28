@@ -8,7 +8,7 @@ use moon2510::mission::Mission;
 use moon2510::objective::Objective;
 use moon2510::parameters::{
     ED_BUILDER, LC_DEFENDER, LC_DEFENDER_GUN, Parameters, Raider, UCS_BUILDER, UCS_DEFENDER,
-    UCS_DEFENDER_GUN, UCS_FACTORY, UCS_PLANT,
+    UCS_DEFENDER_GUN, UCS_FACTORY, UCS_PLANT, UCS5_GUARD, UCS5_GUN,
 };
 use moon2510::session::Session;
 use moon2510::world::{Building, Player, Unit, UnitId};
@@ -40,6 +40,7 @@ enum Product {
     Structure(Building),
     Raider(Raider),
     Escort(usize),
+    Ucs5(usize),
     Builder,
     Carrier,
     Vehicle,
@@ -90,6 +91,7 @@ impl Models {
             Objective::Siege(_) => {
                 Session::ucs_siege_with_roster(land, mission, &params, data, 0)?.1
             }
+            Objective::Ucs5(_) => Session::ucs5_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Conquest(_) => {
                 Session::ucs_conquest_with_roster(land, mission, &params, data, 0)?.1
             }
@@ -188,11 +190,12 @@ impl Models {
             vehicle.parts[2] = Some("LCBANNER".into());
             products.push((Product::Raider(raider), vehicle));
         } else if objective.is_defense() || game.world().conquest() {
-            // Parameters::ucs_defender is the only human production recipe.
-            products.push((
-                Product::Vehicle,
-                design(UCS_DEFENDER, Some(UCS_DEFENDER_GUN)),
-            ));
+            let (hull, gun) = if game.world().ucs5() {
+                (UCS5_GUARD, UCS5_GUN)
+            } else {
+                (UCS_DEFENDER, UCS_DEFENDER_GUN)
+            };
+            products.push((Product::Vehicle, design(hull, Some(gun))));
             if objective.is_conquest() || game.world().tunnels_enabled() {
                 products.push((Product::Builder, design(UCS_BUILDER, None)));
             }
@@ -210,6 +213,21 @@ impl Models {
                     let mut vehicle = design("UCSUHL3", Some("UCSWBHP3"));
                     vehicle.parts[2] = Some(part.into());
                     products.push((Product::Escort(i), vehicle));
+                }
+            }
+            if game.world().ucs5() {
+                for (i, raider) in params.ucs5_raiders()?.into_iter().enumerate() {
+                    let mut vehicle = design(raider.hull, Some(raider.gun));
+                    if i < 2 {
+                        vehicle.parts[1] = Some("UCSWSSP2".into());
+                    }
+                    vehicle.parts[2] = match i {
+                        0 => Some("UCSBANNER".into()),
+                        1 => Some("UCSWSMR1".into()),
+                        2 => Some("LCBANNER".into()),
+                        _ => None,
+                    };
+                    products.push((Product::Ucs5(i), vehicle));
                 }
             }
             if game.world().conquest() {
@@ -275,10 +293,10 @@ impl Models {
             }
         }
         for (product, design) in products {
-            let owner = if matches!(product, Product::Raider(_) | Product::Escort(3..)) {
-                Player(0)
-            } else {
-                Player(1)
+            let owner = match product {
+                Product::Ucs5(2..) => Player(2),
+                Product::Raider(_) | Product::Escort(3..) | Product::Ucs5(_) => Player(0),
+                _ => Player(1),
             };
             if let Some(index) = resolve(design, owner) {
                 models.products.push((product, index));
@@ -288,14 +306,16 @@ impl Models {
     }
 
     pub fn resolve(&self, unit: &Unit, world: &moon2510::world::World) -> Option<usize> {
-        if let Some(arrival) = world
+        if let Some(product) = world
             .ed3_arrival(unit)
             .or_else(|| world.siege_escort(unit.id()).map(|n| (n % 4) / 2))
+            .map(Product::Escort)
+            .or_else(|| world.ucs5_arrival(unit).map(Product::Ucs5))
         {
             return self
                 .products
                 .iter()
-                .find(|(kind, _)| *kind == Product::Escort(arrival))
+                .find(|(kind, _)| *kind == product)
                 .map(|p| p.1);
         }
         self.index(unit)
@@ -697,6 +717,7 @@ mod tests {
             ("!ds_ucsmission1", 58),
             ("!ds_ucsmission2", 31),
             ("!ds_ucsmission3", 144),
+            ("!ds_ucsmission5", 164),
         ] {
             let (mission, land) = data.mission(name)?;
             let game = match name {
@@ -718,6 +739,7 @@ mod tests {
                 "!ds_edmission1" => Session::ed1(land, &mission, &params, &data, 2510)?,
                 "!ds_ucsmission1" => Deployment::ucs(land, &mission, &params, 2510)?,
                 "!ds_ucsmission3" => Session::ucs_conquest(land, &mission, &params, &data, 2510)?,
+                "!ds_ucsmission5" => Session::ucs5(land, &mission, &params, &data, 2510)?,
                 _ => Session::ucs_defense(
                     land,
                     &mission,
@@ -761,6 +783,9 @@ mod tests {
                 assert!(models.meshes.len() < count / 2);
                 assert_eq!(game.world().units().filter(|u| u.is_dormant()).count(), 3);
                 assert_eq!(models.products.len(), 4);
+            }
+            if game.world().ucs5() {
+                assert_eq!(models.products.len(), 8);
             }
             assert_eq!(count, expected, "{name}");
             assert_eq!(known, count, "{name}");

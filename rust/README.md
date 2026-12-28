@@ -147,7 +147,7 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
-The ED tutorial, first four ED missions, first four UCS missions and first three LC missions rebuild model assignments for placed
+The ED tutorial, first four ED missions, first five UCS missions and first three LC missions rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
 textures retain their tactical markers. Hulls turn with visible movement.
@@ -572,8 +572,26 @@ with a single tank selected to gather credits. Press 2 for your army and
 4 to center on the objective. Repel the attacks and destroy the ED base.
 Leave the tunnel gate clear for the convoy. The escorts receive entry
 orders automatically. Press L to switch layers and explore beyond the gate.
-After victory, append `--after fourth.save` and replace `--select 4` with
-`--builders` for a skirmish on the fifth map.
+After victory, append `--after fourth.save` and omit `--select 4`. Slot 5 starts automatically.
+
+## UCS mission 5
+
+```sh
+cargo run --locked --release --features graphics -- play --ucs5 "$WD" --fog --window
+cargo run --locked --release -- demo --campaign "$WD" campaignUCS_LS --journal four.m25j --save-journal five.m25j --fog --seed 12
+cargo run --locked --release -- verify-ucs5 "$WD"
+```
+
+The eight vehicles leave the tunnel automatically. Press Space to advance
+the opening, L to change layers and Home to follow the action. Orders
+unlock when the constructor arrives. Build power and a factory with P and
+F. Cycle factories with 3 and queue a long-range walker with B. Right-click
+ore with one walker selected. Press 2 for your army. Destroy the rebel base
+first, then the LC buildings. A fifth win unlocks `--select 6 --builders`.
+
+Network play here needs three peers. By default the host plays UCS in
+slot 1. Have one guest join with `--slot 0` for the rebels and the other
+with `--slot 2` for LC. Pass `--ucs5 "$WD" --fog --seed 12` to all three.
 
 ## Record, inspect and resume
 

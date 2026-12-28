@@ -236,6 +236,9 @@ fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
     if game.objective().is_ed1() || game.objective().is_ed2() {
         return skirmish::mission_bot(game, player);
     }
+    if let Objective::Ucs5(c) = game.objective() {
+        return skirmish::ucs5_orders(game.world(), player, c);
+    }
     if let Objective::Siege(c) = game.objective() {
         return skirmish::siege_orders(game.world(), player, c);
     }
@@ -396,7 +399,8 @@ fn run() -> Result<()> {
         }
         "scripts" | "verify-ed" | "verify-ucs-tunnels" | "verify-ucs" | "verify-ucs2"
         | "verify-ed1" | "verify-lc" | "verify-lc2" | "verify-lc3" | "verify-ed2"
-        | "verify-ed4" | "verify-ed3" | "verify-ucs3" | "verify-ucs4" | "campaigns" => {
+        | "verify-ed4" | "verify-ed3" | "verify-ucs3" | "verify-ucs4" | "verify-ucs5"
+        | "campaigns" => {
             let path = args.next().ok_or("expected a data path")?;
             if args.next().is_some() {
                 return Err("expected a single data path".into());
@@ -412,6 +416,7 @@ fn run() -> Result<()> {
                 "verify-ed3" => scriptcheck::verify_ed3(Path::new(&path)),
                 "verify-ed2" => scriptcheck::assault(Path::new(&path)),
                 "verify-ed1" => scriptcheck::raid(Path::new(&path)),
+                "verify-ucs5" => scriptcheck::ucs5::verify(Path::new(&path)),
                 "verify-ucs4" => scriptcheck::siege::verify(Path::new(&path)),
                 "verify-ucs3" => scriptcheck::conquest::verify(Path::new(&path)),
                 "verify-ucs-tunnels" => scriptcheck::ucs_tunnels(Path::new(&path)),
@@ -566,7 +571,14 @@ fn prepare(mut opts: options::Options) -> Result<Prepared> {
         let players = opts.players.unwrap_or(2);
         let session = if let (Some(data), Some(m)) = (&library, &mission) {
             if let Some(kind) = surface {
-                kind.start(data, land, m, seed)?
+                let s = kind.start(data, land, m, seed)?;
+                if opts
+                    .players
+                    .is_some_and(|n| usize::from(n) != s.next_sequences().len())
+                {
+                    return Err("player count differs from the selected mission".into());
+                }
+                s
             } else {
                 skirmish::installed_builders(land, m, &data.parameters()?, players, seed)?
             }

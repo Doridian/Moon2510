@@ -30,6 +30,17 @@ fn connect(
     files: Option<[&str; 3]>,
     limits: [u32; 3],
 ) -> [Output; 3] {
+    connect_map(dir, name, host, files, limits, None)
+}
+
+fn connect_map(
+    dir: &Path,
+    name: &str,
+    host: usize,
+    files: Option<[&str; 3]>,
+    limits: [u32; 3],
+    ucs5: Option<&Path>,
+) -> [Output; 3] {
     let start = |slot: usize, addr: &str| {
         let mut cmd = client(dir);
         if slot == host {
@@ -37,14 +48,20 @@ fn connect(
         } else {
             cmd.args(["join", addr, "--slot", &slot.to_string()]);
         }
+        if let Some(wd) = ucs5 {
+            cmd.arg("--ucs5").arg(wd);
+        } else {
+            cmd.arg("--arena");
+        }
         if let Some(paths) = files {
             cmd.args(["--recover", paths[slot]]);
+        } else if ucs5.is_some() {
+            cmd.args(["--load", "start.save"]);
         } else {
             cmd.args(["--seed", "12", "--players", "3", "--fog"]);
         }
         let stem = format!("{name}-{slot}");
         cmd.args([
-            "--arena",
             "--auto",
             "--trace",
             "--host-slot",
@@ -183,6 +200,69 @@ fn interchange_recovery() {
         assert!(stderr.contains("Reconnected at tick 35"), "{stderr}");
         assert_eq!(stderr.contains("Rolled back"), slot != 1);
         assert!(fs::read(dir.join(format!("mixed-{slot}.resume"))).unwrap() == expected);
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ucs5_contact_recovery() {
+    let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
+    let dir = std::env::temp_dir().join(format!("moon-ucs5-reconnect-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let run = |args: &[&str]| {
+        let result = client(&dir)
+            .args(args)
+            .arg("--ucs5")
+            .arg(&wd)
+            .arg("--trace")
+            .output()
+            .unwrap();
+        check(&result);
+        result.stdout
+    };
+    // Interrupt the cinematic just before first contact at 2,217.
+    run(&[
+        "demo",
+        "--seed",
+        "12",
+        "--fog",
+        "--turns",
+        "440",
+        "--save",
+        "start.save",
+    ]);
+    let full = run(&[
+        "demo",
+        "--load",
+        "start.save",
+        "--turns",
+        "168",
+        "--save",
+        "offline.save",
+    ]);
+    let prefix = connect_map(&dir, "before", 1, None, [3, 8, 8], Some(&wd));
+    for (slot, p) in prefix.iter().enumerate() {
+        assert_eq!(p.status.success(), slot == 0);
+        assert_eq!(p.stdout, prefix[0].stdout);
+        assert_eq!(p.stdout, run(&["replay", &format!("before-{slot}.rec")]));
+    }
+    let files = ["before-0.resume", "before-1.resume", "before-2.resume"];
+    for p in connect_map(&dir, "after", 0, Some(files), [1; 3], Some(&wd)) {
+        check(&p);
+    }
+    // Two peers know the first casualty. The old host lacks that turn.
+    let skew = ["after-0.resume", "before-1.resume", "after-2.resume"];
+    let peers = connect_map(&dir, "finish", 2, Some(skew), [165; 3], Some(&wd));
+    let expected = fs::read(dir.join("offline.save")).unwrap();
+    for (slot, p) in peers.iter().enumerate() {
+        check(p);
+        let stderr = String::from_utf8_lossy(&p.stderr);
+        assert!(stderr.contains("Reconnected at tick 2215"), "{stderr}");
+        assert_eq!(stderr.contains("Rolled back"), slot != 1);
+        assert!([prefix[0].stdout.as_slice(), p.stdout.as_slice()].concat() == full);
+        assert!(fs::read(dir.join(format!("finish-{slot}.save"))).unwrap() == expected);
+        assert!(run(&["replay", &format!("finish-{slot}.rec")]) == p.stdout);
     }
     fs::remove_dir_all(dir).unwrap();
 }

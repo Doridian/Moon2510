@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 33;
+pub const RULES: u32 = 34;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -259,6 +259,20 @@ impl Session {
         Ok(game)
     }
 
+    pub(crate) fn start_ucs5(
+        world: World,
+        kit: crate::world::ConquestKit,
+        profiles: [crate::world::Combat; 4],
+        points: [Pos; 20],
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 3)?;
+        game.world
+            .set_ucs5(kit, profiles, points[0], points[2], points[4])
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Ucs5(crate::objective::Ucs5::new(&game.world, points)?);
+        Ok(game)
+    }
+
     pub(crate) fn start_siege(
         world: World,
         kit: crate::world::ConquestKit,
@@ -419,7 +433,9 @@ impl Session {
             let MachineId(id) = order.key.machine;
             // A unit can die between command submission and execution.
             // All peers consume the sequence even when the action is a no-op.
-            let _ = self.world.issue(Player(id), order.command);
+            if !matches!(self.objective,Objective::Ucs5(m) if !m.controls()) {
+                let _ = self.world.issue(Player(id), order.command);
+            }
         }
         let orders = checksum(&report);
         let mut ticks = [Tick {
@@ -531,7 +547,8 @@ impl Session {
             || matches!(objective, Objective::Lc2(_)) != world.lc2()
             || matches!(objective, Objective::Lc3(_)) != world.lc3()
             || objective.is_defense() != world.is_defense()
-            || objective.is_conquest() != (world.conquest() && !world.siege())
+            || objective.is_conquest() != (world.conquest() && !world.siege() && !world.ucs5())
+            || matches!(objective, Objective::Ucs5(_)) != world.ucs5()
             || matches!(objective, Objective::Siege(_)) != world.siege()
             || world.tracks_exploration()
                 != (objective.is_scout()
@@ -540,7 +557,7 @@ impl Session {
                     || world.ed_campaign()
                     || world.lc3()
                     || world.fog_enabled())
-            || (objective != Objective::None && machines != 2)
+            || (objective != Objective::None && machines != if world.ucs5() { 3 } else { 2 })
         {
             return Err(invalid("inconsistent mission setup"));
         }

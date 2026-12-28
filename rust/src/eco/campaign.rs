@@ -1097,6 +1097,81 @@ mod tests {
                 .iter()
                 .any(|l| l.level == 0 && l.slot == 5 && l.active)
         );
+        ucs5_result(data, campaign, restored)
+    }
+
+    fn ucs5_result(
+        data: &Library,
+        campaign: &Script,
+        mut game: CampaignRuntime<'_>,
+    ) -> io::Result<()> {
+        use crate::eco::ucs5::{Counts, Inputs, MissionRun};
+        let entry = game.campaign().mission(5).unwrap();
+        let (map, _) = data.mission(&entry.mission_name)?;
+        let logic = data.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
+        let mut mission = MissionRun::new(&logic, &map)?;
+        let mut inputs = Inputs {
+            human: Counts {
+                vehicles: 8,
+                buildings: 0,
+            },
+            surface_gate_explored: true,
+            rebel_explored: [true; 11],
+            rebel_buildings: 1,
+            lc_buildings: 1,
+        };
+        for tick in 1..=2500 {
+            game.tick()?;
+            mission.step(inputs)?;
+            match tick {
+                1000 => mission.lost(false, inputs.human)?,
+                1800 => {
+                    inputs.rebel_buildings = 0;
+                    mission.lost(true, inputs.human)?;
+                }
+                2012 => {
+                    inputs.lc_buildings = 0;
+                    mission.lost(true, inputs.human)?;
+                }
+                _ => {}
+            }
+            if mission.outcome().is_some() {
+                break;
+            }
+        }
+        assert_eq!(mission.outcome(), Some(true));
+        assert!(game.finish_surface(true).is_err());
+        let mut loss = game.clone();
+        loss.tell_campaign(5, 2)?;
+        assert!(loss.ended() && loss.finish_surface(false).is_err());
+        let offset = game.messages().len();
+        let (slot, status) = mission.campaign_message().unwrap();
+        game.tell_campaign(slot, status)?;
+        let pending = game.save();
+        let mut game = CampaignRuntime::restore(campaign, &pending)?;
+        assert!(game.tick().is_err());
+        assert!(game.tell_campaign(5, 1).is_err());
+        assert!(game.finish_surface(false).is_err());
+        assert!(game.finish_ucs4(100).is_err());
+        assert_eq!(game.save(), pending);
+        mission.finish()?;
+        game.finish_surface(true)?;
+        assert_eq!(game.outcome(5), Some(1));
+        game.advance_to_choice(200)?;
+        let restored = CampaignRuntime::restore(campaign, &game.save())?;
+        assert!(restored.choices().map(|entry| entry.slot).eq([6]));
+        // No event 13 payout. After removing the surface, the campaign
+        // notifies only the three auxiliary levels.
+        let expected = [(1, 30), (2, 31), (3, 32)].map(|(level, slot)| MissionMessage {
+            level,
+            slot,
+            event: 14,
+            args: [2, 0, 0, 0],
+        });
+        assert_eq!(&restored.messages()[offset..], expected);
+        let home = &restored.bases(data)?[0];
+        assert_eq!(home.grants, [1800, 1234]);
+        assert_eq!(home.cash, 20_000 + 1800 + 1234);
         Ok(())
     }
 

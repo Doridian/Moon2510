@@ -3,7 +3,9 @@
 mod builders;
 pub use builders::{builders, installed_builders};
 mod siege;
+mod ucs5;
 pub use siege::siege_orders;
+pub use ucs5::ucs5_orders;
 mod conquest;
 mod defense;
 mod ed4;

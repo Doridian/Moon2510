@@ -23,6 +23,8 @@ const AMMUNITION: u32 = 0x10401;
 // equipment keys to resolve local artwork for post-deployment units.
 pub const UCS_DEFENDER: &str = "UCSUHL1";
 pub const UCS_DEFENDER_GUN: &str = "UCSWBHP1";
+pub const UCS5_GUARD: &str = "UCSU4L1";
+pub const UCS5_GUN: &str = "UCSWDHG1";
 pub const UCS_BUILDER: &str = "UCSUBU1";
 pub const UCS_PLANT: &str = "UCSBPP";
 pub const UCS_FACTORY: &str = "UCSBFA";
@@ -520,14 +522,24 @@ impl Parameters {
     /// Reproduce the heavy plasma vehicles already placed in UCS mission 2.
     /// This is a fixed mission design, independent of campaign research.
     pub(crate) fn ucs_defender(&self) -> io::Result<Product> {
+        self.ucs_product(UCS_DEFENDER, UCS_DEFENDER_GUN)
+    }
+
+    /// Fixed support design for UCS5. Both components are first in their
+    /// respective upgrade groups. The long gun fits the walker's first mount.
+    pub(crate) fn ucs5_guard(&self) -> io::Result<Product> {
+        self.ucs_product(UCS5_GUARD, UCS5_GUN)
+    }
+
+    fn ucs_product(&self, hull: &str, gun: &str) -> io::Result<Product> {
         let design = |group, name: &str| {
             self.ucs
                 .iter()
                 .find(|d| d.group == group && d.name.eq_ignore_ascii_case(name))
                 .ok_or_else(|| invalid(format!("missing UCS component {name}")))
         };
-        let hull = design(1, UCS_DEFENDER)?;
-        let part = design(2, UCS_DEFENDER_GUN)?;
+        let hull = design(1, hull)?;
+        let part = design(2, gun)?;
         if !self.drives_on_land(&hull.name)
             || self.is_builder(&hull.name)
             || !hull.accepts(part)
@@ -734,6 +746,27 @@ impl Parameters {
         tank.combat =
             self.combat_with_shield(tank.hull, &[tank.gun.into(), "UCSBANNER".into()], 3)?;
         Ok([tank, self.raider("UCSUA32", "UCSWAMR2", 1)?])
+    }
+
+    pub fn ucs5_raiders(&self) -> io::Result<[Raider; 4]> {
+        let rebel = |third: &str| -> io::Result<Raider> {
+            let mut tank = self.raider("UCSUBL2", "UCSWBHP3", 3)?;
+            tank.combat = self.combat_with_shield(
+                tank.hull,
+                &[tank.gun.into(), "UCSWSSP2".into(), third.into()],
+                3,
+            )?;
+            Ok(tank)
+        };
+        let mut cruiser = self.raider("LCUCR3", "LCWHL2", 3)?;
+        cruiser.combat =
+            self.combat_with_shield(cruiser.hull, &[cruiser.gun.into(), "LCBANNER".into()], 3)?;
+        Ok([
+            rebel("UCSBANNER")?,
+            rebel("UCSWSMR1")?,
+            cruiser,
+            self.raider("LCUHT1", "LCWHC1", 3)?,
+        ])
     }
 
     /// set_strength in src/objectfiles.cpp disables on strict excess over

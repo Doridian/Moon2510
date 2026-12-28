@@ -4,7 +4,7 @@
 
 The [Rust handoff log](../rust/PROGRESS.md) tracks tested commits, remaining
 gaps and validation commands. The [client guide](../rust/README.md) covers the
-ED tutorial, four ED missions, four UCS missions, three LC missions, fog,
+ED tutorial, four ED missions, five UCS missions, three LC missions, fog,
 group orders and multiplayer recovery.
 Use `demo --builders --players 4 --fog --window` with the graphics build
 for a four-player economy and combat demo without installed assets.

@@ -118,10 +118,18 @@ impl World {
             return;
         }
         for (id, layer) in crossing {
+            let exit =
+                if self.ucs5() && layer == Layer::Surface && self.units[&id].player == Player(1) {
+                    // Clear the landing before the next escort comes through.
+                    let gate = self.units[&id].pos;
+                    self.shore_tiles(gate, 2).into_iter().find(|&p| p != gate)
+                } else {
+                    None
+                };
             let u = self.units.get_mut(&id).expect("crossing unit");
             u.layer = layer;
             if let Role::Vehicle { order, .. } = &mut u.role {
-                *order = Order::Idle;
+                *order = exit.map_or(Order::Idle, Order::Move);
             }
             u.travel_progress = 0;
             u.check = None;

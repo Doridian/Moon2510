@@ -757,6 +757,46 @@ fn installed_conquest_offscreen() -> Result<()> {
 
 #[test]
 #[ignore = "requires a GPU adapter and MOON_WD"]
+fn installed_ucs5_offscreen_visibility() -> Result<()> {
+    use moon2510::world::Player;
+    let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+    let data = crate::Archive::open(&wd)?;
+    let (mission, land) = data.mission("!ds_ucsmission5")?;
+    let mut state = super::tests::client().state.unwrap();
+    state.game =
+        crate::Session::ucs5(land, &mission, &data.parameters()?, &data, 12)?.with_fog()?;
+    state.player = Player(1);
+    let mut app = super::App::new(state);
+    let state = app.state.as_ref().unwrap();
+    let w = state.game.world();
+    app.model = Some(Arc::new(models::Models::load(
+        &data,
+        &state.game,
+        &mission,
+    )?));
+    app.terrain = Some(Arc::new(terrain::Terrain::load(&data, w.land())?));
+    let (mut renderer, target) = installed_target(&app)?;
+    for side in [Player(1), Player(0), Player(2)] {
+        let unit = w.units().find(|u| u.player() == side).unwrap();
+        app.camera.following = None;
+        app.camera.layer = unit.layer();
+        app.camera.focus = [unit.pos().x as f32 + 0.5, unit.pos().y as f32 + 0.5];
+        let mut c = Canvas::new(target.width(), target.height());
+        app.frame(&mut c, state);
+        // At launch the human column is underground and has no surface
+        // contacts. Panning to either rival must submit no models.
+        assert_eq!(c.placements.instances.is_empty(), side != state.player);
+        renderer.draw(&target, &c.vertices, None)?;
+        let base = read_frame(&renderer, &target)?;
+        renderer.draw(&target, &c.vertices, Some(&c.placements))?;
+        let frame = read_frame(&renderer, &target)?;
+        assert_eq!(base != frame, side == state.player);
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires a GPU adapter and MOON_WD"]
 fn installed_facing_offscreen() -> Result<()> {
     use super::facing::Facing;
     use std::f32::consts::FRAC_PI_2;

@@ -19,6 +19,12 @@ pub(crate) fn quake_land() -> Land {
     })
 }
 
+pub(crate) fn breakout_land() -> Land {
+    (69..=77).fold(Land::flat(96, 208).unwrap(), |land, x| {
+        land.with_tunnel(x, 184)
+    })
+}
+
 pub(crate) fn convoy_land() -> Land {
     Land::flat(32, 32).unwrap().with_tunnel(5, 18)
 }
@@ -128,6 +134,7 @@ fn interchange_native_recordings() {
             (tunnel_land(), "tunnel"),
             (quake_land(), "quake"),
             (convoy_land(), "convoy"),
+            (breakout_land(), "breakout"),
             (Land::flat(16, 16).unwrap(), "expansion"),
             (Land::flat(32, 32).unwrap(), "travel"),
             (Land::flat(16, 16).unwrap(), "capacity"),

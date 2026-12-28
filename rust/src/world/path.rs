@@ -333,6 +333,7 @@ impl World {
             unit.travel_progress = elapsed;
         }
         let fog = self.fog_enabled();
+        let route = self.ucs5_route();
         for unit in self.units.values_mut().filter(|u| u.layer() == layer) {
             let arrived = match unit.order() {
                 Order::Move(to) => unit.pos == to,
@@ -352,7 +353,12 @@ impl World {
             if arrived
                 && let Role::Vehicle { order, .. } | Role::Builder { order, .. } = &mut unit.role
             {
-                *order = Order::Idle;
+                // Only the scripted rally carries a second waypoint.
+                // A replacement order, including Stop, cancels the route.
+                *order = match (unit.player, *order, route) {
+                    (Player(0), Order::Rally(p), Some((via, to))) if p == via => Order::Rally(to),
+                    _ => Order::Idle,
+                };
                 unit.travel_progress = 0;
             }
         }

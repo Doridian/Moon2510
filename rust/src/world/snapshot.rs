@@ -11,7 +11,7 @@ use super::{Layer, Travel};
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x21";
+const VERSION: &[u8; 4] = b"M25\x22";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -185,6 +185,7 @@ impl World {
             Scenario::InstalledBuilders => 4,
             Scenario::UcsDefense if self.shaft.is_some() => 14,
             Scenario::UcsDefense => 5,
+            Scenario::UcsConquest if self.ucs5() => 17,
             Scenario::UcsConquest if self.siege() => 15,
             Scenario::UcsConquest => 6,
             Scenario::Ed1 => 7,
@@ -263,6 +264,20 @@ impl World {
                 write_combat(&mut bytes, p);
             }
             bytes.extend(c.first.map_or(0, UnitId::get).to_le_bytes());
+        }
+        if let Some(r) = self.rebellion {
+            for p in r.profiles {
+                write_combat(&mut bytes, p);
+            }
+            bytes.extend(r.initial.to_le_bytes());
+            for (first, count) in r.waves {
+                bytes.extend(first.to_le_bytes());
+                bytes.push(count);
+            }
+            for p in [r.via, r.to] {
+                bytes.extend(p.x.to_le_bytes());
+                bytes.extend(p.y.to_le_bytes());
+            }
         }
         if let Some(start) = self.opening {
             for p in start.profiles {
@@ -405,6 +420,7 @@ impl World {
                 && (!matches!(world.scenario, Scenario::Skirmish | Scenario::Ucs)
                     && world.shaft.is_none()
                     && !world.siege()
+                    && !world.ucs5()
                     || world.recipe.is_some())
         {
             return Err(Error::InvalidSnapshot);
@@ -532,8 +548,27 @@ impl World {
                     Scenario::Ed2
                 }
             }
-            [tag @ (6 | 15)] if self.participants == 3 && self.recipe.is_none() => {
-                if tag == 15 {
+            [tag @ (6 | 15 | 17)]
+                if self.participants == (if tag == 17 { 7 } else { 3 })
+                    && self.recipe.is_none() =>
+            {
+                if tag == 17 {
+                    self.rebellion = Some(super::ucs5::Rebellion {
+                        profiles: [
+                            input.combat()?,
+                            input.combat()?,
+                            input.combat()?,
+                            input.combat()?,
+                        ],
+                        initial: u32::from_le_bytes(input.take()?),
+                        waves: [
+                            (u32::from_le_bytes(input.take()?), input.take::<1>()?[0]),
+                            (u32::from_le_bytes(input.take()?), input.take::<1>()?[0]),
+                        ],
+                        via: input.pos()?,
+                        to: input.pos()?,
+                    });
+                } else if tag == 15 {
                     self.convoy = Some(super::siege::Convoy {
                         profiles: [input.combat()?, input.combat()?],
                         first: UnitId::new(u32::from_le_bytes(input.take()?)),
@@ -625,7 +660,7 @@ impl World {
             };
         }
         if count > self.land.points().len()
-            || (count != 0 && (self.tick == 0 || self.conquest() && !self.siege()))
+            || (count != 0 && (self.tick == 0 || self.conquest() && !self.siege() && !self.ucs5()))
         {
             return Err(Error::InvalidSnapshot);
         }

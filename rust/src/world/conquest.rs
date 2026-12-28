@@ -139,6 +139,9 @@ impl World {
     // A single builder serializes construction. A factory can be lost with
     // paid orders, so aggregate queues by owner before comparing its ledger.
     pub(super) fn validate_conquest(&self, kit: ConquestKit) -> Result<(), Error> {
+        if self.ucs5() {
+            self.validate_ucs5()?;
+        }
         if let Some(c) = self.convoy {
             self.validate_convoy(c)?;
         }
@@ -153,11 +156,12 @@ impl World {
         if self
             .constructor_id
             .is_some_and(|id| self.tick == 0 && !self.siege() || !self.has_issued(id))
-            || self
-                .income
-                .iter()
-                .enumerate()
-                .any(|(slot, &n)| n != 0 && (!self.siege() || slot != 1 || vehicle.launched == 0))
+            || self.income.iter().enumerate().any(|(slot, &n)| {
+                n != 0
+                    && (!(self.siege() || self.ucs5())
+                        || slot != 1
+                        || !self.ucs5() && vehicle.launched == 0)
+            })
             || self.credits[0] != self.starting_credits(0)
             || self.units().filter(|u| u.is_dormant()).count() > if self.siege() { 42 } else { 3 }
             || account.production[1].paid != 0
@@ -172,13 +176,14 @@ impl World {
             return Err(bad);
         }
         for u in self.units() {
-            if u.cargo() != 0 && (!self.siege() || u.player != Player(1))
+            if u.cargo() != 0 && (!(self.siege() || self.ucs5()) || u.player != Player(1))
                 || u.is_carrier()
                 || (self.constructor_id == Some(u.id)) != u.is_builder()
             {
                 return Err(bad);
             }
             match (u.player.0, &u.role) {
+                (2, Role::Vehicle { .. } | Role::Outpost { .. }) if self.ucs5() => {}
                 (0, Role::Vehicle { .. } | Role::Outpost { .. }) => {}
                 (1, Role::Vehicle { .. }) => {
                     if self.siege_escort(u.id).is_some() {

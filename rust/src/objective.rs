@@ -19,6 +19,7 @@ mod ucs;
 mod ucs2;
 mod ucs3;
 mod ucs4;
+mod ucs5;
 use crate::session::invalid;
 use crate::world::{Player, Pos, UnitId, World};
 pub use ed::BuildLessons;
@@ -27,6 +28,7 @@ pub use ucs::Ucs;
 pub use ucs2::{DEADLINE, Defense, WAVE_INTERVAL};
 pub use ucs3::Conquest;
 pub use ucs4::Siege;
+pub use ucs5::Ucs5;
 
 const PERIOD: u64 = 100;
 const ENEMY: Player = Player(0);
@@ -49,6 +51,7 @@ pub enum Objective {
     Defense(Defense),
     Conquest(Conquest),
     Siege(Siege),
+    Ucs5(Ucs5),
     Ed1(Ed1),
     Ed2(Ed2),
     Ed3(Ed3),
@@ -153,7 +156,7 @@ impl Objective {
     pub fn is_ucs(self) -> bool {
         matches!(
             self,
-            Self::Ucs(_) | Self::Defense(_) | Self::Conquest(_) | Self::Siege(_)
+            Self::Ucs(_) | Self::Defense(_) | Self::Conquest(_) | Self::Siege(_) | Self::Ucs5(_)
         )
     }
 
@@ -186,6 +189,12 @@ impl Objective {
             Self::Ucs(ucs) => ucs.group_timer(w),
             Self::Conquest(c) => c.step(w),
             Self::Siege(c) => c.step(w),
+            Self::Ucs5(c) => {
+                c.step(w);
+                if c.lc_ai() && !c.enemy_ai() {
+                    w.ucs5_contact();
+                }
+            }
             Self::Ed1(e) => e.step(w),
             Self::Ed2(e) => e.step(w),
             Self::Ed3(e) => e.step(w),
@@ -202,6 +211,7 @@ impl Objective {
         match self {
             Self::Conquest(c) => c.after_step(w, w.lost_units() > before),
             Self::Siege(c) => c.after_step(w, w.lost_units() > before),
+            Self::Ucs5(c) => c.after_step(w, w.lost_units() > before),
             Self::Ed3(e) => e.after_step(w),
             Self::Ed4(e) => e.after_step(w, w.lost_units() > before),
             Self::Ed1(e) => e.after_step(w.lost_units() > before),
@@ -277,6 +287,7 @@ impl Objective {
             Self::Defense(d) => d.outcome() == Some(true),
             Self::Conquest(c) => c.outcome() == Some(true),
             Self::Siege(c) => c.outcome() == Some(true),
+            Self::Ucs5(c) => c.outcome() == Some(true),
             Self::Ed1(e) => e.outcome() == Some(true),
             Self::Ed2(e) => e.outcome() == Some(true),
             Self::Ed3(e) => e.outcome() == Some(true),
@@ -296,6 +307,7 @@ impl Objective {
             Self::Defense(d) => d.outcome().is_some(),
             Self::Conquest(c) => c.outcome().is_some(),
             Self::Siege(c) => c.outcome().is_some(),
+            Self::Ucs5(c) => c.outcome().is_some(),
             Self::Ed1(e) => e.outcome().is_some(),
             Self::Ed2(e) => e.outcome().is_some(),
             Self::Ed3(e) => e.outcome().is_some(),
@@ -316,6 +328,7 @@ impl Objective {
             Self::Defense(d) => Some(d.description()),
             Self::Conquest(c) => Some(c.description()),
             Self::Siege(c) => Some(c.description()),
+            Self::Ucs5(c) => Some(c.description()),
             Self::Ed1(e) => Some(e.description()),
             Self::Ed2(e) => Some(e.description()),
             Self::Ed3(e) => Some(e.description()),
@@ -371,6 +384,7 @@ impl Objective {
             Self::Defense(d) => d.encode(),
             Self::Conquest(c) => c.encode(),
             Self::Siege(c) => c.encode(),
+            Self::Ucs5(c) => c.encode(),
             Self::Ed1(e) => e.encode(),
             Self::Ed2(e) => e.encode(),
             Self::Ed3(e) => e.encode(),
@@ -397,6 +411,7 @@ impl Objective {
             [14, rest @ ..] => return Ed4::decode(rest, world).map(Self::Ed4),
             [7, rest @ ..] => return Ed1::decode(rest, world).map(Self::Ed1),
             [13, rest @ ..] => return Siege::decode(rest, world).map(Self::Siege),
+            [15, rest @ ..] => return Ucs5::decode(rest, world).map(Self::Ucs5),
             [6, rest @ ..] => return Conquest::decode(rest, world).map(Self::Conquest),
             [5, rest @ ..] => return Defense::decode(rest, world).map(Self::Defense),
             [3, rest @ ..] => return Ucs::decode(rest, world).map(Self::Ucs),

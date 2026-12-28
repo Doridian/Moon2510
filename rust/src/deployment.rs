@@ -18,6 +18,7 @@ mod ed3;
 mod ed4;
 mod lc;
 mod siege;
+mod ucs5;
 pub use campaign::CampaignDeployment;
 
 /// Local parameter keys, kept separate from the world and session. The

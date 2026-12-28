@@ -37,6 +37,7 @@ mod snapshot;
 mod travel;
 pub(crate) use travel::Travel;
 mod tunnels;
+mod ucs5;
 use crate::mission::Layer;
 mod vision;
 
@@ -430,6 +431,7 @@ pub struct World {
     escort: Option<ed3::Escort>,
     opening: Option<ed4::Opening>,
     convoy: Option<siege::Convoy>,
+    rebellion: Option<ucs5::Rebellion>,
     kit: Option<ConquestKit>,
     constructor_id: Option<UnitId>,
     recipe: Option<Recipe>,
@@ -462,6 +464,7 @@ impl World {
             escort: None,
             opening: None,
             convoy: None,
+            rebellion: None,
             kit: None,
             constructor_id: None,
             recipe: None,
@@ -568,6 +571,7 @@ impl World {
                 }
             }
             (Scenario::UcsDefense, 1) => 4_000,
+            (Scenario::UcsConquest, 2) if self.ucs5() => 100_000,
             (Scenario::UcsConquest, 0) => 100_000,
             (Scenario::UcsConquest | Scenario::Ed1, 1) => 15_000,
             (Scenario::Ed1, 0) => 60_000,
@@ -694,7 +698,7 @@ impl World {
                     | Scenario::Ed4
                     | Scenario::Lc
                     | Scenario::Lc3
-            ) && player.0 > 1
+            ) && player.0 > if self.ucs5() { 2 } else { 1 }
         {
             return Err(Error::InvalidPlayer);
         }
@@ -791,7 +795,7 @@ impl World {
                 if unit.layer == Layer::Tunnel
                     || unit.is_builder()
                     || self.conquest()
-                        && (!self.siege()
+                        && (!(self.siege() || self.ucs5())
                             || unit.player != Player(1)
                             || self.siege_escort(unit.id).is_some())
                     || self.ed3()
@@ -800,19 +804,23 @@ impl World {
             {
                 Err(Error::WrongUnitType)
             }
+            Order::Rally(_) if self.ucs5() && !self.ucs5_can_rally(unit) => {
+                Err(Error::WrongUnitType)
+            }
             Order::Rally(_)
-                if unit.player != Player(0)
-                    || self.lc3()
-                    || (self.ed_campaign() || self.lc2() || self.siege())
-                        && unit.combat.weapon.is_none()
-                    || self.ed3() && !self.ed3_arrival(unit).is_some_and(|n| n >= 3)
-                    || !self.lc()
-                        && !self.ed3()
-                        && !self.ed4()
-                        && !self.siege()
-                        && self
-                            .reinforcements
-                            .is_none_or(|p| !p.contains(&unit.combat)) =>
+                if !self.ucs5()
+                    && (unit.player != Player(0)
+                        || self.lc3()
+                        || (self.ed_campaign() || self.lc2() || self.siege())
+                            && unit.combat.weapon.is_none()
+                        || self.ed3() && !self.ed3_arrival(unit).is_some_and(|n| n >= 3)
+                        || !self.lc()
+                            && !self.ed3()
+                            && !self.ed4()
+                            && !self.siege()
+                            && self
+                                .reinforcements
+                                .is_none_or(|p| !p.contains(&unit.combat))) =>
             {
                 Err(Error::WrongUnitType)
             }

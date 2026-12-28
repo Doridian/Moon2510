@@ -117,6 +117,14 @@ enum Payout {
     Ed4 = 11,
 }
 
+// A mission can have an empty event 13. It still needs an immediate
+// EndMission after TellCampaign, but must not forward the player's balance.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Victory {
+    NoPayout,
+    Transfer(Payout),
+}
+
 /// Live campaign interpreter. The caller runs the surface mission and
 /// supplies its actual messages and outcome. Custom timers are unsupported.
 #[derive(Clone)]
@@ -208,8 +216,8 @@ impl<'s> CampaignRuntime<'s> {
     }
 
     pub fn tick(&mut self) -> io::Result<()> {
-        if self.pending_payout().is_some() {
-            return Err(invalid("missing mission payout"));
+        if self.pending_victory().is_some() {
+            return Err(invalid("missing mission completion"));
         }
         self.advance_clock()
     }
@@ -334,47 +342,53 @@ impl<'s> CampaignRuntime<'s> {
         self.apply(Input::Payout(Payout::Lc3, cash))
     }
 
-    fn victory_payout(&self, slot: u32) -> Option<Payout> {
+    fn victory(&self, slot: u32) -> Option<Victory> {
+        use Victory::{NoPayout, Transfer};
         let mission = self.campaign().mission(slot)?;
         let key = mission.script_name.rsplit(['/', '\\']).next()?;
         [
-            (0, "!ds_lcmission1", "ds_lc_M0101", Payout::Lc),
-            (1, "!ds_lcmission2", "ds_lc_M0201", Payout::Lc2),
-            (2, "!ds_lcmission3", "ds_lc_M0301", Payout::Lc3),
-            (1, "!ds_edmission1", "ls_ed_m01", Payout::Ed1),
-            (2, "!ds_edmission2", "ls_ed_m02", Payout::Ed2),
-            (3, "!ds_edmission3", "ls_ed_m03", Payout::Ed3),
-            (4, "!ds_edmission4", "ls_ed_m04", Payout::Ed4),
-            (3, "!ds_ucsmission3", "ls_ucs_m03", Payout::Ucs3),
-            (4, "!ds_ucsmission4", "ls_ucs_m04", Payout::Ucs4),
+            (0, "!ds_lcmission1", "ds_lc_M0101", Transfer(Payout::Lc)),
+            (1, "!ds_lcmission2", "ds_lc_M0201", Transfer(Payout::Lc2)),
+            (2, "!ds_lcmission3", "ds_lc_M0301", Transfer(Payout::Lc3)),
+            (1, "!ds_edmission1", "ls_ed_m01", Transfer(Payout::Ed1)),
+            (2, "!ds_edmission2", "ls_ed_m02", Transfer(Payout::Ed2)),
+            (3, "!ds_edmission3", "ls_ed_m03", Transfer(Payout::Ed3)),
+            (4, "!ds_edmission4", "ls_ed_m04", Transfer(Payout::Ed4)),
+            (1, "!ds_ucsmission1", "ls_ucs_m01", NoPayout),
+            (2, "!ds_ucsmission2", "ls_ucs_m02", NoPayout),
+            (5, "!ds_ucsmission5", "ls_ucs_m05", NoPayout),
+            (3, "!ds_ucsmission3", "ls_ucs_m03", Transfer(Payout::Ucs3)),
+            (4, "!ds_ucsmission4", "ls_ucs_m04", Transfer(Payout::Ucs4)),
         ]
         .into_iter()
-        .find_map(|(id, level, script, payout)| {
+        .find_map(|(id, level, script, event)| {
             (slot == id
                 && mission.mission_name.eq_ignore_ascii_case(level)
                 && key.eq_ignore_ascii_case(script))
-            .then_some(payout)
+            .then_some(event)
         })
     }
 
-    fn pending_payout(&self) -> Option<Payout> {
+    fn pending_victory(&self) -> Option<Victory> {
         let (_, Input::Tell(slot, 1)) = self.history.last()? else {
             return None;
         };
         let slot = u32::try_from(*slot).ok()?;
-        self.victory_payout(slot)
+        self.victory(slot)
     }
 
     fn apply(&mut self, input: Input) -> io::Result<()> {
         if self.ended() || self.history.len() >= MAX_EVENTS {
             return Err(invalid("campaign ended or event limit reached"));
         }
-        let payout = match input {
-            Input::Payout(kind, _) => Some(kind),
-            _ => None,
-        };
-        if self.pending_payout() != payout {
-            return Err(invalid("out-of-order mission payout"));
+        match (self.pending_victory(), input) {
+            (Some(Victory::NoPayout), Input::Finish(true)) => {}
+            (Some(Victory::Transfer(expected)), Input::Payout(actual, _)) if actual == expected => {
+            }
+            (None, Input::Payout(..)) | (Some(_), _) => {
+                return Err(invalid("out-of-order mission completion"));
+            }
+            (None, _) => {}
         }
         let mut next = self.clone();
         match input {
@@ -387,7 +401,7 @@ impl<'s> CampaignRuntime<'s> {
                 }
             }
             Input::Tell(first, second) => {
-                if self.victory_payout(first as u32).is_some()
+                if self.victory(first as u32).is_some()
                     && (!matches!(second, 1 | 2)
                         || !self
                             .levels()
@@ -420,8 +434,8 @@ impl<'s> CampaignRuntime<'s> {
             .find(|l| l.level == 0 && l.active)
             .ok_or_else(|| invalid("no active campaign surface"))?
             .slot;
-        if (won && self.victory_payout(slot).is_some()) != payout.is_some() {
-            return Err(invalid("missing or unexpected mission payout"));
+        if self.victory(slot).is_some() && self.pending_victory().is_none() {
+            return Err(invalid("missing mission victory"));
         }
         self.advance_clock()?;
         if self.levels().len() == 1 {

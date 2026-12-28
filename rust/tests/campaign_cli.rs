@@ -328,6 +328,69 @@ fn four_results_open_the_fifth_map(faction: &str) -> Result<(), Box<dyn std::err
         log.contains(&format!("Home base script balance {cash} credits")),
         "{log}"
     );
+    if faction == "UCS" {
+        // Slot five starts automatically, with the same three slots and
+        // tunnel orders as a direct launch.
+        run(&[
+            "--journal",
+            "four.journal",
+            "--turns",
+            "2",
+            "--save",
+            "campaign.save",
+        ])?;
+        let direct = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+            .current_dir(&dir)
+            .args(["demo", "--ucs5"])
+            .arg(&data)
+            .args([
+                "--seed",
+                "12",
+                "--fog",
+                "--turns",
+                "2",
+                "--save",
+                "direct.save",
+            ])
+            .output()?;
+        assert!(
+            direct.status.success(),
+            "{}",
+            String::from_utf8_lossy(&direct.stderr)
+        );
+        let bytes = fs::read(dir.join("campaign.save"))?;
+        assert!(bytes == fs::read(dir.join("direct.save"))?);
+        let (_, land) = archive.mission("!ds_ucsmission5")?;
+        let start = Session::restore(land, &bytes)?;
+        assert_eq!(start.next_sequences().len(), 3);
+        assert_eq!(start.world().tick(), 10);
+        let victory = run(&[
+            "--journal",
+            "four.journal",
+            "--save-journal",
+            "five.journal",
+        ])?;
+        assert!(victory.contains("UCS victory"), "{victory}");
+        let sixth = run(&[
+            "--journal",
+            "five.journal",
+            "--select",
+            "6",
+            "--builders",
+            "--turns",
+            "1",
+        ])?;
+        assert!(
+            sixth
+                .to_ascii_lowercase()
+                .contains("slot 6 opened !ds_ucsmission6"),
+            "{sixth}"
+        );
+        assert!(
+            sixth.contains(&format!("Home base script balance {cash} credits")),
+            "{sixth}"
+        );
+    }
     fs::remove_dir_all(dir)?;
     Ok(())
 }

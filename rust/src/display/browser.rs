@@ -96,6 +96,14 @@ fn briefing(surface: Surface) -> Briefing {
             ],
             "1 builder   G place shaft   E enter",
         ),
+        Surface::Ucs5 => (
+            "UCS 5  Rebel lines",
+            [
+                "Follow the automatic tunnel crossing.",
+                "Build a base. Defeat rebels and LC.",
+            ],
+            "L layer   1 builder   2 army   4 target",
+        ),
         Surface::Ucs4 => (
             "UCS 4  Tunnel convoy",
             [

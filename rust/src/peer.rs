@@ -434,6 +434,8 @@ fn compare_ticks(stream: &mut TcpStream, ticks: &Report) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    mod desync;
+
     use super::*;
     use crate::land::Land;
     use crate::turns::{OrderNo, OrderSource};

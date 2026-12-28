@@ -12,6 +12,7 @@ mod lc;
 pub(super) mod minimap;
 mod sites;
 mod tunnels;
+mod ucs5;
 mod waypoint;
 
 use super::{Canvas, KeyCode, Speed, Vertex, art, terrain};
@@ -243,8 +244,12 @@ impl Camera {
             && let Some(tank) = conquest::army(world, state.player).next()
         {
             camera.focus = [f32::from(tank.pos().x) + 0.5, f32::from(tank.pos().y) + 0.5];
+            camera.layer = tank.layer();
         }
         let tracked = match state.game.frame_objective(index) {
+            Objective::Ucs5(g) if !g.controls() && state.player == Player(1) => {
+                conquest::army(world, state.player).next().map(Unit::id)
+            }
             Objective::Ucs(u) => Some(u.tracked()),
             Objective::Defense(d) => Some(d.tracked()),
             _ => state.game.frame_destination(index).map(|(id, _)| id),
@@ -260,7 +265,9 @@ impl Camera {
             if let Some(lab) = lc::labs(world).next() {
                 camera.focus = symbol(lab).0;
             }
-        } else if state.auto && state.game.frame_objective_text(index).is_some() {
+        } else if state.auto && state.game.frame_objective_text(index).is_some()
+            || world.ucs5() && camera.mission_unit.is_some()
+        {
             camera.following = Some(state.player);
         }
         camera
@@ -1040,6 +1047,12 @@ impl super::App {
         let at_limit = state.finished() && world.tick() == state.game.world().tick();
         let status = if at_limit && !done {
             "TURN LIMIT".into()
+        } else if done && world.ucs5() {
+            if state.game.frame_complete(self.frame_index) {
+                "UCS VICTORY".into()
+            } else {
+                "UCS DEFEAT".into()
+            }
         } else if done && objective.is_some() {
             if state.game.frame_complete(self.frame_index) != (world.lc() && player == Player(0)) {
                 "GOAL COMPLETE".into()
@@ -1152,6 +1165,8 @@ impl super::App {
         }
         let mut help = if state.auto {
             "LMB INSPECT   ARROWS PAN   HOME CENTER   +/- ZOOM".into()
+        } else if let Objective::Ucs5(goal) = state.game.frame_objective(self.frame_index) {
+            ucs5::help(goal, player).into()
         } else if defense.is_some() && world.tunnels_enabled() {
             tunnels::defense_hint(world, player, selected)
         } else if world.gates().next().is_some() {

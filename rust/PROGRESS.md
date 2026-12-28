@@ -33,7 +33,7 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 33, world snapshot 33, save format 3 and TCP protocol 7 are in use.
+Rules 34, world snapshot 34, save format 3 and TCP protocol 7 are in use.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -42,7 +42,30 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Campaign journals
+### UCS5 three-sided breakout
+
+Run `demo --ucs5 "$WD" --seed 12 --fog` and `verify-ucs5 "$WD"`.
+Eight escorts surface, twelve rebels arrive at 404 and contact LC at
+2,217. The constructor arrives at 2,984. The fog demo cleared the rebels
+at 5,208 and won at 21,511. It matched both goals, timers, 27 scripted
+units and 175 losses. The open demo won at 20,501. The exposed constructor
+test lost at 5,713. With idle controls LC sends 20 extra units at 21,065,
+clears the rebels at 22,346 and sends the final six.
+
+All 21,515 ticks matched across replay, 47 restarts and three local TCP
+peers. Hosting rotated from slot 1 to 2 at 2,215 and to 0 at 5,205.
+A separate test rolled two peers back over first contact. Run
+`MOON_WD="$WD" cargo test --locked --release --test recovery_cli installed_ucs5 -- --ignored`.
+Another test rejects order disagreement even with identical candidate
+worlds, preserving all three peers' last committed recovery state.
+The isolated build and local test of 92 interchange files passed.
+
+Five wins unlock slot 6 with 22,310 home credits. The factory uses
+UCSU4L1 with UCSWDHG1 for 1,400 credits and 2,000 ticks. No research
+selection, weather effects or enemy construction. Movement uses dry
+routes so the island group cannot reach the mainland.
+
+### Campaign journals at 0d538948
 
 `--save-journal PATH` creates a new file after campaign victory.
 `--journal PATH` selects its history. Reads are bounded and replay
@@ -55,6 +78,11 @@ files. The isolated headless, graphics and installed tests passed.
 Mid-mission saves and recovery histories stay separate.
 
 ### ED4 expansion and counterattack at 41890638
+
+Local Apple silicon matched all 88 files from
+[Windows MSVC and Linux](https://github.com/Doridian/Moon2510/actions/runs/52317862792).
+Cross-build replay and mixed recovery passed.
+
 
 Use `verify-ed4 "$WD"` or `demo --ed4 "$WD" --seed 12 --fog`.
 The constructor starts with a landing zone, plant and two independent

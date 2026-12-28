@@ -77,10 +77,20 @@ impl World {
         dormant: bool,
         footprint: Footprint,
     ) -> Result<UnitId, Error> {
+        self.hostile_outpost(Player(0), at, dormant, footprint)
+    }
+
+    pub(crate) fn hostile_outpost(
+        &mut self,
+        owner: Player,
+        at: Pos,
+        dormant: bool,
+        footprint: Footprint,
+    ) -> Result<UnitId, Error> {
         if self.tick != 0 || self.scenario != Scenario::Skirmish || self.recipe.is_some() {
             return Err(Error::InvalidProfile);
         }
-        let id = self.place(Player(0), at, Role::Outpost { dormant, footprint })?;
+        let id = self.place(owner, at, Role::Outpost { dormant, footprint })?;
         self.refresh_vision();
         Ok(id)
     }

@@ -22,6 +22,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-lc WDFILES    Check the LC research defense
   moon2510 verify-lc3 WDFILES   Check the LC artillery assault
   moon2510 verify-lc2 WDFILES   Check the LC assault on ED
+  moon2510 verify-ucs5 WDFILES  Verify the three-sided UCS breakout
   moon2510 verify-ucs4 WDFILES  Verify UCS siege and tunnel convoy
   moon2510 verify-ucs3 WDFILES  Check UCS capture, production and mission results
 
@@ -44,6 +45,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --ed4 WDFILES                 ED mission 4, expand and destroy the UCS base
   --ed3 WDFILES                 ED mission 3, repair the base and escort the trucks
   --ed2 WDFILES                 ED mission 2, attack the UCS base
+  --ucs5 WDFILES                UCS mission 5, breakout against two rivals
   --ucs4 WDFILES                UCS mission 4, siege and tunnel convoy
   --ucs3 WDFILES                UCS mission 3, capture and build
   --journal FILE                Resume a campaign from its victory journal
@@ -196,6 +198,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--ed1" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ed1)
             }
+            "--ucs5" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Ucs5)
+            }
             "--ucs4" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ucs4)
             }
@@ -294,9 +299,13 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             opts.map,
             Map::Surface(..) | Map::Campaign(..) | Map::Browse(_)
         )
-        && opts.players.is_some_and(|n| n != 2)
+        && opts.players.is_some_and(|n| match opts.map {
+            Map::Surface(_, Surface::Ucs5) => n != 3,
+            Map::Campaign(..) => !(2..=3).contains(&n),
+            _ => n != 2,
+        })
     {
-        return Err("scripted missions use exactly two players".into());
+        return Err("UCS5 has three players, other scripted missions have two".into());
     }
     if opts.window && !cfg!(feature = "graphics") {
         return Err("--window needs a build with --features graphics".into());
@@ -377,6 +386,21 @@ mod tests {
         ] {
             assert!(check(args).is_err(), "{args}");
         }
+    }
+
+    #[test]
+    fn three_sided_script_requires_its_own_peer_count() {
+        let check = |n: &str| {
+            parse(
+                "host".to_owned(),
+                ["addr", "--ucs5", "wd", "--players", n]
+                    .into_iter()
+                    .map(str::to_owned),
+            )
+        };
+        assert!(check("3").is_ok());
+        assert!(check("2").is_err());
+        assert!(check("4").is_err());
     }
 
     #[cfg(feature = "graphics")]

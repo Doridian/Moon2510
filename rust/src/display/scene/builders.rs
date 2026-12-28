@@ -130,6 +130,11 @@ impl App {
             .and_then(|id| choices.find(|u| u.id() > id))
             .unwrap_or(first);
         self.selected = [next.id()].into();
+        if self.camera.layer != next.layer() {
+            self.camera.layer = next.layer();
+            self.headings
+                .observe(world, state.player, self.camera.layer);
+        }
         self.camera.focus = super::symbol(next).0;
         self.camera.following = None;
         self.placing = None;
@@ -152,8 +157,8 @@ impl App {
         }
         for (i, &(key, _)) in SHORTCUTS.iter().enumerate() {
             if contains(shortcut_box(i), cursor)
-                && !(super::lc::research_defense(world)
-                    && state.player == Player(0)
+                && !((super::lc::research_defense(world) && state.player == Player(0)
+                    || world.ucs5() && state.player != Player(1))
                     && matches!(key, KeyCode::Digit1 | KeyCode::Digit3))
             {
                 return Some(key);
@@ -216,8 +221,8 @@ impl App {
         guide: Option<&super::conquest::Guide>,
     ) {
         for (i, &(key, label)) in SHORTCUTS.iter().enumerate() {
-            if super::lc::research_defense(world)
-                && player == Player(0)
+            if (super::lc::research_defense(world) && player == Player(0)
+                || world.ucs5() && player != Player(1))
                 && matches!(key, KeyCode::Digit1 | KeyCode::Digit3)
             {
                 continue;
@@ -265,7 +270,9 @@ impl App {
                 }
                 (Some(_), KeyCode::Digit1) if world.lc() => ("1 LABS", available, active),
                 (Some(_), KeyCode::Digit2) => {
-                    let mut army = super::conquest::army(world, player).peekable();
+                    let mut army = super::conquest::army(world, player)
+                        .filter(|u| u.layer() == self.camera.layer)
+                        .peekable();
                     let available = army.peek().is_some();
                     (
                         "2 ARMY",
