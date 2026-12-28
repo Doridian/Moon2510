@@ -42,7 +42,15 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Naval placements
+### Replay recovery when an autosave fails
+
+A failed autosave update after confirmation now closes the recording with
+the committed turn intact. The three-peer regression reconnects on a new
+host with a blocked temporary path. The host exits with a file error,
+preserves the prior recovery and temporary files, and produces a recording
+identical to both guests. Playback matches the guest trace and final save.
+
+### Naval placements at 6fdb75df
 
 Use `--placements` with `!TutorialLC` or `!ds_lcmission10`. Ships need four
 submerged corners and a nonzero speed at that depth. They cannot use a
@@ -53,7 +61,9 @@ The 83 unique mission files contain 27 ships. The sweep over all 149
 mission/terrain pairs also includes archive overrides. It resumed 99 deployed
 games with 3,443 units and factories including 51 ships. The new fleet
 interchange exercise restores a ship eight ticks into an eleven-tick move
-and verifies its attack on shore. The local comparison covered 100 files.
+and verifies its attack on shore. All 100 Windows MSVC and Linux files
+from [the native build](https://github.com/Doridian/Moon2510/actions/runs/52343653880)
+matched local Apple silicon. Mixed-file recovery passed.
 
 ### Amphibious movement at acd47d98
 

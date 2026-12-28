@@ -98,6 +98,62 @@ fn connect_map(
 }
 
 #[test]
+fn failed_autosave_preserves_recording_of_confirmed_turn() {
+    let dir = std::env::temp_dir().join(format!("moon-autosave-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    for output in connect(&dir, "before", 0, None, [1; 3]) {
+        check(&output);
+    }
+    let files = ["before-0.resume", "before-1.resume", "before-2.resume"];
+    let prior = fs::read(dir.join(files[1])).unwrap();
+
+    // Leave a stale temporary file. The new host can create its initial
+    // checkpoint, but cannot rotate it after all peers confirm the next turn.
+    let part = dir.join("fault-1.resume.part");
+    fs::write(&part, b"stale").unwrap();
+    let [guest, host, other] = connect(&dir, "fault", 1, Some(files), [1; 3]);
+    check(&guest);
+    check(&other);
+    assert!(!host.status.success());
+    let diagnostic = String::from_utf8_lossy(&host.stderr);
+    assert!(
+        diagnostic.contains("cannot update recovery file fault-1.resume"),
+        "{diagnostic}"
+    );
+    assert_eq!(fs::read(part).unwrap(), b"stale");
+    assert_eq!(fs::read(dir.join(files[1])).unwrap(), prior);
+    assert_eq!(fs::read(dir.join("fault-1.resume")).unwrap(), prior);
+    assert_ne!(fs::read(dir.join("fault-0.resume")).unwrap(), prior);
+
+    let recording = fs::read(dir.join("fault-1.rec")).unwrap();
+    for slot in [0, 2] {
+        assert!(
+            fs::read(dir.join(format!("fault-{slot}.rec"))).unwrap() == recording,
+            "host recording differs from guest {slot}"
+        );
+    }
+    let replay = client(&dir)
+        .args([
+            "replay",
+            "fault-1.rec",
+            "--arena",
+            "--trace",
+            "--save",
+            "verified.save",
+        ])
+        .output()
+        .unwrap();
+    check(&replay);
+    assert_eq!(replay.stdout, guest.stdout);
+    assert_eq!(replay.stdout, other.stdout);
+    assert_eq!(
+        fs::read(dir.join("verified.save")).unwrap(),
+        fs::read(dir.join("fault-0.save")).unwrap()
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn reconnect_after_disconnect_with_a_different_host() {
     let dir = std::env::temp_dir().join(format!("moon-reconnect-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();

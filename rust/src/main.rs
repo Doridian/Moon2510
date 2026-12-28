@@ -316,7 +316,7 @@ impl Match {
                 commands
             };
             let local;
-            let (turn, ticks) = if let Some(peer) = &mut self.peer {
+            let (turn, ticks, autosave) = if let Some(peer) = &mut self.peer {
                 let ticks = match peer.advance(&mut self.game, &commands) {
                     Ok(ticks) => ticks,
                     Err(error) => {
@@ -346,18 +346,37 @@ impl Match {
                         );
                     }
                 };
-                if let Some(file) = &self.recovery {
-                    file.update(peer, &self.game)?;
-                }
-                (peer.last_turn().ok_or("missing confirmed turn")?, ticks)
+                let autosave = self
+                    .recovery
+                    .as_ref()
+                    .map_or(Ok(()), |file| file.update(peer, &self.game));
+                (
+                    peer.last_turn().ok_or("missing confirmed turn")?,
+                    ticks,
+                    autosave,
+                )
             } else {
                 local = local_turn(&self.game, self.player, commands)?;
                 let ticks = self.game.advance(local.clone())?;
-                (&local, ticks)
+                (&local, ticks, Ok(()))
             };
-            if let Some(writer) = &mut self.recording {
-                writer.record(turn, &ticks)?;
+            // Confirmation commits the turn independently of either output.
+            // Even a failed autosave must leave a healthy replay playable.
+            let recorded = self
+                .recording
+                .as_mut()
+                .map_or(Ok(()), |writer| writer.record(turn, &ticks));
+            if let Err(error) = autosave {
+                if let Err(e) = recorded {
+                    eprintln!("Could not record confirmed turn: {e}");
+                } else if let Some(writer) = self.recording.take()
+                    && let Err(e) = writer.finish()
+                {
+                    eprintln!("Could not finish recording: {e}");
+                }
+                return Err(error.into());
             }
+            recorded?;
             ticks
         };
         if self.trace {
