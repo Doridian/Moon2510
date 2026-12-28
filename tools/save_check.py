@@ -35,6 +35,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RUNS = ROOT / "build" / "lostsouls"
 ADDED = b"ESW1"                 # where what the port adds begins (port/runtime/wholesave.cpp)
+SECTORS = 2 * 16 * 16           # that the map's regions are kept by
 PLAYED = 40                     # ticks, of each that was loaded
 
 
@@ -79,6 +80,41 @@ def packed_at(save: bytes) -> tuple[int, bytes, bytes]:
     raise SystemExit("save_check: the save's packed part isn't found")
 
 
+def without_regions(content: bytes) -> bytes:
+    """What's added, but for the regions that ways are found through: there are none, and the vehicles go through them
+    all the same (port/runtime/wholesave.cpp, write_regions: their counts by sector, how many more, 29 bytes each, their
+    neighbours, then the vehicles)."""
+    def number(at: int) -> int:
+        return int.from_bytes(content[at:at + 4], "little")
+
+    def vehicles_at(at: int) -> int:
+        """Where the vehicles begin, if the regions do here; or 0."""
+        counts = content[at:at + 4 * SECTORS]
+        if any(counts[1::4]) or any(counts[2::4]) or any(counts[3::4]) or not any(counts):
+            return 0
+        regions = sum(counts[::4]) + number(at + 4 * SECTORS)
+        at += 4 * SECTORS + 4 + 29 * regions
+        for _ in range(regions):
+            if at + 4 > len(content) or number(at) > regions:
+                return 0
+            for i in range(number(at)):
+                if number(at + 4 + 6 * i) >= regions:
+                    return 0
+            at += 4 + 6 * number(at)
+        # Those are the last: each has 30 bytes, how many regions it goes through, and which
+        after = at + 4
+        for _ in range(number(at)):
+            if after + 34 > len(content):
+                return 0
+            after += 34 + 4 * number(after + 30)
+        return at if number(at) and after == len(content) else 0
+
+    for at in range(max(0, len(content) - 1000000), len(content) - 4 * SECTORS):
+        if after := vehicles_at(at):
+            return content[:at] + bytes(4 * SECTORS + 4) + content[after:]
+    raise SystemExit("save_check: the regions aren't found in what's added")
+
+
 def damaged_copies(save: bytes, count: int, chance: random.Random) -> list[tuple[str, bytes]]:
     start, content, notes = packed_at(save)
     added = content.rindex(ADDED)
@@ -87,7 +123,8 @@ def damaged_copies(save: bytes, count: int, chance: random.Random) -> list[tuple
     print(f"save_check: without it, it would have about {start + alone + len(notes)}")
     copies = [("as it was", save),
               ("without what's added", save[:start] + zlib.compress(content[:added]) + notes),
-              ("cut off where what's added begins", save[:start] + zlib.compress(content[:added + 4]) + notes)]
+              ("cut off where what's added begins", save[:start] + zlib.compress(content[:added + 4]) + notes),
+              ("without the regions that its vehicles go through", save[:start] + zlib.compress(without_regions(content)) + notes)]
     while len(copies) < count:
         kind = len(copies) % 4
         changed = bytearray(content)
@@ -141,9 +178,10 @@ def damaged(args: argparse.Namespace, rest: list[str]) -> int:
         return 1
     if not args.keep:
         shutil.rmtree(directory)
-    # The first two are good ones, and what's cut off has to be found out
+    # The first two are good ones, and what's cut off or gone has to be found out
     wrong = [n for n, r in results
-             if int(n) < 2 and r != "loaded" or "cut off after" in copies[int(n)][0] and r != "refused"]
+             if int(n) < 2 and r != "loaded"
+             or any(what in copies[int(n)][0] for what in ("cut off after", "without the regions")) and r != "refused"]
     print(f"save_check: {len(results)} copies tried, {sum(r == 'refused' for _, r in results)} refused, and the program lives"
           + (f"; wrongly loaded or refused: {', '.join(wrong)}" if wrong else ""))
     return int(bool(wrong) or len(results) != len(copies))

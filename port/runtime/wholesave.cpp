@@ -387,9 +387,15 @@ void forget_regions()
         sector(i).set_size(0, -1, 1);
 }
 
+// The one whose number comes next, or 0: there's no such one, or none at all
+MapRegion *read_region(ObjectStream *stream, const Regions &regions)
+{
+    const size_t number = (size_t)read_number(stream, 0, (int)regions.size() - 1);
+    return stream->good() && number < regions.size() ? regions[number] : 0;
+}
+
 void read_vehicles_ways(ObjectStream *stream, const Regions &regions)
 {
-    const int last = (int)regions.size() - 1;
     for (int left = read_count(stream, LEAST_OF_AN_OBJECT); left > 0 && stream->good(); left--) {
         CountedObject *object = stream->read_known_object();
         if (!object || !IS_A(object, OBJECT_VEHICLE))
@@ -401,7 +407,8 @@ void read_vehicles_ways(ObjectStream *stream, const Regions &regions)
         read_value(stream, vehicle->room_search_number);
         vehicle->route_regions.set_size(0, -1, 1);
         for (int count = read_count(stream, sizeof(int)); count > 0 && stream->good(); count--)
-            vehicle->route_regions.add(regions[read_number(stream, 0, last)]);
+            if (MapRegion *region = read_region(stream, regions))
+                vehicle->route_regions.add(region);
     }
 }
 
@@ -431,9 +438,11 @@ void read_regions(ObjectStream *stream)
             sector(i).add(regions[next++]);
     for (size_t i = 0; i < regions.size() && stream->good(); i++)
         for (int count = read_count(stream, sizeof(int) + sizeof(short)); count > 0 && stream->good(); count--) {
-            MapRegion *neighbour = regions[read_number(stream, 0, total - 1)];
+            MapRegion *neighbour = read_region(stream, regions);
             short way = 0;
             read_value(stream, way);
+            if (!neighbour)
+                break;
             if (neighbour == regions[i])    // (never so, and it couldn't be taken apart)
                 refuse(stream, "a region is next to itself");
             else
