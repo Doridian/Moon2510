@@ -4,6 +4,7 @@ mod campaigns;
 mod display;
 #[cfg(feature = "graphics")]
 mod geometry;
+mod journal;
 mod recovery_file;
 mod scriptcheck;
 mod surface;
@@ -441,6 +442,16 @@ fn run() -> Result<()> {
         _ => {}
     }
     let mut opts = parse(first, args)?;
+    opts.history = journal::Journal::open(&opts.after, opts.journal.as_deref())?;
+    let journal = match (&opts.map, &opts.save_journal) {
+        (Map::Campaign(dir, name), Some(path)) => Some((
+            opts.history.clone(),
+            PathBuf::from(dir),
+            name.clone(),
+            path.clone(),
+        )),
+        _ => None,
+    };
     let save = opts.save.take();
     let Some(state) = play(opts)? else {
         return Ok(());
@@ -473,6 +484,9 @@ fn run() -> Result<()> {
         world.tick(),
         world.units().count()
     );
+    if let Some((history, dir, name, path)) = journal {
+        history.save_victory(&dir, &name, &game, &path)?;
+    }
     Ok(())
 }
 
@@ -497,7 +511,7 @@ struct Prepared {
 
 fn prepare(mut opts: options::Options) -> Result<Prepared> {
     if let Map::Campaign(dir, name) = opts.map {
-        opts.map = campaigns::choose(dir, &name, opts.selected, opts.builders, &opts.after)?;
+        opts.map = campaigns::choose(dir, &name, opts.selected, opts.builders, &opts.history)?;
     }
     #[cfg(feature = "graphics")]
     let wd_dir = match &opts.map {

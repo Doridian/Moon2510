@@ -42,7 +42,19 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### ED4 expansion and counterattack
+### Campaign journals
+
+`--save-journal PATH` creates a new file after campaign victory.
+`--journal PATH` selects its history. Reads are bounded and replay
+checks each embedded victory through the campaign runtime, including
+slot availability and map identity. M25J version 1 holds at most 16
+results with a 4 MiB cap each and a final checksum. Campaign grants
+are derived on load. ED and UCS tests imported two loose saves, branched
+twice and opened slot 5 with the same balance after removing the earlier
+files. The isolated headless, graphics and installed tests passed.
+Mid-mission saves and recovery histories stay separate.
+
+### ED4 expansion and counterattack at 41890638
 
 Use `verify-ed4 "$WD"` or `demo --ed4 "$WD" --seed 12 --fog`.
 The constructor starts with a landing zone, plant and two independent

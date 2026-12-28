@@ -46,6 +46,8 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --ed2 WDFILES                 ED mission 2, attack the UCS base
   --ucs4 WDFILES                UCS mission 4, siege and tunnel convoy
   --ucs3 WDFILES                UCS mission 3, capture and build
+  --journal FILE                Resume a campaign from its victory journal
+  --save-journal FILE           Create a new journal after a campaign victory
   --after SAVE                  Follow a result, repeat in mission order
   --mission ARCHIVE NAME        Use the first N active mission starts
   --placements PARAMS.wd        Start from placed ground vehicles and factories
@@ -95,6 +97,9 @@ pub(super) struct Options {
     pub(super) host_slot: Option<u8>,
     pub(super) placements: Option<String>,
     pub(super) after: Vec<PathBuf>,
+    pub(super) journal: Option<PathBuf>,
+    pub(super) save_journal: Option<PathBuf>,
+    pub(super) history: crate::journal::Journal,
     pub(super) selected: Option<u32>,
     pub(super) builders: bool,
     pub(super) auto: bool,
@@ -140,6 +145,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         host_slot: None,
         placements: None,
         after: Vec::new(),
+        journal: None,
+        save_journal: None,
+        history: Default::default(),
         selected: None,
         builders: false,
         auto: false,
@@ -162,6 +170,10 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--host-slot" => opts.host_slot = Some(value()?.parse()?),
             "--builders" if !opts.builders => opts.builders = true,
             "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
+            "--journal" if opts.journal.is_none() => opts.journal = Some(value()?.into()),
+            "--save-journal" if opts.save_journal.is_none() => {
+                opts.save_journal = Some(value()?.into())
+            }
             "--after" => opts.after.push(value()?.into()),
             "--lc" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Lc)
@@ -244,6 +256,17 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             || opts.fog)
     {
         return Err("--recover already specifies the match, players, seed and visibility".into());
+    }
+    if (opts.journal.is_some() || opts.save_journal.is_some())
+        && !matches!(opts.map, Map::Campaign(..))
+    {
+        return Err("journals require --campaign WDFILES SCRIPT".into());
+    }
+    if opts.save_journal.is_some() && opts.builders {
+        return Err("a skirmish cannot produce a campaign victory".into());
+    }
+    if opts.journal.is_some() && !opts.after.is_empty() {
+        return Err("choose --journal or --after".into());
     }
     if !opts.after.is_empty() && !matches!(opts.map, Map::Campaign(..)) {
         return Err("--after requires --campaign".into());
@@ -375,6 +398,9 @@ mod tests {
         };
         assert!(enters("play --window --fog --save test"));
         assert!(enters("demo --after first --builders --window"));
+        assert!(enters(
+            "play --window --journal first --save-journal second"
+        ));
         for other in [
             "demo",
             "demo --window --select 0",
@@ -384,6 +410,28 @@ mod tests {
             "replay rec --window",
         ] {
             assert!(!enters(other), "{other}");
+        }
+    }
+
+    #[test]
+    fn journals_require_a_campaign_and_unambiguous_history() {
+        let check = |args: &str| parse("demo".into(), args.split_whitespace().map(str::to_owned));
+        for args in [
+            "--journal one",
+            "--save-journal two",
+            "--campaign data name --journal one --after old",
+            "--campaign data name --journal one --journal two",
+            "--campaign data name --save-journal one --save-journal two",
+            "--campaign data name --save-journal one --builders",
+        ] {
+            assert!(check(args).is_err(), "{args}");
+        }
+        for args in [
+            "--campaign data name --journal one --save-journal two",
+            "--after old --save-journal two --campaign data name --select 2",
+            "--journal one --builders --campaign data name",
+        ] {
+            assert!(check(args).is_ok(), "{args}");
         }
     }
 

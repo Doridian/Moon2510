@@ -226,6 +226,22 @@ replay. A save contains one match. The first UCS mission can unlock the
 second with `--after` as shown below. Repeat `--after` with both victory
 saves in order and use `--select 3` to start the third mission. A defeat ends the campaign.
 
+### Keep a campaign journal
+
+A journal carries the prior wins and the new result in one file. Each
+victory creates a new branch. Keep the previous file to try another path.
+
+```sh
+cargo run --locked --release -- demo --campaign "$WD" campaignUCS_LS --seed 12 --fog --save-journal scout.m25j
+cargo run --locked --release -- demo --campaign "$WD" campaignUCS_LS --seed 12 --fog --journal scout.m25j --save-journal defense.m25j
+cargo run --locked --release --features graphics -- play --campaign "$WD" campaignUCS_LS --window --journal defense.m25j --save-journal conquest.m25j
+```
+
+You can import existing results with `--after` in place of `--journal`.
+Use a fresh output path. The journal is written only after a campaign win.
+Use `--save` and `--load` for a mission in progress. A journal requires
+matching game rules, campaign script and maps. It holds up to 16 wins.
+
 The audit command observes a mission's initial state. Omit the name to
 scan all registrations. It assumes default difficulty, available player
 slots and successful unit creation. Initial unit counts and position queries

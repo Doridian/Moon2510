@@ -246,7 +246,9 @@ impl Menu {
     }
 
     fn alternative(&self) -> bool {
-        self.rows[self.selected].entry.is_some() && !self.options.builders
+        self.rows[self.selected].entry.is_some()
+            && !self.options.builders
+            && self.options.save_journal.is_none()
     }
 
     fn can_start(&self) -> bool {
@@ -336,7 +338,7 @@ impl Menu {
             .collect();
         c.rect(x + 40., y + 438., 430., 162., PANEL);
         c.text(x + 60., y + 458., &script, 1.53, CYAN);
-        let wins = self.options.after.len();
+        let wins = self.options.history.len();
         let status = match self.home {
             Some(cash) => format!("Wins {wins}   Base credits {cash}"),
             None => format!("Prior victories   {wins}"),
@@ -711,7 +713,7 @@ pub(crate) fn browse(mut options: Options) -> Result<Option<Match>> {
             name,
             options.selected,
             options.builders,
-            &options.after,
+            &options.history,
         )? {
             Launch::Active(map) => {
                 options.map = map;
@@ -905,13 +907,13 @@ mod tests {
         ] {
             let options = campaign(&dir, name);
             let Launch::Offered(entries, home) =
-                campaigns::resolve(dir.clone(), name, None, false, &[])?
+                campaigns::resolve(dir.clone(), name, None, false, &Default::default())?
             else {
                 panic!()
             };
             assert_eq!(entries.len(), 1);
             assert_eq!(entries[0].slot, slot);
-            let menu = Menu::new(options.clone(), entries, home)?;
+            let mut menu = Menu::new(options.clone(), entries, home)?;
             assert_eq!(
                 menu.home,
                 Some(if kind == Surface::Lc { 5000 } else { 30000 })
@@ -934,10 +936,15 @@ mod tests {
                 crate::terrain_id(ready.state.game.world().land())
             );
             assert!(!menu.options.builders && menu.options.selected.is_none());
-            assert!(campaigns::resolve(dir.clone(), name, None, false, &["".into()]).is_err());
+            menu.options.save_journal = Some("next.journal".into());
+            assert!(!menu.alternative() && menu.prepare(true).is_err());
+            assert_eq!(
+                menu.prepare(false)?.state.game.save(),
+                ready.state.game.save()
+            );
         }
         assert!(matches!(
-            campaigns::resolve(dir, "campaignUCS_LS", None, false, &[])?,
+            campaigns::resolve(dir, "campaignUCS_LS", None, false, &Default::default())?,
             Launch::Active(Map::Surface(_, Surface::Ucs1))
         ));
         Ok(())

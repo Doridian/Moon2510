@@ -278,7 +278,20 @@ fn four_results_open_the_fifth_map(faction: &str) -> Result<(), Box<dyn std::err
     // fixed 10,000. Missions 2..4 each transfer the remaining credits.
     let mut cash = if faction == "ED" { 40_000 } else { 22_310 };
     for (slot, name) in [("1", "one"), ("2", "two"), ("3", "three"), ("4", "four")] {
-        let mut args = history.clone();
+        // Import two loose results, then continue from the journal alone.
+        let mut args = if slot == "4" {
+            vec![
+                "--journal",
+                "three.journal",
+                "--save-journal",
+                "four.journal",
+            ]
+        } else {
+            history.clone()
+        };
+        if slot == "3" {
+            args.extend(["--save-journal", "three.journal"]);
+        }
         if faction == "ED" || matches!(slot, "3" | "4") {
             args.extend(["--select", slot]);
         }
@@ -292,11 +305,18 @@ fn four_results_open_the_fifth_map(faction: &str) -> Result<(), Box<dyn std::err
         }
         history.extend(["--after", name]);
     }
-    if faction == "ED" {
-        history.extend(["--select", "5"]);
+    let skirmish = |mut args: Vec<&str>| {
+        if faction == "ED" {
+            args.extend(["--select", "5"]);
+        }
+        args.extend(["--builders", "--turns", "1"]);
+        run(&args)
+    };
+    let log = skirmish(history)?;
+    for name in ["one", "two", "three", "four", "three.journal"] {
+        fs::remove_file(dir.join(name))?;
     }
-    history.extend(["--builders", "--turns", "1"]);
-    let log = run(&history)?;
+    assert_eq!(skirmish(vec!["--journal", "four.journal"])?, log);
     assert!(
         log.to_ascii_lowercase().contains(&format!(
             "slot 5 opened !ds_{}mission5",

@@ -59,9 +59,9 @@ pub(super) fn choose(
     name: &str,
     slot: Option<u32>,
     builders: bool,
-    after: &[std::path::PathBuf],
+    history: &crate::journal::Journal,
 ) -> Result<Map> {
-    match resolve(dir, name, slot, builders, after)? {
+    match resolve(dir, name, slot, builders, history)? {
         Launch::Active(map) => Ok(map),
         Launch::Offered(entries, home) => {
             let choices: Vec<_> = entries.iter().map(|m| m.slot).collect();
@@ -80,38 +80,11 @@ pub(super) fn resolve(
     name: &str,
     slot: Option<u32>,
     builders: bool,
-    after: &[std::path::PathBuf],
+    history: &crate::journal::Journal,
 ) -> Result<Launch> {
     let data = Archive::open(Path::new(&dir))?;
     let script = data.script(name)?;
-    let mut run = CampaignRuntime::start(&script)?;
-    run.advance_to_choice(200)?;
-    // Lost Souls ED and UCS begin at slot one. The LC campaign begins
-    // at slot zero even though its level file is named mission one.
-    let first = u32::from(
-        !run.campaign()
-            .mission(0)
-            .is_some_and(|entry| entry.mission_name.eq_ignore_ascii_case("!ds_lcmission1")),
-    );
-    for (i, path) in after.iter().enumerate() {
-        // Results are supplied in mission order. Some surfaces are
-        // activated automatically and others must first be selected.
-        let slot = first + u32::try_from(i)?;
-        if run.can_choose() {
-            run.select(slot)?;
-        }
-        let entry = run
-            .levels()
-            .iter()
-            .find(|l| l.active && l.level == 0 && l.slot == slot)
-            .and_then(|l| run.campaign().mission(l.slot))
-            .ok_or("no matching active mission for --after")?;
-        let surface = Surface::lookup(&data, entry)?;
-        let (_, land) = data.mission(surface.name())?;
-        let previous =
-            crate::Session::restore(land, &crate::read_file(path, crate::replay::MAX_SAVE)?)?;
-        surface.report(&mut run, slot, &previous)?;
-    }
+    let mut run = history.apply(&data, &script)?;
     if let Some(slot) = slot {
         if !run.can_choose() || !run.choices().any(|m| m.slot == slot) {
             return Err(format!("campaign does not currently offer slot {slot}").into());
@@ -275,7 +248,9 @@ mod tests {
     #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_campaign_starts_and_choices() {
         let dir = std::env::var("MOON_WD").unwrap();
-        let launch = |name: &str, slot, builders| choose(dir.clone(), name, slot, builders, &[]);
+        let launch = |name: &str, slot, builders| {
+            choose(dir.clone(), name, slot, builders, &Default::default())
+        };
         assert!(matches!(
             launch("TutorialED", None, false).unwrap(),
             Map::Surface(_, Surface::Tutorial)
