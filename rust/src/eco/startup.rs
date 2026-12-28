@@ -22,7 +22,7 @@ pub struct Call {
     pub args: Vec<i32>,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Spawn {
     pub player: u8,
     /// Requested tile, before the game's search for an unoccupied site.

@@ -30,6 +30,24 @@ fn presentation_time() -> Instant {
     Instant::now()
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Speed {
+    Normal = 1,
+    Fast = 8,
+    Turbo = 64,
+}
+
+impl Speed {
+    fn tab_hint(self) -> &'static str {
+        match self {
+            Self::Fast => "TAB 1X",
+            _ => "TAB 8X",
+        }
+    }
+}
+
+const MAX_TURNS_PER_POLL: usize = 12;
+
 struct Vertex {
     pos: [f32; 2],
     color: [f32; 4],
@@ -60,7 +78,7 @@ struct App {
     next: Instant,
     frame_index: usize,
     running: bool,
-    fast: bool,
+    speed: Speed,
     error: Option<Box<dyn std::error::Error>>,
 }
 
@@ -89,7 +107,7 @@ impl App {
             undo: Vec::new(),
             notice: None,
             running: state.auto,
-            fast: false,
+            speed: Speed::Normal,
             state: Some(state),
             exchange: None,
             next: presentation_time() + Duration::from_millis(500),
@@ -233,6 +251,14 @@ impl App {
         let world = self.visible_world(state);
         let (c, view, cursor) = self.pointer(size, world);
         if button == MouseButton::Left
+            && state.peer.is_none()
+            && !state.finished()
+            && let Some(speed) = scene::speed_button(&c, cursor)
+        {
+            self.set_speed(speed);
+            return Ok(());
+        }
+        if button == MouseButton::Left
             && world.builder_skirmish()
             && let Some(key) = self.builder_hud_hit(&c, state, cursor)
         {
@@ -356,11 +382,17 @@ impl App {
                     self.next = presentation_time();
                 }
             }
-            KeyCode::Tab if self.state.as_ref().is_some_and(|s| s.peer.is_none()) => {
-                self.fast = !self.fast;
-                if self.frame_index < TICKS_PER_TURN {
-                    self.next = presentation_time() + self.frame_time();
-                }
+            KeyCode::Tab => {
+                let requested = if self.shift {
+                    Speed::Turbo
+                } else {
+                    Speed::Fast
+                };
+                self.set_speed(if self.speed == requested {
+                    Speed::Normal
+                } else {
+                    requested
+                });
             }
             KeyCode::Backspace if self.placing.is_some() => self.placing = None,
             KeyCode::Backspace => {
@@ -446,7 +478,6 @@ impl App {
         self.show_frame(0);
         self.next = presentation_time() + self.frame_time();
         if let Some(window) = &self.window {
-            window.set_title("Moon2510");
             window.request_redraw();
         }
     }
@@ -466,40 +497,70 @@ impl App {
         }
     }
 
+    fn set_speed(&mut self, speed: Speed) {
+        if self.state.as_ref().is_some_and(|s| s.peer.is_none()) && self.speed != speed {
+            self.speed = speed;
+            if self.running || self.frame_index < TICKS_PER_TURN {
+                self.next = presentation_time() + self.frame_time();
+            }
+        }
+    }
+
     fn frame_time(&self) -> Duration {
-        let speed = if self.fast { 8 } else { 1 };
-        Duration::from_secs(1) / (TICKS_PER_SECOND * speed)
+        Duration::from_secs(1) / (TICKS_PER_SECOND * self.speed as u32)
     }
 
     fn present(&mut self, now: Instant) -> Result<()> {
-        // At 8x more than one recorded frame may fall between redraws.
-        // Coalesce presentation only. Every turn still goes through submit.
-        while self.frame_index < TICKS_PER_TURN && now >= self.next {
-            self.show_frame(self.frame_index + 1);
+        // At 64x several whole turns fit between redraws. Submit each one
+        // normally so inputs, bots, recordings and replay checks all run.
+        // A slow turn is indivisible, but yield to input before the next.
+        let turbo = self.speed == Speed::Turbo;
+        let budget = (turbo && self.window.is_some())
+            .then(|| presentation_time() + Duration::from_millis(8));
+        let mut turns = 0;
+        let mut redraw = false;
+        while now >= self.next {
             if self.frame_index < TICKS_PER_TURN {
-                self.next += self.frame_time();
-                if let Some(window) = &self.window {
-                    window.request_redraw();
+                self.show_frame(self.frame_index + 1);
+                redraw = true;
+                if self.frame_index < TICKS_PER_TURN {
+                    self.next += self.frame_time();
+                    if self.speed == Speed::Normal {
+                        break;
+                    }
+                    continue;
                 }
             }
-            if !self.fast {
+            if !self.running || self.state.is_none() {
+                break;
+            }
+            if turns >= MAX_TURNS_PER_POLL
+                || turns > 0 && budget.is_some_and(|end| presentation_time() >= end)
+            {
+                // Rebase after a stall. Never seek ahead in the simulation.
+                self.next = now + self.frame_time();
+                break;
+            }
+            let due = self.next;
+            self.submit()?;
+            turns += 1;
+            if self.frame_index == TICKS_PER_TURN || self.speed == Speed::Normal {
+                // No new frames on replay EOF or while waiting for peers.
+                break;
+            }
+            self.next = due + self.frame_time();
+            if !turbo {
+                if now.duration_since(due) >= self.frame_time() * TICKS_PER_TURN as u32 {
+                    self.next = now + self.frame_time();
+                }
                 break;
             }
         }
         if self.state.as_ref().is_some_and(Match::finished) {
             self.running = false;
         }
-        if self.running && self.frame_index == TICKS_PER_TURN && now >= self.next {
-            let due = self.next;
-            self.submit()?;
-            if self.fast {
-                // Preserve cadence across turns, without catching up a long suspension.
-                self.next = if now.duration_since(due) < self.frame_time() * TICKS_PER_TURN as u32 {
-                    due + self.frame_time()
-                } else {
-                    now + self.frame_time()
-                };
-            }
+        if redraw && let Some(window) = &self.window {
+            window.request_redraw();
         }
         Ok(())
     }
@@ -507,6 +568,9 @@ impl App {
     fn poll(&mut self, events: &ActiveEventLoop) -> Result<()> {
         if let Some(job) = self.exchange.take_if(|job| job.is_finished()) {
             self.state = Some(job.join().map_err(|_| "network worker stopped")??);
+            if let Some(window) = &self.window {
+                window.set_title("Moon2510");
+            }
             self.after_turn();
         }
         self.present(presentation_time())?;
@@ -519,7 +583,13 @@ impl App {
         events.set_control_flow(if self.exchange.is_some() {
             ControlFlow::WaitUntil(presentation_time() + Duration::from_millis(10))
         } else if self.running || self.frame_index < TICKS_PER_TURN {
-            ControlFlow::WaitUntil(self.next)
+            // Batch high-speed ticks instead of waking the renderer 1,280
+            // times per second. Input events can still wake it immediately.
+            ControlFlow::WaitUntil(if self.speed == Speed::Turbo && self.running {
+                self.next + Duration::from_millis(15)
+            } else {
+                self.next
+            })
         } else {
             ControlFlow::Wait
         });
@@ -793,6 +863,136 @@ mod tests {
     }
 
     #[test]
+    fn turbo_processes_every_due_turn_and_preserves_inputs_across_polls() -> Result<()> {
+        let mut app = client();
+        let mut expected = client();
+        let normal = app.frame_time();
+        let unit = app
+            .state
+            .as_ref()
+            .unwrap()
+            .game
+            .world()
+            .units()
+            .find(|u| u.player() == Player(0) && u.is_factory())
+            .unwrap()
+            .id();
+        app.shift = true;
+        app.key(KeyCode::Tab)?;
+        assert_eq!(app.frame_time() * 64, normal);
+        app.key(KeyCode::Enter)?;
+        let start = app.next;
+        for tick in [20, 40] {
+            for client in [&mut app, &mut expected] {
+                client.queue(&[Command::Produce { unit }])?;
+            }
+            app.present(start + app.frame_time() * tick)?;
+            for _ in 0..if tick == 20 { 5 } else { 4 } {
+                expected.submit()?;
+            }
+            assert!(app.inputs.is_empty() && app.undo.is_empty());
+            let state = app.state.as_ref().unwrap();
+            assert_eq!(app.visible_world(state).tick(), u64::from(tick) + 1);
+            assert_eq!(
+                state.game.save(),
+                expected.state.as_ref().unwrap().game.save()
+            );
+        }
+        app.key(KeyCode::Enter)?;
+        let paused = app.state.as_ref().unwrap().game.save();
+        app.present(start + Duration::from_secs(2))?;
+        assert_eq!(app.state.as_ref().unwrap().game.save(), paused);
+        app.key(KeyCode::Tab)?;
+        assert_eq!(app.frame_time(), normal);
+        Ok(())
+    }
+
+    #[test]
+    fn speed_buttons_work_at_minimum_size_and_catch_up_is_bounded() -> Result<()> {
+        let mut app = client();
+        let size = PhysicalSize::new(800, 500);
+        let canvas = Canvas::new(size.width, size.height);
+        let selected = app.selected.clone();
+        for (x, speed) in [
+            (809., Speed::Normal),
+            (859., Speed::Fast),
+            (909., Speed::Turbo),
+        ] {
+            app.cursor = [x * canvas.scale, (canvas.h - 67.) * canvas.scale];
+            app.select_button(size, ElementState::Pressed)?;
+            app.select_button(size, ElementState::Released)?;
+            assert_eq!(app.speed, speed);
+            assert_eq!(app.selected, selected);
+            assert!(app.inputs.is_empty());
+        }
+        app.key(KeyCode::Enter)?;
+        let late = app.next + Duration::from_secs(30);
+        app.present(late)?;
+        assert_eq!(
+            app.state.as_ref().unwrap().game.world().tick(),
+            (MAX_TURNS_PER_POLL * TICKS_PER_TURN) as u64
+        );
+        assert!(app.next > late);
+        Ok(())
+    }
+
+    #[test]
+    fn turbo_replay_checks_each_turn_including_the_last_one() -> Result<()> {
+        use moon2510::replay::{Recorder, Replay};
+        use std::fs::{self, File};
+        use std::io::{BufReader, Write};
+
+        let mut initial = client().state.unwrap();
+        let mut recording = Recorder::start(Vec::new(), &initial.game)?;
+        let mut saves = Vec::new();
+        for _ in 0..6 {
+            let turn = crate::local_turn(&initial.game, initial.player, Vec::new())?;
+            let ticks = initial.game.advance(turn.clone())?;
+            recording.record(&turn, &ticks)?;
+            saves.push(initial.game.save());
+        }
+        let mut bytes = recording.finish()?;
+        let path = std::env::temp_dir().join(format!("moon-speed-{}.replay", std::process::id()));
+        for damaged in [false, true] {
+            if damaged {
+                let end_of_hash = bytes.len() - 5; // Before the four-byte terminator.
+                bytes[end_of_hash] ^= 1;
+            }
+            File::create_new(&path)?.write_all(&bytes)?;
+            let (game, replay) = Replay::open(
+                initial.game.world().land().clone(),
+                BufReader::new(File::open(&path)?),
+            )?;
+            let mut state = client().state.unwrap();
+            state.game = game;
+            state.playback = Some(replay);
+            state.auto = true;
+            let mut app = App::new(state);
+            app.set_speed(Speed::Turbo);
+            let result = app.present(app.next + Duration::from_millis(30));
+            let state = app.state.as_ref().unwrap();
+            let actual = state.game.save();
+            let ended = state.finished();
+            drop(app);
+            fs::remove_file(&path)?;
+            if damaged {
+                assert!(
+                    result
+                        .unwrap_err()
+                        .to_string()
+                        .contains("tick 30 orders diverged")
+                );
+                assert_eq!(actual, saves[4]);
+            } else {
+                result?;
+                assert!(ended);
+                assert_eq!(actual, saves[5]);
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_builder_constructs_and_produces_through_clicks() -> Result<()> {
         let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
@@ -1061,6 +1261,56 @@ mod tests {
             };
             assert_eq!(app.inputs, [expected]);
         }
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_defense_home_and_markers_track_the_command_vehicle() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_ucsmission2")?;
+        let mut state = client().state.unwrap();
+        state.game = crate::Session::ucs_defense(
+            land,
+            &mission,
+            &data.parameters()?,
+            &data.script("ls_ucs_m02")?,
+            2510,
+        )?
+        .with_fog()?;
+        state.player = Player(1);
+        let moon2510::objective::Objective::Defense(d) = state.game.objective() else {
+            panic!("expected defense mission");
+        };
+        let pos = state.game.world().unit(d.tracked()).unwrap().pos();
+        let focus = [f32::from(pos.x) + 0.5, f32::from(pos.y) + 0.5];
+        let mut app = App::new(state);
+        assert_eq!(app.camera.focus, focus);
+        assert_eq!(app.single(), Some(d.tracked()));
+        app.selected.clear();
+        assert_eq!(markers(&app), (true, true));
+        app.key(KeyCode::ArrowDown)?;
+        assert_ne!(app.camera.focus, focus);
+        app.key(KeyCode::Home)?;
+        assert_eq!(app.camera.mission_unit, Some(d.tracked()));
+        assert_eq!(app.camera.focus, focus);
+        assert!(app.inputs.is_empty());
+
+        let state = app.state.as_ref().unwrap();
+        let mut expected =
+            crate::Session::restore(state.game.world().land().clone(), &state.game.save())?;
+        for _ in 0..5 {
+            let turn = crate::local_turn(&expected, state.player, Vec::new())?;
+            expected.advance(turn)?;
+        }
+        app.set_speed(Speed::Turbo);
+        app.key(KeyCode::Enter)?;
+        app.present(app.next + app.frame_time() * 20)?;
+        let state = app.state.as_ref().unwrap();
+        assert_eq!(state.game.save(), expected.save());
+        assert_eq!(app.visible_world(state).tick(), 21);
+        assert_eq!(markers(&app), (true, true));
+        Ok(())
     }
 
     #[test]

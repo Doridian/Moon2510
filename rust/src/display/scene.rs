@@ -1,11 +1,13 @@
 //! Pixel-space geometry, converted to clip space only at the draw boundary.
 mod builders;
+mod defense;
 mod minimap;
 mod waypoint;
 
-use super::{Canvas, KeyCode, Vertex, art, terrain};
+use super::{Canvas, KeyCode, Speed, Vertex, art, terrain};
 use font8x8::{BASIC_FONTS, UnicodeFonts};
 use minimap::Minimap;
+use moon2510::objective::Objective;
 use moon2510::world::{Building, CARGO_CAPACITY, Command, Player, Pos, UnitId, World};
 use std::collections::BTreeMap;
 
@@ -28,6 +30,20 @@ const BUILD_MENU: [(KeyCode, &str, Building); 5] = [
 ];
 const BUTTON_WIDTH: f32 = 162.;
 const BUTTON_HEIGHT: f32 = 42.;
+
+fn speed_buttons(height: f32) -> impl Iterator<Item = (Speed, f32, f32)> {
+    let y = height - BOTTOM + 9.;
+    [Speed::Normal, Speed::Fast, Speed::Turbo]
+        .into_iter()
+        .enumerate()
+        .map(move |(i, speed)| (speed, 786. + i as f32 * 50., y))
+}
+
+pub(super) fn speed_button(c: &Canvas, [u, v]: [f32; 2]) -> Option<Speed> {
+    speed_buttons(c.h).find_map(|(speed, x, y)| {
+        ((x..x + 46.).contains(&u) && (y..y + 28.).contains(&v)).then_some(speed)
+    })
+}
 
 fn button_origin(c: &Canvas, index: usize) -> [f32; 2] {
     [24. + index as f32 * (BUTTON_WIDTH + 6.), c.h - 50.]
@@ -174,7 +190,11 @@ impl Camera {
     pub fn home(state: &crate::Match, index: usize) -> Self {
         let world = state.game.frame(index);
         let mut camera = Self::new(world, state.player);
-        if let Some((id, _)) = state.game.frame_destination(index)
+        let tracked = match state.game.frame_objective(index) {
+            Objective::Defense(d) => Some(d.tracked()),
+            _ => state.game.frame_destination(index).map(|(id, _)| id),
+        };
+        if let Some(id) = tracked
             && let Some(unit) = world.unit(id).filter(|u| u.player() == state.player)
         {
             camera.mission_unit = Some(id);
@@ -495,7 +515,7 @@ impl super::App {
             "RMB PLACE   BACKSPACE CANCEL"
         } else if !local {
             "ENTER RUN/PAUSE"
-        } else if self.fast {
+        } else if self.speed == Speed::Fast {
             "ENTER RUN/PAUSE   TAB 1X"
         } else {
             "ENTER RUN/PAUSE   TAB 8X"
@@ -586,6 +606,16 @@ impl super::App {
         if let Some(at) = destination {
             view.waypoint(c, at);
         }
+        let defense = match state.game.frame_objective(self.frame_index) {
+            Objective::Defense(d) if !done => Some(d),
+            _ => None,
+        };
+        let command = defense
+            .and_then(|d| world.unit(d.tracked()))
+            .filter(|u| u.player() == player);
+        if let Some(unit) = command {
+            view.command_marker(c, unit.pos());
+        }
         if let Some([l, t, r, b]) = self.selection_box(c) {
             let start = c.vertices.len();
             c.rect(l, t, r - l, b - t, team);
@@ -604,12 +634,18 @@ impl super::App {
             if let Some(at) = destination {
                 c.waypoint_ring(map.center(at), 5.);
             }
+            if let Some(unit) = command {
+                c.waypoint_ring(map.center(unit.pos()), 7.);
+            }
         }
         c.rect(0., 0., c.w, TOP, INK);
         c.rect(0., TOP - 2., c.w, 2., 0x304653);
         let objective = state.game.frame_objective_text(self.frame_index);
         let title = if world.builder_skirmish() {
             self.builder_header(c, world, player);
+            12.
+        } else if defense.is_some() && player == Player(1) {
+            c.defense_header(world.tick(), command);
             12.
         } else if let Some(objective) = &objective {
             let mut line = objective.to_ascii_uppercase();
@@ -682,14 +718,13 @@ impl super::App {
             }
         } else if world.finished() {
             "DRAW".into()
-        } else if self.running && self.fast {
-            "RUNNING 8X".into()
-        } else if self.running {
-            "RUNNING".into()
-        } else if self.fast {
-            "PLANNING 8X".into()
         } else {
-            "PLANNING".into()
+            let mode = if self.running { "RUNNING" } else { "PLANNING" };
+            if self.speed == Speed::Normal {
+                mode.into()
+            } else {
+                format!("{mode} {}X", self.speed as u32)
+            }
         };
         c.text(
             c.w - 26. - status.len() as f32 * 18.,
@@ -728,12 +763,26 @@ impl super::App {
             return;
         }
         c.text(
-            680.,
+            660.,
             y + 19.,
             &format!("{} QUEUED", self.inputs.len()),
-            1.8,
+            1.32,
             team,
         );
+        if state.peer.is_none() {
+            for (speed, x, y) in speed_buttons(c.h) {
+                let active = self.speed == speed;
+                let label = format!("{}X", speed as u32);
+                c.rect(x, y, 46., 28., if active { GOLD } else { 0x203342 });
+                c.text(
+                    x + 23. - 6.3 * label.len() as f32,
+                    y + 9.,
+                    &label,
+                    1.4,
+                    if active { INK } else { PAPER },
+                );
+            }
+        }
         c.text(c.w - 256., y + 19., "SPACE  NEXT TURN", 1.6, GOLD);
         let selected = selected.and_then(|id| world.unit(id));
         if !state.auto && selected.is_some_and(|u| u.is_builder()) {
@@ -778,7 +827,15 @@ impl super::App {
         };
         help.push_str("   ENTER RUN/PAUSE");
         if state.peer.is_none() {
-            help.push_str(if self.fast { "   TAB 1X" } else { "   TAB 8X" });
+            help.push_str("   ");
+            help.push_str(self.speed.tab_hint());
+            if defense.is_some() || state.auto {
+                help.push_str(if self.speed == Speed::Turbo {
+                    "   SHIFT+TAB 1X"
+                } else {
+                    "   SHIFT+TAB 64X"
+                });
+            }
         }
         let line = self.notice.as_deref().unwrap_or(&help);
         c.text(

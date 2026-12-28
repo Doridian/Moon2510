@@ -18,6 +18,9 @@ pub struct Parameters {
     // PlayerResearch::start_research chooses level zero of each unlocked
     // group. Preserve parameter ID order, independent of localized names.
     ed: Vec<Design>,
+    // Campaign reinforcements use a specified design, including components
+    // normally gated by research.
+    ucs: Vec<Design>,
 }
 
 struct Design {
@@ -29,6 +32,12 @@ struct Design {
     demand: u32,
     capacity: u32,
     reach: u32,
+}
+
+impl Design {
+    fn accepts(&self, part: &Self) -> bool {
+        (part.mask ^ self.mask) & 1 == 0 && part.mask & self.mask & !1 != 0
+    }
 }
 
 struct Object {
@@ -95,8 +104,9 @@ impl<'a> Reader<'a> {
     fn object(
         &mut self,
         group: u32,
-        initial: Option<&str>,
-        ed: &mut Vec<Design>,
+        name: &str,
+        designs: Option<&mut Vec<Design>>,
+        include_locked: bool,
     ) -> io::Result<Option<Object>> {
         let prerequisites = self.words()?;
         let kinds = self.string()?;
@@ -212,13 +222,13 @@ impl<'a> Reader<'a> {
         } else {
             Stats::Other
         };
-        if let Some(name) = initial
-            && prerequisites == 0
+        if let Some(designs) = designs
+            && (prerequisites == 0 || include_locked)
             && matches!(group, 1..=4 | 6)
         {
             // src/building.h BuildingValues, src/unitvalues.h UnitValue.
             // Missing numeric fields cannot supply a usable recipe.
-            ed.push(Design {
+            designs.push(Design {
                 name: name.to_owned(),
                 group,
                 price: values[4].unwrap_or_default(),
@@ -250,6 +260,7 @@ impl Parameters {
         r.word()?;
         let mut entries = BTreeMap::new();
         let mut ed = Vec::new();
+        let mut ucs = Vec::new();
         for _ in 0..groups {
             let side = r.word()?;
             let group = r.word()?;
@@ -266,9 +277,12 @@ impl Parameters {
                     .map(|b| char::from(b.to_ascii_lowercase()))
                     .collect();
                 // Neutral ammunition is available to every side.
-                let initial = (level == 0 && (side == 2 || (side == 0 && group == 3)))
-                    .then_some(key.as_str());
-                let object = r.object(group, initial, &mut ed)?;
+                let designs = match (side, group, level) {
+                    (2, _, 0) | (0, 3, 0) => Some(&mut ed),
+                    (1, 1 | 2, _) => Some(&mut ucs),
+                    _ => None,
+                };
+                let object = r.object(group, &key, designs, side == 1)?;
                 if entries.insert(key, object).is_some() {
                     return Err(invalid("duplicate parameter entry"));
                 }
@@ -290,7 +304,7 @@ impl Parameters {
         if !matches!(r.0, [] | [0]) {
             return Err(invalid("trailing data in parameters"));
         }
-        Ok(Self { entries, ed })
+        Ok(Self { entries, ed, ucs })
     }
 
     fn object(&self, name: &str) -> Option<&Object> {
@@ -302,6 +316,54 @@ impl Parameters {
             .is_some_and(|kind| kind & BUILDER == BUILDER)
     }
 
+    // PlayerResearch::add_up_costs adds the hull and each piece of equipment.
+    // These designs have one mount, no secondary equipment and no shield.
+    fn product(&self, hull: &Design, part: &Design) -> io::Result<Product> {
+        if [hull, part].iter().any(|d| d.price == 0 || d.ticks == 0) {
+            return Err(invalid("invalid component cost or build time"));
+        }
+        let price = hull
+            .price
+            .checked_add(part.price)
+            .filter(|&n| n <= i32::MAX as u32)
+            .ok_or_else(|| invalid("production cost overflow"))?;
+        let ticks = hull
+            .ticks
+            .checked_add(part.ticks)
+            .and_then(|n| u16::try_from(n).ok())
+            .ok_or_else(|| invalid("production time overflow"))?;
+        Ok(Product {
+            combat: self.combat(&hull.name, std::slice::from_ref(&part.name))?,
+            price,
+            ticks,
+        })
+    }
+
+    /// Reproduce the heavy plasma vehicles already placed in UCS mission 2.
+    /// This is a fixed mission design, independent of campaign research.
+    pub(crate) fn ucs_defender(&self) -> io::Result<Product> {
+        let design = |group, name: &str| {
+            self.ucs
+                .iter()
+                .find(|d| d.group == group && d.name.eq_ignore_ascii_case(name))
+                .ok_or_else(|| invalid(format!("missing UCS component {name}")))
+        };
+        let hull = design(1, "UCSUHL1")?;
+        let part = design(2, "UCSWBHP1")?;
+        if !self.drives_on_land(&hull.name)
+            || self.is_builder(&hull.name)
+            || !hull.accepts(part)
+            || self.kind(&part.name) != Some(WEAPON)
+        {
+            return Err(invalid("incompatible UCS defender components"));
+        }
+        let product = self.product(hull, part)?;
+        if product.combat.weapon.is_none() {
+            return Err(invalid("UCS defender needs a ground weapon"));
+        }
+        Ok(product)
+    }
+
     fn ed_product(&self, carrier: bool) -> io::Result<Product> {
         // PlayerResearch::list_fitting_equipment checks the hull's first
         // mount against unlocked weapons (2) and equipment (6), in ID order.
@@ -311,7 +373,7 @@ impl Parameters {
                 continue;
             }
             for part in self.ed.iter().filter(|d| d.group == group) {
-                if (part.mask ^ hull.mask) & 1 != 0 || part.mask & hull.mask & !1 == 0 {
+                if !hull.accepts(part) {
                     continue;
                 }
                 let Some(object) = self.object(&part.name) else {
@@ -333,20 +395,7 @@ impl Parameters {
                         continue;
                     }
                 }
-                if [hull, part].iter().any(|d| d.price == 0 || d.ticks == 0) {
-                    return Err(invalid("invalid ED component cost or build time"));
-                }
-                // PlayerResearch::add_up_costs sums both hull and equipment.
-                let sum = |a: u32, b| {
-                    a.checked_add(b)
-                        .ok_or_else(|| invalid("ED production overflow"))
-                };
-                return Ok(Product {
-                    combat: self.combat(&hull.name, std::slice::from_ref(&part.name))?,
-                    price: sum(hull.price, part.price)?,
-                    ticks: u16::try_from(sum(hull.ticks, part.ticks)?)
-                        .map_err(|_| invalid("ED production time overflow"))?,
-                });
+                return self.product(hull, part);
             }
         }
         Err(invalid(
@@ -587,6 +636,68 @@ pub(crate) mod tests {
             params.entries.insert(to.into(), entry);
         }
         params
+    }
+
+    #[test]
+    fn ucs_defender_uses_the_placed_design_even_when_research_is_locked() {
+        let mut bytes = b"PAR\0".to_vec();
+        for n in [0u32, 3, 0] {
+            bytes.extend(n.to_le_bytes());
+        }
+        let mut hull = [0; 49];
+        hull[0] = VEHICLE;
+        hull[4..6].copy_from_slice(&[1200, 1200]);
+        hull[14] = 900;
+        hull[16] = 75;
+        hull[27] = 256;
+        let mut gun = [0; 37];
+        gun[0] = WEAPON;
+        gun[4..6].copy_from_slice(&[700, 1200]);
+        gun[15] = 256;
+        gun[26..32].copy_from_slice(&[13, 1, 9, 0, 0, 5]);
+        let mut ammo = [0; 36];
+        ammo[0] = AMMUNITION;
+        ammo[32] = 5;
+        ammo[33] = 50;
+        for (kind, name, values) in [
+            (1, "UCSUHL1", &hull[..]),
+            (2, "ucswbhp1", &gun[..]),
+            (3, "shot", &ammo[..]),
+        ] {
+            for n in [1u32, kind, 1] {
+                bytes.extend(n.to_le_bytes());
+            }
+            let at = bytes.len() + name.len() + 4;
+            entry(
+                &mut bytes,
+                name.as_bytes(),
+                values,
+                (kind == 2).then_some(b"shot"),
+            );
+            if kind != 3 {
+                bytes.splice(at..at + 4, [1, 0, 0, 0, 0, 0, 0, 0]);
+            }
+        }
+        bytes.extend([0; 8]);
+        let mut params = Parameters::parse(&bytes).unwrap();
+        let defender = params.ucs_defender().unwrap();
+        assert_eq!((defender.price, defender.ticks), (1900, 2400));
+        assert_eq!((defender.combat.max_hp, defender.combat.armor), (900, 75));
+        let weapon = defender.combat.weapon.unwrap();
+        assert_eq!(
+            (weapon.damage, weapon.range, weapon.delay, weapon.bypass),
+            (50, 9, 5, true)
+        );
+        params.ucs[1].price = i32::MAX as u32;
+        assert!(params.ucs_defender().is_err());
+        params.ucs[1].price = 90;
+        params.ucs[1].ticks = 100;
+        let alternate = params.ucs_defender().unwrap();
+        assert_eq!((alternate.price, alternate.ticks), (1290, 1300));
+        params.ucs[1].mask = 128;
+        assert!(params.ucs_defender().is_err());
+        params.ucs.clear();
+        assert!(params.ucs_defender().is_err());
     }
 
     pub(crate) fn ed_fixture() -> Vec<u8> {

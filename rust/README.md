@@ -36,7 +36,7 @@ display effects and stay out of saves and tick checksums.
 | Backspace | Cancel placement or undo the last unsent gesture, including a whole group order |
 | Space | Commit one turn and pause |
 | Enter | Run or pause |
-| Tab | Toggle 8× playback in a local game or replay |
+| Tab or Shift+Tab | Toggle 8× or 64× playback in a local game or replay. Actual speed depends on simulation load. |
 | Home | Recenter on your side or follow the mission vehicle in a demo |
 | Arrows and scroll wheel or +/- | Pan and zoom |
 | Escape | Close the window |
@@ -103,11 +103,12 @@ cargo run --locked --release -- scripts /path/to/WDFiles
 cargo run --locked --release -- campaigns /path/to/WDFiles
 cargo run --locked --release -- verify-ed /path/to/WDFiles
 cargo run --locked --release -- verify-ucs /path/to/WDFiles
+cargo run --locked --release -- verify-ucs2 /path/to/WDFiles
 ```
 
 The first command validates the installed ECO images. The second runs each
 campaign's startup script and resolves its mission registrations. The last
-two run installed mission scripts alongside a demonstration, comparing the
+three run installed mission scripts alongside a demonstration, comparing the
 supported goals each tick. The interpreter uses a bounded stack and
 instruction budget. The demos still use Rust objectives for gameplay.
 The comparison covers specific observations. It does not apply mission
@@ -164,8 +165,8 @@ The first two demos play the supported ED and UCS objectives. The
 terrain. All sides use the installed ED design and 20,000 starting credits.
 Starts can move to keep the builders on connected ground near ore.
 An unsuitable map is rejected. Use the same map options on resume and
-replay. The saved game contains the match. Campaign progression after
-the outcome is still open.
+replay. A save contains one match. The first UCS mission can unlock the
+second with `--after` as shown below.
 
 The audit command observes a mission's initial state. Omit the name to
 scan all registrations. It assumes default difficulty, available player
@@ -263,7 +264,34 @@ Player 1 controls UCS and player 0 controls the opposing side.
 
 This implements the surface route and its timed win and loss conditions
 directly in Rust. Automated opponents remain stationary. The tunnel branch,
-films, reinforcement waves and campaign transition remain open.
+films and first-mission reinforcements remain open.
+
+## UCS mission 2
+
+Save a completed first mission and pass it to the campaign. The campaign
+script processes the outcome and chooses the next surface. An unfinished
+game or a defeat cannot unlock the defense.
+
+```sh
+cargo run --locked --release -- demo --ucs "$WD" --seed 12 --fog --save first.save
+cargo run --locked --release --features graphics -- demo --campaign "$WD" campaignUCS_LS --after first.save --seed 12 --fog --window
+cargo run --locked --release --features graphics -- play --ucs2 "$WD" --fog --window
+```
+
+Use `--ucs2 "$WD"` to start directly or to host, join, replay or reload a
+defense save. Protect the marked command vehicle through tick 60,000
+and clear the remaining attackers. UCS gets 4,000 credits. Select a
+factory and press B to deploy a heavy plasma vehicle for 1,900 credits
+after 2,400 ticks. The cost is charged upfront. The demo moves the command
+vehicle west and screens the southern road with the escort. Shift+Tab
+speeds up the waits between attacks in a local game.
+
+The script requests nine surface waves at 6,000-tick intervals, scaled
+by the number of armed defenders. The installed script check observes
+the six underground requests separately at tick 25,000. They do not
+enter this surface battle. Bombers move on the ground. The current
+defense uses one fixed factory design, no research or shields, and no
+campaign resource transfers. The campaign stops after this mission.
 
 ## Record, inspect and resume
 

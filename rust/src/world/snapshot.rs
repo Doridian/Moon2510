@@ -8,7 +8,7 @@ use super::{
 use crate::land::Land;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x0c";
+const VERSION: &[u8; 4] = b"M25\x0d";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -110,7 +110,18 @@ impl World {
             Scenario::Ucs => 2,
             Scenario::Builders => 3,
             Scenario::InstalledBuilders => 4,
+            Scenario::UcsDefense => 5,
         });
+        if let Some(profiles) = self.reinforcements {
+            for combat in profiles {
+                write_combat(&mut bytes, combat);
+            }
+        }
+        if let Some(product) = self.defender {
+            write_combat(&mut bytes, product.combat);
+            bytes.extend(product.price.to_le_bytes());
+            bytes.extend(product.ticks.to_le_bytes());
+        }
         // One shared recipe. Even eliminated players retain individual
         // histories so a destroyed unit cannot be spent a second time.
         for player in self.players().filter(|&p| self.recipe_for(p).is_some()) {
@@ -232,6 +243,24 @@ impl World {
             [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
             [1] if self.participants == 3 => Scenario::TutorialEd,
             [2] if self.participants == 3 && self.recipe.is_none() => Scenario::Ucs,
+            [5] if self.participants == 3 && self.recipe.is_none() => {
+                let profiles = [input.combat()?, input.combat()?, input.combat()?];
+                if !profiles.iter().all(|p| p.valid(false))
+                    || self
+                        .units()
+                        .any(|u| u.player == Player(0) && u.is_factory())
+                    || self.income[0] != 0
+                {
+                    return Err(Error::InvalidSnapshot);
+                }
+                let defender = input.product()?;
+                if !defender.combat.valid(false) || defender.price == 0 || defender.ticks == 0 {
+                    return Err(Error::InvalidSnapshot);
+                }
+                self.defender = Some(defender);
+                self.reinforcements = Some(profiles);
+                Scenario::UcsDefense
+            }
             [tag @ (3 | 4)] if matches!(self.participants, 3 | 7 | 15) && self.recipe.is_some() => {
                 if tag == 3 {
                     Scenario::Builders
@@ -369,10 +398,14 @@ impl World {
                 if balance != 0 {
                     return Err(Error::InvalidSnapshot);
                 }
-            } else if !spent.is_multiple_of(super::VEHICLE_COST)
-                || spent / super::VEHICLE_COST < queued
-            {
-                return Err(Error::InvalidSnapshot);
+            } else {
+                let price = self.defender.map_or(super::VEHICLE_COST, |p| p.price);
+                if self.is_defense() && slot == 0 && spent != 0
+                    || !spent.is_multiple_of(price)
+                    || spent / price < queued
+                {
+                    return Err(Error::InvalidSnapshot);
+                }
             }
         }
         // In a builder match only lost carriers could have taken ore

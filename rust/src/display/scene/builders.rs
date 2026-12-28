@@ -231,7 +231,7 @@ impl App {
         );
         let speed = if !local {
             ""
-        } else if self.fast {
+        } else if self.speed == super::Speed::Fast {
             "   TAB 1X"
         } else {
             "   TAB 8X"

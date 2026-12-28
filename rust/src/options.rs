@@ -13,6 +13,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 audit WDFILES [NAME] Check mission startup requests
   moon2510 verify-ed WDFILES    Compare the ED lessons with the installed script
   moon2510 verify-ucs WDFILES   Compare the UCS surface route with the installed script
+  moon2510 verify-ucs2 WDFILES  Check UCS defense waves and outcome
 
   --players N                   Participants, 2 to 16 (default 2)
   --slot N                      Guest player ID (default first non-host)
@@ -23,6 +24,8 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --campaign WDFILES SCRIPT     Start the active mission or add --select SLOT
   --tutorial WDFILES            ED construction, scouting and combat
   --ucs WDFILES                 UCS mission 1, surface route
+  --ucs2 WDFILES                UCS mission 2, surface defense
+  --after SAVE                  Follow a finished mission with --campaign
   --mission ARCHIVE NAME        Use the first N active mission starts
   --placements PARAMS.wd        Start from placed ground vehicles and factories
   --land FILE                   Use a loose .lnd with generated starts
@@ -55,6 +58,7 @@ pub(super) enum Map {
     Campaign(String, String),
     Tutorial(PathBuf),
     Ucs(PathBuf),
+    Defense(PathBuf),
 }
 
 pub(super) struct Options {
@@ -66,6 +70,7 @@ pub(super) struct Options {
     pub(super) slot: Option<u8>,
     pub(super) host_slot: Option<u8>,
     pub(super) placements: Option<String>,
+    pub(super) after: Option<PathBuf>,
     pub(super) selected: Option<u32>,
     pub(super) builders: bool,
     pub(super) auto: bool,
@@ -98,6 +103,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         slot: None,
         host_slot: None,
         placements: None,
+        after: None,
         selected: None,
         builders: false,
         auto: false,
@@ -119,6 +125,8 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--host-slot" => opts.host_slot = Some(value()?.parse()?),
             "--builders" if !opts.builders => opts.builders = true,
             "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
+            "--after" if opts.after.is_none() => opts.after = Some(value()?.into()),
+            "--ucs2" if matches!(opts.map, Map::Flat) => opts.map = Map::Defense(value()?.into()),
             "--ucs" if matches!(opts.map, Map::Flat) => opts.map = Map::Ucs(value()?.into()),
             "--tutorial" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Tutorial(value()?.into())
@@ -162,6 +170,11 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     {
         return Err("--recover already specifies the match, players, seed and visibility".into());
     }
+    if opts.after.is_some()
+        && (!matches!(opts.map, Map::Campaign(..)) || opts.selected.is_some() || opts.builders)
+    {
+        return Err("--after requires --campaign without --select or --builders".into());
+    }
     if opts.selected.is_some() && !matches!(opts.map, Map::Campaign(..)) {
         return Err("--select needs --campaign WDFILES SCRIPT".into());
     }
@@ -173,7 +186,10 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         return Err("--placements needs a new match with --mission".into());
     }
     if !opts.builders
-        && matches!(opts.map, Map::Tutorial(_) | Map::Ucs(_) | Map::Campaign(..))
+        && matches!(
+            opts.map,
+            Map::Tutorial(_) | Map::Ucs(_) | Map::Defense(_) | Map::Campaign(..)
+        )
         && opts.players.is_some_and(|n| n != 2)
     {
         return Err("scripted missions use exactly two players".into());

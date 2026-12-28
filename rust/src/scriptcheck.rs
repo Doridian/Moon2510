@@ -1,5 +1,6 @@
 //! Compare the installed mission script with the Rust simulation without
 //! adding the player's script bytes to any save, recording or network turn.
+pub(crate) mod defense;
 use super::{Archive, Deployment, Player, Result, automatic_orders, local_turn};
 use moon2510::eco::{ed::Lesson, ucs::Route};
 use moon2510::objective::EdLesson;

@@ -33,13 +33,40 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 11, world snapshot 12, save format 3 and TCP protocol 5 are in use.
+Rules 12, world snapshot 13, save format 3 and TCP protocol 5 are in use.
+The [native matrix at f4bd8eb3](https://github.com/Doridian/Moon2510/actions/runs/52285096241)
+passed on all three platforms.
+
+### UCS campaign
+
+Run the commands in [the defense guide](README.md#ucs-mission-2). At
+seed 12 with fog, UCS1 ended at tick 400. Campaign message (1,1) and
+surface teardown opened slot 2 at campaign tick 402. Defeat (1,2)
+ends the campaign. Only this transition is wired to the client.
+
+`verify-ucs2` checks the installed script against the demo, including
+initial funding, surface requests, vehicle loss events and the campaign
+result. It matched 93 losses and victory on tick 60,077. The turn ends
+at 60,080. The same game matched replay, 12 save restarts and two
+loopback peers switching hosts at tick 53,995. The open map also won.
+Without relocating the command vehicle an earlier demo lost during
+wave eight. Both the goal and the campaign message matched on defeat.
+
+The surface simulation skips six tunnel requests, treats bombers as
+ground units and does not yet resolve shields. The cleanup path keeps
+checking the remaining enemy count after a late casualty. The installed
+script can stop checking when more than ten remain. Preserve this
+intentional difference. The synthetic CI case saves at 5,995 and
+checks replay and resume across the first wave through 6,005. Use
+`cargo test --locked --lib objective::ucs2` to run the focused tests.
+
+### Campaign setup at `f4bd8eb3`
+
 The campaign runtime in `src/eco/campaign/selection.rs` handles initial
 offers and event 0. ED offered slot 1 and LC slot 0 at tick 101. Both
 loaded their first surface at tick 102. The other 46 slots were unavailable
 for selection during the check. A 41-byte selection checkpoint reproduces
-the startup and event. Actual matches start after this point. They have
-their own checkpoints and do not advance the campaign.
+the startup and event. Matches have their own checkpoints.
 
 The mission startup audit returned from 41 of 48 first states. The remaining
 seven stopped on native 542 (unit count) or 1093/1094 (tile lookup). These
@@ -179,7 +206,7 @@ The only approved clock read is for window presentation deadlines.
 
 Next, check the latest [native workflow](https://github.com/Doridian/Moon2510/actions/workflows/rust.yml?query=branch%3Arust-port).
 Run a live match on native Windows alongside Linux and macOS. Useful next
-steps include mission outcome dispatch, scripted rewards and a replacement
+steps include the UCS2 base broadcast, scripted rewards and a replacement
 builder if the original is destroyed. See [the script notes](../docs/SCRIPTS.md)
 for event ordering. General gameplay callbacks, night vision and campaign
 progression are open.

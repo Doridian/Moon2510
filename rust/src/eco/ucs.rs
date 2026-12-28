@@ -23,6 +23,7 @@ struct Host {
     tick: u32,
     goals: [bool; 3],
     outcome: Option<bool>,
+    message: Option<(i32, i32)>,
 }
 
 impl Natives for Host {
@@ -67,12 +68,15 @@ impl Natives for Host {
             (1113, [OWNER, slot @ 0..=7, period]) if *period >= 0 => {
                 self.timers[*slot as usize] = *period as u32;
             }
+            (1114, [first, second]) if self.message.is_none() => {
+                self.message = Some((*first, *second));
+            }
             // Camera, film, input, AI configuration, names, diplomacy, build
-            // permissions, money, text, campaign messages and reference counts
+            // permissions, money, text and reference counts
             // have no side effects on this route's observed positions.
             (88 | 410..=412 | 473 | 479 | 480 | 483 | 484 | 486 | 488 | 489, _)
             | (505 | 506 | 524 | 526 | 527 | 535 | 536 | 554 | 557 | 560 | 561, _)
-            | (811 | 938 | 1070 | 1084 | 1114 | 1243 | 1244, _) => {}
+            | (811 | 938 | 1070 | 1084 | 1243 | 1244, _) => {}
             _ => {
                 return Err(invalid(format!(
                     "unsupported UCS call {index} at tick {}",
@@ -129,6 +133,7 @@ impl<'s> Route<'s> {
                 tick: 0,
                 goals: [false; 3],
                 outcome: None,
+                message: None,
             },
             width: mission.width(),
             height: mission.height(),
@@ -181,6 +186,15 @@ impl<'s> Route<'s> {
         self.host.outcome
     }
 
+    /// The script's TellCampaign arguments. EndMission is a separate call.
+    pub fn message(&self) -> Option<(i32, i32)> {
+        self.host.message
+    }
+
+    pub fn ticks(&self) -> u32 {
+        self.host.tick
+    }
+
     pub fn destination(&self) -> Option<Pos> {
         (self.host.tracked.is_some() && self.outcome().is_none())
             .then_some(self.host.points[if self.host.goals[0] { 3 } else { 1 }])
@@ -192,6 +206,7 @@ mod tests {
     use super::*;
     use crate::archive::Archive;
     use crate::deployment::Deployment;
+    use crate::eco::campaign::CampaignRuntime;
     use crate::turns::{Host as Queue, MachineId, OrderNo, OrderSource};
     use crate::world::Command;
     use std::{env, fs, path::PathBuf};
@@ -222,6 +237,7 @@ mod tests {
                 tick: 1,
                 goals: [false; 3],
                 outcome: None,
+                message: None,
             },
             width: 8,
             height: 8,
@@ -278,6 +294,7 @@ mod tests {
         }
         assert_eq!(route.outcome(), Some(true));
         assert_eq!(route.goals(), [true; 3]);
+        assert_eq!(route.message(), Some((1, 1)));
 
         let mut loss = Route::new(&script, &mission)?;
         for tick in 1..=84 {
@@ -285,6 +302,55 @@ mod tests {
             assert_eq!(loss.outcome(), (tick == 84).then_some(false));
         }
         assert_eq!(loss.goals(), [false; 3]);
+        assert_eq!(loss.message(), Some((1, 2)));
+
+        let library = Archive::open(&wd)?;
+        let campaign = library.script("campaignUCS_LS")?;
+        for mut mission in [loss, route] {
+            let mut run = CampaignRuntime::start(&campaign)?;
+            for _ in 0..mission.ticks() {
+                run.tick()?;
+            }
+            let (first, second) = mission.message().unwrap();
+            run.tell_campaign(first, second)?;
+            let mut run = CampaignRuntime::restore(&campaign, &run.save())?;
+            if mission.outcome() == Some(false) {
+                assert!(run.ended());
+                assert!(run.finish_surface(false).is_err());
+                assert_eq!(run.advance_to_choice(200)?, 0);
+                assert!(!run.levels().iter().any(|l| l.slot == 2));
+                continue;
+            }
+            // In this mission event 13 does not alter the final result
+            // or send any additional campaign messages.
+            mission.instance.event(13, &[], &mut mission.host)?;
+            assert_eq!(mission.outcome(), Some(true));
+            assert_eq!(mission.message(), Some((first, second)));
+            run.finish_surface(true)?;
+            assert_eq!(run.outcome(1), Some(1));
+            assert!(!run.levels().iter().any(|l| l.level == 0));
+            assert!(run.finish_surface(true).is_err());
+            let mut resumed = CampaignRuntime::restore(&campaign, &run.save())?;
+            assert_eq!(resumed.advance_to_choice(200)?, run.advance_to_choice(200)?);
+            assert_eq!(run.save(), resumed.save());
+            assert!(!run.can_choose());
+            assert!(
+                run.levels()
+                    .iter()
+                    .any(|l| l.level == 0 && l.slot == 2 && l.active)
+            );
+            let entry = run.campaign().mission(2).unwrap();
+            library.mission(&format!("Levels/{}", entry.mission_name))?;
+            let next = library.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
+            assert_eq!(next.id(), library.script("LS_UCS_M02")?.id());
+            // The campaign keeps ticking while the next surface is active.
+            for _ in 0..60_000 {
+                run.tick()?;
+            }
+            let restored = CampaignRuntime::restore(&campaign, &run.save())?;
+            assert_eq!(restored.levels(), resumed.levels());
+            assert_eq!(restored.ticks(), resumed.ticks() + 60_000);
+        }
         Ok(())
     }
 }

@@ -1,7 +1,8 @@
 //! Campaign setup and player choice, following start_campaign in
 //! src/campaignscript.cpp and tick_campaign in src/script.cpp.
 //! Bindings come from calls during the first tick. A later player choice
-//! may invoke event zero and load a surface mission.
+//! may invoke event zero and load a surface mission. Campaign events are
+//! separate from the missions reporting results and messages.
 
 use super::{Instance, Natives, Script, TEXTS_AT};
 use crate::session::invalid;
@@ -68,6 +69,8 @@ struct Setup<'a> {
     levels: Vec<Level>,
     menu: selection::Menu,
     registering: bool,
+    last_surface: Option<u32>,
+    ended: bool,
 }
 
 impl Setup<'_> {
@@ -128,12 +131,23 @@ impl Natives for Setup<'_> {
                 if self.levels.iter().any(|load| load.level == level) {
                     return Err(invalid("unsupported campaign level reassignment"));
                 }
+                if level == 0 {
+                    self.last_surface = Some(slot);
+                }
                 self.levels.push(Level {
                     level,
                     slot,
                     player,
                     active: self.participating & (1 << level) != 0,
                 });
+            }
+            // native_end_game_with_film ends the game even when no movie
+            // is available. A headless campaign never opens media files.
+            (406, [name]) => {
+                if *name != 0 {
+                    self.text(*name)?;
+                }
+                self.ended = true;
             }
             (407, []) => return Ok(self.participating),
             (408, [mask]) => {
@@ -142,13 +156,8 @@ impl Natives for Setup<'_> {
                     level.active = self.participating & (1 << level.level) != 0;
                 }
             }
-            (437, []) => {
-                return Ok(self
-                    .levels
-                    .iter()
-                    .find(|l| l.level == 0)
-                    .map_or(-1, |l| l.slot as i32));
-            }
+            // PresentMission keeps the slot through the post-destruction event.
+            (437, []) => return Ok(self.last_surface.map_or(-1, |slot| slot as i32)),
             (421 | 422 | 429 | 438..=450, _) => return self.menu.call(index, args),
             // Void presentation and player setup effects. Queries depending
             // on those effects, mission events and custom timers fail closed.
@@ -177,6 +186,12 @@ mod tests {
             strings: b"Map\0Dir\\T\xe9st\0Title\0".to_vec(),
             ..Script::default()
         };
+        emit_calls(&mut script, calls);
+        script.code.extend([0xb8, 0, 0, 0, 0, 0xc2, 4, 0]);
+        script
+    }
+
+    fn emit_calls(script: &mut Script, calls: &[(u32, &[i32])]) {
         for &(native, args) in calls {
             assert_eq!(super::super::native_args(native), Some(args.len()));
             for arg in args.iter().rev() {
@@ -188,8 +203,6 @@ mod tests {
             script.links.insert(script.code.len() as u32, native);
             script.code.extend([0; 4]);
         }
-        script.code.extend([0xb8, 0, 0, 0, 0, 0xc2, 4, 0]);
-        script
     }
 
     const ADD: [i32; 10] = [17, TEXTS_AT, TEXTS_AT + 4, TEXTS_AT + 13, 0, 0, 0, 0, 0, 0];
@@ -267,6 +280,93 @@ mod tests {
         assert!(game.can_choose());
         assert!(game.levels().is_empty());
         assert_eq!(before, game.save());
+        Ok(())
+    }
+
+    fn two_levels() -> Script {
+        let mut second = ADD;
+        second[0] = 3;
+        let mut script = setup(&[
+            (451, &ADD),
+            (451, &second),
+            (435, &[1, 3, 2]),
+            (436, &[0, 17]),
+            (408, &[1]),
+        ]);
+        let delay = script.code.len() - 7;
+        script.code[delay] = 12;
+        for (index, calls) in [
+            (1, &[(408, &[3][..])][..]),
+            (2, &[(422, &[17, 1][..]), (429, &[1][..])][..]),
+            (3, &[(449, &[3, 1][..]), (450, &[3, 1][..])][..]),
+            (0, &[(436, &[0, 3][..])][..]),
+        ] {
+            script.events[index] = script.code.len() as u32;
+            emit_calls(&mut script, calls);
+            let words = [2, 3, 3, 4][index];
+            script.code.extend([0xb8, 0, 0, 0, 0, 0xc2, 4 * words, 0]);
+        }
+        script
+    }
+
+    #[test]
+    fn replay_messages_completion_and_reselection_in_order() -> io::Result<()> {
+        let script = two_levels();
+        let mut run = CampaignRuntime::start(&script)?;
+        assert_eq!(run.outcome(17), Some(0));
+        assert_eq!(run.outcome(2), None);
+        run.tick()?;
+        run.tell_campaign(8, 0)?;
+        assert_eq!(run.ticks(), 1);
+        run.finish_surface(true)?;
+        assert_eq!(run.ticks(), 2);
+        assert_eq!(run.outcome(17), Some(1));
+        assert!(run.levels()[0].active && run.levels()[0].level == 1);
+        assert_eq!(run.choices().map(|e| e.slot).collect::<Vec<_>>(), [3]);
+        assert!(run.finish_surface(false).is_err());
+        run.select(3)?;
+        assert_eq!(run.ticks(), 3);
+        assert_eq!(run.levels()[1].slot, 3);
+        let saved = run.save();
+        let resumed = CampaignRuntime::restore(&script, &saved)?;
+        assert_eq!(resumed.levels(), run.levels());
+        assert_eq!(resumed.outcome(17), Some(1));
+        assert_eq!(saved, resumed.save());
+        // Recompute the outer checksum after moving the choice before
+        // mission completion, and after forging a non-boolean outcome.
+        for (offset, value) in [(36, 0), (35, 2), (21, 255)] {
+            let mut forged = saved.clone();
+            forged[offset] = value;
+            let (data, sum) = forged.split_last_chunk_mut::<8>().unwrap();
+            *sum = crate::session::checksum(data).to_le_bytes();
+            assert!(CampaignRuntime::restore(&script, &forged).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn failed_post_destruction_event_leaves_surface_and_clock_intact() -> io::Result<()> {
+        let mut script = two_levels();
+        script.code[script.events[2] as usize] = 0xff;
+        let mut run = CampaignRuntime::start(&script)?;
+        let before = run.save();
+        assert!(run.finish_surface(true).is_err());
+        assert_eq!(before, run.save());
+        assert!(!run.levels()[0].active);
+        assert_eq!(run.levels().len(), 2);
+        Ok(())
+    }
+
+    #[test]
+    fn single_level_ends_without_campaign_outcome_events() -> io::Result<()> {
+        let script = chooser();
+        let mut run = CampaignRuntime::start(&script)?;
+        run.select(1)?;
+        run.finish_surface(false)?;
+        assert!(run.ended());
+        assert_eq!(run.outcome(1), Some(0));
+        assert!(run.tick().is_err() && run.tell_campaign(1, 2).is_err());
+        assert!(CampaignRuntime::restore(&script, &run.save())?.ended());
         Ok(())
     }
 

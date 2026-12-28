@@ -304,6 +304,119 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     commands
 }
 
+/// Follow the mission's move orders into the base. The escort screens
+/// the southern approach while the command vehicle shelters to the west.
+pub fn defense_orders(
+    world: &World,
+    player: Player,
+    mission: crate::objective::Defense,
+) -> Vec<Command> {
+    let enemies: Vec<_> = world
+        .visible_units(player)
+        .filter(|u| u.player() != player)
+        .collect();
+    if player == Player(1) && world.tick() > 0 && enemies.is_empty() {
+        // Regroup the escort at the approach before each scheduled wave.
+        if world.tick() < crate::objective::DEADLINE - crate::objective::WAVE_INTERVAL
+            && world.tick() % crate::objective::WAVE_INTERVAL
+                == crate::objective::WAVE_INTERVAL - 500
+        {
+            let escorts = world
+                .units()
+                .filter(|u| {
+                    u.player() == player && u.building().is_none() && u.id() != mission.tracked()
+                })
+                .map(Unit::id)
+                .collect::<Vec<_>>();
+            return formation(
+                world,
+                player,
+                &escorts,
+                Pos {
+                    x: mission.target().x,
+                    y: (mission.target().y + 16).min(mission.entry().y),
+                },
+            );
+        }
+        return Vec::new();
+    }
+    let mut budget = world.credits(player);
+    world
+        .units()
+        .filter(|u| u.player() == player)
+        .filter_map(|u| {
+            let unit = u.id();
+            if let Some((queued, _)) = u.production() {
+                if queued == 0 && budget >= world.vehicle_cost(unit) {
+                    budget -= world.vehicle_cost(unit);
+                    return Some(Command::Produce { unit });
+                }
+                return None;
+            }
+            if player == Player(0)
+                && let Some(Command::Move { to, .. }) = u.command()
+                && u.pos().distance(to) > u.range()
+                && !world.visible_units(player).any(|other| other.pos() == to)
+            {
+                return None;
+            }
+            if unit == mission.tracked() && world.tick() == 0 {
+                let home = mission.target();
+                return formation(
+                    world,
+                    player,
+                    &[unit],
+                    Pos {
+                        x: home.x.saturating_sub(24),
+                        y: home.y,
+                    },
+                )
+                .pop();
+            }
+            // Keep the command unit behind the line, never pursuing a
+            // retreating target out of its own weapon range.
+            let command = if let Some(enemy) = enemies
+                .iter()
+                .filter(|enemy| {
+                    player == Player(1) && unit != mission.tracked()
+                        || u.pos().distance(enemy.pos()) <= u.range()
+                })
+                .min_by_key(|e| {
+                    (
+                        if player == Player(0) {
+                            u.pos().distance(e.pos())
+                        } else {
+                            u.pos().distance(e.pos()).saturating_sub(u.range())
+                        },
+                        Reverse(if player == Player(1) {
+                            e.weapon_damage().unwrap_or(0)
+                        } else {
+                            0
+                        }),
+                        e.id(),
+                    )
+                }) {
+                Command::Attack {
+                    unit,
+                    target: enemy.id(),
+                }
+            } else if player == Player(0)
+                && !matches!(u.command(), Some(Command::Move { .. }))
+                && u.pos().distance(mission.target()) > 1
+            {
+                Command::Move {
+                    unit,
+                    to: mission.target(),
+                }
+            } else {
+                return None;
+            };
+            (Some(command) != u.command()).then_some(command)
+        })
+        .take(ORDERS_PER_MACHINE as usize)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

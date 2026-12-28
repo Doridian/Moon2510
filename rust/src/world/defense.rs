@@ -1,0 +1,127 @@
+//! Surface reinforcements. Profiles come from the initial deployment and
+//! remain part of the world checksum across saves and host transfers.
+use super::Product;
+use super::{Combat, Error, Order, Player, Pos, Role, Scenario, World};
+use std::collections::BTreeSet;
+
+impl World {
+    pub(crate) fn set_defense(
+        &mut self,
+        profiles: [Combat; 3],
+        defender: Product,
+    ) -> Result<(), Error> {
+        if self.tick() != 0
+            || self.participants != 3
+            || self.recipe.is_some()
+            || self.scenario != Scenario::Skirmish
+            || defender.ticks == 0
+            || defender.price == 0
+            || !defender.combat.valid(false)
+            || !profiles.iter().all(|p| p.valid(false))
+            || self
+                .units()
+                .any(|u| u.player == Player(0) && u.is_factory())
+        {
+            return Err(Error::InvalidProfile);
+        }
+        self.scenario = Scenario::UcsDefense;
+        self.reinforcements = Some(profiles);
+        self.defender = Some(defender);
+        for slot in 0..2 {
+            self.credits[slot] = self.starting_credits(slot);
+        }
+        Ok(())
+    }
+
+    // During UCS2 only vehicles can be created. The change in this
+    // counter tracks vehicle losses even if a factory finishes on that tick.
+    pub(crate) fn missing_vehicles(&self) -> usize {
+        self.last_id as usize - self.units().filter(|u| u.building().is_none()).count()
+    }
+
+    pub(crate) fn is_defense(&self) -> bool {
+        self.scenario == Scenario::UcsDefense
+    }
+
+    /// Both initial campaign requests and timed waves use the same bounded
+    /// search. Ties within a ring resolve by row, then column.
+    pub(crate) fn arrival_tiles(&self, at: Pos) -> Vec<Pos> {
+        let occupied: BTreeSet<_> = self.units().map(|u| u.pos).collect();
+        let mut places = Vec::new();
+        for y in at.y.saturating_sub(8)..=at.y.saturating_add(8) {
+            for x in at.x.saturating_sub(8)..=at.x.saturating_add(8) {
+                let p = Pos { x, y };
+                if self.standable(p) && !occupied.contains(&p) {
+                    places.push(p);
+                }
+            }
+        }
+        places.sort_unstable_by_key(|p| (p.distance(at), p.y, p.x));
+        places
+    }
+
+    /// Fill the nearest free tiles in stable order. A fully blocked spawn
+    /// cannot displace a current unit or overwrite a reserved vehicle ID.
+    pub(crate) fn send_wave(&mut self, at: Pos, destination: Pos, wave: &[usize]) {
+        let Some(profiles) = self.reinforcements else {
+            return;
+        };
+        if wave.is_empty() {
+            return;
+        }
+        for (at, &index) in self.arrival_tiles(at).into_iter().zip(wave) {
+            if self.require_spare_id().is_err() {
+                break;
+            }
+            let Ok(id) = self.place_vehicle(Player(0), at, false) else {
+                break;
+            };
+            self.apply_profile(id, profiles[index]);
+            if let Role::Vehicle { order, .. } =
+                &mut self.units.get_mut(&id).expect("new arrival").role
+            {
+                *order = Order::Move(destination);
+            }
+        }
+        self.refresh_vision();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::land::Land;
+
+    #[test]
+    fn blocked_entry_keeps_existing_units_and_consumes_ids_only_for_arrivals() {
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 2510);
+        let entry = Pos { x: 0, y: 0 };
+        let target = Pos { x: 15, y: 15 };
+        let vacancy = Pos { x: 8, y: 8 };
+        let unit = w.spawn(Player(1), target).unwrap();
+        let profile = w.unit(unit).unwrap().combat;
+        for p in w.arrival_tiles(entry) {
+            if p != vacancy {
+                w.spawn(Player(0), p).unwrap();
+            }
+        }
+        w.set_defense(
+            [profile; 3],
+            Product {
+                combat: profile,
+                price: 100,
+                ticks: 20,
+            },
+        )
+        .unwrap();
+        assert_eq!(w.arrival_tiles(entry), [vacancy]);
+        let before = w.last_id;
+        w.send_wave(entry, target, &[1, 0, 2]);
+        assert_eq!(w.last_id, before + 1);
+        assert_eq!(w.units().last().unwrap().pos(), vacancy);
+        assert!(w.arrival_tiles(entry).is_empty());
+        let snapshot = w.snapshot();
+        w.send_wave(entry, target, &[2]);
+        assert_eq!(w.snapshot(), snapshot);
+    }
+}

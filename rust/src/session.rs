@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 11;
+pub const RULES: u32 = 12;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -139,6 +139,28 @@ impl Session {
         Ok(self)
     }
 
+    pub(crate) fn start_defense(
+        &mut self,
+        tracked: UnitId,
+        entry: Pos,
+        target: Pos,
+        profiles: [crate::world::Combat; 3],
+        defender: crate::world::Product,
+    ) -> io::Result<()> {
+        let defense = crate::objective::Defense::new(&self.world, tracked, entry, target)?;
+        self.world
+            .set_defense(profiles, defender)
+            .map_err(|e| invalid(e.to_string()))?;
+        self.objective = Objective::Defense(defense);
+        Ok(())
+    }
+
+    pub(crate) fn initial_move(&mut self, player: Player, unit: UnitId, to: Pos) -> io::Result<()> {
+        self.world
+            .issue(player, Command::Move { unit, to })
+            .map_err(|e| invalid(e.to_string()))
+    }
+
     pub fn objective(&self) -> Objective {
         self.objective
     }
@@ -242,6 +264,7 @@ impl Session {
         }
         for (i, tick) in ticks.iter_mut().enumerate() {
             self.objective.step(&self.world);
+            let before = self.objective.reinforce(&mut self.world);
             if self.objective.is_ucs() && self.finished() {
                 self.world.advance_clock()
             } else {
@@ -249,6 +272,7 @@ impl Session {
             }
             .map_err(|e| invalid(e.to_string()))?;
             self.objective.after_step(&self.world);
+            self.objective.casualties(&self.world, before);
             tick.number = self.world.tick();
             let mut state = self.world.snapshot();
             if self.objective != Objective::None {
@@ -321,6 +345,7 @@ impl Session {
         let objective = Objective::decode(state, &world)?;
         if objective.is_ed() != world.tutorial_credits()
             || objective.is_ucs() != world.is_ucs()
+            || objective.is_defense() != world.is_defense()
             || world.tracks_exploration() != (objective.is_scout() || world.fog_enabled())
             || (objective != Objective::None && machines != 2)
         {

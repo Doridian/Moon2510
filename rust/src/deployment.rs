@@ -10,6 +10,9 @@ use crate::world::{Combat, Player, Pos, World};
 use std::collections::BTreeSet;
 use std::io;
 
+mod campaign;
+pub use campaign::CampaignDeployment;
+
 struct Spawn {
     owner: u8,
     at: Pos,
@@ -28,11 +31,24 @@ pub struct Deployment {
 
 impl Deployment {
     pub fn read(land: Land, mission: &Mission, params: &Parameters, seed: u64) -> io::Result<Self> {
+        Self::read_for(land, mission, params, seed, None)
+    }
+
+    fn read_for(
+        land: Land,
+        mission: &Mission,
+        params: &Parameters,
+        seed: u64,
+        campaign: Option<&[u8]>,
+    ) -> io::Result<Self> {
         mission.validate_land(&land)?;
         let world = World::new(land, seed);
         let mut spawns = Vec::new();
         let mut used = BTreeSet::new();
-        let active: BTreeSet<_> = mission.starts().iter().map(|s| s.slot).collect();
+        let active: BTreeSet<_> = match campaign {
+            Some(slots) => slots.iter().copied().collect(),
+            None => mission.starts().iter().map(|s| s.slot).collect(),
+        };
         let mut owners = BTreeSet::new();
         for (kind, object) in mission.units_by_kind(|name| params.kind(name)) {
             if object.at.layer != Layer::Surface
@@ -51,9 +67,16 @@ impl Deployment {
                 y: object.at.y,
             };
             // Units have single-tile footprints. First usable record wins.
-            if !world.standable(at) || !used.insert(at) {
+            if !world.standable(at) || used.contains(&at) {
                 continue;
             }
+            let combat = params.combat(&object.entry, &object.parts)?;
+            // A vehicle with no imported weapon would otherwise receive
+            // the default skirmish gun, even on a construction chassis.
+            if campaign.is_some() && !factory && combat.weapon.is_none() {
+                continue;
+            }
+            used.insert(at);
             owners.insert(object.player);
             spawns.push(Spawn {
                 owner: object.player,
@@ -61,7 +84,7 @@ impl Deployment {
                 factory,
                 builder: params.is_builder(&object.entry),
                 hp: object.hp,
-                combat: params.combat(&object.entry, &object.parts)?,
+                combat,
             });
         }
         Ok(Self {

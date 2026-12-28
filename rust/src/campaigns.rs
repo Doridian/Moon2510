@@ -49,11 +49,46 @@ pub(super) fn list(data: &Archive) -> Result<()> {
 
 /// Campaign selection happens before the match. Every party still verifies
 /// the resulting terrain, scenario, rules, economy and starting save.
-pub(super) fn choose(dir: String, name: &str, slot: Option<u32>, builders: bool) -> Result<Map> {
+pub(super) fn choose(
+    dir: String,
+    name: &str,
+    slot: Option<u32>,
+    builders: bool,
+    after: Option<&Path>,
+) -> Result<Map> {
     let data = Archive::open(Path::new(&dir))?;
     let script = data.script(name)?;
     let mut run = CampaignRuntime::start(&script)?;
     run.advance_to_choice(200)?;
+    if let Some(path) = after {
+        let active = run
+            .levels()
+            .iter()
+            .find(|l| l.active && l.level == 0)
+            .and_then(|l| run.campaign().mission(l.slot));
+        if !active.is_some_and(|m| m.mission_name.eq_ignore_ascii_case("!ds_ucsmission1")) {
+            return Err("--after currently requires the UCS campaign".into());
+        }
+        let (_, land) = data.mission("!ds_ucsmission1")?;
+        let previous =
+            crate::Session::restore(land, &crate::read_file(path, crate::replay::MAX_SAVE)?)?;
+        let crate::Objective::Ucs(route) = previous.objective() else {
+            return Err("expected a UCS mission 1 result".into());
+        };
+        let at = route
+            .result_tick()
+            .ok_or("the previous mission is still running")?;
+        let won = previous.objective().complete();
+        for _ in 0..at {
+            run.tick()?;
+        }
+        run.tell_campaign(1, if won { 1 } else { 2 })?;
+        if run.ended() || !won {
+            return Err("the UCS campaign ended in defeat".into());
+        }
+        run.finish_surface(true)?;
+        run.advance_to_choice(200)?;
+    }
     if let Some(slot) = slot {
         if !run.can_choose() || !run.choices().any(|m| m.slot == slot) {
             return Err(format!("campaign does not currently offer slot {slot}").into());
@@ -93,6 +128,10 @@ pub(super) fn choose(dir: String, name: &str, slot: Option<u32>, builders: bool)
     if map.eq_ignore_ascii_case("!ds_ucsmission1") && logic.id() == data.script("ls_ucs_m01")?.id()
     {
         return Ok(Map::Ucs(dir.into()));
+    }
+    if map.eq_ignore_ascii_case("!ds_ucsmission2") && logic.id() == data.script("ls_ucs_m02")?.id()
+    {
+        return Ok(Map::Defense(dir.into()));
     }
     Err(format!(
         "{} has no playable objective yet. Add --builders to play a skirmish on its terrain",
@@ -199,7 +238,7 @@ mod tests {
     #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_campaign_starts_and_choices() {
         let dir = std::env::var("MOON_WD").unwrap();
-        let launch = |name: &str, slot, builders| choose(dir.clone(), name, slot, builders);
+        let launch = |name: &str, slot, builders| choose(dir.clone(), name, slot, builders, None);
         assert!(matches!(
             launch("TutorialED", None, false).unwrap(),
             Map::Tutorial(_)

@@ -88,19 +88,27 @@ impl Menu {
     }
 }
 
-// Keep checkpoint reconstruction bounded. The chooser runs only up to the
-// first surface mission. Mission outcomes require a separate simulation.
-const MAX_TICKS: u32 = 4096;
+// Bound replay work even for scripts that wake each tick. The long UCS
+// defense can take 60,000 ticks on top of the previous surface's clock.
+const MAX_TICKS: u32 = 131_072;
+const MAX_EVENTS: usize = 256;
 
-/// A live campaign interpreter through the first player selection. It runs
-/// no level scripts, combat, timers set by custom scripts or mission endings.
+#[derive(Clone, Copy)]
+enum Input {
+    Select(u32),
+    Tell(i32, i32),
+    Finish(bool),
+}
+
+/// Live campaign interpreter. The caller runs the surface mission and
+/// supplies its actual messages and outcome. Custom timers are unsupported.
 #[derive(Clone)]
 pub struct CampaignRuntime<'s> {
     vm: Instance<'s>,
     host: Setup<'s>,
     ticks: u32,
-    /// One-based dispatch tick and the player's slot, if selected.
-    selection: Option<(u32, u32)>,
+    /// Campaign time immediately before each external input.
+    history: Vec<(u32, Input)>,
 }
 
 impl<'s> CampaignRuntime<'s> {
@@ -121,6 +129,8 @@ impl<'s> CampaignRuntime<'s> {
             levels: Vec::new(),
             menu: Menu::default(),
             registering: true,
+            last_surface: None,
+            ended: false,
         };
         let mut vm = Instance::new(script, 0)?;
         vm.tick(&mut host)?;
@@ -130,7 +140,7 @@ impl<'s> CampaignRuntime<'s> {
             vm,
             host,
             ticks: 0,
-            selection: None,
+            history: Vec::new(),
         })
     }
 
@@ -146,9 +156,26 @@ impl<'s> CampaignRuntime<'s> {
         self.ticks
     }
 
+    pub fn ended(&self) -> bool {
+        self.host.ended
+    }
+
+    /// The campaign's outcome bits. Registered but unresolved slots start
+    /// at zero. The script normally writes one for victory or two for loss.
+    pub fn outcome(&self, slot: u32) -> Option<u8> {
+        self.host
+            .menu
+            .slots
+            .get(&slot)
+            .map(|s| (s.flags & OUTCOME) as u8)
+    }
+
     pub fn tick(&mut self) -> io::Result<()> {
+        if self.ended() {
+            return Err(invalid("campaign has ended"));
+        }
         if self.ticks >= MAX_TICKS {
-            return Err(invalid("campaign selection tick limit reached"));
+            return Err(invalid("campaign replay limit reached"));
         }
         self.vm.tick(&mut self.host)?;
         self.ticks += 1;
@@ -160,8 +187,9 @@ impl<'s> CampaignRuntime<'s> {
     pub fn advance_to_choice(&mut self, max_ticks: u32) -> io::Result<u32> {
         let start = self.ticks;
         while self.ticks - start < max_ticks
+            && !self.ended()
             && !self.can_choose()
-            && !self.levels().iter().any(|l| l.level == 0)
+            && !self.levels().iter().any(|l| l.level == 0 && l.active)
         {
             self.tick()?;
         }
@@ -171,7 +199,7 @@ impl<'s> CampaignRuntime<'s> {
     pub fn choices(&self) -> impl Iterator<Item = &Entry> {
         let enabled = self.host.menu.enabled
             && self.campaign().has_selection_event()
-            && self.selection.is_none()
+            && !self.ended()
             && !self.levels().iter().any(|l| l.level == 0);
         self.campaign().missions().filter(move |entry| {
             enabled
@@ -195,27 +223,98 @@ impl<'s> CampaignRuntime<'s> {
         if !self.choices().any(|e| e.slot == slot) {
             return Err(invalid("mission is not selectable"));
         }
-        let mut next = self.clone();
-        next.host.menu.enabled = false;
-        next.tick()?;
-        next.vm.event(0, &[slot as i32], &mut next.host)?;
-        if !next.levels().iter().any(|l| l.level == 0 && l.active) {
-            return Err(invalid("selection did not activate a surface mission"));
+        self.apply(Input::Select(slot))
+    }
+
+    /// Forward the two arguments of the mission's TellCampaign immediately,
+    /// without advancing the world clock. This can end the campaign before
+    /// EndMission is processed.
+    pub fn tell_campaign(&mut self, first: i32, second: i32) -> io::Result<()> {
+        self.apply(Input::Tell(first, second))
+    }
+
+    /// Process a pending EndMission on the next campaign tick. Supply the
+    /// result after the mission's own end handler (event 13). The campaign
+    /// decides how to record it and whether to open more missions.
+    pub fn finish_surface(&mut self, won: bool) -> io::Result<()> {
+        self.apply(Input::Finish(won))
+    }
+
+    fn apply(&mut self, input: Input) -> io::Result<()> {
+        if self.ended() || self.history.len() >= MAX_EVENTS {
+            return Err(invalid("campaign ended or event limit reached"));
         }
-        next.selection = Some((next.ticks, slot));
+        let mut next = self.clone();
+        match input {
+            Input::Select(slot) => {
+                next.host.menu.enabled = false;
+                next.tick()?;
+                next.vm.event(0, &[slot as i32], &mut next.host)?;
+                if !next.levels().iter().any(|l| l.level == 0 && l.active) {
+                    return Err(invalid("selection did not activate a surface mission"));
+                }
+            }
+            Input::Tell(first, second) => {
+                // A loaded auxiliary level may talk to the campaign before
+                // a surface is loaded. g_first_level_mission starts at -1.
+                let slot = next.host.last_surface.map_or(-1, |slot| slot as i32);
+                next.vm.event(3, &[slot, first, second], &mut next.host)?;
+            }
+            Input::Finish(won) => {
+                let level = self
+                    .levels()
+                    .iter()
+                    .find(|l| l.level == 0 && l.active)
+                    .ok_or_else(|| invalid("no active campaign surface"))?;
+                next.tick()?;
+                if next.levels().len() == 1 {
+                    // tick_campaign ends a single-level game directly.
+                    next.host.ended = true;
+                } else {
+                    let args = [level.slot as i32, i32::from(won)];
+                    next.vm.event(1, &args, &mut next.host)?;
+                    next.host.levels.retain(|l| l.level != 0);
+                    next.vm.event(2, &args, &mut next.host)?;
+                }
+            }
+        }
+        next.history.push((self.ticks, input));
         *self = next;
         Ok(())
     }
 
-    /// The checkpoint contains only the script identity, clock, choice,
-    /// and checksums. Replaying that input reconstructs the VM and menu
-    /// from the same installed script without trusting serialized flags.
+    /// Replay the clock and inputs against the same installed script.
+    /// No script bytes, resource names or editable menu flags are stored.
     pub fn save(&self) -> Vec<u8> {
-        let mut bytes = Vec::from(*b"M25C\x01");
+        // Keep the original single-choice checkpoint canonical when possible.
+        let legacy = match self.history.as_slice() {
+            [] => Some((0, 0)),
+            [(at, Input::Select(slot))] => Some((at + 1, *slot)),
+            _ => None,
+        };
+        let mut bytes = Vec::from(*b"M25C");
+        bytes.push(if legacy.is_some() { 1 } else { 2 });
         bytes.extend(self.host.script.id().to_le_bytes());
-        let (when, slot) = self.selection.unwrap_or_default();
-        for n in [self.ticks, when, slot] {
-            bytes.extend(n.to_le_bytes());
+        bytes.extend(self.ticks.to_le_bytes());
+        if let Some((when, slot)) = legacy {
+            bytes.extend(when.to_le_bytes());
+            bytes.extend(slot.to_le_bytes());
+        } else {
+            for &(tick, input) in &self.history {
+                bytes.extend(tick.to_le_bytes());
+                match input {
+                    Input::Select(slot) => {
+                        bytes.push(0);
+                        bytes.extend(slot.to_le_bytes());
+                    }
+                    Input::Tell(first, second) => {
+                        bytes.push(1);
+                        bytes.extend(first.to_le_bytes());
+                        bytes.extend(second.to_le_bytes());
+                    }
+                    Input::Finish(won) => bytes.extend([2, u8::from(won)]),
+                }
+            }
         }
         bytes.extend(checksum(&self.vm.save()).to_le_bytes());
         bytes.extend(checksum(&bytes).to_le_bytes());
@@ -226,27 +325,58 @@ impl<'s> CampaignRuntime<'s> {
         let (mut data, sum) = bytes
             .split_last_chunk::<8>()
             .ok_or_else(|| invalid("short campaign checkpoint"))?;
-        if data.len() != 33
+        if data.len() > 25 + 13 * MAX_EVENTS
             || checksum(data) != u64::from_le_bytes(*sum)
-            || &take(&mut data)? != b"M25C\x01"
-            || u64::from_le_bytes(take(&mut data)?) != script.id()
+            || &take(&mut data)? != b"M25C"
         {
-            return Err(invalid("damaged or mismatched campaign checkpoint"));
+            return Err(invalid("damaged campaign checkpoint"));
+        }
+        let [version] = take(&mut data)?;
+        if !matches!(version, 1 | 2) || u64::from_le_bytes(take(&mut data)?) != script.id() {
+            return Err(invalid("mismatched campaign checkpoint"));
         }
         let ticks = u32::from_le_bytes(take(&mut data)?);
-        let when = u32::from_le_bytes(take(&mut data)?);
-        let slot = u32::from_le_bytes(take(&mut data)?);
-        if ticks > MAX_TICKS || when > ticks || when == 0 && slot != 0 {
-            return Err(invalid("invalid campaign selection path"));
+        if ticks > MAX_TICKS {
+            return Err(invalid("campaign checkpoint exceeds tick limit"));
         }
+        let (mut path, _) = data
+            .split_last_chunk::<8>()
+            .ok_or_else(|| invalid("missing campaign VM checksum"))?;
         let mut game = Self::start(script)?;
-        for tick in 1..=ticks {
-            if tick == when {
+        let advance = |run: &mut Self, target: u32| -> io::Result<()> {
+            if target < run.ticks || target > ticks {
+                return Err(invalid("invalid campaign event time"));
+            }
+            while run.ticks < target {
+                run.tick()?;
+            }
+            Ok(())
+        };
+        if version == 1 {
+            let when = u32::from_le_bytes(take(&mut path)?);
+            let slot = u32::from_le_bytes(take(&mut path)?);
+            if when != 0 {
+                advance(&mut game, when - 1)?;
                 game.select(slot)?;
-            } else {
-                game.tick()?;
+            }
+        } else {
+            while !path.is_empty() {
+                advance(&mut game, u32::from_le_bytes(take(&mut path)?))?;
+                match take(&mut path)? {
+                    [0] => game.select(u32::from_le_bytes(take(&mut path)?))?,
+                    [1] => game.tell_campaign(
+                        i32::from_le_bytes(take(&mut path)?),
+                        i32::from_le_bytes(take(&mut path)?),
+                    )?,
+                    [2] => match take(&mut path)? {
+                        [won @ 0..=1] => game.finish_surface(won != 0)?,
+                        _ => return Err(invalid("invalid mission result")),
+                    },
+                    _ => return Err(invalid("unknown campaign input")),
+                }
             }
         }
+        advance(&mut game, ticks)?;
         if game.save() != bytes {
             return Err(invalid("campaign checkpoint replay mismatch"));
         }

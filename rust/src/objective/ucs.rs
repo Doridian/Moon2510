@@ -83,6 +83,11 @@ impl Ucs {
         }
     }
 
+    /// The campaign receives the result before the network turn is padded.
+    pub fn result_tick(self) -> Option<u64> {
+        self.finished().then_some(self.due)
+    }
+
     pub(super) fn complete(self) -> bool {
         self.phase == Phase::Won
     }

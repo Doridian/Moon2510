@@ -243,6 +243,9 @@ impl World {
 
     fn production_plan(&self, id: UnitId) -> Option<Product> {
         let unit = self.unit(id)?;
+        if self.is_defense() && unit.player == Player(1) {
+            return self.defender;
+        }
         Some(
             self.recipe_for(unit.player)?
                 .product(unit.building() == Some(Building::Base)),

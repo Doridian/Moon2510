@@ -139,6 +139,9 @@ impl World {
                         self.accounts[usize::from(player.0)].production[usize::from(carrier)]
                             .launched += 1;
                     }
+                    if let Some(product) = self.defender {
+                        self.apply_profile(vehicle, product.combat);
+                    }
                     let Role::Producer(_, q) = &mut self
                         .units
                         .get_mut(&id)

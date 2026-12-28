@@ -5,6 +5,7 @@
 mod construction;
 pub use construction::Building;
 pub(crate) use construction::{Plan, Product, Recipe};
+mod defense;
 mod harvest;
 mod path;
 mod production;
@@ -318,6 +319,7 @@ enum Scenario {
     Ucs,
     Builders,
     InstalledBuilders,
+    UcsDefense,
 }
 
 #[derive(Clone, Debug)]
@@ -329,6 +331,8 @@ pub struct World {
     last_id: u32,
     credits: [u32; 16],
     scenario: Scenario,
+    reinforcements: Option<[Combat; 3]>,
+    defender: Option<Product>,
     recipe: Option<Recipe>,
     accounts: [construction::Account; 4],
     income: [u32; 16],
@@ -348,6 +352,8 @@ impl World {
             last_id: 0,
             credits: [0; 16],
             scenario: Scenario::Skirmish,
+            reinforcements: None,
+            defender: None,
             recipe: None,
             accounts: [construction::Account::default(); 4],
             income: [0; 16],
@@ -396,7 +402,7 @@ impl World {
     }
 
     pub(crate) fn is_ucs(&self) -> bool {
-        self.scenario == Scenario::Ucs
+        matches!(self.scenario, Scenario::Ucs | Scenario::UcsDefense)
     }
 
     pub(crate) fn has_issued(&self, id: UnitId) -> bool {
@@ -411,6 +417,14 @@ impl World {
         match (self.scenario, slot) {
             (Scenario::Builders, _) => 1_500,
             (Scenario::InstalledBuilders, _) => 20_000,
+            (Scenario::UcsDefense, 0) => {
+                if self.tick >= 40_000 {
+                    200_000
+                } else {
+                    0
+                }
+            }
+            (Scenario::UcsDefense, 1) => 4_000,
             (Scenario::TutorialEd, 0) => 0,
             (Scenario::TutorialEd, 1) => 20_000,
             _ => STARTING_CREDITS,
@@ -501,7 +515,10 @@ impl World {
     fn place(&mut self, player: Player, at: Pos, role: Role) -> Result<UnitId, Error> {
         let bit = player.bit()?;
         if self.builder_skirmish() && self.participants & bit == 0
-            || matches!(self.scenario, Scenario::TutorialEd | Scenario::Ucs) && player.0 > 1
+            || matches!(
+                self.scenario,
+                Scenario::TutorialEd | Scenario::Ucs | Scenario::UcsDefense
+            ) && player.0 > 1
         {
             return Err(Error::InvalidPlayer);
         }
@@ -689,6 +706,10 @@ impl World {
     pub(crate) fn advance_clock(&mut self) -> Result<(), Error> {
         self.tick = self.tick.checked_add(1).ok_or(Error::TicksExhausted)?;
         self.shots.clear();
+        if self.scenario == Scenario::UcsDefense && self.tick == 40_000 {
+            // The LC attackers have no surface production or harvesting.
+            self.credits[0] = self.starting_credits(0);
+        }
         Ok(())
     }
 
