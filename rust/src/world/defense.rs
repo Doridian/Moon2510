@@ -46,7 +46,11 @@ impl World {
     /// Both initial campaign requests and timed waves use the same bounded
     /// search. Ties within a ring resolve by row, then column.
     pub(crate) fn arrival_tiles(&self, at: Pos) -> Vec<Pos> {
-        let occupied: BTreeSet<_> = self.units().flat_map(|u| u.reserved_tiles()).collect();
+        let occupied: BTreeSet<_> = self
+            .units()
+            .filter(|u| u.layer() == super::Layer::Surface)
+            .flat_map(|u| u.reserved_tiles())
+            .collect();
         let mut places = Vec::new();
         for y in at.y.saturating_sub(8)..=at.y.saturating_add(8) {
             for x in at.x.saturating_sub(8)..=at.x.saturating_add(8) {

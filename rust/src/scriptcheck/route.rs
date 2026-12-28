@@ -2,7 +2,7 @@
 //! the previous frame, before this tick's movement and exploration updates.
 use super::{Archive, Deployment, Player, Result, local_turn};
 use crate::{Command, Objective, Session};
-use moon2510::eco::ucs::Route;
+use moon2510::eco::ucs::{Design, Request, Route};
 use moon2510::mission::{Layer, Location};
 use moon2510::world::{UnitId, World};
 use std::path::Path;
@@ -32,6 +32,37 @@ fn orders(game: &Session) -> Result<Vec<Command>> {
     Ok(crate::scout_orders(game, UCS, m, true))
 }
 
+fn arrivals(world: &World, last: &mut UnitId, requests: &[Request]) -> Result<()> {
+    let previous = *last;
+    let mut units = world.units().filter(|u| u.id() > previous);
+    for request in requests.iter().filter(|r| r.design == Design::Cruiser) {
+        let u = units.next().ok_or("missing UCS reinforcement")?;
+        if u.player() != Player(0)
+            || u.layer() != Layer::Surface
+            || !world.ucs_reinforcement(u)
+            || u.pos().x.abs_diff(request.at.x) > 8
+            || u.pos().y.abs_diff(request.at.y) > 8
+            || u.command()
+                != Some(Command::Move {
+                    unit: u.id(),
+                    to: request.to,
+                })
+        {
+            return Err(format!(
+                "wrong UCS reinforcement #{} at tick {}",
+                u.id().get(),
+                world.tick()
+            )
+            .into());
+        }
+        *last = u.id();
+    }
+    if units.next().is_some() {
+        return Err(format!("unexpected UCS reinforcement at tick {}", world.tick()).into());
+    }
+    Ok(())
+}
+
 fn compare(dir: &Path, tunnels: bool, depart: u64) -> Result<()> {
     let data = Archive::open(dir)?;
     let (mission, land) = data.mission("!ds_ucsmission1")?;
@@ -56,8 +87,14 @@ fn compare(dir: &Path, tunnels: bool, depart: u64) -> Result<()> {
     };
     let mut seen = explored(game.world());
     let mut crossings = 0;
+    let mut last_id = game
+        .world()
+        .units()
+        .map(|u| u.id())
+        .max()
+        .ok_or("empty UCS deployment")?;
     game.capture_frames();
-    while !game.finished() && game.world().tick() < 20000 {
+    while !game.finished() && game.world().tick() < depart + 20_000 {
         let commands = if game.world().tick() < depart {
             Vec::new()
         } else {
@@ -67,6 +104,7 @@ fn compare(dir: &Path, tunnels: bool, depart: u64) -> Result<()> {
         let turn = local_turn(&game, UCS, commands)?;
         for (i, tick) in game.advance(turn)?.iter().enumerate() {
             let prior = route.discovered();
+            let period = route.group_period();
             route.step_with_random(current, seen, Some(random))?;
             let Objective::Ucs(actual) = game.frame_objective(i) else {
                 return Err("missing UCS frame objective".into());
@@ -76,6 +114,7 @@ fn compare(dir: &Path, tunnels: bool, depart: u64) -> Result<()> {
                 || game.frame_complete(i) != (route.outcome() == Some(true))
                 || actual.enabled() != route.enabled()
                 || actual.goals() != route.goals()
+                || actual.group_period(tick.number) != route.group_period()
                 || actual.discovered() != route.discovered()
                 || actual.result_tick() != route.outcome().map(|_| u64::from(route.ticks()))
             {
@@ -83,7 +122,23 @@ fn compare(dir: &Path, tunnels: bool, depart: u64) -> Result<()> {
             }
             let world = game.frame(i);
             if tick.number == u64::from(route.ticks()) {
-                let attack = if tick.number.is_multiple_of(6000) {
+                arrivals(world, &mut last_id, route.wave())?;
+                if tick.number == 54_000 {
+                    let count = route
+                        .wave()
+                        .iter()
+                        .filter(|r| r.design == Design::Cruiser)
+                        .count();
+                    if route.wave().len() != 40 || count != 20 {
+                        return Err("unexpected UCS reinforcement wave".into());
+                    }
+                    println!(
+                        "Tick {}   {count} LC reinforcements from 40 requests",
+                        tick.number
+                    );
+                    checkpoint = true;
+                }
+                let attack = if period != 0 && tick.number.is_multiple_of(u64::from(period)) {
                     // In this UCS1 scenario neither side has an AI attack group.
                     // The order consumes RNG but the LC units remain stationary.
                     let base = if actual.goals()[0] { 12 } else { 10 };
@@ -159,4 +214,16 @@ fn installed_verify_ucs_delayed_tunnels() {
     // Stay at the start through the first group timer. The second fires
     // after goal 0 changes the pair of eligible attack targets.
     compare(Path::new(&std::env::var_os("MOON_WD").unwrap()), true, 7000).unwrap();
+}
+
+#[test]
+#[ignore = "release only, set MOON_WD to local WDFiles"]
+fn installed_verify_ucs_reinforcements() {
+    // Cross the original wave, then the first tick of the new timer.
+    compare(
+        Path::new(&std::env::var_os("MOON_WD").unwrap()),
+        true,
+        64_000,
+    )
+    .unwrap();
 }

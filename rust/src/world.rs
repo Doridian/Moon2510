@@ -25,6 +25,7 @@ mod path;
 mod range;
 pub(crate) use range::WeaponRange;
 mod production;
+mod scout;
 mod shield;
 pub(crate) use shield::Shield;
 mod sites;
@@ -428,6 +429,7 @@ pub struct World {
     units: BTreeMap<UnitId, Unit>,
     shots: Vec<(Pos, Pos)>,
     underground_shots: Vec<(Pos, Pos)>,
+    scout_wave: Option<scout::ScoutWave>,
     gates: BTreeSet<Pos>,
 }
 
@@ -455,6 +457,7 @@ impl World {
             units: BTreeMap::new(),
             shots: Vec::new(),
             underground_shots: Vec::new(),
+            scout_wave: None,
             gates: BTreeSet::new(),
         }
     }

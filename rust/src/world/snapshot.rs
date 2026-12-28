@@ -9,7 +9,7 @@ use super::{Layer, Travel};
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x1d";
+const VERSION: &[u8; 4] = b"M25\x1e";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -177,6 +177,7 @@ impl World {
         bytes.push(match self.scenario {
             Scenario::Skirmish => 0,
             Scenario::TutorialEd => 1,
+            Scenario::Ucs if self.scout_wave.is_some() => 13,
             Scenario::Ucs => 2,
             Scenario::Builders => 3,
             Scenario::InstalledBuilders => 4,
@@ -189,6 +190,14 @@ impl World {
             Scenario::Lc3 => 11,
             Scenario::Ed3 => 12,
         });
+        if let Some(w) = self.scout_wave {
+            write_combat(&mut bytes, w.cruiser);
+            for (a, b) in w.routes {
+                for v in [a.x, a.y, b.x, b.y] {
+                    bytes.extend(v.to_le_bytes());
+                }
+            }
+        }
         if let Some(s) = &self.escort {
             let k = &s.kit;
             for id in k.allies {
@@ -396,7 +405,15 @@ impl World {
         self.scenario = match input.take()? {
             [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
             [1] if self.participants == 3 => Scenario::TutorialEd,
-            [2] if self.participants == 3 && self.recipe.is_none() => Scenario::Ucs,
+            [tag @ (2 | 13)] if self.participants == 3 && self.recipe.is_none() => {
+                if tag == 13 {
+                    let cruiser = input.combat()?;
+                    let routes = [(input.pos()?, input.pos()?), (input.pos()?, input.pos()?)];
+                    self.setup_scout_wave(cruiser, routes)
+                        .map_err(|_| Error::InvalidSnapshot)?;
+                }
+                Scenario::Ucs
+            }
             [12] if self.participants == 3 && self.recipe.is_none() => {
                 self.escort = Some(input.escort(self.units.len())?);
                 Scenario::Ed3

@@ -33,7 +33,7 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 29, world snapshot 29, save format 3 and TCP protocol 6 are in use.
+Rules 30, world snapshot 30, save format 3 and TCP protocol 6 are in use.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -42,7 +42,22 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### UCS1 paired tunnel entrances
+### UCS1 late reinforcements
+
+The installed mission trace to 69,575 includes 40 vehicle requests at
+tick 54,000. Twenty LCUCR3s head for points 10 and 12. The other design
+requests a nested mount the equipment cannot accept (see `aibuild.cpp`).
+Timer 0 runs first, then switches to a 64,000-tick period. This is an
+absolute schedule. No additional 6,000-tick draws after that switch.
+The ECO check continues through tick 128,000. Forming attack groups for
+the other LC vehicles remains open.
+
+### UCS1 paired tunnel entrances at 4078574e
+
+All 76 Windows MSVC and Linux files from the
+[tunnel run](https://github.com/Doridian/Moon2510/actions/runs/52310654021)
+matched local Apple silicon, including replay, save interchange and mixed recovery.
+
 
 The [native comparison at c7655c17](https://github.com/Doridian/Moon2510/actions/runs/52304969498)
 passed. Local Apple silicon also matched the Windows MSVC and Linux
@@ -62,7 +77,7 @@ Surface IDs stay stable. The 17 underground vehicles can share horizontal
 coordinates with other units. Each layer has its own path reservations,
 target checks, shots, visible cells and exploration. Entrances are static.
 Excavation, destruction, door animation and occlusion by tunnel walls are open.
-The late UCS1 wave and UCS2 underground attack still need implementation.
+UCS2 still needs its paid entrance and underground wave.
 
 ### ED3 convoy and mission bridges at 2f9e0f69
 

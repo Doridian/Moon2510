@@ -454,7 +454,8 @@ L switches views. Home locates your command vehicle. In the terminal use
 
 Omit `--detour` for the direct surface demo. The demo uses ordinary commands
 and records the route in the replay. The 17 underground opponents start
-stationary. Films, excavation and late reinforcements remain open.
+stationary. Keeping the mission open until tick 54,000 brings in twenty
+LC cruisers. Films, excavation and AI group formation remain open.
 
 ## UCS mission 2
 

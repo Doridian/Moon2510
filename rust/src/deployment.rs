@@ -208,6 +208,11 @@ impl Deployment {
         if !params.drives_on_land(hull) || params.is_builder(hull) || combat.weapon.is_none() {
             return Err(invalid("invalid UCS command vehicle or weapon"));
         }
+        let routes = if tunnels {
+            Some([(surface(4)?, surface(10)?), (surface(5)?, surface(12)?)])
+        } else {
+            None
+        };
         let tracked = world
             .spawn(Player(1), start)
             .map_err(|e| invalid(e.to_string()))?;
@@ -223,12 +228,12 @@ impl Deployment {
                 parts: [Some(gun), Some(banner), None, None],
             },
         ));
-        if !tunnels {
+        let Some(routes) = routes else {
             return Ok((
                 Session::new(world, 2)?.with_ucs(tracked, first, exit)?,
                 roster,
             ));
-        }
+        };
         // Preserve surface IDs in both route variants. Each shaft must
         // actually exist on both planes in the installed object list.
         for at in [first, exit] {
@@ -262,6 +267,9 @@ impl Deployment {
         let tunnel = Pos { x: p.x, y: p.y };
         let setup = |e: crate::world::Error| invalid(e.to_string());
         world.setup_tunnels(&[first, exit]).map_err(setup)?;
+        world
+            .setup_scout_wave(params.ucs1_raider()?.combat, routes)
+            .map_err(setup)?;
         for (kind, u) in mission.units_by_kind(|name| params.kind(name)) {
             if u.at.layer != Layer::Tunnel
                 || u.player != 3

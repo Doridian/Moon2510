@@ -1,9 +1,8 @@
 //! LS_UCS_M01 route oracle. The installed script decides when to
 //! poll, complete goals and end the mission. A caller supplies observations
 //! of the command vehicle that Deployment::ucs already placed at point 0.
-//! The AI timer reports its group attack target. Reinforcement spawns at
-//! tick 54000 remain unsupported and stop the comparison.
-use super::{Instance, Natives, Script};
+//! Record late reinforcement requests separately from group attack orders.
+use super::{Instance, Natives, Script, TEXTS_AT};
 use crate::mission::{Layer, Location, Mission};
 use crate::session::invalid;
 use crate::world::Pos;
@@ -13,8 +12,28 @@ use std::io;
 const OWNER: i32 = 17;
 const VEHICLE: i32 = 18;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Design {
+    /// LCUCR3 + LCWHL2 carrying LCBANNER, shield request 3.
+    Cruiser,
+    /// The script tries to mount two more LCWCH2 guns on LCWCH2 guns
+    /// without secondary sockets. make_unit_by_names returns null.
+    InvalidMounts,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Request {
+    pub design: Design,
+    pub at: Pos,
+    pub to: Pos,
+}
+
 #[derive(Clone)]
-struct Host {
+struct Host<'s> {
+    script: &'s Script,
+    entries: [Option<Pos>; 2],
+    pending: Option<(i32, Design, Pos)>,
+    wave: Vec<Request>,
     start: Pos,
     points: [Pos; 4],
     targets: [Option<Pos>; 4],
@@ -34,7 +53,38 @@ struct Host {
     message: Option<(i32, i32)>,
 }
 
-impl Natives for Host {
+impl Host<'_> {
+    fn key(&self, address: i32) -> io::Result<&[u8]> {
+        let offset = address
+            .checked_sub(TEXTS_AT)
+            .and_then(|n| u32::try_from(n).ok())
+            .ok_or_else(|| invalid("invalid UCS equipment address"))?;
+        self.script.string(offset)
+    }
+
+    fn design(&self, hull: i32, parts: [i32; 4]) -> io::Result<Design> {
+        match (self.key(hull)?, parts) {
+            (b"LCUCR3", [a, 0, b, 0])
+                if self.key(a)? == b"LCWHL2" && self.key(b)? == b"LCBANNER" =>
+            {
+                Ok(Design::Cruiser)
+            }
+            // #462 passes first, second, on_first, on_second. The installed
+            // LCWCH2's field 16 is zero (src/aibuild.cpp:175).
+            (b"LCUFG3", guns) => {
+                for gun in guns {
+                    if self.key(gun)? != b"LCWCH2" {
+                        return Err(invalid("unknown UCS reinforcement equipment"));
+                    }
+                }
+                Ok(Design::InvalidMounts)
+            }
+            _ => Err(invalid("unknown UCS reinforcement design")),
+        }
+    }
+}
+
+impl Natives for Host<'_> {
     fn call(&mut self, index: u32, args: &[i32], _: &mut [i32]) -> io::Result<i32> {
         let matches = |p: Pos, x: i32, y: i32| i32::from(p.x) == x && i32::from(p.y) == y;
         match (index, args) {
@@ -53,6 +103,45 @@ impl Natives for Host {
                 let p = self.targets[*n as usize - 10]
                     .ok_or_else(|| invalid("missing UCS attack point"))?;
                 return Ok(if index == 1080 { p.y } else { p.x }.into());
+            }
+            (1080..=1081, [OWNER, n @ 4..=5]) => {
+                let p = self.entries[*n as usize - 4]
+                    .ok_or_else(|| invalid("missing UCS entry point"))?;
+                return Ok(if index == 1080 { p.y } else { p.x }.into());
+            }
+            (462, [3, x, y, 0, 0, hull, a, b, c, d, 3])
+                if self.tick == 54000 && self.pending.is_none() && self.wave.len() < 40 =>
+            {
+                let at = self
+                    .entries
+                    .iter()
+                    .flatten()
+                    .copied()
+                    .find(|&p| matches(p, *x, *y))
+                    .ok_or_else(|| invalid("unknown UCS reinforcement entry"))?;
+                let design = self.design(*hull, [*a, *b, *c, *d])?;
+                let handle = if design == Design::Cruiser {
+                    100 + self.wave.len() as i32
+                } else {
+                    0
+                };
+                self.pending = Some((handle, design, at));
+                return Ok(handle);
+            }
+            (1212, [unit, x, y, 0]) => {
+                let (_, design, at) = self
+                    .pending
+                    .filter(|(id, _, _)| *id == *unit)
+                    .ok_or_else(|| invalid("stale UCS reinforcement order"))?;
+                let to = self
+                    .targets
+                    .iter()
+                    .flatten()
+                    .copied()
+                    .find(|&p| matches(p, *x, *y))
+                    .ok_or_else(|| invalid("unknown UCS reinforcement target"))?;
+                self.pending = None;
+                self.wave.push(Request { design, at, to });
             }
             (5, [2]) if self.draw.is_none() => {
                 let r = self
@@ -127,7 +216,7 @@ impl Natives for Host {
 #[derive(Clone)]
 pub struct Route<'s> {
     instance: Instance<'s>,
-    host: Host,
+    host: Host<'s>,
     width: u16,
     height: u16,
 }
@@ -158,6 +247,10 @@ impl<'s> Route<'s> {
         Ok(Self {
             instance: Instance::new(script, OWNER)?,
             host: Host {
+                script,
+                entries: [4, 5].map(|n| point(n, Layer::Surface).ok()),
+                pending: None,
+                wave: Vec::new(),
                 start: Pos {
                     x: start.x,
                     y: start.y,
@@ -227,6 +320,7 @@ impl<'s> Route<'s> {
         host.random = random;
         host.draw = None;
         host.attack = None;
+        host.wave.clear();
         let mut instance = self.instance.clone();
         if host.tracked.is_some() && tracked.is_none() {
             instance.event(11, &[VEHICLE], &mut host)?;
@@ -246,6 +340,9 @@ impl<'s> Route<'s> {
         instance.mission_timers(&mut host, tick.into(), |h| &h.timers)?;
         if host.draw.is_some() != host.attack.is_some() {
             return Err(invalid("incomplete UCS group attack"));
+        }
+        if host.pending.is_some() {
+            return Err(invalid("missing UCS reinforcement order"));
         }
         self.instance = instance;
         self.host = host;
@@ -268,6 +365,15 @@ impl<'s> Route<'s> {
     /// True once the script itself observed point 2 via IsPointLocated.
     pub fn discovered(&self) -> bool {
         self.host.discovered
+    }
+
+    /// Requests in native order, including null handles followed by Move.
+    pub fn wave(&self) -> &[Request] {
+        &self.host.wave
+    }
+
+    pub fn group_period(&self) -> u32 {
+        self.host.timers[0]
     }
 
     /// EndMission reports true on victory and false on defeat.
@@ -300,6 +406,66 @@ mod tests {
     use crate::world::Command;
     use std::{env, fs, path::PathBuf};
 
+    fn host(script: &Script) -> Host<'_> {
+        let start = Pos { x: 1, y: 1 };
+        Host {
+            script,
+            entries: [Some(start); 2],
+            pending: None,
+            wave: Vec::new(),
+            start,
+            points: [start; 4],
+            targets: [Some(start); 4],
+            random: None,
+            draw: None,
+            attack: None,
+            tracked: Some(start),
+            layer: Layer::Surface,
+            explored: false,
+            discovered: false,
+            spawned: true,
+            timers: [0; 8],
+            tick: 1,
+            goals: [false; 3],
+            enabled: [false; 3],
+            outcome: None,
+            message: None,
+        }
+    }
+
+    #[test]
+    fn late_wave_pairs_one_order_per_spawn_even_for_null_handles() {
+        let script = Script {
+            strings: b"LCUCR3\0LCWHL2\0LCBANNER\0LCUFG3\0LCWCH2\0".to_vec(),
+            ..Script::default()
+        };
+        let mut h = host(&script);
+        let key = TEXTS_AT;
+        let valid = [3, 1, 1, 0, 0, key, key + 7, 0, key + 14, 0, 3];
+        let g = key + 30;
+        let rejected = [3, 1, 1, 0, 0, key + 23, g, g, g, g, 3];
+        assert!(h.call(462, &valid, &mut []).is_err());
+        h.tick = 54_000;
+        let mut broken = valid;
+        broken[8] = i32::MIN;
+        assert!(h.call(462, &broken, &mut []).is_err());
+        let id = h.call(462, &valid, &mut []).unwrap();
+        assert_ne!(id, 0);
+        assert!(h.call(462, &valid, &mut []).is_err());
+        assert!(h.call(1212, &[0, 1, 1, 0], &mut []).is_err());
+        h.call(1212, &[id, 1, 1, 0], &mut []).unwrap();
+        assert_eq!(h.call(462, &rejected, &mut []).unwrap(), 0);
+        assert!(h.call(1212, &[id, 1, 1, 0], &mut []).is_err());
+        h.call(1212, &[0, 1, 1, 0], &mut []).unwrap();
+        assert_eq!(h.wave[0].design, Design::Cruiser);
+        assert_eq!(h.wave[1].design, Design::InvalidMounts);
+        for _ in 2..40 {
+            let handle = h.call(462, &valid, &mut []).unwrap();
+            h.call(1212, &[handle, 1, 1, 0], &mut []).unwrap();
+        }
+        assert!(h.call(462, &valid, &mut []).is_err());
+    }
+
     #[test]
     fn unsupported_timer_rolls_back_observation_and_wait() {
         // One state returns a wait of two. Timer 0 requests Random(7).
@@ -317,25 +483,7 @@ mod tests {
         let start = Pos { x: 1, y: 1 };
         let mut route = Route {
             instance: Instance::new(&script, OWNER).unwrap(),
-            host: Host {
-                start,
-                points: [start; 4],
-                targets: [None; 4],
-                random: None,
-                draw: None,
-                attack: None,
-                tracked: Some(start),
-                layer: Layer::Surface,
-                explored: false,
-                discovered: false,
-                spawned: true,
-                timers: [0; 8],
-                tick: 1,
-                goals: [false; 3],
-                enabled: [false; 3],
-                outcome: None,
-                message: None,
-            },
+            host: host(&script),
             width: 8,
             height: 8,
         };
@@ -354,6 +502,58 @@ mod tests {
         route.step(next).unwrap();
         assert_eq!(route.host.tracked, next);
         assert_eq!(route.instance.wait(), 2);
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ucs_late_wave_and_changed_timer() -> io::Result<()> {
+        let wd = env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&wd))?;
+        let script = data.script("ls_ucs_m01")?;
+        let (mission, _) = data.mission("!ds_ucsmission1")?;
+        let mut route = Route::new(&script, &mission)?;
+        let mut random = 12;
+        let point = |n| {
+            let p = mission.point(n).unwrap();
+            assert_eq!(p.layer, Layer::Surface);
+            Pos { x: p.x, y: p.y }
+        };
+        for tick in 1..=128000 {
+            route.step_with_random(mission.point(0), false, Some(random))?;
+            let scheduled = (tick <= 54000 && tick % 6000 == 0) || tick == 64000 || tick == 128000;
+            assert_eq!(route.attack().is_some(), scheduled);
+            if let Some((next, _)) = route.attack() {
+                random = next;
+            }
+            assert_eq!(
+                route.group_period(),
+                match tick {
+                    1..=83 => 0,
+                    84..=53999 => 6000,
+                    _ => 64000,
+                }
+            );
+            if tick == 54000 {
+                assert_eq!(route.wave().len(), 40);
+                for (index, request) in route.wave().iter().enumerate() {
+                    let slot = index as u32 % 4;
+                    let design = if slot.is_multiple_of(2) {
+                        Design::Cruiser
+                    } else {
+                        Design::InvalidMounts
+                    };
+                    assert_eq!(request.design, design);
+                    assert_eq!(request.at, point(4 + slot / 2));
+                    assert_eq!(request.to, point(10 + slot));
+                }
+                assert_eq!(route.host.timers[2], 0);
+                assert!(route.host.call(1212, &[0, 0, 0, 0], &mut []).is_err());
+            } else {
+                assert!(route.wave().is_empty());
+            }
+        }
+        assert_eq!(route.outcome(), None);
+        Ok(())
     }
 
     #[test]

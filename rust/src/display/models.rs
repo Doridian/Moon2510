@@ -170,6 +170,11 @@ impl Models {
                     ));
                 }
             }
+        } else if matches!(objective, Objective::Ucs(g) if g.tunnel().is_some()) {
+            let raider = params.ucs1_raider()?;
+            let mut vehicle = design(raider.hull, Some(raider.gun));
+            vehicle.parts[2] = Some("LCBANNER".into());
+            products.push((Product::Raider(raider), vehicle));
         } else if objective.is_defense() || objective.is_conquest() {
             // Parameters::ucs_defender is the only human production recipe.
             products.push((

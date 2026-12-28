@@ -666,21 +666,26 @@ impl Parameters {
         ])
     }
 
+    fn cruiser(&self, gun: &'static str, secondary: &str, shield: i32) -> io::Result<Raider> {
+        let hull = "LCUCR3";
+        let parts = [gun.to_owned(), secondary.to_owned()];
+        let combat = self.combat_with_shield(hull, &parts, shield)?;
+        if !self.drives_on_land(hull)
+            || self.kind(gun) != Some(WEAPON)
+            || self.kind(secondary).is_none_or(|k| k & 2 == 0)
+            || combat.weapon.is_none()
+        {
+            return Err(invalid("unsupported cruiser equipment"));
+        }
+        Ok(Raider { hull, gun, combat })
+    }
+
+    pub fn ucs1_raider(&self) -> io::Result<Raider> {
+        self.cruiser("LCWHL2", "LCBANNER", 3)
+    }
+
     pub fn ed3_raiders(&self) -> io::Result<[Raider; 2]> {
-        let design = |gun: &'static str, secondary: &str| {
-            let hull = "LCUCR3";
-            let parts = [gun.to_owned(), secondary.to_owned()];
-            let combat = self.combat_with_shield(hull, &parts, 3)?;
-            if !self.drives_on_land(hull)
-                || self.kind(gun) != Some(WEAPON)
-                || self.kind(secondary).is_none_or(|k| k & 2 == 0)
-                || combat.weapon.is_none()
-            {
-                return Err(invalid("unsupported ED3 wave equipment"));
-            }
-            Ok(Raider { hull, gun, combat })
-        };
-        Ok([design("LCWHL2", "LCBANNER")?, design("LCWHS2", "LCWSR3")?])
+        Ok([self.ucs1_raider()?, self.cruiser("LCWHS2", "LCWSR3", 3)?])
     }
 
     /// set_strength in src/objectfiles.cpp disables on strict excess over

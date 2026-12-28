@@ -12,6 +12,7 @@ const FIRST_POLL: u64 = 86;
 const POLL: u64 = 101;
 const VERIFY: u64 = 11;
 const FIRST_WIN: u64 = FIRST_POLL + POLL + VERIFY;
+const WAVE: u64 = 54_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -148,12 +149,33 @@ impl Ucs {
         matches!(self.phase, Phase::Won | Phase::Lost)
     }
 
-    // Timer 0 chooses one of two points every 6000 ticks. Native Attack_493
-    // addresses the LC AI's assigned attack groups only. There are no such
-    // groups in this scenario, so the draw consumes RNG but moves no units.
+    /// Timer 0 after the given tick. Mission timers use absolute multiples.
+    pub fn group_period(self, tick: u64) -> u32 {
+        if tick < 84 || self.progress == Progress::Briefing {
+            0
+        } else if tick < WAVE {
+            6_000
+        } else {
+            64_000
+        }
+    }
+
+    // Timer 0 runs before timer 2 changes the period. Native Attack_493
+    // addresses only assigned LC AI groups, absent in this scenario. The
+    // reinforcement requests instead use explicit orders for each vehicle.
     pub(super) fn group_timer(self, world: &mut World) {
-        if world.tick() % 6000 == 5999 && self.result_tick().is_none_or(|t| t > world.tick()) {
+        let Some(tick) = world.tick().checked_add(1) else {
+            return;
+        };
+        if self.result_tick().is_some_and(|t| t < tick) {
+            return;
+        }
+        let period = self.group_period(world.tick());
+        if period > 0 && tick.is_multiple_of(u64::from(period)) {
             world.draw_random();
+        }
+        if tick == WAVE {
+            world.send_ucs_wave();
         }
     }
 
