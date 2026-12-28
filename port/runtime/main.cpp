@@ -20,8 +20,14 @@
 
 extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR line, int show);
 
-// Only where the harness is linked in (port/harness/harness.cpp)
+// Only where the harness is linked in (port/harness/harness.cpp). Declared so in this file alone: with
+// two, the linker for Windows takes it for missing, and there's one that ends the program
 extern "C" __attribute__((weak)) void moon_harness_start();
+
+bool moon_is_tested()
+{
+    return moon_harness_start != nullptr;
+}
 
 #ifndef MOON_VERSION                    // tools/port.py, which makes the programs, says it
 #define MOON_VERSION "unknown"

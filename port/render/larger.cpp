@@ -18,10 +18,8 @@
 #include "../platform/files.h"
 #include "../platform/png.h"
 #include "../platform/system.h"
+#include "../runtime/runtime.h"
 #include "../../src/renderer.h"
-
-// The test program has it: there every picture is waited for, so that the same is drawn each time
-extern "C" __attribute__((weak)) void moon_harness_start();
 
 namespace render {
 
@@ -143,8 +141,9 @@ static void note(TextureImage *image, const std::string &name, const std::string
 {
     int &number = numbers[name];
     if (!number) {
+        // (the test program waits for every picture, so that the same is drawn each time)
         found.push_back({path, 0, false, across, down,
-                         !moon_harness_start && !name.compare(0, sizeof IN_THE_WORLD - 1, IN_THE_WORLD), nullptr});
+                         !moon_is_tested() && !name.compare(0, sizeof IN_THE_WORLD - 1, IN_THE_WORLD), nullptr});
         number = (int)found.size();
     }
     found[number - 1].sum = sum_of(image);
