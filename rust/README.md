@@ -14,7 +14,13 @@ From `rust/` with stable Rust and the native linker for your platform, run
 ```sh
 cargo run --locked --features graphics -- demo --window --arena --seed 12
 cargo run --locked --features graphics -- play --window --arena
+cargo run --locked --release --features graphics -- play --window --browse "$WD" --fog
 ```
+
+Set `WD` to your local WDFiles directory for the mission browser. Click a
+mission or use arrows or number keys to select it. Press Enter to launch
+or Escape to cancel. Use `demo` in place of `play` to watch the bots.
+These are standalone missions. Use `--campaign` for campaign progression.
 
 The window uses wgpu with Metal, Vulkan or DirectX 12. In local arena play you
 command player 0. Bots control the other players. The simulation starts paused
@@ -52,6 +58,10 @@ Installed vehicles take several ticks to cross a tile. A diagonal step
 takes 11/8 of the straight time, rounded down. Progress survives repeated
 move commands and saving mid-step. A blocked step can still delay a queue
 of units. Turning, slopes and weather do not affect travel time yet.
+
+After shooting at a target, installed weapons check again every 11 ticks
+while aiming at it. Reloading and magazine replenishment run independently.
+Turret turning and projectile travel are instantaneous.
 
 For a terminal match run `cargo run --locked -- play --arena`. The roster gives
 positions and IDs. Try `build 1, attack 2 4` or `harvest 2 4 5` on the first turn.

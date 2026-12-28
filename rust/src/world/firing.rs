@@ -1,0 +1,209 @@
+//! Stationary sustained fire, Weapon::fire_when_ready and
+//! Weapon::look_at_target_again (src/weapon.cpp). While aiming at a target
+//! skip ten ticks after each check, even a failed ammunition or reload check.
+//! Turret alignment and projectile flight remain instantaneous.
+use super::{Order, Role, Unit, UnitId, Weapon, World};
+
+const SKIP: u8 = 10;
+
+impl Weapon {
+    pub(crate) const MAX_HOLD: u8 = u8::MAX - SKIP;
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct FireCheck {
+    pub target: UnitId,
+    pub skip: u8,
+}
+
+impl Unit {
+    /// Mechanical countdown. It decrements before the next firing check.
+    pub fn reload_ticks(&self) -> u8 {
+        match &self.role {
+            Role::Vehicle { reload, .. } => *reload,
+            Role::Lc(_, state) => state.reload,
+            _ => 0,
+        }
+    }
+
+    /// Number of ticks this weapon skips before testing its current target.
+    pub fn fire_check_ticks(&self) -> u8 {
+        self.check.map_or(0, |c| c.skip)
+    }
+
+    pub(super) fn check_fire(&self, target: UnitId) -> (bool, Option<FireCheck>) {
+        let ready = self.reload_ticks() <= 1 && self.has_ammo();
+        let Some(hold) = self.combat.weapon.and_then(|w| w.burst_hold) else {
+            return (ready, None);
+        };
+        if let Some(c) = self.check.filter(|c| c.target == target) {
+            return (
+                false,
+                (c.skip > 1).then_some(FireCheck {
+                    target,
+                    skip: c.skip - 1,
+                }),
+            );
+        }
+        let skip = SKIP + if ready { hold } else { 0 };
+        (ready, Some(FireCheck { target, skip }))
+    }
+}
+
+impl World {
+    pub(super) fn valid_fire_check(&self, u: &Unit) -> bool {
+        let Some(check) = u.check else { return true };
+        let Some(weapon) = u.combat.weapon else {
+            return false;
+        };
+        let Some(hold) = weapon.burst_hold else {
+            return false;
+        };
+        let Some(target) = self.unit(check.target) else {
+            return false;
+        };
+        let start = match u.role {
+            Role::Vehicle {
+                order: Order::Attack(id),
+                ..
+            } if id == check.target => 1,
+            Role::Lc(..) => 94,
+            _ => return false,
+        };
+        (1..=SKIP + hold).contains(&check.skip)
+            && self.tick >= start + u64::from(SKIP.saturating_sub(check.skip))
+            && (check.skip <= SKIP || u.reload_ticks() == weapon.delay - hold + (check.skip - SKIP))
+            && target.player != u.player
+            && self.visible_unit(u.player, target)
+            && u.reaches_target_from(u.closest_tile(target.pos), target)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::land::Land;
+    use crate::world::*;
+
+    fn duel(delay: u8, hold: u8, period: u16) -> (World, UnitId, UnitId) {
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 0);
+        let unit = w.spawn(Player(0), Pos { x: 3, y: 3 }).unwrap();
+        let target = w.spawn(Player(1), Pos { x: 4, y: 3 }).unwrap();
+        let mut c = w.unit(unit).unwrap().combat;
+        c.weapon = Some(Weapon {
+            damage: 1,
+            range: 8.into(),
+            delay,
+            harm: 2,
+            burst_hold: Some(hold),
+            magazine: (period > 0).then_some(Magazine {
+                capacity: 1,
+                cost: 1,
+                period,
+            }),
+        });
+        w.set_initial_profile(unit, c, 100).unwrap();
+        w.issue(Player(0), Command::Attack { unit, target })
+            .unwrap();
+        (w, unit, target)
+    }
+
+    #[test]
+    fn reload_ammunition_and_sustained_shots_have_independent_timers() {
+        for (delay, hold, period, interval) in [
+            (5, 0, 0, 11),
+            (18, 0, 0, 22),
+            (26, 0, 0, 33),
+            (20, 0, 101, 110),
+            (21, 9, 0, 31),
+            (21, 21, 0, 32),
+        ] {
+            let (mut w, unit, target) = duel(delay, hold, period);
+            for t in 1..=2 * interval + 1 {
+                // Reissuing an active attack neither speeds up nor postpones it.
+                w.issue(Player(0), Command::Attack { unit, target })
+                    .unwrap();
+                let mut copy = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+                w.step().unwrap();
+                copy.step().unwrap();
+                assert_eq!(w.snapshot(), copy.snapshot());
+                assert_eq!(w.shots().len(), usize::from((t - 1) % interval == 0));
+                let shooter = w.unit(unit).unwrap();
+                assert_eq!(
+                    shooter.reload_ticks(),
+                    delay.saturating_sub((t - 1) % interval)
+                );
+                if t == 1 {
+                    assert_eq!(shooter.fire_check_ticks(), 10 + hold);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn stop_and_new_targets_clear_the_check_but_keep_the_reload() {
+        let (mut w, unit, target) = duel(5, 0, 0);
+        let other = w.spawn(Player(1), Pos { x: 5, y: 3 }).unwrap();
+        w.step().unwrap();
+        w.issue(
+            Player(0),
+            Command::Attack {
+                unit,
+                target: other,
+            },
+        )
+        .unwrap();
+        assert_eq!(w.unit(unit).unwrap().fire_check_ticks(), 0);
+        w.step().unwrap();
+        assert!(w.shots().is_empty());
+        assert_eq!(w.unit(unit).unwrap().fire_check_ticks(), 10);
+        w.issue(Player(0), Command::Stop { unit }).unwrap();
+        assert_eq!(w.unit(unit).unwrap().fire_check_ticks(), 0);
+        assert_eq!(w.unit(unit).unwrap().reload_ticks(), 4);
+        for _ in 0..3 {
+            w.step().unwrap();
+        }
+        w.issue(Player(0), Command::Attack { unit, target })
+            .unwrap();
+        w.step().unwrap();
+        assert_eq!(w.shots().len(), 1);
+    }
+
+    #[test]
+    fn lost_sight_or_death_drops_check_and_forged_targets_are_rejected() {
+        let (mut w, unit, target) = duel(8, 0, 0);
+        w.units.get_mut(&unit).unwrap().combat.sight = 1;
+        w.enable_fog().unwrap();
+        w.step().unwrap();
+        for (id, skip) in [
+            (unit, 10),
+            (target, 11),
+            (target, 9),
+            (UnitId::new(9).unwrap(), 10),
+        ] {
+            let mut bad = w.clone();
+            bad.units.get_mut(&unit).unwrap().check = Some(FireCheck { target: id, skip });
+            assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
+        }
+        w.issue(
+            Player(1),
+            Command::Move {
+                unit: target,
+                to: Pos { x: 10, y: 3 },
+            },
+        )
+        .unwrap();
+        for _ in 0..4 {
+            w.step().unwrap();
+        }
+        assert_eq!(w.unit(unit).unwrap().command(), None);
+        assert_eq!(w.unit(unit).unwrap().fire_check_ticks(), 0);
+        World::restore(w.land().clone(), &w.snapshot()).unwrap();
+
+        let (mut w, unit, target) = duel(8, 0, 0);
+        w.units.get_mut(&target).unwrap().hp = 1;
+        w.step().unwrap();
+        assert!(w.unit(target).is_none());
+        assert_eq!(w.unit(unit).unwrap().fire_check_ticks(), 0);
+        World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    }
+}

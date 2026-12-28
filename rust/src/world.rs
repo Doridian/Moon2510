@@ -12,6 +12,8 @@ pub(crate) use construction::{Plan, Product, Recipe};
 mod defense;
 mod ed1;
 mod ed2;
+mod firing;
+use firing::FireCheck;
 mod harvest;
 mod lc;
 pub(crate) use lc::LcSite;
@@ -171,6 +173,9 @@ pub(crate) struct Weapon {
     pub damage: u16,
     pub range: WeaponRange,
     pub delay: u8,
+    /// Imported weapons poll after this many sustained-shot ticks.
+    /// None keeps the synthetic per-tick checks.
+    pub burst_hold: Option<u8>,
     pub magazine: Option<Magazine>,
     /// Low three harm_kinds bits from AmmunitionValues.
     pub harm: u8,
@@ -188,6 +193,8 @@ impl Combat {
                     && w.damage > 0
                     && w.range.half_tiles() > 0
                     && w.delay > 0
+                    && w.burst_hold
+                        .is_none_or(|n| n <= w.delay && n <= Weapon::MAX_HOLD)
                     && w.harm <= 7
                     && w.magazine.is_none_or(Magazine::valid)
             })
@@ -205,6 +212,7 @@ pub struct Unit {
     rounds: u16,
     ammo_ticks: u16,
     travel_progress: u16,
+    check: Option<FireCheck>,
     combat: Combat,
     role: Role,
 }
@@ -651,6 +659,7 @@ impl World {
                 rounds: 0,
                 ammo_ticks: 0,
                 travel_progress: 0,
+                check: None,
                 combat: Combat {
                     max_hp: role.max_hp(),
                     armor: 0,
@@ -781,6 +790,9 @@ impl World {
         if order == Order::Idle {
             unit.travel_progress = 0;
         }
+        if *active != order {
+            unit.check = None;
+        }
         *active = order;
         Ok(())
     }
@@ -885,18 +897,16 @@ impl World {
         }
         let mut hits = Vec::new();
         let mut shooters = BTreeSet::new();
+        let mut checks = BTreeMap::new();
         let powered = (self.lc() && self.tick >= 94).then(|| self.lc_power().0);
         for (&id, unit) in &self.units {
             let (target, from, guns) = match unit.role {
                 Role::Vehicle {
-                    reload,
                     order: Order::Attack(target),
                     ..
-                } if reload <= 1 => (target, unit.pos, 1),
-                Role::Lc(site, ref state)
-                    if site.guns > 0
-                        && state.reload <= 1
-                        && powered.as_ref().is_some_and(|p| p.contains(&id)) =>
+                } => (target, unit.pos, 1),
+                Role::Lc(site, _)
+                    if site.guns > 0 && powered.as_ref().is_some_and(|p| p.contains(&id)) =>
                 {
                     let Some((target, from)) = self.lc_target(unit) else {
                         continue;
@@ -906,7 +916,14 @@ impl World {
                 _ => continue,
             };
             let impact = self.units[&target].closest_tile(from);
-            if !unit.has_ammo() || !unit.reaches_from(from, impact) {
+            if !unit.reaches_from(from, impact) {
+                continue;
+            }
+            let (fire, check) = unit.check_fire(target);
+            if let Some(check) = check {
+                checks.insert(id, check);
+            }
+            if !fire {
                 continue;
             }
             let (amount, harm) = if let Some(weapon) = unit.combat.weapon {
@@ -940,6 +957,7 @@ impl World {
                 dead.insert(*id);
                 return false;
             }
+            unit.check = checks.remove(id);
             let fired = shooters.contains(id);
             if fired {
                 unit.spend_ammo();
@@ -958,6 +976,9 @@ impl World {
         });
         // Clear every reference to a destroyed target before the tick is visible.
         for unit in self.units.values_mut() {
+            if unit.check.is_some_and(|c| dead.contains(&c.target)) {
+                unit.check = None;
+            }
             if let Role::Vehicle { order, .. } = &mut unit.role
                 && matches!(*order, Order::Attack(target) if dead.contains(&target))
             {

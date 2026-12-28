@@ -16,6 +16,7 @@ fn opening() -> Session {
     };
     let soldier = Combat {
         weapon: Some(Weapon {
+            burst_hold: None,
             magazine: None,
             damage: 50,
             delay: 3,

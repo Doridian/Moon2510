@@ -340,6 +340,7 @@ mod tests {
             sight: 2,
             shield: None,
             weapon: Some(Weapon {
+                burst_hold: None,
                 damage: 50,
                 range: 20.into(),
                 delay: 5,

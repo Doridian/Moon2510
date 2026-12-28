@@ -41,6 +41,7 @@ fn recipe() -> Recipe {
         vehicle: Product {
             combat: Combat {
                 weapon: Some(Weapon {
+                    burst_hold: None,
                     magazine: None,
                     damage: 18,
                     range: 4.into(),

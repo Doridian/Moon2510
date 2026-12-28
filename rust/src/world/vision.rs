@@ -136,7 +136,11 @@ impl World {
         // An old attack order must not keep tracking a target behind the fog.
         let mut lost = Vec::new();
         for unit in self.units() {
-            if let Order::Attack(id) = unit.order()
+            let target = match unit.order() {
+                Order::Attack(id) => Some(id),
+                _ => unit.check.map(|c| c.target),
+            };
+            if let Some(id) = target
                 && !self
                     .unit(id)
                     .is_some_and(|target| self.visible_unit(unit.player, target))
@@ -145,14 +149,12 @@ impl World {
             }
         }
         for id in lost {
-            if let Some(Unit {
-                role: Role::Vehicle { order, .. },
-                travel_progress,
-                ..
-            }) = self.units.get_mut(&id)
-            {
-                *order = Order::Idle;
-                *travel_progress = 0;
+            if let Some(unit) = self.units.get_mut(&id) {
+                unit.check = None;
+                if let Role::Vehicle { order, .. } = &mut unit.role {
+                    *order = Order::Idle;
+                    unit.travel_progress = 0;
+                }
             }
         }
     }

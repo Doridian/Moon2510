@@ -94,7 +94,7 @@ fn terrain(map: Map) -> Result<(Land, Option<Mission>)> {
             let (mission, land) = archive(&path)?.mission(&name)?;
             (land, Some(mission))
         }
-        Map::Surface(..) | Map::Campaign(..) => {
+        Map::Surface(..) | Map::Campaign(..) | Map::Browse(_) => {
             return Err("expected a mission library".into());
         }
     })
@@ -386,6 +386,59 @@ fn run() -> Result<()> {
         _ => {}
     }
     let mut opts = parse(first, args)?;
+    let save = opts.save.take();
+    let Some(state) = play(opts)? else {
+        return Ok(());
+    };
+    if let Some(writer) = state.recording {
+        writer.finish()?;
+    }
+    let game = state.game;
+    if let Some(path) = save {
+        File::create_new(path)?.write_all(&game.save())?;
+    }
+    let world = game.world();
+    let result = match world.winner() {
+        _ if game.objective().is_ucs()
+            || game.objective().is_ed1()
+            || game.objective().is_ed2()
+            || game.objective().is_lc()
+            || game.objective().complete() =>
+        {
+            game.objective_text().ok_or("missing mission description")?
+        }
+        _ if !game.finished() => "in progress".into(),
+        Some(p) => format!("player {} won", p.0),
+        None => "draw".into(),
+    };
+    eprintln!(
+        "Tick {}, {} surviving units, {result}",
+        world.tick(),
+        world.units().count()
+    );
+    Ok(())
+}
+
+fn play(opts: options::Options) -> Result<Option<Match>> {
+    #[cfg(feature = "graphics")]
+    if opts.window {
+        if matches!(opts.map, Map::Browse(_)) {
+            return display::browse(opts);
+        }
+        return display::run(prepare(opts)?).map(Some);
+    }
+    prepare(opts)?.state.terminal().map(Some)
+}
+
+struct Prepared {
+    state: Match,
+    #[cfg(feature = "graphics")]
+    wd_dir: Option<PathBuf>,
+    #[cfg(feature = "graphics")]
+    mission: Option<Mission>,
+}
+
+fn prepare(mut opts: options::Options) -> Result<Prepared> {
     if let Map::Campaign(dir, name) = opts.map {
         opts.map = campaigns::choose(dir, &name, opts.selected, opts.builders, &opts.after)?;
     }
@@ -526,45 +579,13 @@ fn run() -> Result<()> {
         playback,
         trace: opts.trace,
     };
-    #[cfg(feature = "graphics")]
-    let state = if opts.window {
-        display::run(
-            state,
-            wd_dir.as_deref(),
-            mission.as_ref().filter(|_| want_visuals),
-        )?
-    } else {
-        state.terminal()?
-    };
-    #[cfg(not(feature = "graphics"))]
-    let state = state.terminal()?;
-    if let Some(writer) = state.recording {
-        writer.finish()?;
-    }
-    let game = state.game;
-    if let Some(path) = opts.save {
-        File::create_new(path)?.write_all(&game.save())?;
-    }
-    let world = game.world();
-    let result = match world.winner() {
-        _ if game.objective().is_ucs()
-            || game.objective().is_ed1()
-            || game.objective().is_ed2()
-            || game.objective().is_lc()
-            || game.objective().complete() =>
-        {
-            game.objective_text().ok_or("missing mission description")?
-        }
-        _ if !game.finished() => "in progress".into(),
-        Some(p) => format!("player {} won", p.0),
-        None => "draw".into(),
-    };
-    eprintln!(
-        "Tick {}, {} surviving units, {result}",
-        world.tick(),
-        world.units().count()
-    );
-    Ok(())
+    Ok(Prepared {
+        state,
+        #[cfg(feature = "graphics")]
+        wd_dir,
+        #[cfg(feature = "graphics")]
+        mission: mission.filter(|_| want_visuals),
+    })
 }
 
 fn main() -> ExitCode {

@@ -340,6 +340,7 @@ mod tests {
         };
         let armed = |damage| Combat {
             weapon: Some(Weapon {
+                burst_hold: None,
                 magazine: None,
                 damage,
                 range: 5.into(),

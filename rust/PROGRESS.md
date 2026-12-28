@@ -33,11 +33,28 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 21, world snapshot 22, save format 3 and TCP protocol 5 are in use.
+Rules 22, world snapshot 23, save format 3 and TCP protocol 5 are in use.
 The [native matrix at e42bd21c](https://github.com/Doridian/Moon2510/actions/runs/52295983050)
 passed on all three platforms.
 
-### Vehicle timing, fog and local bookmarks
+### Sustained fire and mission browser
+
+Installed weapons recheck their target every 11 ticks. A failed reload
+or ammunition check also starts the wait. Kinds 1 and 3 hold through
+the burst before reloading. Each save includes the target and remaining
+wait. Changing targets resets aim but keeps reload and ammunition timers.
+Turrets still align instantly, shots arrive instantly and a burst deals
+its damage together. The synthetic travel case now restores a weapon's
+aim too and ends at tick 125.
+
+The installed ED2 siege with fog and seed 12 ended in victory at 56,240.
+Replay, 34 restarts and a TCP host swap at 13,375 matched every tick and
+final save. The installed script checks passed for all seven scenarios.
+Use `play --browse "$WD" --window` with graphics for standalone launches.
+The browser shares the normal match preparation path. It hides terrain
+previews under fog. Network, replay and campaign launches still use the CLI.
+
+### Vehicle timing, fog and local bookmarks at `37a8f96e`
 
 The vehicle table supplies normal travel time. A diagonal step takes
 `floor(11 * straight / 8)` ticks. The arena still uses one tick. A unit

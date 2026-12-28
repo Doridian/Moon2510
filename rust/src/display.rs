@@ -1,6 +1,8 @@
 //! The window submits the same command batches as the terminal. A blocking
 //! TCP exchange runs off the event thread. No GPU or wall time enters a tick.
 mod art;
+mod browser;
+pub(super) use browser::browse;
 mod gpu;
 mod models;
 mod scene;
@@ -617,12 +619,15 @@ impl App {
         Ok(())
     }
 
-    fn open(&mut self, events: &ActiveEventLoop) -> Result<()> {
+    fn make_window(events: &ActiveEventLoop) -> Result<Arc<Window>> {
         let attributes = Window::default_attributes()
             .with_title("Moon2510")
             .with_inner_size(LogicalSize::new(1200, 740))
             .with_min_inner_size(LogicalSize::new(800, 500));
-        let window = Arc::new(events.create_window(attributes)?);
+        Ok(Arc::new(events.create_window(attributes)?))
+    }
+
+    fn attach(&mut self, window: Arc<Window>) -> Result<()> {
         self.gpu = Some(gpu::Gpu::new(
             window.clone(),
             self.terrain.clone(),
@@ -653,7 +658,7 @@ impl App {
 impl ApplicationHandler for App {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.window.is_none()
-            && let Err(e) = self.open(events)
+            && let Err(e) = Self::make_window(events).and_then(|window| self.attach(window))
         {
             self.fail(events, e);
         }
@@ -754,11 +759,16 @@ impl ApplicationHandler for App {
     }
 }
 
-pub(super) fn run(
-    state: Match,
-    wd_dir: Option<&std::path::Path>,
-    mission: Option<&moon2510::mission::Mission>,
-) -> Result<Match> {
+pub(super) fn run(ready: crate::Prepared) -> Result<Match> {
+    let mut app = with_assets(ready);
+    EventLoop::new()?.run_app(&mut app)?;
+    result(app)
+}
+
+fn with_assets(ready: crate::Prepared) -> App {
+    let state = ready.state;
+    let wd_dir = ready.wd_dir.as_deref();
+    let mission = ready.mission.as_ref();
     let data = wd_dir.and_then(|dir| match crate::Archive::open(dir) {
         Ok(data) => Some(data),
         Err(error) => {
@@ -789,7 +799,10 @@ pub(super) fn run(
     let mut app = App::new(state);
     app.terrain = terrain;
     app.model = model;
-    EventLoop::new()?.run_app(&mut app)?;
+    app
+}
+
+fn result(app: App) -> Result<Match> {
     if let Some(e) = app.error {
         return Err(e);
     }

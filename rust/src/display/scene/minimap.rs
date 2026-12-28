@@ -14,6 +14,35 @@ pub(super) struct Minimap {
     scale: f32,
 }
 
+fn ground_color(land: &Land, x: u16, y: u16) -> u32 {
+    let b = land.border();
+    if x < b || y < b || x >= land.width() - b || y >= land.height() - b {
+        return 0x192932;
+    }
+    let p = land.points()[usize::from(y) * usize::from(land.width()) + usize::from(x)];
+    if p.water > p.height {
+        return 0x23618c;
+    }
+    let base = [
+        0x394944, 0x586064, 0x474f52, 0x34433e, 0x405b43, 0x675e44, 0x554f42, 0x2c5042,
+    ];
+    base[usize::from(p.terrain & 7)] + u32::from(p.height / 512) * 0x030303
+}
+
+pub(in crate::display) fn preview(c: &mut Canvas, land: &Land, [x, y]: [f32; 2], extent: f32) {
+    let scale = extent / f32::from(land.width().max(land.height()));
+    let w = f32::from(land.width()) * scale;
+    let h = f32::from(land.height()) * scale;
+    let map = Minimap {
+        x: x - w / 2.,
+        y: y - h / 2.,
+        w,
+        h,
+        scale,
+    };
+    map.draw_ground(c, land, |x, y| ground_color(land, x, y));
+}
+
 impl Minimap {
     pub(super) fn new(c: &Canvas, land: &Land) -> Self {
         let scale = EXTENT / f32::from(land.width().max(land.height()));
@@ -55,22 +84,7 @@ impl Minimap {
 
     fn terrain(&self, c: &mut Canvas, world: &World, player: Player) {
         let land = world.land();
-        // Bound the sampling cost on large levels. Merge equal neighbours
-        // along each scanline to avoid drawing a quad for every tile.
-        let ground = |x: u16, y: u16| {
-            let b = land.border();
-            if x < b || y < b || x >= land.width() - b || y >= land.height() - b {
-                return 0x192932;
-            }
-            let p = land.points()[usize::from(y) * usize::from(land.width()) + usize::from(x)];
-            if p.water > p.height {
-                return 0x23618c;
-            }
-            let base = [
-                0x394944, 0x586064, 0x474f52, 0x34433e, 0x405b43, 0x675e44, 0x554f42, 0x2c5042,
-            ];
-            base[usize::from(p.terrain & 7)] + u32::from(p.height / 512) * 0x030303
-        };
+        let ground = |x, y| ground_color(land, x, y);
         let shade = |x, y| match Visibility::at(world, player, Pos { x, y }) {
             Visibility::Unseen => UNSEEN,
             Visibility::Explored => (ground(x, y) & 0xfefefe) >> 1,
@@ -82,6 +96,12 @@ impl Minimap {
             }
             Visibility::Visible => ground(x, y),
         };
+        self.draw_ground(c, land, shade);
+    }
+
+    fn draw_ground(&self, c: &mut Canvas, land: &Land, shade: impl Fn(u16, u16) -> u32) {
+        // Bound the sampling cost on large levels. Merge equal neighbours
+        // along each scanline to avoid drawing a quad for every tile.
         // Keep every sample inside a single four-tile vision cell.
         let step = land
             .width()

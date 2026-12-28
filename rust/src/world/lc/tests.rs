@@ -23,6 +23,7 @@ fn opening_on(size: u16) -> Session {
     };
     let armed = |damage| Combat {
         weapon: Some(Weapon {
+            burst_hold: None,
             damage,
             delay: 5,
             range: 8.into(),
@@ -292,4 +293,32 @@ fn controller_loss_stops_production_and_research_loss_ends_defense() {
         }
         assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
     }
+}
+
+#[test]
+fn paired_lc_mounts_poll_together_and_forget_evacuated_targets() {
+    let mut w = opening().world().clone();
+    let tower = w.units().find(|u| u.lc_kind() == Some(0)).unwrap().id();
+    let weapon = w
+        .units
+        .get_mut(&tower)
+        .unwrap()
+        .combat
+        .weapon
+        .as_mut()
+        .unwrap();
+    weapon.burst_hold = Some(0);
+    weapon.damage = 1;
+    weapon.delay = 18;
+    for t in 1..=116 {
+        w.step().unwrap();
+        assert_eq!(w.shots().len(), if t == 94 || t == 116 { 2 } else { 0 });
+        if t == 105 {
+            assert_eq!(w.unit(tower).unwrap().fire_check_ticks(), 10);
+            w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        }
+    }
+    w.lc_clear_ed();
+    assert_eq!(w.unit(tower).unwrap().fire_check_ticks(), 0);
+    World::restore(w.land().clone(), &w.snapshot()).unwrap();
 }

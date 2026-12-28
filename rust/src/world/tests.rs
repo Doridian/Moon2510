@@ -250,6 +250,7 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
         travel: Travel::Instant,
         shield: None,
         weapon: Some(Weapon {
+            burst_hold: None,
             magazine: None,
             damage: 40,
             range: 7.into(),
@@ -814,6 +815,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
                 travel: Travel::Instant,
                 shield: None,
                 weapon: Some(Weapon {
+                    burst_hold: None,
                     magazine: None,
                     damage: 29,
                     range: 4.into(),

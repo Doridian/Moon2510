@@ -763,8 +763,18 @@ impl Parameters {
             .checked_add(*hit)
             .and_then(|n| n.checked_mul(*count))
             .ok_or_else(|| invalid("weapon damage overflow"))?;
-        let delay = u64::from(*loading) + u64::from(*burst);
-        if !(1..=255).contains(&delay) || !(1..=65535).contains(&volley) {
+        // Straight shots keep the weapon busy until idle_ticks-- == 0,
+        // then restart both loading and targeting. Rank zero.
+        let hold = if matches!(kind, 1 | 3) {
+            u64::from(*burst) + 1
+        } else {
+            0
+        };
+        let delay = u64::from(*loading) + hold;
+        if hold > u64::from(Weapon::MAX_HOLD)
+            || !(1..=255).contains(&delay)
+            || !(1..=65535).contains(&volley)
+        {
             return Err(invalid("invalid weapon range, delay or damage"));
         }
         let magazine = if let Some(&(capacity, ticks)) = auto_refill.as_ref() {
@@ -786,6 +796,7 @@ impl Parameters {
             magazine,
             range,
             delay: delay as u8,
+            burst_hold: Some(hold as u8),
             damage: volley as u16,
             harm: *harm,
         }))
@@ -1252,6 +1263,21 @@ pub(crate) mod tests {
         let sight = bytes.len() - 8 - (25 - 14) * 4;
         bytes[sight] = 32;
         assert!(Parameters::parse(&bytes).is_err());
+    }
+
+    #[test]
+    fn only_straight_shots_wait_for_the_end_of_the_burst() {
+        let mut p = Parameters::parse(&armed_fixture(false, 18, b"round")).unwrap();
+        for (firing, hold) in [(1, 4), (3, 4), (8, 0)] {
+            let Stats::Mount { kind, .. } =
+                &mut p.entries.get_mut("gun").unwrap().as_mut().unwrap().stats
+            else {
+                panic!()
+            };
+            *kind = firing;
+            let gun = p.combat("hull", &["gun".into()]).unwrap().weapon.unwrap();
+            assert_eq!((gun.burst_hold, gun.delay), (Some(hold), 8 + hold));
+        }
     }
 
     #[test]

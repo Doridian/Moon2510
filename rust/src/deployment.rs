@@ -361,14 +361,14 @@ mod tests {
                 (vehicle.max_hp(), vehicle.hp(), vehicle.armor()),
                 (32000, 8000, 25)
             );
-            // Two rounds per burst, six tiles after scaling and 8+3 ticks to reload.
+            // Kind 8 fires two rounds, reloads in eight ticks and rechecks on tick 12.
             assert_eq!(
                 (
                     vehicle.weapon_damage(),
                     vehicle.range(),
                     vehicle.fire_delay()
                 ),
-                (Some(50), 6, 11)
+                (Some(50), 6, 8)
             );
             assert_eq!(world.unit(target).unwrap().hp(), 720);
             world

@@ -18,6 +18,7 @@ fn timed_movement_interchange() {
             travel: Travel::Vehicle { straight },
             shield: None,
             weapon: Some(Weapon {
+                burst_hold: Some(3),
                 damage,
                 delay: 7,
                 range: 3.into(),
@@ -34,6 +35,7 @@ fn timed_movement_interchange() {
     let mut game = Session::new(world, 2).unwrap().with_fog().unwrap();
     let mut tape = Recorder::start(Vec::new(), &game).unwrap();
     let mut checkpoint = None;
+    let mut restored_aim = false;
     let mut trace = Vec::new();
     let contested = Pos { x: 6, y: 8 };
     let sees_enemy = |w: &World| w.visible_unit(Player(0), w.unit(enemy).unwrap());
@@ -98,9 +100,16 @@ fn timed_movement_interchange() {
             15 => assert_eq!(w.unit(enemy).unwrap().pos(), Pos { x: 19, y: 16 }),
             60 => assert!(!sees_enemy(w)),
             75 => assert!(sees_enemy(w)),
+            _ if !restored_aim && w.units().any(|u| u.fire_check_ticks() > 0) => {
+                let save = game.save();
+                game = Session::restore(land.clone(), &save).unwrap();
+                assert_eq!(game.save(), save);
+                restored_aim = true;
+            }
             _ => (),
         }
     }
+    assert!(restored_aim);
     assert_eq!(game.world().winner(), Some(Player(0)));
     assert!(game.world().unit(first).unwrap().hp() < 100);
     let recording = tape.finish().unwrap();

@@ -10,7 +10,7 @@ use crate::land::Land;
 use crate::mesh::Footprint;
 use std::collections::BTreeSet;
 
-const VERSION: &[u8; 4] = b"M25\x16";
+const VERSION: &[u8; 4] = b"M25\x17";
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -40,6 +40,12 @@ impl World {
             }
             if matches!(unit.combat.travel, Travel::Vehicle { .. }) {
                 bytes.extend(unit.travel_progress.to_le_bytes());
+            }
+            if unit.combat.weapon.is_some_and(|w| w.burst_hold.is_some()) {
+                bytes.push(unit.fire_check_ticks());
+                if let Some(c) = unit.check {
+                    bytes.extend(c.target.get().to_le_bytes());
+                }
             }
             let order = match &unit.role {
                 Role::Vehicle {
@@ -276,6 +282,9 @@ impl World {
             return Err(Error::InvalidSnapshot);
         }
         for unit in world.units() {
+            if !world.valid_fire_check(unit) {
+                return Err(Error::InvalidSnapshot);
+            }
             world
                 .validate_order(unit, unit.order())
                 .map_err(|_| Error::InvalidSnapshot)?;
@@ -631,7 +640,7 @@ impl Reader<'_> {
     fn combat(&mut self) -> Result<Combat, Error> {
         let max_hp = u16::from_le_bytes(self.take()?);
         let [armor, sight, flags] = self.take()?;
-        if flags > 15 || flags & 5 == 4 {
+        if flags > 31 || flags & 1 == 0 && flags & (4 | 16) != 0 {
             return Err(Error::InvalidSnapshot);
         }
         Ok(Combat {
@@ -655,6 +664,11 @@ impl Reader<'_> {
                         .ok_or(Error::InvalidSnapshot)?,
                     delay: self.take::<1>()?[0],
                     harm: self.take::<1>()?[0],
+                    burst_hold: if flags & 16 != 0 {
+                        Some(self.take::<1>()?[0])
+                    } else {
+                        None
+                    },
                     magazine: if flags & 4 != 0 {
                         Some(Magazine {
                             capacity: u16::from_le_bytes(self.take()?),
@@ -722,6 +736,19 @@ impl Reader<'_> {
             travel_progress: match combat.travel {
                 Travel::Instant => 0,
                 Travel::Vehicle { .. } => u16::from_le_bytes(self.take()?),
+            },
+            check: if combat.weapon.is_some_and(|w| w.burst_hold.is_some()) {
+                let [skip] = self.take()?;
+                if skip == 0 {
+                    None
+                } else {
+                    Some(super::FireCheck {
+                        target: self.id()?,
+                        skip,
+                    })
+                }
+            } else {
+                None
             },
             role: match self.take()? {
                 [tag @ (0 | 5)] => {
@@ -816,7 +843,8 @@ fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
         u8::from(combat.weapon.is_some())
             | (u8::from(combat.shield.is_some()) << 1)
             | (u8::from(combat.magazine().is_some()) << 2)
-            | (u8::from(matches!(combat.travel, Travel::Vehicle { .. })) << 3),
+            | (u8::from(matches!(combat.travel, Travel::Vehicle { .. })) << 3)
+            | (u8::from(combat.weapon.is_some_and(|w| w.burst_hold.is_some())) << 4),
     );
     if let Travel::Vehicle { straight } = combat.travel {
         bytes.extend(straight.to_le_bytes());
@@ -825,6 +853,9 @@ fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
         bytes.extend(w.damage.to_le_bytes());
         bytes.extend(w.range.half_tiles().to_le_bytes());
         bytes.extend([w.delay, w.harm]);
+        if let Some(hold) = w.burst_hold {
+            bytes.push(hold);
+        }
         if let Some(m) = w.magazine {
             bytes.extend(m.capacity.to_le_bytes());
             bytes.extend(m.cost.to_le_bytes());

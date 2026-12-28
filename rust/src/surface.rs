@@ -16,7 +16,7 @@ pub(super) enum Surface {
 }
 
 impl Surface {
-    const ALL: [Self; 7] = [
+    pub(super) const ALL: [Self; 7] = [
         Self::Tutorial,
         Self::Ed1,
         Self::Ed2,

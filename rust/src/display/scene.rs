@@ -6,7 +6,7 @@ mod defense;
 mod ed1;
 mod ed2;
 mod lc;
-mod minimap;
+pub(super) mod minimap;
 mod waypoint;
 
 use super::{Canvas, KeyCode, Speed, Vertex, art, terrain};
@@ -17,10 +17,10 @@ use moon2510::objective::Objective;
 use moon2510::world::{Building, Command, Player, Pos, Unit, UnitId, World};
 use std::collections::BTreeMap;
 
-const INK: u32 = 0x0a111b;
-const PAPER: u32 = 0xe0efed;
-const MUTED: u32 = 0x93aebd;
-const GOLD: u32 = 0xffcc59;
+pub(super) const INK: u32 = 0x0a111b;
+pub(super) const PAPER: u32 = 0xe0efed;
+pub(super) const MUTED: u32 = 0x93aebd;
+pub(super) const GOLD: u32 = 0xffcc59;
 const ORE_IN_RANGE: u32 = 0x76e9ac;
 const TOP: f32 = 64.;
 const BOTTOM: f32 = 90.;
@@ -182,7 +182,7 @@ impl Canvas {
         self.tri([x + a, y + b], [x - a, y - b], [u - a, v - b], rgb);
     }
 
-    fn text(&mut self, x: f32, y: f32, msg: &str, s: f32, color: u32) {
+    pub(super) fn text(&mut self, x: f32, y: f32, msg: &str, s: f32, color: u32) {
         for (i, c) in msg.chars().enumerate() {
             let Some(rows) = BASIC_FONTS.get(c) else {
                 continue;

@@ -25,6 +25,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --arena                       Synthetic map with water and deposits
   --builders                    Basin or --mission WDFILES NAME (2 to 4 builders)
   --fog                         Limit visibility to friendly sight on a new map
+  --browse WDFILES              Choose a standalone mission in play/demo --window
   --campaign WDFILES SCRIPT     Start the active mission or add --select SLOT
   --tutorial WDFILES            ED construction, scouting and combat
   --ucs WDFILES                 UCS mission 1, surface route
@@ -50,6 +51,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
 
 Default map is a flat 32 x 16 grid. TCP has no authentication or encryption.";
 
+#[derive(Clone)]
 pub(super) enum Mode {
     Demo,
     Play,
@@ -58,6 +60,7 @@ pub(super) enum Mode {
     Replay(String),
 }
 
+#[derive(Clone)]
 pub(super) enum Map {
     Flat,
     Arena,
@@ -65,8 +68,10 @@ pub(super) enum Map {
     Mission(String, String),
     Campaign(String, String),
     Surface(PathBuf, Surface),
+    Browse(PathBuf),
 }
 
+#[derive(Clone)]
 pub(super) struct Options {
     pub(super) mode: Mode,
     pub(super) map: Map,
@@ -154,6 +159,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                 opts.map = Map::Surface(value()?.into(), Surface::Tutorial)
             }
             "--select" if opts.selected.is_none() => opts.selected = Some(value()?.parse()?),
+            "--browse" if matches!(opts.map, Map::Flat) => opts.map = Map::Browse(value()?.into()),
             "--campaign" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Campaign(value()?, value()?)
             }
@@ -205,8 +211,19 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     {
         return Err("--placements needs a new match with --mission".into());
     }
+    if let Map::Browse(dir) = &opts.map
+        && (dir.as_os_str().is_empty()
+            || !opts.window
+            || !matches!(opts.mode, Mode::Play | Mode::Demo)
+            || opts.load.is_some())
+    {
+        return Err("--browse WDFILES requires play or demo with --window and a new game".into());
+    }
     if !opts.builders
-        && matches!(opts.map, Map::Surface(..) | Map::Campaign(..))
+        && matches!(
+            opts.map,
+            Map::Surface(..) | Map::Campaign(..) | Map::Browse(_)
+        )
         && opts.players.is_some_and(|n| n != 2)
     {
         return Err("scripted missions use exactly two players".into());
@@ -257,6 +274,40 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn browser_requires_local_graphics_and_a_new_standalone_mission() {
+        let check = |args: &str| {
+            let mut parts = args.split_whitespace().map(str::to_string);
+            parse(parts.next().unwrap(), parts)
+        };
+        for mode in ["play", "demo"] {
+            let result = check(&format!("{mode} --window --browse data --fog --turns 6"));
+            if cfg!(feature = "graphics") {
+                let o = result.unwrap();
+                assert!(matches!(o.map, Map::Browse(dir) if dir == std::path::Path::new("data")));
+                assert!(o.fog && o.window && o.turns == Some(6));
+            } else {
+                assert!(result.err().unwrap().to_string().contains("graphics"));
+            }
+        }
+        for args in [
+            "play --browse data",
+            "play --window --browse",
+            "replay file --browse data --window",
+            "host addr --window --browse data",
+            "join addr --window --browse data",
+            "demo --browse data --window --load file",
+            "play --browse data --window --builders",
+            "play --browse data --window --players 3",
+            "play --browse data --window --select 1",
+            "play --browse data --window --after file",
+            "play --browse data --window --campaign data name",
+            "play --arena --window --browse data",
+        ] {
+            assert!(check(args).is_err(), "{args}");
+        }
+    }
 
     #[test]
     fn builder_maps_can_be_selected_in_either_order() {

@@ -52,6 +52,7 @@ impl World {
             {
                 *order = Order::Idle;
                 u.travel_progress = 0;
+                u.check = None;
             }
             true
         });

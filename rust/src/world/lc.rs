@@ -133,6 +133,7 @@ impl World {
         for u in self.units.values_mut().filter(|u| u.player == Player(0)) {
             if let Role::Vehicle { order, .. } = &mut u.role {
                 *order = Order::Rally(target);
+                u.check = None;
             }
         }
         self.refresh_vision();
@@ -143,6 +144,7 @@ impl World {
             if u.player == Player(0) {
                 return false;
             }
+            u.check = None;
             if let Role::Vehicle { order, .. } = &mut u.role
                 && matches!(order, Order::Attack(_))
             {
@@ -178,6 +180,14 @@ impl World {
     }
 
     pub(super) fn lc_target(&self, tower: &Unit) -> Option<(UnitId, Pos)> {
+        if let Some(target) = tower.check.and_then(|c| self.unit(c.target))
+            && self.visible_unit(tower.player, target)
+        {
+            let from = tower.closest_tile(target.pos);
+            if tower.reaches_from(from, target.pos) {
+                return Some((target.id, from));
+            }
+        }
         self.units()
             .filter(|u| u.player == Player(0) && self.visible_unit(Player(1), u))
             .filter_map(|u| {
