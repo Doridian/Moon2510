@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -38,11 +39,29 @@ def alone(program: Path, by: Sequence[str] = ()) -> bool:
             print(text)
         good = good and fits
 
+    def remembered(mode: str, status: int, by_mistake: bool) -> None:
+        """What the next start makes of the log: of the whole one, and of one whose report stopped after two lines."""
+        nonlocal good
+        with tempfile.TemporaryDirectory() as name:
+            log = Path(name) / "game.log"
+
+            def last() -> bool:
+                told = subprocess.run([*by, program, "last", log.name], cwd=name, capture_output=True, check=False, timeout=SECONDS)
+                return told.stdout.split() == (b"ended by a mistake" if by_mistake else b"ended as it was to").split()
+
+            ended = subprocess.run([*by, program, mode, log.name], cwd=name, capture_output=True, check=False, timeout=SECONDS)
+            fits = ended.returncode == status and last()
+            log.write_bytes(b"".join(log.read_bytes().splitlines(keepends=True)[:2]))
+            fits = last() and fits
+        print(f"  {f'what the next start knows of it: {mode}':44} {'good' if fits else 'BAD'}")
+        good = good and fits
+
     expect("no library beside the program", program.parents[1] / "without" / program.name, "refused", 0,
            "isn't in this build")
     expect("a library of another version", program.parents[1] / "other" / program.name, "refused", 0,
            "is of another version than the program")
     expect("nothing of Go's before a session", program, "before", 0)
+    remembered("before", 0, by_mistake=False)
     if for_windows:
         for mode, code, name in (("fault", 0xc0000005, "access violation"), ("fault-thread", 0xc0000005, "access violation"),
                                  ("division", 0xc0000094, "division by zero")):
@@ -54,10 +73,15 @@ def alone(program: Path, by: Sequence[str] = ()) -> bool:
             print("  the game's own report: overflow              not tried: Wine can't")
         else:
             expect("the game's own report: overflow", program, "overflow", 0xc00000fd, "moon2510: exception 0xc00000fd (", "the way back:")
+        remembered("fault", 0xc0000005 & 0xff if by else 0xc0000005, by_mistake=True)
+        remembered("abort", 3, by_mistake=True)
         return good
     for mode, signal in (("fault", 11), ("fault-thread", 11), ("overflow", 11), ("division", 8), ("abort", 6)):
         expect(f"the game's own report: {mode}", program, mode, -signal, f"moon2510: signal {signal} ", "the way back:")
     expect("told to end (SIGQUIT)", program, "quit", 3, "told to end (SIGQUIT)")
+    for mode, status in (("fault", -11), ("abort", -6)):
+        remembered(mode, status, by_mistake=True)
+    remembered("quit", 3, by_mistake=False)
     return good
 
 

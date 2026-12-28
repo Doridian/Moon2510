@@ -288,6 +288,18 @@ static int cannot_use(const std::string &user)
     return 2;
 }
 
+// The program that crashed can't be trusted with a window, so the next one tells of it.
+// The log has been put aside by then, and the start after this one replaces it
+static void tell_of_crash(const std::string &user)
+{
+    std::string text = "Moon2510 stopped because of an error the last time you played.\n\nThe log has the details:\n"
+        + platform::os::shown_path(user + "/moon2510.log.old")
+        + "\n\nTo report the error, make a copy of this file now. It is replaced the next time you start Moon2510.";
+    if (platform::ask("Moon2510", text.c_str(), platform::Choices::FolderContinue) == platform::Answer::Folder
+            && !platform::show_folder(user))
+        platform::log_line("the folder can't be shown: %s", platform::last_error());
+}
+
 int main(int count, char **arguments)
 {
     platform::os::take_arguments(&count, &arguments);
@@ -319,10 +331,14 @@ int main(int count, char **arguments)
         return cannot_use(user);
     if (!game.chosen.empty())
         platform::write_text(platform::Root::Player, "Moon2510", "Install", game.chosen);
-    platform::log_start((user + "/moon2510.log").c_str());
+    const std::string log = user + "/moon2510.log";
+    const bool crashed = !moon_harness_start && moon_ended_by_mistake(log.c_str());
+    const bool put_aside = platform::log_start(log.c_str());
     // Said at once: until there's a window the game looks through all its files
     platform::log_line("Moon2510 %s starts with the game in %s;", MOON_VERSION, moon_install);
     platform::log_line("players, saved games, settings and moon2510.log are in %s", user.c_str());
+    if (crashed && put_aside)
+        tell_of_crash(user);
     platform::add_font_directory(user + "/fonts");
     write_machine_settings();
     write_first_settings();

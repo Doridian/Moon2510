@@ -1,8 +1,9 @@
 // port/net/hublink.cpp and the hub's library in programs of their own (tools/hub.py
-// check): two in a session, and what the library leaves of the program it's in. One
-// argument, what to be: see main.
+// check): two in a session, and what the library leaves of the program it's in. The first
+// argument is what to be, see main, the second a log if there's to be one.
 #include "../link.h"
 #include "../../runtime/runtime.h"
+#include "../../platform/error.h"
 #include "../../platform/system.h"
 #include "around.h"
 #include <chrono>
@@ -244,9 +245,15 @@ static int __attribute__((noinline)) endless(volatile int *before)
 
 int main(int, char **arguments)
 {
-    const char *what = arguments[1];
+    const char *what = arguments[1], *log = arguments[2];      // log: or none
+    if (!strcmp(what, "last")) {
+        puts(moon_ended_by_mistake(log) ? "ended by a mistake" : "ended as it was to");
+        return 0;
+    }
     around_start();
     moon_watch_faults();
+    if (log)
+        platform::log_start(log);
     set_strange_state();
     without_session();
     char invite[LINK_INVITE_MOST];

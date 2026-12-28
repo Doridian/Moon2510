@@ -102,6 +102,8 @@ bool set_clipboard_text(const std::string &text);
 // A folder chosen by the player in the desktop's window for that; empty: none after
 // all. False: there's no such window here (last_error says why)
 bool choose_folder(std::string *folder);
+// A folder shown in the desktop's file manager. False: it can't be (last_error says why)
+bool show_folder(const std::string &folder);
 
 }
 

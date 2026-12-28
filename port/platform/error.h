@@ -5,14 +5,14 @@
 
 namespace platform {
 
-enum class Choices { Ok, OkCancel, YesNo, YesNoCancel, RetryCancel, AbortRetryIgnore };
-enum class Answer { Ok, Cancel, Yes, No, Retry, Abort, Ignore };
+enum class Choices { Ok, OkCancel, YesNo, YesNoCancel, RetryCancel, AbortRetryIgnore, FolderContinue };
+enum class Answer { Ok, Cancel, Yes, No, Retry, Abort, Ignore, Folder, Continue };
 
 // A box over the window, until it's answered. Headless there's none: it goes
-// to the log, and the answer is the one that gives up (Cancel, No, Abort)
+// to the log, and the answer is the one that gives up (Cancel, No, Abort, Continue)
 Answer ask(const char *title, const char *text, Choices choices = Choices::Ok);
 
-// The log is the standard error output, and from here on this file too. The
+// The log is the standard error output, and from here on this file too. True: the
 // one of the last time is kept beside it, .old
 bool log_start(const char *path);
 int log_file();                         // its number, -1: there's none

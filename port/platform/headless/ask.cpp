@@ -14,6 +14,8 @@ Answer ask(const char *title, const char *text, Choices choices)
         return Answer::No;
     case Choices::AbortRetryIgnore:
         return Answer::Abort;
+    case Choices::FolderContinue:
+        return Answer::Continue;
     default:
         return Answer::Cancel;
     }
@@ -22,6 +24,12 @@ Answer ask(const char *title, const char *text, Choices choices)
 bool choose_folder(std::string *)
 {
     set_last_error("nobody is there to choose a folder");
+    return false;
+}
+
+bool show_folder(const std::string &)
+{
+    set_last_error("nobody is there to look at a folder");
     return false;
 }
 

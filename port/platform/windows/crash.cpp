@@ -120,6 +120,8 @@ static void say_abort(int)
 }
 
 // (A program that stands still can't be told to end with a report here)
+const char TOLD_TO_END[] = "";
+
 void watch_crashes(void (*with)(const char *what, uintptr_t stack))
 {
     report = with;

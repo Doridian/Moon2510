@@ -20,10 +20,11 @@ bool log_start(const char *path)
 {
     // (for the user's eyes: it says what the player's files are called)
     std::string old = std::string(path) + ".old";
-    if (os::replace_file(path, old))
+    const bool kept = os::replace_file(path, old);
+    if (kept)
         os::make_private(old);
     file = os::open_file(path, os::Open::Log);
-    return file >= 0;
+    return kept;
 }
 
 int log_file() { return file; }

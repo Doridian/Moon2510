@@ -104,7 +104,7 @@ static void say_thread(int, siginfo_t *, void *)
 static void say_all(int, siginfo_t *, void *)
 {
     static char entries[16384];
-    report("moon2510: told to end (SIGQUIT); its threads:\n", 0);
+    report(TOLD_TO_END, 0);
     int tasks = open("/proc/self/task", O_RDONLY | O_DIRECTORY);
     long own = syscall(SYS_gettid), size;
     while (tasks >= 0 && (size = syscall(SYS_getdents64, tasks, entries, sizeof entries)) > 0)

@@ -107,7 +107,7 @@ static void say_thread(int, siginfo_t *, void *)
 
 static void say_all(int, siginfo_t *, void *)
 {
-    report("moon2510: told to end (SIGQUIT); its threads:\n", 0);
+    report(TOLD_TO_END, 0);
     thread_act_array_t threads;
     mach_msg_type_number_t many = 0;
     if (task_threads(mach_task_self(), &threads, &many) == KERN_SUCCESS)
