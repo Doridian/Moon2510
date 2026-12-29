@@ -18,7 +18,7 @@ use FlightPhase::*;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) struct Flight {
-    rotor: bool,
+    pub(super) rotor: bool,
     phase: FlightPhase,
     elapsed: u8,
 }
@@ -122,6 +122,7 @@ impl World {
         let bomber_age = self.bomber_age(u).or_else(|| self.ed10_bomber_age(u));
         let scripted = self.tutorial_ed1() && !f.rotor
             || !f.rotor && bomber_age.is_some()
+            || self.ed3() && !f.rotor && u.player == Player(0)
             || self.ed5() && f.rotor
             || self.ed10() && matches!((u.id.get(), f.rotor), (52..=59, true) | (550..=565, false))
             || self.ed7() && (u.player == Player(1) || f.rotor && self.ed7_arrival(u) == Some(2))
@@ -132,9 +133,7 @@ impl World {
             || self.lc9()
             || self.lc8()
             || self.lc7() && u.player == Player(0)
-            || (matches!(self.lc4_arrival(u), Some(0 | 1))
-                || self.lc5_arrival(u) == Some(5)
-                || self.ucs7() && u.player == Player(1))
+            || (self.lc4() || self.lc5() || self.lc6() || self.ucs7() && u.player == Player(1))
                 && !f.rotor;
         if self.scenario != Scenario::Skirmish && !scripted
             || u.layer != Layer::Surface

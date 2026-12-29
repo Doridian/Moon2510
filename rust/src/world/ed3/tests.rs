@@ -8,6 +8,10 @@ fn pos(x: u16, y: u16) -> Pos {
 }
 
 fn opening() -> (Session, UnitId, UnitId) {
+    setup(false)
+}
+
+fn setup(with_air: bool) -> (Session, UnitId, UnitId) {
     let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
     let human = Player(1);
     for x in 2..5 {
@@ -40,6 +44,31 @@ fn opening() -> (Session, UnitId, UnitId) {
         ..plain
     };
     w.set_initial_profile(attacker, armed, 100).unwrap();
+    if with_air {
+        let plane = w.spawn(Player(0), pos(17, 17)).unwrap();
+        w.set_initial_profile(
+            plane,
+            Combat {
+                travel: Travel::Vehicle { straight: 8 },
+                max_hp: 500,
+                ..plain
+            },
+            100,
+        )
+        .unwrap();
+        w.configure_aviation(plane, Some(false), AirWeapon::None)
+            .unwrap();
+        let tank = w.spawn(human, pos(17, 15)).unwrap();
+        w.set_initial_profile(tank, Combat { sight: 12, ..armed }, 100)
+            .unwrap();
+        let rocket = Weapon {
+            delay: 45,
+            damage: 10,
+            ..armed.weapon.unwrap()
+        };
+        w.configure_aviation(tank, None, AirWeapon::Separate(rocket))
+            .unwrap();
+    }
     let kit = Ed3Kit {
         allies,
         disabled: [(site, 30)].into(),
@@ -101,6 +130,52 @@ fn reload(game: &Session) -> Session {
     let saved = Session::restore(game.world().land().clone(), &bytes).unwrap();
     assert_eq!(saved.save(), bytes);
     saved
+}
+
+#[test]
+fn escort_air_interchange() {
+    let (game, _, _) = setup(true);
+    let w = game.world();
+    let plane = w.unit_at(pos(17, 17)).unwrap().id();
+    let tank = w.unit_at(pos(17, 15)).unwrap().id();
+    for id in [plane, tank] {
+        let mut bad = w.clone();
+        let unit = bad.units.get_mut(&id).unwrap();
+        unit.air.weapon = AirWeapon::None;
+        unit.flight = None;
+        assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
+    }
+
+    // Take off before issuing the attack. Recover while the secondary
+    // launcher is cooling down and the ground cannon remains available.
+    let end = crate::interchange::mission_with_orders(game, "cover", 15, |g| {
+        let order = match g.world().tick() {
+            0 => Some((
+                MachineId(0),
+                Command::Move {
+                    unit: plane,
+                    to: pos(23, 17),
+                },
+            )),
+            10 => {
+                assert!(g.world().unit(plane).unwrap().in_flight());
+                Some((
+                    MachineId(1),
+                    Command::Attack {
+                        unit: tank,
+                        target: plane,
+                    },
+                ))
+            }
+            _ => None,
+        };
+        seal(g, order)
+    });
+    let w = end.world();
+    assert_eq!(w.unit(plane).unwrap().hp(), 490);
+    let gun = w.unit(tank).unwrap();
+    assert_eq!(gun.reload_ticks(), 0);
+    assert!(gun.anti_air_reload().unwrap() > 0);
 }
 
 #[test]

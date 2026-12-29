@@ -107,6 +107,7 @@ impl World {
             return Err(Error::InvalidProfile);
         }
         self.scenario = Scenario::Ed3;
+        self.register_air_roster()?;
         self.escort = Some(Escort {
             kit,
             initial: self.last_id,
@@ -188,7 +189,15 @@ impl World {
         {
             return Err(Error::InvalidSnapshot);
         }
+        self.validate_air_roster(s.initial)?;
         for u in self.units() {
+            // Relief, truck and raider waves are ground-only. Neither
+            // original nor repaired structures carry a launcher.
+            if (u.id.get() > s.initial || u.building().is_some())
+                && (u.is_aircraft() || u.air.weapon != AirWeapon::None)
+            {
+                return Err(Error::InvalidSnapshot);
+            }
             match u.role {
                 Role::Outpost { dormant: false, .. } if u.id.get() <= s.initial => (),
                 Role::Vehicle {

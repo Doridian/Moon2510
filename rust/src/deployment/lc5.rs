@@ -37,6 +37,11 @@ fn points(m: &Mission) -> io::Result<[Pos; 12]> {
 }
 
 fn profiles(p: &Parameters) -> io::Result<[Combat; 9]> {
+    if p.aircraft_rotor("UCSUA31") != Some(false)
+        || p.air_weapon(&["UCSWAPB2".into()])? != crate::world::AirWeapon::None
+    {
+        return Err(invalid("unexpected LC5 bomber loadout"));
+    }
     let banner = p.combat_with_shield("UCSUHL3", &["UCSWBHP3".into(), "UCSBANNER".into()], 0)?;
     Ok([
         p.combat_with_shield("LCUCR1", &["LCWHL2".into(), "LCWSL2".into()], 0)?,
@@ -117,6 +122,15 @@ impl Session {
             world
                 .set_initial_profile(id, params.placed_combat(u)?, u.hp)
                 .map_err(setup)?;
+            if kind == PlacementKind::Vehicle {
+                world
+                    .configure_aviation(
+                        id,
+                        params.aircraft_rotor(&u.entry),
+                        params.air_weapon(&u.parts)?,
+                    )
+                    .map_err(setup)?;
+            }
             roster.push((
                 id,
                 player,
@@ -154,6 +168,19 @@ mod tests {
         assert_eq!(w.lc5_point(7), Some(Pos { x: 76, y: 124 }));
         let observer = w.units().find(|u| u.player() == LC).unwrap();
         assert!(observer.weapon_damage().is_none());
+        assert!(observer.is_aircraft());
+        for (side, planes, guns) in [(LC, 1, 0), (UCS, 4, 7), (NEUTRAL, 3, 6)] {
+            let units = || w.units().filter(|u| u.player() == side);
+            assert_eq!(units().filter(|u| u.is_aircraft()).count(), planes);
+            assert_eq!(
+                units().filter(|u| u.anti_air_damage().is_some()).count(),
+                guns
+            );
+            for u in units().filter(|u| u.anti_air_damage().is_some()) {
+                assert_eq!(u.weapon_damage(), u.anti_air_damage());
+                assert_eq!(u.reload_ticks(), u.anti_air_reload().unwrap());
+            }
+        }
         assert_eq!(w.lc5_arrival(observer), None);
         assert!(profiles(&params)?.iter().all(|p| p.weapon.is_some()));
         let bytes = game.save();

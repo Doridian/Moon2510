@@ -436,6 +436,12 @@ fn installed_ucs6_transfer_recovery() {
 
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ed3_relief_recovery() {
+    recover_mission::<2>("--ed3", 65);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_lc4_capture_recovery() {
     // HQ capture is recognized at 3529. Roll back the launch of the final strike.
     recover_mission::<2>("--lc4", 3525);

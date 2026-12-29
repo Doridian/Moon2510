@@ -85,6 +85,7 @@ impl World {
         for i in 0..3 {
             self.credits[i] = self.starting_credits(i);
         }
+        self.register_air_roster()?;
         self.start_exploration(false)?;
         self.validate_lc4()
     }
@@ -286,6 +287,8 @@ impl World {
             let unit = self.units.get_mut(&id).expect("new arrival");
             if slot <= 1 {
                 unit.flight = Some(Flight::cruising());
+            } else if matches!(slot, 5 | 6) {
+                unit.air.weapon = AirWeapon::Shared;
             }
             if let Some(to) = to
                 && let Role::Vehicle { order, .. } = &mut unit.role
@@ -482,6 +485,7 @@ impl World {
             }
         }
         self.raid = Some(r);
+        self.wing = Some(super::air_roster::Wing::read(input)?);
         Ok(())
     }
 
@@ -569,6 +573,7 @@ impl World {
 
     pub(super) fn validate_lc4(&self) -> Result<(), Error> {
         let r = self.raid.as_ref().ok_or(Error::InvalidSnapshot)?;
+        self.validate_air_roster(r.initial)?;
         let issued = self
             .last_id
             .checked_sub(r.initial)
@@ -641,6 +646,12 @@ impl World {
                     || u.player != if slot < 5 { UCS } else { LC }
                     || u.combat != r.profiles[slot]
                     || u.is_aircraft() != (slot <= 1)
+                    || u.air.weapon
+                        != if matches!(slot, 5 | 6) {
+                            AirWeapon::Shared
+                        } else {
+                            AirWeapon::None
+                        }
                     || slot == 0
                         && (!u.in_flight()
                             || match u.order() {
@@ -653,7 +664,7 @@ impl World {
                 {
                     return Err(Error::InvalidSnapshot);
                 }
-            } else if u.is_aircraft() || u.player == LC && !u.is_outpost() {
+            } else if u.player == LC && !u.is_outpost() {
                 return Err(Error::InvalidSnapshot);
             }
         }
@@ -842,6 +853,31 @@ mod tests {
         let at = w.unit(w.lc4_hacker().unwrap()).unwrap().pos;
         w.lc4_kill(LC, at, 0);
         assert_eq!(w.lc4_hacker(), None);
+    }
+
+    #[test]
+    fn only_the_six_relief_guns_can_engage_bombers() {
+        let mut w = deployed(false);
+        w.tick = 11297;
+        w.lc4_wave(true, w.lc4_point(5).unwrap(), 3);
+        let w = restore(&w);
+        let bomber = w.units().find(|u| w.lc4_arrival(u) == Some(1)).unwrap();
+        let escorts = w
+            .units()
+            .filter(|u| u.air.weapon == AirWeapon::Shared)
+            .collect::<Vec<_>>();
+        assert_eq!(escorts.len(), 6);
+        assert!(bomber.in_flight());
+        for u in escorts {
+            assert!(matches!(w.lc4_arrival(u), Some(5 | 6)));
+            assert!(u.can_attack(bomber));
+            let mut forged = w.clone();
+            forged.units.get_mut(&u.id).unwrap().air.weapon = AirWeapon::None;
+            assert!(World::restore(w.land().clone(), &forged.snapshot()).is_err());
+        }
+        let mut forged = w.clone();
+        forged.units.get_mut(&bomber.id).unwrap().air.weapon = AirWeapon::Shared;
+        assert!(World::restore(w.land().clone(), &forged.snapshot()).is_err());
     }
 
     #[test]

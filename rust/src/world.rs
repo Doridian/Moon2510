@@ -33,6 +33,7 @@ use flight::Flight;
 pub use flight::FlightPhase;
 mod firing;
 use firing::FireCheck;
+mod air_roster;
 mod harvest;
 mod lc;
 mod lc10;
@@ -43,7 +44,6 @@ mod lc6;
 mod lc7;
 mod lc8;
 mod lc9;
-mod lc_wing;
 pub(crate) use lc::LcSite;
 pub(crate) use lc7::OrbitPlan;
 pub use lc7::Orbital;
@@ -557,7 +557,7 @@ pub struct World {
     defense_air: Option<defense_air::Cover>,
     defender: Option<Product>,
     lc_kit: Option<lc::LcKit>,
-    wing: Option<lc_wing::Wing>,
+    wing: Option<air_roster::Wing>,
     escort: Option<ed3::Escort>,
     opening: Option<ed4::Opening>,
     defection: Option<ed5::Defection>,

@@ -622,6 +622,8 @@ the deadline, then protect them for 36,000 ticks. Press 4 to cycle the
 buildings and 5 to locate the objective. When the trucks arrive, press 3.
 Get at least four trucks across the bridges to the exit near (25, 227).
 
+Press 8 to cycle the five escorts with anti-air rockets. Their ground
+cannons have a separate reload. LC can fly its six supply aircraft.
 The builder only moves. There is no production or spending on this map.
 Player 0 controls LC and player 1 controls ED. Use the three victory saves
 in order with `--select 4` for the fourth mission.
@@ -907,6 +909,8 @@ and right-click the visible headquarters. In the terminal, use the
 hacker's attack order on the headquarters. Hold an adjacent tile for 200
 ticks. A new destination cancels progress. Repeating the capture order
 keeps it. When capture succeeds, move clear of the final strike.
+The six relief vehicles can fire at airborne targets. UCS controls
+four supply planes in addition to the scripted bombing runs.
 
 If the hacker dies, press 3 to select the landing zone and B to order
 another, or use `build LANDING_ZONE_ID` in the terminal. Delivery takes
@@ -928,7 +932,9 @@ cargo run --locked --release -- verify-lc5 "$WD"
 Find the UCS colony, keep at least ten of its buildings standing and
 destroy all buildings in the hostile UCS base. Press 1 for the scout,
 2 for combat units, 3 to focus on the colony and 4 for a mission target.
-First contact starts an ambush. The demo sends five cruisers around
+Your scout can cross obstacles in flight. Both UCS forces have guns
+that can shoot aircraft. First contact starts an ambush.
+The demo sends five cruisers around
 the west side to attack the garrison before moving the scout north.
 The installed mission gives credit for the base goal on victory.
 Rust uses the starting force and leaves construction unavailable here.
@@ -951,6 +957,8 @@ Before the camera takes over, send your escorts around the east side of
 the base. The demo aims for tile (111, 130). The radar truck drives
 south on its own. A guard then parks across its only exit.
 
+The LC observer can fly ahead of the escorts. UCS has seventeen
+dedicated anti-air weapons protecting its airspace.
 When orders resume, attack the guard with the escorts. Press 1 to select
 the radar truck and 4 to find the drop-off. Order the truck to a clear
 tile inside the marked area, for example (76, 29). Press 3 to check

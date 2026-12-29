@@ -170,7 +170,7 @@ impl World {
             mines: count(31),
         });
         if self.lc2() {
-            self.register_lc_wing()?;
+            self.register_air_roster()?;
         }
         if profiles.is_some() || self.lc2() {
             // Deployment checks every integral gun against the archive.
@@ -388,7 +388,7 @@ impl World {
             )
         };
         if self.lc2() {
-            self.validate_lc_wing(initial)?;
+            self.validate_air_roster(initial)?;
         }
         let d = self.defender.ok_or(bad)?;
         let a = &self.accounts[1];

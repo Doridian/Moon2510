@@ -41,6 +41,16 @@ fn profiles(params: &Parameters) -> io::Result<[Combat; 8]> {
     if params.kind("LCSBC1") != Some(0x202) {
         return Err(invalid("missing LC4 capture mount"));
     }
+    if params.aircraft_rotor("UCSUA32") != Some(false)
+        || params.air_weapon(&["UCSWAPB2".into()])? != crate::world::AirWeapon::None
+    {
+        return Err(invalid("unexpected LC4 bomber loadout"));
+    }
+    for key in ["LCWCH2", "LCWSR3"] {
+        if params.air_weapon(&[key.into()])? != crate::world::AirWeapon::Shared {
+            return Err(invalid("expected dual-purpose LC4 relief gun"));
+        }
+    }
     Ok([
         params.combat_with_shield("UCSUA32", &["UCSWAPB2".into()], 0)?,
         params.combat_with_shield("UCSUA32", &["UCSWAPB2".into()], 1)?,
@@ -104,20 +114,27 @@ impl Session {
                 y: u.at.y,
             };
             let setup = |e: crate::world::Error| invalid(format!("LC4 {} at {at:?}: {e}", u.entry));
-            let id = match params
+            let kind = params
                 .kind(&u.entry)
                 .and_then(PlacementKind::from_parameter_kind)
-            {
-                Some(PlacementKind::Vehicle) => world.spawn(player, at),
-                Some(PlacementKind::Building) => {
-                    world.hostile_outpost(player, at, false, shape(u)?)
-                }
-                None => return Err(invalid("unknown LC4 object")),
+                .ok_or_else(|| invalid("unknown LC4 object"))?;
+            let id = match kind {
+                PlacementKind::Vehicle => world.spawn(player, at),
+                PlacementKind::Building => world.hostile_outpost(player, at, false, shape(u)?),
             }
             .map_err(setup)?;
             world
                 .set_initial_profile(id, params.placed_combat(u)?, u.hp)
                 .map_err(setup)?;
+            if kind == PlacementKind::Vehicle {
+                world
+                    .configure_aviation(
+                        id,
+                        params.aircraft_rotor(&u.entry),
+                        params.air_weapon(&u.parts)?,
+                    )
+                    .map_err(setup)?;
+            }
             roster.push((
                 id,
                 player,
@@ -170,6 +187,22 @@ mod tests {
         let (game, roster) = Session::lc4_with_roster(land, &mission, &params, &data, 12)?;
         let world = game.world();
         assert_eq!(world.conquest_counts(UCS), (42, 66));
+        let planes = world
+            .units()
+            .filter(|u| u.is_aircraft())
+            .collect::<Vec<_>>();
+        assert_eq!(planes.len(), 4);
+        for u in planes {
+            assert_eq!(u.player(), UCS);
+            assert!(u.weapon_damage().is_none());
+            assert!(!u.airborne());
+            assert!(
+                roster
+                    .iter()
+                    .any(|(id, _, a)| *id == u.id() && a.hull == "UCSUAS1")
+            );
+        }
+        assert!(world.units().all(|u| u.anti_air_damage().is_none()));
         assert_eq!(world.conquest_counts(ED), (23, 43));
         assert_eq!(world.conquest_counts(LC), (0, 42));
         assert!(

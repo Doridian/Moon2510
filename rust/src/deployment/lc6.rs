@@ -96,6 +96,15 @@ impl Session {
             world
                 .set_initial_profile(id, params.placed_combat(u)?, u.hp)
                 .map_err(setup)?;
+            if kind == PlacementKind::Vehicle {
+                world
+                    .configure_aviation(
+                        id,
+                        params.aircraft_rotor(&u.entry),
+                        params.air_weapon(&u.parts)?,
+                    )
+                    .map_err(setup)?;
+            }
             if player == LC && u.entry.eq_ignore_ascii_case("LCBHQ") && hq.replace(id).is_some() {
                 return Err(invalid("duplicate LC6 headquarters"));
             }
@@ -179,6 +188,20 @@ mod tests {
                 .map(|u| (u.id(), u.player()))
                 .eq(roster.iter().map(|(id, p, _)| (*id, *p)))
         );
+        for (side, planes, dual, flak) in [(UCS, 12, 9, 17), (LC, 1, 3, 0)] {
+            let units = || w.units().filter(|u| u.player() == side);
+            assert_eq!(units().filter(|u| u.is_aircraft()).count(), planes);
+            let aa = || units().filter(|u| u.anti_air_damage().is_some());
+            assert_eq!(aa().filter(|u| u.can_attack_ground()).count(), dual);
+            assert_eq!(aa().filter(|u| !u.can_attack_ground()).count(), flak);
+        }
+        // The guard and both branches of the scripted wave are ground-only.
+        for gun in ["UCSWBHP3", "UCSWSSP1", "UCSWBHC2", "UCSWSH1", "UCSWBHG2"] {
+            assert_eq!(
+                params.air_weapon(&[gun.into()])?,
+                crate::world::AirWeapon::None
+            );
+        }
         let radar = w.unit(w.lc6_target().unwrap()).unwrap();
         assert_eq!(radar.id(), roster.last().unwrap().0);
         assert!(radar.weapon_damage().is_none());

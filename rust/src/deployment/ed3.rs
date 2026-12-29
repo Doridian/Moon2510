@@ -6,7 +6,7 @@ use super::{
 };
 use crate::archive::Archive;
 use crate::eco::startup;
-use crate::world::Ed3Kit;
+use crate::world::{AirWeapon, Ed3Kit};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 
@@ -84,6 +84,12 @@ impl Session {
             world
                 .set_initial_profile(id, profile, unit.hp)
                 .map_err(install)?;
+            let aircraft = params.aircraft_rotor(&unit.entry);
+            if aircraft.is_some() {
+                world
+                    .configure_aviation(id, aircraft, AirWeapon::None)
+                    .map_err(install)?;
+            }
             roster.push((
                 id,
                 owner,
@@ -142,6 +148,9 @@ impl Session {
             world
                 .set_initial_profile(id, profile, 100)
                 .map_err(install)?;
+            world
+                .configure_aviation(id, None, params.air_weapon(&parts)?)
+                .map_err(install)?;
             roster.push((
                 id,
                 owner,
@@ -186,6 +195,14 @@ mod tests {
         let params = data.parameters()?;
         let (game, roster) = Session::ed3_with_roster(land.clone(), &mission, &params, &data, 12)?;
         assert_eq!(roster.len(), 261);
+        assert_eq!(game.world().units().filter(|u| u.is_aircraft()).count(), 6);
+        assert_eq!(
+            game.world()
+                .units()
+                .filter(|u| u.anti_air_damage().is_some())
+                .count(),
+            5
+        );
         let w = game.world();
         assert_eq!(w.units().count(), roster.len());
         assert_eq!(w.units().filter(|u| w.disabled(u)).count(), 29);

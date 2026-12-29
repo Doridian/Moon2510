@@ -195,6 +195,7 @@ impl Trace {
                 }
                 None => {
                     u.weapon_damage().is_some() == (key != 7)
+                        && u.anti_air_damage() == u.weapon_damage()
                         && (key != 7 || w.lc4_hacker() == Some(u.id()))
                 }
             };

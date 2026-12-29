@@ -43,6 +43,7 @@ impl World {
             loss: false,
         });
         self.credits.fill(0);
+        self.register_air_roster()?;
         self.start_exploration(false)?;
         self.validate_lc5()
     }
@@ -198,6 +199,7 @@ impl World {
             contact,
             loss: false,
         });
+        self.wing = Some(super::air_roster::Wing::read(input)?);
         Ok(())
     }
 
@@ -215,6 +217,7 @@ impl World {
 
     pub(super) fn validate_lc5(&self) -> Result<(), Error> {
         let r = self.pact.as_ref().ok_or(Error::InvalidSnapshot)?;
+        self.validate_air_roster(r.initial)?;
         if r.initial < 3
             || r.initial as usize > self.land.points().len()
             || r.contact != 0
@@ -268,12 +271,11 @@ impl World {
                     || u.player != if slot < 2 { LC } else { UCS }
                     || u.combat != r.profiles[slot]
                     || u.is_aircraft() != (slot == 5)
+                    || u.air.weapon != AirWeapon::None
                 {
                     return Err(Error::InvalidSnapshot);
                 }
-            } else if u.is_aircraft()
-                || u.player == LC && (u.combat.weapon.is_some() || u.is_outpost())
-            {
+            } else if u.player == LC && (u.combat.weapon.is_some() || u.is_outpost()) {
                 return Err(Error::InvalidSnapshot);
             }
         }
@@ -307,7 +309,18 @@ mod tests {
             (30, 29),
         ]
         .map(|(x, y)| Pos { x, y });
-        w.spawn_profile(LC, Pos { x: 5, y: 5 }, Combat::STOCK, 100)
+        let observer = w
+            .spawn_profile(
+                LC,
+                Pos { x: 5, y: 5 },
+                Combat {
+                    travel: Travel::Vehicle { straight: 2 },
+                    ..Combat::STOCK
+                },
+                100,
+            )
+            .unwrap();
+        w.configure_aviation(observer, Some(false), AirWeapon::None)
             .unwrap();
         w.hostile_outpost(UCS, Pos { x: 5, y: 8 }, false, Footprint::SINGLE)
             .unwrap();
@@ -324,7 +337,10 @@ mod tests {
             weapon: Some(gun),
             ..Combat::STOCK
         };
-        w.spawn_profile(ALLY, Pos { x: 20, y: 24 }, guard, 100)
+        let gunner = w
+            .spawn_profile(ALLY, Pos { x: 20, y: 24 }, guard, 100)
+            .unwrap();
+        w.configure_aviation(gunner, None, AirWeapon::Shared)
             .unwrap();
         let profiles = [Combat {
             travel: Travel::Vehicle { straight: 2 },
@@ -358,6 +374,50 @@ mod tests {
         let copy = Session::restore(game.world().land().clone(), &bytes).unwrap();
         assert_eq!(copy.save(), bytes);
         copy
+    }
+
+    #[test]
+    fn observer_flight_and_allied_guns_are_bound_to_the_opening() {
+        let mut game = start(10);
+        while game.world().tick() < 95 {
+            game.advance(turn(&game, false)).unwrap();
+        }
+        let observer = game.world().units().find(|u| u.is_aircraft()).unwrap().id;
+        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        let mut orders = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
+        host.submit(
+            orders
+                .issue(Command::Move {
+                    unit: observer,
+                    to: Pos { x: 28, y: 5 },
+                })
+                .unwrap(),
+        )
+        .unwrap();
+        game.advance(host.seal().unwrap()).unwrap();
+        let game = checkpoint(&game);
+        let w = game.world();
+        assert_eq!(w.units[&observer].altitude(), 5);
+        let guard = w
+            .units()
+            .find(|u| u.air.weapon == AirWeapon::Shared)
+            .unwrap();
+        assert_eq!(guard.player, ALLY);
+        let reject =
+            |bad: World| assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
+        let mut bad = w.clone();
+        bad.units.get_mut(&observer).unwrap().flight = None;
+        reject(bad);
+        let mut bad = w.clone();
+        bad.units.get_mut(&guard.id).unwrap().air.weapon = AirWeapon::None;
+        reject(bad);
+        let mut bad = w.clone();
+        bad.units.get_mut(&guard.id).unwrap().player = UCS;
+        reject(bad);
+        let mut bad = w.clone();
+        let id = w.units().find(|u| w.lc5_arrival(u) == Some(0)).unwrap().id;
+        bad.units.get_mut(&id).unwrap().air.weapon = AirWeapon::Shared;
+        reject(bad);
     }
 
     #[test]

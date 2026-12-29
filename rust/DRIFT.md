@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 65. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 66. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,21 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## ED3 and LC4–6 aircraft at rules 66
+
+The [air roster](src/world/air_roster.rs) identifies deployed flight
+and weapon roles even when some aircraft have already been lost. ED3
+uses independent rockets on five escorts. LC4 has four UCS supply planes
+and six reinforcements with shared mounts. LC5's observer and seven UCS
+planes can fly. The two UCS sides have seven and six dual-purpose guns.
+LC6 tracks twelve UCS transports, one LC observer, twelve dual-purpose
+guns and seventeen dedicated anti-air weapons. The radar truck and
+ground reinforcements remain separate from this opening list.
+
+Transport flight does not implement automatic cargo routes. The
+scripted bombing runs still follow their own timers and aim points.
+The original may fire more compatible weapons on the same hull.
 
 ## Dual-purpose factories and LC2–3 at rules 65
 
@@ -488,8 +503,8 @@ observations still need independent C++ playthroughs where indicated.
 - **LC5, rules 43.** The [installed verifier](src/scriptcheck/lc5.rs)
   checks first contact, camera pauses, friendly and hostile AI,
   building-loss events, timers, arrivals and campaign messages. The five
-  cruisers are scripted. Rust keeps the observer on the ground and treats
-  the buildings as static outposts. The script unlocks construction but
+  cruisers are scripted. Rust treats buildings as static outposts.
+  The observer gained flight at rules 66. The script unlocks construction but
   does not require a completed base to win. Rust uses the first ground
   weapon and limits allied guards to visible targets in range. For the
   UCS group attack only new arrivals receive a rally order. With at most

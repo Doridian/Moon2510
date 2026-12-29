@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x41";
+const VERSION: &[u8; 4] = b"M25\x42";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -656,6 +656,7 @@ impl World {
                     && !world.generic_skirmish()
                     && !world.lc7()
                     && world.defense_air.is_none()
+                    && !world.ed3()
                     && !world.ed5()
                     && !world.ed7()
                     && !world.ed8()
@@ -665,6 +666,9 @@ impl World {
                     && !world.lc1()
                     && !world.lc2()
                     && !world.lc3()
+                    && !world.lc4()
+                    && !world.lc5()
+                    && !world.lc6()
                     && !world.lc9()
                 || unit.is_ship()
                     && (world.scenario != Scenario::Skirmish
@@ -762,6 +766,7 @@ impl World {
             }
             [12] if self.participants == 3 && self.recipe.is_none() => {
                 self.escort = Some(input.escort(self.units.len())?);
+                self.wing = Some(super::air_roster::Wing::read(input)?);
                 Scenario::Ed3
             }
             [26] if self.participants == 7 && self.recipe.is_some() => {
@@ -804,7 +809,7 @@ impl World {
                 Scenario::Lc4
             }
             [11] if self.participants == 3 && self.recipe.is_none() => {
-                self.wing = Some(super::lc_wing::Wing::read(input)?);
+                self.wing = Some(super::air_roster::Wing::read(input)?);
                 Scenario::Lc3
             }
             [tag @ (9 | 10 | 28 | 31 | 34)] if self.participants == 3 && self.recipe.is_none() => {
@@ -818,7 +823,7 @@ impl World {
                     self.read_lc8(input)?;
                 }
                 if tag == 10 {
-                    self.wing = Some(super::lc_wing::Wing::read(input)?);
+                    self.wing = Some(super::air_roster::Wing::read(input)?);
                 }
                 self.lc_kit = Some(super::lc::LcKit {
                     profiles: if tag == 9 {

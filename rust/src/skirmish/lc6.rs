@@ -51,7 +51,9 @@ pub fn lc6_orders(w: &World, player: Player, mission: Lc6) -> Vec<Command> {
     let contacts: Vec<_> = w
         .visible_units(player)
         .filter(|t| {
-            w.hostile(player, t.player()) && t.building().is_none() && t.weapon_damage().is_some()
+            w.hostile(player, t.player())
+                && t.building().is_none()
+                && (t.weapon_damage().is_some() || t.airborne())
         })
         .collect();
     let mut escort = Vec::new();
@@ -67,7 +69,7 @@ pub fn lc6_orders(w: &World, player: Player, mission: Lc6) -> Vec<Command> {
             }
             continue;
         }
-        if u.weapon_damage().is_none() {
+        if u.weapon_damage().is_none() && u.anti_air_damage().is_none() {
             continue;
         }
         let threat = contacts

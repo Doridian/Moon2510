@@ -45,6 +45,7 @@ impl World {
             released: 0,
             waves: BTreeMap::new(),
         });
+        self.register_air_roster()?;
         self.credits.fill(0);
         self.start_exploration(false)?;
         self.validate_lc6()
@@ -247,6 +248,7 @@ impl World {
             released,
             waves,
         });
+        self.wing = Some(super::air_roster::Wing::read(input)?);
         Ok(())
     }
 
@@ -294,6 +296,9 @@ impl World {
         {
             return Err(Error::InvalidSnapshot);
         }
+        // Only the initial placements may fly or carry anti-air guns. The
+        // radar truck keeps its ground role even when it changes owners.
+        self.validate_air_roster(r.target.get() - 1)?;
         // An eighteen-vehicle wave is two same-branch blocks of nine.
         // If every elapsed timer delivered its maximum, block boundaries
         // are unambiguous even if some of the vehicles have since died.
@@ -315,7 +320,7 @@ impl World {
                         ..
                     }
             ) || u.reload_ticks() != 0 && u.combat.weapon.is_none()
-                || u.is_aircraft()
+                || u.id >= r.target && (u.is_aircraft() || u.air.weapon != AirWeapon::None)
                 || u.player == RADAR && u.id != r.target
                 || u.id == r.hq && (u.player != LC || !u.is_outpost() || !u.occupies(r.points[7]))
             {
@@ -407,6 +412,20 @@ mod tests {
             w.spawn_profile(LC, Pos { x, y: 29 }, profiles[0], 100)
                 .unwrap();
         }
+        let scout = Combat {
+            travel: Travel::Vehicle { straight: 4 },
+            ..Combat::STOCK
+        };
+        let plane = w
+            .spawn_profile(LC, Pos { x: 14, y: 29 }, scout, 100)
+            .unwrap();
+        w.configure_aviation(plane, Some(false), AirWeapon::None)
+            .unwrap();
+        let flak = w
+            .spawn_profile(UCS, Pos { x: 15, y: 29 }, scout, 100)
+            .unwrap();
+        w.configure_aviation(flak, None, AirWeapon::Separate(gun))
+            .unwrap();
         let target = w
             .spawn_profile(RADAR, Pos { x: 5, y: 5 }, Combat::STOCK, 100)
             .unwrap();
@@ -476,24 +495,62 @@ mod tests {
         let mut trace = Vec::new();
         let mut mid = Vec::new();
         let target = game.world().lc6_target().unwrap();
+        let plane = game.world().units().find(|u| u.is_aircraft()).unwrap().id();
+        let flak = game
+            .world()
+            .units()
+            .find(|u| u.anti_air_damage().is_some())
+            .unwrap()
+            .id();
         for t in (0..12350).step_by(5) {
-            let orders = turn(
-                &game,
-                (t == 12200).then_some((
+            let command = match t {
+                12180 => Some((
+                    LC,
+                    Command::Move {
+                        unit: plane,
+                        to: Pos { x: 24, y: 29 },
+                    },
+                )),
+                12190 => Some((
+                    UCS,
+                    Command::Attack {
+                        unit: flak,
+                        target: plane,
+                    },
+                )),
+                12200 => Some((
                     LC,
                     Command::Move {
                         unit: target,
                         to: Pos { x: 23, y: 25 },
                     },
                 )),
-            );
+                _ => None,
+            };
+            let orders = turn(&game, command);
             let ticks = game.advance(orders.clone()).unwrap();
             tape.record(&orders, &ticks).unwrap();
             trace.extend(ticks);
             match game.world().tick() {
                 55 | 70 | 80 | 90 | 185 | 190 | 12205 => game = checkpoint(&game),
+                12195 => {
+                    assert!(game.world().unit(plane).is_none());
+                    game = checkpoint(&game);
+                }
                 12190 => {
                     let w = game.world();
+                    assert!(w.unit(plane).unwrap().airborne());
+                    let mut invalid = w.clone();
+                    invalid.units.get_mut(&flak).unwrap().air = AirDefense::default();
+                    assert!(World::restore(land.clone(), &invalid.snapshot()).is_err());
+                    let mut invalid = w.clone();
+                    invalid
+                        .units
+                        .get_mut(&w.lc6_guard().unwrap())
+                        .unwrap()
+                        .air
+                        .weapon = AirWeapon::Shared;
+                    assert!(World::restore(land.clone(), &invalid.snapshot()).is_err());
                     let arrivals: Vec<_> = w.units().filter_map(|u| w.lc6_arrival(u)).collect();
                     assert_eq!(arrivals.len(), 19);
                     assert_eq!(arrivals[0], 0);

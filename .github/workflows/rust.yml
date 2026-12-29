@@ -130,6 +130,8 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib lc_assault_interchange
       - name: Resume the ED convoy after losing a truck
         run: MOON_TEST_OUTPUT=verified cargo test --locked --release --lib escort_wins_after_a_convoy_casualty -- --ignored
+      - name: Resume ED3 with a secondary launcher cooling down
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib escort_air_interchange
       - name: Restore after clearing the LC artillery objectives
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib artillery_interchange
       - name: Resume at dusk and cross dawn during the final mission turn
@@ -288,7 +290,7 @@ jobs:
             cmp "$linux/conquest.rec" "$peer/conquest.rec"
             cmp "$linux/defense.save" "$peer/defense.save"
             cmp "$linux/conquest.save" "$peer/conquest.save"
-            for scenario in raid siege escort lc assault artillery daylight travel capacity sites tunnel quake bombers convoy expansion breakout rescue capture pact radar dam blockade airlift orbital fortification centers vanguard invasion radars ion coalition raidfinal coalitionfinal relief passage tutorialucs salvage training transportlesson factorychoice walker pad relay freight landing hover dual cargo shore fleet alliance flight; do
+            for scenario in raid siege escort cover lc assault artillery daylight travel capacity sites tunnel quake bombers convoy expansion breakout rescue capture pact radar dam blockade airlift orbital fortification centers vanguard invasion radars ion coalition raidfinal coalitionfinal relief passage tutorialucs salvage training transportlesson factorychoice walker pad relay freight landing hover dual cargo shore fleet alliance flight; do
               for suffix in .rec .txt -mid.save .save; do
                 cmp "$linux/$scenario$suffix" "$peer/$scenario$suffix"
               done
