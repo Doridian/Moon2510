@@ -719,6 +719,53 @@ mod tests {
     }
 
     #[test]
+    fn assault_replaces_the_last_courier_after_budgeting_for_a_factory() {
+        let (mut w, mut g) = opening();
+        advance(&mut w, &mut g, 1324);
+        eliminate(&mut w, &mut g, |u| u.player == HUMAN && u.is_aircraft());
+        let Objective::Ed10(goal) = g else {
+            unreachable!()
+        };
+        let orders = |w: &World| crate::skirmish::ed10_orders(w, HUMAN, goal);
+        let replacements = |w: &World| {
+            orders(w)
+                .into_iter()
+                .filter(|c| matches!(c, Command::ProduceCourier { .. }))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(w.tick(), 1325);
+        assert!(replacements(&w).is_empty());
+        let [base, tank] = [9, 35].map(|n| UnitId::new(n).unwrap());
+        w.supply.as_mut().unwrap().debit(&w.units[&tank], false);
+        let order = Command::ProduceCourier { unit: base };
+        assert_eq!(replacements(&w), [order]);
+        for job in [order, Command::Produce { unit: base }] {
+            let mut busy = w.clone();
+            busy.issue(HUMAN, job).unwrap();
+            assert!(replacements(&busy).is_empty());
+        }
+        let mut blackout = w.clone();
+        blackout.units.retain(|_, u| !u.is_power_plant());
+        assert!(!blackout.powered(base));
+        assert!(replacements(&blackout).is_empty());
+
+        // Either purchase fits by itself. The builder reserves its share first.
+        w.credits[1] = w.courier_cost().unwrap();
+        assert!(orders(&w).iter().any(|c| matches!(
+            c,
+            Command::Construct {
+                building: Building::Factory,
+                ..
+            }
+        )));
+        assert!(replacements(&w).is_empty());
+        w.credits[1] += w.construction_cost(Building::Factory).unwrap();
+        assert_eq!(replacements(&w), [order]);
+        w.credits[1] = 0;
+        assert!(replacements(&w).is_empty());
+    }
+
+    #[test]
     fn blocked_courier_launch_preserves_first_raid_ids() {
         let (mut w, mut g) = opening();
         let [base, blocker, courier, bomber] =

@@ -1,5 +1,5 @@
 use super::*;
-use crate::{archive::Archive, session::Session};
+use crate::{archive::Archive, objective::Objective, session::Session};
 
 fn opening() -> std::io::Result<Session> {
     let wd = std::env::var_os("MOON_WD").unwrap();
@@ -8,16 +8,16 @@ fn opening() -> std::io::Result<Session> {
     Session::ed7(land, &mission, &data.parameters()?, &data, 12)
 }
 
-fn after_briefing(game: &Session) -> World {
+fn after_briefing(game: &Session, tick: u64) -> (World, Objective) {
     let mut w = game.world().clone();
     let mut objective = game.objective();
     // Run the first deployment without simulating the approach to the dam.
-    while w.tick() < 880 {
+    while w.tick() < tick {
         let before = objective.before_battle(&mut w);
         w.advance_clock().unwrap();
         objective.after_battle(&w, before);
     }
-    w
+    (w, objective)
 }
 
 #[track_caller]
@@ -38,7 +38,7 @@ fn installed_ed7_couriers_share_power_and_queue_with_haulers() -> std::io::Resul
     let courier = Command::ProduceCourier { unit };
     let hauler = Command::Produce { unit };
     assert_eq!(initial.clone().issue(HUMAN, courier), Err(Error::Busy));
-    let mut w = after_briefing(&game);
+    let (mut w, _) = after_briefing(&game, 880);
     let credits = w.credits(HUMAN);
     let depot = w.supply_depots()[0];
     assert_eq!(w.issue(Player(0), courier), Err(Error::WrongOwner));
@@ -82,7 +82,7 @@ fn installed_ed7_couriers_share_power_and_queue_with_haulers() -> std::io::Resul
 fn installed_ed7_paid_courier_launch_and_cancellation_survive_losses() -> std::io::Result<()> {
     let game = opening()?;
     let initial = game.world();
-    let mut w = after_briefing(&game);
+    let (mut w, _) = after_briefing(&game, 880);
     let base = UnitId::new(3).unwrap();
     let credits = w.credits(HUMAN);
     // The original aircraft can both be lost before the player orders another.
@@ -137,5 +137,60 @@ fn installed_ed7_paid_courier_launch_and_cancellation_survive_losses() -> std::i
     w.issue(HUMAN, Command::Produce { unit: base }).unwrap();
     assert_eq!(w.credits(HUMAN), credits - 800 - 500);
     assert!(!restored(&w, initial).courier_queued(base));
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to installed WDFiles"]
+fn installed_ed7_pilot_replaces_lost_couriers_only_once() -> std::io::Result<()> {
+    let game = opening()?;
+    let (mut w, mut objective) = after_briefing(&game, 999);
+    // Compare two branches of the same turn, each with a dry cannon.
+    let before = objective.before_battle(&mut w);
+    let mut intact = w.clone();
+    for u in w
+        .units
+        .values_mut()
+        .filter(|u| u.player == HUMAN && u.is_aircraft())
+    {
+        u.hp = 0;
+    }
+    w.step().unwrap();
+    objective.after_battle(&w, before);
+    intact.step().unwrap();
+    let Objective::Ed7(goal) = objective else {
+        unreachable!()
+    };
+    let orders = |world: &World| {
+        crate::skirmish::ed7_orders(world, HUMAN, goal)
+            .into_iter()
+            .filter(|c| matches!(c, Command::ProduceCourier { .. }))
+            .collect::<Vec<_>>()
+    };
+    assert!(orders(&w).is_empty());
+    let tank = UnitId::new(87).unwrap();
+    for world in [&mut intact, &mut w] {
+        let supply = world.supply.as_mut().unwrap();
+        for _ in 0..50 {
+            supply.debit(&world.units[&tank], false);
+        }
+        assert!(world.supply_empty(tank, false));
+    }
+    assert!(orders(&intact).is_empty());
+    let base = UnitId::new(3).unwrap();
+    let purchase = orders(&w);
+    assert_eq!(purchase, [Command::ProduceCourier { unit: base }]);
+    let mut busy = w.clone();
+    busy.issue(HUMAN, Command::Produce { unit: base }).unwrap();
+    assert_eq!(
+        orders(&busy),
+        [Command::ProduceCourier {
+            unit: UnitId::new(4).unwrap()
+        }]
+    );
+    w.issue(HUMAN, purchase[0]).unwrap();
+    let resumed = restored(&w, game.world());
+    assert!(resumed.courier_queued(base));
+    assert!(orders(&resumed).is_empty());
     Ok(())
 }

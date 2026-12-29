@@ -105,6 +105,20 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## Automatic courier replacements at rules 77
+
+The [ED pilot](src/skirmish/ed6.rs) replaces a lost fleet in ED7 and
+ED10 when a tank needs ammunition. It reserves construction costs, then
+orders one helicopter at the first powered idle base in unit ID order
+before spending the balance on combat vehicles. A queued order counts
+even if the base loses power or the exit stays blocked. A surviving
+helicopter with an empty hold can reload and prevents another order.
+
+The [C++ AI](../src/ai.cpp#L2094-L2105) aims for two supply aircraft.
+The Rust pilot buys one after the last loss. Players can order more.
+The pilot submits ordinary commands, so old rules 77 recordings still
+play their original orders.
+
 ## ED depot service at rules 77
 
 In ED7 and ED10, EDBABs now draw 50 power each. Only powered depots
@@ -135,8 +149,7 @@ The [Rust queue](src/world/production.rs) charges 800 credits on
 acceptance and reserves an idle base for one helicopter until launch.
 The [C++ queue](../src/buildingjoin.cpp) can mix orders and spreads
 payments over production. Rust pauses during outages and retries a
-blocked exit without charging again. The bot uses available couriers
-but leaves new purchases to the player.
+blocked exit without charging again. Automatic replacements came later at rules 77.
 
 ## Installed raid checks at rules 75
 

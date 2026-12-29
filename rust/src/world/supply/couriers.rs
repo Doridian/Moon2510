@@ -138,6 +138,27 @@ impl World {
     pub(in crate::world) fn courier_work_ticks(&self) -> u64 {
         self.tick.saturating_sub(self.courier_unlock())
     }
+    // Only the owner uses this to plan orders. A blocked launch or an
+    // outage can leave a paid helicopter in production for many turns.
+    pub(crate) fn replacement_courier(&self) -> Option<UnitId> {
+        let s = self.supply.as_ref()?;
+        if s.spent.is_empty()
+            || !s.shop.live.is_empty()
+            || !s.shop.pending.is_empty()
+            || s.aircraft.iter().any(|id| self.unit(*id).is_some())
+        {
+            return None;
+        }
+        self.units()
+            .find(|u| {
+                u.player == HUMAN
+                    && matches!(u.role, Role::Producer(Building::Base, ..))
+                    && u.production() == Some((0, 0))
+                    && self.powered(u.id)
+            })
+            .map(Unit::id)
+    }
+
     pub fn courier_cost(&self) -> Option<u32> {
         self.supply.as_ref().map(|_| COURIER_PRICE)
     }

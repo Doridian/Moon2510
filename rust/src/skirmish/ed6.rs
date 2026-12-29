@@ -84,7 +84,21 @@ pub fn ed6_orders(w: &World, player: Player, m: Ed6) -> Vec<Command> {
 
 pub(super) fn economy(w: &World, commands: &mut Vec<Command>, limit: usize) {
     let own = || w.units().filter(|u| u.player() == ED);
+    // The builder already has first claim on this turn's credits.
+    // Replace a lost supply fleet before spending the rest on tanks.
     let mut budget = w.credits(ED);
+    for command in commands.iter() {
+        if let Command::Construct { building, .. } = command {
+            budget = budget.saturating_sub(w.construction_cost(*building).unwrap_or_default());
+        }
+    }
+    if let Some(cost) = w.courier_cost()
+        && budget >= cost
+        && let Some(unit) = w.replacement_courier()
+    {
+        commands.push(Command::ProduceCourier { unit });
+        budget -= cost;
+    }
     let mut count = own().filter(|u| u.weapon_damage().is_some()).count();
     for f in own().filter(|u| u.is_factory()) {
         let cost = w.vehicle_cost(f.id());

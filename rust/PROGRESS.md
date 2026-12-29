@@ -65,6 +65,20 @@ Both runs passed the local recovery exercise using the three platforms' files.
 Rules 77, world snapshot 77, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
+### ED automatic orders at rules 77
+
+- The [ED7 and ED10 bot](src/skirmish/ed6.rs) reserves this turn's
+  construction spending, replaces a lost supply fleet if a tank needs
+  ammunition, then orders combat vehicles. The ED7 regression checks
+  base 3, fallback to base 4 when occupied, and no duplicate purchase
+  after restoring a pending order. ED10 covers a competing factory,
+  exact funds, blackout and both kinds of busy base.
+- The bot uses the existing commands. The rules, snapshot and TCP
+  versions are unchanged. Both replacement regressions passed, along
+  with strict Clippy, 512 library tests and 98 graphics client tests.
+  The installed ED7 and ED10 assaults both won with and without fog
+  using seed 12, including periodic save and restore checks.
+
 ### Powered ED depots at rules 77
 
 - The installed opening checks confirm ED7 has 2,800 spare power and
@@ -93,9 +107,10 @@ Use a matching build on every peer. Earlier saves and recordings are incompatibl
 ### ED7 and ED10 helicopter orders at rules 76
 
 - At [fb5a27bf](https://github.com/Doridian/Moon2510/actions/runs/52636027547)
-  all six installed campaign CLI tests passed locally. The Mac and Linux
-  builds matched on 246 files. All 51 mixed replay checks and both
-  recovery checks passed on the Mac using those files.
+  all six installed campaign CLI tests passed locally. Apple silicon,
+  Linux and Windows MSVC produced 246 byte-identical files. All 51
+  mixed replay checks and both recovery checks passed on the Mac
+  using the three sets of files.
 - The [native comparison at fae6bfb7](https://github.com/Doridian/Moon2510/actions/runs/52468088838)
   and all six installed campaign CLI tests passed before this change.
 - Select a powered base with **3**, then **C** for a courier. Terminal

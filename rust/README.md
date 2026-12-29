@@ -804,6 +804,9 @@ An order costs 800 credits up front and takes 300 powered ticks.
 The base can build either one courier or a queue of ore carriers.
 A helicopter waits for a clear exit and launches with a full load.
 Losing a base cancels its orders without a refund.
+In both ED7 and ED10 the demo bot buys one replacement when it loses
+its last courier and a tank needs ammunition. Manual play leaves the
+purchase to you.
 
 **Reload without a helicopter.** Select a tank with missing ammunition.
 Park it on a tile beside a blue **D**, including diagonally, and leave it
