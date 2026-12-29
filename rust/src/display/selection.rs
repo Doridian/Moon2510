@@ -296,6 +296,14 @@ mod tests {
             app.inputs[2..],
             units.map(|unit| Command::Attack { unit, target })
         );
+        app.shift = true;
+        app.click(SIZE, MouseButton::Right).unwrap();
+        assert!(matches!(
+            &app.inputs[4..],
+            [Command::Move { .. }, Command::Move { .. }]
+        ));
+        app.key(KeyCode::Backspace).unwrap();
+        app.shift = false;
         app.key(KeyCode::KeyS).unwrap();
         assert_eq!(app.inputs[4..], units.map(|unit| Command::Stop { unit }));
         app.key(KeyCode::Backspace).unwrap();

@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 71, world snapshot 71, save format 3 and TCP protocol 8 are in use.
-Use a matching build on every peer. Saves from rules 70 are incompatible.
+Rules 72, world snapshot 72, save format 3 and TCP protocol 8 are in use.
+Use a matching build on every peer. Saves from rules 71 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +63,21 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### UCS1, the UCS tutorial and aircraft controls at rules 72
+
+- The [opening roster](src/world/air_roster.rs) now has 65 surface
+  units, including seven aircraft. The tunnel route has 82 units.
+  All 65 surface models resolved. The four route tests matched the
+  installed script through the late wave and tick 69,575. The full
+  UCS campaign and both host changes passed.
+- Press 9 to cycle aircraft. Shift and right click orders movement over
+  an occupied tile. [The client guide](README.md) explains the separate
+  reload and aiming timers. Strict Clippy, 22 library and 170 client
+  checks passed, including the graphical input and roster tests.
+- Mac and Linux matched all 246 synthetic files. Local interchange passed
+  50 tests and both recovery checks. See [the drift log](DRIFT.md#opening-missions-and-air-controls-at-rules-72)
+  for the difference between starting aircraft and the late requests.
 
 ### ED8 helicopters and ED9 wave size at rules 71
 

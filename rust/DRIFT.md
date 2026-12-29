@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 71. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 72. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,19 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Opening missions and air controls at rules 72
+
+The first UCS mission includes seven support aircraft and 18 UCS air
+defenses. One defense has a separate launcher. The rest share a primary.
+The UCS tutorial's ED helicopter can fly. Dual guns with no hostile
+aircraft remain ground-only on the relevant ED1, LC1 and tutorial units.
+The tutorial scripts still decide which units can accept orders.
+
+The client keeps ammunition, aim and refill timers private to the owner.
+Shift and right click orders movement over a stack. It does not reserve
+a landing tile. The [input test](src/display/scene/air_test.rs) checks
+selection, a forced move and undo.
 
 ## ED8 and ED9 at rules 71
 
@@ -625,9 +638,14 @@ observations still need independent C++ playthroughs where indicated.
   revisit explored terrain every 100 ticks once the whole surface has been
   seen. These are Rust choices. Test a blocked wave destination and compare
   patrol commands with an enemy moved between two unseen tiles.
-- **UCS1, unresolved.** At tick 54,000 Rust brings in twenty cruisers.
-  The script also requests twenty aircraft with a questionable loadout.
-  Verify the accepted C++ spawns before deciding whether to add them.
+- **UCS1 at tick 54,000.** Both requested hulls travel on the ground.
+  The script requests 20 LCUCR3 cruisers and 20 LCUFG3 vehicles.
+  [The C++ loader](../src/aibuild.cpp#L174-L181) rejects the nested
+  LCWCH2 guns on the latter because the first gun has no attachment
+  slot. A timer probe using two scripts and four parameter sets confirmed
+  this in all eight combinations. It stubbed placement and creation,
+  so it verifies loadout acceptance only. The [Rust script check](src/eco/ucs.rs)
+  expects 20 cruisers.
   The Rust mission advances the timer RNG without the C++ AI's attack
   groups. The 17 underground opponents start stationary.
 - **Logistics, partial.** The ED3 builder can move but cannot start

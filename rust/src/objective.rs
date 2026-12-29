@@ -757,7 +757,7 @@ mod tests {
         // Another friendly vehicle cannot substitute for the tracked one.
         world.spawn(HUMAN, Pos { x: 7, y: 3 }).unwrap();
         let escort = Objective::ucs(&world, human, FIRST, EXIT).unwrap();
-        world.set_ucs();
+        world.set_ucs().unwrap();
         (world, escort, enemy, human)
     }
 
@@ -840,7 +840,7 @@ mod tests {
         world.setup_tunnels(&[FIRST, EXIT]).unwrap();
         assert!(start(&world, Pos { x: 8, y: 4 }).is_err());
         let mut goal = start(&world, tunnel).unwrap();
-        world.set_ucs();
+        world.set_ucs().unwrap();
         assert!(world.explored_on(HUMAN, Layer::Surface, tunnel));
         assert!(!world.explored_on(HUMAN, Layer::Tunnel, tunnel));
         let state = |obj| match obj {

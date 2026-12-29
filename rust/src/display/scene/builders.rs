@@ -60,7 +60,14 @@ pub(super) fn air_defense(world: &World, u: &Unit) -> bool {
         && !world.lc10_scripted(u.id())
 }
 
+pub(super) fn pilotable(world: &World, u: &Unit) -> bool {
+    u.is_aircraft() && !world.lc10_scripted(u.id()) && world.lc4_arrival(u) != Some(0)
+}
+
 fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
+    if key == KeyCode::Digit9 {
+        return pilotable(world, u);
+    }
     if key == KeyCode::Digit8 {
         return air_defense(world, u);
     }
@@ -156,7 +163,7 @@ impl App {
     pub(in crate::display) fn focus_builder_unit(&mut self, key: KeyCode) -> Result<bool> {
         if !matches!(
             key,
-            KeyCode::Digit5 | KeyCode::Digit6 | KeyCode::Digit7 | KeyCode::Digit8
+            KeyCode::Digit5 | KeyCode::Digit6 | KeyCode::Digit7 | KeyCode::Digit8 | KeyCode::Digit9
         ) && !SHORTCUTS.iter().any(|&(k, _)| key == k)
         {
             return Ok(false);
@@ -244,7 +251,7 @@ impl App {
             if key == KeyCode::Digit2 || key == target {
                 return self.focus_mission(key, &guide);
             }
-        } else if !(key == KeyCode::Digit8
+        } else if !(matches!(key, KeyCode::Digit8 | KeyCode::Digit9)
             || world.builder_skirmish()
             || world.tutorial_ucs() && state.player == Player(1))
         {

@@ -78,6 +78,36 @@ fn installed_air_stack_selection_models_and_attacks() -> Result<()> {
         assert_eq!(app.single(), Some(id));
     }
     app.state.as_mut().unwrap().player = Player(0);
+    let aircraft: Vec<_> = app
+        .state
+        .as_ref()
+        .unwrap()
+        .game
+        .world()
+        .units()
+        .filter(|u| u.is_aircraft() && u.player() == Player(0))
+        .map(Unit::id)
+        .collect();
+    assert!(!aircraft.is_empty());
+    for &id in aircraft.iter().chain(aircraft.first()) {
+        app.key(KeyCode::Digit9)?;
+        assert_eq!(app.single(), Some(id));
+    }
+    // The scout can fly over a hostile stack without trying to shoot.
+    app.camera.focus = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
+    app.cursor = bottom;
+    app.shift = true;
+    app.click(size, MouseButton::Right)?;
+    assert_eq!(
+        app.inputs,
+        [Command::Move {
+            unit: aircraft[0],
+            to: at
+        }]
+    );
+    app.key(KeyCode::Backspace)?;
+    app.shift = false;
+    assert!(app.inputs.is_empty());
     for (cursor, attacker, target) in [(top, aa, plane), (bottom, ground, tank)] {
         app.inputs.clear();
         app.selected = [aa, ground, support].into();

@@ -224,8 +224,7 @@ impl Deployment {
         self.spawns.len()
     }
 
-    // The tutorial and UCS scout share the generic reader, but their
-    // scripted opponents and reinforcement profiles still fight on land.
+    // The ED construction tutorial uses only ground vehicles.
     fn ground_scenario(&mut self) {
         self.spawns.retain_mut(|spawn| {
             spawn.air = AirWeapon::None;
@@ -272,7 +271,6 @@ impl Deployment {
         tunnels: bool,
     ) -> io::Result<(Session, Roster)> {
         let mut deployment = Self::read(land, mission, params, seed)?;
-        deployment.ground_scenario();
         if deployment.slot_one_start.is_none() || !deployment.slots.contains(&3) {
             return Err(invalid("expected UCS mission 1 human and opponent slots"));
         }

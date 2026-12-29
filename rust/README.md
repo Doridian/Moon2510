@@ -36,9 +36,11 @@ display effects and stay out of saves and tick checksums.
 | Shift and left click or drag | Toggle a vehicle or add vehicles to the selection |
 | Left click on the minimap | Pan to that part of the map without changing selection or issuing an order |
 | Right click | Move a formation, attack an enemy or harvest an orange deposit with one vehicle |
+| Shift and right click | Move over a tile without issuing an attack, even when an enemy is there |
 | B | Queue a carrier at an ED base or a combat vehicle at a factory |
 | P, H, M, R or F, then right click | With the ED builder selected, place a power plant, base, mine, refinery or factory on a highlighted tile |
 | 8 | Cycle through your surface anti-air units and towers |
+| 9 | Cycle through aircraft you can control |
 | S | Stop selected vehicles |
 | Backspace | Cancel placement or undo the last unsent gesture, including a whole group order |
 | Space | Commit one turn and pause |
@@ -63,6 +65,11 @@ of units. Turning, slopes and weather do not affect travel time yet.
 After shooting at a target, installed weapons check again every 11 ticks
 while aiming at it. Reloading and magazine replenishment run independently.
 Turret turning and projectile travel are instantaneous.
+**DUAL** means a single gun shares its reload across ground and air
+targets. **SEPARATE AA** has its own reload and magazine. **AIM HOLD**
+shows how many ticks remain before the next target check. The gun can
+still be reloading then. Use `move ID X Y` in the terminal to send a
+scout over an enemy without attacking.
 
 For a terminal match run `cargo run --locked -- play --arena`. The roster gives
 positions and IDs. Try `build 1, attack 2 4` or `harvest 2 4 5` on the first turn.
@@ -1061,6 +1068,9 @@ to the exit and keep it there until the mission confirms victory. Losing
 that vehicle ends the mission in defeat even when other allies survive.
 You can use `--ucs` with host, join, replay and checkpoint loading too.
 Player 1 controls UCS and player 0 controls the opposing side.
+Four UCS support planes and three LC planes can scout from the air.
+The command vehicle still has to visit the waypoints. Aircraft stay
+on the surface. Press 8 for air defenses or 9 for aircraft.
 
 For the optional detour, press E near the waypoint to enter the closest
 known shaft. Move south to explore the tunnel near (147, 154), return via

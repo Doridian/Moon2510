@@ -1650,6 +1650,16 @@ impl super::App {
         {
             help.push_str("   8 NEXT AA");
         }
+        if !state.auto && self.placing.is_none() && self.orbital.is_none() {
+            if selected.is_some_and(|u| builders::pilotable(world, u)) {
+                help.push_str("   SHIFT+RMB MOVE   9 NEXT AIRCRAFT");
+            } else if world
+                .units()
+                .any(|u| u.player() == player && builders::pilotable(world, u))
+            {
+                help.push_str("   9 NEXT AIRCRAFT");
+            }
+        }
         help.push_str("   ENTER RUN/PAUSE");
         if state.peer.is_none() {
             help.push_str("   ");

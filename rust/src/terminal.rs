@@ -21,8 +21,10 @@ pub(crate) fn flight_status(unit: &Unit) -> Option<String> {
 pub(crate) fn air_weapons(unit: &Unit) -> Option<String> {
     if let Some(damage) = unit.anti_air_damage() {
         let range = unit.anti_air_range()?;
-        let role = if unit.can_attack_ground() {
+        let role = if unit.shared_anti_air() {
             "DUAL"
+        } else if unit.can_attack_ground() {
+            "SEPARATE AA"
         } else {
             "AA ONLY"
         };
@@ -45,19 +47,37 @@ pub(crate) fn aa_status(unit: &Unit, viewer: Player) -> Option<String> {
         return None;
     }
     let reload = unit.anti_air_reload()?;
-    let ammo = unit.anti_air_ammo();
+    // The first line already shows the shared magazine. Only a separate
+    // launcher needs a second ammunition display.
+    let ammo = unit.anti_air_ammo().filter(|_| !unit.shared_anti_air());
     let automatic = unit.lc_kind().is_some();
-    if !automatic && ammo.is_none() && reload == 0 {
-        return None;
+    let hold = unit.fire_check_ticks();
+    let mut line = if automatic {
+        "AUTO AA"
+    } else if ammo.is_some() || reload > 0 {
+        "AA"
+    } else {
+        ""
     }
-    let mut line = if automatic { "AUTO AA" } else { "AA" }.to_owned();
+    .to_owned();
     if let Some((rounds, max)) = ammo {
         line.push_str(&format!(" AMMO {rounds}/{max}"));
+        if let ticks @ 1.. = unit.anti_air_ammo_timer() {
+            line.push_str(&format!(" +1 IN {ticks}T"));
+        }
     }
     if reload > 0 {
         line.push_str(&format!(" RELOAD {reload}T"));
     }
-    Some(line)
+    if !unit.shared_anti_air() && unit.reload_ticks() > 0 {
+        line.push_str(&format!("   GROUND RELOAD {}T", unit.reload_ticks()));
+    }
+    // The aim check applies to the current target, even when the
+    // mechanical timer has finished or a different gun is in use.
+    if hold > 0 {
+        line.push_str(&format!("   AIM HOLD {hold}T"));
+    }
+    (!line.is_empty()).then(|| line.trim_start().to_owned())
 }
 
 // A generic skirmish weapon can roll damage rather than have a fixed value.
@@ -1135,9 +1155,28 @@ fn commands_on(
                 return Err(format!("Command {n}, target not visible"));
             }
         }
-        preview
-            .issue(player, order)
-            .map_err(|e| format!("Command {n}, {e}"))?;
+        if let Err(e) = preview.issue(player, order) {
+            if e == moon2510::world::Error::WrongUnitType
+                && let Command::Attack { unit, target } = order
+                && let (Some(shooter), Some(victim)) = (preview.unit(unit), preview.unit(target))
+                && shooter.player() == player
+                && preview.hostile(player, victim.player())
+                && preview.visible_unit(player, victim)
+                && !shooter.can_attack(victim)
+            {
+                if victim.airborne() {
+                    return Err(format!(
+                        "Command {n}, airborne target requires an anti-air gun"
+                    ));
+                }
+                if shooter.anti_air_damage().is_some() {
+                    return Err(format!(
+                        "Command {n}, ground target requires a ground weapon"
+                    ));
+                }
+            }
+            return Err(format!("Command {n}, {e}"));
+        }
         orders.push(order);
     }
     Ok(orders)
@@ -1287,7 +1326,10 @@ fn draw_on(
         if let ticks @ 1.. = u.shield_timer() {
             write!(out, "+1 in {ticks}t  ")?;
         }
-        if let Some((rounds, capacity)) = u.ammo() {
+        // A shared magazine also reveals private anti-air readiness.
+        if (u.player() == player || !u.shared_anti_air())
+            && let Some((rounds, capacity)) = u.ammo()
+        {
             write!(out, "Ammo {rounds}/{capacity}  ")?;
             if let ticks @ 1.. = u.ammo_timer() {
                 write!(out, "+1 in {ticks}t  ")?;
@@ -1552,6 +1594,28 @@ mod tests {
             })
             .ok_or("no dedicated air defense")?;
         let (to, id) = (aa.pos(), aa.id());
+        let w = game.world();
+        let side = aa.player();
+        let ground = w
+            .units()
+            .find(|u| u.player() == side && u.can_attack_ground() && u.anti_air_damage().is_none())
+            .unwrap()
+            .id();
+        let tank = w
+            .visible_unit_at(side, w.unit(plane).unwrap().pos())
+            .unwrap()
+            .id();
+        let attack = |unit: UnitId, target: UnitId| {
+            commands(w, side, &format!("attack {} {}", unit.get(), target.get()))
+        };
+        assert!(attack(id, tank).unwrap_err().contains("ground target"));
+        assert!(
+            attack(ground, plane)
+                .unwrap_err()
+                .contains("airborne target")
+        );
+        assert!(attack(id, plane).is_ok());
+        assert!(attack(ground, tank).is_ok());
         let mut host = Host::resume(game.next_turn(), game.next_sequences())?;
         for (slot, cmd) in [
             (1, Command::Move { unit: plane, to }),
@@ -1573,11 +1637,17 @@ mod tests {
             let gun = w.unit(id).ok_or("gun lost")?;
             if let Some(ticks @ 1..) = gun.anti_air_reload() {
                 assert_eq!(gun.reload_ticks(), 0);
+                let hold = gun.fire_check_ticks();
+                assert!(hold > 0);
                 for player in [Player(0), Player(1)] {
                     let mut out = Vec::new();
                     draw_on(w, player, Layer::Surface, Some(gun.pos()), &mut out)?;
                     let text = String::from_utf8(out)?;
                     assert!(text.contains("AA ONLY"));
+                    assert_eq!(
+                        text.contains(&format!("AIM HOLD {hold}T")),
+                        player == gun.player()
+                    );
                     assert_eq!(
                         text.contains(&format!("AA RELOAD {ticks}T")),
                         player == gun.player()
@@ -1587,6 +1657,26 @@ mod tests {
             }
         }
         Err("air defense never fired".into())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_aa_independent_and_shared_mounts_are_distinct() -> crate::Result<()> {
+        let dir = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+        let data = crate::Archive::open(&dir)?;
+        let (mission, land) = data.mission("!ds_lcmission10")?;
+        let game = crate::Deployment::read(land, &mission, &data.parameters()?, 12)?.start(2)?;
+        let w = game.world();
+        for player in [Player(0), Player(1)] {
+            let mut out = Vec::new();
+            draw(w, player, &mut out)?;
+            let text = String::from_utf8(out)?;
+            assert!(text.contains("DUAL  AIR"));
+            assert!(text.contains("SEPARATE AA"));
+            assert!(text.contains("AA ONLY"));
+            assert_eq!(text.contains("AA AMMO 100/100"), player == Player(0));
+        }
+        Ok(())
     }
 
     #[test]
@@ -1614,6 +1704,19 @@ mod tests {
             &mut hidden,
         )?;
         let other = String::from_utf8(hidden)?;
+        let enemy = Player(1 - owner.0);
+        let ground = w
+            .units()
+            .find(|u| u.player() == enemy && u.can_attack_ground())
+            .unwrap();
+        for target in [tank, plane] {
+            let order = format!("attack {} {}", ground.id().get(), target.get());
+            assert!(
+                commands(w, enemy, &order)
+                    .unwrap_err()
+                    .contains("target not visible")
+            );
+        }
         assert!(!other.contains(&cell) && !other.contains("FLYING ALT"));
         assert!(other.contains("AA ONLY"));
         assert!(other.contains("Unarmed vehicle, cargo 0"));
@@ -1884,7 +1987,11 @@ mod tests {
         let mut out = Vec::new();
         draw(game.world(), Player(1), &mut out)?;
         let view = String::from_utf8(out)?;
-        let rounds = game.world().units().filter(|u| u.ammo().is_some()).count();
+        let rounds = game
+            .world()
+            .units()
+            .filter(|u| u.ammo().is_some() && (u.player() == Player(1) || !u.shared_anti_air()))
+            .count();
         assert!(rounds > 0);
         assert_eq!(view.matches("Ammo ").count(), rounds);
         assert_eq!(view.matches("Dormant outpost").count(), 3);

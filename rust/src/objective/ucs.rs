@@ -315,6 +315,9 @@ impl Ucs {
             || !world.standable(self.exit)
             || self.first == self.exit
             || !world.has_issued(self.tracked)
+            // The commander is added after all surface placements. Only
+            // tunnel guards and the ground-only scripted wave follow it.
+            || world.units().any(|u| u.id()>=self.tracked && (u.is_aircraft() || u.anti_air_damage().is_some()))
             || dead != unit.is_none()
             || unit.is_some_and(|u| {
                 u.player() != HUMAN || u.is_factory() || u.is_power_plant() || u.is_builder()

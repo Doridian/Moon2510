@@ -343,6 +343,16 @@ impl App {
             self.orbital = None;
             return Ok(());
         }
+        // Move over a unit without converting the click to an attack.
+        // This also lets an unarmed scout hover over an enemy structure.
+        if button == MouseButton::Right && self.shift && self.placing.is_none() {
+            if let Some(unit) = self.single() {
+                return self.queue(&[Command::Move { unit, to: pos }]);
+            }
+            if !self.selected.is_empty() {
+                return self.group_order(GroupOrder::Move(pos));
+            }
+        }
         let hit = self.click_unit(
             world,
             state.player,

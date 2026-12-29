@@ -84,6 +84,7 @@ impl World {
             abandoned: [0; 5],
         });
         self.scenario = Scenario::TutorialUcs;
+        self.register_air_roster()?;
         self.credits[..2].fill(20000);
         self.start_exploration(false)?;
         self.validate_training()
@@ -139,6 +140,7 @@ impl World {
 
     pub(super) fn validate_training(&self) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
+        self.validate_air_roster(self.last_id)?;
         let s = self.training.ok_or(bad)?;
         let r = self.recipe.ok_or(bad)?;
         if self.scenario != Scenario::TutorialUcs

@@ -121,6 +121,8 @@ impl World {
         let Some(f) = u.flight else { return true };
         let bomber_age = self.bomber_age(u).or_else(|| self.ed10_bomber_age(u));
         let scripted = self.tutorial_ed1() && !f.rotor
+            || self.scenario == Scenario::Ucs && !f.rotor
+            || self.tutorial_ucs() && u.player == Player(0) && f.rotor
             || !f.rotor && bomber_age.is_some()
             || (self.ucs3() && !f.rotor || self.siege() && f.rotor) && u.player == Player(0)
             || (self.ed2() || self.ed3()) && !f.rotor && u.player == Player(0)

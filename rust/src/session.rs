@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 71;
+pub const RULES: u32 = 72;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -240,7 +240,7 @@ impl Session {
             ));
         }
         self.objective = Objective::ucs(&self.world, tracked, first, exit)?;
-        self.world.set_ucs();
+        self.world.set_ucs().map_err(|e| invalid(e.to_string()))?;
         Ok(self)
     }
 
@@ -253,7 +253,7 @@ impl Session {
     ) -> io::Result<Self> {
         let mut game = Self::new(world, 2)?;
         game.objective = Objective::ucs_with_tunnels(&game.world, tracked, first, tunnel, exit)?;
-        game.world.set_ucs();
+        game.world.set_ucs().map_err(|e| invalid(e.to_string()))?;
         Ok(game)
     }
 

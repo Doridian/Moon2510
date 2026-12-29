@@ -75,6 +75,15 @@ impl Session {
             }
             .map_err(setup)?;
             world.set_initial_profile(id, combat, u.hp).map_err(setup)?;
+            if kind == PlacementKind::Vehicle
+                && let Some(rotor) = params.aircraft_rotor(&u.entry)
+            {
+                // Only the ED bring aircraft. Their four dual guns have no
+                // hostile air targets in this lesson.
+                world
+                    .configure_aviation(id, Some(rotor), crate::world::AirWeapon::None)
+                    .map_err(setup)?;
+            }
             roster.push((id, owner, design));
             if owner == HUMAN {
                 builder = Some(id);
@@ -104,6 +113,32 @@ mod tests {
         let (game, roster) = Session::tutorial_ucs_with_roster(land, &mission, &params, &data, 12)?;
         let w = game.world();
         assert_eq!(roster.len(), 11);
+        let flyers = w.units().filter(|u| u.is_aircraft()).collect::<Vec<_>>();
+        assert_eq!(flyers.len(), 1);
+        assert_eq!(flyers[0].player(), Player(0));
+        let mut moving = w.clone();
+        let unit = flyers[0].id();
+        moving
+            .issue(
+                Player(0),
+                crate::world::Command::Move {
+                    unit,
+                    to: w.tutorial_ucs_target().unwrap(),
+                },
+            )
+            .unwrap();
+        for _ in 0..10 {
+            moving.step().unwrap();
+        }
+        assert_eq!(
+            moving.unit(unit).unwrap().flight_phase(),
+            Some(crate::world::FlightPhase::SpinUp)
+        );
+        let bytes = moving.snapshot();
+        assert_eq!(
+            World::restore(w.land().clone(), &bytes).unwrap().snapshot(),
+            bytes
+        );
         assert!(w.units().map(|u| u.id()).eq(roster.iter().map(|r| r.0)));
         let bytes = game.save();
         assert_eq!(Session::restore(w.land().clone(), &bytes)?.save(), bytes);

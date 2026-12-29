@@ -40,6 +40,8 @@ fn arrivals(world: &World, last: &mut UnitId, requests: &[Request]) -> Result<()
         let u = units.next().ok_or("missing UCS reinforcement")?;
         if u.player() != Player(0)
             || u.layer() != Layer::Surface
+            || u.is_aircraft()
+            || u.anti_air_damage().is_some()
             || !world.ucs_reinforcement(u)
             || u.pos().x.abs_diff(request.at.x) > 8
             || u.pos().y.abs_diff(request.at.y) > 8
@@ -207,6 +209,12 @@ fn compare(dir: &Path, tunnels: bool, depart: u64) -> Result<()> {
         game.world().tick()
     )?;
     Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_verify_ucs_surface() {
+    ucs(Path::new(&std::env::var_os("MOON_WD").unwrap())).unwrap();
 }
 
 #[test]

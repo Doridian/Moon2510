@@ -464,6 +464,13 @@ fn installed_lc6_radar_recovery() {
 
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ucs_scout_recovery() {
+    // Replay the briefing transition at tick 84 with the expanded roster.
+    recover_mission::<2>("--ucs", 80);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ucs3_air_recovery() {
     // Six planes arrive at 7,433 after the fifth building.
     recover_mission::<2>("--ucs3", 7_440);

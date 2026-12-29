@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x47";
+const VERSION: &[u8; 4] = b"M25\x48";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -661,11 +661,15 @@ impl World {
             return Err(Error::InvalidSnapshot);
         }
         world.validate_defense_air()?;
+        if world.scenario == Scenario::Ucs {
+            world.validate_air_roster(world.last_id)?;
+        }
         for unit in world.units() {
             if !world.valid_fire_check(unit)
                 || !world.valid_flight(unit)
                 || unit.air.weapon != AirWeapon::None
                     && !world.ucs7()
+                    && world.scenario != Scenario::Ucs
                     && !world.ucs8()
                     && world.coalition.is_none()
                     && !world.ucs3()
@@ -769,6 +773,7 @@ impl World {
             [1] if self.participants == 3 => Scenario::TutorialEd,
             [36] if self.participants == 3 && self.recipe.is_some() => {
                 self.training = Some(super::tutorial_ucs::Training::read(input)?);
+                self.wing = Some(super::air_roster::Wing::read(input)?);
                 Scenario::TutorialUcs
             }
             [40] if self.participants == 2 && self.recipe.is_none() => {
@@ -782,6 +787,7 @@ impl World {
                     self.setup_scout_wave(cruiser, routes)
                         .map_err(|_| Error::InvalidSnapshot)?;
                 }
+                self.wing = Some(super::air_roster::Wing::read(input)?);
                 Scenario::Ucs
             }
             [12] if self.participants == 3 && self.recipe.is_none() => {

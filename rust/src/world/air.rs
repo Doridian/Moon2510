@@ -80,6 +80,20 @@ impl Unit {
             }
         })
     }
+    /// A shared mount spends the primary weapon's ammunition and reload.
+    pub fn shared_anti_air(&self) -> bool {
+        self.air.weapon == AirWeapon::Shared
+    }
+
+    /// As for ammo_timer, zero when the magazine is full or absent.
+    pub fn anti_air_ammo_timer(&self) -> u16 {
+        if self.shared_anti_air() {
+            self.ammo_timer()
+        } else {
+            self.air.ammo_ticks
+        }
+    }
+
     pub fn anti_air_ammo(&self) -> Option<(u16, u16)> {
         let m = self.anti_air()?.magazine?;
         Some((

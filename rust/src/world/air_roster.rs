@@ -1,4 +1,4 @@
-//! UCS3–4, UCS7–10, ED3, ED6 and LC2–6 keep the original owners and roles of deployed air assets.
+//! Preserve the original owners and roles of deployed campaign air assets.
 //! The roster survives casualties. Production is validated by the factory ledger.
 use super::*;
 
@@ -168,6 +168,13 @@ impl World {
         // Only original placements count here. Validate scripted arrivals
         // against each mission's issued ID ranges separately.
         let caps: &[(Mount, u8)] = match self.scenario {
+            Scenario::Ucs => &[
+                (EnemyPlane, 3),
+                (LcPlane, 4),
+                (LcDual, 17),
+                (EscortLauncher, 1),
+            ],
+            Scenario::TutorialUcs => &[(EnemyRotor, 1)],
             Scenario::Ed6 => &[(EnemyRotor, 12)],
             Scenario::Ed3 => &[(EnemyPlane, 6), (EscortLauncher, 5)],
             Scenario::Lc4 => &[(EnemyPlane, 4)],
@@ -312,6 +319,82 @@ mod tests {
         );
         w.units.get_mut(&gun).unwrap().air = Default::default();
         assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
+    }
+
+    #[test]
+    fn ucs1_preserves_air_support_and_rejects_an_alternate_commander() {
+        let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
+        let chassis = Combat {
+            travel: Travel::Vehicle { straight: 5 },
+            ..Combat::STOCK
+        };
+        let plane = w
+            .spawn_profile(Player(0), Pos { x: 24, y: 18 }, chassis, 100)
+            .unwrap();
+        w.configure_aviation(plane, Some(false), AirWeapon::None)
+            .unwrap();
+        let gun = w
+            .spawn_profile(
+                Player(1),
+                Pos { x: 5, y: 12 },
+                Combat {
+                    weapon: Some(Weapon::test_gun()),
+                    ..chassis
+                },
+                100,
+            )
+            .unwrap();
+        w.configure_aviation(gun, None, AirWeapon::Shared).unwrap();
+        let tracked = w.spawn(Player(1), Pos { x: 4, y: 5 }).unwrap();
+        let mission = |id| {
+            Session::new(w.clone(), 2).unwrap().with_ucs(
+                id,
+                Pos { x: 10, y: 5 },
+                Pos { x: 10, y: 12 },
+            )
+        };
+        assert!(mission(gun).is_err());
+        let game = mission(tracked).unwrap().with_fog().unwrap();
+        exercise(game.world(), gun, plane);
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ucs1_support_and_launcher() -> io::Result<()> {
+        let data = Archive::open(Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
+        let (m, l) = data.mission("!ds_ucsmission1")?;
+        let p = data.parameters()?;
+        let surface = crate::deployment::Deployment::ucs(l.clone(), &m, &p, 12)?;
+        let tunnels = Session::ucs_with_tunnels(l, &m, &p, 12)?.with_fog()?;
+        assert_eq!(
+            surface.objective().destination(),
+            tunnels.objective().destination()
+        );
+        let w = tunnels.world();
+        assert_eq!(
+            (surface.world().units().count(), w.units().count()),
+            (65, 82)
+        );
+        assert_eq!(w.units().filter(|u| u.layer() == Layer::Tunnel).count(), 17);
+        let roster = &w.wing.as_ref().unwrap().units;
+        for (kind, n) in [
+            (EnemyPlane, 3),
+            (LcPlane, 4),
+            (LcDual, 17),
+            (EscortLauncher, 1),
+        ] {
+            assert_eq!(roster.values().filter(|&&r| r == kind).count(), n);
+        }
+        let plane = w
+            .units()
+            .find(|u| u.is_aircraft() && u.player == Player(0) && !w.visible_unit(Player(1), u))
+            .unwrap();
+        assert!(!plane.can_enter());
+        for role in [EscortLauncher, LcDual] {
+            let gun = roster.iter().find(|(_, kind)| **kind == role).unwrap().0;
+            exercise(w, *gun, plane.id);
+        }
+        Ok(())
     }
 
     #[test]

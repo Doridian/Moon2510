@@ -192,6 +192,8 @@ fn dual_mount_cannot_skip_its_reload_on_liftoff() {
     }
     let u = w.unit(unit).unwrap();
     assert_eq!(u.ammo(), Some((2, 4)));
+    assert!(u.shared_anti_air());
+    assert_eq!(u.ammo_timer(), u.anti_air_ammo_timer());
     assert_eq!(u.ammo(), u.anti_air_ammo());
     assert_eq!(Some(u.reload_ticks()), u.anti_air_reload());
     assert_eq!(w.unit(target).unwrap().hp(), 487);
@@ -263,6 +265,8 @@ fn aviation_interchange() {
                 assert_eq!(plane.altitude(), 3);
                 assert_eq!((u.reload_ticks(), u.anti_air_reload()), (16, Some(38)));
                 assert_eq!(u.anti_air_ammo(), Some((2, 4)));
+                assert!(!u.shared_anti_air());
+                assert_eq!((u.ammo_timer(), u.anti_air_ammo_timer()), (21, 43));
                 assert!(u.check.unwrap().separate);
                 mid = Some(game.save());
                 for field in 0..10 {

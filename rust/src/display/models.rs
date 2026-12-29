@@ -1351,7 +1351,7 @@ mod tests {
             ("!ds_lcmission8", 153),
             ("!ds_lcmission9", 564),
             ("!ds_lcmission10", 782),
-            ("!ds_ucsmission1", 58),
+            ("!ds_ucsmission1", 65),
             ("!ds_ucsmission2", 31),
             ("!ds_ucsmission3", 144),
             ("!ds_ucsmission5", 164),

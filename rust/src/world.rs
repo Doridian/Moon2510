@@ -715,8 +715,10 @@ impl World {
         self.scenario == Scenario::TutorialEd
     }
 
-    pub(crate) fn set_ucs(&mut self) {
+    pub(crate) fn set_ucs(&mut self) -> Result<(), Error> {
         self.scenario = Scenario::Ucs;
+        self.register_air_roster()?;
+        self.validate_air_roster(self.last_id)
     }
 
     pub fn builder_skirmish(&self) -> bool {
