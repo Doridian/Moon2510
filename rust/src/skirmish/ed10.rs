@@ -16,7 +16,7 @@ pub fn ed10_orders(w: &World, player: Player, mission: Ed10) -> Vec<Command> {
     let own = || w.units().filter(|u| u.player() == player);
     let mut commands = vec![];
     let mut searches = vec![];
-    if player == ED {
+    let assigned = if player == ED {
         if own().filter(|u| u.is_factory()).count() < 4
             && let Some(unit) = own().find(|u| u.is_builder() && u.construction().is_none())
             && let Some(at) = layout::placement(w, unit, Building::Factory)
@@ -30,7 +30,10 @@ pub fn ed10_orders(w: &World, player: Player, mission: Ed10) -> Vec<Command> {
             });
         }
         super::ed6::economy(w, &mut commands, 75);
-    }
+        super::ed7::supply(w, &mut commands)
+    } else {
+        Vec::new()
+    };
     let enemies = w
         .visible_units(player)
         .filter(|u| u.player() != player)
@@ -40,9 +43,14 @@ pub fn ed10_orders(w: &World, player: Player, mission: Ed10) -> Vec<Command> {
     let mut scouts = Vec::new();
     for u in own().filter(|u| u.weapon_damage().is_some()) {
         let unit = u.id();
+        let empty = if player == ED {
+            [w.supply_empty(unit, false), w.supply_empty(unit, true)]
+        } else {
+            [false; 2]
+        };
         let target = enemies
             .iter()
-            .filter(|e| u.can_attack(e))
+            .filter(|e| u.can_attack(e) && !empty[usize::from(e.airborne())])
             .filter(|e| {
                 u.firing_gap(e) <= 2
                     || player == ED
@@ -67,6 +75,13 @@ pub fn ed10_orders(w: &World, player: Player, mission: Ed10) -> Vec<Command> {
                 unit,
                 target: e.id(),
             }
+        } else if player == ED
+            && let Some(Command::Attack { target, .. }) = u.command()
+            && enemies
+                .iter()
+                .any(|e| e.id() == target && empty[usize::from(e.airborne())])
+        {
+            Command::Stop { unit }
         } else if player == ED {
             if enemies.is_empty()
                 && (12..14).all(|i| w.ed10_point(i).is_some_and(|at| w.explored(ED, at)))
@@ -109,25 +124,15 @@ pub fn ed10_orders(w: &World, player: Player, mission: Ed10) -> Vec<Command> {
             }
         }
     }
-    // Send the unarmed support column to observe the first eight areas
-    // surveyed in the briefing. Reassign idle survivors every 500 ticks
-    // during the opening, while the field army is still crossing the map.
-    let age = w.tick().saturating_sub(1324);
-    if player == ED
-        && w.fog_enabled()
-        && age < 2500
-        && age % 500 < crate::session::TICKS_PER_TURN as u64
-    {
+    // Keep the supply helicopters with the advance until the assault has
+    // reached the northern installations. Scout the briefing markers once
+    // before the first wave using only unassigned, fully loaded aircraft.
+    if player == ED && w.fog_enabled() && w.tick() == 12_000 {
         for (u, i) in own()
-            .filter(|u| {
-                u.weapon_damage().is_none()
-                    && !u.is_carrier()
-                    && !u.is_builder()
-                    && u.building().is_none()
-            })
-            .zip(0..8)
+            .filter(|u| w.supply_payload(u.id()) == Some(500) && u.command().is_none())
+            .zip([7, 9, 11, 3, 6, 0, 2])
         {
-            if u.command().is_none()
+            if !assigned.contains(&u.id())
                 && let Some(to) = w.ed10_point(i)
                 && u.pos() != to
             {
@@ -169,7 +174,13 @@ mod tests {
                     let mut source =
                         OrderSource::new(MachineId(p.0), game.next_sequences()[usize::from(p.0)])
                             .unwrap();
+                    let mut flights = std::collections::BTreeSet::new();
                     for cmd in ed10_orders(game.world(), p, m) {
+                        if let Command::Move { unit, .. } = cmd
+                            && game.world().supply_payload(unit).is_some()
+                        {
+                            assert!(flights.insert(unit), "duplicate courier order for {unit:?}");
+                        }
                         if let Command::Attack { target, .. } = cmd {
                             assert!(
                                 game.world()

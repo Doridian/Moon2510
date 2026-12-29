@@ -534,35 +534,60 @@ fn installed_ed7_supply_recovery() {
     recover_mission::<3>("--ed7", ED7_SUPPLY_FRONTIER);
 }
 
-fn check_ed7_delivery(wd: &Path, dir: &Path) {
+const ED10_SUPPLY_FRONTIER: u32 = 3_275;
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ed10_supply_recovery() {
+    recover_mission::<2>("--ed10", ED10_SUPPLY_FRONTIER);
+}
+
+fn check_delivery(wd: &Path, dir: &Path, mission: u8, frontier: u32, last_peer: usize) {
     use moon2510::{archive::Archive, replay::Replay, world::UnitId};
     let (_, land) = Archive::open(wd)
         .unwrap()
-        .mission("!ds_edmission7")
+        .mission(&format!("!ds_edmission{mission}"))
         .unwrap();
     let before = fs::read(dir.join("before-0.save")).unwrap();
     let after = fs::read(dir.join("after-0.save")).unwrap();
-    let courier = UnitId::new(19).unwrap();
-    let tank = UnitId::new(112).unwrap();
+    let (courier, tank, missing) = match mission {
+        7 => (19, 112, 94),
+        10 => (52, 45, 84),
+        _ => unreachable!(),
+    };
+    let courier = UnitId::new(courier).unwrap();
+    let tank = UnitId::new(tank).unwrap();
     // The first replacement host commits the delivery. The second must
     // roll it back and repeat the same debit and refill exactly once.
-    for path in ["after-0.rec", "finish-2.rec"] {
+    for path in ["after-0.rec".to_owned(), format!("finish-{last_peer}.rec")] {
         let (mut game, mut replay) =
             Replay::open(land.clone(), fs::File::open(dir.join(path)).unwrap()).unwrap();
         assert!(game.save() == before);
         assert!(game.world().fog_enabled());
-        assert_eq!(game.world().tick(), u64::from(ED7_SUPPLY_FRONTIER));
-        assert_eq!(game.world().ed7_payload(courier), Some(500));
-        assert_eq!(game.world().ed7_stock(tank), Some([94, 0]));
+        assert_eq!(game.world().tick(), u64::from(frontier));
+        assert_eq!(game.world().supply_payload(courier), Some(500));
+        assert_eq!(game.world().supply_stock(tank), Some([missing, 0]));
         game.capture_frames();
         assert!(replay.advance(&mut game).unwrap().is_some());
-        // The tank fires again on the delivery tick, so the courier
-        // tops up the two newly spent rounds on the following tick.
-        for (frame, tick, load, missing) in [(0, 2751, 406, 2), (1, 2752, 404, 0)] {
+        let check = |frame, tick, load, missing| {
             let w = game.frame(frame);
             assert_eq!(w.tick(), tick);
-            assert_eq!(w.ed7_payload(courier), Some(load));
-            assert_eq!(w.ed7_stock(tank), Some([missing, 0]));
+            assert_eq!(w.supply_payload(courier), Some(load));
+            assert_eq!(w.supply_stock(tank), Some([missing, 0]));
+        };
+        if mission == 7 {
+            // The tank fires again on the delivery tick, so the courier
+            // tops up the two newly spent rounds on the following tick.
+            check(0, 2751, 406, 2);
+            check(1, 2752, 404, 0);
+        } else {
+            // The same helicopter supplies two different pairs in consecutive ticks.
+            check(1, 3277, 500, 84);
+            check(2, 3278, 416, 0);
+            check(3, 3279, 340, 0);
+            let other = UnitId::new(44).unwrap();
+            assert_eq!(game.frame(2).supply_stock(other), Some([76, 0]));
+            assert_eq!(game.frame(3).supply_stock(other), Some([0, 0]));
         }
         assert!(game.save() == after);
     }
@@ -1221,8 +1246,10 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
         Some((flag, &wd)),
         false,
     );
-    if flag == "--ed7" && frontier == ED7_SUPPLY_FRONTIER {
-        check_ed7_delivery(&wd, &dir);
+    match (flag, frontier) {
+        ("--ed7", ED7_SUPPLY_FRONTIER) => check_delivery(&wd, &dir, 7, frontier, N - 1),
+        ("--ed10", ED10_SUPPLY_FRONTIER) => check_delivery(&wd, &dir, 10, frontier, N - 1),
+        _ => (),
     }
     let expected = fs::read(dir.join("offline.save")).unwrap();
     for (slot, p) in peers.iter().enumerate() {

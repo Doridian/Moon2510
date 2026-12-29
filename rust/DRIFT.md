@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 74. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 75. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -105,9 +105,29 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## ED10 ammunition at rules 75
+
+[ED mission 10](README.md#ed-mission-10) shares [external supply](src/world/supply.rs)
+with ED7. Two EDBABs and eight EDUAS1s serve the player. Enemy logistics
+are unchanged. The ten EDUBT2s carrying two EDWHC2 guns and two EDWSR1
+launchers spend four cannon or two rocket rounds on a successful
+volley. The other ten tanks use self-refilling lasers. Factory tanks
+keep their individual loadouts.
+
+- C++ [loads each mount](../src/buildingloads.cpp) and can service
+  multiple guns. Rust fires each matching pair together and delivers
+  to that pair as a unit. A helicopter handles one group per tick.
+- [C++ resets loading on delivery](../src/weapon.cpp). Rust preserves
+  the firing cooldown, so a ready gun can fire on the delivery tick.
+  This also applies to ED7, where the opening cannon profile is still
+  a single simulated mount.
+- Both pilots refill couriers at any surviving friendly depot within
+  two tiles. They use pooled cargo with no loading delay or energy
+  cost. The owner sees both missing and remaining ammunition.
+
 ## ED7 ammunition at rules 74
 
-The [supply simulation](src/world/ed7/supply.rs) covers the 45 ED
+The [supply simulation](src/world/supply.rs) covers the 45 ED
 defenders and their reinforcements from the factory. The two starting
 EDUAS1 helicopters carry up to 500 weight units each. Both begin full.
 After movement and before combat they refill near the original EDBAB
@@ -498,7 +518,7 @@ exception for duplicate integral LC mounts.
 | --- | --- | --- |
 | Mounted weapons in [vehicle.cpp](../src/vehicle.cpp#L1020-L1037) | C++ can fire several compatible guns. Rust selects the first supported ground gun and shares it for air if possible, otherwise the first supported AA gun. Additional mounts remain open. | Equip two cannons and a child launcher. Save after one fires and inspect each reload and magazine. |
 | Unarmed hulls in [deployment.rs](src/deployment.rs) | **Corrected in rules 40.** C++ needs an installed weapon. Imported Rust trucks and ships with empty loadouts now stay unarmed after a save. Only synthetic arena vehicles and generic factory products keep the random gun. | Run `empty_placement_moves_and_delivers_ore_without_gaining_a_gun` and `only_arena_units_roll_damage_even_with_otherwise_identical_stats`. Check the cargo order survives and only the arena shooter advances the RNG. |
-| First shot and supply in [weapon.cpp](../src/weapon.cpp#L1658-L1676) | C++ initializes loading and requests external ammunition. Rust starts ready, tracks self-refilling magazines and assumes external supplies are available except on the ED7 defenders described above. | Compare first-hit ticks for a new reinforcement and an initial unit. Fire a 100-round EDWAA1 without resupply and check the 26th four-round volley. |
+| First shot and supply in [weapon.cpp](../src/weapon.cpp#L1658-L1676) | C++ initializes loading and requests external ammunition. Rust starts ready, tracks self-refilling magazines and assumes external supplies are available except on the ED7 and ED10 defenders described above. | Compare first-hit ticks for a new reinforcement and an initial unit. Fire a 100-round EDWAA1 without resupply and check the 26th four-round volley. |
 | Impact in [weapon.cpp](../src/weapon.cpp#L1314-L1351) and [unitbase.cpp](../src/unitbase.cpp#L647-L676) | C++ can check intervening units, heat and electronics. Rust resolves direct hits immediately with armor and shields. Beam duration, obstruction and general electronic disablement remain open. | Place a friendly unit in a straight shot's path. Separately try an electronics-only hit on an unshielded vehicle. |
 | Armor per projectile | **Corrected in rules 39.** The earlier Rust combined hit gave EDWAA1 75 damage against 25% armor. Four hits now deal 72. Each gun still starts one reload. | Run `installed_anti_air_damage_uses_per_projectile_rounding` and `aviation_interchange`. The latter saves between takeoff and the next burst. |
 | Dry terrain in [vehicleway.cpp](../src/vehicleway.cpp) | Rust uses one dry speed and separate shallow and deep water timings. C++ can vary speed or block passage by terrain class. | Cross adjacent dry classes with different costs, including one with zero speed. Compare the route and arrival tick. |

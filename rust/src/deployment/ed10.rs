@@ -6,6 +6,8 @@ use crate::{
     archive::Archive,
     eco::startup::audit_with_assets,
     mesh::Footprint,
+    parameters::{ED_COURIER, ED_SUPPLY_CENTER, EdSupply, SupplyAmmo},
+    research::{Mode, Queue},
     world::{AirWeapon, Building, Weapon},
 };
 use std::io;
@@ -43,6 +45,22 @@ impl Parameters {
     }
 }
 
+// The starting EDUBT2 fires two identical guns together. The depot must
+// be able to replace both magazines in one delivery. Paid heavy tanks
+// have one EDWSR3, with the same aggregate load as the paired EDWSR1s.
+fn check_supply(supply: EdSupply<'_>, launcher: SupplyAmmo<'_>) -> io::Result<()> {
+    let profile = |m: SupplyAmmo<'_>| (m.capacity, m.rounds, m.weight, m.price);
+    if supply.room != 500
+        || profile(supply.heavy) != (100, 2, 1, 0)
+        || profile(supply.rockets) != (100, 2, 1, 0)
+        || profile(launcher) != (50, 1, 1, 0)
+        || !launcher.ammo.eq_ignore_ascii_case(supply.rockets.ammo)
+    {
+        return Err(invalid("unsupported ED10 supply profile"));
+    }
+    Ok(())
+}
+
 impl Session {
     pub fn ed10(
         land: Land,
@@ -78,6 +96,11 @@ impl Session {
         {
             return Err(invalid("unexpected ED10 opening"));
         }
+        let q = Queue::new(2, Mode::Campaign).map_err(|_| invalid("ED queue"))?;
+        let supply = params
+            .ed_supply(data, &script, &report, &q)?
+            .ok_or_else(|| invalid("ED10 supply unavailable"))?;
+        check_supply(supply, params.ed10_launcher()?)?;
         let mut world = World::new(land, seed);
         super::ed_landing(&mut world, params, &script, &report)?;
         let mut shape = super::structure_shapes(data, params);
@@ -97,14 +120,14 @@ impl Session {
                 (2, PlacementKind::Building, "EDBBA") => 1,
                 (2, PlacementKind::Building, "EDBMI") => 2,
                 (2, PlacementKind::Building, "EDBRE") => 3,
-                (2, PlacementKind::Building, "EDBAB") => 4,
+                (2, PlacementKind::Building, ED_SUPPLY_CENTER) if u.parts.is_empty() => 4,
                 (2, PlacementKind::Vehicle, "EDUOH1") if u.parts == ["EDSCA1"] => 5,
                 (2, PlacementKind::Vehicle, "EDUBT2")
                     if u.parts == ["EDWHC2@EDWSR1"; 2] || u.parts == ["EDWHL3@EDWSL3"; 2] =>
                 {
                     6
                 }
-                (2, PlacementKind::Vehicle, "EDUAS1") if u.parts.is_empty() => 7,
+                (2, PlacementKind::Vehicle, ED_COURIER) if u.parts.is_empty() => 7,
                 (2, PlacementKind::Vehicle, "EDUBU1") => {
                     builders += 1;
                     if builders == 1 { 8 } else { 12 }
@@ -124,6 +147,9 @@ impl Session {
                 y: u.at.y,
             };
             let mut c = params.placed_combat(u)?;
+            if rank == 4 && c != supply.center.combat || rank == 7 && c != supply.courier.combat {
+                return Err(invalid("unexpected ED10 supply placement"));
+            }
             if matches!(rank, 6 | 11) && matches!(u.parts.as_slice(),[a,b] if a==b) {
                 c = paired(c)?;
             }
@@ -265,7 +291,15 @@ fn synchronized_guns_preserve_each_shot_and_parallel_reload() {
 fn installed_ed10_opens() -> io::Result<()> {
     let data = Archive::open(std::path::Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
     let (m, l) = data.mission("!ds_edmission10")?;
-    let g = Session::ed10(l.clone(), &m, &data.parameters()?, &data, 12)?.with_fog()?;
+    let params = data.parameters()?;
+    let (game, roster) = Session::ed10_with_roster(l.clone(), &m, &params, &data, 12)?;
+    let g = game.with_fog()?;
+    for (id, owner, design) in &roster {
+        if *owner == Player(1) {
+            assert_eq!(design.hull == ED_SUPPLY_CENTER, matches!(id.get(), 22..=23));
+            assert_eq!(design.hull == ED_COURIER, matches!(id.get(), 52..=59));
+        }
+    }
     assert_eq!(
         g.world()
             .construction_cost(crate::world::Building::LandingZone),
@@ -285,7 +319,6 @@ fn installed_ed10_opens() -> io::Result<()> {
         );
     }
 
-    let params = data.parameters()?;
     let mesh = data.mesh(params.mesh_name("LCBCC").unwrap())?;
     let mut corners = 0;
     for (_, u) in m
@@ -309,5 +342,33 @@ fn installed_ed10_opens() -> io::Result<()> {
     }
     assert_eq!(corners, 4);
     assert_eq!(Session::restore(l, &g.save())?.save(), g.save());
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_ed10_external_magazines() -> io::Result<()> {
+    let data = Archive::open(std::path::Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
+    let params = data.parameters()?;
+    let (mission, _) = data.mission("!ds_edmission10")?;
+    let script = data.script("ls_ed_m10")?;
+    let opening = audit_with_assets(&script, &mission, &params, &data)?;
+    let queue = Queue::new(2, Mode::Campaign).unwrap();
+    let supply = params.ed_supply(&data, &script, &opening, &queue)?.unwrap();
+    let launcher = params.ed10_launcher()?;
+    check_supply(supply, launcher)?;
+    let battery = params.ed10_battery()?;
+    assert_eq!(battery.rounds, 2 * launcher.rounds);
+    assert_eq!(battery.rounds, supply.rockets.rounds);
+    assert_eq!(2 * launcher.capacity, supply.rockets.capacity);
+    let mut wrong = launcher;
+    wrong.capacity = supply.rockets.capacity;
+    assert!(check_supply(supply, wrong).is_err());
+    wrong = launcher;
+    wrong.ammo = supply.heavy.ammo;
+    assert!(check_supply(supply, wrong).is_err());
+    let mut short = supply;
+    short.room = 499;
+    assert!(check_supply(short, launcher).is_err());
     Ok(())
 }

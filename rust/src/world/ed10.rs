@@ -4,12 +4,12 @@ use super::*;
 
 const HUMAN: Player = Player(1);
 const LC: Player = Player(0);
-const INITIAL: u32 = 581;
+pub(super) const INITIAL: u32 = 581;
 const SITES: usize = 21;
 
 // The two EDUBT2 variants are interleaved in the installed placement order.
 // Only the ten with a pair of EDWHC2@EDWSR1 composite mounts carry rockets.
-fn battery(id: u32) -> bool {
+pub(super) fn battery(id: u32) -> bool {
     matches!(id, 32 | 35..=38 | 43..=46 | 51)
 }
 
@@ -92,6 +92,7 @@ impl World {
             shapes,
             building_lost: false,
         });
+        self.supply = Some(supply::Supply::ed10());
         self.scenario = Scenario::Ed10;
         self.finish_ed_setup()
     }
@@ -201,6 +202,7 @@ impl World {
         for shape in d.shapes {
             b.extend(shape.raw().to_le_bytes());
         }
+        self.supply.as_ref().expect("ED10 supply").write(b);
     }
     pub(super) fn read_ed10(&mut self, r: &mut snapshot::Reader<'_>) -> Result<(), Error> {
         let mut points = [Pos { x: 0, y: 0 }; 20];
@@ -235,6 +237,7 @@ impl World {
             *s = Footprint::decode(u32::from_le_bytes(r.take()?))
                 .map_err(|_| Error::InvalidSnapshot)?;
         }
+        self.supply = Some(supply::Supply::read(r, self.units.len(), Scenario::Ed10)?);
         self.constructor_id = UnitId::new(INITIAL);
         self.finale = Some(Finale {
             points,
@@ -250,6 +253,7 @@ impl World {
     pub(super) fn validate_ed10(&self) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
         let d = self.finale.as_ref().ok_or(bad)?;
+        self.supply.as_ref().ok_or(bad)?.validate(self)?;
         if self.participants != 3
             || self.last_id < INITIAL
             || self.constructor_id != UnitId::new(INITIAL)
@@ -427,6 +431,9 @@ mod tests {
         let mut building = false;
         w.units.retain(|_, u| {
             let lost = remove(u);
+            if lost {
+                w.supply.as_mut().unwrap().remove(u.id);
+            }
             building |= lost && u.building().is_some();
             !lost
         });
@@ -466,6 +473,9 @@ mod tests {
         }
         // Fly into range over occupied tiles. Only the paired launchers
         // may attack a supply plane once it has lifted off.
+        while w.tick() < 1324 {
+            w.advance_clock().unwrap();
+        }
         let target = id(550);
         let unit = id(35);
         let to = w.units[&unit].pos;
@@ -482,6 +492,7 @@ mod tests {
             Some(Weapon::test_gun().delay)
         );
         assert_eq!(w.units[&unit].reload_ticks(), 0);
+        assert_eq!(w.supply_stock(unit), Some([0, 2]));
         let checkpoint = w.snapshot();
         let mut replay = World::restore(w.land().clone(), &checkpoint).unwrap();
         for _ in 0..10 {
@@ -489,6 +500,87 @@ mod tests {
             replay.step().unwrap();
         }
         assert!(w.snapshot() == replay.snapshot());
+    }
+
+    #[test]
+    fn paired_cannons_run_dry_and_rearm_from_the_surviving_depot() {
+        let (mut w, mut goal) = opening();
+        let [west, east, laser, pair, courier, target] =
+            [22, 23, 33, 35, 52, 67].map(|n| UnitId::new(n).unwrap());
+        // A one-round self-refilling laser must keep working without a courier.
+        let mut c = w.units[&laser].combat;
+        c.weapon.as_mut().unwrap().magazine = Some(Magazine {
+            capacity: 1,
+            cost: 1,
+            period: 2,
+        });
+        w.units.get_mut(&laser).unwrap().equip(c);
+        advance(&mut w, &mut goal, 1324);
+        restore(&mut w, &mut goal);
+        assert_eq!(w.supply_depots(), [west, east]);
+        assert_eq!(w.supply_capacity(pair, false), Some(200));
+        assert_eq!(w.supply_capacity(pair, true), Some(100));
+        assert_eq!(w.supply_stock(laser), None);
+        // A debit in the briefing cannot represent a legitimate shot.
+        reject(&w, |bad| {
+            bad.supply.as_mut().unwrap().debit(&bad.units[&pair], false);
+        });
+
+        // Keep a single target in range of both tanks for fifty volleys.
+        let bunker = w.units.get_mut(&target).unwrap();
+        bunker.combat.max_hp = 4096;
+        bunker.hp = 4096;
+        for unit in [laser, pair] {
+            w.issue(HUMAN, Command::Attack { unit, target }).unwrap();
+        }
+        w.step().unwrap();
+        assert_eq!(w.supply_stock(pair), Some([4, 0]));
+        assert_eq!(w.units[&laser].ammo(), Some((0, 1)));
+        let delay = Weapon::test_gun().delay;
+        for _ in 0..49 * u16::from(delay) {
+            w.step().unwrap();
+        }
+        assert_eq!(w.supply_stock(pair), Some([200, 0]));
+        assert!(w.supply_empty(pair, false));
+        assert!(!w.supply_empty(pair, true));
+        let saved = w.snapshot();
+        let mut w = World::restore(w.land().clone(), &saved).unwrap();
+        for _ in 0..delay {
+            w.step().unwrap();
+        }
+        assert_eq!(w.shots(), &[(w.units[&laser].pos, w.units[&target].pos)]);
+        assert_eq!(w.supply_stock(laser), None);
+        for unit in [pair, laser] {
+            w.issue(HUMAN, Command::Stop { unit }).unwrap();
+        }
+
+        let home = w.units[&courier].pos;
+        let fly = |w: &mut World, to| {
+            w.issue(HUMAN, Command::Move { unit: courier, to }).unwrap();
+            for _ in 0..120 {
+                w.step().unwrap();
+                if w.units[&courier].pos == to {
+                    return;
+                }
+            }
+            panic!("courier did not reach {to:?}");
+        };
+        let at = w.units[&pair].pos;
+        fly(&mut w, at);
+        assert_eq!(w.supply_stock(pair), Some([0, 0]));
+        assert_eq!(w.supply_payload(courier), Some(300));
+        assert_eq!(w.units[&laser].ammo(), Some((1, 1)));
+        // The takeoff tile is two tiles from the western depot and
+        // three from the eastern one. Only the latter still exists.
+        w.units.remove(&west);
+        w.refresh_vision();
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert_eq!(w.supply_depots(), [east]);
+        fly(&mut w, home);
+        assert_eq!(w.supply_payload(courier), Some(300));
+        let at = w.units[&east].pos;
+        fly(&mut w, at);
+        assert_eq!(w.supply_payload(courier), Some(500));
     }
 
     #[test]

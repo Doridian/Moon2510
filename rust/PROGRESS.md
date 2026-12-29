@@ -62,8 +62,32 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 74, world snapshot 74, save format 3 and TCP protocol 9 are in use.
-Use a matching build on every peer. Saves from rules 73 are incompatible.
+Rules 75, world snapshot 75, save format 3 and TCP protocol 9 are in use.
+Use a matching build on every peer. Saves from rules 74 are incompatible.
+
+### ED10 supply at rules 75
+
+- The [shared simulation](src/world/supply.rs) covers ED7 and ED10.
+  Ten ED10 tanks use paired cannons and launchers. The other ten
+  use lasers. The [depletion test](src/world/ed10.rs) fires 50
+  volleys, saves with dry cannons, checks laser fire, unloads 200
+  rounds, loses one depot and reloads at the surviving depot.
+- Scouting with every courier at the start of [ED10](README.md#ed-mission-10)
+  left the army without support. With fog the demonstration lost its
+  last factory and stalled. The bot now assigns deliveries first and
+  sends idle, fully loaded couriers to briefing markers at tick 12,000.
+  Seed 12 wins at 17,284 with fog and 13,446 without. The installed
+  script also agrees when the opening army holds for a wave at 15,824.
+- [Host recovery](tests/recovery_cli.rs) rolls back to 3,275 and checks
+  that courier 52 delivers 84 rounds to tank 45 and 76 to tank 44 on
+  consecutive ticks. Both ED7 and both ED10 recovery scenarios passed.
+- Apple silicon and x86-64 Linux matched on all 246 comparison files.
+  A live flight skirmish switched from Mac to Linux at tick 30 and
+  back to Mac at 50. All 200 ticks, recordings, saves and recovery files
+  matched. Native Windows live play remains open.
+- No other numbered ED mission starts with both a human depot and
+  couriers. Construction or transfers are needed before expanding
+  player supply. Check the ED1 opening before enabling finite magazines.
 
 ### Native replays and UCS7 restore checks
 
@@ -107,9 +131,6 @@ Use a matching build on every peer. Saves from rules 73 are incompatible.
   passed on both. The ED and UCS campaign tests passed with the pilot.
   The final validation pass covers 18 simulation and parameter tests,
   four client and script checks, and both ED7 host changes.
-- Next, test supply on a mission with a viable opening stock and
-  depot access. Check the ED1 opening before applying finite magazines
-  there. Keep the separate model work out of simulation commits.
 
 ### UCS7 harbor at rules 73
 

@@ -24,6 +24,7 @@ mod ed8;
 mod ed9;
 mod passage;
 mod salvage;
+mod supply;
 pub(crate) use ed3::Ed3Kit;
 mod air;
 use air::AirDefense;
@@ -564,6 +565,7 @@ pub struct World {
     defection: Option<ed5::Defection>,
     demolition: Option<ed6::Ed6>,
     dam: Option<ed7::Dam>,
+    supply: Option<supply::Supply>,
     rcc: Option<ed8::CommandCenters>,
     salvage: Option<salvage::Salvage>,
     passage: Option<passage::Passage>,
@@ -625,6 +627,7 @@ impl World {
             defection: None,
             demolition: None,
             dam: None,
+            supply: None,
             rcc: None,
             salvage: None,
             passage: None,
@@ -1329,7 +1332,7 @@ impl World {
         {
             return Err(Error::WrongUnitType);
         }
-        if self.ed7() && self.tick < 878 {
+        if self.ed7() && self.tick < 878 || self.ed10() && player == Player(1) && self.tick < 1324 {
             return Err(Error::Busy);
         }
         let (id, order) = match command {
@@ -1499,9 +1502,7 @@ impl World {
                 }
             });
             self.move_units();
-            if self.ed7() {
-                self.ed7_deliver();
-            }
+            self.deliver_ammo();
             if self.tutorial_ed1() {
                 self.tick_passage(destination);
             }
@@ -1601,9 +1602,9 @@ impl World {
             }
             let auxiliary = unit.air.separate().filter(|_| enemy.airborne());
             let supplied = self
-                .dam
+                .supply
                 .as_ref()
-                .is_none_or(|d| !d.supply.dry(unit, auxiliary.is_some()));
+                .is_none_or(|d| !d.dry(unit, auxiliary.is_some()));
             let (fire, check) = unit.check_fire(target, auxiliary, supplied);
             if let Some(check) = check {
                 checks.insert(id, check);
@@ -1689,8 +1690,8 @@ impl World {
                 if let Some(orbit) = &mut self.orbit {
                     orbit.waves.remove(id);
                 }
-                if let Some(d) = &mut self.dam {
-                    d.supply.remove(*id);
+                if let Some(d) = &mut self.supply {
+                    d.remove(*id);
                 }
                 dead.insert(*id);
                 return false;
@@ -1698,12 +1699,12 @@ impl World {
             unit.check = checks.remove(id);
             unit.air.tick(auxiliary_shots.contains(id));
             let fired = shooters.contains(id);
-            if let Some(d) = &mut self.dam {
+            if let Some(d) = &mut self.supply {
                 if fired {
-                    d.supply.debit(unit, false);
+                    d.debit(unit, false);
                 }
                 if auxiliary_shots.contains(id) {
-                    d.supply.debit(unit, true);
+                    d.debit(unit, true);
                 }
             }
             if fired {

@@ -849,6 +849,18 @@ bomber wave. Ten starting heavy tanks and your standard factory tanks
 carry anti-air rockets. Custom designs lose that launcher and their
 shield. TCP uses two peers. ED is slot 1 and LC is slot 0.
 
+**Press 9 to select a courier.** ED starts with eight helicopters and
+two depots marked with a blue D. Use Shift + right-click to fly within
+two tiles of a tank or a depot. A **+** marks missing rounds. A **!**
+means a gun cannot fire until it gets ammunition. Only the owner sees
+these marks, the remaining rounds and the courier loads.
+
+The ten cannon tanks carry 200 rounds for paired cannons and 100 for
+paired rockets. Each group can fire 50 volleys on a full load. A
+courier can carry 500 weight units. It fills one group per tick if
+it has enough for the entire deficit. The other ten starting tanks
+have self-refilling lasers.
+
 ## LC mission 1
 
 ```sh

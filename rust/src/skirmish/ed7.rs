@@ -3,7 +3,7 @@
 use super::{ed6, formation};
 use crate::objective::Ed7;
 use crate::turns::ORDERS_PER_MACHINE;
-use crate::world::{Building, Command, Player, Pos, Unit, World};
+use crate::world::{Building, Command, Player, Pos, UnitId, World};
 
 const ED: Player = Player(1);
 #[cfg(test)]
@@ -36,7 +36,7 @@ pub fn ed7_orders(w: &World, player: Player, m: Ed7) -> Vec<Command> {
     {
         let unit = u.id();
         let empty = if player == ED {
-            [w.ed7_empty(unit, false), w.ed7_empty(unit, true)]
+            [w.supply_empty(unit, false), w.supply_empty(unit, true)]
         } else {
             [false; 2]
         };
@@ -163,35 +163,51 @@ fn supply_target(
         .or_else(|| depot.filter(|_| short || payload < 400))
 }
 
-fn supply(w: &World, commands: &mut Vec<Command>) {
+fn nearest_depot(from: Pos, depots: &[(UnitId, Pos)]) -> Option<Pos> {
+    depots
+        .iter()
+        .min_by_key(|&&(id, at)| (from.distance(at), id))
+        .map(|&(_, at)| at)
+}
+
+// ED10 can use idle aircraft to scout. Reserve every assigned courier,
+// including those already at a drop site or waiting for a free air slot.
+pub(super) fn supply(w: &World, commands: &mut Vec<Command>) -> Vec<UnitId> {
     let mut requests = Vec::new();
     let mut couriers = Vec::new();
     for u in w.units().filter(|u| u.player() == ED) {
         let id = u.id();
-        if let Some(payload) = w.ed7_payload(id) {
+        if let Some(payload) = w.supply_payload(id) {
             couriers.push((u, payload));
-        } else if let Some(missing) = w.ed7_stock(id)
+        } else if let Some(missing) = w.supply_stock(id)
             && missing != [0; 2]
         {
             requests.push(Request {
                 at: u.pos(),
                 missing,
-                weight: [false, true].map(|air| w.ed7_load_weight(id, air).unwrap_or_default()),
-                empty: [w.ed7_empty(id, false), w.ed7_empty(id, true)],
+                weight: [false, true].map(|air| w.supply_load_weight(id, air).unwrap_or_default()),
+                empty: [w.supply_empty(id, false), w.supply_empty(id, true)],
             });
         }
     }
-    let depot = w.ed7_depot().and_then(|id| w.unit(id)).map(Unit::pos);
+    let depots: Vec<_> = w
+        .supply_depots()
+        .into_iter()
+        .filter_map(|id| w.unit(id).map(|u| (id, u.pos())))
+        .collect();
+    let mut assigned = Vec::new();
     let mut reserved = Vec::new();
     for (u, payload) in couriers {
         let heading = match u.command() {
             Some(Command::Move { to, .. }) => Some(to),
             _ => None,
         };
+        let depot = nearest_depot(u.pos(), &depots);
         let Some(at) = supply_target(u.pos(), heading, payload, depot, &requests, &reserved) else {
             continue;
         };
-        // Both helicopters can return together. Keep separate air slots and
+        assigned.push(u.id());
+        // Multiple helicopters can return together. Keep separate air slots and
         // ignore unseen aircraft, even if an approach turns out to be blocked.
         let around = (at.y.saturating_sub(1)..=at.y.saturating_add(1)).flat_map(|y| {
             (at.x.saturating_sub(1)..=at.x.saturating_add(1)).map(move |x| Pos { x, y })
@@ -209,6 +225,7 @@ fn supply(w: &World, commands: &mut Vec<Command>) {
             }
         }
     }
+    assigned
 }
 
 // The northwest deposit needs local power and a refinery before
@@ -254,6 +271,19 @@ mod tests {
     use crate::session::Session;
     use crate::turns::{Host, MachineId, OrderSource};
     use std::io;
+
+    #[test]
+    fn couriers_choose_the_nearest_surviving_depot() {
+        let west = (UnitId::new(22).unwrap(), Pos { x: 5, y: 7 });
+        let east = (UnitId::new(23).unwrap(), Pos { x: 15, y: 7 });
+        let depots = [east, west];
+        let mid = Pos { x: 10, y: 7 };
+        assert_eq!(nearest_depot(mid, &depots), Some(west.1));
+        let right = Pos { x: 14, y: 8 };
+        assert_eq!(nearest_depot(right, &depots), Some(east.1));
+        assert_eq!(nearest_depot(right, &depots[1..]), Some(west.1));
+        assert_eq!(nearest_depot(right, &[]), None);
+    }
 
     #[test]
     fn courier_priority_and_refill() {

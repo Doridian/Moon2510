@@ -1895,7 +1895,7 @@ pub(super) fn check_ed_factory_mounts(game: crate::session::Session) {
     w.select_factory_design([11 << 16, 19 << 16], selected, false)
         .unwrap();
     if w.ed7() {
-        w.set_ed7_product(Some(crate::parameters::SupplyAmmo {
+        w.set_supply_product(Some(crate::parameters::SupplyAmmo {
             gun: "fixture",
             ammo: "fixture",
             capacity: 100,

@@ -1328,15 +1328,15 @@ impl super::App {
             }
             group
         } else {
-            let mut details = selected_text(world, selected, action);
-            if let Some(status) =
-                selected.and_then(|id| crate::terminal::ed7_supply(world, world.unit(id)?, player))
-            {
-                details.push_str("  ");
-                details.push_str(&status);
-            }
-            details
+            selected_text(world, selected, action)
         };
+        // A separate line keeps both magazine counts legible alongside
+        // attack orders, cooldowns and the travel progress bar.
+        if let Some(status) =
+            selected.and_then(|id| crate::terminal::supply_status(world, world.unit(id)?, player))
+        {
+            c.text(24., y + 40., &status, 1.25, GOLD);
+        }
         // Leave a gutter between the command vehicle's status and queue.
         let scale = (600. / (9. * details.len() as f32)).min(1.65);
         if let Some(product) = self
@@ -1485,7 +1485,9 @@ impl super::App {
             return;
         }
         // A distant stack should not replace the current mission controls.
-        let stack_help = selected.and_then(|u| world.ed7_payload(u.id())).is_none()
+        let stack_help = selected
+            .and_then(|u| world.supply_payload(u.id()))
+            .is_none()
             && !stacks.is_empty()
             && view
                 .pick(c, world, self.cursor.map(|v| v / c.scale))
@@ -1516,6 +1518,8 @@ impl super::App {
         } else if let Objective::Ed10(goal) = state.game.frame_objective(self.frame_index) {
             if !goal.may_order(player) {
                 "BRIEFING   ORDERS PAUSED"
+            } else if let Some(hint) = ed7::courier_help(world, player, selected) {
+                hint
             } else if player == Player(1) {
                 "2 ARMY   5 TARGET   CLEAR ALL LC UNITS AND BUILDINGS"
             } else {
@@ -1689,8 +1693,11 @@ impl super::App {
             help.push_str("   8 NEXT AA");
         }
         if !state.auto && self.placing.is_none() && self.orbital.is_none() {
-            if world.ed7() && player == Player(1) {
-                if world.units().any(|u| world.ed7_payload(u.id()).is_some()) {
+            if (world.ed7() || world.ed10()) && player == Player(1) {
+                if world
+                    .units()
+                    .any(|u| world.supply_payload(u.id()).is_some())
+                {
                     help.push_str("   9 NEXT COURIER");
                 } else {
                     help.push_str("   NO COURIERS");

@@ -144,7 +144,7 @@ impl World {
     /// Some campaign maps preserve the original aircraft and gun assignments
     /// even after losses. Synthetic maps may have smaller deployments.
     pub fn tracks_air_roster(&self) -> bool {
-        self.wing.is_some() || self.ed7()
+        self.wing.is_some() || self.supply.is_some()
     }
 
     /// Compare immutable air assignments against a fresh deployment, including
@@ -153,7 +153,7 @@ impl World {
     pub fn matches_air_roster(&self, opening: &World) -> bool {
         self.scenario == opening.scenario
             && self.wing == opening.wing
-            && (!self.ed7() || self.matches_ed7_supply(opening))
+            && (self.supply.is_none() || self.matches_supply(opening))
             && (!self.ucs7() || self.matches_ucs7_deployment(opening))
             && self.wing.as_ref().is_none_or(|wing| {
                 wing.units.keys().all(|&id| {

@@ -67,19 +67,19 @@ impl SupplyMark {
 }
 
 pub(super) fn marks(w: &World, p: Player, courier: Option<UnitId>) -> Vec<SupplyMark> {
-    if p != HUMAN || courier.and_then(|id| w.ed7_payload(id)).is_none() {
+    if p != HUMAN || courier.and_then(|id| w.supply_payload(id)).is_none() {
         return Vec::new();
     }
-    let depot = w.ed7_depot();
+    let depots = w.supply_depots();
     w.units()
         .filter(|u| u.player() == p)
         .filter_map(|u| {
             let id = u.id();
-            let (label, color) = if Some(id) == depot {
+            let (label, color) = if depots.contains(&id) {
                 ("D", 0x8edaff)
-            } else if w.ed7_stock(id)? == [0, 0] {
+            } else if w.supply_stock(id)? == [0, 0] {
                 return None;
-            } else if w.ed7_empty(id, false) || w.ed7_empty(id, true) {
+            } else if w.supply_empty(id, false) || w.supply_empty(id, true) {
                 ("!", 0xff7964)
             } else {
                 ("+", GOLD)
@@ -93,17 +93,26 @@ pub(super) fn marks(w: &World, p: Player, courier: Option<UnitId>) -> Vec<Supply
         .collect()
 }
 
+pub(super) fn courier_help(w: &World, p: Player, selected: Option<&Unit>) -> Option<&'static str> {
+    let unit = selected?;
+    if p != HUMAN || unit.player() != p {
+        return None;
+    }
+    w.supply_payload(unit.id())?;
+    Some(if w.supply_depots().is_empty() {
+        "SHIFT+RMB WITHIN 2 TILES   + TOP UP   ! DRY   DEPOT LOST"
+    } else {
+        "SHIFT+RMB WITHIN 2 TILES   + TOP UP   ! DRY   BLUE D DEPOT"
+    })
+}
+
 pub(super) fn help(w: &World, goal: Ed7, p: Player, selected: Option<&Unit>) -> &'static str {
     if !goal.may_order(p) {
         "SPACE ADVANCE   ENTER RUN/PAUSE   HOME CENTER"
     } else if p != HUMAN {
         "2 ARMY   3 SUPPORT   5 VISIBLE TARGET   RMB MOVE OR ATTACK"
-    } else if selected.is_some_and(|u| w.ed7_payload(u.id()).is_some()) {
-        if w.ed7_depot().is_some() {
-            "SHIFT+RMB WITHIN 2 TILES   + TOP UP   ! DRY   BLUE D DEPOT"
-        } else {
-            "SHIFT+RMB WITHIN 2 TILES   + TOP UP   ! DRY   DEPOT LOST"
-        }
+    } else if let Some(hint) = courier_help(w, p, selected) {
+        hint
     } else if selected.is_some_and(Unit::is_carrier) {
         "RMB MINE TO HAUL   4 CARRIER   S STOP"
     } else {
@@ -129,33 +138,55 @@ mod tests {
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_ed7_courier_selection_depot_mark_and_move_orders() -> Result<()> {
+        courier_controls(7, 2, 1, 880)
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ed10_courier_selection_depot_marks_and_move_orders() -> Result<()> {
+        courier_controls(10, 8, 2, 1325)
+    }
+
+    fn courier_controls(map: u8, planes: usize, sites: usize, ready: u64) -> Result<()> {
         use crate::display::{MouseButton, PhysicalSize};
         use moon2510::world::Command;
         let dir = std::path::PathBuf::from(std::env::var("MOON_WD")?);
         let data = Archive::open(&dir)?;
-        let (mission, land) = data.mission("!ds_edmission7")?;
+        let (mission, land) = data.mission(&format!("!ds_edmission{map}"))?;
         let mut state = client().state.unwrap();
         state.player = HUMAN;
-        state.game = Session::ed7(land, &mission, &data.parameters()?, &data, 12)?.with_fog()?;
+        state.game = if map == 7 {
+            Session::ed7(land, &mission, &data.parameters()?, &data, 12)?
+        } else {
+            Session::ed10(land, &mission, &data.parameters()?, &data, 12)?
+        }
+        .with_fog()?;
         let w = state.game.world();
-        let depot = w.unit(w.ed7_depot().unwrap()).unwrap().pos();
+        let depots: Vec<_> = w
+            .supply_depots()
+            .into_iter()
+            .map(|id| w.unit(id).unwrap().pos())
+            .collect();
+        assert_eq!(depots.len(), sites);
         let couriers: Vec<_> = w
             .units()
-            .filter_map(|u| w.ed7_payload(u.id()).map(|_| u.id()))
+            .filter_map(|u| w.supply_payload(u.id()).map(|_| u.id()))
             .collect();
-        assert_eq!(couriers.len(), 2);
+        assert_eq!(couriers.len(), planes);
         let icons = marks(w, HUMAN, Some(couriers[0]));
-        assert_eq!(icons.len(), 1);
-        assert_eq!(icons[0].label, "D");
-        assert_eq!(icons[0].at, depot);
+        assert_eq!(icons.len(), sites);
+        for icon in icons {
+            assert_eq!(icon.label, "D");
+            assert!(depots.contains(&icon.at));
+        }
         assert!(marks(w, HUMAN, None).is_empty());
         assert!(marks(w, Player(0), Some(couriers[0])).is_empty());
-        let mut host = Host::new(3)?;
-        while state.game.world().tick() < 880 {
+        let mut host = Host::new(state.game.next_sequences().len() as u8)?;
+        while state.game.world().tick() < ready {
             state.game.advance(host.seal()?)?;
         }
         let mut app = App::new(state);
-        app.key(KeyCode::Digit6)?;
+        app.selected.clear();
         for &unit in couriers.iter().chain(couriers.first()) {
             app.key(KeyCode::Digit9)?;
             assert_eq!(app.single(), Some(unit));
@@ -165,23 +196,28 @@ mod tests {
         let selected = app.single();
         let courier = w.unit(couriers[0]).unwrap();
         assert!(
-            crate::terminal::ed7_supply(w, courier, HUMAN)
+            crate::terminal::supply_status(w, courier, HUMAN)
                 .unwrap()
                 .starts_with("COURIER LOAD")
         );
-        assert!(crate::terminal::ed7_supply(w, courier, Player(2)).is_none());
-        let crate::Objective::Ed7(goal) = state.game.frame_objective(app.frame_index) else {
-            unreachable!()
-        };
-        assert!(help(w, goal, HUMAN, w.unit(selected.unwrap())).contains("SHIFT+RMB WITHIN 2"));
-        assert!(!help(w, goal, Player(2), Some(courier)).contains("DEPOT"));
+        assert!(crate::terminal::supply_status(w, courier, Player(2)).is_none());
+        assert!(
+            courier_help(w, HUMAN, Some(courier))
+                .unwrap()
+                .contains("SHIFT+RMB WITHIN 2")
+        );
+        assert!(courier_help(w, Player(0), Some(courier)).is_none());
+        if let crate::Objective::Ed7(goal) = state.game.frame_objective(app.frame_index) {
+            assert!(help(w, goal, HUMAN, w.unit(selected.unwrap())).contains("SHIFT+RMB WITHIN 2"));
+            assert!(!help(w, goal, Player(2), Some(courier)).contains("DEPOT"));
+        }
         let tank = w
             .units()
-            .find(|u| w.ed7_stock(u.id()).is_some())
+            .find(|u| w.supply_stock(u.id()).is_some())
             .unwrap()
             .pos();
         let size = PhysicalSize::new(1200, 740);
-        for to in [depot, tank] {
+        for to in depots.into_iter().chain([tank]) {
             let state = app.state.as_ref().unwrap();
             let mut c = Canvas::new(size.width, size.height);
             app.camera.focus = [f32::from(to.x) + 0.5, f32::from(to.y) + 0.5];

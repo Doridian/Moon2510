@@ -2,13 +2,12 @@
 //! three formations of 15. The hostile sides arrive on separate timers.
 //! Remember each contiguous allocation because the two UCS designs have
 //! identical main guns and a lost vehicle must never change another's slot.
-mod supply;
 use super::*;
 const HUMAN: Player = Player(1);
 const ED: Player = Player(0);
 const UCS: Player = Player(2);
-const BUILDER: u32 = 86;
-const INITIAL: u32 = BUILDER + 45;
+pub(super) const BUILDER: u32 = 86;
+pub(super) const INITIAL: u32 = BUILDER + 45;
 const SUPPLIED: [u32; 5] = [24, 25, 4, 7, 4];
 const DATES: [u64; 19] = [
     366, 6878, 12878, 18878, 24878, 30878, 36000, 36878, 42000, 42878, 48000, 48878, 54000, 54878,
@@ -40,7 +39,6 @@ pub(super) struct Dam {
     sites: BTreeMap<UnitId, (Building, Footprint)>,
     targets: [UnitId; 5],
     waves: Vec<Wave>,
-    pub(super) supply: supply::Supply,
 }
 
 impl Dam {
@@ -107,6 +105,7 @@ impl World {
         for (id, &point) in targets.iter_mut().zip(&points[7..12]) {
             *id = self.unit_at(point).ok_or(Error::InvalidProfile)?.id;
         }
+        self.supply = Some(supply::Supply::ed7(support));
         self.scenario = Scenario::Ed7;
         self.participants = 7;
         self.dam = Some(Dam {
@@ -117,7 +116,6 @@ impl World {
             sites,
             targets,
             waves: Vec::new(),
-            supply: supply::Supply::new(support),
         });
         self.credits[2] = 0;
         self.finish_ed_setup()
@@ -299,7 +297,7 @@ impl World {
             b.extend(wave.after.to_le_bytes());
             b.push(wave.count);
         }
-        d.supply.write(b);
+        self.supply.as_ref().expect("ED7 supply").write(b);
     }
     pub(super) fn read_ed7(&mut self, input: &mut snapshot::Reader<'_>) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
@@ -345,6 +343,11 @@ impl World {
             let [count] = input.take()?;
             waves.push(Wave { after, count });
         }
+        self.supply = Some(supply::Supply::read(
+            input,
+            self.units.len(),
+            Scenario::Ed7,
+        )?);
         self.constructor_id = UnitId::new(BUILDER);
         self.dam = Some(Dam {
             points,
@@ -354,7 +357,6 @@ impl World {
             sites,
             targets,
             waves,
-            supply: supply::Supply::read(input, self.units.len())?,
         });
         Ok(())
     }
@@ -416,7 +418,7 @@ impl World {
         if supplied != SUPPLIED {
             return Err(bad);
         }
-        d.supply.validate(self)?;
+        self.supply.as_ref().ok_or(bad)?.validate(self)?;
         self.check_ed7_waves(d)?;
         let mut static_sites = 0;
         let mut transports = 0;
@@ -534,7 +536,7 @@ impl World {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::{
         objective::Objective,
@@ -544,7 +546,7 @@ mod tests {
     };
     use std::io::Write;
 
-    pub(super) fn start() -> Session {
+    pub(in crate::world) fn start() -> Session {
         let mut w = World::new(Land::flat(32, 32).unwrap(), 33);
         let mut recipe = crate::world::tests::builder_recipe();
         recipe.capacity = 500;
@@ -713,8 +715,8 @@ mod tests {
             }
             if w.tick() == 1000 {
                 let mut s = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
-                assert_eq!(w.ed7_stock(tank), Some([2, 0]));
-                assert_eq!(w.ed7_payload(courier), Some(500));
+                assert_eq!(w.supply_stock(tank), Some([2, 0]));
+                assert_eq!(w.supply_payload(courier), Some(500));
                 let to = w.unit(tank).unwrap().pos;
                 host.submit(s.issue(Command::Move { unit: courier, to }).unwrap())
                     .unwrap();
@@ -733,8 +735,8 @@ mod tests {
                 }
                 1000 => mid = checkpoint(&game).save(),
                 1200 => {
-                    assert_eq!(game.world().ed7_stock(tank), Some([0, 0]));
-                    assert_eq!(game.world().ed7_payload(courier), Some(498));
+                    assert_eq!(game.world().supply_stock(tank), Some([0, 0]));
+                    assert_eq!(game.world().supply_payload(courier), Some(498));
                     game = checkpoint(&game);
                 }
                 6890 => game = checkpoint(&game),

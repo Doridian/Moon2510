@@ -40,42 +40,59 @@ pub(crate) fn air_weapons(unit: &Unit) -> Option<String> {
     })
 }
 
-// ED7 tracks externally supplied rounds separately from regenerating ammo.
-// A shared launcher draws from the primary magazine. A laser may need
-// only its secondary launcher serviced.
-fn supply_guns(missing: [u16; 2], empty: [bool; 2], shared: bool) -> String {
-    if missing == [0, 0] {
-        return "SUPPLY FULL".into();
-    }
-    let mut status = String::from("MISSING");
+// Only external magazines need a courier. The primary weapon may
+// regenerate while the secondary launcher needs delivery.
+fn supply_guns(
+    missing: [u16; 2],
+    capacity: [Option<u16>; 2],
+    empty: [bool; 2],
+    shared: bool,
+) -> Option<String> {
+    let mut status = String::new();
     let main = if shared { "SHARED" } else { "MAIN" };
     for (i, name) in [main, "AA"].into_iter().enumerate() {
-        if missing[i] != 0 {
-            status.push_str(&format!("  {name} {}", missing[i]));
-            if empty[i] {
-                status.push_str(" DRY");
-            }
+        let Some(size) = capacity[i] else {
+            continue;
+        };
+        if !status.is_empty() {
+            status.push_str("   ");
+        }
+        status.push_str(&format!("{name} {}/{size}", size - missing[i]));
+        if empty[i] {
+            status.push_str(" DRY");
+        } else if missing[i] > 0 {
+            status.push_str(&format!(" MISSING {}", missing[i]));
+        }
+        if shared {
+            break;
         }
     }
-    status
+    if status.is_empty() {
+        return None;
+    }
+    if missing == [0, 0] {
+        status.push_str("   SUPPLY FULL");
+    }
+    Some(status)
 }
 
-pub(crate) fn ed7_supply(world: &World, u: &Unit, viewer: Player) -> Option<String> {
-    if !world.ed7() || u.player() != viewer {
+pub(crate) fn supply_status(world: &World, u: &Unit, viewer: Player) -> Option<String> {
+    if viewer != Player(1) || u.player() != viewer || !(world.ed7() || world.ed10()) {
         return None;
     }
     let id = u.id();
-    if world.ed7_depot() == Some(id) {
+    if u.is_outpost() && world.supply_depots().contains(&id) {
         return Some("AMMO DEPOT".into());
     }
-    if let Some(load) = world.ed7_payload(id) {
-        return Some(format!("COURIER LOAD {load}/500"));
+    if let Some(load) = world.supply_payload(id) {
+        return Some(format!("COURIER LOAD {load}/500 WEIGHT"));
     }
-    Some(supply_guns(
-        world.ed7_stock(id)?,
-        [world.ed7_empty(id, false), world.ed7_empty(id, true)],
+    supply_guns(
+        world.supply_stock(id)?,
+        [false, true].map(|air| world.supply_capacity(id, air)),
+        [false, true].map(|air| world.supply_empty(id, air)),
         u.shared_anti_air(),
-    ))
+    )
 }
 
 /// A secondary launcher may have its own magazine and reload clock.
@@ -836,13 +853,20 @@ fn read_at(
     let command = tracked.and_then(|id| world.unit(id));
     let mut layer = command.map_or(Layer::Surface, |u| u.layer());
     draw_on(world, player, layer, command.map(|u| u.pos()), &mut out)?;
-    if world.ed7() && player == Player(1) {
-        if world.units().any(|u| world.ed7_payload(u.id()).is_some()) {
+    if (world.ed7() || world.ed10()) && player == Player(1) {
+        if world
+            .units()
+            .any(|u| world.supply_payload(u.id()).is_some())
+        {
             writeln!(
                 out,
                 "move COURIER_ID X Y within 2 tiles of a tank to supply missing rounds. DRY means the gun cannot fire."
             )?;
-            if let Some(depot) = world.ed7_depot().and_then(|id| world.unit(id)) {
+            let depots = world.supply_depots();
+            if depots.is_empty() {
+                writeln!(out, "Depot lost. Couriers cannot reload.")?;
+            }
+            for depot in depots.into_iter().filter_map(|id| world.unit(id)) {
                 writeln!(
                     out,
                     "Reload couriers within 2 tiles of depot #{} at {},{}.",
@@ -850,8 +874,6 @@ fn read_at(
                     depot.pos().x,
                     depot.pos().y
                 )?;
-            } else {
-                writeln!(out, "Depot lost. Couriers cannot reload.")?;
             }
         } else {
             writeln!(out, "No ammo couriers left.")?;
@@ -1444,8 +1466,8 @@ fn draw_on(
         if let ticks @ 1.. = u.shield_timer() {
             write!(out, "+1 in {ticks}t  ")?;
         }
-        // A shared magazine also reveals private anti-air readiness.
-        if (u.player() == player || !u.shared_anti_air())
+        // Keep supply missions and shared anti-air magazines owner-only.
+        if (u.player() == player || !(world.ed7() || world.ed10() || u.shared_anti_air()))
             && let Some((rounds, capacity)) = u.ammo()
         {
             write!(out, "Ammo {rounds}/{capacity}  ")?;
@@ -1462,7 +1484,7 @@ fn draw_on(
         if let Some(status) = aa_status(u, player) {
             write!(out, "{status}  ")?;
         }
-        if let Some(supply) = ed7_supply(world, u, player) {
+        if let Some(supply) = supply_status(world, u, player) {
             write!(out, "{supply}  ")?;
         }
         if u.player() == player && u.building().is_none() && world.step_ticks(u) > 1 {
@@ -2186,50 +2208,86 @@ mod tests {
 
     #[test]
     fn supply_deficits_differ_from_remaining_ammo() {
-        assert_eq!(supply_guns([0, 0], [false, false], false), "SUPPLY FULL");
+        let both = [Some(100); 2];
         assert_eq!(
-            supply_guns([12, 100], [false, true], false),
-            "MISSING  MAIN 12  AA 100 DRY"
+            supply_guns([0, 0], both, [false; 2], false).as_deref(),
+            Some("MAIN 100/100   AA 100/100   SUPPLY FULL")
         );
-        assert_eq!(supply_guns([0, 2], [false, false], false), "MISSING  AA 2");
         assert_eq!(
-            supply_guns([99, 0], [true, true], true),
-            "MISSING  SHARED 99 DRY"
+            supply_guns([12, 100], both, [false, true], false).as_deref(),
+            Some("MAIN 88/100 MISSING 12   AA 0/100 DRY")
         );
+        assert_eq!(
+            supply_guns([0, 2], [None, Some(100)], [false; 2], false).as_deref(),
+            Some("AA 98/100 MISSING 2")
+        );
+        // A custom shared gun can have rounds left but lack a full volley.
+        assert_eq!(
+            supply_guns([30, 0], [Some(31); 2], [true; 2], true).as_deref(),
+            Some("SHARED 1/31 DRY")
+        );
+        assert_eq!(
+            supply_guns([2, 0], [Some(18), None], [false; 2], false).as_deref(),
+            Some("MAIN 16/18 MISSING 2")
+        );
+        assert!(supply_guns([0; 2], [None; 2], [false; 2], false).is_none());
     }
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_ed7_supply_is_private_even_without_fog() -> crate::Result<()> {
+        supply_privacy(7, 2, 1)
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ed10_supply_is_private_even_without_fog() -> crate::Result<()> {
+        supply_privacy(10, 8, 2)
+    }
+
+    fn supply_privacy(map: u8, couriers: usize, sites: usize) -> crate::Result<()> {
         let dir = std::path::PathBuf::from(std::env::var("MOON_WD")?);
         let data = crate::Archive::open(&dir)?;
-        let (mission, land) = data.mission("!ds_edmission7")?;
-        let game = crate::Session::ed7(land, &mission, &data.parameters()?, &data, 12)?;
+        let (mission, land) = data.mission(&format!("!ds_edmission{map}"))?;
+        let game = if map == 7 {
+            crate::Session::ed7(land, &mission, &data.parameters()?, &data, 12)?
+        } else {
+            crate::Session::ed10(land, &mission, &data.parameters()?, &data, 12)?
+        };
         let world = game.world();
-        let depot = world.unit(world.ed7_depot().unwrap()).unwrap();
-        let at = depot.pos();
-        let line = format!(
-            "Reload couriers within 2 tiles of depot #{} at {},{}.",
-            depot.id().get(),
-            at.x,
-            at.y
-        );
-        for viewer in [Player(1), Player(0), Player(2)] {
+        let depots = world.supply_depots();
+        assert_eq!(depots.len(), sites);
+        for viewer in (0..game.next_sequences().len()).map(|p| Player(p as u8)) {
             let mut out = Vec::new();
             read_turn(world, viewer, &b"\n"[..], &mut out)?;
             let view = String::from_utf8(out)?;
             let own = viewer == Player(1);
             assert_eq!(
-                view.matches("COURIER LOAD 500/500").count(),
-                if own { 2 } else { 0 }
+                view.matches("COURIER LOAD 500/500 WEIGHT").count(),
+                if own { couriers } else { 0 }
             );
-            for hint in [
-                "AMMO DEPOT",
-                "SUPPLY FULL",
-                "move COURIER_ID X Y",
-                line.as_str(),
-            ] {
+            assert_eq!(
+                view.matches("AMMO DEPOT").count(),
+                if own { sites } else { 0 }
+            );
+            for &id in &depots {
+                let at = world.unit(id).unwrap().pos();
+                let line = format!(
+                    "Reload couriers within 2 tiles of depot #{} at {},{}.",
+                    id.get(),
+                    at.x,
+                    at.y
+                );
+                assert_eq!(view.contains(&line), own);
+            }
+            for hint in ["SUPPLY FULL", "move COURIER_ID X Y"] {
                 assert_eq!(view.contains(hint), own);
+            }
+            if map == 7 {
+                assert_eq!(
+                    view.matches("MAIN 100/100   AA 100/100").count(),
+                    if own { 45 } else { 0 }
+                );
             }
         }
         Ok(())

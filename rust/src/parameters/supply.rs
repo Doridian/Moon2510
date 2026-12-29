@@ -80,7 +80,7 @@ impl SupplyAmmo<'_> {
 }
 
 /// Supply infrastructure and fixed external guns used by the early ED assault
-/// and the ED7 defenders. Resolve a player-selected gun with [Parameters::ground_supply].
+/// and late ED defenders. Resolve a player-selected gun with [Parameters::ground_supply].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EdSupply<'a> {
     pub(crate) center: Plan,
@@ -113,6 +113,19 @@ impl EdSupply<'_> {
 }
 
 impl Parameters {
+    /// ED10 starts with the first model of the launcher. The factory uses
+    /// the third, which has the same ammunition but a different magazine.
+    pub(crate) fn ed10_launcher(&self) -> io::Result<SupplyAmmo<'_>> {
+        let gun = "EDWSR1";
+        let Some(Stats::Mount { ammo, targets, .. }) = self.object(gun).map(|o| &o.stats) else {
+            return Err(invalid("missing ED10 launcher"));
+        };
+        if targets & super::AIR == 0 {
+            return Err(invalid("ED10 launcher cannot attack aircraft"));
+        }
+        self.supply_ammo(gun, ammo)
+    }
+
     fn supply_ammo<'a>(&'a self, gun: &'a str, ammo: &'a str) -> io::Result<SupplyAmmo<'a>> {
         let bad = || invalid("invalid external ammunition");
         let narrow = |n| u16::try_from(n).map_err(|_| bad());
