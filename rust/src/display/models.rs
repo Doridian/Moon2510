@@ -453,6 +453,9 @@ impl Models {
                     let mut heavy = design(ED7_TANK, Some(ED7_GUN));
                     heavy.parts[2] = Some(ED7_ROCKET.into());
                     products.push((Product::Vehicle, heavy));
+                } else if !carrier && let Some(ids) = game.world().ed_design() {
+                    let (hull, gun) = params.ground_names(ids)?;
+                    products.push((Product::Vehicle, design(hull, Some(gun))));
                 } else if let Ok((hull, part)) = params.ed_vehicle_design(carrier) {
                     products.push((
                         if carrier {

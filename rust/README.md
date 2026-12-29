@@ -269,8 +269,9 @@ Use `--after` with prior victory saves to update the available choices.
 For the ED and UCS Lost Souls campaigns and LC campaign the launcher also
 runs the three auxiliary base scripts to the current campaign tick. The
 picker shows the home base's script balance. The command line also reports
-grants and messages handled. The bases do not yet spend credits, run their
-own armies or transfer units or research into the next mission.
+grants and messages handled. The research screen shows the spendable
+balance after home lab payments. Bases do not yet field their own armies
+or transfer units to the surface.
 
 The first four demos play the ED, UCS and LC objectives. The
 `--builders` option starts a separate economic skirmish on the selected
@@ -384,7 +385,40 @@ the base payments from campaign time and checks the result. Keep using
 the same input journal when resuming a mission. A standalone tactical
 save or a sequence of `--after` files omits base orders. Research advances
 when a victory is applied to the campaign. Spending is separate from
-the tactical map and factories still use their mission designs.
+the tactical map. The selection preview includes the opening grants
+for that mission. Returning to the chooser leaves your journal unchanged.
+
+## Choose a factory vehicle
+
+Before launching ED1, ED2, ED4, ED5 or ED6 in the campaign window,
+press **F**. Click a vehicle or use the arrows. **Enter** confirms,
+**Home** highlights the mission default and **Escape** cancels.
+Check the price, production time and weapon in the preview. The names
+come from your local installation when available. The small keys under
+the names work on the command line.
+
+Continue the [research example](#research-between-missions) to use
+heavy artillery. The gun finishes during ED2. ED3 grants the hull
+but is an escort with no factory. ED4 lets you build the pair.
+
+```sh
+"$moon" demo --campaign "$WD" campaignED_LS --journal second.journal --select 3 --seed 12 --fog --save-journal third.journal
+"$moon" research "$WD" campaignED_LS --journal third.journal --select 4 --vehicles
+"$moon" play --campaign "$WD" campaignED_LS --journal third.journal --select 4 --factory-design EDUHT3 EDWART --fog --window
+```
+
+Select a factory and press **B** to order one vehicle. The factory
+panel shows the cost and progress. With the tested data this artillery
+costs 2,000 credits and takes 2,400 production ticks. Changing a design
+only affects new factory output. Starting vehicles and existing orders
+keep their equipment. Without an explicit choice each mission uses its
+original Rust loadout.
+
+Choose once at mission launch. Each peer needs the same choice and
+campaign history. For a resume or replay, omit `--factory-design` and
+use the same input journal. The save carries the vehicle. Campaign
+loads also verify that you had the research when the mission opened.
+`--vehicles` lists compatible pairs even on maps without a factory.
 
 ## Fog of war
 

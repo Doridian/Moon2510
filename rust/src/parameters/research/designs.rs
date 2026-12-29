@@ -33,13 +33,14 @@ pub struct DesignStatus<'a> {
 }
 
 pub(in crate::parameters) struct Series {
+    index: u32,
     side: u8,
     kind: DesignKind,
     names: Vec<String>,
 }
 
 impl Series {
-    pub(in crate::parameters) fn new(side: u32, group: u32) -> Option<Self> {
+    pub(in crate::parameters) fn new(index: u32, side: u32, group: u32) -> Option<Self> {
         let kind = match group {
             1 => DesignKind::Hull,
             2 => DesignKind::Weapon,
@@ -53,6 +54,7 @@ impl Series {
             return None;
         }
         Some(Self {
+            index,
             side: side as u8,
             kind,
             names: Vec::new(),
@@ -106,6 +108,36 @@ impl Series {
 }
 
 impl Parameters {
+    /// ProductionRecord IDs are group ordinal in the high word and level
+    /// in the low word. Never truncate an oversized PAR index into an alias.
+    pub(in crate::parameters) fn design_levels(
+        &self,
+    ) -> impl Iterator<Item = (u32, u8, DesignKind, &str)> {
+        self.research.series.iter().flat_map(|series| {
+            series
+                .names
+                .iter()
+                .enumerate()
+                // No upgrade event can open a later level without needs.
+                .take_while(|(level, name)| {
+                    *level == 0
+                        || self
+                            .prerequisites(name)
+                            .is_some_and(|needs| !needs.is_empty())
+                })
+                .filter_map(move |(level, name)| {
+                    let group = u16::try_from(series.index).ok()?;
+                    let level = u16::try_from(level).ok()?;
+                    Some((
+                        (u32::from(group) << 16) | u32::from(level),
+                        series.side,
+                        series.kind,
+                        name.as_str(),
+                    ))
+                })
+        })
+    }
+
     /// Design research for the queue's faction, in PAR group and level order.
     /// Neutral ammunition and shields are shared. Reports the technology
     /// implied by the current grant set. Map-specific building restrictions,

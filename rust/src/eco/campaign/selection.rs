@@ -155,6 +155,9 @@ pub struct CampaignRuntime<'s> {
     // Derived from the clock and external inputs on every replay. Keep
     // dispatch times independent of the existing campaign save format.
     message_ticks: Vec<u32>,
+    // First activation of each surface, in dispatch order. A level can
+    // temporarily stop participating without restarting its script.
+    openings: Vec<(u32, u32)>,
 }
 
 impl<'s> CampaignRuntime<'s> {
@@ -185,13 +188,16 @@ impl<'s> CampaignRuntime<'s> {
         vm.tick(&mut host)?;
         host.registering = false;
         host.campaign.levels.clone_from(&host.levels);
-        Ok(Self {
+        let mut run = Self {
+            openings: Vec::new(),
             vm,
             message_ticks: vec![0; host.messages.len()],
             host,
             ticks: 0,
             history: Vec::new(),
-        })
+        };
+        run.observe_surface();
+        Ok(run)
     }
 
     pub fn campaign(&self) -> &Campaign {
@@ -213,6 +219,24 @@ impl<'s> CampaignRuntime<'s> {
             .iter()
             .copied()
             .zip(self.messages().iter().copied())
+    }
+
+    /// First active tick and slot of each surface, including direct loads.
+    /// The first mission tick of a surface loaded during setup is tick one.
+    pub fn surface_openings(&self) -> &[(u32, u32)] {
+        &self.openings
+    }
+
+    fn observe_surface(&mut self) {
+        if let Some(level) = self.host.levels.iter().find(|l| l.level == 0 && l.active)
+            && !self
+                .openings
+                .iter()
+                .rev()
+                .any(|&(_, slot)| slot == level.slot)
+        {
+            self.openings.push((self.ticks.max(1), level.slot));
+        }
     }
 
     pub fn ticks(&self) -> u32 {
@@ -249,6 +273,7 @@ impl<'s> CampaignRuntime<'s> {
         }
         self.vm.tick(&mut self.host)?;
         self.ticks += 1;
+        self.observe_surface();
         self.message_ticks
             .resize(self.host.messages.len(), self.ticks);
         Ok(())
@@ -519,6 +544,7 @@ impl<'s> CampaignRuntime<'s> {
         }
         next.message_ticks
             .resize(next.host.messages.len(), next.ticks);
+        next.observe_surface();
         next.history.push((self.ticks, input));
         *self = next;
         Ok(())

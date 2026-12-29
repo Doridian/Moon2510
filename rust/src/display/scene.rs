@@ -1249,7 +1249,20 @@ impl super::App {
         };
         // Leave a gutter between the command vehicle's status and queue.
         let scale = (600. / (9. * details.len() as f32)).min(1.65);
-        if let Some(unit) = selected.and_then(|id| world.unit(id))
+        if let Some(product) = self
+            .factory_key
+            .as_deref()
+            .and_then(|key| factory_line(world, player, selected?, key))
+        {
+            c.text(24., y + 8., &details, scale, PAPER);
+            c.text(
+                24.,
+                y + 25.,
+                &product,
+                (600. / (9. * product.len() as f32)).min(1.37),
+                GOLD,
+            );
+        } else if let Some(unit) = selected.and_then(|id| world.unit(id))
             && unit.building().is_none()
             && world.step_ticks(unit) > 1
         {
@@ -1599,6 +1612,44 @@ fn building_name(building: Building) -> &'static str {
         Building::Mine => "MINE",
         Building::Refinery => "REFINERY",
     }
+}
+
+// Resolve the installed keys once, even when artwork falls back to symbols.
+// On restore, use the product IDs saved when the mission launched.
+pub(super) fn factory_key(data: &crate::Archive, state: &crate::Match) -> Option<String> {
+    let world = state.game.world();
+    if state.player != Player(1) || !world.supports_ed_design() {
+        return None;
+    }
+    let params = data.parameters().ok()?;
+    let (hull, gun) = match world.ed_design() {
+        Some(ids) => params.ground_names(ids),
+        None => params.ed_vehicle_design(false),
+    }
+    .ok()?;
+    Some(format!("{hull} + {gun}"))
+}
+
+fn factory_line(world: &World, viewer: Player, id: UnitId, key: &str) -> Option<String> {
+    let unit = world.unit(id)?;
+    if viewer != Player(1)
+        || unit.player() != viewer
+        || !unit.is_factory()
+        || !world.supports_ed_design()
+    {
+        return None;
+    }
+    let (queued, left) = unit.production()?;
+    let ticks = world.vehicle_ticks(id);
+    let cost = world.vehicle_cost(id);
+    Some(if queued == 0 {
+        format!("{key}   {cost} CR   {ticks} TICKS")
+    } else {
+        format!(
+            "{key}   {cost} CR   {}/{ticks} TICKS",
+            ticks.saturating_sub(left)
+        )
+    })
 }
 
 fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) -> String {

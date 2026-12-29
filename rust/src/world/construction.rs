@@ -33,7 +33,7 @@ impl Building {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Plan {
     pub footprint: Footprint,
     pub combat: Combat,
@@ -42,14 +42,14 @@ pub(crate) struct Plan {
     pub demand: u16,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Product {
     pub combat: Combat,
     pub price: u32,
     pub ticks: u16,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Recipe {
     pub buildings: [Plan; Building::ALL.len()],
     pub vehicle: Product,

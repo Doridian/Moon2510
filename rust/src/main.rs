@@ -715,9 +715,12 @@ struct Prepared {
 }
 
 fn prepare(mut opts: options::Options) -> Result<Prepared> {
-    if let Map::Campaign(dir, name) = opts.map {
+    let campaign = if let Map::Campaign(dir, name) = opts.map {
         opts.map = campaigns::choose(dir, &name, opts.selected, opts.builders, &opts.history)?;
-    }
+        Some(name)
+    } else {
+        None
+    };
     #[cfg(feature = "graphics")]
     let wd_dir = match &opts.map {
         Map::Mission(path, _) if Path::new(path).is_dir() => Some(path.into()),
@@ -771,7 +774,24 @@ fn prepare(mut opts: options::Options) -> Result<Prepared> {
         let players = opts.players.unwrap_or(2);
         let session = if let (Some(data), Some(m)) = (&library, &mission) {
             if let Some(kind) = surface {
-                let s = kind.start(data, land, m, seed)?;
+                let mut s = kind.start(data, land, m, seed)?;
+                if let Some([hull, weapon]) = &opts.factory_design {
+                    let name = campaign
+                        .as_deref()
+                        .ok_or("factory selection needs a campaign")?;
+                    let funding = opts.history.factory_research(data, name, opts.selected)?;
+                    let params = data.parameters()?;
+                    let design = params.ground_design(&funding.queue, hull, weapon)?;
+                    s = s.with_ed_design(&params, &funding.queue, design.ids)?;
+                    let _ = writeln!(
+                        io::stderr(),
+                        "Factory   {} + {}   {} credits   {} ticks",
+                        design.hull,
+                        design.weapon,
+                        design.price(),
+                        design.ticks()
+                    );
+                }
                 if opts
                     .players
                     .is_some_and(|n| usize::from(n) != s.next_sequences().len())
@@ -818,6 +838,34 @@ fn prepare(mut opts: options::Options) -> Result<Prepared> {
     }
     if opts.detour && !matches!(game.objective(),Objective::Ucs(m) if m.tunnel().is_some()) {
         return Err("--detour requires a UCS mission 1 game with tunnel entrances".into());
+    }
+    // Standalone recordings can use any supported ammunition level.
+    // Campaign loads must match the equipment earned at mission start.
+    let world = game.world();
+    if world.supports_ed_design() && opts.factory_design.is_none() {
+        let data = library
+            .as_ref()
+            .ok_or("installed ED factory data required")?;
+        let params = data.parameters()?;
+        let valid = if let Some(ids) = world.ed_design() {
+            if !world.matches_ed_economy(&params)? {
+                return Err("factory economy does not match installed parameters".into());
+            }
+            if let Some(name) = campaign.as_deref() {
+                let state = opts.history.factory_research(data, name, opts.selected)?;
+                let design = params.ground_design_by_id(&state.queue, ids)?;
+                world.matches_ed_design(&design)
+            } else {
+                params
+                    .installed_ground_designs(ids)?
+                    .any(|d| d.race == 2 && world.matches_ed_design(&d))
+            }
+        } else {
+            world.matches_default_ed_design(&params)?
+        };
+        if !valid {
+            return Err("factory design does not match installed parameters and research".into());
+        }
     }
     drop(library);
     let default_slot = u8::from(game.objective() != Objective::None);

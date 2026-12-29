@@ -71,6 +71,7 @@ struct App {
     gpu: Option<gpu::Gpu>,
     terrain: Option<Arc<terrain::Terrain>>,
     model: Option<Arc<models::Models>>,
+    factory_key: Option<String>,
     headings: facing::Headings,
     camera: scene::Camera,
     cursor: [f32; 2],
@@ -121,6 +122,7 @@ impl App {
             gpu: None,
             terrain: None,
             model: None,
+            factory_key: None,
             headings,
             camera,
             cursor: [0.; 2],
@@ -1012,8 +1014,12 @@ fn with_assets(ready: crate::Prepared) -> App {
                 }
             },
         );
+    let factory_key = data
+        .as_ref()
+        .and_then(|data| scene::factory_key(data, &state));
     drop(data);
     let mut app = App::new(state);
+    app.factory_key = factory_key;
     app.terrain = terrain;
     app.model = model;
     app

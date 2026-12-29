@@ -1,4 +1,5 @@
 //! Local, direct launches only. No match exists until a mission is confirmed.
+mod factory;
 mod research;
 use super::scene::{GOLD, INK, MUTED, PAPER, minimap};
 use super::*;
@@ -323,6 +324,9 @@ fn row(index: usize) -> [f32; 4] {
 
 #[derive(Debug, PartialEq)]
 enum Action {
+    Factory,
+    Vehicle(usize),
+    UseDesign,
     Research,
     Project(usize),
     Order(crate::journal::Action),
@@ -380,6 +384,7 @@ fn load_preview(data: &Archive, row: &Row) -> Result<Land> {
 }
 
 struct Menu {
+    factory: Option<factory::Panel>,
     research: Option<research::Panel>,
     options: Options,
     rows: Vec<Row>,
@@ -415,6 +420,7 @@ impl Menu {
                 .collect()
         };
         let mut menu = Self {
+            factory: None,
             research: None,
             library: Some(data),
             options,
@@ -430,7 +436,11 @@ impl Menu {
 
     // The ECO table can hold up to 1000 slots. Retain one terrain preview.
     fn select(&mut self, index: usize) {
+        let changed = self.selected != index;
         self.selected = index;
+        if changed || !self.can_design() {
+            self.options.factory_design = None;
+        }
         self.error = None;
         let row = &self.rows[index];
         let data = self
@@ -453,6 +463,9 @@ impl Menu {
 
     fn prepare(&self, skirmish: bool) -> Result<crate::Prepared> {
         let mut options = self.options.clone();
+        if skirmish || !self.can_design() {
+            options.factory_design = None;
+        }
         let row = &self.rows[self.selected];
         if skirmish && !self.alternative()
             || !skirmish && !self.can_start()
@@ -485,10 +498,14 @@ impl Menu {
 
     fn key(&self, key: KeyCode) -> Option<Action> {
         use KeyCode::*;
+        if let Some(panel) = &self.factory {
+            return panel.key(key);
+        }
         if let Some(panel) = &self.research {
             return panel.key(key);
         }
         Some(match key {
+            KeyF if self.can_design() => Action::Factory,
             KeyR if self.can_research() => Action::Research,
             Escape => Action::Quit,
             Enter | NumpadEnter if self.can_start() => Action::Launch,
@@ -509,8 +526,14 @@ impl Menu {
         let x = x / c.scale - (c.w - 1200.) / 2.;
         let y = y / c.scale - (c.h - 740.) / 2.;
         let hit = |[u, v, w, h]: [f32; 4]| (u..u + w).contains(&x) && (v..v + h).contains(&y);
+        if let Some(panel) = &self.factory {
+            return panel.click(hit);
+        }
         if let Some(panel) = &self.research {
             return panel.click(hit);
+        }
+        if self.can_design() && hit(factory::OPEN) {
+            return Some(Action::Factory);
         }
         if self.can_research() && hit(research::OPEN) {
             return Some(Action::Research);
@@ -565,9 +588,16 @@ impl Menu {
         let y = (c.h - 740.) / 2.;
         let demo = matches!(self.options.mode, Mode::Demo);
         c.rect(0., 0., c.w, c.h, INK);
+        if let Some(panel) = &self.factory {
+            panel.draw(c, x, y);
+            return;
+        }
         if let Some(panel) = &self.research {
             panel.draw(c, x, y, self.options.save_journal.is_some());
             return;
+        }
+        if self.can_design() {
+            research::button(c, x, y, factory::OPEN, "F  FACTORY");
         }
         if self.can_research() {
             research::open_button(c, x, y);
@@ -593,17 +623,31 @@ impl Menu {
             2.,
             GOLD,
         );
-        c.text(
-            x + 498.,
-            y + 85.,
-            if campaign {
-                "Builder skirmishes unlock no missions."
-            } else {
-                "No campaign progress is changed."
-            },
-            1.65,
-            MUTED,
-        );
+        if self.can_design()
+            && let Some([hull, gun]) = &self.options.factory_design
+        {
+            research::fitted(
+                c,
+                x + 498.,
+                y + 89.,
+                &format!("Factory   {hull} + {gun}"),
+                656.,
+                1.55,
+                CYAN,
+            );
+        } else {
+            c.text(
+                x + 498.,
+                y + 89.,
+                if campaign {
+                    "Builder skirmishes unlock no missions."
+                } else {
+                    "No campaign progress is changed."
+                },
+                1.65,
+                MUTED,
+            );
+        }
         for (i, choice) in self.rows.iter().enumerate().skip(self.first()).take(ROWS) {
             let [u, v, w, h] = row(i - self.first());
             let selected = i == self.selected;
@@ -866,6 +910,13 @@ impl Browser {
         window.request_redraw();
         match action {
             Some(Action::Quit) => events.exit(),
+            Some(Action::Factory) => self.menu.toggle_factory(),
+            Some(Action::Vehicle(index)) => {
+                if let Some(panel) = &mut self.menu.factory {
+                    panel.select(index);
+                }
+            }
+            Some(Action::UseDesign) => self.menu.use_design(),
             Some(Action::Research) => self.menu.toggle_research(),
             Some(Action::Project(index)) => {
                 if let Some(panel) = &mut self.menu.research {
@@ -972,6 +1023,7 @@ mod tests {
     fn menu() -> Menu {
         Menu {
             options: options("missing"),
+            factory: None,
             research: None,
             library: None,
             selected: 0,
@@ -997,6 +1049,31 @@ mod tests {
         menu.options.mode = Mode::Host("local".into());
         assert_eq!(menu.key(KeyCode::KeyR), None);
         assert_eq!(menu.click(&c, [940., 49.]), None);
+    }
+
+    #[test]
+    fn factory_is_specific_to_local_ed_production_missions() {
+        let mut menu = menu();
+        menu.options = campaign("missing", "script");
+        menu.home = Some(1);
+        for (i, row) in menu.rows.iter().enumerate() {
+            menu.selected = i;
+            let enabled = matches!(
+                row.surface,
+                Some(Surface::Ed1 | Surface::Ed2 | Surface::Ed4 | Surface::Ed5 | Surface::Ed6)
+            );
+            assert_eq!(menu.key(KeyCode::KeyF), enabled.then_some(Action::Factory));
+        }
+        menu.selected = menu
+            .rows
+            .iter()
+            .position(|r| r.surface == Some(Surface::Ed1))
+            .unwrap();
+        menu.options.builders = true;
+        assert_eq!(menu.key(KeyCode::KeyF), None);
+        menu.options.builders = false;
+        menu.options.mode = Mode::Join("server".into());
+        assert_eq!(menu.key(KeyCode::KeyF), None);
     }
 
     #[test]

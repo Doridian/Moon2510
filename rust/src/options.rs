@@ -11,7 +11,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 scripts ARCHIVE      Validate ECO scripts and list entry points
   moon2510 campaigns WDFILES    Show registered missions and choices
   moon2510 journal WDFILES CAMPAIGN FILE  Validate and list campaign victories
-  moon2510 research WDFILES CAMPAIGN [--journal FILE] [--select SLOT] [--plan KEY | --design NAME | --designs]
+  moon2510 research WDFILES CAMPAIGN [--journal FILE] [--select SLOT] [--plan KEY | --design NAME | --designs | --vehicles]
   moon2510 research WDFILES CAMPAIGN [--journal FILE] ACTION --save-journal NEW
     ACTION    --queue KEY, --cancel KEY, --hold KEY, --release KEY, --pause or --resume
   moon2510 audit WDFILES [NAME] Check mission startup requests
@@ -62,6 +62,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --browse WDFILES              Choose a standalone mission in play/demo --window
   --campaign WDFILES SCRIPT     Start the active mission or choose in a local window
   --select SLOT                 Choose an offered campaign mission directly
+  --factory-design HULL WEAPON  Armed vehicle for ED missions 1, 2, 4, 5 or 6
   --tutorial WDFILES                    ED construction, scouting and combat
   --tutorial-ed1 WDFILES                ED bridge, tunnels and airlift lesson
   --tutorial-ed2 WDFILES                ED recycle and capture lesson
@@ -153,6 +154,7 @@ pub(super) struct Options {
     pub(super) save_journal: Option<PathBuf>,
     pub(super) history: crate::journal::Journal,
     pub(super) selected: Option<u32>,
+    pub(super) factory_design: Option<[String; 2]>,
     pub(super) builders: bool,
     pub(super) auto: bool,
     pub(super) detour: bool,
@@ -201,6 +203,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         save_journal: None,
         history: Default::default(),
         selected: None,
+        factory_design: None,
         builders: false,
         auto: false,
         detour: false,
@@ -344,6 +347,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                 opts.map = Map::Mission(value()?, value()?)
             }
             "--land" if matches!(opts.map, Map::Flat) => opts.map = Map::Loose(value()?),
+            "--factory-design" if opts.factory_design.is_none() => {
+                opts.factory_design = Some([value()?, value()?]);
+            }
             "--players" => opts.players = Some(value()?.parse()?),
             "--slot" => opts.slot = Some(value()?.parse()?),
             "--placements" => opts.placements = Some(value()?),
@@ -380,6 +386,15 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             || opts.fog)
     {
         return Err("--recover already specifies the match, players, seed and visibility".into());
+    }
+    if opts.factory_design.is_some()
+        && (!matches!(opts.map, Map::Campaign(..))
+            || opts.builders
+            || opts.load.is_some()
+            || opts.recover.is_some()
+            || matches!(opts.mode, Mode::Replay(_)))
+    {
+        return Err("--factory-design requires a fresh campaign mission".into());
     }
     if (opts.journal.is_some() || opts.save_journal.is_some())
         && !matches!(opts.map, Map::Campaign(..))
@@ -620,6 +635,20 @@ mod tests {
         }
     }
 
+    #[test]
+    fn design_requires_a_new_campaign_launch() {
+        let check = |args: &str| parse("demo".into(), args.split_whitespace().map(str::to_owned));
+        let choice = "--campaign data campaignED_LS --factory-design EDUHT1 EDWART";
+        assert_eq!(
+            check(choice).unwrap().factory_design,
+            Some(["EDUHT1".into(), "EDWART".into()])
+        );
+        for tail in ["--builders", "--load file", "--factory-design a b"] {
+            assert!(check(&format!("{choice} {tail}")).is_err());
+        }
+        assert!(check("--ed1 data --factory-design EDUHT1 EDWART").is_err());
+        assert!(check("--campaign data campaignED_LS --factory-design EDUHT1").is_err());
+    }
     #[test]
     fn journals_require_a_campaign_and_unambiguous_history() {
         let check = |args: &str| parse("demo".into(), args.split_whitespace().map(str::to_owned));

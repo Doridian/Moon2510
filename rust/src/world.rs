@@ -10,6 +10,7 @@ mod construction;
 pub use construction::Building;
 pub(crate) use construction::{Plan, Product, Recipe};
 mod defense;
+mod design;
 mod ed1;
 mod ed10;
 mod ed2;
@@ -573,6 +574,7 @@ pub struct World {
     kit: Option<ConquestKit>,
     constructor_id: Option<UnitId>,
     recipe: Option<Recipe>,
+    ed_design: Option<[u32; 2]>,
     accounts: [construction::Account; 4],
     income: [u32; 16],
     remaining: BTreeMap<Pos, u8>,
@@ -627,6 +629,7 @@ impl World {
             kit: None,
             constructor_id: None,
             recipe: None,
+            ed_design: None,
             accounts: [construction::Account::default(); 4],
             income: [0; 16],
             remaining: BTreeMap::new(),
@@ -1664,7 +1667,7 @@ impl World {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 mod travel_test;

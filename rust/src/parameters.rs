@@ -10,6 +10,8 @@ use crate::world::{
 use std::{collections::BTreeMap, io, sync::Arc};
 
 mod lc;
+mod production;
+pub use production::GroundDesign;
 mod research;
 pub use lc::{LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN};
 pub use research::{DesignKind, DesignStatus, Research};
@@ -95,7 +97,7 @@ struct Design {
 
 impl Design {
     fn accepts(&self, part: &Self) -> bool {
-        (part.mask ^ self.mask) & 1 == 0 && part.mask & self.mask & !1 != 0
+        production::masks_match(self.mask, part.mask)
     }
 }
 
@@ -122,6 +124,8 @@ struct Object {
     // Cost and duration for reproducing an installed loadout independent
     // of the unlocked first-level designs in a new skirmish.
     production: Option<(u32, u32)>,
+    fit_mask: u32,
+    side: u32,
     kind: u32,
     mesh: Option<String>,
     sight: u8,
@@ -427,8 +431,10 @@ impl<'a> Reader<'a> {
             })
         };
         Ok(Some(Object {
+            side,
             power: power(),
-            production: if side == 2 && matches!(group, 1 | 2) {
+            fit_mask: values[if group == 2 { 15 } else { 27 }].unwrap_or_default(),
+            production: if matches!(group, 1 | 2) {
                 values[4].zip(values[5])
             } else {
                 None
@@ -461,11 +467,11 @@ impl Parameters {
         let mut ed = Vec::new();
         let mut ucs = Vec::new();
         let mut lc = Vec::new();
-        for _ in 0..groups {
+        for index in 0..groups {
             let side = r.word()?;
             let group = r.word()?;
             let data_group = matches!(group, 7..=10);
-            let mut family = research::Series::new(side, group);
+            let mut family = research::Series::new(index, side, group);
             let mut generators = Vec::new();
             let mut names = Vec::new();
             for level in 0..r.word()? {
@@ -582,19 +588,7 @@ impl Parameters {
     // PlayerResearch::add_up_costs adds the hull and each piece of equipment.
     // These designs have one mount, no secondary equipment and no shield.
     fn product(&self, hull: &Design, part: &Design) -> io::Result<Product> {
-        if [hull, part].iter().any(|d| d.price == 0 || d.ticks == 0) {
-            return Err(invalid("invalid component cost or build time"));
-        }
-        let price = hull
-            .price
-            .checked_add(part.price)
-            .filter(|&n| n <= i32::MAX as u32)
-            .ok_or_else(|| invalid("production cost overflow"))?;
-        let ticks = hull
-            .ticks
-            .checked_add(part.ticks)
-            .and_then(|n| u16::try_from(n).ok())
-            .ok_or_else(|| invalid("production time overflow"))?;
+        let (price, ticks) = production::costs((hull.price, hull.ticks), (part.price, part.ticks))?;
         Ok(Product {
             combat: self.combat(&hull.name, std::slice::from_ref(&part.name))?,
             price,
@@ -1035,6 +1029,7 @@ impl Parameters {
         for key in [ED7_TANK, ED7_GUN, ED7_ROCKET] {
             let (cost, time) = self
                 .object(key)
+                .filter(|d| d.side == 2)
                 .and_then(|d| d.production)
                 .filter(|&(cost, time)| cost > 0 && time > 0)
                 .ok_or_else(|| invalid("invalid ED7 production component"))?;
@@ -1235,6 +1230,15 @@ impl Parameters {
     }
 
     fn weapon(&self, stats: &Stats, domain: u8) -> io::Result<Option<Weapon>> {
+        self.weapon_with_ammo(stats, domain, None)
+    }
+
+    fn weapon_with_ammo(
+        &self,
+        stats: &Stats,
+        domain: u8,
+        selected: Option<&str>,
+    ) -> io::Result<Option<Weapon>> {
         let Stats::Mount {
             ammo,
             kind,
@@ -1257,7 +1261,7 @@ impl Parameters {
             burst,
             harm,
             ..
-        }) = self.object(ammo).map(|o| &o.stats)
+        }) = self.object(selected.unwrap_or(ammo)).map(|o| &o.stats)
         else {
             return Err(invalid("weapon references invalid ammunition"));
         };

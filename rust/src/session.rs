@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 52;
+pub const RULES: u32 = 53;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -147,6 +147,25 @@ impl Session {
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::ed_scout(slots, &game.world, enemy_start)?;
         Ok(game)
+    }
+
+    /// Choose the human factory product once at launch. The committed
+    /// session contains its complete profile, independent of later research.
+    pub fn with_ed_design(
+        mut self,
+        params: &crate::parameters::Parameters,
+        queue: &crate::research::Queue,
+        ids: [u32; 2],
+    ) -> io::Result<Self> {
+        if queue.race() != 2 || queue.mode() != crate::research::Mode::Campaign {
+            return Err(invalid("expected ED campaign research"));
+        }
+        if !self.world.matches_default_ed_design(params)? {
+            return Err(invalid("expected the original ED factory recipe"));
+        }
+        let design = params.ground_design_by_id(queue, ids)?;
+        self.world.select_ed_design(design.ids, design.product)?;
+        Ok(self)
     }
 
     pub fn with_fog(mut self) -> io::Result<Self> {
@@ -1228,4 +1247,74 @@ mod tests {
         assert!(Session::restore(land, &saved)?.save() == saved);
         Ok(())
     }
+}
+
+#[test]
+fn factory_design_interchange() {
+    use crate::{
+        land::Land,
+        mesh::Footprint,
+        turns::{Host, OrderSource},
+        world::{Building, Travel},
+    };
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+    let r = crate::world::tests::builder_recipe();
+    w.outpost(Pos { x: 1, y: 1 }, false, Footprint::SINGLE)
+        .unwrap();
+    let human = Player(1);
+    let builder = w.spawn(human, Pos { x: 6, y: 6 }).unwrap();
+    let mut s = Session::start_ed2(
+        w,
+        r,
+        [r.vehicle.combat; 3],
+        [Pos { x: 12, y: 12 }; 9],
+        builder,
+    )
+    .unwrap();
+    let mut selected = r.vehicle;
+    selected.price = 721;
+    selected.ticks = 8;
+    selected.combat.max_hp = 303;
+    selected.combat.travel = Travel::Vehicle { straight: 7 };
+    let ids = [9 << 16, 13 << 16];
+    s.world.select_ed_design(ids, selected).unwrap();
+    let end = crate::interchange::mission_with_orders(s, "factorychoice", 15, |g| {
+        let mut h = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
+        let mut orders = OrderSource::new(MachineId(1), g.next_sequences()[1]).unwrap();
+        let command = match g.world.tick() {
+            t @ (0 | 5) => Some(Command::Construct {
+                unit: builder,
+                building: if t == 0 {
+                    Building::PowerPlant
+                } else {
+                    Building::Factory
+                },
+                at: Pos {
+                    x: if t == 0 { 5 } else { 7 },
+                    y: 6,
+                },
+            }),
+            10 => Some(Command::Produce {
+                unit: g.world.units().find(|u| u.is_factory()).unwrap().id(),
+            }),
+            15 => {
+                assert_eq!(
+                    g.world
+                        .units()
+                        .find(|u| u.is_factory())
+                        .unwrap()
+                        .production(),
+                    Some((1, 3))
+                );
+                None
+            }
+            _ => None,
+        };
+        if let Some(cmd) = command {
+            h.submit(orders.issue(cmd).unwrap()).unwrap();
+        }
+        h.seal().unwrap()
+    });
+    assert_eq!(end.world.ed_design(), Some(ids));
+    assert_eq!(end.world.units().last().unwrap().max_hp(), 303);
 }

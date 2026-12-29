@@ -3,7 +3,7 @@
 use crate::{Archive, Result};
 use moon2510::{
     eco::{
-        base::{BaseLab, ResearchEffect},
+        base::{BaseLab, ResearchEffect, ResearchEvent},
         campaign::CampaignRuntime,
     },
     parameters::{Parameters, Research},
@@ -80,6 +80,7 @@ impl Order {
 pub(crate) struct Funding {
     pub queue: Queue,
     credits: [u32; 4],
+    pub unknown: std::collections::BTreeSet<String>,
 }
 impl Funding {
     pub fn cash(&self) -> u32 {
@@ -131,6 +132,10 @@ impl Funding {
         }
         checksum(&bytes)
     }
+    pub(crate) fn preview(data: &Archive, run: &CampaignRuntime<'_>) -> Result<Self> {
+        Self::rebuild(data, run, &[run.ticks().max(1)], &[])
+    }
+
     pub(super) fn rebuild(
         data: &Archive,
         run: &CampaignRuntime<'_>,
@@ -156,19 +161,33 @@ impl Funding {
         if run.ticks() == 0 {
             run.tick()?;
         }
-        let mut events = run.research_events(data, player)?.into_iter().peekable();
+        // Level zero runs before the auxiliary levels. A stable sort
+        // preserves that order and each script's native call order.
+        let mut events = Vec::new();
+        for &(tick, slot) in run.surface_openings() {
+            for effect in run.surface_research(data, slot)? {
+                events.push(ResearchEvent { tick, effect });
+            }
+        }
+        events.extend(run.research_events(data, player)?);
+        events.sort_by_key(|event| event.tick);
+        let mut events = events.into_iter().peekable();
         let mut state = Self {
             queue: Queue::new(player, Mode::Campaign)?,
             credits: [0; 4],
+            unknown: Default::default(),
         };
         state.queue.set_labs(labs);
         let level = usize::from(player);
         let mut tick = 0;
         let mut orders = orders.iter().peekable();
         for (n, &until) in boundaries.iter().enumerate() {
-            // Cash and permission events precede payment. Orders at a
-            // victory boundary take effect after the last committed tick.
+            // Players pay before scripts run. Orders at a victory
+            // boundary take effect after the last committed tick.
             while tick <= until {
+                if tick != 0 {
+                    state.queue.tick(labs, &mut state.credits);
+                }
                 while events.peek().is_some_and(|e| e.tick == tick) {
                     match events.next().ok_or("missing base event")?.effect {
                         ResearchEffect::SetCash(cash) => state.credits[level] = cash,
@@ -180,6 +199,8 @@ impl Funding {
                         ResearchEffect::Grant(name) => {
                             if let Some(item) = params.research_named(&name) {
                                 state.queue.grant(params.research_items(), item.id)?;
+                            } else {
+                                state.unknown.insert(name);
                             }
                         }
                         ResearchEffect::Enable(name, on) => {
@@ -187,12 +208,11 @@ impl Funding {
                                 state
                                     .queue
                                     .set_enabled(params.research_items(), item.id, on)?;
+                            } else {
+                                state.unknown.insert(name);
                             }
                         }
                     }
-                }
-                if tick != 0 {
-                    state.queue.tick(labs, &mut state.credits);
                 }
                 tick += 1;
             }

@@ -571,17 +571,39 @@ fn installed_tutorial_ed3_recovery() {
 }
 
 fn recover_mission<const N: usize>(flag: &str, frontier: u32) {
+    recover_from_map::<N>(flag, frontier, None);
+}
+
+#[test]
+#[ignore = "set MOON_WD to the installed directory and allow loopback sockets"]
+fn installed_factory_selection_recovery() {
+    // The host starts through the campaign, then the new host and
+    // both replays must recover the chosen product from the save alone.
+    recover_from_map::<2>("--ed1", 500, Some(["EDUMT3", "EDWCH2"]));
+}
+
+fn recover_from_map<const N: usize>(flag: &str, frontier: u32, design: Option<[&str; 2]>) {
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("moon{flag}-reconnect-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
     let run = |args: &[&str]| {
-        let result = client(&dir)
-            .args(args)
-            .arg(flag)
-            .arg(&wd)
-            .arg("--trace")
-            .output()
-            .unwrap();
+        let mut cmd = client(&dir);
+        cmd.args(args);
+        if let Some([hull, weapon]) = design
+            && args.contains(&"--seed")
+        {
+            cmd.arg("--campaign").arg(&wd).args([
+                "campaignED_LS",
+                "--select",
+                "1",
+                "--factory-design",
+                hull,
+                weapon,
+            ]);
+        } else {
+            cmd.arg(flag).arg(&wd);
+        }
+        let result = cmd.arg("--trace").output().unwrap();
         check(&result);
         result.stdout
     };

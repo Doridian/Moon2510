@@ -553,6 +553,79 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
         assert!(complete.contains("Ready   Weapon   EDWART"), "{complete}");
         let still_pending = research(&["--journal", "paid", "--design", "EDWART"])?;
         assert_eq!(partial, still_pending);
+        // The surface grants the heavy hull on entry to ED3. The
+        // weapon is earned separately, so the very same three victories
+        // without the research order cannot authorize this save.
+        let before = research(&["--journal", "researched", "--vehicles"])?;
+        assert!(!before.contains("EDUHT3 + EDWART"));
+        let preview = research(&["--journal", "researched", "--select", "3", "--vehicles"])?;
+        assert!(preview.contains("EDUHT3 + EDWART"), "{preview}");
+        run(&[
+            "--journal",
+            "researched",
+            "--select",
+            "3",
+            "--load",
+            "three",
+            "--save-journal",
+            "hulls",
+        ])?;
+        let armed = research(&["--journal", "hulls", "--select", "4", "--vehicles"])?;
+        let recipe = "EDUHT3 + EDWART   MIS_EDG1   2000 credits   2400 ticks";
+        assert!(armed.contains(recipe), "{armed}");
+        let ordinary = research(&["--journal", "three.journal", "--select", "4", "--vehicles"])?;
+        assert!(
+            ordinary.contains("EDUHT3 + ") && !ordinary.contains(recipe),
+            "{ordinary}"
+        );
+        let selected = run(&[
+            "--journal",
+            "hulls",
+            "--select",
+            "4",
+            "--factory-design",
+            "EDUHT3",
+            "EDWART",
+            "--turns",
+            "100",
+            "--save",
+            "artillery",
+        ])?;
+        assert!(
+            selected.contains("EDUHT3 + EDWART   2000 credits   2400 ticks"),
+            "{selected}"
+        );
+        run(&[
+            "--journal",
+            "hulls",
+            "--select",
+            "4",
+            "--load",
+            "artillery",
+            "--turns",
+            "1",
+        ])?;
+        let rejected = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+            .current_dir(&dir)
+            .args(["demo", "--campaign"])
+            .arg(&data)
+            .args([
+                "campaignED_LS",
+                "--journal",
+                "three.journal",
+                "--select",
+                "4",
+                "--load",
+                "artillery",
+                "--turns",
+                "1",
+            ])
+            .output()?;
+        assert!(!rejected.status.success());
+        assert!(
+            String::from_utf8(rejected.stderr)?
+                .contains("unavailable or incompatible ground design")
+        );
     }
     let skirmish = |mut args: Vec<&str>| {
         if faction == "ED" {

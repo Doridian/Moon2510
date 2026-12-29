@@ -100,19 +100,46 @@ mod tests {
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_ed2_builder_army_and_factory() -> Result<()> {
+        ed2_factory(false)?;
+        ed2_factory(true)
+    }
+
+    fn ed2_factory(custom: bool) -> Result<()> {
+        use super::super::{factory_key, factory_line};
         let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
         let data = crate::Archive::open(&wd)?;
         let (mission, land) = data.mission("!ds_edmission2")?;
         let mut state = client().state.unwrap();
-        state.game =
-            crate::Session::ed2(land, &mission, &data.parameters()?, &data, 12)?.with_fog()?;
+        let params = data.parameters()?;
+        state.game = crate::Session::ed2(land, &mission, &params, &data, 12)?.with_fog()?;
+        let default = params.ed_vehicle_design(false)?;
+        let (hull, gun) = if custom {
+            use moon2510::research::{Mode, Queue};
+            let queue = Queue::new(2, Mode::Campaign)?;
+            let d = params
+                .ground_designs(&queue)?
+                .find(|d| (d.hull, d.weapon) != default)
+                .expect("alternative ground design");
+            state.game = state.game.with_ed_design(&params, &queue, d.ids)?;
+            (d.hull, d.weapon)
+        } else {
+            default
+        };
+        state.player = Player(0);
+        assert!(factory_key(&data, &state).is_none());
         state.player = HUMAN;
         state.remaining = 500;
         let crate::Objective::Ed2(goal) = state.game.objective() else {
             panic!()
         };
         let target = goal.point(1).unwrap();
-        let mut app = App::new(state);
+        let mut app = crate::display::with_assets(crate::Prepared {
+            state,
+            wd_dir: Some(wd),
+            mission: Some(mission),
+        });
+        let key = format!("{hull} + {gun}");
+        assert_eq!(app.factory_key.as_deref(), Some(key.as_str()));
         app.key(KeyCode::Digit2)?;
         assert_eq!(app.selected.len(), 6);
         app.key(KeyCode::Digit5)?;
@@ -151,8 +178,28 @@ mod tests {
         app.cursor = [x + w * 0.5, y + h * 0.5];
         app.click(PhysicalSize::new(1200, 740), MouseButton::Left)?;
         let factory = app.single().unwrap();
+        let world = app.state.as_ref().unwrap().game.world();
+        let price = world.vehicle_cost(factory);
+        let ticks = world.vehicle_ticks(factory);
+        assert!(factory_line(world, HUMAN, unit, &key).is_none());
+        assert!(factory_line(world, Player(0), factory, &key).is_none());
+        assert_eq!(
+            factory_line(world, HUMAN, factory, &key),
+            Some(format!("{key}   {price} CR   {ticks} TICKS"))
+        );
         app.key(KeyCode::KeyB)?;
         assert_eq!(app.inputs, [Command::Produce { unit: factory }]);
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        let state = app.state.as_ref().unwrap();
+        let current = app.visible_world(state);
+        assert_eq!(
+            factory_line(current, HUMAN, factory, &key),
+            Some(format!(
+                "{key}   {price} CR   {TICKS_PER_TURN}/{ticks} TICKS"
+            ))
+        );
+        app.frame(&mut Canvas::new(800, 500), state);
         Ok(())
     }
 }

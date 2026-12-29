@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 52. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 53. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -61,8 +61,19 @@ boundaries. Rust replays the elapsed campaign ticks when a victory is
 reported. This includes mission selection and excludes padding after the
 result. UCS starts on a surface at tick zero. Research uses a private
 first tick to initialize the base and accepts orders after that tick.
-Only scripted home income funds projects. Tactical harvesting, surface
-research grants and base construction do not affect this queue yet.
+Only scripted home income funds projects. Tactical harvesting and
+base construction do not affect this queue yet.
+
+At rules 53 the [startup interpreter](src/eco/startup.rs) captures
+the home player's AddResearch and EnableResearch calls on all 30
+numbered surfaces. The chooser previews the opening grants as soon as
+a map activates so they can qualify a launch design. In the journal
+a tick pays research first, then applies surface effects in call order
+and auxiliary levels in level order. A direct setup load starts at
+tick one. Replay derives activation times from campaign execution.
+No new permission is inferred from a later unsupported script call.
+The tested LC surface scripts also name `RES_LC_SOB1`, `RES_LC_SOB2`
+and `RES_LCWAA1`, which have no installed definition.
 
 [Starting labs](src/eco/base/labs.rs) estimate power using opening
 daylight, links and nearby demand. The model excludes battery discharge,
@@ -75,8 +86,18 @@ Compare [building power](../src/building.cpp#L2798) and
 consecutive level supported by current grants. C++ can depend on the order
 of earlier script grants when replacing a level in
 [production.cpp](../src/production.cpp#L765-L855). The report excludes
-mount compatibility, local permissions and available factories. Missions
-still produce their existing fixed designs.
+mount compatibility, local permissions and available factories.
+
+[Factory choices](README.md#choose-a-factory-vehicle) add mount,
+faction and ammo checks in [production.rs](src/parameters/production.rs).
+ED1, ED2 and ED4–6 allow one unshielded ground or amphibious hull with
+one primary weapon. The choice is fixed for the mission. Vehicles use
+Rust's direct combat model, including artillery. Splash, trajectories,
+air targeting, rank, resupply, shields, a second mount and refits remain
+open. Later ED missions use special loadouts. UCS and LC retain their
+mission products. The design list does not model all per-level build
+restrictions. Standalone recordings can validate an installed ammo
+variant but cannot demonstrate that a campaign earned it.
 
 Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order

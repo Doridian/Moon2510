@@ -5,16 +5,41 @@ use super::{
     Result, row,
 };
 use crate::journal::{Action as Order, Funding, Journal};
-use moon2510::{eco::Script, parameters::Parameters};
+use moon2510::{archive::Labels, eco::Script, parameters::Parameters};
+
+// The current bitmap font only covers printable ASCII. Keep the complete
+// PAR identifier when the installed label cannot be rendered faithfully.
+fn printable<'a>(text: Option<&'a str>, key: &'a str) -> &'a str {
+    text.filter(|v| !v.trim().is_empty() && v.bytes().all(|b| b.is_ascii_graphic() || b == b' '))
+        .unwrap_or(key)
+}
+
+pub(super) fn label<'a>(labels: &'a Labels, key: &'a str) -> &'a str {
+    printable(labels.get(key), key)
+}
+
+// Canvas::text advances by exactly nine scaled pixels per character.
+pub(super) fn fitted(
+    c: &mut Canvas,
+    x: f32,
+    y: f32,
+    text: &str,
+    width: f32,
+    size: f32,
+    color: u32,
+) {
+    let scale = size.min(width / (text.chars().count().max(1) as f32 * 9.));
+    c.text(x, y, text, scale, color);
+}
 
 pub(super) const OPEN: [f32; 4] = [912., 26., 248., 54.];
 const PRIMARY: [f32; 4] = [516., 398., 296., 62.];
 const CANCEL: [f32; 4] = [838., 398., 296., 62.];
 const PAUSE: [f32; 4] = [838., 621., 322., 70.];
-const PREV: [f32; 4] = [40., 621., 208., 70.];
-const NEXT: [f32; 4] = [262., 621., 208., 70.];
+pub(super) const PREV: [f32; 4] = [40., 621., 208., 70.];
+pub(super) const NEXT: [f32; 4] = [262., 621., 208., 70.];
 
-fn button(c: &mut Canvas, x: f32, y: f32, [u, v, w, h]: [f32; 4], label: &str) {
+pub(super) fn button(c: &mut Canvas, x: f32, y: f32, [u, v, w, h]: [f32; 4], label: &str) {
     c.rect(x + u, y + v, w, h, ACTIVE);
     c.text(x + u + 16., y + v + h / 2. - 6., label, 1.6, CYAN);
 }
@@ -53,6 +78,25 @@ impl Menu {
                 self.home = Some(funding.cash());
                 panel.funding = funding;
                 panel.refresh(selected);
+                // Selection advances the campaign clock. Check the launch
+                // queue after an order, including any upgrades it changes.
+                if let Some([hull, gun]) = &self.options.factory_design
+                    && let Map::Campaign(_, name) = &self.options.map
+                    && let Some(entry) = &self.rows[self.selected].entry
+                    && self
+                        .options
+                        .history
+                        .factory_research(data, name, Some(entry.slot))
+                        .and_then(|state| {
+                            Ok(panel.params.ground_design(&state.queue, hull, gun)?.ids)
+                        })
+                        .is_err()
+                {
+                    self.options.factory_design = None;
+                    panel.feedback =
+                        Some(("Order applied. Factory reset to default.".into(), GOLD));
+                    return;
+                }
                 panel.feedback = Some((
                     match order {
                         Order::Queue(_) => "Project queued",
@@ -74,6 +118,7 @@ impl Menu {
 pub(super) struct Panel {
     script: Script,
     params: Parameters,
+    labels: Labels,
     funding: Funding,
     ids: Vec<u32>,
     selected: usize,
@@ -87,6 +132,7 @@ impl Panel {
         let mut panel = Self {
             script,
             params: data.parameters()?,
+            labels: data.labels().unwrap_or_default(),
             funding,
             ids: Vec::new(),
             selected: 0,
@@ -240,16 +286,17 @@ impl Panel {
                 c.rect(x + u, y + v, 5., h, GOLD);
             }
             if let Some(item) = self.params.research(id) {
-                c.text(
-                    x + u + 15.,
-                    y + v + 20.,
-                    &short(&item.name, 22),
-                    1.45,
-                    if selected { PAPER } else { MUTED },
-                );
+                let name = label(&self.labels, &item.name);
+                let color = if selected { PAPER } else { MUTED };
+                if name != item.name {
+                    fitted(c, x + u + 15., y + v + 9., name, w - 30., 1.55, color);
+                    fitted(c, x + u + 15., y + v + 33., &item.name, 293., 1.26, MUTED);
+                } else {
+                    fitted(c, x + u + 15., y + v + 20., name, 293., 1.45, color);
+                }
                 c.text(
                     x + u + 322.,
-                    y + v + 20.,
+                    y + v + if name != item.name { 33. } else { 20. },
                     self.status(index),
                     1.4,
                     if selected { GOLD } else { CYAN },
@@ -260,8 +307,15 @@ impl Panel {
         if let Some(id) = self.selected_id()
             && let Some(item) = self.params.research(id)
         {
-            c.text(x + 516., y + 157., &short(&item.name, 36), 1.86, PAPER);
-            c.text(x + 516., y + 200., self.status(self.selected), 1.65, CYAN);
+            let name = label(&self.labels, &item.name);
+            fitted(c, x + 516., y + 157., name, 616., 1.86, PAPER);
+            let status = self.status(self.selected);
+            let detail = if name != item.name {
+                format!("{status}   {}", item.name)
+            } else {
+                status.to_owned()
+            };
+            fitted(c, x + 516., y + 200., &detail, 616., 1.55, CYAN);
             if let Some(entry) = q.entries().get(self.selected) {
                 c.text(
                     x + 516.,
@@ -375,6 +429,16 @@ mod tests {
     use std::{fs, path::Path};
 
     #[test]
+    fn missing_or_unsupported_translations_use_the_key() {
+        let key = "RAW_PROJECT";
+        for text in [None, Some(""), Some("  "), Some("café"), Some("two\nlines")] {
+            assert_eq!(printable(text, key), key);
+        }
+        assert_eq!(printable(Some("one line"), key), "one line");
+        assert_eq!(label(&Labels::default(), key), key);
+    }
+
+    #[test]
     #[ignore = "requires MOON_WD"]
     fn installed_chooser_orders_survive_handoff_and_victory() -> Result<()> {
         let dir = std::env::var("MOON_WD")?;
@@ -398,6 +462,7 @@ mod tests {
             .research_named("RES_ED_MOBART")
             .expect("available project")
             .id;
+        assert_ne!(label(&panel.labels, "RES_ED_MOBART"), "RES_ED_MOBART");
         panel.select(panel.ids.iter().position(|&i| i == id).expect("ready"));
         assert_eq!(menu.key(KeyCode::Enter), None);
         assert_eq!(menu.key(KeyCode::Escape), Some(Action::Research));

@@ -1,11 +1,11 @@
 //! Preview base research or persist one order to a new campaign journal.
 use crate::journal::Action;
+use crate::journal::Funding;
 use crate::{Archive, Result, journal::Journal};
-use moon2510::eco::base::BaseResearch;
 use std::{io::Write, path::Path};
 
 const USAGE: &str = "research WDFILES CAMPAIGN [--journal FILE] \
-    [[--select SLOT] [--plan KEY | --design NAME | --designs] | (--queue KEY | --cancel KEY | --hold KEY | \
+    [[--select SLOT] [--plan KEY | --design NAME | --designs | --vehicles] | (--queue KEY | --cancel KEY | --hold KEY | \
     --release KEY | --pause | --resume) --save-journal FILE]";
 
 // Resolve keys against the installed catalog only after checking that this
@@ -18,8 +18,12 @@ enum Change {
 pub(super) fn run(mut args: impl Iterator<Item = String>, mut out: impl Write) -> Result<()> {
     let dir = args.next().ok_or(USAGE)?;
     let name = args.next().ok_or(USAGE)?;
-    let (mut journal, mut select, mut plan) = (None, None, None);
-    let mut design: Option<String> = None;
+    enum Report {
+        Plan(String),
+        Designs(Option<String>),
+        Vehicles,
+    }
+    let (mut journal, mut select, mut report) = (None, None, None);
     let (mut change, mut save) = (None, None);
     while let Some(flag) = args.next() {
         let mut value = || {
@@ -30,9 +34,10 @@ pub(super) fn run(mut args: impl Iterator<Item = String>, mut out: impl Write) -
         match flag.as_str() {
             "--journal" if journal.is_none() => journal = Some(value()?),
             "--select" if select.is_none() => select = Some(value()?.parse::<u32>()?),
-            "--designs" if design.is_none() && plan.is_none() => design = Some(String::new()),
-            "--design" if design.is_none() && plan.is_none() => design = Some(value()?),
-            "--plan" if plan.is_none() && design.is_none() => plan = Some(value()?),
+            "--designs" if report.is_none() => report = Some(Report::Designs(None)),
+            "--design" if report.is_none() => report = Some(Report::Designs(Some(value()?))),
+            "--vehicles" if report.is_none() => report = Some(Report::Vehicles),
+            "--plan" if report.is_none() => report = Some(Report::Plan(value()?)),
             "--save-journal" if save.is_none() => save = Some(value()?),
             _ if change.is_some() => return Err(USAGE.into()),
             "--queue" => change = Some(Change::Project(Action::Queue, value()?)),
@@ -45,9 +50,7 @@ pub(super) fn run(mut args: impl Iterator<Item = String>, mut out: impl Write) -
         }
     }
     let edit = match (change, save) {
-        (Some(c), Some(path)) if select.is_none() && plan.is_none() && design.is_none() => {
-            Some((c, path))
-        }
+        (Some(c), Some(path)) if select.is_none() && report.is_none() => Some((c, path)),
         (None, None) => None,
         _ => return Err(USAGE.into()),
     };
@@ -66,7 +69,7 @@ pub(super) fn run(mut args: impl Iterator<Item = String>, mut out: impl Write) -
         let funded = history.order(&data, &script, action, Path::new(&path))?;
         return funded.describe(&params, &mut out);
     }
-    let (mut run, funding) = history.selected(&data, &script, select)?;
+    let (run, funding) = history.selected(&data, &script, select)?;
     if run.ended() {
         return Err("campaign complete".into());
     }
@@ -75,42 +78,56 @@ pub(super) fn run(mut args: impl Iterator<Item = String>, mut out: impl Write) -
         .ok_or("campaign has no supported home base")?;
     let items = params.research_items();
     let (mut queue, cash) = if let Some(funding) = funding {
-        if plan.is_some() {
+        if matches!(report, Some(Report::Plan(_))) {
             return Err("--plan requires a journal without research orders".into());
         }
         funding.describe(&params, &mut out)?;
         let cash = funding.cash();
         (funding.queue, cash)
     } else {
-        // UCS starts directly on a surface at tick zero. Allow the initial
-        // base script state to run once on this independent preview branch.
-        if run.ticks() == 0 {
-            run.tick()?;
-        }
-        let bases = run.bases(&data)?;
-        let home = bases
-            .iter()
-            .find(|b| b.player == player)
-            .ok_or("missing home base")?;
-        let BaseResearch { queue, unknown } = BaseResearch::replay(&params, &bases, player)?;
+        let mut preview = Funding::preview(&data, &run)?;
+        let cash = preview.cash();
+        // --plan estimates unaccelerated base ticks.
+        preview.queue.set_labs([0; 4]);
         writeln!(
             out,
             "Home base {} at tick {}   {} script credits",
             player,
-            run.ticks(),
-            home.cash
+            run.ticks().max(1),
+            cash
         )?;
-        for key in unknown {
+        for key in preview.unknown {
             writeln!(out, "Skipped missing research key {}", key.escape_default())?;
         }
-        (queue, home.cash)
+        (preview.queue, cash)
     };
-    if let Some(name) = design {
+    if matches!(report, Some(Report::Vehicles)) {
+        writeln!(
+            out,
+            "Compatible researched ground vehicles. Mission restrictions still apply."
+        )?;
+        for unit in params.ground_designs(&queue)? {
+            writeln!(
+                out,
+                "  {} + {}   {}   {} credits   {} ticks   HP {}   armor {}   range {}",
+                unit.hull,
+                unit.weapon,
+                unit.ammo,
+                unit.price(),
+                unit.ticks(),
+                unit.max_hp(),
+                unit.armor(),
+                unit.range()
+            )?;
+        }
+        return Ok(());
+    }
+    if let Some(Report::Designs(design)) = report {
         writeln!(
             out,
             "Design research for the home faction. Production and map restrictions are separate."
         )?;
-        if name.is_empty() {
+        if design.is_none() {
             for entry in params.designs(&queue)?.filter(|e| e.best) {
                 writeln!(
                     out,
@@ -118,7 +135,7 @@ pub(super) fn run(mut args: impl Iterator<Item = String>, mut out: impl Write) -
                     entry.kind, entry.name, entry.level
                 )?;
             }
-        } else {
+        } else if let Some(name) = design {
             let entry = params
                 .design_status(&name, &queue)?
                 .ok_or("unknown design for this faction")?;
@@ -152,7 +169,7 @@ pub(super) fn run(mut args: impl Iterator<Item = String>, mut out: impl Write) -
         }
         return Ok(());
     }
-    if let Some(name) = plan {
+    if let Some(Report::Plan(name)) = report {
         let item = params.research_named(&name).ok_or("unknown research key")?;
         if queue.has(item.id) {
             writeln!(out, "Already granted   {}", item.name)?;
@@ -334,6 +351,10 @@ mod tests {
         let lc = inspect("campaignlc_ds", &["--select", "0"])?;
         assert!(lc.contains("Skipped missing research key RES_LC_ULU1"));
         assert!(lc.contains("Ready   RES_LCMINEUPD"));
+        assert!(
+            lc.contains("Skipped missing research key RES_LC_SOB1"),
+            "{lc}"
+        );
         Ok(())
     }
 }

@@ -11,7 +11,9 @@ use std::borrow::Cow;
 use std::io::{Error, ErrorKind, Result};
 use std::ops::Range;
 
+mod labels;
 mod library;
+pub use labels::Labels;
 use library::Source;
 
 /// An index of all supported members in a WDFiles directory. The same
@@ -224,6 +226,7 @@ fn directory(
             {
                 (".tex", 32 * 1024 * 1024)
             }
+            Some(ext) if ext.eq_ignore_ascii_case(b".lan") => (".lan", labels::MAX_BYTES),
             Some(ext) if ext.eq_ignore_ascii_case(b".lnd") => (".lnd", MAX_LAND),
             Some(ext) if ext.eq_ignore_ascii_case(b".msh") => (".msh", 16 * 1024 * 1024),
             Some(ext) if ext.eq_ignore_ascii_case(b".mis") => (".mis", MAX_MISSION),
@@ -237,7 +240,9 @@ fn directory(
             _ => continue,
         };
         // Bound compressed input independently of its advertised output.
-        if size > limit || stored.len() > limit + 64 * 1024 {
+        // Optional language members have a cumulative limit checked at
+        // lookup. A bad size there need not prevent loading simulation data.
+        if extension != ".lan" && (size > limit || stored.len() > limit + 64 * 1024) {
             return Err(invalid("oversized WD member"));
         }
         entries.push(Member {

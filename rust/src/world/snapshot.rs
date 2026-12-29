@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x34";
+const VERSION: &[u8; 4] = b"M25\x35";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -198,7 +198,16 @@ impl World {
             bytes.extend(delivered.to_le_bytes());
         }
         if let Some(r) = self.recipe {
-            bytes.push(1);
+            // Tag 2 adds the explicit PAR hull and mount IDs to the
+            // self-contained recipe used for simulation.
+            if let Some(ids) = self.ed_design {
+                bytes.push(2);
+                for id in ids {
+                    bytes.extend(id.to_le_bytes());
+                }
+            } else {
+                bytes.push(1);
+            }
             for plan in r.buildings {
                 write_combat(&mut bytes, plan.combat);
                 bytes.extend(plan.price.to_le_bytes());
@@ -649,7 +658,13 @@ impl World {
         }
         match input.take()? {
             [0] => (),
-            [1] => {
+            [tag @ (1 | 2)] => {
+                if tag == 2 {
+                    self.ed_design = Some([
+                        u32::from_le_bytes(input.take()?),
+                        u32::from_le_bytes(input.take()?),
+                    ]);
+                }
                 let recipe = Recipe {
                     buildings: [
                         input.plan()?,
@@ -930,6 +945,7 @@ impl World {
             }
             _ => return Err(Error::InvalidSnapshot),
         };
+        self.validate_ed_design()?;
         for slot in 0..self.accounts.len() {
             if !self.has_account(Player(slot as u8)) {
                 continue;

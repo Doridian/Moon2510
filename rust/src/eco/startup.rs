@@ -3,7 +3,10 @@
 //! Assume requested players exist and unit creation returns a distinct
 //! handle. Do not place objects, run commands, or advance timers. Positions
 //! are relative to the level origin, including camera and spawn requests.
-use super::{Instance, Script, TEXTS_AT, machine, native_args};
+use super::{
+    Instance, Script, TEXTS_AT, base::ResearchEffect, campaign::CampaignRuntime, machine,
+    native_args,
+};
 use crate::archive::Archive;
 use crate::mission::{Layer, Location, Mission};
 use crate::parameters::Parameters;
@@ -57,6 +60,9 @@ pub struct Report {
     pub starts: BTreeMap<u8, Location>,
     /// Last SetMoney requests. These are not balances after spending.
     pub funding: BTreeMap<u8, i32>,
+    /// First-state #507 and #508 calls by original player slot, in VM
+    /// order. As with spawns, an unsupported report is a prefix only.
+    pub research: BTreeMap<u8, Vec<ResearchEffect>>,
     pub unsupported: Option<u32>,
     /// Sleep ticks requested by a state that returned normally.
     pub wait: Option<u32>,
@@ -114,7 +120,42 @@ pub(super) fn decode_spawn(script: &Script, mission: &Mission, args: &[i32]) -> 
     })
 }
 
+impl CampaignRuntime<'_> {
+    /// The home player's research on the surface's first mission tick.
+    /// The caller determines the actual activation tick from its selection
+    /// or direct load. Looking up a registration does not select it.
+    pub fn surface_research(
+        &self,
+        archive: &Archive,
+        slot: u32,
+    ) -> io::Result<Vec<ResearchEffect>> {
+        let home = self
+            .base_home()
+            .ok_or_else(|| invalid("missing campaign home base"))?;
+        let first = u32::from(home != 3);
+        let entry = self
+            .campaign()
+            .mission(slot)
+            .filter(|_| (first..first + 10).contains(&slot))
+            .ok_or_else(|| invalid("expected a registered campaign surface"))?;
+        let script = archive.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
+        let (mission, _) = archive.mission(&format!("Levels/{}", entry.mission_name))?;
+        let report = audit_with_assets(&script, &mission, &archive.parameters()?, archive)?;
+        report.into_research(home)
+    }
+}
+
 impl Report {
+    /// AddResearch and EnableResearch address the shared player, unlike
+    /// per-level building permissions (src/natives_player.cpp). Preserve
+    /// unknown keys for the consumer to resolve against its PAR revision.
+    pub fn into_research(mut self, player: u8) -> io::Result<Vec<ResearchEffect>> {
+        if player >= 16 || self.unsupported.is_some() || self.wait.is_none() {
+            return Err(invalid("invalid player or incomplete startup research"));
+        }
+        Ok(self.research.remove(&player).unwrap_or_default())
+    }
+
     fn stop(&mut self, native: u32) -> io::Result<i32> {
         self.unsupported = Some(native);
         Err(io::ErrorKind::Unsupported.into())
@@ -155,6 +196,19 @@ impl Report {
                     return Ok(handle);
                 }
                 return self.stop(native);
+            }
+            (507, [player, key]) | (508, [player, key, 0..=1]) => {
+                let player = slot(*player)?;
+                let name = text(script, *key)?;
+                if name.is_empty() {
+                    return Err(invalid("empty research key"));
+                }
+                let effect = if native == 507 {
+                    ResearchEffect::Grant(name)
+                } else {
+                    ResearchEffect::Enable(name, args[2] == 1)
+                };
+                self.research.entry(player).or_default().push(effect);
             }
             (557, [player, amount]) => {
                 self.funding.insert(slot(*player)?, *amount);
@@ -207,11 +261,11 @@ impl Report {
             // Void calls. Presentation, commands and AI,
             // player options, mission settings and reference bookkeeping.
             (12 | 88 | 399 | 411 | 412 | 416 | 459 | 461 | 471 | 473 | 478..=489, _)
-            | (498 | 505..=508 | 518 | 519 | 526 | 527 | 534..=536, _)
+            | (498 | 505 | 506 | 518 | 519 | 526 | 527 | 534..=536, _)
             | (549 | 550 | 552..=554 | 558 | 560 | 561 | 811 | 938, _)
             | (1070 | 1071 | 1073 | 1076 | 1077 | 1083 | 1084 | 1097, _)
             | (1102..=1106 | 1108 | 1109 | 1198 | 1199 | 1201 | 1212 | 1236 | 1243 | 1244, _) => {}
-            (1072 | 1079..=1081 | 1089..=1094 | 1110 | 1113, _) => {
+            (507 | 508 | 1072 | 1079..=1081 | 1089..=1094 | 1110 | 1113, _) => {
                 return Err(invalid(format!("invalid startup arguments to #{native}")));
             }
             _ => return self.stop(native),
@@ -362,6 +416,158 @@ mod tests {
         assert_eq!(spawn.hull, "Hull");
         assert_eq!(spawn.parts[1].as_deref(), Some("Part"));
         assert_eq!(spawn.shield, -1);
+    }
+
+    #[test]
+    fn grants_keep_order_and_only_a_complete_report_can_be_applied() {
+        use ResearchEffect::{Enable, Grant};
+        let p = PLAYER + 2;
+        let script = state(&[
+            (508, &[p, TEXTS_AT, 0]),
+            (507, &[PLAYER + 3, TEXTS_AT + 2]),
+            (507, &[p, TEXTS_AT]),
+            (508, &[p, TEXTS_AT, 1]),
+        ]);
+        let get = |player| audit(&script, &map())?.into_research(player);
+        assert_eq!(
+            get(2).unwrap(),
+            [
+                Enable("A".into(), false),
+                Grant("A".into()),
+                Enable("A".into(), true)
+            ]
+        );
+        assert_eq!(get(3).unwrap(), [Grant("Hull".into())]);
+        assert!(get(1).unwrap().is_empty());
+        assert!(get(16).is_err());
+        let partial = state(&[(507, &[p, TEXTS_AT]), (542, &[p])]);
+        assert!(audit(&partial, &map()).unwrap().into_research(2).is_err());
+    }
+
+    #[test]
+    fn research_rejects_invalid_recipients_booleans_and_keys() {
+        let p = PLAYER + 2;
+        for args in [
+            [PLAYER - 1, TEXTS_AT],
+            [PLAYER + 16, TEXTS_AT],
+            [p, i32::MIN],
+            [p, TEXTS_AT - 1],
+            [p, i32::MAX],
+            [p, TEXTS_AT + 1],
+        ] {
+            assert!(audit(&state(&[(507, &args)]), &map()).is_err());
+        }
+        for word in [-1, 2, i32::MAX] {
+            assert!(audit(&state(&[(508, &[p, TEXTS_AT, word])]), &map()).is_err());
+        }
+        for bytes in [
+            b"a\nb\0".to_vec(),
+            b"unterminated".to_vec(),
+            [vec![b'x'; 256], vec![0]].concat(),
+        ] {
+            let mut s = state(&[(508, &[p, TEXTS_AT, 1])]);
+            s.strings = bytes;
+            assert!(audit(&s, &map()).is_err());
+        }
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_surface_research_for_all_campaigns() -> io::Result<()> {
+        use ResearchEffect::{Enable, Grant};
+        let wd = std::env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&wd))?;
+        let params = data.parameters()?;
+        let mut missing = Vec::new();
+        for (name, first, counts) in [
+            ("campaignED_LS", 1, [0, 23, 19, 29, 0, 1, 0, 6, 0, 0]),
+            ("campaignUCS_LS", 1, [0, 10, 10, 2, 4, 4, 1, 2, 0, 0]),
+            ("campaignLC_DS", 0, [17, 3, 6, 24, 11, 4, 3, 0, 0, 0]),
+        ] {
+            let campaign = data.script(name)?;
+            let run = CampaignRuntime::start(&campaign)?;
+            let before = run.save();
+            for (slot, expected) in (first..).zip(counts) {
+                let effects = run.surface_research(&data, slot)?;
+                assert_eq!(effects.len(), expected, "{name} {slot}");
+                for effect in &effects {
+                    let key = match effect {
+                        Grant(k) | Enable(k, _) => k,
+                        _ => panic!("surface grants must not replace home cash"),
+                    };
+                    if params.research_named(key).is_none() {
+                        missing.push(key.clone());
+                    }
+                }
+                // Compare all linked sites to the first tick's calls.
+                // LC7 also grants twelve items at tick 3 to slot 0,
+                // the ED research team. None is for the LC home player.
+                let entry = run.campaign().mission(slot).unwrap();
+                let script = data.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
+                let (mission, _) = data.mission(&entry.mission_name)?;
+                let report = audit_with_assets(&script, &mission, &params, &data)?;
+                let linked = script
+                    .links()
+                    .values()
+                    .filter(|n| matches!(n, 507 | 508))
+                    .count();
+                let observed = report.research.values().map(Vec::len).sum::<usize>();
+                let deferred = if first == 0 && slot == 6 { 12 } else { 0 };
+                assert_eq!(observed + deferred, linked, "{name} {slot}");
+            }
+            assert!(run.surface_research(&data, 30).is_err());
+            assert!(run.surface_research(&data, u32::MAX).is_err());
+            assert_eq!(before, run.save());
+        }
+        assert_eq!(missing, ["RES_LC_SOB1", "RES_LC_SOB2", "RES_LCWAA1"]);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ed_unlocks_the_highest_heavy_tank_at_mission_three() -> io::Result<()> {
+        use super::super::base::BaseResearch;
+        use ResearchEffect::{Enable, Grant};
+        let wd = std::env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&wd))?;
+        let params = data.parameters()?;
+        let script = data.script("campaignED_LS")?;
+        let mut run = CampaignRuntime::start(&script)?;
+        run.advance_to_choice(200)?;
+        let mut queue = BaseResearch::replay(&params, &run.bases(&data)?, 2)?.queue;
+        let items = params.research_items();
+        let id = |name: &str| params.research_named(name).unwrap().id;
+        let enabled = |name, on| Enable(String::from(name), on);
+        for slot in 1..=6 {
+            let effects = run.surface_research(&data, slot)?;
+            match slot {
+                1 | 5 => assert!(effects.is_empty()),
+                2 => assert!(effects.contains(&enabled("RES_ED_SCR2", false))),
+                3 => {
+                    let trio = ["RES_ED_UHT1", "RES_ED_UHT2", "RES_ED_UHT3"]
+                        .map(|key| Grant(key.to_owned()));
+                    assert!(effects.windows(3).any(|window| window == trio));
+                }
+                4 => assert!(effects.contains(&enabled("RES_EDBHT", true))),
+                6 => assert_eq!(effects, [enabled("RES_ED_SCR3", true)]),
+                _ => unreachable!(),
+            }
+            for effect in effects {
+                match effect {
+                    Grant(k) => queue.grant(items, id(&k)).unwrap(),
+                    Enable(k, on) => queue.set_enabled(items, id(&k), on).unwrap(),
+                    _ => panic!("surface grants must not replace home cash"),
+                };
+            }
+            assert_eq!(queue.has(id("RES_ED_UHT1")), slot >= 3);
+            assert!(!params.design_status("EDUHT1", &queue)?.unwrap().best);
+            assert_eq!(
+                params.design_status("EDUHT3", &queue)?.unwrap().best,
+                slot >= 3
+            );
+            assert!(!queue.has(id("RES_ED_MOBART")));
+        }
+        Ok(())
     }
 
     #[test]

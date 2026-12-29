@@ -200,7 +200,14 @@ impl Journal {
 
     // A selection can activate a surface or the previous result can load
     // it directly. In both cases the actual active slot must match.
-    fn report(data: &Archive, run: &mut CampaignRuntime<'_>, slot: u32, save: &[u8]) -> Result<()> {
+    fn report(
+        data: &Archive,
+        run: &mut CampaignRuntime<'_>,
+        slot: u32,
+        save: &[u8],
+        boundaries: &[u32],
+        orders: &[Order],
+    ) -> Result<()> {
         if run.ended() {
             return Err("unexpected victory after campaign completion".into());
         }
@@ -216,6 +223,24 @@ impl Journal {
         let surface = Surface::lookup(data, entry)?;
         let (_, land) = data.mission(surface.name())?;
         let previous = Session::restore(land, save)?;
+        // Match the paid design against research available when the
+        // mission opened. Later orders and grants cannot change that.
+        let world = previous.world();
+        if world.supports_ed_design() {
+            let params = data.parameters()?;
+            if let Some(ids) = world.ed_design() {
+                let mut times = boundaries.to_vec();
+                let count = orders.partition_point(|order| usize::from(order.after) < times.len());
+                times.push(run.ticks());
+                let state = Funding::rebuild(data, run, &times, &orders[..count])?;
+                let design = params.ground_design_by_id(&state.queue, ids)?;
+                if !world.matches_ed_economy(&params)? || !world.matches_ed_design(&design) {
+                    return Err("campaign factory design differs from research".into());
+                }
+            } else if !world.matches_default_ed_design(&params)? {
+                return Err("mission factory design differs from installed data".into());
+            }
+        }
         surface.report(run, slot, &previous)
     }
 
@@ -263,6 +288,23 @@ impl Journal {
         }
         Ok((run, funding))
     }
+    pub(super) fn factory_research(
+        &self,
+        data: &Archive,
+        name: &str,
+        slot: Option<u32>,
+    ) -> Result<Funding> {
+        let script = data.script(name)?;
+        let (run, funding) = self.selected(data, &script, slot)?;
+        if run.base_home() != Some(2) {
+            return Err("factory selection requires an ED campaign".into());
+        }
+        match funding {
+            Some(value) => Ok(value),
+            None => Funding::preview(data, &run),
+        }
+    }
+
     #[cfg(feature = "graphics")]
     pub(super) fn research(&self, data: &Archive, script: &Script) -> Result<Funding> {
         let History {
@@ -337,7 +379,7 @@ impl Journal {
         );
         for (i, win) in self.wins.iter_mut().enumerate() {
             let slot = *win.slot.get_or_insert(first + i as u32);
-            Self::report(data, &mut run, slot, &win.save)?;
+            Self::report(data, &mut run, slot, &win.save, &boundaries, &self.orders)?;
             boundaries.push(run.ticks());
         }
         let funding = if self.orders.is_empty() {
@@ -400,7 +442,7 @@ impl Journal {
                 .slot
         };
         let save = game.save();
-        Self::report(&data, &mut run, slot, &save)?;
+        Self::report(&data, &mut run, slot, &save, &boundaries, &next.orders)?;
         let complete = run.ended();
         if !next.orders.is_empty() {
             boundaries.push(run.ticks());
