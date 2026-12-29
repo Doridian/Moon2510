@@ -785,7 +785,7 @@ fn prepare(mut opts: options::Options) -> Result<Prepared> {
                     let funding = opts.history.factory_research(data, name, opts.selected)?;
                     let params = data.parameters()?;
                     let design = params.ground_design(&funding.queue, hull, weapon)?;
-                    s = s.with_ed_design(&params, &funding.queue, design.ids)?;
+                    s = s.with_factory_design(&params, &funding.queue, design.ids)?;
                     let _ = writeln!(
                         io::stderr(),
                         "Factory   {} + {}   {} credits   {} ticks",
@@ -869,26 +869,26 @@ fn prepare(mut opts: options::Options) -> Result<Prepared> {
             world.ed4_carriers_in_transit()
         );
     }
-    if world.supports_ed_design() && opts.factory_design.is_none() {
-        let data = library
-            .as_ref()
-            .ok_or("installed ED factory data required")?;
+    if let Some(race) = world.factory_race()
+        && opts.factory_design.is_none()
+    {
+        let data = library.as_ref().ok_or("installed factory data required")?;
         let params = data.parameters()?;
-        let valid = if let Some(ids) = world.ed_design() {
-            if !world.matches_ed_economy(&params)? {
+        let valid = if let Some(ids) = world.factory_design() {
+            if !world.matches_factory_economy(&params)? {
                 return Err("factory economy does not match installed parameters".into());
             }
             if let Some(name) = campaign.as_deref() {
                 let state = opts.history.factory_research(data, name, opts.selected)?;
                 let design = params.ground_design_by_id(&state.queue, ids)?;
-                world.matches_ed_design(&design)
+                world.matches_factory_design(&design)
             } else {
                 params
                     .installed_ground_designs(ids)?
-                    .any(|d| d.race == 2 && world.matches_ed_design(&d))
+                    .any(|d| d.race == race && world.matches_factory_design(&d))
             }
         } else {
-            world.matches_default_ed_design(&params)?
+            world.matches_default_factory_design(&params)?
         };
         if !valid {
             return Err("factory design does not match installed parameters and research".into());

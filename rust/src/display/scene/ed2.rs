@@ -120,7 +120,7 @@ mod tests {
                 .ground_designs(&queue)?
                 .find(|d| (d.hull, d.weapon) != default)
                 .expect("alternative ground design");
-            state.game = state.game.with_ed_design(&params, &queue, d.ids)?;
+            state.game = state.game.with_factory_design(&params, &queue, d.ids)?;
             (d.hull, d.weapon)
         } else {
             default

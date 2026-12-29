@@ -116,6 +116,7 @@ fn interchange_native_recordings() {
             (Land::flat(32, 32).unwrap(), "route"),
             (Land::flat(16, 16).unwrap(), "defense"),
             (Land::flat(32, 32).unwrap(), "conquest"),
+            (Land::flat(32, 32).unwrap(), "walker"),
             (
                 (10..=14).fold(Land::flat(32, 32).unwrap(), |land, x| {
                     land.with_deposit(x, 9, 255)

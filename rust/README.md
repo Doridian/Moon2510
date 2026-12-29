@@ -390,8 +390,9 @@ for that mission. Returning to the chooser leaves your journal unchanged.
 
 ## Choose a factory vehicle
 
-Before launching ED1, ED2, ED4, ED5 or ED6 in the campaign window,
-press **F**. Click a vehicle or use the arrows. **Enter** confirms,
+Before launching ED1, ED2, ED4–6 or UCS3–10 in the local campaign
+chooser, press **F**. For missions that open automatically, pass
+`--factory-design HULL WEAPON` on the command line. Click a vehicle or use the arrows. **Enter** confirms,
 **Home** highlights the mission default and **Escape** cancels.
 Check the price, production time and weapon in the preview. The names
 come from your local installation when available. The small keys under
@@ -406,6 +407,19 @@ but is an escort with no factory. ED4 lets you build the pair.
 "$moon" research "$WD" campaignED_LS --journal third.journal --select 4 --vehicles
 "$moon" play --campaign "$WD" campaignED_LS --journal third.journal --select 4 --factory-design EDUHT3 EDWART --fog --window
 ```
+
+For UCS, play the first two missions with the default vehicles. UCS2
+opens automatically. On UCS3 try the heavy plasma walker.
+
+```sh
+"$moon" demo --campaign "$WD" campaignUCS_LS --seed 12 --fog --save-journal ucs1.journal
+"$moon" demo --campaign "$WD" campaignUCS_LS --journal ucs1.journal --seed 12 --fog --save-journal ucs2.journal
+"$moon" research "$WD" campaignUCS_LS --journal ucs2.journal --select 3 --vehicles
+"$moon" demo --campaign "$WD" campaignUCS_LS --journal ucs2.journal --select 3 --factory-design UCSUHL3 UCSWBHP3 --seed 12 --fog --save-journal ucs3.journal
+```
+
+The choice applies to ground factories. The UCS7 airfield still produces
+bombers, and scripted reinforcements keep their original equipment.
 
 Select a factory and press **B** to order one vehicle. The factory
 panel shows the cost and progress. With the tested data this artillery
@@ -1015,7 +1029,7 @@ Press 2 to select your army and 4 to center on the current objective.
 Scout the base at (96, 159). When the builder arrives, press 1 to select
 it. Build a power plant with P and four factories with F. Move the builder between sites as needed.
 Leave room around the factories for new vehicles. Press 3 to cycle factories and B
-to queue a heavy plasma vehicle. Intercept the reinforcements and destroy
+to queue a vehicle. The default is a heavy plasma walker. Intercept the reinforcements and destroy
 the remaining active enemy vehicles and structures. Dormant outposts
 join the enemy if the transfer timer fires before victory.
 

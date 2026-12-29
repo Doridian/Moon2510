@@ -18,7 +18,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 | Area | Working | Open |
 | --- | --- | --- |
 | Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52419981319) passed at rules 53. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | All 30 numbered missions, all six tutorials, home research, selectable ED factory designs on five maps and ED4 credits and carriers. | Other factories, base logistics and general transfers. |
+| Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on five ED and eight UCS maps and ED4 credits and carriers. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 55, world snapshot 55, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 54 are incompatible.
+Rules 56, world snapshot 56, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 55 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -64,7 +64,26 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### ED4 home carriers at rules 55
+### UCS production at rules 56
+
+The [factory chooser](README.md#choose-a-factory-vehicle) and the CLI
+support UCS3–10. See [the limits](DRIFT.md#ucs-production-at-rules-56).
+The save keeps the selected hull and gun IDs with the ground product.
+`ucs_factory_interchange` restores four paid queues at tick 130 and
+checks the resulting walkers and balance.
+
+- The installed ten-mission UCS run passed. On the separate selection
+  branch, UCSUHL3 + UCSWBHP3 won UCS3 at 16,735 and UCS4 at 33,865
+  with fog and seed 12. Both UCS3 replay paths matched the victory save.
+  The launcher rejected writing a victory journal after losses in UCS5.
+- The installed graphics checks cover the chooser, changed ground
+  products and unchanged scripted units and bombers. The factory
+  recipe checks exercise the supported maps and reject altered prices.
+- Strict Clippy passed. All 210 comparison files matched on Apple
+  silicon and Foxcompute Linux. The reader passed 42 interchange
+  checks and two host changes with those two builds.
+
+### ED4 home carriers at bf1351fe
 
 The [chooser](src/display/browser/cargo.rs) and CLI accept up to two
 [home carriers](src/eco/base/transport.rs) with or without credits.

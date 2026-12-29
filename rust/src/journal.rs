@@ -228,18 +228,20 @@ impl Journal {
         // Match the paid design against research available when the
         // mission opened. Later orders and grants cannot change that.
         let world = previous.world();
-        if world.supports_ed_design() {
+        if world.factory_race().is_some() {
             let params = data.parameters()?;
-            if let Some(ids) = world.ed_design() {
+            if let Some(ids) = world.factory_design() {
                 let mut times = boundaries.to_vec();
                 let count = orders.partition_point(|order| usize::from(order.after) < times.len());
                 times.push(run.ticks());
                 let state = Funding::settled(data, run, &times, &orders[..count], *flight)?;
                 let design = params.ground_design_by_id(&state.queue, ids)?;
-                if !world.matches_ed_economy(&params)? || !world.matches_ed_design(&design) {
+                if !world.matches_factory_economy(&params)?
+                    || !world.matches_factory_design(&design)
+                {
                     return Err("campaign factory design differs from research".into());
                 }
-            } else if !world.matches_default_ed_design(&params)? {
+            } else if !world.matches_default_factory_design(&params)? {
                 return Err("mission factory design differs from installed data".into());
             }
         }
@@ -375,8 +377,8 @@ impl Journal {
     ) -> Result<Funding> {
         let script = data.script(name)?;
         let (run, funding) = self.selected(data, &script, slot)?;
-        if run.base_home() != Some(2) {
-            return Err("factory selection requires an ED campaign".into());
+        if !matches!(run.base_home(), Some(1 | 2)) {
+            return Err("factory selection requires a UCS or ED campaign".into());
         }
         match funding {
             Some(value) => Ok(value),

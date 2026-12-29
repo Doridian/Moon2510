@@ -199,6 +199,8 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib convoy_interchange
       - name: Exchange the largest legal turn from sixteen players
         run: MOON_TEST_OUTPUT=verified cargo test --locked --release --lib maximum_turn_interchange
+      - name: Checkpoint four UCS factories producing a selected walker
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib ucs_factory_interchange
       - name: Checkpoint the ED4 credit transport in flight
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib cargo_interchange
       - name: Resume construction of a multi-tile factory
@@ -272,7 +274,7 @@ jobs:
             cmp "$linux/conquest.rec" "$peer/conquest.rec"
             cmp "$linux/defense.save" "$peer/defense.save"
             cmp "$linux/conquest.save" "$peer/conquest.save"
-            for scenario in raid siege escort lc assault artillery daylight travel capacity sites tunnel quake convoy expansion breakout rescue capture pact radar dam blockade orbital fortification centers vanguard invasion radars ion coalition raidfinal coalitionfinal relief passage tutorialucs salvage training transportlesson factorychoice cargo shore fleet alliance flight; do
+            for scenario in raid siege escort lc assault artillery daylight travel capacity sites tunnel quake convoy expansion breakout rescue capture pact radar dam blockade orbital fortification centers vanguard invasion radars ion coalition raidfinal coalitionfinal relief passage tutorialucs salvage training transportlesson factorychoice walker cargo shore fleet alliance flight; do
               for suffix in .rec .txt -mid.save .save; do
                 cmp "$linux/$scenario$suffix" "$peer/$scenario$suffix"
               done

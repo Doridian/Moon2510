@@ -484,6 +484,53 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
             let result = Session::restore(land, &fs::read(dir.join(name))?)?;
             cash += result.world().credits(Player(1));
         }
+        // Branch the first two factory missions from the same history
+        // as the default run. Check both standalone and campaign loads.
+        if faction == "UCS" && matches!(slot, "3" | "4") {
+            let mut branch = history.clone();
+            let save = format!("choice{slot}.save");
+            let rec = format!("choice{slot}.rec");
+            branch.extend([
+                "--select",
+                slot,
+                "--factory-design",
+                "UCSUML3",
+                "UCSWSCH2",
+                "--turns",
+                "100",
+                "--record",
+                &rec,
+                "--save",
+                &save,
+            ]);
+            let chosen = run(&branch)?;
+            assert!(
+                chosen.contains("UCSUML3 + UCSWSCH2   650 credits   900 ticks"),
+                "{chosen}"
+            );
+            let (_, land) = archive.mission(&format!("!ds_ucsmission{slot}"))?;
+            let bytes = fs::read(dir.join(&save))?;
+            let saved = Session::restore(land, &bytes)?;
+            assert_eq!(saved.world().factory_race(), Some(1));
+            assert!(saved.world().factory_design().is_some());
+            let direct = format!("--ucs{slot}");
+            let replayed = format!("choice{slot}-played.save");
+            let output = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+                .current_dir(&dir)
+                .args(["replay", &rec, &direct])
+                .arg(&data)
+                .args(["--save", &replayed])
+                .output()?;
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert!(bytes == fs::read(dir.join(&replayed))?);
+            let mut resume = history.clone();
+            resume.extend(["--select", slot, "--load", &save, "--turns", "1"]);
+            run(&resume)?;
+        }
         history.extend(["--after", name]);
     }
     if faction == "ED" {

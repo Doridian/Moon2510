@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 55. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 56. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -94,8 +94,8 @@ ED1, ED2 and ED4–6 allow one unshielded ground or amphibious hull with
 one primary weapon. The choice is fixed for the mission. Vehicles use
 Rust's direct combat model, including artillery. Splash, trajectories,
 air targeting, rank, resupply, shields, a second mount and refits remain
-open. Later ED missions use special loadouts. UCS and LC retain their
-mission products. The design list does not model all per-level build
+open. Later ED missions use special loadouts. UCS3–10 accept a ground walker. The UCS7
+airfield keeps its bomber. UCS2 and LC retain their mission products. The design list does not model all per-level build
 restrictions. Standalone recordings can validate an installed ammo
 variant but cannot demonstrate that a campaign earned it.
 
@@ -103,6 +103,18 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## UCS production at rules 56
+
+The [ground kit](src/world/conquest.rs) keeps the UCS construction
+vehicle, power plant, factory and power budget unchanged. The constructor
+can originate from a map placement and differ from the generic kit.
+The [load check](src/world/design.rs) validates the facility plans,
+vehicle and bomber against installed parameters. It accepts the saved
+builder profile on maps with a placed builder. Starting units and scripted
+transfers keep their profiles. Changing production can change the outcome
+of a demo. In particular, several selected walkers either lost UCS5 or
+failed to finish in the tested interval. The fixed default remains usable.
 
 ## ED4 transport at rules 55
 

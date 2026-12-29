@@ -64,7 +64,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --select SLOT                 Choose an offered campaign mission directly
   --ed4-carriers N  Bring one or two starting home carriers to ED4
   --ed4-cargo N     Ship 1 to 5000 home credits on entry to ED4
-  --factory-design HULL WEAPON  Armed vehicle for ED missions 1, 2, 4, 5 or 6
+  --factory-design HULL WEAPON  Choose a vehicle for ED1, ED2, ED4-6 or UCS3-10
   --tutorial WDFILES                    ED construction, scouting and combat
   --tutorial-ed1 WDFILES                ED bridge, tunnels and airlift lesson
   --tutorial-ed2 WDFILES                ED recycle and capture lesson

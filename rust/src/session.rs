@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 55;
+pub const RULES: u32 = 56;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -167,21 +167,34 @@ impl Session {
 
     /// Choose the human factory product once at launch. The committed
     /// session contains its complete profile, independent of later research.
-    pub fn with_ed_design(
+    pub fn with_factory_design(
         mut self,
         params: &crate::parameters::Parameters,
         queue: &crate::research::Queue,
         ids: [u32; 2],
     ) -> io::Result<Self> {
-        if queue.race() != 2 || queue.mode() != crate::research::Mode::Campaign {
-            return Err(invalid("expected ED campaign research"));
+        if Some(queue.race()) != self.world.factory_race()
+            || queue.mode() != crate::research::Mode::Campaign
+        {
+            return Err(invalid("expected campaign research for this faction"));
         }
-        if !self.world.matches_default_ed_design(params)? {
-            return Err(invalid("expected the original ED factory recipe"));
+        if !self.world.matches_default_factory_design(params)? {
+            return Err(invalid("expected the original factory recipe"));
         }
         let design = params.ground_design_by_id(queue, ids)?;
-        self.world.select_ed_design(design.ids, design.product)?;
+        self.world
+            .select_factory_design(design.ids, design.product)?;
         Ok(self)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn with_test_factory(
+        mut self,
+        ids: [u32; 2],
+        product: crate::world::Product,
+    ) -> Self {
+        self.world.select_factory_design(ids, product).unwrap();
+        self
     }
 
     pub fn with_fog(mut self) -> io::Result<Self> {
@@ -1293,7 +1306,7 @@ fn factory_design_interchange() {
     selected.combat.max_hp = 303;
     selected.combat.travel = Travel::Vehicle { straight: 7 };
     let ids = [9 << 16, 13 << 16];
-    s.world.select_ed_design(ids, selected).unwrap();
+    s.world.select_factory_design(ids, selected).unwrap();
     let end = crate::interchange::mission_with_orders(s, "factorychoice", 15, |g| {
         let mut h = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
         let mut orders = OrderSource::new(MachineId(1), g.next_sequences()[1]).unwrap();
@@ -1331,6 +1344,6 @@ fn factory_design_interchange() {
         }
         h.seal().unwrap()
     });
-    assert_eq!(end.world.ed_design(), Some(ids));
+    assert_eq!(end.world.factory_design(), Some(ids));
     assert_eq!(end.world.units().last().unwrap().max_hp(), 303);
 }

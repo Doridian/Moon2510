@@ -12,11 +12,16 @@ pub(super) const OPEN: [f32; 4] = [698., 26., 198., 54.];
 
 impl Menu {
     pub(super) fn can_design(&self) -> bool {
-        self.can_research()
-            && matches!(
-                self.rows[self.selected].surface,
-                Some(Surface::Ed1 | Surface::Ed2 | Surface::Ed4 | Surface::Ed5 | Surface::Ed6)
-            )
+        self.can_research() && self.options.recover.is_none() && self.factory_race().is_some()
+    }
+
+    fn factory_race(&self) -> Option<u8> {
+        use Surface::*;
+        match self.rows[self.selected].surface? {
+            Ucs3 | Ucs4 | Ucs5 | Ucs6 | Ucs7 | Ucs8 | Ucs9 | Ucs10 => Some(1),
+            Ed1 | Ed2 | Ed4 | Ed5 | Ed6 => Some(2),
+            _ => None,
+        }
     }
 
     pub(super) fn toggle_factory(&mut self) {
@@ -72,6 +77,7 @@ impl Design {
 }
 
 pub(super) struct Panel {
+    title: &'static str,
     // A mission default remains distinct from an equivalent custom pair.
     choices: Vec<Option<Design>>,
     selected: usize,
@@ -91,6 +97,10 @@ impl Panel {
             .options
             .history
             .factory_research(data, name, Some(entry.slot))?;
+        let race = funding.queue.race();
+        if menu.factory_race() != Some(race) {
+            return Err("campaign research does not match the selected factory".into());
+        }
         let params = data.parameters()?;
         let labels = data.labels().unwrap_or_default();
         let mut choices = vec![None];
@@ -114,6 +124,11 @@ impl Panel {
             })
             .unwrap_or(0);
         Ok(Self {
+            title: if race == 1 {
+                "UCS FACTORY"
+            } else {
+                "ED FACTORY"
+            },
             choices,
             selected: current,
             current,
@@ -164,7 +179,7 @@ impl Panel {
     }
 
     pub(super) fn draw(&self, c: &mut Canvas, x: f32, y: f32) {
-        c.text(x + 40., y + 38., "ED FACTORY", 3., CYAN);
+        c.text(x + 40., y + 38., self.title, 3., CYAN);
         c.text(
             x + 40.,
             y + 87.,
@@ -276,6 +291,7 @@ mod tests {
     #[test]
     fn paging_preserves_explicit_confirmation() {
         let mut panel = Panel {
+            title: "UCS FACTORY",
             choices: (0..11).map(|_| None).collect(),
             selected: 0,
             current: 0,
@@ -342,10 +358,11 @@ mod tests {
         let params = data.parameters()?;
         let funding = menu.options.history.factory_research(data, name, Some(1))?;
         let resolved = params.ground_design(&funding.queue, &keys[0], &keys[1])?;
-        assert!(ready.game.world().matches_ed_design(&resolved));
+        assert!(ready.game.world().matches_factory_design(&resolved));
         let skirmish = menu.prepare(true)?.state;
         assert!(
-            skirmish.game.world().builder_skirmish() && skirmish.game.world().ed_design().is_none()
+            skirmish.game.world().builder_skirmish()
+                && skirmish.game.world().factory_design().is_none()
         );
         menu.toggle_factory();
         let panel = menu.factory.as_mut().expect("factory");

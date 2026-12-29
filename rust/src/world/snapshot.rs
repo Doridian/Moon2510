@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x37";
+const VERSION: &[u8; 4] = b"M25\x38";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -197,17 +197,17 @@ impl World {
         for delivered in self.income {
             bytes.extend(delivered.to_le_bytes());
         }
-        if let Some(r) = self.recipe {
-            // Tag 2 adds the explicit PAR hull and mount IDs to the
-            // self-contained recipe used for simulation.
-            if let Some(ids) = self.ed_design {
-                bytes.push(2);
-                for id in ids {
-                    bytes.extend(id.to_le_bytes());
-                }
-            } else {
-                bytes.push(1);
+        // 0/1 are unchanged. 2 includes IDs plus an ED recipe, 3 includes
+        // IDs alone because UCS stores its product with the conquest kit.
+        if let Some(ids) = self.factory_design {
+            bytes.push(if self.recipe.is_some() { 2 } else { 3 });
+            for id in ids {
+                bytes.extend(id.to_le_bytes());
             }
+        } else {
+            bytes.push(u8::from(self.recipe.is_some()));
+        }
+        if let Some(r) = self.recipe {
             for plan in r.buildings {
                 write_combat(&mut bytes, plan.combat);
                 bytes.extend(plan.price.to_le_bytes());
@@ -223,8 +223,6 @@ impl World {
             for n in [r.capacity, r.reach] {
                 bytes.extend(n.to_le_bytes());
             }
-        } else {
-            bytes.push(0);
         }
         bytes.push(match self.scenario {
             Scenario::Skirmish => 0,
@@ -662,15 +660,16 @@ impl World {
         for value in self.credits.iter_mut().chain(&mut self.income) {
             *value = u32::from_le_bytes(input.take()?);
         }
-        match input.take()? {
-            [0] => (),
-            [tag @ (1 | 2)] => {
-                if tag == 2 {
-                    self.ed_design = Some([
-                        u32::from_le_bytes(input.take()?),
-                        u32::from_le_bytes(input.take()?),
-                    ]);
-                }
+        let [tag] = input.take()?;
+        if matches!(tag, 2 | 3) {
+            self.factory_design = Some([
+                u32::from_le_bytes(input.take()?),
+                u32::from_le_bytes(input.take()?),
+            ]);
+        }
+        match tag {
+            0 | 3 => (),
+            1 | 2 => {
                 let recipe = Recipe {
                     buildings: [
                         input.plan()?,
@@ -962,7 +961,7 @@ impl World {
             }
             _ => return Err(Error::InvalidSnapshot),
         };
-        self.validate_ed_design()?;
+        self.validate_factory_design()?;
         for slot in 0..self.accounts.len() {
             if !self.has_account(Player(slot as u8)) {
                 continue;

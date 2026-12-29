@@ -95,10 +95,37 @@ mod tests {
         let data = Archive::open(&root)?;
         let (mission, land) = data.mission("!ds_ucsmission7")?;
         let mut state = client().state.unwrap();
-        state.game = Session::ucs7(land, &mission, &data.parameters()?, &data, 12)?.with_fog()?;
+        use super::super::{factory_key, factory_line};
+        use moon2510::research::{Mode, Queue};
+        let params = data.parameters()?;
+        state.game = Session::ucs7(land, &mission, &params, &data, 12)?;
         state.player = HUMAN;
+        let (hull, gun) = params.ucs_vehicle_design(true);
+        assert_eq!(factory_key(&data, &state), Some(format!("{hull} + {gun}")));
+        let queue = Queue::new(1, Mode::Campaign)?;
+        let d = params.ground_designs(&queue)?.next().expect("UCS design");
+        state.game = state
+            .game
+            .with_factory_design(&params, &queue, d.ids)?
+            .with_fog()?;
         state.remaining = 1000;
-        let unit = state.game.world().ucs7_airfield().unwrap();
+        state.player = ED;
+        assert!(factory_key(&data, &state).is_none());
+        state.player = HUMAN;
+        let key = factory_key(&data, &state).unwrap();
+        assert_eq!(key, format!("{} + {}", d.hull, d.weapon));
+        let w = state.game.world();
+        let unit = w.ucs7_airfield().unwrap();
+        assert!(factory_line(w, HUMAN, unit, &key).is_none());
+        let id = w
+            .units()
+            .find(|u| u.player() == HUMAN && u.is_factory())
+            .unwrap()
+            .id();
+        assert_eq!(
+            factory_line(w, HUMAN, id, &key),
+            Some(format!("{key}   {} CR   {} TICKS", d.price(), d.ticks()))
+        );
         let mut app = App::new(state);
         app.key(KeyCode::Digit5)?;
         assert_eq!(app.single(), Some(unit));

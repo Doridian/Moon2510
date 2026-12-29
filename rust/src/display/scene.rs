@@ -1633,13 +1633,18 @@ fn building_name(building: Building) -> &'static str {
 // On restore, use the product IDs saved when the mission launched.
 pub(super) fn factory_key(data: &crate::Archive, state: &crate::Match) -> Option<String> {
     let world = state.game.world();
-    if state.player != Player(1) || !world.supports_ed_design() {
+    if state.player != Player(1) {
         return None;
     }
+    let race = world.factory_race()?;
     let params = data.parameters().ok()?;
-    let (hull, gun) = match world.ed_design() {
-        Some(ids) => params.ground_names(ids),
-        None => params.ed_vehicle_design(false),
+    let (hull, gun) = match race {
+        1 => super::models::ucs_product(&params, world),
+        2 => match world.factory_design() {
+            Some(ids) => params.ground_names(ids),
+            None => params.ed_vehicle_design(false),
+        },
+        _ => return None,
     }
     .ok()?;
     Some(format!("{hull} + {gun}"))
@@ -1650,7 +1655,7 @@ fn factory_line(world: &World, viewer: Player, id: UnitId, key: &str) -> Option<
     if viewer != Player(1)
         || unit.player() != viewer
         || !unit.is_factory()
-        || !world.supports_ed_design()
+        || world.factory_race().is_none()
     {
         return None;
     }

@@ -836,6 +836,16 @@ impl Parameters {
         self.product(hull, part)
     }
 
+    /// Mission defaults for UCS ground factories. Preplaced troops and
+    /// aircraft retain their own loadouts when the ground product changes.
+    pub fn ucs_vehicle_design(&self, guard: bool) -> (&'static str, &'static str) {
+        if guard {
+            (UCS5_GUARD, UCS5_GUN)
+        } else {
+            (UCS_DEFENDER, UCS_DEFENDER_GUN)
+        }
+    }
+
     pub fn ed_vehicle_design(&self, carrier: bool) -> io::Result<(&str, &str)> {
         let (hull, part) = self.ed_components(carrier)?;
         Ok((&hull.name, &part.name))

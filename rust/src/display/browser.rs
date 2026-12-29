@@ -1076,7 +1076,7 @@ mod tests {
     }
 
     #[test]
-    fn factory_is_specific_to_local_ed_production_missions() {
+    fn factory_is_specific_to_fresh_local_production_missions() {
         let mut menu = menu();
         menu.options = campaign("missing", "script");
         menu.home = Some(1);
@@ -1084,15 +1084,35 @@ mod tests {
             menu.selected = i;
             let enabled = matches!(
                 row.surface,
-                Some(Surface::Ed1 | Surface::Ed2 | Surface::Ed4 | Surface::Ed5 | Surface::Ed6)
+                Some(
+                    Surface::Ed1
+                        | Surface::Ed2
+                        | Surface::Ed4
+                        | Surface::Ed5
+                        | Surface::Ed6
+                        | Surface::Ucs3
+                        | Surface::Ucs4
+                        | Surface::Ucs5
+                        | Surface::Ucs6
+                        | Surface::Ucs7
+                        | Surface::Ucs8
+                        | Surface::Ucs9
+                        | Surface::Ucs10
+                )
             );
             assert_eq!(menu.key(KeyCode::KeyF), enabled.then_some(Action::Factory));
         }
         menu.selected = menu
             .rows
             .iter()
-            .position(|r| r.surface == Some(Surface::Ed1))
+            .position(|r| r.surface == Some(Surface::Ucs7))
             .unwrap();
+        menu.options.recover = Some("recovery".into());
+        assert_eq!(menu.key(KeyCode::KeyF), None);
+        menu.options.recover = None;
+        menu.options.load = Some("checkpoint".into());
+        assert_eq!(menu.key(KeyCode::KeyF), None);
+        menu.options.load = None;
         menu.options.builders = true;
         assert_eq!(menu.key(KeyCode::KeyF), None);
         menu.options.builders = false;

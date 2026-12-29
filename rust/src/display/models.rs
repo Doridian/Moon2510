@@ -9,8 +9,8 @@ use moon2510::mission::Mission;
 use moon2510::objective::Objective;
 use moon2510::parameters::{
     ED_BUILDER, ED7_GUN, ED7_ROCKET, ED7_TANK, LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN,
-    Parameters, Raider, UCS_BUILDER, UCS_DEFENDER, UCS_DEFENDER_GUN, UCS_FACTORY, UCS_PLANT,
-    UCS5_GUARD, UCS5_GUN, UCS7_BOMB, UCS7_BOMBER,
+    Parameters, Raider, UCS_BUILDER, UCS_FACTORY, UCS_PLANT, UCS5_GUARD, UCS5_GUN, UCS7_BOMB,
+    UCS7_BOMBER,
 };
 use moon2510::session::Session;
 use moon2510::world::{Building, Orbital, Player, Unit, UnitId};
@@ -453,7 +453,7 @@ impl Models {
                     let mut heavy = design(ED7_TANK, Some(ED7_GUN));
                     heavy.parts[2] = Some(ED7_ROCKET.into());
                     products.push((Product::Vehicle, heavy));
-                } else if !carrier && let Some(ids) = game.world().ed_design() {
+                } else if !carrier && let Some(ids) = game.world().factory_design() {
                     let (hull, gun) = params.ground_names(ids)?;
                     products.push((Product::Vehicle, design(hull, Some(gun))));
                 } else if let Ok((hull, part)) = params.ed_vehicle_design(carrier) {
@@ -473,17 +473,9 @@ impl Models {
             vehicle.parts[2] = Some("LCBANNER".into());
             products.push((Product::Raider(raider), vehicle));
         } else if objective.is_defense() || game.world().conquest() {
-            let (hull, gun) = if game.world().ucs5()
-                || game.world().ucs6()
-                || game.world().ucs7()
-                || game.world().ucs8()
-                || game.world().ucs9()
-                || game.world().ucs10()
-            {
-                (UCS5_GUARD, UCS5_GUN)
-            } else {
-                (UCS_DEFENDER, UCS_DEFENDER_GUN)
-            };
+            // Only fresh ground production uses the launch design. Roster
+            // IDs, script arrivals and UCS7's airfield retain their models.
+            let (hull, gun) = ucs_product(&params, game.world())?;
             products.push((Product::Vehicle, design(hull, Some(gun))));
             if objective.is_conquest() || game.world().tunnels_enabled() {
                 products.push((Product::Builder, design(UCS_BUILDER, None)));
@@ -792,6 +784,17 @@ impl Models {
             .find(|(kind, _)| *kind == product)
             .map(|p| p.1)
     }
+}
+
+pub(super) fn ucs_product<'a>(
+    params: &'a Parameters,
+    w: &moon2510::world::World,
+) -> std::io::Result<(&'a str, &'a str)> {
+    if let Some(ids) = w.factory_design() {
+        return params.ground_names(ids);
+    }
+    let guard = w.ucs5() || w.ucs6() || w.ucs7() || w.ucs8() || w.ucs9() || w.ucs10();
+    Ok(params.ucs_vehicle_design(guard))
 }
 
 fn design(hull: &str, part: Option<&str>) -> Appearance {
@@ -1168,6 +1171,45 @@ mod tests {
                     .sum::<usize>(),
                 model.vertices.len()
             );
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ucs7_custom_ground_product_keeps_aircraft_and_waves() -> Result<()> {
+        use moon2510::research::{Mode, Queue};
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_ucsmission7")?;
+        let params = data.parameters()?;
+        let queue = Queue::new(1, Mode::Campaign)?;
+        let product = params
+            .ground_designs(&queue)?
+            .find(|d| (d.hull, d.weapon) != params.ucs_vehicle_design(true))
+            .expect("alternative UCS design");
+        let game = Session::ucs7(land.clone(), &mission, &params, &data, 12)?;
+        let art = Artwork::default();
+        let initial = Models::with_art(&data, &game, &mission, &art)?;
+        let chosen = game.with_factory_design(&params, &queue, product.ids)?;
+        let restored = Session::restore(land, &chosen.save())?;
+        let models = Models::with_art(&data, &restored, &mission, &art)?;
+        assert_eq!(models.initial, initial.initial);
+        let expected = Model::load(
+            &data,
+            &params,
+            &design(product.hull, Some(product.weapon)),
+            Player(1),
+            None,
+        )?;
+        for (kind, original) in &initial.products {
+            let (_, index) = models.products.iter().find(|(k, _)| k == kind).unwrap();
+            let expected = if *kind == Product::Vehicle {
+                &expected
+            } else {
+                &initial.meshes[*original]
+            };
+            assert!(models.meshes[*index].vertices == expected.vertices);
         }
         Ok(())
     }

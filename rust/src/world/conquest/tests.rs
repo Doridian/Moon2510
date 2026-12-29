@@ -312,3 +312,76 @@ fn saved_outposts_check_signed_offsets_and_overlap_before_using_geometry() {
         Err(Error::Occupied)
     );
 }
+
+#[test]
+fn custom_ucs_queue_survives_resume_and_does_not_change_the_starting_force() {
+    let mut w = opening().world().clone();
+    let land = w.land().clone();
+    let before = w.kit.unwrap().vehicle;
+    let mut custom = before;
+    custom.price += 10;
+    custom.ticks = 8;
+    custom.combat.travel = Travel::Vehicle { straight: 7 };
+    let ids = [0, 1 << 16];
+    w.select_factory_design(ids, custom).unwrap();
+    w.deploy_constructor(Pos { x: 8, y: 8 });
+    let unit = w.constructor_id.unwrap();
+    for (x, building) in [(7, Building::PowerPlant), (9, Building::Factory)] {
+        w.issue(
+            Player(1),
+            Command::Construct {
+                unit,
+                building,
+                at: Pos { x, y: 8 },
+            },
+        )
+        .unwrap();
+        for _ in 0..10 {
+            w.step().unwrap();
+        }
+    }
+    let factory = w.units().find(|u| u.is_factory()).unwrap().id();
+    let credits = w.credits(Player(1));
+    w.issue(Player(1), Command::Produce { unit: factory })
+        .unwrap();
+    w.step().unwrap();
+    let mut restored = World::restore(land.clone(), &w.snapshot()).unwrap();
+    assert_eq!(restored.factory_design(), Some(ids));
+    for _ in 1..custom.ticks {
+        w.step().unwrap();
+        restored.step().unwrap();
+        assert_eq!(w.snapshot(), restored.snapshot());
+    }
+    assert_eq!(w.credits(Player(1)), credits - custom.price);
+    assert_eq!(w.units().next().unwrap().combat, before.combat);
+    assert_eq!(w.units().last().unwrap().combat, custom.combat);
+    World::restore(land.clone(), &w.snapshot()).unwrap();
+    restored.kit.as_mut().unwrap().vehicle.price += 1;
+    assert!(World::restore(land.clone(), &restored.snapshot()).is_err());
+    w.kit.as_mut().unwrap().vehicle.combat.travel = Travel::Vehicle { straight: 8 };
+    assert!(World::restore(land, &w.snapshot()).is_err());
+}
+
+#[test]
+fn ucs_factory_interchange() {
+    // Four producers share one product. All four orders are paid and
+    // unfinished when another target loads the checkpoint at tick 130.
+    let game = opening();
+    let mut chosen = game.world().kit.unwrap().vehicle;
+    chosen.price = 715;
+    chosen.ticks = 18;
+    chosen.combat.max_hp = 317;
+    chosen.combat.travel = Travel::Vehicle { straight: 7 };
+    let ids = [9 << 16, (13 << 16) + 2];
+    let game = game.with_test_factory(ids, chosen);
+    let end = crate::interchange::mission_with_orders(game, "walker", 130, factory_turn);
+    let w = end.world();
+    assert_eq!(w.factory_design(), Some(ids));
+    assert_eq!(w.credits(Player(1)), 12500 - 4 * chosen.price);
+    assert_eq!(
+        w.units()
+            .filter(|u| u.player == Player(1) && u.combat == chosen.combat)
+            .count(),
+        4
+    );
+}

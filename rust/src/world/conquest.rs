@@ -2,7 +2,7 @@
 //! can build a power grid with several factories. Their queues are independent.
 use super::*;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct ConquestKit {
     pub plant: Plan,
     pub factory: Plan,
