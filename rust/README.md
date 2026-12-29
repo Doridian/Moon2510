@@ -1239,16 +1239,22 @@ cargo run --locked --release -- demo --ucs7 "$WD" --seed 12 --fog --save blockad
 cargo run --locked --release -- verify-ucs7 "$WD"
 ```
 
-**Establish a second base before you sink the fleet.** Every starting
-building lies within the final strikes. Use 1 to select the builder,
-move north to (43, 106) and place a power plant with P. The warning
-disappears once a structure stands beyond radius 20 of (43, 136).
+**Establish a second base before you sink the fleet.** Both final
+strikes hit the starting base. Keep a building beyond radius 20 of
+(43, 136). The demo uses the eastern coast for power and shipbuilding.
 
-Haul ore near the factories. Use 5 to select the airfield, B to order a
-bomber and 6 to cycle bombers. Eliminate the ED and LC buildings. When
-the fleet arrives in the southeast, send the bombers over the water and
-right-click the ships. Survive both strikes to open slot 8. This mission
-pays no credits to the campaign.
+1. Select the builder with **1** and move to (125, 163). Press **P**
+   to place a power plant at (123, 163). Use **H** at (126, 163)
+   for a harbor. Its five land tiles need an adjacent water exit.
+   The harbor costs 1,500 credits, takes 500 ticks and draws 50 power.
+2. Press **7** to select the harbor and **B** to order a missile ship
+   for 1,050 credits. Production takes 1,600 ticks. Leave the exit clear.
+   In the terminal use `harbor BUILDER_ID 126 163` and `build HARBOR_ID`.
+3. Haul ore and use walkers to destroy the ED and LC buildings.
+   When the fleet arrives in the southeast, press **0** to cycle ships
+   and right-click enemy ships. Your missiles reach 12 tiles. The ED
+   guns reach eight. Survive both strikes to open slot 8. This mission
+   pays no credits to the campaign.
 
 In the campaign you can send up to 5,000 credits from home once.
 Use the [shipment controls](#send-credits-and-carriers-from-home) or
@@ -1265,9 +1271,9 @@ same starting journal and no additional shipment.
 For TCP play use three peers with `--ucs7 "$WD" --seed 12 --fog`.
 Slot 1 commands UCS, slot 0 ED and slot 2 LC. The ED ships and some
 reinforcements can shoot at aircraft. Select a visible plane to order
-the attack. In the demo the ED and LC bots only choose surface targets.
-A fleet concentrating fire on the short-range bombers can stop them
-before they reach the ships.
+the attack. The demo opponents can also attack aircraft.
+Use **5** to select the airfield, **B** to order a bomber and **6** to
+cycle bombers. They have to fly through enemy fire to drop their bombs.
 
 ## UCS mission 8
 

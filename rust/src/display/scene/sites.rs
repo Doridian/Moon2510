@@ -2,7 +2,6 @@
 use super::{Canvas, GOLD, INK, ORE_IN_RANGE, View, art};
 use crate::{Match, display::App};
 use moon2510::world::{Building, Player, Pos};
-use std::collections::BTreeSet;
 
 const VALID: u32 = 0x75efff;
 const BLOCKED: u32 = 0xff7964;
@@ -12,33 +11,7 @@ impl App {
         let (Some(unit), Some(building)) = (self.single(), self.placing) else {
             return Vec::new();
         };
-        let world = self.visible_world(state);
-        let (Some(builder), Some(shape)) =
-            (world.unit(unit), world.construction_footprint(building))
-        else {
-            return Vec::new();
-        };
-        // Any occupied cell may touch the builder. Invert each offset to
-        // find all possible anchors and visit each candidate once by row.
-        let center = builder.pos();
-        let mut anchors = BTreeSet::new();
-        for (sx, sy) in shape.offsets() {
-            for dy in -1..=1 {
-                for dx in -1..=1 {
-                    if let (Some(x), Some(y)) = (
-                        center.x.checked_add_signed(dx - sx),
-                        center.y.checked_add_signed(dy - sy),
-                    ) {
-                        anchors.insert((y, x));
-                    }
-                }
-            }
-        }
-        anchors
-            .into_iter()
-            .map(|(y, x)| Pos { x, y })
-            .filter(|&at| world.can_place(unit, building, at))
-            .collect()
+        crate::terminal::build_sites(self.visible_world(state), unit, building)
     }
 
     pub(super) fn placement(&self, c: &mut Canvas, view: &View, state: &Match) {
@@ -142,6 +115,7 @@ mod tests {
         Result,
         display::{MouseButton, PhysicalSize, TICKS_PER_TURN, tests::client},
     };
+    use std::collections::BTreeSet;
 
     // Recover only the tinted mask quads, excluding the anchor reticle,
     // scaffold artwork and other symbols drawn over the site.

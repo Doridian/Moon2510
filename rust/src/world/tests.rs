@@ -849,7 +849,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
                 Building::Factory => (300, 1_750, 3, 30),
                 Building::Base => (400, 40, 4, 10),
                 Building::Mine => (500, 50, 5, 15),
-                Building::LandingZone => unreachable!("outside standard recipe"),
+                Building::LandingZone | Building::Harbor => unreachable!("outside standard recipe"),
                 Building::Refinery => (600, 60, 6, 25),
             };
             Plan {

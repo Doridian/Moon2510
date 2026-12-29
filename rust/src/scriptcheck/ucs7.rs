@@ -163,6 +163,7 @@ pub(crate) fn verify_ucs7(dir: &Path) -> Result<()> {
     let mut result = None;
     let mut arrivals_seen = 0;
     let mut blasts = 0;
+    let mut ship_launched = false;
     game.capture_frames();
     while !game.finished() && game.world().tick() < LIMIT {
         let turn = local_turn(&game, UCS, automatic_orders(&game, UCS))?;
@@ -192,6 +193,23 @@ pub(crate) fn verify_ucs7(dir: &Path) -> Result<()> {
             }
             if !e.arrivals.is_empty() || w.last_issued() != before.last_issued() {
                 arrivals(w, before, &e)?;
+                // The player's paid ships have no #462 and never contribute
+                // to the script's count of hostile naval units.
+                for u in w.units().filter(|u| {
+                    u.player() == UCS && u.is_ship() && u.id().get() > before.last_issued()
+                }) {
+                    let id = before.ucs7_harbor().ok_or("missing UCS harbor")?;
+                    let yard = before.unit(id).ok_or("missing UCS harbor")?;
+                    if !yard
+                        .production()
+                        .is_some_and(|(q, left)| q > 0 && left <= 1)
+                        || !u.shared_anti_air()
+                        || w.ucs7_arrival(u).is_some()
+                    {
+                        return Err(format!("unexpected UCS7 ship at {t}").into());
+                    }
+                    ship_launched = true;
+                }
                 arrivals_seen += e.arrivals.len();
             }
             if let Some((at, radius)) = e.kill {
@@ -257,7 +275,7 @@ pub(crate) fn verify_ucs7(dir: &Path) -> Result<()> {
         }
     }
     let at = result.ok_or("UCS7 demonstration did not finish")?;
-    if reference.outcome() != Some(true) || blasts != 2 {
+    if reference.outcome() != Some(true) || blasts != 2 || !ship_launched {
         return Err(format!("UCS7 failed at tick {at} after {blasts} blasts").into());
     }
     writeln!(

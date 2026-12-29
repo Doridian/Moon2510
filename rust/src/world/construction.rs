@@ -10,18 +10,19 @@ pub enum Building {
     Mine = 3,
     Refinery = 4,
     LandingZone = 5,
+    Harbor = 6,
 }
 
 impl Building {
-    // Standard recipe slots. Landing zones are mission-specific and
-    // add a sixth order counter only on maps which enable their plan.
-    pub(super) const WITH_PAD: [Self; 6] = [
+    // Mission-only plans follow the five standard recipe slots.
+    pub(super) const WITH_PAD: [Self; 7] = [
         Self::PowerPlant,
         Self::Factory,
         Self::Base,
         Self::Mine,
         Self::Refinery,
         Self::LandingZone,
+        Self::Harbor,
     ];
     pub(crate) const ALL: [Self; 5] = [
         Self::PowerPlant,
@@ -40,6 +41,7 @@ impl Building {
             Self::Mine => 9,
             Self::Refinery => 10,
             Self::LandingZone => 29,
+            Self::Harbor => 7,
         }
     }
 }
@@ -118,6 +120,10 @@ pub(super) struct Account {
 }
 
 impl Unit {
+    pub fn is_harbor(&self) -> bool {
+        matches!(self.role, Role::Producer(Building::Harbor, ..))
+    }
+
     pub fn building(&self) -> Option<Building> {
         match self.role {
             Role::Producer(kind, ..) | Role::Building(kind, _) => Some(kind),
@@ -290,7 +296,18 @@ impl World {
         Ok(n + u64::from(self.pad_unloaded()))
     }
 
+    pub(super) fn order_slots(&self) -> usize {
+        if self.ucs7() {
+            Building::WITH_PAD.len()
+        } else {
+            Building::ALL.len() + usize::from(self.landing.is_some())
+        }
+    }
+
     pub(super) fn plan(&self, kind: Building) -> Option<Plan> {
+        if kind == Building::Harbor {
+            return Some(self.fleet.as_ref()?.harbor);
+        }
         if kind == Building::LandingZone {
             return self
                 .landing
@@ -350,6 +367,9 @@ impl World {
 
     pub(super) fn production_plan(&self, id: UnitId) -> Option<Product> {
         let unit = self.unit(id)?;
+        if unit.is_harbor() {
+            return Some(self.fleet.as_ref()?.boat);
+        }
         if let Some(f) = &self.fleet
             && Some(id) == self.ucs7_airfield()
         {
@@ -520,7 +540,7 @@ impl World {
         // Allocate IDs in ascending builder ID, independently of issue order.
         for (player, kind, at, footprint) in completed {
             let role = match kind {
-                Building::Factory | Building::Base => {
+                Building::Factory | Building::Base | Building::Harbor => {
                     Role::Producer(kind, Production::default(), footprint)
                 }
                 _ => Role::Building(kind, footprint),
@@ -896,7 +916,7 @@ impl World {
                 .completed_buildings(player, kind)
                 .ok_or(Error::InvalidSnapshot)?;
             let supplied = match kind {
-                Building::LandingZone => 0,
+                Building::LandingZone | Building::Harbor => 0,
                 Building::Base if self.ed4() => 2,
                 Building::PowerPlant if self.ed4() => 1,
                 _ if self.ed8() => ed8::supplied(kind),

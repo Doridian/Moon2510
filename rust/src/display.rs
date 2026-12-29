@@ -640,7 +640,7 @@ impl App {
                         .ok_or(if world.lc4() {
                             "Select the landing zone with 3"
                         } else if world.ucs7() {
-                            "Select a factory with 3 or the airfield with 5"
+                            "Select 3 factory, 5 airfield or 7 harbor"
                         } else {
                             "Select a factory or base first"
                         })?;

@@ -131,7 +131,8 @@ impl World {
                 expected.builder = kit.builder;
             }
             if let Some(fleet) = &self.fleet
-                && fleet.bomber != params.ucs7_bomber()?
+                && (fleet.bomber != params.ucs7_bomber()?
+                    || (fleet.harbor, fleet.boat) != params.ucs7_harbor()?)
             {
                 return Ok(false);
             }

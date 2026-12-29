@@ -195,12 +195,21 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
             if let Some(id) = world.ucs7_airfield() {
                 writeln!(out, "Use build {} at the airfield for a bomber.", id.get())?;
             }
+            if let Some(id) = world.ucs7_harbor() {
+                writeln!(
+                    out,
+                    "Use build {} at the harbor for a missile ship ({} credits, {} ticks).",
+                    id.get(),
+                    world.vehicle_cost(id),
+                    world.vehicle_ticks(id)
+                )?;
+            }
             if goal.enabled()[2] {
                 writeln!(out, "Destroy the armed ED ships.")?;
             } else {
                 writeln!(
                     out,
-                    "Clear all ED and LC buildings. Preserve your airfield for the fleet."
+                    "Clear all ED and LC buildings. Prepare ships or bombers for the fleet."
                 )?;
             }
         } else {
@@ -741,6 +750,35 @@ pub(crate) fn pad_status(world: &World, viewer: Player, done: bool) -> Option<St
     Some(format!("{load}   {status}"))
 }
 
+/// Both clients preview only placements next to the selected builder.
+pub(crate) fn build_sites(world: &World, unit: UnitId, building: Building) -> Vec<Pos> {
+    let (Some(builder), Some(shape)) = (world.unit(unit), world.construction_footprint(building))
+    else {
+        return Vec::new();
+    };
+    // Any occupied cell may touch the builder. Invert each offset to
+    // find all possible anchors and visit each candidate once by row.
+    let center = builder.pos();
+    let mut anchors = std::collections::BTreeSet::new();
+    for (sx, sy) in shape.offsets() {
+        for dy in -1..=1 {
+            for dx in -1..=1 {
+                if let (Some(x), Some(y)) = (
+                    center.x.checked_add_signed(dx - sx),
+                    center.y.checked_add_signed(dy - sy),
+                ) {
+                    anchors.insert((y, x));
+                }
+            }
+        }
+    }
+    anchors
+        .into_iter()
+        .map(|(y, x)| Pos { x, y })
+        .filter(|&at| world.can_place(unit, building, at))
+        .collect()
+}
+
 fn read_turn(
     world: &World,
     player: Player,
@@ -852,6 +890,26 @@ fn read_at(
             }
         }
         writeln!(out)?;
+        if let Some(ticks) = world.construction_ticks(Building::Harbor) {
+            writeln!(
+                out,
+                "harbor BUILDER_ID X Y builds a harbor in {ticks} ticks. Place it on powered land along the coast and leave a water exit open."
+            )?;
+            for builder in world
+                .units()
+                .filter(|u| u.player() == player && u.is_builder())
+            {
+                for at in build_sites(world, builder.id(), Building::Harbor) {
+                    writeln!(
+                        out,
+                        "Available site   harbor {} {} {}",
+                        builder.id().get(),
+                        at.x,
+                        at.y
+                    )?;
+                }
+            }
+        }
         if let Some(ticks) = world.construction_ticks(Building::LandingZone) {
             writeln!(
                 out,
@@ -993,7 +1051,8 @@ fn read_at(
     }
 }
 
-const SITES: [(&str, Building); 6] = [
+const SITES: [(&str, Building); 7] = [
+    ("harbor", Building::Harbor),
     ("pad", Building::LandingZone),
     ("plant", Building::PowerPlant),
     ("base", Building::Base),
@@ -1478,6 +1537,17 @@ fn draw_on(
             None if unarmed(u) && u.is_ship() => writeln!(out, "Unarmed ship")?,
             None if unarmed(u) => writeln!(out, "Unarmed vehicle, cargo {}", u.cargo())?,
             None => writeln!(out, "Vehicle, cargo {}", u.cargo())?,
+            Some(_) if u.is_harbor() && u.player() != player => writeln!(out, "Harbor")?,
+            Some((n, t)) if u.is_harbor() => {
+                let status = if !world.powered(u.id()) {
+                    "without power"
+                } else if n > 0 && t == 0 {
+                    "waiting for water exit"
+                } else {
+                    "powered"
+                };
+                writeln!(out, "Harbor {status}, {n} ships queued, {t} ticks left")?;
+            }
             Some(_)
                 if world.ucs7_airfield() == Some(u.id())
                     && world.fog_enabled()
@@ -1943,6 +2013,22 @@ mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ucs7_harbor_help() -> crate::Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_ucsmission7")?;
+        let game = crate::Session::ucs7(land, &mission, &data.parameters()?, &data, 12)?;
+        let mut out = Vec::new();
+        read_turn(game.world(), Player(1), &b"\n"[..], &mut out)?;
+        let view = String::from_utf8(out)?;
+        assert!(view.contains("harbor BUILDER_ID X Y"));
+        assert!(view.contains("water exit"));
+        assert!(!view.contains("pad BUILDER_ID X Y"));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_pad_help_and_order() -> crate::Result<()> {
         let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
         let data = crate::Archive::open(&wd)?;
@@ -2057,6 +2143,7 @@ mod tests {
         let w = game();
         for bad in [
             "pad 1 2 3",
+            "harbor 1 2 3",
             "stop 0",
             "build 1",
             "attack 1 2",

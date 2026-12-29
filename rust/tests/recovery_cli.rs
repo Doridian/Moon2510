@@ -505,9 +505,16 @@ fn installed_ed6_wave_recovery() {
 
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ucs7_harbor_recovery() {
+    // One peer stops just before a paid launch, the other two cross it.
+    recover_from_map::<3>("--ucs7", 5995, Opening::Harbor);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ucs7_fleet_recovery() {
-    // Both enemies are clear. Roll back the launch of 30 warships at 38,274.
-    recover_mission::<3>("--ucs7", 38_270);
+    // Both enemies are clear. Roll back the launch of 30 warships at 131,619.
+    recover_mission::<3>("--ucs7", 131_615);
 }
 
 #[test]
@@ -707,6 +714,7 @@ fn installed_ed2_carrier_recovery() {
 }
 
 enum Opening {
+    Harbor,
     Hold,
     Freight,
     Pad,
@@ -750,7 +758,87 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
     };
     // Give the first host three turns before the event.
     let turns = (frontier / 5 - 3).to_string();
-    if matches!(opening, Opening::Hold) {
+    if matches!(opening, Opening::Harbor) {
+        use moon2510::{
+            archive::Archive,
+            session::Session,
+            turns::{MachineId, OrderSource, Turn},
+            world::{Building, Command as Order, Player, Pos},
+        };
+        let data = Archive::open(&wd).unwrap();
+        let (mission, land) = data.mission("!ds_ucsmission7").unwrap();
+        let mut game = Session::ucs7(land, &mission, &data.parameters().unwrap(), &data, 12)
+            .unwrap()
+            .with_ucs7_cargo(5000)
+            .unwrap()
+            .with_fog()
+            .unwrap();
+        let mut source = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
+        let mut advance = |game: &mut Session, end: u64, cmd: Option<Order>| {
+            let mut orders = cmd
+                .map(|c| vec![source.issue(c).unwrap()])
+                .unwrap_or_default();
+            while game.world().tick() < end {
+                game.advance(Turn {
+                    number: game.next_turn(),
+                    orders: std::mem::take(&mut orders),
+                })
+                .unwrap();
+            }
+        };
+        advance(&mut game, 330, None);
+        let human = Player(1);
+        let unit = game
+            .world()
+            .units()
+            .find(|u| u.player() == human && u.is_builder())
+            .unwrap()
+            .id();
+        advance(
+            &mut game,
+            2130,
+            Some(Order::Move {
+                unit,
+                to: Pos { x: 125, y: 163 },
+            }),
+        );
+        let plant = Building::PowerPlant;
+        let at = 2130 + u64::from(game.world().construction_ticks(plant).unwrap());
+        advance(
+            &mut game,
+            at,
+            Some(Order::Construct {
+                unit,
+                building: plant,
+                at: Pos { x: 123, y: 163 },
+            }),
+        );
+        advance(
+            &mut game,
+            4400,
+            Some(Order::Construct {
+                unit,
+                building: Building::Harbor,
+                at: Pos { x: 126, y: 163 },
+            }),
+        );
+        let port = game.world().ucs7_harbor().unwrap();
+        assert_eq!(game.world().vehicle_ticks(port), 1600);
+        let before = game.world().credits(human);
+        advance(&mut game, 5980, Some(Order::Produce { unit: port }));
+        assert_eq!(game.world().credits(human), before - 1050);
+        let ships = |s: &Session| {
+            s.world()
+                .units()
+                .filter(|u| u.player() == human && u.is_ship())
+                .count()
+        };
+        fs::write(dir.join("start.save"), game.save()).unwrap();
+        advance(&mut game, 5995, None);
+        assert_eq!(ships(&game), 0);
+        advance(&mut game, 6000, None);
+        assert_eq!(ships(&game), 1);
+    } else if matches!(opening, Opening::Hold) {
         use moon2510::{archive::Archive, session::Session, turns::Turn};
         let data = Archive::open(&wd).unwrap();
         let (map, land) = data

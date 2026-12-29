@@ -24,6 +24,9 @@ pub(super) struct Fleet {
     // Initial plants, then vehicle factories, then the single airfield.
     sites: [(UnitId, Footprint); 8],
     pub(super) bomber: Product,
+    pub(super) harbor: Plan,
+    pub(super) boat: Product,
+    pub(super) orders: production::Ledger,
     profiles: [Combat; 7],
     points: [Pos; 8],
     starts: [Pos; 3],
@@ -99,6 +102,7 @@ impl World {
         &mut self,
         mut kit: ConquestKit,
         bomber: Product,
+        harbor: (Plan, Product),
         profiles: [Combat; 7],
         points: [Pos; 8],
         starts: [Pos; 3],
@@ -149,6 +153,9 @@ impl World {
         self.fleet = Some(Fleet {
             sites,
             bomber,
+            harbor: harbor.0,
+            boat: harbor.1,
+            orders: production::Ledger::default(),
             profiles,
             points,
             starts,
@@ -233,6 +240,15 @@ impl World {
                 ..c
             });
         }
+    }
+
+    pub(crate) fn ucs7_boat_price(&self) -> Option<u32> {
+        Some(self.fleet.as_ref()?.boat.price)
+    }
+
+    pub fn ucs7_harbor(&self) -> Option<UnitId> {
+        self.fleet.as_ref()?;
+        self.units().find(|u| u.is_harbor()).map(Unit::id)
     }
 
     pub fn ucs7_airfield(&self) -> Option<UnitId> {
@@ -325,6 +341,23 @@ impl World {
         })
     }
 
+    pub(super) fn launch_ucs7_boat(&mut self, at: Pos) -> Result<UnitId, Error> {
+        let travel = self
+            .fleet
+            .as_ref()
+            .ok_or(Error::WrongUnitType)?
+            .boat
+            .combat
+            .travel;
+        let role = Role::Vehicle {
+            kind: VehicleKind::Profiled,
+            reload: 0,
+            cargo: 0,
+            order: Order::Idle,
+        };
+        self.place_with_travel(UCS, at, role, Layer::Surface, travel)
+    }
+
     pub(crate) fn send_ucs7_fleet(&mut self) {
         let Some(f) = &self.fleet else { return };
         let combat = f.profiles[6];
@@ -387,6 +420,16 @@ impl World {
         snapshot::write_combat(bytes, f.bomber.combat);
         bytes.extend(f.bomber.price.to_le_bytes());
         bytes.extend(f.bomber.ticks.to_le_bytes());
+        snapshot::write_combat(bytes, f.harbor.combat);
+        bytes.extend(f.harbor.price.to_le_bytes());
+        bytes.extend(f.harbor.ticks.to_le_bytes());
+        bytes.extend(f.harbor.demand.to_le_bytes());
+        bytes.extend(f.harbor.footprint.raw().to_le_bytes());
+        snapshot::write_combat(bytes, f.boat.combat);
+        bytes.extend(f.boat.price.to_le_bytes());
+        bytes.extend(f.boat.ticks.to_le_bytes());
+        bytes.extend(f.orders.paid.to_le_bytes());
+        bytes.extend(f.orders.launched.to_le_bytes());
         for p in f.points.into_iter().chain(f.starts) {
             bytes.extend(p.x.to_le_bytes());
             bytes.extend(p.y.to_le_bytes());
@@ -419,6 +462,12 @@ impl World {
             *combat = input.combat()?
         }
         let bomber = input.product()?;
+        let harbor = input.plan()?;
+        let boat = input.product()?;
+        let orders = production::Ledger {
+            paid: u32::from_le_bytes(input.take()?),
+            launched: u32::from_le_bytes(input.take()?),
+        };
         let mut points = [Pos { x: 0, y: 0 }; 8];
         for p in &mut points {
             *p = input.pos()?
@@ -428,6 +477,9 @@ impl World {
         self.fleet = Some(Fleet {
             sites,
             bomber,
+            harbor,
+            boat,
+            orders,
             profiles,
             points,
             starts,
@@ -467,6 +519,20 @@ impl World {
             return Err(bad);
         }
         let ship = f.profiles[6];
+        if !f.harbor.combat.valid(true)
+            || f.harbor.combat.travel != Travel::Instant
+            || f.harbor.demand == 0
+            || f.harbor.demand > kit.capacity
+            || f.harbor.price == 0
+            || f.harbor.ticks == 0
+            || !matches!(f.boat.combat.travel, Travel::Ship { .. })
+            || !f.boat.combat.valid_placed(false)
+            || f.boat.combat.weapon.is_none()
+            || f.boat.price == 0
+            || f.boat.ticks == 0
+        {
+            return Err(bad);
+        }
         if self.participants != 7
             || self.credits[2] != self.starting_credits(2)
             || builder.get() as usize > self.land.points().len()
@@ -535,6 +601,7 @@ impl World {
         }
 
         self.validate_air_roster(builder.get() - 1)?;
+        let mut boats = 0;
         let mut bombers = 0;
         let mut waves = 0;
         for u in self.units() {
@@ -568,6 +635,15 @@ impl World {
                     return Err(bad);
                 }
                 waves += 1;
+            } else if u.is_ship() {
+                if u.combat != f.boat.combat
+                    || u.air.weapon != AirWeapon::Shared
+                    || u.is_aircraft()
+                    || u.cargo() != 0
+                {
+                    return Err(bad);
+                }
+                boats += 1;
             } else if u.is_aircraft() {
                 if u.combat != f.bomber.combat || u.air.weapon != AirWeapon::None {
                     return Err(bad);
@@ -611,7 +687,38 @@ impl World {
         {
             return Err(bad);
         }
+        // Only one harbor can be operational at a time. Lost yards may
+        // cancel at most their remaining queue. A blocked launch has no ETA.
+        let yards = self.completed_buildings(UCS, Building::Harbor).ok_or(bad)?;
+        let harbor = self.ucs7_harbor().and_then(|id| self.unit(id));
+        let (queued, left) = harbor.and_then(Unit::production).unwrap_or_default();
+        let cancelled = f
+            .orders
+            .paid
+            .checked_sub(f.orders.launched)
+            .and_then(|n| n.checked_sub(u32::from(queued)))
+            .ok_or(bad)?;
+        let yard_time = u64::from(yards) * u64::from(f.harbor.ticks);
+        let ship_time = u64::from(f.orders.launched) * u64::from(f.boat.ticks)
+            + if queued == 0 {
+                0
+            } else {
+                u64::from(f.boat.ticks.checked_sub(left).ok_or(bad)?)
+            };
+        if harbor.is_some_and(|u| self.site_tiles(Building::Harbor, u.pos).is_none())
+            || cancelled
+                > yards
+                    .saturating_sub(u32::from(harbor.is_some()))
+                    .saturating_mul(u32::from(production::QUEUE_LIMIT))
+            || boats > f.orders.launched
+            || f.orders.paid > 0 && yards == 0
+            || yard_time + ship_time > self.tick
+        {
+            return Err(bad);
+        }
         let paid = u64::from(air.launched)
+            + u64::from(f.orders.launched)
+            + u64::from(yards)
             + u64::from(account.production[0].launched)
             + u64::from(
                 self.completed_buildings(UCS, Building::Factory)
@@ -712,6 +819,13 @@ mod tests {
             w,
             kit,
             bomber,
+            (
+                kit.factory,
+                Product {
+                    combat: profiles[6],
+                    ..kit.vehicle
+                },
+            ),
             profiles,
             points,
             [at(4, 8), points[2], points[1]],
@@ -730,6 +844,114 @@ mod tests {
         assert!(r.save() == save);
         r
     }
+    #[test]
+    fn harbor_requires_power_and_an_open_water_exit() {
+        let mut w = opening().world().clone();
+        let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+        let builder = w.constructor_id.unwrap();
+        w.units.get_mut(&builder).unwrap().pos = at(10, 20);
+        w.refresh_vision();
+        let build = |building, at| Command::Construct {
+            unit: builder,
+            building,
+            at,
+        };
+        assert_eq!(
+            w.issue(UCS, build(Building::Harbor, at(9, 20))),
+            Err(Error::Blocked)
+        );
+        w.issue(UCS, build(Building::Harbor, at(11, 20))).unwrap();
+        w.step().unwrap();
+        w = restore(&w).unwrap();
+        while w.ucs7_harbor().is_none() && w.tick() < 4 {
+            w.step().unwrap();
+        }
+        let yard = w.ucs7_harbor().unwrap();
+        let produce = Command::Produce { unit: yard };
+        assert_eq!(w.issue(UCS, produce), Err(Error::NoPower));
+        w.issue(UCS, build(Building::PowerPlant, at(9, 20)))
+            .unwrap();
+        for _ in 0..2 {
+            w.step().unwrap();
+        }
+        assert!(w.powered(yard));
+        for _ in 0..2 {
+            w.issue(UCS, produce).unwrap();
+        }
+        let paid = w.credits(UCS);
+        assert_eq!(paid, 5000 - 100 - 100 - 2 * 1050);
+        for _ in 0..w.vehicle_ticks(yard) {
+            w.step().unwrap();
+        }
+        let boat = w.unit_at(at(12, 21)).unwrap();
+        assert!(boat.is_ship() && boat.anti_air_damage().is_some());
+        let first = boat.id();
+        w = restore(&w).unwrap();
+        for _ in 0..=w.vehicle_ticks(yard) {
+            w.step().unwrap();
+        }
+        assert_eq!(w.unit(yard).unwrap().production(), Some((1, 0)));
+        w = restore(&w).unwrap();
+        let mut forged = w.clone();
+        forged.fleet.as_mut().unwrap().orders.launched += 1;
+        assert!(restore(&forged).is_err());
+        let mut forged = w.clone();
+        forged.fleet.as_mut().unwrap().boat.combat.travel = Travel::Instant;
+        assert!(restore(&forged).is_err());
+        let mut lost = w.clone();
+        lost.units.remove(&yard);
+        lost.refresh_vision();
+        assert_eq!(restore(&lost).unwrap().credits(UCS), paid);
+        w.issue(
+            UCS,
+            Command::Move {
+                unit: first,
+                to: at(15, 24),
+            },
+        )
+        .unwrap();
+        for _ in 0..10 {
+            w.step().unwrap();
+        }
+        assert_eq!(w.units().filter(|u| u.is_ship()).count(), 2);
+        assert_eq!(w.unit(yard).unwrap().production(), Some((0, 0)));
+        assert_eq!(restore(&w).unwrap().credits(UCS), paid);
+    }
+    #[test]
+    fn fleet_ai_engages_visible_aircraft() {
+        let mut game = opening();
+        game.advance(Turn {
+            number: game.next_turn(),
+            orders: vec![],
+        })
+        .unwrap();
+        let m = goal(&game);
+        assert!(m.may_order(ED));
+        let mut w = game.world().clone();
+        w.send_ucs7_fleet();
+        let field = w.ucs7_airfield().unwrap();
+        w.issue(UCS, Command::Produce { unit: field }).unwrap();
+        for _ in 0..w.vehicle_ticks(field) {
+            w.step().unwrap();
+        }
+        let plane = w.units().find(|u| u.is_aircraft()).unwrap().id();
+        w.issue(
+            UCS,
+            Command::Move {
+                unit: plane,
+                to: at(15, 24),
+            },
+        )
+        .unwrap();
+        for _ in 0..200 {
+            w.step().unwrap();
+            if w.unit(plane).unwrap().airborne() && crate::skirmish::ucs7_orders(&w,ED,m).into_iter().any(|cmd|{
+                matches!(cmd,Command::Attack{unit,target} if target==plane && w.unit(unit).unwrap().is_ship())
+            }) { return; }
+        }
+        panic!("expected ships to engage an airborne bomber");
+    }
+
     #[test]
     fn shipment_needs_the_original_pad() {
         assert!(opening().with_ucs7_cargo(1).is_err());

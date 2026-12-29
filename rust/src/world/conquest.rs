@@ -343,7 +343,7 @@ impl World {
                 (3, Role::Outpost { .. }) if self.ucs10() => {}
                 (0, Role::Vehicle { .. } | Role::Outpost { .. }) => {}
                 (1, Role::Vehicle { .. }) => {
-                    if self.ucs7() && u.is_aircraft()
+                    if self.ucs7() && (u.is_aircraft() || u.is_ship())
                         || self.siege_escort(u.id).is_some()
                         || self.ucs6_arrival(u) == Some(0)
                         || self.ucs8_arrival(u).is_some()
@@ -376,7 +376,7 @@ impl World {
                 (
                     1,
                     Role::Building(Building::PowerPlant | Building::LandingZone, _)
-                    | Role::Producer(Building::Factory, ..),
+                    | Role::Producer(Building::Factory | Building::Harbor, ..),
                 ) => {
                     let kind = u.building().ok_or(Error::InvalidSnapshot)?;
                     let plan = self.plan(kind).ok_or(Error::InvalidSnapshot)?;
@@ -388,7 +388,9 @@ impl World {
                         return Err(bad);
                     }
                     facilities[kind as usize] += 1;
-                    if let Some((n, remaining)) = u.production() {
+                    if !u.is_harbor()
+                        && let Some((n, remaining)) = u.production()
+                    {
                         if remaining > kit.vehicle.ticks
                             || n > 0 && u64::from(kit.vehicle.ticks - remaining) > self.tick
                         {
@@ -402,6 +404,7 @@ impl World {
         }
         let mut spent = u128::from(vehicle.paid) * u128::from(kit.vehicle.price);
         if let Some(f) = &self.fleet {
+            spent += u128::from(f.orders.paid) * u128::from(f.boat.price);
             spent += u128::from(account.production[1].paid) * u128::from(f.bomber.price);
         }
         let mut destroyed = u64::from(self.constructor_id.is_some() && !builder);
@@ -412,6 +415,7 @@ impl World {
         ]
         .into_iter()
         .chain(self.landing.map(|plan| (Building::LandingZone, plan)))
+        .chain(self.fleet.as_ref().map(|f| (Building::Harbor, f.harbor)))
         {
             let i = kind as usize;
             let total = self
@@ -420,7 +424,7 @@ impl World {
             let supplied = if self.ucs10() {
                 [7, 15][i]
             } else if self.ucs7() {
-                [4, 3][i]
+                [4, 3].get(i).copied().unwrap_or(0)
             } else {
                 0
             };

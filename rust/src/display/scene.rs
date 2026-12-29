@@ -58,8 +58,16 @@ const BUILD_MENU: [BuildButton; 6] = [
 
 const UCS_PAD_MENU: [BuildButton; 3] = [BUILD_MENU[0], BUILD_MENU[1], PAD];
 
+const UCS7_MENU: [BuildButton; 3] = [
+    BUILD_MENU[0],
+    BUILD_MENU[1],
+    (KeyCode::KeyH, "H", Building::Harbor),
+];
+
 fn build_menu(w: &World) -> &'static [BuildButton] {
-    if w.construction_cost(Building::LandingZone).is_none() {
+    if w.construction_cost(Building::Harbor).is_some() {
+        &UCS7_MENU
+    } else if w.construction_cost(Building::LandingZone).is_none() {
         &BUILD_MENU[..5]
     } else if w.conquest() {
         &UCS_PAD_MENU
@@ -815,7 +823,10 @@ impl super::App {
             );
             c.text(x + 36., y + 25., &cost, 1.16, color);
         }
-        if world.conquest() && world.construction_cost(Building::LandingZone).is_some() {
+        if world.construction_cost(Building::Harbor).is_some() {
+            c.text(538., c.h - 42., "HARBOR   POWER NEAR COAST", 1.27, PAPER);
+            c.text(538., c.h - 24., "7 HARBOR   B QUEUE SHIP", 1.21, MUTED);
+        } else if world.conquest() && world.construction_cost(Building::LandingZone).is_some() {
             c.text(538., c.h - 42., "PAD   KEEP EXIT CLEAR", 1.27, PAPER);
             c.text(538., c.h - 24., "KEEP FACTORY EXITS OPEN", 1.21, MUTED);
         } else if world.conquest() {
@@ -834,7 +845,9 @@ impl super::App {
                 MUTED,
             );
         }
-        let primary = if self.placing == Some(Building::Mine) {
+        let primary = if self.placing == Some(Building::Harbor) {
+            "GOLD ANCHORS AT COAST"
+        } else if self.placing == Some(Building::Mine) {
             "GREEN WITHIN 4 OF ORE"
         } else if self.placing == Some(Building::LandingZone) && world.ed_campaign() {
             "PAD   KEEP EXIT CLEAR"
@@ -1602,7 +1615,9 @@ impl super::App {
         } else if group {
             "SHIFT CLICK TOGGLE   RMB MOVE/ATTACK   S STOP   BACKSPACE UNDO".into()
         } else if let Some(u) = selected.filter(|u| u.production().is_some()) {
-            let product = if world.ucs7_airfield() == Some(u.id()) {
+            let product = if u.is_harbor() {
+                "SHIP"
+            } else if world.ucs7_airfield() == Some(u.id()) {
                 "BOMBER"
             } else if u.building() == Some(Building::Base) {
                 "CARRIER"
@@ -1692,6 +1707,7 @@ fn building_name(building: Building) -> &'static str {
         Building::PowerPlant => "POWER PLANT",
         Building::Factory => "FACTORY",
         Building::LandingZone => "LANDING PAD",
+        Building::Harbor => "HARBOR",
         Building::Base => "BASE",
         Building::Mine => "MINE",
         Building::Refinery => "REFINERY",
@@ -1799,7 +1815,9 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
     } else if let Some((building, _, left)) = u.construction() {
         format!("BUILDING {}  {left} TICKS LEFT", building_name(building))
     } else if let Some((queue, left)) = u.production() {
-        let name = if w.ucs7_airfield() == Some(u.id()) {
+        let name = if u.is_harbor() {
+            "HARBOR"
+        } else if w.ucs7_airfield() == Some(u.id()) {
             "AIRFIELD"
         } else if u.building() == Some(Building::Base) {
             "BASE"
@@ -1948,6 +1966,8 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
                 u.cargo(),
                 w.cargo_capacity()
             )
+        } else if w.ucs7() && u.is_ship() {
+            format!("SHIP  {task}")
         } else if let Some(phase) = crate::terminal::flight_status(u) {
             format!("{phase}  {task}")
         } else if u.anti_air_damage().is_some() && u.cargo() == 0 {

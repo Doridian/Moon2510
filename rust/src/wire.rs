@@ -55,6 +55,7 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                         Building::Mine => 8,
                         Building::Refinery => 9,
                         Building::LandingZone => 14,
+                        Building::Harbor => 15,
                     },
                     _ => unreachable!(),
                 });
@@ -108,7 +109,7 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
             match kind {
                 0 => Command::Stop { unit },
                 13 => Command::Dispatch { unit },
-                1 | 4..=11 | 14 => {
+                1 | 4..=11 | 14 | 15 => {
                     let at = Pos {
                         x: u16::from_le_bytes(take(&mut data)?),
                         y: u16::from_le_bytes(take(&mut data)?),
@@ -128,6 +129,7 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                                 8 => Building::Mine,
                                 9 => Building::Refinery,
                                 14 => Building::LandingZone,
+                                15 => Building::Harbor,
                                 _ => unreachable!(),
                             },
                         },
@@ -284,6 +286,7 @@ mod tests {
             Building::Mine,
             Building::Refinery,
             Building::LandingZone,
+            Building::Harbor,
         ] {
             turn.orders.push(
                 source
@@ -296,18 +299,22 @@ mod tests {
             );
         }
         let mut bytes = encode(&turn).unwrap();
-        for (index, site) in bytes[bytes.len() - 6 * 14..]
+        for (index, site) in bytes[bytes.len() - 7 * 14..]
             .as_chunks::<14>()
             .0
             .iter()
             .enumerate()
         {
-            assert_eq!(site[5], [5, 6, 7, 8, 9, 14][index]);
+            assert_eq!(site[5], [5, 6, 7, 8, 9, 14, 15][index]);
         }
         assert_eq!(decode(&bytes).unwrap(), turn);
         for n in 0..bytes.len() {
             assert!(decode(&bytes[..n]).is_err());
         }
+        let mut unknown = bytes.clone();
+        let tag = unknown.len() - 9;
+        unknown[tag] = 16;
+        assert!(decode(&unknown).is_err());
         bytes.push(0);
         assert!(decode(&bytes).is_err());
     }
@@ -366,12 +373,16 @@ mod tests {
                         construct(Building::Base),
                         construct(Building::Mine),
                         construct(Building::Refinery),
+                        construct(Building::LandingZone),
+                        construct(Building::Harbor),
                         Command::Move { unit, to },
                     ];
                     for cmd in commands
                         .into_iter()
                         .cycle()
-                        .take(ORDERS_PER_MACHINE as usize)
+                        .take(ORDERS_PER_MACHINE as usize - 1)
+                        // The final order must stay a move as new tags are added.
+                        .chain([Command::Move { unit, to }])
                     {
                         pending.push(source.issue(cmd).unwrap());
                     }

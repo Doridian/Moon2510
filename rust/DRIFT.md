@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 72. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 73. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,22 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## UCS7 naval production at rules 73
+
+[UCS mission 7](README.md#ucs-mission-7) supports one coastal UCSBWB
+at a time with a fixed UCSUSS1 hull and UCSWSMR2 weapon. A replacement
+yard can be built after a loss. The harbor occupies dry land beside a
+water exit. Other designs, general naval yards and full dock geometry
+remain open. The demo uses fixed coastal anchors and patrol routes.
+ED and LC now fire on aircraft as well as surface units, superseding
+the targeting restriction recorded at rules 69.
+
+The [script](src/eco/ucs7.rs) counts armed ED ships. The old Rust
+objective counted every ship, which prevented victory with a surviving
+UCS cruiser. The [objective](src/objective/ucs7.rs) and snapshot checks
+now restrict the count to ED. The [verifier](src/scriptcheck/ucs7.rs)
+checks player launches separately from scripted arrivals.
 
 ## Restoring air assignments at rules 72
 

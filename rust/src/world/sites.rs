@@ -20,7 +20,12 @@ impl World {
             self.land.border(),
         ) && shape.tiles(at).all(|p| {
             self.standable(p) && self.land.bridge(p.x, p.y).is_none() && !self.gates.contains(&p)
-        }))
+        }) && (building != Building::Harbor
+            || production::exits(shape, at).any(|p| {
+                self.fleet
+                    .as_ref()
+                    .is_some_and(|f| self.can_place_combat(f.boat.combat, p))
+            })))
         .then(|| shape.tiles(at))
     }
 

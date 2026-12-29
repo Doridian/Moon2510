@@ -83,6 +83,12 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
     if world.ucs7() && key == KeyCode::Digit6 {
         return u.is_aircraft() && u.can_attack_ground();
     }
+    if world.ucs7() && key == KeyCode::Digit7 {
+        return u.is_harbor();
+    }
+    if world.ucs7() && key == KeyCode::Digit0 {
+        return u.is_ship();
+    }
     if world.ed9() && key == KeyCode::Digit7 {
         return world.ed9_radars().contains(&Some(u.id()));
     }
@@ -163,7 +169,12 @@ impl App {
     pub(in crate::display) fn focus_builder_unit(&mut self, key: KeyCode) -> Result<bool> {
         if !matches!(
             key,
-            KeyCode::Digit5 | KeyCode::Digit6 | KeyCode::Digit7 | KeyCode::Digit8 | KeyCode::Digit9
+            KeyCode::Digit0
+                | KeyCode::Digit5
+                | KeyCode::Digit6
+                | KeyCode::Digit7
+                | KeyCode::Digit8
+                | KeyCode::Digit9
         ) && !SHORTCUTS.iter().any(|&(k, _)| key == k)
         {
             return Ok(false);
@@ -197,7 +208,9 @@ impl App {
                 || (world.ucs9() || world.ucs10()) && state.player == Player(1))
             || key == KeyCode::Digit6 && !ed_factory(world, state.player) && !extra_keys
             || key == KeyCode::Digit7
-                && !((world.ed6() || world.ed9() || world.ed10()) && state.player == Player(1))
+                && !((world.ed6() || world.ed9() || world.ed10() || world.ucs7())
+                    && state.player == Player(1))
+            || key == KeyCode::Digit0 && !(world.ucs7() && state.player == Player(1))
         {
             return Ok(false);
         }
@@ -531,7 +544,9 @@ impl App {
         } else {
             return;
         };
-        let item = if world.ucs7_airfield() == Some(id) {
+        let item = if u.is_harbor() {
+            "SHIP"
+        } else if world.ucs7_airfield() == Some(id) {
             "BOMBER"
         } else if landing {
             "HACKER"
@@ -624,6 +639,8 @@ impl App {
             "QUEUE FULL"
         } else if !enabled {
             "INSUFFICIENT CREDITS"
+        } else if u.is_harbor() {
+            "0 NEXT SHIP   KEEP WATER EXIT OPEN"
         } else if world.ucs7_airfield() == Some(id) {
             "6 NEXT BOMBER   RMB ATTACK SHIP"
         } else if world.conquest() || world.lc() {

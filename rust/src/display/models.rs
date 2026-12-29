@@ -10,7 +10,8 @@ use moon2510::objective::Objective;
 use moon2510::parameters::{
     ED_BUILDER, ED_LANDING, ED7_GUN, ED7_ROCKET, ED7_TANK, LC_DEFENDER, LC_DEFENDER_GUN,
     LC7_DEFENDER, LC7_GUN, LC8_DEFENDER, LC8_GUN, Parameters, Raider, UCS_BUILDER, UCS_FACTORY,
-    UCS_LANDING, UCS_PLANT, UCS5_GUARD, UCS5_GUN, UCS7_BOMB, UCS7_BOMBER,
+    UCS_LANDING, UCS_PLANT, UCS5_GUARD, UCS5_GUN, UCS7_BOMB, UCS7_BOMBER, UCS7_HARBOR,
+    UCS7_MISSILE, UCS7_SHIP,
 };
 use moon2510::session::Session;
 use moon2510::world::{Building, Orbital, Player, Unit, UnitId};
@@ -48,6 +49,7 @@ enum Product {
     Ucs7(usize),
     Golan(usize, Player),
     Bomber,
+    UcsShip,
     Lc4(usize),
     Lc5(usize),
     Lc6(usize),
@@ -79,6 +81,8 @@ impl Product {
             Self::Builder
         } else if unit.is_carrier() {
             Self::Carrier
+        } else if unit.is_ship() {
+            Self::UcsShip
         } else {
             Self::Vehicle
         }
@@ -528,6 +532,11 @@ impl Models {
             }
             if game.world().ucs7() {
                 products.push((Product::Bomber, design(UCS7_BOMBER, Some(UCS7_BOMB))));
+                products.push((
+                    Product::Structure(Building::Harbor),
+                    design(UCS7_HARBOR, None),
+                ));
+                products.push((Product::UcsShip, design(UCS7_SHIP, Some(UCS7_MISSILE))));
                 for (i, (hull, parts)) in [
                     ("LCUCU3", ["LCWHL2", "LCWHL2", "LCWSL2", "LCWSL2"]),
                     ("LCUCR3", ["LCWHL2", "", "LCWSL2", ""]),
@@ -1487,7 +1496,13 @@ mod tests {
                 assert_eq!(models.products.len(), 8);
             }
             if game.world().ucs7() {
-                assert_eq!(models.products.len(), 11);
+                assert_eq!(models.products.len(), 13);
+                let mesh = |kind| models.products.iter().find(|p| p.0 == kind).unwrap().1;
+                assert_ne!(mesh(Product::UcsShip), mesh(Product::Ucs7(6)));
+                assert_ne!(
+                    mesh(Product::Structure(Building::Harbor)),
+                    mesh(Product::Structure(Building::Factory))
+                );
             }
             if game.world().ucs6() {
                 assert_eq!(models.products.len(), 9);

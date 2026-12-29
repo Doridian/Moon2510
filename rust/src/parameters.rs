@@ -37,6 +37,9 @@ pub const UCS5_GUARD: &str = "UCSU4L1";
 pub const UCS5_GUN: &str = "UCSWDHG1";
 pub const UCS7_BOMBER: &str = "UCSUA32";
 pub const UCS7_BOMB: &str = "UCSWAPB2";
+pub const UCS7_HARBOR: &str = "UCSBWB";
+pub const UCS7_SHIP: &str = "UCSUSS1";
+pub const UCS7_MISSILE: &str = "UCSWSMR2";
 pub const UCS_BUILDER: &str = "UCSUBU1";
 pub const UCS_PLANT: &str = "UCSBPP";
 pub const UCS_BASE: &str = "UCSBBA";
@@ -593,6 +596,7 @@ impl Parameters {
             UCS_BASE,
             UCS_REFINERY,
             UCS_LANDING,
+            UCS7_HARBOR,
             ED_LANDING,
         ]) {
             if self.object(name).is_none() {
@@ -674,6 +678,32 @@ impl Parameters {
         self.ucs_product(UCS7_BOMBER, UCS7_BOMB, |p, name| {
             p.aircraft_rotor(name) == Some(false)
         })
+    }
+
+    /// UCS7 unlocks the missile boat and MR4 ammunition through campaign grants.
+    pub(crate) fn ucs7_harbor(&self) -> io::Result<(Plan, Product)> {
+        let plan = self.facility_plan(self.ucs_facility(UCS7_HARBOR, Building::Harbor)?)?;
+        let mut boat = self.ucs_product(UCS7_SHIP, UCS7_MISSILE, Self::is_ship)?;
+        let gun = &self
+            .object(UCS7_MISSILE)
+            .ok_or_else(|| invalid("missing naval missile"))?
+            .stats;
+        let Stats::Mount { ammo, .. } = gun else {
+            return Err(invalid("invalid naval mount"));
+        };
+        let group = |key: &str| {
+            self.design_levels()
+                .find(|(_, _, _, name)| name.eq_ignore_ascii_case(key))
+                .map(|(id, _, _, _)| id >> 16)
+                .ok_or_else(|| invalid("missing missile family"))
+        };
+        if group(ammo)? != group("MIS_MR4")?
+            || self.air_weapon(&[UCS7_MISSILE.into()])? != AirWeapon::Shared
+        {
+            return Err(invalid("incompatible naval missile"));
+        }
+        boat.combat.weapon = self.weapon_with_ammo(gun, GROUND, Some("MIS_MR4"))?;
+        Ok((plan, boat))
     }
 
     fn ucs_product(

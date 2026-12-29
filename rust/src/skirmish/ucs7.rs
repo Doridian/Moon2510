@@ -1,6 +1,6 @@
-//! Build a fallback outside the blast radius and save the opening
-//! credits for aircraft. The fleet is out of range of the shoreline.
-use super::{layout, ucs5::ore};
+//! Clear coastal outposts with walkers. Reserve enough for a powered
+//! shipyard beyond the blast radius and a boat for the offshore fleet.
+use super::ucs5::ore;
 use crate::objective::Ucs7;
 use crate::turns::ORDERS_PER_MACHINE;
 use crate::world::{Building, Command, Player, Pos, Unit, World};
@@ -21,47 +21,91 @@ pub fn ucs7_orders(w: &World, player: Player, mission: Ucs7) -> Vec<Command> {
         .visible_units(player)
         .filter(|e| w.hostile(player, e.player()))
         .collect::<Vec<_>>();
-    let mut searches = vec![];
-    // Fog can hide surviving buildings again by the time the aircraft
-    // finish their first pass. Revisit the interior without reading any
-    // hidden positions. The incoming fleet still takes priority.
-    let sweep =
-        player == UCS && w.fog_enabled() && !w.ucs7_fleet_sent() && super::patrol::explored(w, UCS);
-    let mut scouts = Vec::new();
+    // The two bases span several ridges. Revisit each flank in a loop:
+    // an explored sector can still contain structures hidden by night.
+    let southern = [
+        (56, 194),
+        (24, 199),
+        (24, 224),
+        (48, 225),
+        (74, 220),
+        (102, 218),
+        (120, 198),
+    ];
+    let northern = [
+        (94, 116),
+        (95, 62),
+        (102, 41),
+        (98, 81),
+        (117, 114),
+        (146, 104),
+        (165, 92),
+    ];
+    let sector = if mission.goals()[0] == 0 {
+        southern
+    } else {
+        northern
+    };
+    let patrol = sector[(w.tick() / 1800 % sector.len() as u64) as usize];
+    let mut scouts = 0;
     for u in w
         .units()
         .filter(|u| u.player() == player && u.weapon_damage().is_some())
     {
         let unit = u.id();
+        if player == UCS
+            && !u.is_ship()
+            && let Some(to) = screen(w, u, mission, &contacts)
+        {
+            let cmd = Command::Move { unit, to };
+            if Some(cmd) != u.command() {
+                orders.push(cmd);
+            }
+            continue;
+        }
         let target = contacts
             .iter()
             .filter(|e| u.can_attack(e))
             .filter(|e| {
-                if player == UCS {
-                    e.building().is_some() || e.is_ship()
+                if player != UCS {
+                    // Garrison pursuit is the same against ground, air and sea.
+                    u.firing_gap(e) <= 2
+                } else if u.is_ship() {
+                    e.is_ship() || u.firing_gap(e) == 0
                 } else {
-                    // Preserve the demo garrisons' surface-only targeting.
-                    // With only short-range bombers at the airfield, UCS
-                    // cannot clear 30 anti-air ships 48 tiles offshore.
-                    // Player orders still have the full installed target mask.
-                    !e.airborne() && u.firing_gap(e) <= 2
+                    !e.is_ship()
+                        && (e.building().is_some()
+                            || e.weapon_damage().is_some() && u.firing_gap(e) <= 2)
                 }
             })
-            .min_by_key(|e| (u.firing_gap(e), e.hp(), e.id()));
+            .min_by_key(|e| {
+                (
+                    u.firing_gap(e) > 0,
+                    e.weapon_damage().is_none(),
+                    u.firing_gap(e),
+                    e.hp(),
+                    e.id(),
+                )
+            });
         let cmd = if let Some(target) = target {
             Command::Attack {
                 unit,
                 target: target.id(),
             }
-        } else if player == UCS && u.is_aircraft() {
-            if sweep {
-                scouts.push(unit);
+        } else if player == UCS && u.is_ship() && w.ucs7_fleet_sent() {
+            Command::Move {
+                unit,
+                to: w.ucs7_point(7).expect("fleet marker"),
+            }
+        } else if player == UCS && !u.is_ship() && !w.ucs7_fleet_sent() {
+            let to = Pos {
+                x: patrol.0 + scouts % 3,
+                y: patrol.1 + scouts / 3,
+            };
+            scouts += 1;
+            if !w.standable(to) {
                 continue;
             }
-            let Some(to) = patrol(w, u, &searches) else {
-                continue;
-            };
-            searches.push(to);
             Command::Move { unit, to }
         } else {
             continue;
@@ -70,67 +114,127 @@ pub fn ucs7_orders(w: &World, player: Player, mission: Ucs7) -> Vec<Command> {
             orders.push(cmd);
         }
     }
-    orders.extend(super::patrol::orders(w, player, &scouts));
     orders.truncate(ORDERS_PER_MACHINE as usize);
     orders
 }
 
-fn patrol(w: &World, u: &Unit, searches: &[Pos]) -> Option<Pos> {
-    if matches!(u.command(),Some(Command::Move{to,..}) if !w.visible(UCS,to)) {
+// Leave firing lanes clear around reinforcement markers while the
+// announced wave timer is expiring. Let walkers fire from standoff.
+fn screen(w: &World, u: &Unit, mission: Ucs7, contacts: &[&Unit]) -> Option<Pos> {
+    reserve(w, u, mission).or_else(|| {
+        // In the north reverse exposed walkers toward the eastern flank
+        // while the rest of the column covers their withdrawal.
+        if mission.goals()[0] == 1
+            && u.pos().x < 108
+            && contacts
+                .iter()
+                .any(|e| e.weapon_damage().is_some() && e.firing_gap(u) <= 1)
+        {
+            let to = Pos {
+                x: u.pos().x + 1,
+                y: u.pos().y,
+            };
+            if w.standable(to)
+                && w.visible_unit_at_on(UCS, crate::mission::Layer::Surface, to)
+                    .is_none()
+            {
+                return Some(to);
+            }
+        }
+        None
+    })
+}
+
+fn reserve(w: &World, u: &Unit, mission: Ucs7) -> Option<Pos> {
+    let period = u64::from(mission.timers()[0]);
+    if period == 0 || !(period.saturating_sub(550)..period).contains(&(w.tick() % period)) {
         return None;
     }
-    if w.ucs7_fleet_sent() {
-        return w.ucs7_point(7);
+    for (goal, mark) in [(0, 2), (1, 1)] {
+        let at = w.ucs7_point(mark)?;
+        if mission.goals()[goal] != 0 || u.pos().distance(at) >= 17 {
+            continue;
+        }
+        let p = u.pos();
+        let mut dest = None;
+        for n in -18i16..=18 {
+            for (dx, dy) in [(n, -18), (n, 18), (-18, n), (18, n)] {
+                if let (Some(x), Some(y)) =
+                    (at.x.checked_add_signed(dx), at.y.checked_add_signed(dy))
+                {
+                    let q = Pos { x, y };
+                    if w.standable(q) && dest.is_none_or(|z| q.distance(p) < p.distance(z)) {
+                        dest = Some(q);
+                    }
+                }
+            }
+        }
+        return dest;
     }
-    let marker = [
-        (100, 105),
-        (163, 95),
-        (90, 59),
-        (56, 209),
-        (20, 205),
-        (97, 218),
-        (38, 230),
-    ]
-    .into_iter()
-    .map(|(x, y)| Pos { x, y })
-    .find(|&p| !w.explored(UCS, p) && !searches.contains(&p));
-    w.scout(u, marker, searches)
+    None
 }
 
 fn economy(w: &World, home: Pos, orders: &mut Vec<Command>) {
     let own = || w.units().filter(|u| u.player() == UCS);
     let mut budget = w.credits(UCS);
-    let plant = Building::PowerPlant;
-    if !w.ucs7_has_backup()
-        && let Some(builder) = own().find(|u| u.is_builder() && u.construction().is_none())
-        && let Some(cost) = w.construction_cost(plant)
+    if let Some(builder) =
+        own().find(|u| u.is_builder() && u.construction().is_none() && u.command().is_none())
+        && w.ucs7_harbor().is_none()
     {
         let unit = builder.id();
-        if builder.pos().distance(home) < 26 {
-            if builder.command().is_none() {
-                let to = Pos {
-                    x: home.x,
-                    y: home.y.saturating_sub(30),
-                };
-                orders.push(Command::Move { unit, to });
+        // Both anchors touch this coastal work position, within a single
+        // power grid and outside the final blast. The eastern exit is wet.
+        let coast = Pos { x: 125, y: 163 };
+        let kind = if w.ucs7_has_backup() {
+            Building::Harbor
+        } else {
+            Building::PowerPlant
+        };
+        if builder.pos() != coast {
+            orders.push(Command::Move { unit, to: coast });
+        } else if w.construction_cost(kind).is_some_and(|p| budget >= p) {
+            let at = if kind == Building::PowerPlant {
+                Pos { x: 123, y: 163 }
+            } else {
+                Pos { x: 126, y: 163 }
+            };
+            if w.can_place(unit, kind, at) {
+                orders.push(Command::Construct {
+                    unit,
+                    building: kind,
+                    at,
+                });
             }
-        } else if budget >= cost
-            && let Some(at) = layout::placement(w, builder, plant)
-        {
-            orders.push(Command::Construct {
-                unit,
-                building: plant,
-                at,
-            });
         }
-        budget = budget.saturating_sub(cost);
     }
-    if let Some(unit) = w.ucs7_airfield()
-        && w.powered(unit)
-        && w.unit(unit).and_then(Unit::production) == Some((0, 0))
-        && budget >= w.vehicle_cost(unit)
+    if let Some(unit) = w.ucs7_harbor() {
+        if !own().any(Unit::is_ship) {
+            if w.powered(unit)
+                && w.unit(unit).and_then(Unit::production) == Some((0, 0))
+                && budget >= w.vehicle_cost(unit)
+            {
+                orders.push(Command::Produce { unit });
+            }
+            budget = budget.saturating_sub(w.vehicle_cost(unit));
+        }
+    } else {
+        if !w.ucs7_has_backup() {
+            budget = budget.saturating_sub(w.construction_cost(Building::PowerPlant).unwrap_or(0));
+        }
+        budget = budget.saturating_sub(
+            w.construction_cost(Building::Harbor)
+                .unwrap_or(0)
+                .saturating_add(w.ucs7_boat_price().unwrap_or(0)),
+        );
+    }
+    for factory in
+        own().filter(|u| u.is_factory() && u.production() == Some((0, 0)) && w.powered(u.id()))
     {
-        orders.push(Command::Produce { unit });
+        let unit = factory.id();
+        if budget >= w.vehicle_cost(unit) {
+            budget -= w.vehicle_cost(unit);
+            orders.push(Command::Produce { unit });
+        }
     }
     if !own().any(Unit::is_factory) {
         return;
@@ -141,6 +245,8 @@ fn economy(w: &World, home: Pos, orders: &mut Vec<Command>) {
             _ => None,
         })
         .collect::<Vec<_>>();
+    // Park surplus trucks west of the factories when local ore is
+    // almost exhausted, leaving launch lanes for the next walkers.
     for u in own().filter(|u| {
         u.building().is_none()
             && !u.is_builder()
@@ -151,6 +257,12 @@ fn economy(w: &World, home: Pos, orders: &mut Vec<Command>) {
         if let Some(at) = ore(w, u.pos(), home, &claimed) {
             claimed.push(at);
             orders.push(Command::Harvest { unit: u.id(), at });
+        } else if w.income(UCS) > 6000 && u.pos().distance(home) < 14 {
+            let to = Pos {
+                x: home.x.saturating_sub(18),
+                y: home.y + ((u.id().get() % 16) as u16),
+            };
+            orders.push(Command::Move { unit: u.id(), to });
         }
     }
 }
@@ -239,8 +351,11 @@ mod tests {
             assert!(game.world().ucs7_fleet_sent());
             assert_eq!(m.goals(), [1, 1, 1]);
             assert_eq!(m.outcome(), Some(true));
-            assert_eq!(m.result_tick(), Some(if fog { 41_835 } else { 40_827 }));
-            assert_eq!(game.world().conquest_counts(UCS).1, 1);
+            let w = game.world();
+            assert!(w.ucs7_harbor().is_some());
+            assert!(w.units().any(|u| u.player() == UCS && u.is_ship()));
+            assert!(!w.units().any(|u| u.player() == ED && u.is_ship()));
+            assert_eq!(game.world().conquest_counts(UCS).1, 2);
         }
         Ok(())
     }

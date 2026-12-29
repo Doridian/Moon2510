@@ -125,7 +125,9 @@ impl World {
             q.remaining = ticks;
         }
         q.queued += 1;
-        if tracked {
+        if kind == Building::Harbor {
+            self.fleet.as_mut().expect("UCS7 harbor").orders.paid += 1;
+        } else if tracked {
             self.accounts[usize::from(player.0)].production[usize::from(kind == Building::Base)]
                 .paid += 1;
         }
@@ -152,18 +154,24 @@ impl World {
             {
                 q.remaining = q.remaining.saturating_sub(1);
                 if q.remaining == 0 {
-                    ready.push((id, unit.player, origin, kind == Building::Base));
+                    ready.push((id, unit.player, origin, kind));
                 }
             }
         }
         // A vehicle occupies its exit immediately, giving the lower producer ID
         // first choice. A blocked door retains the paid vehicle for next tick.
-        for (id, player, at, carrier) in ready {
+        for (id, player, at, kind) in ready {
+            let carrier = kind == Building::Base;
             let footprint = self.units[&id].footprint();
             for exit in exits(footprint, at) {
                 // This queue entry already reserved capacity for one ID.
                 let bomber = self.ucs7() && carrier;
-                if let Ok(vehicle) = self.place_vehicle(player, exit, carrier && !bomber) {
+                let launch = if kind == Building::Harbor {
+                    self.launch_ucs7_boat(exit)
+                } else {
+                    self.place_vehicle(player, exit, carrier && !bomber)
+                };
+                if let Ok(vehicle) = launch {
                     if bomber {
                         self.units.get_mut(&vehicle).expect("new aircraft").flight =
                             Some(super::Flight::new(false));
@@ -174,7 +182,10 @@ impl World {
                     }
                     // One primary shares rounds and cooldown. Only default
                     // ED tanks carry an independent launcher.
-                    if !carrier {
+                    if kind == Building::Harbor {
+                        self.units.get_mut(&vehicle).expect("new ship").air.weapon =
+                            super::AirWeapon::Shared;
+                    } else if !carrier {
                         if self.factory_design.is_some() || self.ucs3() || self.lc1() || self.lc2()
                         {
                             let gun = self.production_gun();
@@ -191,7 +202,9 @@ impl World {
                             self.ed10_equip(vehicle);
                         }
                     }
-                    if self.has_account(player) {
+                    if kind == Building::Harbor {
+                        self.fleet.as_mut().expect("UCS7 harbor").orders.launched += 1;
+                    } else if self.has_account(player) {
                         self.accounts[usize::from(player.0)].production[usize::from(carrier)]
                             .launched += 1;
                     }

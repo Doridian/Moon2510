@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x48";
+const VERSION: &[u8; 4] = b"M25\x49";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -159,7 +159,14 @@ impl World {
                     *order
                 }
                 Role::Producer(kind, q, _) => {
-                    bytes.extend([if *kind == Building::Base { 4 } else { 1 }, q.queued]);
+                    bytes.extend([
+                        match kind {
+                            Building::Base => 4,
+                            Building::Harbor => 10,
+                            _ => 1,
+                        },
+                        q.queued,
+                    ]);
                     bytes.extend(q.remaining.to_le_bytes());
                     continue;
                 }
@@ -516,11 +523,7 @@ impl World {
         // histories so a destroyed unit cannot be spent a second time.
         for player in self.players().filter(|&p| self.has_account(p)) {
             let account = &self.accounts[usize::from(player.0)];
-            for count in account
-                .building_orders
-                .into_iter()
-                .take(Building::ALL.len() + usize::from(self.landing.is_some()))
-            {
+            for count in account.building_orders.into_iter().take(self.order_slots()) {
                 bytes.extend(count.to_le_bytes());
             }
             bytes.push(account.cancelled.map_or(0, |kind| kind as u8 + 1));
@@ -1069,13 +1072,16 @@ impl World {
         if matches!(tag, 4 | 5) && !self.supports_ed_pad() {
             return Err(Error::InvalidSnapshot);
         }
-        // The standard recipe has five slots. Reject a forged sixth before
-        // restoring footprints or consulting any mission-specific ledger.
+        // Mission-only plans must be enabled before restoring footprints.
         if self.units().any(|u| {
-            (u.building() == Some(Building::LandingZone)
+            (u.is_harbor()
                 || u.construction()
-                    .is_some_and(|(k, _, _)| k == Building::LandingZone))
-                && (self.landing.is_none() || u.player != Player(1))
+                    .is_some_and(|(k, _, _)| k == Building::Harbor))
+                && (!self.ucs7() || u.player != Player(1))
+                || (u.building() == Some(Building::LandingZone)
+                    || u.construction()
+                        .is_some_and(|(k, _, _)| k == Building::LandingZone))
+                    && (self.landing.is_none() || u.player != Player(1))
         }) {
             return Err(Error::InvalidSnapshot);
         }
@@ -1087,8 +1093,8 @@ impl World {
             if !self.has_account(Player(slot as u8)) {
                 continue;
             }
+            let len = self.order_slots();
             let account = &mut self.accounts[slot];
-            let len = Building::ALL.len() + usize::from(self.landing.is_some());
             for orders in &mut account.building_orders[..len] {
                 *orders = u32::from_le_bytes(input.take()?);
             }
@@ -1669,14 +1675,16 @@ impl Reader<'_> {
                         cargo,
                     }
                 }
-                [tag @ (1 | 4)] => {
+                [tag @ (1 | 4 | 10)] => {
                     let [queued] = self.take()?;
                     let remaining = u16::from_le_bytes(self.take()?);
                     if queued > QUEUE_LIMIT || (queued == 0 && remaining != 0) {
                         return Err(Error::InvalidSnapshot);
                     }
                     Role::Producer(
-                        if tag == 4 {
+                        if tag == 10 {
+                            Building::Harbor
+                        } else if tag == 4 {
                             Building::Base
                         } else {
                             Building::Factory
@@ -1745,7 +1753,9 @@ impl Reader<'_> {
                         .map_err(|_| Error::InvalidSnapshot)?,
                 },
                 [3] => match Self::building(self.take::<1>()?[0])? {
-                    Building::Factory | Building::Base => return Err(Error::InvalidSnapshot),
+                    Building::Factory | Building::Base | Building::Harbor => {
+                        return Err(Error::InvalidSnapshot);
+                    }
                     kind => Role::Building(kind, Footprint::SINGLE),
                 },
                 _ => return Err(Error::InvalidSnapshot),

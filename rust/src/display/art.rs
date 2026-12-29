@@ -179,6 +179,15 @@ impl Sprite<'_> {
                     }
                     self.symbol(building);
                 }
+                Building::Harbor => {
+                    self.box_at(2, 3, 28, 26, INK);
+                    self.box_at(4, 5, 24, 22, 0x234258);
+                    self.box_at(4, 5, 24, 3, color);
+                    for x in [4, 24] {
+                        self.box_at(x, 8, 4, 18, color);
+                    }
+                    self.symbol(building);
+                }
                 Building::Factory => self.factory(color),
                 Building::Base => self.base(color),
                 Building::Mine => self.mine(color),
@@ -368,6 +377,12 @@ impl Sprite<'_> {
         let blue = 0x8edaff;
         match building {
             Building::PowerPlant => self.bolt(),
+            Building::Harbor => {
+                self.box_at(15, 9, 2, 13, blue);
+                self.box_at(11, 12, 10, 2, blue);
+                self.stroke([10, 17], [16, 22], blue);
+                self.stroke([16, 22], [22, 17], blue);
+            }
             Building::LandingZone => {
                 self.box_at(10, 9, 12, 3, blue);
                 self.box_at(10, 20, 12, 3, blue);

@@ -73,9 +73,9 @@ pub(super) fn help(goal: Ucs7, player: Player) -> &'static str {
     } else if player != HUMAN {
         "2 ARMY   4 TARGET   RMB MOVE OR ATTACK"
     } else if goal.enabled()[2] {
-        "5 AIRFIELD   B PRODUCE BOMBER   6 NEXT BOMBER   RMB SHIP"
+        "5 AIRFIELD   6 BOMBER   7 HARBOR   0 SHIP   B PRODUCE   RMB ATTACK"
     } else {
-        "1 BUILDER   P PLANT   2 ARMY   3 FACTORY   5 AIRFIELD   B PRODUCE"
+        "1 BUILDER   H BUILD HARBOR   2 ARMY   3 FACTORY   5 AIRFIELD   7 HARBOR"
     }
 }
 
@@ -87,6 +87,127 @@ mod tests {
         display::{App, KeyCode, tests::client},
     };
     use moon2510::world::Command;
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ucs7_harbor_controls() -> Result<()> {
+        use super::super::{Canvas, selected_text};
+        use crate::display::{MouseButton, PhysicalSize, models::Models};
+        use moon2510::world::{Building, Pos};
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_ucsmission7")?;
+        let mut state = client().state.unwrap();
+        state.game = Session::ucs7(land.clone(), &mission, &data.parameters()?, &data, 12)?
+            .with_ucs7_cargo(5000)?
+            .with_fog()?;
+        state.player = HUMAN;
+        let mut host = Host::new(3)?;
+        let mut source =
+            crate::OrderSource::new(crate::MachineId(1), state.game.next_sequences()[1])?;
+        let mut advance = |game: &mut Session, orders: Vec<Command>, ticks: u64| -> Result<()> {
+            for command in orders {
+                host.submit(source.issue(command)?)?;
+            }
+            let end = game.world().tick() + ticks;
+            while game.world().tick() < end {
+                game.advance(host.seal()?)?;
+            }
+            Ok(())
+        };
+        advance(&mut state.game, vec![], 330)?;
+        let mut app = App::new(state);
+        app.key(KeyCode::Digit1)?;
+        let unit = app.single().unwrap();
+        assert!(app.key(KeyCode::Digit7).is_err());
+        assert!(app.key(KeyCode::Digit0).is_err());
+        let game = &mut app.state.as_mut().unwrap().game;
+        // A dry peninsula with deep water to the east and space for a plant to the west.
+        let to = Pos { x: 125, y: 163 };
+        advance(game, vec![Command::Move { unit, to }], 1800)?;
+        let w = game.world();
+        assert_eq!(w.unit(unit).unwrap().pos(), to);
+        app.key(KeyCode::Digit1)?;
+        let game = &mut app.state.as_mut().unwrap().game;
+        let at = Pos { x: 123, y: 163 };
+        assert!(game.world().can_place(unit, Building::PowerPlant, at));
+        let ticks = game
+            .world()
+            .construction_ticks(Building::PowerPlant)
+            .unwrap();
+        advance(
+            game,
+            vec![Command::Construct {
+                unit,
+                building: Building::PowerPlant,
+                at,
+            }],
+            ticks.into(),
+        )?;
+        app.key(KeyCode::KeyH)?;
+        assert_eq!(app.placing, Some(Building::Harbor));
+        app.key(KeyCode::Backspace)?;
+        let size = PhysicalSize::new(1200, 740);
+        app.cursor = [441., 710.];
+        app.click(size, MouseButton::Left)?;
+        assert_eq!(app.placing, Some(Building::Harbor));
+        let state = app.state.as_ref().unwrap();
+        let at = Pos { x: 126, y: 163 };
+        assert!(app.sites(state).contains(&at));
+        let mut canvas = Canvas::new(size.width, size.height);
+        app.cursor = app
+            .camera
+            .view(&canvas, app.visible_world(state))
+            .center(at);
+        app.frame(&mut canvas, state);
+        app.click(size, MouseButton::Right)?;
+        assert_eq!(
+            app.inputs,
+            [Command::Construct {
+                unit,
+                building: Building::Harbor,
+                at
+            }]
+        );
+        let game = &mut app.state.as_mut().unwrap().game;
+        let ticks = game.world().construction_ticks(Building::Harbor).unwrap();
+        advance(game, std::mem::take(&mut app.inputs), ticks.into())?;
+        let w = game.world();
+        let harbor = w.ucs7_harbor().unwrap();
+        let models = Models::load(&data, game, &mission)?;
+        assert!(models.resolve(w.unit(harbor).unwrap(), w).is_some());
+        assert!(selected_text(w, Some(harbor), None).contains("HARBOR"));
+        app.key(KeyCode::Digit7)?;
+        assert_eq!(app.single(), Some(harbor));
+        app.key(KeyCode::KeyB)?;
+        app.cursor = [105., 710.];
+        app.click(size, MouseButton::Left)?;
+        assert_eq!(app.inputs, [Command::Produce { unit: harbor }; 2]);
+        let game = &mut app.state.as_mut().unwrap().game;
+        let ticks = game.world().vehicle_ticks(harbor);
+        advance(game, std::mem::take(&mut app.inputs), ticks.into())?;
+        app.key(KeyCode::Digit0)?;
+        let w = app.state.as_ref().unwrap().game.world();
+        let ship = w.unit(app.single().unwrap()).unwrap();
+        assert!(ship.is_ship());
+        assert_eq!(ship.player(), HUMAN);
+        assert!(models.resolve(ship, w).is_some());
+        assert!(selected_text(w, app.single(), None).contains("SHIP"));
+        let first = ship.id();
+        app.queue(&[Command::Move {
+            unit: first,
+            to: Pos { x: 135, y: 163 },
+        }])?;
+        let game = &mut app.state.as_mut().unwrap().game;
+        advance(game, std::mem::take(&mut app.inputs), ticks.into())?;
+        *game = Session::restore(land, &game.save())?;
+        app.key(KeyCode::Digit0)?;
+        let second = app.single().unwrap();
+        assert!(second > first);
+        app.key(KeyCode::Digit0)?;
+        assert_eq!(app.single(), Some(first));
+        Ok(())
+    }
 
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]

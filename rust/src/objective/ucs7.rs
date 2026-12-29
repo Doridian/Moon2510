@@ -102,7 +102,7 @@ impl Ucs7 {
         } else if self.enabled()[2] {
             "UCS - sink the fleet and keep a building outside the blast zone"
         } else {
-            "UCS - destroy the ED and LC bases and prepare bombers"
+            "UCS - destroy the ED and LC bases and prepare for the fleet"
         }
         .into()
     }
@@ -129,7 +129,7 @@ impl Ucs7 {
                     && w.ucs7_fleet_sent()
                     && due(t, d + 63)
                     && std::mem::take(&mut self.vehicle)
-                    && !w.units().any(|u| u.is_ship())
+                    && !w.units().any(|u| u.player() == ED && u.is_ship())
                 {
                     self.sunk = t;
                 }
@@ -234,11 +234,11 @@ impl Ucs7 {
                     || t >= self.sunk + 221 && w.ucs7_blast_intact()
                     || self.vehicle
                     || cleared.is_none_or(|d| !due(self.sunk, d + 63))
-                    || w.units().any(|u| u.is_ship()))
+                    || w.units().any(|u| u.player() == ED && u.is_ship()))
             || self.sunk == 0
                 && w.ucs7_fleet_sent()
                 && !self.vehicle
-                && !w.units().any(|u| u.is_ship())
+                && !w.units().any(|u| u.player() == ED && u.is_ship())
         {
             return Err(invalid("inconsistent UCS7 objective"));
         }

@@ -54,7 +54,11 @@ impl Session {
                 y: start.y,
             };
         }
-        let report = ucs7::opening(&data.script("ls_ucs_m07")?, mission, params, data)?;
+        let script = data.script("ls_ucs_m07")?;
+        let report = ucs7::opening(&script, mission, params, data)?;
+        if report.building_enabled(&script, UCS, crate::parameters::UCS7_HARBOR)? != Some(true) {
+            return Err(invalid("UCS7 harbor not enabled"));
+        }
         if report.funding != [(1, 5000), (2, 100000), (3, 100000)].into() {
             return Err(invalid("unexpected UCS7 funding"));
         }
@@ -175,7 +179,15 @@ impl Session {
         }
         let mut kit = params.conquest_kit()?;
         kit.vehicle = params.ucs5_guard()?;
-        let game = Self::start_ucs7(world, kit, params.ucs7_bomber()?, profiles, points, starts)?;
+        let game = Self::start_ucs7(
+            world,
+            kit,
+            params.ucs7_bomber()?,
+            params.ucs7_harbor()?,
+            profiles,
+            points,
+            starts,
+        )?;
         if pad.is_none() || game.world().ucs7_pad() != pad {
             return Err(invalid("missing or displaced UCS7 landing zone"));
         }
@@ -196,6 +208,12 @@ mod tests {
             Session::ucs7_with_roster(land, &mission, &data.parameters()?, &data, 12)?;
         let w = game.world();
         assert_eq!(roster.len(), 554);
+        let (plan, boat) = data.parameters()?.ucs7_harbor()?;
+        assert_eq!((plan.price, plan.ticks, plan.demand), (1500, 500, 50));
+        assert_eq!(plan.footprint.offsets().count(), 5);
+        assert_eq!((boat.price, boat.ticks), (1050, 1600));
+        let gun = boat.combat.weapon.unwrap();
+        assert_eq!((gun.range.tiles(), gun.damage, gun.delay), (12, 100, 17));
         assert!(w.units().map(|u| u.id()).eq(roster.iter().map(|r| r.0)));
         assert!(w.units().last().unwrap().is_builder());
         assert_eq!(w.conquest_counts(HUMAN), (23, 41));
