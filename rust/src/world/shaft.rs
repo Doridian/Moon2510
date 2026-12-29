@@ -278,7 +278,7 @@ mod tests {
         product.combat.travel = Travel::Vehicle { straight: 4 };
         product.combat.weapon = Some(Weapon::test_gun());
         let ids = [12 << 16, 23 << 16];
-        w.select_factory_design(ids, product).unwrap();
+        w.select_factory_design(ids, product, false).unwrap();
         let factory = w.units().find(|u| u.is_factory()).unwrap().id();
         w.issue(UCS, Command::Shaft { unit, at: SITE }).unwrap();
         for _ in 0..2 {

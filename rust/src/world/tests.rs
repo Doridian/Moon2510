@@ -1892,7 +1892,7 @@ pub(super) fn check_ed_factory_mounts(game: crate::session::Session) {
     selected.combat.travel = Travel::Vehicle { straight: 5 };
     selected.price = 781;
     selected.ticks = 4;
-    w.select_factory_design([11 << 16, 19 << 16], selected)
+    w.select_factory_design([11 << 16, 19 << 16], selected, false)
         .unwrap();
     while w.tick() < 880 {
         let before = goal.before_battle(&mut w);

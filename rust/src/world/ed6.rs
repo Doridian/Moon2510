@@ -479,7 +479,7 @@ mod tests {
             let game = with_permission(enable);
             let mut product = game.world().recipe.unwrap().vehicle;
             product.combat.travel = Travel::Vehicle { straight: 7 };
-            let mut game = game.with_test_factory([1, 2 << 16], product);
+            let mut game = game.with_test_factory([1, 2 << 16], product, false);
             let mut tape = Recorder::start(Vec::new(), &game).unwrap();
             let mut source = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
             let initial = game.world().credits(HUMAN);

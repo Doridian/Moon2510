@@ -151,12 +151,19 @@ fn assault(world: &World, player: Player) -> Vec<Command> {
             orders.push(Command::Produce { unit });
             credits -= world.vehicle_cost(unit);
         }
-        if u.is_outpost() || u.weapon_damage().is_none() {
+        // LC3's paired observers search for artillery. Keep LC2's lone
+        // observer in reserve against dedicated flak, and leave supply craft
+        // (one tile of sight) under direct player control.
+        let observer = player == LC && world.lc3() && u.is_aircraft() && u.sight() > 1;
+        if u.is_outpost()
+            || !observer && u.weapon_damage().is_none() && u.anti_air_damage().is_none()
+        {
             continue;
         }
         let target = opponents
             .iter()
             .copied()
+            .filter(|e| u.can_attack(e))
             .map(|e| (u.firing_gap(e), e))
             .filter(|&(gap, _)| player == LC || gap <= 4)
             .min_by_key(|&(gap, e)| {

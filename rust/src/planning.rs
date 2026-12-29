@@ -1,7 +1,7 @@
 //! Preview base research or persist one order to a new campaign journal.
 use crate::journal::Action;
 use crate::journal::Funding;
-use crate::{Archive, Result, journal::Journal};
+use crate::{Archive, Result, Surface, journal::Journal};
 use std::{io::Write, path::Path};
 
 const USAGE: &str = "research WDFILES CAMPAIGN [--journal FILE] \
@@ -110,10 +110,34 @@ pub(super) fn run(mut args: impl Iterator<Item = String>, mut out: impl Write) -
             out,
             "Compatible researched ground vehicles. Mission restrictions still apply."
         )?;
-        for unit in params.ground_designs(&queue)? {
+        let surface = select
+            .and_then(|slot| run.campaign().mission(slot))
+            .and_then(|entry| Surface::lookup(&data, entry).ok())
+            .filter(|map| map.factory_race() == Some(queue.race()));
+        if surface.is_none() {
             writeln!(
                 out,
-                "  {} + {}   {}   {} credits   {} ticks   HP {}   armor {}   range {}",
+                "Weapon capability only. {}",
+                if select.is_some() {
+                    "Custom factory designs are unavailable on this mission."
+                } else {
+                    "Use --select SLOT to check mission targeting."
+                }
+            )?;
+        }
+        writeln!(
+            out,
+            "Custom vehicles have one primary weapon and no shield."
+        )?;
+        for unit in params.ground_designs(&queue)? {
+            let targets = match surface {
+                Some(map) => map.factory_targets(unit.can_attack_air()),
+                None if unit.can_attack_air() => "Dual-purpose",
+                None => "Ground only",
+            };
+            writeln!(
+                out,
+                "  {} + {}   {}   {} credits   {} ticks   HP {}   armor {}   range {}   {targets}",
                 unit.hull,
                 unit.weapon,
                 unit.ammo,
@@ -338,6 +362,14 @@ mod tests {
             run(args, &mut out)?;
             Ok(String::from_utf8(out)?)
         };
+        let catalog = inspect("campaignED_LS", &["--vehicles"])?;
+        assert!(catalog.contains("Dual-purpose") && catalog.contains("Ground only"));
+        assert!(!catalog.contains("ground only here"));
+        let ed = inspect("campaignED_LS", &["--select", "1", "--vehicles"])?;
+        assert!(ed.contains("Dual-purpose (ground only here)"));
+        assert!(!ed.contains("ground + air"));
+        let vehicles = inspect("campaignlc_ds", &["--select", "0", "--vehicles"])?;
+        assert!(vehicles.contains("Dual-purpose (ground + air)"));
         let before = inspect("campaignED_LS", &[])?;
         assert!(before.contains("Ready   RES_ED_MOBART"));
         let plan = inspect(

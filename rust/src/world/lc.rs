@@ -106,12 +106,12 @@ impl World {
         self.lc_kit.as_ref().is_some_and(|k| k.profiles.is_some())
     }
 
-    pub(super) fn lc_defender_gun(&self) -> AirWeapon {
-        if self.lc1() && self.factory_design.is_none() {
+    pub(super) fn production_gun(&self) -> AirWeapon {
+        self.factory_gun(if self.lc1() || self.lc2() {
             AirWeapon::Shared
         } else {
             AirWeapon::None
-        }
+        })
     }
 
     pub fn lc2(&self) -> bool {
@@ -169,8 +169,11 @@ impl World {
             factories: count(33),
             mines: count(31),
         });
-        if profiles.is_some() {
-            // Deployment checks every integral LC1 gun against the archive.
+        if self.lc2() {
+            self.register_lc_wing()?;
+        }
+        if profiles.is_some() || self.lc2() {
+            // Deployment checks every integral gun against the archive.
             // Each mount shares its ammunition and cooldown across both domains.
             for u in self.units.values_mut() {
                 if matches!(u.role, Role::Lc(s, _) if s.guns > 0) {
@@ -384,6 +387,9 @@ impl World {
                 kit.profiles,
             )
         };
+        if self.lc2() {
+            self.validate_lc_wing(initial)?;
+        }
         let d = self.defender.ok_or(bad)?;
         let a = &self.accounts[1];
         let ledger = a.production[0];
@@ -443,7 +449,9 @@ impl World {
             match (u.player, &u.role) {
                 (Player(1), Role::Lc(s, state)) => {
                     if !s.valid(u.combat)
-                        || profiles.is_some() && s.guns > 0 && u.air.weapon != AirWeapon::Shared
+                        || (profiles.is_some() || self.lc2())
+                            && s.guns > 0
+                            && u.air.weapon != AirWeapon::Shared
                         || !state.valid_energy(*s, self.tick)
                         || !orbit && u.id.get() > initial
                         || state.reload > u.fire_delay()
@@ -514,7 +522,7 @@ impl World {
                 ) if u.id.get() > initial
                     && u.combat == d.combat
                     && !u.is_aircraft()
-                    && u.air.weapon == self.lc_defender_gun() =>
+                    && u.air.weapon == self.production_gun() =>
                 {
                     survivors += 1
                 }

@@ -235,6 +235,9 @@ impl Journal {
         let surface = Surface::lookup(data, entry)?;
         let (_, land) = data.mission(surface.name())?;
         let previous = Session::restore(land, save)?;
+        if !surface.accepts(&previous) {
+            return Err("result does not match the installed mission".into());
+        }
         // Match the paid design against research available when the
         // mission opened. Later orders and grants cannot change that.
         let world = previous.world();
@@ -577,7 +580,7 @@ impl Journal {
         let slot = if run.can_choose() {
             let surface = Surface::ALL
                 .into_iter()
-                .find(|s| s.accepts(game.objective()))
+                .find(|s| s.accepts(game))
                 .ok_or("unsupported campaign objective")?;
             let mut offered = run
                 .choices()

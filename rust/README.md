@@ -407,6 +407,13 @@ Check the price, production time and weapon in the preview. The names
 come from your local installation when available. The small keys under
 the names work on the command line.
 
+Look for **Dual-purpose** to engage aircraft and ground targets with the
+same gun. The two share ammunition and reload time. The primary can aim
+up on ED5, ED7, ED8, ED10, UCS2, LC1, LC2 and LC7–10. Elsewhere the
+preview marks the weapon as ground only for that mission. Use
+`research --vehicles` with `--select SLOT` to see the same restrictions.
+A dedicated anti-air gun alone cannot satisfy a ground factory order.
+
 Continue the [research example](#research-between-missions) to use
 heavy artillery. The gun finishes during ED2. ED3 grants the hull
 but is an escort with no factory. ED4 lets you build the pair.
@@ -436,8 +443,8 @@ LC1 offers a choice right away. To try a 700-credit vehicle, run
 ```
 
 In ED7–10 the default tank has shields and a second mount. Custom
-vehicles give up both. In ED7 and ED8 that costs you the factory
-tank's anti-air rockets. Keep the default if you need new air defenses.
+vehicles give up both. In ED7, ED8 and ED10 keep the default for
+independent anti-air rockets, or choose a dual-purpose primary.
 
 The choice applies to ground factories. The UCS7 airfield still produces
 bombers, and scripted reinforcements keep their original equipment.
@@ -837,7 +844,8 @@ The waves include rotorcraft. Powered towers and the default rocket
 vehicles can shoot both ground and air targets. They share ammunition
 and reload time between targets. The default vehicle costs 700 credits
 and takes 1,200 powered ticks. [Custom designs](#choose-a-factory-vehicle)
-can only fire at ground targets. In a network match, player 0 commands ED and player
+with a dual-purpose primary can also cover the labs against aircraft.
+In a network match, player 0 commands ED and player
 1 defends the labs. A victory opens the next mission with
 `--campaign "$WD" campaignlc_ds --after lc.save --select 1`.
 
@@ -853,7 +861,10 @@ Destroy every ED building while keeping at least one LC building.
 The mission checks LC first, so simultaneous destruction favors ED.
 Every 6,094 ticks the script sends the ED combat group toward one
 of two locations. ED buildings are static. Support units can move,
-but the ED supply and production routes are still inactive.
+but the ED supply and production routes are still inactive. Six ED
+vehicles carry dedicated anti-air guns. Keep the lone LC observer out
+of their range. Both standard LC defenders and dual-purpose designs
+can engage the ED rotorcraft.
 
 Press 1 for a solar controller, 2 for combat units, 3 for a factory,
 4 for a visible enemy building and 5 for support vehicles. B queues
@@ -873,7 +884,8 @@ Lead 17 vehicles against four artillery batteries. Press 1 to cycle the
 gun positions, 2 for combat units, 3 for support and 4 to focus on a
 target. Destroy the guns and move off all 16 marked tiles. Any vehicle
 standing on one of them delays the next goal. Finish by destroying every
-ED building. Keep at least one LC vehicle alive.
+ED building. Keep at least one LC vehicle alive. The two observers
+can fly ahead of your ground vehicles. The enemy has dual-purpose guns.
 
 Under fog, a scripted reveal exposes buildings and terrain. Moving enemies
 still need live sight. Both forces use their starting roster. There is no

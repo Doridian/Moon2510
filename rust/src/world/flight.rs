@@ -128,6 +128,7 @@ impl World {
             || self.ed8() && f.rotor && self.ed8_arrival(u) == Some(1)
             || self.lc10()
             || self.lc1() && f.rotor
+            || (self.lc2() || self.lc3()) && f.rotor == (u.player == Player(0))
             || self.lc9()
             || self.lc8()
             || self.lc7() && u.player == Player(0)

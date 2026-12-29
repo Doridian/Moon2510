@@ -91,7 +91,7 @@ fn landing_interchange() {
         .vehicle;
     tank.price = 721;
     tank.combat.travel = crate::world::Travel::Vehicle { straight: 7 };
-    let game = opening_with_pad(true).with_test_factory(ids, tank);
+    let game = opening_with_pad(true).with_test_factory(ids, tank, false);
     let end = crate::interchange::mission_with_orders(game, "landing", 495, |g| {
         let w = g.world();
         let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();

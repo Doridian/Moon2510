@@ -91,6 +91,20 @@ fn play_artillery(overnight: bool) {
     let watch = Pos { x: 10, y: 2 };
     if overnight {
         w.spawn_profile(ED, watch, Combat::STOCK, 100).unwrap();
+    } else {
+        let plane = w
+            .spawn_profile(
+                ED,
+                Pos { x: 27, y: 1 },
+                Combat {
+                    travel: Travel::Vehicle { straight: 7 },
+                    ..Combat::STOCK
+                },
+                100,
+            )
+            .unwrap();
+        w.configure_aviation(plane, Some(true), AirWeapon::None)
+            .unwrap();
     }
     let armed = Combat {
         weapon: Some(Weapon {
@@ -120,6 +134,19 @@ fn play_artillery(overnight: bool) {
     };
     for tick in (0..victory).step_by(5) {
         let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        if !overnight && tick == 260 {
+            let unit = game.world().units().find(|u| u.is_aircraft()).unwrap().id();
+            let mut orders = OrderSource::new(MachineId(0), game.next_sequences()[0]).unwrap();
+            host.submit(
+                orders
+                    .issue(Command::Move {
+                        unit,
+                        to: Pos { x: 3, y: 1 },
+                    })
+                    .unwrap(),
+            )
+            .unwrap();
+        }
         let target = match tick {
             5..=75 => Some(guns[tick / 5 - 1]),
             t if t == last_gun => Some(guns[15]),
@@ -153,7 +180,8 @@ fn play_artillery(overnight: bool) {
                 unreachable!()
             };
             assert_eq!(goal.goals(), [1, 0]);
-            assert_eq!(game.world().conquest_counts(ED), (u32::from(overnight), 1));
+            assert_eq!(game.world().conquest_counts(ED), (1, 1));
+            assert_eq!(game.world().units().any(Unit::in_flight), !overnight);
             mid = game.save();
             game = Session::restore(land.clone(), &mid).unwrap();
             assert_eq!(game.save(), mid);

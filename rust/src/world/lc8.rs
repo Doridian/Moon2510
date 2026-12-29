@@ -457,7 +457,7 @@ impl World {
                     return Err(bad);
                 }
             } else if u.id.get() > INITIAL
-                && (u.player != LC || u.air.weapon != AirWeapon::None || u.is_aircraft())
+                && (u.player != LC || u.air.weapon != self.production_gun() || u.is_aircraft())
             {
                 return Err(bad);
             }

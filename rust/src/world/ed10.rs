@@ -300,12 +300,8 @@ impl World {
             let arrival = d.arrival(u.id);
             let air = if battery(id) {
                 AirWeapon::Separate(d.battery)
-            } else if id > INITIAL
-                && u.player == HUMAN
-                && u.combat.weapon.is_some()
-                && self.factory_design.is_none()
-            {
-                AirWeapon::Separate(d.aa)
+            } else if id > INITIAL && u.player == HUMAN && u.combat.weapon.is_some() {
+                self.factory_gun(AirWeapon::Separate(d.aa))
             } else {
                 AirWeapon::None
             };

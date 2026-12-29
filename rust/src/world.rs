@@ -43,6 +43,7 @@ mod lc6;
 mod lc7;
 mod lc8;
 mod lc9;
+mod lc_wing;
 pub(crate) use lc::LcSite;
 pub(crate) use lc7::OrbitPlan;
 pub use lc7::Orbital;
@@ -556,6 +557,7 @@ pub struct World {
     defense_air: Option<defense_air::Cover>,
     defender: Option<Product>,
     lc_kit: Option<lc::LcKit>,
+    wing: Option<lc_wing::Wing>,
     escort: Option<ed3::Escort>,
     opening: Option<ed4::Opening>,
     defection: Option<ed5::Defection>,
@@ -585,6 +587,7 @@ pub struct World {
     constructor_id: Option<UnitId>,
     recipe: Option<Recipe>,
     factory_design: Option<[u32; 2]>,
+    factory_aa: bool,
     accounts: [construction::Account; 4],
     income: [u32; 16],
     remaining: BTreeMap<Pos, u8>,
@@ -614,6 +617,7 @@ impl World {
             defense_air: None,
             defender: None,
             lc_kit: None,
+            wing: None,
             escort: None,
             opening: None,
             defection: None,
@@ -643,6 +647,7 @@ impl World {
             constructor_id: None,
             recipe: None,
             factory_design: None,
+            factory_aa: false,
             accounts: [construction::Account::default(); 4],
             income: [0; 16],
             remaining: BTreeMap::new(),
@@ -1148,6 +1153,7 @@ impl World {
                         || self.ed_campaign()
                         || self.lc())
                         && unit.weapon_damage().is_none()
+                        && unit.anti_air_damage().is_none()
                         && !self.lc4_can_capture(unit, target) =>
             {
                 Err(Error::WrongUnitType)

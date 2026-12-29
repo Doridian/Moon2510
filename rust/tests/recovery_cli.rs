@@ -612,6 +612,18 @@ fn installed_ed4_shipment_recovery() {
 
 #[test]
 #[ignore = "set MOON_WD to the installed directory and allow loopback sockets"]
+fn installed_lc2_air_recovery() {
+    recover_mission::<2>("--lc2", 65);
+}
+
+#[test]
+#[ignore = "set MOON_WD to the installed directory and allow loopback sockets"]
+fn installed_lc3_air_recovery() {
+    recover_mission::<2>("--lc3", 65);
+}
+
+#[test]
+#[ignore = "set MOON_WD to the installed directory and allow loopback sockets"]
 fn installed_lc_air_recovery() {
     // First attack at 10,612 in the two-bot fog run. Interrupt rotor spin-up.
     recover_from_map::<2>("--lc", 10_630, Opening::Default);

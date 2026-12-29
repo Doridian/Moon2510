@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 64, world snapshot 64, save format 3 and TCP protocol 8 are in use.
-Use a matching build on every peer. Saves from rules 63 are incompatible.
+Rules 65, world snapshot 65, save format 3 and TCP protocol 8 are in use.
+Use a matching build on every peer. Saves from rules 64 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +63,25 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### Dual-purpose factories and LC2–3 at rules 65
+
+- [Factory selection](README.md#choose-a-factory-vehicle) preserves the
+  primary gun's air capability on eleven maps. Tested 1,232 installed
+  ammunition variants and 17 missions. Paid queues on ED6, ED7, LC1
+  and UCS2 cover both allowed and restricted mounts. A synthetic UCS2
+  defense without a factory on installed terrain is now rejected.
+- The LC2 demo keeps its observer in reserve. With fog and seed 12 it
+  won at 37,782 after six attacks. LC3 cleared the artillery at 5,521
+  and won at 28,129. The installed scripts confirmed both outcomes.
+- All 647 library tests and 131 client checks passed on the Mac. Strict
+  Clippy and separate TCP recoveries on LC1–3 also passed. The 242 synthetic
+  files matched Linux. A live flight match changed hosts from the Mac
+  to Linux and back at ticks 30 and 50. The 200 ticks and final state
+  matched the uninterrupted run. The peers agreed on every recording,
+  recovery file and save. Live Windows play remains untested.
+- All 238 files at [rules 64](https://github.com/Doridian/Moon2510/actions/runs/52451114567)
+  also matched Windows MSVC.
 
 ### ED5 and ED10 air defense at rules 64
 

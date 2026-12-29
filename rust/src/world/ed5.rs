@@ -421,6 +421,8 @@ impl World {
                 })
             {
                 return Err(bad);
+            } else if self.constructor_id != Some(u.id) && u.combat.weapon.is_some() {
+                expected = self.factory_gun(AirWeapon::None);
             }
             if u.air.weapon != expected || u.is_aircraft() != rotor {
                 return Err(bad);

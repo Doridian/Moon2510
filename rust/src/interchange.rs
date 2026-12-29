@@ -122,6 +122,7 @@ fn interchange_native_recordings() {
             (Land::flat(32, 32).unwrap(), "freight"),
             (Land::flat(32, 32).unwrap(), "landing"),
             (Land::flat(32, 32).unwrap().with_deposit(8, 8, 17), "hover"),
+            (Land::flat(32, 32).unwrap().with_deposit(8, 8, 17), "dual"),
             (
                 (10..=14).fold(Land::flat(32, 32).unwrap(), |land, x| {
                     land.with_deposit(x, 9, 255)

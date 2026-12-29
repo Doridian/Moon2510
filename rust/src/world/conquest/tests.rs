@@ -472,7 +472,7 @@ fn custom_ucs_queue_survives_resume_and_does_not_change_the_starting_force() {
     custom.ticks = 8;
     custom.combat.travel = Travel::Vehicle { straight: 7 };
     let ids = [0, 1 << 16];
-    w.select_factory_design(ids, custom).unwrap();
+    w.select_factory_design(ids, custom, false).unwrap();
     w.deploy_constructor(Pos { x: 8, y: 8 });
     let unit = w.constructor_id.unwrap();
     for (x, building) in [(7, Building::PowerPlant), (9, Building::Factory)] {
@@ -579,7 +579,7 @@ fn ucs_factory_interchange() {
     chosen.combat.max_hp = 317;
     chosen.combat.travel = Travel::Vehicle { straight: 7 };
     let ids = [9 << 16, (13 << 16) + 2];
-    let game = game.with_test_factory(ids, chosen);
+    let game = game.with_test_factory(ids, chosen, false);
     let end = crate::interchange::mission_with_orders(game, "walker", 130, factory_turn);
     let w = end.world();
     assert_eq!(w.factory_design(), Some(ids));

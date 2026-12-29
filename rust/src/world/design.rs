@@ -1,6 +1,6 @@
 //! Ground factory choice. Research is resolved at launch. Checkpoints keep
 //! the same production terms even when replayed without the PAR file.
-use super::{Error, Product, Scenario, Travel, World};
+use super::{AirWeapon, Error, Product, Scenario, Travel, World};
 use crate::parameters::{GroundDesign, Parameters};
 use crate::session::invalid;
 use std::io;
@@ -38,6 +38,31 @@ impl World {
         }
     }
 
+    // A pad or a scripted flight alone does not imply air combat.
+    fn supports_factory_aa(&self) -> bool {
+        self.ed5()
+            || self.ed7()
+            || self.ed8()
+            || self.ed10()
+            || self.defense_air.is_some()
+            || self.lc1()
+            || self.lc2()
+            || self.lc7()
+            || self.lc8()
+            || self.lc9()
+            || self.lc10()
+    }
+
+    pub(super) fn factory_gun(&self, default: AirWeapon) -> AirWeapon {
+        if self.factory_design.is_none() {
+            default
+        } else if self.factory_aa {
+            AirWeapon::Shared
+        } else {
+            AirWeapon::None
+        }
+    }
+
     /// Explicit PAR hull and gun IDs. None retains the mission default.
     pub fn factory_design(&self) -> Option<[u32; 2]> {
         self.factory_design
@@ -48,6 +73,7 @@ impl World {
     pub fn matches_factory_design(&self, design: &GroundDesign<'_>) -> bool {
         Some(design.race) == self.factory_race()
             && self.factory_design == Some(design.ids)
+            && self.factory_aa == (self.supports_factory_aa() && design.can_attack_air())
             && self.factory_product() == Some(design.product)
     }
 
@@ -136,6 +162,7 @@ impl World {
         &mut self,
         ids: [u32; 2],
         product: Product,
+        dual: bool,
     ) -> io::Result<()> {
         if self.tick != 0 || self.factory_design.is_some() || !ground(ids, product) {
             return Err(invalid("choose a ground factory design once at launch"));
@@ -170,10 +197,14 @@ impl World {
             _ => return Err(invalid("mission has no configurable ground factory")),
         }
         self.factory_design = Some(ids);
+        self.factory_aa = dual && self.supports_factory_aa();
         Ok(())
     }
 
     pub(super) fn validate_factory_design(&self) -> Result<(), Error> {
+        if self.factory_aa && (self.factory_design.is_none() || !self.supports_factory_aa()) {
+            return Err(Error::InvalidSnapshot);
+        }
         if let Some(ids) = self.factory_design
             && !self.factory_product().is_some_and(|p| ground(ids, p))
         {
@@ -236,13 +267,13 @@ mod tests {
             .unwrap()
             .id();
         let mut original = w.clone();
-        w.select_factory_design(IDS, product).unwrap();
+        w.select_factory_design(IDS, product, false).unwrap();
         assert_ne!(w.snapshot(), original.snapshot());
-        assert!(w.select_factory_design(IDS, product).is_err());
+        assert!(w.select_factory_design(IDS, product, false).is_err());
         assert_eq!(w.recipe.unwrap().carrier, old.carrier);
         assert_eq!(w.unit(placed).unwrap().combat, old.vehicle.combat);
         original.step().unwrap();
-        assert!(original.select_factory_design(IDS, product).is_err());
+        assert!(original.select_factory_design(IDS, product, false).is_err());
         for (building, x) in [(Building::PowerPlant, 5), (Building::Factory, 7)] {
             w.issue(
                 HUMAN,
@@ -302,10 +333,10 @@ mod tests {
         ] {
             let mut bad = product;
             bad.combat.travel = travel;
-            assert!(w.select_factory_design(IDS, bad).is_err());
+            assert!(w.select_factory_design(IDS, bad, false).is_err());
         }
         assert!(
-            w.select_factory_design([IDS[0], IDS[0] + 1], product)
+            w.select_factory_design([IDS[0], IDS[0] + 1], product, false)
                 .is_err()
         );
         for partial in [
@@ -318,11 +349,11 @@ mod tests {
                 ..product
             },
         ] {
-            assert!(w.select_factory_design(IDS, partial).is_err());
+            assert!(w.select_factory_design(IDS, partial, false).is_err());
         }
         let mut unarmed = product;
         unarmed.combat.weapon = None;
-        assert!(w.select_factory_design(IDS, unarmed).is_err());
+        assert!(w.select_factory_design(IDS, unarmed, false).is_err());
         assert_eq!(w.snapshot(), before);
         w.factory_design = Some(IDS); // original product uses synthetic instant travel
         assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
@@ -334,7 +365,7 @@ mod tests {
         w.spawn(Player(0), Pos { x: 1, y: 1 }).unwrap();
         w.set_builders(crate::world::tests::builder_recipe())
             .unwrap();
-        assert!(w.select_factory_design(IDS, product).is_err());
+        assert!(w.select_factory_design(IDS, product, false).is_err());
         w.recipe.as_mut().unwrap().vehicle = product;
         World::restore(w.land().clone(), &w.snapshot()).unwrap();
         w.factory_design = Some(IDS);
@@ -480,6 +511,7 @@ mod tests {
             // Reversing just the choice must reproduce the entire deployment.
             let mut reverted = w.clone();
             reverted.factory_design = None;
+            reverted.factory_aa = false;
             assert!(!reverted.matches_default_factory_design(&params)?);
             reverted.recipe.as_mut().unwrap().vehicle = if n >= 7 {
                 params.ed7_recipe()?.vehicle
@@ -546,6 +578,7 @@ mod tests {
         assert!(!w.matches_default_factory_design(&params)?);
         let mut reverted = w.clone();
         reverted.factory_design = None;
+        reverted.factory_aa = false;
         reverted.defender = Some(default);
         assert_eq!(reverted.snapshot(), base.snapshot());
         let mut wrong = custom;
@@ -626,6 +659,7 @@ mod tests {
             assert!(!w.matches_default_factory_design(&params)?);
             let mut reverted = w.clone();
             reverted.factory_design = None;
+            reverted.factory_aa = false;
             reverted.kit.as_mut().unwrap().vehicle = base.factory_product().unwrap();
             assert_eq!(reverted.snapshot(), base.snapshot(), "UCS{n}");
             if n == 7 {
@@ -636,7 +670,11 @@ mod tests {
                 forged.fleet.as_mut().unwrap().bomber.price += 1;
                 assert!(!forged.matches_factory_economy(&params)?);
                 forged = base.clone();
-                assert!(forged.select_factory_design(custom.ids, bomber).is_err());
+                assert!(
+                    forged
+                        .select_factory_design(custom.ids, bomber, false)
+                        .is_err()
+                );
             }
             if matches!(n, 7 | 10) {
                 let ground = w
@@ -719,6 +757,7 @@ mod tests {
             // Neither the kit, orbital plans, nor any deployed unit changed.
             let mut original = w.clone();
             original.factory_design = None;
+            original.factory_aa = false;
             assert!(!original.matches_default_factory_design(&params)?);
             original.defender = game.world().defender;
             assert_eq!(original.snapshot(), game.world().snapshot());
@@ -796,3 +835,6 @@ mod tests {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod dual;

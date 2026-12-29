@@ -1763,7 +1763,13 @@ mod tests {
             let text = String::from_utf8(out)?;
             assert!(text.contains(&format!("Destroy all {enemy} buildings. 0 in sight.")));
             assert!(!text.contains("research center"));
-            let unarmed = if player == Player(0) { 21 } else { 3 };
+            let (unarmed, aircraft, flak) = if player == Player(0) {
+                (13, 2, 6)
+            } else {
+                (0, 3, 0)
+            };
+            assert_eq!(text.matches("Aircraft").count(), aircraft);
+            assert_eq!(text.matches("AA ONLY").count(), flak);
             assert_eq!(text.matches("Unarmed vehicle").count(), unarmed);
             assert_eq!(text.contains("Spare power"), player == Player(1));
         }
@@ -1790,7 +1796,8 @@ mod tests {
         };
         let lc = briefing(&game, Player(1))?;
         assert!(!lc.contains("Artillery #") && !lc.contains("Spare power"));
-        assert!(lc.contains("Unarmed vehicle"));
+        assert_eq!(lc.matches("Aircraft").count(), 5);
+        assert!(!lc.contains("Unarmed vehicle"));
         let ed = briefing(&game, Player(0))?;
         assert_eq!(ed.matches("Artillery #").count(), 16);
         assert!(!ed.contains("research center"));

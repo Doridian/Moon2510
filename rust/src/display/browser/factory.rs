@@ -10,14 +10,13 @@ use moon2510::{archive::Labels, parameters::GroundDesign};
 
 pub(super) const OPEN: [f32; 4] = [698., 26., 198., 54.];
 
-// ED9 retains the ground rocket mount without airborne targeting.
-pub(super) fn warning(surface: Option<Surface>) -> Option<&'static str> {
-    match surface? {
-        Surface::Lc => Some("Custom vehicles lose anti-air fire."),
+fn warning(surface: Surface, dual: bool) -> Option<&'static str> {
+    match surface {
+        Surface::Lc if !dual => Some("Replacing the default gun removes anti-air fire."),
         Surface::Ed7 | Surface::Ed8 | Surface::Ed10 => {
-            Some("Custom vehicles lose shields and anti-air rockets.")
+            Some("No shield or secondary anti-air rockets.")
         }
-        Surface::Ed9 => Some("Custom vehicles lose shields and the rocket mount."),
+        Surface::Ed9 => Some("No shield or secondary rocket mount."),
         _ => None,
     }
 }
@@ -28,13 +27,14 @@ impl Menu {
     }
 
     fn factory_race(&self) -> Option<u8> {
-        use Surface::*;
-        match self.rows[self.selected].surface? {
-            Ucs2 | Ucs3 | Ucs4 | Ucs5 | Ucs6 | Ucs7 | Ucs8 | Ucs9 | Ucs10 => Some(1),
-            Ed1 | Ed2 | Ed4 | Ed5 | Ed6 | Ed7 | Ed8 | Ed9 | Ed10 => Some(2),
-            Lc | Lc2 | Lc7 | Lc8 | Lc9 | Lc10 => Some(3),
-            _ => None,
-        }
+        self.rows[self.selected].surface?.factory_race()
+    }
+
+    // A command-line pair can preselect the first offered mission.
+    // Resolve its targeting once, without reading the archive each frame.
+    pub(super) fn initial_targets(&self) -> Option<&'static str> {
+        self.options.factory_design.as_ref()?;
+        Panel::open(self).ok()?.targets()
     }
 
     pub(super) fn toggle_factory(&mut self) {
@@ -50,6 +50,7 @@ impl Menu {
 
     pub(super) fn use_design(&mut self) {
         if let Some(panel) = self.factory.take() {
+            self.factory_targets = panel.targets();
             self.options.factory_design = panel.choices[panel.selected]
                 .as_ref()
                 .map(|d| d.keys.clone());
@@ -58,6 +59,7 @@ impl Menu {
 }
 
 struct Design {
+    dual: bool,
     keys: [String; 2],
     names: [String; 2],
     cost: String,
@@ -69,6 +71,7 @@ impl Design {
     fn new(design: GroundDesign<'_>, labels: &Labels) -> Self {
         let keys = [design.hull, design.weapon];
         Self {
+            dual: design.can_attack_air(),
             names: keys.map(|key| label(labels, key).to_owned()),
             keys: keys.map(str::to_owned),
             cost: format!("{} credits    {} ticks", design.price(), design.ticks()),
@@ -91,7 +94,7 @@ impl Design {
 
 pub(super) struct Panel {
     title: &'static str,
-    warning: Option<&'static str>,
+    surface: Surface,
     // A mission default remains distinct from an equivalent custom pair.
     choices: Vec<Option<Design>>,
     selected: usize,
@@ -138,7 +141,7 @@ impl Panel {
             })
             .unwrap_or(0);
         Ok(Self {
-            warning: warning(menu.rows[menu.selected].surface),
+            surface: menu.rows[menu.selected].surface.ok_or("missing mission")?,
             title: match race {
                 1 => "UCS FACTORY",
                 2 => "ED FACTORY",
@@ -149,6 +152,13 @@ impl Panel {
             selected: current,
             current,
         })
+    }
+
+    fn targets(&self) -> Option<&'static str> {
+        Some(
+            self.surface
+                .factory_targets(self.choices[self.selected].as_ref()?.dual),
+        )
     }
 
     pub(super) fn select(&mut self, index: usize) {
@@ -236,9 +246,17 @@ impl Panel {
                     x + u + 15.,
                     y + v + 33.,
                     &d.names[1],
-                    w - 30.,
+                    w - 177.,
                     1.35,
                     MUTED,
+                );
+                let air = d.dual && self.surface.supports_factory_aa();
+                c.text(
+                    x + u + w - 149.,
+                    y + v + 33.,
+                    if air { "GROUND + AIR" } else { "GROUND" },
+                    1.22,
+                    if air { CYAN } else { MUTED },
                 );
             } else {
                 c.text(x + u + 15., y + v + 20., "Mission default", 1.6, color);
@@ -257,6 +275,15 @@ impl Panel {
             CYAN,
         );
         if let Some(d) = &self.choices[self.selected] {
+            fitted(
+                c,
+                x + 753.,
+                y + 155.,
+                self.surface.factory_targets(d.dual),
+                379.,
+                1.38,
+                PAPER,
+            );
             for i in 0..2 {
                 let top = y + 199. + i as f32 * 81.;
                 fitted(c, x + 516., top, &d.names[i], 616., 1.8, PAPER);
@@ -267,6 +294,9 @@ impl Panel {
             fitted(c, x + 516., y + 436., &d.armor, 616., 1.58, PAPER);
             fitted(c, x + 516., y + 482., &d.volley, 616., 1.5, PAPER);
             fitted(c, x + 516., y + 528., &d.ammo, 616., 1.4, MUTED);
+            if let Some(warning) = warning(self.surface, d.dual) {
+                fitted(c, x + 516., y + 565., warning, 616., 1.55, 0xff9281);
+            }
         } else {
             c.text(x + 516., y + 199., "Mission default", 1.9, PAPER);
             c.text(
@@ -277,9 +307,6 @@ impl Panel {
                 MUTED,
             );
             c.text(x + 516., y + 291., "for this mission.", 1.65, MUTED);
-        }
-        if let Some(warning) = self.warning {
-            fitted(c, x + 516., y + 565., warning, 616., 1.55, 0xff9281);
         }
         if self.first() > 0 {
             button(c, x, y, PREV, "PGUP  PREV");
@@ -308,24 +335,34 @@ mod tests {
     };
 
     #[test]
-    fn late_ed_equipment_warnings_match_combat_roles() {
-        for map in [Surface::Ed7, Surface::Ed8, Surface::Ed10] {
-            let text = warning(Some(map)).unwrap();
-            assert!(text.contains("shields") && text.contains("anti-air"));
+    fn default_rockets_are_separate_from_primary_targeting() {
+        use Surface::*;
+        for map in Surface::ALL {
+            let dual = matches!(
+                map,
+                Ed5 | Ed7 | Ed8 | Ed10 | Ucs2 | Lc | Lc2 | Lc7 | Lc8 | Lc9 | Lc10
+            );
+            assert_eq!(map.supports_factory_aa(), dual);
+            assert_eq!(map.factory_targets(false), "Ground only");
+            assert_eq!(map.factory_targets(true).contains("ground + air"), dual);
+            assert!(!dual || map.factory_race().is_some());
         }
-        let text = warning(Some(Surface::Ed9)).unwrap();
-        assert!(text.contains("shields") && !text.contains("anti-air"));
-        assert!(warning(Some(Surface::Lc)).unwrap().contains("anti-air"));
-        assert!(warning(Some(Surface::Lc2)).is_none());
-        assert!(warning(Some(Surface::Ed6)).is_none());
-        assert!(warning(Some(Surface::Ucs7)).is_none());
+        for map in [Ed7, Ed8, Ed10] {
+            for dual in [false, true] {
+                let text = warning(map, dual).unwrap();
+                assert!(text.contains("shield") && text.contains("secondary anti-air"));
+            }
+        }
+        assert!(warning(Ed9, true).unwrap().contains("secondary rocket"));
+        assert!(warning(Lc, false).unwrap().contains("default gun"));
+        assert!(warning(Lc, true).is_none());
     }
 
     #[test]
     fn paging_preserves_explicit_confirmation() {
         let mut panel = Panel {
             title: "UCS FACTORY",
-            warning: None,
+            surface: Surface::Ucs2,
             choices: (0..11).map(|_| None).collect(),
             selected: 0,
             current: 0,
@@ -362,8 +399,21 @@ mod tests {
         menu.toggle_factory();
         let panel = menu.factory.as_mut().expect("factory");
         assert_eq!(panel.title, title);
+        let dual = panel
+            .choices
+            .iter()
+            .position(|d| d.as_ref().is_some_and(|d| d.dual))
+            .expect("dual-purpose option");
+        panel.select(dual);
+        let expected = if title == "ED FACTORY" {
+            "Dual-purpose (ground only here)"
+        } else {
+            "Dual-purpose (ground + air)"
+        };
+        assert_eq!(panel.targets(), Some(expected));
         let design = panel.choices[1].as_ref().expect("researched design");
         let keys = design.keys.clone();
+        let targets = panel.surface.factory_targets(design.dual);
         assert_ne!(keys, design.names);
         panel.select(1);
         for (w, h) in [(800, 500), (2560, 1080), (1024, 1344)] {
@@ -387,6 +437,8 @@ mod tests {
         menu.toggle_factory();
         menu.factory.as_mut().expect("factory").select(1);
         menu.use_design();
+        assert_eq!(menu.factory_targets, Some(targets));
+        assert_eq!(menu.initial_targets(), Some(targets));
         assert_eq!(menu.options.factory_design.as_ref(), Some(&keys));
         menu.toggle_research();
         menu.order(Order::Pause(true));
@@ -407,6 +459,13 @@ mod tests {
             .history
             .factory_research(data, name, Some(slot))?;
         let resolved = params.ground_design(&funding.queue, &keys[0], &keys[1])?;
+        assert_eq!(
+            targets,
+            menu.rows[0]
+                .surface
+                .unwrap()
+                .factory_targets(resolved.can_attack_air())
+        );
         assert!(ready.game.world().matches_factory_design(&resolved));
         assert_eq!(
             crate::display::scene::factory_key(data, &ready),
@@ -423,6 +482,7 @@ mod tests {
         panel.select(0);
         menu.use_design();
         assert!(menu.options.factory_design.is_none());
+        assert!(menu.factory_targets.is_none());
         assert_eq!(menu.prepare(false)?.state.game.save(), initial);
         menu.options.factory_design = Some(["absent".into(), "absent".into()]);
         menu.toggle_research();

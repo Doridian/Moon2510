@@ -19,6 +19,7 @@ impl World {
             return Err(Error::InvalidProfile);
         }
         self.scenario = Scenario::Lc3;
+        self.register_lc_wing()?;
         self.credits[..2].fill(0);
         self.start_exploration(false)?;
         for unit in self.units() {
@@ -28,6 +29,7 @@ impl World {
     }
 
     pub(super) fn validate_lc3(&self) -> Result<(), Error> {
+        self.validate_lc_wing(self.last_id)?;
         if self.last_id as usize > self.land.points().len()
             || self.income != [0; 16]
             || self

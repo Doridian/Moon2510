@@ -108,7 +108,7 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
             (Player(1), KeyCode::Digit1) => Some(u.id()) == world.lc4_hacker(),
             (Player(0), KeyCode::Digit1) => Some(u.id()) == world.lc4_hq(),
             (Player(1), KeyCode::Digit3) => Some(u.id()) == world.lc4_lz(),
-            (Player(0), KeyCode::Digit3) => u.building().is_none() && u.weapon_damage().is_none(),
+            (Player(0), KeyCode::Digit3) => u.building().is_none() && crate::terminal::unarmed(u),
             _ => false,
         };
     }
@@ -124,7 +124,7 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
         || (world.ed5() || world.ed6() || world.ed7() || world.ed8() || world.ed9() || world.ed10())
             && u.player() != Player(1)
     {
-        return key == KeyCode::Digit3 && u.building().is_none() && u.weapon_damage().is_none();
+        return key == KeyCode::Digit3 && u.building().is_none() && crate::terminal::unarmed(u);
     }
     if world.has_orbit() && key == KeyCode::Digit1 {
         return u.lc_kind() == Some(2);
@@ -135,7 +135,7 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
             KeyCode::Digit1 => u.is_power_plant(),
             KeyCode::Digit3 if u.player() == Player(1) => u.is_factory(),
             KeyCode::Digit3 | KeyCode::Digit5 => {
-                u.building().is_none() && u.weapon_damage().is_none()
+                u.building().is_none() && crate::terminal::unarmed(u)
             }
             _ => false,
         };

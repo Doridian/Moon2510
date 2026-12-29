@@ -473,9 +473,11 @@ impl World {
                     return Err(bad);
                 }
                 // The 45 scripted defenders always retain their launchers.
-                if id <= INITIAL || self.factory_design.is_none() {
-                    air = AirWeapon::Separate(d.aa);
-                }
+                air = if id <= INITIAL {
+                    AirWeapon::Separate(d.aa)
+                } else {
+                    self.factory_gun(AirWeapon::Separate(d.aa))
+                };
             }
             if u.air.weapon != air {
                 return Err(bad);

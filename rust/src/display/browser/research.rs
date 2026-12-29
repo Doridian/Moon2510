@@ -108,6 +108,7 @@ impl Menu {
                         });
                     if reset {
                         self.options.factory_design = None;
+                        self.factory_targets = None;
                     }
                     let msg = match (reset, cargo_changed) {
                         (true, true) => Some("Order applied. Cargo cut and factory reset."),

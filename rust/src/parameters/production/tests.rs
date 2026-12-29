@@ -48,6 +48,36 @@ fn primary_mount_and_no_fallback() -> io::Result<()> {
 }
 
 #[test]
+fn target_mask_is_independent_of_damage_and_air_only_is_excluded() -> io::Result<()> {
+    let mut bytes = ed_fixture();
+    // Field 24 is the fixture gun's ammunition reference, followed by
+    // two fixed-size words before the field 27 target flags.
+    let at = bytes.windows(5).position(|v| v == b"ROUND").unwrap() + 5 + 8;
+    let q = Queue::new(2, Mode::Campaign).unwrap();
+    let params = Parameters::parse(&bytes)?;
+    let ground = params.ground_design(&q, "hull", "gun")?;
+    assert!(!ground.can_attack_air());
+    for targets in [0u32, 1, 2, 3, 0x8000_0001, 0x8000_0003] {
+        bytes[at..at + 4].copy_from_slice(&targets.to_le_bytes());
+        let p = Parameters::parse(&bytes)?;
+        if targets & 1 == 0 {
+            assert!(p.ground_designs(&q)?.next().is_none());
+            assert!(p.ground_design(&q, "hull", "gun").is_err());
+            assert!(p.ground_design_by_id(&q, ground.ids).is_err());
+            assert!(p.installed_ground_designs(ground.ids).is_err());
+            continue;
+        }
+        let loaded = p.ground_design_by_id(&q, ground.ids)?;
+        assert_eq!(loaded.product, ground.product);
+        assert_eq!(loaded.can_attack_air(), targets & 2 != 0);
+        let saved = p.installed_ground_designs(ground.ids)?.next().unwrap();
+        assert_eq!(saved.can_attack_air(), loaded.can_attack_air());
+        assert_eq!(saved.product, loaded.product);
+    }
+    Ok(())
+}
+
+#[test]
 fn invalid_parts_are_excluded() -> io::Result<()> {
     let q = Queue::new(2, Mode::Campaign).unwrap();
     for case in 0..9 {
@@ -111,10 +141,14 @@ fn installed_ground_catalog_roundtrips() -> io::Result<()> {
                     (copy.hull, copy.weapon, copy.ammo),
                     (d.hull, d.weapon, d.ammo)
                 );
-                assert_eq!(copy.product.combat, d.product.combat);
+                assert_eq!(copy.product, d.product);
+                let named = p.ground_design(&q, d.hull, d.weapon)?;
+                assert_eq!(named.can_attack_air(), d.can_attack_air());
+                assert_eq!(copy.can_attack_air(), d.can_attack_air());
                 assert!(p.installed_ground_designs(d.ids)?.any(|v| v.race == race
                     && v.ammo == d.ammo
-                    && v.product.combat == d.product.combat));
+                    && v.can_attack_air() == d.can_attack_air()
+                    && v.product == d.product));
                 assert_eq!(p.ground_names(d.ids)?, (d.hull, d.weapon));
                 assert!(p.mesh_name(d.hull).is_some() && p.mesh_name(d.weapon).is_some());
                 assert!(p.design_status(d.ammo, &q)?.unwrap().best);
@@ -135,6 +169,46 @@ fn installed_ground_catalog_roundtrips() -> io::Result<()> {
             }
         }
     }
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_target_domains_match_placement_guns_at_every_ammo_level() -> io::Result<()> {
+    use crate::world::AirWeapon;
+    let p = installed()?;
+    // Include superseded and script-gated designs which an opening or
+    // fully researched queue would miss. Replay needs every ammo level.
+    let pairs = p
+        .candidates(None, |_, _, _| true)?
+        .map(|d| d.ids)
+        .collect::<BTreeSet<_>>();
+    let mut counts = [[0; 2]; 3];
+    for ids in pairs {
+        for d in p.installed_ground_designs(ids)? {
+            let expected = p.air_weapon(&[d.weapon.to_owned()])?;
+            assert_eq!(
+                expected,
+                if d.can_attack_air() {
+                    AirWeapon::Shared
+                } else {
+                    AirWeapon::None
+                },
+                "{} / {} / {}",
+                d.hull,
+                d.weapon,
+                d.ammo
+            );
+            let stats = &p.object(d.weapon).unwrap().stats;
+            assert_eq!(
+                p.weapon_with_ammo(stats, AIR, Some(d.ammo))?,
+                d.can_attack_air().then_some(d.gun())
+            );
+            counts[usize::from(d.race - 1)][usize::from(d.can_attack_air())] += 1;
+        }
+    }
+    // Ground-only and dual-purpose variants in UCS, ED, LC order.
+    assert_eq!(counts, [[175, 352], [144, 288], [1, 272]]);
     Ok(())
 }
 

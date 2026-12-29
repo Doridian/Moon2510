@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 64;
+pub const RULES: u32 = 65;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -209,7 +209,7 @@ impl Session {
         }
         let design = params.ground_design_by_id(queue, ids)?;
         self.world
-            .select_factory_design(design.ids, design.product)?;
+            .select_factory_design(design.ids, design.product, design.can_attack_air())?;
         Ok(self)
     }
 
@@ -218,8 +218,11 @@ impl Session {
         mut self,
         ids: [u32; 2],
         product: crate::world::Product,
+        dual: bool,
     ) -> Self {
-        self.world.select_factory_design(ids, product).unwrap();
+        self.world
+            .select_factory_design(ids, product, dual)
+            .unwrap();
         self
     }
 
@@ -1336,7 +1339,7 @@ fn factory_design_interchange() {
     selected.combat.max_hp = 303;
     selected.combat.travel = Travel::Vehicle { straight: 7 };
     let ids = [9 << 16, 13 << 16];
-    s.world.select_factory_design(ids, selected).unwrap();
+    s.world.select_factory_design(ids, selected, false).unwrap();
     let end = crate::interchange::mission_with_orders(s, "factorychoice", 15, |g| {
         let mut h = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
         let mut orders = OrderSource::new(MachineId(1), g.next_sequences()[1]).unwrap();

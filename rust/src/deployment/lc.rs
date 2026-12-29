@@ -179,12 +179,12 @@ impl Session {
                     let d = params
                         .lc_facility(unit, shape(unit)?)
                         .map_err(|e| invalid(format!("{}: {e}", unit.entry)))?;
-                    if opening == Opening::Defense && d.site.guns > 0 {
+                    if matches!(opening, Opening::Defense | Opening::Assault) && d.site.guns > 0 {
                         for mount in d.parts.iter().flatten() {
                             if params.air_weapon(std::slice::from_ref(mount))?
                                 != crate::world::AirWeapon::Shared
                             {
-                                return Err(invalid("LC1 tower requires dual-purpose mounts"));
+                                return Err(invalid("LC tower requires dual-purpose mounts"));
                             }
                         }
                     }
@@ -228,11 +228,7 @@ impl Session {
                     .set_initial_profile(id, combat, unit.hp)
                     .map_err(|e| invalid(format!("{}: {e}", unit.entry)))?;
             }
-            if matches!(
-                opening,
-                Opening::Invasion | Opening::Golan | Opening::Relief
-            ) && kind == PlacementKind::Vehicle
-            {
+            if opening != Opening::Defense && kind == PlacementKind::Vehicle {
                 world
                     .configure_aviation(
                         id,
@@ -264,7 +260,7 @@ impl Session {
                 if request.player != LC {
                     return Err(invalid("unexpected LC3 arrival owner"));
                 }
-                super::campaign::place_request(
+                let id = super::campaign::place_request(
                     &mut world,
                     &mut roster,
                     mission,
@@ -272,6 +268,14 @@ impl Session {
                     request,
                     Player(1),
                 )?;
+                let parts = request.parts.iter().flatten().cloned().collect::<Vec<_>>();
+                world
+                    .configure_aviation(
+                        id,
+                        params.aircraft_rotor(&request.hull),
+                        params.air_weapon(&parts)?,
+                    )
+                    .map_err(install)?;
             }
             let mut anchors = [Pos { x: 0, y: 0 }; 16];
             let mut seen = std::collections::BTreeSet::new();
@@ -288,6 +292,11 @@ impl Session {
             let reveals = [point(1)?, point(2)?, point(3)?, point(4)?];
             return Ok((Self::start_lc3(world, anchors, reveals)?, roster));
         }
+        if params.air_weapon(&[crate::parameters::LC_DEFENDER_GUN.into()])?
+            != crate::world::AirWeapon::Shared
+        {
+            return Err(invalid("LC defender requires a dual-purpose mount"));
+        }
         if opening == Opening::Assault {
             return Ok((
                 Self::start_lc2(world, params.lc_defender()?, [point(0)?, point(1)?])?,
@@ -295,11 +304,6 @@ impl Session {
             ));
         }
         let points = [point(0)?, point(1)?, point(2)?, point(3)?, point(4)?];
-        if params.air_weapon(&[crate::parameters::LC_DEFENDER_GUN.into()])?
-            != crate::world::AirWeapon::Shared
-        {
-            return Err(invalid("LC1 defender requires a dual-purpose mount"));
-        }
         let profiles = params.lc_raiders()?.map(|r| r.combat);
         Ok((
             Self::start_lc(world, params.lc_defender()?, profiles, points)?,
@@ -312,6 +316,20 @@ impl Session {
 mod tests {
     use super::*;
 
+    fn check_air(w: &World, counts: [(usize, usize); 2]) {
+        for (owner, (planes, aa)) in counts.into_iter().enumerate() {
+            let units = || {
+                w.units()
+                    .filter(|u| u.player() == Player(owner as u8) && u.building().is_none())
+            };
+            assert_eq!(units().filter(|u| u.is_aircraft()).count(), planes);
+            assert_eq!(
+                units().filter(|u| u.anti_air_damage().is_some()).count(),
+                aa
+            );
+        }
+    }
+
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_lc_artillery() -> io::Result<()> {
@@ -322,6 +340,7 @@ mod tests {
             Session::lc3_with_roster(land, &mission, &data.parameters()?, &data, 12)?;
         let w = game.world();
         assert!(w.lc3() && w.lc() && !w.lc2());
+        check_air(w, [(6, 2), (5, 5)]);
         assert_eq!(roster.len(), 180);
         assert_eq!(w.conquest_counts(Player(0)), (19, 144));
         assert_eq!(w.conquest_counts(Player(1)), (17, 0));
@@ -336,7 +355,7 @@ mod tests {
         for (id, owner, appearance) in roster.iter().rev().take(4) {
             assert_eq!(*owner, Player(1));
             assert!(appearance.parts[0].is_some());
-            assert!(w.unit(*id).unwrap().weapon_damage().is_some());
+            assert_eq!(w.unit(*id).unwrap().anti_air_damage(), Some(40));
         }
         let restored = Session::restore(w.land().clone(), &game.save())?;
         assert_eq!(restored.save(), game.save());
@@ -353,6 +372,19 @@ mod tests {
             Session::lc2_with_roster(land, &mission, &data.parameters()?, &data, 12)?;
         let w = game.world();
         assert_eq!(roster.len(), 251);
+        check_air(w, [(2, 13), (3, 4)]);
+        assert_eq!(
+            w.units()
+                .filter(|u| u.lc_kind() == Some(0) && u.anti_air_damage() == Some(15))
+                .count(),
+            16
+        );
+        assert_eq!(
+            w.units()
+                .filter(|u| u.weapon_damage().is_none() && u.anti_air_damage() == Some(100))
+                .count(),
+            6
+        );
         assert_eq!(w.conquest_counts(Player(0)), (55, 116));
         assert_eq!(w.conquest_counts(Player(1)), (11, 69));
         let restored = Session::restore(w.land().clone(), &game.save())?;

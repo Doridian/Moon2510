@@ -389,6 +389,7 @@ fn load_preview(data: &Archive, row: &Row) -> Result<Land> {
 struct Menu {
     stock: Option<cargo::Stock>,
     factory: Option<factory::Panel>,
+    factory_targets: Option<&'static str>,
     research: Option<research::Panel>,
     options: Options,
     rows: Vec<Row>,
@@ -426,6 +427,7 @@ impl Menu {
         let mut menu = Self {
             stock: None,
             factory: None,
+            factory_targets: None,
             research: None,
             library: Some(data),
             options,
@@ -436,6 +438,7 @@ impl Menu {
             error: None,
         };
         menu.select(0);
+        menu.factory_targets = menu.initial_targets();
         Ok(menu)
     }
 
@@ -445,6 +448,7 @@ impl Menu {
         self.selected = index;
         if changed || !self.can_design() {
             self.options.factory_design = None;
+            self.factory_targets = None;
         }
         self.error = None;
         let row = &self.rows[index];
@@ -646,8 +650,13 @@ impl Menu {
             && let Some([hull, gun]) = &self.options.factory_design
         {
             let mut summary = format!("Factory   {hull} + {gun}");
-            if factory::warning(row_info.surface).is_some() {
-                summary.push_str("   NO SHIELD OR SECOND MOUNT");
+            summary.push_str("   ");
+            summary.push_str(self.factory_targets.unwrap_or("Check design"));
+            if matches!(
+                row_info.surface,
+                Some(Surface::Ed7 | Surface::Ed8 | Surface::Ed9 | Surface::Ed10)
+            ) {
+                summary.push_str("   1 GUN  NO SHIELD");
             }
             research::fitted(c, x + 498., y + 89., &summary, 656., 1.55, CYAN);
         } else {
@@ -1045,6 +1054,7 @@ mod tests {
             options: options("missing"),
             stock: None,
             factory: None,
+            factory_targets: None,
             research: None,
             library: None,
             selected: 0,
@@ -1432,7 +1442,7 @@ mod tests {
                 crate::terrain_id(preview),
                 crate::terrain_id(state.game.world().land())
             );
-            assert!(surface.accepts(state.game.objective()));
+            assert!(surface.accepts(&state.game));
             assert_eq!(state.remaining, surface.turns());
             assert_eq!(state.player, crate::Player(1));
             assert!(!state.auto && state.peer.is_none() && prepared.mission.is_some());

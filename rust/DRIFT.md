@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 64. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 65. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -93,7 +93,7 @@ faction and ammo checks in [production.rs](src/parameters/production.rs).
 ED1, ED2 and ED4–10 allow one unshielded ground or amphibious hull with
 one primary weapon. The choice is fixed for the mission. Vehicles use
 Rust's direct combat model, including artillery. Splash, trajectories,
-air targeting, rank, resupply, shields, a second mount and refits remain
+rank, resupply, shields, a second mount and refits remain
 open. Later ED missions default to special loadouts. UCS2–10 accept a ground
 walker. The UCS7 airfield keeps its bomber. LC1, LC2 and LC7–10 allow
 ground vehicle selection. The design list omits some per-level build
@@ -104,6 +104,27 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Dual-purpose factories and LC2–3 at rules 65
+
+[Vehicle selection](src/parameters/production.rs) reads the primary
+weapon's air mask after the ground check. [Eleven missions](README.md#choose-a-factory-vehicle)
+allow it to attack aircraft. Each paid vehicle uses its existing gun,
+magazine and cooldown. The flag travels in the snapshot so a recording
+can play without the installed catalog. Installed play and journal replay
+also check the loadout against the local parameters. A synthetic UCS2
+defense on the installed terrain used to skip that check by omitting
+its factory. The client now matches the mission's expected factory
+faction before accepting a result or checkpoint.
+
+[LC2 and LC3](src/world/lc_wing.rs) track deployed aircraft and gun
+assignments across losses. LC2's six dedicated flak vehicles exposed
+a Rust order check that rejected vehicles without ground damage. They
+can now attack airborne targets. Sending the lone observer into their
+range stalled the fog demo, so the bot keeps it in reserve. LC3 uses
+two observers to scout. Vehicles with multiple compatible primary
+weapons still fire one, including the LC3 reinforcements. Cargo routes
+and artillery trajectories remain simplified.
 
 ## ED air combat at rules 64
 
@@ -134,8 +155,7 @@ regression](src/skirmish/formation.rs). No C++ reproduction is known.
 - [LC1](src/world/lc.rs) starts the last unit in each full six-vehicle
   group as a rotorcraft. The tower and standard defender share the same
   mount for both target types. The controller must supply power for the
-  tower to fire. A custom defender loses air targeting even with a
-  dual-purpose weapon. The chooser warns about this limitation.
+  tower to fire. Custom guns gained air targeting at rules 65.
 - [UCS2](src/world/defense_air.rs) checks ten original missile escorts
   against the installed loadouts. The LC bomber takes off without a
   rotor delay. A separate launcher on each escort has its own cooldown.
@@ -212,7 +232,7 @@ without reading hidden enemy positions.
 The [factory selection](src/world/design.rs) changes one product per
 mission. LC3–6 use static outposts. The LC tutorial retains its teaching
 vehicle. Starting units, air defense and scripted arrivals keep their
-equipment. Choosing a primary gun does not add anti-air targeting.
+equipment. Rules 65 added dual-purpose primary targeting on selected maps.
 The installed-data check verifies the selected product. LC orbital
 construction plans still rely on the snapshot checks during restore.
 

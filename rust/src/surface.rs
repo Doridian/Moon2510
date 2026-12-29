@@ -125,6 +125,36 @@ impl Surface {
         }
     }
 
+    pub(super) fn factory_race(self) -> Option<u8> {
+        use Surface::*;
+        match self {
+            Ucs2 | Ucs3 | Ucs4 | Ucs5 | Ucs6 | Ucs7 | Ucs8 | Ucs9 | Ucs10 => Some(1),
+            Ed1 | Ed2 | Ed4 | Ed5 | Ed6 | Ed7 | Ed8 | Ed9 | Ed10 => Some(2),
+            Lc | Lc2 | Lc7 | Lc8 | Lc9 | Lc10 => Some(3),
+            _ => None,
+        }
+    }
+
+    /// Dual-purpose primary mounts only. A custom design never inherits
+    /// the mission's extra launcher.
+    pub(super) fn supports_factory_aa(self) -> bool {
+        use Surface::*;
+        matches!(
+            self,
+            Ed5 | Ed7 | Ed8 | Ed10 | Ucs2 | Lc | Lc2 | Lc7 | Lc8 | Lc9 | Lc10
+        )
+    }
+
+    pub(super) fn factory_targets(self, dual: bool) -> &'static str {
+        if !dual {
+            "Ground only"
+        } else if self.supports_factory_aa() {
+            "Dual-purpose (ground + air)"
+        } else {
+            "Dual-purpose (ground only here)"
+        }
+    }
+
     /// Supports reserving home credits for delivery after pad construction.
     pub(super) fn supports_pad(self) -> bool {
         matches!(
@@ -239,7 +269,14 @@ impl Surface {
         Ok(game)
     }
 
-    pub(super) fn accepts(self, objective: Objective) -> bool {
+    pub(super) fn accepts(self, game: &Session) -> bool {
+        // A synthetic defense can share the objective and terrain while
+        // omitting the UCS2 shaft, escorts and paid factory. Such a save
+        // would otherwise skip the installed product checks entirely.
+        if self.factory_race() != game.world().factory_race() {
+            return false;
+        }
+        let objective = game.objective();
         match self {
             Self::Salvage => matches!(objective, Objective::Salvage(_)),
             Self::Passage => matches!(objective, Objective::Passage(_)),
@@ -319,7 +356,7 @@ impl Surface {
         previous: &Session,
     ) -> Result<()> {
         let mission = previous.objective();
-        if !self.accepts(mission) {
+        if !self.accepts(previous) {
             return Err(format!("expected a {} result", self.name()).into());
         }
         // Stop at TellCampaign. A final committed turn can include several

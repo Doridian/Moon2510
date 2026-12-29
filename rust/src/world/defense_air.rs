@@ -123,7 +123,8 @@ impl World {
         };
         let bad = Error::InvalidSnapshot;
         let profiles = self.reinforcements.ok_or(bad)?;
-        let mut end = self.shaft.ok_or(bad)?.builder.get();
+        let builder = self.shaft.ok_or(bad)?.builder;
+        let mut end = builder.get();
         if !self.is_defense()
             || end <= ESCORTS
             || !matches!(profiles[1].travel, Travel::Vehicle { .. })
@@ -175,6 +176,8 @@ impl World {
                 AirWeapon::Separate(cover.missile)
             } else if bomber {
                 AirWeapon::Shared
+            } else if u.player == Player(1) && u.id > builder {
+                self.factory_gun(AirWeapon::None)
             } else {
                 AirWeapon::None
             };

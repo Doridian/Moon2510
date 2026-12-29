@@ -859,15 +859,27 @@ mod tests {
                 assert!(matches!(app.inputs.as_slice(),[Command::Move {unit,..}] if *unit==third));
                 app.key(KeyCode::Backspace)?;
             }
+            if player == Player(0) {
+                let mut flak = 0;
+                for _ in 0..13 {
+                    app.key(KeyCode::Digit8)?;
+                    let gun = game.world().unit(app.single().unwrap()).unwrap();
+                    assert!(gun.anti_air_damage().is_some());
+                    flak += usize::from(!gun.can_attack_ground());
+                }
+                assert_eq!(flak, 6);
+                for _ in 0..15 {
+                    app.key(KeyCode::Digit5)?;
+                    assert!(crate::terminal::unarmed(
+                        game.world().unit(app.single().unwrap()).unwrap()
+                    ));
+                }
+            }
             app.key(KeyCode::Digit5)?;
             let support = app.single().unwrap();
-            assert!(
-                game.world()
-                    .unit(support)
-                    .unwrap()
-                    .weapon_damage()
-                    .is_none()
-            );
+            assert!(crate::terminal::unarmed(
+                game.world().unit(support).unwrap()
+            ));
             app.key(KeyCode::Digit2)?;
             let armed = app.selected.len();
             assert!(armed > 0);

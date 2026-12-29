@@ -2,7 +2,8 @@
 //! selection uses the research report for the same catalog. The complete
 //! product is frozen at launch. Saved entry IDs alone do not imply grants.
 use super::{
-    DesignKind, GROUND, Object, Parameters, Product, Stats, VEHICLE, WEAPON, Weapon, invalid, io,
+    AIR, DesignKind, GROUND, Object, Parameters, Product, Stats, VEHICLE, WEAPON, Weapon, invalid,
+    io,
 };
 use crate::research::Queue;
 use std::collections::{BTreeMap, BTreeSet};
@@ -16,6 +17,7 @@ pub struct GroundDesign<'a> {
     /// PAR-local [hull, weapon] IDs. Each is (group ordinal << 16) | level.
     pub ids: [u32; 2],
     pub(crate) product: Product,
+    dual_purpose: bool,
 }
 
 impl GroundDesign<'_> {
@@ -36,6 +38,11 @@ impl GroundDesign<'_> {
             .combat
             .weapon
             .expect("ground design has a validated weapon")
+    }
+    /// The primary mount can also engage aircraft, sharing the ground
+    /// weapon's ammunition and reload cycle. This never adds a second gun.
+    pub fn can_attack_air(&self) -> bool {
+        self.dual_purpose
     }
     /// Total rank-zero damage before shields and per-projectile armor.
     pub fn damage(&self) -> u16 {
@@ -95,6 +102,7 @@ struct Gun<'a> {
     part: Component<'a>,
     ammo: &'a str,
     weapon: Weapon,
+    dual_purpose: bool,
 }
 
 impl Parameters {
@@ -112,6 +120,7 @@ impl Parameters {
             hull: hull.name,
             weapon: part.name,
             ammo: gun.ammo,
+            dual_purpose: gun.dual_purpose,
             ids: [hull.id, part.id],
             product: Product {
                 combat,
@@ -185,10 +194,12 @@ impl Parameters {
         }
         let mut guns = Vec::new();
         for part in parts {
-            // Ground volleys only. Exclude special firing modes such as
+            // Require ground capability even on a dual-purpose mount.
+            // Exclude special firing modes such as
             // electronic disable, terrain effects and strategic shots.
             let Stats::Mount {
                 ammo,
+                targets,
                 kind: 1 | 4 | 6 | 10 | 13,
                 ..
             } = &part.object.stats
@@ -207,7 +218,12 @@ impl Parameters {
                 if let Ok(Some(weapon)) =
                     self.weapon_with_ammo(&part.object.stats, GROUND, Some(ammo))
                 {
-                    guns.push(Gun { part, ammo, weapon });
+                    guns.push(Gun {
+                        part,
+                        ammo,
+                        weapon,
+                        dual_purpose: targets & AIR != 0,
+                    });
                 }
             }
         }

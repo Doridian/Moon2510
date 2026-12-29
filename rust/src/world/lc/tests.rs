@@ -174,6 +174,11 @@ fn wave_validation_allows_a_full_map_but_rejects_missing_arrivals_and_labs() {
 
 #[test]
 fn lc_factory_interchange() {
+    hovercraft("hover", false);
+    hovercraft("dual", true);
+}
+
+fn hovercraft(name: &str, dual: bool) {
     let game = opening();
     let mut product = game.world().defender.unwrap();
     product.price = 715;
@@ -185,9 +190,9 @@ fn lc_factory_interchange() {
         deep: 10,
     };
     let ids = [9 << 16, (13 << 16) + 2];
-    let game = game.with_test_factory(ids, product);
+    let game = game.with_test_factory(ids, product, dual);
     // The checkpoint falls between paying for the order and its launch.
-    let end = crate::interchange::mission_with_orders(game, "hover", 15, |g| {
+    let end = crate::interchange::mission_with_orders(game, name, 15, |g| {
         let w = g.world();
         let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
         if w.tick() == 5 {
@@ -203,7 +208,7 @@ fn lc_factory_interchange() {
     assert!(
         w.units()
             .filter(|u| u.combat == product.combat)
-            .all(|u| u.anti_air_damage().is_none())
+            .all(|u| u.anti_air_damage() == dual.then_some(8))
     );
     assert_eq!(w.credits(HUMAN), 3000 + w.income(HUMAN) - product.price);
     assert!(

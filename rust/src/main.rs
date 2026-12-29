@@ -858,7 +858,7 @@ fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Resul
         return Err("expected a builder skirmish recording or checkpoint".into());
     }
     if let Some(kind) = surface
-        && !kind.accepts(game.objective())
+        && !kind.accepts(game)
     {
         return Err(format!("expected a {} recording or checkpoint", kind.name()).into());
     }

@@ -640,7 +640,7 @@ impl World {
                 (LC, Role::Vehicle { .. })
                     if (!placed || self.tutorial_lc())
                         && !u.is_aircraft()
-                        && u.air.weapon == AirWeapon::None => {}
+                        && u.air.weapon == self.production_gun() => {}
                 (LC, Role::Lc(s, _)) if !placed => {
                     let k = Orbital::ALL
                         .into_iter()
@@ -800,11 +800,11 @@ mod tests {
             capacity: 500,
             period: 10,
         });
-        assert!(w.select_factory_design(ids, invalid).is_err());
+        assert!(w.select_factory_design(ids, invalid, false).is_err());
         invalid = product;
         invalid.combat.weapon = None;
-        assert!(w.select_factory_design(ids, invalid).is_err());
-        w.select_factory_design(ids, product).unwrap();
+        assert!(w.select_factory_design(ids, invalid, false).is_err());
+        w.select_factory_design(ids, product, false).unwrap();
         w.show_lc_area(w.lc7_point(11).unwrap(), 10);
         for cmd in landing() {
             w.issue(LC, cmd).unwrap();

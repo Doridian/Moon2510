@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x40";
+const VERSION: &[u8; 4] = b"M25\x41";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -211,7 +211,11 @@ impl World {
             (true, false, true) => 4,
             (true, true, true) => 5,
         };
-        bytes.push(recipe_tag | (u8::from(self.shipment.is_some()) << 7));
+        bytes.push(
+            recipe_tag
+                | (u8::from(self.factory_aa) << 6)
+                | (u8::from(self.shipment.is_some()) << 7),
+        );
         if let Some(ids) = self.factory_design {
             for id in ids {
                 bytes.extend(id.to_le_bytes());
@@ -459,6 +463,9 @@ impl World {
                 write_combat(&mut bytes, combat);
             }
         }
+        if let Some(wing) = &self.wing {
+            wing.write(&mut bytes);
+        }
         if let Some(kit) = self.lc_kit {
             for profile in kit.profiles.into_iter().flatten() {
                 write_combat(&mut bytes, profile);
@@ -656,6 +663,8 @@ impl World {
                     && !world.lc8()
                     && !world.lc10()
                     && !world.lc1()
+                    && !world.lc2()
+                    && !world.lc3()
                     && !world.lc9()
                 || unit.is_ship()
                     && (world.scenario != Scenario::Skirmish
@@ -689,7 +698,8 @@ impl World {
             *value = u32::from_le_bytes(input.take()?);
         }
         let [flags] = input.take()?;
-        let tag = flags & 0x7f;
+        self.factory_aa = flags & 0x40 != 0;
+        let tag = flags & 0x3f;
         if matches!(tag, 2 | 3 | 5) {
             self.factory_design = Some([
                 u32::from_le_bytes(input.take()?),
@@ -793,7 +803,10 @@ impl World {
                 self.read_lc4(input)?;
                 Scenario::Lc4
             }
-            [11] if self.participants == 3 && self.recipe.is_none() => Scenario::Lc3,
+            [11] if self.participants == 3 && self.recipe.is_none() => {
+                self.wing = Some(super::lc_wing::Wing::read(input)?);
+                Scenario::Lc3
+            }
             [tag @ (9 | 10 | 28 | 31 | 34)] if self.participants == 3 && self.recipe.is_none() => {
                 if tag == 34 {
                     self.read_lc10(input)?;
@@ -803,6 +816,9 @@ impl World {
                 }
                 if tag == 28 {
                     self.read_lc8(input)?;
+                }
+                if tag == 10 {
+                    self.wing = Some(super::lc_wing::Wing::read(input)?);
                 }
                 self.lc_kit = Some(super::lc::LcKit {
                     profiles: if tag == 9 {
