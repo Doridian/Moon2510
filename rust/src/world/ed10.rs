@@ -368,8 +368,15 @@ mod tests {
     use super::*;
     use crate::objective::Objective;
     fn start() -> crate::session::Session {
+        deployment(false)
+    }
+    fn deployment(parked: bool) -> crate::session::Session {
         let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
-        let r = crate::world::tests::builder_recipe();
+        // The synthetic industrial strip spans 23 tiles. Give its
+        // plants enough range to power the two supply centers at the end.
+        let mut r = crate::world::tests::builder_recipe();
+        r.reach = 32;
+        r.capacity = 200;
         let tank = Combat {
             weapon: Some(Weapon::test_gun()),
             ..Combat::STOCK
@@ -379,9 +386,17 @@ mod tests {
             ..Combat::STOCK
         };
         for id in 1..=INITIAL {
-            let at = Pos {
-                x: ((id - 1) % 32) as u16,
-                y: ((id - 1) / 32) as u16,
+            let at = match (parked, id) {
+                // Keep the parked tank outside helicopter delivery range.
+                (true, 46) => Pos { x: 22, y: 1 },
+                (true, 53..=57) => Pos {
+                    x: (id - 53) as u16,
+                    y: 24,
+                },
+                _ => Pos {
+                    x: ((id - 1) % 32) as u16,
+                    y: ((id - 1) / 32) as u16,
+                },
             };
             let owner = if id <= 60 || id == INITIAL { HUMAN } else { LC };
             let key = match id {
@@ -436,41 +451,59 @@ mod tests {
     fn raidfinal_interchange() {
         use crate::turns::{Host, MachineId, OrderSource};
         let [tank, courier, target] = [35, 52, 67].map(|n| UnitId::new(n).unwrap());
-        let end = crate::interchange::mission_with_orders(start(), "raidfinal", 15820, |g| {
-            let w = g.world();
-            let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
-            let order = match w.tick() {
-                15750 => Some(Command::Move {
-                    unit: courier,
-                    to: w.units[&tank].pos,
-                }),
-                15790 => Some(Command::Attack { unit: tank, target }),
-                15795 => Some(Command::Stop { unit: tank }),
-                _ => None,
-            };
-            if let Some(command) = order {
-                let mut human = OrderSource::new(MachineId(1), g.next_sequences()[1]).unwrap();
-                host.submit(human.issue(command).unwrap()).unwrap();
-            }
-            let turn = host.seal().unwrap();
-            if w.tick() == 15820 {
-                // This is the restored checkpoint. The courier is still
-                // approaching with the entire load and one volley is missing.
-                assert!(w.units[&courier].in_flight());
-                assert_eq!(w.supply_stock(tank), Some([4, 0]));
-                assert_eq!(w.supply_payload(courier), Some(500));
-                let mut wave = g.fork();
-                wave.capture_frames();
-                wave.advance(turn.clone()).unwrap();
-                assert_eq!(wave.frame(2).last_id, INITIAL);
-                assert_eq!(wave.frame(3).tick(), 15824);
-                assert_eq!(wave.frame(3).last_id, INITIAL + 21);
-                assert_eq!(wave.frame(3).supply_payload(courier), Some(500));
-                assert_eq!(wave.world().supply_payload(courier), Some(496));
-                assert_eq!(wave.world().supply_stock(tank), Some([0, 0]));
-            }
-            turn
-        });
+        let [parked, bunker] = [46, 87].map(|n| UnitId::new(n).unwrap());
+        let end =
+            crate::interchange::mission_with_orders(deployment(true), "raidfinal", 15820, |g| {
+                let w = g.world();
+                let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
+                let order = match w.tick() {
+                    15750 => Some(Command::Move {
+                        unit: courier,
+                        to: w.units[&tank].pos,
+                    }),
+                    15790 => Some(Command::Attack { unit: tank, target }),
+                    15795 => Some(Command::Stop { unit: tank }),
+                    15805 => Some(Command::Attack {
+                        unit: parked,
+                        target: bunker,
+                    }),
+                    15810 => Some(Command::Stop { unit: parked }),
+                    _ => None,
+                };
+                if let Some(command) = order {
+                    let mut human = OrderSource::new(MachineId(1), g.next_sequences()[1]).unwrap();
+                    host.submit(human.issue(command).unwrap()).unwrap();
+                }
+                let turn = host.seal().unwrap();
+                if w.tick() == 15820 {
+                    // This is the restored checkpoint. The courier is still
+                    // approaching with the entire load and one volley is missing.
+                    assert_eq!(w.depot_wait(parked), Some(12));
+                    assert_eq!(w.supply_stock(parked), Some([4, 0]));
+                    assert!(w.units[&courier].in_flight());
+                    assert_eq!(w.supply_stock(tank), Some([4, 0]));
+                    assert_eq!(w.supply_payload(courier), Some(500));
+                    let mut wave = g.fork();
+                    wave.capture_frames();
+                    wave.advance(turn.clone()).unwrap();
+                    assert_eq!(wave.frame(2).last_id, INITIAL);
+                    assert_eq!(wave.frame(3).tick(), 15824);
+                    assert_eq!(wave.frame(3).last_id, INITIAL + 21);
+                    assert_eq!(wave.frame(3).supply_payload(courier), Some(500));
+                    assert_eq!(wave.world().supply_payload(courier), Some(496));
+                    assert_eq!(wave.world().supply_stock(tank), Some([0, 0]));
+                }
+                if w.tick() == 15830 {
+                    let mut service = g.fork();
+                    service.capture_frames();
+                    service.advance(turn.clone()).unwrap();
+                    assert_eq!(service.frame(0).depot_wait(parked), Some(1));
+                    assert_eq!(service.frame(1).tick(), 15832);
+                    assert_eq!(service.frame(1).depot_wait(parked), None);
+                    assert_eq!(service.frame(1).supply_stock(parked), Some([0, 0]));
+                }
+                turn
+            });
         assert_eq!(end.world().last_id, INITIAL + 21);
         assert_eq!(end.world().supply_payload(courier), Some(496));
         assert_eq!(end.world().supply_stock(tank), Some([0, 0]));

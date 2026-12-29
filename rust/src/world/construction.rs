@@ -433,6 +433,24 @@ impl World {
             .then(|| self.power_grid(player, None).1)
     }
 
+    // EDBAB is a supplied outpost, not a buildable base. Both installed
+    // openings check the power cost against the selected parameters.
+    pub(crate) const DEPOT_DEMAND: u16 = 50;
+
+    fn power_demand(&self, unit: &Unit) -> Option<u16> {
+        if unit.is_outpost() {
+            return self.is_supply_depot(unit.id).then_some(Self::DEPOT_DEMAND);
+        }
+        let building = unit.building()?;
+        // UCSBAB and UCSBFA both consume 50 in the campaign parameters.
+        let kind = if self.ucs7() && building == Building::Base {
+            Building::Factory
+        } else {
+            building
+        };
+        Some(self.plan(kind)?.demand)
+    }
+
     // Consumers draw from the nearest plant with room in ascending unit ID order.
     // Return whether the requested building has power and the remaining supply.
     fn power_grid(&self, player: Player, query: Option<UnitId>) -> (bool, u16) {
@@ -452,20 +470,8 @@ impl World {
             return (false, 0);
         }
         let mut powered = false;
-        for unit in self
-            .units()
-            .filter(|u| u.player == player && !u.is_outpost())
-        {
-            let Some(building) = unit.building() else {
-                continue;
-            };
-            // UCSBAB and UCSBFA both consume 50 in the campaign parameters.
-            let plan = if self.ucs7() && building == Building::Base {
-                Building::Factory
-            } else {
-                building
-            };
-            let Some(Plan { demand, .. }) = self.plan(plan) else {
+        for unit in self.units().filter(|u| u.player == player) {
+            let Some(demand) = self.power_demand(unit) else {
                 continue;
             };
             if let Some((_, spare)) = plants
@@ -1138,6 +1144,66 @@ pub(super) const SURFACE_PAD: Plan = Plan {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn depot_shares_power_with_earlier_consumers() {
+        let mut w = ed7::tests::start().world().clone();
+        let human = Player(1);
+        let depot = w.supply_depots()[0];
+        let ordinary = UnitId::new(66).unwrap();
+        let plant = UnitId::new(1).unwrap();
+        let factory = UnitId::new(25).unwrap();
+        w.units
+            .retain(|&id, _| [plant, factory, depot, ordinary].contains(&id));
+        let recipe = w.recipe.as_mut().unwrap();
+        recipe.capacity = 50;
+        assert!(w.powered(factory));
+        assert_eq!(w.spare_power(human), Some(20));
+        assert!(!w.powered(depot));
+
+        w.units.remove(&factory);
+        assert!(w.powered(depot));
+        assert_eq!(w.spare_power(human), Some(0));
+        w.units.remove(&depot);
+        assert!(!w.powered(ordinary));
+        assert_eq!(w.spare_power(human), Some(50));
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to installed WDFiles"]
+    fn installed_depot_power_and_blackout() -> std::io::Result<()> {
+        use crate::{archive::Archive, session::Session};
+
+        let wd = std::env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&wd))?;
+        let params = data.parameters()?;
+        let human = Player(1);
+        for (slot, count, spare) in [(7, 1, 2800), (10, 2, 850)] {
+            let (m, land) = data.mission(&format!("!ds_edmission{slot}"))?;
+            let game = if slot == 7 {
+                Session::ed7(land, &m, &params, &data, 12)?
+            } else {
+                Session::ed10(land, &m, &params, &data, 12)?
+            };
+            let mut w = game.world().clone();
+            let depots = w.supply_depots();
+            assert_eq!(depots.len(), count);
+            assert_eq!(w.spare_power(human), Some(spare));
+            for &id in &depots {
+                assert!(w.powered(id), "ED{slot} depot {id:?}");
+                let mut absent = w.clone();
+                absent.units.remove(&id);
+                assert_eq!(absent.spare_power(human), Some(spare + 50));
+            }
+            w.units.retain(|_, u| !u.is_power_plant());
+            assert_eq!(w.spare_power(human), Some(0));
+            for id in depots {
+                assert!(w.unit(id).is_some());
+                assert!(!w.powered(id));
+            }
+        }
+        Ok(())
+    }
 
     #[test]
     fn mixed_base_orders_share_work_and_losses() {

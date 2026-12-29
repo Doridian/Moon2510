@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 76. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 77. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -105,6 +105,24 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## ED depot service at rules 77
+
+In ED7 and ED10, EDBABs now draw 50 power each. Only powered depots
+refill couriers. The bot chooses among powered depots when sending
+an aircraft back for supplies. A helicopter retains its load through
+an outage and can still deliver it.
+
+The [C++ vehicle](../src/vehicletick.cpp#L164-L201) enters the building,
+waits 20 ticks and checks its power on the next tick. In Rust the
+[service timer](src/world/supply/depot.rs) starts on the first idle
+tick next to the depot footprint, including a diagonal tile. This
+keeps the tank on the map and allows several tanks to reload together.
+At the check, a powered depot fills both magazines before the volley.
+An offline depot starts another 21-tick wait. The lowest depot ID wins
+an overlap. A move or attack order, depot loss or a complete helicopter
+delivery ends the wait. The timer and assigned depot survive a host
+change.
+
 ## ED helicopter production at rules 76
 
 ED7 and ED10 can replace lost EDUAS1s even after the entire fleet is
@@ -152,9 +170,9 @@ keep their individual loadouts.
   the firing cooldown, so a ready gun can fire on the delivery tick.
   This also applies to ED7, where the opening cannon profile is still
   a single simulated mount.
-- Both pilots refill couriers at any surviving friendly depot within
-  two tiles. They use pooled cargo with no loading delay or energy
-  cost. The owner sees both missing and remaining ammunition.
+- At rules 75 both pilots refilled couriers at any surviving friendly
+  depot within two tiles. Rules 77 adds a power check. Cargo stays
+  pooled with no loading delay. The owner sees both missing and remaining ammunition.
 
 ## ED7 ammunition at rules 74
 
@@ -169,8 +187,7 @@ still observes its firing check delay.
 
 Unlike the [C++ supply planner](../src/aiplan.cpp), this pilot uses
 one pool of cargo per helicopter. No separate inventory by ammunition
-type, depot loading delay, depot power requirement or paid rounds
-are modeled. The [parameter checks](src/parameters/supply.rs)
+type, helicopter loading delay or paid rounds are modeled. The [parameter checks](src/parameters/supply.rs)
 distinguish external ammunition from self-refilling weapons. The default
 factory laser refills on its own. Its rockets need delivery. Enemy waves
 retain their previous ammunition behavior. Applying this model to ED1

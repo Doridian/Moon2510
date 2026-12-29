@@ -507,8 +507,10 @@ pub(super) fn unit(
             icon.shield(charge, max);
         }
     }
-    // Seeing a building in fog does not expose the owner's grid or queue.
-    if unit.player() != viewer && world.fog_enabled() {
+    // Depot power remains private even in clear-vision games.
+    if unit.player() != viewer
+        && (world.fog_enabled() || unit.is_outpost() && world.supply_depots().contains(&unit.id()))
+    {
         return;
     }
     if unit

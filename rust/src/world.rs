@@ -1393,6 +1393,9 @@ impl World {
             unit.check = None;
         }
         *active = order;
+        if order != Order::Idle {
+            self.cancel_service(id);
+        }
         Ok(())
     }
 

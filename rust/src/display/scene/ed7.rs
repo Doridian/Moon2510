@@ -45,7 +45,10 @@ impl Guide {
     }
 }
 
-// The board and minimap use the same marks while a courier is selected.
+// A tank needs the depots. Only couriers need to see other units' requests.
+const POWERED: u32 = 0x8edaff;
+const OFFLINE: u32 = 0x8b8b8b;
+
 pub(super) struct SupplyMark {
     pub(super) at: Pos,
     label: &'static str,
@@ -66,18 +69,22 @@ impl SupplyMark {
     }
 }
 
-pub(super) fn marks(w: &World, p: Player, courier: Option<UnitId>) -> Vec<SupplyMark> {
-    if p != HUMAN || courier.and_then(|id| w.supply_payload(id)).is_none() {
+pub(super) fn marks(w: &World, p: Player, selected: Option<UnitId>) -> Vec<SupplyMark> {
+    let Some(selected) = selected.filter(|_| p == HUMAN && (w.ed7() || w.ed10())) else {
+        return Vec::new();
+    };
+    let courier = w.supply_payload(selected).is_some();
+    let depots = w.supply_depots();
+    if !courier && !depots.contains(&selected) && w.supply_stock(selected).is_none() {
         return Vec::new();
     }
-    let depots = w.supply_depots();
     w.units()
         .filter(|u| u.player() == p)
         .filter_map(|u| {
             let id = u.id();
             let (label, color) = if depots.contains(&id) {
-                ("D", 0x8edaff)
-            } else if w.supply_stock(id)? == [0, 0] {
+                ("D", if w.powered(id) { POWERED } else { OFFLINE })
+            } else if !courier || w.supply_stock(id)? == [0, 0] {
                 return None;
             } else if w.supply_empty(id, false) || w.supply_empty(id, true) {
                 ("!", 0xff7964)
@@ -93,17 +100,24 @@ pub(super) fn marks(w: &World, p: Player, courier: Option<UnitId>) -> Vec<Supply
         .collect()
 }
 
-pub(super) fn courier_help(w: &World, p: Player, selected: Option<&Unit>) -> Option<&'static str> {
+pub(super) fn supply_help(w: &World, p: Player, selected: Option<&Unit>) -> Option<&'static str> {
     let unit = selected?;
     if p != HUMAN || unit.player() != p {
         return None;
     }
-    w.supply_payload(unit.id())?;
-    Some(if w.supply_depots().is_empty() {
-        "SHIFT+RMB WITHIN 2 TILES   + TOP UP   ! DRY   DEPOT LOST"
-    } else {
-        "SHIFT+RMB WITHIN 2 TILES   + TOP UP   ! DRY   BLUE D DEPOT"
-    })
+    let depots = w.supply_depots();
+    let id = unit.id();
+    if w.supply_payload(id).is_some() {
+        return Some(if depots.is_empty() {
+            "SHIFT+RMB WITHIN 2 TILES   + TOP UP   ! DRY   DEPOT LOST"
+        } else {
+            "SHIFT+RMB WITHIN 2 TILES   + TOP UP   ! DRY   BLUE D REFILL   GRAY D OFFLINE"
+        });
+    }
+    if !depots.is_empty() && (depots.contains(&id) || w.supply_stock(id).is_some()) {
+        return Some("PARK BESIDE BLUE D FOR 21 TICKS TO REARM   GRAY D OFFLINE");
+    }
+    None
 }
 
 pub(super) fn help(w: &World, goal: Ed7, p: Player, selected: Option<&Unit>) -> &'static str {
@@ -111,7 +125,7 @@ pub(super) fn help(w: &World, goal: Ed7, p: Player, selected: Option<&Unit>) -> 
         "SPACE ADVANCE   ENTER RUN/PAUSE   HOME CENTER"
     } else if p != HUMAN {
         "2 ARMY   3 SUPPORT   5 VISIBLE TARGET   RMB MOVE OR ATTACK"
-    } else if let Some(hint) = courier_help(w, p, selected) {
+    } else if let Some(hint) = supply_help(w, p, selected) {
         hint
     } else if selected.is_some_and(Unit::is_carrier) {
         "RMB MINE TO HAUL   4 CARRIER   S STOP"
@@ -175,10 +189,25 @@ mod tests {
         assert_eq!(couriers.len(), planes);
         let icons = marks(w, HUMAN, Some(couriers[0]));
         assert_eq!(icons.len(), sites);
-        for icon in icons {
+        for (icon, id) in icons.into_iter().zip(w.supply_depots()) {
             assert_eq!(icon.label, "D");
-            assert!(depots.contains(&icon.at));
+            assert_eq!(w.unit(id).unwrap().pos(), icon.at);
+            assert_eq!(icon.color, if w.powered(id) { POWERED } else { OFFLINE });
+            assert_eq!(marks(w, HUMAN, Some(id)).len(), sites);
+            assert!(marks(w, Player(0), Some(id)).is_empty());
         }
+        let tank = w
+            .units()
+            .find(|u| w.supply_stock(u.id()).is_some())
+            .unwrap();
+        assert_eq!(marks(w, HUMAN, Some(tank.id())).len(), sites);
+        assert!(marks(w, Player(0), Some(tank.id())).is_empty());
+        assert!(
+            supply_help(w, HUMAN, Some(tank))
+                .unwrap()
+                .contains("21 TICKS")
+        );
+        assert!(supply_help(w, Player(0), Some(tank)).is_none());
         assert!(marks(w, HUMAN, None).is_empty());
         assert!(marks(w, Player(0), Some(couriers[0])).is_empty());
         let mut host = Host::new(state.game.next_sequences().len() as u8)?;
@@ -202,11 +231,11 @@ mod tests {
         );
         assert!(crate::terminal::supply_status(w, courier, Player(2)).is_none());
         assert!(
-            courier_help(w, HUMAN, Some(courier))
+            supply_help(w, HUMAN, Some(courier))
                 .unwrap()
                 .contains("SHIFT+RMB WITHIN 2")
         );
-        assert!(courier_help(w, Player(0), Some(courier)).is_none());
+        assert!(supply_help(w, Player(0), Some(courier)).is_none());
         if let crate::Objective::Ed7(goal) = state.game.frame_objective(app.frame_index) {
             assert!(help(w, goal, HUMAN, w.unit(selected.unwrap())).contains("SHIFT+RMB WITHIN 2"));
             assert!(!help(w, goal, Player(2), Some(courier)).contains("DEPOT"));

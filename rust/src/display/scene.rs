@@ -1339,7 +1339,8 @@ impl super::App {
         if let Some(status) =
             selected.and_then(|id| crate::terminal::supply_status(world, world.unit(id)?, player))
         {
-            c.text(24., y + 40., &status, 1.25, GOLD);
+            let scale = (600. / (9. * status.len() as f32)).min(1.25);
+            c.text(24., y + 40., &status, scale, GOLD);
         }
         // Leave a gutter between the command vehicle's status and queue.
         let scale = (600. / (9. * details.len() as f32)).min(1.65);
@@ -1522,7 +1523,7 @@ impl super::App {
         } else if let Objective::Ed10(goal) = state.game.frame_objective(self.frame_index) {
             if !goal.may_order(player) {
                 "BRIEFING   ORDERS PAUSED"
-            } else if let Some(hint) = ed7::courier_help(world, player, selected) {
+            } else if let Some(hint) = ed7::supply_help(world, player, selected) {
                 hint
             } else if player == Player(1) {
                 "2 ARMY   5 TARGET   CLEAR ALL LC UNITS AND BUILDINGS"

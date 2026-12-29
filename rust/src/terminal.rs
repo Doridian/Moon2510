@@ -47,6 +47,7 @@ fn supply_guns(
     capacity: [Option<u16>; 2],
     empty: [bool; 2],
     shared: bool,
+    depot_wait: Option<u8>,
 ) -> Option<String> {
     let mut status = String::new();
     let main = if shared { "SHARED" } else { "MAIN" };
@@ -72,6 +73,8 @@ fn supply_guns(
     }
     if missing == [0, 0] {
         status.push_str("   SUPPLY FULL");
+    } else if let Some(ticks) = depot_wait {
+        status.insert_str(0, &format!("DEPOT CHECK {ticks}T   "));
     }
     Some(status)
 }
@@ -82,7 +85,12 @@ pub(crate) fn supply_status(world: &World, u: &Unit, viewer: Player) -> Option<S
     }
     let id = u.id();
     if u.is_outpost() && world.supply_depots().contains(&id) {
-        return Some("AMMO DEPOT".into());
+        let state = if world.powered(id) {
+            "POWERED"
+        } else {
+            "OFFLINE"
+        };
+        return Some(format!("AMMO DEPOT {state}"));
     }
     if let Some(load) = world.supply_payload(id) {
         return Some(format!("COURIER LOAD {load}/500 WEIGHT"));
@@ -92,6 +100,7 @@ pub(crate) fn supply_status(world: &World, u: &Unit, viewer: Player) -> Option<S
         [false, true].map(|air| world.supply_capacity(id, air)),
         [false, true].map(|air| world.supply_empty(id, air)),
         u.shared_anti_air(),
+        world.depot_wait(id),
     )
 }
 
@@ -860,29 +869,42 @@ fn read_at(
                 "courier BASE_ID orders an ammo helicopter at an idle powered base ({cost} credits, {ticks} ticks)."
             )?;
         }
-        if world
+        let has_courier = world
             .units()
-            .any(|u| world.supply_payload(u.id()).is_some())
-        {
+            .any(|u| world.supply_payload(u.id()).is_some());
+        if has_courier {
             writeln!(
                 out,
                 "move COURIER_ID X Y within 2 tiles of a tank to supply missing rounds. DRY means the gun cannot fire."
             )?;
-            let depots = world.supply_depots();
-            if depots.is_empty() {
-                writeln!(out, "Depot lost. Couriers cannot reload.")?;
+        } else {
+            writeln!(out, "No ammo couriers left.")?;
+        }
+        let depots = world.supply_depots();
+        if depots.is_empty() {
+            writeln!(out, "No ammo depots left. Couriers cannot reload.")?;
+        } else {
+            writeln!(
+                out,
+                "Park a tank beside a powered depot for a direct reload. DEPOT CHECK counts ticks until the next attempt."
+            )?;
+            if has_courier {
+                writeln!(out, "Reload couriers within 2 tiles of a powered depot.")?;
             }
             for depot in depots.into_iter().filter_map(|id| world.unit(id)) {
+                let state = if world.powered(depot.id()) {
+                    "powered"
+                } else {
+                    "offline"
+                };
                 writeln!(
                     out,
-                    "Reload couriers within 2 tiles of depot #{} at {},{}.",
+                    "Depot #{} at {},{} is {state}.",
                     depot.id().get(),
                     depot.pos().x,
                     depot.pos().y
                 )?;
             }
-        } else {
-            writeln!(out, "No ammo couriers left.")?;
         }
     }
     if let Some(status) = pad_status(world, player, false) {
@@ -2242,27 +2264,33 @@ mod tests {
     fn supply_deficits_differ_from_remaining_ammo() {
         let both = [Some(100); 2];
         assert_eq!(
-            supply_guns([0, 0], both, [false; 2], false).as_deref(),
+            supply_guns([0, 0], both, [false; 2], false, None).as_deref(),
             Some("MAIN 100/100   AA 100/100   SUPPLY FULL")
         );
         assert_eq!(
-            supply_guns([12, 100], both, [false, true], false).as_deref(),
+            supply_guns([12, 100], both, [false, true], false, None).as_deref(),
             Some("MAIN 88/100 MISSING 12   AA 0/100 DRY")
         );
         assert_eq!(
-            supply_guns([0, 2], [None, Some(100)], [false; 2], false).as_deref(),
+            supply_guns([0, 2], [None, Some(100)], [false; 2], false, None).as_deref(),
             Some("AA 98/100 MISSING 2")
         );
         // A custom shared gun can have rounds left but lack a full volley.
         assert_eq!(
-            supply_guns([30, 0], [Some(31); 2], [true; 2], true).as_deref(),
+            supply_guns([30, 0], [Some(31); 2], [true; 2], true, None).as_deref(),
             Some("SHARED 1/31 DRY")
         );
         assert_eq!(
-            supply_guns([2, 0], [Some(18), None], [false; 2], false).as_deref(),
+            supply_guns([2, 0], [Some(18), None], [false; 2], false, None).as_deref(),
             Some("MAIN 16/18 MISSING 2")
         );
-        assert!(supply_guns([0; 2], [None; 2], [false; 2], false).is_none());
+        assert!(supply_guns([0; 2], [None; 2], [false; 2], false, None).is_none());
+        for ticks in [21, 1] {
+            assert_eq!(
+                supply_guns([12, 100], both, [false, true], false, Some(ticks)).unwrap(),
+                format!("DEPOT CHECK {ticks}T   MAIN 88/100 MISSING 12   AA 0/100 DRY")
+            );
+        }
     }
 
     #[test]
@@ -2303,16 +2331,27 @@ mod tests {
                 if own { sites } else { 0 }
             );
             for &id in &depots {
-                let at = world.unit(id).unwrap().pos();
-                let line = format!(
-                    "Reload couriers within 2 tiles of depot #{} at {},{}.",
-                    id.get(),
-                    at.x,
-                    at.y
+                let depot = world.unit(id).unwrap();
+                let at = depot.pos();
+                let state = if world.powered(id) {
+                    "powered"
+                } else {
+                    "offline"
+                };
+                assert_eq!(
+                    supply_status(world, depot, viewer),
+                    own.then(|| format!("AMMO DEPOT {}", state.to_ascii_uppercase()))
                 );
+                let line = format!("Depot #{} at {},{} is {state}.", id.get(), at.x, at.y);
                 assert_eq!(view.contains(&line), own);
             }
-            for hint in ["SUPPLY FULL", "move COURIER_ID X Y", "courier BASE_ID"] {
+            for hint in [
+                "SUPPLY FULL",
+                "move COURIER_ID X Y",
+                "courier BASE_ID",
+                "Park a tank beside a powered depot",
+                "DEPOT CHECK",
+            ] {
                 assert_eq!(view.contains(hint), own);
             }
             if map == 7 {

@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52461742564) passed at rules 74. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52468088838) passed at rules 75. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -62,11 +62,40 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 76, world snapshot 76, save format 3 and TCP protocol 9 are in use.
-Use a matching build on every peer. Rules 75 recordings and saves are incompatible.
+Rules 77, world snapshot 77, save format 3 and TCP protocol 9 are in use.
+Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### Powered ED depots at rules 77
+
+- The installed opening checks confirm ED7 has 2,800 spare power and
+  ED10 has 850 after activating all three depots. Each draws 50.
+  The terminal and tactical view show power and countdowns to the owner.
+- [Direct service](src/world/supply/depot.rs) fills both magazines after
+  21 ticks beside a powered depot. The [tests](src/world/supply/depot_test.rs)
+  cover departure, outages, depot loss, helicopter deliveries during a
+  blackout and invalid saved assignments. See [differences from C++](DRIFT.md#ed-depot-service-at-rules-77).
+- The synthetic [ED10 replay](src/world/ed10.rs) restores at tick 15,820
+  with 12 ticks left for tank 46. The raid arrives at 15,824. A courier
+  supplies tank 35 at 15,825 and the depot fills tank 46 at 15,832.
+- The full installed ED campaign and all five ED7 and ED10 host recovery
+  scenarios passed on Apple silicon. Five client checks and five depot
+  service tests passed. Linux passed 511 library tests. Strict Clippy
+  passed on both platforms.
+- All 246 Mac and Linux files matched. The Mac replayed the mixed
+  checkpoints and passed 51 replay and two recovery tests. A live
+  synthetic flight match moved from Mac to Linux at tick 30 and back
+  at tick 50. Both peers' traces, saves, recordings and recovery files
+  matched. The full 200 ticks matched the uninterrupted run.
+- Next, check the three-target CI results for rules 77. Windows still
+  needs a live game with the other two operating systems. ED1 needs
+  a supply route before finite magazines can apply to its opening army.
 
 ### ED7 and ED10 helicopter orders at rules 76
 
+- At [fb5a27bf](https://github.com/Doridian/Moon2510/actions/runs/52636027547)
+  all six installed campaign CLI tests passed locally. The Mac and Linux
+  builds matched on 246 files. All 51 mixed replay checks and both
+  recovery checks passed on the Mac using those files.
 - The [native comparison at fae6bfb7](https://github.com/Doridian/Moon2510/actions/runs/52468088838)
   and all six installed campaign CLI tests passed before this change.
 - Select a powered base with **3**, then **C** for a courier. Terminal
@@ -97,10 +126,8 @@ Use a matching build on every peer. Rules 75 recordings and saves are incompatib
   on the Mac. Linux generated 246 comparison files. The ED6 test changes
   armor so the synthetic snapshot still passes internal validation.
   No changes to rules, network or save format.
-- ED7 starts with four
-  powered EDBBA bases and ED10 with one. The EDBAB depot refills them.
-  Check the shared hauler queue, power, costs, flight and recovery before
-  adding orders. ED1 has no early supply route for its opening tanks.
+- ED7 starts with four powered EDBBA bases and ED10 with one.
+  The EDBAB depot refills helicopters. ED1 has no early supply route for its opening tanks.
 
 ### ED7 and ED10 restore checks after c984bd7c
 

@@ -805,6 +805,13 @@ The base can build either one courier or a queue of ore carriers.
 A helicopter waits for a clear exit and launches with a full load.
 Losing a base cancels its orders without a refund.
 
+**Reload without a helicopter.** Select a tank with missing ammunition.
+Park it on a tile beside a blue **D**, including diagonally, and leave it
+idle. The depot checks power after 21 ticks and fills both magazines
+together. A gray **D** has no power. The crew checks again every 21 ticks
+until power returns. New movement or attack orders interrupt the wait.
+A helicopter can still deliver its remaining cargo during a blackout.
+
 ## ED mission 8
 
 ```sh
@@ -863,7 +870,9 @@ means a gun cannot fire until it gets ammunition. Only the owner sees
 these marks, the remaining rounds and the courier loads.
 Press **3** then **C** at the idle powered base to order another
 helicopter for 800 credits and 300 powered ticks. The opening base
-is number 9, so the terminal command is `courier 9`.
+is number 9, so the terminal command is `courier 9`. As in
+[ED7](#ed-mission-7), an idle tank parked beside a powered depot
+reloads directly after 21 ticks. A gray D marks an offline depot.
 
 The ten cannon tanks carry 200 rounds for paired cannons and 100 for
 paired rockets. Each group can fire 50 volleys on a full load. A

@@ -53,6 +53,7 @@ impl Session {
             .ed_supply(data, &script, &report, &q)?
             .ok_or_else(|| invalid("ED7 supply unavailable"))?;
         if supply.room != 500
+            || supply.center_demand() != World::DEPOT_DEMAND
             || supply.courier_price() != COURIER_PRICE
             || supply.courier_ticks() != COURIER_TICKS
             || [supply.heavy, supply.rockets]

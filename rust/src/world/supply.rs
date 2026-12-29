@@ -1,6 +1,9 @@
 //! External ammunition for the ED7 and ED10 defenders. Each helicopter
 //! fills one complete magazine per tick, in stable aircraft ID order.
 mod couriers;
+mod depot;
+#[cfg(test)]
+mod depot_test;
 #[cfg(test)]
 mod order_test;
 pub(super) use couriers::Workshop;
@@ -56,6 +59,7 @@ pub(in crate::world) struct Supply {
     product: Option<Clip>,
     // Full magazines and destroyed vehicles have no entry.
     spent: BTreeMap<UnitId, [u16; 2]>,
+    waiting: BTreeMap<UnitId, depot::Service>,
 }
 impl Supply {
     pub(super) fn ed7([depot, a, b]: [UnitId; 3], shop: Workshop) -> Self {
@@ -67,6 +71,7 @@ impl Supply {
             cargo: Box::new([ROOM; 2]),
             product: None,
             spent: BTreeMap::new(),
+            waiting: BTreeMap::new(),
         }
     }
     // ED10 has a fixed placement order. Reconstruct these IDs on load.
@@ -80,6 +85,7 @@ impl Supply {
             cargo: Box::new([ROOM; 8]),
             product: None,
             spent: BTreeMap::new(),
+            waiting: BTreeMap::new(),
         }
     }
     fn defender(mission: Scenario, id: UnitId) -> bool {
@@ -143,6 +149,10 @@ impl Supply {
     }
     pub(in crate::world) fn remove(&mut self, id: UnitId) {
         self.shop.remove(id);
+        self.waiting.remove(&id);
+        if self.depots.contains(&id) {
+            self.waiting.retain(|_, job| job.depot != id);
+        }
         self.spent.remove(&id);
         if let Some(i) = self.aircraft.iter().position(|&v| v == id) {
             self.cargo[i] = 0;
@@ -171,6 +181,7 @@ impl Supply {
                 b.extend(n.to_le_bytes());
             }
         }
+        self.write_service(b);
     }
     pub(super) fn read(
         r: &mut snapshot::Reader<'_>,
@@ -214,6 +225,7 @@ impl Supply {
             }
             s.spent.insert(id, missing);
         }
+        s.read_service(r)?;
         Ok(s)
     }
 
@@ -231,6 +243,7 @@ impl Supply {
             _ => return Err(bad),
         };
         self.shop.validate(w, initial)?;
+        self.validate_service(w)?;
         let fire_ticks = w.courier_work_ticks();
         if self.mission != w.scenario
             || self.depots.iter().any(|&id| {
@@ -371,7 +384,33 @@ impl World {
         })
     }
     pub(in crate::world) fn deliver_ammo(&mut self) {
-        let Some(s) = &mut self.supply else { return };
+        let Some(s) = &self.supply else { return };
+        // Query the grid only for depots about to service a unit. A
+        // helicopter with cargo can still deliver during an outage.
+        let powered: Vec<_> = s
+            .depots
+            .iter()
+            .copied()
+            .filter(|&id| {
+                let Some(d) = self.unit(id) else { return false };
+                let near = |&plane: &UnitId| {
+                    self.unit(plane)
+                        .is_some_and(|u| u.pos.distance(d.closest_tile(u.pos)) <= 2)
+                };
+                (s.check_due(id)
+                    || s.aircraft
+                        .iter()
+                        .zip(&s.cargo)
+                        .any(|(plane, &n)| n < ROOM && near(plane))
+                    || s.shop
+                        .live
+                        .iter()
+                        .any(|(plane, load)| load.payload < ROOM && near(plane)))
+                    && self.powered(id)
+            })
+            .collect();
+        let s = self.supply.as_mut().expect("ED supply");
+        s.service(&self.units, &powered);
         // Every paid aircraft has a larger ID than the opening fleet.
         let opening = s.aircraft.iter().zip(&mut s.cargo);
         let paid = s.shop.live.iter_mut().map(|(id, d)| (id, &mut d.payload));
@@ -380,7 +419,7 @@ impl World {
                 continue;
             };
             let at = plane.pos;
-            if s.depots
+            if powered
                 .iter()
                 .filter_map(|id| self.units.get(id))
                 .any(|depot| at.distance(depot.closest_tile(at)) <= 2)
@@ -417,6 +456,7 @@ impl World {
                 spent[slot] = 0;
                 if *spent == [0, 0] {
                     s.spent.remove(&id);
+                    s.waiting.remove(&id);
                 }
             }
         }

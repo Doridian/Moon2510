@@ -51,6 +51,7 @@ impl Parameters {
 fn check_supply(supply: EdSupply<'_>, launcher: SupplyAmmo<'_>) -> io::Result<()> {
     let profile = |m: SupplyAmmo<'_>| (m.capacity, m.rounds, m.weight, m.price);
     if supply.room != 500
+        || supply.center_demand() != World::DEPOT_DEMAND
         || supply.courier_price() != COURIER_PRICE
         || supply.courier_ticks() != COURIER_TICKS
         || profile(supply.heavy) != (100, 2, 1, 0)
@@ -369,6 +370,9 @@ fn installed_ed10_external_magazines() -> io::Result<()> {
     wrong = launcher;
     wrong.ammo = supply.heavy.ammo;
     assert!(check_supply(supply, wrong).is_err());
+    let mut altered = supply;
+    altered.center.demand -= 1;
+    assert!(check_supply(altered, launcher).is_err());
     let mut short = supply;
     short.room = 499;
     assert!(check_supply(short, launcher).is_err());

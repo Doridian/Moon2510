@@ -193,6 +193,7 @@ pub(super) fn supply(w: &World, commands: &mut Vec<Command>) -> Vec<UnitId> {
     let depots: Vec<_> = w
         .supply_depots()
         .into_iter()
+        .filter(|&id| w.powered(id))
         .filter_map(|id| w.unit(id).map(|u| (id, u.pos())))
         .collect();
     let mut assigned = Vec::new();
