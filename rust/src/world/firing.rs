@@ -36,13 +36,15 @@ impl Unit {
         &self,
         target: UnitId,
         auxiliary: Option<Weapon>,
+        supplied: bool,
     ) -> (bool, Option<FireCheck>) {
         let separate = auxiliary.is_some();
-        let ready = if let Some(w) = auxiliary {
-            self.air.reload <= 1 && w.magazine.is_none_or(|m| self.air.rounds >= m.cost)
-        } else {
-            self.reload_ticks() <= 1 && self.has_ammo()
-        };
+        let ready = supplied
+            && if let Some(w) = auxiliary {
+                self.air.reload <= 1 && w.magazine.is_none_or(|m| self.air.rounds >= m.cost)
+            } else {
+                self.reload_ticks() <= 1 && self.has_ammo()
+            };
         let Some(hold) = auxiliary.or(self.combat.weapon).and_then(|w| w.burst_hold) else {
             return (ready, None);
         };

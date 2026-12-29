@@ -52,10 +52,6 @@ added construction. The local Apple silicon build at `cdad738c` replayed
 all three native Windows MSVC and Linux recordings from that run and resumed
 both tick 40 battle saves. The final saves matched byte for byte.
 
-## Current work
-
-Rules 73, world snapshot 73, save format 3 and TCP protocol 9 are in use.
-Use a matching build on every peer. Saves from rules 72 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +59,35 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+## Current work
+
+Rules 74, world snapshot 74, save format 3 and TCP protocol 9 are in use.
+Use a matching build on every peer. Saves from rules 73 are incompatible.
+
+### ED7 supply at rules 74
+
+- [ED mission 7](README.md#ed-mission-7) uses finite cannon and rocket
+  magazines, two couriers and one depot. Supply orders are ordinary
+  moves. The [owner display](src/display/scene/ed7.rs) shows missing
+  rounds and dry guns. The bot assigns separate destinations and checks
+  the actual payload weight for each mount.
+- The [three-peer test](tests/recovery_cli.rs) rolls back to tick
+  2,750. Each replacement host reproduces a 94-round transfer at
+  2,751 and another two at 2,752. The installed verifier matches 19
+  waves, 690 losses and victory at tick 72,186 with fog and seed 12.
+- The [cross-platform scenario](src/world/ed7.rs) now saves after
+  a shot and resumes before delivery. Restore checks magazine use
+  against available firing ticks and the installed opening against
+  surviving courier, defender and depot profiles.
+- Apple silicon and x86-64 Linux produced 246 byte-identical files,
+  including the fortification recording and checkpoint. Strict Clippy
+  passed on both. The ED and UCS campaign tests passed with the pilot.
+  The final validation pass covers 18 simulation and parameter tests,
+  four client and script checks, and both ED7 host changes.
+- Next, test supply on a mission with a viable opening stock and
+  depot access. Check the ED1 opening before applying finite magazines
+  there. Keep the separate model work out of simulation commits.
 
 ### UCS7 harbor at rules 73
 
@@ -76,10 +101,6 @@ Both runs passed the local recovery exercise using the three platforms' files.
   blasts and victory at tick 141,774. The demo also wins with fog off.
   All three UCS7 recovery tests and 137 client checks passed.
   All 246 generated files matched on Apple silicon and x86-64 Linux.
-- Next up is ED7 ammunition. The local integration lives under
-  `scratch/courier/merged`. Check malformed saves and verify the
-  campaign with finite magazines before publishing. Keep concurrent
-  model edits separate.
 
 ### Installed air roster checks after 19b8562f
 

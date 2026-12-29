@@ -788,6 +788,16 @@ plant, mine and refinery. The demo builds all three, then splits the
 army between the west and southeast approaches. TCP uses three peers.
 Slot 1 defends against slots 0 and 2. After victory select slot 8.
 
+**Keep ammunition moving.** The 45 starting tanks have separate cannon
+and anti-air magazines. Each holds 100 rounds, enough for 50 volleys.
+Press **9** to cycle the two couriers. With one selected, use
+**Shift + right-click** to move within two tiles of a tank marked
+**+** for missing ammunition or **!** for an empty gun. The courier
+fills one magazine per tick if the whole deficit fits in its payload.
+Send it back to the blue **D** to load up to 500 weight units. Only
+the owner sees the supply markers and stock counts. In the terminal
+use ordinary move orders to put a courier in range.
+
 ## ED mission 8
 
 ```sh

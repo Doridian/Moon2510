@@ -160,6 +160,23 @@ impl World {
         }
         let mut expected = if self.ed7() || self.ed8() || self.ed9() || self.ed10() {
             let (default, aa) = params.ed7_loadout()?;
+            if self.ed7()
+                && let Some(ids) = self.factory_design
+            {
+                let mut found = false;
+                for design in params
+                    .installed_ground_designs(ids)?
+                    .filter(|d| self.matches_factory_design(d))
+                {
+                    if self.matches_ed7_product(params.ground_supply(&design)?) {
+                        found = true;
+                        break;
+                    }
+                }
+                if !found {
+                    return Ok(false);
+                }
+            }
             if self.dam.as_ref().is_some_and(|d| d.aa != aa)
                 || self.rcc.as_ref().is_some_and(|d| d.aa != aa)
             {
@@ -538,6 +555,10 @@ mod tests {
             assert_eq!(w.factory_design(), Some(ids));
             // Reversing just the choice must reproduce the entire deployment.
             let mut reverted = w.clone();
+            if n == 7 {
+                reverted.set_ed7_product(None)?;
+                assert!(World::restore(w.land().clone(), &reverted.snapshot()).is_err());
+            }
             reverted.factory_design = None;
             reverted.factory_aa = false;
             assert!(!reverted.matches_default_factory_design(&params)?);

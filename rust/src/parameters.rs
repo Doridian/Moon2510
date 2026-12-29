@@ -13,8 +13,10 @@ mod lc;
 mod production;
 pub use production::GroundDesign;
 mod research;
+mod supply;
 pub use lc::{LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN, LC8_DEFENDER, LC8_GUN};
 pub use research::{DesignKind, DesignStatus, Research};
+pub use supply::{ED_COURIER, ED_SUPPLY_CENTER, EdSupply, SupplyAmmo, SupplyLoad};
 
 const BUILDING: u32 = 0x0001_0101;
 const VEHICLE: u32 = 0x00c0_0101;
@@ -144,6 +146,7 @@ fn transport_names(side: u32) -> Option<(&'static str, &'static str)> {
 
 struct Object {
     transport: Option<TransportPart>,
+    supply: Option<supply::Part>,
     power: Option<BasePower>,
     // Cost and duration for reproducing an installed loadout independent
     // of the unlocked first-level designs in a new skirmish.
@@ -476,6 +479,7 @@ impl<'a> Reader<'a> {
         };
         Ok(Some(Object {
             transport,
+            supply: supply::Part::read(group, kind, &values),
             side,
             power: power(),
             fit_mask: values[if group == 2 { 15 } else { 27 }].unwrap_or_default(),

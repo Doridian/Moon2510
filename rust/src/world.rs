@@ -1499,6 +1499,9 @@ impl World {
                 }
             });
             self.move_units();
+            if self.ed7() {
+                self.ed7_deliver();
+            }
             if self.tutorial_ed1() {
                 self.tick_passage(destination);
             }
@@ -1597,7 +1600,11 @@ impl World {
                 continue;
             }
             let auxiliary = unit.air.separate().filter(|_| enemy.airborne());
-            let (fire, check) = unit.check_fire(target, auxiliary);
+            let supplied = self
+                .dam
+                .as_ref()
+                .is_none_or(|d| !d.supply.dry(unit, auxiliary.is_some()));
+            let (fire, check) = unit.check_fire(target, auxiliary, supplied);
             if let Some(check) = check {
                 checks.insert(id, check);
             }
@@ -1682,12 +1689,23 @@ impl World {
                 if let Some(orbit) = &mut self.orbit {
                     orbit.waves.remove(id);
                 }
+                if let Some(d) = &mut self.dam {
+                    d.supply.remove(*id);
+                }
                 dead.insert(*id);
                 return false;
             }
             unit.check = checks.remove(id);
             unit.air.tick(auxiliary_shots.contains(id));
             let fired = shooters.contains(id);
+            if let Some(d) = &mut self.dam {
+                if fired {
+                    d.supply.debit(unit, false);
+                }
+                if auxiliary_shots.contains(id) {
+                    d.supply.debit(unit, true);
+                }
+            }
             if fired {
                 unit.spend_ammo();
             }

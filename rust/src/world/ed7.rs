@@ -2,6 +2,7 @@
 //! three formations of 15. The hostile sides arrive on separate timers.
 //! Remember each contiguous allocation because the two UCS designs have
 //! identical main guns and a lost vehicle must never change another's slot.
+mod supply;
 use super::*;
 const HUMAN: Player = Player(1);
 const ED: Player = Player(0);
@@ -39,6 +40,7 @@ pub(super) struct Dam {
     sites: BTreeMap<UnitId, (Building, Footprint)>,
     targets: [UnitId; 5],
     waves: Vec<Wave>,
+    pub(super) supply: supply::Supply,
 }
 
 impl Dam {
@@ -76,6 +78,7 @@ impl World {
         profiles: [Combat; 5],
         aa: Weapon,
         carriers: [UnitId; 6],
+        support: [UnitId; 3],
     ) -> Result<(), Error> {
         if self.tick != 0
             || self.scenario != Scenario::Skirmish
@@ -114,6 +117,7 @@ impl World {
             sites,
             targets,
             waves: Vec::new(),
+            supply: supply::Supply::new(support),
         });
         self.credits[2] = 0;
         self.finish_ed_setup()
@@ -295,6 +299,7 @@ impl World {
             b.extend(wave.after.to_le_bytes());
             b.push(wave.count);
         }
+        d.supply.write(b);
     }
     pub(super) fn read_ed7(&mut self, input: &mut snapshot::Reader<'_>) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
@@ -349,6 +354,7 @@ impl World {
             sites,
             targets,
             waves,
+            supply: supply::Supply::read(input, self.units.len())?,
         });
         Ok(())
     }
@@ -410,6 +416,7 @@ impl World {
         if supplied != SUPPLIED {
             return Err(bad);
         }
+        d.supply.validate(self)?;
         self.check_ed7_waves(d)?;
         let mut static_sites = 0;
         let mut transports = 0;
@@ -537,7 +544,7 @@ mod tests {
     };
     use std::io::Write;
 
-    fn start() -> Session {
+    pub(super) fn start() -> Session {
         let mut w = World::new(Land::flat(32, 32).unwrap(), 33);
         let mut recipe = crate::world::tests::builder_recipe();
         recipe.capacity = 500;
@@ -608,10 +615,18 @@ mod tests {
             }),
             ..flight
         }; 5];
-        Session::start_ed7(w, recipe, points, profiles, aa, carriers)
-            .unwrap()
-            .with_fog()
-            .unwrap()
+        Session::start_ed7(
+            w,
+            recipe,
+            points,
+            profiles,
+            aa,
+            carriers,
+            [65, 82, 83].map(|n| UnitId::new(n).unwrap()),
+        )
+        .unwrap()
+        .with_fog()
+        .unwrap()
     }
 
     fn checkpoint(g: &Session) -> Session {
@@ -676,6 +691,8 @@ mod tests {
         let mut tape = Recorder::start(Vec::new(), &game).unwrap();
         let mut trace = Vec::new();
         let mut mid = Vec::new();
+        let tank = UnitId::new(131).unwrap();
+        let courier = UnitId::new(82).unwrap();
         while game.world().tick() < 6920 {
             let w = game.world();
             let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
@@ -683,6 +700,23 @@ mod tests {
                 let unit = w.units().find(|u| u.is_factory()).unwrap().id;
                 let mut s = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
                 host.submit(s.issue(Command::Produce { unit }).unwrap())
+                    .unwrap();
+                let pos = w.unit(tank).unwrap().pos;
+                let target = w
+                    .visible_units(HUMAN)
+                    .filter(|u| u.player == ED)
+                    .min_by_key(|u| (pos.distance(u.pos), u.id))
+                    .unwrap()
+                    .id;
+                host.submit(s.issue(Command::Attack { unit: tank, target }).unwrap())
+                    .unwrap();
+            }
+            if w.tick() == 1000 {
+                let mut s = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
+                assert_eq!(w.ed7_stock(tank), Some([2, 0]));
+                assert_eq!(w.ed7_payload(courier), Some(500));
+                let to = w.unit(tank).unwrap().pos;
+                host.submit(s.issue(Command::Move { unit: courier, to }).unwrap())
                     .unwrap();
             }
             let orders = host.seal().unwrap();
@@ -697,7 +731,13 @@ mod tests {
                     assert_eq!(last.player, HUMAN);
                     assert!(last.anti_air_damage().is_some());
                 }
-                6890 => mid = checkpoint(&game).save(),
+                1000 => mid = checkpoint(&game).save(),
+                1200 => {
+                    assert_eq!(game.world().ed7_stock(tank), Some([0, 0]));
+                    assert_eq!(game.world().ed7_payload(courier), Some(498));
+                    game = checkpoint(&game);
+                }
+                6890 => game = checkpoint(&game),
                 _ => (),
             }
         }

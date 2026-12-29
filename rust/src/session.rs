@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 73;
+pub const RULES: u32 = 74;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -208,6 +208,9 @@ impl Session {
             return Err(invalid("expected the original factory recipe"));
         }
         let design = params.ground_design_by_id(queue, ids)?;
+        if self.world.ed7() {
+            self.world.set_ed7_product(params.ground_supply(&design)?)?;
+        }
         self.world
             .select_factory_design(design.ids, design.product, design.can_attack_air())?;
         Ok(self)
@@ -429,10 +432,11 @@ impl Session {
         profiles: [crate::world::Combat; 5],
         aa: crate::world::Weapon,
         carriers: [UnitId; 6],
+        support: [UnitId; 3],
     ) -> io::Result<Self> {
         let mut game = Self::new(world, 3)?;
         game.world
-            .set_ed7(recipe, points, profiles, aa, carriers)
+            .set_ed7(recipe, points, profiles, aa, carriers, support)
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::Ed7(crate::objective::Ed7::new(&game.world)?);
         Ok(game)

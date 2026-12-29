@@ -45,7 +45,20 @@ impl Session {
         for (at, n) in points.iter_mut().zip((0..=13).chain(20..=27)) {
             *at = point(n)?;
         }
-        let report = ed7::opening(&data.script("ls_ed_m07")?, mission, params, data)?;
+        let script = data.script("ls_ed_m07")?;
+        let report = ed7::opening(&script, mission, params, data)?;
+        let q = crate::research::Queue::new(2, crate::research::Mode::Campaign)
+            .map_err(|_| invalid("ED queue"))?;
+        let supply = params
+            .ed_supply(data, &script, &report, &q)?
+            .ok_or_else(|| invalid("ED7 supply unavailable"))?;
+        if supply.room != 500
+            || [supply.heavy, supply.rockets]
+                .iter()
+                .any(|m| (m.capacity, m.rounds, m.weight, m.price) != (100, 2, 1, 0))
+        {
+            return Err(invalid("unsupported ED7 ammunition profile"));
+        }
         let mut carriers = Vec::new();
         let mut world = World::new(land, seed);
         let mut shape = super::structure_shapes(data, params);
@@ -189,7 +202,28 @@ impl Session {
                 3,
             )?,
         ];
-        let game = Self::start_ed7(world, params.ed7_recipe()?, points, profiles, aa, carriers)?;
+        let ids = |hull: &str| {
+            roster
+                .iter()
+                .filter(|(_, _, a)| a.hull == hull)
+                .map(|(id, _, _)| *id)
+                .collect::<Vec<_>>()
+        };
+        let ([depot], [a, b]) = (
+            <[crate::world::UnitId; 1]>::try_from(ids("EDBAB"))
+                .map_err(|_| invalid("unexpected ED7 depot"))?,
+            <[crate::world::UnitId; 2]>::try_from(ids("EDUAS1"))
+                .map_err(|_| invalid("unexpected ED7 helicopters"))?,
+        );
+        let game = Self::start_ed7(
+            world,
+            params.ed7_recipe()?,
+            points,
+            profiles,
+            aa,
+            carriers,
+            [depot, a, b],
+        )?;
         Ok((game, roster))
     }
 }

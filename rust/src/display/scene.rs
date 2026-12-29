@@ -1034,6 +1034,18 @@ impl super::App {
                 ed3::symbol(c, world, unit, at, size);
             }
         }
+        let supply = ed7::marks(world, player, selected);
+        for mark in &supply {
+            let [x, y] = view.center(mark.at);
+            if view.on_board(c, [x, y]) {
+                let offset = view.size * 0.28;
+                mark.draw(
+                    c,
+                    [x + offset, y - offset],
+                    (view.size * 0.05).clamp(0.85, 1.4),
+                );
+            }
+        }
         view.orders(c, world, &orders, &stacks);
         self.placement(c, &view, state);
         self.orbital_sites(c, &view, state);
@@ -1132,6 +1144,9 @@ impl super::App {
         }
         if let Some(map) = &view.minimap {
             map.draw(c, world, player, &view, &stacks);
+            for mark in &supply {
+                mark.draw(c, map.center(mark.at), 0.85);
+            }
             for &at in &guns {
                 c.waypoint_ring(map.center(at), 3.5);
             }
@@ -1313,7 +1328,14 @@ impl super::App {
             }
             group
         } else {
-            selected_text(world, selected, action)
+            let mut details = selected_text(world, selected, action);
+            if let Some(status) =
+                selected.and_then(|id| crate::terminal::ed7_supply(world, world.unit(id)?, player))
+            {
+                details.push_str("  ");
+                details.push_str(&status);
+            }
+            details
         };
         // Leave a gutter between the command vehicle's status and queue.
         let scale = (600. / (9. * details.len() as f32)).min(1.65);
@@ -1463,7 +1485,8 @@ impl super::App {
             return;
         }
         // A distant stack should not replace the current mission controls.
-        let stack_help = !stacks.is_empty()
+        let stack_help = selected.and_then(|u| world.ed7_payload(u.id())).is_none()
+            && !stacks.is_empty()
             && view
                 .pick(c, world, self.cursor.map(|v| v / c.scale))
                 .is_some_and(|p| stacks.contains(&p));
@@ -1524,7 +1547,7 @@ impl super::App {
         } else if let Objective::Ed6(goal) = state.game.frame_objective(self.frame_index) {
             ed6::help(goal, player, selected).into()
         } else if let Objective::Ed7(goal) = state.game.frame_objective(self.frame_index) {
-            ed7::help(goal, player, selected).into()
+            ed7::help(world, goal, player, selected).into()
         } else if let Objective::Ed5(goal) = state.game.frame_objective(self.frame_index) {
             ed5::help(goal, player, selected).into()
         } else if world.tutorial_ed2() {
@@ -1666,7 +1689,13 @@ impl super::App {
             help.push_str("   8 NEXT AA");
         }
         if !state.auto && self.placing.is_none() && self.orbital.is_none() {
-            if selected.is_some_and(|u| builders::pilotable(world, u)) {
+            if world.ed7() && player == Player(1) {
+                if world.units().any(|u| world.ed7_payload(u.id()).is_some()) {
+                    help.push_str("   9 NEXT COURIER");
+                } else {
+                    help.push_str("   NO COURIERS");
+                }
+            } else if selected.is_some_and(|u| builders::pilotable(world, u)) {
                 help.push_str("   SHIFT+RMB MOVE   9 NEXT AIRCRAFT");
             } else if world
                 .units()

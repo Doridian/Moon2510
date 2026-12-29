@@ -3,7 +3,7 @@
 use super::{ed6, formation};
 use crate::objective::Ed7;
 use crate::turns::ORDERS_PER_MACHINE;
-use crate::world::{Building, Command, Player, Pos, World};
+use crate::world::{Building, Command, Player, Pos, Unit, World};
 
 const ED: Player = Player(1);
 #[cfg(test)]
@@ -15,6 +15,7 @@ pub fn ed7_orders(w: &World, player: Player, m: Ed7) -> Vec<Command> {
     }
     let mut commands = vec![];
     if player == ED {
+        supply(w, &mut commands);
         expand(w, &mut commands);
         ed6::economy(w, &mut commands, 175);
     }
@@ -34,10 +35,15 @@ pub fn ed7_orders(w: &World, player: Player, m: Ed7) -> Vec<Command> {
         .filter(|u| u.player() == player && u.weapon_damage().is_some())
     {
         let unit = u.id();
+        let empty = if player == ED {
+            [w.ed7_empty(unit, false), w.ed7_empty(unit, true)]
+        } else {
+            [false; 2]
+        };
         let target = enemies
             .iter()
             .copied()
-            .filter(|e| u.can_attack(e))
+            .filter(|e| u.can_attack(e) && !empty[usize::from(e.airborne())])
             .filter(|e| {
                 u.firing_gap(e) == 0
                     || (player != ED && u.command().is_none() && u.firing_gap(e) <= 2)
@@ -80,6 +86,13 @@ pub fn ed7_orders(w: &World, player: Player, m: Ed7) -> Vec<Command> {
             if u.command() != Some(order) {
                 commands.push(order);
             }
+        } else if player == ED
+            && let Some(Command::Attack { target, .. }) = u.command()
+            && enemies
+                .iter()
+                .any(|e| e.id() == target && empty[usize::from(e.airborne())])
+        {
+            commands.push(Command::Stop { unit });
         } else if player == ED && u.command().is_none() && w.tick().is_multiple_of(100) {
             let east = split && u.id().get().is_multiple_of(2);
             if w.ed7_point(if east { 13 } else { 5 })
@@ -98,6 +111,104 @@ pub fn ed7_orders(w: &World, player: Player, m: Ed7) -> Vec<Command> {
     }
     commands.truncate(ORDERS_PER_MACHINE as usize);
     commands
+}
+
+#[derive(Clone, Copy)]
+struct Request {
+    at: Pos,
+    missing: [u16; 2],
+    weight: [u16; 2],
+    empty: [bool; 2],
+}
+
+// Each drop fills at most one mount per tick. A courier can continue
+// serving the column while it still carries a full cannon or rocket clip.
+fn supply_target(
+    from: Pos,
+    heading: Option<Pos>,
+    payload: u16,
+    depot: Option<Pos>,
+    requests: &[Request],
+    reserved: &[Pos],
+) -> Option<Pos> {
+    let refill = depot.is_some() && payload < 100;
+    let mut short = false;
+    let mut best = None;
+    for req in requests {
+        let distance = from.distance(req.at);
+        if reserved.iter().any(|p| p.distance(req.at) <= 2) {
+            continue;
+        }
+        for ((missing, empty), weight) in req.missing.into_iter().zip(req.empty).zip(req.weight) {
+            short |= weight > payload;
+            if missing == 0
+                || weight > payload
+                || (refill && weight > 0)
+                || (!empty && missing < 20 && distance > 2)
+            {
+                continue;
+            }
+            // Prefer a dry gun, then nearby large deficits. Stay on course
+            // as a group moves instead of swapping targets each turn.
+            let divert = heading.is_some_and(|p| p.distance(req.at) > 3);
+            let score = 2 * i32::from(distance) - i32::from(missing) - 160 * i32::from(empty)
+                + 40 * i32::from(divert);
+            let key = (score, req.at);
+            if best.is_none_or(|v| key < v) {
+                best = Some(key);
+            }
+        }
+    }
+    best.map(|(_, at)| at)
+        .or_else(|| depot.filter(|_| short || payload < 400))
+}
+
+fn supply(w: &World, commands: &mut Vec<Command>) {
+    let mut requests = Vec::new();
+    let mut couriers = Vec::new();
+    for u in w.units().filter(|u| u.player() == ED) {
+        let id = u.id();
+        if let Some(payload) = w.ed7_payload(id) {
+            couriers.push((u, payload));
+        } else if let Some(missing) = w.ed7_stock(id)
+            && missing != [0; 2]
+        {
+            requests.push(Request {
+                at: u.pos(),
+                missing,
+                weight: [false, true].map(|air| w.ed7_load_weight(id, air).unwrap_or_default()),
+                empty: [w.ed7_empty(id, false), w.ed7_empty(id, true)],
+            });
+        }
+    }
+    let depot = w.ed7_depot().and_then(|id| w.unit(id)).map(Unit::pos);
+    let mut reserved = Vec::new();
+    for (u, payload) in couriers {
+        let heading = match u.command() {
+            Some(Command::Move { to, .. }) => Some(to),
+            _ => None,
+        };
+        let Some(at) = supply_target(u.pos(), heading, payload, depot, &requests, &reserved) else {
+            continue;
+        };
+        // Both helicopters can return together. Keep separate air slots and
+        // ignore unseen aircraft, even if an approach turns out to be blocked.
+        let around = (at.y.saturating_sub(1)..=at.y.saturating_add(1)).flat_map(|y| {
+            (at.x.saturating_sub(1)..=at.x.saturating_add(1)).map(move |x| Pos { x, y })
+        });
+        let to = std::iter::once(at).chain(around).find(|p| {
+            !reserved.contains(p)
+                && w.can_stand(u, *p)
+                && w.visible_aircraft_at(ED, *p)
+                    .is_none_or(|other| other.id() == u.id())
+        });
+        if let Some(to) = to {
+            reserved.push(to);
+            if heading != Some(to) && u.pos() != to {
+                commands.push(Command::Move { unit: u.id(), to });
+            }
+        }
+    }
 }
 
 // The northwest deposit needs local power and a refinery before
@@ -143,6 +254,58 @@ mod tests {
     use crate::session::Session;
     use crate::turns::{Host, MachineId, OrderSource};
     use std::io;
+
+    #[test]
+    fn courier_priority_and_refill() {
+        let from = Pos { x: 10, y: 10 };
+        let dry = Request {
+            at: Pos { x: 40, y: 40 },
+            missing: [0, 100],
+            weight: [0, 100],
+            empty: [false, true],
+        };
+        let low = Request {
+            at: Pos { x: 11, y: 10 },
+            missing: [60, 0],
+            weight: [60, 0],
+            empty: [false, false],
+        };
+        let home = Pos { x: 22, y: 10 };
+        let requests = [low, dry];
+        let target = |payload, reserved: &[Pos]| {
+            supply_target(from, None, payload, Some(home), &requests, reserved)
+        };
+        assert_eq!(target(500, &[]), Some(dry.at));
+        assert_eq!(target(400, &[dry.at]), Some(low.at));
+        assert_eq!(target(80, &[]), Some(home));
+        let light = Request {
+            weight: [0, 0],
+            ..dry
+        };
+        assert_eq!(
+            supply_target(from, None, 0, Some(home), &[light], &[]),
+            Some(dry.at)
+        );
+        let large = Request {
+            weight: [450, 0],
+            ..low
+        };
+        assert_eq!(
+            supply_target(from, None, 420, Some(home), &[large], &[]),
+            Some(home)
+        );
+        let heavy = Request {
+            weight: [120, 0],
+            ..low
+        };
+        assert_eq!(supply_target(from, None, 100, None, &[heavy], &[]), None);
+        assert_eq!(
+            supply_target(from, None, 80, None, &requests, &[]),
+            Some(low.at)
+        );
+        assert_eq!(supply_target(from, None, 0, None, &requests, &[]), None);
+        assert_eq!(supply_target(from, None, 500, Some(home), &[], &[]), None);
+    }
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles and run in release mode"]

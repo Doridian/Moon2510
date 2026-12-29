@@ -1894,6 +1894,17 @@ pub(super) fn check_ed_factory_mounts(game: crate::session::Session) {
     selected.ticks = 4;
     w.select_factory_design([11 << 16, 19 << 16], selected, false)
         .unwrap();
+    if w.ed7() {
+        w.set_ed7_product(Some(crate::parameters::SupplyAmmo {
+            gun: "fixture",
+            ammo: "fixture",
+            capacity: 100,
+            rounds: selected.combat.weapon.unwrap().rounds,
+            price: 0,
+            weight: 1,
+        }))
+        .unwrap();
+    }
     while w.tick() < 880 {
         let before = goal.before_battle(&mut w);
         w.advance_clock().unwrap();
