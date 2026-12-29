@@ -7,6 +7,9 @@ const NEUTRAL: Player = Player(2);
 const INITIAL: u32 = 671;
 const SUPPLIED: [u32; 5] = [7, 9, 1, 4, 2];
 const DATES: [u64; 4] = [16620, 32620, 48620, 64620];
+fn supply_helicopter(id: u32) -> bool {
+    matches!(id, 74..=79 | 98..=99 | 140..=143 | 199..=200)
+}
 pub(super) fn supplied(kind: Building) -> u32 {
     SUPPLIED[kind as usize]
 }
@@ -128,6 +131,20 @@ impl World {
     }
     pub fn ed8_arrival(&self, u: &Unit) -> Option<usize> {
         self.rcc.as_ref()?.arrival(u.id)
+    }
+    pub(super) fn ed8_rotor(&self, u: &Unit) -> bool {
+        // Gunships can start spinning on the tick of their arrival, never before.
+        u.player == ED
+            && (supply_helicopter(u.id.get())
+                || self.rcc.as_ref().is_some_and(|d| {
+                    d.waves.iter().zip(DATES).any(|(wave, date)| {
+                        wave.index(u.id).is_some_and(|i| i % 2 == 1)
+                            && self
+                                .tick
+                                .checked_sub(date - 1)
+                                .is_some_and(|age| age >= u.minimum_flight_ticks())
+                    })
+                }))
     }
     pub(super) fn ed8_can_rally(&self, u: &Unit, to: Pos) -> bool {
         self.ed8_arrival(u).is_some()
@@ -372,7 +389,13 @@ impl World {
                     air = AirWeapon::Shared;
                 }
             } else if u.id.get() < INITIAL {
-                if u.is_aircraft() || u.combat.weapon.is_some() {
+                // The installed opening has exactly these unarmed EDUAS1 supply
+                // helicopters. A lost one cannot pass its flight state to a carrier.
+                let supply = supply_helicopter(u.id.get());
+                if u.is_aircraft() != supply
+                    || supply && u.player != ED
+                    || u.combat.weapon.is_some()
+                {
                     return Err(bad);
                 }
                 if d.targets.contains(&u.id) {
@@ -446,7 +469,21 @@ mod tests {
                 x: i % 32,
                 y: 10 + i / 32,
             };
-            if i < 604 {
+            if supply_helicopter(u32::from(i) + 1) {
+                let id = w
+                    .spawn_profile(
+                        ED,
+                        at,
+                        Combat {
+                            weapon: None,
+                            ..tank
+                        },
+                        100,
+                    )
+                    .unwrap();
+                w.configure_aviation(id, Some(true), AirWeapon::None)
+                    .unwrap();
+            } else if i < 618 {
                 w.hostile_outpost(ED, at, false, Footprint::SINGLE).unwrap();
             } else {
                 w.spawn_profile(ED, at, recipe.carrier.combat, 100).unwrap();
@@ -522,6 +559,75 @@ mod tests {
         assert!(!d.permits_delivery(id(1), id(4), t));
         assert!(d.permits_delivery(id(1), id(7), t));
         assert!(!d.permits_delivery(id(4), id(7), t));
+    }
+
+    #[test]
+    fn ed8_supply_rotors_take_off_unarmed_and_preserve_their_slot() {
+        let (mut w, _) = opening();
+        let unit = UnitId::new(74).unwrap();
+        let truck = UnitId::new(619).unwrap();
+        let restore = |x: &World| World::restore(x.land().clone(), &x.snapshot());
+        let mut bad = w.clone();
+        bad.units.get_mut(&unit).unwrap().flight = None;
+        assert!(restore(&bad).is_err());
+        bad.units.get_mut(&truck).unwrap().flight = Some(Flight::new(true));
+        assert!(restore(&bad).is_err());
+        let mut bad = w.clone();
+        bad.units.get_mut(&unit).unwrap().flight = Some(Flight::new(false));
+        assert!(restore(&bad).is_err());
+
+        w.issue(
+            ED,
+            Command::Move {
+                unit,
+                to: Pos { x: 25, y: 6 },
+            },
+        )
+        .unwrap();
+        w.step().unwrap();
+        assert_eq!(w.units[&unit].flight_phase(), Some(FlightPhase::SpinUp));
+        let mut replay = restore(&w).unwrap();
+        for _ in 0..36 {
+            w.step().unwrap();
+            replay.step().unwrap();
+        }
+        let craft = &w.units[&unit];
+        assert!(craft.in_flight());
+        assert!(craft.weapon_damage().is_none() && craft.anti_air_damage().is_none());
+        assert_eq!(restore(&w).unwrap().snapshot(), replay.snapshot());
+    }
+
+    #[test]
+    fn ed8_shared_gunship_cannot_claim_flight_before_arrival() {
+        let (mut w, mut g) = opening();
+        advance(&mut w, &mut g, 880);
+        let unit = w
+            .units()
+            .find(|u| u.is_factory() && w.powered(u.id()))
+            .unwrap()
+            .id();
+        w.issue(HUMAN, Command::Produce { unit }).unwrap();
+        for _ in 0..2 {
+            let before = g.before_battle(&mut w);
+            w.step().unwrap();
+            g.after_battle(&w, before);
+        }
+        assert_eq!(w.ed8_armed(), 1);
+        advance(&mut w, &mut g, DATES[0]);
+        resume(&mut w, &mut g);
+        let id = w
+            .units()
+            .find(|u| w.ed8_arrival(u) == Some(1))
+            .unwrap()
+            .id();
+        assert_eq!(w.units[&id].air.weapon, AirWeapon::Shared);
+        let mut bad = w.clone();
+        bad.units.get_mut(&id).unwrap().air = AirDefense::default();
+        assert!(World::restore(bad.land().clone(), &bad.snapshot()).is_err());
+        let mut flight = Flight::cruising();
+        flight.rotor = true;
+        w.units.get_mut(&id).unwrap().flight = Some(flight);
+        assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
     }
 
     #[test]

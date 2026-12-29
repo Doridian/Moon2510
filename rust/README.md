@@ -795,7 +795,9 @@ your builder. Right-click a free tile alongside a center, then wait for
 the capture check. Take all four before tick 82,000. The terminal lists
 their coordinates during capture. Use 6 for a factory and B to produce
 laser tanks. TCP uses three slots. Slot 1 attacks and slot 0 defends.
-Slot 2 owns the neutral sites and accepts no orders.
+Slot 2 owns the neutral sites and accepts no orders. Slot 0 also has
+14 unarmed supply helicopters. They can fly over ground obstacles.
+Gunships arrive in the first raid at tick 16,620.
 
 ## ED mission 9
 
@@ -810,6 +812,9 @@ keep them alive until the script confirms their arrival. Press 1 for
 the builder once it arrives. Move beside the headquarters and let the
 builder stop to capture it. Destroying the headquarters loses the mission.
 TCP uses three peers. Slot 1 escorts, slot 0 attacks and slot 2 is neutral.
+If you delay the capture, the first enemy wave arrives at tick 17,700.
+Its size depends on your surviving armed vehicles. All ten anti-air
+escorts count even though this map has no aircraft.
 
 ## ED mission 10
 

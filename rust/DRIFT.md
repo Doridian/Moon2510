@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 70. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 71. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,21 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## ED8 and ED9 at rules 71
+
+ED8 starts with 14 unarmed EDUAS1 helicopters on the defending side.
+They can fly but do not yet deliver supplies. [Flight validation](src/world/ed8.rs)
+checks the original helicopter IDs and bounds the gunships' time in
+flight by their wave dates.
+
+ED9 previously counted only vehicles with ground weapons when sizing
+LC waves. Native 541 with mask 0x200f also counts ten EDUMW3 escorts
+carrying EDCAA1. Rust now counts each surviving armed escort once.
+No aircraft can appear on this map, so the anti-air escorts have no
+attack orders. The [delayed test](src/scriptcheck/ed9.rs) compares the
+first wave with the installed script independently of the normal demo.
+This was a Rust discrepancy.
 
 ## UCS9 and UCS10 flight at rules 70
 

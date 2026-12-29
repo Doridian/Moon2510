@@ -539,6 +539,14 @@ fn installed_lc8_underground_recovery() {
 
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ed9_wave_recovery() {
+    // One peer stops before the count, the others receive the wave.
+    // Rewind and replay the same 22 arrivals on the new host.
+    recover_from_map::<3>("--ed9", 17_695, Opening::Hold);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ed9_recovery() {
     recover_mission::<3>("--ed9", 2465);
 }
@@ -738,8 +746,19 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
     if matches!(opening, Opening::Hold) {
         use moon2510::{archive::Archive, session::Session, turns::Turn};
         let data = Archive::open(&wd).unwrap();
-        let (map, land) = data.mission("!ds_edmission10").unwrap();
-        let mut game = Session::ed10(land.clone(), &map, &data.parameters().unwrap(), &data, 12)
+        let (map, land) = data
+            .mission(match flag {
+                "--ed9" => "!ds_edmission9",
+                "--ed10" => "!ds_edmission10",
+                _ => panic!("missing hold scenario for {flag}"),
+            })
+            .unwrap();
+        let start = if flag == "--ed9" {
+            Session::ed9
+        } else {
+            Session::ed10
+        };
+        let mut game = start(land.clone(), &map, &data.parameters().unwrap(), &data, 12)
             .unwrap()
             .with_fog()
             .unwrap();
@@ -756,17 +775,27 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
             "--load",
             "start.save",
             "--turns",
-            "3",
+            if flag == "--ed9" { "4" } else { "3" },
             "--save",
-            "bombers.save",
+            "wave.save",
         ]);
-        let at = Session::restore(land, &fs::read(dir.join("bombers.save")).unwrap()).unwrap();
+        let at = Session::restore(land, &fs::read(dir.join("wave.save")).unwrap()).unwrap();
         let w = at.world();
-        assert_eq!(w.tick(), u64::from(frontier));
-        assert!(
-            w.units()
-                .any(|u| w.ed10_arrival(u) == Some(2) && u.airborne())
-        );
+        if flag == "--ed9" {
+            assert_eq!(w.tick(), 17_700);
+            assert_eq!(
+                w.units()
+                    .filter(|u| matches!(w.ed9_arrival(u), Some(0 | 1)))
+                    .count(),
+                22
+            );
+        } else {
+            assert_eq!(w.tick(), u64::from(frontier));
+            assert!(
+                w.units()
+                    .any(|u| w.ed10_arrival(u) == Some(2) && u.airborne())
+            );
+        }
     } else if matches!(opening, Opening::Pad | Opening::Freight) {
         use moon2510::{
             archive::Archive,

@@ -271,6 +271,12 @@ pub(crate) fn verify_ed8(dir: &Path) -> Result<()> {
             for (index, u) in arrivals.iter().enumerate() {
                 if w.ed8_arrival(u) != Some(index % 2)
                     || u.is_aircraft() != (index % 2 != 0)
+                    || u.anti_air_damage()
+                        != if index % 2 == 0 {
+                            None
+                        } else {
+                            u.weapon_damage()
+                        }
                     || !matches!(u.command(),Some(Command::Move{to,..}) if Some(to)==host.rally)
                 {
                     return Err(format!("ED8 arrival order at tick {}", w.tick()).into());

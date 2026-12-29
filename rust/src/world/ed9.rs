@@ -121,11 +121,24 @@ impl World {
             self.refresh_vision();
         }
     }
+    // Native #541 with mask 0x200f counts any weapon on these regular
+    // vehicles. The EDUMW3 escorts have EDCAA1 guns, despite there being
+    // no aircraft to shoot. Neither radar vehicles nor carriers count.
+    fn ed9_armed(&self) -> usize {
+        self.units()
+            .filter(|u| {
+                u.player == HUMAN
+                    && u.building().is_none()
+                    && (u.weapon_damage().is_some() || (FIRST + 2..=INITIAL).contains(&u.id.get()))
+            })
+            .count()
+    }
+
     pub(crate) fn ed9_wave(&mut self) {
         let Some(d) = &self.radar else { return };
         let (points, profiles) = (d.points, d.profiles);
         let to = points[4 + usize::from(self.draw_random() % 5)];
-        let n = (self.armed_count(HUMAN) as usize + 2).min(48) / 2 * 2;
+        let n = (self.ed9_armed() + 2).min(48) / 2 * 2;
         for (i, at) in self.shore_tiles(points[3], n).into_iter().enumerate() {
             if self.require_spare_id().is_err() {
                 break;
@@ -189,6 +202,7 @@ impl World {
             || d.profiles[..2].iter().any(|p| p.weapon.is_none())
             || d.profiles[2..4].iter().any(|p| p.weapon.is_some())
             || d.profiles[4].weapon.is_none()
+            || d.profiles[5].weapon.is_some()
         {
             return Err(bad);
         }
@@ -333,13 +347,28 @@ mod tests {
         *g = Objective::decode(&g.encode(), w).unwrap();
     }
     #[test]
+    fn ed9_anti_air_escorts_count_until_lost_without_unlocking_ground_attacks() {
+        let (mut w, mut g) = opening();
+        let flak = UnitId::new(FIRST + 3).unwrap();
+        assert_eq!(w.ed9_armed(), 20);
+        assert!(!w.units[&flak].can_attack_ground());
+        advance(&mut w, &mut g, 100);
+        w.units.remove(&flak);
+        resume(&mut w, &mut g);
+        assert_eq!(w.ed9_armed(), 19);
+        advance(&mut w, &mut g, 17700);
+        assert_eq!(w.conquest_counts(ENEMY), (20, 313));
+        resume(&mut w, &mut g);
+    }
+
+    #[test]
     fn radar_loss_and_late_reinforcements() {
         let (mut w, mut g) = opening();
         advance(&mut w, &mut g, 17699);
         let before = w.random_state();
         advance(&mut w, &mut g, 17700);
         assert_ne!(w.random_state(), before);
-        assert_eq!(w.conquest_counts(ENEMY), (12, 313));
+        assert_eq!(w.conquest_counts(ENEMY), (22, 313));
         resume(&mut w, &mut g);
         let before = g.before_battle(&mut w);
         w.units.remove(&w.ed9_radars()[1].unwrap());

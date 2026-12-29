@@ -77,6 +77,14 @@ impl Session {
                 parts: std::array::from_fn(|i| u.parts.get(i).cloned()),
             };
             let combat = params.placed_combat(u)?;
+            if kind == PlacementKind::Vehicle {
+                let supply = owner == Player(0) && u.entry == "EDUAS1" && u.parts.is_empty();
+                if params.aircraft_rotor(&u.entry) != supply.then_some(true)
+                    || params.air_weapon(&u.parts)? != AirWeapon::None
+                {
+                    return Err(invalid("unexpected ED8 aircraft or mount"));
+                }
+            }
 
             let id = match (u.player, kind) {
                 (ED, PlacementKind::Vehicle)
@@ -114,6 +122,11 @@ impl Session {
             }
             .map_err(setup)?;
             world.set_initial_profile(id, combat, u.hp).map_err(setup)?;
+            if kind == PlacementKind::Vehicle && u.entry == "EDUAS1" {
+                world
+                    .configure_aviation(id, Some(true), AirWeapon::None)
+                    .map_err(setup)?;
+            }
             roster.push((id, owner, design));
         }
         if facilities != [1, 9, 4, 7, 2] {
@@ -137,18 +150,23 @@ impl Session {
         else {
             return Err(invalid("missing ED8 anti-air mount"));
         };
+        let tank = [
+            "EDWHL3".into(),
+            "EDWHL3".into(),
+            "EDWSI2".into(),
+            "EDBANNER".into(),
+        ];
+        let gunship = ["EDWAMR2".into()];
+        if params.aircraft_rotor("EDUBT2").is_some()
+            || params.air_weapon(&tank)? != AirWeapon::None
+            || params.aircraft_rotor("EDUA41") != Some(true)
+            || params.air_weapon(&gunship)? != AirWeapon::Shared
+        {
+            return Err(invalid("unexpected ED8 raider aviation"));
+        }
         let profiles = [
-            params.combat_with_shield(
-                "EDUBT2",
-                &[
-                    "EDWHL3".into(),
-                    "EDWHL3".into(),
-                    "EDWSI2".into(),
-                    "EDBANNER".into(),
-                ],
-                3,
-            )?,
-            params.combat_with_shield("EDUA41", &["EDWAMR2".into()], 3)?,
+            params.combat_with_shield("EDUBT2", &tank, 3)?,
+            params.combat_with_shield("EDUA41", &gunship, 3)?,
         ];
         let game = Self::start_ed8(world, params.ed7_recipe()?, points, profiles, aa)?;
         Ok((game, roster))
@@ -160,7 +178,18 @@ impl Session {
 fn installed_ed8_opens() -> io::Result<()> {
     let data = Archive::open(std::path::Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
     let (m, l) = data.mission("!ds_edmission8")?;
-    let g = Session::ed8(l.clone(), &m, &data.parameters()?, &data, 12)?.with_fog()?;
+    let (g, roster) = Session::ed8_with_roster(l.clone(), &m, &data.parameters()?, &data, 12)?;
+    let g = g.with_fog()?;
+    assert_eq!(g.world().units().filter(|u| u.is_aircraft()).count(), 14);
+    for (id, _, design) in roster {
+        let u = g.world().unit(id).unwrap();
+        assert_eq!(u.is_aircraft(), design.hull == "EDUAS1");
+        if u.is_aircraft() {
+            assert_eq!(u.player(), Player(0));
+            assert!(!u.airborne());
+            assert_eq!((u.weapon_damage(), u.anti_air_damage()), (None, None));
+        }
+    }
     assert_eq!(
         g.world()
             .construction_cost(crate::world::Building::LandingZone),

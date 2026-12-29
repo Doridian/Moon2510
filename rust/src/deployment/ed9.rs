@@ -118,6 +118,9 @@ impl Session {
             if s.player != 2
                 || s.at.layer != Layer::Surface
                 || s.hull != ["EDUSPY1", "EDUBT2", "EDUMW3"][idx - 3]
+                // These guns have no airborne targets in ED9 but still
+                // contribute to the script's weapon-count mask (#541).
+                || idx == 5 && parts != ["EDCAA1"]
                 || params.combat_with_shield(&s.hull, &parts, s.shield)? != profiles[idx]
             {
                 return Err(invalid("unexpected ED9 escort"));
@@ -143,7 +146,17 @@ impl Session {
 fn installed_ed9_opens() -> io::Result<()> {
     let data = Archive::open(std::path::Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
     let (m, l) = data.mission("!ds_edmission9")?;
-    let g = Session::ed9(l.clone(), &m, &data.parameters()?, &data, 12)?.with_fog()?;
+    let params = data.parameters()?;
+    let g = Session::ed9(l.clone(), &m, &params, &data, 12)?.with_fog()?;
+    // No aircraft in the opening, or in either LC reinforcement profile.
+    assert!(g.world().units().all(|u| !u.is_aircraft()));
+    for hull in ["LCUCU3", "LCUHT1", "EDUBU1", "EDUSPY1", "EDUBT2", "EDUMW3"] {
+        assert_eq!(params.aircraft_rotor(hull), None);
+    }
+    assert!(matches!(
+        params.air_weapon(&["EDCAA1".into()])?,
+        crate::world::AirWeapon::Separate(_)
+    ));
     assert_eq!(
         g.world()
             .construction_cost(crate::world::Building::LandingZone),

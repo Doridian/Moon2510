@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 70, world snapshot 70, save format 3 and TCP protocol 8 are in use.
-Use a matching build on every peer. Saves from rules 69 are incompatible.
+Rules 71, world snapshot 71, save format 3 and TCP protocol 8 are in use.
+Use a matching build on every peer. Saves from rules 70 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +63,22 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### ED8 helicopters and ED9 wave size at rules 71
+
+- Fog victories at 28,330 and 4,794 on seed 12 matched the installed
+  scripts. [The ED9 count correction](DRIFT.md#ed8-and-ed9-at-rules-71)
+  affects later play. Holding the radar vehicles back produced 22
+  arrivals at 17,700. A three-peer recovery at 17,695 repeated that
+  wave on a new host and matched uninterrupted play.
+- Strict Clippy, 16 targeted library and 133 client checks passed,
+  along with the ED8 capture, ED9 escort and ED10 bomber handoffs.
+  The full ED campaign passed.
+  All 246 synthetic files matched on Apple silicon and Linux x86-64.
+  Local interchange passed 50 checks and both recovery tests.
+- All 246 files at [rules 68](https://github.com/Doridian/Moon2510/actions/runs/52455484403)
+  and [rules 69](https://github.com/Doridian/Moon2510/actions/runs/52456188653)
+  also matched native Windows MSVC.
 
 ### UCS9 and UCS10 aircraft at rules 70
 

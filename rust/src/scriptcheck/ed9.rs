@@ -3,6 +3,7 @@
 use super::{Archive, Player, Result, automatic_orders, local_turn};
 use crate::{Command, Objective, Pos, Session};
 use moon2510::{
+    deployment::Roster,
     eco::{
         Instance, Natives, Script, TEXTS_AT,
         startup::{self, Call},
@@ -29,6 +30,7 @@ struct Run<'a> {
     random: u32,
     buildings: [i32; 2],
     armed: i32,
+    flak: Vec<u32>,
     hq: i32,
     radars: [Option<Pos>; 2],
     vehicles: i32,
@@ -46,7 +48,7 @@ struct Run<'a> {
     returned: Option<i32>,
 }
 impl<'a> Run<'a> {
-    fn new(map: &'a Mission, script: &'a Script, startup: &'a [Call]) -> Self {
+    fn new(map: &'a Mission, script: &'a Script, startup: &'a [Call], roster: &Roster) -> Self {
         Self {
             startup,
             map,
@@ -55,6 +57,14 @@ impl<'a> Run<'a> {
             random: 0,
             buildings: [313, 0],
             armed: 0,
+            // Read the actual anti-air escorts, independently of their ID order.
+            flak: roster
+                .iter()
+                .filter(|(_, side, design)| {
+                    *side == HUMAN && design.parts.iter().flatten().any(|part| part == "EDCAA1")
+                })
+                .map(|(id, _, _)| id.get())
+                .collect(),
             hq: 1024,
             radars: [None; 2],
             vehicles: 22,
@@ -80,7 +90,9 @@ impl<'a> Run<'a> {
                 if let Some(n) = self.buildings.get_mut(usize::from(u.player().0)) {
                     *n += 1;
                 }
-            } else if u.player() == HUMAN && u.weapon_damage().is_some() {
+            } else if u.player() == HUMAN
+                && (u.weapon_damage().is_some() || self.flak.contains(&u.id().get()))
+            {
                 self.armed += 1;
             }
         }
@@ -251,8 +263,9 @@ pub(crate) fn verify_ed9(dir: &Path) -> Result<()> {
     let script = data.script("ls_ed_m09")?;
     let report = startup::audit_with_assets(&script, &map, &params, &data)?;
     let mut vm = Instance::new(&script, 17)?;
-    let mut host = Run::new(&map, &script, &report.calls);
-    let mut game = Session::ed9(land.clone(), &map, &params, &data, 12)?.with_fog()?;
+    let (game, roster) = Session::ed9_with_roster(land.clone(), &map, &params, &data, 12)?;
+    let mut host = Run::new(&map, &script, &report.calls, &roster);
+    let mut game = game.with_fog()?;
     let mut last = game.world().last_issued();
     let mut lost = 0;
     host.random = game.world().random_state();
@@ -372,4 +385,36 @@ pub(crate) fn verify_ed9(dir: &Path) -> Result<()> {
 #[ignore = "set MOON_WD to local WDFiles"]
 fn installed_verify_ed9() -> Result<()> {
     verify_ed9(Path::new(&std::env::var_os("MOON_WD").unwrap()))
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_ed9_first_wave_counts_anti_air_escorts() -> Result<()> {
+    let data = Archive::open(Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
+    let (map, land) = data.mission("!ds_edmission9")?;
+    let script = data.script("ls_ed_m09")?;
+    let params = data.parameters()?;
+    let report = startup::audit_with_assets(&script, &map, &params, &data)?;
+    let (mut game, roster) = Session::ed9_with_roster(land.clone(), &map, &params, &data, 12)?;
+    let mut host = Run::new(&map, &script, &report.calls, &roster);
+    let mut vm = Instance::new(&script, 17)?;
+    host.observe(game.world());
+    host.random = game.world().random_state();
+    assert_eq!((host.flak.len(), host.armed), (10, 20));
+    // Hold the two radar units back. The normal verifier wins before this timer.
+    while game.world().tick() < 17700 {
+        game.advance(local_turn(&game, HUMAN, Vec::new())?)?;
+        while u64::from(host.t) < game.world().tick() {
+            host.step(&mut vm)?;
+        }
+    }
+    let w = game.world();
+    assert_eq!(host.arrivals, 22);
+    assert_eq!(host.random, w.random_state());
+    assert_eq!(
+        w.units().filter(|u| w.ed9_arrival(u).is_some()).count(),
+        host.arrivals
+    );
+    assert_eq!(Session::restore(land, &game.save())?.save(), game.save());
+    Ok(())
 }

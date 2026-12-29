@@ -128,7 +128,7 @@ impl World {
             || (self.ed5() || self.ed6()) && f.rotor
             || self.ed10() && matches!((u.id.get(), f.rotor), (52..=59, true) | (550..=565, false))
             || self.ed7() && (u.player == Player(1) || f.rotor && self.ed7_arrival(u) == Some(2))
-            || self.ed8() && f.rotor && self.ed8_arrival(u) == Some(1)
+            || self.ed8() && f.rotor && self.ed8_rotor(u)
             || self.coalition.is_some() && f.rotor == (u.player == Player(2))
             || self.ucs8() && !f.rotor && matches!(u.player, Player(0) | Player(2))
             || self.ucs7() && u.player == Player(0) && f.rotor
