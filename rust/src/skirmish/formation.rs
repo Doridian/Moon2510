@@ -52,16 +52,17 @@ fn formation_on(
 ) -> BTreeMap<UnitId, Pos> {
     let mut orders = BTreeMap::new();
     for mut region in world.movement_regions_for(domain, player, units) {
-        // An earlier group can reserve a destination but does not close
-        // a passage. Regions already exclude other groups' starting cells.
-        if !claimed.is_empty() {
-            region.retain(|p| !claimed.contains(p));
-        }
         let mut movers: Vec<_> = region
             .iter()
             .copied()
             .filter(|at| units.contains_key(at))
             .collect();
+        // A grounded aircraft can start directly beneath a selected
+        // aircraft in flight. Reservations remove destinations only.
+        // Keep both movers even when the first group claims their tile.
+        if !claimed.is_empty() {
+            region.retain(|p| !claimed.contains(p));
+        }
         let n = movers.len();
         // Translate compact groups without changing their shape. Reject a
         // partial fit rather than folding several destinations onto one tile.
@@ -179,6 +180,66 @@ mod tests {
 
     fn p(x: u16, y: u16) -> Pos {
         Pos { x, y }
+    }
+
+    #[test]
+    fn two_selected_aircraft_at_one_tile_get_distinct_orders() {
+        use crate::world::{AirWeapon, Combat, Travel};
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        let combat = Combat {
+            max_hp: 100,
+            armor: 0,
+            sight: 5,
+            shield: None,
+            travel: Travel::Vehicle { straight: 2 },
+            weapon: None,
+        };
+        let at = p(5, 4);
+        let lower = w.spawn_profile(OURS, at, combat, 100).unwrap();
+        let upper = w.spawn_profile(OURS, p(4, 4), combat, 100).unwrap();
+        for id in [lower, upper] {
+            w.configure_aviation(id, Some(false), AirWeapon::None)
+                .unwrap();
+        }
+        w.enable_fog().unwrap();
+        w.issue(
+            OURS,
+            Command::Move {
+                unit: upper,
+                to: at,
+            },
+        )
+        .unwrap();
+        for _ in 0..14 {
+            w.step().unwrap();
+        }
+        assert_eq!(w.unit_at(at).unwrap().id(), lower);
+        assert_eq!(w.visible_aircraft_at(OURS, at).unwrap().id(), upper);
+        for target in [at, p(8, 4)] {
+            let commands = formation(&w, OURS, &[lower, upper], target);
+            assert_eq!(commands, formation(&w, OURS, &[upper, lower], target));
+            let [
+                Command::Move { unit: a, to: x },
+                Command::Move { unit: b, to: y },
+            ] = commands[..]
+            else {
+                panic!("missing formation commands")
+            };
+            assert_eq!([a, b], [lower, upper]);
+            assert_ne!(x, y);
+            let mut moved = w.clone();
+            for command in commands {
+                moved.issue(OURS, command).unwrap();
+            }
+            let mut restored = World::restore(w.land().clone(), &moved.snapshot()).unwrap();
+            for _ in 0..50 {
+                moved.step().unwrap();
+                restored.step().unwrap();
+            }
+            assert_eq!(moved.snapshot(), restored.snapshot());
+            assert_eq!(moved.unit(lower).unwrap().pos(), x);
+            assert_eq!(moved.unit(upper).unwrap().pos(), y);
+        }
     }
 
     #[test]

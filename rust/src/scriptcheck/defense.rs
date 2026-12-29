@@ -58,7 +58,10 @@ fn arrivals<'a>(
             Some(Order::Attack(p)) => Some(Pos { x: p.x, y: p.y }),
             _ => None,
         };
-        if unit.layer() != at.layer
+        let bomber = request.spawn.hull.eq_ignore_ascii_case("LCUBO2");
+        if unit.is_aircraft() != bomber
+            || bomber && (unit.anti_air_damage() != unit.weapon_damage() || !unit.airborne())
+            || unit.layer() != at.layer
             || world.quake_target(unit.id()) != target
             || unit.player() != owner
             || unit.building().is_some()
@@ -192,6 +195,14 @@ pub(crate) fn verify(dir: &Path) -> Result<()> {
                 return Err(format!("UCS2 tick {t} script result {:?}, goal {}, message {:?}, Rust result {outcome:?}, goal {goal}, message {message:?}",
                     reference.outcome(), reference.goal(), reference.campaign_message()).into());
             }
+        }
+        if matches!(game.world().tick(), 24_000 | 24_010 | 25_000 | 42_000) {
+            let saved = game.save();
+            game = Session::restore(game.world().land().clone(), &saved)?;
+            if game.save() != saved {
+                return Err("UCS2 checkpoint changed during the air assault".into());
+            }
+            game.capture_frames();
         }
     }
     let end = end.ok_or("UCS2 demonstration did not finish by tick 70000")?;

@@ -179,6 +179,15 @@ impl Session {
                     let d = params
                         .lc_facility(unit, shape(unit)?)
                         .map_err(|e| invalid(format!("{}: {e}", unit.entry)))?;
+                    if opening == Opening::Defense && d.site.guns > 0 {
+                        for mount in d.parts.iter().flatten() {
+                            if params.air_weapon(std::slice::from_ref(mount))?
+                                != crate::world::AirWeapon::Shared
+                            {
+                                return Err(invalid("LC1 tower requires dual-purpose mounts"));
+                            }
+                        }
+                    }
                     (
                         world.lc_structure(at, d.site, d.combat).map_err(install)?,
                         d.combat,
@@ -286,6 +295,11 @@ impl Session {
             ));
         }
         let points = [point(0)?, point(1)?, point(2)?, point(3)?, point(4)?];
+        if params.air_weapon(&[crate::parameters::LC_DEFENDER_GUN.into()])?
+            != crate::world::AirWeapon::Shared
+        {
+            return Err(invalid("LC1 defender requires a dual-purpose mount"));
+        }
         let profiles = params.lc_raiders()?.map(|r| r.combat);
         Ok((
             Self::start_lc(world, params.lc_defender()?, profiles, points)?,
@@ -362,6 +376,7 @@ mod tests {
         let sites = || w.units().filter(|u| u.lc_kind().is_some());
         assert_eq!(sites().flat_map(|u| u.tiles()).count(), 130);
         assert_eq!(sites().filter(|u| u.weapon_damage().is_some()).count(), 20);
+        assert!(sites().all(|u| u.anti_air_damage() == u.weapon_damage()));
         assert!(sites().all(|u| w.powered(u.id())));
         assert_eq!(w.spare_power(Player(1)), Some(985));
         let restored = Session::restore(w.land().clone(), &game.save())?;

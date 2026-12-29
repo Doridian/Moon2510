@@ -185,6 +185,7 @@ impl World {
         } else {
             self.arrival_tiles(at)
         };
+        let previous = self.last_id;
         for (at, &index) in places.into_iter().zip(wave) {
             if self.require_spare_id().is_err() {
                 break;
@@ -199,6 +200,7 @@ impl World {
                 *order = Order::Rally(destination);
             }
         }
+        self.defense_sortie(previous);
         self.refresh_vision();
     }
 }

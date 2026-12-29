@@ -604,6 +604,20 @@ fn installed_ed4_shipment_recovery() {
 
 #[test]
 #[ignore = "set MOON_WD to the installed directory and allow loopback sockets"]
+fn installed_lc_air_recovery() {
+    // First attack at 10,612 in the two-bot fog run. Interrupt rotor spin-up.
+    recover_from_map::<2>("--lc", 10_630, Opening::Default);
+}
+
+#[test]
+#[ignore = "set MOON_WD to the installed directory and allow loopback sockets"]
+fn installed_ucs2_air_recovery() {
+    // Reconnect while the first bomber group takes off.
+    recover_from_map::<2>("--ucs2", 24_005, Opening::Default);
+}
+
+#[test]
+#[ignore = "set MOON_WD to the installed directory and allow loopback sockets"]
 fn installed_ed2_pad_recovery() {
     // The replacement host must finish the site again after rolling back
     // the other peer's completion turn, with no second debit or pad.
@@ -811,6 +825,49 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
             "--save",
             "start.save",
         ]);
+    }
+    if flag == "--lc" && frontier == 10_630 {
+        use moon2510::{archive::Archive, session::Session, world::FlightPhase};
+        let (_, land) = Archive::open(&wd)
+            .unwrap()
+            .mission("!ds_lcmission1")
+            .unwrap();
+        run(&[
+            "demo",
+            "--load",
+            "start.save",
+            "--turns",
+            "3",
+            "--save",
+            "rotors.save",
+        ]);
+        let game = Session::restore(land, &fs::read(dir.join("rotors.save")).unwrap()).unwrap();
+        assert_eq!(game.world().tick(), u64::from(frontier));
+        assert!(
+            game.world()
+                .units()
+                .any(|u| u.flight_phase() == Some(FlightPhase::SpinUp))
+        );
+    }
+    if flag == "--ucs2" {
+        use moon2510::{archive::Archive, session::Session};
+        let (_, land) = Archive::open(&wd)
+            .unwrap()
+            .mission("!ds_ucsmission2")
+            .unwrap();
+        run(&[
+            "demo",
+            "--load",
+            "start.save",
+            "--turns",
+            "3",
+            "--save",
+            "launch.save",
+        ]);
+        let game = Session::restore(land, &fs::read(dir.join("launch.save")).unwrap()).unwrap();
+        assert_eq!(game.world().tick(), u64::from(frontier));
+        assert!(game.world().units().any(|u| u.airborne()));
+        assert!(game.world().units().any(|u| u.anti_air_damage().is_some()));
     }
     let full = run(&[
         "demo",

@@ -56,6 +56,9 @@ impl World {
     /// custom vehicle, also verify the product with matches_factory_design.
     pub fn matches_factory_economy(&self, params: &Parameters) -> io::Result<bool> {
         if self.factory_race().is_some() && self.defender.is_some() {
+            if self.is_defense() && !self.matches_defense_air(params)? {
+                return Ok(false);
+            }
             // UCS2 and LC keep the vehicle product separate from deployed
             // sites, scripted arrivals and construction costs.
             if let Some(ids) = self.factory_design {

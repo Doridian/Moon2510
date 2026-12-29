@@ -123,3 +123,95 @@ fn installed_air_stack_selection_models_and_attacks() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_ucs7_bomber_over_building_cells() -> Result<()> {
+    use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
+    let path = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+    let data = Archive::open(&path)?;
+    let (mission, land) = data.mission("!ds_ucsmission7")?;
+    let mut game =
+        crate::Session::ucs7(land, &mission, &data.parameters()?, &data, 12)?.with_fog()?;
+    let human = Player(1);
+    let field = game.world().ucs7_airfield().unwrap();
+    let ground = game
+        .world()
+        .units()
+        .filter(|u| u.player() == human && u.tiles().count() > 1)
+        .min_by_key(|u| {
+            let p = game.world().unit(field).unwrap().pos();
+            u.pos().x.abs_diff(p.x) + u.pos().y.abs_diff(p.y)
+        })
+        .ok_or("no multi-cell structure")?;
+    let building = ground.id();
+    let at = ground.tiles().find(|&p| p != ground.pos()).unwrap();
+    let mut source = OrderSource::new(MachineId(human.0), OrderNo(0))?;
+    let mut host = Host::new(3)?;
+    // Wait for the opening camera sequence, then launch an actual bomber.
+    while game.world().tick() < 330 {
+        game.advance(host.seal()?)?;
+    }
+    let duration = game.world().vehicle_ticks(field);
+    host.submit(source.issue(Command::Produce { unit: field })?)?;
+    for _ in (0..duration).step_by(moon2510::session::TICKS_PER_TURN) {
+        game.advance(host.seal()?)?;
+    }
+    let plane = game
+        .world()
+        .units()
+        .find(|u| u.is_aircraft())
+        .ok_or("no bomber")?
+        .id();
+    host.submit(source.issue(Command::Move {
+        unit: plane,
+        to: at,
+    })?)?;
+    for _ in 0..80 {
+        if game.world().unit(plane).unwrap().pos() == at {
+            break;
+        }
+        game.advance(host.seal()?)?;
+    }
+    let mut state = client().state.unwrap();
+    state.game = game;
+    state.player = human;
+    let mut app = App::new(state);
+    let state = app.state.as_ref().unwrap();
+    let w = state.game.world();
+    assert_eq!(w.visible_aircraft_at(human, at).unwrap().id(), plane);
+    assert_eq!(w.visible_unit_at(human, at).unwrap().id(), building);
+    app.camera.focus = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
+    app.camera.zoom = 2.;
+    let mut c = Canvas::new(1200, 740);
+    let view = app.camera.view(&c, w);
+    let stacks = view.stacks(w, human);
+    assert!(stacks.contains(&at));
+    assert!(!view.stacks(w, Player(0)).contains(&at));
+    assert!(!view.stacks(w, Player(2)).contains(&at));
+    // Both friendly markers must survive the minimap projection.
+    let map = view.minimap.as_ref().unwrap();
+    map.draw(&mut c, w, human, &view, &stacks);
+    let [x, y] = map.center(at);
+    for (id, above) in [(plane, true), (building, false)] {
+        let rgb = art::unit_color(w.unit(id).unwrap());
+        let color = [16, 8, 0].map(|shift| ((rgb >> shift) & 255u32) as f32 / 255.);
+        assert!(c.vertices.as_chunks::<6>().0.iter().any(|rect| {
+            let left = (rect[0].pos[0] + 1.) * c.w * 0.5;
+            let right = (rect[2].pos[0] + 1.) * c.w * 0.5;
+            let edge = (1. - rect[if above { 2 } else { 0 }].pos[1]) * c.h * 0.5;
+            let offset = if above { y - edge } else { edge - y };
+            rect[0].color[..3] == color
+                && ((left + right) * 0.5 - x).abs() < 0.01
+                && (0.25..0.75).contains(&offset)
+        }));
+    }
+    let [top, bottom] = [plane, building].map(|id| view.placement(w.unit(id).unwrap(), &stacks).0);
+    assert!(top[1] < view.center(at)[1] && bottom[1] > view.center(at)[1]);
+    for (cursor, id) in [(top, plane), (bottom, building)] {
+        app.cursor = cursor.map(|v| v * c.scale);
+        app.click(PhysicalSize::new(1200, 740), MouseButton::Left)?;
+        assert_eq!(app.single(), Some(id));
+    }
+    Ok(())
+}

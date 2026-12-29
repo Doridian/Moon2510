@@ -122,6 +122,9 @@ impl Parameters {
     /// One complete block in script order. Each pair of arrival points uses
     /// the same six designs, including both copies of the cannon tank.
     pub fn lc_raiders(&self) -> io::Result<[super::Raider; 6]> {
+        if self.aircraft_rotor("EDUA11") != Some(true) {
+            return Err(invalid("LC1 wave requires a rotorcraft"));
+        }
         let tank = self.raider("EDUST3", "EDWCA2", -1)?;
         Ok([
             self.raider("EDUOH1", "EDWSL3", 2)?,

@@ -38,6 +38,7 @@ fn arrivals(w: &World, effects: &Effects, profiles: &[Raider], previous: u32) ->
         // Placement can search eight tiles before the first move.
         if request.player != 2
             || !profile.is_some_and(|p| p.matches(unit))
+            || unit.is_aircraft() != request.hull.eq_ignore_ascii_case("EDUA11")
             || unit.pos().x.abs_diff(request.at.x) > 9
             || unit.pos().y.abs_diff(request.at.y) > 9
             || unit.command() != order
@@ -73,6 +74,7 @@ fn verify(dir: &Path, scripted_ed: bool) -> Result<()> {
     let mut result = None;
     let mut arrivals_total = 0;
     let mut tower_fire = None;
+    let mut first_flight = None;
     // Commands can queue production but cannot spawn, destroy, or draw
     // random numbers before the script runs. The first tick of each turn
     // can therefore reuse the observed counts from the previous turn.
@@ -110,6 +112,10 @@ fn verify(dir: &Path, scripted_ed: bool) -> Result<()> {
             let goals = reference.goals();
             let effects = reference.step(centers, enemies, random)?;
             arrivals(world, &effects, &profiles, previous)?;
+            if first_flight.is_none() && world.units().any(|u| u.player() == ED && u.in_flight()) {
+                first_flight = Some(t);
+                writeln!(stdout(), "Tick {t}   ED rotorcraft reached cruising height")?;
+            }
             if tower_fire.is_none()
                 && world
                     .shots()
@@ -188,6 +194,9 @@ fn verify(dir: &Path, scripted_ed: bool) -> Result<()> {
     let t = result.ok_or("LC demonstration did not end by tick 80000")?;
     if tower_fire.is_none() {
         return Err("LC demonstration did not exercise base defenses".into());
+    }
+    if scripted_ed && first_flight.is_none() {
+        return Err("no airborne rotorcraft in LC defense".into());
     }
     if scripted_ed && (wave != 6 || arrivals_total != 288 || reference.outcome() != Some(true)) {
         return Err("LC scripted rally test missed a wave or victory".into());

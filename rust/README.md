@@ -129,7 +129,10 @@ shows unit 2 above unit 1. Target either by ID.
 Airborne targets require an anti-air weapon. A dual-purpose gun shares
 its ammunition and reload between both target types. A separate anti-air
 gun reloads independently. Unarmed aircraft can scout. Firing range is
-horizontal. Scripted campaigns still use their existing surface movement.
+horizontal. Campaign flight is enabled per mission. In [LC1](#lc-mission-1)
+and [UCS2](#ucs-mission-2), aircraft attack in scripted waves.
+Hover over a stacked tile for a selection hint. When an aircraft
+crosses a building, you can target it over any occupied building cell.
 
 Try `!TutorialLC` or `!ds_lcmission10` for ships. Ships need
 four submerged corners, can attack shore targets and cannot mine or use
@@ -820,8 +823,11 @@ full. Power is shared on one grid, with consumers served in unit ID order.
 Clear the opening ED attack to start six reinforcement waves, spaced
 7,000 ticks apart. The original mission automatically clears ED forces
 at the first goal check after the sixth wave if the labs survive.
-Production currently offers one design at 700 credits and 1,200 powered
-ticks per vehicle. In a network match, player 0 commands ED and player
+The waves include rotorcraft. Powered towers and the default rocket
+vehicles can shoot both ground and air targets. They share ammunition
+and reload time between targets. The default vehicle costs 700 credits
+and takes 1,200 powered ticks. [Custom designs](#choose-a-factory-vehicle)
+can only fire at ground targets. In a network match, player 0 commands ED and player
 1 defends the labs. A victory opens the next mission with
 `--campaign "$WD" campaignlc_ds --after lc.save --select 1`.
 
@@ -1047,6 +1053,11 @@ factory and press B to deploy a heavy plasma vehicle for 1,900 credits
 after 2,400 ticks. The cost is charged upfront. The demo sends scouts east for ore, screens the southern road and
 withdraws the command vehicle when threatened. Shift+Tab
 speeds up the waits between attacks in a local game.
+
+Keep the ten starting missile escorts alive. They carry a second
+launcher that can fire at bombers independently of the main gun. The
+first bomber wave arrives at tick 24,000. Three more follow at 6,000-tick
+intervals. New factory vehicles lack these launchers.
 
 Press 1 to select the builder. Point at an adjacent cyan tile and press G
 to open a permanent shaft. Try (81, 60) near the starting position.

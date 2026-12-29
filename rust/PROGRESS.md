@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52442792948) passed at rules 57. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52446339115) passed at rules 60. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 62, world snapshot 62, save format 3 and TCP protocol 8 are in use.
-Use a matching build on every peer. Saves from rules 61 are incompatible.
+Rules 63, world snapshot 63, save format 3 and TCP protocol 8 are in use.
+Use a matching build on every peer. Saves from rules 62 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +63,33 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### LC1 and UCS2 air defense at rules 63
+
+- [LC1](README.md#lc-mission-1) checks powered towers, the standard
+  defender and the last rotorcraft in each six-unit arrival group. In
+  fog with seed 12 the two bots reached defeat at tick 13,311. With
+  ED following only script orders the same defense won at 46,425 after
+  288 arrivals. Both outcomes matched the installed script. The TCP
+  handoff at 10,630 interrupted rotor spin-up. The synthetic recording
+  resumes six aircraft in flight at 7,230.
+- [UCS2](README.md#ucs-mission-2) won at 60,077 with 102 vehicle losses.
+  The ten initial escorts have independent missile launchers. A TCP
+  handoff at 24,005 and the synthetic `bombers` recording both resume
+  during takeoff. Controllers ignore targets their weapons cannot hit.
+- A group order on two aircraft sharing a tile crashed the Rust client
+  when the first aircraft reserved the second's start. The regression
+  orders them in both selection orders and resumes the result for 50
+  ticks. Stacked units over secondary building cells now appear on the
+  minimap and are selectable in the tactical view.
+- All 238 Mac and Linux files matched. The Mac passed 49 interchange
+  tests, two recovery tests, three installed host changes, three script
+  comparisons, strict Clippy and 127 client checks. The formation fix
+  also passed all eight formation tests.
+- On rules 62 the live Mac and Linux peers started from their own
+  synthetic flight saves. Hosting changed at ticks 30 and 50. The three
+  recordings, checkpoints and final saves matched between peers. The
+  combined 200 ticks matched uninterrupted play.
 
 ### ED carrier inventory at rules 62
 

@@ -78,7 +78,11 @@ fn opening_on(size: u16) -> Session {
             price: 700,
             ticks: 1200,
         },
-        [armed(14); 6],
+        {
+            let mut profiles = [armed(14); 6];
+            profiles[5].travel = Travel::Vehicle { straight: 7 };
+            profiles
+        },
         points,
     )
     .unwrap()
@@ -196,6 +200,11 @@ fn lc_factory_interchange() {
     });
     let w = end.world();
     assert_eq!(w.factory_design(), Some(ids));
+    assert!(
+        w.units()
+            .filter(|u| u.combat == product.combat)
+            .all(|u| u.anti_air_damage().is_none())
+    );
     assert_eq!(w.credits(HUMAN), 3000 + w.income(HUMAN) - product.price);
     assert!(
         w.units()
@@ -211,7 +220,7 @@ fn defend_lc_research_through_first_wave() {
     let mut checkpoint = None;
     let mut ticks = Vec::new();
     game.capture_frames();
-    while game.world().tick() < 7220 {
+    while game.world().tick() < 7260 {
         let w = game.world();
         let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
         if w.tick() == 5 {
@@ -252,13 +261,28 @@ fn defend_lc_research_through_first_wave() {
                 assert!(w.units().all(|u| u.player() == HUMAN));
             }
             195 => assert_eq!(goal.timers(), [7195, 0]),
-            1205 => assert_eq!(w.units().filter(|u| u.building().is_none()).count(), 1),
+            1205 => {
+                let defender = w.units().find(|u| u.building().is_none()).unwrap();
+                assert_eq!(defender.anti_air_damage(), Some(8));
+                let mut bad = w.clone();
+                bad.units.get_mut(&defender.id).unwrap().air.weapon = AirWeapon::None;
+                assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
+            }
             7195 => {
                 assert_eq!(goal.wave(), 1);
                 assert!(w.units().any(Unit::discharging));
                 assert_eq!(goal.timers(), [14195, 9195]);
                 assert_eq!(w.random_state(), 12 * 214013 + 2531011);
                 assert_eq!(w.units().filter(|u| u.player() == Player(0)).count(), 36);
+                assert_eq!(
+                    w.units()
+                        .filter(|u| u.flight_phase() == Some(FlightPhase::SpinUp))
+                        .count(),
+                    6
+                );
+            }
+            7230 => {
+                assert_eq!(w.units().filter(|u| u.in_flight()).count(), 6);
                 let save = game.save();
                 game = Session::restore(land.clone(), &save).unwrap();
                 assert_eq!(save, game.save());
@@ -288,6 +312,63 @@ fn defend_lc_research_through_first_wave() {
         write("lc-mid.save", &checkpoint.unwrap());
         write("lc.save", &game.save());
     }
+}
+
+#[test]
+fn lc1_tower_needs_power_to_shoot_aircraft_and_saves_enforce_domains() {
+    let game = opening();
+    let mut w = game.world().clone();
+    // Clear the opening tank, then run the first wave without any player orders.
+    let mut objective = game.objective();
+    for _ in 0..195 {
+        objective.before_battle(&mut w);
+        w.step().unwrap();
+    }
+    w.tick = 7194;
+    objective.before_battle(&mut w);
+    w.step().unwrap();
+    let tower = w.units().find(|u| u.lc_kind() == Some(0)).unwrap().id;
+    let aircraft = w.units().find(|u| u.is_aircraft()).unwrap().id;
+    let tank = w
+        .units()
+        .find(|u| u.player == Player(0) && !u.is_aircraft())
+        .unwrap()
+        .id;
+    for (id, flight) in [
+        (aircraft, None),
+        (aircraft, Some(Flight::new(false))),
+        (tank, Some(Flight::new(true))),
+    ] {
+        let mut bad = w.clone();
+        bad.units.get_mut(&id).unwrap().flight = flight;
+        assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
+    }
+    for (id, weapon) in [(tower, AirWeapon::None), (aircraft, AirWeapon::Shared)] {
+        let mut bad = w.clone();
+        bad.units.get_mut(&id).unwrap().air.weapon = weapon;
+        assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
+    }
+    // Put a single airborne survivor just inside the tower's sight radius.
+    w.units.retain(|&id, u| u.player == HUMAN || id == aircraft);
+    for _ in 0..30 {
+        w.step().unwrap();
+    }
+    assert!(w.unit(aircraft).unwrap().in_flight());
+    w.units.get_mut(&aircraft).unwrap().pos = Pos { x: 13, y: 11 };
+    w.refresh_vision();
+    let mut dark = w.clone();
+    dark.units.retain(|_, u| u.lc_kind() != Some(2));
+    assert!(!dark.powered(tower));
+    dark = World::restore(w.land().clone(), &dark.snapshot()).unwrap();
+    dark.step().unwrap();
+    assert!(dark.shots().is_empty());
+    assert!(dark.unit(aircraft).is_some());
+    assert!(w.powered(tower));
+    w.step().unwrap();
+    assert_eq!(w.shots().len(), 2);
+    assert!(w.unit(aircraft).is_none());
+    let gun = w.unit(tower).unwrap();
+    assert_eq!(gun.anti_air_reload(), Some(gun.reload_ticks()));
 }
 
 #[test]

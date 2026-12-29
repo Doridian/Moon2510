@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 62. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 63. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,31 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Group orders at rules 63
+
+The Rust formation planner could panic when the first group reserved
+a tile occupied by a selected aircraft overhead. It now collects the
+movers before excluding reserved destinations. See the [stacked aircraft
+regression](src/skirmish/formation.rs). No C++ reproduction is known.
+
+## LC1 and UCS2 air combat at rules 63
+
+- [LC1](src/world/lc.rs) starts the last unit in each full six-vehicle
+  group as a rotorcraft. The tower and standard defender share the same
+  mount for both target types. The controller must supply power for the
+  tower to fire. A custom defender loses air targeting even with a
+  dual-purpose weapon. The chooser warns about this limitation.
+- [UCS2](src/world/defense_air.rs) checks ten original missile escorts
+  against the installed loadouts. The LC bomber takes off without a
+  rotor delay. A separate launcher on each escort has its own cooldown.
+  Paid replacements do not acquire the original escorts' second mount.
+  On seed 12 with fog the demo lost 102 vehicles in total and won at
+  60,077. The verifier checks the script against this run's casualties.
+  Combat losses can differ from C++.
+- Bots respect the visible target's current flight state. Both maps
+  use the existing single airborne slot and planar firing range.
+  Flight on other maps still depends on the scenario and loadout.
 
 ## Shared ED carrier inventory at rules 62
 

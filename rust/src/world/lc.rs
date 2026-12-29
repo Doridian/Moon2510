@@ -101,6 +101,19 @@ impl World {
     pub(crate) fn lc_scripted_side(&self) -> bool {
         matches!(self.scenario, Scenario::Lc4 | Scenario::Lc5 | Scenario::Lc6)
     }
+
+    pub(super) fn lc1(&self) -> bool {
+        self.lc_kit.as_ref().is_some_and(|k| k.profiles.is_some())
+    }
+
+    pub(super) fn lc_defender_gun(&self) -> AirWeapon {
+        if self.lc1() && self.factory_design.is_none() {
+            AirWeapon::Shared
+        } else {
+            AirWeapon::None
+        }
+    }
+
     pub fn lc2(&self) -> bool {
         !self.lc8()
             && !self.lc9()
@@ -156,6 +169,15 @@ impl World {
             factories: count(33),
             mines: count(31),
         });
+        if profiles.is_some() {
+            // Deployment checks every integral LC1 gun against the archive.
+            // Each mount shares its ammunition and cooldown across both domains.
+            for u in self.units.values_mut() {
+                if matches!(u.role, Role::Lc(s, _) if s.guns > 0) {
+                    u.air.weapon = AirWeapon::Shared;
+                }
+            }
+        }
         self.credits[0] = 0;
         self.credits[1] = 0;
         self.validate_lc(0)
@@ -167,7 +189,12 @@ impl World {
         };
         for _ in 0..repeats {
             for at in origins {
-                for (at, combat) in self.shore_tiles(at, 6).into_iter().zip(profiles) {
+                for (slot, (at, combat)) in self
+                    .shore_tiles(at, 6)
+                    .into_iter()
+                    .zip(profiles)
+                    .enumerate()
+                {
                     if self.require_spare_id().is_err() {
                         break;
                     }
@@ -175,6 +202,10 @@ impl World {
                         break;
                     };
                     self.apply_profile(id, combat);
+                    if slot == 5 {
+                        self.units.get_mut(&id).expect("new LC1 raider").flight =
+                            Some(Flight::new(true));
+                    }
                 }
             }
         }
@@ -368,6 +399,9 @@ impl World {
             || !d.combat.valid(false)
             || d.combat.weapon.is_none()
             || profiles.is_some_and(|ps| ps.iter().any(|p| !p.valid(false) || p.weapon.is_none()))
+            || profiles.is_some_and(|ps| {
+                !matches!(ps[5].travel, Travel::Vehicle { .. }) || ps[..5].contains(&ps[5])
+            })
             || a.cancelled.is_some()
             || a.building_orders != [0; Building::WITH_PAD.len()]
             || a.production[1].paid != 0
@@ -388,10 +422,28 @@ impl World {
         let mut survivors = 0;
         let period = u64::from(d.ticks);
         let mut launch_capacity = 0u64;
+        let mut last_rotor = initial;
         for u in self.units() {
+            if let Some(ps) = &profiles {
+                let rotor = u.player == Player(0) && u.id.get() > initial && u.combat == ps[5];
+                // Each rotorcraft is preceded by five ground arrivals. Truncated
+                // blocks on a full map can omit the aircraft, never the tanks.
+                if rotor {
+                    if u.id.get() - last_rotor < 6 {
+                        return Err(bad);
+                    }
+                    last_rotor = u.id.get();
+                }
+                if u.is_aircraft() != rotor
+                    || u.player == Player(0) && u.air.weapon != AirWeapon::None
+                {
+                    return Err(bad);
+                }
+            }
             match (u.player, &u.role) {
                 (Player(1), Role::Lc(s, state)) => {
                     if !s.valid(u.combat)
+                        || profiles.is_some() && s.guns > 0 && u.air.weapon != AirWeapon::Shared
                         || !state.valid_energy(*s, self.tick)
                         || !orbit && u.id.get() > initial
                         || state.reload > u.fire_delay()
@@ -462,7 +514,7 @@ impl World {
                 ) if u.id.get() > initial
                     && u.combat == d.combat
                     && !u.is_aircraft()
-                    && u.air.weapon == AirWeapon::None =>
+                    && u.air.weapon == self.lc_defender_gun() =>
                 {
                     survivors += 1
                 }

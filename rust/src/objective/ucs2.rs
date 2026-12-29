@@ -279,9 +279,17 @@ impl crate::session::Session {
                 .map(|p| Pos { x: p.x, y: p.y })
                 .ok_or_else(|| invalid("missing UCS2 rally point"))
         };
+        // The AA launchers are part of the ten placed escort designs,
+        // not an upgrade for later factory products on the same hull.
+        let escorts = deploy.roster.iter().filter_map(|(id, owner, design)| {
+            (*owner == HUMAN && design.hull.eq_ignore_ascii_case("UCSUHL1")
+                && matches!(&design.parts, [Some(part), None, None, None] if part.eq_ignore_ascii_case("UCSWBHC1@UCSWSSR3")))
+                .then_some(*id)
+        });
+        let bomber = deploy.world.prepare_defense_air(params, escorts)?;
         let profiles = [
             params.combat_with_shield("LCUCR3", &["LCWHL2".into(), "LCBANNER".into()], 3)?,
-            params.combat_with_shield("LCUBO2", &["LCWAMR2".into()], 3)?,
+            bomber,
             params.combat_with_shield("LCUHT1", &["LCWHC1".into()], 3)?,
         ];
         if profiles.iter().any(|combat| combat.weapon.is_none()) {

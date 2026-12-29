@@ -172,9 +172,17 @@ impl World {
                     if let Some(product) = self.production_plan(id) {
                         self.apply_profile(vehicle, product.combat);
                     }
-                    // Only the default ED heavy tank paid for a second mount.
+                    // LC1 shares its dual-purpose gun. ED heavy tanks pay for a
+                    // second mount. Custom ground designs keep one ground gun.
                     if !carrier && self.factory_design.is_none() {
-                        if self.ed7() {
+                        if self.lc1() {
+                            let gun = self.lc_defender_gun();
+                            self.units
+                                .get_mut(&vehicle)
+                                .expect("new LC1 defender")
+                                .air
+                                .weapon = gun;
+                        } else if self.ed7() {
                             self.ed7_equip(vehicle);
                         } else if self.ed8() {
                             self.ed8_equip(vehicle);

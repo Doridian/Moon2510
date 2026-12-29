@@ -139,6 +139,7 @@ fn interchange_native_recordings() {
             (Land::flat(32, 32).unwrap(), "daylight"),
             (tunnel_land(), "tunnel"),
             (quake_land(), "quake"),
+            (quake_land(), "bombers"),
             (convoy_land(), "convoy"),
             (breakout_land(), "breakout"),
             (Land::flat(32, 32).unwrap(), "rescue"),

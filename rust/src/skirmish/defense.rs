@@ -189,6 +189,7 @@ fn advance(world: &World, mission: Defense, allies: &[&Unit], enemies: &[&Unit])
             let unit = u.id();
             let order = if let Some(e) = enemies
                 .iter()
+                .filter(|e| u.can_attack(e))
                 .min_by_key(|e| (u.pos().distance(e.pos()), e.id()))
             {
                 Command::Attack {
@@ -340,6 +341,7 @@ fn defend(world: &World, mission: Defense, u: &Unit, enemies: &[&Unit]) -> Optio
     let command_range = world.unit(mission.tracked()).map_or(0, Unit::range);
     enemies
         .iter()
+        .filter(|e| u.can_attack(e))
         .filter(|e| unit != mission.tracked() || u.firing_gap(e) == 0)
         .min_by_key(|e| {
             // Prefer a shot now to chasing a distant unit. Close an extra
@@ -506,6 +508,55 @@ mod tests {
         issue(&mut w, orders);
         assert_eq!(w.income(UCS), 100);
         assert_eq!(w.resources(east), 0);
+    }
+
+    #[test]
+    fn ground_escorts_do_not_chase_a_bomber_after_liftoff() {
+        use crate::world::{AirWeapon, Travel};
+        let mut w = World::new(Land::flat(64, 64).unwrap(), 12);
+        let home = Pos { x: 32, y: 32 };
+        let command = w.spawn(UCS, support(home)).unwrap();
+        let escort = w.spawn(UCS, home).unwrap();
+        let aircraft = w
+            .spawn_profile(
+                LC,
+                Pos { x: 35, y: 32 },
+                Combat {
+                    max_hp: 500,
+                    armor: 0,
+                    sight: 5,
+                    weapon: None,
+                    shield: None,
+                    travel: Travel::Vehicle { straight: 2 },
+                },
+                100,
+            )
+            .unwrap();
+        w.configure_aviation(aircraft, Some(false), AirWeapon::None)
+            .unwrap();
+        let mission = Defense::new(&w, command, Pos { x: 32, y: 60 }, home).unwrap();
+        let attack = Command::Attack {
+            unit: escort,
+            target: aircraft,
+        };
+        assert!(defense_orders(&w, UCS, mission).contains(&attack));
+        w.issue(
+            LC,
+            Command::Move {
+                unit: aircraft,
+                to: Pos { x: 48, y: 32 },
+            },
+        )
+        .unwrap();
+        for _ in 0..10 {
+            w.step().unwrap();
+        }
+        assert!(w.unit(aircraft).unwrap().airborne());
+        assert!(
+            !defense_orders(&w, UCS, mission)
+                .iter()
+                .any(|cmd| matches!(cmd, Command::Attack{target,..} if *target==aircraft))
+        );
     }
 
     #[test]

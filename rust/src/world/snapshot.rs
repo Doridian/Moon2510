@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x3e";
+const VERSION: &[u8; 4] = b"M25\x3f";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -322,6 +322,7 @@ impl World {
         }
         self.write_salvage(&mut bytes);
         if let Some(shaft) = self.shaft {
+            self.write_defense_air(&mut bytes);
             bytes.extend(shaft.builder.get().to_le_bytes());
             match shaft.state {
                 ShaftState::Available => bytes.push(0),
@@ -639,16 +640,19 @@ impl World {
         {
             return Err(Error::InvalidSnapshot);
         }
+        world.validate_defense_air()?;
         for unit in world.units() {
             if !world.valid_fire_check(unit)
                 || !world.valid_flight(unit)
                 || unit.air.weapon != AirWeapon::None
                     && !world.generic_skirmish()
                     && !world.lc7()
+                    && world.defense_air.is_none()
                     && !world.ed7()
                     && !world.ed8()
                     && !world.lc8()
                     && !world.lc10()
+                    && !world.lc1()
                     && !world.lc9()
                 || unit.is_ship()
                     && (world.scenario != Scenario::Skirmish
@@ -964,6 +968,7 @@ impl World {
             }
             [tag @ (5 | 14)] if self.participants == 3 && self.recipe.is_none() => {
                 if tag == 14 {
+                    self.read_defense_air(input)?;
                     self.shaft = Some(input.shaft()?);
                     if input.flag()? {
                         self.quake = Some(input.quake()?);

@@ -1,6 +1,7 @@
 //! A second projection of the same visible tick as the board.
 use super::{BOTTOM, Canvas, INK, MUTED, PAPER, Player, TOP, UNSEEN, View, Visibility, World, art};
 use moon2510::{land::Land, mission::Layer, world::Pos};
+use std::collections::BTreeSet;
 
 const PAD: f32 = 6.;
 const EXTENT: f32 = 168.;
@@ -185,7 +186,14 @@ impl Minimap {
         [x(0.), y(TOP), x(c.w), y(c.h - BOTTOM)]
     }
 
-    pub(super) fn draw(&self, c: &mut Canvas, world: &World, player: Player, view: &View) {
+    pub(super) fn draw(
+        &self,
+        c: &mut Canvas,
+        world: &World,
+        player: Player,
+        view: &View,
+        stacks: &BTreeSet<Pos>,
+    ) {
         for (pad, color) in [(PAD, MUTED), (PAD - 1.5, INK)] {
             c.rect(
                 self.x - pad,
@@ -213,8 +221,13 @@ impl Minimap {
         // Draw outlines first so one vehicle never erases a neighbour.
         for outline in [true, false] {
             for unit in world.visible_units_on(player, view.layer) {
-                let ([u, v], _) = super::symbol(unit);
-                let [x, y] = [self.x + u * self.scale, self.y + v * self.scale];
+                let stack = super::stack_tile(unit, stacks);
+                let [x, y] = if let Some(at) = stack {
+                    self.center(at)
+                } else {
+                    let ([u, v], _) = super::symbol(unit);
+                    [self.x + u * self.scale, self.y + v * self.scale]
+                };
                 let building = ((world.builder_skirmish() || world.tutorial_ucs())
                     || world.conquest()
                     || world.ed_campaign()
@@ -231,6 +244,17 @@ impl Minimap {
                     };
                     (size, color)
                 };
+                // Separate the halves even when both units share a team color.
+                if stack.is_some() {
+                    let gap = if outline { 0. } else { 0.5 };
+                    let top = if unit.airborne() {
+                        y - r - gap
+                    } else {
+                        y + gap
+                    };
+                    c.rect(x - r, top, 2. * r, r, color);
+                    continue;
+                }
                 c.rect(x - r, y - r, 2. * r, 2. * r, color);
                 if !outline && building {
                     c.rect(x - 1., y - 1., 2., 2., INK);
@@ -350,7 +374,13 @@ mod tests {
                 assert!(l >= map.x && l < r && b > t && b <= map.y + map.h);
                 assert_eq!((t, r), (map.y, map.x + map.w));
                 c.vertices.clear();
-                map.draw(&mut c, &world, Player(0), &view);
+                map.draw(
+                    &mut c,
+                    &world,
+                    Player(0),
+                    &view,
+                    &view.stacks(&world, Player(0)),
+                );
                 assert!(c.vertices.iter().all(|v| {
                     let y = (1. - v.pos[1]) * c.h * 0.5;
                     (-1. ..=1.).contains(&v.pos[0]) && (TOP..c.h - BOTTOM).contains(&y)
@@ -371,7 +401,13 @@ mod tests {
         let view = camera.view(&c, &world);
         let map = view.minimap.as_ref().unwrap();
         assert_eq!(map.w, map.h * 2.);
-        map.draw(&mut c, &world, Player(0), &view);
+        map.draw(
+            &mut c,
+            &world,
+            Player(0),
+            &view,
+            &view.stacks(&world, Player(0)),
+        );
         for rgb in [0x23618c, art::team(Player(0)), art::team(Player(1))] {
             let color = [16, 8, 0].map(|shift| ((rgb >> shift) & 255u32) as f32 / 255.);
             assert!(c.vertices.iter().any(|v| v.color[..3] == color));

@@ -26,6 +26,7 @@ pub fn lc_orders(world: &World, player: Player, mission: Lc) -> Vec<Command> {
             let target = opponents
                 .iter()
                 .copied()
+                .filter(|e| u.can_attack(e))
                 .filter(|e| {
                     u.firing_gap(e) == 0
                         || u.pos().distance(e.closest_tile(u.pos())) <= u16::from(u.sight())
@@ -76,15 +77,19 @@ pub fn lc_orders(world: &World, player: Player, mission: Lc) -> Vec<Command> {
             if u.lc_kind().is_some() || u.weapon_damage().is_none() {
                 continue;
             }
-            if let Some(e) = opponents.iter().min_by_key(|e| {
-                let gap = u.firing_gap(e);
-                let distance = labs
-                    .iter()
-                    .map(|lab| lab.pos().distance(e.pos()))
-                    .min()
-                    .unwrap_or(u16::MAX);
-                (gap, distance, e.hp(), e.id())
-            }) {
+            if let Some(e) = opponents
+                .iter()
+                .filter(|e| u.can_attack(e))
+                .min_by_key(|e| {
+                    let gap = u.firing_gap(e);
+                    let distance = labs
+                        .iter()
+                        .map(|lab| lab.pos().distance(e.pos()))
+                        .min()
+                        .unwrap_or(u16::MAX);
+                    (gap, distance, e.hp(), e.id())
+                })
+            {
                 let cmd = Command::Attack {
                     unit,
                     target: e.id(),

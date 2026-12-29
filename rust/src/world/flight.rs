@@ -119,10 +119,13 @@ impl World {
 
     pub(super) fn valid_flight(&self, u: &Unit) -> bool {
         let Some(f) = u.flight else { return true };
+        let bomber_age = self.bomber_age(u);
         let scripted = self.tutorial_ed1() && !f.rotor
+            || !f.rotor && bomber_age.is_some()
             || self.ed7() && (u.player == Player(1) || f.rotor && self.ed7_arrival(u) == Some(2))
             || self.ed8() && f.rotor && self.ed8_arrival(u) == Some(1)
             || self.lc10()
+            || self.lc1() && f.rotor
             || self.lc9()
             || self.lc8()
             || self.lc7() && u.player == Player(0)
@@ -154,7 +157,8 @@ impl World {
             Flying => spin + HEIGHT,
             Landing => spin + HEIGHT + f.elapsed,
         };
-        self.tick >= u64::from(first) + u64::from(u.travel_progress.max(u16::from(u.in_flight())))
+        bomber_age.unwrap_or(self.tick)
+            >= u64::from(first) + u64::from(u.travel_progress.max(u16::from(u.in_flight())))
     }
 
     pub(super) fn tick_flight(&mut self) {

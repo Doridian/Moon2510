@@ -403,6 +403,15 @@ fn symbol(unit: &Unit) -> ([f32; 2], f32) {
     centered(center)
 }
 
+// A building can have several aircraft over different cells. Draw its
+// symbol only once, paired with the first overlap in footprint order.
+fn stack_tile(unit: &Unit, stacks: &BTreeSet<Pos>) -> Option<Pos> {
+    if stacks.is_empty() {
+        return None;
+    }
+    unit.tiles().find(|at| stacks.contains(at))
+}
+
 impl View {
     // Both the drag rectangle and the renderer must use the *visible*
     // occupants. A unit hidden by fog cannot shrink a friendly symbol.
@@ -417,14 +426,15 @@ impl View {
         }
         world
             .visible_units_on(player, self.layer)
-            .filter(|u| !u.airborne() && air.contains(&u.pos()))
-            .map(Unit::pos)
+            .filter(|u| !u.airborne())
+            .flat_map(Unit::tiles)
+            .filter(|p| air.contains(p))
             .collect()
     }
 
     pub(super) fn placement(&self, unit: &Unit, stacks: &BTreeSet<Pos>) -> ([f32; 2], f32) {
-        if stacks.contains(&unit.pos()) {
-            let [x, y] = self.center(unit.pos());
+        if let Some(at) = stack_tile(unit, stacks) {
+            let [x, y] = self.center(at);
             let offset = if unit.airborne() { -0.25 } else { 0.25 };
             return ([x, y + offset * self.size], self.size * 0.5);
         }
@@ -655,7 +665,8 @@ impl View {
             let ([x, y], size) = match order {
                 Command::Attack { target, .. }
                     if let Some(unit) = world.unit(target)
-                        && unit.footprint() == Footprint::SINGLE =>
+                        && (unit.footprint() == Footprint::SINGLE
+                            || stack_tile(unit, stacks).is_some()) =>
                 {
                     self.placement(unit, stacks)
                 }
@@ -1028,7 +1039,7 @@ impl super::App {
                             })
                     && let Some(index) = visual(unit)
                     && let Some(models) = &self.model
-                    && let (center, size) = view.unit_symbol(unit)
+                    && let (center, size) = view.placement(unit, &stacks)
                     && view.on_board(c, center)
                 {
                     let ordinal = volley.entry(unit.id()).or_insert(0);
@@ -1102,7 +1113,7 @@ impl super::App {
             }
         }
         if let Some(map) = &view.minimap {
-            map.draw(c, world, player, &view);
+            map.draw(c, world, player, &view, &stacks);
             for &at in &guns {
                 c.waypoint_ring(map.center(at), 3.5);
             }
@@ -1415,13 +1426,18 @@ impl super::App {
             self.producer_panel(c, world, producer, state.peer.is_none());
             return;
         }
-        let mut help = if !stacks.is_empty()
+        // A distant stack should not replace the current mission controls.
+        let stack_help = !stacks.is_empty()
+            && view
+                .pick(c, world, self.cursor.map(|v| v / c.scale))
+                .is_some_and(|p| stacks.contains(&p));
+        let mut help = if stack_help
             && armed == 0
             && (group || selected.is_some_and(|u| u.building().is_none()))
             && !state.auto
         {
             "STACK   TOP AIR   BOTTOM GROUND   LMB SELECT   RMB MOVE   S STOP".into()
-        } else if !stacks.is_empty() {
+        } else if stack_help {
             "STACK   TOP AIR   BOTTOM GROUND   LMB SELECT   RMB ATTACK WITH COMPATIBLE WEAPONS"
                 .into()
         } else if state.auto {

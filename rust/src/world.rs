@@ -10,6 +10,7 @@ mod construction;
 pub use construction::Building;
 pub(crate) use construction::{Plan, Product, Recipe};
 mod defense;
+mod defense_air;
 mod design;
 mod ed1;
 mod ed10;
@@ -552,6 +553,7 @@ pub struct World {
     training: Option<tutorial_ucs::Training>,
     freight: Option<tutorial_ed3::Freight>,
     reinforcements: Option<[Combat; 3]>,
+    defense_air: Option<defense_air::Cover>,
     defender: Option<Product>,
     lc_kit: Option<lc::LcKit>,
     escort: Option<ed3::Escort>,
@@ -609,6 +611,7 @@ impl World {
             training: None,
             freight: None,
             reinforcements: None,
+            defense_air: None,
             defender: None,
             lc_kit: None,
             escort: None,

@@ -14,6 +14,7 @@ pub(super) const OPEN: [f32; 4] = [698., 26., 198., 54.];
 // not grant factory products the anti-air attack used in ED7 and ED8.
 pub(super) fn warning(surface: Option<Surface>) -> Option<&'static str> {
     match surface? {
+        Surface::Lc => Some("Custom vehicles lose anti-air fire."),
         Surface::Ed7 | Surface::Ed8 => Some("Custom vehicles lose shields and anti-air rockets."),
         Surface::Ed9 | Surface::Ed10 => Some("Custom vehicles lose shields and the rocket mount."),
         _ => None,
@@ -315,6 +316,8 @@ mod tests {
             let text = warning(Some(map)).unwrap();
             assert!(text.contains("shields") && !text.contains("anti-air"));
         }
+        assert!(warning(Some(Surface::Lc)).unwrap().contains("anti-air"));
+        assert!(warning(Some(Surface::Lc2)).is_none());
         assert!(warning(Some(Surface::Ed6)).is_none());
         assert!(warning(Some(Surface::Ucs7)).is_none());
     }
