@@ -164,6 +164,16 @@ mod tests {
         assert_eq!((guard.price, guard.ticks), (1400, 2000));
         assert_eq!((gun.range.tiles(), gun.damage), (25, 72));
         let (game, roster) = Session::ucs5_with_roster(land, &mission, &params, &data, 12)?;
+        // UCS escorts and rebels have anti-air launchers. Check that the
+        // opening column and all scripted arrivals stay on the ground.
+        for hull in roster
+            .iter()
+            .map(|(_, _, a)| a.hull.as_str())
+            .chain([crate::parameters::UCS_BUILDER])
+            .chain(params.ucs5_raiders()?.map(|r| r.hull))
+        {
+            assert_eq!(params.aircraft_rotor(hull), None, "{hull}");
+        }
         let w = game.world();
         assert_eq!(w.conquest_counts(Player(0)), (18, 25));
         assert_eq!(w.conquest_counts(Player(1)), (8, 0));

@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 69. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 70. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,22 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## UCS9 and UCS10 flight at rules 70
+
+UCS9 has ten rebel planes and four ED helicopters. The nine ED ground
+vehicles that can target aircraft include three with shared guns and
+three each with two different secondary launchers. UCS10 opens with
+35 rebel, six player and nine LC planes plus six ED helicopters.
+The bots retain their previous objectives. Support aircraft can move
+and scout but do not replenish ammunition. Two rebel reinforcement
+designs carry independent anti-air launchers in both missions.
+
+UCS5 and UCS6 have no airborne targets among 616 opening placements
+or in later waves. Rust omits anti-air targeting there, including on
+custom factory products. The scripts check surviving vehicles without
+an armed-only filter. The [factory tests](src/world/design/dual.rs)
+reject an air permission added to a saved design on these maps.
 
 ## UCS7 and UCS8 flight at rules 69
 

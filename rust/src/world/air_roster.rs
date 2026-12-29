@@ -1,4 +1,4 @@
-//! UCS3–4, ED3, ED6 and LC2–6 keep the original owners and roles of deployed air assets.
+//! UCS3–4, UCS7–10, ED3, ED6 and LC2–6 keep the original owners and roles of deployed air assets.
 //! The roster survives casualties. Production is validated by the factory ledger.
 use super::*;
 
@@ -15,10 +15,13 @@ enum Mount {
     AllyDual,
     EscortLauncher,
     EnemyLauncher,
+    PartnerPlane,
+    AllyAux1,
+    AllyAux2,
 }
 use Mount::*;
 
-const ROLES: [Mount; 10] = [
+const ROLES: [Mount; 13] = [
     EnemyRotor,
     LcPlane,
     EnemyDual,
@@ -29,8 +32,11 @@ const ROLES: [Mount; 10] = [
     AllyDual,
     EscortLauncher,
     EnemyLauncher,
+    PartnerPlane,
+    AllyAux1,
+    AllyAux2,
 ];
-const MAX_UNITS: usize = 42;
+const MAX_UNITS: usize = 56;
 
 #[derive(Clone, Debug, Default)]
 pub(super) struct Wing {
@@ -56,6 +62,15 @@ impl Wing {
                     })
                 }
                 (Player(2), true, AirWeapon::None, false) => Some(AllyPlane),
+                (Player(3), true, AirWeapon::None, false) => Some(PartnerPlane),
+                (Player(2), false, AirWeapon::Separate(gun), true) if self.flak == Some(gun) => {
+                    Some(AllyAux1)
+                }
+                (Player(2), false, AirWeapon::Separate(gun), true)
+                    if self.launcher == Some(gun) =>
+                {
+                    Some(AllyAux2)
+                }
                 (Player(2), false, AirWeapon::Shared, true) => Some(AllyDual),
                 (Player(1), true, AirWeapon::None, false) => Some(LcPlane),
                 (Player(0), false, AirWeapon::Shared, true) => Some(EnemyDual),
@@ -110,11 +125,15 @@ impl Wing {
         if wing
             .units
             .values()
-            .any(|&m| matches!(m, EnemyFlak | EscortLauncher))
+            .any(|&m| matches!(m, EnemyFlak | EscortLauncher | AllyAux1))
         {
             wing.flak = Some(r.mount()?);
         }
-        if wing.units.values().any(|&m| m == EnemyLauncher) {
+        if wing
+            .units
+            .values()
+            .any(|&m| matches!(m, EnemyLauncher | AllyAux2))
+        {
             wing.launcher = Some(r.mount()?);
         }
         Ok(wing)
@@ -126,7 +145,11 @@ impl World {
         let mut wing = Wing::default();
         for u in self.units().filter(|u| u.building().is_none()) {
             if let AirWeapon::Separate(gun) = u.air.weapon {
-                if u.player == Player(0) && u.can_attack_ground() {
+                // In UCS9 both auxiliary mounts belong to the ED. Assign
+                // slots by first occurrence in stable deployment order.
+                if u.player == Player(0) && u.can_attack_ground()
+                    || u.player == Player(2) && wing.flak.is_some_and(|w| w != gun)
+                {
                     wing.launcher.get_or_insert(gun);
                 } else {
                     wing.flak.get_or_insert(gun);
@@ -142,22 +165,75 @@ impl World {
 
     pub(super) fn validate_air_roster(&self, initial: u32) -> Result<(), Error> {
         let wing = self.wing.as_ref().ok_or(Error::InvalidSnapshot)?;
-        // Columns follow ROLES. LC4 relief is issued after setup and
-        // validated against its arrival block, never as a placement.
-        let mut remaining = match self.scenario {
-            Scenario::Ed6 => [12, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-            Scenario::Ed3 => [0, 0, 0, 0, 0, 6, 0, 0, 5, 0],
-            Scenario::Lc4 => [0, 0, 0, 0, 0, 4, 0, 0, 0, 0],
-            Scenario::Lc5 => [0, 1, 7, 0, 0, 4, 3, 6, 0, 0],
-            Scenario::Lc6 => [0, 1, 9, 3, 17, 12, 0, 0, 0, 0],
-            Scenario::Lc3 => [6, 5, 2, 5, 0, 0, 0, 0, 0, 0],
-            _ if self.lc2() => [2u8, 3, 7, 4, 6, 0, 0, 0, 0, 0],
-            Scenario::UcsConquest if self.ucs7() => [9, 4, 0, 0, 0, 0, 0, 0, 0, 0],
-            Scenario::UcsConquest if self.ucs8() => [0, 0, 0, 0, 15, 18, 7, 0, 0, 0],
-            Scenario::UcsConquest if self.siege() => [4, 0, 2, 0, 8, 0, 0, 0, 0, 4],
-            Scenario::UcsConquest if self.ucs3() => [0, 0, 0, 0, 2, 6, 0, 0, 0, 0],
+        // Only original placements count here. Validate scripted arrivals
+        // against each mission's issued ID ranges separately.
+        let caps: &[(Mount, u8)] = match self.scenario {
+            Scenario::Ed6 => &[(EnemyRotor, 12)],
+            Scenario::Ed3 => &[(EnemyPlane, 6), (EscortLauncher, 5)],
+            Scenario::Lc4 => &[(EnemyPlane, 4)],
+            Scenario::Lc5 => &[
+                (LcPlane, 1),
+                (EnemyDual, 7),
+                (EnemyPlane, 4),
+                (AllyPlane, 3),
+                (AllyDual, 6),
+            ],
+            Scenario::Lc6 => &[
+                (LcPlane, 1),
+                (EnemyDual, 9),
+                (LcDual, 3),
+                (EnemyFlak, 17),
+                (EnemyPlane, 12),
+            ],
+            Scenario::Lc3 => &[(EnemyRotor, 6), (LcPlane, 5), (EnemyDual, 2), (LcDual, 5)],
+            _ if self.lc2() => &[
+                (EnemyRotor, 2),
+                (LcPlane, 3),
+                (EnemyDual, 7),
+                (LcDual, 4),
+                (EnemyFlak, 6),
+            ],
+            Scenario::UcsConquest if self.ucs9() => &[
+                (EnemyPlane, 10),
+                (AllyPlane, 4),
+                (AllyDual, 3),
+                (AllyAux1, 3),
+                (AllyAux2, 3),
+            ],
+            Scenario::UcsConquest if self.ucs10() => &[
+                (LcPlane, 6),
+                (EnemyPlane, 35),
+                (AllyPlane, 6),
+                (PartnerPlane, 9),
+            ],
+            Scenario::UcsConquest if self.ucs7() => &[(EnemyRotor, 9), (LcPlane, 4)],
+            Scenario::UcsConquest if self.ucs8() => {
+                &[(EnemyFlak, 15), (EnemyPlane, 18), (AllyPlane, 7)]
+            }
+            Scenario::UcsConquest if self.siege() => &[
+                (EnemyRotor, 4),
+                (EnemyDual, 2),
+                (EnemyFlak, 8),
+                (EnemyLauncher, 4),
+            ],
+            Scenario::UcsConquest if self.ucs3() => &[(EnemyFlak, 2), (EnemyPlane, 6)],
             _ => return Err(Error::InvalidSnapshot),
         };
+        let mut remaining = [0; ROLES.len()];
+        for &(role, count) in caps {
+            remaining[role as usize] = count;
+        }
+        if self.ucs9()
+            && wing.launcher.is_some()
+            && (wing.launcher == wing.flak
+                || wing
+                    .units
+                    .values()
+                    .find(|kind| matches!(kind, AllyAux1 | AllyAux2))
+                    != Some(&AllyAux1))
+        {
+            return Err(Error::InvalidSnapshot);
+        }
         for (&id, &kind) in &wing.units {
             let n = &mut remaining[kind as usize];
             if id.get() > initial
@@ -264,6 +340,38 @@ mod tests {
             assert_eq!(w.units[&gun].air.weapon, AirWeapon::Shared);
             exercise(&w, gun, plane);
         }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ucs9_ally_mounts_and_rotors() -> io::Result<()> {
+        let data = Archive::open(Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
+        let (m, l) = data.mission("!ds_ucsmission9")?;
+        let game = Session::ucs9(l, &m, &data.parameters()?, &data, 12)?.with_fog()?;
+        let w = game.world();
+        let roster = &w.wing.as_ref().unwrap().units;
+        let plane = w
+            .units()
+            .find(|u| u.player == Player(0) && u.is_aircraft() && !w.visible_unit(Player(2), u))
+            .unwrap()
+            .id;
+        for role in [AllyDual, AllyAux1, AllyAux2] {
+            let mut guns = roster.iter().filter(|(_, kind)| **kind == role);
+            assert_eq!(guns.clone().count(), 3);
+            let (&gun, _) = guns.next().unwrap();
+            exercise(w, gun, plane);
+        }
+        let mut corrupt = w.clone();
+        let rotor = corrupt
+            .units
+            .values_mut()
+            .find(|u| u.player == Player(2) && u.is_aircraft())
+            .unwrap();
+        let f = rotor.flight.as_mut().unwrap();
+        assert!(f.rotor);
+        f.rotor = false;
+        assert!(World::restore(corrupt.land().clone(), &corrupt.snapshot()).is_err());
         Ok(())
     }
 

@@ -108,7 +108,17 @@ mod tests {
     fn installed_ucs6_opens() -> io::Result<()> {
         let data = Archive::open(std::path::Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
         let (m, l) = data.mission("!ds_ucsmission6")?;
-        let (game, roster) = Session::ucs6_with_roster(l, &m, &data.parameters()?, &data, 12)?;
+        let params = data.parameters()?;
+        let (game, roster) = Session::ucs6_with_roster(l, &m, &params, &data, 12)?;
+        // The ED flak tanks have no airborne targets, even after the convoy
+        // and LC reinforcements arrive.
+        for hull in roster
+            .iter()
+            .map(|(_, _, a)| a.hull.as_str())
+            .chain(["EDUMM11", "EDUHT3", "LCUCR3"])
+        {
+            assert_eq!(params.aircraft_rotor(hull), None, "{hull}");
+        }
         let w = game.world();
         assert_eq!(
             w.construction_cost(crate::world::Building::LandingZone),

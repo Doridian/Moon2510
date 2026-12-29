@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52451114567) passed at rules 64. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52454743063) passed at rules 67. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 69, world snapshot 69, save format 3 and TCP protocol 8 are in use.
-Use a matching build on every peer. Saves from rules 68 are incompatible.
+Rules 70, world snapshot 70, save format 3 and TCP protocol 8 are in use.
+Use a matching build on every peer. Saves from rules 69 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +63,23 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### UCS9 and UCS10 aircraft at rules 70
+
+- Seed 12 with fog matched the installed scripts at 9,903 for UCS9 and
+  52,924 for UCS10. The first victory precedes the first rebel wave.
+  A passive UCS9 test checks 16 arrivals. UCS10 finished after 56
+  arrivals with the final campaign callback. The full UCS campaign
+  also passed with both changes in place.
+- Strict Clippy, 18 focused library tests, 131 client checks and both
+  host changes passed. The [UCS factory checks](src/world/design.rs)
+  reject a changed reinforcement launcher on UCS8–10. UCS5 and UCS6
+  keep their [ground-only behavior](DRIFT.md#ucs9-and-ucs10-flight-at-rules-70).
+- The [four-player recording](src/world/ucs10.rs) exercises an aircraft
+  under fire during a wave. All 246 synthetic files matched on Mac
+  and Linux. The Mac passed 50 interchange and two recovery tests.
+  [The full native matrix](https://github.com/Doridian/Moon2510/actions/runs/52454743063)
+  passed at rules 67.
 
 ### UCS7 and UCS8 aircraft at rules 69
 

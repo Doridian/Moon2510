@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x45";
+const VERSION: &[u8; 4] = b"M25\x46";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -667,6 +667,7 @@ impl World {
                 || unit.air.weapon != AirWeapon::None
                     && !world.ucs7()
                     && !world.ucs8()
+                    && world.coalition.is_none()
                     && !world.ucs3()
                     && !world.siege()
                     && !world.generic_skirmish()

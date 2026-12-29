@@ -351,6 +351,8 @@ mod tests {
                     | Ucs4
                     | Ucs7
                     | Ucs8
+                    | Ucs9
+                    | Ucs10
                     | Lc
                     | Lc2
                     | Lc7

@@ -47,7 +47,7 @@ impl Session {
         let profiles = super::ucs8::raiders(params)?;
         let mut kit = params.conquest_kit()?;
         kit.vehicle = params.ucs5_guard()?;
-        let game = Self::start_ucs10(world, kit, profiles, points)?;
+        let game = Self::start_ucs10(world, kit, profiles, points, super::ucs8::launcher(params)?)?;
         Ok((game, roster))
     }
 }
@@ -87,6 +87,13 @@ mod tests {
                 .filter(|u| u.player() == Player(1) && u.is_power_plant())
                 .count(),
             7
+        );
+        assert_eq!(
+            [0, 1, 2, 3].map(|p| w
+                .units()
+                .filter(|u| u.player() == Player(p) && u.is_aircraft())
+                .count()),
+            [35, 6, 6, 9]
         );
         let bytes = game.save();
         assert_eq!(Session::restore(w.land().clone(), &bytes)?.save(), bytes);

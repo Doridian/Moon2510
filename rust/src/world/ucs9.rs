@@ -11,6 +11,7 @@ pub(super) struct Coalition {
     // group the original unit IDs are strictly increasing.
     sites: Option<[(UnitId, Footprint); 22]>,
     profiles: [Combat; 4],
+    pub(super) launcher: Weapon,
     points: [Pos; 5],
     waves: Vec<(u32, u8)>,
 }
@@ -26,6 +27,7 @@ impl World {
         kit: ConquestKit,
         profiles: [Combat; 4],
         points: [Pos; 5],
+        launcher: Weapon,
     ) -> Result<(), Error> {
         let kit = self.prepare_alliance(kit)?;
         let mut sites: Vec<_> = self
@@ -42,6 +44,7 @@ impl World {
 
         self.coalition = Some(Coalition {
             profiles,
+            launcher,
             points,
             waves: Vec::new(),
             sites: Some(sites),
@@ -49,6 +52,7 @@ impl World {
         for slot in 0..4 {
             self.credits[slot] = self.starting_credits(slot);
         }
+        self.register_air_roster()?;
         self.start_exploration(false)?;
         self.validate_conquest(kit)
     }
@@ -75,10 +79,12 @@ impl World {
         kit: ConquestKit,
         profiles: [Combat; 4],
         points: [Pos; 5],
+        launcher: Weapon,
     ) -> Result<(), Error> {
         let kit = self.prepare_alliance(kit)?;
         self.coalition = Some(Coalition {
             profiles,
+            launcher,
             points,
             waves: Vec::new(),
             sites: None,
@@ -86,6 +92,7 @@ impl World {
         for slot in 0..3 {
             self.credits[slot] = self.starting_credits(slot);
         }
+        self.register_air_roster()?;
         self.start_exploration(false)?;
         self.validate_conquest(kit)
     }
@@ -144,6 +151,7 @@ impl World {
             * 4) as u8;
         let target = c.points[choice + 2];
         let profiles = c.profiles;
+        let launcher = c.launcher;
         let points = c.points;
         if c.waves.len() >= u16::MAX as usize
             || self.last_id.checked_add(u32::from(count)).is_none()
@@ -163,9 +171,12 @@ impl World {
                     .place_vehicle(REBEL, at, false)
                     .expect("reserved Golan arrival");
                 self.apply_profile(id, combat);
-                if let Role::Vehicle { order, .. } =
-                    &mut self.units.get_mut(&id).expect("Golan arrival").role
-                {
+                let u = self.units.get_mut(&id).expect("Golan arrival");
+                if n >= 2 {
+                    u.air.weapon = AirWeapon::Separate(launcher);
+                    u.air.rounds = launcher.magazine.map_or(0, |m| m.capacity);
+                }
+                if let Role::Vehicle { order, .. } = &mut u.role {
                     *order = Order::Rally(target);
                 }
             }
@@ -183,6 +194,7 @@ impl World {
         for profile in c.profiles {
             snapshot::write_combat(bytes, profile)
         }
+        snapshot::write_mount(bytes, c.launcher);
         for p in c.points {
             bytes.extend(p.x.to_le_bytes());
             bytes.extend(p.y.to_le_bytes());
@@ -218,6 +230,7 @@ impl World {
         for p in &mut profiles {
             *p = input.combat()?
         }
+        let launcher = input.mount()?;
         let mut points = [Pos { x: 0, y: 0 }; 5];
         for p in &mut points {
             *p = input.pos()?
@@ -230,10 +243,12 @@ impl World {
         }
         self.coalition = Some(Coalition {
             profiles,
+            launcher,
             points,
             waves,
             sites,
         });
+        self.wing = Some(super::air_roster::Wing::read(input)?);
         Ok(())
     }
     pub(super) fn validate_ucs9(&self) -> Result<(), Error> {
@@ -261,6 +276,11 @@ impl World {
             }
         }
         if builder.get() < 3
+            || !(Combat {
+                weapon: Some(c.launcher),
+                ..Combat::STOCK
+            })
+            .valid(false)
             || self.participants != if self.ucs10() { 15 } else { 7 }
             || self.ucs10() && self.credits[3] != self.starting_credits(3)
             || self.credits[2] != self.starting_credits(2)
@@ -274,6 +294,7 @@ impl World {
         {
             return Err(bad);
         }
+        self.validate_air_roster(builder.get() - 2)?;
         let mut total =
             u64::from(builder.get()) + u64::from(self.accounts[1].production[0].launched);
         for kind in [Building::PowerPlant, Building::Factory] {
@@ -294,17 +315,34 @@ impl World {
             return Err(bad);
         }
         for u in self.units() {
-            if u.is_dormant() || u.arena_gun() {
+            if u.is_dormant()
+                || u.arena_gun()
+                || u.id.get() >= builder.get() - 1 && u.is_aircraft()
+                || u.building().is_some() && u.air.weapon != AirWeapon::None
+            {
                 return Err(bad);
             }
             if let Some(slot) = self.ucs9_arrival(u) {
                 if u.player != REBEL
                     || !matches!(u.role, Role::Vehicle { .. })
                     || u.combat != c.profiles[slot]
+                    || u.air.weapon
+                        != if slot >= 2 {
+                            AirWeapon::Separate(c.launcher)
+                        } else {
+                            AirWeapon::None
+                        }
                 {
                     return Err(bad);
                 }
-            } else if u.player != HUMAN && u.id > builder
+            } else if u.id.get() >= builder.get() - 1
+                && u.air.weapon
+                    != if u.id > builder && u.combat.weapon.is_some() && u.building().is_none() {
+                        self.factory_gun(AirWeapon::None)
+                    } else {
+                        AirWeapon::None
+                    }
+                || u.player != HUMAN && u.id > builder
                 || u.id.get() == builder.get() - 1
                     && (u.player != HUMAN || u.weapon_damage().is_none())
             {
@@ -350,9 +388,14 @@ mod tests {
         world
             .spawn_profile(HUMAN, Pos { x: 3, y: 2 }, kit.builder, 100)
             .unwrap();
-        let game =
-            crate::session::Session::start_ucs9(world, kit, [armed; 4], [Pos { x: 20, y: 18 }; 5])
-                .unwrap();
+        let game = crate::session::Session::start_ucs9(
+            world,
+            kit,
+            [armed; 4],
+            [Pos { x: 20, y: 18 }; 5],
+            Weapon::test_gun(),
+        )
+        .unwrap();
         let end = crate::interchange::mission(game, "coalition", 11995);
         assert_eq!(
             end.world()

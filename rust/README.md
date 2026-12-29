@@ -409,9 +409,8 @@ the names work on the command line.
 
 Look for **Dual-purpose** to engage aircraft and ground targets with the
 same gun. The two share ammunition and reload time. The primary can aim
-up on ED2, ED4–8, ED10, UCS2–4, UCS7, UCS8, LC1, LC2 and LC7–10.
-Elsewhere the
-preview marks the weapon as ground only for that mission. Use
+up on ED2, ED4–8, ED10, UCS2–4, UCS7–10, LC1, LC2 and LC7–10.
+Elsewhere the preview marks the weapon as ground only for that mission. Use
 `research --vehicles` with `--select SLOT` to see the same restrictions.
 A dedicated anti-air gun alone cannot satisfy a ground factory order.
 
@@ -1284,6 +1283,9 @@ Press 5 for the commander, 2 for your army and 4 for a visible target.
 Protect the commander and keep at least one allied ED building standing.
 Eliminate all of Golan’s vehicles and buildings. TCP uses three peers.
 Slot 1 leads UCS, slot 2 supports ED and slot 0 commands Golan.
+ED has four helicopters and nine ground vehicles that can target planes.
+Three share a main gun between ground and air targets, and six have
+separate anti-air launchers.
 The campaign starts mission 10 automatically.
 
 ## UCS mission 10
@@ -1298,6 +1300,9 @@ Keep your commander alive and protect both allied bases. Eliminate
 Golan before tick 90,000. Use 5 to find the commander, 2 for your army,
 3 for a factory and 4 to cycle visible targets. TCP uses four peers.
 Slot 0 controls Golan, 1 leads UCS, 2 is ED and 3 is LC.
+Your six planes can fly over ground obstacles. They are unarmed.
+Choose a dual-purpose factory design to target enemy planes.
+Some enemy reinforcements can shoot down your planes.
 
 ## Record, inspect and resume
 

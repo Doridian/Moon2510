@@ -51,6 +51,7 @@ impl World {
             || self.siege()
             || self.ucs7()
             || self.ucs8()
+            || self.coalition.is_some()
             || self.defense_air.is_some()
             || self.lc1()
             || self.lc2()
@@ -134,9 +135,14 @@ impl World {
             {
                 return Ok(false);
             }
-            if let Some(v) = &self.vanguard
+            let launcher = self
+                .vanguard
+                .as_ref()
+                .map(|v| v.launcher)
+                .or_else(|| self.coalition.as_ref().map(|c| c.launcher));
+            if let Some(gun) = launcher
                 && params.air_weapon(&["UCSWBHC2".into(), "UCSWSSR3".into()])?
-                    != AirWeapon::Separate(v.launcher)
+                    != AirWeapon::Separate(gun)
             {
                 return Ok(false);
             }
@@ -709,6 +715,16 @@ mod tests {
                         .select_factory_design(custom.ids, bomber, false)
                         .is_err()
                 );
+            }
+            if n >= 8 {
+                let mut forged = w.clone();
+                let gun = if let Some(v) = &mut forged.vanguard {
+                    &mut v.launcher
+                } else {
+                    &mut forged.coalition.as_mut().unwrap().launcher
+                };
+                gun.damage += 1;
+                assert!(!forged.matches_factory_economy(&params)?, "UCS{n}");
             }
             if matches!(n, 7 | 10) {
                 let ground = w

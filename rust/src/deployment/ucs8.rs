@@ -188,7 +188,7 @@ pub(super) fn alliance(
         }
         .map_err(setup)?;
         world.set_initial_profile(id, combat, u.hp).map_err(setup)?;
-        if entrance.is_some() && kind == PlacementKind::Vehicle {
+        if kind == PlacementKind::Vehicle {
             world
                 .configure_aviation(
                     id,

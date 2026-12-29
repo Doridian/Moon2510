@@ -69,6 +69,7 @@ pub(super) fn arrivals(
         .filter(|u| u.id().get() > before.last_issued() && w.ucs9_arrival(u).is_some());
     let mut occupied = before
         .units()
+        .filter(|u| !u.airborne())
         .flat_map(|u| u.reserved_tiles())
         .collect::<BTreeSet<_>>();
     for s in spawns {
@@ -83,6 +84,8 @@ pub(super) fn arrivals(
         let to = pos(attack.ok_or("missing Golan assault")?);
         if u.player() != GOLAN
             || w.ucs9_arrival(u) != Some(key)
+            || u.is_aircraft()
+            || u.anti_air_damage().is_some() != (key >= 2)
             || u.pos() != tile
             || u.command() != Some(Command::Move { unit: u.id(), to })
                 && !(u.command().is_none() && tile.x.abs_diff(to.x).max(tile.y.abs_diff(to.y)) <= 3)
