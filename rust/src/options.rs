@@ -64,6 +64,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --select SLOT                 Choose an offered campaign mission directly
   --pad-cargo N     Reserve 1-5000 credits for delivery to a constructed pad
   --ucs7-cargo N    Send 1-5000 credits to UCS7 from the home base
+  --pad-carriers N  Send one or two available ED home carriers to a constructed pad
   --ed4-carriers N  Bring one or two starting home carriers to ED4
   --ed4-cargo N     Ship 1 to 5000 home credits on entry to ED4
   --factory-design HULL WEAPON  Choose a vehicle for ED1-2, ED4-10, UCS2-10, LC1-2 or LC7-10
@@ -162,6 +163,7 @@ pub(super) struct Options {
     pub(super) ed4_cargo: Option<u32>,
     pub(super) ucs7_cargo: Option<u32>,
     pub(super) pad_cargo: Option<u32>,
+    pub(super) pad_carriers: u8,
     pub(super) factory_design: Option<[String; 2]>,
     pub(super) builders: bool,
     pub(super) auto: bool,
@@ -215,6 +217,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         ed4_cargo: None,
         ucs7_cargo: None,
         pad_cargo: None,
+        pad_carriers: 0,
         factory_design: None,
         builders: false,
         auto: false,
@@ -359,6 +362,12 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                 opts.map = Map::Mission(value()?, value()?)
             }
             "--land" if matches!(opts.map, Map::Flat) => opts.map = Map::Loose(value()?),
+            "--pad-carriers" if opts.pad_carriers == 0 => {
+                opts.pad_carriers = value()?.parse()?;
+                if !(1..=2).contains(&opts.pad_carriers) {
+                    return Err("--pad-carriers must be 1 or 2".into());
+                }
+            }
             "--ed4-carriers" if opts.ed4_carriers == 0 => {
                 opts.ed4_carriers = value()?.parse()?;
                 if !(1..=2).contains(&opts.ed4_carriers) {
@@ -422,11 +431,15 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     {
         return Err("--recover already specifies the match, players, seed and visibility".into());
     }
-    if (opts.ucs7_cargo.is_some() || opts.pad_cargo.is_some()) && opts.ed4_carriers != 0 {
-        return Err("Only ED4 can ship carriers".into());
+    if (opts.ucs7_cargo.is_some() || opts.pad_cargo.is_some()) && opts.ed4_carriers != 0
+        || (opts.ucs7_cargo.is_some() || opts.ed4_cargo.is_some() || opts.ed4_carriers != 0)
+            && opts.pad_carriers != 0
+    {
+        return Err("choose one transport route for this mission".into());
     }
     if (opts.factory_design.is_some()
         || opts.pad_cargo.is_some()
+        || opts.pad_carriers != 0
         || opts.ucs7_cargo.is_some()
         || opts.ed4_cargo.is_some()
         || opts.ed4_carriers != 0)
@@ -712,6 +725,25 @@ mod tests {
             assert!(check(&format!("{prefix} {tail}")).is_err());
         }
         assert!(check("--ed2 data --pad-cargo 1000").is_err());
+        let trucks = "--campaign data campaignED_LS --select 2 --pad-carriers";
+        for opt in [
+            "0",
+            "3",
+            "2 --pad-carriers 1",
+            "1 --load f",
+            "1 --ed4-cargo 1",
+            "2 --ed4-carriers 1",
+            "1 --ucs7-cargo 1",
+        ] {
+            assert!(check(&format!("{trucks} {opt}")).is_err());
+        }
+        assert_eq!(check(&format!("{trucks} 2")).unwrap().pad_carriers, 2);
+        assert_eq!(
+            check(&format!("{prefix} 123 --pad-carriers 1"))
+                .unwrap()
+                .pad_carriers,
+            1
+        );
     }
 
     #[test]

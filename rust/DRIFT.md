@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 61. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 62. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -105,6 +105,18 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## Shared ED carrier inventory at rules 62
+
+The [campaign journal](src/journal/funding.rs) reconstructs both home
+placements from victories. Loading takes the first available placements.
+Unloading takes the last one aboard. If only the second lands, only the
+first can fly again. A dead carrier retains its issued ID. Manufacturing
+a new one on the surface never adds it to home stock. The original game
+allows broader loading and return trips. Rust has one outbound shipment
+per eligible mission and no manual return. Scripted ED6 trucks and ED8
+waves remain separate from these arrivals. The installed ED5 and ED9
+carrier tests trigger the builder grants directly.
+
 ## Deliveries to constructed pads at rules 61
 
 A [single reservation](README.md#deliver-to-a-new-pad) at launch replaces
@@ -112,8 +124,7 @@ manual inter-level loading on six ED and three UCS maps. The campaign
 checks the registered home, transport, route and budget. The surface
 uses the same exit test as a preplaced pad. A replacement restarts
 the 60-tick trip with the original reservation. No second debit occurs.
-There is no visible flight, return trip or carrier transfer to a built
-pad. A demo with a pending shipment spends a turn issuing a normal
+There is no visible flight or manual return trip. A demo with a pending shipment spends a turn issuing a normal
 construction order when possible. The bot receives no free building.
 
 ## ED landing pads at rules 60
@@ -204,7 +215,7 @@ with EDREPAIR2 and stays home. Rust unloads at most one per tick in
 reverse order. A carrier on the surface remains separate from paid
 production even after destruction. Its home index and tactical unit ID
 are different. There is no repeat dispatch or reloading survivors.
-Other missions have no shared vehicle inventory yet.
+The same inventory serves constructed ED pads from rules 62 onward.
 
 The [home account](src/journal/funding.rs) reserves the amount after
 the selection tick, before further research payments. ED4's scripted
@@ -274,7 +285,7 @@ exception for duplicate integral LC mounts.
 | Impact in [weapon.cpp](../src/weapon.cpp#L1314-L1351) and [unitbase.cpp](../src/unitbase.cpp#L647-L676) | C++ can check intervening units, heat and electronics. Rust resolves direct hits immediately with armor and shields. Beam duration, obstruction and general electronic disablement remain open. | Place a friendly unit in a straight shot's path. Separately try an electronics-only hit on an unshielded vehicle. |
 | Armor per projectile | **Corrected in rules 39.** The earlier Rust combined hit gave EDWAA1 75 damage against 25% armor. Four hits now deal 72. Each gun still starts one reload. | Run `installed_anti_air_damage_uses_per_projectile_rounding` and `aviation_interchange`. The latter saves between takeoff and the next burst. |
 | Dry terrain in [vehicleway.cpp](../src/vehicleway.cpp) | Rust uses one dry speed and separate shallow and deep water timings. C++ can vary speed or block passage by terrain class. | Cross adjacent dry classes with different costs, including one with zero speed. Compare the route and arrival tick. |
-| Aircraft in [vehicleflight.cpp](../src/vehicleflight.cpp) and [weapon.cpp](../src/weapon.cpp#L1533-L1549) | C++ has multiple height bands and most weapons use height in range checks. Rust permits one airborne slot above one surface slot, uses planar range and only flies in generic deployments. Scripted bombers follow surface routes. | Fly over a moving vehicle, abort a landing, save on ascent and approach the AA range boundary at two heights. Check [flight tests](src/world/flight/tests.rs). |
+| Aircraft in [vehicleflight.cpp](../src/vehicleflight.cpp) and [weapon.cpp](../src/weapon.cpp#L1533-L1549) | C++ has multiple height bands and most weapons use height in range checks. Rust permits one airborne slot above one surface slot, uses planar range and supports flight in generic deployments and selected scripted missions. See the [mission checks](src/world/flight.rs). Early campaign aircraft can still follow surface routes. | Fly over a moving vehicle, abort a landing, save on ascent and approach the AA range boundary at two heights. Check [flight tests](src/world/flight/tests.rs). |
 | Duplicate names in [paramfile.cpp](https://github.com/Doridian/Moon2510/blob/cfa57cf8/src/paramfile.cpp#L969-L996) | [C++ #267](https://github.com/Doridian/Moon2510/pull/267) logs a warning, keeps the first definition and indexes later unique names. Rust intentionally rejects the whole table so a match never depends on which duplicate comes first. | Run `entry_names_fold_ascii_only_and_reject_collisions` with names a, A and after. C++ fixed the truncated index reported in [#266](https://github.com/Doridian/Moon2510/issues/266). |
 
 ## Campaign behavior

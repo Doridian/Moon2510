@@ -661,22 +661,42 @@ pub(crate) fn pad_status(world: &World, viewer: Player, done: bool) -> Option<St
     if viewer != Player(1) {
         return None;
     }
-    let cargo = world.pad_cargo();
-    if cargo == 0 {
+    let cash = world.pad_cargo();
+    let total = world.pad_carriers();
+    let waiting = world.pad_carriers_in_transit();
+    if cash == 0 && total == 0 {
         return None;
     }
-    let status = if world.pad_in_transit() == 0 {
+    let mut load = String::new();
+    if cash != 0 {
+        load = format!("{cash} CR");
+        if waiting > 0 && world.pad_in_transit() == 0 {
+            load.push_str(" PAID");
+        }
+    }
+    if total != 0 {
+        if !load.is_empty() {
+            load.push_str("   ");
+        }
+        if waiting != 0 && waiting < total {
+            load.push_str(&format!("{waiting} OF {total} CARRIERS ABOARD"));
+        } else {
+            let kind = if total == 1 { "CARRIER" } else { "CARRIERS" };
+            load.push_str(&format!("{total} {kind}"));
+        }
+    }
+    let status = if world.pad_in_transit() == 0 && waiting == 0 {
         "DELIVERED"
     } else if done {
         "RETURNING HOME"
     } else {
         match world.pad_eta() {
             None => "WAITING FOR PAD",
-            Some(0) => "CLEAR PAD EXIT",
-            Some(ticks) => return Some(format!("{cargo} CR   FLIGHT   {ticks} TICKS LEFT")),
+            Some(0) => "KEEP EXIT CLEAR",
+            Some(ticks) => return Some(format!("{load}   FLIGHT   {ticks} TICKS LEFT")),
         }
     };
-    Some(format!("{cargo} CR   {status}"))
+    Some(format!("{load}   {status}"))
 }
 
 fn read_turn(
@@ -1330,6 +1350,16 @@ fn draw_on(
             None if u.is_carrier() && world.tutorial_ucs() => {
                 writeln!(out, "Harvester, cargo {}", u.cargo())?
             }
+            None if u.is_carrier()
+                && player == Player(1)
+                && u.player() == player
+                && (0..2).any(|i| {
+                    world.ed4_carrier_id(i) == Some(u.id())
+                        || world.pad_carrier_id(i) == Some(u.id())
+                }) =>
+            {
+                writeln!(out, "Home carrier, cargo {}", u.cargo())?
+            }
             None if u.is_carrier() => writeln!(out, "Carrier, cargo {}", u.cargo())?,
             None if u.building() == Some(Building::Mine) => {
                 let next = world.mine_deposit(u.pos());
@@ -1705,7 +1735,7 @@ mod tests {
             let (mission, land) = data.mission(map.name())?;
             let game = map.start(&data, land, &mission, 12)?;
             let game = if map.supports_pad() {
-                game.with_pad_cargo(1364)?
+                game.with_pad_manifest(0, 1)?
             } else {
                 game
             };
@@ -1716,7 +1746,7 @@ mod tests {
                 let eligible = map == crate::Surface::Ed2 && side == Player(1);
                 assert_eq!(text.contains("pad BUILDER_ID X Y"), eligible);
                 assert_eq!(
-                    text.contains("Home shipment   1364 CR   WAITING FOR PAD"),
+                    text.contains("Home shipment   1 CARRIER   WAITING FOR PAD"),
                     eligible
                 );
             }

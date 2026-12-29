@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 61;
+pub const RULES: u32 = 62;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -151,10 +151,16 @@ impl Session {
 
     /// Reserve one shipment for a player-built landing zone. The
     /// campaign journal validates the route and debits the home account.
-    pub fn with_pad_cargo(mut self, credits: u32) -> io::Result<Self> {
-        if self.objective == Objective::None || !self.world.load_pad_cargo(credits) {
+    pub fn with_pad_cargo(self, credits: u32) -> io::Result<Self> {
+        self.with_pad_manifest(credits, 0)
+    }
+
+    /// ED shipments may also load the first one or two home carriers.
+    /// The last carrier loaded leaves the transport first.
+    pub fn with_pad_manifest(mut self, credits: u32, carriers: u8) -> io::Result<Self> {
+        if self.objective == Objective::None || !self.world.load_pad_manifest(credits, carriers) {
             return Err(invalid(
-                "reserve 1..=5000 credits once at launch for an enabled landing zone",
+                "reserve one nonempty load at launch for an enabled pad (up to 5000 credits and 2 ED carriers)",
             ));
         }
         Ok(self)
@@ -1031,7 +1037,8 @@ impl Session {
             return Err(invalid("inconsistent world and turn state"));
         }
         let objective = Objective::decode(state, &world)?;
-        if matches!(objective, Objective::TutorialUcs(_)) != world.tutorial_ucs()
+        if world.missed_pad_unload() && !objective.finished(&world)
+            || matches!(objective, Objective::TutorialUcs(_)) != world.tutorial_ucs()
             || matches!(objective, Objective::TutorialEd3(_)) != world.tutorial_ed3()
             || objective.is_ed() != world.tutorial_credits()
             || objective.is_ucs() != world.is_ucs()

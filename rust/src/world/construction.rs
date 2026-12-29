@@ -273,8 +273,8 @@ impl World {
         self.built_pad()
     }
 
-    // A completed order consumes an ID even when the unit has since died.
-    // These IDs must be excluded from counted scripted waves.
+    // Completed purchases and imported carriers consume IDs permanently.
+    // Neither belongs in counts of scripted waves.
     pub(super) fn ed_paid_completions(&self) -> Result<u64, Error> {
         let mut n = self.accounts[1]
             .production
@@ -287,7 +287,7 @@ impl World {
                     .ok_or(Error::InvalidSnapshot)?,
             );
         }
-        Ok(n)
+        Ok(n + u64::from(self.pad_unloaded()))
     }
 
     pub(super) fn plan(&self, kind: Building) -> Option<Plan> {
@@ -936,7 +936,7 @@ impl World {
             // Imported vehicles count toward surviving units and casualties,
             // but never consume a factory slot or a purchase.
             let supplied = if kind == Building::Base {
-                self.ed4_unloaded()
+                self.imported_carriers()
             } else {
                 0
             };

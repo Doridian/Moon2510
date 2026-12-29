@@ -1,9 +1,9 @@
-//! Inter-level routes for installed and player-built landing zones, plus the original ED4 carrier inventory.
+//! Inter-level routes for installed and player-built landing zones, plus the ED home carrier inventory.
 use super::{Archive, CampaignRuntime, Layer, invalid, io};
 use crate::{
     mission::{Mission, Placement},
     parameters::Parameters,
-    world::{Player, Pos, Product, Unit, World},
+    world::{Building, Player, Pos, Product, Unit, World},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,7 +69,8 @@ impl HomeCarrier {
     }
 
     pub fn matches_recipe(&self, world: &World) -> bool {
-        world.ed4()
+        (world.ed4()
+            || world.ed_campaign() && world.construction_cost(Building::LandingZone).is_some())
             && world
                 .recipe_for(Player(1))
                 .is_some_and(|r| r.carrier == self.product)
@@ -95,6 +96,29 @@ impl CampaignRuntime<'_> {
         data: &Archive,
         slot: u32,
     ) -> io::Result<ConstructedTransport> {
+        self.constructed_route(data, slot)
+            .map(|(route, _, _)| route)
+    }
+
+    /// Original ED inventory only. Placement IDs are shared across every
+    /// surface, including ED4. The campaign ledger determines availability.
+    pub fn constructed_home_carriers(
+        &self,
+        data: &Archive,
+        slot: u32,
+    ) -> io::Result<[HomeCarrier; 2]> {
+        if self.base_home() != Some(2) {
+            return Err(invalid("carrier transfers require the ED home base"));
+        }
+        let (_, params, home) = self.constructed_route(data, slot)?;
+        home_carriers(&params, &home)
+    }
+
+    fn constructed_route(
+        &self,
+        data: &Archive,
+        slot: u32,
+    ) -> io::Result<(ConstructedTransport, Parameters, Mission)> {
         let (side, faction) = match (self.base_home(), slot) {
             (Some(1), 3 | 4 | 6) => (1, "UCS"),
             (Some(2), 2 | 5 | 6 | 8..=10) => (2, "ED"),
@@ -107,7 +131,7 @@ impl CampaignRuntime<'_> {
             mission: &format!("!ds_{faction}mission{slot}"),
             script: &script_name,
         };
-        let (route, params, _, surface) = self.endpoints(data, registration)?;
+        let (route, params, home, surface) = self.endpoints(data, registration)?;
         let pad = params.transport_pad(side)?;
         if surface.placements().iter().any(|p| {
             p.player == side && p.at.layer == Layer::Surface && p.entry.eq_ignore_ascii_case(pad)
@@ -125,17 +149,14 @@ impl CampaignRuntime<'_> {
         } else {
             params.ed_landing()?;
         }
-        Ok(route)
+        Ok((route, params, home))
     }
 
     /// Original inventory only. A shipment ledger must account for transfers
     /// already made, including any losses, to prevent issuing a carrier twice.
     pub fn ed4_home_carriers(&self, data: &Archive) -> io::Result<[HomeCarrier; 2]> {
         let (_, params, home) = self.route(data, ED4)?;
-        if home.skipped_objects() != 0 {
-            return Err(invalid("incomplete ED home placements"));
-        }
-        carriers(&params, home.placements())
+        home_carriers(&params, &home)
     }
 
     fn route(
@@ -201,6 +222,13 @@ impl CampaignRuntime<'_> {
         };
         Ok((route, params, home, surface))
     }
+}
+
+fn home_carriers(params: &Parameters, home: &Mission) -> io::Result<[HomeCarrier; 2]> {
+    if home.skipped_objects() != 0 {
+        return Err(invalid("incomplete ED home placements"));
+    }
+    carriers(params, home.placements())
 }
 
 fn carriers(params: &Parameters, placements: &[Placement]) -> io::Result<[HomeCarrier; 2]> {
@@ -295,7 +323,7 @@ mod tests {
         // ED6 starts with the same production vehicles already deployed.
         let (map, land) = data.mission("!ds_edmission6")?;
         let other = Session::ed6(land, &map, &params, data, 12)?;
-        assert!(!manifest[0].matches_recipe(other.world()));
+        assert!(manifest[0].matches_recipe(other.world()));
         assert_eq!(
             other
                 .world()
@@ -304,6 +332,42 @@ mod tests {
                 .count(),
             8
         );
+        // ED7 still has the same carrier recipe, but no active pad route.
+        let (map, land) = data.mission("!ds_edmission7")?;
+        let unavailable = Session::ed7(land, &map, &params, data, 12)?;
+        assert_eq!(
+            unavailable.world().recipe_for(Player(1)).unwrap().carrier,
+            manifest[0].product
+        );
+        assert!(!manifest[0].matches_recipe(unavailable.world()));
+        Ok(())
+    }
+
+    fn check_constructed_carriers(
+        data: &Archive,
+        slot: u32,
+        manifest: [HomeCarrier; 2],
+    ) -> io::Result<()> {
+        use crate::session::Session;
+        let launch = match slot {
+            2 => Session::ed2,
+            5 => Session::ed5,
+            6 => Session::ed6,
+            8 => Session::ed8,
+            9 => Session::ed9,
+            10 => Session::ed10,
+            _ => unreachable!(),
+        };
+        let (map, land) = data.mission(&format!("!ds_edmission{slot}"))?;
+        let game = launch(land, &map, &data.parameters()?, data, 12)?;
+        assert!(
+            manifest
+                .iter()
+                .all(|entry| entry.matches_recipe(game.world()))
+        );
+        let mut wrong = manifest[0];
+        wrong.product.price += 1;
+        assert!(!wrong.matches_recipe(game.world()));
         Ok(())
     }
 
@@ -323,6 +387,7 @@ mod tests {
             let script = data.script(name)?;
             let mut run = CampaignRuntime::start(&script)?;
             let side = run.base_home().unwrap();
+            let mut inventory = None;
             for slot in 1..=10 {
                 run.advance_to_choice(500)?;
                 if run.can_choose() {
@@ -331,6 +396,13 @@ mod tests {
                 }
                 for other in (1..=10).filter(|&n| n != slot) {
                     assert!(run.constructed_transport(&data, other).is_err());
+                    assert!(run.constructed_home_carriers(&data, other).is_err());
+                }
+                if side == 2 && slot == 4 {
+                    assert_eq!(inventory, Some(run.ed4_home_carriers(&data)?));
+                }
+                if side != 2 || !slots.contains(&slot) {
+                    assert!(run.constructed_home_carriers(&data, slot).is_err());
                 }
                 if slots.contains(&slot) {
                     let expected = ConstructedTransport {
@@ -341,13 +413,21 @@ mod tests {
                     assert_eq!(run.constructed_transport(&data, slot)?, expected);
                     let mut restored = CampaignRuntime::restore(&script, &run.save())?;
                     assert_eq!(restored.constructed_transport(&data, slot)?, expected);
+                    if side == 2 {
+                        let manifest = run.constructed_home_carriers(&data, slot)?;
+                        assert_eq!(*inventory.get_or_insert(manifest), manifest);
+                        assert_eq!(restored.constructed_home_carriers(&data, slot)?, manifest);
+                        check_constructed_carriers(&data, slot, manifest)?;
+                    }
                     restored.tell_campaign(slot as i32, 2)?;
                     assert!(restored.constructed_transport(&data, slot).is_err());
+                    assert!(restored.constructed_home_carriers(&data, slot).is_err());
                 } else {
                     assert!(run.constructed_transport(&data, slot).is_err());
                 }
                 run.tell_campaign(slot as i32, if slot == 10 { 4 } else { 1 })?;
                 assert!(run.constructed_transport(&data, slot).is_err());
+                assert!(run.constructed_home_carriers(&data, slot).is_err());
                 match (side, slot) {
                     (_, 10) => break,
                     (1, 3) => run.finish_ucs3(1000)?,

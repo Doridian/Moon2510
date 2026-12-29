@@ -139,7 +139,7 @@ mod tests {
         let (mission, land) = data.mission("!ds_edmission2")?;
         let mut state = client().state.unwrap();
         state.game = crate::Session::ed2(land, &mission, &data.parameters()?, &data, 12)?
-            .with_pad_cargo(1250)?
+            .with_pad_manifest(1250, 2)?
             .with_fog()?;
         state.player = HUMAN;
         state.remaining = 500;
@@ -159,11 +159,11 @@ mod tests {
         use super::super::shipment;
         assert_eq!(
             shipment(w, HUMAN, false).as_deref(),
-            Some("1250 CR   WAITING FOR PAD")
+            Some("1250 CR   2 CARRIERS   WAITING FOR PAD")
         );
         assert_eq!(
             shipment(w, HUMAN, true).as_deref(),
-            Some("1250 CR   RETURNING HOME")
+            Some("1250 CR   2 CARRIERS   RETURNING HOME")
         );
         assert_eq!(shipment(w, Player(0), false), None);
         let ticks = w.construction_ticks(building).unwrap();
@@ -188,7 +188,7 @@ mod tests {
         assert!(models.resolve(pad, world).is_some());
         assert_eq!(
             shipment(world, HUMAN, false).as_deref(),
-            Some("1250 CR   FLIGHT   60 TICKS LEFT")
+            Some("1250 CR   2 CARRIERS   FLIGHT   60 TICKS LEFT")
         );
         assert!(app.key(KeyCode::KeyZ).is_err());
         for _ in (0..60).step_by(TICKS_PER_TURN) {
@@ -199,7 +199,25 @@ mod tests {
         assert_eq!(world.credits(HUMAN), after + 1250);
         assert_eq!(
             shipment(world, HUMAN, false).as_deref(),
-            Some("1250 CR   DELIVERED")
+            Some("1250 CR PAID   1 OF 2 CARRIERS ABOARD   KEEP EXIT CLEAR")
+        );
+        assert_eq!(
+            shipment(world, HUMAN, true).as_deref(),
+            Some("1250 CR PAID   1 OF 2 CARRIERS ABOARD   RETURNING HOME")
+        );
+        assert_eq!(shipment(world, Player(0), false), None);
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        let world = app.visible_world(app.state.as_ref().unwrap());
+        assert_eq!(world.credits(HUMAN), after + 1250);
+        for i in 0..2 {
+            let carrier = world.unit(world.pad_carrier_id(i).unwrap()).unwrap();
+            assert!(carrier.is_carrier());
+            assert!(models.resolve(carrier, world).is_some());
+        }
+        assert_eq!(
+            shipment(world, HUMAN, false).as_deref(),
+            Some("1250 CR   2 CARRIERS   DELIVERED")
         );
         assert_eq!(shipment(world, Player(0), false), None);
         Ok(())

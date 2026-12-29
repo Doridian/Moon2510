@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x3d";
+const VERSION: &[u8; 4] = b"M25\x3e";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -1176,7 +1176,7 @@ impl World {
                     && !self.ed10()
                     && !self.ed8()
                     && (income != 0 || carrying[slot])
-                    && (account.production[1].launched == 0 && self.ed4_unloaded() == 0
+                    && (account.production[1].launched == 0 && self.imported_carriers() == 0
                         || !self.tutorial_ucs()
                             && self.completed_buildings(player, Building::Mine) == Some(0)
                         || self.completed_buildings(player, Building::Refinery) == Some(0))
@@ -1240,7 +1240,7 @@ impl World {
                 .sum();
             // Include cross-level and preplaced vehicles, even after death.
             (launched
-                + u64::from(self.ed4_unloaded())
+                + u64::from(self.imported_carriers())
                 + if self.ed8() {
                     4
                 } else if self.ed6() || self.ed10() {

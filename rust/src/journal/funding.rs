@@ -87,38 +87,78 @@ pub(super) struct Flight {
     pub amount: u32,
     pub end: u32,
     pub pending: u32,
+    pub carriers: u8,
+    pub aboard: u8,
 }
 
 /// Reconstructed from validated victories, never from a second copy of
 /// the balances in the journal. Store in play order, even if the player
 /// selects a later-numbered mission first.
 #[derive(Default)]
-pub(super) struct Flights(Vec<Flight>);
+pub(super) struct Flights {
+    trips: Vec<Flight>,
+    pub stock: Stock,
+}
+
+/// Indices into the two original placements in the ED home mission.
+/// Never reissue an unloaded carrier even if it died on the surface.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) struct Stock {
+    sent: [bool; 2],
+}
+
+impl Stock {
+    pub(super) fn available(self) -> impl Iterator<Item = usize> {
+        (0..2).filter(move |&i| !self.sent[i])
+    }
+
+    // Take the first available placements in order. The transport
+    // unloads from the back, so any prefix still aboard returns home.
+    fn after(mut self, count: u8, pending: u8) -> Result<Self> {
+        if pending > count || usize::from(count) > self.available().count() {
+            return Err("insufficient home carriers for shipment".into());
+        }
+        for index in self
+            .available()
+            .take(usize::from(count))
+            .skip(usize::from(pending))
+        {
+            self.sent[index] = true;
+        }
+        Ok(self)
+    }
+}
 
 impl Flights {
     pub(super) fn is_empty(&self) -> bool {
-        self.0.is_empty()
+        self.trips.is_empty()
     }
 
     pub(super) fn push(&mut self, trip: Flight) -> Result<()> {
-        if self.0.len() >= super::LIMIT || self.0.iter().any(|prev| prev.slot == trip.slot) {
+        if self.trips.len() >= super::LIMIT || self.trips.iter().any(|prev| prev.slot == trip.slot)
+        {
             return Err("duplicate or excess campaign shipment".into());
         }
         if trip.end < trip.launch
-            || self.0.last().is_some_and(|prev| prev.end > trip.launch)
-            || !(1..=moon2510::world::CARGO_CAPACITY_CREDITS).contains(&trip.amount)
+            || self.trips.last().is_some_and(|prev| prev.end > trip.launch)
+            || trip.amount > moon2510::world::CARGO_CAPACITY_CREDITS
+            || trip.amount == 0 && trip.carriers == 0
+            || trip.carriers != 0
+                && trip.amount != 0
+                && (trip.pending != 0) != (trip.aboard == trip.carriers)
             || trip.pending != 0 && trip.pending != trip.amount
         {
             return Err("invalid campaign shipment".into());
         }
-        self.0.push(trip);
+        self.stock = self.stock.after(trip.carriers, trip.aboard)?;
+        self.trips.push(trip);
         Ok(())
     }
 
     fn settle(&self, tick: u32, cash: &mut u32) -> Result<()> {
         // When teardown and launch share a tick, refund the previous
         // mission first. Future payouts cannot fund an earlier launch.
-        for trip in &self.0 {
+        for trip in &self.trips {
             if trip.launch > tick {
                 break;
             }
@@ -146,10 +186,18 @@ impl Flight {
 
 pub(crate) struct Funding {
     pub queue: Queue,
+    pub(super) stock: Stock,
     credits: [u32; 4],
     pub unknown: std::collections::BTreeSet<String>,
 }
 impl Funding {
+    pub fn home_carriers_left(&self) -> u8 {
+        if self.queue.race() == 2 {
+            self.stock.available().count() as u8
+        } else {
+            0
+        }
+    }
     pub fn cash(&self) -> u32 {
         self.credits[usize::from(self.queue.race())]
     }
@@ -170,6 +218,13 @@ impl Funding {
             "Home base   {} credits   {labs} labs   research {status}",
             self.cash()
         )?;
+        if self.queue.race() == 2 {
+            writeln!(
+                out,
+                "Home carriers   {} available",
+                self.home_carriers_left()
+            )?;
+        }
         for entry in queue.entries() {
             let name = &params
                 .research(entry.id)
@@ -196,6 +251,9 @@ impl Funding {
         let mut bytes = self.queue.encode();
         for value in self.credits {
             bytes.extend(value.to_le_bytes());
+        }
+        if self.stock != Stock::default() {
+            bytes.extend(self.stock.sent.map(u8::from));
         }
         checksum(&bytes)
     }
@@ -251,6 +309,7 @@ impl Funding {
         let mut events = events.into_iter().peekable();
         let mut state = Self {
             queue: Queue::new(player, Mode::Campaign)?,
+            stock: flights.stock,
             credits: [0; 4],
             unknown: Default::default(),
         };
@@ -304,7 +363,7 @@ impl Funding {
                     .apply(&mut state, params.research_items())?;
             }
         }
-        if flights.0.last().is_some_and(|trip| trip.end >= tick) {
+        if flights.trips.last().is_some_and(|trip| trip.end >= tick) {
             return Err("shipment outside campaign".into());
         }
         if events.next().is_some() || orders.next().is_some() {
@@ -319,6 +378,67 @@ mod tests {
     use super::*;
 
     #[test]
+    fn unloaded_home_placements_are_never_reissued() {
+        let both = Stock::default();
+        assert_eq!(both.after(2, 2).unwrap(), both);
+        let partial = both.after(2, 1).unwrap();
+        let single = both.after(1, 0).unwrap();
+        assert_eq!(partial.available().collect::<Vec<_>>(), [0]);
+        assert_eq!(single.available().collect::<Vec<_>>(), [1]);
+        for remaining in [partial, single] {
+            assert!(remaining.after(2, 2).is_err());
+            assert!(remaining.after(1, 2).is_err());
+            assert_eq!(remaining.after(1, 1).unwrap(), remaining);
+            assert!(remaining.after(1, 0).unwrap().after(1, 1).is_err());
+        }
+    }
+
+    #[test]
+    fn carrier_only_flights_charge_no_money_and_reject_reuse() {
+        let mut flights = Flights::default();
+        let trip = Flight {
+            slot: 2,
+            launch: 1,
+            end: 600,
+            amount: 0,
+            pending: 0,
+            carriers: 2,
+            aboard: 1,
+        };
+        flights.push(trip).unwrap();
+        let next = Flight {
+            slot: 4,
+            launch: 601,
+            end: 1200,
+            ..trip
+        };
+        assert!(flights.push(next).is_err());
+        assert!(
+            flights
+                .push(Flight {
+                    amount: 100,
+                    pending: 0,
+                    carriers: 1,
+                    ..next
+                })
+                .is_err()
+        );
+        flights
+            .push(Flight {
+                carriers: 1,
+                aboard: 0,
+                ..next
+            })
+            .unwrap();
+        assert_eq!(flights.stock.available().count(), 0);
+        let mut cash = 0;
+        for tick in [1, 600, 601, 1200] {
+            flights.settle(tick, &mut cash).unwrap();
+        }
+        assert_eq!(cash, 0);
+    }
+
+    #[test]
     fn refunds_and_new_reservations_follow_mission_order() {
         let first = Flight {
             slot: 6,
@@ -326,6 +446,8 @@ mod tests {
             end: 20,
             amount: 3000,
             pending: 3000,
+            carriers: 0,
+            aboard: 0,
         };
         let second = Flight {
             slot: 4,
@@ -333,6 +455,8 @@ mod tests {
             end: 40,
             amount: 4000,
             pending: 0,
+            carriers: 0,
+            aboard: 0,
         };
         let mut trips = Flights::default();
         trips.push(first).unwrap();
@@ -381,6 +505,8 @@ mod tests {
                 amount: 5000,
                 end: 200,
                 pending,
+                carriers: 0,
+                aboard: 0,
             };
             let mut short = 4999;
             assert!(trip.settle(12, &mut short).is_err());

@@ -84,7 +84,7 @@ pub fn delivery_order(game: &Session, player: Player) -> Option<Command> {
     let w = game.world();
     let building = Building::LandingZone;
     if player != Player(1)
-        || w.pad_in_transit() == 0
+        || w.pad_in_transit() == 0 && w.pad_carriers_in_transit() == 0
         || w.pad_eta().is_some()
         || w.credits(player) < w.construction_cost(building)?
     {

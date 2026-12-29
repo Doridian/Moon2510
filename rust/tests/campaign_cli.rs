@@ -1181,8 +1181,27 @@ fn consecutive_home_shipments_charge_once_across_replays_and_payouts()
         &[
             "--journal",
             "one",
+            "--pad-carriers",
+            "2",
+            "--turns",
+            "113",
+            "--save",
+            "vehicles",
+        ],
+    )?;
+    let trucks = restore("2", "vehicles")?;
+    assert_eq!(trucks.world().pad_cargo(), 0);
+    assert_eq!(trucks.world().pad_carriers(), 2);
+    assert_eq!(trucks.world().pad_carriers_in_transit(), 0);
+    run(
+        "2",
+        &[
+            "--journal",
+            "one",
             "--pad-cargo",
             "3000",
+            "--pad-carriers",
+            "1",
             "--turns",
             "111",
             "--save",
@@ -1196,9 +1215,42 @@ fn consecutive_home_shipments_charge_once_across_replays_and_payouts()
     for (slot, input, output, amount, extra) in [
         ("2", "one", "two", 3000, ["--load", "flying"].as_slice()),
         ("3", "two", "three", 0, &[]),
-        ("4", "three", "four", 1500, &["--ed4-cargo", "1500"]),
+        (
+            "4",
+            "three",
+            "four",
+            1500,
+            &["--ed4-cargo", "1500", "--ed4-carriers", "1"],
+        ),
         ("5", "four", "five", 2500, &["--pad-cargo", "2500"]),
     ] {
+        if slot == "4" || slot == "5" {
+            let request = if slot == "4" {
+                ["--ed4-carriers", "2"]
+            } else {
+                ["--pad-carriers", "1"]
+            };
+            let refused = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+                .current_dir(&dir)
+                .args(["demo", "--campaign"])
+                .arg(&data)
+                .args([
+                    "campaignED_LS",
+                    "--journal",
+                    input,
+                    "--select",
+                    slot,
+                    "--turns",
+                    "1",
+                ])
+                .args(request)
+                .output()?;
+            let message = String::from_utf8(refused.stderr)?;
+            assert!(
+                !refused.status.success() && message.contains("insufficient home carriers"),
+                "{message}"
+            );
+        }
         let file = format!("{slot}.save");
         let mut args = vec![
             "--journal",
@@ -1223,6 +1275,11 @@ fn consecutive_home_shipments_charge_once_across_replays_and_payouts()
         assert!(end.objective().complete());
         let w = end.world();
         assert_eq!(w.pad_cargo() + w.ed4_cargo(), amount);
+        assert_eq!(
+            w.pad_carriers() + w.ed4_carriers(),
+            u8::from(matches!(slot, "2" | "4"))
+        );
+        assert_eq!(w.pad_carriers_in_transit() + w.ed4_carriers_in_transit(), 0);
         assert_eq!(w.pad_in_transit() + w.ed4_in_transit(), 0);
         cash = cash - amount + w.credits(Player(1));
     }

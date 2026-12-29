@@ -938,7 +938,7 @@ fn installed_ed_pads_use_paid_ids_and_need_the_registered_constructor() -> std::
             9 => Session::ed9,
             _ => Session::ed10,
         };
-        let game = launch(land, &m, &params, &data, 12)?.with_pad_cargo(1001)?;
+        let game = launch(land, &m, &params, &data, 12)?.with_pad_manifest(1001, 2)?;
         let mut w = game.world().clone();
         let building = Building::LandingZone;
         assert_eq!(w.construction_cost(building), Some(500));
@@ -994,6 +994,20 @@ fn installed_ed_pads_use_paid_ids_and_need_the_registered_constructor() -> std::
         let w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
         assert_eq!(w.credits(BLUE), before + 501);
         assert_eq!(w.pad_in_transit(), 0);
+        let mut w = w;
+        assert_eq!(w.pad_carriers_in_transit(), 1);
+        let first = w.pad_carrier_id(1).unwrap();
+        w.step().unwrap();
+        let w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert_eq!(w.pad_carriers_in_transit(), 0, "ED{n}");
+        let second = w.pad_carrier_id(0).unwrap();
+        assert!(second > first);
+        for id in [first, second] {
+            let u = w.unit(id).unwrap();
+            assert!(u.is_carrier());
+            assert_eq!(u.combat, w.recipe.unwrap().carrier.combat);
+        }
+        assert_eq!(w.credits(BLUE), before + 501);
     }
     Ok(())
 }

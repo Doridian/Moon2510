@@ -18,8 +18,8 @@ use simplified mechanics. Running a skirmish on its map does not count.
 | Area | Working | Open |
 | --- | --- | --- |
 | Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52442792948) passed at rules 57. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and ED4 carrier transfers. | Other factories, base logistics and general transfers. |
-| Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
+| Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
+| Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
 See [current work](#current-work) for the rules version and recent checks.
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 61, world snapshot 61, save format 3 and TCP protocol 8 are in use.
-Use a matching build on every peer. Saves from rules 60 are incompatible.
+Rules 62, world snapshot 62, save format 3 and TCP protocol 8 are in use.
+Use a matching build on every peer. Saves from rules 61 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +63,25 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### ED carrier inventory at rules 62
+
+- The [chooser and campaign options](README.md#deliver-to-a-new-pad)
+  allow carriers alone or with money. ED2, ED4, ED5, ED6, ED8, ED9 and
+  ED10 draw from the same two placements. The journal reconstructs
+  individual availability after partial unloads, even after a casualty.
+- The seed 12 fog run sent one carrier to ED2 and one to ED4. The
+  campaign rejected two at ED4 and a third at ED5. A separate ED2
+  branch delivered two without cash. All three ED2 TCP checks passed,
+  including a handoff at tick 560 between unloads.
+- The ED6 `freight_interchange` case saves at tick 625 and unloads
+  the last carrier on tick 626. The Mac and Linux builds produced 234
+  identical files. Strict Clippy and 91 client checks passed. The ED8
+  regression rejects a carrier using an ID issued to a scripted wave.
+- For [rules 61](https://github.com/Doridian/Moon2510/actions/runs/52447274162),
+  all 230 native Windows files matched the Mac and Linux files. The Mac
+  ran locally while the hosted Mac job was pending. All 631 library tests
+  and five installed campaign CLI checks passed on the Mac.
 
 ### Deliveries to new landing pads at rules 61
 

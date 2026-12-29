@@ -895,6 +895,7 @@ impl World {
         let reserved = self.ucs6_pending_arrivals()
             + self.ucs7_pending()
             + u32::from(self.ed4_carriers_in_transit())
+            + u32::from(self.pad_carriers_in_transit())
             + self.orbiting().count() as u32;
         (u32::MAX - self.last_id)
             .checked_sub(pending)?

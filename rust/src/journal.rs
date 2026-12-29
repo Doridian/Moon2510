@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 mod funding;
 pub(super) use funding::{Action, Funding};
-use funding::{Flight, Flights, Order};
+use funding::{Flight, Flights, Order, Stock};
 const FUNDED: &[u8; 6] = b"M25J\x02\0";
 const FORMAT: &[u8; 6] = b"M25J\x01\0";
 const LIMIT: usize = 16;
@@ -257,17 +257,20 @@ impl Journal {
         }
         let amount = shipment(world).0;
         let launch = run.ticks();
-        if amount != 0 || world.ed4_carriers() != 0 {
-            Self::check_route(data, run, world)?;
+        let carriers = world.ed4_carriers() + world.pad_carriers();
+        if amount != 0 || carriers != 0 {
+            Self::check_route(data, run, world, flights.stock)?;
         }
         surface.report(run, slot, &previous)?;
-        if amount != 0 {
+        if amount != 0 || carriers != 0 {
             flights.push(Flight {
                 slot,
                 launch,
                 amount,
                 end: run.ticks(),
                 pending: shipment(world).1,
+                carriers,
+                aboard: world.ed4_carriers_in_transit() + world.pad_carriers_in_transit(),
             })?;
         }
         Ok(())
@@ -328,52 +331,70 @@ impl Journal {
         !self.orders.is_empty()
     }
 
-    // A single ED4 flight uses a prefix of the two qualified home
-    // placements. Debits, deployment and deaths must not be inferred
-    // from the number of live factory carriers on the tactical map.
-    fn check_route(data: &Archive, run: &CampaignRuntime<'_>, world: &World) -> Result<()> {
-        if world.pad_cargo() != 0 {
+    // Check each loaded identity against the remaining home placements.
+    // Surface deaths retain their issued IDs. Newly produced carriers
+    // cannot restock the home inventory.
+    fn check_route(
+        data: &Archive,
+        run: &CampaignRuntime<'_>,
+        world: &World,
+        stock: Stock,
+    ) -> Result<()> {
+        let built = world.pad_cargo() != 0 || world.pad_carriers() != 0;
+        let ed4 = world.ed4_cargo() != 0 || world.ed4_carriers() != 0;
+        let ucs7 = world.ucs7_cargo() != 0;
+        if [built, ed4, ucs7].into_iter().filter(|v| *v).count() != 1 {
+            return Err("expected a single shipment route".into());
+        }
+        if ucs7 {
+            if world.ucs7_cargo() > run.ucs7_transport(data)?.cap {
+                return Err("invalid UCS7 shipment".into());
+            }
+            return Ok(());
+        }
+        let (count, home) = if built {
             let slot = run
                 .levels()
                 .iter()
                 .find(|l| l.active && l.level == 0)
                 .ok_or("missing surface for pad shipment")?
                 .slot;
-            if world.ed4_cargo() != 0
-                || world.ed4_carriers() != 0
-                || world.ucs7_cargo() != 0
-                || world.pad_cargo() > run.constructed_transport(data, slot)?.cap
-            {
+            if world.pad_cargo() > run.constructed_transport(data, slot)?.cap {
                 return Err("invalid pad shipment".into());
             }
-            return Ok(());
-        }
-        if world.ucs7_cargo() != 0 {
-            if world.ed4_cargo() != 0
-                || world.ed4_carriers() != 0
-                || world.ucs7_cargo() > run.ucs7_transport(data)?.cap
+            if world.pad_carriers() == 0 {
+                return Ok(());
+            }
+            (
+                world.pad_carriers(),
+                run.constructed_home_carriers(data, slot)?,
+            )
+        } else {
+            if world.ed4_cargo() > run.ed4_transport(data)?.cap {
+                return Err("invalid ED4 shipment amount".into());
+            }
+            if world.ed4_carriers() == 0 {
+                return Ok(());
+            }
+            (world.ed4_carriers(), run.ed4_home_carriers(data)?)
+        };
+        let mut available = stock.available();
+        for index in 0..usize::from(count) {
+            let source = home[available
+                .next()
+                .ok_or("insufficient home carriers for shipment")?];
+            let issued = if built {
+                world.pad_carrier_id(index)
+            } else {
+                world.ed4_carrier_id(index)
+            };
+            if !source.matches_recipe(world)
+                || issued
+                    .and_then(|id| world.unit(id))
+                    .is_some_and(|unit| !source.matches(unit))
             {
-                return Err("invalid UCS7 shipment".into());
+                return Err("ED carrier differs from home inventory".into());
             }
-            return Ok(());
-        }
-        let count = usize::from(world.ed4_carriers());
-        if count != 0 {
-            let home = run.ed4_home_carriers(data)?;
-            let manifest = home.get(..count).ok_or("too many ED4 carriers")?;
-            for (index, source) in manifest.iter().enumerate() {
-                if !source.matches_recipe(world)
-                    || world
-                        .ed4_carrier_id(index)
-                        .and_then(|id| world.unit(id))
-                        .is_some_and(|unit| !source.matches(unit))
-                {
-                    return Err("ED4 carrier differs from home inventory".into());
-                }
-            }
-        }
-        if world.ed4_cargo() != 0 && world.ed4_cargo() > run.ed4_transport(data)?.cap {
-            return Err("invalid ED4 shipment amount".into());
         }
         Ok(())
     }
@@ -387,7 +408,12 @@ impl Journal {
     ) -> Result<()> {
         let script = data.script(name)?;
         let (run, funding) = self.selected(data, &script, slot)?;
-        Self::check_route(data, &run, world)?;
+        Self::check_route(
+            data,
+            &run,
+            world,
+            funding.as_ref().map_or_else(Stock::default, |f| f.stock),
+        )?;
         let amount = shipment(world).0;
         if amount == 0 {
             return Ok(());

@@ -426,6 +426,54 @@ mod tests {
     }
 
     #[test]
+    fn freight_interchange() {
+        for (cash, carriers) in [(0, 0), (5001, 1), (0, 3), (1, 255)] {
+            assert!(
+                with_permission(true)
+                    .with_pad_manifest(cash, carriers)
+                    .is_err()
+            );
+        }
+        assert!(start().with_pad_manifest(0, 1).is_err());
+        let game = with_permission(true).with_pad_manifest(1300, 2).unwrap();
+        assert!(game.fork().with_pad_manifest(0, 1).is_err());
+        let unit = game.world().constructor_id.unwrap();
+        let end = crate::interchange::mission_with_orders(game, "freight", 625, |g| {
+            let w = g.world();
+            if w.tick() == 625 {
+                assert_eq!(w.pad_carriers_in_transit(), 1);
+                assert_eq!(w.pad_carrier_id(0), None);
+                assert!(w.pad_carrier_id(1).is_some());
+                assert_eq!(w.pad_eta(), Some(0));
+                assert_eq!(w.pad_in_transit(), 0);
+            }
+            let mut source = OrderSource::new(MachineId(1), g.next_sequences()[1]).unwrap();
+            Turn {
+                number: g.next_turn(),
+                orders: if w.tick() == 65 {
+                    vec![
+                        source
+                            .issue(Command::Construct {
+                                unit,
+                                building: Building::LandingZone,
+                                at: Pos { x: 18, y: 9 },
+                            })
+                            .unwrap(),
+                    ]
+                } else {
+                    Vec::new()
+                },
+            }
+        });
+        let w = end.world();
+        assert_eq!(w.credits(HUMAN), 15000 - 500 + 1300);
+        assert!(w.pad_carrier_id(0).unwrap() > w.pad_carrier_id(1).unwrap());
+        assert_eq!(w.pad_carriers_in_transit(), 0);
+        assert_eq!(w.units().filter(|u| u.is_carrier()).count(), 10);
+        assert_eq!(w.pad_eta(), None);
+    }
+
+    #[test]
     fn landing_permission_and_paid_site_survive_checkpoint_and_replay() {
         for enable in [false, true] {
             let game = with_permission(enable);

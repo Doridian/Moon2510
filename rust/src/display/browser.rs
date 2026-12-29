@@ -387,7 +387,7 @@ fn load_preview(data: &Archive, row: &Row) -> Result<Land> {
 }
 
 struct Menu {
-    launch_balance: Option<u32>,
+    stock: Option<cargo::Stock>,
     factory: Option<factory::Panel>,
     research: Option<research::Panel>,
     options: Options,
@@ -424,7 +424,7 @@ impl Menu {
                 .collect()
         };
         let mut menu = Self {
-            launch_balance: None,
+            stock: None,
             factory: None,
             research: None,
             library: Some(data),
@@ -458,6 +458,7 @@ impl Menu {
             self.options.ucs7_cargo = None;
             self.options.pad_cargo = None;
             self.options.ed4_carriers = 0;
+            self.options.pad_carriers = 0;
         }
         self.refresh_cargo();
     }
@@ -739,8 +740,8 @@ impl Menu {
             .options
             .turns
             .unwrap_or_else(|| scripted.map_or(4000, Surface::turns));
-        if let Some(balance) = self.launch_balance {
-            self.draw_cargo(c, x, y, balance, &dimensions, turns);
+        if let Some(stock) = self.stock {
+            self.draw_cargo(c, x, y, stock, &dimensions, turns);
         } else {
             c.text(x + 788., y + 165., "BATTLEFIELD", 1.65, CYAN);
             c.text(x + 788., y + 202., &dimensions, 2., PAPER);
@@ -943,7 +944,7 @@ impl Browser {
             }
             Some(Action::Order(order)) => self.menu.order(order),
             Some(Action::Cargo(amount)) => self.menu.set_cargo(amount),
-            Some(Action::Carriers(count)) => self.menu.options.ed4_carriers = count,
+            Some(Action::Carriers(count)) => self.menu.set_carriers(count),
             Some(Action::Select(i)) => self.menu.select(i),
             Some(action @ (Action::Launch | Action::Skirmish)) => {
                 match self.menu.prepare(action == Action::Skirmish) {
@@ -1042,7 +1043,7 @@ mod tests {
     fn menu() -> Menu {
         Menu {
             options: options("missing"),
-            launch_balance: None,
+            stock: None,
             factory: None,
             research: None,
             library: None,
@@ -1133,7 +1134,10 @@ mod tests {
         let mut m = menu();
         m.options = campaign("missing", "script");
         m.home = Some(8300);
-        m.launch_balance = m.home;
+        m.stock = Some(cargo::Stock {
+            cash: 8300,
+            carriers: 0,
+        });
         for map in Surface::ALL {
             m.rows[0].surface = Some(map);
             m.set_cargo(5000);
@@ -1157,8 +1161,11 @@ mod tests {
         assert_eq!(m.key(KeyCode::KeyC), None);
         assert_eq!(m.click(&canvas, [990., 370.]), None);
         m.set_cargo(2000);
-        m.launch_balance = Some(678);
-        assert!(cargo::limit(&mut m.options, Some(Ed2), m.launch_balance));
+        m.stock = Some(cargo::Stock {
+            cash: 678,
+            carriers: 2,
+        });
+        assert!(cargo::limit(&mut m.options, Some(Ed2), m.stock));
         assert_eq!(m.options.pad_cargo, Some(678));
         assert_eq!(m.key(KeyCode::Equal), None);
         m.options.recover = Some("resume".into());
@@ -1174,12 +1181,66 @@ mod tests {
     }
 
     #[test]
+    fn carrier_choices_follow_home_inventory_even_with_zero_cash() {
+        use Surface::*;
+        let mut m = menu();
+        m.options = campaign("missing", "script");
+        m.home = Some(0);
+        let mut canvas = Canvas::new(1200, 740);
+        for map in Surface::ALL {
+            let enabled = matches!(map, Ed2 | Ed4 | Ed5 | Ed6 | Ed8 | Ed9 | Ed10);
+            m.rows[0].surface = Some(map);
+            m.stock = Some(cargo::Stock {
+                cash: 0,
+                carriers: 1,
+            });
+            m.options.ed4_carriers = 0;
+            m.options.pad_carriers = 0;
+            assert_eq!(
+                m.key(KeyCode::KeyC),
+                enabled.then_some(Action::Carriers(1)),
+                "{map:?}"
+            );
+            if !enabled {
+                continue;
+            }
+            m.draw(&mut canvas);
+            assert_eq!(m.click(&canvas, [1045., 370.]), Some(Action::Carriers(1)));
+            assert_eq!(m.click(&canvas, [1100., 370.]), None);
+            m.set_carriers(2);
+            assert_eq!(m.key(KeyCode::KeyC), Some(Action::Carriers(1)));
+            m.set_carriers(1);
+            assert_eq!(m.key(KeyCode::KeyC), Some(Action::Carriers(0)));
+            let manifest = |m: &Menu, skirmish| {
+                let o = m.launch_options(skirmish);
+                assert_eq!((o.pad_cargo, o.ed4_cargo), (None, None));
+                (o.ed4_carriers, o.pad_carriers)
+            };
+            assert_eq!(
+                manifest(&m, false),
+                if map == Ed4 { (1, 0) } else { (0, 1) }
+            );
+            assert_eq!(manifest(&m, true), (0, 0));
+            m.stock = Some(cargo::Stock {
+                cash: 0,
+                carriers: 0,
+            });
+            assert_eq!(manifest(&m, false), (0, 0));
+            assert_eq!(m.key(KeyCode::KeyC), None);
+            assert_eq!(m.click(&canvas, [1045., 370.]), None);
+        }
+    }
+
+    #[test]
     fn ucs7_ships_only_cash_within_the_launch_balance() {
         let mut menu = menu();
         menu.options = campaign("missing", "script");
         menu.home = Some(9500);
         menu.rows = vec![Row::direct(Surface::Ucs7)];
-        menu.launch_balance = Some(6400);
+        menu.stock = Some(cargo::Stock {
+            cash: 6400,
+            carriers: 2,
+        });
         let mut c = Canvas::new(1200, 740);
         menu.draw(&mut c);
         assert_eq!(menu.key(KeyCode::KeyC), None);
@@ -1190,11 +1251,14 @@ mod tests {
         assert_eq!(menu.key(KeyCode::Minus), Some(Action::Cargo(4500)));
         menu.options.ed4_cargo = Some(250);
         menu.options.ed4_carriers = 1;
-        menu.launch_balance = Some(1642);
+        menu.stock = Some(cargo::Stock {
+            cash: 1642,
+            carriers: 2,
+        });
         assert!(cargo::limit(
             &mut menu.options,
             menu.rows[0].surface,
-            menu.launch_balance
+            menu.stock
         ));
         let options = menu.launch_options(false);
         assert_eq!(options.ucs7_cargo, Some(1642));
@@ -1226,7 +1290,10 @@ mod tests {
             assert_eq!(options.ucs7_cargo, None);
             (options.ed4_cargo, options.ed4_carriers)
         };
-        menu.launch_balance = Some(1249);
+        menu.stock = Some(cargo::Stock {
+            cash: 1249,
+            carriers: 2,
+        });
         assert_eq!(cargo(&menu, false), (None, 0));
         let mut c = Canvas::new(800, 500);
         menu.draw(&mut c);
@@ -1257,11 +1324,20 @@ mod tests {
         assert_eq!(menu.key(KeyCode::Equal), None);
         assert_eq!(cargo(&menu, true), (None, 0));
         assert_eq!(cargo(&menu, false), (Some(1249), 2));
-        menu.launch_balance = Some(180);
+        menu.stock = Some(cargo::Stock {
+            cash: 180,
+            carriers: 2,
+        });
         assert_eq!(cargo(&menu, false), (Some(180), 2));
-        menu.launch_balance = Some(0);
+        menu.stock = Some(cargo::Stock {
+            cash: 0,
+            carriers: 2,
+        });
         assert_eq!(cargo(&menu, false), (None, 2));
-        menu.launch_balance = menu.home;
+        menu.stock = Some(cargo::Stock {
+            cash: 9000,
+            carriers: 2,
+        });
         assert_eq!(menu.click(&c, at(1070., 320.)), Some(Action::Cargo(5000)));
         menu.options.recover = Some("resume".into());
         assert_eq!(cargo(&menu, false), (None, 0));

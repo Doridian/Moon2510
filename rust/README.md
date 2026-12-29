@@ -270,8 +270,8 @@ For the ED and UCS Lost Souls campaigns and LC campaign the launcher also
 runs the three auxiliary base scripts to the current campaign tick. The
 picker shows the home base's script balance. The command line also reports
 grants and messages handled. The research screen shows the spendable
-balance after home lab payments. ED4 can also receive a shipment
-from home. The bases do not yet field their own armies.
+balance after home lab payments. Eleven missions can receive a
+[shipment from home](#send-credits-and-carriers-from-home). The bases do not yet field their own armies.
 
 The first four demos play the ED, UCS and LC objectives. The
 `--builders` option starts a separate economic skirmish on the selected
@@ -638,10 +638,15 @@ adjust the shipment by 500 credits. **End** selects the maximum and
 The limit is 5,000 or the balance after the mission selection tick,
 whichever is smaller. UCS7 ships [credits only](#ucs-mission-7).
 
-In ED4 click **0**, **1** or **2** or press **C**
+In ED4 and [six more ED missions](#ed-landing-pads) click an
+available count or press **C**
 to cycle the number of carriers. Both amounts default to zero.
 The carriers come from the starting home inventory. They cost no
-production credits and can travel without a cash shipment.
+production credits and can travel without a cash shipment. All seven
+missions share the same two carriers. Each carrier that lands stays
+on that map, even if lost. Only carriers still aboard return to the
+home inventory on victory. Starting a new branch from a previous
+journal restores that branch's inventory.
 
 Continue from `third.journal` in the [factory example](#choose-a-factory-vehicle).
 The following run uses the default vehicle and saves in flight.
@@ -675,20 +680,22 @@ On the six ED missions above and [UCS3, UCS4 and UCS6](#build-a-ucs-landing-pad)
 reserve up to 5,000 home credits with the [chooser](#send-credits-and-carriers-from-home)
 or add `--pad-cargo N` to a fresh campaign launch. You need enough
 home funds for the shipment and 500 surface credits for the pad.
-ED4 and UCS7 use their own flags for their existing pads. Only ED4
-can receive carriers.
+ED4 and UCS7 use their own flags for their existing pads. On the six
+ED missions you can also add `--pad-carriers 1` or `--pad-carriers 2`
+up to the remaining home stock. UCS deliveries carry credits only.
 
 ```sh
 "$moon" demo --campaign "$WD" campaignED_LS --select 1 --seed 12 --fog --save-journal one
-"$moon" demo --campaign "$WD" campaignED_LS --journal one --select 2 --pad-cargo 3000 --seed 12 --fog --turns 111 --save flying
+"$moon" demo --campaign "$WD" campaignED_LS --journal one --select 2 --pad-cargo 3000 --pad-carriers 1 --seed 12 --fog --turns 111 --save flying
 "$moon" demo --campaign "$WD" campaignED_LS --journal one --select 2 --load flying --save-journal two
 ```
 
 The demo orders construction when a shipment needs a pad. In manual
 play, build it yourself. The 60-tick trip starts on completion. Leave
 a clear exit or the shipment waits. If the pad is destroyed before
-delivery, build a replacement to restart the trip. Only one delivery
-is possible. On victory, undelivered funds return home. The save above
+delivery, build a replacement to restart the trip with the remaining
+load. Only one shipment is possible. Cash arrives with the first unload.
+On victory, undelivered funds return home. The save above
 resumes five ticks before the first delivery attempt.
 
 ## ED mission 5

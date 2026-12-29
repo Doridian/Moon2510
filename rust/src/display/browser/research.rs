@@ -80,7 +80,7 @@ impl Menu {
                 panel.refresh(selected);
                 // Selection advances the campaign clock. Check the launch
                 // queue after an order, including any upgrades it changes.
-                if (self.options.factory_design.is_some() || self.launch_balance.is_some())
+                if (self.options.factory_design.is_some() || self.stock.is_some())
                     && let Map::Campaign(_, name) = &self.options.map
                     && let Some(entry) = &self.rows[self.selected].entry
                 {
@@ -89,12 +89,12 @@ impl Menu {
                             .history
                             .factory_research(data, name, Some(entry.slot));
                     let mut cargo_changed = false;
-                    if self.launch_balance.is_some() {
-                        self.launch_balance = launch.as_ref().ok().map(Funding::cash);
+                    if self.stock.is_some() {
+                        self.stock = launch.as_ref().ok().map(super::cargo::Stock::from);
                         cargo_changed = super::cargo::limit(
                             &mut self.options,
                             self.rows[self.selected].surface,
-                            self.launch_balance,
+                            self.stock,
                         );
                     }
                     let reset = self

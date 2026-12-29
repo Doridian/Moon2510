@@ -616,7 +616,16 @@ fn installed_ed2_delivery_recovery() {
     recover_from_map::<2>("--ed2", 555, Opening::Pad);
 }
 
+#[test]
+#[ignore = "set MOON_WD to the installed directory and allow loopback sockets"]
+fn installed_ed2_carrier_recovery() {
+    // The first carrier and all cash arrived at the rollback frontier.
+    // The next turn must unload the second without repeating either.
+    recover_from_map::<2>("--ed2", 560, Opening::Freight);
+}
+
 enum Opening {
+    Freight,
     Pad,
     Default,
     Factory([&'static str; 2]),
@@ -658,7 +667,7 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
     };
     // Give the first host three turns before the event.
     let turns = (frontier / 5 - 3).to_string();
-    if matches!(opening, Opening::Pad) {
+    if matches!(opening, Opening::Pad | Opening::Freight) {
         use moon2510::{
             archive::Archive,
             session::Session,
@@ -671,7 +680,10 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
             .unwrap()
             .with_fog()
             .unwrap();
-        game = game.with_pad_cargo(3100).unwrap();
+        let freight = matches!(opening, Opening::Freight);
+        game = game
+            .with_pad_manifest(3100, if freight { 2 } else { 0 })
+            .unwrap();
         let w = game.world();
         let owner = Player(1);
         let before = w.credits(owner);
@@ -714,6 +726,19 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
         assert!(game.world().ed_pad().is_some());
         assert_eq!(game.world().pad_in_transit(), 0);
         assert_eq!(game.world().credits(owner), before - 500 + 3100);
+        if freight {
+            assert_eq!(game.world().pad_carriers_in_transit(), 1);
+            assert!(game.world().pad_carrier_id(1).is_some());
+            assert!(game.world().pad_carrier_id(0).is_none());
+            game.advance(Turn {
+                number: game.next_turn(),
+                orders: vec![],
+            })
+            .unwrap();
+            assert_eq!(game.world().pad_carriers_in_transit(), 0);
+            assert!(game.world().pad_carrier_id(0).is_some());
+            assert_eq!(game.world().credits(owner), before - 500 + 3100);
+        }
     } else if matches!(opening, Opening::Shipment) {
         use moon2510::{archive::Archive, session::Session};
         let data = Archive::open(&wd).unwrap();

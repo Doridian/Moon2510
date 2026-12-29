@@ -42,6 +42,19 @@ impl CommandCenters {
     pub(super) fn free_unit(&self, id: UnitId) -> bool {
         self.carriers.contains(&id)
     }
+    // Waves allocate before combat. A carrier unloaded on the same tick
+    // follows the wave's last ID, even if none of the raiders survived.
+    pub(super) fn permits_delivery(&self, pad: UnitId, carrier: UnitId, tick: u64) -> bool {
+        self.arrival(pad).is_none()
+            && self.waves.iter().zip(DATES).all(|(wave, date)| {
+                if tick >= date {
+                    carrier.get() > wave.after.saturating_add(u32::from(wave.count))
+                } else {
+                    carrier.get() <= wave.after
+                }
+            })
+    }
+
     fn arrival(&self, id: UnitId) -> Option<usize> {
         self.waves.iter().find_map(|w| w.index(id)).map(|i| i % 2)
     }
@@ -494,6 +507,23 @@ mod tests {
         *w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
         *g = Objective::decode(&g.encode(), w).unwrap();
     }
+    #[test]
+    fn delivery_ids_exclude_wave_slots_even_after_death() {
+        let (mut w, _) = opening();
+        let d = w.rcc.as_mut().unwrap();
+        let id = |n| UnitId::new(INITIAL + n).unwrap();
+        d.waves.push(Wave {
+            after: INITIAL + 2,
+            count: 4,
+        });
+        let t = DATES[0];
+        assert!(d.permits_delivery(id(1), id(2), t - 1));
+        assert!(!d.permits_delivery(id(1), id(2), t));
+        assert!(!d.permits_delivery(id(1), id(4), t));
+        assert!(d.permits_delivery(id(1), id(7), t));
+        assert!(!d.permits_delivery(id(4), id(7), t));
+    }
+
     #[test]
     fn custom_ground_tank_preserves_scripted_mounts() {
         crate::world::tests::check_ed_factory_mounts(start());

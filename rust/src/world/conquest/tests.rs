@@ -532,6 +532,7 @@ fn pad_turn(g: &Session) -> crate::turns::Turn<Command> {
 
 #[test]
 fn relay_interchange() {
+    assert!(start(true).with_pad_manifest(1, 1).is_err());
     assert!(start(false).with_pad_cargo(1).is_err());
     for amount in [0, 5001, u32::MAX] {
         assert!(start(true).with_pad_cargo(amount).is_err());

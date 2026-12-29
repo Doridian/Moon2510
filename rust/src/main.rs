@@ -789,11 +789,11 @@ fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Resul
         let session = if let (Some(data), Some(m)) = (&library, &mission) {
             if let Some(kind) = surface {
                 let mut s = kind.start(data, land, m, seed)?;
-                if let Some(amount) = opts.pad_cargo {
+                if opts.pad_cargo.is_some() || opts.pad_carriers != 0 {
                     if !kind.supports_pad() {
                         return Err("this mission has no buildable transport pad".into());
                     }
-                    s = s.with_pad_cargo(amount)?;
+                    s = s.with_pad_manifest(opts.pad_cargo.unwrap_or(0), opts.pad_carriers)?;
                 }
                 if let Some(amount) = opts.ucs7_cargo {
                     s = s.with_ucs7_cargo(amount)?;
@@ -888,13 +888,16 @@ fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Resul
     } else {
         host.0
     });
-    if opts.pad_cargo.is_some_and(|n| world.pad_cargo() != n) {
+    if opts.pad_cargo.is_some_and(|n| world.pad_cargo() != n)
+        || opts.pad_carriers != 0 && world.pad_carriers() != opts.pad_carriers
+    {
         return Err("a constructed pad requires a supported campaign mission".into());
     }
     if (world.ed4_cargo() != 0
         || world.ed4_carriers() != 0
         || world.ucs7_cargo() != 0
-        || world.pad_cargo() != 0)
+        || world.pad_cargo() != 0
+        || world.pad_carriers() != 0)
         && let Some(name) = campaign.as_deref()
     {
         let data = library.as_ref().ok_or("shipment requires installed data")?;
@@ -902,12 +905,14 @@ fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Resul
             .check_manifest(data, name, opts.selected, world)?;
     }
     if player == Player(1) && campaign.is_some() {
-        if world.pad_cargo() != 0 {
+        if world.pad_cargo() != 0 || world.pad_carriers() != 0 {
             let _ = writeln!(
                 io::stderr(),
-                "Pad shipment   {} credits   {} undelivered",
+                "Pad shipment   {} credits   {} undelivered   {} carriers   {} aboard",
                 world.pad_cargo(),
-                world.pad_in_transit()
+                world.pad_in_transit(),
+                world.pad_carriers(),
+                world.pad_carriers_in_transit()
             );
         } else if world.ucs7_cargo() != 0 {
             let _ = writeln!(
