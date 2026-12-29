@@ -119,9 +119,11 @@ impl World {
 
     pub(super) fn valid_flight(&self, u: &Unit) -> bool {
         let Some(f) = u.flight else { return true };
-        let bomber_age = self.bomber_age(u);
+        let bomber_age = self.bomber_age(u).or_else(|| self.ed10_bomber_age(u));
         let scripted = self.tutorial_ed1() && !f.rotor
             || !f.rotor && bomber_age.is_some()
+            || self.ed5() && f.rotor
+            || self.ed10() && matches!((u.id.get(), f.rotor), (52..=59, true) | (550..=565, false))
             || self.ed7() && (u.player == Player(1) || f.rotor && self.ed7_arrival(u) == Some(2))
             || self.ed8() && f.rotor && self.ed8_arrival(u) == Some(1)
             || self.lc10()
@@ -149,6 +151,13 @@ impl World {
         {
             return false;
         }
+        bomber_age.unwrap_or(self.tick) >= u.minimum_flight_ticks()
+    }
+}
+
+impl Unit {
+    pub(super) fn minimum_flight_ticks(&self) -> u64 {
+        let Some(f) = self.flight else { return 0 };
         let spin = if f.rotor { SPIN } else { 0 };
         let first = match f.phase {
             Grounded => 0,
@@ -157,10 +166,11 @@ impl World {
             Flying => spin + HEIGHT,
             Landing => spin + HEIGHT + f.elapsed,
         };
-        bomber_age.unwrap_or(self.tick)
-            >= u64::from(first) + u64::from(u.travel_progress.max(u16::from(u.in_flight())))
+        u64::from(first) + u64::from(self.travel_progress.max(u16::from(self.in_flight())))
     }
+}
 
+impl World {
     pub(super) fn tick_flight(&mut self) {
         if !self.units().any(Unit::is_aircraft) {
             return;

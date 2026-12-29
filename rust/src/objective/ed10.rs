@@ -145,6 +145,7 @@ impl Ed10 {
             || (self.result == 0) != (self.decision == 0)
             || self.decision != 0 && !poll(self.decision)
             || self.dirty && (self.result != 0 || w.lost_units() == 0)
+            || !self.stopped && !w.ed10_issued_through(self.tick)
             || self.stopped && lc.1 >= 10
             || self.result == 1 && (lc != (0, 0) || ed == (0, 0))
             || self.result == 2 && ed != (0, 0)

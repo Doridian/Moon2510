@@ -54,7 +54,16 @@ fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
     true
 }
 
+pub(super) fn air_defense(world: &World, u: &Unit) -> bool {
+    u.layer() == super::Layer::Surface
+        && u.anti_air_damage().is_some()
+        && !world.lc10_scripted(u.id())
+}
+
 fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
+    if key == KeyCode::Digit8 {
+        return air_defense(world, u);
+    }
     if (world.ucs9() || world.ucs10()) && key == KeyCode::Digit5 {
         return world.ucs9_commander() == Some(u.id());
     }
@@ -145,8 +154,10 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
 
 impl App {
     pub(in crate::display) fn focus_builder_unit(&mut self, key: KeyCode) -> Result<bool> {
-        if !matches!(key, KeyCode::Digit5 | KeyCode::Digit6 | KeyCode::Digit7)
-            && !SHORTCUTS.iter().any(|&(k, _)| key == k)
+        if !matches!(
+            key,
+            KeyCode::Digit5 | KeyCode::Digit6 | KeyCode::Digit7 | KeyCode::Digit8
+        ) && !SHORTCUTS.iter().any(|&(k, _)| key == k)
         {
             return Ok(false);
         }
@@ -233,10 +244,13 @@ impl App {
             if key == KeyCode::Digit2 || key == target {
                 return self.focus_mission(key, &guide);
             }
-        } else if !(world.builder_skirmish() || world.tutorial_ucs() && state.player == Player(1)) {
+        } else if !(key == KeyCode::Digit8
+            || world.builder_skirmish()
+            || world.tutorial_ucs() && state.player == Player(1))
+        {
             return Ok(false);
         }
-        // Cycle carriers or factories in stable unit ID order.
+        // Cycle matching units in stable ID order.
         let mut choices = world
             .units()
             .filter(|u| u.player() == state.player && matches_key(u, key, world));

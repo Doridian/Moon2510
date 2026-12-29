@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 63;
+pub const RULES: u32 = 64;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -525,10 +525,12 @@ impl Session {
         recipe: crate::world::Recipe,
         points: [Pos; 20],
         profiles: [crate::world::Combat; 3],
+        aa: crate::world::Weapon,
+        battery: crate::world::Weapon,
     ) -> io::Result<Self> {
         let mut game = Self::new(world, 2)?;
         game.world
-            .set_ed10(recipe, points, profiles)
+            .set_ed10(recipe, points, profiles, aa, battery)
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::Ed10(crate::objective::Ed10::new(&game.world)?);
         Ok(game)
@@ -568,13 +570,14 @@ impl Session {
         world: World,
         recipe: crate::world::Recipe,
         profiles: [crate::world::Combat; 4],
+        launcher: crate::world::Weapon,
         builder: crate::world::Combat,
         hq: [UnitId; 2],
         points: [Pos; 25],
     ) -> io::Result<Self> {
         let mut game = Self::new(world, 3)?;
         game.world
-            .set_ed5(recipe, profiles, builder, hq)
+            .set_ed5(recipe, profiles, launcher, builder, hq)
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::Ed5(crate::objective::Ed5::new(&game.world, points)?);
         Ok(game)

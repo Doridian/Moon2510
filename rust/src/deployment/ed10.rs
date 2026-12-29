@@ -2,7 +2,12 @@ use super::{
     Appearance, Land, Layer, Mission, Parameters, PlacementKind, Player, Pos, Roster, Session,
     World, invalid,
 };
-use crate::{archive::Archive, eco::startup::audit_with_assets, mesh::Footprint, world::Building};
+use crate::{
+    archive::Archive,
+    eco::startup::audit_with_assets,
+    mesh::Footprint,
+    world::{AirWeapon, Building, Weapon},
+};
 use std::io;
 
 // Two identical mounts track and fire together. One magazine value
@@ -13,6 +18,11 @@ fn paired(mut c: crate::world::Combat) -> io::Result<crate::world::Combat> {
         .weapon
         .as_mut()
         .ok_or_else(|| invalid("missing paired gun"))?;
+    *w = paired_weapon(*w)?;
+    Ok(c)
+}
+
+fn paired_weapon(mut w: Weapon) -> io::Result<Weapon> {
     w.damage = w
         .damage
         .checked_mul(2)
@@ -21,7 +31,16 @@ fn paired(mut c: crate::world::Combat) -> io::Result<crate::world::Combat> {
         .rounds
         .checked_mul(2)
         .ok_or_else(|| invalid("paired volley overflow"))?;
-    Ok(c)
+    Ok(w)
+}
+
+impl Parameters {
+    pub(crate) fn ed10_battery(&self) -> io::Result<Weapon> {
+        let AirWeapon::Separate(launcher) = self.air_weapon(&["EDWHC2@EDWSR1".into()])? else {
+            return Err(invalid("missing ED10 secondary launcher"));
+        };
+        paired_weapon(launcher)
+    }
 }
 
 impl Session {
@@ -80,14 +99,18 @@ impl Session {
                 (2, PlacementKind::Building, "EDBRE") => 3,
                 (2, PlacementKind::Building, "EDBAB") => 4,
                 (2, PlacementKind::Vehicle, "EDUOH1") if u.parts == ["EDSCA1"] => 5,
-                (2, PlacementKind::Vehicle, "EDUBT2") => 6,
-                (2, PlacementKind::Vehicle, "EDUAS1") => 7,
+                (2, PlacementKind::Vehicle, "EDUBT2")
+                    if u.parts == ["EDWHC2@EDWSR1"; 2] || u.parts == ["EDWHL3@EDWSL3"; 2] =>
+                {
+                    6
+                }
+                (2, PlacementKind::Vehicle, "EDUAS1") if u.parts.is_empty() => 7,
                 (2, PlacementKind::Vehicle, "EDUBU1") => {
                     builders += 1;
                     if builders == 1 { 8 } else { 12 }
                 }
                 (3, PlacementKind::Building, _) => 9,
-                (3, PlacementKind::Vehicle, "LCUAS1") => 10,
+                (3, PlacementKind::Vehicle, "LCUAS1") if u.parts.is_empty() => 10,
                 (3, PlacementKind::Vehicle, "LCUCU3") => 11,
                 _ => return Err(invalid("unexpected ED10 design")),
             };
@@ -137,6 +160,17 @@ impl Session {
                 }
                 _ => world.spawn_profile(owner, at, c, u.hp).map_err(error)?,
             };
+            if !matches!(rank, 0..=4 | 9) {
+                let mut air = params.air_weapon(&u.parts)?;
+                if rank == 6
+                    && let AirWeapon::Separate(launcher) = air
+                {
+                    air = AirWeapon::Separate(paired_weapon(launcher)?);
+                }
+                world
+                    .configure_aviation(id, params.aircraft_rotor(&u.entry), air)
+                    .map_err(error)?;
+            }
             roster.push((
                 id,
                 owner,
@@ -160,7 +194,14 @@ impl Session {
             params.combat_with_shield("LCUHT1", &["LCWHC1".into()], 3)?,
             params.combat_with_shield("LCUBO2", &["LCWAS2".into()], 3)?,
         ];
-        let game = Session::start_ed10(world, params.ed7_recipe()?, points, profiles)?;
+        if params.aircraft_rotor("LCUBO2") != Some(false)
+            || params.air_weapon(&["LCWAS2".into()])? != AirWeapon::None
+        {
+            return Err(invalid("unexpected ED10 bomber"));
+        }
+        let (recipe, aa) = params.ed7_loadout()?;
+        let game =
+            Session::start_ed10(world, recipe, points, profiles, aa, params.ed10_battery()?)?;
         Ok((game, roster))
     }
 }
@@ -231,6 +272,18 @@ fn installed_ed10_opens() -> io::Result<()> {
         Some(500)
     );
     assert_eq!(g.world().units().count(), 581);
+    let w = g.world();
+    assert_eq!(w.units().filter(|u| u.is_aircraft()).count(), 24);
+    assert_eq!(
+        w.units().filter(|u| u.anti_air_damage().is_some()).count(),
+        10
+    );
+    for u in w.units().filter(|u| u.anti_air_damage().is_some()) {
+        assert_eq!(
+            (u.player(), u.weapon_damage(), u.anti_air_damage()),
+            (Player(1), Some(200), Some(40))
+        );
+    }
 
     let params = data.parameters()?;
     let mesh = data.mesh(params.mesh_name("LCBCC").unwrap())?;

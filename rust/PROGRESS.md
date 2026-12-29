@@ -9,8 +9,8 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 28 December 2026
 
-About **62%** of the full port is playable and tested, with a rough range
-of **50–65%**. This estimate weighs shared systems, campaign coverage and
+About **64%** of the full port is playable and tested, with a rough range
+of **55–70%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 63, world snapshot 63, save format 3 and TCP protocol 8 are in use.
-Use a matching build on every peer. Saves from rules 62 are incompatible.
+Rules 64, world snapshot 64, save format 3 and TCP protocol 8 are in use.
+Use a matching build on every peer. Saves from rules 63 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +63,21 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### ED5 and ED10 air defense at rules 64
+
+- ED5 matched the installed script through defeat at tick 4,069 and
+  victory at 33,420 after five waves with fog and seed 12. A three-peer
+  host change at 1,295 covered rotor spin-up just after the ambush.
+- ED10 prioritizes reachable buildings. With fog and seed 12 it won at
+  15,668 before the first wave. Waiting until 15,810 instead exercised
+  a host change at 15,825 and a reload with seven bombers at 15,835.
+- Key 8 cycles air defenses. Ammunition and reload details are restricted
+  to the owner. Strict Clippy, all five installed campaign tests and 133 client checks passed.
+- All 238 synthetic outputs matched between the Mac and Linux. The Mac
+  passed 49 interchange and two recovery tests. For rules 63, the same
+  238 files also matched [Windows MSVC](https://github.com/Doridian/Moon2510/actions/runs/52449820282).
+  Live native Windows multiplayer remains untested.
 
 ### LC1 and UCS2 air defense at rules 63
 

@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 63. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 64. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -105,6 +105,23 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## ED air combat at rules 64
+
+[ED5](src/world/ed5.rs) records the original twelve support aircraft
+and twelve dual-purpose tanks across the three sides. The ambush and
+later reinforcements include armed rotorcraft. A separate rocket
+launcher on a later tank reloads independently. The human constructor,
+factory output and carriers remain outside the scripted formations.
+
+[ED10](src/world/ed10.rs) tracks original support craft, ten starting
+rocket tanks and LC bombers by their issued IDs. A wave can arrive
+while factories and home transfers are active. The bot previously
+passed nearby buildings to chase distant weapons. With flying bombers
+it stalled against 18 survivors on seed 12. ED now prioritizes firing
+distance and uses weapon status to break ties. The campaign still
+requires destruction of every LC unit. The TCP test holds ED back to
+exercise the wave even when the demo can prevent it.
+
 ## Group orders at rules 63
 
 The Rust formation planner could panic when the first group reserved
@@ -172,10 +189,10 @@ uses its existing outpost.
 ## Late ED factories and UCS7 transport at rules 58
 
 ED7–10 default to shielded heavy tanks. [Production](src/world/production.rs)
-attaches the anti-air rockets to default ED7 and ED8 tanks only.
-Custom vehicles use one primary weapon. Starting units and scripted
-arrivals retain their equipment. ED9 and ED10 display the default rocket
-mount but lack the ED7 and ED8 anti-air behavior.
+attached anti-air rockets to default ED7 and ED8 tanks at this point.
+ED10 gained the same behavior at rules 64. ED9 still displays the mount
+without airborne targeting. Custom vehicles use one primary weapon.
+Starting units and scripted arrivals retain their equipment.
 
 [UCS7 shipments](README.md#ucs-mission-7) share ED4's flight time,
 credit limit and clear exit check. The client checks both pads and
@@ -340,7 +357,7 @@ observations still need independent C++ playthroughs where indicated.
   validates the objective and the callback, then blocks further launches.
 - **ED10.** [Final assault](src/scriptcheck/ed10.rs) includes paired
   identical gun mounts on heavy tanks. Paired guns fire together. One
-  ED constructor can build. Supply aircraft move on the surface, defenses
+  ED constructor can build. The supply aircraft can fly. Defenses
   are simplified and LC production is absent.
 - **LC10.** [Mission script comparison](src/scriptcheck/lc10.rs).
   ED reinforcements share LC's slot and move under script control.

@@ -10,13 +10,14 @@ use moon2510::{archive::Labels, parameters::GroundDesign};
 
 pub(super) const OPEN: [f32; 4] = [698., 26., 198., 54.];
 
-// The ED9 and ED10 tanks still mount rockets, but those missions do
-// not grant factory products the anti-air attack used in ED7 and ED8.
+// ED9 retains the ground rocket mount without airborne targeting.
 pub(super) fn warning(surface: Option<Surface>) -> Option<&'static str> {
     match surface? {
         Surface::Lc => Some("Custom vehicles lose anti-air fire."),
-        Surface::Ed7 | Surface::Ed8 => Some("Custom vehicles lose shields and anti-air rockets."),
-        Surface::Ed9 | Surface::Ed10 => Some("Custom vehicles lose shields and the rocket mount."),
+        Surface::Ed7 | Surface::Ed8 | Surface::Ed10 => {
+            Some("Custom vehicles lose shields and anti-air rockets.")
+        }
+        Surface::Ed9 => Some("Custom vehicles lose shields and the rocket mount."),
         _ => None,
     }
 }
@@ -308,14 +309,12 @@ mod tests {
 
     #[test]
     fn late_ed_equipment_warnings_match_combat_roles() {
-        for map in [Surface::Ed7, Surface::Ed8] {
+        for map in [Surface::Ed7, Surface::Ed8, Surface::Ed10] {
             let text = warning(Some(map)).unwrap();
             assert!(text.contains("shields") && text.contains("anti-air"));
         }
-        for map in [Surface::Ed9, Surface::Ed10] {
-            let text = warning(Some(map)).unwrap();
-            assert!(text.contains("shields") && !text.contains("anti-air"));
-        }
+        let text = warning(Some(Surface::Ed9)).unwrap();
+        assert!(text.contains("shields") && !text.contains("anti-air"));
         assert!(warning(Some(Surface::Lc)).unwrap().contains("anti-air"));
         assert!(warning(Some(Surface::Lc2)).is_none());
         assert!(warning(Some(Surface::Ed6)).is_none());

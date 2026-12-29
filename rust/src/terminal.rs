@@ -38,6 +38,28 @@ pub(crate) fn air_weapons(unit: &Unit) -> Option<String> {
     })
 }
 
+/// A secondary launcher may have its own magazine and reload clock.
+/// A zero mechanical cooldown alone cannot guarantee a shot next tick.
+pub(crate) fn aa_status(unit: &Unit, viewer: Player) -> Option<String> {
+    if unit.player() != viewer {
+        return None;
+    }
+    let reload = unit.anti_air_reload()?;
+    let ammo = unit.anti_air_ammo();
+    let automatic = unit.lc_kind().is_some();
+    if !automatic && ammo.is_none() && reload == 0 {
+        return None;
+    }
+    let mut line = if automatic { "AUTO AA" } else { "AA" }.to_owned();
+    if let Some((rounds, max)) = ammo {
+        line.push_str(&format!(" AMMO {rounds}/{max}"));
+    }
+    if reload > 0 {
+        line.push_str(&format!(" RELOAD {reload}T"));
+    }
+    Some(line)
+}
+
 // A generic skirmish weapon can roll damage rather than have a fixed value.
 // Conversely, a dedicated anti-air mount has no ground attack.
 pub(crate) fn unarmed(unit: &Unit) -> bool {
@@ -1277,6 +1299,9 @@ fn draw_on(
         if let Some(weapon) = air_weapons(u) {
             write!(out, "{weapon}  ")?;
         }
+        if let Some(status) = aa_status(u, player) {
+            write!(out, "{status}  ")?;
+        }
         if u.player() == player && u.building().is_none() && world.step_ticks(u) > 1 {
             write!(
                 out,
@@ -1511,6 +1536,58 @@ pub(crate) fn aircraft_stack(
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_aa_reload_is_private_even_when_the_gun_is_visible() -> crate::Result<()> {
+        use moon2510::turns::{Host, MachineId, OrderSource};
+        let dir = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+        let data = crate::Archive::open(&dir)?;
+        let (mut game, plane, _) = aircraft_stack(&data, false)?;
+        let aa = game
+            .world()
+            .units()
+            .find(|u| {
+                u.player() == Player(0) && u.anti_air_damage().is_some() && !u.can_attack_ground()
+            })
+            .ok_or("no dedicated air defense")?;
+        let (to, id) = (aa.pos(), aa.id());
+        let mut host = Host::resume(game.next_turn(), game.next_sequences())?;
+        for (slot, cmd) in [
+            (1, Command::Move { unit: plane, to }),
+            (
+                0,
+                Command::Attack {
+                    unit: id,
+                    target: plane,
+                },
+            ),
+        ] {
+            let mut source =
+                OrderSource::new(MachineId(slot), game.next_sequences()[usize::from(slot)])?;
+            host.submit(source.issue(cmd)?)?;
+        }
+        for _ in 0..250 {
+            game.advance(host.seal()?)?;
+            let w = game.world();
+            let gun = w.unit(id).ok_or("gun lost")?;
+            if let Some(ticks @ 1..) = gun.anti_air_reload() {
+                assert_eq!(gun.reload_ticks(), 0);
+                for player in [Player(0), Player(1)] {
+                    let mut out = Vec::new();
+                    draw_on(w, player, Layer::Surface, Some(gun.pos()), &mut out)?;
+                    let text = String::from_utf8(out)?;
+                    assert!(text.contains("AA ONLY"));
+                    assert_eq!(
+                        text.contains(&format!("AA RELOAD {ticks}T")),
+                        player == gun.player()
+                    );
+                }
+                return Ok(());
+            }
+        }
+        Err("air defense never fired".into())
+    }
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]

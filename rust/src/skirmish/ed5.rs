@@ -40,7 +40,7 @@ pub fn ed5_orders(w: &World, player: Player, m: Ed5) -> Vec<Command> {
         }
         let target = enemies
             .iter()
-            .filter(|e| player == ED || u.firing_gap(e) <= 2)
+            .filter(|e| u.can_attack(e) && (player == ED || u.firing_gap(e) <= 2))
             .min_by_key(|e| {
                 (
                     u.firing_gap(e),
@@ -66,7 +66,9 @@ pub fn ed5_orders(w: &World, player: Player, m: Ed5) -> Vec<Command> {
             }) else {
                 continue;
             };
-            if let Some(enemy) = w.visible_unit_at(player, to) {
+            if let Some(enemy) = w.visible_unit_at(player, to)
+                && u.can_attack(enemy)
+            {
                 Command::Attack {
                     unit,
                     target: enemy.id(),
@@ -158,11 +160,11 @@ mod tests {
                         OrderSource::new(MachineId(p.0), game.next_sequences()[usize::from(p.0)])
                             .unwrap();
                     for cmd in ed5_orders(game.world(), p, m) {
-                        if let Command::Attack { target, .. } = cmd {
-                            assert!(
-                                game.world()
-                                    .visible_unit(p, game.world().unit(target).unwrap())
-                            );
+                        if let Command::Attack { unit, target } = cmd {
+                            let w = game.world();
+                            let enemy = w.unit(target).unwrap();
+                            assert!(w.visible_unit(p, enemy));
+                            assert!(w.unit(unit).unwrap().can_attack(enemy));
                         }
                         host.submit(source.issue(cmd).unwrap()).unwrap();
                     }

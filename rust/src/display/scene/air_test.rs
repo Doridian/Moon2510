@@ -215,3 +215,84 @@ fn installed_ucs7_bomber_over_building_cells() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_aa_shortcut_uses_only_owned_surface_units() -> Result<()> {
+    use crate::Session;
+    let dir = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+    let data = Archive::open(&dir)?;
+    let p = data.parameters()?;
+    for name in [
+        "!ds_ucsmission2",
+        "!ds_lcmission1",
+        "!ds_edmission5",
+        "!ds_edmission10",
+    ] {
+        let (m, l) = data.mission(name)?;
+        let mut state = client().state.unwrap();
+        state.player = Player(1);
+        state.game = match name {
+            "!ds_ucsmission2" => Session::ucs_defense(l, &m, &p, &data.script("ls_ucs_m02")?, 12)?,
+            "!ds_lcmission1" => Session::lc(l, &m, &p, &data, 12)?,
+            "!ds_edmission5" => Session::ed5(l, &m, &p, &data, 12)?,
+            _ => Session::ed10(l, &m, &p, &data, 12)?,
+        }
+        .with_fog()?;
+        let w = state.game.world();
+        for aircraft in w.units().filter(|u| u.is_aircraft()) {
+            let phase = crate::terminal::flight_status(aircraft).unwrap();
+            assert!(selected_text(w, Some(aircraft.id()), None).contains(&phase));
+        }
+        let ids: Vec<_> = w
+            .units()
+            .filter(|u| {
+                u.player() == state.player
+                    && u.layer() == Layer::Surface
+                    && u.anti_air_damage().is_some()
+            })
+            .map(Unit::id)
+            .collect();
+        if name == "!ds_ucsmission2" {
+            assert_eq!(ids.len(), 10);
+        }
+        if name == "!ds_lcmission1" {
+            assert_eq!(ids.len(), 20);
+        }
+        let mut app = App::new(state);
+        app.selected.clear();
+        if ids.is_empty() {
+            assert!(app.key(KeyCode::Digit8).is_err());
+            assert!(app.selected.is_empty());
+            continue;
+        }
+        for &id in ids.iter().chain(ids.first()) {
+            app.key(KeyCode::Digit8)?;
+            assert_eq!(app.single(), Some(id));
+            let state = app.state.as_ref().unwrap();
+            let w = app.visible_world(state);
+            let unit = w.unit(id).unwrap();
+            assert_eq!(app.camera.focus, symbol(unit).0);
+            assert!(
+                selected_text(w, Some(id), None)
+                    .contains(&format!("R{}", unit.anti_air_range().unwrap()))
+            );
+            if name == "!ds_lcmission1" {
+                assert_eq!(
+                    crate::terminal::aa_status(unit, state.player).as_deref(),
+                    Some("AUTO AA")
+                );
+                assert!(crate::terminal::aa_status(unit, Player(0)).is_none());
+            }
+        }
+        if name == "!ds_lcmission1" {
+            app.cursor = [600., 370.];
+            let err = app
+                .click(PhysicalSize::new(1200, 740), MouseButton::Right)
+                .unwrap_err();
+            assert!(err.to_string().contains("automatically"));
+        }
+        assert!(app.inputs.is_empty());
+    }
+    Ok(())
+}

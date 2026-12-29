@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x3f";
+const VERSION: &[u8; 4] = b"M25\x40";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -431,6 +431,7 @@ impl World {
             for p in d.profiles {
                 write_combat(&mut bytes, p);
             }
+            d.air.write(&mut bytes);
             write_combat(&mut bytes, d.builder);
             for id in d.hq {
                 bytes.extend(id.get().to_le_bytes());
@@ -648,8 +649,10 @@ impl World {
                     && !world.generic_skirmish()
                     && !world.lc7()
                     && world.defense_air.is_none()
+                    && !world.ed5()
                     && !world.ed7()
                     && !world.ed8()
+                    && !world.ed10()
                     && !world.lc8()
                     && !world.lc10()
                     && !world.lc1()
@@ -829,6 +832,7 @@ impl World {
                         input.combat()?,
                         input.combat()?,
                     ],
+                    air: super::ed5::AirRoster::read(input)?,
                     builder: input.combat()?,
                     hq: [input.id()?, input.id()?],
                     initial: u32::from_le_bytes(input.take()?),

@@ -524,8 +524,16 @@ fn installed_ucs9_recovery() {
 
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ed5_air_recovery() {
+    recover_mission::<3>("--ed5", 1_295);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ed10_recovery() {
-    recover_mission::<2>("--ed10", 15820);
+    // The demo can win before the wave. Delay the assault to exercise
+    // a real host change during the first bomber takeoff.
+    recover_from_map::<2>("--ed10", 15_825, Opening::Hold);
 }
 
 #[test]
@@ -639,6 +647,7 @@ fn installed_ed2_carrier_recovery() {
 }
 
 enum Opening {
+    Hold,
     Freight,
     Pad,
     Default,
@@ -681,7 +690,39 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
     };
     // Give the first host three turns before the event.
     let turns = (frontier / 5 - 3).to_string();
-    if matches!(opening, Opening::Pad | Opening::Freight) {
+    if matches!(opening, Opening::Hold) {
+        use moon2510::{archive::Archive, session::Session, turns::Turn};
+        let data = Archive::open(&wd).unwrap();
+        let (map, land) = data.mission("!ds_edmission10").unwrap();
+        let mut game = Session::ed10(land.clone(), &map, &data.parameters().unwrap(), &data, 12)
+            .unwrap()
+            .with_fog()
+            .unwrap();
+        while game.world().tick() < u64::from(frontier) - 15 {
+            game.advance(Turn {
+                number: game.next_turn(),
+                orders: vec![],
+            })
+            .unwrap();
+        }
+        fs::write(dir.join("start.save"), game.save()).unwrap();
+        run(&[
+            "demo",
+            "--load",
+            "start.save",
+            "--turns",
+            "3",
+            "--save",
+            "bombers.save",
+        ]);
+        let at = Session::restore(land, &fs::read(dir.join("bombers.save")).unwrap()).unwrap();
+        let w = at.world();
+        assert_eq!(w.tick(), u64::from(frontier));
+        assert!(
+            w.units()
+                .any(|u| w.ed10_arrival(u) == Some(2) && u.airborne())
+        );
+    } else if matches!(opening, Opening::Pad | Opening::Freight) {
         use moon2510::{
             archive::Archive,
             session::Session,
@@ -825,6 +866,30 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
             "--save",
             "start.save",
         ]);
+    }
+    if flag == "--ed5" {
+        use moon2510::{archive::Archive, session::Session, world::FlightPhase};
+        let (_, land) = Archive::open(&wd)
+            .unwrap()
+            .mission("!ds_edmission5")
+            .unwrap();
+        run(&[
+            "demo",
+            "--load",
+            "start.save",
+            "--turns",
+            "3",
+            "--save",
+            "ambush.save",
+        ]);
+        let game = Session::restore(land, &fs::read(dir.join("ambush.save")).unwrap()).unwrap();
+        let w = game.world();
+        assert_eq!(w.tick(), u64::from(frontier));
+        assert!(
+            w.units()
+                .any(|u| w.ed5_ambusher(u).is_some()
+                    && u.flight_phase() == Some(FlightPhase::SpinUp))
+        );
     }
     if flag == "--lc" && frontier == 10_630 {
         use moon2510::{archive::Archive, session::Session, world::FlightPhase};

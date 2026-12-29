@@ -185,6 +185,10 @@ impl Natives for Run<'_> {
 }
 
 pub(crate) fn verify_ed10(dir: &Path) -> Result<()> {
+    compare(dir, true)
+}
+
+fn compare(dir: &Path, assault: bool) -> Result<()> {
     let data = Archive::open(dir)?;
     let params = data.parameters()?;
     let (map, land) = data.mission("!ds_edmission10")?;
@@ -200,8 +204,14 @@ pub(crate) fn verify_ed10(dir: &Path) -> Result<()> {
     game.capture_frames();
     let mut result = None;
     let mut waves = 0;
-    while !game.finished() && game.world().tick() < 82000 {
-        let turn = local_turn(&game, HUMAN, automatic_orders(&game, HUMAN))?;
+    let limit = if assault { 82000 } else { 15835 };
+    while !game.finished() && game.world().tick() < limit {
+        let orders = if assault {
+            automatic_orders(&game, HUMAN)
+        } else {
+            Vec::new()
+        };
+        let turn = local_turn(&game, HUMAN, orders)?;
         let mut checkpoint = false;
         game.advance(turn)?;
         for i in 0..moon2510::session::TICKS_PER_TURN {
@@ -237,6 +247,7 @@ pub(crate) fn verify_ed10(dir: &Path) -> Result<()> {
             }
             for (index, u) in arrivals.iter().enumerate() {
                 if w.ed10_arrival(u) != Some(index % 3)
+                    || u.is_aircraft() != (index % 3 == 2)
                     || !matches!(u.command(),Some(Command::Move{to,..}) if Some(to)==host.rally)
                 {
                     return Err(format!("ED10 arrival order at tick {}", w.tick()).into());
@@ -292,7 +303,19 @@ pub(crate) fn verify_ed10(dir: &Path) -> Result<()> {
             }
         }
     }
-    if host.result != Some(true) || host.message != Some(4) {
+    if !assault {
+        let w = game.world();
+        let bombers = w
+            .units()
+            .filter(|u| w.ed10_arrival(u) == Some(2) && u.in_flight())
+            .count();
+        if w.tick() != limit || waves != 1 || bombers != 7 || host.result.is_some() {
+            return Err(format!(
+                "ED10 expected first wave with seven airborne bombers, got {bombers}"
+            )
+            .into());
+        }
+    } else if host.result != Some(true) || host.message != Some(4) {
         return Err("ED10 did not reach victory".into());
     }
     Ok(())
@@ -303,4 +326,13 @@ pub(crate) fn verify_ed10(dir: &Path) -> Result<()> {
 fn installed_verify_ed10() -> Result<()> {
     let dir = std::env::var_os("MOON_WD").expect("set MOON_WD");
     verify_ed10(Path::new(&dir))
+}
+
+#[test]
+#[ignore = "release only, set MOON_WD to local WDFiles"]
+fn installed_verify_ed10_wait_for_first_wave() -> Result<()> {
+    // A fast assault can destroy enough LC buildings to cancel all waves.
+    // Hold the 20 initial tanks back and restore mid-takeoff instead.
+    let dir = std::env::var_os("MOON_WD").expect("set MOON_WD");
+    compare(Path::new(&dir), false)
 }

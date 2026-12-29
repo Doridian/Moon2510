@@ -284,6 +284,7 @@ impl Ed5 {
                     || self.baseline as usize > w.land().points().len())
             || w.ed5_switched() != (self.contact() && t >= self.ambush + SWITCH)
             || w.ed5_builder_granted() != relief
+            || !w.valid_ed5_arrivals(self.ambush, relief.then_some(self.builder + GRANT + PERIOD))
             || relief && (!self.contact() || !early(self.builder) || self.vehicle_loss)
             || self.target.is_some() != (relief && t >= self.builder + GRANT + PERIOD)
             || (self.vehicle_loss || self.building_loss || relief || self.defeated != 0)

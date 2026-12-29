@@ -186,6 +186,8 @@ impl World {
                             self.ed7_equip(vehicle);
                         } else if self.ed8() {
                             self.ed8_equip(vehicle);
+                        } else if self.ed10() {
+                            self.ed10_equip(vehicle);
                         }
                     }
                     if self.has_account(player) {

@@ -111,6 +111,11 @@ impl World {
             {
                 return Ok(false);
             }
+            if let Some(d) = &self.finale
+                && (d.aa != aa || d.battery != params.ed10_battery()?)
+            {
+                return Ok(false);
+            }
             default
         } else {
             params.ed_recipe()?
@@ -425,6 +430,14 @@ mod tests {
             let w = restored.world();
             assert!(w.matches_factory_design(&custom));
             assert!(w.matches_factory_economy(&params)?);
+            if n == 10 {
+                let mut bad = w.clone();
+                bad.finale.as_mut().unwrap().aa.damage += 1;
+                assert!(!bad.matches_factory_economy(&params)?);
+                let mut bad = w.clone();
+                bad.finale.as_mut().unwrap().battery.damage += 1;
+                assert!(!bad.matches_factory_economy(&params)?);
+            }
             if matches!(n, 7 | 8) {
                 let count = w
                     .units()

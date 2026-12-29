@@ -7,10 +7,29 @@ const LC: Player = Player(0);
 const INITIAL: u32 = 581;
 const SITES: usize = 21;
 
+// The two EDUBT2 variants are interleaved in the installed placement order.
+// Only the ten with a pair of EDWHC2@EDWSR1 composite mounts carry rockets.
+fn battery(id: u32) -> bool {
+    matches!(id, 32 | 35..=38 | 43..=46 | 51)
+}
+
+#[derive(Debug, Clone)]
+struct Wave {
+    after: u32,
+    count: u8,
+}
+
+fn due(tick: u64) -> u64 {
+    tick.saturating_sub(1324) / 14500
+}
+
 #[derive(Debug, Clone)]
 pub(super) struct Finale {
     points: [Pos; 20],
     profiles: [Combat; 3],
+    pub(super) aa: Weapon,
+    pub(super) battery: Weapon,
+    waves: Vec<Wave>,
     shapes: [Footprint; SITES],
     pub(super) building_lost: bool,
 }
@@ -20,6 +39,17 @@ pub(super) fn supplied(kind: Building) -> u32 {
 }
 
 impl Finale {
+    // Wave sizes depend on surviving ED units. Preserve the issued prefix so
+    // casualties and interleaved paid deliveries cannot change a bomber ID.
+    fn arrival(&self, id: UnitId) -> Option<(usize, usize)> {
+        let i = self
+            .waves
+            .partition_point(|w| w.after < id.get())
+            .checked_sub(1)?;
+        let w = &self.waves[i];
+        let n = id.get().checked_sub(w.after)?.checked_sub(1)?;
+        (n < u32::from(w.count)).then_some((i, (n % 3) as usize))
+    }
     pub(super) fn shape(&self, id: UnitId) -> Option<Footprint> {
         self.shapes.get((id.get() - 1) as usize).copied()
     }
@@ -34,6 +64,8 @@ impl World {
         recipe: Recipe,
         points: [Pos; 20],
         profiles: [Combat; 3],
+        aa: Weapon,
+        battery: Weapon,
     ) -> Result<(), Error> {
         if self.last_id != INITIAL || self.units.len() != INITIAL as usize {
             return Err(Error::InvalidProfile);
@@ -54,6 +86,9 @@ impl World {
         self.finale = Some(Finale {
             points,
             profiles,
+            aa,
+            battery,
+            waves: Vec::new(),
             shapes,
             building_lost: false,
         });
@@ -67,11 +102,26 @@ impl World {
         if u.id.get() <= INITIAL || u.player != LC {
             return None;
         }
+        let f = self.finale.as_ref()?;
+        let (_, i) = f.arrival(u.id)?;
+        (u.combat == f.profiles[i]).then_some(i)
+    }
+    pub(crate) fn ed10_issued_through(&self, tick: u32) -> bool {
         self.finale
-            .as_ref()?
-            .profiles
-            .iter()
-            .position(|c| *c == u.combat)
+            .as_ref()
+            .is_some_and(|f| f.waves.len() as u64 == due(tick.into()))
+    }
+    pub(super) fn ed10_bomber_age(&self, u: &Unit) -> Option<u64> {
+        let (wave, 2) = self.finale.as_ref()?.arrival(u.id)? else {
+            return None;
+        };
+        self.tick.checked_sub(1323 + 14500 * (wave as u64 + 1))
+    }
+    pub(super) fn ed10_equip(&mut self, id: UnitId) {
+        let aa = self.finale.as_ref().expect("ED10").aa;
+        let u = self.units.get_mut(&id).expect("new tank");
+        u.air.weapon = AirWeapon::Separate(aa);
+        u.air.rounds = aa.magazine.map_or(0, |m| m.capacity);
     }
     pub(crate) fn ed10_building_loss(&self) -> bool {
         self.finale.as_ref().is_some_and(|d| d.building_lost)
@@ -92,22 +142,32 @@ impl World {
         let triples = (self.armed_count(HUMAN).max(4) + 2).min(48) as usize / 3;
         // The third vehicle of each group arrives at a different entry.
         // Allocate in script order, including when the entrances are crowded.
-        for _ in 0..triples {
+        let after = self.last_id;
+        'wave: for _ in 0..triples {
             for (i, profile) in profiles.into_iter().enumerate() {
                 let Some(&at) = self
                     .shore_tiles(points[if i == 2 { 12 } else { 13 }], 1)
                     .first()
                 else {
-                    continue;
+                    break 'wave;
                 };
                 if self.require_spare_id().is_err() {
-                    break;
+                    break 'wave;
                 }
-                if let Ok(id) = self.place_vehicle(LC, at, false) {
-                    self.apply_profile(id, profile)
+                let Ok(id) = self.place_vehicle(LC, at, false) else {
+                    break 'wave;
+                };
+                self.apply_profile(id, profile);
+                if i == 2 {
+                    self.units.get_mut(&id).expect("new LC bomber").flight =
+                        Some(Flight::new(false));
                 }
             }
         }
+        self.finale.as_mut().expect("ED10").waves.push(Wave {
+            after,
+            count: (self.last_id - after) as u8,
+        });
         for u in self
             .units
             .values_mut()
@@ -129,6 +189,15 @@ impl World {
         for c in d.profiles {
             snapshot::write_combat(b, c);
         }
+        for w in [d.aa, d.battery] {
+            b.push((u8::from(w.magazine.is_some()) << 2) | (u8::from(w.burst_hold.is_some()) << 4));
+            snapshot::write_weapon(b, w);
+        }
+        b.extend((d.waves.len() as u32).to_le_bytes());
+        for w in &d.waves {
+            b.extend(w.after.to_le_bytes());
+            b.push(w.count);
+        }
         for shape in d.shapes {
             b.extend(shape.raw().to_le_bytes());
         }
@@ -142,6 +211,25 @@ impl World {
         for c in &mut profiles {
             *c = r.combat()?;
         }
+        let mut gun = || {
+            let [flags] = r.take()?;
+            if flags & !(4 | 16) != 0 {
+                return Err(Error::InvalidSnapshot);
+            }
+            r.weapon(flags)
+        };
+        let aa = gun()?;
+        let battery = gun()?;
+        let n = u32::from_le_bytes(r.take()?);
+        if u64::from(n) > due(self.tick.min(i32::MAX as u64)) {
+            return Err(Error::InvalidSnapshot);
+        }
+        let mut waves = Vec::new();
+        for _ in 0..n {
+            let after = u32::from_le_bytes(r.take()?);
+            let [count] = r.take()?;
+            waves.push(Wave { after, count });
+        }
         let mut shapes = [Footprint::SINGLE; SITES];
         for s in &mut shapes {
             *s = Footprint::decode(u32::from_le_bytes(r.take()?))
@@ -151,6 +239,9 @@ impl World {
         self.finale = Some(Finale {
             points,
             profiles,
+            aa,
+            battery,
+            waves,
             shapes,
             building_lost: false,
         });
@@ -166,15 +257,33 @@ impl World {
             || d.points.iter().any(|p| self.land.point(p.x, p.y).is_none())
             || d.points[12..].iter().any(|&p| !self.standable(p))
             || !Self::ed2_profiles(d.profiles)
+            || !matches!(d.profiles[2].travel, Travel::Vehicle { .. })
+            || [d.aa, d.battery].iter().any(|&w| {
+                !(Combat {
+                    weapon: Some(w),
+                    ..Combat::STOCK
+                })
+                .valid(false)
+            })
         {
             return Err(bad);
         }
         let paid = self.ed_paid_completions()?;
-        let waves = self.tick.saturating_sub(1324) / 14500;
-        let arrivals = u64::from(self.last_id - INITIAL)
-            .checked_sub(paid)
-            .ok_or(bad)?;
-        let mut live = 0;
+        let mut issued = INITIAL;
+        let mut total = u64::from(INITIAL) + paid;
+        for w in &d.waves {
+            if w.after < issued || w.count > 48 {
+                return Err(bad);
+            }
+            issued = w.after.checked_add(u32::from(w.count)).ok_or(bad)?;
+            total += u64::from(w.count);
+        }
+        if total != u64::from(self.last_id)
+            || issued > self.last_id
+            || d.waves.len() as u64 > due(self.tick)
+        {
+            return Err(bad);
+        }
         for u in self.units() {
             let id = u.id.get();
             let profiled = matches!(
@@ -186,6 +295,25 @@ impl World {
                 }
             );
             if id <= INITIAL && (u.player == HUMAN) != (id <= 60 || id == INITIAL) {
+                return Err(bad);
+            }
+            let arrival = d.arrival(u.id);
+            let air = if battery(id) {
+                AirWeapon::Separate(d.battery)
+            } else if id > INITIAL
+                && u.player == HUMAN
+                && u.combat.weapon.is_some()
+                && self.factory_design.is_none()
+            {
+                AirWeapon::Separate(d.aa)
+            } else {
+                AirWeapon::None
+            };
+            if u.air.weapon != air
+                || u.is_aircraft() && !self.valid_flight(u)
+                || u.is_aircraft()
+                    != (matches!(id, 52..=59 | 550..=565) || matches!(arrival, Some((_, 2))))
+            {
                 return Err(bad);
             }
             let valid = match id {
@@ -205,18 +333,12 @@ impl World {
                 32..=51 | 566..=580 => profiled && u.combat.weapon.is_some(),
                 52..=60 | 550..=565 => profiled && u.combat.weapon.is_none(),
                 INITIAL => u.is_builder(),
-                _ if u.player == LC => {
-                    live += 1;
-                    profiled && self.ed10_arrival(u).is_some()
-                }
-                _ => true,
+                _ if u.player == LC => profiled && self.ed10_arrival(u).is_some(),
+                _ => u.player == HUMAN && arrival.is_none(),
             };
             if !valid {
                 return Err(bad);
             }
-        }
-        if arrivals > waves * 48 || live > arrivals {
-            return Err(bad);
         }
         Ok(())
     }
@@ -231,6 +353,10 @@ mod tests {
         let r = crate::world::tests::builder_recipe();
         let tank = Combat {
             weapon: Some(Weapon::test_gun()),
+            ..Combat::STOCK
+        };
+        let plane = Combat {
+            travel: Travel::Vehicle { straight: 3 },
             ..Combat::STOCK
         };
         for id in 1..=INITIAL {
@@ -251,10 +377,18 @@ mod tests {
                 }
                 22..=23 | 61..=549 => w.hostile_outpost(owner, at, false, Footprint::SINGLE),
                 32..=51 | 566..=580 => w.spawn_profile(owner, at, tank, 100),
+                52..=59 | 550..=565 => w.spawn_profile(owner, at, plane, 100),
                 _ => w.spawn_profile(owner, at, Combat::STOCK, 100),
             }
             .unwrap();
             assert_eq!(key.get(), id);
+            if matches!(id, 52..=59 | 550..=565) {
+                w.configure_aviation(key, Some(id <= 59), AirWeapon::None)
+                    .unwrap();
+            } else if battery(id) {
+                w.configure_aviation(key, None, AirWeapon::Separate(Weapon::test_gun()))
+                    .unwrap();
+            }
         }
         crate::session::Session::start_ed10(
             w,
@@ -263,8 +397,14 @@ mod tests {
             [
                 tank,
                 Combat { armor: 1, ..tank },
-                Combat { armor: 2, ..tank },
+                Combat {
+                    armor: 2,
+                    travel: plane.travel,
+                    ..tank
+                },
             ],
+            Weapon::test_gun(),
+            Weapon::test_gun(),
         )
         .unwrap()
     }
@@ -302,6 +442,93 @@ mod tests {
         *w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
         *g = Objective::decode(&g.encode(), w).unwrap()
     }
+    fn reject(w: &World, mutate: impl FnOnce(&mut World)) {
+        let mut bad = w.clone();
+        mutate(&mut bad);
+        assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
+    }
+
+    #[test]
+    fn flight_and_rockets_stay_with_their_hulls() {
+        let (mut w, _) = opening();
+        let id = |n| UnitId::new(n).unwrap();
+        for (n, flight) in [
+            (52, None),
+            (52, Some(Flight::new(false))),
+            (550, Some(Flight::new(true))),
+            (60, Some(Flight::new(false))),
+        ] {
+            reject(&w, |x| x.units.get_mut(&id(n)).unwrap().flight = flight);
+        }
+        reject(&w, |x| {
+            x.units.get_mut(&id(35)).unwrap().air = AirDefense::default()
+        });
+        for n in [24, 33, 52, 566] {
+            reject(&w, |x| {
+                x.units.get_mut(&id(n)).unwrap().air = w.units[&id(35)].air
+            });
+        }
+        // Fly into range over occupied tiles. Only the paired launchers
+        // may attack a supply plane once it has lifted off.
+        let target = id(550);
+        let unit = id(35);
+        let to = w.units[&unit].pos;
+        w.issue(LC, Command::Move { unit: target, to }).unwrap();
+        for _ in 0..90 {
+            w.step().unwrap();
+        }
+        assert!(w.units[&target].airborne());
+        assert!(!w.units[&id(33)].can_attack(&w.units[&target]));
+        w.issue(HUMAN, Command::Attack { unit, target }).unwrap();
+        w.step().unwrap();
+        assert_eq!(
+            w.units[&unit].anti_air_reload(),
+            Some(Weapon::test_gun().delay)
+        );
+        assert_eq!(w.units[&unit].reload_ticks(), 0);
+        let checkpoint = w.snapshot();
+        let mut replay = World::restore(w.land().clone(), &checkpoint).unwrap();
+        for _ in 0..10 {
+            w.step().unwrap();
+            replay.step().unwrap();
+        }
+        assert!(w.snapshot() == replay.snapshot());
+    }
+
+    #[test]
+    fn bomber_slots_and_takeoff_time_survive_casualties() {
+        let (mut w, mut g) = opening();
+        advance(&mut w, &mut g, 15824);
+        let mut skipped = w.clone();
+        skipped.finale.as_mut().unwrap().waves.clear();
+        skipped.units.retain(|id, _| id.get() <= INITIAL);
+        skipped.last_id = INITIAL;
+        skipped.refresh_vision();
+        let skipped = World::restore(skipped.land().clone(), &skipped.snapshot()).unwrap();
+        assert!(Objective::decode(&g.encode(), &skipped).is_err());
+        let first = UnitId::new(INITIAL + 1).unwrap();
+        let bomber = UnitId::new(INITIAL + 3).unwrap();
+        assert_eq!(
+            w.units()
+                .filter(|u| w.ed10_arrival(u) == Some(2) && u.is_aircraft())
+                .count(),
+            7
+        );
+        reject(&w, |x| x.units.get_mut(&bomber).unwrap().flight = None);
+        reject(&w, |x| {
+            x.units.get_mut(&bomber).unwrap().flight = Some(Flight::cruising())
+        });
+        reject(&w, |x| x.finale.as_mut().unwrap().waves[0].after += 1);
+        reject(&w, |x| x.finale.as_mut().unwrap().waves[0].count -= 1);
+        eliminate(&mut w, &mut g, |u| u.id == first);
+        restore(&mut w, &mut g);
+        assert_eq!(w.ed10_arrival(&w.units[&bomber]), Some(2));
+        advance(&mut w, &mut g, 30324);
+        restore(&mut w, &mut g);
+        assert_eq!(w.finale.as_ref().unwrap().waves.len(), 2);
+        reject(&w, |x| x.finale.as_mut().unwrap().waves[1].after -= 1);
+    }
+
     #[test]
     fn final_lc_vehicle_blocks_win_and_nine_buildings_stop_the_timer() {
         let (mut w, mut g) = opening();

@@ -42,6 +42,7 @@ pub fn ed10_orders(w: &World, player: Player, mission: Ed10) -> Vec<Command> {
         let unit = u.id();
         let target = enemies
             .iter()
+            .filter(|e| u.can_attack(e))
             .filter(|e| {
                 u.firing_gap(e) <= 2
                     || player == ED
@@ -51,9 +52,10 @@ pub fn ed10_orders(w: &World, player: Player, mission: Ed10) -> Vec<Command> {
             })
             .min_by_key(|e| {
                 (
-                    // Engage nearby shooters before their depots, without
-                    // dragging the whole army across the map for a sighting.
-                    u.firing_gap(e) + 10 * u32::from(e.weapon_damage().is_none()),
+                    // ED must clear the depots to stop the next wave.
+                    // Prefer a shooter only when equally close. LC keeps
+                    // its local preference for armed defenders.
+                    u.firing_gap(e) + 10 * u32::from(player != ED && e.weapon_damage().is_none()),
                     e.weapon_damage().is_none(),
                     e.building().is_none(),
                     e.hp(),

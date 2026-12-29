@@ -164,6 +164,8 @@ fn arrivals(
         };
         if u.player() != ENEMY
             || w.ed5_arrival(u) != Some(index)
+            || u.is_aircraft() != matches!(index, 1 | 3)
+            || u.anti_air_damage().is_some() != matches!(index, 1..=3)
             || s.player != 0
             || s.hull != design.hull
             || s.parts.each_ref().map(|p| p.as_deref()) != [Some(design.gun), None, secondary, None]

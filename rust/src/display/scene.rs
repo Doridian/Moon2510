@@ -144,15 +144,20 @@ impl Visibility {
 impl Canvas {
     /// A straight step spends fewer ticks than a diagonal. Mark both
     /// thresholds without predicting the pathfinder's next free cell.
-    fn travel(&mut self, y: f32, world: &World, unit: &Unit) {
+    fn travel(&mut self, y: f32, world: &World, unit: &Unit, player: Player) {
         let straight = world.step_ticks(unit);
         let diagonal = world.diagonal_ticks(unit);
         let elapsed = unit.travel_progress();
+        let info = if let Some(aa) = crate::terminal::aa_status(unit, player) {
+            format!("{aa}   STEP {elapsed}T  STR {straight}T  DIAG {diagonal}T")
+        } else {
+            format!("STEP {elapsed}T   STRAIGHT {straight}T   DIAGONAL {diagonal}T")
+        };
         self.text(
             24.,
             y,
-            &format!("STEP {elapsed}T   STRAIGHT {straight}T   DIAGONAL {diagonal}T"),
-            1.18,
+            &info,
+            (455. / (9. * info.len() as f32)).min(1.18),
             MUTED,
         );
         let width = 132.;
@@ -1273,14 +1278,27 @@ impl super::App {
         c.rect(0., y, c.w, 2., 0x304653);
         let action = selected.and_then(|id| orders.get(&id)).copied();
         let group = self.selected.len() > 1;
-        let armed = self
+        let mut armed = 0;
+        let mut aa = 0;
+        for unit in self
             .selected
             .iter()
             .filter_map(|&id| world.unit(id))
-            .filter(|u| super::selection::ground_weapon(world, u) || u.anti_air_damage().is_some())
-            .count();
+            .filter(|u| u.player() == player)
+        {
+            if unit.anti_air_damage().is_some() || super::selection::ground_weapon(world, unit) {
+                armed += 1;
+            }
+            if builders::air_defense(world, unit) {
+                aa += 1;
+            }
+        }
         let details = if group {
-            format!("{} SELECTED    {armed} ARMED", self.selected.len())
+            let mut group = format!("{} SELECTED    {armed} ARMED", self.selected.len());
+            if aa > 0 {
+                group.push_str(&format!("    {aa} CAN TARGET AIR"));
+            }
+            group
         } else {
             selected_text(world, selected, action)
         };
@@ -1304,7 +1322,12 @@ impl super::App {
             && world.step_ticks(unit) > 1
         {
             c.text(24., y + 8., &details, scale, PAPER);
-            c.travel(y + 26., world, unit);
+            c.travel(y + 26., world, unit, player);
+        } else if let Some(status) =
+            selected.and_then(|id| crate::terminal::aa_status(world.unit(id)?, player))
+        {
+            c.text(24., y + 8., &details, scale, PAPER);
+            c.text(24., y + 26., &status, 1.18, MUTED);
         } else {
             c.text(24., y + 19., &details, scale, PAPER);
         }
@@ -1619,6 +1642,14 @@ impl super::App {
         } else {
             "LMB CLICK/DRAG   SHIFT TOGGLE   RMB MOVE/ATTACK/HARVEST   S STOP   ARROWS PAN   +/- ZOOM".into()
         };
+        if view.layer == Layer::Surface
+            && self.placing.is_none()
+            && world
+                .units()
+                .any(|u| u.player() == player && builders::air_defense(world, u))
+        {
+            help.push_str("   8 NEXT AA");
+        }
         help.push_str("   ENTER RUN/PAUSE");
         if state.peer.is_none() {
             help.push_str("   ");

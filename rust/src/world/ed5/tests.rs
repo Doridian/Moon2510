@@ -13,20 +13,37 @@ fn setup() -> (World, UnitId, Recipe, [Combat; 4], [UnitId; 2]) {
     });
     let profiles = [0, 1, 2, 3].map(|armor| Combat {
         armor,
+        travel: if armor % 2 == 1 {
+            Travel::Vehicle { straight: 3 }
+        } else {
+            recipe.vehicle.combat.travel
+        },
         ..recipe.vehicle.combat
     });
     let id = w.spawn(HUMAN, Pos { x: 4, y: 2 }).unwrap();
     w.set_initial_profile(id, profiles[0], 100).unwrap();
+    w.configure_aviation(id, None, AirWeapon::Shared).unwrap();
     let unarmed = w.spawn(ALLY, Pos { x: 23, y: 23 }).unwrap();
-    w.set_initial_profile(unarmed, recipe.carrier.combat, 100)
+    let support = Combat {
+        travel: Travel::Vehicle { straight: 6 },
+        ..recipe.carrier.combat
+    };
+    w.set_initial_profile(unarmed, support, 100).unwrap();
+    w.configure_aviation(unarmed, Some(true), AirWeapon::None)
         .unwrap();
     (w, id, recipe, profiles, hq)
 }
 
 fn opening() -> (World, UnitId) {
     let (mut w, id, recipe, profiles, hq) = setup();
-    w.set_ed5(recipe, profiles, recipe.carrier.combat, hq)
-        .unwrap();
+    w.set_ed5(
+        recipe,
+        profiles,
+        profiles[2].weapon.unwrap(),
+        recipe.carrier.combat,
+        hq,
+    )
+    .unwrap();
     (reload(&w), id)
 }
 
@@ -123,6 +140,66 @@ fn allegiance_and_both_loss_events_are_not_net_counts() {
 }
 
 #[test]
+fn ed5_air_roster_and_launchers_survive_casualties_and_reject_role_swaps() {
+    let (mut w, human) = opening();
+    let invalid =
+        |bad: &World| assert!(World::restore(bad.land().clone(), &bad.snapshot()).is_err());
+    let support = w.units().find(|u| u.is_aircraft()).unwrap().id();
+    let mut bad = w.clone();
+    bad.units.get_mut(&support).unwrap().flight = None;
+    invalid(&bad);
+    bad = w.clone();
+    bad.defection.as_mut().unwrap().air.dual[1] = human.get();
+    invalid(&bad);
+    bad = w.clone();
+    bad.units.get_mut(&human).unwrap().air.weapon = AirWeapon::None;
+    invalid(&bad);
+
+    w.step().unwrap();
+    let point = Pos { x: 20, y: 13 };
+    w.ed5_ambush(&[point; 25]);
+    w.ed5_switch();
+    w.ed5_builder(Pos { x: 4, y: 3 });
+    w.send_ed5_wave(point, Pos { x: 10, y: 28 }, 1);
+    let ids: Vec<_> = w
+        .units
+        .values()
+        .rev()
+        .filter(|u| w.ed5_arrival(u).is_some())
+        .take(3)
+        .map(Unit::id)
+        .collect();
+    let [air, laser, tank] = ids[..] else {
+        panic!()
+    };
+    let gun = w.defection.unwrap().air.launcher;
+    assert_eq!(w.unit(laser).unwrap().air.weapon, AirWeapon::Separate(gun));
+    for (id, weapon) in [
+        (laser, AirWeapon::Shared),
+        (tank, AirWeapon::Separate(gun)),
+        (air, AirWeapon::None),
+    ] {
+        let mut bad = w.clone();
+        bad.units.get_mut(&id).unwrap().air.weapon = weapon;
+        invalid(&bad);
+    }
+    // Missing earlier members of the triple are legal.
+    w.units.remove(&laser);
+    w.units.remove(&support);
+    for _ in 0..32 {
+        w.step().unwrap();
+    }
+    let w = reload(&w);
+    let air = w.unit(air).unwrap();
+    assert!(air.in_flight() && air.anti_air_damage().is_some());
+    assert!(w.unit(human).unwrap().can_attack(air));
+    assert!(!w.unit(tank).unwrap().can_attack(air));
+    assert!(w.valid_ed5_arrivals(1, Some(2)));
+    assert!(!w.valid_ed5_arrivals(1, None));
+    assert!(!w.valid_ed5_arrivals(1, Some(30)));
+}
+
+#[test]
 fn stable_ambush_ids_paid_factories_and_scripted_arrivals() {
     let (mut w, _) = opening();
     let mut points = [Pos { x: 20, y: 7 }; 25];
@@ -212,8 +289,16 @@ fn alliance_interchange() {
     let mut points = [Pos { x: 4, y: 2 }; 25];
     points[4] = Pos { x: 10, y: 8 };
     points[5] = Pos { x: 7, y: 4 };
-    let mut game =
-        Session::start_ed5(w, recipe, profiles, recipe.carrier.combat, hq, points).unwrap();
+    let mut game = Session::start_ed5(
+        w,
+        recipe,
+        profiles,
+        profiles[2].weapon.unwrap(),
+        recipe.carrier.combat,
+        hq,
+        points,
+    )
+    .unwrap();
     let mut tape = Recorder::start(Vec::new(), &game).unwrap();
     let mut source = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
     let mut mid = None;
@@ -225,6 +310,17 @@ fn alliance_interchange() {
             395 => {
                 assert!(!w.hostile(HUMAN, ENEMY));
                 assert_eq!(w.conquest_counts(ENEMY), (20, 1));
+                // A blocked rally can leave the closest aircraft in range on the ground.
+                assert_eq!(
+                    w.units()
+                        .filter(|u| u.player == ENEMY && u.is_aircraft())
+                        .count(),
+                    10
+                );
+                assert!(
+                    w.units()
+                        .any(|u| u.flight_phase() == Some(FlightPhase::SpinUp))
+                );
                 let saved = game.save();
                 game = Session::restore(w.land().clone(), &saved).unwrap();
                 assert_eq!(game.save(), saved);
@@ -233,6 +329,11 @@ fn alliance_interchange() {
             400 => {
                 assert!(w.hostile(HUMAN, ENEMY));
                 assert!(!w.hostile(HUMAN, ALLY));
+            }
+            410 => {
+                assert!(w.units().any(Unit::in_flight));
+                let save = game.save();
+                game = Session::restore(w.land().clone(), &save).unwrap();
             }
             615.. if !w.ed5_builder_granted() => {
                 let from = w.unit(unit).unwrap().pos;

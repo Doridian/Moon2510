@@ -38,6 +38,7 @@ display effects and stay out of saves and tick checksums.
 | Right click | Move a formation, attack an enemy or harvest an orange deposit with one vehicle |
 | B | Queue a carrier at an ED base or a combat vehicle at a factory |
 | P, H, M, R or F, then right click | With the ED builder selected, place a power plant, base, mine, refinery or factory on a highlighted tile |
+| 8 | Cycle through your surface anti-air units and towers |
 | S | Stop selected vehicles |
 | Backspace | Cancel placement or undo the last unsent gesture, including a whole group order |
 | Space | Commit one turn and pause |
@@ -128,7 +129,11 @@ shows unit 2 above unit 1. Target either by ID.
 
 Airborne targets require an anti-air weapon. A dual-purpose gun shares
 its ammunition and reload between both target types. A separate anti-air
-gun reloads independently. Unarmed aircraft can scout. Firing range is
+gun reloads independently. Press **8** to find the next anti-air unit.
+The tactical panel shows how many selected units can engage aircraft.
+Your unit's reload and ammunition appear in the panel and terminal when
+applicable. Towers marked **AUTO AA** fire automatically.
+Unarmed aircraft can scout. Firing range is
 horizontal. Campaign flight is enabled per mission. In [LC1](#lc-mission-1)
 and [UCS2](#ucs-mission-2), aircraft attack in scripted waves.
 Hover over a stacked tile for a selection hint. When an aircraft
@@ -718,8 +723,10 @@ allied building survives. The campaign receives your remaining credits.
 
 For TCP play use three peers. Slot 1 commands the relief force, slot 0 the
 rebels and slot 2 the allies. Each slot has its own sight and command timing.
-Aircraft use surface movement. The opposition follows scripted arrival
-points and uses bot targeting in local play.
+Ten of your twenty tanks can engage the rotorcraft in the ambush.
+Press **8** to cycle through them. Keep these defenders near allied
+buildings when the next aircraft arrive. The opposition follows scripted
+arrival points and uses bot targeting in local play.
 
 ## ED mission 6
 
@@ -800,8 +807,11 @@ cargo run --locked --release -- verify-ed10 "$WD"
 
 Use 1 to select the builder, 2 to gather your army and 5 to cycle
 targets. Build factories and press 6 to select one. Eliminate every
-LC vehicle and building. A surviving scout can block victory. TCP uses
-two peers. ED is slot 1 and LC is slot 0.
+LC vehicle and building. A surviving scout can block victory. Reduce
+LC to fewer than ten buildings before tick 15,824 to stop the first
+bomber wave. Ten starting heavy tanks and your standard factory tanks
+carry anti-air rockets. Custom designs lose that launcher and their
+shield. TCP uses two peers. ED is slot 1 and LC is slot 0.
 
 ## LC mission 1
 
