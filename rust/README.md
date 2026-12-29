@@ -790,13 +790,20 @@ Slot 1 defends against slots 0 and 2. After victory select slot 8.
 
 **Keep ammunition moving.** The 45 starting tanks have separate cannon
 and anti-air magazines. Each holds 100 rounds, enough for 50 volleys.
-Press **9** to cycle the two couriers. With one selected, use
+Press **9** to cycle your couriers. You start with two. With one selected, use
 **Shift + right-click** to move within two tiles of a tank marked
 **+** for missing ammunition or **!** for an empty gun. The courier
 fills one magazine per tick if the whole deficit fits in its payload.
 Send it back to the blue **D** to load up to 500 weight units. Only
 the owner sees the supply markers and stock counts. In the terminal
 use ordinary move orders to put a courier in range.
+
+**Order a replacement helicopter.** Press **3** to select an idle
+powered base, then **C**. In the terminal enter `courier 3` for base 3.
+An order costs 800 credits up front and takes 300 powered ticks.
+The base can build either one courier or a queue of ore carriers.
+A helicopter waits for a clear exit and launches with a full load.
+Losing a base cancels its orders without a refund.
 
 ## ED mission 8
 
@@ -854,6 +861,9 @@ two depots marked with a blue D. Use Shift + right-click to fly within
 two tiles of a tank or a depot. A **+** marks missing rounds. A **!**
 means a gun cannot fire until it gets ammunition. Only the owner sees
 these marks, the remaining rounds and the courier loads.
+Press **3** then **C** at the idle powered base to order another
+helicopter for 800 credits and 300 powered ticks. The opening base
+is number 9, so the terminal command is `courier 9`.
 
 The ten cannon tanks carry 200 rounds for paired cannons and 100 for
 paired rockets. Each group can fire 50 volleys on a full load. A

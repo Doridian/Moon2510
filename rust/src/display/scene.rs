@@ -672,6 +672,7 @@ impl View {
                 Command::Dispatch { .. }
                 | Command::Stop { .. }
                 | Command::Produce { .. }
+                | Command::ProduceCourier { .. }
                 | Command::Orbit { .. } => continue,
             };
             let [a, b] = self.placement(unit, stacks).0;
@@ -750,7 +751,10 @@ fn visible_orders(
             | Command::Stop { unit } => {
                 orders.insert(unit, input);
             }
-            Command::Dispatch { .. } | Command::Produce { .. } | Command::Orbit { .. } => {}
+            Command::Dispatch { .. }
+            | Command::Produce { .. }
+            | Command::ProduceCourier { .. }
+            | Command::Orbit { .. } => {}
         }
     }
     // Filter after merging so a hidden target never revives the prior order.
@@ -1700,7 +1704,7 @@ impl super::App {
                 {
                     help.push_str("   9 NEXT COURIER");
                 } else {
-                    help.push_str("   NO COURIERS");
+                    help.push_str("   3 BASE   C NEW COURIER");
                 }
             } else if selected.is_some_and(|u| builders::pilotable(world, u)) {
                 help.push_str("   SHIFT+RMB MOVE   9 NEXT AIRCRAFT");
@@ -1851,7 +1855,9 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
     } else if let Some((building, _, left)) = u.construction() {
         format!("BUILDING {}  {left} TICKS LEFT", building_name(building))
     } else if let Some((queue, left)) = u.production() {
-        let name = if u.is_harbor() {
+        let name = if w.courier_queued(u.id()) {
+            "BASE  COURIER"
+        } else if u.is_harbor() {
             "HARBOR"
         } else if w.ucs7_airfield() == Some(u.id()) {
             "AIRFIELD"

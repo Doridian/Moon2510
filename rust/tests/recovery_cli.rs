@@ -542,6 +542,96 @@ fn installed_ed10_supply_recovery() {
     recover_mission::<2>("--ed10", ED10_SUPPLY_FRONTIER);
 }
 
+const ED10_COURIER_FRONTIER: u32 = 1_620;
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ed10_courier_recovery() {
+    recover_from_map::<2>("--ed10", ED10_COURIER_FRONTIER, Opening::Courier);
+}
+
+fn order_courier(wd: &Path, dir: &Path) {
+    use moon2510::{
+        archive::Archive,
+        session::Session,
+        turns::{MachineId, OrderSource, Turn},
+        world::{Command as Order, Player, UnitId},
+    };
+    let data = Archive::open(wd).unwrap();
+    let (mission, land) = data.mission("!ds_edmission10").unwrap();
+    let mut game = Session::ed10(land, &mission, &data.parameters().unwrap(), &data, 12)
+        .unwrap()
+        .with_fog()
+        .unwrap();
+    let unit = UnitId::new(9).unwrap();
+    let mut source = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
+    let credits = game.world().credits(Player(1));
+    while game.world().tick() < u64::from(ED10_COURIER_FRONTIER) - 15 {
+        // First complete turn after ED gains control at tick 1,324.
+        let orders = if game.world().tick() == 1325 {
+            assert!(game.world().powered(unit));
+            vec![source.issue(Order::ProduceCourier { unit }).unwrap()]
+        } else {
+            vec![]
+        };
+        game.advance(Turn {
+            number: game.next_turn(),
+            orders,
+        })
+        .unwrap();
+    }
+    let w = game.world();
+    assert_eq!(w.credits(Player(1)), credits - 800);
+    assert!(w.courier_queued(unit));
+    assert_eq!(w.unit(unit).unwrap().production(), Some((1, 20)));
+    fs::write(dir.join("start.save"), game.save()).unwrap();
+}
+
+fn check_courier_launch(wd: &Path, dir: &Path, last_peer: usize) {
+    use moon2510::{
+        archive::Archive,
+        replay::Replay,
+        world::{FlightPhase, Player, UnitId},
+    };
+    let (_, land) = Archive::open(wd)
+        .unwrap()
+        .mission("!ds_edmission10")
+        .unwrap();
+    let before = fs::read(dir.join("before-0.save")).unwrap();
+    let after = fs::read(dir.join("after-0.save")).unwrap();
+    let base = UnitId::new(9).unwrap();
+    // Roll back the completed launch. Both hosts must reproduce the same
+    // aircraft, fully loaded, on the last tick of the replacement turn.
+    for path in ["after-0.rec".to_owned(), format!("finish-{last_peer}.rec")] {
+        let (mut game, mut replay) =
+            Replay::open(land.clone(), fs::File::open(dir.join(path)).unwrap()).unwrap();
+        assert!(game.save() == before);
+        assert_eq!(game.world().tick(), u64::from(ED10_COURIER_FRONTIER));
+        assert!(game.world().courier_queued(base));
+        assert_eq!(game.world().unit(base).unwrap().production(), Some((1, 5)));
+        game.capture_frames();
+        assert!(replay.advance(&mut game).unwrap().is_some());
+        let pending = game.frame(3);
+        assert_eq!(pending.tick(), 1624);
+        assert!(pending.courier_queued(base));
+        assert_eq!(pending.unit(base).unwrap().production(), Some((1, 1)));
+        let w = game.world();
+        assert_eq!(w.tick(), 1625);
+        assert!(!w.courier_queued(base));
+        assert_eq!(w.unit(base).unwrap().production(), Some((0, 0)));
+        assert_eq!(w.credits(Player(1)), pending.credits(Player(1)));
+        let mut new_aircraft = w
+            .units()
+            .filter(|u| u.is_aircraft() && pending.unit(u.id()).is_none());
+        let courier = new_aircraft.next().unwrap();
+        assert!(new_aircraft.next().is_none());
+        assert_eq!(courier.player(), Player(1));
+        assert_eq!(courier.flight_phase(), Some(FlightPhase::Grounded));
+        assert_eq!(w.supply_payload(courier.id()), Some(500));
+        assert!(game.save() == after);
+    }
+}
+
 fn check_delivery(wd: &Path, dir: &Path, mission: u8, frontier: u32, last_peer: usize) {
     use moon2510::{archive::Archive, replay::Replay, world::UnitId};
     let (_, land) = Archive::open(wd)
@@ -776,6 +866,7 @@ fn installed_ed2_carrier_recovery() {
 }
 
 enum Opening {
+    Courier,
     Harbor,
     Hold,
     Freight,
@@ -820,7 +911,9 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
     };
     // Give the first host three turns before the event.
     let turns = (frontier / 5 - 3).to_string();
-    if matches!(opening, Opening::Harbor) {
+    if matches!(opening, Opening::Courier) {
+        order_courier(&wd, &dir);
+    } else if matches!(opening, Opening::Harbor) {
         use moon2510::{
             archive::Archive,
             session::Session,
@@ -1249,6 +1342,7 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
     match (flag, frontier) {
         ("--ed7", ED7_SUPPLY_FRONTIER) => check_delivery(&wd, &dir, 7, frontier, N - 1),
         ("--ed10", ED10_SUPPLY_FRONTIER) => check_delivery(&wd, &dir, 10, frontier, N - 1),
+        ("--ed10", ED10_COURIER_FRONTIER) => check_courier_launch(&wd, &dir, N - 1),
         _ => (),
     }
     let expected = fs::read(dir.join("offline.save")).unwrap();

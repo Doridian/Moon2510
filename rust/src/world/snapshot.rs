@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x4b";
+const VERSION: &[u8; 4] = b"M25\x4c";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -1268,7 +1268,8 @@ impl World {
                     .production
                     .into_iter()
                     .map(|l| l.paid)
-                    .zip([r.vehicle.price, r.carrier.price]);
+                    .zip([r.vehicle.price, r.carrier.price])
+                    .chain([(self.courier_ledger().paid, super::supply::COURIER_PRICE)]);
                 let mut balance = spent;
                 for (count, price) in buildings.chain(products) {
                     balance = count

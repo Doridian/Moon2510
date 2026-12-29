@@ -70,6 +70,7 @@ enum Product {
     Center,
     Builder,
     Carrier,
+    Courier,
     Vehicle,
 }
 
@@ -469,6 +470,12 @@ impl Models {
             if let Ok((hull, part)) = params.ed_vehicle_design(true) {
                 products.push((Product::Carrier, design(hull, Some(part))));
             }
+            if game.world().courier_cost().is_some() {
+                products.push((
+                    Product::Courier,
+                    design(moon2510::parameters::ED_COURIER, None),
+                ));
+            }
         } else if matches!(objective, Objective::Ucs(g) if g.tunnel().is_some()) {
             let raider = params.ucs1_raider()?;
             let mut vehicle = design(raider.hull, Some(raider.gun));
@@ -761,6 +768,10 @@ impl Models {
                     .then_some(Product::Center)
             })
             .or_else(|| world.ed5_arrival(unit).map(Product::Ed5))
+            .or_else(|| {
+                (unit.id().get() > self.last_initial && world.supply_payload(unit.id()).is_some())
+                    .then_some(Product::Courier)
+            })
             .or_else(|| world.ed7_arrival(unit).map(Product::Ed7))
             // The three mission trucks are in the original roster.
             .or_else(|| world.ed6_arrival(unit).filter(|&i| i < 3).map(Product::Ed6))

@@ -293,7 +293,7 @@ impl World {
                     .ok_or(Error::InvalidSnapshot)?,
             );
         }
-        Ok(n + u64::from(self.pad_unloaded()))
+        Ok(n + u64::from(self.pad_unloaded()) + u64::from(self.courier_ledger().launched))
     }
 
     pub(super) fn order_slots(&self) -> usize {
@@ -757,16 +757,37 @@ impl World {
         let mut preplaced = [0u32; Building::WITH_PAD.len()];
         let mut queues = [(0u32, 0u64); 2];
         let mut live = [0u32; 2];
+        let mut queued_couriers = 0u32;
+        let mut live_couriers = 0u32;
+        let shared_base = player == Player(1) && (self.ed7() || self.ed10());
         let recipe = self.recipe_for(player);
         for unit in self.units().filter(|u| u.player == player) {
             if let Some((queued, remaining)) = unit.production() {
-                let ticks = self.vehicle_ticks(unit.id);
-                if remaining > ticks || queued > 0 && u64::from(ticks - remaining) > self.tick {
+                let base = unit.building() == Some(Building::Base);
+                let courier = self.courier_queued(unit.id);
+                let ticks = if courier {
+                    if !shared_base || !base || queued != 1 {
+                        return Err(Error::InvalidSnapshot);
+                    }
+                    queued_couriers += 1;
+                    supply::COURIER_TICKS
+                } else {
+                    self.vehicle_ticks(unit.id)
+                };
+                let elapsed = if shared_base && base {
+                    self.courier_work_ticks()
+                } else {
+                    self.tick
+                };
+                if remaining > ticks || queued > 0 && u64::from(ticks - remaining) > elapsed {
                     return Err(Error::InvalidSnapshot);
                 }
                 if queued > 0 {
-                    let queue = &mut queues[usize::from(unit.building() == Some(Building::Base))];
-                    queue.0 += u32::from(queued);
+                    // Orders are paid separately but use the same production time.
+                    let queue = &mut queues[usize::from(base)];
+                    if !courier {
+                        queue.0 += u32::from(queued);
+                    }
                     queue.1 += u64::from(ticks - remaining);
                 }
             }
@@ -889,6 +910,9 @@ impl World {
                 if unit.combat != self.plan(kind).ok_or(Error::InvalidSnapshot)?.combat {
                     return Err(Error::InvalidSnapshot);
                 }
+            } else if self.paid_courier(unit.id) {
+                // Supply validation binds the helicopter profile and flight state.
+                live_couriers += 1;
             } else {
                 if unit.combat != r.product(unit.is_carrier()).combat
                     || (!unit.is_carrier() && unit.cargo() != 0)
@@ -961,15 +985,52 @@ impl World {
                 0
             };
             let total = u64::from(ledger.launched) + u64::from(supplied);
-            if total < u64::from(live[i])
-                || cancelled > destroyed.saturating_mul(u32::from(production::QUEUE_LIMIT))
-            {
+            lost += total
+                .checked_sub(u64::from(live[i]))
+                .ok_or(Error::InvalidSnapshot)?;
+            let ticks = r.product(kind == Building::Base).ticks;
+            let setup = u128::from(r.plan(kind).ticks);
+            if shared_base && kind == Building::Base {
+                let courier = self.courier_ledger();
+                let cancelled_couriers = courier
+                    .paid
+                    .checked_sub(courier.launched)
+                    .and_then(|n| n.checked_sub(queued_couriers))
+                    .ok_or(Error::InvalidSnapshot)?;
+                lost += u64::from(
+                    courier
+                        .launched
+                        .checked_sub(live_couriers)
+                        .ok_or(Error::InvalidSnapshot)?,
+                );
+                let free = if self.ed7() {
+                    ed7::supplied(kind)
+                } else {
+                    ed10::supplied(kind)
+                };
+                // Bases are replaced serially after the previous ones fall.
+                let built = completed[kind as usize] - free;
+                let elapsed = u128::from(self.courier_work_ticks())
+                    .checked_sub(u128::from(built) * setup)
+                    .ok_or(Error::InvalidSnapshot)?;
+                if !base_queues_fit(destroyed, cancelled, cancelled_couriers)
+                    || !base_work_fits(
+                        free,
+                        elapsed,
+                        ticks,
+                        ledger.launched,
+                        courier.launched,
+                        progress,
+                    )
+                {
+                    return Err(Error::InvalidSnapshot);
+                }
+                continue;
+            }
+            if cancelled > destroyed.saturating_mul(u32::from(production::QUEUE_LIMIT)) {
                 return Err(Error::InvalidSnapshot);
             }
-            lost += total - u64::from(live[i]);
-            let ticks = r.product(kind == Building::Base).ticks;
             let work = u128::from(ledger.launched) * u128::from(ticks) + u128::from(progress);
-            let setup = u128::from(r.plan(kind).ticks);
             let now = u128::from(self.tick);
             let capacity = if self.ed6() || self.ed7() || self.ed8() || self.ed10() {
                 let free = u128::from(if self.ed7() {
@@ -1013,6 +1074,44 @@ impl World {
     }
 }
 
+// A lost base can cancel several haulers or a single courier. A single
+// destruction must never explain missing orders on both ledgers.
+fn base_queues_fit(destroyed: u32, haulers: u32, couriers: u32) -> bool {
+    destroyed
+        .checked_sub(couriers)
+        .is_some_and(|n| haulers.div_ceil(u32::from(production::QUEUE_LIMIT)) <= n)
+}
+
+// Both products consume the same powered ticks. An individual order
+// cannot be split across bases, even when the total work would fit.
+fn base_work_fits(
+    bases: u32,
+    elapsed: u128,
+    hauler_ticks: u16,
+    haulers: u32,
+    couriers: u32,
+    progress: u64,
+) -> bool {
+    let bases = u128::from(bases);
+    let haulers = u128::from(haulers);
+    let couriers = u128::from(couriers);
+    let hauler_ticks = u128::from(hauler_ticks);
+    let courier_ticks = u128::from(supply::COURIER_TICKS);
+    let max_haulers = elapsed / hauler_ticks;
+    let max_couriers = elapsed / courier_ticks;
+    if haulers > bases * max_haulers
+        || couriers > bases * max_couriers
+        || haulers * hauler_ticks + couriers * courier_ticks + u128::from(progress)
+            > bases * elapsed
+    {
+        return false;
+    }
+    // Before a base could finish both products, each fleet must have
+    // come from a disjoint set of bases. Empty fleets need no producers.
+    elapsed >= hauler_ticks + courier_ticks
+        || haulers.div_ceil(max_haulers.max(1)) + couriers.div_ceil(max_couriers.max(1)) <= bases
+}
+
 // Building power distance in src/building.cpp.
 fn power_distance(a: Pos, b: Pos) -> u16 {
     let dx = a.x.abs_diff(b.x);
@@ -1035,3 +1134,23 @@ pub(super) const SURFACE_PAD: Plan = Plan {
         travel: Travel::Instant,
     },
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mixed_base_orders_share_work_and_losses() {
+        assert!(base_work_fits(1, 1000, 700, 1, 1, 0));
+        assert!(!base_work_fits(1, 999, 700, 1, 1, 0));
+        assert!(!base_work_fits(1, 1000, 700, 1, 1, 1));
+        assert!(!base_work_fits(4, 299, 700, 0, 1, 0));
+        assert!(base_work_fits(4, 300, 700, 0, 4, 0));
+        assert!(!base_work_fits(4, 800, 700, 4, 1, 0));
+        assert!(base_work_fits(4, 800, 700, 3, 2, 0));
+        assert!(base_queues_fit(2, 5, 1));
+        assert!(!base_queues_fit(1, 1, 1));
+        assert!(!base_queues_fit(2, 6, 1));
+        assert!(!base_queues_fit(1, 0, u32::MAX));
+    }
+}

@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 75. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 76. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -105,6 +105,21 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## ED helicopter production at rules 76
+
+ED7 and ED10 can replace lost EDUAS1s even after the entire fleet is
+gone. As in [C++](../src/building.cpp), an EDBBA base manufactures the
+helicopter and an EDBAB depot refills it. Each commissioned aircraft
+uses its own launch tick and cargo. Active helicopters deliver in ID
+order, including when two bases finish together.
+
+The [Rust queue](src/world/production.rs) charges 800 credits on
+acceptance and reserves an idle base for one helicopter until launch.
+The [C++ queue](../src/buildingjoin.cpp) can mix orders and spreads
+payments over production. Rust pauses during outages and retries a
+blocked exit without charging again. The bot uses available couriers
+but leaves new purchases to the player.
+
 ## Installed raid checks at rules 75
 
 ED3, ED6, LC4–6 and UCS8–10 also compare saved mission profiles with
@@ -154,8 +169,8 @@ still observes its firing check delay.
 
 Unlike the [C++ supply planner](../src/aiplan.cpp), this pilot uses
 one pool of cargo per helicopter. No separate inventory by ammunition
-type, loading delay, power requirement, replacement courier production
-or paid rounds are modeled. The [parameter checks](src/parameters/supply.rs)
+type, depot loading delay, depot power requirement or paid rounds
+are modeled. The [parameter checks](src/parameters/supply.rs)
 distinguish external ammunition from self-refilling weapons. The default
 factory laser refills on its own. Its rockets need delivery. Enemy waves
 retain their previous ammunition behavior. Applying this model to ED1

@@ -234,6 +234,56 @@ mod tests {
             );
             app.key(KeyCode::Backspace)?;
         }
+        app.shift = false;
+        assert!(app.key(KeyCode::KeyC).is_err());
+        app.key(KeyCode::Digit3)?;
+        let base = app.single().unwrap();
+        let before = app.state.as_ref().unwrap().game.save();
+        app.key(KeyCode::KeyB)?;
+        assert!(app.key(KeyCode::KeyC).is_err());
+        app.key(KeyCode::Backspace)?;
+        let order = Command::ProduceCourier { unit: base };
+        app.key(KeyCode::KeyC)?;
+        assert_eq!(app.inputs, [order]);
+        assert!(app.key(KeyCode::KeyB).is_err());
+        assert!(app.key(KeyCode::KeyC).is_err());
+        let state = app.state.as_ref().unwrap();
+        let w = state.game.world();
+        assert_eq!(app.planned_cost(w), 800);
+        assert_eq!(app.available(w, HUMAN), w.credits(HUMAN) - 800);
+        app.frame(&mut Canvas::new(size.width, size.height), state);
+        assert!(state.game.save() == before);
+
+        // The third panel undoes the planned order. The second orders it again.
+        app.cursor = [520., 710.];
+        app.click(size, MouseButton::Left)?;
+        assert!(app.inputs.is_empty());
+        app.cursor = [310., 710.];
+        app.click(size, MouseButton::Left)?;
+        assert_eq!(app.inputs, [order]);
+        let game = &mut app.state.as_mut().unwrap().game;
+        let mut source = crate::OrderSource::new(crate::MachineId(1), game.next_sequences()[1])?;
+        host.submit(source.issue(app.inputs.pop().unwrap())?)?;
+        game.advance(host.seal()?)?;
+        let w = game.world();
+        assert!(w.courier_queued(base));
+        assert!(super::super::selected_text(w, Some(base), None).contains("COURIER"));
+        let models = crate::display::models::Models::load(&data, game, &mission)?;
+        let original = models.resolve(w.unit(couriers[0]).unwrap(), w).unwrap();
+        while game.world().tick() < ready + 300 {
+            game.advance(host.seal()?)?;
+        }
+        let w = game.world();
+        assert!(!w.courier_queued(base));
+        let new = w
+            .units()
+            .find(|u| w.supply_payload(u.id()).is_some() && !couriers.contains(&u.id()))
+            .unwrap();
+        assert_eq!(models.resolve(new, w), Some(original));
+        let id = new.id();
+        app.selected = [*couriers.last().unwrap()].into();
+        app.key(KeyCode::Digit9)?;
+        assert_eq!(app.single(), Some(id));
         Ok(())
     }
 

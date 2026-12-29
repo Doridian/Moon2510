@@ -62,8 +62,29 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 75, world snapshot 75, save format 3 and TCP protocol 9 are in use.
-Use a matching build on every peer. Saves from rules 74 are incompatible.
+Rules 76, world snapshot 76, save format 3 and TCP protocol 9 are in use.
+Use a matching build on every peer. Rules 75 recordings and saves are incompatible.
+
+### ED7 and ED10 helicopter orders at rules 76
+
+- The [native comparison at fae6bfb7](https://github.com/Doridian/Moon2510/actions/runs/52468088838)
+  and all six installed campaign CLI tests passed before this change.
+- Select a powered base with **3**, then **C** for a courier. Terminal
+  commands include `courier 3` on ED7 and `courier 9` on ED10.
+  [Production](src/world/production.rs) shares the base queue with ore
+  haulers. [Supply](src/world/supply/couriers.rs) keeps the blueprint
+  after losses and records each launch tick, payload and ongoing order.
+  Wire tag 16 is new. The handshake already requires matching rules.
+- The ED7 replay saves at tick 1,000 with 180 production ticks left and
+  launches helicopter 163 at tick 1,180. The ED10 blocked-exit test holds
+  through tick 15,820 and launches before the first raid. Installed ED10
+  TCP recovery rolls back to 1,620. Both replacement hosts reproduce a
+  single launch at 1,625 with all 500 weight units and no second debit.
+- The [order tests](src/world/supply/order_test.rs) exercise queue
+  conflicts, power loss, cancellation and rebuilding after both original
+  couriers die. Five graphics and terminal checks passed on Apple silicon.
+  See [behavior differences](DRIFT.md#ed-helicopter-production-at-rules-76)
+  for the mixed queue and payment limits.
 
 ### Restore checks after d85b9c63
 
@@ -76,9 +97,7 @@ Use a matching build on every peer. Saves from rules 74 are incompatible.
   on the Mac. Linux generated 246 comparison files. The ED6 test changes
   armor so the synthetic snapshot still passes internal validation.
   No changes to rules, network or save format.
-- Next, run the full installed campaign CLI suite and check the current
-  native CI matrix. For ED logistics, investigate powered base production
-  of EDUAS1 (800 credits, 300 ticks, 500 payload). ED7 starts with four
+- ED7 starts with four
   powered EDBBA bases and ED10 with one. The EDBAB depot refills them.
   Check the shared hauler queue, power, costs, flight and recovery before
   adding orders. ED1 has no early supply route for its opening tanks.

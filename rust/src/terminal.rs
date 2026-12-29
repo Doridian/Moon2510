@@ -854,6 +854,12 @@ fn read_at(
     let mut layer = command.map_or(Layer::Surface, |u| u.layer());
     draw_on(world, player, layer, command.map(|u| u.pos()), &mut out)?;
     if (world.ed7() || world.ed10()) && player == Player(1) {
+        if let (Some(cost), Some(ticks)) = (world.courier_cost(), world.courier_ticks()) {
+            writeln!(
+                out,
+                "courier BASE_ID orders an ammo helicopter at an idle powered base ({cost} credits, {ticks} ticks)."
+            )?;
+        }
         if world
             .units()
             .any(|u| world.supply_payload(u.id()).is_some())
@@ -1176,6 +1182,7 @@ fn command(input: &str) -> Result<Command, &'static str> {
             ["stop", unit] => Command::Stop { unit: id(unit)? },
             ["dispatch", unit] => Command::Dispatch { unit: id(unit)? },
             ["build", unit] => Command::Produce { unit: id(unit)? },
+            ["courier", unit] => Command::ProduceCourier { unit: id(unit)? },
             ["attack", unit, target] => Command::Attack {
                 unit: id(unit)?,
                 target: id(target)?,
@@ -1220,7 +1227,11 @@ fn command(input: &str) -> Result<Command, &'static str> {
                     y: coord(y)?,
                 },
             },
-            _ => return Err("expected move, attack, harvest, stop, build or a construction order"),
+            _ => {
+                return Err(
+                    "expected move, attack, harvest, stop, build, courier or a construction order",
+                );
+            }
         },
     )
 }
@@ -1277,6 +1288,7 @@ fn commands_on(
                 | Command::Harvest { unit, .. }
                 | Command::Dispatch { unit }
                 | Command::Produce { unit }
+                | Command::ProduceCourier { unit }
                 | Command::Construct { unit, .. } => Some(unit),
                 Command::Orbit { .. } => None,
             };
@@ -1649,12 +1661,22 @@ fn draw_on(
             }
             Some(_) if world.tutorial_ed3() => writeln!(out, "Landing zone")?,
             Some((n, t)) if u.building() == Some(Building::Base) => {
-                let status = if world.powered(u.id()) {
-                    "powered"
-                } else {
+                if (world.ed7() || world.ed10()) && u.player() != player {
+                    writeln!(out, "Base")?;
+                    continue;
+                }
+                let status = if !world.powered(u.id()) {
                     "without power"
+                } else if n > 0 && t == 0 {
+                    "waiting for exit"
+                } else {
+                    "powered"
                 };
-                writeln!(out, "Base {status}, {n} carriers queued, {t} ticks left")?;
+                if world.courier_queued(u.id()) {
+                    writeln!(out, "Base {status}, courier queued, {t} ticks left")?;
+                } else {
+                    writeln!(out, "Base {status}, {n} carriers queued, {t} ticks left")?;
+                }
             }
             Some(_) if !world.powered(u.id()) => writeln!(out, "Factory without power")?,
             Some((0, _)) => writeln!(out, "Factory idle")?,
@@ -1893,6 +1915,16 @@ mod tests {
         }
         assert!(command("orbit panel 1 2 3").is_err());
         assert!(command("orbit plant 1 2").is_err());
+    }
+
+    #[test]
+    fn courier_order_requires_one_positive_base_id() {
+        let unit = UnitId::new(9).unwrap();
+        assert_eq!(command("courier 9"), Ok(Command::ProduceCourier { unit }));
+        assert_eq!(command("build 9"), Ok(Command::Produce { unit }));
+        for input in ["courier", "courier 0", "courier -1", "courier 9 9"] {
+            assert!(command(input).is_err(), "{input}");
+        }
     }
 
     #[test]
@@ -2249,7 +2281,7 @@ mod tests {
         let dir = std::path::PathBuf::from(std::env::var("MOON_WD")?);
         let data = crate::Archive::open(&dir)?;
         let (mission, land) = data.mission(&format!("!ds_edmission{map}"))?;
-        let game = if map == 7 {
+        let mut game = if map == 7 {
             crate::Session::ed7(land, &mission, &data.parameters()?, &data, 12)?
         } else {
             crate::Session::ed10(land, &mission, &data.parameters()?, &data, 12)?
@@ -2280,7 +2312,7 @@ mod tests {
                 );
                 assert_eq!(view.contains(&line), own);
             }
-            for hint in ["SUPPLY FULL", "move COURIER_ID X Y"] {
+            for hint in ["SUPPLY FULL", "move COURIER_ID X Y", "courier BASE_ID"] {
                 assert_eq!(view.contains(hint), own);
             }
             if map == 7 {
@@ -2289,6 +2321,41 @@ mod tests {
                     if own { 45 } else { 0 }
                 );
             }
+        }
+        let base = world
+            .units()
+            .find(|u| {
+                u.player() == Player(1)
+                    && u.building() == Some(Building::Base)
+                    && u.production().is_some()
+                    && world.powered(u.id())
+            })
+            .unwrap()
+            .id();
+        let input = format!("courier {}", base.get());
+        assert!(commands(world, Player(1), &input).is_err());
+        let control_turn = if map == 7 { 880 } else { 1325 };
+        while game.world().tick() < control_turn {
+            game.advance(moon2510::turns::Turn {
+                number: game.next_turn(),
+                orders: vec![],
+            })?;
+        }
+        let mut w = game.world().clone();
+        let mixed = format!("{input}, build {}", base.get());
+        assert!(commands(&w, Player(1), &mixed).is_err());
+        assert!(!w.courier_queued(base));
+        let order = Command::ProduceCourier { unit: base };
+        assert_eq!(commands(&w, Player(1), &input).unwrap(), [order]);
+        w.issue(Player(1), order)?;
+        for viewer in [Player(0), Player(1)] {
+            let mut out = Vec::new();
+            draw(&w, viewer, &mut out)?;
+            let view = String::from_utf8(out)?;
+            assert_eq!(
+                view.contains("courier queued, 300 ticks left"),
+                viewer == Player(1)
+            );
         }
         Ok(())
     }

@@ -8,7 +8,7 @@ use crate::{
     mesh::Footprint,
     parameters::{ED_COURIER, ED_SUPPLY_CENTER, EdSupply, SupplyAmmo},
     research::{Mode, Queue},
-    world::{AirWeapon, Building, Weapon},
+    world::{AirWeapon, Building, COURIER_PRICE, COURIER_TICKS, Weapon},
 };
 use std::io;
 
@@ -51,6 +51,8 @@ impl Parameters {
 fn check_supply(supply: EdSupply<'_>, launcher: SupplyAmmo<'_>) -> io::Result<()> {
     let profile = |m: SupplyAmmo<'_>| (m.capacity, m.rounds, m.weight, m.price);
     if supply.room != 500
+        || supply.courier_price() != COURIER_PRICE
+        || supply.courier_ticks() != COURIER_TICKS
         || profile(supply.heavy) != (100, 2, 1, 0)
         || profile(supply.rockets) != (100, 2, 1, 0)
         || profile(launcher) != (50, 1, 1, 0)
@@ -370,5 +372,11 @@ fn installed_ed10_external_magazines() -> io::Result<()> {
     let mut short = supply;
     short.room = 499;
     assert!(check_supply(short, launcher).is_err());
+    let mut altered = supply;
+    altered.courier.price -= 1;
+    assert!(check_supply(altered, launcher).is_err());
+    let mut altered = supply;
+    altered.courier.ticks -= 1;
+    assert!(check_supply(altered, launcher).is_err());
     Ok(())
 }

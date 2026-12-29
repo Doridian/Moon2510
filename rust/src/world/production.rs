@@ -1,7 +1,7 @@
 //! Vehicle queues from src/buildingorder.cpp and Building::make_units in
 //! src/buildingticks.cpp. Charge once on acceptance. Blocked exits retry
 //! on subsequent powered ticks without another payment.
-use super::{Building, Error, Player, Pos, Role, Unit, UnitId, World, path::DIRECTIONS};
+use super::{Building, Error, Player, Pos, Role, Unit, UnitId, World, path::DIRECTIONS, supply};
 
 pub(super) const STARTING_CREDITS: u32 = 500;
 pub(super) const QUEUE_LIMIT: u8 = 5;
@@ -98,10 +98,28 @@ impl World {
         if self.tutorial_ed3() {
             return Err(Error::WrongUnitType);
         }
+        self.enqueue(player, id, false)
+    }
+
+    pub(super) fn queue_courier(&mut self, player: Player, id: UnitId) -> Result<(), Error> {
+        if self.courier_profile().is_none() {
+            return Err(Error::WrongUnitType);
+        }
+        if player != Player(1) {
+            return Err(Error::WrongOwner);
+        }
+        self.enqueue(player, id, true)
+    }
+
+    fn enqueue(&mut self, player: Player, id: UnitId, courier: bool) -> Result<(), Error> {
         self.require_spare_id()?;
         self.reserve_ucs6_space(1)?;
-        let price = self.vehicle_cost(id);
-        let ticks = self.vehicle_ticks(id);
+        let (price, ticks) = if courier {
+            (supply::COURIER_PRICE, supply::COURIER_TICKS)
+        } else {
+            (self.vehicle_cost(id), self.vehicle_ticks(id))
+        };
+        let making_courier = self.courier_queued(id);
         let powered = self.powered(id);
         let tracked = self.has_account(player);
         let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
@@ -111,10 +129,14 @@ impl World {
         let Some((kind, q)) = unit.producer_mut() else {
             return Err(Error::WrongUnitType);
         };
+        if courier && kind != Building::Base {
+            return Err(Error::WrongUnitType);
+        }
         if !powered {
             return Err(Error::NoPower);
         }
-        if q.queued >= QUEUE_LIMIT {
+        // A helicopter occupies the base's entire queue until launch.
+        if making_courier || courier && q.queued != 0 || q.queued >= QUEUE_LIMIT {
             return Err(Error::QueueFull);
         }
         let credits = &mut self.credits[usize::from(player.0)];
@@ -125,7 +147,9 @@ impl World {
             q.remaining = ticks;
         }
         q.queued += 1;
-        if kind == Building::Harbor {
+        if courier {
+            self.record_courier_order(id);
+        } else if kind == Building::Harbor {
             self.fleet.as_mut().expect("UCS7 harbor").orders.paid += 1;
         } else if tracked {
             self.accounts[usize::from(player.0)].production[usize::from(kind == Building::Base)]
@@ -162,22 +186,26 @@ impl World {
         // first choice. A blocked door retains the paid vehicle for next tick.
         for (id, player, at, kind) in ready {
             let carrier = kind == Building::Base;
+            let bomber = self.ucs7() && carrier;
+            let courier = self.courier_queued(id);
             let footprint = self.units[&id].footprint();
             for exit in exits(footprint, at) {
                 // This queue entry already reserved capacity for one ID.
-                let bomber = self.ucs7() && carrier;
                 let launch = if kind == Building::Harbor {
                     self.launch_ucs7_boat(exit)
                 } else {
-                    self.place_vehicle(player, exit, carrier && !bomber)
+                    self.place_vehicle(player, exit, carrier && !bomber && !courier)
                 };
                 if let Ok(vehicle) = launch {
-                    if bomber {
+                    if bomber || courier {
                         self.units.get_mut(&vehicle).expect("new aircraft").flight =
-                            Some(super::Flight::new(false));
+                            Some(super::Flight::new(courier));
                     }
                     let ticks = self.vehicle_ticks(id);
-                    if let Some(product) = self.production_plan(id) {
+                    if courier {
+                        let profile = self.courier_profile().expect("queued supply helicopter");
+                        self.apply_profile(vehicle, profile);
+                    } else if let Some(product) = self.production_plan(id) {
                         self.apply_profile(vehicle, product.combat);
                     }
                     // One primary shares rounds and cooldown. Only default
@@ -202,7 +230,9 @@ impl World {
                             self.ed10_equip(vehicle);
                         }
                     }
-                    if kind == Building::Harbor {
+                    if courier {
+                        self.record_courier_launch(id, vehicle);
+                    } else if kind == Building::Harbor {
                         self.fleet.as_mut().expect("UCS7 harbor").orders.launched += 1;
                     } else if self.has_account(player) {
                         self.accounts[usize::from(player.0)].production[usize::from(carrier)]

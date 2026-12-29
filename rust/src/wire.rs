@@ -34,6 +34,10 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                 data.push(3);
                 data.extend(unit.get().to_le_bytes());
             }
+            Command::ProduceCourier { unit } => {
+                data.push(16);
+                data.extend(unit.get().to_le_bytes());
+            }
             Command::Stop { unit } => {
                 data.push(0);
                 data.extend(unit.get().to_le_bytes());
@@ -140,6 +144,7 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                     target: id(&mut data)?,
                 },
                 3 => Command::Produce { unit },
+                16 => Command::ProduceCourier { unit },
                 _ => return Err(invalid("unknown command")),
             }
         };
@@ -313,9 +318,31 @@ mod tests {
         }
         let mut unknown = bytes.clone();
         let tag = unknown.len() - 9;
-        unknown[tag] = 16;
+        unknown[tag] = 17;
         assert!(decode(&unknown).is_err());
         bytes.push(0);
+        assert!(decode(&bytes).is_err());
+    }
+
+    #[test]
+    fn courier_and_carrier_orders_have_distinct_tags() {
+        let mut source = OrderSource::new(MachineId(1), OrderNo(0)).unwrap();
+        let unit = UnitId::new(0x12345678).unwrap();
+        let turn = Turn {
+            number: TurnNo(0),
+            orders: vec![
+                source.issue(Command::ProduceCourier { unit }).unwrap(),
+                source.issue(Command::Produce { unit }).unwrap(),
+            ],
+        };
+        let mut bytes = encode(&turn).unwrap();
+        assert_eq!(
+            &bytes[HEADER + 5..HEADER + 10],
+            &[16, 0x78, 0x56, 0x34, 0x12]
+        );
+        assert_eq!(&bytes[HEADER + 15..], &[3, 0x78, 0x56, 0x34, 0x12]);
+        assert_eq!(decode(&bytes).unwrap(), turn);
+        bytes[HEADER + 6..HEADER + 10].fill(0);
         assert!(decode(&bytes).is_err());
     }
 
@@ -349,10 +376,10 @@ mod tests {
                 let mut pending = Vec::new();
                 if round == 1 {
                     for n in 0..slot {
-                        let cmd = if n % 2 == 0 {
-                            Command::Stop { unit }
-                        } else {
-                            Command::Produce { unit }
+                        let cmd = match n % 3 {
+                            0 => Command::Stop { unit },
+                            1 => Command::Produce { unit },
+                            _ => Command::ProduceCourier { unit },
                         };
                         pending.push(source.issue(cmd).unwrap());
                     }

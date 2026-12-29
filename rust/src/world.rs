@@ -26,6 +26,7 @@ mod passage;
 mod salvage;
 mod supply;
 pub(crate) use ed3::Ed3Kit;
+pub(crate) use supply::{COURIER_PRICE, COURIER_TICKS};
 mod air;
 use air::AirDefense;
 pub(crate) use air::AirWeapon;
@@ -172,6 +173,9 @@ pub enum Command {
         unit: UnitId,
     },
     Produce {
+        unit: UnitId,
+    },
+    ProduceCourier {
         unit: UnitId,
     },
     Construct {
@@ -1344,6 +1348,7 @@ impl World {
             }
             Command::Produce { unit } if self.lc4() => return self.lc4_produce(player, unit),
             Command::Produce { unit } => return self.queue_vehicle(player, unit),
+            Command::ProduceCourier { unit } => return self.queue_courier(player, unit),
             Command::Harvest { at, .. } if !self.visible(player, at) => {
                 return Err(Error::NoResources);
             }

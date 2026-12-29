@@ -105,7 +105,8 @@ impl World {
         for (id, &point) in targets.iter_mut().zip(&points[7..12]) {
             *id = self.unit_at(point).ok_or(Error::InvalidProfile)?.id;
         }
-        self.supply = Some(supply::Supply::ed7(support));
+        let profile = self.unit(support[1]).ok_or(Error::InvalidProfile)?.combat;
+        self.supply = Some(supply::Supply::ed7(support, supply::Workshop::new(profile)));
         self.scenario = Scenario::Ed7;
         self.participants = 7;
         self.dam = Some(Dam {
@@ -527,7 +528,9 @@ impl World {
     fn check_ed7_waves(&self, d: &Dam) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
         let mut issued = INITIAL;
-        let mut sum = INITIAL;
+        // Paid launches consume IDs even if their aircraft or vehicles are
+        // lost before the next scripted arrival.
+        let mut total = u64::from(INITIAL) + self.ed_paid_completions()?;
         for (i, w) in d.waves.iter().enumerate() {
             let ucs = i >= 6 && i % 2 == 0;
             if DATES[i] > self.tick
@@ -538,17 +541,9 @@ impl World {
                 return Err(bad);
             }
             issued = w.after.checked_add(u32::from(w.count)).ok_or(bad)?;
-            sum += u32::from(w.count);
+            total += u64::from(w.count);
         }
-        for entry in self.accounts[1].production {
-            sum = sum.checked_add(entry.launched).ok_or(bad)?;
-        }
-        for k in Building::ALL {
-            sum = sum
-                .checked_add(self.completed_buildings(HUMAN, k).ok_or(bad)?)
-                .ok_or(bad)?;
-        }
-        if sum != self.last_id || issued > sum {
+        if total != u64::from(self.last_id) || issued > self.last_id {
             return Err(bad);
         }
         Ok(())
@@ -620,7 +615,7 @@ pub(super) mod tests {
         for n in 82..=83 {
             let id = UnitId::new(n).unwrap();
             w.set_initial_profile(id, flight, 100).unwrap();
-            w.configure_aviation(id, Some(false), AirWeapon::None)
+            w.configure_aviation(id, Some(true), AirWeapon::None)
                 .unwrap();
         }
         let aa = Weapon::test_gun();
@@ -748,6 +743,14 @@ pub(super) mod tests {
         let mut mid = Vec::new();
         let tank = UnitId::new(131).unwrap();
         let courier = UnitId::new(82).unwrap();
+        let base = game
+            .world()
+            .units()
+            .find(|u| u.building() == Some(Building::Base) && !u.is_outpost())
+            .unwrap()
+            .id;
+        // The 30-unit briefing attack and one factory tank precede this launch.
+        let replacement = UnitId::new(INITIAL + 32).unwrap();
         while game.world().tick() < 6920 {
             let w = game.world();
             let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
@@ -755,6 +758,8 @@ pub(super) mod tests {
                 let unit = w.units().find(|u| u.is_factory()).unwrap().id;
                 let mut s = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
                 host.submit(s.issue(Command::Produce { unit }).unwrap())
+                    .unwrap();
+                host.submit(s.issue(Command::ProduceCourier { unit: base }).unwrap())
                     .unwrap();
                 let pos = w.unit(tank).unwrap().pos;
                 let target = w
@@ -786,7 +791,20 @@ pub(super) mod tests {
                     assert_eq!(last.player, HUMAN);
                     assert!(last.anti_air_damage().is_some());
                 }
-                1000 => mid = checkpoint(&game).save(),
+                1000 => {
+                    game = checkpoint(&game);
+                    assert!(game.world().courier_queued(base));
+                    assert_eq!(game.world().units[&base].production(), Some((1, 180)));
+                    mid = game.save();
+                }
+                1180 => {
+                    game = checkpoint(&game);
+                    let w = game.world();
+                    assert!(!w.courier_queued(base));
+                    assert!(w.paid_courier(replacement));
+                    assert_eq!(w.supply_payload(replacement), Some(500));
+                    assert_eq!(w.ed7_arrival(&w.units[&replacement]), None);
+                }
                 1200 => {
                     assert_eq!(game.world().supply_stock(tank), Some([0, 0]));
                     assert_eq!(game.world().supply_payload(courier), Some(498));

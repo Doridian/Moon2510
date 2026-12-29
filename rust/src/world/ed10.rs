@@ -92,7 +92,11 @@ impl World {
             shapes,
             building_lost: false,
         });
-        self.supply = Some(supply::Supply::ed10());
+        let profile = self
+            .unit(UnitId::new(52).expect("ED10 courier"))
+            .ok_or(Error::InvalidProfile)?
+            .combat;
+        self.supply = Some(supply::Supply::ed10(supply::Workshop::new(profile)));
         self.scenario = Scenario::Ed10;
         self.finish_ed_setup()
     }
@@ -325,7 +329,9 @@ impl World {
             if u.air.weapon != air
                 || u.is_aircraft() && !self.valid_flight(u)
                 || u.is_aircraft()
-                    != (matches!(id, 52..=59 | 550..=565) || matches!(arrival, Some((_, 2))))
+                    != (matches!(id, 52..=59 | 550..=565)
+                        || matches!(arrival, Some((_, 2)))
+                        || self.paid_courier(u.id))
             {
                 return Err(bad);
             }
@@ -677,6 +683,43 @@ mod tests {
         let at = w.units[&east].pos;
         fly(&mut w, at);
         assert_eq!(w.supply_payload(courier), Some(500));
+    }
+
+    #[test]
+    fn blocked_courier_launch_preserves_first_raid_ids() {
+        let (mut w, mut g) = opening();
+        let [base, blocker, courier, bomber] =
+            [9, 41, INITIAL + 1, INITIAL + 4].map(|n| UnitId::new(n).unwrap());
+        // Every exit is occupied. Save the finished helicopter, then open
+        // the tile immediately south of the base before the first raid.
+        advance(&mut w, &mut g, 15520);
+        let credits = w.credits(HUMAN);
+        w.issue(HUMAN, Command::ProduceCourier { unit: base })
+            .unwrap();
+        for tick in 15521..=15820 {
+            advance(&mut w, &mut g, tick);
+            w.tick_factories();
+        }
+        assert_eq!(w.units[&base].production(), Some((1, 0)));
+        assert_eq!(w.last_id, INITIAL);
+        restore(&mut w, &mut g);
+        assert!(w.courier_queued(base));
+        let exit = w.units[&blocker].pos;
+        eliminate(&mut w, &mut g, |u| u.id == blocker);
+        w.tick_factories();
+        restore(&mut w, &mut g);
+        assert_eq!(w.credits(HUMAN), credits - 800);
+        assert_eq!(w.units[&courier].pos, exit);
+        assert_eq!(w.supply_payload(courier), Some(500));
+        assert_eq!(w.ed10_arrival(&w.units[&courier]), None);
+        advance(&mut w, &mut g, 15824);
+        restore(&mut w, &mut g);
+        assert_eq!(w.ed10_arrival(&w.units[&bomber]), Some(2));
+        reject(&w, |x| x.finale.as_mut().unwrap().waves[0].after -= 1);
+        eliminate(&mut w, &mut g, |u| u.id == courier);
+        restore(&mut w, &mut g);
+        assert_eq!(w.supply_payload(courier), None);
+        assert_eq!(w.ed10_arrival(&w.units[&bomber]), Some(2));
     }
 
     #[test]

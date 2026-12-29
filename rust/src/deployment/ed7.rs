@@ -7,8 +7,8 @@ use super::{
 use crate::{
     archive::Archive,
     eco::ed7,
-    parameters::ED_BUILDER,
-    world::{AirWeapon, Building},
+    parameters::{ED_BUILDER, ED_COURIER, ED_SUPPLY_CENTER},
+    world::{AirWeapon, Building, COURIER_PRICE, COURIER_TICKS},
 };
 use std::io;
 
@@ -53,11 +53,13 @@ impl Session {
             .ed_supply(data, &script, &report, &q)?
             .ok_or_else(|| invalid("ED7 supply unavailable"))?;
         if supply.room != 500
+            || supply.courier_price() != COURIER_PRICE
+            || supply.courier_ticks() != COURIER_TICKS
             || [supply.heavy, supply.rockets]
                 .iter()
                 .any(|m| (m.capacity, m.rounds, m.weight, m.price) != (100, 2, 1, 0))
         {
-            return Err(invalid("unsupported ED7 ammunition profile"));
+            return Err(invalid("unsupported ED7 supply profile"));
         }
         let mut carriers = Vec::new();
         let mut world = World::new(land, seed);
@@ -82,6 +84,11 @@ impl Session {
                 parts: std::array::from_fn(|i| u.parts.get(i).cloned()),
             };
             let combat = params.placed_combat(u)?;
+            if u.entry == ED_COURIER && (!u.parts.is_empty() || combat != supply.courier.combat)
+                || u.entry == ED_SUPPLY_CENTER && combat != supply.center.combat
+            {
+                return Err(invalid("unexpected ED7 supply placement"));
+            }
 
             let id = match kind {
                 PlacementKind::Vehicle
@@ -92,7 +99,7 @@ impl Session {
                 }
                 PlacementKind::Vehicle
                     if combat.weapon.is_none()
-                        && matches!(u.entry.as_str(), "EDUOH1" | "EDUBU1" | "EDUAS1") =>
+                        && matches!(u.entry.as_str(), "EDUOH1" | "EDUBU1" | ED_COURIER) =>
                 {
                     let id = world
                         .spawn_profile(HUMAN, at, combat, u.hp)
@@ -108,7 +115,7 @@ impl Session {
                     id
                 }
                 PlacementKind::Building
-                    if matches!(u.entry.as_str(), "EDBST" | "EDBHT" | "EDBAB") =>
+                    if matches!(u.entry.as_str(), "EDBST" | "EDBHT" | ED_SUPPLY_CENTER) =>
                 {
                     let id = world
                         .hostile_outpost(HUMAN, at, false, shape(u)?)
@@ -210,9 +217,9 @@ impl Session {
                 .collect::<Vec<_>>()
         };
         let ([depot], [a, b]) = (
-            <[crate::world::UnitId; 1]>::try_from(ids("EDBAB"))
+            <[crate::world::UnitId; 1]>::try_from(ids(ED_SUPPLY_CENTER))
                 .map_err(|_| invalid("unexpected ED7 depot"))?,
-            <[crate::world::UnitId; 2]>::try_from(ids("EDUAS1"))
+            <[crate::world::UnitId; 2]>::try_from(ids(ED_COURIER))
                 .map_err(|_| invalid("unexpected ED7 helicopters"))?,
         );
         let game = Self::start_ed7(

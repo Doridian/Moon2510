@@ -215,6 +215,7 @@ impl App {
                 Command::Produce { .. } if world.tutorial_ed2() => 0,
                 Command::Dispatch { .. } => 5000,
                 Command::Produce { unit } => world.vehicle_cost(unit),
+                Command::ProduceCourier { .. } => world.courier_cost().unwrap_or_default(),
                 Command::Shaft { .. } => World::SHAFT_PRICE,
                 Command::Orbit { building, .. } => world.orbital_cost(building).unwrap_or_default(),
                 Command::Construct { building, .. } => {
@@ -614,6 +615,7 @@ impl App {
                 let unit = self.single().ok_or("Select the recycler or power plant")?;
                 self.queue(&[Command::Produce { unit }])?;
             }
+            KeyCode::KeyC => self.order_courier()?,
             KeyCode::KeyB => {
                 if let Some(state) = &self.state
                     && !state.auto

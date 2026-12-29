@@ -120,7 +120,9 @@ impl World {
     pub(super) fn valid_flight(&self, u: &Unit) -> bool {
         let Some(f) = u.flight else { return true };
         let bomber_age = self.bomber_age(u).or_else(|| self.ed10_bomber_age(u));
-        let scripted = self.tutorial_ed1() && !f.rotor
+        let courier_age = self.courier_age(u.id);
+        let scripted = courier_age.is_some() && f.rotor
+            || self.tutorial_ed1() && !f.rotor
             || self.scenario == Scenario::Ucs && !f.rotor
             || self.tutorial_ucs() && u.player == Player(0) && f.rotor
             || !f.rotor && bomber_age.is_some()
@@ -158,7 +160,7 @@ impl World {
         {
             return false;
         }
-        bomber_age.unwrap_or(self.tick) >= u.minimum_flight_ticks()
+        courier_age.or(bomber_age).unwrap_or(self.tick) >= u.minimum_flight_ticks()
     }
 }
 

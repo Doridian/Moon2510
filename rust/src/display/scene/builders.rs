@@ -18,6 +18,41 @@ fn producer_box(c: &Canvas, i: usize) -> [f32; 4] {
     [24. + i as f32 * 222., c.h - 50., 214., 42.]
 }
 
+fn courier_offer(w: &World, u: &Unit) -> Option<(u32, u16)> {
+    if u.player() != Player(1) || u.building() != Some(Building::Base) || u.production().is_none() {
+        return None;
+    }
+    Some((w.courier_cost()?, w.courier_ticks()?))
+}
+
+fn production_button(
+    c: &mut Canvas,
+    slot: usize,
+    label: &str,
+    price: u32,
+    ticks: u16,
+    team: Player,
+    enabled: bool,
+) {
+    let [x, y, w, h] = producer_box(c, slot);
+    c.rect(x, y, w, h, 0x172833);
+    c.rect(x, y, 3., h, if enabled { art::team(team) } else { MUTED });
+    c.text(
+        x + 12.,
+        y + 7.,
+        label,
+        1.35,
+        if enabled { GOLD } else { MUTED },
+    );
+    c.text(
+        x + 12.,
+        y + 24.,
+        &format!("{price} CR / {ticks} TICKS"),
+        1.08,
+        MUTED,
+    );
+}
+
 fn contains([x, y, w, h]: [f32; 4], [u, v]: [f32; 2]) -> bool {
     (x..x + w).contains(&u) && (y..y + h).contains(&v)
 }
@@ -166,6 +201,30 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
 }
 
 impl App {
+    pub(in crate::display) fn order_courier(&mut self) -> Result<()> {
+        let Some(state) = &self.state else {
+            return Ok(());
+        };
+        let world = state.game.world();
+        if state.auto
+            || state.finished()
+            || state.player != Player(1)
+            || world.courier_cost().is_none()
+        {
+            return Ok(());
+        }
+        let unit = self
+            .single()
+            .filter(|&id| {
+                world
+                    .unit(id)
+                    .and_then(|u| courier_offer(world, u))
+                    .is_some()
+            })
+            .ok_or("Select a base with 3 to order a courier")?;
+        self.queue(&[Command::ProduceCourier { unit }])
+    }
+
     pub(in crate::display) fn focus_builder_unit(&mut self, key: KeyCode) -> Result<bool> {
         if !matches!(
             key,
@@ -315,15 +374,22 @@ impl App {
             }
         }
         let id = self.single()?;
+        let unit = world.unit(id)?;
         if state.auto
             || state.finished()
-            || world.unit(id)?.production().is_none() && world.lc4_lz() != Some(id)
+            || unit.player() != state.player
+            || unit.production().is_none() && world.lc4_lz() != Some(id)
         {
             return None;
         }
+        let courier = courier_offer(world, unit).is_some();
         if contains(producer_box(c, 0), cursor) {
             Some(KeyCode::KeyB)
-        } else if self.can_undo_production(id) && contains(producer_box(c, 1), cursor) {
+        } else if courier && contains(producer_box(c, 1), cursor) {
+            Some(KeyCode::KeyC)
+        } else if self.can_undo_production(id)
+            && contains(producer_box(c, 1 + usize::from(courier)), cursor)
+        {
             Some(KeyCode::Backspace)
         } else {
             None
@@ -331,7 +397,7 @@ impl App {
     }
 
     fn can_undo_production(&self, unit: UnitId) -> bool {
-        self.inputs.last() == Some(&Command::Produce { unit })
+        matches!(self.inputs.last(), Some(Command::Produce { unit: id } | Command::ProduceCourier { unit: id }) if *id == unit)
     }
 
     pub(super) fn builder_header(&self, c: &mut Canvas, world: &World, player: Player) {
@@ -559,11 +625,15 @@ impl App {
         } else {
             "CARRIER"
         };
-        let pending = self
-            .inputs
-            .iter()
-            .filter(|&&cmd| cmd == Command::Produce { unit: id })
-            .count();
+        let courier = courier_offer(world, u);
+        let planned = self.inputs.contains(&Command::ProduceCourier { unit: id });
+        let making_courier = planned || world.courier_queued(id);
+        let pending = usize::from(planned)
+            + self
+                .inputs
+                .iter()
+                .filter(|&&cmd| cmd == Command::Produce { unit: id })
+                .count();
         let total = queued + pending;
         let price = world.vehicle_cost(id);
         let available = if landing {
@@ -571,44 +641,37 @@ impl App {
         } else {
             world.powered(id)
         };
-        let enabled = total < limit && available && self.available(world, u.player()) >= price;
-        let [x, y, w, h] = producer_box(c, 0);
-        c.rect(x, y, w, h, 0x172833);
-        c.rect(
-            x,
-            y,
-            3.,
-            h,
-            if enabled {
-                art::team(u.player())
-            } else {
-                MUTED
-            },
-        );
-        c.text(
-            x + 12.,
-            y + 7.,
+        let credits = self.available(world, u.player());
+        let enabled = !making_courier && total < limit && available && credits >= price;
+        production_button(
+            c,
+            0,
             &format!("B  ADD {item}"),
-            1.35,
-            if enabled { GOLD } else { MUTED },
+            price,
+            world.vehicle_ticks(id),
+            u.player(),
+            enabled,
         );
-        c.text(
-            x + 12.,
-            y + 24.,
-            &format!("{price} CR / {} TICKS", world.vehicle_ticks(id)),
-            1.08,
-            MUTED,
-        );
-        let [x, y, w, h] = producer_box(c, 1);
+        if let Some((cost, ticks)) = courier {
+            production_button(
+                c,
+                1,
+                "C  ADD COURIER",
+                cost,
+                ticks,
+                u.player(),
+                total == 0 && available && credits >= cost,
+            );
+        }
+        let [x, y, w, h] = producer_box(c, 1 + usize::from(courier.is_some()));
         let undo = self.can_undo_production(id);
         c.rect(x, y, w, h, 0x172833);
-        c.text(
-            x + 12.,
-            y + 7.,
-            &format!("QUEUE {total}/{limit}"),
-            1.35,
-            PAPER,
-        );
+        let queue = if making_courier {
+            "COURIER  1/1".to_owned()
+        } else {
+            format!("QUEUE {total}/{limit}")
+        };
+        c.text(x + 12., y + 7., &queue, 1.35, PAPER);
         let note = if undo {
             format!("{pending} NEW   UNDO LAST")
         } else {
@@ -635,6 +698,10 @@ impl App {
             "GRID OFFLINE"
         } else if !world.powered(id) {
             "POWER PLANT NEEDED NEARBY"
+        } else if making_courier {
+            "COURIER ORDERED   9 NEXT COURIER"
+        } else if courier.is_some() && total > 0 {
+            "COURIER NEEDS AN IDLE BASE"
         } else if total >= limit {
             "QUEUE FULL"
         } else if !enabled {
@@ -655,11 +722,12 @@ impl App {
             }
         };
         let text = self.notice.as_deref().unwrap_or(hint);
+        let left = x + w + 20.;
         c.text(
-            480.,
+            left,
             y + 7.,
             text,
-            (675. / (9. * text.len() as f32)).min(1.35),
+            ((1155. - left) / (9. * text.len() as f32)).min(1.35),
             PAPER,
         );
         let speed = if !local {
@@ -670,7 +738,7 @@ impl App {
             "   TAB 8X"
         };
         c.text(
-            480.,
+            left,
             y + 24.,
             &format!("ENTER RUN/PAUSE{speed}   HOME CENTER"),
             1.22,
@@ -748,6 +816,9 @@ mod tests {
         let base = app.single().unwrap();
         let canvas = Canvas::new(800, 500);
         let before = app.state.as_ref().unwrap().game.save();
+        // A skirmish base has only its ordinary carrier product.
+        app.key(KeyCode::KeyC)?;
+        assert!(app.inputs.is_empty());
         click(&mut app, producer_box(&canvas, 0));
         app.key(KeyCode::KeyB)?;
         assert_eq!(app.inputs, [Command::Produce { unit: base }; 2]);

@@ -534,7 +534,11 @@ pub(super) fn unit(
         );
     } else if let Some((queued, ticks)) = unit.production()
         && queued > 0
-        && let total @ 1.. = world.vehicle_ticks(unit.id())
+        && let total @ 1.. = if world.courier_queued(unit.id()) {
+            world.courier_ticks().unwrap_or_default()
+        } else {
+            world.vehicle_ticks(unit.id())
+        }
     {
         icon.bar(
             29,

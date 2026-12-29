@@ -1,5 +1,11 @@
 //! External ammunition for the ED7 and ED10 defenders. Each helicopter
 //! fills one complete magazine per tick, in stable aircraft ID order.
+mod couriers;
+#[cfg(test)]
+mod order_test;
+pub(super) use couriers::Workshop;
+pub(crate) const COURIER_PRICE: u32 = 800;
+pub(crate) const COURIER_TICKS: u16 = 300;
 use super::*;
 use crate::parameters::SupplyAmmo;
 const HUMAN: Player = Player(1);
@@ -43,6 +49,7 @@ impl TryFrom<SupplyAmmo<'_>> for Clip {
 #[derive(Debug, Clone)]
 pub(in crate::world) struct Supply {
     mission: Scenario,
+    shop: Workshop,
     depots: Box<[UnitId]>,
     aircraft: Box<[UnitId]>,
     cargo: Box<[u16]>,
@@ -51,8 +58,9 @@ pub(in crate::world) struct Supply {
     spent: BTreeMap<UnitId, [u16; 2]>,
 }
 impl Supply {
-    pub(super) fn ed7([depot, a, b]: [UnitId; 3]) -> Self {
+    pub(super) fn ed7([depot, a, b]: [UnitId; 3], shop: Workshop) -> Self {
         Self {
+            shop,
             mission: Scenario::Ed7,
             depots: Box::new([depot]),
             aircraft: Box::new([a, b]),
@@ -62,9 +70,10 @@ impl Supply {
         }
     }
     // ED10 has a fixed placement order. Reconstruct these IDs on load.
-    pub(super) fn ed10() -> Self {
+    pub(super) fn ed10(shop: Workshop) -> Self {
         let id = |n| UnitId::new(n).expect("positive ED10 placement");
         Self {
+            shop,
             mission: Scenario::Ed10,
             depots: Box::new([22, 23].map(id)),
             aircraft: Box::new([52, 53, 54, 55, 56, 57, 58, 59].map(id)),
@@ -73,20 +82,23 @@ impl Supply {
             spent: BTreeMap::new(),
         }
     }
-    fn defender(&self, id: UnitId) -> bool {
-        match self.mission {
+    fn defender(mission: Scenario, id: UnitId) -> bool {
+        match mission {
             Scenario::Ed7 => (ed7::BUILDER + 1..=ed7::INITIAL).contains(&id.get()),
             Scenario::Ed10 => (32..=51).contains(&id.get()),
             _ => false,
         }
     }
     fn clip(&self, u: &Unit, air: bool) -> Option<Clip> {
+        Self::clip_for(self.mission, self.product, u, air)
+    }
+    fn clip_for(mission: Scenario, product: Option<Clip>, u: &Unit, air: bool) -> Option<Clip> {
         if u.player != HUMAN || u.combat.weapon.is_none() || u.building().is_some() {
             return None;
         }
-        match self.mission {
+        match mission {
             Scenario::Ed7 if u.id.get() <= ed7::INITIAL => {
-                return self.defender(u.id).then_some(STANDARD);
+                return Self::defender(mission, u.id).then_some(STANDARD);
             }
             Scenario::Ed10 if u.id.get() <= ed10::INITIAL => {
                 // Both guns in a pair fire together. The paired launcher
@@ -107,7 +119,7 @@ impl Supply {
             return air.then_some(STANDARD);
         }
         if !air || u.shared_anti_air() {
-            self.product
+            product
         } else {
             None
         }
@@ -130,12 +142,14 @@ impl Supply {
         }
     }
     pub(in crate::world) fn remove(&mut self, id: UnitId) {
+        self.shop.remove(id);
         self.spent.remove(&id);
         if let Some(i) = self.aircraft.iter().position(|&v| v == id) {
             self.cargo[i] = 0;
         }
     }
     pub(super) fn write(&self, b: &mut Vec<u8>) {
+        self.shop.write(b);
         if self.mission == Scenario::Ed7 {
             for id in self.depots.iter().chain(&self.aircraft) {
                 b.extend(id.get().to_le_bytes());
@@ -163,9 +177,10 @@ impl Supply {
         limit: usize,
         mission: Scenario,
     ) -> Result<Self, Error> {
+        let shop = Workshop::read(r, limit)?;
         let mut s = match mission {
-            Scenario::Ed7 => Self::ed7([r.id()?, r.id()?, r.id()?]),
-            Scenario::Ed10 => Self::ed10(),
+            Scenario::Ed7 => Self::ed7([r.id()?, r.id()?, r.id()?], shop),
+            Scenario::Ed10 => Self::ed10(shop),
             _ => return Err(Error::InvalidSnapshot),
         };
         for n in &mut s.cargo {
@@ -210,12 +225,13 @@ impl Supply {
             .filter(|weapon| weapon.magazine.is_none());
         // World::issue locks the defenders through the briefing. Each
         // vehicle can then fire only one mount per tick, after deliveries.
-        let (unlock, limit) = match self.mission {
-            Scenario::Ed7 => (878, ed7::BUILDER),
-            Scenario::Ed10 => (1324, 60),
+        let (initial, limit) = match self.mission {
+            Scenario::Ed7 => (ed7::INITIAL, ed7::BUILDER),
+            Scenario::Ed10 => (ed10::INITIAL, 60),
             _ => return Err(bad),
         };
-        let fire_ticks = w.tick.saturating_sub(unlock);
+        self.shop.validate(w, initial)?;
+        let fire_ticks = w.courier_work_ticks();
         if self.mission != w.scenario
             || self.depots.iter().any(|&id| {
                 id.get() >= limit
@@ -227,8 +243,11 @@ impl Supply {
             || self.product.is_some_and(|m| !m.valid())
             || self.product.map(|m| m.cost) != external.map(|gun| gun.rounds)
             || w.tick == 0 && (!self.spent.is_empty() || self.cargo.iter().any(|&n| n != ROOM))
-            || w.units()
-                .any(|u| u.player == HUMAN && u.is_aircraft() != self.aircraft.contains(&u.id))
+            || w.units().any(|u| {
+                u.player == HUMAN
+                    && u.is_aircraft()
+                        != (self.aircraft.contains(&u.id) || self.shop.live.contains_key(&u.id))
+            })
         {
             return Err(bad);
         }
@@ -237,7 +256,12 @@ impl Supply {
                 || amount > ROOM
                 || match w.unit(id) {
                     None => amount != 0,
-                    Some(_) => fire_ticks <= 1 && amount != ROOM,
+                    Some(u) => {
+                        u.player != HUMAN
+                            || u.combat != self.shop.profile
+                            || !u.flight.is_some_and(|f| f.rotor)
+                            || fire_ticks <= 1 && amount != ROOM
+                    }
                 }
             {
                 return Err(bad);
@@ -268,12 +292,15 @@ impl World {
         let (Some(s), Some(initial)) = (&self.supply, &opening.supply) else {
             return false;
         };
-        s.depots == initial.depots
+        s.shop.profile == initial.shop.profile
+            && s.depots == initial.depots
             && s.aircraft == initial.aircraft
             && self
                 .units()
                 .filter(|u| {
-                    s.depots.contains(&u.id) || s.aircraft.contains(&u.id) || s.defender(u.id)
+                    s.depots.contains(&u.id)
+                        || s.aircraft.contains(&u.id)
+                        || Supply::defender(s.mission, u.id)
                 })
                 .all(|u| {
                     opening.unit(u.id).is_some_and(|placed| {
@@ -300,6 +327,9 @@ impl World {
     pub fn supply_payload(&self, id: UnitId) -> Option<u16> {
         self.unit(id)?;
         let s = self.supply.as_ref()?;
+        if let Some(d) = s.shop.live.get(&id) {
+            return Some(d.payload);
+        }
         Some(s.cargo[s.aircraft.iter().position(|&v| v == id)?])
     }
     /// Rounds missing from primary and separate AA guns, in that order.
@@ -342,7 +372,10 @@ impl World {
     }
     pub(in crate::world) fn deliver_ammo(&mut self) {
         let Some(s) = &mut self.supply else { return };
-        for (i, &id) in s.aircraft.iter().enumerate() {
+        // Every paid aircraft has a larger ID than the opening fleet.
+        let opening = s.aircraft.iter().zip(&mut s.cargo);
+        let paid = s.shop.live.iter_mut().map(|(id, d)| (id, &mut d.payload));
+        for (&id, cargo) in opening.chain(paid) {
             let Some(plane) = self.units.get(&id) else {
                 continue;
             };
@@ -352,7 +385,7 @@ impl World {
                 .filter_map(|id| self.units.get(id))
                 .any(|depot| at.distance(depot.closest_tile(at)) <= 2)
             {
-                s.cargo[i] = ROOM;
+                *cargo = ROOM;
             }
             let target = s
                 .spent
@@ -367,9 +400,9 @@ impl World {
                     if at.distance(u.pos) > 2 {
                         return None;
                     }
-                    let m = s.clip(u, slot == 1)?;
+                    let m = Supply::clip_for(s.mission, s.product, u, slot == 1)?;
                     let weight = n.checked_mul(m.weight)?;
-                    (weight <= s.cargo[i]).then_some((
+                    (weight <= *cargo).then_some((
                         n <= m.size - m.cost,
                         std::cmp::Reverse(n),
                         id,
@@ -379,7 +412,7 @@ impl World {
                 })
                 .min();
             if let Some((_, _, id, slot, weight)) = target {
-                s.cargo[i] -= weight;
+                *cargo -= weight;
                 let spent = s.spent.get_mut(&id).expect("selected deficit");
                 spent[slot] = 0;
                 if *spent == [0, 0] {
@@ -445,7 +478,7 @@ mod tests {
         let mut w = initial.clone();
         w.units.get_mut(&id(82)).unwrap().pos = Pos { x: 1, y: 9 };
         assert!(w.matches_air_roster(initial));
-        w.units.get_mut(&id(82)).unwrap().flight = Some(Flight::new(true));
+        w.units.get_mut(&id(82)).unwrap().flight = Some(Flight::new(false));
         assert!(!w.matches_air_roster(initial));
         let mut w = initial.clone();
         w.units.get_mut(&id(65)).unwrap().pos = Pos { x: 14, y: 6 };
