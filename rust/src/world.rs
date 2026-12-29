@@ -874,9 +874,11 @@ impl World {
                     .map_or(u32::from(u.construction().is_some()), |(q, _)| u32::from(q))
             })
             .sum();
-        // Leave room for the mission's two non-cancellable arrivals.
-        let reserved =
-            self.ucs6_pending_arrivals() + self.ucs7_pending() + self.orbiting().count() as u32;
+        // Leave room for non-cancellable arrivals.
+        let reserved = self.ucs6_pending_arrivals()
+            + self.ucs7_pending()
+            + u32::from(self.ed4_carriers_in_transit())
+            + self.orbiting().count() as u32;
         (u32::MAX - self.last_id)
             .checked_sub(pending)?
             .checked_sub(reserved)

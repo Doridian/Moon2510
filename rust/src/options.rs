@@ -62,6 +62,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --browse WDFILES              Choose a standalone mission in play/demo --window
   --campaign WDFILES SCRIPT     Start the active mission or choose in a local window
   --select SLOT                 Choose an offered campaign mission directly
+  --ed4-carriers N  Bring one or two starting home carriers to ED4
   --ed4-cargo N     Ship 1 to 5000 home credits on entry to ED4
   --factory-design HULL WEAPON  Armed vehicle for ED missions 1, 2, 4, 5 or 6
   --tutorial WDFILES                    ED construction, scouting and combat
@@ -155,6 +156,7 @@ pub(super) struct Options {
     pub(super) save_journal: Option<PathBuf>,
     pub(super) history: crate::journal::Journal,
     pub(super) selected: Option<u32>,
+    pub(super) ed4_carriers: u8,
     pub(super) ed4_cargo: Option<u32>,
     pub(super) factory_design: Option<[String; 2]>,
     pub(super) builders: bool,
@@ -205,6 +207,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         save_journal: None,
         history: Default::default(),
         selected: None,
+        ed4_carriers: 0,
         ed4_cargo: None,
         factory_design: None,
         builders: false,
@@ -350,6 +353,12 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                 opts.map = Map::Mission(value()?, value()?)
             }
             "--land" if matches!(opts.map, Map::Flat) => opts.map = Map::Loose(value()?),
+            "--ed4-carriers" if opts.ed4_carriers == 0 => {
+                opts.ed4_carriers = value()?.parse()?;
+                if !(1..=2).contains(&opts.ed4_carriers) {
+                    return Err("--ed4-carriers must be 1 or 2".into());
+                }
+            }
             "--ed4-cargo" if opts.ed4_cargo.is_none() => {
                 let amount = value()?.parse::<u32>()?;
                 if !(1..=5000).contains(&amount) {
@@ -397,14 +406,17 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     {
         return Err("--recover already specifies the match, players, seed and visibility".into());
     }
-    if (opts.factory_design.is_some() || opts.ed4_cargo.is_some())
+    if (opts.factory_design.is_some() || opts.ed4_cargo.is_some() || opts.ed4_carriers != 0)
         && (!matches!(opts.map, Map::Campaign(..))
             || opts.builders
             || opts.load.is_some()
             || opts.recover.is_some()
             || matches!(opts.mode, Mode::Replay(_)))
     {
-        return Err("--factory-design and --ed4-cargo require a fresh campaign mission".into());
+        return Err(
+            "--factory-design, --ed4-carriers and --ed4-cargo require a fresh campaign mission"
+                .into(),
+        );
     }
     if (opts.journal.is_some() || opts.save_journal.is_some())
         && !matches!(opts.map, Map::Campaign(..))
@@ -662,6 +674,26 @@ mod tests {
     #[test]
     fn ed4_cargo_needs_a_fresh_campaign_mission() {
         let check = |args: &str| parse("demo".into(), args.split_whitespace().map(str::to_owned));
+        let carriers = "--campaign data campaignED_LS --select 4 --ed4-carriers";
+        for suffix in [
+            "0",
+            "3",
+            "256",
+            "-1",
+            "1 --load file",
+            "2 --builders",
+            "1 --ed4-carriers 2",
+        ] {
+            assert!(check(&format!("{carriers} {suffix}")).is_err());
+        }
+        for n in 1..=2 {
+            assert_eq!(
+                check(&format!("{carriers} {n} --ed4-cargo 5000"))
+                    .unwrap()
+                    .ed4_carriers,
+                n
+            );
+        }
         let choice = "--campaign data campaignED_LS --select 4 --ed4-cargo";
         for amount in [1, 5000] {
             assert_eq!(

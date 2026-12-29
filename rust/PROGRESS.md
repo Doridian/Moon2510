@@ -9,7 +9,7 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 28 December 2026
 
-About **59%** of the full port is playable and tested, with a rough range
+About **60%** of the full port is playable and tested, with a rough range
 of **50–65%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
@@ -18,7 +18,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 | Area | Working | Open |
 | --- | --- | --- |
 | Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52419981319) passed at rules 53. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | All 30 numbered missions, all six tutorials, home research, selectable ED factory designs on five maps and ED4 cash transport. | Other factories, base logistics and general transfers. |
+| Campaign | All 30 numbered missions, all six tutorials, home research, selectable ED factory designs on five maps and ED4 credits and carriers. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 54, world snapshot 54, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 53 are incompatible.
+Rules 55, world snapshot 55, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 54 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -64,10 +64,37 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### ED4 home transport at rules 54
+### ED4 home carriers at rules 55
 
-[Run a shipment](README.md#send-credits-from-home) and check
-[transport limits](DRIFT.md#ed4-transport-at-rules-54). The installed
+The [chooser](src/display/browser/cargo.rs) and CLI accept up to two
+[home carriers](src/eco/base/transport.rs) with or without credits.
+Each has 450 HP in the tested installation. They unload in reverse
+order at ticks 60 and 61 if the original pad has room. Check
+[the shipment rules](DRIFT.md#ed4-transport-at-rules-55) before
+adding more routes.
+
+- The installed seed 12 fog run delivered both carriers and 5,000
+  credits. Resuming at tick 50 matched uninterrupted play at 70.
+  ED4 won at 57,495 and the next journal offered ED5. Home held
+  106,150 after mobile artillery or 128,150 without the order.
+- `installed_ed4_shipment_recovery` forces a rollback after the first
+  unload. The `cargo` comparison buys another carrier after unloading
+  both. Imported IDs remain distinct from paid launches and count as
+  casualties on destruction.
+- Strict Clippy, the full ED campaign and 17 targeted UI tests passed.
+  Apple silicon matched 206 Foxcompute Linux files. All 41 interchange
+  checks and both recovery tests passed with these two builds. Use a
+  separate Cargo target directory per checkout for comparisons. Reusing
+  one across concurrent versions produced a mix of rules 54 and 55
+  saves locally. We discarded those results and reran in isolation.
+- The next logistics work is a shared vehicle inventory and an explicit
+  return trip. A later route must account for vehicles lost or left
+  on the surface before offering them again.
+
+### ED4 home transport at e494fdfa
+
+[Run a shipment](README.md#send-credits-and-carriers-from-home) and check
+[transport limits](DRIFT.md#ed4-transport-at-rules-55). The installed
 route is [resolved from both maps](src/eco/base/transport.rs). ED4
 [checks the receiving pad](src/world/ed4.rs) and stores the original
 reservation and delivery flag. The home debit is reconstructed from
@@ -90,8 +117,11 @@ the ED4 victory at its original launch time.
   tick 400,500. With the fix, the seed 12 goal fired at tick 88,804 and
   the recorded turn ended at 88,805. The CLI replay matched byte for byte
   and opened ED5. Both default ED4 results kept their previous timings.
-- Next, qualify the two carriers at the home base and keep imported
-  units separate from vehicles bought by the mission's factories.
+- The [native workflow](https://github.com/Doridian/Moon2510/actions/runs/52431458613)
+  finished on Windows MSVC and Linux but cancelled macOS. A local
+  Apple silicon build matched all 206 files from both platforms and
+  passed 41 interchange checks and both host changes with all three
+  sets of artifacts.
 
 ### ED production at 4c4b5a1a
 

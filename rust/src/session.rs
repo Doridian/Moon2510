@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 54;
+pub const RULES: u32 = 55;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -151,9 +151,16 @@ impl Session {
 
     /// Reserve one home shipment at launch. The campaign journal owns the
     /// matching home debit. The session owns delivery to the ED4 wallet.
-    pub fn with_ed4_cargo(mut self, credits: u32) -> io::Result<Self> {
-        if !self.objective.is_ed4() || !self.world.load_ed4_cargo(credits) {
-            return Err(invalid("load 1..=5000 credits once at ED4 launch"));
+    pub fn with_ed4_cargo(self, credits: u32) -> io::Result<Self> {
+        self.with_ed4_manifest(credits, 0)
+    }
+
+    /// Include the first zero, one or two home carriers in loading order.
+    pub fn with_ed4_manifest(mut self, credits: u32, carriers: u8) -> io::Result<Self> {
+        if !self.objective.is_ed4() || !self.world.load_ed4_manifest(credits, carriers) {
+            return Err(invalid(
+                "load one nonempty shipment at ED4 launch (up to 5000 credits and 2 carriers)",
+            ));
         }
         Ok(self)
     }

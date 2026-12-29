@@ -2,7 +2,7 @@
 //! as --after. Never persist external paths or derived balances.
 use crate::{Archive, Result, Session, Surface, read_file};
 use moon2510::eco::{Script, campaign::CampaignRuntime};
-use moon2510::{replay::MAX_SAVE, session::checksum};
+use moon2510::{replay::MAX_SAVE, session::checksum, world::World};
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -245,8 +245,11 @@ impl Journal {
         }
         let amount = world.ed4_cargo();
         let launch = run.ticks();
-        if amount != 0 && (flight.is_some() || amount > run.ed4_transport(data)?.cap) {
-            return Err("invalid ED4 cargo reservation".into());
+        if amount != 0 || world.ed4_carriers() != 0 {
+            if flight.is_some() {
+                return Err("duplicate ED4 reservation".into());
+            }
+            Self::check_route(data, run, world)?;
         }
         surface.report(run, slot, &previous)?;
         if amount != 0 {
@@ -315,18 +318,44 @@ impl Journal {
         !self.orders.is_empty()
     }
 
-    pub(super) fn check_ed4_cargo(
+    // A single ED4 flight uses a prefix of the two qualified home
+    // placements. Debits, deployment and deaths must not be inferred
+    // from the number of live factory carriers on the tactical map.
+    fn check_route(data: &Archive, run: &CampaignRuntime<'_>, world: &World) -> Result<()> {
+        let count = usize::from(world.ed4_carriers());
+        if count != 0 {
+            let home = run.ed4_home_carriers(data)?;
+            let manifest = home.get(..count).ok_or("too many ED4 carriers")?;
+            for (index, source) in manifest.iter().enumerate() {
+                if !source.matches_recipe(world)
+                    || world
+                        .ed4_carrier_id(index)
+                        .and_then(|id| world.unit(id))
+                        .is_some_and(|unit| !source.matches(unit))
+                {
+                    return Err("ED4 carrier differs from home inventory".into());
+                }
+            }
+        }
+        if world.ed4_cargo() != 0 && world.ed4_cargo() > run.ed4_transport(data)?.cap {
+            return Err("invalid ED4 shipment amount".into());
+        }
+        Ok(())
+    }
+
+    pub(super) fn check_ed4_manifest(
         &self,
         data: &Archive,
         name: &str,
         slot: Option<u32>,
-        amount: u32,
+        world: &World,
     ) -> Result<()> {
         let script = data.script(name)?;
         let (run, funding) = self.selected(data, &script, slot)?;
-        let spec = run.ed4_transport(data)?;
-        if amount == 0 || amount > spec.cap {
-            return Err("invalid ED4 shipment amount".into());
+        Self::check_route(data, &run, world)?;
+        let amount = world.ed4_cargo();
+        if amount == 0 {
+            return Ok(());
         }
         let cash = match funding {
             Some(funds) => funds.cash(),

@@ -5,18 +5,43 @@ use moon2510::{objective::Ed4, world::Unit};
 
 const HUMAN: Player = Player(1);
 
-pub(super) fn shipment(viewer: Player, amount: u32, pending: u32, done: bool) -> Option<String> {
-    if viewer != HUMAN || amount == 0 {
+pub(super) fn shipment(
+    viewer: Player,
+    amount: u32,
+    pending: u32,
+    carriers: u8,
+    waiting: u8,
+    done: bool,
+) -> Option<String> {
+    if viewer != HUMAN || amount == 0 && carriers == 0 {
         return None;
     }
-    let status = if pending == 0 {
-        "DELIVERED"
-    } else if done {
-        "RETURNING HOME"
-    } else {
-        "IN TRANSIT"
+    let status = |in_transit: bool| {
+        if !in_transit {
+            "DELIVERED"
+        } else if done {
+            "RETURNING"
+        } else {
+            "IN TRANSIT"
+        }
     };
-    Some(format!("CARGO   {amount} CR   {status}"))
+    let mut text = String::new();
+    if amount != 0 {
+        text = format!("{amount} CR {}", status(pending != 0));
+    }
+    if carriers != 0 {
+        if !text.is_empty() {
+            text.push_str("   ");
+        }
+        let count = if waiting != 0 && waiting < carriers {
+            format!("{waiting}/{carriers}")
+        } else {
+            carriers.to_string()
+        };
+        let kind = if carriers == 1 { "CARRIER" } else { "CARRIERS" };
+        text.push_str(&format!("{count} {kind} {}", status(waiting != 0)));
+    }
+    Some(text)
 }
 
 impl Guide {
@@ -112,18 +137,39 @@ mod tests {
     }
 
     #[test]
+    fn carriers_can_ship_alone_or_arrive_after_the_money() {
+        assert_eq!(shipment(Player(0), 0, 0, 2, 1, false), None);
+        assert_eq!(
+            shipment(HUMAN, 0, 0, 1, 1, false).as_deref(),
+            Some("1 CARRIER IN TRANSIT")
+        );
+        assert_eq!(
+            shipment(HUMAN, 5000, 0, 2, 1, false).as_deref(),
+            Some("5000 CR DELIVERED   1/2 CARRIERS IN TRANSIT")
+        );
+        assert_eq!(
+            shipment(HUMAN, 0, 0, 2, 1, true).as_deref(),
+            Some("1/2 CARRIERS RETURNING")
+        );
+        assert_eq!(
+            shipment(HUMAN, 0, 0, 2, 0, true).as_deref(),
+            Some("2 CARRIERS DELIVERED")
+        );
+    }
+
+    #[test]
     fn shipment_status_is_private_and_distinguishes_return_from_receipt() {
-        assert_eq!(shipment(Player(0), 500, 500, false), None);
-        assert_eq!(shipment(HUMAN, 0, 0, true), None);
+        assert_eq!(shipment(Player(0), 500, 500, 2, 2, false), None);
+        assert_eq!(shipment(HUMAN, 0, 0, 0, 0, true), None);
         for (pending, done, label) in [
             (500, false, "IN TRANSIT"),
-            (500, true, "RETURNING HOME"),
+            (500, true, "RETURNING"),
             (0, false, "DELIVERED"),
             (0, true, "DELIVERED"),
         ] {
             assert_eq!(
-                shipment(HUMAN, 500, pending, done),
-                Some(format!("CARGO   500 CR   {label}"))
+                shipment(HUMAN, 500, pending, 0, 0, done),
+                Some(format!("500 CR {label}"))
             );
         }
     }

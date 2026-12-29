@@ -1157,11 +1157,23 @@ impl super::App {
         let resources = super::light::resources(world, state.player);
         let scale = 500. / (9. * resources.len() as f32);
         if world.ed4()
-            && let Some(cargo) =
-                ed4::shipment(player, world.ed4_cargo(), world.ed4_in_transit(), done)
+            && let Some(cargo) = ed4::shipment(
+                player,
+                world.ed4_cargo(),
+                world.ed4_in_transit(),
+                world.ed4_carriers(),
+                world.ed4_carriers_in_transit(),
+                done,
+            )
         {
             c.text(275., title - 6., &resources, scale.min(1.38), team);
-            c.text(275., title + 9., &cargo, 1.25, GOLD);
+            c.text(
+                275.,
+                title + 9.,
+                &cargo,
+                (500. / (9. * cargo.len() as f32)).min(1.25),
+                GOLD,
+            );
         } else {
             c.text(275., title, &resources, scale.min(2.), team);
         }

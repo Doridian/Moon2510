@@ -635,7 +635,7 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
             12,
         )
         .unwrap()
-        .with_ed4_cargo(5000)
+        .with_ed4_manifest(5000, 2)
         .unwrap()
         .with_fog()
         .unwrap();
@@ -662,7 +662,10 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
             "--save",
             "receipt.save",
         ]);
-        assert_eq!(at("receipt.save").world().ed4_in_transit(), 0);
+        let receipt = at("receipt.save");
+        assert_eq!(receipt.world().ed4_in_transit(), 0);
+        assert_eq!(receipt.world().ed4_carriers_in_transit(), 1);
+        assert!(receipt.world().ed4_carrier_id(1).is_some());
     } else {
         run(&[
             "demo",

@@ -222,7 +222,8 @@ fn expansion_interchange() {
 
 #[test]
 fn cargo_interchange() {
-    let game = opening().with_ed4_cargo(5_000).unwrap();
+    let game = opening().with_ed4_manifest(5_000, 2).unwrap();
+    assert_eq!(game.world().ed4_carriers_in_transit(), 2);
     assert_eq!(game.world().ed4_in_transit(), 5_000);
     let end = crate::interchange::mission_with_orders(game, "cargo", 50, |g| {
         let mut turn = Turn {
@@ -231,6 +232,10 @@ fn cargo_interchange() {
         };
         if g.world().tick() == 60 {
             assert_eq!(g.world().credits(ED), 20_000);
+            assert_eq!(g.world().ed4_carriers_in_transit(), 1);
+            assert!(g.world().ed4_carrier_id(0).is_none());
+            assert!(g.world().ed4_carrier_id(1).is_some());
+            reload(g);
             let unit = g.world().opening.unwrap().sites[2].0;
             let mut source = OrderSource::new(MachineId(1), g.next_sequences()[1]).unwrap();
             turn.orders
@@ -240,7 +245,12 @@ fn cargo_interchange() {
     });
     let w = end.world();
     assert_eq!(w.credits(ED), 20_000 - 150);
-    assert_eq!(w.units().filter(|u| u.is_carrier()).count(), 1);
+    assert_eq!(w.units().filter(|u| u.is_carrier()).count(), 3);
+    assert_eq!(w.ed4_carriers(), 2);
+    assert_eq!(w.ed4_carriers_in_transit(), 0);
+    assert!(w.ed4_carrier_id(0).unwrap() > w.ed4_carrier_id(1).unwrap());
+    assert!(w.ed4_carrier_id(2).is_none());
+    assert_eq!(w.accounts[1].production[1].launched, 1);
     assert_eq!(w.credits(Player(0)), 500_000);
     assert_eq!(w.ed4_cargo(), 5_000);
     assert_eq!(w.ed4_in_transit(), 0);
@@ -271,7 +281,7 @@ fn cargo_requires_one_launch_and_one_matching_credit() {
     forged = w.clone();
     forged.credits[1] += 1;
     assert!(restore(&forged).is_err());
-    forged.opening.as_mut().unwrap().delivered = true;
+    forged.opening.as_mut().unwrap().receipt = w.tick();
     assert!(restore(&forged).is_err());
     w = restore(&w).unwrap();
     w.step().unwrap();
@@ -282,7 +292,7 @@ fn cargo_requires_one_launch_and_one_matching_credit() {
     w.credits[1] += 1;
     assert!(restore(&w).is_err());
     w.credits[1] -= 2;
-    w.opening.as_mut().unwrap().delivered = false;
+    w.opening.as_mut().unwrap().receipt = 0;
     assert!(restore(&w).is_err());
 }
 
@@ -294,7 +304,7 @@ fn blocked_shipment_retries_and_destroyed_pad_retains_cargo() {
         w.step().unwrap();
     }
     let mut forged = w.clone();
-    forged.opening.as_mut().unwrap().delivered = true;
+    forged.opening.as_mut().unwrap().receipt = w.tick();
     forged.credits[1] += 4321;
     assert!(World::restore(w.land().clone(), &forged.snapshot()).is_err());
     let mut lost = World::restore(w.land().clone(), &w.snapshot()).unwrap();
@@ -321,7 +331,7 @@ fn installed_ed4_cargo() -> std::io::Result<()> {
     let data = crate::archive::Archive::open(std::path::Path::new(&dir))?;
     let (mission, land) = data.mission("!ds_edmission4")?;
     let mut game = Session::ed4(land, &mission, &data.parameters()?, &data, 12)?
-        .with_ed4_cargo(5000)?
+        .with_ed4_manifest(5000, 2)?
         .with_fog()?;
     while game.world().tick() < 75 {
         game.advance(Turn {
@@ -333,9 +343,113 @@ fn installed_ed4_cargo() -> std::io::Result<()> {
         assert_eq!(w.ed4_cargo(), 5000);
         assert_eq!(w.ed4_in_transit(), pending);
         assert_eq!(w.credits(ED), 20_000 - pending);
+        let count = match w.tick() {
+            0..60 => 0,
+            60 => 1,
+            _ => 2,
+        };
+        assert_eq!(w.ed4_carriers_in_transit(), 2 - count);
+        assert_eq!(
+            w.units().filter(|u| u.is_carrier()).count(),
+            usize::from(count)
+        );
         if matches!(w.tick(), 55 | 60) {
             game = reload(&game);
         }
     }
     Ok(())
+}
+
+#[test]
+fn manifest_waits_between_unloads_and_tracks_destroyed_carriers() {
+    for (cash, n) in [(0, 0), (5001, 1), (0, 3), (1, u8::MAX)] {
+        assert!(opening().with_ed4_manifest(cash, n).is_err());
+    }
+    let g = setup(true).with_ed4_manifest(402, 2).unwrap();
+    assert!(reload(&g).with_ed4_manifest(0, 1).is_err());
+    let mut w = g.world().clone();
+    let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+    for _ in 0..TRAVEL {
+        w.step().unwrap();
+    }
+    assert_eq!(w.ed4_carriers_in_transit(), 2);
+    assert_eq!(w.ed4_in_transit(), 402);
+    let door = Pos { x: 2, y: 1 };
+    w.units.remove(&w.unit_at(door).unwrap().id());
+    w.step().unwrap();
+    let first = w.ed4_carrier_id(1).unwrap();
+    assert_eq!(w.unit(first).unwrap().pos(), door);
+    w = restore(&w).unwrap();
+    w.step().unwrap();
+    w = restore(&w).unwrap();
+    assert_eq!(w.ed4_carriers_in_transit(), 1);
+    assert_eq!(w.ed4_in_transit(), 0);
+    assert_eq!(w.credits(ED), 15_402);
+    let mut denied = w.clone();
+    denied.units.remove(&denied.opening.unwrap().sites[0].0);
+    denied.units.remove(&first);
+    denied.step().unwrap();
+    assert_eq!(restore(&denied).unwrap().ed4_carriers_in_transit(), 1);
+    w.units.remove(&first);
+    w.step().unwrap();
+    w = restore(&w).unwrap();
+    let second = w.ed4_carrier_id(0).unwrap();
+    assert!(first < second);
+    assert_eq!(w.ed4_carrier_id(1), Some(first));
+    assert_eq!(w.unit(second).unwrap().pos(), door);
+    assert_eq!(w.credits(ED), 15_402);
+    for arrivals in [
+        [Some(first), Some(second)],
+        [Some(second), Some(second)],
+        [Some(second), None],
+        [Some(second), w.constructor_id],
+    ] {
+        let mut wrong = w.clone();
+        wrong.opening.as_mut().unwrap().arrivals = arrivals;
+        assert!(restore(&wrong).is_err());
+    }
+    w.step().unwrap();
+    w.units.remove(&second);
+    w.refresh_vision();
+    assert_eq!(restore(&w).unwrap().ed4_carrier_id(0), Some(second));
+}
+
+#[test]
+fn imported_carrier_can_sell_ore_without_a_paid_vehicle() {
+    let mut w = opening().with_ed4_manifest(0, 1).unwrap().world().clone();
+    w.land = Arc::new(w.land().clone().with_deposit(8, 8, 8));
+    let unit = w.constructor_id.unwrap();
+    let mine = Pos { x: 6, y: 7 };
+    for (building, at) in [
+        (Building::PowerPlant, Pos { x: 7, y: 6 }),
+        (Building::Mine, mine),
+        (Building::Refinery, Pos { x: 8, y: 7 }),
+    ] {
+        w.issue(ED, Command::Construct { unit, at, building })
+            .unwrap();
+        for _ in 0..10 {
+            w.step().unwrap();
+        }
+    }
+    while w.tick() < TRAVEL {
+        w.step().unwrap();
+    }
+    let id = w.ed4_carrier_id(0).unwrap();
+    assert_eq!(w.ed4_in_transit(), 0);
+    assert_eq!(w.credits(ED), 14_250);
+    assert_eq!(
+        w.unit(id).unwrap().hp(),
+        w.recipe.unwrap().carrier.combat.max_hp
+    );
+    w.issue(ED, Command::Harvest { unit: id, at: mine })
+        .unwrap();
+    let mut loaded = false;
+    for _ in 0..25 {
+        w.step().unwrap();
+        w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        loaded |= w.unit(id).unwrap().cargo() != 0;
+    }
+    assert!(loaded);
+    assert_eq!(w.accounts[1].production[1].paid, 0);
+    assert_eq!(w.credits(ED), 14_500);
 }

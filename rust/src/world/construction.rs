@@ -830,12 +830,20 @@ impl World {
                 .and_then(|n| n.checked_sub(queued))
                 .ok_or(Error::InvalidSnapshot)?;
             let destroyed = completed[kind as usize] - buildings[kind as usize];
-            if ledger.launched < live[i]
+            // Imported vehicles count toward surviving units and casualties,
+            // but never consume a factory slot or a purchase.
+            let supplied = if kind == Building::Base {
+                self.ed4_unloaded()
+            } else {
+                0
+            };
+            let total = u64::from(ledger.launched) + u64::from(supplied);
+            if total < u64::from(live[i])
                 || cancelled > destroyed.saturating_mul(u32::from(production::QUEUE_LIMIT))
             {
                 return Err(Error::InvalidSnapshot);
             }
-            lost += u64::from(ledger.launched - live[i]);
+            lost += total - u64::from(live[i]);
             let ticks = r.product(kind == Building::Base).ticks;
             let work = u128::from(ledger.launched) * u128::from(ticks) + u128::from(progress);
             let setup = u128::from(r.plan(kind).ticks);

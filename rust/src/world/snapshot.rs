@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x36";
+const VERSION: &[u8; 4] = b"M25\x37";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -427,7 +427,11 @@ impl World {
         }
         if let Some(start) = self.opening {
             bytes.extend(start.cargo.to_le_bytes());
-            bytes.push(u8::from(start.delivered));
+            bytes.push(start.carriers);
+            for id in start.arrivals {
+                bytes.extend(id.map_or(0, UnitId::get).to_le_bytes());
+            }
+            bytes.extend(start.receipt.to_le_bytes());
             for p in start.profiles {
                 write_combat(&mut bytes, p);
             }
@@ -807,7 +811,12 @@ impl World {
             }
             [16] if self.participants == 3 && self.recipe.is_some() => {
                 let cargo = u16::from_le_bytes(input.take()?);
-                let delivered = input.flag()?;
+                let [carriers] = input.take()?;
+                let mut arrivals = [None; 2];
+                for id in &mut arrivals {
+                    *id = UnitId::new(u32::from_le_bytes(input.take()?));
+                }
+                let receipt = u64::from_le_bytes(input.take()?);
                 let profiles = [input.combat()?, input.combat()?];
                 let mut site = || -> Result<_, Error> {
                     Ok((
@@ -818,7 +827,9 @@ impl World {
                 };
                 self.opening = Some(super::ed4::Opening {
                     cargo,
-                    delivered,
+                    carriers,
+                    arrivals,
+                    receipt,
                     profiles,
                     sites: [site()?, site()?, site()?, site()?],
                 });
@@ -1113,7 +1124,7 @@ impl World {
                     && !self.ed10()
                     && !self.ed8()
                     && (income != 0 || carrying[slot])
-                    && (account.production[1].launched == 0
+                    && (account.production[1].launched == 0 && self.ed4_unloaded() == 0
                         || !self.tutorial_ucs()
                             && self.completed_buildings(player, Building::Mine) == Some(0)
                         || self.completed_buildings(player, Building::Refinery) == Some(0))
@@ -1172,8 +1183,9 @@ impl World {
                 .iter()
                 .map(|a| u64::from(a.production[1].launched))
                 .sum();
-            // ED6 supplies eight carriers before the first production order.
+            // Include cross-level and preplaced vehicles, even after death.
             (launched
+                + u64::from(self.ed4_unloaded())
                 + if self.ed8() {
                     4
                 } else if self.ed6() || self.ed10() {

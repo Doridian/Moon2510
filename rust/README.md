@@ -270,8 +270,8 @@ For the ED and UCS Lost Souls campaigns and LC campaign the launcher also
 runs the three auxiliary base scripts to the current campaign tick. The
 picker shows the home base's script balance. The command line also reports
 grants and messages handled. The research screen shows the spendable
-balance after home lab payments. Bases do not yet field their own armies
-or transfer units to the surface.
+balance after home lab payments. ED4 can also receive a shipment
+from home. The bases do not yet field their own armies.
 
 The first four demos play the ED, UCS and LC objectives. The
 `--builders` option starts a separate economic skirmish on the selected
@@ -603,27 +603,32 @@ and protect the rear of your base. Destroy all UCS structures. Surviving
 enemy vehicles do not prevent victory. Append `--after expansion.save`
 to the previous results and use `--select 5` to begin the next mission.
 
-### Send credits from home
+### Send credits and carriers from home
 
 When ED4 is offered, use **+** and **−** in the mission chooser to
 adjust the shipment by 500 credits. **End** selects the maximum and
-**Home** clears the order. You can also click the amount controls.
+**Home** clears the credit amount. You can also click the amount controls.
 The limit is 5,000 or the balance after the mission selection tick,
-whichever is smaller. The default is zero.
+whichever is smaller. Click **0**, **1** or **2** or press **C**
+to cycle the number of carriers. Both amounts default to zero.
+The carriers come from the starting home inventory. They cost no
+production credits and can travel without a cash shipment.
 
 Continue from `third.journal` in the [factory example](#choose-a-factory-vehicle).
 The following run uses the default vehicle and saves in flight.
 
 ```sh
-"$moon" demo --campaign "$WD" campaignED_LS --journal third.journal --select 4 --ed4-cargo 5000 --seed 12 --fog --turns 10 --save flying.save
+"$moon" demo --campaign "$WD" campaignED_LS --journal third.journal --select 4 --ed4-cargo 5000 --ed4-carriers 2 --seed 12 --fog --turns 10 --save flying.save
 "$moon" demo --campaign "$WD" campaignED_LS --journal third.journal --select 4 --load flying.save --save-journal fourth.journal
 "$moon" journal "$WD" campaignED_LS fourth.journal
 ```
 
 Select the shipment only on a fresh launch. The game reserves it
 from the home account and attempts delivery from tick 60 onward.
-Keep the original landing zone alive with a clear exit. The ED
-player sees the shipment status on the map. A blocked shipment
+Keep the original landing zone alive with a clear exit. One carrier
+unloads per tick, starting with the last one loaded. Cash arrives
+with the first unload. Press **4** to select an available carrier.
+The ED player sees the shipment status on the map. A blocked shipment
 waits. Any undelivered amount returns on victory. The mission script
 already sends leftover surface credits home. A journal records
 the settlement once even if you resume from an earlier checkpoint.

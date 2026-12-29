@@ -13,7 +13,10 @@ pub(super) struct Opening {
     pub(super) profiles: [Combat; 2],
     pub(super) sites: [(UnitId, Footprint); 4],
     pub(super) cargo: u16,
-    pub(super) delivered: bool,
+    pub(super) carriers: u8,
+    pub(super) arrivals: [Option<UnitId>; 2],
+    // Zero until the first delivery. A second vehicle needs a later tick.
+    pub(super) receipt: u64,
 }
 
 impl Opening {
@@ -35,50 +38,87 @@ impl World {
     /// A pending load stays with the transport if the landing zone is lost.
     pub fn ed4_in_transit(&self) -> u32 {
         self.opening
-            .filter(|s| !s.delivered)
+            .filter(|s| s.receipt == 0)
             .map_or(0, |s| u32::from(s.cargo))
     }
 
-    pub(crate) fn load_ed4_cargo(&mut self, credits: u32) -> bool {
-        let Some(s) = &mut self.opening else {
-            return false;
-        };
-        if self.tick != 0 || s.cargo != 0 || !(1..=u32::from(CAPACITY)).contains(&credits) {
+    pub fn ed4_carriers(&self) -> u8 {
+        self.opening.as_ref().map_or(0, |s| s.carriers)
+    }
+
+    pub(super) fn ed4_unloaded(&self) -> u8 {
+        self.opening
+            .as_ref()
+            .map_or(0, |s| s.arrivals.iter().flatten().count() as u8)
+    }
+
+    pub fn ed4_carriers_in_transit(&self) -> u8 {
+        self.ed4_carriers().saturating_sub(self.ed4_unloaded())
+    }
+
+    /// Index in the original loading order. Keep issued IDs after death.
+    pub fn ed4_carrier_id(&self, load_index: usize) -> Option<UnitId> {
+        *self.opening.as_ref()?.arrivals.get(load_index)?
+    }
+
+    pub(crate) fn load_ed4_manifest(&mut self, credits: u32, carriers: u8) -> bool {
+        if self.tick != 0
+            || credits == 0 && carriers == 0
+            || credits > u32::from(CAPACITY)
+            || carriers > 2
+            || self.spare_ids().is_none_or(|n| n < u32::from(carriers))
+        {
             return false;
         }
+        let Some(s) = self
+            .opening
+            .as_mut()
+            .filter(|s| s.cargo == 0 && s.carriers == 0)
+        else {
+            return false;
+        };
         s.cargo = credits as u16;
+        s.carriers = carriers;
         true
     }
 
     // Use the production exit convention in place of a mesh landing socket.
     // Check after movement, casualties, construction and vehicle launches.
-    fn can_unload(&self, pad: UnitId, reserve_sites: bool) -> bool {
-        self.tick >= TRAVEL
-            && self.unit(pad).is_some_and(|unit| {
-                production::exits(unit.footprint(), unit.pos).any(|at| {
-                    self.standable(at)
-                        && !self.units().any(|u| {
-                            !u.airborne()
-                                && u.layer == Layer::Surface
-                                && (u.occupies(at)
-                                    || reserve_sites && u.construction_tiles().any(|p| p == at))
-                        })
+    fn unloading_tile(&self, pad: UnitId, reserve_sites: bool) -> Option<Pos> {
+        let unit = self.unit(pad)?;
+        production::exits(unit.footprint(), unit.pos).find(|&at| {
+            self.standable(at)
+                && !self.units().any(|u| {
+                    !u.airborne()
+                        && u.layer == Layer::Surface
+                        && (u.occupies(at)
+                            || reserve_sites && u.construction_tiles().any(|p| p == at))
                 })
-            })
+        })
     }
 
     pub(super) fn tick_ed4_cargo(&mut self) {
-        if let Some(s) = self.opening
-            && s.cargo != 0
-            && !s.delivered
-            && self.can_unload(s.sites[0].0, true)
-        {
-            self.credits[1] += u32::from(s.cargo);
-            self.opening = Some(Opening {
-                delivered: true,
-                ..s
-            });
+        let remaining = self.ed4_carriers_in_transit();
+        if self.tick < TRAVEL || remaining == 0 && self.ed4_in_transit() == 0 {
+            return;
         }
+        let Some(mut s) = self.opening else { return };
+        let Some(at) = self.unloading_tile(s.sites[0].0, true) else {
+            return;
+        };
+        if remaining != 0 {
+            // Transport::let_vehicle_go pops the last vehicle loaded.
+            let Ok(id) = self.place_vehicle(Player(1), at, true) else {
+                return;
+            };
+            self.apply_profile(id, self.recipe.expect("ED4 production").carrier.combat);
+            s.arrivals[usize::from(remaining - 1)] = Some(id);
+        }
+        if s.receipt == 0 {
+            self.credits[1] += u32::from(s.cargo);
+        }
+        s.receipt = self.tick;
+        self.opening = Some(s);
     }
 
     pub(crate) fn ed4_facility(
@@ -117,7 +157,9 @@ impl World {
         sites.sort_by_key(|u| (!u.is_outpost(), !u.is_power_plant(), u.id));
         let opening = Opening {
             cargo: 0,
-            delivered: false,
+            carriers: 0,
+            arrivals: [None; 2],
+            receipt: 0,
             profiles,
             sites: sites
                 .into_iter()
@@ -132,19 +174,68 @@ impl World {
         self.finish_ed_setup()
     }
 
+    fn validate_manifest(&self, s: Opening, builder: UnitId) -> Result<(), Error> {
+        let bad = Error::InvalidSnapshot;
+        let pad = s.sites[0].0;
+        let landed = self.ed4_unloaded();
+        let pending = self.ed4_carriers_in_transit();
+        if s.cargo > CAPACITY
+            || s.carriers > 2
+            || landed > s.carriers
+            || s.receipt > self.tick
+            || s.receipt != 0 && s.receipt < TRAVEL + u64::from(landed.saturating_sub(1))
+            || s.carriers != 0 && (landed != 0) != (s.receipt != 0)
+            || s.carriers == 0 && s.cargo == 0 && s.receipt != 0
+            || self.tick == 0 && self.unit(pad).is_none()
+            || self.tick >= TRAVEL
+                && self.tick != s.receipt
+                && (pending != 0 || self.ed4_in_transit() != 0)
+                && self.unloading_tile(pad, true).is_some()
+        {
+            return Err(bad);
+        }
+        let mut previous = builder;
+        for (i, arrival) in s.arrivals.into_iter().enumerate().rev() {
+            if arrival.is_some() != (pending..s.carriers).contains(&(i as u8)) {
+                return Err(bad);
+            }
+            if let Some(id) = arrival {
+                if id <= previous
+                    || !self.has_issued(id)
+                    || self
+                        .unit(id)
+                        .is_some_and(|u| u.player != Player(1) || !u.is_carrier())
+                {
+                    return Err(bad);
+                }
+                previous = id;
+            }
+        }
+        // Unload happens last in the tick, after combat and other spawns.
+        if s.receipt != 0 && s.receipt == self.tick {
+            let zone = self.unit(pad).ok_or(bad)?;
+            if landed != 0 {
+                let last = self.unit(previous).ok_or(bad)?;
+                if last.id.get() != self.last_id
+                    || last.hp != last.max_hp()
+                    || last.cargo() != 0
+                    || !production::exits(zone.footprint(), zone.pos).any(|at| at == last.pos)
+                {
+                    return Err(bad);
+                }
+            } else if self.unloading_tile(pad, false).is_none() {
+                return Err(bad);
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn validate_opening(&self) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
         let start = self.opening.ok_or(bad)?;
         let builder = self.constructor_id.ok_or(bad)?;
-        let pad = start.sites[0].0;
-        // At the earliest possible arrival, occupied exits rule out a receipt.
-        // A new construction order may reserve the last exit after delivery.
-        if start.cargo > CAPACITY
-            || start.delivered && (start.cargo == 0 || self.tick < TRAVEL)
-            || start.cargo != 0 && !start.delivered && self.can_unload(pad, true)
-            || start.delivered && self.tick == TRAVEL && !self.can_unload(pad, false)
-            || self.tick == 0 && self.unit(pad).is_none()
-            || start.sites[2].0 >= start.sites[3].0
+        self.validate_manifest(start, builder)?;
+        if start.sites[2].0 >= start.sites[3].0
             || !start
                 .profiles
                 .iter()

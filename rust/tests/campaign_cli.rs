@@ -588,6 +588,8 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
             "EDWART",
             "--ed4-cargo",
             "5000",
+            "--ed4-carriers",
+            "2",
             "--turns",
             "10",
             "--save",
@@ -602,6 +604,7 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
         let before = read("artillery")?;
         assert_eq!(before.world().tick(), 50);
         assert_eq!(before.world().ed4_in_transit(), 5000);
+        assert_eq!(before.world().ed4_carriers_in_transit(), 2);
         run(&[
             "--journal",
             "hulls",
@@ -610,7 +613,30 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
             "--load",
             "artillery",
             "--turns",
+            "2",
+            "--save",
+            "first-drop",
+        ])?;
+        let first = read("first-drop")?;
+        let w = first.world();
+        assert_eq!(w.tick(), 60);
+        assert_eq!(w.ed4_in_transit(), 0);
+        assert_eq!(w.ed4_carriers_in_transit(), 1);
+        assert_eq!(w.ed4_carrier_id(0), None);
+        let first_id = w.ed4_carrier_id(1).ok_or("missing first delivery")?;
+        assert!(
+            w.unit(first_id)
+                .is_some_and(|u| u.is_carrier() && u.hp() == 450)
+        );
+        run(&[
+            "--journal",
+            "hulls",
+            "--select",
             "4",
+            "--load",
+            "first-drop",
+            "--turns",
+            "2",
             "--save",
             "landed",
         ])?;
@@ -618,6 +644,30 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
         assert_eq!(landed.world().tick(), 70);
         assert_eq!(landed.world().ed4_cargo(), 5000);
         assert_eq!(landed.world().ed4_in_transit(), 0);
+        assert_eq!(landed.world().ed4_carriers_in_transit(), 0);
+        assert_eq!(landed.world().ed4_carrier_id(1), Some(first_id));
+        assert!(
+            landed
+                .world()
+                .ed4_carrier_id(0)
+                .is_some_and(|id| id > first_id)
+        );
+        run(&[
+            "--journal",
+            "three.journal",
+            "--select",
+            "4",
+            "--ed4-carriers",
+            "1",
+            "--turns",
+            "14",
+            "--save",
+            "vehicle-only",
+        ])?;
+        let single = read("vehicle-only")?;
+        assert_eq!(single.world().ed4_cargo(), 0);
+        assert!(single.world().ed4_carrier_id(0).is_some());
+        assert_eq!(single.world().ed4_carrier_id(1), None);
         run(&[
             "--journal",
             "hulls",
@@ -628,6 +678,8 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
             "EDWART",
             "--ed4-cargo",
             "5000",
+            "--ed4-carriers",
+            "2",
             "--turns",
             "14",
             "--save",
@@ -682,6 +734,8 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
             "4",
             "--ed4-cargo",
             "5000",
+            "--ed4-carriers",
+            "2",
             "--save",
             "airlift",
             "--save-journal",
@@ -690,6 +744,8 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
         let delivered = read("airlift")?;
         assert!(delivered.objective().complete());
         assert_eq!(delivered.world().ed4_in_transit(), 0);
+        assert_eq!(delivered.world().ed4_carriers(), 2);
+        assert_eq!(delivered.world().ed4_carriers_in_transit(), 0);
         let payout = delivered.world().credits(Player(1));
         let old_payout = read("four")?.world().credits(Player(1));
         let after = cash - old_payout - 5000 + payout;

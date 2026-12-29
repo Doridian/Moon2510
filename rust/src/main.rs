@@ -775,8 +775,8 @@ fn prepare(mut opts: options::Options) -> Result<Prepared> {
         let session = if let (Some(data), Some(m)) = (&library, &mission) {
             if let Some(kind) = surface {
                 let mut s = kind.start(data, land, m, seed)?;
-                if let Some(amount) = opts.ed4_cargo {
-                    s = s.with_ed4_cargo(amount)?;
+                if opts.ed4_cargo.is_some() || opts.ed4_carriers != 0 {
+                    s = s.with_ed4_manifest(opts.ed4_cargo.unwrap_or(0), opts.ed4_carriers)?;
                 }
                 if let Some([hull, weapon]) = &opts.factory_design {
                     let name = campaign
@@ -848,22 +848,25 @@ fn prepare(mut opts: options::Options) -> Result<Prepared> {
     if opts
         .ed4_cargo
         .is_some_and(|amount| world.ed4_cargo() != amount)
+        || opts.ed4_carriers != 0 && world.ed4_carriers() != opts.ed4_carriers
     {
-        return Err("--ed4-cargo requires campaign ED4".into());
+        return Err("transport requires campaign ED4".into());
     }
-    if world.ed4_cargo() != 0
+    if (world.ed4_cargo() != 0 || world.ed4_carriers() != 0)
         && let Some(name) = campaign.as_deref()
     {
         let data = library
             .as_ref()
             .ok_or("ED4 shipment requires installed data")?;
         opts.history
-            .check_ed4_cargo(data, name, opts.selected, world.ed4_cargo())?;
+            .check_ed4_manifest(data, name, opts.selected, world)?;
         let _ = writeln!(
             io::stderr(),
-            "ED4 shipment   {} credits   {} in transit",
+            "ED4 shipment   {} credits   {} in transit   {} carriers   {} aboard",
             world.ed4_cargo(),
-            world.ed4_in_transit()
+            world.ed4_in_transit(),
+            world.ed4_carriers(),
+            world.ed4_carriers_in_transit()
         );
     }
     if world.supports_ed_design() && opts.factory_design.is_none() {

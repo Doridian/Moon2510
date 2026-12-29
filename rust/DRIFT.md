@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 54. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 55. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,9 +104,9 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
-## ED4 transport at rules 54
+## ED4 transport at rules 55
 
-The [credit shipment](README.md#send-credits-from-home) checks both
+The [shipment](README.md#send-credits-and-carriers-from-home) checks both
 installed landing pads, the transport type and the 60-tick inter-level
 leg from the campaign registration. C++ also includes takeoff, descent,
 loading commands and pad animations. See [transport.cpp](../src/transport.cpp#L1430)
@@ -115,6 +115,15 @@ outbound shipment at launch, uses a free ground exit in place of a
 landing socket and automatically unloads the money. There is no targetable
 transport or manual return trip. Destruction of the receiving pad leaves
 the shipment pending until teardown.
+
+At rules 55 ED4 can also take the first one or both starting carriers
+in home placement order. In the installed map, placements 259 and 260
+are full-health EDUOH1 + EDSCA1. The repair vehicle uses the same hull
+with EDREPAIR2 and stays home. Rust unloads at most one per tick in
+reverse order. A carrier on the surface remains separate from paid
+production even after destruction. Its home index and tactical unit ID
+are different. There is no repeat dispatch or reloading survivors.
+Other missions have no shared vehicle inventory yet.
 
 The [home account](src/journal/funding.rs) reserves the amount after
 the selection tick, before further research payments. ED4's scripted

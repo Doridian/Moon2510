@@ -1,6 +1,10 @@
-//! Opening pads and the credit-only home route for ED4.
+//! Opening pads and home carrier placements for ED4.
 use super::{Archive, CampaignRuntime, Layer, invalid, io};
-use crate::{mission::Placement, parameters::Parameters, world::Pos};
+use crate::{
+    mission::{Mission, Placement},
+    parameters::Parameters,
+    world::{Player, Pos, Product, Unit, World},
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ed4Transport {
@@ -12,10 +16,52 @@ pub struct Ed4Transport {
     pub surface_pad: Pos,
 }
 
+/// A carrier's permanent home identity is its zero-based index among all
+/// mission placements, not its index among carriers or its surface unit ID.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HomeCarrier {
+    pub placement: u32,
+    pub at: Pos,
+    pub hp: u16,
+    pub(crate) product: Product,
+}
+
+impl HomeCarrier {
+    pub fn max_hp(&self) -> u16 {
+        self.product.combat.max_hp
+    }
+
+    /// Profile comparison only. Check the issued unit ID separately.
+    pub fn matches(&self, unit: &Unit) -> bool {
+        unit.is_carrier() && unit.matches_combat(self.product.combat)
+    }
+
+    pub fn matches_recipe(&self, world: &World) -> bool {
+        world.ed4()
+            && world
+                .recipe_for(Player(1))
+                .is_some_and(|r| r.carrier == self.product)
+    }
+}
+
 impl CampaignRuntime<'_> {
     /// Resolve the active registration and original opening placements.
     /// Availability of the live surface pad is checked during play.
     pub fn ed4_transport(&self, data: &Archive) -> io::Result<Ed4Transport> {
+        self.ed4_route(data).map(|(route, _, _)| route)
+    }
+
+    /// Original inventory only. A shipment ledger must account for transfers
+    /// already made, including any losses, to prevent issuing a carrier twice.
+    pub fn ed4_home_carriers(&self, data: &Archive) -> io::Result<[HomeCarrier; 2]> {
+        let (_, params, home) = self.ed4_route(data)?;
+        if home.skipped_objects() != 0 {
+            return Err(invalid("incomplete ED home placements"));
+        }
+        carriers(&params, home.placements())
+    }
+
+    fn ed4_route(&self, data: &Archive) -> io::Result<(Ed4Transport, Parameters, Mission)> {
         let campaign = self.campaign();
         let home = self
             .levels()
@@ -39,17 +85,58 @@ impl CampaignRuntime<'_> {
         if !params.has_ed_transport() {
             return Err(invalid("expected ED landing zone linked to EDUTA1"));
         }
-        let pad = |name: &str| {
-            let (mission, _) = data.mission(name)?;
-            landing(&params, mission.placements())
-        };
-        Ok(Ed4Transport {
+        let (home, _) = data.mission(&home.mission_name)?;
+        let (surface, _) = data.mission(&surface.mission_name)?;
+        let route = Ed4Transport {
             cap: 5000,
             travel_ticks: travel_ticks as u16,
-            home_pad: pad(&home.mission_name)?,
-            surface_pad: pad(&surface.mission_name)?,
-        })
+            home_pad: landing(&params, home.placements())?,
+            surface_pad: landing(&params, surface.placements())?,
+        };
+        Ok((route, params, home))
     }
+}
+
+fn carriers(params: &Parameters, placements: &[Placement]) -> io::Result<[HomeCarrier; 2]> {
+    let (hull, arm) = params.ed_vehicle_design(true)?;
+    if !hull.eq_ignore_ascii_case("EDUOH1") || !arm.eq_ignore_ascii_case("EDSCA1") {
+        return Err(invalid("unsupported ED carrier recipe"));
+    }
+    let product = params.ed_recipe()?.carrier;
+    let mut selected = placements.iter().enumerate().filter(|(_, p)| {
+        p.player == 2
+            && p.at.layer == Layer::Surface
+            && p.entry.eq_ignore_ascii_case(hull)
+            && matches!(p.parts.as_slice(), [part] if part.eq_ignore_ascii_case(arm))
+    });
+    let mut next = || {
+        let (index, p) = selected
+            .next()
+            .ok_or_else(|| invalid("missing ED home carrier"))?;
+        if p.hp != 100
+            || p.electronics != 0
+            || p.shield != -1
+            || p.links != [None, None]
+            || params.placed_combat(p)? != product.combat
+        {
+            return Err(invalid("ED home carrier differs from the factory profile"));
+        }
+        Ok(HomeCarrier {
+            placement: u32::try_from(index)
+                .map_err(|_| invalid("ED home placement index overflow"))?,
+            at: Pos {
+                x: p.at.x,
+                y: p.at.y,
+            },
+            hp: product.combat.max_hp,
+            product,
+        })
+    };
+    let pair = [next()?, next()?];
+    if selected.next().is_some() || pair[0].at == pair[1].at {
+        return Err(invalid("expected exactly two distinct ED home carriers"));
+    }
+    Ok(pair)
 }
 
 fn landing(params: &Parameters, placements: &[Placement]) -> io::Result<Pos> {
@@ -72,6 +159,47 @@ fn landing(params: &Parameters, placements: &[Placement]) -> io::Result<Pos> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn check_carriers(data: &Archive, manifest: [HomeCarrier; 2]) -> io::Result<()> {
+        use crate::session::Session;
+
+        let params = data.parameters()?;
+        let (map, land) = data.mission("!ds_edmission4")?;
+        let surface = Session::ed4(land, &map, &params, data, 12)?;
+        let home = data.mission("!ds_edmainbase")?.0;
+        let placed = home.placements();
+        for (entry, (index, x)) in manifest.into_iter().zip([(259, 21), (260, 22)]) {
+            let p = &placed[index];
+            assert_eq!(entry.placement, index as u32);
+            assert_eq!(entry.at, Pos { x, y: 38 });
+            assert_eq!((entry.hp, entry.max_hp()), (450, 450));
+            assert_eq!(entry.product.combat, params.placed_combat(p)?);
+            assert!(entry.matches_recipe(surface.world()));
+        }
+        // Index 319 is another EDUOH1 carrying EDREPAIR2, not ore.
+        let [first, second, repair] = [259, 260, 319].map(|i| placed[i].clone());
+        assert!(carriers(&params, &[first.clone(), repair.clone()]).is_err());
+        assert!(carriers(&params, &[first.clone(), second.clone(), first.clone()]).is_err());
+        let mut bad = second.clone();
+        bad.hp = 50;
+        assert!(carriers(&params, &[first.clone(), bad]).is_err());
+        let items = carriers(&params, &[second, repair, first])?;
+        assert_eq!(items.map(|c| c.placement), [0, 2]);
+        assert_eq!(items.map(|c| c.at), [manifest[1].at, manifest[0].at]);
+        // ED6 starts with the same production vehicles already deployed.
+        let (map, land) = data.mission("!ds_edmission6")?;
+        let other = Session::ed6(land, &map, &params, data, 12)?;
+        assert!(!manifest[0].matches_recipe(other.world()));
+        assert_eq!(
+            other
+                .world()
+                .units()
+                .filter(|u| manifest[0].matches(u))
+                .count(),
+            8
+        );
+        Ok(())
+    }
+
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_ed4_transport() -> io::Result<()> {
@@ -92,7 +220,10 @@ mod tests {
             game.advance_to_choice(200)?;
         }
         assert!(game.ed4_transport(&data).is_err());
+        assert!(game.ed4_home_carriers(&data).is_err());
         game.select(4)?;
+        let manifest = game.ed4_home_carriers(&data)?;
+        check_carriers(&data, manifest)?;
         let route = game.ed4_transport(&data)?;
         assert_eq!(
             route,
@@ -105,7 +236,9 @@ mod tests {
         );
         let mut restored = CampaignRuntime::restore(&campaign, &game.save())?;
         assert_eq!(restored.ed4_transport(&data)?, route);
+        assert_eq!(restored.ed4_home_carriers(&data)?, manifest);
         restored.tell_campaign(4, 1)?;
+        assert!(restored.ed4_home_carriers(&data).is_err());
         assert!(restored.ed4_transport(&data).is_err());
         game.tell_campaign(4, 2)?;
         assert!(game.ed4_transport(&data).is_err());

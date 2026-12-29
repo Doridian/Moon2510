@@ -326,6 +326,7 @@ fn row(index: usize) -> [f32; 4] {
 #[derive(Debug, PartialEq)]
 enum Action {
     Cargo(u32),
+    Carriers(u8),
     Factory,
     Vehicle(usize),
     UseDesign,
@@ -454,6 +455,7 @@ impl Menu {
         self.preview = load_preview(data, row).map_err(|e| e.to_string());
         if changed {
             self.options.ed4_cargo = None;
+            self.options.ed4_carriers = 0;
         }
         self.refresh_cargo();
     }
@@ -471,7 +473,7 @@ impl Menu {
 
     fn prepare(&self, skirmish: bool) -> Result<crate::Prepared> {
         let mut options = self.options.clone();
-        options.ed4_cargo = self.cargo_for_launch(skirmish);
+        (options.ed4_cargo, options.ed4_carriers) = self.cargo_for_launch(skirmish);
         if skirmish || !self.can_design() {
             options.factory_design = None;
         }
@@ -944,6 +946,7 @@ impl Browser {
             }
             Some(Action::Order(order)) => self.menu.order(order),
             Some(Action::Cargo(amount)) => self.menu.set_cargo(amount),
+            Some(Action::Carriers(count)) => self.menu.options.ed4_carriers = count,
             Some(Action::Select(i)) => self.menu.select(i),
             Some(action @ (Action::Launch | Action::Skirmish)) => {
                 match self.menu.prepare(action == Action::Skirmish) {
@@ -1111,37 +1114,50 @@ mod tests {
             surface: Some(Surface::Ed4),
         }];
         menu.launch_balance = Some(1249);
-        assert_eq!(menu.cargo_for_launch(false), None);
+        assert_eq!(menu.cargo_for_launch(false), (None, 0));
         let mut c = Canvas::new(800, 500);
         menu.draw(&mut c);
-        let at = |x: f32| {
+        let at = |x: f32, y: f32| {
             [
                 (x + (c.w - 1200.) / 2.) * c.scale,
-                (320. + (c.h - 740.) / 2.) * c.scale,
+                (y + (c.h - 740.) / 2.) * c.scale,
             ]
         };
-        assert_eq!(menu.click(&c, at(956.)), Some(Action::Cargo(500)));
+        assert_eq!(menu.click(&c, at(956., 320.)), Some(Action::Cargo(500)));
         assert_eq!(menu.key(KeyCode::End), Some(Action::Cargo(1249)));
+        for count in 0..=2 {
+            assert_eq!(
+                menu.click(&c, at(990. + 57. * f32::from(count), 370.)),
+                Some(Action::Carriers(count))
+            );
+            menu.options.ed4_carriers = count;
+            assert_eq!(
+                menu.key(KeyCode::KeyC),
+                Some(Action::Carriers((count + 1) % 3))
+            );
+        }
         menu.set_cargo(1000);
-        assert_eq!(menu.click(&c, at(845.)), Some(Action::Cargo(500)));
+        assert_eq!(menu.click(&c, at(845., 320.)), Some(Action::Cargo(500)));
         assert_eq!(menu.key(KeyCode::Equal), Some(Action::Cargo(1249)));
         assert_eq!(menu.key(KeyCode::Home), Some(Action::Cargo(0)));
         menu.set_cargo(1249);
         assert_eq!(menu.key(KeyCode::Equal), None);
-        assert_eq!(menu.cargo_for_launch(true), None);
-        assert_eq!(menu.cargo_for_launch(false), Some(1249));
+        assert_eq!(menu.cargo_for_launch(true), (None, 0));
+        assert_eq!(menu.cargo_for_launch(false), (Some(1249), 2));
         menu.launch_balance = Some(180);
-        assert_eq!(menu.cargo_for_launch(false), Some(180));
+        assert_eq!(menu.cargo_for_launch(false), (Some(180), 2));
         menu.launch_balance = Some(0);
-        assert_eq!(menu.cargo_for_launch(false), None);
+        assert_eq!(menu.cargo_for_launch(false), (None, 2));
         menu.launch_balance = menu.home;
-        assert_eq!(menu.click(&c, at(1070.)), Some(Action::Cargo(5000)));
+        assert_eq!(menu.click(&c, at(1070., 320.)), Some(Action::Cargo(5000)));
         menu.options.recover = Some("resume".into());
-        assert_eq!(menu.cargo_for_launch(false), None);
+        assert_eq!(menu.cargo_for_launch(false), (None, 0));
         menu.options.recover = None;
         menu.rows[0].surface = Some(Surface::Ed3);
         menu.refresh_cargo();
         assert_eq!(menu.options.ed4_cargo, None);
+        assert_eq!(menu.options.ed4_carriers, 0);
+        assert_eq!(menu.key(KeyCode::KeyC), None);
         assert_eq!(menu.key(KeyCode::Equal), None);
     }
 

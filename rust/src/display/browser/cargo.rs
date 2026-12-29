@@ -1,4 +1,4 @@
-//! ED4 ships home credits on a new campaign launch. Previewing an amount
+//! ED4 ships credits and carriers from home. Previewing a shipment
 //! never changes the journal or the balance available for research.
 use super::{
     ACTIVE, Action, CYAN, Canvas, GOLD, KeyCode, MUTED, Map, Menu, PAPER, Surface, research::fitted,
@@ -6,10 +6,15 @@ use super::{
 
 const MAX: u32 = 5000;
 const STEP: u32 = 500;
+const CARRIERS: u8 = 2;
+fn carrier_button(count: u8) -> [f32; 4] {
+    [968. + 57. * f32::from(count), 351., 52., 41.]
+}
+
 const BUTTONS: [([f32; 4], KeyCode, &str); 3] = [
-    ([788., 306., 108., 42.], KeyCode::Minus, "-500"),
-    ([907., 306., 108., 42.], KeyCode::Equal, "+500"),
-    ([1026., 306., 108., 42.], KeyCode::End, "MAX"),
+    ([788., 299., 108., 41.], KeyCode::Minus, "-500"),
+    ([907., 299., 108., 41.], KeyCode::Equal, "+500"),
+    ([1026., 299., 108., 41.], KeyCode::End, "MAX"),
 ];
 
 pub(super) fn clamp(amount: Option<u32>, balance: Option<u32>) -> Option<u32> {
@@ -44,14 +49,18 @@ impl Menu {
                 Err(error) => self.error = Some(format!("Cannot load cargo: {error}")),
             }
         }
-        self.options.ed4_cargo = clamp(self.options.ed4_cargo, self.launch_balance);
+        (self.options.ed4_cargo, self.options.ed4_carriers) = self.cargo_for_launch(false);
     }
 
-    pub(super) fn cargo_for_launch(&self, skirmish: bool) -> Option<u32> {
-        if skirmish || !self.offers_cargo() {
-            return None;
+    pub(super) fn cargo_for_launch(&self, skirmish: bool) -> (Option<u32>, u8) {
+        if skirmish || !self.offers_cargo() || self.launch_balance.is_none() {
+            return (None, 0);
         }
-        clamp(self.options.ed4_cargo, self.launch_balance)
+        // Carriers come from the home roster even when no cash is left.
+        (
+            clamp(self.options.ed4_cargo, self.launch_balance),
+            self.options.ed4_carriers.min(CARRIERS),
+        )
     }
 
     pub(super) fn set_cargo(&mut self, amount: u32) {
@@ -66,12 +75,21 @@ impl Menu {
             KeyCode::Equal | KeyCode::NumpadAdd => current.saturating_add(STEP).min(limit),
             KeyCode::End => limit,
             KeyCode::Home => 0,
+            KeyCode::KeyC => {
+                return Some(Action::Carriers(
+                    (self.options.ed4_carriers + 1) % (CARRIERS + 1),
+                ));
+            }
             _ => return None,
         };
         (next != current).then_some(Action::Cargo(next))
     }
 
     pub(super) fn cargo_click(&self, hit: impl Fn([f32; 4]) -> bool) -> Option<Action> {
+        self.launch_balance?;
+        if let Some(count) = (0..=CARRIERS).find(|&i| hit(carrier_button(i))) {
+            return Some(Action::Carriers(count));
+        }
         BUTTONS
             .iter()
             .find(|b| hit(b.0))
@@ -93,7 +111,7 @@ impl Menu {
         fitted(
             c,
             left,
-            y + 156.,
+            y + 146.,
             &format!("{dimensions}   {fog}"),
             348.,
             1.58,
@@ -102,18 +120,18 @@ impl Menu {
         fitted(
             c,
             left,
-            y + 187.,
+            y + 170.,
             &format!("{turns} turns   Seed {seed}"),
             348.,
             1.4,
             MUTED,
         );
-        c.rect(left, y + 220., 346., 1., ACTIVE);
+        c.rect(left, y + 194., 346., 1., ACTIVE);
         let amount = self.options.ed4_cargo.unwrap_or(0);
-        c.text(left, y + 242., "SHIP FROM HOME BASE", 1.64, CYAN);
+        c.text(left, y + 207., "SHIP FROM HOME BASE", 1.64, CYAN);
         c.text(
             left,
-            y + 274.,
+            y + 237.,
             &format!("{amount} / {} CR", balance.min(MAX)),
             1.9,
             GOLD,
@@ -132,11 +150,24 @@ impl Menu {
         fitted(
             c,
             left,
-            y + 367.,
+            y + 269.,
             &format!("{} CR left at home", balance.saturating_sub(amount)),
             348.,
             1.46,
             MUTED,
         );
+        c.text(left, y + 365., "C  CARRIERS", 1.56, CYAN);
+        for count in 0..=CARRIERS {
+            let [u, v, w, h] = carrier_button(count);
+            let chosen = count == self.options.ed4_carriers;
+            c.rect(x + u, y + v, w, h, if chosen { GOLD } else { ACTIVE });
+            c.text(
+                x + u + 18.,
+                y + v + 13.,
+                &count.to_string(),
+                1.72,
+                if chosen { super::INK } else { PAPER },
+            );
+        }
     }
 }
