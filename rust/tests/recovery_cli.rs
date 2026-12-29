@@ -464,6 +464,19 @@ fn installed_lc6_radar_recovery() {
 
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ed2_air_recovery() {
+    recover_mission::<2>("--ed2", 6_695);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ed4_air_recovery() {
+    // The demo launches the first wave at 89,209.
+    recover_mission::<2>("--ed4", 89_215);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ed6_wave_recovery() {
     // Both enemy timers fire at 13,064. The second one counts the first wave.
     recover_mission::<3>("--ed6", 13_060);
@@ -884,6 +897,33 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
             "--save",
             "start.save",
         ]);
+    }
+    if matches!(flag, "--ed2" | "--ed4") && matches!(opening, Opening::Default) {
+        use moon2510::{archive::Archive, session::Session};
+        let (_, land) = Archive::open(&wd)
+            .unwrap()
+            .mission(if flag == "--ed2" {
+                "!ds_edmission2"
+            } else {
+                "!ds_edmission4"
+            })
+            .unwrap();
+        run(&[
+            "demo",
+            "--load",
+            "start.save",
+            "--turns",
+            "3",
+            "--save",
+            "raid.save",
+        ]);
+        let game = Session::restore(land, &fs::read(dir.join("raid.save")).unwrap()).unwrap();
+        assert_eq!(game.world().tick(), u64::from(frontier));
+        assert!(
+            game.world()
+                .units()
+                .any(|u| u.airborne() && u.can_attack_ground())
+        );
     }
     if flag == "--ed5" {
         use moon2510::{archive::Archive, session::Session, world::FlightPhase};

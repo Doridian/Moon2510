@@ -1,5 +1,5 @@
-//! ED Lost Souls mission 2. Keep the supply craft as unarmed surface
-//! targets, separate from the UCS installations and the ED construction unit.
+//! ED Lost Souls mission 2. Both supply craft and the attack wing
+//! start landed. Neither has a weapon capable of hitting airborne targets.
 use super::{
     Appearance, Land, Layer, Mission, Parameters, PlacementKind, Player, Pos, Roster, Session,
     World, campaign, invalid,
@@ -7,6 +7,7 @@ use super::{
 use crate::archive::Archive;
 use crate::eco::startup;
 use crate::mission::Placement;
+use crate::world::AirWeapon;
 use std::io;
 
 const ED: u8 = 2;
@@ -86,6 +87,8 @@ impl Session {
             let id = match (unit.player, kind) {
                 (ED, PlacementKind::Vehicle)
                     if params.is_builder(&unit.entry)
+                        && params.aircraft_rotor(&unit.entry).is_none()
+                        && params.air_weapon(&unit.parts)? == AirWeapon::None
                         && combat.weapon.is_none()
                         && builder.is_none() =>
                 {
@@ -95,6 +98,8 @@ impl Session {
                 (UCS, PlacementKind::Building) => world.outpost(at, false, shape(unit)?),
                 (UCS, PlacementKind::Vehicle)
                     if params.kind(&unit.entry) == Some(SUPPLY_VEHICLE)
+                        && params.aircraft_rotor(&unit.entry) == Some(false)
+                        && params.air_weapon(&unit.parts)? == AirWeapon::None
                         && combat.weapon.is_none() =>
                 {
                     world.spawn(Player(0), at)
@@ -105,12 +110,23 @@ impl Session {
             world
                 .set_initial_profile(id, combat, unit.hp)
                 .map_err(|e| invalid(e.to_string()))?;
+            if kind == PlacementKind::Vehicle {
+                world
+                    .configure_aviation(id, Some(false), AirWeapon::None)
+                    .map_err(|e| invalid(e.to_string()))?;
+            }
             roster.push((id, Player(0), appearance(unit)));
         }
         let (at, unit, combat) = builder.ok_or_else(|| invalid("missing ED2 builder"))?;
         // Preserve the builder's fixed tile. Its ID marks the end of the
         // initial deployment for construction and production accounting.
         for request in &report.spawns {
+            let parts: Vec<_> = request.parts.iter().flatten().cloned().collect();
+            if params.aircraft_rotor(&request.hull).is_some()
+                || params.air_weapon(&parts)? != AirWeapon::None
+            {
+                return Err(invalid("unexpected ED2 opening vehicle"));
+            }
             campaign::place_request(&mut world, &mut roster, mission, params, request, Player(1))?;
         }
         let builder = world
@@ -120,7 +136,18 @@ impl Session {
             .set_initial_profile(builder, combat, unit.hp)
             .map_err(|e| invalid(e.to_string()))?;
         roster.push((builder, Player(1), appearance(unit)));
-        let profiles = params.ed2_raiders()?.map(|r| r.combat);
+        let raiders = params.ed2_raiders()?;
+        for (i, r) in raiders.iter().enumerate() {
+            if params.aircraft_rotor(r.hull) != (i == 2).then_some(false)
+                || params.air_weapon(&[r.gun.into()])? != AirWeapon::None
+            {
+                return Err(invalid("unexpected ED2 air profile"));
+            }
+        }
+        let profiles = raiders.map(|r| r.combat);
+        if profiles[..2].contains(&profiles[2]) {
+            return Err(invalid("ambiguous ED2 attack aircraft"));
+        }
         let game = Self::start_ed2(world, params.ed_recipe()?, profiles, points, builder)?;
         Ok((game, roster))
     }
@@ -154,7 +181,8 @@ mod tests {
         assert_eq!(
             w.units()
                 .filter(|u| u.player() == Player(0)
-                    && !u.is_outpost()
+                    && u.is_aircraft()
+                    && !u.airborne()
                     && u.weapon_damage().is_none())
                 .count(),
             4
@@ -213,13 +241,29 @@ mod tests {
         // building shapes in addition to the tactical anchor positions.
         let mut orders = [0, 1].repeat(10);
         orders.extend([2; 8]);
+        while wave.tick() + 1 < crate::objective::Ed2::WAVE_INTERVAL {
+            wave.advance_clock().unwrap();
+        }
         wave.send_wave(entry, goal.point(7).unwrap(), &orders);
         let raiders = params.ed2_raiders()?;
         assert_eq!(wave.units().count(), roster.len() + orders.len());
         for (unit, profile) in wave.units().skip(roster.len()).zip(orders) {
             assert!(raiders[profile].matches(unit));
+            assert_eq!(unit.is_aircraft(), profile == 2);
             assert!(!occupied.contains(&(i32::from(unit.pos().x), i32::from(unit.pos().y))));
         }
+        for _ in 0..9 {
+            wave.step().unwrap();
+        }
+        assert_eq!(wave.units().filter(|u| u.in_flight()).count(), 8);
+        assert!(wave.units().all(|u| u.anti_air_damage().is_none()));
+        let saved = wave.snapshot();
+        assert_eq!(
+            World::restore(wave.land().clone(), &saved)
+                .unwrap()
+                .snapshot(),
+            saved
+        );
         Ok(())
     }
 

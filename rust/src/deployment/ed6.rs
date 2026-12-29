@@ -4,7 +4,12 @@ use super::{
     Appearance, Land, Layer, Mission, Parameters, PlacementKind, Player, Pos, Roster, Session,
     World, invalid,
 };
-use crate::{archive::Archive, eco::ed6, parameters::ED_BUILDER, world::Building};
+use crate::{
+    archive::Archive,
+    eco::ed6,
+    parameters::ED_BUILDER,
+    world::{AirWeapon, Building},
+};
 use std::io;
 
 const ED: u8 = 2;
@@ -119,6 +124,11 @@ impl Session {
             }
             .map_err(setup)?;
             world.set_initial_profile(id, combat, u.hp).map_err(setup)?;
+            if let Some(rotor) = params.aircraft_rotor(&u.entry) {
+                world
+                    .configure_aviation(id, Some(rotor), AirWeapon::None)
+                    .map_err(setup)?;
+            }
             roster.push((id, owner, design));
         }
         if facilities != [2, 5, 8, 10, 4] {
@@ -167,7 +177,25 @@ impl Session {
             params.combat_with_shield("EDUHT3", &["EDWHL3".into(), "EDWSR3".into()], 3)?,
             params.combat_with_shield("EDUA41", &["EDWAMR2".into()], 3)?,
         ];
-        let game = Self::start_ed6(world, params.ed_recipe()?, points, profiles, trucks)?;
+        let AirWeapon::Separate(launcher) =
+            params.air_weapon(&["EDWHL3".into(), "EDWSR3".into()])?
+        else {
+            return Err(invalid("unexpected ED6 launcher"));
+        };
+        if params.aircraft_rotor("EDUA41") != Some(true)
+            || params.air_weapon(&["EDWAMR2".into()])? != AirWeapon::Shared
+            || params.air_weapon(&["EDWHC2".into(), "EDBANNER".into()])? != AirWeapon::None
+        {
+            return Err(invalid("unexpected ED6 wave equipment"));
+        }
+        let game = Self::start_ed6(
+            world,
+            params.ed_recipe()?,
+            points,
+            profiles,
+            launcher,
+            trucks,
+        )?;
         Ok((game, roster))
     }
 }
@@ -189,6 +217,7 @@ mod tests {
             Some(500)
         );
         assert_eq!(roster.len(), 417);
+        assert_eq!(w.units().filter(|u| u.is_aircraft()).count(), 12);
         assert!(w.units().map(|u| u.id()).eq(roster.iter().map(|r| r.0)));
         let vehicles = w
             .units()

@@ -692,8 +692,8 @@ impl World {
             } else if self.ed10() {
                 self.validate_ed10()?;
             }
-            if self.ed2() && !self.has_constructor() {
-                return Err(Error::InvalidSnapshot);
+            if self.ed2() {
+                self.validate_ed2_air()?;
             }
             if self.constructor_id.is_some_and(|id| {
                 self.tick == 0

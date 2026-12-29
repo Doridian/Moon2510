@@ -6,6 +6,8 @@ use super::*;
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Opening {
     pub(super) profiles: [Combat; 2],
+    // Unarmed UCS supply planes. Keep their placement IDs through losses.
+    pub(super) support: [u32; 9],
     pub(super) sites: [(UnitId, Footprint); 4],
     pub(super) cargo: u16,
     pub(super) carriers: u8,
@@ -135,7 +137,12 @@ impl World {
             .filter(|u| u.player == Player(1) && u.building().is_some())
             .collect();
         sites.sort_by_key(|u| (!u.is_outpost(), !u.is_power_plant(), u.id));
+        let mut support = [0; 9];
+        for (i, u) in self.units().filter(|u| u.is_aircraft()).enumerate() {
+            *support.get_mut(i).ok_or(Error::InvalidProfile)? = u.id.get();
+        }
         let opening = Opening {
+            support,
             cargo: 0,
             carriers: 0,
             arrivals: [None; 2],
@@ -216,6 +223,16 @@ impl World {
         let builder = self.constructor_id.ok_or(bad)?;
         self.validate_manifest(start, builder)?;
         if start.sites[2].0 >= start.sites[3].0
+            || start
+                .support
+                .iter()
+                .any(|&id| id >= builder.get() || start.sites.iter().any(|s| s.0.get() == id))
+            || start
+                .support
+                .windows(2)
+                .any(|ids| ids[1] != 0 && (ids[0] == 0 || ids[0] >= ids[1]))
+            || start.profiles[0] == start.profiles[1]
+            || !matches!(start.profiles[1].travel, Travel::Vehicle { .. })
             || !start
                 .profiles
                 .iter()
@@ -241,19 +258,47 @@ impl World {
             }
         }
         for u in self.units() {
+            let mut plane = false;
+            let mut air = AirWeapon::None;
             if u.player == Player(1) {
                 if u.id < builder && start.shape(u.id).is_none() {
                     return Err(bad);
                 }
+                if u.id > builder && u.combat.weapon.is_some() {
+                    air = self.factory_gun(AirWeapon::None);
+                }
             } else if u.id > builder {
-                if !start.profiles.contains(&u.combat) {
+                if u.combat == start.profiles[1] {
+                    plane = true;
+                    air = AirWeapon::Shared;
+                } else if u.combat != start.profiles[0] {
                     return Err(bad);
                 }
-            } else if u.combat.weapon.is_some() {
+            } else {
+                if u.combat.weapon.is_some() {
+                    return Err(bad);
+                }
+                plane = start.support.contains(&u.id.get());
+            }
+            if u.air.weapon != air || u.is_aircraft() != plane || !self.valid_flight(u) {
                 return Err(bad);
             }
         }
         Ok(())
+    }
+
+    // Reinforcements can start taking off on the first wave's tick.
+    pub(crate) fn valid_ed4_arrivals(&self, first_wave: Option<u64>) -> bool {
+        let Some(builder) = self.constructor_id else {
+            return false;
+        };
+        self.units()
+            .filter(|u| u.player == Player(0) && u.id > builder)
+            .all(|u| {
+                first_wave.is_some_and(|start| {
+                    self.tick >= start && self.tick - start + 1 >= u.minimum_flight_ticks()
+                })
+            })
     }
 
     pub(crate) fn send_ed4_wave(&mut self, entry: Pos, rear: Pos, target: Pos, n: usize) {
@@ -267,6 +312,11 @@ impl World {
                     && let Ok(id) = self.place_vehicle(Player(0), *p, false)
                 {
                     self.apply_profile(id, profile);
+                    if profile == start.profiles[1] {
+                        let plane = self.units.get_mut(&id).expect("new ED4 aircraft");
+                        plane.flight = Some(Flight::new(false));
+                        plane.air.weapon = AirWeapon::Shared;
+                    }
                 }
             }
         }

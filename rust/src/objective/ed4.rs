@@ -199,6 +199,7 @@ impl Ed4 {
                 .is_none_or(|age| age >= TICKS_PER_TURN as u64)
             || self.end != 0 && !wake(t)
             || self.built != 0 && (!poll(self.built) || self.built > t)
+            || !w.valid_ed4_arrivals((self.built != 0).then_some(self.built + INTERVAL))
             || self.target.is_some() != (self.built != 0 && t - self.built >= INTERVAL)
             || self.eliminated != (w.conquest_counts(HUMAN) == (0, 0))
             || self.eliminated && !self.casualty

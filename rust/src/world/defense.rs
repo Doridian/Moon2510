@@ -194,6 +194,10 @@ impl World {
                 break;
             };
             self.apply_profile(id, profiles[index]);
+            if self.ed2() && index == 2 {
+                self.units.get_mut(&id).expect("new ED2 aircraft").flight =
+                    Some(super::Flight::new(false));
+            }
             if let Role::Vehicle { order, .. } =
                 &mut self.units.get_mut(&id).expect("new arrival").role
             {

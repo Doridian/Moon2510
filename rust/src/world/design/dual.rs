@@ -18,8 +18,10 @@ fn installed_factory_air_permission_is_bound_to_mission_and_mount() -> io::Resul
     type Launch = fn(Land, &Mission, &Parameters, &Archive, u64) -> io::Result<(Session, Roster)>;
     for (race, name, launch, enabled) in [
         (2, "ed3", Session::ed3_with_roster as Launch, false),
+        (2, "ed2", Session::ed2_with_roster, true),
+        (2, "ed4", Session::ed4_with_roster, true),
         (2, "ed5", Session::ed5_with_roster, true),
-        (2, "ed6", Session::ed6_with_roster, false),
+        (2, "ed6", Session::ed6_with_roster, true),
         (2, "ed7", Session::ed7_with_roster, true),
         (2, "ed8", Session::ed8_with_roster, true),
         (2, "ed9", Session::ed9_with_roster, false),

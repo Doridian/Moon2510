@@ -22,7 +22,7 @@ fn opening_with_pad(pad: bool) -> Session {
     }
     // An unarmed UCS transport at the landing marker counts toward
     // victory thresholds but can neither fire nor block the entire wave.
-    w.spawn(ENEMY, ENTRY).unwrap();
+    let supply = w.spawn(ENEMY, ENTRY).unwrap();
     let soldier = |damage| Combat {
         travel: crate::world::Travel::Instant,
         max_hp: 150,
@@ -39,6 +39,21 @@ fn opening_with_pad(pad: bool) -> Session {
             magazine: None,
         }),
     };
+    let plane = Combat {
+        travel: crate::world::Travel::Vehicle { straight: 7 },
+        ..soldier(30)
+    };
+    w.set_initial_profile(
+        supply,
+        Combat {
+            weapon: None,
+            ..plane
+        },
+        100,
+    )
+    .unwrap();
+    w.configure_aviation(supply, Some(false), crate::world::AirWeapon::None)
+        .unwrap();
     let gun = w.spawn(HUMAN, Pos { x: 1, y: 1 }).unwrap();
     w.set_initial_profile(gun, soldier(2000), 100).unwrap();
     let builder = w.spawn(HUMAN, Pos { x: 16, y: 16 }).unwrap();
@@ -67,16 +82,10 @@ fn opening_with_pad(pad: bool) -> Session {
     points[5] = ENTRY;
     points[7] = Pos { x: 3, y: 23 };
     points[8] = Pos { x: 21, y: 4 };
-    Session::start_ed2(
-        w,
-        r,
-        [soldier(10), soldier(20), soldier(30)],
-        points,
-        builder,
-    )
-    .unwrap()
-    .with_fog()
-    .unwrap()
+    Session::start_ed2(w, r, [soldier(10), soldier(20), plane], points, builder)
+        .unwrap()
+        .with_fog()
+        .unwrap()
 }
 
 #[test]
@@ -188,6 +197,7 @@ fn siege_replays_wave_and_base_defeat() {
                     .filter(|u| u.player() == ENEMY && u.weapon_damage().is_some());
                 for (u, damage) in wave.zip([10, 20, 10, 20, 30, 30]) {
                     assert_eq!(u.weapon_damage(), Some(damage));
+                    assert_eq!(u.airborne(), damage == 30);
                     assert_eq!(
                         u.command(),
                         Some(Command::Move {

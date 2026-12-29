@@ -141,7 +141,7 @@ impl Surface {
         use Surface::*;
         matches!(
             self,
-            Ed5 | Ed7 | Ed8 | Ed10 | Ucs2 | Lc | Lc2 | Lc7 | Lc8 | Lc9 | Lc10
+            Ed2 | Ed4 | Ed5 | Ed6 | Ed7 | Ed8 | Ed10 | Ucs2 | Lc | Lc2 | Lc7 | Lc8 | Lc9 | Lc10
         )
     }
 

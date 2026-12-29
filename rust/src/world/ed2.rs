@@ -97,6 +97,44 @@ impl World {
             .all(|p| p.valid(false) && p.weapon.is_some())
     }
 
+    pub(super) fn validate_ed2_air(&self) -> Result<(), Error> {
+        let bad = Error::InvalidSnapshot;
+        let builder = self.constructor_id.ok_or(bad)?;
+        let profiles = self.reinforcements.ok_or(bad)?;
+        let first = crate::objective::Ed2::WAVE_INTERVAL;
+        for u in self.units() {
+            let mut gun = AirWeapon::None;
+            let aircraft = if u.player == Player(0) && !u.is_outpost() {
+                if u.id < builder {
+                    // All UCS vehicles already on the map are unarmed supply planes.
+                    if u.combat.weapon.is_some() {
+                        return Err(bad);
+                    }
+                    true
+                } else {
+                    // Production may interleave with waves, so use the distinct
+                    // combat profile, never an offset from the last issued ID.
+                    if self.tick < first
+                        || !profiles.contains(&u.combat)
+                        || u.minimum_flight_ticks() > self.tick - first + 1
+                    {
+                        return Err(bad);
+                    }
+                    u.combat == profiles[2]
+                }
+            } else {
+                if u.player == Player(1) && u.id > builder && u.combat.weapon.is_some() {
+                    gun = self.factory_gun(AirWeapon::None);
+                }
+                false
+            };
+            if u.is_aircraft() != aircraft || u.air.weapon != gun {
+                return Err(bad);
+            }
+        }
+        Ok(())
+    }
+
     // PartAi::put_on_map_near (src/aibuild.cpp). One traversal yields
     // the same free places as restarting after each successful placement.
     pub(crate) fn shore_tiles(&self, entry: Pos, count: usize) -> Vec<Pos> {
@@ -153,5 +191,117 @@ impl World {
             }
         }
         places
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_paid_dual_mount_can_attack_the_airborne_wave() {
+        let ed = Player(1);
+        let ucs = Player(0);
+        let mut w = World::new(crate::land::Land::flat(16, 16).unwrap(), 12);
+        w.outpost(Pos { x: 1, y: 1 }, false, crate::mesh::Footprint::SINGLE)
+            .unwrap();
+        let r = crate::world::tests::builder_recipe();
+        let tank = w.spawn(ed, Pos { x: 4, y: 6 }).unwrap();
+        w.set_initial_profile(tank, r.vehicle.combat, 100).unwrap();
+        let builder = w.spawn(ed, Pos { x: 6, y: 6 }).unwrap();
+        let mut gunship = r.vehicle;
+        gunship.combat.travel = Travel::Vehicle { straight: 7 };
+        w.set_ed2(
+            r,
+            [r.vehicle.combat, r.vehicle.combat, gunship.combat],
+            builder,
+        )
+        .unwrap();
+        let mut product = gunship;
+        product.price = 721;
+        product.ticks = 8;
+        w.select_factory_design([9 << 16, (13 << 16) + 1], product, true)
+            .unwrap();
+        for (building, x) in [(Building::PowerPlant, 5), (Building::Factory, 7)] {
+            w.issue(
+                ed,
+                Command::Construct {
+                    unit: builder,
+                    at: Pos { x, y: 6 },
+                    building,
+                },
+            )
+            .unwrap();
+            w.step().unwrap();
+            w.step().unwrap();
+        }
+        let factory = w.units().find(|u| u.is_factory()).unwrap().id();
+        w.issue(ed, Command::Produce { unit: factory }).unwrap();
+        for _ in 0..product.ticks {
+            w.step().unwrap();
+        }
+        let dual = w.units().last().unwrap().id();
+        let at = w.unit(dual).unwrap().pos();
+        assert_eq!(w.unit(dual).unwrap().air.weapon, AirWeapon::Shared);
+        while w.tick() + 1 < crate::objective::Ed2::WAVE_INTERVAL {
+            w.advance_clock().unwrap();
+        }
+        w.send_wave(at, Pos { x: 1, y: 12 }, &[2]);
+        let plane = w.units().last().unwrap().id();
+        let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+        assert!(restore(&w).is_err()); // wave cannot predate the first timer
+        w.step().unwrap();
+        let mut w = restore(&w).unwrap();
+        for flight in [None, Some(Flight::new(true)), Some(Flight::cruising())] {
+            let mut bad = w.clone();
+            bad.units.get_mut(&plane).unwrap().flight = flight;
+            assert!(restore(&bad).is_err());
+        }
+        for (id, weapon) in [
+            (dual, AirWeapon::None),
+            (tank, AirWeapon::Shared),
+            (plane, AirWeapon::Shared),
+        ] {
+            let mut bad = w.clone();
+            bad.units.get_mut(&id).unwrap().air.weapon = weapon;
+            assert!(restore(&bad).is_err());
+        }
+        for _ in 1..9 {
+            w.step().unwrap();
+        }
+        let mut w = restore(&w).unwrap();
+        assert!(w.unit(plane).unwrap().in_flight());
+        assert!(
+            w.issue(
+                ed,
+                Command::Attack {
+                    unit: tank,
+                    target: plane
+                }
+            )
+            .is_err()
+        );
+        w.issue(
+            ed,
+            Command::Attack {
+                unit: dual,
+                target: plane,
+            },
+        )
+        .unwrap();
+        w.issue(
+            ucs,
+            Command::Attack {
+                unit: plane,
+                target: dual,
+            },
+        )
+        .unwrap();
+        w.step().unwrap();
+        for id in [dual, plane] {
+            let u = w.unit(id).unwrap();
+            assert!(u.hp() < u.max_hp());
+        }
+        assert_eq!(restore(&w).unwrap().snapshot(), w.snapshot());
     }
 }

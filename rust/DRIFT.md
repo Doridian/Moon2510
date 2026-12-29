@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 66. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 67. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -105,6 +105,24 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## ED2, ED4 and ED6 flight at rules 67
+
+[ED2](src/world/ed2.rs) still uses the scripted shore placement for
+the whole wave. Jets take off on rally orders. The [demo](src/skirmish.rs)
+prioritizes enemies within firing reach. After losing production, the
+survivors defend home until the waves stop, then patrol the revealed
+landmarks. Without the patrol, a run with 3,000 credits and one carrier
+ended at the turn limit with five tanks idle and five UCS buildings left.
+The campaign requires fewer than five buildings.
+
+[ED4](src/world/ed4.rs) distinguishes nine supply planes from the
+armed jets in the attack waves. [ED6](src/world/ed6.rs) equips the
+second tank of each pair with an independent launcher. The air group
+uses a shared primary. Twelve original supply helicopters have no
+weapons. The three missions retain their original default ED factory
+guns. Only eligible custom designs gain air targeting. Rust still
+uses one primary and at most one independent anti-air weapon.
+
 ## ED3 and LC4–6 aircraft at rules 66
 
 The [air roster](src/world/air_roster.rs) identifies deployed flight
@@ -123,7 +141,7 @@ The original may fire more compatible weapons on the same hull.
 ## Dual-purpose factories and LC2–3 at rules 65
 
 [Vehicle selection](src/parameters/production.rs) reads the primary
-weapon's air mask after the ground check. [Eleven missions](README.md#choose-a-factory-vehicle)
+weapon's air mask after the ground check. [Eligible missions](README.md#choose-a-factory-vehicle)
 allow it to attack aircraft. Each paid vehicle uses its existing gun,
 magazine and cooldown. The flag travels in the snapshot so a recording
 can play without the installed catalog. Installed play and journal replay
@@ -484,8 +502,8 @@ observations still need independent C++ playthroughs where indicated.
   script range at the same poll. Fewer than two trucks triggers failure
   immediately, with defeat reported on the next script wake.
   Rust keeps the supplied factories, mines and refineries. It uses the
-  shared ED production recipe, a surface vehicle for the air wave and
-  one simplified ore route per carrier. The order selects a mine and
+  shared ED production recipe and one simplified ore route per carrier.
+  The air wave gained rotorcraft at rules 67. The order selects a mine and
   the nearest powered refinery wins, with ties broken by ID. The
   [route test](src/world/tests.rs) covers power loss and destruction of
   the selected mine. Camera timing pauses controls, with map reveals

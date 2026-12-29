@@ -104,6 +104,15 @@ impl Session {
             .map_err(setup)?;
             if u.player == UCS {
                 world.set_initial_profile(id, combat, u.hp).map_err(setup)?;
+                if kind == PlacementKind::Vehicle {
+                    world
+                        .configure_aviation(
+                            id,
+                            params.aircraft_rotor(&u.entry),
+                            params.air_weapon(&u.parts)?,
+                        )
+                        .map_err(setup)?;
+                }
             }
             roster.push((id, owner, design));
         }
@@ -114,7 +123,16 @@ impl Session {
         let id = world.spawn(Player(1), at).map_err(setup)?;
         world.set_initial_profile(id, combat, hp).map_err(setup)?;
         roster.push((id, Player(1), design));
-        let profiles = params.ed4_raiders()?.map(|r| r.combat);
+        let [tank, jet] = params.ed4_raiders()?;
+        if params.aircraft_rotor(tank.hull).is_some()
+            || params.air_weapon(&[tank.gun.into(), "UCSBANNER".into()])?
+                != crate::world::AirWeapon::None
+            || params.aircraft_rotor(jet.hull) != Some(false)
+            || params.air_weapon(&[jet.gun.into()])? != crate::world::AirWeapon::Shared
+        {
+            return Err(invalid("unexpected ED4 wave equipment"));
+        }
+        let profiles = [tank.combat, jet.combat];
         let game = Self::start_ed4(world, params.ed_recipe()?, profiles, id, points)?;
         Ok((game, roster))
     }
@@ -137,6 +155,8 @@ mod tests {
             [500_000, 15_000]
         );
         assert_eq!(roster.len(), 368);
+        assert_eq!(w.units().filter(|u| u.is_aircraft()).count(), 9);
+        assert!(w.units().all(|u| u.anti_air_damage().is_none()));
         assert!(w.units().map(|u| u.id()).eq(roster.iter().map(|p| p.0)));
         assert!(w.units().last().unwrap().is_builder());
         assert_eq!(

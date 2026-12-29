@@ -374,15 +374,25 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     if world.finished() {
         return commands;
     }
-    // When a siege costs us our constructor and factory, send the
-    // assault force home to relieve the base after scouting the map.
+    // After exploration, sweep both ends of the attack route. Even
+    // after losing our base, raiders can be camping there. Only visit
+    // the five sites the script revealed, never unseen enemy positions.
     let relief = if let Objective::Ed2(e) = objective
         && player == Player(1)
         && !world
             .units()
             .any(|u| u.player() == player && (u.is_builder() || u.is_factory()))
     {
-        e.point(4)
+        if e.wave_period() != 0 {
+            e.point(4)
+        } else {
+            let leg = world.tick() / (crate::objective::Ed2::WAVE_INTERVAL / 2);
+            e.point(if leg.is_multiple_of(2) {
+                4
+            } else {
+                (leg / 2 % 4) as usize
+            })
+        }
     } else {
         None
     };
@@ -458,14 +468,15 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
             })
             .min_by_key(|u| {
                 (
-                    ed && u.weapon_damage().is_none(),
-                    // Focus on enemies already in reach before chasing
-                    // the next position in the UCS base.
+                    // Keep the ED2 assault on local targets when distant
+                    // reinforcements become visible.
+                    // At equal range, still prefer an armed opponent.
                     if objective.is_ed2() && player == Player(1) {
                         actor.firing_gap(u)
                     } else {
                         0
                     },
+                    ed && u.weapon_damage().is_none(),
                     actor.pos().distance(u.closest_tile(actor.pos())),
                     u.building().is_some(),
                     u.id(),

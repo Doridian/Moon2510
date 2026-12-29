@@ -84,6 +84,8 @@ fn arrivals(w: &World, before: &World, e: &Effects) -> Result<()> {
             || s.shield != 3
             || u.player() != owner
             || w.ed6_arrival(u) != Some(key)
+            || u.is_aircraft() != (key == 2)
+            || u.anti_air_damage().is_some() != (key != 0)
             || u.pos() != at
             || u.layer() != Layer::Surface
             || !ordered

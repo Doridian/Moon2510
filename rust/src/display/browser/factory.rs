@@ -340,7 +340,7 @@ mod tests {
         for map in Surface::ALL {
             let dual = matches!(
                 map,
-                Ed5 | Ed7 | Ed8 | Ed10 | Ucs2 | Lc | Lc2 | Lc7 | Lc8 | Lc9 | Lc10
+                Ed2 | Ed4 | Ed5 | Ed6 | Ed7 | Ed8 | Ed10 | Ucs2 | Lc | Lc2 | Lc7 | Lc8 | Lc9 | Lc10
             );
             assert_eq!(map.supports_factory_aa(), dual);
             assert_eq!(map.factory_targets(false), "Ground only");

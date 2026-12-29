@@ -40,7 +40,10 @@ impl World {
 
     // A pad or a scripted flight alone does not imply air combat.
     fn supports_factory_aa(&self) -> bool {
-        self.ed5()
+        self.ed2()
+            || self.ed4()
+            || self.ed5()
+            || self.ed6()
             || self.ed7()
             || self.ed8()
             || self.ed10()
@@ -130,6 +133,12 @@ impl World {
         let Some(recipe) = self.recipe.filter(|_| self.factory_race() == Some(2)) else {
             return Ok(false);
         };
+        if let Some(d) = &self.demolition
+            && params.air_weapon(&["EDWHL3".into(), "EDWSR3".into()])?
+                != AirWeapon::Separate(d.launcher)
+        {
+            return Ok(false);
+        }
         let mut expected = if self.ed7() || self.ed8() || self.ed9() || self.ed10() {
             let (default, aa) = params.ed7_loadout()?;
             if self.dam.as_ref().is_some_and(|d| d.aa != aa)

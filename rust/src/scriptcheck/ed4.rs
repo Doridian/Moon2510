@@ -117,6 +117,8 @@ fn arrivals(
             || s.parts[3].is_some()
             || s.shield != if i % 2 == 0 { 3 } else { 1 }
             || !profile.matches(u)
+            || u.is_aircraft() != (i % 2 == 1)
+            || u.anti_air_damage() != if i % 2 == 1 { u.weapon_damage() } else { None }
             || u.layer() != Layer::Surface
             || u.travel_ticks() <= 1
             || u.pos() != placed

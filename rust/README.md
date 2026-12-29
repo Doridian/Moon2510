@@ -409,7 +409,7 @@ the names work on the command line.
 
 Look for **Dual-purpose** to engage aircraft and ground targets with the
 same gun. The two share ammunition and reload time. The primary can aim
-up on ED5, ED7, ED8, ED10, UCS2, LC1, LC2 and LC7–10. Elsewhere the
+up on ED2, ED4–8, ED10, UCS2, LC1, LC2 and LC7–10. Elsewhere the
 preview marks the weapon as ground only for that mission. Use
 `research --vehicles` with `--select SLOT` to see the same restrictions.
 A dedicated anti-air gun alone cannot satisfy a ground factory order.
@@ -604,7 +604,9 @@ Reduce the UCS force to fewer than ten vehicles and fewer than five
 buildings. Press 2 to select your tanks and 5 to center on the UCS
 base. Use 1 for the builder, 3 for the base, 4 for carriers and 6 for
 the factory. The enemy receives reinforcements every 6,688 ticks until
-the base is sufficiently damaged. Remaining ED credits transfer to
+the base is sufficiently damaged. The UCS attack aircraft can hit
+ground units. A dual-purpose factory design such as `EDUOH1 EDWCH1`
+can intercept them. Remaining ED credits transfer to
 the campaign on victory.
 
 ## ED mission 3
@@ -643,7 +645,8 @@ a tank. Press 2 to select your army and 5 to locate the objective.
 Build a mine and refinery and right-click the mine with a carrier selected.
 
 The eighth building starts the timer for recurring attacks. Scout first
-and protect the rear of your base. Destroy all UCS structures. Surviving
+and protect the rear of your base. Use a dual-purpose primary to
+intercept the incoming jets. Destroy all UCS structures. Surviving
 enemy vehicles do not prevent victory. Append `--after expansion.save`
 to the previous results and use `--select 5` to begin the next mission.
 
@@ -749,6 +752,8 @@ Keep at least two of the three demolition trucks alive. Use 7 to cycle
 through them. Move them west of the base before the counterattack. Press
 4 to select a carrier and right-click a mine to start hauling. Use 6 to
 select a factory, B to produce a tank and 2 to select the army.
+The first counterattack at tick 13,064 can include armed rotorcraft.
+Use 8 to cycle defenders if you selected a dual-purpose primary.
 
 Destroy every building belonging to the ground force in slot 0. After
 the dam sequence, use 5 to find the two markers. Park one truck at

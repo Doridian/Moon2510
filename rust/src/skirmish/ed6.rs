@@ -190,7 +190,7 @@ mod tests {
             };
             eprintln!("ED6 fog={fog} result at {:?}", m.result_tick());
             assert_eq!(m.outcome(), Some(true));
-            assert_eq!(m.result_tick(), Some(if fog { 34_894 } else { 34_086 }));
+            assert_eq!(m.result_tick(), Some(if fog { 30_854 } else { 31_157 }));
             assert_eq!(game.world().ed6_parked(), [true; 2]);
         }
         Ok(())

@@ -113,7 +113,11 @@ fn effects_match(
             }
             // The second mission starts offshore. A surface proxy searches
             // all the way to shore, so check the origin and landing separately.
-            Objective::Ed2(m) => m.point(5) == Some(pos(request.at)) && after.standable(unit.pos()),
+            Objective::Ed2(m) => {
+                m.point(5) == Some(pos(request.at))
+                    && after.standable(unit.pos())
+                    && unit.is_aircraft() == request.hull.eq_ignore_ascii_case("UCSUA13")
+            }
             _ => false,
         };
         if !owner_and_order || !placement {

@@ -122,8 +122,9 @@ impl World {
         let bomber_age = self.bomber_age(u).or_else(|| self.ed10_bomber_age(u));
         let scripted = self.tutorial_ed1() && !f.rotor
             || !f.rotor && bomber_age.is_some()
-            || self.ed3() && !f.rotor && u.player == Player(0)
-            || self.ed5() && f.rotor
+            || (self.ed2() || self.ed3()) && !f.rotor && u.player == Player(0)
+            || self.ed4() && !f.rotor
+            || (self.ed5() || self.ed6()) && f.rotor
             || self.ed10() && matches!((u.id.get(), f.rotor), (52..=59, true) | (550..=565, false))
             || self.ed7() && (u.player == Player(1) || f.rotor && self.ed7_arrival(u) == Some(2))
             || self.ed8() && f.rotor && self.ed8_arrival(u) == Some(1)

@@ -7,7 +7,7 @@ use std::io;
 
 const BRIEFING: u64 = 688;
 const CHECK: u64 = 690;
-const WAVE: u64 = 6688;
+const WAVE: u64 = Ed2::WAVE_INTERVAL;
 fn poll(t: u64) -> bool {
     t >= CHECK && (t - CHECK).is_multiple_of(101)
 }
@@ -28,6 +28,8 @@ pub struct Ed2 {
 }
 
 impl Ed2 {
+    pub(crate) const WAVE_INTERVAL: u64 = 6688;
+
     pub(crate) fn new(w: &World, points: [Pos; 9]) -> io::Result<Self> {
         Self {
             points,

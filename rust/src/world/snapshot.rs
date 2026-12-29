@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x42";
+const VERSION: &[u8; 4] = b"M25\x43";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -444,6 +444,9 @@ impl World {
             bytes.push(u8::from(d.switched));
         }
         if let Some(start) = self.opening {
+            for id in start.support {
+                bytes.extend(id.to_le_bytes());
+            }
             bytes.extend(start.cargo.to_le_bytes());
             bytes.push(start.carriers);
             for id in start.arrivals {
@@ -656,8 +659,11 @@ impl World {
                     && !world.generic_skirmish()
                     && !world.lc7()
                     && world.defense_air.is_none()
+                    && !world.ed2()
                     && !world.ed3()
+                    && !world.ed4()
                     && !world.ed5()
+                    && !world.ed6()
                     && !world.ed7()
                     && !world.ed8()
                     && !world.ed10()
@@ -787,6 +793,7 @@ impl World {
             }
             [23] if self.participants == 7 && self.recipe.is_some() => {
                 self.read_ed6(input)?;
+                self.wing = Some(super::air_roster::Wing::read(input)?);
                 Scenario::Ed6
             }
             [tag @ (25 | 38)]
@@ -864,6 +871,10 @@ impl World {
                 Scenario::Ed5
             }
             [16] if self.participants == 3 && self.recipe.is_some() => {
+                let mut support = [0; 9];
+                for id in &mut support {
+                    *id = u32::from_le_bytes(input.take()?);
+                }
                 let cargo = u16::from_le_bytes(input.take()?);
                 let [carriers] = input.take()?;
                 let mut arrivals = [None; 2];
@@ -880,6 +891,7 @@ impl World {
                     ))
                 };
                 self.opening = Some(super::ed4::Opening {
+                    support,
                     cargo,
                     carriers,
                     arrivals,

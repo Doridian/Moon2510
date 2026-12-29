@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 66;
+pub const RULES: u32 = 67;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -559,11 +559,12 @@ impl Session {
         recipe: crate::world::Recipe,
         points: [Pos; 18],
         profiles: [crate::world::Combat; 3],
+        launcher: crate::world::Weapon,
         trucks: [UnitId; 3],
     ) -> io::Result<Self> {
         let mut game = Self::new(world, 3)?;
         game.world
-            .set_ed6(recipe, points, profiles, trucks)
+            .set_ed6(recipe, points, profiles, launcher, trucks)
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::Ed6(crate::objective::Ed6::new(&game.world)?);
         Ok(game)

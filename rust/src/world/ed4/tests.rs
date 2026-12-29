@@ -76,7 +76,11 @@ fn setup(blocked: bool) -> Session {
     w.set_initial_profile(id, stock, 100).unwrap();
     let mut points = [flank; 10];
     points[7] = Pos { x: 10, y: 9 };
-    Session::start_ed4(w, recipe, [armed, Combat { armor: 1, ..armed }], id, points)
+    let jet = Combat {
+        travel: Travel::Vehicle { straight: 3 },
+        ..armed
+    };
+    Session::start_ed4(w, recipe, [armed, jet], id, points)
         .unwrap()
         .with_fog()
         .unwrap()
@@ -131,6 +135,9 @@ fn concurrent_production_checks_each_queue_and_initial_identity() {
     let mut w = reload(&g).world().clone();
     let invalid = |v: &World| assert!(World::restore(v.land().clone(), &v.snapshot()).is_err());
     let start = w.opening.unwrap();
+    w.opening.as_mut().unwrap().support[0] = start.sites[0].0.get();
+    invalid(&w);
+    w.opening = Some(start);
     let base = start.sites[2].0;
     assert_eq!(w.unit(base).unwrap().production(), Some((1, 5)));
     w.opening.as_mut().unwrap().sites[2] = start.sites[3];
@@ -183,13 +190,34 @@ fn expansion_interchange() {
             ),
             55 => assert_eq!(w.armed_count(ED), 2),
             530 => assert!(matches!(g.objective(),Objective::Ed4(e) if e.goals()==[1,0])),
-            10525 => {
-                mid = Some(g.save());
-                g = reload(&g);
-            }
+            10525 => g = reload(&g),
             10530 => {
                 assert_eq!(w.armed_count(Player(0)), 4);
                 assert!(matches!(g.objective(),Objective::Ed4(e) if e.target().is_some()));
+                let jets = w.units().filter(|u| u.is_aircraft()).collect::<Vec<_>>();
+                assert_eq!(jets.len(), 2);
+                assert!(
+                    jets.iter()
+                        .all(|u| u.altitude() == 1 && u.anti_air_damage() == u.weapon_damage())
+                );
+                assert!(!w.valid_ed4_arrivals(None));
+                assert!(!w.valid_ed4_arrivals(Some(10531)));
+                let gun = w
+                    .units()
+                    .find(|u| u.player() == ED && u.can_attack_ground())
+                    .unwrap();
+                assert!(!gun.can_attack(jets[0]));
+                for id in [gun.id(), jets[0].id()] {
+                    let mut forged = w.clone();
+                    let mount = &mut forged.units.get_mut(&id).unwrap().air.weapon;
+                    *mount = if id == gun.id() {
+                        AirWeapon::Shared
+                    } else {
+                        AirWeapon::None
+                    };
+                    assert!(World::restore(w.land().clone(), &forged.snapshot()).is_err());
+                }
+                mid = Some(g.save());
                 g = reload(&g);
             }
             _ => (),

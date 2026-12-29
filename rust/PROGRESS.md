@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52449820282) passed at rules 63. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52451114567) passed at rules 64. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 66, world snapshot 66, save format 3 and TCP protocol 8 are in use.
-Use a matching build on every peer. Saves from rules 65 are incompatible.
+Rules 67, world snapshot 67, save format 3 and TCP protocol 8 are in use.
+Use a matching build on every peer. Saves from rules 66 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +63,21 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### ED2, ED4 and ED6 aircraft at rules 67
+
+- The installed scripts confirmed fog victories on seed 12 at 50,685
+  (ED2), 89,713 (ED4) and 30,854 (ED6). The TCP tests reconnect during
+  the first ED2 and ED4 takeoffs and across ED6's two simultaneous timers.
+  The client passed strict Clippy and 136 checks.
+- [The shipment regression](tests/campaign_cli.rs) exposed an ED2 patrol
+  stall when no friendly buildings survived. The fix won at 72,505
+  from the saved shipment and at 106,035 from the stalled state. Both
+  the campaign and the consecutive-shipment journal passed on rerun.
+- The Mac and Linux builds matched all 246 synthetic files. The Mac
+  replayed the mixed recordings and passed both recovery tests.
+  At [rules 66](https://github.com/Doridian/Moon2510/actions/runs/52453108266)
+  all 246 also matched native Windows MSVC.
 
 ### ED3 and LC4–6 aircraft at rules 66
 

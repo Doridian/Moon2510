@@ -1,4 +1,4 @@
-//! ED3 and LC2–6 keep the original owners and roles of deployed air assets.
+//! ED3, ED6 and LC2–6 keep the original owners and roles of deployed air assets.
 //! The roster survives casualties. Production is validated by the factory ledger.
 use super::*;
 
@@ -137,6 +137,7 @@ impl World {
         // Columns follow ROLES. LC4 relief is issued after setup and
         // validated against its arrival block, never as a placement.
         let mut remaining = match self.scenario {
+            Scenario::Ed6 => [12, 0, 0, 0, 0, 0, 0, 0, 0],
             Scenario::Ed3 => [0, 0, 0, 0, 0, 6, 0, 0, 5],
             Scenario::Lc4 => [0, 0, 0, 0, 0, 4, 0, 0, 0],
             Scenario::Lc5 => [0, 1, 7, 0, 0, 4, 3, 6, 0],

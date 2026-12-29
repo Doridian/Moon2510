@@ -25,7 +25,7 @@ pub fn ed4_orders(w: &World, player: Player, mission: Ed4) -> Vec<Command> {
         let unit = u.id();
         let target = enemies
             .iter()
-            .filter(|e| player == ED || u.firing_gap(e) <= 2)
+            .filter(|e| u.can_attack(e) && (player == ED || u.firing_gap(e) <= 2))
             .min_by_key(|e| {
                 (
                     u.firing_gap(e),

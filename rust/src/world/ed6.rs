@@ -11,6 +11,7 @@ const SUPPLIED: [u32; 5] = [10, 5, 2, 8, 4];
 pub(super) struct Ed6 {
     points: [Pos; 18],
     profiles: [Combat; 3],
+    pub(super) launcher: Weapon,
     sites: BTreeMap<UnitId, (Building, Footprint)>,
     carriers: [UnitId; 8],
     trucks: [UnitId; 3],
@@ -57,6 +58,7 @@ impl World {
         recipe: Recipe,
         points: [Pos; 18],
         profiles: [Combat; 3],
+        launcher: Weapon,
         trucks: [UnitId; 3],
     ) -> Result<(), Error> {
         if self.scenario != Scenario::Skirmish
@@ -91,9 +93,11 @@ impl World {
             }
         }
         self.scenario = Scenario::Ed6;
+        self.register_air_roster()?;
         self.demolition = Some(Ed6 {
             points,
             profiles,
+            launcher,
             sites,
             carriers: carriers.try_into().map_err(|_| Error::InvalidProfile)?,
             trucks,
@@ -154,6 +158,7 @@ impl World {
         let Some(d) = &self.demolition else { return };
         let points = d.points;
         let profiles = d.profiles;
+        let launcher = d.launcher;
         let to = points[13 + usize::from(self.draw_random() % 5)];
         let n = 1
             + (self.armed_count(HUMAN) - self.armed_count(GROUND) - self.armed_count(AIR)).max(0)
@@ -175,6 +180,14 @@ impl World {
                 break;
             };
             self.apply_profile(id, profiles[if air { 2 } else { i % 2 }]);
+            let u = self.units.get_mut(&id).expect("ED6 arrival");
+            if air {
+                u.flight = Some(Flight::new(true));
+                u.air.weapon = AirWeapon::Shared;
+            } else if i % 2 == 1 {
+                u.air.weapon = AirWeapon::Separate(launcher);
+                u.air.rounds = launcher.magazine.map_or(0, |m| m.capacity);
+            }
         }
         // AttackOnPoint applies to surviving armed units too.
         for u in self.units.values_mut() {
@@ -198,6 +211,11 @@ impl World {
         for c in d.profiles {
             snapshot::write_combat(bytes, c)
         }
+        bytes.push(
+            (u8::from(d.launcher.magazine.is_some()) << 2)
+                | (u8::from(d.launcher.burst_hold.is_some()) << 4),
+        );
+        snapshot::write_weapon(bytes, d.launcher);
         for id in d.carriers.into_iter().chain(d.trucks) {
             bytes.extend(id.get().to_le_bytes())
         }
@@ -218,6 +236,11 @@ impl World {
         for p in &mut profiles {
             *p = input.combat()?;
         }
+        let [flags] = input.take()?;
+        if flags & !(4 | 16) != 0 {
+            return Err(bad);
+        }
+        let launcher = input.weapon(flags)?;
         let mut id = || UnitId::new(u32::from_le_bytes(input.take()?)).ok_or(bad);
         let mut carriers = [id()?; 8];
         for c in &mut carriers[1..] {
@@ -239,6 +262,7 @@ impl World {
         self.demolition = Some(Ed6 {
             points,
             profiles,
+            launcher,
             sites,
             carriers,
             trucks,
@@ -252,7 +276,15 @@ impl World {
         let d = self.demolition.as_ref().ok_or(bad)?;
         let builder = self.constructor_id.ok_or(bad)?;
         let initial = d.trucks[2].get();
-        if !Self::ed2_profiles(d.profiles)
+        self.validate_air_roster(initial)?;
+        if !(Combat {
+            weapon: Some(d.launcher),
+            ..Combat::STOCK
+        })
+        .valid(false)
+            || !matches!(d.profiles[2].travel, Travel::Vehicle { .. })
+            || d.profiles[0] == d.profiles[1]
+            || !Self::ed2_profiles(d.profiles)
             || self.participants != 7
             || initial as usize > self.land.points().len()
             || initial > self.last_id
@@ -320,6 +352,20 @@ impl World {
         let cycles = self.tick.saturating_sub(64) / 13000;
         let mut live = [0u64; 2];
         for u in self.units() {
+            let arrival = self.ed6_arrival(u);
+            let gun = match arrival {
+                Some(1) => AirWeapon::Separate(d.launcher),
+                Some(2) => AirWeapon::Shared,
+                _ if u.id.get() > initial && u.player == HUMAN && u.combat.weapon.is_some() => {
+                    self.factory_gun(AirWeapon::None)
+                }
+                _ => AirWeapon::None,
+            };
+            if u.air.weapon != gun
+                || u.id.get() > initial && u.is_aircraft() != (arrival == Some(2))
+            {
+                return Err(bad);
+            }
             if u.id < builder {
                 if u.player == HUMAN {
                     if !u.is_outpost()
@@ -332,7 +378,7 @@ impl World {
                     return Err(bad);
                 }
             } else if u.id.get() > initial && u.player != HUMAN {
-                if self.ed6_arrival(u).is_none() {
+                if arrival.is_none() {
                     return Err(bad);
                 }
                 live[usize::from(u.player == AIR)] += 1;
@@ -371,7 +417,7 @@ mod tests {
         recipe.vehicle.price = 100;
         recipe.capacity = 500;
         recipe.reach = 32;
-        let profiles = [1, 2, 3].map(|armor| Combat {
+        let mut profiles = [1, 2, 3].map(|armor| Combat {
             armor,
             ..recipe.vehicle.combat
         });
@@ -410,7 +456,16 @@ mod tests {
             spawn(x);
         }
         let trucks = [22, 23, 24].map(spawn);
-        Session::start_ed6(w, recipe, points, profiles, trucks).unwrap()
+        profiles[2].travel = Travel::Vehicle { straight: 7 };
+        Session::start_ed6(
+            w,
+            recipe,
+            points,
+            profiles,
+            profiles[1].weapon.unwrap(),
+            trucks,
+        )
+        .unwrap()
     }
     fn goal(game: &Session) -> crate::objective::Ed6 {
         let Objective::Ed6(e) = game.objective() else {
@@ -612,6 +667,24 @@ mod tests {
         w.ed6_wave(true);
         assert_eq!((w.armed_count(GROUND), w.armed_count(AIR)), (16, 1));
         assert!(!w.hostile(GROUND, AIR));
+        let rotor = w
+            .units()
+            .find(|u| u.player == AIR && u.is_aircraft())
+            .unwrap();
+        assert_eq!(rotor.air.weapon, AirWeapon::Shared);
+        assert_eq!(
+            w.units()
+                .filter(|u| u.player == GROUND && u.anti_air_damage().is_some())
+                .count(),
+            8
+        );
+        let mut clipped = w.clone();
+        clipped.units.get_mut(&rotor.id).unwrap().flight = None;
+        assert!(World::restore(w.land().clone(), &clipped.snapshot()).is_err());
+        let launcher = w.units().find(|u| w.ed6_arrival(u) == Some(1)).unwrap();
+        let mut swapped = w.clone();
+        swapped.units.get_mut(&launcher.id).unwrap().air.weapon = AirWeapon::Shared;
+        assert!(World::restore(w.land().clone(), &swapped.snapshot()).is_err());
         let land = w.land().clone();
         let mut forged = World::restore(land.clone(), &w.snapshot()).unwrap();
         forged.tick = 13063;
