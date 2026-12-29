@@ -234,6 +234,19 @@ impl Parameters {
             .filter_map(move |(h, i)| self.fit(h, guns[i])))
     }
 
+    /// Fixed UCS3 factory loadout. The campaign grants this missile walker
+    /// and fourth ammunition level before the six aircraft arrive.
+    pub(crate) fn ucs3_guard(&self) -> io::Result<Product> {
+        self.candidates(None, |kind, _, name| match kind {
+            DesignKind::Hull => name.eq_ignore_ascii_case(super::UCS3_GUARD),
+            DesignKind::Weapon => name.eq_ignore_ascii_case(super::UCS3_GUN),
+            _ => false,
+        })?
+        .find(|design| design.can_attack_air() && design.ammo.eq_ignore_ascii_case("MIS_MR4"))
+        .map(|design| design.product)
+        .ok_or_else(|| invalid("missing UCS3 missile walker"))
+    }
+
     /// Resolve both requested names exactly (ASCII case insensitive).
     pub fn ground_design(
         &self,

@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 67. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 68. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,21 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## UCS3 and UCS4 flight at rules 68
+
+UCS3 starts with the same player army. Rust now defaults to a paid
+UCSUHL3 walker with the UCSWBMR3 missile launcher. The old plasma
+design could not hit the six flying attackers and the seed 12 demo
+lost at tick 14,307. The first two campaign victories unlock the missile
+design. A player can still select a different product. Six enemy supply
+craft fly and two dedicated flak vehicles engage aircraft. Neutral ED
+forces remain outside the battle.
+
+UCS4 keeps its ground-only factory default. Four supply helicopters fly.
+Eight escorts have independent launchers. Mission placements also use
+separate and shared guns. Orders for shared guns consume the same
+ammunition and reload time on both target types.
 
 ## ED2, ED4 and ED6 flight at rules 67
 

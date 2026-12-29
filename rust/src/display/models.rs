@@ -836,6 +836,10 @@ pub(super) fn ucs_product<'a>(
     if let Some(ids) = w.factory_design() {
         return params.ground_names(ids);
     }
+    if w.ucs3() {
+        use moon2510::parameters::{UCS3_GUARD, UCS3_GUN};
+        return Ok((UCS3_GUARD, UCS3_GUN));
+    }
     let guard = w.ucs5() || w.ucs6() || w.ucs7() || w.ucs8() || w.ucs9() || w.ucs10();
     Ok(params.ucs_vehicle_design(guard))
 }
@@ -1464,6 +1468,7 @@ mod tests {
                 );
             }
             if game.objective().is_conquest() {
+                assert_eq!(ucs_product(&params, game.world())?, ("UCSUHL3", "UCSWBMR3"));
                 assert!(models.meshes.len() < count / 2);
                 assert_eq!(game.world().units().filter(|u| u.is_dormant()).count(), 3);
                 assert_eq!(models.products.len(), 5);

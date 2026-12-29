@@ -83,6 +83,7 @@ fn opening(crowded: bool) -> Session {
                 ..soldier
             },
         ],
+        Weapon::test_gun(),
         Pos { x: 6, y: 8 },
         [
             ENTRY,
@@ -212,6 +213,14 @@ fn crowded_entry_delays_all_sixteen_without_reserving_ids() {
         siege(&reload(&game)).escorts(),
         std::array::from_fn(|i| UnitId::new(last + 1 + i as u32))
     );
+    let mut bad = w.clone();
+    let launcher = UnitId::new(last + 3).unwrap();
+    assert_eq!(
+        w.units().filter(|u| u.anti_air_damage().is_some()).count(),
+        8
+    );
+    bad.units.get_mut(&launcher).unwrap().air = AirDefense::default();
+    assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
     let mut bad = w.clone();
     bad.convoy.as_mut().unwrap().first = UnitId::new(last + 2);
     assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());

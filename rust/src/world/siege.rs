@@ -6,6 +6,7 @@ use super::*;
 pub(super) struct Convoy {
     pub(super) profiles: [Combat; 2],
     pub(super) first: Option<UnitId>,
+    pub(super) launcher: Weapon,
 }
 
 impl World {
@@ -17,6 +18,7 @@ impl World {
         &mut self,
         kit: ConquestKit,
         escorts: [Combat; 2],
+        launcher: Weapon,
         at: Pos,
     ) -> Result<(), Error> {
         if self.tick != 0
@@ -44,7 +46,9 @@ impl World {
         self.convoy = Some(Convoy {
             profiles: escorts,
             first: None,
+            launcher,
         });
+        self.register_air_roster()?;
         for slot in 0..2 {
             self.credits[slot] = self.starting_credits(slot);
         }
@@ -77,9 +81,12 @@ impl World {
                 .place_vehicle(Player(1), at, false)
                 .expect("reserved surface arrival");
             self.apply_profile(id, convoy.profiles[(i % 4) / 2]);
-            if let Role::Vehicle { order, .. } =
-                &mut self.units.get_mut(&id).expect("new escort").role
-            {
+            let u = self.units.get_mut(&id).expect("new escort");
+            if i % 4 >= 2 {
+                u.air.weapon = AirWeapon::Separate(convoy.launcher);
+                u.air.rounds = convoy.launcher.magazine.map_or(0, |m| m.capacity);
+            }
+            if let Role::Vehicle { order, .. } = &mut u.role {
                 *order = Order::Enter(gate);
             }
         }
@@ -102,7 +109,12 @@ impl World {
     pub(super) fn validate_convoy(&self, c: Convoy) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
         let builder = self.constructor_id.ok_or(bad)?;
-        if self.gates.len() != 1
+        if !(Combat {
+            weapon: Some(c.launcher),
+            ..Combat::STOCK
+        })
+        .valid(false)
+            || self.gates.len() != 1
             || self.tick == 0 && self.last_id != builder.get()
             || !c
                 .profiles

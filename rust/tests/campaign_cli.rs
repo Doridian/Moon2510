@@ -457,7 +457,9 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut history = Vec::new();
     // ED starts with 30,000 in the home base. Its first mission sends a
     // fixed 10,000. Missions 2..4 each transfer the remaining credits.
-    let mut cash = if faction == "ED" { 40_000 } else { 22_310 };
+    // UCS has 20,000 before slot 3. Add the actual balances from
+    // slots 3 and 4 so a new factory design still checks both payouts.
+    let mut cash = if faction == "ED" { 40_000 } else { 20_000 };
     for (slot, name) in [("1", "one"), ("2", "two"), ("3", "three"), ("4", "four")] {
         // Import two loose results, then continue from the journal alone.
         let mut args = if slot == "4" {
@@ -479,8 +481,11 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
         args.extend(["--save", name]);
         let log = run(&args)?;
         assert!(log.contains(&format!("{faction} victory")), "{log}");
-        if faction == "ED" && slot != "1" {
-            let (_, land) = archive.mission(&format!("!ds_edmission{slot}"))?;
+        if (faction == "ED" && slot != "1") || matches!(slot, "3" | "4") {
+            let (_, land) = archive.mission(&format!(
+                "!ds_{}mission{slot}",
+                faction.to_ascii_lowercase()
+            ))?;
             let result = Session::restore(land, &fs::read(dir.join(name))?)?;
             cash += result.world().credits(Player(1));
         }

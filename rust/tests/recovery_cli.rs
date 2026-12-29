@@ -464,6 +464,20 @@ fn installed_lc6_radar_recovery() {
 
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ucs3_air_recovery() {
+    // Six planes arrive at 7,433 after the fifth building.
+    recover_mission::<2>("--ucs3", 7_440);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ucs4_escort_recovery() {
+    // The second pair in each group of escorts carries independent launchers.
+    recover_mission::<2>("--ucs4", 57_460);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ed2_air_recovery() {
     recover_mission::<2>("--ed2", 6_695);
 }
@@ -898,14 +912,14 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
             "start.save",
         ]);
     }
-    if matches!(flag, "--ed2" | "--ed4") && matches!(opening, Opening::Default) {
+    if matches!(flag, "--ed2" | "--ed4" | "--ucs3") && matches!(opening, Opening::Default) {
         use moon2510::{archive::Archive, session::Session};
         let (_, land) = Archive::open(&wd)
             .unwrap()
-            .mission(if flag == "--ed2" {
-                "!ds_edmission2"
-            } else {
-                "!ds_edmission4"
+            .mission(match flag {
+                "--ed2" => "!ds_edmission2",
+                "--ucs3" => "!ds_ucsmission3",
+                _ => "!ds_edmission4",
             })
             .unwrap();
         run(&[

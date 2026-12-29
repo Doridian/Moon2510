@@ -1,4 +1,4 @@
-//! ED3, ED6 and LC2–6 keep the original owners and roles of deployed air assets.
+//! UCS3–4, ED3, ED6 and LC2–6 keep the original owners and roles of deployed air assets.
 //! The roster survives casualties. Production is validated by the factory ledger.
 use super::*;
 
@@ -14,10 +14,11 @@ enum Mount {
     AllyPlane,
     AllyDual,
     EscortLauncher,
+    EnemyLauncher,
 }
 use Mount::*;
 
-const ROLES: [Mount; 9] = [
+const ROLES: [Mount; 10] = [
     EnemyRotor,
     LcPlane,
     EnemyDual,
@@ -27,6 +28,7 @@ const ROLES: [Mount; 9] = [
     AllyPlane,
     AllyDual,
     EscortLauncher,
+    EnemyLauncher,
 ];
 const MAX_UNITS: usize = 42;
 
@@ -34,6 +36,7 @@ const MAX_UNITS: usize = 42;
 pub(super) struct Wing {
     units: BTreeMap<UnitId, Mount>,
     flak: Option<Weapon>,
+    launcher: Option<Weapon>,
 }
 
 impl Wing {
@@ -63,6 +66,11 @@ impl Wing {
                 (Player(1), false, AirWeapon::Separate(gun), true) if self.flak == Some(gun) => {
                     Some(EscortLauncher)
                 }
+                (Player(0), false, AirWeapon::Separate(gun), true)
+                    if self.launcher == Some(gun) =>
+                {
+                    Some(EnemyLauncher)
+                }
                 (_, false, AirWeapon::None, _) => None,
                 _ => return Err(Error::InvalidSnapshot),
             },
@@ -75,11 +83,8 @@ impl Wing {
             b.extend(id.get().to_le_bytes());
             b.push(*kind as u8);
         }
-        if let Some(gun) = self.flak {
-            b.push(
-                (u8::from(gun.magazine.is_some()) << 2) | (u8::from(gun.burst_hold.is_some()) << 4),
-            );
-            snapshot::write_weapon(b, gun);
+        for gun in [self.flak, self.launcher].into_iter().flatten() {
+            snapshot::write_mount(b, gun);
         }
     }
 
@@ -107,11 +112,10 @@ impl Wing {
             .values()
             .any(|&m| matches!(m, EnemyFlak | EscortLauncher))
         {
-            let [flags] = r.take()?;
-            if flags & !(4 | 16) != 0 {
-                return Err(Error::InvalidSnapshot);
-            }
-            wing.flak = Some(r.weapon(flags)?);
+            wing.flak = Some(r.mount()?);
+        }
+        if wing.units.values().any(|&m| m == EnemyLauncher) {
+            wing.launcher = Some(r.mount()?);
         }
         Ok(wing)
     }
@@ -122,7 +126,11 @@ impl World {
         let mut wing = Wing::default();
         for u in self.units().filter(|u| u.building().is_none()) {
             if let AirWeapon::Separate(gun) = u.air.weapon {
-                wing.flak.get_or_insert(gun);
+                if u.player == Player(0) && u.can_attack_ground() {
+                    wing.launcher.get_or_insert(gun);
+                } else {
+                    wing.flak.get_or_insert(gun);
+                }
             }
             if let Some(role) = wing.role(u)? {
                 wing.units.insert(u.id, role);
@@ -137,13 +145,15 @@ impl World {
         // Columns follow ROLES. LC4 relief is issued after setup and
         // validated against its arrival block, never as a placement.
         let mut remaining = match self.scenario {
-            Scenario::Ed6 => [12, 0, 0, 0, 0, 0, 0, 0, 0],
-            Scenario::Ed3 => [0, 0, 0, 0, 0, 6, 0, 0, 5],
-            Scenario::Lc4 => [0, 0, 0, 0, 0, 4, 0, 0, 0],
-            Scenario::Lc5 => [0, 1, 7, 0, 0, 4, 3, 6, 0],
-            Scenario::Lc6 => [0, 1, 9, 3, 17, 12, 0, 0, 0],
-            Scenario::Lc3 => [6, 5, 2, 5, 0, 0, 0, 0, 0],
-            _ if self.lc2() => [2u8, 3, 7, 4, 6, 0, 0, 0, 0],
+            Scenario::Ed6 => [12, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            Scenario::Ed3 => [0, 0, 0, 0, 0, 6, 0, 0, 5, 0],
+            Scenario::Lc4 => [0, 0, 0, 0, 0, 4, 0, 0, 0, 0],
+            Scenario::Lc5 => [0, 1, 7, 0, 0, 4, 3, 6, 0, 0],
+            Scenario::Lc6 => [0, 1, 9, 3, 17, 12, 0, 0, 0, 0],
+            Scenario::Lc3 => [6, 5, 2, 5, 0, 0, 0, 0, 0, 0],
+            _ if self.lc2() => [2u8, 3, 7, 4, 6, 0, 0, 0, 0, 0],
+            Scenario::UcsConquest if self.siege() => [4, 0, 2, 0, 8, 0, 0, 0, 0, 4],
+            Scenario::UcsConquest if self.ucs3() => [0, 0, 0, 0, 2, 6, 0, 0, 0, 0],
             _ => return Err(Error::InvalidSnapshot),
         };
         for (&id, &kind) in &wing.units {
@@ -156,13 +166,13 @@ impl World {
             }
             *n -= 1;
         }
-        if let Some(gun) = wing.flak
-            && !(Combat {
+        if [wing.flak, wing.launcher].into_iter().flatten().any(|gun| {
+            !(Combat {
                 weapon: Some(gun),
                 ..Combat::STOCK
             })
             .valid(false)
-        {
+        }) {
             return Err(Error::InvalidSnapshot);
         }
         for u in self

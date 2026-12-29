@@ -1,6 +1,6 @@
 //! Scripted reinforcements. Profiles come from the initial deployment and
 //! remain part of the world checksum across saves and host transfers.
-use super::{Combat, Error, Order, Player, Pos, Role, Scenario, World};
+use super::{AirWeapon, Combat, Error, Flight, Order, Player, Pos, Role, Scenario, UnitId, World};
 use super::{
     Layer, Product,
     quake::{Gun, Quake},
@@ -202,6 +202,17 @@ impl World {
                 &mut self.units.get_mut(&id).expect("new arrival").role
             {
                 *order = Order::Rally(destination);
+            }
+        }
+        if self.ucs3() && self.last_id > previous {
+            let count = self.last_id - previous;
+            let first = UnitId::new(previous + 1).expect("issued UCS3 aircraft");
+            self.ucs_sortie = Some((first, count as u8));
+            for (i, (_, u)) in self.units.range_mut(first..).enumerate() {
+                u.flight = Some(Flight::new(false));
+                if i % 3 != 1 {
+                    u.air.weapon = AirWeapon::Shared;
+                }
             }
         }
         self.defense_sortie(previous);

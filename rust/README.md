@@ -409,7 +409,7 @@ the names work on the command line.
 
 Look for **Dual-purpose** to engage aircraft and ground targets with the
 same gun. The two share ammunition and reload time. The primary can aim
-up on ED2, ED4–8, ED10, UCS2, LC1, LC2 and LC7–10. Elsewhere the
+up on ED2, ED4–8, ED10, UCS2–4, LC1, LC2 and LC7–10. Elsewhere the
 preview marks the weapon as ground only for that mission. Use
 `research --vehicles` with `--select SLOT` to see the same restrictions.
 A dedicated anti-air gun alone cannot satisfy a ground factory order.
@@ -427,13 +427,13 @@ but is an escort with no factory. ED4 lets you build the pair.
 This UCS example uses the default vehicles for the first two missions.
 UCS2 opens automatically, so add the design flag to the second command
 to change the defenders. Try `--factory-design UCSUML3 UCSWSCH2`.
-On UCS3 try the heavy plasma walker.
+On UCS3 try the heavy missile walker.
 
 ```sh
 "$moon" demo --campaign "$WD" campaignUCS_LS --seed 12 --fog --save-journal ucs1.journal
 "$moon" demo --campaign "$WD" campaignUCS_LS --journal ucs1.journal --seed 12 --fog --save-journal ucs2.journal
 "$moon" research "$WD" campaignUCS_LS --journal ucs2.journal --select 3 --vehicles
-"$moon" demo --campaign "$WD" campaignUCS_LS --journal ucs2.journal --select 3 --factory-design UCSUHL3 UCSWBHP3 --seed 12 --fog --save-journal ucs3.journal
+"$moon" demo --campaign "$WD" campaignUCS_LS --journal ucs2.journal --select 3 --factory-design UCSUHL3 UCSWBMR3 --seed 12 --fog --save-journal ucs3.journal
 ```
 
 LC1 offers a choice right away. To try a 700-credit vehicle, run
@@ -1126,7 +1126,9 @@ Press 2 to select your army and 4 to center on the current objective.
 Scout the base at (96, 159). When the builder arrives, press 1 to select
 it. Build a power plant with P and four factories with F. Move the builder between sites as needed.
 Leave room around the factories for new vehicles. Press 3 to cycle factories and B
-to queue a vehicle. The default is a heavy plasma walker. Intercept the reinforcements and destroy
+to queue a vehicle. The default heavy missile walker costs 1,850 credits
+and takes 2,400 ticks. Train air defenders before the fifth building
+triggers the raid. Intercept the reinforcements and destroy
 the remaining active enemy vehicles and structures. Dormant outposts
 join the enemy if the transfer timer fires before victory.
 
@@ -1136,7 +1138,7 @@ After three wins, use all three `--after` saves in order with
 `--select 4` to play the fourth mission.
 
 Only the two opposing armies fight. The neutral ED army and base levels are
-omitted. The air wave moves on land.
+omitted. Six attackers fly in during the raid.
 The script checks the loss of all human units and buildings. Scouting,
 construction, reinforcements and transfers survive a checkpoint.
 
@@ -1165,6 +1167,8 @@ Select the constructor with 1. Build a plant with P and four factories
 with F. Cycle factories with 3 and queue tanks with B. Right-click ore
 with a single tank selected to gather credits. Press 2 for your army and
 4 to center on the objective. Repel the attacks and destroy the ED base.
+The default tank fires only at ground targets. Each group of four escorts
+includes two with separate anti-air launchers.
 Leave the tunnel gate clear for the convoy. The escorts receive entry
 orders automatically. Press L to switch layers and explore beyond the gate.
 After victory, append `--after fourth.save` and omit `--select 4`. Slot 5 starts automatically.

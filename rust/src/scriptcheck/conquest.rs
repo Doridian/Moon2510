@@ -96,6 +96,14 @@ fn arrivals(t: u64, requests: &[Request], world: &World, previous: UnitId) -> Re
             Some(Order::Move(p))
                 if request.spawn.player == 5 && unit.player() == ENEMY && !unit.is_builder() =>
             {
+                let weapon = request.spawn.parts[0].as_deref();
+                if request.spawn.hull != "UCSUA13"
+                    || !unit.is_aircraft()
+                    || !matches!(weapon, Some("UCSWACH2" | "UCSWAP2" | "UCSWASR2"))
+                    || unit.anti_air_damage().is_some() != (weapon != Some("UCSWAP2"))
+                {
+                    return Err(format!("UCS3 aircraft mismatch at tick {t}").into());
+                }
                 Some(Command::Move {
                     unit: unit.id(),
                     to: Pos { x: p.x, y: p.y },

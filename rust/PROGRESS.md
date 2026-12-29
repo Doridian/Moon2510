@@ -9,7 +9,7 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 28 December 2026
 
-About **64%** of the full port is playable and tested, with a rough range
+About **65%** of the full port is playable and tested, with a rough range
 of **55–70%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 67, world snapshot 67, save format 3 and TCP protocol 8 are in use.
-Use a matching build on every peer. Saves from rules 66 are incompatible.
+Rules 68, world snapshot 68, save format 3 and TCP protocol 8 are in use.
+Use a matching build on every peer. Saves from rules 67 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +63,21 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### UCS3 and UCS4 aircraft at rules 68
+
+- Seed 12 with fog matched the installed scripts. UCS3 won at 16,125
+  after the six attackers arrived at 7,433. UCS4 sent 16 escorts at
+  57,455 and won at 58,235. The full UCS campaign passed. Its journal
+  test derives the balance from the two victory saves, which returned
+  50 and 510 credits in this run.
+- Replayed the [factory example](README.md#choose-a-factory-vehicle)
+  from the first two wins and confirmed the paid missile walker. See
+  [the default change](DRIFT.md#ucs3-and-ucs4-flight-at-rules-68).
+- Both TCP handoffs passed during the waves. Strict Clippy, 31 targeted
+  library tests and 131 client tests passed. All 246 synthetic files
+  matched between Apple silicon and Linux x86-64. Local interchange
+  passed 50 tests and both recovery checks.
 
 ### ED2, ED4 and ED6 aircraft at rules 67
 

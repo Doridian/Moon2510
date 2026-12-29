@@ -76,7 +76,10 @@ fn start(pad: bool) -> Session {
     Session::start_conquest(
         w,
         kit,
-        [soldier; 3],
+        [Combat {
+            travel: Travel::Vehicle { straight: 1 },
+            ..soldier
+        }; 3],
         [
             Pos { x: 8, y: 8 },
             Pos { x: 8, y: 9 },
@@ -294,6 +297,13 @@ fn replay_concurrent_ucs_factories_and_reinforcements() {
         }
         if t == 135 {
             assert_eq!(game.world().conquest_counts(Player(1)), (6, 5));
+            assert_eq!(
+                game.world()
+                    .units()
+                    .filter(|u| u.anti_air_damage().is_some())
+                    .count(),
+                4
+            );
         }
         // Retain the uninterrupted recording while replacing the live
         // session with its portable form at every turn boundary.
@@ -301,7 +311,27 @@ fn replay_concurrent_ucs_factories_and_reinforcements() {
         game = Session::restore(land.clone(), &save).unwrap();
         assert_eq!(game.save(), save);
     }
-    assert_eq!(game.world().conquest_counts(Player(0)), (6, 1));
+    let w = game.world();
+    assert_eq!(w.conquest_counts(Player(0)), (6, 1));
+    let jets: Vec<_> = w.units().filter(|u| u.is_aircraft()).collect();
+    assert_eq!(jets.len(), 6);
+    assert_eq!(
+        jets.iter()
+            .filter(|u| u.anti_air_damage().is_some())
+            .count(),
+        4
+    );
+    assert!(jets.iter().any(|u| u.airborne()));
+    assert!(!w.valid_conquest_wave(None));
+    for edit in 0..3 {
+        let mut forged = w.clone();
+        match edit {
+            0 => forged.ucs_sortie = None,
+            1 => forged.ucs_sortie.as_mut().unwrap().1 = 7,
+            _ => forged.units.get_mut(&jets[1].id()).unwrap().air.weapon = AirWeapon::Shared,
+        }
+        assert!(World::restore(land.clone(), &forged.snapshot()).is_err());
+    }
     let recording = tape.finish().unwrap();
     let mut played = Vec::new();
     let end = replay::play(land, &recording[..], |tick| played.push(tick)).unwrap();
@@ -411,9 +441,10 @@ fn occupied_contact_still_activates_ucs3_enemy_sight() {
     }
     assert_eq!(w.unit(human).unwrap().pos(), contact);
     assert!(!w.explored(Player(0), contact));
+    w.deploy_constructor(Pos { x: 6, y: 8 });
     w.send_wave(Pos { x: 30, y: 10 }, contact, &[0, 1, 2]);
     let mut resumed = World::restore(w.land().clone(), &w.snapshot()).unwrap();
-    for _ in 0..16 {
+    for _ in 0..32 {
         w.step().unwrap();
         resumed.step().unwrap();
     }
@@ -504,6 +535,7 @@ fn custom_ucs_queue_survives_resume_and_does_not_change_the_starting_force() {
     assert_eq!(w.credits(Player(1)), credits - custom.price);
     assert_eq!(w.units().next().unwrap().combat, before.combat);
     assert_eq!(w.units().last().unwrap().combat, custom.combat);
+    assert!(w.units().last().unwrap().anti_air_damage().is_none());
     World::restore(land.clone(), &w.snapshot()).unwrap();
     restored.kit.as_mut().unwrap().vehicle.price += 1;
     assert!(World::restore(land.clone(), &restored.snapshot()).is_err());

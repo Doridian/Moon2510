@@ -111,6 +111,15 @@ impl Session {
             world
                 .set_initial_profile(id, params.placed_combat(unit)?, unit.hp)
                 .map_err(placement)?;
+            if kind == PlacementKind::Vehicle {
+                world
+                    .configure_aviation(
+                        id,
+                        params.aircraft_rotor(&unit.entry),
+                        params.air_weapon(&unit.parts)?,
+                    )
+                    .map_err(placement)?;
+            }
             roster.push((
                 id,
                 player,
@@ -123,10 +132,25 @@ impl Session {
         let [Some(a), Some(b), Some(c)] = ids else {
             return Err(invalid("missing UCS3 outposts"));
         };
-        let aircraft = |weapon: &str| params.combat_with_shield("UCSUA13", &[weapon.into()], 1);
+        let aircraft = |weapon: &str| {
+            let air = params.air_weapon(&[weapon.into()])?;
+            if params.aircraft_rotor("UCSUA13") != Some(false)
+                || air
+                    != if weapon == "UCSWAP2" {
+                        crate::world::AirWeapon::None
+                    } else {
+                        crate::world::AirWeapon::Shared
+                    }
+            {
+                return Err(invalid("unexpected UCS3 aircraft equipment"));
+            }
+            params.combat_with_shield("UCSUA13", &[weapon.into()], 1)
+        };
+        let mut kit = params.conquest_kit()?;
+        kit.vehicle = params.ucs3_guard()?;
         let game = Self::start_conquest(
             world,
-            params.conquest_kit()?,
+            kit,
             [
                 aircraft("UCSWACH2")?,
                 aircraft("UCSWAP2")?,
@@ -148,8 +172,24 @@ mod tests {
         let dir = std::env::var_os("MOON_WD").unwrap();
         let data = Archive::open(std::path::Path::new(&dir))?;
         let (mission, land) = data.mission("!ds_ucsmission3")?;
-        let game = Session::ucs_conquest(land, &mission, &data.parameters()?, &data, 12)?;
+        let params = data.parameters()?;
+        let product = params.ucs3_guard()?;
+        assert_eq!((product.price, product.ticks), (1850, 2400));
+        assert_eq!((product.combat.max_hp, product.combat.armor), (1200, 75));
+        let weapon = product.combat.weapon.unwrap();
+        assert_eq!((weapon.damage, weapon.range.tiles()), (100, 12));
+        let game = Session::ucs_conquest(land, &mission, &params, &data, 12)?;
         let w = game.world();
+        assert_eq!(w.units().filter(|u| u.is_aircraft()).count(), 6);
+        assert_eq!(
+            w.units().filter(|u| u.anti_air_damage().is_some()).count(),
+            2
+        );
+        assert!(
+            w.units()
+                .filter(|u| u.player() == Player(1))
+                .all(|u| !u.is_aircraft() && u.anti_air_damage().is_none())
+        );
         assert_eq!(
             w.construction_cost(crate::world::Building::LandingZone),
             Some(500)

@@ -175,7 +175,8 @@ impl World {
                     // One primary shares rounds and cooldown. Only default
                     // ED tanks carry an independent launcher.
                     if !carrier {
-                        if self.factory_design.is_some() || self.lc1() || self.lc2() {
+                        if self.factory_design.is_some() || self.ucs3() || self.lc1() || self.lc2()
+                        {
                             let gun = self.production_gun();
                             self.units
                                 .get_mut(&vehicle)

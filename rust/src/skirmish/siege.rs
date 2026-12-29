@@ -81,7 +81,7 @@ pub fn siege_orders(world: &World, player: Player, mission: Siege) -> Vec<Comman
     let mut searches = Vec::new();
     for u in troops {
         let unit = u.id();
-        let target = enemies.iter().min_by_key(|e| {
+        let target = enemies.iter().filter(|e| u.can_attack(e)).min_by_key(|e| {
             (
                 u.firing_gap(e),
                 e.weapon_damage().is_none(),

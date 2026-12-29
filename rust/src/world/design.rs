@@ -47,6 +47,8 @@ impl World {
             || self.ed7()
             || self.ed8()
             || self.ed10()
+            || self.ucs3()
+            || self.siege()
             || self.defense_air.is_some()
             || self.lc1()
             || self.lc2()
@@ -115,6 +117,8 @@ impl World {
             let later = self.ucs6() || self.ucs7() || self.ucs8() || self.coalition.is_some();
             if self.factory_design.is_some() {
                 expected.vehicle = kit.vehicle;
+            } else if self.ucs3() {
+                expected.vehicle = params.ucs3_guard()?;
             } else if self.ucs5() || later {
                 expected.vehicle = params.ucs5_guard()?;
             }
@@ -628,7 +632,11 @@ mod tests {
         let data = Archive::open(std::path::Path::new(&dir))?;
         let params = data.parameters()?;
         let queue = Queue::new(1, Mode::Campaign).unwrap();
-        let defaults = [params.ucs_defender()?, params.ucs5_guard()?];
+        let defaults = [
+            params.ucs3_guard()?,
+            params.ucs_defender()?,
+            params.ucs5_guard()?,
+        ];
         let custom = params
             .ground_designs(&queue)?
             .find(|d| !defaults.contains(&d.product))
@@ -651,7 +659,16 @@ mod tests {
             let base = original.world();
             assert_eq!(base.factory_race(), Some(1));
             assert!(base.matches_default_factory_design(&params)?, "UCS{n}");
-            assert_eq!(base.factory_product(), Some(defaults[usize::from(n >= 5)]));
+            assert_eq!(
+                base.factory_product(),
+                Some(
+                    defaults[match n {
+                        3 => 0,
+                        4 => 1,
+                        _ => 2,
+                    }]
+                )
+            );
             assert!(
                 original
                     .fork()

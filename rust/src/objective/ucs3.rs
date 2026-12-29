@@ -239,8 +239,11 @@ impl Conquest {
     fn validated(self, w: &World) -> io::Result<Self> {
         let tick = w.tick();
         let now = self.result_tick().unwrap_or(tick);
-        if !w.conquest()
-            || !w.players().eq([ENEMY, HUMAN])
+        if !w.valid_conquest_wave(
+            (self.built != 0)
+                .then(|| self.built.checked_add(ATTACK))
+                .flatten(),
+        ) || !w.players().eq([ENEMY, HUMAN])
             || !w.tracks_exploration()
             || [self.start, self.base, self.entry, self.contact]
                 .into_iter()
@@ -379,7 +382,11 @@ mod tests {
             w.outpost(Pos { x, y: 2 }, true, crate::mesh::Footprint::SINGLE)
                 .unwrap()
         });
-        w.set_conquest(kit, [armed(2), armed(3), armed(4)]).unwrap();
+        let planes = [2, 3, 4].map(|n| Combat {
+            travel: crate::world::Travel::Vehicle { straight: 2 },
+            ..armed(n)
+        });
+        w.set_conquest(kit, planes).unwrap();
         let c = Conquest::new(
             &w,
             Pos { x: 8, y: 8 },

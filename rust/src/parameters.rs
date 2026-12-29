@@ -31,6 +31,8 @@ const AIR: u8 = 2;
 // equipment keys to resolve local artwork for post-deployment units.
 pub const UCS_DEFENDER: &str = "UCSUHL1";
 pub const UCS_DEFENDER_GUN: &str = "UCSWBHP1";
+pub const UCS3_GUARD: &str = "UCSUHL3";
+pub const UCS3_GUN: &str = "UCSWBMR3";
 pub const UCS5_GUARD: &str = "UCSU4L1";
 pub const UCS5_GUN: &str = "UCSWDHG1";
 pub const UCS7_BOMBER: &str = "UCSUA32";

@@ -105,6 +105,7 @@ impl World {
         self.scenario = Scenario::UcsConquest;
         self.kit = Some(kit);
         self.reinforcements = Some(profiles);
+        self.register_air_roster()?;
         self.credits[0] = self.starting_credits(0);
         self.credits[1] = self.starting_credits(1);
         self.start_exploration(false)?;
@@ -154,9 +155,98 @@ impl World {
         self.refresh_vision();
     }
 
+    pub fn ucs3(&self) -> bool {
+        self.conquest() && self.reinforcements.is_some()
+    }
+
+    fn sortie_slot(&self, id: UnitId) -> Option<usize> {
+        let (first, count) = self.ucs_sortie?;
+        let n = id.get().checked_sub(first.get())?;
+        (n < u32::from(count)).then_some((n % 3) as usize)
+    }
+
+    pub(crate) fn valid_conquest_wave(&self, due: Option<u64>) -> bool {
+        if !self.ucs3() {
+            return false;
+        }
+        if self.ucs_sortie.is_none() {
+            return true;
+        }
+        due.is_some_and(|t| {
+            t <= self.tick
+                && self
+                    .units()
+                    .filter(|u| self.sortie_slot(u.id).is_some())
+                    .all(|u| u.minimum_flight_ticks() <= self.tick - t + 1)
+        })
+    }
+
+    // Placed units precede the builder, factory deliveries follow it.
+    // Scripted groups occupy consecutive IDs even after casualties.
+    fn validate_campaign_air(&self) -> Result<(), Error> {
+        let bad = Error::InvalidSnapshot;
+        let initial = self.constructor_id.map_or(self.last_id, |b| b.get() - 1);
+        self.validate_air_roster(initial)?;
+        if let Some(profiles) = self.reinforcements
+            && !profiles
+                .iter()
+                .all(|p| matches!(p.travel, Travel::Vehicle { .. }) && p.weapon.is_some())
+        {
+            return Err(bad);
+        }
+        if let Some((first, count)) = self.ucs_sortie
+            && (!(1..=6).contains(&count)
+                || self.constructor_id.is_none_or(|b| b >= first)
+                || first
+                    .get()
+                    .checked_add(u32::from(count - 1))
+                    .is_none_or(|n| n > self.last_id))
+        {
+            return Err(bad);
+        }
+        for u in self.units().filter(|u| u.id.get() > initial) {
+            let gun = if let Some(i) = self.sortie_slot(u.id) {
+                if u.player != Player(0)
+                    || !u.is_aircraft()
+                    || !self.valid_flight(u)
+                    || u.combat != self.reinforcements.ok_or(bad)?[i]
+                {
+                    return Err(bad);
+                }
+                if i == 1 {
+                    AirWeapon::None
+                } else {
+                    AirWeapon::Shared
+                }
+            } else {
+                if u.is_aircraft() || u.player != Player(1) {
+                    return Err(bad);
+                }
+                if let Some(n) = self.siege_escort(u.id) {
+                    if n % 4 >= 2 {
+                        AirWeapon::Separate(self.convoy.ok_or(bad)?.launcher)
+                    } else {
+                        AirWeapon::None
+                    }
+                } else if u.combat.weapon.is_some() && u.building().is_none() {
+                    self.production_gun()
+                } else {
+                    AirWeapon::None
+                }
+            };
+            if u.air.weapon != gun {
+                return Err(bad);
+            }
+        }
+        Ok(())
+    }
+
     // A single builder serializes construction. A factory can be lost with
     // paid orders, so aggregate queues by owner before comparing its ledger.
     pub(super) fn validate_conquest(&self, kit: ConquestKit) -> Result<(), Error> {
+        if self.ucs3() || self.siege() {
+            self.validate_campaign_air()?;
+        }
         if self.coalition.is_some() {
             self.validate_ucs9()?;
         }

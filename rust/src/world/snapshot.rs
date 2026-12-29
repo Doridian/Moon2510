@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x43";
+const VERSION: &[u8; 4] = b"M25\x44";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -394,6 +394,7 @@ impl World {
                 write_combat(&mut bytes, p);
             }
             bytes.extend(c.first.map_or(0, UnitId::get).to_le_bytes());
+            write_mount(&mut bytes, c.launcher);
         }
         if self.coalition.is_some() {
             self.write_ucs9(&mut bytes);
@@ -464,6 +465,14 @@ impl World {
         if let Some(profiles) = self.reinforcements {
             for combat in profiles {
                 write_combat(&mut bytes, combat);
+            }
+        }
+        if self.ucs3() {
+            if let Some((first, count)) = self.ucs_sortie {
+                bytes.push(count);
+                bytes.extend(first.get().to_le_bytes());
+            } else {
+                bytes.push(0);
             }
         }
         if let Some(wing) = &self.wing {
@@ -656,6 +665,8 @@ impl World {
             if !world.valid_fire_check(unit)
                 || !world.valid_flight(unit)
                 || unit.air.weapon != AirWeapon::None
+                    && !world.ucs3()
+                    && !world.siege()
                     && !world.generic_skirmish()
                     && !world.lc7()
                     && world.defense_air.is_none()
@@ -975,13 +986,20 @@ impl World {
                     self.convoy = Some(super::siege::Convoy {
                         profiles: [input.combat()?, input.combat()?],
                         first: UnitId::new(u32::from_le_bytes(input.take()?)),
+                        launcher: input.mount()?,
                     });
+                    self.wing = Some(super::air_roster::Wing::read(input)?);
                 } else {
                     let profiles = [input.combat()?, input.combat()?, input.combat()?];
                     if !profiles.iter().all(|p| p.valid(false)) {
                         return Err(Error::InvalidSnapshot);
                     }
                     self.reinforcements = Some(profiles);
+                    let [count] = input.take()?;
+                    if count != 0 {
+                        self.ucs_sortie = Some((input.id()?, count));
+                    }
+                    self.wing = Some(super::air_roster::Wing::read(input)?);
                 }
                 let plant = input.plan()?;
                 let factory = input.plan()?;
@@ -1439,6 +1457,14 @@ impl Reader<'_> {
             .ok_or(Error::InvalidSnapshot)
     }
 
+    pub(super) fn mount(&mut self) -> Result<Weapon, Error> {
+        let [flags] = self.take()?;
+        if flags & !(4 | 16) != 0 {
+            return Err(Error::InvalidSnapshot);
+        }
+        self.weapon(flags)
+    }
+
     pub(super) fn weapon(&mut self, flags: u8) -> Result<Weapon, Error> {
         Ok(Weapon {
             rounds: u16::from_le_bytes(self.take()?),
@@ -1715,6 +1741,11 @@ impl Reader<'_> {
             },
         })
     }
+}
+
+pub(super) fn write_mount(bytes: &mut Vec<u8>, gun: Weapon) {
+    bytes.push((u8::from(gun.magazine.is_some()) << 2) | (u8::from(gun.burst_hold.is_some()) << 4));
+    write_weapon(bytes, gun);
 }
 
 pub(super) fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {

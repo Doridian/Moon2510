@@ -53,6 +53,8 @@ fn arrivals(world: &World, last: u32, entry: Pos, gate: Pos) -> Result<Escorts> 
         let unit = column.next().ok_or("missing UCS4 escort")?;
         if unit.player() != UCS
             || world.siege_escort(unit.id()) != Some(index)
+            || unit.is_aircraft()
+            || unit.anti_air_damage().is_some() != (index % 4 >= 2)
             || unit.layer() != Layer::Surface
             || unit.building().is_some()
             || unit.command()

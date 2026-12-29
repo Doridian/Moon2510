@@ -107,7 +107,7 @@ impl World {
     }
 
     pub(super) fn production_gun(&self) -> AirWeapon {
-        self.factory_gun(if self.lc1() || self.lc2() {
+        self.factory_gun(if self.ucs3() || self.lc1() || self.lc2() {
             AirWeapon::Shared
         } else {
             AirWeapon::None
