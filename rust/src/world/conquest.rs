@@ -42,15 +42,7 @@ impl ConquestKit {
 
 impl World {
     pub(crate) fn allow_ucs_pad(&mut self, plan: Plan) -> std::io::Result<()> {
-        if self.tick != 0
-            || self.scenario != Scenario::Skirmish
-            || self.ucs_landing.is_some()
-            || !valid_pad(plan)
-        {
-            return Err(crate::session::invalid("invalid UCS landing zone setup"));
-        }
-        self.ucs_landing = Some(plan);
-        Ok(())
+        self.allow_landing(plan)
     }
 
     /// A live UCS landing zone, whether mission-supplied or constructed.
@@ -58,10 +50,10 @@ impl World {
         if self.ucs7() {
             return self.ucs7_pad();
         }
-        self.ucs_landing?;
-        self.units()
-            .find(|u| u.player == Player(1) && u.building() == Some(Building::LandingZone))
-            .map(Unit::id)
+        if !self.conquest() {
+            return None;
+        }
+        self.built_pad()
     }
 
     pub(crate) fn has_constructor(&self) -> bool {
@@ -219,9 +211,9 @@ impl World {
             || !self.ucs7() && account.production[1].paid != 0
             || !self.ucs7() && account.production[1].launched != 0
             || account.building_orders[2..5] != [0; 3]
-            || match self.ucs_landing {
+            || match self.landing {
                 Some(plan) => {
-                    !valid_pad(plan)
+                    plan != construction::SURFACE_PAD
                         || !(self.siege() || self.ucs6() || self.reinforcements.is_some())
                 }
                 None => account.building_orders[Building::LandingZone as usize] != 0,
@@ -329,7 +321,7 @@ impl World {
             (Building::Factory, kit.factory),
         ]
         .into_iter()
-        .chain(self.ucs_landing.map(|plan| (Building::LandingZone, plan)))
+        .chain(self.landing.map(|plan| (Building::LandingZone, plan)))
         {
             let i = kind as usize;
             let total = self
@@ -371,23 +363,6 @@ impl World {
         }
         Ok(())
     }
-}
-
-// Only the surface UCSBLZ profile has been implemented for these missions.
-fn valid_pad(p: Plan) -> bool {
-    p.price == 500
-        && p.ticks == 500
-        && p.demand == 0
-        && p.footprint == Footprint::SINGLE
-        && p.combat
-            == Combat {
-                max_hp: 300,
-                armor: 0,
-                sight: 2,
-                shield: None,
-                weapon: None,
-                travel: Travel::Instant,
-            }
 }
 
 #[cfg(test)]

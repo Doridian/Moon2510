@@ -135,7 +135,7 @@ fn landing_zone_charges_once_and_releases_the_site_on_loss() {
     };
     let initial = w.credits(OWNER);
     assert_eq!(w.issue(OWNER, construct(7)), Err(Error::WrongUnitType));
-    w.ucs_landing = Some(Plan {
+    w.landing = Some(Plan {
         ticks: 500,
         combat: Combat {
             max_hp: 300,
@@ -149,7 +149,7 @@ fn landing_zone_charges_once_and_releases_the_site_on_loss() {
     assert_eq!(w.credits(OWNER), initial - 500);
     let check_plan_required = |w: &World| {
         let mut bad = w.clone();
-        bad.ucs_landing = None;
+        bad.landing = None;
         assert!(World::restore(land.clone(), &bad.snapshot()).is_err());
     };
     for _ in 0..499 {
@@ -196,7 +196,7 @@ fn landing_zone_charges_once_and_releases_the_site_on_loss() {
 
 #[test]
 #[ignore = "set MOON_WD to local WDFiles"]
-fn installed_paid_ucs_landing_zones() -> std::io::Result<()> {
+fn installed_paid_landing_zones() -> std::io::Result<()> {
     let dir = std::env::var_os("MOON_WD").unwrap();
     let data = crate::archive::Archive::open(std::path::Path::new(&dir))?;
     let params = data.parameters()?;

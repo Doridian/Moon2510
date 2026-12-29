@@ -77,15 +77,55 @@ impl Order {
     }
 }
 
-/// Each campaign has one eligible flight, ED4 or UCS7. The validated
+/// Each eligible mission can launch one flight. The validated
 /// result determines the refund. ED4 pays out its tactical wallet on
 /// victory. UCS7 keeps delivered credits on the surface.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Flight {
+    pub slot: u32,
     pub launch: u32,
     pub amount: u32,
     pub end: u32,
     pub pending: u32,
+}
+
+/// Reconstructed from validated victories, never from a second copy of
+/// the balances in the journal. Store in play order, even if the player
+/// selects a later-numbered mission first.
+#[derive(Default)]
+pub(super) struct Flights(Vec<Flight>);
+
+impl Flights {
+    pub(super) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub(super) fn push(&mut self, trip: Flight) -> Result<()> {
+        if self.0.len() >= super::LIMIT || self.0.iter().any(|prev| prev.slot == trip.slot) {
+            return Err("duplicate or excess campaign shipment".into());
+        }
+        if trip.end < trip.launch
+            || self.0.last().is_some_and(|prev| prev.end > trip.launch)
+            || !(1..=moon2510::world::CARGO_CAPACITY_CREDITS).contains(&trip.amount)
+            || trip.pending != 0 && trip.pending != trip.amount
+        {
+            return Err("invalid campaign shipment".into());
+        }
+        self.0.push(trip);
+        Ok(())
+    }
+
+    fn settle(&self, tick: u32, cash: &mut u32) -> Result<()> {
+        // When teardown and launch share a tick, refund the previous
+        // mission first. Future payouts cannot fund an earlier launch.
+        for trip in &self.0 {
+            if trip.launch > tick {
+                break;
+            }
+            trip.settle(tick, cash)?;
+        }
+        Ok(())
+    }
 }
 
 impl Flight {
@@ -169,7 +209,7 @@ impl Funding {
         boundaries: &[u32],
         orders: &[Order],
     ) -> Result<Self> {
-        Self::settled(data, run, boundaries, orders, None)
+        Self::settled(data, run, boundaries, orders, &Flights::default())
     }
 
     pub(super) fn settled(
@@ -177,7 +217,7 @@ impl Funding {
         run: &CampaignRuntime<'_>,
         boundaries: &[u32],
         orders: &[Order],
-        flight: Option<Flight>,
+        flights: &Flights,
     ) -> Result<Self> {
         if run.ended()
             && orders
@@ -253,9 +293,7 @@ impl Funding {
                 }
                 // A launch spends the balance left after the selection
                 // tick. Only undelivered cargo returns at teardown.
-                if let Some(flight) = flight {
-                    flight.settle(tick, &mut state.credits[level])?;
-                }
+                flights.settle(tick, &mut state.credits[level])?;
                 tick += 1;
             }
             while orders.peek().is_some_and(|o| usize::from(o.after) == n) {
@@ -265,6 +303,9 @@ impl Funding {
                     .action
                     .apply(&mut state, params.research_items())?;
             }
+        }
+        if flights.0.last().is_some_and(|trip| trip.end >= tick) {
+            return Err("shipment outside campaign".into());
         }
         if events.next().is_some() || orders.next().is_some() {
             return Err("research event outside campaign".into());
@@ -278,9 +319,64 @@ mod tests {
     use super::*;
 
     #[test]
+    fn refunds_and_new_reservations_follow_mission_order() {
+        let first = Flight {
+            slot: 6,
+            launch: 5,
+            end: 20,
+            amount: 3000,
+            pending: 3000,
+        };
+        let second = Flight {
+            slot: 4,
+            launch: 20,
+            end: 40,
+            amount: 4000,
+            pending: 0,
+        };
+        let mut trips = Flights::default();
+        trips.push(first).unwrap();
+        for bad in [
+            Flight { slot: 6, ..second },
+            Flight {
+                launch: 19,
+                ..second
+            },
+            Flight { end: 19, ..second },
+            Flight {
+                amount: 5001,
+                ..second
+            },
+            Flight {
+                pending: 500,
+                ..second
+            },
+        ] {
+            assert!(trips.push(bad).is_err());
+        }
+        trips.push(second).unwrap();
+        let mut cash = 4500;
+        for tick in 0..=50 {
+            trips.settle(tick, &mut cash).unwrap();
+            assert_eq!(
+                cash,
+                match tick {
+                    0..5 => 4500,
+                    5..20 => 1500,
+                    _ => 500,
+                }
+            );
+        }
+        let mut cash = 2999;
+        assert!(trips.settle(5, &mut cash).is_err());
+        assert_eq!(cash, 2999);
+    }
+
+    #[test]
     fn reserve_only_available_funds_and_return_only_pending_cargo() {
         for pending in [0, 5000] {
             let trip = Flight {
+                slot: 4,
                 launch: 12,
                 amount: 5000,
                 end: 200,

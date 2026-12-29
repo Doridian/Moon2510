@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 59. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 60. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,15 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## ED landing pads at rules 60
+
+ED2, ED5, ED6, ED8, ED9 and ED10 now use the same permission checks as
+UCS. Only the constructor can build the pad. The scripted reinforcement
+counts exclude completed paid orders even after those buildings are lost.
+The installed ED5 and ED9 construction checks trigger their builder
+grants directly. Full campaign runs use the normal mission scripts.
+The built pad has no delivery route yet.
 
 ## UCS landing pads at rules 59
 

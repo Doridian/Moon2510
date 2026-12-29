@@ -602,7 +602,16 @@ fn installed_ed4_shipment_recovery() {
     recover_from_map::<2>("--ed4", 55, Opening::Shipment);
 }
 
+#[test]
+#[ignore = "set MOON_WD to the installed directory and allow loopback sockets"]
+fn installed_ed2_pad_recovery() {
+    // The replacement host must finish the site again after rolling back
+    // the other peer's completion turn, with no second debit or pad.
+    recover_from_map::<2>("--ed2", 495, Opening::Pad);
+}
+
 enum Opening {
+    Pad,
     Default,
     Factory([&'static str; 2]),
     Shipment,
@@ -643,7 +652,56 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
     };
     // Give the first host three turns before the event.
     let turns = (frontier / 5 - 3).to_string();
-    if matches!(opening, Opening::Shipment) {
+    if matches!(opening, Opening::Pad) {
+        use moon2510::{
+            archive::Archive,
+            session::Session,
+            turns::{MachineId, OrderSource, Turn},
+            world::{Building, Command as Order, Player, Pos},
+        };
+        let data = Archive::open(&wd).unwrap();
+        let (map, land) = data.mission("!ds_edmission2").unwrap();
+        let mut game = Session::ed2(land, &map, &data.parameters().unwrap(), &data, 12)
+            .unwrap()
+            .with_fog()
+            .unwrap();
+        let w = game.world();
+        let owner = Player(1);
+        let before = w.credits(owner);
+        let builder = w
+            .units()
+            .find(|u| u.player() == owner && u.is_builder())
+            .unwrap();
+        let unit = builder.id();
+        let p = builder.pos();
+        let building = Building::LandingZone;
+        let at = (p.y.saturating_sub(1)..=p.y + 1)
+            .flat_map(|y| (p.x.saturating_sub(1)..=p.x + 1).map(move |x| Pos { x, y }))
+            .find(|&pos| w.can_place(unit, building, pos))
+            .unwrap();
+        let mut source = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
+        let mut orders = vec![
+            source
+                .issue(Order::Construct { unit, building, at })
+                .unwrap(),
+        ];
+        while game.world().tick() < 500 {
+            if game.world().tick() == 480 {
+                fs::write(dir.join("start.save"), game.save()).unwrap();
+            }
+            if game.world().tick() == 495 {
+                assert!(game.world().ed_pad().is_none());
+                assert_eq!(game.world().credits(owner), before - 500);
+            }
+            game.advance(Turn {
+                number: game.next_turn(),
+                orders: std::mem::take(&mut orders),
+            })
+            .unwrap();
+        }
+        assert!(game.world().ed_pad().is_some());
+        assert_eq!(game.world().credits(owner), before - 500);
+    } else if matches!(opening, Opening::Shipment) {
         use moon2510::{archive::Archive, session::Session};
         let data = Archive::open(&wd).unwrap();
         let ed = flag == "--ed4";

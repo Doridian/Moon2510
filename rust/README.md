@@ -1071,6 +1071,14 @@ replace one of the four factories in the example above. These three
 missions support construction only. [UCS7](#ucs-mission-7) uses an
 existing pad for campaign deliveries.
 
+## ED landing pads
+
+In ED2, ED5, ED6, ED8, ED9 and ED10, select an available constructor
+and press **Z** or use `pad ID X Y` in the terminal. As in UCS, the pad
+costs 500 credits and takes 500 ticks. The constructor arrives later
+in ED5 and ED9. Only [ED4](#send-credits-and-carriers-from-home) can
+receive an ED shipment at this checkpoint.
+
 ## UCS mission 4
 
 ```sh

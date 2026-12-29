@@ -896,6 +896,104 @@ fn construction_world() -> (World, UnitId, UnitId) {
 }
 
 #[test]
+fn standard_recipes_reject_landing_authorization_and_forged_sites() {
+    let (mut w, unit, _) = construction_world();
+    let at = pos(4, 3);
+    let building = Building::LandingZone;
+    let mut forged = w.clone();
+    forged.landing = Some(construction::SURFACE_PAD);
+    assert!(World::restore(w.land().clone(), &forged.snapshot()).is_err());
+    assert_eq!(w.construction_cost(building), None);
+    assert!(!w.can_place(unit, building, at));
+    assert_eq!(
+        w.issue(BLUE, Command::Construct { unit, at, building }),
+        Err(Error::WrongUnitType)
+    );
+    for role in [
+        Role::Builder {
+            order: Order::Idle,
+            site: Some((building, at, 1, Footprint::SINGLE)),
+        },
+        Role::Building(building, Footprint::SINGLE),
+    ] {
+        w.units.get_mut(&unit).unwrap().role = role;
+        assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
+    }
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_ed_pads_use_paid_ids_and_need_the_registered_constructor() -> std::io::Result<()> {
+    use crate::session::Session;
+    let dir = std::env::var_os("MOON_WD").unwrap();
+    let data = crate::archive::Archive::open(std::path::Path::new(&dir))?;
+    let params = data.parameters()?;
+    for n in [2, 5, 6, 8, 9, 10] {
+        let (m, land) = data.mission(&format!("!ds_edmission{n}"))?;
+        let launch = match n {
+            2 => Session::ed2,
+            5 => Session::ed5,
+            6 => Session::ed6,
+            8 => Session::ed8,
+            9 => Session::ed9,
+            _ => Session::ed10,
+        };
+        let game = launch(land, &m, &params, &data, 12)?;
+        let mut w = game.world().clone();
+        let building = Building::LandingZone;
+        assert_eq!(w.construction_cost(building), Some(500));
+        assert_eq!(w.ed_pad(), None);
+        if n == 5 || n == 9 {
+            assert!(!w.has_constructor());
+            let u = w.units().find(|u| u.player == BLUE).unwrap();
+            let command = Command::Construct {
+                unit: u.id,
+                at: u.pos,
+                building,
+            };
+            assert_eq!(w.issue(BLUE, command), Err(Error::WrongUnitType));
+            let mut bad = w.clone();
+            bad.accounts[1].building_orders[building as usize] = 1;
+            bad.credits[1] -= 500;
+            assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
+            // Exercise the grant callbacks directly, independently of the
+            // objective's camera and polling delays.
+            if n == 5 {
+                let at = m.point(4).unwrap();
+                let at = pos(at.x, at.y);
+                w.tick = 500;
+                w.ed5_ambush(&[at; 25]);
+                w.ed5_switch();
+                w.ed5_builder(at);
+            } else {
+                w.tick = 1347;
+                w.ed9_builder();
+            }
+        }
+        let unit = w.constructor_id.unwrap();
+        let p = w.unit(unit).unwrap().pos();
+        let at = (p.y.saturating_sub(1)..=p.y + 1)
+            .flat_map(|y| (p.x.saturating_sub(1)..=p.x + 1).map(move |x| pos(x, y)))
+            .find(|&at| w.can_place(unit, building, at))
+            .unwrap_or_else(|| panic!("ED{n} needs a clear site"));
+        let before = w.credits(BLUE);
+        w.issue(BLUE, Command::Construct { unit, at, building })
+            .unwrap();
+        advance(&mut w, 499);
+        let mut w = World::restore(w.land().clone(), &w.snapshot())
+            .unwrap_or_else(|e| panic!("ED{n} mid-site: {e}"));
+        w.step().unwrap();
+        let id = w.ed_pad().unwrap();
+        let w = World::restore(w.land().clone(), &w.snapshot())
+            .unwrap_or_else(|e| panic!("ED{n} completed: {e}"));
+        assert_eq!(w.ed_pad(), Some(id));
+        assert_eq!(w.ucs_pad(), None);
+        assert_eq!(w.credits(BLUE), before - 500);
+    }
+    Ok(())
+}
+
+#[test]
 fn construction_reserves_site_and_id_and_only_charges_once() {
     let (mut w, unit, target) = construction_world();
     let mut forged = w.clone();

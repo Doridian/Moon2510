@@ -41,7 +41,8 @@ impl Session {
             x: start.x,
             y: start.y,
         };
-        let report = audit_with_assets(&data.script("ls_ed_m09")?, mission, params, data)?;
+        let script = data.script("ls_ed_m09")?;
+        let report = audit_with_assets(&script, mission, params, data)?;
         if report.funding != [(2, 18000), (3, 50000), (10, 0)].into()
             || report.spawns.len() != 22
             || report.unsupported.is_some()
@@ -49,6 +50,7 @@ impl Session {
             return Err(invalid("unexpected ED9 opening"));
         }
         let mut world = World::new(land, seed);
+        super::ed_landing(&mut world, params, &script, &report)?;
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();
         let error = |e: crate::world::Error| invalid(e.to_string());
@@ -142,6 +144,11 @@ fn installed_ed9_opens() -> io::Result<()> {
     let data = Archive::open(std::path::Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
     let (m, l) = data.mission("!ds_edmission9")?;
     let g = Session::ed9(l.clone(), &m, &data.parameters()?, &data, 12)?.with_fog()?;
+    assert_eq!(
+        g.world()
+            .construction_cost(crate::world::Building::LandingZone),
+        Some(500)
+    );
     assert_eq!(g.world().units().count(), 336);
     assert_eq!(Session::restore(l, &g.save())?.save(), g.save());
     Ok(())

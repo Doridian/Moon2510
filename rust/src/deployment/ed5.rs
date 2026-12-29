@@ -38,7 +38,8 @@ impl Session {
                 .ok_or_else(|| invalid(format!("missing ED5 surface point {i}")))?;
             *at = Pos { x: p.x, y: p.y };
         }
-        let report = startup::audit_with_assets(&data.script("ls_ed_m05")?, mission, params, data)?;
+        let script = data.script("ls_ed_m05")?;
+        let report = startup::audit_with_assets(&script, mission, params, data)?;
         if report.unsupported.is_some()
             || report.wait != Some(1)
             || report.funding != [(ENEMY, 500_000), (ED, 10_000), (ALLY, 200_000)].into()
@@ -48,6 +49,7 @@ impl Session {
             return Err(invalid("unexpected ED5 opening state"));
         }
         let mut world = World::new(land, seed);
+        super::ed_landing(&mut world, params, &script, &report)?;
         let mut roster = Roster::new();
         let mut shape = super::structure_shapes(data, params);
         let mut hq = [None; 2];
@@ -163,6 +165,10 @@ mod tests {
         let (game, roster) =
             Session::ed5_with_roster(land, &mission, &data.parameters()?, &data, 12)?;
         let w = game.world();
+        assert_eq!(
+            w.construction_cost(crate::world::Building::LandingZone),
+            Some(500)
+        );
         assert_eq!(roster.len(), 376);
         assert!(
             w.units()

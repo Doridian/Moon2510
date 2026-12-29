@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x3b";
+const VERSION: &[u8; 4] = b"M25\x3c";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -197,18 +197,29 @@ impl World {
         for delivered in self.income {
             bytes.extend(delivered.to_le_bytes());
         }
-        // 0/1 are unchanged. 2 includes IDs plus an ED recipe, 3 includes
-        // IDs alone. The product follows in the conquest kit or defender slot.
+        // Optional pad plans extend an ED recipe with one more plan and order
+        // counter. Keep UCS pad plans under their existing conquest tags.
+        bytes.push(
+            match (
+                self.recipe.is_some(),
+                self.factory_design.is_some(),
+                self.landing.is_some(),
+            ) {
+                (false, false, _) => 0,
+                (true, false, false) => 1,
+                (true, true, false) => 2,
+                (false, true, _) => 3,
+                (true, false, true) => 4,
+                (true, true, true) => 5,
+            },
+        );
         if let Some(ids) = self.factory_design {
-            bytes.push(if self.recipe.is_some() { 2 } else { 3 });
             for id in ids {
                 bytes.extend(id.to_le_bytes());
             }
-        } else {
-            bytes.push(u8::from(self.recipe.is_some()));
         }
         if let Some(r) = self.recipe {
-            for plan in r.buildings {
+            for (_, plan) in r.plans(self.landing) {
                 write_combat(&mut bytes, plan.combat);
                 bytes.extend(plan.price.to_le_bytes());
                 bytes.extend(plan.ticks.to_le_bytes());
@@ -242,12 +253,12 @@ impl World {
             Scenario::UcsConquest if self.ucs8() => 27,
             Scenario::UcsConquest if self.ucs7_cargo() != 0 => 41,
             Scenario::UcsConquest if self.ucs7() => 24,
-            Scenario::UcsConquest if self.ucs6() && self.ucs_landing.is_some() => 44,
+            Scenario::UcsConquest if self.ucs6() && self.landing.is_some() => 44,
             Scenario::UcsConquest if self.ucs6() => 19,
             Scenario::UcsConquest if self.ucs5() => 17,
-            Scenario::UcsConquest if self.siege() && self.ucs_landing.is_some() => 43,
+            Scenario::UcsConquest if self.siege() && self.landing.is_some() => 43,
             Scenario::UcsConquest if self.siege() => 15,
-            Scenario::UcsConquest if self.ucs_landing.is_some() => 42,
+            Scenario::UcsConquest if self.landing.is_some() => 42,
             Scenario::UcsConquest => 6,
             Scenario::Ed1 => 7,
             Scenario::Ed2 => 8,
@@ -461,7 +472,7 @@ impl World {
             bytes.extend(product.ticks.to_le_bytes());
         }
         if let Some(k) = self.kit {
-            for p in [k.plant, k.factory].into_iter().chain(self.ucs_landing) {
+            for p in [k.plant, k.factory].into_iter().chain(self.landing) {
                 write_combat(&mut bytes, p.combat);
                 bytes.extend(p.price.to_le_bytes());
                 bytes.extend(p.ticks.to_le_bytes());
@@ -485,7 +496,7 @@ impl World {
             for count in account
                 .building_orders
                 .into_iter()
-                .take(Building::ALL.len() + usize::from(self.ucs_landing.is_some()))
+                .take(Building::ALL.len() + usize::from(self.landing.is_some()))
             {
                 bytes.extend(count.to_le_bytes());
             }
@@ -669,7 +680,7 @@ impl World {
             *value = u32::from_le_bytes(input.take()?);
         }
         let [tag] = input.take()?;
-        if matches!(tag, 2 | 3) {
+        if matches!(tag, 2 | 3 | 5) {
             self.factory_design = Some([
                 u32::from_le_bytes(input.take()?),
                 u32::from_le_bytes(input.take()?),
@@ -677,15 +688,19 @@ impl World {
         }
         match tag {
             0 | 3 => (),
-            1 | 2 => {
+            1 | 2 | 4 | 5 => {
+                let buildings = [
+                    input.plan()?,
+                    input.plan()?,
+                    input.plan()?,
+                    input.plan()?,
+                    input.plan()?,
+                ];
+                if matches!(tag, 4 | 5) {
+                    self.landing = Some(input.plan()?);
+                }
                 let recipe = Recipe {
-                    buildings: [
-                        input.plan()?,
-                        input.plan()?,
-                        input.plan()?,
-                        input.plan()?,
-                        input.plan()?,
-                    ],
+                    buildings,
                     vehicle: input.product()?,
                     carrier: input.product()?,
                     capacity: u16::from_le_bytes(input.take()?),
@@ -927,7 +942,7 @@ impl World {
                 let plant = input.plan()?;
                 let factory = input.plan()?;
                 if matches!(tag, 42..=44) {
-                    self.ucs_landing = Some(input.plan()?);
+                    self.landing = Some(input.plan()?);
                 }
                 let kit = super::ConquestKit {
                     plant,
@@ -977,13 +992,16 @@ impl World {
             }
             _ => return Err(Error::InvalidSnapshot),
         };
+        if matches!(tag, 4 | 5) && !self.supports_ed_pad() {
+            return Err(Error::InvalidSnapshot);
+        }
         // The standard recipe has five slots. Reject a forged sixth before
         // restoring footprints or consulting any mission-specific ledger.
         if self.units().any(|u| {
             (u.building() == Some(Building::LandingZone)
                 || u.construction()
                     .is_some_and(|(k, _, _)| k == Building::LandingZone))
-                && (self.ucs_landing.is_none() || u.player != Player(1))
+                && (self.landing.is_none() || u.player != Player(1))
         }) {
             return Err(Error::InvalidSnapshot);
         }
@@ -993,7 +1011,7 @@ impl World {
                 continue;
             }
             let account = &mut self.accounts[slot];
-            let len = Building::ALL.len() + usize::from(self.ucs_landing.is_some());
+            let len = Building::ALL.len() + usize::from(self.landing.is_some());
             for orders in &mut account.building_orders[..len] {
                 *orders = u32::from_le_bytes(input.take()?);
             }
@@ -1161,7 +1179,7 @@ impl World {
                 let buildings = account
                     .building_orders
                     .into_iter()
-                    .zip(r.buildings.map(|p| p.price));
+                    .zip(r.plans(self.landing).map(|(_, p)| p.price));
                 let products = account
                     .production
                     .into_iter()

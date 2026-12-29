@@ -763,6 +763,12 @@ fn read_at(
             }
         }
         writeln!(out)?;
+        if let Some(ticks) = world.construction_ticks(Building::LandingZone) {
+            writeln!(
+                out,
+                "pad BUILDER_ID X Y builds a landing pad in {ticks} ticks. Cargo unavailable."
+            )?;
+        }
         if world.tutorial_ucs() {
             writeln!(
                 out,
@@ -770,12 +776,6 @@ fn read_at(
             )?;
             writeln!(out, "build FACTORY_ID for an armed walker")?;
         } else if world.conquest() {
-            if let Some(ticks) = world.construction_ticks(Building::LandingZone) {
-                writeln!(
-                    out,
-                    "pad BUILDER_ID X Y builds a landing pad in {ticks} ticks. Cargo unavailable."
-                )?;
-            }
             writeln!(
                 out,
                 "build FACTORY_ID for a vehicle, then harvest VEHICLE_ID ORE_X ORE_Y"
@@ -1665,6 +1665,27 @@ mod tests {
             briefing(&game, Player(1))?.matches("Artillery #").count(),
             16
         );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ed_pad_help_only_on_eligible_builders() -> crate::Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        for map in [crate::Surface::Ed2, crate::Surface::Ed4] {
+            let (mission, land) = data.mission(map.name())?;
+            let game = map.start(&data, land, &mission, 12)?;
+            for side in [Player(0), Player(1)] {
+                let mut out = Vec::new();
+                read_turn(game.world(), side, &b"\n"[..], &mut out)?;
+                let text = String::from_utf8(out)?;
+                assert_eq!(
+                    text.contains("pad BUILDER_ID X Y"),
+                    map == crate::Surface::Ed2 && side == Player(1)
+                );
+            }
+        }
         Ok(())
     }
 

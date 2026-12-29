@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 59, world snapshot 59, save format 3 and TCP protocol 8 are in use.
-Use a matching build on every peer. Saves from rules 58 are incompatible.
+Rules 60, world snapshot 60, save format 3 and TCP protocol 8 are in use.
+Use a matching build on every peer. Saves from rules 59 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +63,20 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### ED pad construction and campaign accounting at rules 60
+
+- [The ED pad](README.md#ed-landing-pads) is available on six missions.
+  The original sites in ED4 and the tutorial are unchanged.
+  `landing_interchange` checks a custom tank and a paid site in the same
+  ED2 save. The installed two-player test rolls back completion at tick
+  495 and compares the resumed peers against the offline save.
+- The history rebuilds [flights](src/journal/funding.rs) from victories.
+  It rejects duplicate slots and overlapping flights. The tests cover a
+  refund and a second reservation on the same tick.
+- Both full ED and UCS runs passed, along with 20 library checks, strict
+  Clippy and 78 client tests. All 226 files matched on Mac and Linux.
+  The Mac passed 46 interchange checks and both recovery tests.
 
 ### UCS landing pad construction at rules 59
 

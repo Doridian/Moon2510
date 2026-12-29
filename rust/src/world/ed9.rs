@@ -192,14 +192,7 @@ impl World {
         {
             return Err(bad);
         }
-        let mut paid = self.accounts[1]
-            .production
-            .into_iter()
-            .map(|ledger| u64::from(ledger.launched))
-            .sum::<u64>();
-        for kind in Building::ALL {
-            paid += u64::from(self.completed_buildings(HUMAN, kind).ok_or(bad)?);
-        }
+        let paid = self.ed_paid_completions()?;
         let waves = (self.tick.saturating_sub(6200) / 11500).saturating_mul(48);
         let sent = u64::from(self.last_id - INITIAL)
             .checked_sub(paid + u64::from(self.constructor_id.is_some()))

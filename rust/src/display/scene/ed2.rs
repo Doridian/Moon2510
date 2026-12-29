@@ -99,6 +99,88 @@ mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ed_pad_shortcuts_match_the_construction_menu() -> Result<()> {
+        use super::super::{build_button, build_key, build_menu, button_bounds};
+        use crate::Surface::*;
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        for map in [Ed1, Ed2, Ed3, Ed4, Ed5, Ed6, Ed7, Ed8, Ed9, Ed10] {
+            let (mission, land) = data.mission(map.name())?;
+            let game = map.start(&data, land, &mission, 12)?;
+            let world = game.world();
+            let allowed = matches!(map, Ed2 | Ed5 | Ed6 | Ed8 | Ed9 | Ed10);
+            let menu = build_menu(world);
+            assert_eq!(
+                build_key(world, KeyCode::KeyZ),
+                allowed.then_some(Building::LandingZone),
+                "{}",
+                map.name()
+            );
+            assert_eq!(menu.len(), if allowed { 6 } else { 5 });
+            for (width, height) in [(800, 500), (1200, 740)] {
+                let c = Canvas::new(width, height);
+                for (i, &(key, _, kind)) in menu.iter().enumerate() {
+                    let [x, y, w] = button_bounds(&c, menu, i);
+                    assert!(x + w < 880.);
+                    assert_eq!(build_key(world, key), Some(kind));
+                    assert_eq!(build_button(world, &c, [x + w / 2., y + 21.]), Some(kind));
+                    assert_eq!(build_button(world, &c, [x + w, y + 21.]), None);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ed2_pad_placement_loads_the_ed_model() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_edmission2")?;
+        let mut state = client().state.unwrap();
+        state.game =
+            crate::Session::ed2(land, &mission, &data.parameters()?, &data, 12)?.with_fog()?;
+        state.player = HUMAN;
+        state.remaining = 500;
+        let mut app = App::new(state);
+        app.key(KeyCode::Digit1)?;
+        let unit = app.single().unwrap();
+        let building = Building::LandingZone;
+        app.key(KeyCode::KeyZ)?;
+        assert_eq!(app.placing, Some(building));
+        app.key(KeyCode::Backspace)?;
+        app.cursor = [790., 710.];
+        app.click(PhysicalSize::new(1200, 740), MouseButton::Left)?;
+        assert_eq!(app.placing, Some(building));
+        let state = app.state.as_ref().unwrap();
+        let at = app.sites(state)[0];
+        let w = state.game.world();
+        let ticks = w.construction_ticks(building).unwrap();
+        let after = w.credits(HUMAN) - w.construction_cost(building).unwrap();
+        let mut c = Canvas::new(800, 500);
+        app.frame(&mut c, state);
+        app.cursor = app.camera.view(&c, w).center(at).map(|v| v * c.scale);
+        app.click(PhysicalSize::new(800, 500), MouseButton::Right)?;
+        assert_eq!(app.inputs, [Command::Construct { unit, building, at }]);
+        for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+            app.submit()?;
+        }
+        app.show_frame(TICKS_PER_TURN);
+        let game = &app.state.as_ref().unwrap().game;
+        let world = game.world();
+        let id = world.ed_pad().unwrap();
+        let pad = world.unit(id).unwrap();
+        assert_eq!(pad.pos(), at);
+        assert_eq!(world.credits(HUMAN), after);
+        assert!(super::super::selected_text(world, Some(id), None).contains("NO CARGO"));
+        let models = crate::display::models::Models::load(&data, game, &mission)?;
+        assert!(models.resolve(pad, world).is_some());
+        assert!(app.key(KeyCode::KeyZ).is_err());
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_ed2_builder_army_and_factory() -> Result<()> {
         ed2_factory(false)?;
         ed2_factory(true)

@@ -13,7 +13,7 @@ pub enum Building {
 }
 
 impl Building {
-    // Standard recipe slots. UCS landing zones are mission-specific and
+    // Standard recipe slots. Landing zones are mission-specific and
     // add a sixth order counter only on maps which enable their plan.
     pub(super) const WITH_PAD: [Self; 6] = [
         Self::PowerPlant,
@@ -70,8 +70,19 @@ pub(crate) struct Recipe {
 }
 
 impl Recipe {
+    // Bind the optional mission-only slot to its plan before indexing the
+    // ledger. Never pass a decoded pad tag to the five-slot recipe.
+    pub(super) fn plans(self, landing: Option<Plan>) -> impl Iterator<Item = (Building, Plan)> {
+        Building::WITH_PAD
+            .into_iter()
+            .zip(self.buildings.into_iter().chain(landing))
+    }
+
     pub(crate) fn plan(&self, kind: Building) -> Plan {
-        self.buildings[kind as usize]
+        *self
+            .buildings
+            .get(kind as usize)
+            .expect("standard recipe kind")
     }
 
     pub(super) fn product(&self, carrier: bool) -> Product {
@@ -219,9 +230,71 @@ impl World {
         Ok(())
     }
 
+    pub(super) fn allow_landing(&mut self, plan: Plan) -> std::io::Result<()> {
+        if self.tick != 0
+            || self.scenario != Scenario::Skirmish
+            || self.landing.is_some()
+            || plan != SURFACE_PAD
+        {
+            return Err(crate::session::invalid("invalid landing zone setup"));
+        }
+        self.landing = Some(plan);
+        Ok(())
+    }
+
+    pub(crate) fn allow_ed_pad(&mut self, plan: Plan) -> std::io::Result<()> {
+        self.allow_landing(plan)
+    }
+
+    pub(super) fn supports_ed_pad(&self) -> bool {
+        matches!(
+            self.scenario,
+            Scenario::Ed2
+                | Scenario::Ed5
+                | Scenario::Ed6
+                | Scenario::Ed8
+                | Scenario::Ed9
+                | Scenario::Ed10
+        )
+    }
+
+    pub(super) fn built_pad(&self) -> Option<UnitId> {
+        self.landing?;
+        self.units()
+            .find(|u| u.player == Player(1) && u.building() == Some(Building::LandingZone))
+            .map(Unit::id)
+    }
+
+    /// The live, player-built pad. ED4's supplied outpost stays separate.
+    pub fn ed_pad(&self) -> Option<UnitId> {
+        if !self.supports_ed_pad() {
+            return None;
+        }
+        self.built_pad()
+    }
+
+    // A completed order consumes an ID even when the unit has since died.
+    // These IDs must be excluded from counted scripted waves.
+    pub(super) fn ed_paid_completions(&self) -> Result<u64, Error> {
+        let mut n = self.accounts[1]
+            .production
+            .iter()
+            .map(|ledger| u64::from(ledger.launched))
+            .sum::<u64>();
+        for kind in Building::WITH_PAD {
+            n += u64::from(
+                self.completed_buildings(Player(1), kind)
+                    .ok_or(Error::InvalidSnapshot)?,
+            );
+        }
+        Ok(n)
+    }
+
     pub(super) fn plan(&self, kind: Building) -> Option<Plan> {
         if kind == Building::LandingZone {
-            return self.ucs_landing.filter(|_| self.conquest());
+            return self
+                .landing
+                .filter(|_| self.conquest() || self.supports_ed_pad());
         }
         if let Some(t) = self.freight {
             return (kind == Building::Base).then_some(t.plan);
@@ -232,7 +305,7 @@ impl World {
         if !self.training_unlocked(kind) {
             return None;
         }
-        Some(self.recipe.as_ref()?.plan(kind))
+        self.recipe.as_ref()?.buildings.get(kind as usize).copied()
     }
 
     pub fn construction_cost(&self, building: Building) -> Option<u32> {
@@ -474,7 +547,7 @@ impl World {
         let Some(r) = self.recipe_for(player) else {
             return false;
         };
-        let mut positions = [None; Building::ALL.len()];
+        let mut positions = [None; Building::WITH_PAD.len()];
         let mut builder = false;
         let mut carrier = false;
         let mut cargo = 0u64;
@@ -567,6 +640,12 @@ impl World {
     }
 
     pub(super) fn validate_construction(&self, deaths: u32) -> Result<(), Error> {
+        if let Some(landing) = self.landing
+            && !self.conquest()
+            && (!self.supports_ed_pad() || self.recipe.is_none() || landing != SURFACE_PAD)
+        {
+            return Err(Error::InvalidSnapshot);
+        }
         if self.tutorial_ed2() {
             return self.validate_salvage();
         }
@@ -653,9 +732,9 @@ impl World {
 
     fn validate_player(&self, player: Player) -> Result<u64, Error> {
         let mut builder = false;
-        let mut buildings = [0u32; Building::ALL.len()];
+        let mut buildings = [0u32; Building::WITH_PAD.len()];
         let mut construction_ticks = 0u64;
-        let mut preplaced = [0u32; Building::ALL.len()];
+        let mut preplaced = [0u32; Building::WITH_PAD.len()];
         let mut queues = [(0u32, 0u64); 2];
         let mut live = [0u32; 2];
         let recipe = self.recipe_for(player);
@@ -779,7 +858,7 @@ impl World {
                 if let Some((kind, at, remaining)) = unit.construction() {
                     self.check_site(unit, kind, at)
                         .map_err(|_| Error::InvalidSnapshot)?;
-                    let total = r.plan(kind).ticks;
+                    let total = self.plan(kind).ok_or(Error::InvalidSnapshot)?.ticks;
                     if unit.order() != Order::Idle || !(1..=total).contains(&remaining) {
                         return Err(Error::InvalidSnapshot);
                     }
@@ -787,7 +866,7 @@ impl World {
                 }
             } else if let Some(kind) = unit.building() {
                 buildings[kind as usize] += 1;
-                if unit.combat != r.plan(kind).combat {
+                if unit.combat != self.plan(kind).ok_or(Error::InvalidSnapshot)?.combat {
                     return Err(Error::InvalidSnapshot);
                 }
             } else {
@@ -810,13 +889,14 @@ impl World {
         if let Some(s) = self.training {
             lost += u64::from(s.replaced);
         }
-        let mut completed = [0; Building::ALL.len()];
-        for kind in Building::ALL {
+        let mut completed = [0; Building::WITH_PAD.len()];
+        for (kind, plan) in r.plans(self.landing) {
             let i = kind as usize;
             let count = self
                 .completed_buildings(player, kind)
                 .ok_or(Error::InvalidSnapshot)?;
             let supplied = match kind {
+                Building::LandingZone => 0,
                 Building::Base if self.ed4() => 2,
                 Building::PowerPlant if self.ed4() => 1,
                 _ if self.ed8() => ed8::supplied(kind),
@@ -834,8 +914,12 @@ impl World {
                 return Err(Error::InvalidSnapshot);
             }
             buildings[i] += preplaced[i];
-            lost += u64::from(completed[i] - buildings[i]);
-            construction_ticks += u64::from(count) * u64::from(r.plan(kind).ticks);
+            lost += u64::from(
+                completed[i]
+                    .checked_sub(buildings[i])
+                    .ok_or(Error::InvalidSnapshot)?,
+            );
+            construction_ticks += u64::from(count) * u64::from(plan.ticks);
         }
         if construction_ticks > self.tick {
             return Err(Error::InvalidSnapshot);
@@ -915,3 +999,19 @@ fn power_distance(a: Pos, b: Pos) -> u16 {
     let dy = a.y.abs_diff(b.y);
     dx.max(dy) + dx.min(dy) / 2
 }
+
+// Both EDBLZ and UCSBLZ have this profile in the supported campaign data.
+pub(super) const SURFACE_PAD: Plan = Plan {
+    price: 500,
+    ticks: 500,
+    demand: 0,
+    footprint: Footprint::SINGLE,
+    combat: Combat {
+        max_hp: 300,
+        armor: 0,
+        sight: 2,
+        shield: None,
+        weapon: None,
+        travel: Travel::Instant,
+    },
+};

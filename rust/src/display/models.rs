@@ -8,9 +8,9 @@ use moon2510::deployment::{Appearance, Deployment, Roster};
 use moon2510::mission::Mission;
 use moon2510::objective::Objective;
 use moon2510::parameters::{
-    ED_BUILDER, ED7_GUN, ED7_ROCKET, ED7_TANK, LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN,
-    LC8_DEFENDER, LC8_GUN, Parameters, Raider, UCS_BUILDER, UCS_FACTORY, UCS_LANDING, UCS_PLANT,
-    UCS5_GUARD, UCS5_GUN, UCS7_BOMB, UCS7_BOMBER,
+    ED_BUILDER, ED_LANDING, ED7_GUN, ED7_ROCKET, ED7_TANK, LC_DEFENDER, LC_DEFENDER_GUN,
+    LC7_DEFENDER, LC7_GUN, LC8_DEFENDER, LC8_GUN, Parameters, Raider, UCS_BUILDER, UCS_FACTORY,
+    UCS_LANDING, UCS_PLANT, UCS5_GUARD, UCS5_GUN, UCS7_BOMB, UCS7_BOMBER,
 };
 use moon2510::session::Session;
 use moon2510::world::{Building, Orbital, Player, Unit, UnitId};
@@ -448,6 +448,16 @@ impl Models {
                 if let Ok(hull) = params.ed_building_design(b) {
                     products.push((Product::Structure(b), design(hull, None)));
                 }
+            }
+            if game
+                .world()
+                .construction_cost(Building::LandingZone)
+                .is_some()
+            {
+                products.push((
+                    Product::Structure(Building::LandingZone),
+                    design(ED_LANDING, None),
+                ));
             }
             if let Ok(vehicle) = ed_product(&params, game.world()) {
                 products.push((Product::Vehicle, vehicle));
@@ -1406,8 +1416,16 @@ mod tests {
                 .filter(|u| models.resolve(u, game.world()).is_some())
                 .count();
             if game.world().ed_campaign() {
+                let w = game.world();
+                let enabled = w.ed2() || w.ed5() || w.ed6() || w.ed8() || w.ed9() || w.ed10();
+                let pads = models
+                    .products
+                    .iter()
+                    .filter(|(kind, _)| *kind == Product::Structure(Building::LandingZone))
+                    .count();
+                assert_eq!(pads, usize::from(enabled), "{name}");
                 assert_eq!(
-                    models.products.len(),
+                    models.products.len() - pads,
                     if game.world().ed3() {
                         5
                     } else if game.world().ed4() {

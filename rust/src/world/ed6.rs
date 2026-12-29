@@ -296,7 +296,7 @@ impl World {
         }
         let mut supplied = [0; 5];
         for (&id, &(kind, shape)) in &d.sites {
-            supplied[kind as usize] += 1;
+            *supplied.get_mut(kind as usize).ok_or(bad)? += 1;
             if id >= builder
                 || self.unit(id).is_some_and(|u| {
                     u.player != HUMAN
@@ -313,14 +313,7 @@ impl World {
         }
         // IDs issued since the last truck are either paid completions or
         // wave arrivals. A damaged or destroyed unit does not refund its ID.
-        let mut paid = self.accounts[1]
-            .production
-            .iter()
-            .map(|l| u64::from(l.launched))
-            .sum::<u64>();
-        for kind in Building::ALL {
-            paid += u64::from(self.completed_buildings(HUMAN, kind).ok_or(bad)?);
-        }
+        let paid = self.ed_paid_completions()?;
         let sent = u64::from(self.last_id - initial)
             .checked_sub(paid)
             .ok_or(bad)?;
@@ -367,7 +360,13 @@ mod tests {
     use std::io::Write;
 
     fn start() -> Session {
+        with_permission(false)
+    }
+    fn with_permission(allow: bool) -> Session {
         let mut w = World::new(Land::flat(32, 32).unwrap(), 33);
+        if allow {
+            w.allow_ed_pad(construction::SURFACE_PAD).unwrap();
+        }
         let mut recipe = crate::world::tests::builder_recipe();
         recipe.vehicle.price = 100;
         recipe.capacity = 500;
@@ -424,6 +423,101 @@ mod tests {
         let reloaded = Session::restore(game.world().land().clone(), &saved).unwrap();
         assert!(saved == reloaded.save());
         reloaded
+    }
+
+    #[test]
+    fn landing_permission_and_paid_site_survive_checkpoint_and_replay() {
+        for enable in [false, true] {
+            let game = with_permission(enable);
+            let mut product = game.world().recipe.unwrap().vehicle;
+            product.combat.travel = Travel::Vehicle { straight: 7 };
+            let mut game = game.with_test_factory([1, 2 << 16], product);
+            let mut tape = Recorder::start(Vec::new(), &game).unwrap();
+            let mut source = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
+            let initial = game.world().credits(HUMAN);
+            let unit = game.world().constructor_id.unwrap();
+            let at = Pos { x: 18, y: 9 };
+            while game.world().tick() < 565 {
+                let t = game.world().tick();
+                let turn = Turn {
+                    number: game.next_turn(),
+                    orders: if t == 65 {
+                        vec![
+                            source
+                                .issue(Command::Construct {
+                                    unit,
+                                    building: Building::LandingZone,
+                                    at,
+                                })
+                                .unwrap(),
+                        ]
+                    } else {
+                        vec![]
+                    },
+                };
+                let ticks = game.advance(turn.clone()).unwrap();
+                tape.record(&turn, &ticks).unwrap();
+                if t == 70 {
+                    game = restore(&game);
+                    assert_eq!(
+                        game.world().unit(unit).unwrap().construction().is_some(),
+                        enable
+                    );
+                }
+            }
+            let w = game.world();
+            assert_eq!(w.ed_pad().is_some(), enable);
+            assert_eq!(w.credits(HUMAN), initial - u32::from(enable) * 500);
+            let tape = tape.finish().unwrap();
+            let end = replay::play(w.land().clone(), &tape[..], |_| {}).unwrap();
+            assert_eq!(restore(&game).save(), end.save());
+        }
+    }
+
+    #[test]
+    fn ed_pad_death_rebuild_and_cancel_preserve_payment_and_ids() {
+        let game = with_permission(true);
+        let mut w = game.world().clone();
+        let unit = w.constructor_id.unwrap();
+        let pad = Building::LandingZone;
+        let build = |x, y| Command::Construct {
+            unit,
+            building: pad,
+            at: Pos { x, y },
+        };
+        let initial = w.credits(HUMAN);
+        assert_eq!(w.issue(HUMAN, build(17, 8)), Err(Error::Occupied));
+        w.issue(HUMAN, build(18, 9)).unwrap();
+        for _ in 0..500 {
+            w.step().unwrap();
+        }
+        let id = w.ed_pad().unwrap();
+        assert_eq!(w.issue(HUMAN, build(19, 9)), Err(Error::Busy));
+        assert_eq!(w.credits(HUMAN), initial - 500);
+        let bad = |w: &World| assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
+        let mut forged = w.clone();
+        forged.landing = None;
+        bad(&forged);
+        forged = w.clone();
+        forged.accounts[1].building_orders[pad as usize] = 0;
+        bad(&forged);
+        forged = w.clone();
+        forged.landing.as_mut().unwrap().ticks = 1;
+        bad(&forged);
+        forged = w.clone();
+        forged.credits[1] += 500;
+        bad(&forged);
+        w.units.get_mut(&id).unwrap().hp = 0;
+        w.step().unwrap();
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert_eq!(w.ed_pad(), None);
+        w.issue(HUMAN, build(18, 9)).unwrap();
+        w.units.get_mut(&unit).unwrap().hp = 0;
+        w.step().unwrap();
+        let w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert_eq!(w.credits(HUMAN), initial - 1000);
+        assert_eq!(w.completed_buildings(HUMAN, pad), Some(1));
+        assert_eq!(w.ed_pad(), None);
     }
 
     #[test]

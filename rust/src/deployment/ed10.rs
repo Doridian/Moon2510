@@ -51,7 +51,8 @@ impl Session {
                 .ok_or_else(|| invalid("missing ED10 point"))?;
             *p = Pos { x: pt.x, y: pt.y };
         }
-        let report = audit_with_assets(&data.script("ls_ed_m10")?, mission, params, data)?;
+        let script = data.script("ls_ed_m10")?;
+        let report = audit_with_assets(&script, mission, params, data)?;
         if report.funding != [(2, 5000), (3, 900000)].into()
             || !report.spawns.is_empty()
             || report.unsupported.is_some()
@@ -59,6 +60,7 @@ impl Session {
             return Err(invalid("unexpected ED10 opening"));
         }
         let mut world = World::new(land, seed);
+        super::ed_landing(&mut world, params, &script, &report)?;
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();
         let error = |e: crate::world::Error| invalid(e.to_string());
@@ -223,6 +225,11 @@ fn installed_ed10_opens() -> io::Result<()> {
     let data = Archive::open(std::path::Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
     let (m, l) = data.mission("!ds_edmission10")?;
     let g = Session::ed10(l.clone(), &m, &data.parameters()?, &data, 12)?.with_fog()?;
+    assert_eq!(
+        g.world()
+            .construction_cost(crate::world::Building::LandingZone),
+        Some(500)
+    );
     assert_eq!(g.world().units().count(), 581);
 
     let params = data.parameters()?;

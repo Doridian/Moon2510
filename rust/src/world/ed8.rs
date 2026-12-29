@@ -320,7 +320,7 @@ impl World {
         }
         let mut supplied = [0; 5];
         for (&id, &(k, s)) in &d.sites {
-            supplied[k as usize] += 1;
+            *supplied.get_mut(k as usize).ok_or(bad)? += 1;
             if id.get() >= INITIAL
                 || self.unit(id).is_some_and(|u| {
                     u.player != HUMAN
@@ -400,15 +400,9 @@ impl World {
             issued = w.after.checked_add(u32::from(w.count)).ok_or(bad)?;
             sum += u32::from(w.count);
         }
-        for entry in self.accounts[1].production {
-            sum = sum.checked_add(entry.launched).ok_or(bad)?;
-        }
-        for k in Building::ALL {
-            sum = sum
-                .checked_add(self.completed_buildings(HUMAN, k).ok_or(bad)?)
-                .ok_or(bad)?;
-        }
-        if sum != self.last_id || issued > sum {
+        if u64::from(sum) + self.ed_paid_completions()? != u64::from(self.last_id)
+            || issued > self.last_id
+        {
             return Err(bad);
         }
         Ok(())

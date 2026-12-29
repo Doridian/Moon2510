@@ -42,6 +42,7 @@ pub const UCS_REFINERY: &str = "UCSBRF";
 pub const UCS_HARVESTER: &str = "UCSUOH1";
 pub const UCS_FACTORY: &str = "UCSBFA";
 pub const UCS_LANDING: &str = "UCSBLZ";
+pub const ED_LANDING: &str = "EDBLZ";
 
 /// Construction vehicle awarded by the first ED Lost Souls mission.
 pub const ED_BUILDER: &str = "EDUBU1";
@@ -131,7 +132,7 @@ enum TransportPart {
 fn transport_names(side: u32) -> Option<(&'static str, &'static str)> {
     match side {
         1 => Some((UCS_LANDING, "UCSUTA1")),
-        2 => Some(("EDBLZ", "EDUTA1")),
+        2 => Some((ED_LANDING, "EDUTA1")),
         _ => None,
     }
 }
@@ -590,7 +591,7 @@ impl Parameters {
             UCS_BASE,
             UCS_REFINERY,
             UCS_LANDING,
-            "EDBLZ",
+            ED_LANDING,
         ]) {
             if self.object(name).is_none() {
                 continue;
@@ -714,8 +715,8 @@ impl Parameters {
             .ok_or_else(|| invalid(format!("missing UCS facility {key}")))
     }
 
-    fn ucs_plan(&self, d: &Design) -> io::Result<Plan> {
-        let narrow = |v| u16::try_from(v).map_err(|_| invalid("UCS facility field overflow"));
+    fn facility_plan(&self, d: &Design) -> io::Result<Plan> {
+        let narrow = |v| u16::try_from(v).map_err(|_| invalid("facility field overflow"));
 
         Ok(Plan {
             footprint: self.building_footprint(&d.name)?,
@@ -729,28 +730,35 @@ impl Parameters {
     // EnableBuilding only releases a per-level restriction. It cannot
     // grant missing research or supply power to a facility.
     pub(crate) fn ucs_landing(&self) -> io::Result<Plan> {
-        let name = self.transport_pad(1)?;
-        let d = self
-            .ucs
+        self.landing_plan(1, &self.ucs)
+    }
+
+    pub(crate) fn ed_landing(&self) -> io::Result<Plan> {
+        self.landing_plan(2, &self.ed)
+    }
+
+    fn landing_plan(&self, owner: u8, designs: &[Design]) -> io::Result<Plan> {
+        let name = self.transport_pad(owner)?;
+        let d = designs
             .iter()
             .find(|d| d.group == 4 && d.name.eq_ignore_ascii_case(name))
-            .ok_or_else(|| invalid("missing UCS landing zone"))?;
+            .ok_or_else(|| invalid("missing landing zone"))?;
         if self.prerequisites(name) != Some(&[])
             || d.demand != 0
             || !(1..=i32::MAX as u32).contains(&d.price)
             || d.ticks == 0
         {
-            return Err(invalid("unsupported UCS landing zone requirements"));
+            return Err(invalid("unsupported landing zone requirements"));
         }
-        self.ucs_plan(d)
+        self.facility_plan(d)
     }
 
     pub(crate) fn conquest_kit(&self) -> io::Result<crate::world::ConquestKit> {
         let narrow = |v| u16::try_from(v).map_err(|_| invalid("UCS facility field overflow"));
         let plant = self.ucs_facility(UCS_PLANT, Building::PowerPlant)?;
         Ok(crate::world::ConquestKit {
-            plant: self.ucs_plan(plant)?,
-            factory: self.ucs_plan(self.ucs_facility(UCS_FACTORY, Building::Factory)?)?,
+            plant: self.facility_plan(plant)?,
+            factory: self.facility_plan(self.ucs_facility(UCS_FACTORY, Building::Factory)?)?,
             builder: self.combat_with_shield(UCS_BUILDER, &[], 3)?,
             vehicle: self.ucs_defender()?,
             capacity: narrow(plant.capacity)?,
@@ -775,14 +783,14 @@ impl Parameters {
         {
             return Err(invalid("expected a UCS surface harvester"));
         }
-        let refinery = self.ucs_plan(self.ucs_facility(UCS_REFINERY, Building::Refinery)?)?;
+        let refinery = self.facility_plan(self.ucs_facility(UCS_REFINERY, Building::Refinery)?)?;
         // The shared ledger has five slots. The Mine slot is unused for
         // direct collection and never exposed by World::plan.
         let r = Recipe {
             buildings: [
-                self.ucs_plan(plant)?,
-                self.ucs_plan(self.ucs_facility(UCS_FACTORY, Building::Factory)?)?,
-                self.ucs_plan(self.ucs_facility(UCS_BASE, Building::Base)?)?,
+                self.facility_plan(plant)?,
+                self.facility_plan(self.ucs_facility(UCS_FACTORY, Building::Factory)?)?,
+                self.facility_plan(self.ucs_facility(UCS_BASE, Building::Base)?)?,
                 refinery,
                 refinery,
             ],
@@ -822,7 +830,7 @@ impl Parameters {
             .iter()
             .find(|d| {
                 d.group == 4
-                    && d.name.eq_ignore_ascii_case("EDBLZ")
+                    && d.name.eq_ignore_ascii_case(ED_LANDING)
                     && self.object(&d.name).is_some_and(|o| o.purpose == Some(29))
             })
             .ok_or_else(|| invalid("missing ED landing zone"))?;
@@ -1723,6 +1731,39 @@ pub(crate) mod tests {
             data.mesh(p.mesh_name(UCS_LANDING).unwrap())?.footprint(0)?
         );
         assert_eq!(plan.footprint, Footprint::SINGLE);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ed_landing_plan() -> io::Result<()> {
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        let data = crate::archive::Archive::open(std::path::Path::new(&dir))?;
+        let mut p = data.parameters()?;
+        let plan = p.ed_landing()?;
+        assert_eq!(plan, p.tutorial_landing()?);
+        assert_eq!((plan.price, plan.ticks, plan.demand), (500, 500, 0));
+        assert_eq!(plan.combat.max_hp, 300);
+        assert_eq!((plan.combat.armor, plan.combat.sight), (0, 2));
+        assert!(plan.combat.weapon.is_none() && plan.combat.shield.is_none());
+        assert_eq!(
+            plan.footprint,
+            data.mesh(p.mesh_name(ED_LANDING).unwrap())?.footprint(0)?
+        );
+        assert_eq!(plan.footprint, Footprint::SINGLE);
+
+        let i =
+            p.ed.iter()
+                .position(|d| d.name.eq_ignore_ascii_case(ED_LANDING))
+                .unwrap();
+        p.ed[i].demand = 1;
+        assert!(p.ed_landing().is_err());
+        p.ed[i].demand = 0;
+        p.ed[i].ticks = 65_536;
+        assert!(p.ed_landing().is_err());
+        p.ed[i].ticks = 500;
+        p.ed[i].price = 0;
+        assert!(p.ed_landing().is_err());
         Ok(())
     }
 

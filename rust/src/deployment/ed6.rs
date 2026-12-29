@@ -51,11 +51,13 @@ impl Session {
                 y: start.y,
             };
         }
-        let report = ed6::opening(&data.script("ls_ed_m06")?, mission, params, data)?;
+        let script = data.script("ls_ed_m06")?;
+        let report = ed6::opening(&script, mission, params, data)?;
         if report.funding != [(ED, 15_000), (0, 500_000), (8, 200_000)].into() {
             return Err(invalid("unexpected ED6 opening state"));
         }
         let mut world = World::new(land, seed);
+        super::ed_landing(&mut world, params, &script, &report)?;
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();
         let mut builder = None;
@@ -182,6 +184,10 @@ mod tests {
         let (game, roster) =
             Session::ed6_with_roster(land, &mission, &data.parameters()?, &data, 12)?;
         let w = game.world();
+        assert_eq!(
+            w.construction_cost(crate::world::Building::LandingZone),
+            Some(500)
+        );
         assert_eq!(roster.len(), 417);
         assert!(w.units().map(|u| u.id()).eq(roster.iter().map(|r| r.0)));
         let vehicles = w

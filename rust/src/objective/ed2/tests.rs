@@ -11,6 +11,10 @@ use std::io::Write;
 const ENTRY: Pos = Pos { x: 27, y: 27 };
 
 fn opening() -> Session {
+    opening_with_pad(false)
+}
+
+fn opening_with_pad(pad: bool) -> Session {
     let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
     for x in 1..=9 {
         w.outpost(Pos { x, y: 2 }, false, crate::mesh::Footprint::SINGLE)
@@ -42,6 +46,23 @@ fn opening() -> Session {
         .unwrap()
         .ed_recipe()
         .unwrap();
+    if pad {
+        w.allow_ed_pad(crate::world::Plan {
+            ticks: 500,
+            price: 500,
+            demand: 0,
+            footprint: crate::mesh::Footprint::SINGLE,
+            combat: Combat {
+                max_hp: 300,
+                sight: 2,
+                armor: 0,
+                weapon: None,
+                shield: None,
+                travel: crate::world::Travel::Instant,
+            },
+        })
+        .unwrap();
+    }
     let mut points = [Pos { x: 28, y: 3 }; 9];
     points[5] = ENTRY;
     points[7] = Pos { x: 3, y: 23 };
@@ -56,6 +77,46 @@ fn opening() -> Session {
     .unwrap()
     .with_fog()
     .unwrap()
+}
+
+#[test]
+fn landing_interchange() {
+    // Exercise the combination of a non-default tank and an unfinished
+    // landing zone. Neither choice may overwrite the other on load.
+    let ids = [5 << 16, 8 << 16];
+    let mut tank = Parameters::parse(&ed_fixture())
+        .unwrap()
+        .ed_recipe()
+        .unwrap()
+        .vehicle;
+    tank.price = 721;
+    tank.combat.travel = crate::world::Travel::Vehicle { straight: 7 };
+    let game = opening_with_pad(true).with_test_factory(ids, tank);
+    let end = crate::interchange::mission_with_orders(game, "landing", 495, |g| {
+        let w = g.world();
+        let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
+        if w.tick() == 5 {
+            let mut src = OrderSource::new(MachineId(1), g.next_sequences()[1]).unwrap();
+            let unit = w.units().find(|u| u.is_builder()).unwrap().id();
+            host.submit(
+                src.issue(Command::Construct {
+                    unit,
+                    building: Building::LandingZone,
+                    at: Pos { x: 16, y: 15 },
+                })
+                .unwrap(),
+            )
+            .unwrap();
+        }
+        host.seal().unwrap()
+    });
+    let w = end.world();
+    assert_eq!(w.factory_design(), Some(ids));
+    assert_eq!(w.credits(HUMAN), 15_500);
+    assert_eq!(
+        w.unit(w.ed_pad().unwrap()).unwrap().pos(),
+        Pos { x: 16, y: 15 }
+    );
 }
 
 fn mission(game: &Session) -> Ed2 {

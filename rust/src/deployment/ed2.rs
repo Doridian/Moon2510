@@ -58,7 +58,8 @@ impl Session {
             point(7)?,
             point(8)?,
         ];
-        let report = startup::audit_with_assets(&data.script("ls_ed_m02")?, mission, params, data)?;
+        let script = data.script("ls_ed_m02")?;
+        let report = startup::audit_with_assets(&script, mission, params, data)?;
         if report.unsupported.is_some()
             || report.wait.is_none()
             || report.funding != [(ED, 16_000), (UCS, 50_000)].into()
@@ -69,6 +70,7 @@ impl Session {
             return Err(invalid("unexpected ED2 opening state"));
         }
         let mut world = World::new(land, seed);
+        super::ed_landing(&mut world, params, &script, &report)?;
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();
         let mut builder = None;
@@ -138,6 +140,10 @@ mod tests {
         let params = data.parameters()?;
         let (game, roster) = Session::ed2_with_roster(land, &mission, &params, &data, 12)?;
         let w = game.world();
+        assert_eq!(
+            w.construction_cost(crate::world::Building::LandingZone),
+            Some(500)
+        );
         assert_eq!(
             [w.credits(Player(0)), w.credits(Player(1))],
             [50_000, 16_000]
@@ -214,6 +220,36 @@ mod tests {
             assert!(raiders[profile].matches(unit));
             assert!(!occupied.contains(&(i32::from(unit.pos().x), i32::from(unit.pos().y))));
         }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ed_pad_requires_explicit_permission() -> io::Result<()> {
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&dir))?;
+        let params = data.parameters()?;
+        let (mission, land) = data.mission("!ds_edmission2")?;
+        let script = data.script("ls_ed_m02")?;
+        let mut report = startup::audit_with_assets(&script, &mission, &params, &data)?;
+        let mut world = World::new(land, 12);
+        for call in report.calls.iter_mut().filter(|c| c.native == 506) {
+            call.args[2] = 0;
+        }
+        let configure = |world: &mut World, report: &startup::Report| {
+            super::super::ed_landing(world, &params, &script, report)
+        };
+        configure(&mut world, &report)?;
+        report.calls.retain(|c| c.native != 506);
+        configure(&mut world, &report)?;
+        report.unsupported = Some(42);
+        assert!(configure(&mut world, &report).is_err());
+
+        // The world accepts a plan only once. Neither earlier report may
+        // occupy the slot, and the original grant must now install a plan.
+        let enabled = startup::audit_with_assets(&script, &mission, &params, &data)?;
+        configure(&mut world, &enabled)?;
+        assert!(configure(&mut world, &enabled).is_err());
         Ok(())
     }
 }

@@ -52,6 +52,7 @@ impl Session {
             return Err(invalid("unexpected ED8 opening"));
         }
         let mut world = World::new(land, seed);
+        super::ed_landing(&mut world, params, &script, &report)?;
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();
         let mut builder = None;
@@ -160,6 +161,11 @@ fn installed_ed8_opens() -> io::Result<()> {
     let data = Archive::open(std::path::Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
     let (m, l) = data.mission("!ds_edmission8")?;
     let g = Session::ed8(l.clone(), &m, &data.parameters()?, &data, 12)?.with_fog()?;
+    assert_eq!(
+        g.world()
+            .construction_cost(crate::world::Building::LandingZone),
+        Some(500)
+    );
     assert_eq!(g.world().units().count(), 671);
     assert_eq!(Session::restore(l, &g.save())?.save(), g.save());
     Ok(())

@@ -57,6 +57,20 @@ pub struct Appearance {
 /// Successful placements in unit-ID order. Rebuild locally on load.
 pub type Roster = Vec<(UnitId, Player, Appearance)>;
 
+// The surface script must explicitly enable construction for original
+// owner 2 (Player(1) in the simulation). Home base permissions are separate.
+fn ed_landing(
+    world: &mut World,
+    params: &Parameters,
+    script: &crate::eco::Script,
+    opening: &crate::eco::startup::Report,
+) -> io::Result<()> {
+    if opening.building_enabled(script, 2, crate::parameters::ED_LANDING)? == Some(true) {
+        world.allow_ed_pad(params.ed_landing()?)?;
+    }
+    Ok(())
+}
+
 /// A mission usually repeats the same wall or tower dozens of times.
 /// Decode its header once, then pick the rotation for each placement.
 fn structure_shapes<'a>(

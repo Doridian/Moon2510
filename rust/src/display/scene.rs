@@ -46,23 +46,23 @@ const UNSEEN: u32 = 0x0f1b27;
 
 // Keyboard input, pointer hit tests and drawing share the same slots.
 type BuildButton = (KeyCode, &'static str, Building);
-const BUILD_MENU: [BuildButton; 5] = [
+const PAD: BuildButton = (KeyCode::KeyZ, "Z", Building::LandingZone);
+const BUILD_MENU: [BuildButton; 6] = [
     (KeyCode::KeyP, "P", Building::PowerPlant),
     (KeyCode::KeyF, "F", Building::Factory),
     (KeyCode::KeyH, "H", Building::Base),
     (KeyCode::KeyM, "M", Building::Mine),
     (KeyCode::KeyR, "R", Building::Refinery),
+    PAD,
 ];
 
-const PAD_MENU: [BuildButton; 3] = [
-    BUILD_MENU[0],
-    BUILD_MENU[1],
-    (KeyCode::KeyZ, "Z", Building::LandingZone),
-];
+const UCS_PAD_MENU: [BuildButton; 3] = [BUILD_MENU[0], BUILD_MENU[1], PAD];
 
 fn build_menu(w: &World) -> &'static [BuildButton] {
-    if w.construction_cost(Building::LandingZone).is_some() {
-        &PAD_MENU
+    if w.construction_cost(Building::LandingZone).is_none() {
+        &BUILD_MENU[..5]
+    } else if w.conquest() {
+        &UCS_PAD_MENU
     } else {
         &BUILD_MENU
     }
@@ -75,7 +75,6 @@ pub(super) fn already_built(world: &World, player: Player, building: Building) -
             .any(|u| u.player() == player && !u.is_outpost() && u.building() == Some(building))
 }
 
-const BUTTON_WIDTH: f32 = 162.;
 const BUTTON_HEIGHT: f32 = 42.;
 
 fn speed_buttons(height: f32) -> impl Iterator<Item = (Speed, f32, f32)> {
@@ -99,19 +98,18 @@ pub(super) fn dispatch_hit(c: &Canvas, [px, py]: [f32; 2], w: &World) -> bool {
         && (c.h - 50.0..c.h - 8.0).contains(&py)
 }
 
-fn button_origin(c: &Canvas, index: usize) -> [f32; 2] {
-    [24. + index as f32 * (BUTTON_WIDTH + 6.), c.h - 50.]
+fn button_bounds(c: &Canvas, menu: &[BuildButton], index: usize) -> [f32; 3] {
+    // Fit all six ED buttons before the order hints at x=880.
+    let width = if menu.len() == 6 { 134. } else { 162. };
+    [24. + index as f32 * (width + 6.), c.h - 50., width]
 }
 
 pub(super) fn build_button(world: &World, c: &Canvas, [x, y]: [f32; 2]) -> Option<Building> {
-    build_menu(world)
-        .iter()
-        .enumerate()
-        .find_map(|(i, &(_, _, building))| {
-            let [l, t] = button_origin(c, i);
-            ((l..l + BUTTON_WIDTH).contains(&x) && (t..t + BUTTON_HEIGHT).contains(&y))
-                .then_some(building)
-        })
+    let menu = build_menu(world);
+    menu.iter().enumerate().find_map(|(i, &(_, _, building))| {
+        let [l, t, width] = button_bounds(c, menu, i);
+        ((l..l + width).contains(&x) && (t..t + BUTTON_HEIGHT).contains(&y)).then_some(building)
+    })
 }
 
 pub(super) fn build_key(world: &World, key: KeyCode) -> Option<Building> {
@@ -759,8 +757,9 @@ impl super::App {
             Some(Command::Construct { building, .. }) => Some(building),
             _ => None,
         };
-        for (i, &(_, shortcut, building)) in build_menu(world).iter().enumerate() {
-            let [x, y] = button_origin(c, i);
+        let menu = build_menu(world);
+        for (i, &(_, shortcut, building)) in menu.iter().enumerate() {
+            let [x, y, width] = button_bounds(c, menu, i);
             let selected = self.placing == Some(building);
             let owned = already_built(world, player, building);
             let (cost, color) = match world.construction_cost(building) {
@@ -774,7 +773,7 @@ impl super::App {
             c.rect(
                 x,
                 y,
-                BUTTON_WIDTH,
+                width,
                 BUTTON_HEIGHT,
                 if selected { 0x443720 } else { 0x172833 },
             );
@@ -786,20 +785,21 @@ impl super::App {
                 if selected { GOLD } else { 0x365162 },
             );
             c.text(x + 11., y + 14., shortcut, 1.9, GOLD);
+            let name = if world.tutorial_ed3() {
+                "LANDING ZONE"
+            } else {
+                building_name(building)
+            };
             c.text(
                 x + 36.,
                 y + 8.,
-                if world.tutorial_ed3() {
-                    "LANDING ZONE"
-                } else {
-                    building_name(building)
-                },
-                1.22,
+                name,
+                ((width - 40.) / (9. * name.len() as f32)).min(1.22),
                 PAPER,
             );
             c.text(x + 36., y + 25., &cost, 1.16, color);
         }
-        if world.construction_cost(Building::LandingZone).is_some() {
+        if world.conquest() && world.construction_cost(Building::LandingZone).is_some() {
             c.text(538., c.h - 42., "LANDING PAD   NO CARGO YET", 1.27, PAPER);
             c.text(538., c.h - 24., "KEEP FACTORY EXITS OPEN", 1.21, MUTED);
         } else if world.conquest() {
@@ -820,6 +820,8 @@ impl super::App {
         }
         let primary = if self.placing == Some(Building::Mine) {
             "GREEN WITHIN 4 OF ORE"
+        } else if self.placing == Some(Building::LandingZone) && world.ed_campaign() {
+            "LANDING PAD   NO CARGO YET"
         } else if self.placing.is_some() {
             "HOVER GOLD ANCHORS"
         } else if current.is_some() {
@@ -1941,8 +1943,10 @@ mod tests {
         assert_eq!(build_key(&w, KeyCode::KeyZ), None);
         for (width, height) in [(800, 500), (2400, 1480), (1800, 740)] {
             let c = Canvas::new(width, height);
-            for (i, &(key, _, building)) in BUILD_MENU.iter().enumerate() {
-                let [x, y] = button_origin(&c, i);
+            let menu = build_menu(&w);
+            assert_eq!(menu.len(), 5);
+            for (i, &(key, _, building)) in menu.iter().enumerate() {
+                let [x, y, _] = button_bounds(&c, menu, i);
                 assert_eq!(build_key(&w, key), Some(building));
                 assert_eq!(build_button(&w, &c, [x + 1., y + 1.]), Some(building));
                 assert_eq!(build_button(&w, &c, [x - 1., y + 1.]), None);
