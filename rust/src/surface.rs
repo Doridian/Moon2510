@@ -302,7 +302,7 @@ impl Surface {
         }
         let opening = self.start(data, w.land().clone(), m, 2510)?;
         if !w.matches_air_roster(opening.world()) {
-            return Err("air roster differs from the installed mission".into());
+            return Err("air roster or deployment differs from the installed mission".into());
         }
         if let (Objective::Ucs(saved), Objective::Ucs(expected)) =
             (game.objective(), opening.objective())
@@ -504,6 +504,9 @@ fn installed_air_rosters_match_across_seeds_and_resume() -> Result<()> {
             checked.push(surface);
         }
     }
+    assert!(checked.contains(&Surface::Ed7));
+    assert!(checked.contains(&Surface::Ed10));
+    assert!(checked.contains(&Surface::Ucs7));
     assert!(checked.contains(&Surface::Ucs1));
     assert!(checked.contains(&Surface::Ucs10));
     Ok(())

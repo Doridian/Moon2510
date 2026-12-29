@@ -120,6 +120,32 @@ impl World {
         self.credits[2] = 0;
         self.finish_ed_setup()
     }
+    // Surviving units alone cannot identify the next wave. Markers and
+    // profiles also control scripted arrivals after a host change.
+    pub(super) fn matches_ed7_deployment(&self, opening: &World) -> bool {
+        let (Some(saved), Some(initial)) = (&self.dam, &opening.dam) else {
+            return false;
+        };
+        saved.points == initial.points
+            && saved.profiles == initial.profiles
+            && saved.aa == initial.aa
+            && saved.carriers == initial.carriers
+            && saved.sites == initial.sites
+            && saved.targets == initial.targets
+            && self
+                .units
+                .range(..=UnitId::new(BUILDER).expect("ED7 builder"))
+                .all(|(&id, u)| {
+                    opening.unit(id).is_some_and(|placed| {
+                        u.combat == placed.combat
+                            && u.is_outpost() == placed.is_outpost()
+                            && u.building() == placed.building()
+                            && (u.building().is_none()
+                                || (u.pos == placed.pos && u.footprint() == placed.footprint()))
+                    })
+                })
+    }
+
     pub fn ed7_point(&self, i: usize) -> Option<Pos> {
         let j = match i {
             0..=13 => i,
@@ -684,6 +710,33 @@ pub(super) mod tests {
                 assert_eq!(goal.outcome(), (t == end).then_some(win));
             }
         }
+    }
+
+    #[test]
+    fn opening_binds_ed7_future_waves_after_the_briefing() {
+        let game = start();
+        let initial = game.world();
+        let mut w = initial.clone();
+        let mut obj = game.objective();
+        for _ in 0..880 {
+            let before = obj.before_battle(&mut w);
+            w.advance_clock().unwrap();
+            obj.after_battle(&w, before);
+        }
+        let restore =
+            |world: &World| World::restore(world.land().clone(), &world.snapshot()).unwrap();
+        assert!(restore(&w).matches_air_roster(initial));
+        let mut shifted = w.clone();
+        shifted.dam.as_mut().unwrap().points[13] = Pos { x: 24, y: 14 };
+        assert!(!restore(&shifted).matches_air_roster(initial));
+        // No UCS vehicles have arrived yet, so their profile change is
+        // invisible to a comparison limited to the current unit list.
+        w.dam.as_mut().unwrap().profiles[4]
+            .weapon
+            .as_mut()
+            .unwrap()
+            .damage += 1;
+        assert!(!restore(&w).matches_air_roster(initial));
     }
 
     #[test]

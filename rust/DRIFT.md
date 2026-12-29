@@ -105,6 +105,15 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## Installed raid checks at rules 75
+
+[ED7](src/world/ed7.rs) and [ED10](src/world/ed10.rs) now compare
+saved reinforcement markers and weapons with the installed mission
+before resuming a save, replay, host recovery or campaign import.
+Changing a future enemy gun used to pass the roster check when none
+of those enemies had deployed. A raw synthetic replay can still carry
+its own scenario data. The installed checks require the local assets.
+
 ## ED10 ammunition at rules 75
 
 [ED mission 10](README.md#ed-mission-10) shares [external supply](src/world/supply.rs)

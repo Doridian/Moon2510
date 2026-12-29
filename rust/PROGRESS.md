@@ -65,6 +65,28 @@ Both runs passed the local recovery exercise using the three platforms' files.
 Rules 75, world snapshot 75, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Saves from rules 74 are incompatible.
 
+### ED7 and ED10 restore checks after c984bd7c
+
+- The full ED and UCS campaigns passed with finite ED10 ammunition.
+  The first ED10 raid in the [native replay](src/world/ed10.rs) now
+  lands while a courier is in flight. At the tick 15,820 checkpoint
+  tank 35 lacks four rounds. All 21 enemies arrive at 15,824. The
+  courier unloads at 15,825 and carries 496 weight units afterward.
+- A save can describe a valid battle while changing locations or
+  weapons for enemies that have yet to arrive. [Installed map
+  validation](src/surface.rs) checks immutable ED7 and ED10 wave
+  profiles, markers and sites. The tests accept legitimate losses and
+  progress across different seeds. Rules and file versions are unchanged.
+
+- All 246 files matched between local Apple silicon, Linux and
+  Windows MSVC from Actions at [e63503f2](https://github.com/Doridian/Moon2510/actions/runs/52464768401)
+  and [c984bd7c](https://github.com/Doridian/Moon2510/actions/runs/52466069069).
+  The Mac ran all 51 replay checks and both recovery tests with the three
+  sets of files. The hosted Mac job at e63503f2 was cancelled.
+- The new raid checkpoint passed all 51 replay checks and both recovery
+  tests with matching Mac and Linux files. All seven installed host
+  changes passed locally.
+
 ### ED10 supply at rules 75
 
 - The [shared simulation](src/world/supply.rs) covers ED7 and ED10.

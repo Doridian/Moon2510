@@ -250,6 +250,19 @@ impl World {
         });
         Ok(())
     }
+    // Before the first raid, no surviving units attest to its armament.
+    // Check the immutable mission data even when the wave history is empty.
+    pub(super) fn matches_ed10_deployment(&self, opening: &World) -> bool {
+        let (Some(saved), Some(initial)) = (&self.finale, &opening.finale) else {
+            return false;
+        };
+        saved.points == initial.points
+            && saved.profiles == initial.profiles
+            && saved.shapes == initial.shapes
+            && saved.aa == initial.aa
+            && saved.battery == initial.battery
+    }
+
     pub(super) fn validate_ed10(&self) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
         let d = self.finale.as_ref().ok_or(bad)?;
@@ -415,8 +428,46 @@ mod tests {
     #[test]
     #[ignore = "release cross-platform campaign replay"]
     fn raidfinal_interchange() {
-        let end = crate::interchange::mission(start(), "raidfinal", 15820);
+        use crate::turns::{Host, MachineId, OrderSource};
+        let [tank, courier, target] = [35, 52, 67].map(|n| UnitId::new(n).unwrap());
+        let end = crate::interchange::mission_with_orders(start(), "raidfinal", 15820, |g| {
+            let w = g.world();
+            let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
+            let order = match w.tick() {
+                15750 => Some(Command::Move {
+                    unit: courier,
+                    to: w.units[&tank].pos,
+                }),
+                15790 => Some(Command::Attack { unit: tank, target }),
+                15795 => Some(Command::Stop { unit: tank }),
+                _ => None,
+            };
+            if let Some(command) = order {
+                let mut human = OrderSource::new(MachineId(1), g.next_sequences()[1]).unwrap();
+                host.submit(human.issue(command).unwrap()).unwrap();
+            }
+            let turn = host.seal().unwrap();
+            if w.tick() == 15820 {
+                // This is the restored checkpoint. The courier is still
+                // approaching with the entire load and one volley is missing.
+                assert!(w.units[&courier].in_flight());
+                assert_eq!(w.supply_stock(tank), Some([4, 0]));
+                assert_eq!(w.supply_payload(courier), Some(500));
+                let mut wave = g.fork();
+                wave.capture_frames();
+                wave.advance(turn.clone()).unwrap();
+                assert_eq!(wave.frame(2).last_id, INITIAL);
+                assert_eq!(wave.frame(3).tick(), 15824);
+                assert_eq!(wave.frame(3).last_id, INITIAL + 21);
+                assert_eq!(wave.frame(3).supply_payload(courier), Some(500));
+                assert_eq!(wave.world().supply_payload(courier), Some(496));
+                assert_eq!(wave.world().supply_stock(tank), Some([0, 0]));
+            }
+            turn
+        });
         assert_eq!(end.world().last_id, INITIAL + 21);
+        assert_eq!(end.world().supply_payload(courier), Some(496));
+        assert_eq!(end.world().supply_stock(tank), Some([0, 0]));
     }
     fn advance(w: &mut World, g: &mut Objective, to: u64) {
         while w.tick() < to {
@@ -449,6 +500,51 @@ mod tests {
         let mut bad = w.clone();
         mutate(&mut bad);
         assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ed10_binds_raid_markers_and_profiles_before_first_wave() -> std::io::Result<()> {
+        use crate::{archive::Archive, session::Session};
+        let wd = std::env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&wd))?;
+        let (m, land) = data.mission("!ds_edmission10")?;
+        let params = data.parameters()?;
+        let opening = Session::ed10(land.clone(), &m, &params, &data, 2510)?;
+        let game = Session::ed10(land.clone(), &m, &params, &data, 12)?.with_fog()?;
+        let initial = opening.world();
+        let mut w = game.world().clone();
+        assert!(w.tracks_air_roster() && w.matches_air_roster(initial));
+        let check = |changed: &World| {
+            // The forged snapshot remains internally consistent, including
+            // the original courier roster and paid factory recipe.
+            let restored = World::restore(land.clone(), &changed.snapshot()).unwrap();
+            assert!(restored.matches_supply(initial));
+            assert!(restored.matches_factory_economy(&params).unwrap());
+            assert!(!restored.matches_air_roster(initial));
+        };
+        let markers = initial.finale.as_ref().unwrap().points;
+        for i in [12, 13, 14, 19] {
+            let mut changed = w.clone();
+            changed.finale.as_mut().unwrap().points[i] =
+                *markers[12..].iter().find(|&&p| p != markers[i]).unwrap();
+            check(&changed);
+        }
+        for i in 0..3 {
+            let mut changed = w.clone();
+            let gun = changed.finale.as_mut().unwrap().profiles[i]
+                .weapon
+                .as_mut()
+                .unwrap();
+            gun.damage += gun.rounds;
+            check(&changed);
+        }
+        let mut goal = game.objective();
+        advance(&mut w, &mut goal, 15824);
+        restore(&mut w, &mut goal);
+        assert!(w.last_id > INITIAL);
+        assert!(w.matches_air_roster(initial));
+        Ok(())
     }
 
     #[test]

@@ -147,13 +147,15 @@ impl World {
         self.wing.is_some() || self.supply.is_some()
     }
 
-    /// Compare immutable air assignments against a fresh deployment, including
-    /// the original weapon of a surviving dual-purpose vehicle. Production and
-    /// later arrivals are validated independently.
+    /// Compare the opening roster and immutable mission profiles. The same
+    /// check covers guns and depots, scripted markers and future raids on
+    /// ED7, ED10 and UCS7. Casualties and factory orders may differ.
     pub fn matches_air_roster(&self, opening: &World) -> bool {
         self.scenario == opening.scenario
             && self.wing == opening.wing
             && (self.supply.is_none() || self.matches_supply(opening))
+            && (!self.ed7() || self.matches_ed7_deployment(opening))
+            && (!self.ed10() || self.matches_ed10_deployment(opening))
             && (!self.ucs7() || self.matches_ucs7_deployment(opening))
             && self.wing.as_ref().is_none_or(|wing| {
                 wing.units.keys().all(|&id| {
