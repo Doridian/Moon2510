@@ -53,7 +53,9 @@ impl Unit {
 
 impl World {
     pub fn spawn_factory(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
-        if self.lc()
+        if self.tutorial_ed2()
+            || self.tutorial_ed1()
+            || self.lc()
             || self.ed_campaign()
             || self.ucs6()
             || self.ucs7()
@@ -93,6 +95,9 @@ impl World {
     }
 
     pub(super) fn queue_vehicle(&mut self, player: Player, id: UnitId) -> Result<(), Error> {
+        if self.tutorial_ed3() {
+            return Err(Error::WrongUnitType);
+        }
         self.require_spare_id()?;
         self.reserve_ucs6_space(1)?;
         let price = self.vehicle_cost(id);

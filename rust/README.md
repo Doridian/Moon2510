@@ -351,6 +351,39 @@ tick 6,336 through 15,423. Each day lasts 16,384 ticks. The simulation
 assumes clear skies and omits promotion and obstruction modifiers.
 Every trusted lockstep peer holds the whole world in memory.
 
+## Training missions
+
+Run a lesson with the same seed on every machine. For example,
+
+```sh
+cargo run --release --locked --features graphics -- play --tutorial-ed1 "$WD" --window --fog
+cargo run --release --locked -- demo --campaign "$WD" TutorialUCS --fog --seed 12
+cargo run --release --locked -- verify-tutorial-ed2 "$WD"
+```
+
+Use `demo` for automatic orders or `play` for manual control. For a
+recording, pass the same map option to `replay`. The campaign names in
+the table also work with `--campaign "$WD" NAME`. Training is separate
+from the three ten-mission journals.
+
+| Option | Campaign | How to play |
+| --- | --- | --- |
+| `--tutorial` | TutorialED | See the full [construction walkthrough](#ed-tutorial-construction-scouting-and-combat). |
+| `--tutorial-ed1` | TutorialED1 | Select the Gruz with **1**. Move to each marker and use **G** to build. Cross the bridge, build a shaft, then use **E** to enter and **L** to change view. Bore to the far exit, finish it and surface. Select the transporter, right-click the Gruz and fly to the flag. |
+| `--tutorial-ed2` | TutorialED2 | Send all three jammers to the recycler. Sell the two buildings with **X** when prompted. Disable each southern target with the ion tank, then capture it with the repairer. Take the northern HQ and plant with the Taiga. |
+| `--tutorial-ed3` | TutorialED3 | Select the builder and press **H** to place a landing zone beside it. After inspection, dispatch the adjacent builder with **B**. The mission sends 5,000 credits and returns automatically. |
+| `--tutorial-lc` | TutorialLC | Deploy a controller (**P**), four nearby panels (**V**), a battery (**A**), a factory and a mine. Train four more tanks, scout and destroy the UCS vehicles. |
+| `--tutorial-ucs` | TutorialUCS | Place power (**P**), base (**H**) and refinery (**R**). Use **B** at the base for two harvesters. Right-click ore to earn credits. Place a factory (**F**), produce five armed walkers, scout northeast and destroy the ED vehicles. |
+
+ED2 needs three peers for network play. Its reserve teams share slot
+2. In the terminal, use `attack ID 2` for jammers 3 through 5, then
+`sell 1` and `sell 2`. Alternate `attack 10 TARGET` and `attack 9 TARGET`
+on targets 11 through 15. Finish with `attack 8 6` and `attack 8 7`.
+
+For ED3, use `base BUILDER_ID X Y` and `dispatch BUILDER_ID` in the
+terminal. Player 1 controls the builder. Player 0 observes. The receiving
+pad and cargo are tracked while play stays on the home map.
+
 ## ED tutorial construction, scouting and combat
 
 ```sh

@@ -18,7 +18,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 | Area | Working | Open |
 | --- | --- | --- |
 | Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52410892771) passed at rules 50. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | All 30 numbered missions, ED, UCS and LC 1–10. The ED tutorial is separate. | Additional tutorials, live research, base logistics and transfers. |
+| Campaign | All 30 numbered missions and all six tutorials. | Live research, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 51, world snapshot 51, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 50 are incompatible.
+Rules 52, world snapshot 52, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 51 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -64,7 +64,29 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Campaign endings
+### Training missions
+
+See the [controls](README.md#training-missions) and
+[limits](DRIFT.md#training-missions-at-rules-52). The installed scripts
+matched the new lessons at seed 12.
+
+| Lesson | Last goal | Checkpoint used in the installed host change |
+| --- | --- | --- |
+| ED1 bridge, tunnels and airlift | 2,895 | 1,250 |
+| ED2 salvage and capture | 1,110 | 250, three players |
+| ED3 base and cargo | 1,064 | 520, immediately before dispatch |
+| LC orbital production | 11,000 with fog and 9,000 open | 715 |
+| UCS harvesting | 14,600 with fog and 14,500 open | 620 |
+
+The graphics browser opened all 36 scenarios. All six training missions
+matched direct and campaign starts, a resumed game and recorded orders.
+ED3 uses command tag 13 with a little-endian unit ID. Cross-platform
+recordings include construction and dispatch. All 197 files matched on
+Apple silicon and Foxcompute Linux x86-64. The local comparison used
+these two builds to replay each other's recordings and reconnect peers.
+Linux passed all five tests under a 1 MiB stack limit.
+
+### Campaign endings at 45ec2054
 
 The campaign script ends on status 4 with no payout. Check the ten
 victory saves with `journal "$WD" campaignED_LS final.journal` or the
@@ -88,8 +110,10 @@ and rejected another launch after the ending. LC finished in 435,316
 campaign ticks. The three installed network tests matched offline play
 after host changes. All 177 generated files matched byte for byte on
 Apple silicon and Foxcompute Linux x86-64. Both passed strict Clippy.
-The local run passed 105 installed client and graphics checks. The final
-ED verifier passed separately. Linux passed all five 1 MiB stack checks.
+All 177 files also matched Windows MSVC and Linux CI downloads in
+the mixed recovery test. The local run passed 105 installed client and
+graphics checks, 138 installed library checks and 18 host changes.
+Linux passed all five 1 MiB stack checks.
 
 ### Research permissions and queue at 971a47e2
 

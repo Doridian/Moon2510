@@ -26,6 +26,10 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                 data.extend(at.x.to_le_bytes());
                 data.extend(at.y.to_le_bytes());
             }
+            Command::Dispatch { unit } => {
+                data.push(13);
+                data.extend(unit.get().to_le_bytes());
+            }
             Command::Produce { unit } => {
                 data.push(3);
                 data.extend(unit.get().to_le_bytes());
@@ -102,6 +106,7 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
             let unit = id(&mut data)?;
             match kind {
                 0 => Command::Stop { unit },
+                13 => Command::Dispatch { unit },
                 1 | 4..=11 => {
                     let at = Pos {
                         x: u16::from_le_bytes(take(&mut data)?),

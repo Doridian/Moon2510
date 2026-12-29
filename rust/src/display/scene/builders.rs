@@ -41,7 +41,7 @@ fn shortcut_visible(world: &World, player: Player, key: KeyCode) -> bool {
     {
         return matches!(key, KeyCode::Digit2 | KeyCode::Digit3);
     }
-    if (super::lc::research_defense(world) || world.lc7()) && player == Player(0)
+    if (super::lc::research_defense(world) || world.has_orbit()) && player == Player(0)
         || (world.ucs5()
             || world.ucs6()
             || world.ucs7()
@@ -117,7 +117,7 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
     {
         return key == KeyCode::Digit3 && u.building().is_none() && u.weapon_damage().is_none();
     }
-    if world.lc7() && key == KeyCode::Digit1 {
+    if world.has_orbit() && key == KeyCode::Digit1 {
         return u.lc_kind() == Some(2);
     }
     if world.lc2() {
@@ -233,7 +233,7 @@ impl App {
             if key == KeyCode::Digit2 || key == target {
                 return self.focus_mission(key, &guide);
             }
-        } else if !world.builder_skirmish() {
+        } else if !(world.builder_skirmish() || world.tutorial_ucs() && state.player == Player(1)) {
             return Ok(false);
         }
         // Cycle carriers or factories in stable unit ID order.
@@ -440,7 +440,7 @@ impl App {
                 (Some(_), KeyCode::Digit1) if world.lc3() => {
                     ("1 GUNS", !self.known_guns().is_empty(), false)
                 }
-                (Some(_), KeyCode::Digit1) if world.lc7() => ("1 GRID", available, active),
+                (Some(_), KeyCode::Digit1) if world.has_orbit() => ("1 GRID", available, active),
                 (Some(_), KeyCode::Digit1) if world.lc2() => (
                     if player == Player(0) {
                         "1 OUTPOST"
@@ -518,6 +518,8 @@ impl App {
             "DEFENDER"
         } else if u.is_factory() {
             "VEHICLE"
+        } else if world.tutorial_ucs() {
+            "HARVESTER"
         } else {
             "CARRIER"
         };
@@ -608,7 +610,11 @@ impl App {
         } else if u.is_factory() {
             "SELECT VEHICLES THEN RMB TO MOVE OR ATTACK"
         } else {
-            "4 SELECT CARRIER THEN RMB MINE"
+            if world.tutorial_ucs() {
+                "4 SELECT HARVESTER THEN RMB ORE"
+            } else {
+                "4 SELECT CARRIER THEN RMB MINE"
+            }
         };
         let text = self.notice.as_deref().unwrap_or(hint);
         c.text(

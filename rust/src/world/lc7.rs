@@ -1,8 +1,10 @@
 //! DS LC7. Orbital orders come from the player, without a constructor.
 //! The transport is abstracted into the PAR wait and the six-place
 //! capacity of Player::tick_orders. Ground traffic can block touchdown.
+mod training;
 use super::lc::PlantState;
 use super::*;
+use training::Training;
 
 const LC: Player = Player(1);
 const ED: Player = Player(0);
@@ -58,6 +60,7 @@ impl OrbitPlan {
 
 #[derive(Clone, Debug)]
 pub(super) struct Lc7 {
+    training: Option<Training>,
     points: [Pos; 12],
     profiles: [Combat; 3],
     plans: [OrbitPlan; 6],
@@ -109,6 +112,7 @@ impl World {
         self.participants = 7;
         self.defender = Some(defender);
         self.orbit = Some(Lc7 {
+            training: None,
             points,
             profiles,
             plans,
@@ -130,10 +134,15 @@ impl World {
         Ok(())
     }
     pub fn lc7(&self) -> bool {
-        self.orbit.is_some()
+        self.has_orbit() && !self.tutorial_lc()
     }
     pub fn lc7_point(&self, i: usize) -> Option<Pos> {
-        self.orbit.as_ref()?.points.get(i).copied()
+        self.orbit
+            .as_ref()
+            .filter(|r| r.training.is_none())?
+            .points
+            .get(i)
+            .copied()
     }
     pub(crate) fn lc7_landed(&self) -> bool {
         self.orbit.as_ref().is_some_and(|r| r.delivered != [0; 6])
@@ -213,6 +222,9 @@ impl World {
     }
     fn check_orbit(&self, k: Orbital, at: Pos) -> Result<(), Error> {
         let r = self.orbit.as_ref().ok_or(Error::WrongUnitType)?;
+        if !self.orbital_unlocked(k) {
+            return Err(Error::WrongUnitType);
+        }
         let plan = r.plans[k as usize];
         if plan.price > self.credits[1] {
             return Err(Error::InsufficientCredits);
@@ -353,12 +365,23 @@ impl World {
     }
     pub(super) fn write_lc7(&self, b: &mut Vec<u8>) {
         let Some(r) = &self.orbit else { return };
-        for p in r.points {
-            b.extend(p.x.to_le_bytes());
-            b.extend(p.y.to_le_bytes());
-        }
-        for p in r.profiles {
-            snapshot::write_combat(b, p)
+        if let Some(g) = &r.training {
+            for p in [g.home, g.enemy] {
+                b.extend(p.x.to_le_bytes());
+                b.extend(p.y.to_le_bytes());
+            }
+            snapshot::write_combat(b, g.spare);
+            b.extend(g.grants.to_le_bytes());
+            b.extend(g.helper.map_or(0, UnitId::get).to_le_bytes());
+            b.push(g.unlock);
+        } else {
+            for p in r.points {
+                b.extend(p.x.to_le_bytes());
+                b.extend(p.y.to_le_bytes());
+            }
+            for p in r.profiles {
+                snapshot::write_combat(b, p)
+            }
         }
         for p in r.plans {
             let s = p.site;
@@ -398,16 +421,37 @@ impl World {
             b.push(r.waves[&u.id]);
         }
     }
-    pub(super) fn read_lc7(&mut self, input: &mut snapshot::Reader<'_>) -> Result<(), Error> {
+    pub(super) fn read_lc7(
+        &mut self,
+        tutorial: bool,
+        input: &mut snapshot::Reader<'_>,
+    ) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
         let mut points = [Pos { x: 0, y: 0 }; 12];
-        for p in &mut points {
-            *p = input.pos()?;
-        }
         let mut profiles = [Combat::STOCK; 3];
-        for p in &mut profiles {
-            *p = input.combat()?;
-        }
+        let training = if tutorial {
+            let home = input.pos()?;
+            let enemy = input.pos()?;
+            let spare = input.combat()?;
+            points.fill(home);
+            profiles.fill(spare);
+            Some(Training {
+                home,
+                enemy,
+                spare,
+                grants: u32::from_le_bytes(input.take()?),
+                helper: UnitId::new(u32::from_le_bytes(input.take()?)),
+                unlock: input.take::<1>()?[0],
+            })
+        } else {
+            for p in &mut points {
+                *p = input.pos()?;
+            }
+            for p in &mut profiles {
+                *p = input.combat()?;
+            }
+            None
+        };
         let mut plans = vec![];
         for k in Orbital::ALL {
             let product = input.product()?;
@@ -464,6 +508,7 @@ impl World {
         self.orbit = Some(Lc7 {
             points,
             profiles,
+            training,
             plans: plans.try_into().map_err(|_| bad)?,
             initial,
             arrivals,
@@ -494,17 +539,24 @@ impl World {
         let total = r
             .delivered
             .into_iter()
-            .chain([initial, launches, r.arrivals, u32::from(r.scouts.is_some())])
+            .chain([
+                initial,
+                launches,
+                self.training_grants(),
+                r.arrivals,
+                u32::from(r.scouts.is_some()),
+            ])
             .try_fold(0u32, u32::checked_add);
         let mut pending = BTreeSet::new();
         if initial < 4
             || total != Some(self.last_id)
             || r.points.iter().any(|&p| !self.standable(p))
-            || r.points[7..=10].iter().collect::<BTreeSet<_>>().len() != 4
+            || r.training.as_ref().is_some_and(|g| !g.valid(self, r))
+            || self.lc7() && r.points[7..=10].iter().collect::<BTreeSet<_>>().len() != 4
             || r.profiles
                 .iter()
                 .any(|c| !c.valid(false) || c.weapon.is_none())
-            || !matches!(r.profiles[0].travel, Travel::Vehicle { .. })
+            || self.lc7() && !matches!(r.profiles[0].travel, Travel::Vehicle { .. })
             || r.scouts.is_some_and(|id| {
                 self.tick < 6075
                     || id.get() <= initial
@@ -549,7 +601,7 @@ impl World {
             )
             .sum();
         if work > self.tick.saturating_mul(u64::from(TRANSPORT))
-            || self.tick == 0 && (!self.lc7_labs() || self.conquest_counts(ED).1 == 0)
+            || self.tick == 0 && self.lc7() && (!self.lc7_labs() || self.conquest_counts(ED).1 == 0)
         {
             return Err(bad);
         }
@@ -586,7 +638,9 @@ impl World {
                     }
                 }
                 (LC, Role::Vehicle { .. })
-                    if !placed && !u.is_aircraft() && u.air.weapon == AirWeapon::None => {}
+                    if (!placed || self.tutorial_lc())
+                        && !u.is_aircraft()
+                        && u.air.weapon == AirWeapon::None => {}
                 (LC, Role::Lc(s, _)) if !placed => {
                     let k = Orbital::ALL
                         .into_iter()
@@ -894,6 +948,9 @@ mod tests {
         assert_eq!(goal(&checkpoint(&g)).outcome(), Some(false));
         assert!((47..=51).contains(&(goal(&g).result_tick().unwrap() - detected)));
     }
+
+    #[path = "training_tests.rs"]
+    mod lessons;
 
     #[test]
     fn orbital_interchange() {

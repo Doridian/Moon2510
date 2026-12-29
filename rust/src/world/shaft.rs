@@ -55,11 +55,17 @@ impl World {
     }
 
     pub fn shaft_builder(&self) -> Option<UnitId> {
+        if self.tutorial_ed1() {
+            return self.gruz().map(|u| u.id());
+        }
         let id = self.shaft?.builder;
         self.unit(id).map(|u| u.id())
     }
 
     pub fn shaft_progress(&self) -> Option<(Pos, u16)> {
+        if self.tutorial_ed1() {
+            return self.passage_progress();
+        }
         match self.shaft?.state {
             ShaftState::Building { at, remaining } => Some((at, remaining)),
             _ => None,
@@ -71,8 +77,10 @@ impl World {
     }
 
     pub fn shaft_busy(&self, id: UnitId) -> bool {
-        self.shaft
-            .is_some_and(|s| s.builder == id && matches!(s.state, ShaftState::Building { .. }))
+        self.passage_progress().is_some() && self.shaft_builder() == Some(id)
+            || self
+                .shaft
+                .is_some_and(|s| s.builder == id && matches!(s.state, ShaftState::Building { .. }))
     }
 
     // Only pre-dug tiles can accept a shaft. No terrain deformation. The
@@ -84,6 +92,9 @@ impl World {
     }
 
     fn check_shaft(&self, player: Player, id: UnitId, at: Pos, preview: bool) -> Result<(), Error> {
+        if self.tutorial_ed1() {
+            return self.passage_check(player, id, at);
+        }
         let u = self.unit(id).ok_or(Error::UnknownUnit)?;
         if u.player != player {
             return Err(Error::WrongOwner);
@@ -127,6 +138,9 @@ impl World {
     }
 
     pub(super) fn start_shaft(&mut self, player: Player, id: UnitId, at: Pos) -> Result<(), Error> {
+        if self.tutorial_ed1() {
+            return self.passage_begin(player, id, at);
+        }
         self.check_shaft(player, id, at, false)?;
         let credits = &mut self.credits[usize::from(player.0)];
         *credits = credits

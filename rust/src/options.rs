@@ -13,40 +13,45 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 journal WDFILES CAMPAIGN FILE  Validate and list campaign victories
   moon2510 research WDFILES CAMPAIGN [--journal FILE] [--select SLOT] [--plan KEY]
   moon2510 audit WDFILES [NAME] Check mission startup requests
-  moon2510 verify-ed WDFILES    Compare the ED lessons with the installed script
-  moon2510 verify-ucs-tunnels WDFILES  Check the UCS underground detour
-  moon2510 verify-ucs WDFILES   Compare the UCS surface route with the installed script
-  moon2510 verify-ucs2 WDFILES  Check UCS defense waves and outcome
-  moon2510 verify-ed1 WDFILES   Check the ED assault and mining mission
-  moon2510 verify-ed10 WDFILES  Check the final assault
-  moon2510 verify-ed9 WDFILES   Check the radar escort
-  moon2510 verify-ed8 WDFILES   Check command center capture
-  moon2510 verify-ed6 WDFILES   Check the ED dam mission
-  moon2510 verify-ed7 WDFILES   Check the ED dam defense
-  moon2510 verify-ed5 WDFILES   Check the ED alliance and relief force
-  moon2510 verify-ed4 WDFILES   Check the ED expansion and UCS assault
-  moon2510 verify-ed3 WDFILES   Check the ED repair and escort mission
-  moon2510 verify-ed2 WDFILES   Check the ED attack on the UCS base
-  moon2510 verify-lc WDFILES    Check the LC research defense
-  moon2510 verify-lc6 WDFILES   Check the LC radar escort
-  moon2510 verify-lc7 WDFILES   Check the LC artifact recovery
-  moon2510 verify-lc8 WDFILES   Check the LC surface and tunnel defense
-  moon2510 verify-lc10 WDFILES  Check the LC campaign finale
-  moon2510 verify-lc9 WDFILES   Check the LC ion tank escort
-  moon2510 verify-lc5 WDFILES   Check the LC colony rescue
-  moon2510 verify-lc4 WDFILES   Check the LC headquarters capture
-  moon2510 verify-lc3 WDFILES   Check the LC artillery assault
-  moon2510 verify-lc2 WDFILES   Check the LC assault on ED
-  moon2510 verify-ucs10 WDFILES Check the Golan finale
-  moon2510 verify-ucs9 WDFILES  Verify the ED alliance mission
-  moon2510 verify-ucs8 WDFILES  Verify the Golan mission
-  moon2510 verify-ucs7 WDFILES  Verify the naval mission
-  moon2510 verify-ucs6 WDFILES  Verify the convoy rescue and scouting loss
-  moon2510 verify-ucs5 WDFILES  Verify the three-sided UCS breakout
-  moon2510 verify-ucs4 WDFILES  Verify UCS siege and tunnel convoy
-  moon2510 verify-ucs3 WDFILES  Check UCS capture, production and mission results
+  moon2510 verify-ed WDFILES            Compare the ED lessons with the installed script
+  moon2510 verify-tutorial-ed1 WDFILES  Check ED bridge, tunnels and airlift
+  moon2510 verify-tutorial-ed2 WDFILES  Check ED recycle and capture
+  moon2510 verify-tutorial-ed3 WDFILES  Check the ED transport tutorial
+  moon2510 verify-tutorial-lc WDFILES   Check the LC tutorial
+  moon2510 verify-tutorial-ucs WDFILES  Check the UCS tutorial
+  moon2510 verify-ed1 WDFILES           Check the ED assault and mining mission
+  moon2510 verify-ed2 WDFILES           Check the ED attack on the UCS base
+  moon2510 verify-ed3 WDFILES           Check the ED repair and escort mission
+  moon2510 verify-ed4 WDFILES           Check the ED expansion and UCS assault
+  moon2510 verify-ed5 WDFILES           Check the ED alliance and relief force
+  moon2510 verify-ed6 WDFILES           Check the ED dam mission
+  moon2510 verify-ed7 WDFILES           Check the ED dam defense
+  moon2510 verify-ed8 WDFILES           Check command center capture
+  moon2510 verify-ed9 WDFILES           Check the radar escort
+  moon2510 verify-ed10 WDFILES          Check the final assault
+  moon2510 verify-lc WDFILES            Check the LC research defense
+  moon2510 verify-lc2 WDFILES           Check the LC assault on ED
+  moon2510 verify-lc3 WDFILES           Check the LC artillery assault
+  moon2510 verify-lc4 WDFILES           Check the LC headquarters capture
+  moon2510 verify-lc5 WDFILES           Check the LC colony rescue
+  moon2510 verify-lc6 WDFILES           Check the LC radar escort
+  moon2510 verify-lc7 WDFILES           Check the LC artifact recovery
+  moon2510 verify-lc8 WDFILES           Check the LC surface and tunnel defense
+  moon2510 verify-lc9 WDFILES           Check the LC ion tank escort
+  moon2510 verify-lc10 WDFILES          Check the LC campaign finale
+  moon2510 verify-ucs WDFILES           Compare the UCS surface route with the installed script
+  moon2510 verify-ucs-tunnels WDFILES   Check the UCS underground detour
+  moon2510 verify-ucs2 WDFILES          Check UCS defense waves and outcome
+  moon2510 verify-ucs3 WDFILES          Check UCS capture, production and mission results
+  moon2510 verify-ucs4 WDFILES          Verify UCS siege and tunnel convoy
+  moon2510 verify-ucs5 WDFILES          Verify the three-sided UCS breakout
+  moon2510 verify-ucs6 WDFILES          Verify the convoy rescue and scouting loss
+  moon2510 verify-ucs7 WDFILES          Verify the naval mission
+  moon2510 verify-ucs8 WDFILES          Verify the Golan mission
+  moon2510 verify-ucs9 WDFILES          Verify the ED alliance mission
+  moon2510 verify-ucs10 WDFILES         Check the Golan finale
 
-  --players N                   Participants, 2 to 16 (default 2)
+  --players N                   Participants, 2 to 16 (scripted missions set their own count)
   --slot N                      Guest player ID (default first non-host)
   --host-slot N                 Host player ID on all peers (default 0)
   --arena                       Synthetic map with water and deposits
@@ -55,37 +60,42 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --browse WDFILES              Choose a standalone mission in play/demo --window
   --campaign WDFILES SCRIPT     Start the active mission or choose in a local window
   --select SLOT                 Choose an offered campaign mission directly
-  --tutorial WDFILES            ED construction, scouting and combat
-  --ucs WDFILES                 UCS mission 1, surface route
-  --ucs2 WDFILES                UCS mission 2, surface defense
+  --tutorial WDFILES                    ED construction, scouting and combat
+  --tutorial-ed1 WDFILES                ED bridge, tunnels and airlift lesson
+  --tutorial-ed2 WDFILES                ED recycle and capture lesson
+  --tutorial-ed3 WDFILES                ED training, transport a builder and 5000 credits
+  --tutorial-lc WDFILES                 LC construction, scouting and combat
+  --tutorial-ucs WDFILES                UCS training, build a base and clear ED vehicles
+  --ed1 WDFILES                 ED mission 1, assault and mining
+  --ed2 WDFILES                 ED mission 2, attack the UCS base
+  --ed3 WDFILES                 ED mission 3, repair the base and escort the trucks
+  --ed4 WDFILES                 ED mission 4, expand and destroy the UCS base
+  --ed5 WDFILES                 ED mission 5, defend the allied base
+  --ed6 WDFILES                 ED mission 6, destroy the dam
+  --ed7 WDFILES                 ED mission 7, defend the dam
+  --ed8 WDFILES                 ED mission 8, capture four command centers
+  --ed9 WDFILES                 ED mission 9, escort radar units
+  --ed10 WDFILES                ED mission 10, final assault
   --lc WDFILES                  LC mission 1, defend three research centers
+  --lc2 WDFILES                 LC mission 2, destroy the ED base
+  --lc3 WDFILES                 LC mission 3, clear artillery and destroy ED buildings
+  --lc4 WDFILES                 LC mission 4, capture the UCS headquarters
+  --lc5 WDFILES                 LC mission 5, protect the colony
   --lc6 WDFILES                 LC mission 6, rescue the radar vehicle
   --lc7 WDFILES                 LC mission 7, recover the artifact
   --lc8 WDFILES                 LC mission 8, defend against UCS
-  --lc10 WDFILES                LC mission 10, hold the line
   --lc9 WDFILES                 LC mission 9, disable Golan
-  --lc5 WDFILES                 LC mission 5, protect the colony
-  --lc4 WDFILES                 LC mission 4, capture the UCS headquarters
-  --lc3 WDFILES                 LC mission 3, clear artillery and destroy ED buildings
-  --lc2 WDFILES                 LC mission 2, destroy the ED base
-  --ed1 WDFILES                 ED mission 1, assault and mining
-  --ed10 WDFILES                ED mission 10, final assault
-  --ed9 WDFILES                 ED mission 9, escort radar units
-  --ed8 WDFILES                 ED mission 8, capture four command centers
-  --ed6 WDFILES                 ED mission 6, destroy the dam
-  --ed7 WDFILES                 ED mission 7, defend the dam
-  --ed5 WDFILES                 ED mission 5, defend the allied base
-  --ed4 WDFILES                 ED mission 4, expand and destroy the UCS base
-  --ed3 WDFILES                 ED mission 3, repair the base and escort the trucks
-  --ed2 WDFILES                 ED mission 2, attack the UCS base
-  --ucs10 WDFILES               UCS mission 10, save the coalition
-  --ucs9 WDFILES                UCS mission 9, defend the ED alliance
-  --ucs8 WDFILES                UCS mission 8, protect both commanders
-  --ucs7 WDFILES                UCS mission 7, repel the fleet
-  --ucs6 WDFILES                UCS mission 6, intercept and protect the convoy
-  --ucs5 WDFILES                UCS mission 5, breakout against two rivals
-  --ucs4 WDFILES                UCS mission 4, siege and tunnel convoy
+  --lc10 WDFILES                LC mission 10, hold the line
+  --ucs WDFILES                 UCS mission 1, surface route
+  --ucs2 WDFILES                UCS mission 2, surface defense
   --ucs3 WDFILES                UCS mission 3, capture and build
+  --ucs4 WDFILES                UCS mission 4, siege and tunnel convoy
+  --ucs5 WDFILES                UCS mission 5, breakout against two rivals
+  --ucs6 WDFILES                UCS mission 6, intercept and protect the convoy
+  --ucs7 WDFILES                UCS mission 7, repel the fleet
+  --ucs8 WDFILES                UCS mission 8, protect both commanders
+  --ucs9 WDFILES                UCS mission 9, defend the ED alliance
+  --ucs10 WDFILES               UCS mission 10, save the coalition
   --journal FILE                Resume a campaign from its victory journal
   --save-journal FILE           Create a new journal after a campaign victory
   --after SAVE                  Follow a result, repeat in mission order
@@ -251,6 +261,12 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--ed10" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ed10)
             }
+            "--tutorial-ed2" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Salvage)
+            }
+            "--tutorial-ed1" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::Passage)
+            }
             "--ed9" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ed9)
             }
@@ -281,6 +297,12 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--ucs10" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ucs10)
             }
+            "--tutorial-ucs" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::TutorialUcs)
+            }
+            "--tutorial-ed3" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::TutorialEd3)
+            }
             "--ucs9" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ucs9)
             }
@@ -304,6 +326,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             }
             "--ucs" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Ucs1)
+            }
+            "--tutorial-lc" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Surface(value()?.into(), Surface::TutorialLc)
             }
             "--tutorial" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Surface(value()?.into(), Surface::Tutorial)
@@ -392,26 +417,13 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             Map::Surface(..) | Map::Campaign(..) | Map::Browse(_)
         )
         && opts.players.is_some_and(|n| match opts.map {
-            Map::Surface(
-                _,
-                Surface::Ucs5
-                | Surface::Ucs6
-                | Surface::Ucs7
-                | Surface::Ucs8
-                | Surface::Ucs9
-                | Surface::Ed5
-                | Surface::Ed6
-                | Surface::Ed7
-                | Surface::Ed8
-                | Surface::Ed9,
-            ) => n != 3,
-            Map::Surface(_, Surface::Ucs10) => n != 4,
+            Map::Surface(_, surface) => n != surface.players(),
             Map::Campaign(..) => !(2..=4).contains(&n),
             _ => n != 2,
         })
     {
         return Err(
-            "UCS10 requires four players, UCS5-9 and ED5-9 require three, other scripted missions have two"
+            "UCS10 requires four players, UCS5-9, ED5-9 and TutorialED2 require three, other scripted missions have two"
                 .into(),
         );
     }
@@ -503,6 +515,11 @@ mod tests {
             ("--lc5", Surface::Lc5),
             ("--lc6", Surface::Lc6),
             ("--lc7", Surface::Lc7),
+            ("--tutorial", Surface::Tutorial),
+            ("--tutorial-ed1", Surface::Passage),
+            ("--tutorial-ed3", Surface::TutorialEd3),
+            ("--tutorial-ucs", Surface::TutorialUcs),
+            ("--tutorial-lc", Surface::TutorialLc),
             ("--lc8", Surface::Lc8),
             ("--lc9", Surface::Lc9),
             ("--lc10", Surface::Lc10),
@@ -541,8 +558,17 @@ mod tests {
     #[test]
     fn three_sided_script_requires_its_own_peer_count() {
         for flag in [
-            "--ucs5", "--ucs6", "--ucs7", "--ucs8", "--ucs9", "--ed5", "--ed6", "--ed7", "--ed8",
+            "--ucs5",
+            "--ucs6",
+            "--ucs7",
+            "--ucs8",
+            "--ucs9",
+            "--ed5",
+            "--ed6",
+            "--ed7",
+            "--ed8",
             "--ed9",
+            "--tutorial-ed2",
         ] {
             let check = |n: &str| {
                 parse(

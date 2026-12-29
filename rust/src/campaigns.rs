@@ -124,6 +124,23 @@ pub(super) fn resolve(
         .levels()
         .iter()
         .find(|l| l.active && l.level == 0)
+        .or_else(|| {
+            // TutorialED3 opens on the home base. A loaded auxiliary
+            // level in a regular campaign must never be a launch target.
+            let campaign = run.campaign();
+            let destination = campaign.mission(0)?;
+            let base = campaign.mission(1)?;
+            if !destination
+                .mission_name
+                .eq_ignore_ascii_case("!TutorialED3")
+                || !base.mission_name.eq_ignore_ascii_case("!TutorialEDBase1")
+            {
+                return None;
+            }
+            run.levels()
+                .iter()
+                .find(|l| l.active && l.level == 1 && l.slot == 1 && l.player == Some(2))
+        })
         .ok_or("no active surface mission after campaign startup")?;
     let entry = run
         .campaign()

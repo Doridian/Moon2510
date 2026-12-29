@@ -177,6 +177,16 @@ jobs:
           MOON_TEST_OUTPUT=verified cargo test --locked --release --lib relief_interchange -- --ignored
       - name: Compare research funding, cancellation and laboratory changes
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib research_interchange
+      - name: Replay the ED bridge and tunnel tutorial
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib passage_interchange
+      - name: Replay the UCS harvesting tutorial
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --release --lib tutorial_ucs_interchange -- --ignored
+      - name: Replay the ED salvage and capture tutorial
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib salvage_interchange
+      - name: Replay the LC orbital construction tutorial
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib tutorial_lc_interchange
+      - name: Replay the ED transport tutorial
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --release --lib transport_interchange -- --ignored
       - name: Resume the ED7 defense
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib fortification_interchange
       - name: Resume the LC7 landing and artifact mission
@@ -257,7 +267,7 @@ jobs:
             cmp "$linux/conquest.rec" "$peer/conquest.rec"
             cmp "$linux/defense.save" "$peer/defense.save"
             cmp "$linux/conquest.save" "$peer/conquest.save"
-            for scenario in raid siege escort lc assault artillery daylight travel capacity sites tunnel quake convoy expansion breakout rescue capture pact radar dam blockade orbital fortification centers vanguard invasion radars ion coalition raidfinal coalitionfinal relief shore fleet alliance flight; do
+            for scenario in raid siege escort lc assault artillery daylight travel capacity sites tunnel quake convoy expansion breakout rescue capture pact radar dam blockade orbital fortification centers vanguard invasion radars ion coalition raidfinal coalitionfinal relief passage tutorialucs salvage training transportlesson shore fleet alliance flight; do
               for suffix in .rec .txt -mid.save .save; do
                 cmp "$linux/$scenario$suffix" "$peer/$scenario$suffix"
               done

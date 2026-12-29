@@ -209,8 +209,14 @@ impl World {
     }
 
     pub(super) fn plan(&self, kind: Building) -> Option<Plan> {
+        if let Some(t) = self.freight {
+            return (kind == Building::Base).then_some(t.plan);
+        }
         if let Some(kit) = self.kit {
             return kit.plan(kind);
+        }
+        if !self.training_unlocked(kind) {
+            return None;
         }
         Some(self.recipe.as_ref()?.plan(kind))
     }
@@ -237,7 +243,8 @@ impl World {
                     .is_some_and(|(building, _, _)| building == kind)
         });
         account.building_orders[kind as usize]
-            .checked_sub(u32::from(pending) + u32::from(account.cancelled == Some(kind)))
+            .checked_sub(u32::from(pending) + u32::from(account.cancelled == Some(kind)))?
+            .checked_sub(self.training.map_or(0, |s| s.abandoned[kind as usize]))
     }
 
     pub(crate) fn recipe_for(&self, player: Player) -> Option<&Recipe> {
@@ -298,7 +305,9 @@ impl World {
         if self.lc() {
             return self.lc_power().0.contains(&id);
         }
-        !self.has_account(unit.player) || self.power_grid(unit.player, Some(id)).0
+        self.tutorial_ed3()
+            || !self.has_account(unit.player)
+            || self.power_grid(unit.player, Some(id)).0
     }
 
     pub fn spare_power(&self, player: Player) -> Option<u16> {
@@ -401,7 +410,7 @@ impl World {
     }
 
     pub(super) fn tick_construction(&mut self) {
-        if self.recipe.is_none() && self.kit.is_none() {
+        if !self.tutorial_ed3() && self.recipe.is_none() && self.kit.is_none() {
             return;
         }
         let mut completed = Vec::new();
@@ -426,6 +435,9 @@ impl World {
             };
             let id = self.place(player, at, role).expect("reserved site and ID");
             self.apply_profile(id, self.plan(kind).expect("validated site").combat);
+            if let Some(t) = &mut self.freight {
+                t.built = self.tick;
+            }
         }
     }
 
@@ -536,6 +548,12 @@ impl World {
     }
 
     pub(super) fn validate_construction(&self, deaths: u32) -> Result<(), Error> {
+        if self.tutorial_ed2() {
+            return self.validate_salvage();
+        }
+        if self.tutorial_ed3() {
+            return self.validate_freight();
+        }
         if self.ed3() {
             return self.validate_ed3();
         }
@@ -599,6 +617,8 @@ impl World {
             {
                 return Err(Error::InvalidSnapshot);
             }
+        } else if self.tutorial_ucs() {
+            self.validate_training()?;
         } else if self.units().any(Unit::is_outpost) {
             return Err(Error::InvalidSnapshot);
         }
@@ -712,6 +732,9 @@ impl World {
                     return Err(Error::InvalidSnapshot);
                 }
             }
+            if self.tutorial_ucs() && player == Player(0) {
+                continue;
+            }
             let Some(r) = recipe else {
                 if unit.is_carrier()
                     || unit.is_builder() && self.shaft_builder() != Some(unit.id)
@@ -765,6 +788,9 @@ impl World {
         let mut lost = u64::from(
             !builder && (!(self.ed1() || self.ed5() || self.ed9()) || self.has_constructor()),
         );
+        if let Some(s) = self.training {
+            lost += u64::from(s.replaced);
+        }
         let mut completed = [0; Building::ALL.len()];
         for kind in Building::ALL {
             let i = kind as usize;

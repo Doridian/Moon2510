@@ -12,7 +12,7 @@ pub(super) fn research_defense(world: &World) -> bool {
     world.lc()
         && !world.lc2()
         && !world.lc_outposts()
-        && !world.lc7()
+        && !world.has_orbit()
         && !world.lc8()
         && !world.lc9()
         && !world.lc10()

@@ -60,7 +60,7 @@ impl World {
         if self.ed6() || self.ed7() || self.lc7() {
             return matches!((a.0, b.0), (1, 0 | 2) | (0 | 2, 1));
         }
-        if self.ed8() || self.ed9() || self.lc6() {
+        if self.tutorial_ed2() || self.ed8() || self.ed9() || self.lc6() {
             return matches!((a.0, b.0), (1, 0) | (0, 1));
         }
         if self.lc5() {

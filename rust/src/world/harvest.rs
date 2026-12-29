@@ -121,7 +121,7 @@ impl World {
         if !self.standable(at) {
             return Err(Error::Blocked);
         }
-        if unit.is_carrier() {
+        if unit.is_carrier() && !self.tutorial_ucs() {
             let docks = self.carrier_docks(unit.player);
             if docks.is_empty() {
                 return Err(Error::NoRefinery);
@@ -140,16 +140,27 @@ impl World {
         }
         if !self
             .units()
-            .any(|u| u.player == unit.player && u.is_factory())
+            .any(|u| u.player == unit.player && self.unloads_at(u))
         {
-            return Err(Error::NoFactory);
+            return Err(if self.tutorial_ucs() {
+                Error::NoRefinery
+            } else {
+                Error::NoFactory
+            });
         }
         Ok(())
     }
 
+    fn unloads_at(&self, u: &Unit) -> bool {
+        if self.tutorial_ucs() {
+            u.building() == Some(Building::Refinery)
+        } else {
+            u.is_factory()
+        }
+    }
     pub(super) fn factories(&self) -> [Vec<Pos>; 16] {
         let mut positions = [const { Vec::new() }; 16];
-        for unit in self.units().filter(|unit| unit.is_factory()) {
+        for unit in self.units().filter(|unit| self.unloads_at(unit)) {
             positions[usize::from(unit.player.0)].extend(unit.tiles());
         }
         positions
@@ -162,13 +173,25 @@ impl World {
         let per_load = self.ed_campaign();
         let capacity = self.cargo_capacity();
         let factories = self.factories();
+        let receive = !self.tutorial_ucs()
+            || self
+                .units()
+                .any(|u| u.building() == Some(Building::Refinery) && self.powered(u.id));
+
         let docks = self.all_docks();
         // Read the route in ID order. Look up ore again for each vehicle,
         // since a previous collection can exhaust or change the active vein.
         let routes: Vec<_> = self
             .units()
             .filter_map(|u| match u.order() {
-                Order::Harvest(at) => Some((u.id, u.player, u.pos, u.is_carrier(), u.cargo(), at)),
+                Order::Harvest(at) => Some((
+                    u.id,
+                    u.player,
+                    u.pos,
+                    u.is_carrier() && !self.tutorial_ucs(),
+                    u.cargo(),
+                    at,
+                )),
                 _ => None,
             })
             .collect();
@@ -188,7 +211,7 @@ impl World {
                 )
             } else {
                 (
-                    load != 0 && factories[slot].iter().any(|p| p.distance(pos) <= 1),
+                    load != 0 && receive && factories[slot].iter().any(|p| p.distance(pos) <= 1),
                     (load == 0 && pos == at && !factories[slot].is_empty()).then_some(at),
                 )
             };

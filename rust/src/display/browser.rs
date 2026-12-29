@@ -16,6 +16,27 @@ struct Briefing {
 
 fn briefing(surface: Surface) -> Briefing {
     let (name, goal, controls) = match surface {
+        Surface::TutorialUcs => (
+            "UCS   Field training",
+            [
+                "Build a base and harvest ore.",
+                "Scout northeast and defeat ED.",
+            ],
+            "1 builder   2 base   3 factory   4 harvester",
+        ),
+        Surface::TutorialLc => (
+            "LC    Orbital training",
+            ["Build a solar base, train tanks", "and sink the UCS ships."],
+            "P controller   V panel   A battery",
+        ),
+        Surface::TutorialEd3 => (
+            "ED    Transport training",
+            [
+                "Build a landing zone, then send",
+                "a builder and 5000 credits.",
+            ],
+            "H landing zone   B dispatch",
+        ),
         Surface::Tutorial => (
             "ED    Field training",
             [
@@ -23,6 +44,22 @@ fn briefing(surface: Surface) -> Briefing {
                 "scout the area and fight.",
             ],
             "P power plant   F factory   B produce",
+        ),
+        Surface::Salvage => (
+            "ED    Salvage and capture",
+            [
+                "Recycle the vehicles, sell buildings",
+                "and capture enemy forces.",
+            ],
+            "RMB recycle or capture   X sell",
+        ),
+        Surface::Passage => (
+            "ED    Bridge and tunnels",
+            [
+                "Build a crossing, dig a tunnel",
+                "and airlift your constructor.",
+            ],
+            "1 Gruz   G build   E gate   L layer",
         ),
         Surface::Ed1 => (
             "ED 1  Assault and mining",

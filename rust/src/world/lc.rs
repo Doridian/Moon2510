@@ -336,8 +336,8 @@ impl World {
 
     pub(super) fn validate_lc(&self, deaths: u32) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
-        let orbit = self.lc7();
-        let mixed = self.lc2() || self.lc8() || self.lc9() || self.lc10();
+        let orbit = self.has_orbit();
+        let mixed = self.tutorial_lc() || self.lc2() || self.lc8() || self.lc9() || self.lc10();
         self.validate_lc10()?;
         self.validate_lc9()?;
         self.validate_lc8()?;
@@ -437,6 +437,7 @@ impl World {
                         return Err(bad);
                     }
                 }
+                (_, Role::Vehicle { .. }) if self.training_helper() == Some(u.id) => {}
                 (_, Role::Vehicle { .. })
                     if self.lc9_arrival(u).is_some() || self.lc10_arrival(u).is_some() => {}
                 (Player(0), Role::Vehicle { .. }) if self.lc8() && u.id.get() > initial => {}

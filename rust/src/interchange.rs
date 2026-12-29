@@ -152,6 +152,17 @@ fn interchange_native_recordings() {
             (Land::flat(32, 32).unwrap(), "centers"),
             (Land::flat(32, 32).unwrap(), "vanguard"),
             (invasion_land(), "invasion"),
+            (Land::flat(32, 32).unwrap(), "transportlesson"),
+            (Land::flat(32, 32).unwrap(), "training"),
+            (Land::flat(32, 32).unwrap(), "salvage"),
+            (Land::flat(32, 32).unwrap(), "tutorialucs"),
+            (
+                Land::flat(32, 32)
+                    .unwrap()
+                    .with_tunnel(5, 14)
+                    .with_tunnel(23, 14),
+                "passage",
+            ),
             (relief_land(), "relief"),
             (Land::flat(32, 32).unwrap(), "ion"),
             (Land::flat(32, 32).unwrap(), "radars"),
@@ -189,19 +200,28 @@ pub(crate) fn invasion_land() -> Land {
 
 /// Record the same scenario on every native target. The comparison job
 /// restores the mid-game save using a different target's recording.
-pub(crate) fn mission(mut game: Session, name: &str, checkpoint: u64) -> Session {
-    use crate::{
-        replay::{self, Recorder},
-        turns::Host,
-    };
+pub(crate) fn mission(game: Session, name: &str, checkpoint: u64) -> Session {
+    mission_with_orders(game, name, checkpoint, |g| {
+        let mut host = crate::turns::Host::resume(g.next_turn(), g.next_sequences()).unwrap();
+        host.seal().unwrap()
+    })
+}
+
+pub(crate) fn mission_with_orders(
+    mut game: Session,
+    name: &str,
+    checkpoint: u64,
+    orders_for: impl Fn(&Session) -> crate::turns::Turn<crate::world::Command>,
+) -> Session {
+    use crate::replay::{self, Recorder};
+    assert_eq!(game.world().tick(), 0, "trace must begin at tick zero");
     let land = game.world().land().clone();
     let mut tape = Recorder::start(Vec::new(), &game).unwrap();
     let mut log = Vec::new();
     let mut mid = None;
     while game.world().tick() < checkpoint + 25 {
         assert!(!game.finished());
-        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
-        let orders = host.seal().unwrap();
+        let orders = orders_for(&game);
         let ticks = game.advance(orders.clone()).unwrap();
         tape.record(&orders, &ticks).unwrap();
         for t in ticks {

@@ -51,6 +51,7 @@ enum Product {
     Lc4(usize),
     Lc5(usize),
     Lc6(usize),
+    TutorialScout,
     Lc7(usize),
     Lc8(usize),
     Lc9(usize),
@@ -106,6 +107,9 @@ impl Models {
         // must not participate in visual design resolution.
         let roster = match objective {
             Objective::Lc6(_) => Session::lc6_with_roster(land, mission, &params, data, 0)?.1,
+            Objective::TutorialLc(_) => {
+                Session::tutorial_lc_with_roster(land, mission, &params, data, 0)?.1
+            }
             Objective::Lc7(_) => Session::lc7_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc8(_) => Session::lc8_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Lc9(_) => Session::lc9_with_roster(land, mission, &params, data, 0)?.1,
@@ -117,6 +121,19 @@ impl Models {
             Objective::Lc(_) => Session::lc_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed4(_) => Session::ed4_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed10(_) => Session::ed10_with_roster(land, mission, &params, data, 0)?.1,
+            Objective::Salvage(_) => Session::salvage_roster(land, mission, &params, data, 0)?.1,
+            Objective::Passage(_) => vec![
+                (
+                    UnitId::new(1).expect("constructor"),
+                    Player(1),
+                    design("EDUBU1", None),
+                ),
+                (
+                    UnitId::new(2).expect("transport"),
+                    Player(1),
+                    design("EDUUT", Some("EDSUT")),
+                ),
+            ],
             Objective::Ed9(_) => Session::ed9_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed8(_) => Session::ed8_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ed6(_) => Session::ed6_with_roster(land, mission, &params, data, 0)?.1,
@@ -138,6 +155,12 @@ impl Models {
             Objective::Ucs8(_) => Session::ucs8_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ucs9(_) => Session::ucs9_with_roster(land, mission, &params, data, 0)?.1,
             Objective::Ucs10(_) => Session::ucs10_with_roster(land, mission, &params, data, 0)?.1,
+            Objective::TutorialUcs(_) => {
+                Session::tutorial_ucs_with_roster(land, mission, &params, data, 0)?.1
+            }
+            Objective::TutorialEd3(_) => {
+                Session::tutorial_ed3_with_roster(land, mission, &params, data, 0)?.1
+            }
             Objective::Conquest(_) => {
                 Session::ucs_conquest_with_roster(land, mission, &params, data, 0)?.1
             }
@@ -172,6 +195,12 @@ impl Models {
                 let d = moon2510::deployment::lc8_design(i).ok_or("missing UCS design")?;
                 products.push((Product::Lc8(i), d));
             }
+        } else if game.world().tutorial_lc() {
+            for kind in Orbital::ALL.into_iter().filter(|&k| k != Orbital::Tower) {
+                products.push((Product::Orbit(kind), params.orbital_appearance(kind)?));
+            }
+            products.push((Product::Vehicle, design(LC_DEFENDER, Some(LC_DEFENDER_GUN))));
+            products.push((Product::TutorialScout, design("LCULU1", Some("LCWCH1"))));
         } else if game.world().lc7() {
             for kind in Orbital::ALL {
                 products.push((Product::Orbit(kind), params.orbital_appearance(kind)?));
@@ -263,6 +292,28 @@ impl Models {
                     }
                 }
             }
+        } else if game.world().tutorial_ucs() {
+            use moon2510::parameters::{UCS_BASE, UCS_HARVESTER, UCS_REFINERY};
+            products.extend([
+                (Product::Vehicle, design(UCS5_GUARD, Some(UCS5_GUN))),
+                (Product::Carrier, design(UCS_HARVESTER, None)),
+                (Product::Builder, design(UCS_BUILDER, None)),
+                (
+                    Product::Structure(Building::PowerPlant),
+                    design(UCS_PLANT, None),
+                ),
+                (Product::Structure(Building::Base), design(UCS_BASE, None)),
+                (
+                    Product::Structure(Building::Factory),
+                    design(UCS_FACTORY, None),
+                ),
+                (
+                    Product::Structure(Building::Refinery),
+                    design(UCS_REFINERY, None),
+                ),
+            ]);
+        } else if game.world().tutorial_ed3() {
+            products.push((Product::Structure(Building::Base), design("EDBLZ", None)));
         } else if game.world().ed3() {
             // ED3 tracks the exact design of every arrival across saves.
             products.extend([
@@ -662,12 +713,15 @@ impl Models {
                 .then_some(Product::Bomber)
             })
             .or_else(|| world.ucs5_arrival(unit).map(Product::Ucs5))
+            .or_else(|| {
+                (world.training_helper() == Some(unit.id())).then_some(Product::TutorialScout)
+            })
             .or_else(|| world.lc7_arrival(unit).map(Product::Lc7))
             .or_else(|| world.lc8_arrival(unit).map(Product::Lc8))
             .or_else(|| world.lc9_arrival(unit).map(Product::Lc9))
             .or_else(|| world.lc10_arrival(unit).map(Product::Lc10))
             .or_else(|| {
-                if world.lc7() && unit.player() == Player(1) {
+                if world.has_orbit() && unit.player() == Player(1) {
                     Orbital::ALL
                         .into_iter()
                         .find(|k| Some(k.kind()) == unit.lc_kind())
@@ -706,7 +760,7 @@ impl Models {
                 .map(|p| p.1);
         }
         // The rescued vehicle keeps its original equipment when it joins LC.
-        if world.lc6_target() == Some(unit.id()) {
+        if world.tutorial_ed2() || world.lc6_target() == Some(unit.id()) {
             return self.initial.get(&unit.id()).map(|&(_, index)| index);
         }
         self.index(unit)
@@ -1123,6 +1177,7 @@ mod tests {
         let params = data.parameters()?;
         for (name, expected) in [
             ("!TutorialED", 8),
+            ("!TutorialLC", 15),
             ("!ds_edmission1", 130),
             ("!ds_edmission2", 143),
             ("!ds_edmission3", 261),
@@ -1152,6 +1207,7 @@ mod tests {
         ] {
             let (mission, land) = data.mission(name)?;
             let game = match name {
+                "!TutorialLC" => Session::tutorial_lc(land, &mission, &params, &data, 2510)?,
                 "!TutorialED" => {
                     Deployment::read(land, &mission, &params, 2510)?.start_ed_tutorial(&params)?
                 }
@@ -1230,6 +1286,8 @@ mod tests {
                         11
                     } else if game.world().lc8() {
                         15
+                    } else if game.world().tutorial_lc() {
+                        7
                     } else if game.world().lc7() {
                         10
                     } else if game.world().lc6() {

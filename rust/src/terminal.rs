@@ -83,6 +83,17 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
             )?;
         }
     }
+    if let crate::Objective::TutorialUcs(goal) = game.objective()
+        && player == Player(1)
+    {
+        writeln!(out, "{}", goal.description())?;
+        if goal.active() == Some(5) {
+            writeln!(
+                out,
+                "Use harvest ID X Y on ore. Harvesters return to the refinery."
+            )?;
+        }
+    }
     if let crate::Objective::Ucs9(goal) = game.objective() {
         if !goal.may_order(player) {
             writeln!(out, "Scripted sequence. Pass to advance.")?;
@@ -194,6 +205,21 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
                 out,
                 "Build a factory and destroy all LC vehicles and structures."
             )?
+        }
+    }
+    if let crate::Objective::Salvage(_) = game.objective() {
+        let w = game.world();
+        let hint = match w.salvage_stage() {
+            0 => "Recycle vehicles 3-5 with attack ID 2, targeting the friendly recycler.",
+            1 => "Sell both buildings with sell 1, sell 2.",
+            2 => {
+                "Use attack 10 TARGET to disable the vehicles and buildings near 53,70. Follow with attack 9 TARGET to capture."
+            }
+            _ => "Send the Taiga north. Use attack 8 TARGET on both buildings near 28,38.",
+        };
+        writeln!(out, "{hint}")?;
+        for u in w.visible_units(player).filter(|u| w.disabled(u)) {
+            writeln!(out, "Target {} disabled", u.id().get())?;
         }
     }
     if let crate::Objective::Ed9(goal) = game.objective() {
@@ -316,6 +342,31 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
             writeln!(
                 out,
                 "Build defenders with build FACTORY_ID and enter the tunnels to intercept quake tanks."
+            )?;
+        }
+    }
+    if let crate::Objective::TutorialLc(g) = game.objective() {
+        if player == Player(0) {
+            writeln!(
+                out,
+                "{}",
+                if g.enemy_ai() {
+                    "Defend the UCS ships."
+                } else {
+                    "UCS orders locked until LC builds a factory."
+                }
+            )?;
+        } else if game.world().tick() < 603 {
+            writeln!(
+                out,
+                "Explore while waiting for the solar controller at tick 603."
+            )?;
+        } else {
+            writeln!(
+                out,
+                "{}    Completed {} of 8",
+                g.hint(),
+                g.goals().iter().sum::<u8>()
             )?;
         }
     }
@@ -624,7 +675,7 @@ fn read_at(
     let mut layer = command.map_or(Layer::Surface, |u| u.layer());
     draw_on(world, player, layer, command.map(|u| u.pos()), &mut out)?;
     if world.lc() && !world.lc_outposts() && player == Player(1) {
-        if world.lc7() {
+        if world.has_orbit() {
             if let Some(at) = world.lc7_point(11) {
                 writeln!(
                     out,
@@ -632,7 +683,10 @@ fn read_at(
                     at.x, at.y
                 )?;
             }
-            for building in Orbital::ALL {
+            for building in Orbital::ALL
+                .into_iter()
+                .filter(|&k| world.orbital_unlocked(k))
+            {
                 if let (Some(cost), Some(time)) =
                     (world.orbital_cost(building), world.orbital_ticks(building))
                 {
@@ -662,7 +716,7 @@ fn read_at(
             world.spare_power(player).unwrap_or_default(),
             world.solar_percent()
         )?;
-        if world.tick() == 0 && !world.lc7() {
+        if world.tick() == 0 && !world.has_orbit() {
             writeln!(out, "Press Enter for starting credits.")?;
         } else if let Some(factory) = world
             .units()
@@ -673,6 +727,29 @@ fn read_at(
                 "build FACTORY_ID queues a defender for {} credits in {} ticks.",
                 world.vehicle_cost(factory.id()),
                 world.vehicle_ticks(factory.id())
+            )?;
+        }
+    } else if world.tutorial_ed3() {
+        if player != Player(1) {
+            writeln!(out, "Transport training. Pass to observe.")?;
+        } else if let Some((id, p, amount)) = world.delivery() {
+            writeln!(
+                out,
+                "Delivered builder {} at {},{} with {amount} credits. Pass for the inspection.",
+                id.get(),
+                p.x,
+                p.y
+            )?;
+        } else if world.landing_zone().is_some() {
+            writeln!(
+                out,
+                "dispatch BUILDER_ID sends the adjacent builder and 5000 credits after inspection."
+            )?;
+        } else {
+            writeln!(
+                out,
+                "base BUILDER_ID X Y builds the landing zone. Cost {} credits.",
+                world.construction_cost(Building::Base).unwrap_or_default()
             )?;
         }
     } else if let Some(spare) = world.spare_power(player) {
@@ -686,7 +763,13 @@ fn read_at(
             }
         }
         writeln!(out)?;
-        if world.conquest() {
+        if world.tutorial_ucs() {
+            writeln!(
+                out,
+                "build BASE_ID for a harvester, then harvest ID ORE_X ORE_Y"
+            )?;
+            writeln!(out, "build FACTORY_ID for an armed walker")?;
+        } else if world.conquest() {
             writeln!(
                 out,
                 "build FACTORY_ID for a vehicle, then harvest VEHICLE_ID ORE_X ORE_Y"
@@ -699,10 +782,43 @@ fn read_at(
         }
     }
     if world.tunnels_enabled() {
+        if let Some([_, _, entrance, exit, flag]) = world.passage_points() {
+            if world.passage_aboard() {
+                writeln!(
+                    out,
+                    "Gruz aboard. Drop near the flag with move 2 {} {}",
+                    flag.x, flag.y
+                )?;
+            } else if world.transporter().is_some() {
+                if let Some(u) = world.gruz() {
+                    writeln!(out, "Pick up Gruz with move 2 {} {}", u.pos().x, u.pos().y)?;
+                }
+            } else if let Some((l, at)) = world.passage_site() {
+                if world.gruz().is_some_and(|u| u.layer() != l) {
+                    writeln!(
+                        out,
+                        "Descend with enter 1 {} {}, then type layer",
+                        entrance.x, entrance.y
+                    )?;
+                } else {
+                    writeln!(
+                        out,
+                        "Move Gruz to {},{} and issue shaft 1 {} {}. Each job costs 500.",
+                        at.x, at.y, at.x, at.y
+                    )?;
+                }
+            } else {
+                writeln!(
+                    out,
+                    "Return to the surface with enter 1 {} {}",
+                    exit.x, exit.y
+                )?;
+            }
+        }
         if let Some(id) = world.shaft_builder().filter(|_| player == Player(1)) {
             if let Some((at, left)) = world.shaft_progress() {
                 writeln!(out, "Shaft {},{} opens in {left} ticks.", at.x, at.y)?;
-            } else if world.gates().next().is_none() {
+            } else if world.gates().next().is_none() && !world.tutorial_ed1() {
                 write!(
                     out,
                     "shaft {} X Y costs {} and takes {} ticks. Available sites",
@@ -741,7 +857,8 @@ fn read_at(
                 .filter(|u| u.player() != player && u.building().is_some())
                 .count();
             writeln!(out, "Destroy all {opponent} buildings. {visible} in sight.")?;
-        } else if !world.lc9() && !world.lc7() && !world.lc_outposts() && player == Player(0) {
+        } else if !world.lc9() && !world.has_orbit() && !world.lc_outposts() && player == Player(0)
+        {
             writeln!(out, "Destroy a research center before the last wave ends.")?;
         }
         writeln!(out, "move ID X Y    attack ID TARGET    stop ID")?;
@@ -818,6 +935,7 @@ fn command(input: &str) -> Result<Command, &'static str> {
                 },
             },
             ["stop", unit] => Command::Stop { unit: id(unit)? },
+            ["dispatch", unit] => Command::Dispatch { unit: id(unit)? },
             ["build", unit] => Command::Produce { unit: id(unit)? },
             ["attack", unit, target] => Command::Attack {
                 unit: id(unit)?,
@@ -893,7 +1011,22 @@ fn commands_on(
                 "Each turn allows up to {ORDERS_PER_MACHINE} commands"
             ));
         }
-        let order = command(text).map_err(|e| format!("Command {n}, {e}"))?;
+        let order = if world.tutorial_ed2()
+            && let Some(id) = text.trim().strip_prefix("sell ")
+        {
+            Command::Produce {
+                unit: moon2510::world::UnitId::new(
+                    id.trim().parse().map_err(|_| "Expected sell ID")?,
+                )
+                .ok_or("Invalid ID")?,
+            }
+        } else {
+            let cmd = command(text).map_err(|e| format!("Command {n}, {e}"))?;
+            if world.tutorial_ed2() && matches!(cmd, Command::Produce { .. }) {
+                return Err("Use sell ID after recycling".into());
+            }
+            cmd
+        };
         if preview.fog_enabled() || world.tunnels_enabled() {
             // Do not reveal hidden IDs through distinct owner/lookup errors.
             let unit = match order {
@@ -903,6 +1036,7 @@ fn commands_on(
                 | Command::Stop { unit }
                 | Command::Attack { unit, .. }
                 | Command::Harvest { unit, .. }
+                | Command::Dispatch { unit }
                 | Command::Produce { unit }
                 | Command::Construct { unit, .. } => Some(unit),
                 Command::Orbit { .. } => None,
@@ -1155,6 +1289,9 @@ fn draw_on(
             None if u.is_dormant() => writeln!(out, "Dormant outpost")?,
             None if u.is_outpost() => writeln!(out, "Outpost")?,
             None if u.is_power_plant() => writeln!(out, "Power plant")?,
+            None if u.is_carrier() && world.tutorial_ucs() => {
+                writeln!(out, "Harvester, cargo {}", u.cargo())?
+            }
             None if u.is_carrier() => writeln!(out, "Carrier, cargo {}", u.cargo())?,
             None if u.building() == Some(Building::Mine) => {
                 let next = world.mine_deposit(u.pos());
@@ -1221,6 +1358,7 @@ fn draw_on(
                 };
                 writeln!(out, "Airfield {status}, {n} bombers queued, {t} ticks left")?;
             }
+            Some(_) if world.tutorial_ed3() => writeln!(out, "Landing zone")?,
             Some((n, t)) if u.building() == Some(Building::Base) => {
                 let status = if world.powered(u.id()) {
                     "powered"

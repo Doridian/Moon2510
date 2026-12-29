@@ -102,7 +102,9 @@ impl Minimap {
             Visibility::Unseen => UNSEEN,
             Visibility::Explored => (ground(x, y) & 0xfefefe) >> 1,
             Visibility::Visible
-                if (world.builder_skirmish() || world.ed_campaign() || world.lc())
+                if ((world.builder_skirmish() || world.tutorial_ucs())
+                    || world.ed_campaign()
+                    || world.lc())
                     && world.resources(Pos { x, y }) > 0 =>
             {
                 ORE
@@ -213,7 +215,7 @@ impl Minimap {
             for unit in world.visible_units_on(player, view.layer) {
                 let ([u, v], _) = super::symbol(unit);
                 let [x, y] = [self.x + u * self.scale, self.y + v * self.scale];
-                let building = (world.builder_skirmish()
+                let building = ((world.builder_skirmish() || world.tutorial_ucs())
                     || world.conquest()
                     || world.ed_campaign()
                     || world.lc())

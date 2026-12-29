@@ -2,13 +2,46 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 51. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 52. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Training missions at rules 52
+
+The [tutorial controls](README.md#training-missions) lead through the
+installed objective scripts. The Rust verifiers compare goal changes
+against the ECO interpreter. Markers and instructions stand in for
+scripted camera moves and dialogs. Training stops on the last goal.
+
+- `verify-tutorial-ed1` uses four fixed 500-credit jobs, each lasting
+  500 ticks. Bridge tiles, the east tunnel and both shafts follow
+  lesson points. The first shaft cannot be used to return early.
+  The final script checks position and an unloaded Gruz, so walking
+  to the last flag also works.
+- `verify-tutorial-ed2` uses nonlethal attacks in the yard. One
+  uninterrupted firing delay disables the target. The repairer and
+  Taiga take 40 and 80 adjacent ticks respectively. The lesson omits
+  passive recovery, sale proceeds and AI logistics. Reserves from
+  script players 3 and 4 share one seat.
+- `verify-tutorial-ed3` starts on level 1. Dispatch selects the earned
+  slot, loads one adjacent builder with 5,000 credits, unloads and
+  accepts the end button automatically. The destination has a validated
+  receiving pad and dry drop tile. Rust records the cargo without
+  opening a second controllable board. Compare [shared variables](../src/natives_player.cpp#L171)
+  and [transport timing](../src/transport.cpp#L1431).
+- `verify-tutorial-lc` shares the orbital queue and power model with LC7.
+  The controller and four panels arrive separately. Production uses
+  LCUMO1. The rescue test checks the script's grants and free replacement
+  after losing the army. Later research permissions are absent.
+- `verify-tutorial-ucs` checks assistance grants and replacements.
+  Nine goals are active. The UCS harvests ore directly and skips the
+  ED mine lesson at index 2. Production uses fixed harvester and walker
+  designs. Research and post-training free play are absent. ED holds
+  position unless a peer issues orders.
 
 ## Research permissions and planning
 
@@ -55,7 +88,7 @@ and [Rust connection guide](README.md#play-between-machines) describe
 different ways to resume a game. A live handoff and replaying another
 platform's file exercise different paths.
 
-| Behavior | C++ at the reviewed revision | Rust at rules 51 and how to check |
+| Behavior | C++ at the reviewed revision | Rust at rules 52 and how to check |
 | --- | --- | --- |
 | Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. Lobby and invite support are open. |
 | Host leaves | With an external hub still running, the remaining players can continue under a new host. | The connection ends. Reconnect all slots using `--recover` and `--host-slot`. At most one confirmed turn rolls back. Check `reconnect_after_disconnect_with_a_different_host`. |

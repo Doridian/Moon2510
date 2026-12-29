@@ -30,7 +30,7 @@ impl App {
         !state.auto
             && !state.finished()
             && state.player == HUMAN
-            && self.visible_world(state).lc7()
+            && self.visible_world(state).has_orbit()
             && (self.orbital.is_some()
                 || self
                     .single()
@@ -43,12 +43,15 @@ impl App {
             return Ok(false);
         };
         let world = state.game.world();
-        if !world.lc7() || state.player != HUMAN || state.auto || state.finished() {
+        if !world.has_orbit() || state.player != HUMAN || state.auto || state.finished() {
             return Ok(false);
         }
         let Some(&(_, _, kind)) = MENU.iter().find(|&&(k, _, _)| k == key) else {
             return Ok(false);
         };
+        if !world.orbital_unlocked(kind) {
+            return Err("Locked during this lesson".into());
+        }
         if world
             .orbital_cost(kind)
             .is_none_or(|n| n > self.available(world, HUMAN))
@@ -62,7 +65,7 @@ impl App {
 
     pub(super) fn orbital_sites(&self, c: &mut Canvas, view: &View, state: &Match) {
         let w = self.visible_world(state);
-        if state.player != HUMAN || !w.lc7() {
+        if state.player != HUMAN || !w.has_orbit() {
             return;
         }
         for (kind, at, remaining) in w.orbiting() {
@@ -113,7 +116,11 @@ impl App {
             c.text(
                 x + 7.,
                 y + 25.,
-                &format!("{price} CR {time}T"),
+                &if world.orbital_unlocked(kind) {
+                    format!("{price} CR {time}T")
+                } else {
+                    "LOCKED".into()
+                },
                 1.,
                 if price <= available { MUTED } else { 0xff7964 },
             );

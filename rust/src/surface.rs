@@ -7,6 +7,9 @@ use moon2510::world::Player;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Surface {
     Tutorial,
+    Passage,
+    Salvage,
+    TutorialLc,
     Ed1,
     Ed2,
     Ed3,
@@ -37,11 +40,16 @@ pub(super) enum Surface {
     Ucs8,
     Ucs9,
     Ucs10,
+    TutorialUcs,
+    TutorialEd3,
 }
 
 impl Surface {
-    pub(super) const ALL: [Self; 31] = [
+    pub(super) const ALL: [Self; 36] = [
         Self::Tutorial,
+        Self::Passage,
+        Self::Salvage,
+        Self::TutorialLc,
         Self::Ed1,
         Self::Ed2,
         Self::Ed3,
@@ -72,10 +80,17 @@ impl Surface {
         Self::Ucs8,
         Self::Ucs9,
         Self::Ucs10,
+        Self::TutorialUcs,
+        Self::TutorialEd3,
     ];
 
     fn registration(self) -> (&'static str, &'static str) {
         match self {
+            Self::Salvage => ("!TutorialED2", "TutorialED2mis"),
+            Self::Passage => ("!TutorialED1", "TutorialED1mis"),
+            Self::TutorialUcs => ("!TutorialUCS", "TutorialUCSmis"),
+            Self::TutorialLc => ("!TutorialLC", "TutorialLCmis"),
+            Self::TutorialEd3 => ("!TutorialEDBase1", "TutorialED3base1"),
             Self::Tutorial => ("!TutorialED", "TutorialEDmis"),
             Self::Ed1 => ("!ds_edmission1", "ls_ed_m01"),
             Self::Ed2 => ("!ds_edmission2", "ls_ed_m02"),
@@ -131,6 +146,25 @@ impl Surface {
         .into())
     }
 
+    /// Command streams can differ from the number of armies on the map.
+    pub(super) fn players(self) -> u8 {
+        match self {
+            Self::Ucs10 => 4,
+            Self::Salvage
+            | Self::Ucs5
+            | Self::Ucs6
+            | Self::Ucs7
+            | Self::Ucs8
+            | Self::Ucs9
+            | Self::Ed5
+            | Self::Ed6
+            | Self::Ed7
+            | Self::Ed8
+            | Self::Ed9 => 3,
+            _ => 2,
+        }
+    }
+
     pub(super) fn start(
         self,
         data: &Archive,
@@ -139,7 +173,10 @@ impl Surface {
         seed: u64,
     ) -> Result<Session> {
         let p = data.parameters()?;
-        Ok(match self {
+        let game = match self {
+            Self::Salvage => Session::tutorial_ed2(land, mission, &p, data, seed)?,
+            Self::Passage => Session::tutorial_ed1(land, mission, &p, seed)?,
+            Self::TutorialLc => Session::tutorial_lc(land, mission, &p, data, seed)?,
             Self::Tutorial => Deployment::read(land, mission, &p, seed)?.start_ed_tutorial(&p)?,
             Self::Ed1 => Session::ed1(land, mission, &p, data, seed)?,
             Self::Ed2 => Session::ed2(land, mission, &p, data, seed)?,
@@ -176,13 +213,22 @@ impl Surface {
             Self::Ucs8 => Session::ucs8(land, mission, &p, data, seed)?,
             Self::Ucs9 => Session::ucs9(land, mission, &p, data, seed)?,
             Self::Ucs10 => Session::ucs10(land, mission, &p, data, seed)?,
+            Self::TutorialUcs => Session::tutorial_ucs(land, mission, &p, data, seed)?,
+            Self::TutorialEd3 => Session::tutorial_ed3(land, mission, &p, data, seed)?,
             Self::Ucs5 => Session::ucs5(land, mission, &p, data, seed)?,
-        })
+        };
+        if game.next_sequences().len() != usize::from(self.players()) {
+            return Err(format!("inconsistent player count for {}", self.name()).into());
+        }
+        Ok(game)
     }
 
     pub(super) fn accepts(self, objective: Objective) -> bool {
         match self {
+            Self::Salvage => matches!(objective, Objective::Salvage(_)),
+            Self::Passage => matches!(objective, Objective::Passage(_)),
             Self::Tutorial => objective.is_ed(),
+            Self::TutorialLc => matches!(objective, Objective::TutorialLc(_)),
             Self::Ed1 => objective.is_ed1(),
             Self::Ed2 => objective.is_ed2(),
             Self::Ed3 => objective.is_ed3(),
@@ -212,13 +258,19 @@ impl Surface {
             Self::Ucs8 => matches!(objective, Objective::Ucs8(_)),
             Self::Ucs9 => matches!(objective, Objective::Ucs9(_)),
             Self::Ucs10 => matches!(objective, Objective::Ucs10(_)),
+            Self::TutorialUcs => matches!(objective, Objective::TutorialUcs(_)),
+            Self::TutorialEd3 => matches!(objective, Objective::TutorialEd3(_)),
             Self::Ucs5 => matches!(objective, Objective::Ucs5(_)),
         }
     }
 
     pub(super) fn turns(self) -> u32 {
         match self {
+            Self::Passage | Self::Salvage => 6_000,
+            Self::TutorialUcs => 8000,
+            Self::TutorialEd3 => 8000,
             Self::Tutorial | Self::Ucs1 => 4000,
+            Self::TutorialLc => 8000,
             Self::Ed3 | Self::Ed2 | Self::Lc2 | Self::Lc3 | Self::Lc4 | Self::Lc5 | Self::Lc6 => {
                 20_000
             }

@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 51;
+pub const RULES: u32 = 52;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -90,7 +90,10 @@ impl Session {
             || world.ed_campaign()
             || world.lc()
             || world.is_ucs()
+            || world.tutorial_ed3()
             || world.tutorial_credits()
+            || world.tutorial_ed1()
+            || world.tutorial_ed2()
         {
             return Err(invalid("invalid initial tick or player"));
         }
@@ -215,6 +218,20 @@ impl Session {
         Ok(game)
     }
 
+    pub(crate) fn start_tutorial_lc(
+        world: World,
+        starts: [Pos; 2],
+        spare: crate::world::Combat,
+        plans: [crate::world::OrbitPlan; 6],
+        product: crate::world::Product,
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 2)?;
+        game.world
+            .set_lc_tutorial(starts, spare, plans, product)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::TutorialLc(crate::objective::TutorialLc::default());
+        Ok(game)
+    }
     pub(crate) fn start_lc7(
         world: World,
         points: [Pos; 12],
@@ -341,6 +358,77 @@ impl Session {
             .set_ed7(recipe, points, profiles, aa, carriers)
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::Ed7(crate::objective::Ed7::new(&game.world)?);
+        Ok(game)
+    }
+
+    pub(crate) fn start_salvage(w: World) -> io::Result<Self> {
+        let mut game = Self::new(w, 3)?;
+        game.world
+            .set_salvage()
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Salvage(Default::default());
+        Ok(game)
+    }
+
+    pub fn tutorial_ed1(
+        land: Land,
+        mission: &crate::mission::Mission,
+        params: &crate::parameters::Parameters,
+        seed: u64,
+    ) -> io::Result<Self> {
+        use crate::{mission::Layer, world::Pos};
+        let mut units = mission.units_by_kind(|name| params.kind(name));
+        let Some((_, builder)) = units.next() else {
+            return Err(invalid("expected ED constructor"));
+        };
+        if units.next().is_some() {
+            return Err(invalid("unexpected ED company"));
+        }
+        if builder.player != 2
+            || builder.entry != "EDUBU1"
+            || builder.at.layer != Layer::Surface
+            || builder.hp != 100
+        {
+            return Err(invalid("invalid ED constructor"));
+        }
+        let mut points = [Pos { x: 0, y: 0 }; 5];
+        for (i, p) in points.iter_mut().enumerate() {
+            let v = mission
+                .point(i as u32)
+                .filter(|p| p.layer == Layer::Surface)
+                .ok_or_else(|| invalid("missing route point"))?;
+            *p = Pos { x: v.x, y: v.y };
+        }
+        let profiles = [
+            params.placed_combat(builder)?,
+            params.combat("EDUUT", &["EDSUT".into()])?,
+        ];
+        Self::start_passage(
+            land,
+            seed,
+            Pos {
+                x: builder.at.x,
+                y: builder.at.y,
+            },
+            points,
+            profiles,
+        )
+    }
+    pub(crate) fn start_passage(
+        land: Land,
+        seed: u64,
+        at: crate::world::Pos,
+        points: [crate::world::Pos; 5],
+        profiles: [crate::world::Combat; 2],
+    ) -> io::Result<Self> {
+        let mut w = World::new(land, seed);
+        w.spawn_profile(Player(1), at, profiles[0], 100)
+            .map_err(|e| invalid(e.to_string()))?;
+        let mut game = Self::new(w, 2)?;
+        game.world
+            .set_passage(points, profiles)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::Passage(Default::default());
         Ok(game)
     }
 
@@ -473,6 +561,34 @@ impl Session {
             .set_ucs10(kit, profiles, points)
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::Ucs10(crate::objective::Ucs10::new(&game.world)?);
+        Ok(game)
+    }
+
+    pub(crate) fn start_tutorial_ucs(
+        world: World,
+        builder: crate::world::UnitId,
+        recipe: crate::world::Recipe,
+        home: crate::world::Pos,
+        target: crate::world::Pos,
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 2)?;
+        game.world
+            .set_tutorial_ucs(builder, recipe, home, target)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::TutorialUcs(crate::objective::TutorialUcs::new());
+        Ok(game)
+    }
+
+    pub(crate) fn start_tutorial_ed3(
+        world: World,
+        plan: crate::world::Plan,
+        drop: crate::world::Pos,
+    ) -> io::Result<Self> {
+        let mut game = Self::new(world, 2)?;
+        game.world
+            .set_tutorial_ed3(plan, drop)
+            .map_err(|e| invalid(e.to_string()))?;
+        game.objective = Objective::TutorialEd3(crate::objective::TutorialEd3::default());
         Ok(game)
     }
 
@@ -658,7 +774,13 @@ impl Session {
     }
 
     pub fn frame_scout_target(&self, index: usize) -> Option<Pos> {
-        self.presentation(index).1.scout_target()
+        let (w, obj) = self.presentation(index);
+        if let Objective::TutorialUcs(t) = obj
+            && matches!(t.active(), Some(8 | 9))
+        {
+            return w.tutorial_ucs_target();
+        }
+        obj.scout_target()
     }
 
     pub fn frame_complete(&self, index: usize) -> bool {
@@ -724,6 +846,7 @@ impl Session {
                 && !matches!(self.objective, Objective::Lc4(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Lc5(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Lc6(m) if !m.may_order(Player(id)))
+                && !matches!(self.objective, Objective::TutorialLc(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Lc7(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Lc8(m) if !m.may_order(Player(id)))
                 && !matches!(self.objective, Objective::Lc9(m) if !m.may_order(Player(id)))
@@ -745,7 +868,11 @@ impl Session {
             self.objective.step(&self.world);
             let lost = self.objective.before_battle(&mut self.world);
             let before = self.objective.reinforce(&mut self.world);
-            if (self.objective.is_ucs() || self.world.ed_campaign() || self.world.lc())
+            if (self.world.tutorial_ed2()
+                || self.world.tutorial_ed1()
+                || self.objective.is_ucs()
+                || self.world.ed_campaign()
+                || self.world.lc())
                 && self.finished()
             {
                 self.world.advance_clock()
@@ -836,12 +963,16 @@ impl Session {
             return Err(invalid("inconsistent world and turn state"));
         }
         let objective = Objective::decode(state, &world)?;
-        if objective.is_ed() != world.tutorial_credits()
+        if matches!(objective, Objective::TutorialUcs(_)) != world.tutorial_ucs()
+            || matches!(objective, Objective::TutorialEd3(_)) != world.tutorial_ed3()
+            || objective.is_ed() != world.tutorial_credits()
             || objective.is_ucs() != world.is_ucs()
             || objective.is_ed1() != world.ed1()
             || objective.is_ed2() != world.ed2()
             || objective.is_ed4() != world.ed4()
             || objective.is_ed5() != world.ed5()
+            || matches!(objective, Objective::Salvage(_)) != world.tutorial_ed2()
+            || matches!(objective, Objective::Passage(_)) != world.tutorial_ed1()
             || matches!(objective, Objective::Ed9(_)) != world.ed9()
             || matches!(objective, Objective::Ed10(_)) != world.ed10()
             || matches!(objective, Objective::Ed8(_)) != world.ed8()
@@ -854,6 +985,7 @@ impl Session {
             || matches!(objective, Objective::Lc4(_)) != world.lc4()
             || matches!(objective, Objective::Lc5(_)) != world.lc5()
             || matches!(objective, Objective::Lc6(_)) != world.lc6()
+            || matches!(objective, Objective::TutorialLc(_)) != world.tutorial_lc()
             || matches!(objective, Objective::Lc7(_)) != world.lc7()
             || matches!(objective, Objective::Lc8(_)) != world.lc8()
             || matches!(objective, Objective::Lc9(_)) != world.lc9()
@@ -876,7 +1008,8 @@ impl Session {
             || matches!(objective, Objective::Ucs5(_)) != world.ucs5()
             || matches!(objective, Objective::Siege(_)) != world.siege()
             || world.tracks_exploration()
-                != (objective.is_scout()
+                != (world.tutorial_ucs()
+                    || objective.is_scout()
                     || objective.is_conquest()
                     || world.ucs6()
                     || world.ucs7()
@@ -886,13 +1019,14 @@ impl Session {
                     || world.tunnels_enabled()
                     || world.ed_campaign()
                     || world.lc_outposts()
-                    || world.lc7()
+                    || world.has_orbit()
                     || world.fog_enabled())
             || (objective != Objective::None
                 && machines
                     != if world.ucs10() {
                         4
-                    } else if world.ucs5()
+                    } else if world.tutorial_ed2()
+                        || world.ucs5()
                         || world.ucs6()
                         || world.ucs7()
                         || world.ucs8()

@@ -35,6 +35,9 @@ pub const UCS7_BOMBER: &str = "UCSUA32";
 pub const UCS7_BOMB: &str = "UCSWAPB2";
 pub const UCS_BUILDER: &str = "UCSUBU1";
 pub const UCS_PLANT: &str = "UCSBPP";
+pub const UCS_BASE: &str = "UCSBBA";
+pub const UCS_REFINERY: &str = "UCSBRF";
+pub const UCS_HARVESTER: &str = "UCSUOH1";
 pub const UCS_FACTORY: &str = "UCSBFA";
 
 /// Construction vehicle awarded by the first ED Lost Souls mission.
@@ -506,7 +509,7 @@ impl Parameters {
         let ed = Building::ALL
             .into_iter()
             .filter_map(|kind| self.ed_building_design(kind).ok());
-        for name in ed.chain([UCS_FACTORY, UCS_PLANT]) {
+        for name in ed.chain([UCS_FACTORY, UCS_PLANT, UCS_BASE, UCS_REFINERY, "EDBLZ"]) {
             if self.object(name).is_none() {
                 continue;
             }
@@ -622,33 +625,37 @@ impl Parameters {
         Ok(product)
     }
 
-    pub(crate) fn conquest_kit(&self) -> io::Result<crate::world::ConquestKit> {
-        let design = |key: &str, kind: Building| {
-            self.ucs
-                .iter()
-                .find(|d| {
-                    d.group == 4
-                        && d.name.eq_ignore_ascii_case(key)
-                        && self
-                            .object(&d.name)
-                            .is_some_and(|o| o.purpose == Some(kind.kind() as u32))
-                })
-                .ok_or_else(|| invalid(format!("missing UCS facility {key}")))
-        };
-        let narrow = |v| u16::try_from(v).map_err(|_| invalid("UCS facility field overflow"));
-        let plan = |d: &Design| -> io::Result<Plan> {
-            Ok(Plan {
-                footprint: self.building_footprint(&d.name)?,
-                combat: self.combat(&d.name, &[])?,
-                price: d.price,
-                ticks: narrow(d.ticks)?,
-                demand: narrow(d.demand)?,
+    fn ucs_facility(&self, key: &str, kind: Building) -> io::Result<&Design> {
+        self.ucs
+            .iter()
+            .find(|d| {
+                d.group == 4
+                    && d.name.eq_ignore_ascii_case(key)
+                    && self
+                        .object(&d.name)
+                        .is_some_and(|o| o.purpose == Some(kind.kind() as u32))
             })
-        };
-        let plant = design(UCS_PLANT, Building::PowerPlant)?;
+            .ok_or_else(|| invalid(format!("missing UCS facility {key}")))
+    }
+
+    fn ucs_plan(&self, d: &Design) -> io::Result<Plan> {
+        let narrow = |v| u16::try_from(v).map_err(|_| invalid("UCS facility field overflow"));
+
+        Ok(Plan {
+            footprint: self.building_footprint(&d.name)?,
+            combat: self.combat(&d.name, &[])?,
+            price: d.price,
+            ticks: narrow(d.ticks)?,
+            demand: narrow(d.demand)?,
+        })
+    }
+
+    pub(crate) fn conquest_kit(&self) -> io::Result<crate::world::ConquestKit> {
+        let narrow = |v| u16::try_from(v).map_err(|_| invalid("UCS facility field overflow"));
+        let plant = self.ucs_facility(UCS_PLANT, Building::PowerPlant)?;
         Ok(crate::world::ConquestKit {
-            plant: plan(plant)?,
-            factory: plan(design(UCS_FACTORY, Building::Factory)?)?,
+            plant: self.ucs_plan(plant)?,
+            factory: self.ucs_plan(self.ucs_facility(UCS_FACTORY, Building::Factory)?)?,
             builder: self.combat_with_shield(UCS_BUILDER, &[], 3)?,
             vehicle: self.ucs_defender()?,
             capacity: narrow(plant.capacity)?,
@@ -656,6 +663,70 @@ impl Parameters {
         })
     }
 
+    pub(crate) fn tutorial_ucs_recipe(&self) -> io::Result<Recipe> {
+        let narrow = |v| u16::try_from(v).map_err(|_| invalid("UCS facility field overflow"));
+        let plant = self.ucs_facility(UCS_PLANT, Building::PowerPlant)?;
+
+        let harvester = self
+            .ucs
+            .iter()
+            .find(|d| d.group == 1 && d.name.eq_ignore_ascii_case(UCS_HARVESTER))
+            .ok_or_else(|| invalid("missing UCS harvester"))?;
+        // GetNumberOfUnits_541 uses class 0x4c00101 for mask 0x400.
+        if !self.drives_on_land(UCS_HARVESTER)
+            || self
+                .kind(UCS_HARVESTER)
+                .is_none_or(|k| k & 0x4c00101 != 0x4c00101)
+        {
+            return Err(invalid("expected a UCS surface harvester"));
+        }
+        let refinery = self.ucs_plan(self.ucs_facility(UCS_REFINERY, Building::Refinery)?)?;
+        // The shared ledger has five slots. The Mine slot is unused for
+        // direct collection and never exposed by World::plan.
+        let r = Recipe {
+            buildings: [
+                self.ucs_plan(plant)?,
+                self.ucs_plan(self.ucs_facility(UCS_FACTORY, Building::Factory)?)?,
+                self.ucs_plan(self.ucs_facility(UCS_BASE, Building::Base)?)?,
+                refinery,
+                refinery,
+            ],
+            carrier: Product {
+                combat: self.combat(UCS_HARVESTER, &[])?,
+                price: harvester.price,
+                ticks: narrow(harvester.ticks)?,
+            },
+            vehicle: self.ucs5_guard()?,
+            capacity: narrow(plant.capacity)?,
+            reach: narrow(plant.reach)?,
+        };
+        if !r.valid() {
+            return Err(invalid("invalid UCS tutorial recipe"));
+        }
+        Ok(r)
+    }
+
+    pub(crate) fn tutorial_landing(&self) -> io::Result<Plan> {
+        let d = self
+            .ed
+            .iter()
+            .find(|d| {
+                d.group == 4
+                    && d.name.eq_ignore_ascii_case("EDBLZ")
+                    && self.object(&d.name).is_some_and(|o| o.purpose == Some(29))
+            })
+            .ok_or_else(|| invalid("missing ED landing zone"))?;
+        if d.demand != 0 {
+            return Err(invalid("expected unpowered ED landing zone"));
+        }
+        Ok(Plan {
+            footprint: self.building_footprint(&d.name)?,
+            combat: self.combat(&d.name, &[])?,
+            price: d.price,
+            ticks: u16::try_from(d.ticks).map_err(|_| invalid("landing time"))?,
+            demand: 0,
+        })
+    }
     fn ed_components(&self, carrier: bool) -> io::Result<(&Design, &Design)> {
         // PlayerResearch::list_fitting_equipment checks the hull's first
         // mount against unlocked weapons (2) and equipment (6), in ID order.

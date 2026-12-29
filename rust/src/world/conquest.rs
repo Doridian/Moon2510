@@ -49,7 +49,8 @@ impl World {
     }
 
     pub(super) fn has_account(&self, player: Player) -> bool {
-        self.recipe_for(player).is_some()
+        self.tutorial_ed3() && player == Player(1)
+            || self.recipe_for(player).is_some()
             || (self.scenario == Scenario::Lc || self.conquest()) && player == Player(1)
     }
 

@@ -22,7 +22,7 @@ impl Unit {
 
 impl World {
     pub fn tunnels_enabled(&self) -> bool {
-        self.shaft.is_some() || !self.gates.is_empty()
+        self.tutorial_ed1() || self.shaft.is_some() || !self.gates.is_empty()
     }
 
     pub fn gates(&self) -> impl Iterator<Item = Pos> + '_ {
@@ -41,7 +41,10 @@ impl World {
         let border = self.land.border();
         (border..self.land.width() - border).contains(&at.x)
             && (border..self.land.height() - border).contains(&at.y)
-            && self.land.point(at.x, at.y).is_some_and(|p| p.tunnel < 0x40)
+            && self
+                .land
+                .point(at.x, at.y)
+                .is_some_and(|p| p.tunnel < 0x40 || p.tunnel == 0x40 && self.passage_bore(at))
     }
     pub fn setup_tunnels(&mut self, gates: &[Pos]) -> Result<(), Error> {
         if self.tick != 0

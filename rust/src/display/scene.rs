@@ -77,6 +77,13 @@ pub(super) fn speed_button(c: &Canvas, [u, v]: [f32; 2]) -> Option<Speed> {
     })
 }
 
+pub(super) fn dispatch_hit(c: &Canvas, [px, py]: [f32; 2], w: &World) -> bool {
+    w.landing_zone().is_some()
+        && w.freight_sent().is_none()
+        && (24.0..234.0).contains(&px)
+        && (c.h - 50.0..c.h - 8.0).contains(&py)
+}
+
 fn button_origin(c: &Canvas, index: usize) -> [f32; 2] {
     [24. + index as f32 * (BUTTON_WIDTH + 6.), c.h - 50.]
 }
@@ -272,9 +279,9 @@ impl Camera {
             camera.mission_unit = Some(id);
             camera.focus = [f32::from(unit.pos().x) + 0.5, f32::from(unit.pos().y) + 0.5];
         }
-        if world.lc7()
+        if world.has_orbit()
             && state.player == Player(1)
-            && let Some(p) = world.lc7_point(11)
+            && let Some(p) = world.lc7_point(11).or_else(|| world.tutorial_lc_home())
         {
             camera.focus = [f32::from(p.x) + 0.5, f32::from(p.y) + 0.5];
         } else if lc::research_defense(world) && state.player == Player(1) {
@@ -561,6 +568,11 @@ impl View {
                 } else {
                     art::tile(c, point, [left, top], s, border, x, y);
                 }
+                if w.passage_bridge(at) {
+                    c.rect(left + 0.1 * s, top, 0.8 * s, s, 0x877e60);
+                    c.rect(left + 0.2 * s, top, 0.6 * s, s, 0x485053);
+                    c.rect(left + 0.2 * s, top, 0.6 * s, 1., 0x978957);
+                }
                 // Keep the hidden-cell fill and the tactical overlay independent
                 // of sky color. Dim remembered ground after lighting it.
                 let fog = if visibility == Visibility::Explored {
@@ -621,7 +633,10 @@ impl View {
                     };
                     (t.closest_tile(unit.pos()), 0xff806b)
                 }
-                Command::Stop { .. } | Command::Produce { .. } | Command::Orbit { .. } => continue,
+                Command::Dispatch { .. }
+                | Command::Stop { .. }
+                | Command::Produce { .. }
+                | Command::Orbit { .. } => continue,
             };
             let [a, b] = self.placement(unit, stacks).0;
             let ([x, y], size) = match order {
@@ -698,7 +713,7 @@ fn visible_orders(
             | Command::Stop { unit } => {
                 orders.insert(unit, input);
             }
-            Command::Produce { .. } | Command::Orbit { .. } => {}
+            Command::Dispatch { .. } | Command::Produce { .. } | Command::Orbit { .. } => {}
         }
     }
     // Filter after merging so a hidden target never revives the prior order.
@@ -738,7 +753,7 @@ impl super::App {
                 _ if current == Some(building) => ("ASSIGNED".into(), GOLD),
                 Some(n) if n > self.available(world, player) => (format!("{n} CR"), 0xff7964),
                 Some(n) => (format!("{n} CR"), MUTED),
-                None if world.conquest() => continue,
+                None if world.tutorial_ed3() || world.conquest() => continue,
                 None => ("UNAVAILABLE".into(), MUTED),
             };
             c.rect(
@@ -756,7 +771,17 @@ impl super::App {
                 if selected { GOLD } else { 0x365162 },
             );
             c.text(x + 11., y + 14., shortcut, 1.9, GOLD);
-            c.text(x + 36., y + 8., building_name(building), 1.22, PAPER);
+            c.text(
+                x + 36.,
+                y + 8.,
+                if world.tutorial_ed3() {
+                    "LANDING ZONE"
+                } else {
+                    building_name(building)
+                },
+                1.22,
+                PAPER,
+            );
             c.text(x + 36., y + 25., &cost, 1.16, color);
         }
         if world.conquest() {
@@ -838,7 +863,7 @@ impl super::App {
                 tunnels::gate(c, pos, view.size, view.layer);
             }
         }
-        if view.layer == Layer::Surface {
+        if world.gruz().map_or(Layer::Surface, |u| u.layer()) == view.layer {
             if let Some((at, left)) = world.shaft_progress()
                 && (player == Player(1) || world.visible(player, at))
             {
@@ -953,6 +978,9 @@ impl super::App {
                 self.selected.contains(&unit.id()),
                 modeled,
             );
+            if world.tutorial_ed2() && world.disabled(unit) {
+                c.waypoint_ring(at, (size * 0.47).clamp(5., 22.));
+            }
             if world.ed3() && unit.player() == player {
                 ed3::symbol(c, world, unit, at, size);
             }
@@ -1006,7 +1034,15 @@ impl super::App {
             Objective::Ucs(g) if g.tunnel().is_some() && player == Player(1) => Some(g),
             _ => None,
         };
-        let destination = if let Some(g) = route {
+        let destination = if let Some([_, _, _, exit, flag]) = world.passage_points() {
+            if world.passage_aboard() {
+                Some(flag)
+            } else if world.transporter().is_some() {
+                world.gruz().map(|u| u.pos())
+            } else {
+                Some(world.passage_site().map_or(exit, |(_, at)| at))
+            }
+        } else if let Some(g) = route {
             world
                 .unit(g.tracked())
                 .map(|u| tunnels::landmark(g, view.layer, u.pos()))
@@ -1060,7 +1096,19 @@ impl super::App {
         c.rect(0., 0., c.w, TOP, INK);
         c.rect(0., TOP - 2., c.w, 2., 0x304653);
         let objective = state.game.frame_objective_text(self.frame_index);
-        let title = if world.builder_skirmish() {
+        let title = if world.tutorial_ucs() && player == Player(1) {
+            if let Some(label) = &objective {
+                c.text(
+                    24.,
+                    41.,
+                    &label.to_ascii_uppercase(),
+                    (590. / (9. * label.len() as f32)).min(1.4),
+                    GOLD,
+                );
+            }
+            self.shortcuts(c, world, player, None);
+            12.
+        } else if world.builder_skirmish() {
             self.builder_header(c, world, player);
             12.
         } else if let Some(guide) = &guide {
@@ -1247,6 +1295,68 @@ impl super::App {
             self.orbital_panel(c, world);
             return;
         }
+        if world.tutorial_ed3() && world.landing_zone().is_some() {
+            let y = c.h - 50.;
+            let queued = self
+                .inputs
+                .iter()
+                .any(|cmd| matches!(cmd, Command::Dispatch { .. }));
+            if state.auto || player != Player(1) {
+                c.text(
+                    24.,
+                    y + 13.,
+                    "ED TRANSPORT TRAINING   ENTER RUN / PAUSE",
+                    1.5,
+                    PAPER,
+                );
+            } else if !world.freight_offered() {
+                c.text(
+                    24.,
+                    y + 13.,
+                    "AWAITING LANDING CLEARANCE   ENTER RUN / PAUSE",
+                    1.45,
+                    PAPER,
+                );
+            } else if let Some((id, drop, cash)) = world.delivery() {
+                c.text(
+                    24.,
+                    y + 13.,
+                    &format!(
+                        "DELIVERED BUILDER #{} AT {},{}   {} CR ON MISSION   ENTER RUN / PAUSE",
+                        id.get(),
+                        drop.x,
+                        drop.y,
+                        cash
+                    ),
+                    1.4,
+                    PAPER,
+                );
+            } else if world.freight_sent().is_some() {
+                c.text(24., y + 13., "FLIGHT IN PROGRESS", 1.4, PAPER);
+            } else {
+                c.rect(24., y, 210., 42., 0x172833);
+                c.text(
+                    36.,
+                    y + 13.,
+                    if queued { "B   QUEUED" } else { "B   DISPATCH" },
+                    1.6,
+                    GOLD,
+                );
+                let help = if queued {
+                    "BACKSPACE UNDO   SPACE CONFIRM"
+                } else {
+                    "SEND ADJACENT BUILDER AND 5000 CR   ENTER RUN / PAUSE"
+                };
+                c.text(
+                    260.,
+                    y + 13.,
+                    self.notice.as_deref().unwrap_or(help),
+                    1.3,
+                    PAPER,
+                );
+            }
+            return;
+        }
         let selected = selected.and_then(|id| world.unit(id));
         if !state.auto
             && selected.is_some_and(|u| u.is_builder() && world.shaft_builder() != Some(u.id()))
@@ -1254,7 +1364,11 @@ impl super::App {
             self.build_panel(c, world, player, state.peer.is_none(), action);
             return;
         }
-        if (world.builder_skirmish() || world.conquest() || world.ed_campaign() || world.lc())
+        if (world.builder_skirmish()
+            || world.tutorial_ucs()
+            || world.conquest()
+            || world.ed_campaign()
+            || world.lc())
             && !state.auto
             && let Some(producer) =
                 selected.filter(|u| u.production().is_some() || world.lc4_lz() == Some(u.id()))
@@ -1322,13 +1436,36 @@ impl super::App {
             ed7::help(goal, player, selected).into()
         } else if let Objective::Ed5(goal) = state.game.frame_objective(self.frame_index) {
             ed5::help(goal, player, selected).into()
+        } else if world.tutorial_ed2() {
+            match world.salvage_stage() {
+                0 => "SELECT VEHICLES   RIGHT-CLICK RECYCLER (57,28) TO RECYCLE",
+                1 => "SELECT EACH BUILDING   X SELL",
+                2 => "ION TANK 10   RIGHT-CLICK SOUTH TARGETS   REPAIRER 9 CAPTURES DISABLED",
+                _ => "TAIGA 8   RIGHT-CLICK BOTH BUILDINGS NEAR 28,38 TO CAPTURE",
+            }
+            .into()
+        } else if world.tutorial_ed1() {
+            if let Some((_, left)) = world.shaft_progress() {
+                format!("CONSTRUCTION   {left} TICKS")
+            } else if world.passage_aboard() {
+                "ABOARD   SELECT TRANSPORT AND RIGHT-CLICK THE FLAG TO DROP".into()
+            } else if world.transporter().is_some() {
+                "SELECT TRANSPORT   RIGHT-CLICK GRUZ TO PICK UP".into()
+            } else if world
+                .passage_site()
+                .is_none_or(|(l, _)| world.gruz().is_some_and(|u| u.layer() != l))
+            {
+                "1 FIND GRUZ   E USE GATE   L SWITCH LAYER".into()
+            } else {
+                "1 FIND GRUZ   RMB MOVE TO MARKER   G BUILD   L SWITCH LAYER".into()
+            }
         } else if defense.is_some() && world.tunnels_enabled() {
             tunnels::defense_hint(world, player, selected)
         } else if world.gates().next().is_some() {
             "RMB MOVE   E ENTER NEAREST KNOWN GATE   L SWITCH VIEW   HOME FIND UNIT".into()
         } else if world.ed3() {
             ed3::help(world, player, &self.selected).into()
-        } else if world.lc7() {
+        } else if world.has_orbit() {
             "2 ARMY   4 TARGET   RMB MOVE OR ATTACK   S STOP".into()
         } else if world.lc9() {
             if player == Player(1) {
@@ -1403,6 +1540,10 @@ impl super::App {
             "RMB MOVE   S STOP   BLUE ALTITUDE   GOLD LANDED".into()
         } else if selected.is_some_and(Unit::is_aircraft) {
             "RMB MOVE OR ATTACK   S STOP   BLUE ALTITUDE   GOLD LANDED".into()
+        } else if world.tutorial_ucs()
+            && selected.is_some_and(|u| u.is_carrier() || u.building() == Some(Building::Refinery))
+        {
+            "4 SELECT HARVESTER   RMB ORE TO COLLECT AND RETURN TO REFINERY".into()
         } else if selected.is_some_and(|u| u.is_carrier()) {
             "RMB MINE TO HAUL TO REFINERY   S STOP   RMB GROUND MOVE".into()
         } else if selected
@@ -1474,6 +1615,12 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             Some(left) => format!("LANDING ZONE   HACKER IN {left} TICKS"),
             None => "LANDING ZONE".into(),
         }
+    } else if w.landing_zone() == Some(u.id()) {
+        "LANDING ZONE".into()
+    } else if let Some((_, _, left)) = u.construction()
+        && w.tutorial_ed3()
+    {
+        format!("BUILDING LANDING ZONE  {left} TICKS")
     } else if let Some((building, _, left)) = u.construction() {
         format!("BUILDING {}  {left} TICKS LEFT", building_name(building))
     } else if let Some((queue, left)) = u.production() {
@@ -1492,6 +1639,22 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             format!("{name}  EXIT BLOCKED  {queue} QUEUED")
         } else {
             format!("{name}  {queue} QUEUED  {left} TICKS")
+        }
+    } else if w.tutorial_ed2() {
+        let role = match u.id().get() {
+            1 => "POWER PLANT",
+            2 => "RECYCLER",
+            8 => "TAIGA",
+            9 => "REPAIRER",
+            10 => "ION TANK",
+            3..=5 => "RECYCLE VEHICLE",
+            _ => "CAPTURED",
+        };
+        let elapsed = w.salvage_work(u.id());
+        if elapsed == 0 {
+            role.into()
+        } else {
+            format!("{role}   ACTIVE {elapsed} TICKS")
         }
     } else if let Some((stored, capacity)) = u.battery() {
         let usage = if u.discharging() { "  DISCHARGING" } else { "" };
@@ -1556,7 +1719,11 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
                 if u.cargo() > 0 {
                     "TO REFINERY".into()
                 } else {
-                    "TO MINE".into()
+                    if w.tutorial_ucs() {
+                        "TO ORE".into()
+                    } else {
+                        "TO MINE".into()
+                    }
                 }
             }
             Some(Command::Harvest { .. }) if u.cargo() > 0 => "RETURNING".into(),
@@ -1596,7 +1763,16 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         } else if w.ed3_arrival(u) == Some(1) || u.is_builder() {
             format!("BUILDER  {task}")
         } else if u.is_carrier() {
-            format!("CARRIER {}/{}  {task}", u.cargo(), w.cargo_capacity())
+            format!(
+                "{} {}/{}  {task}",
+                if w.tutorial_ucs() {
+                    "HARVESTER"
+                } else {
+                    "CARRIER"
+                },
+                u.cargo(),
+                w.cargo_capacity()
+            )
         } else if let Some(phase) = crate::terminal::flight_status(u) {
             format!("{phase}  {task}")
         } else if u.anti_air_damage().is_some() && u.cargo() == 0 {

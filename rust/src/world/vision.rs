@@ -234,8 +234,9 @@ impl World {
         let (&mode, rest) = input.split_first().ok_or(Error::InvalidSnapshot)?;
         *input = rest;
         self.vision.fog = match mode {
-            0 if !self.lc8()
-                && !self.lc7()
+            0 if !self.tutorial_ucs()
+                && !self.lc8()
+                && !self.has_orbit()
                 && !self.lc_outposts()
                 && !self.ed3()
                 && !self.ed5()
@@ -245,10 +246,11 @@ impl World {
             }
             1 if self.tunnels_enabled()
                 || self.tutorial_credits()
+                || self.tutorial_ucs()
                 || self.conquest()
                 || self.ed_campaign()
                 || self.lc8()
-                || self.lc7()
+                || self.has_orbit()
                 || self.lc_outposts() =>
             {
                 false

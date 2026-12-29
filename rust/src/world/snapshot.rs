@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x33";
+const VERSION: &[u8; 4] = b"M25\x34";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -27,9 +27,16 @@ impl World {
         bytes.extend(self.last_id.to_le_bytes());
         bytes.extend(self.participants.to_le_bytes());
         // Counts are at most two 256 by 256 grids. The top bit introduces
-        // the shaft table and a layer tag on each subsequent unit.
+        // the shaft table and a layer tag on each subsequent unit. Bit
+        // 30 puts mutable passage terrain before the occupancy checks.
         let layered = self.tunnels_enabled();
-        bytes.extend((self.units.len() as u32 | (u32::from(layered) << 31)).to_le_bytes());
+        bytes.extend(
+            (self.units.len() as u32
+                | (u32::from(self.tutorial_ed1()) << 30)
+                | (u32::from(layered) << 31))
+                .to_le_bytes(),
+        );
+        self.write_passage(&mut bytes);
         if layered {
             bytes.extend((self.gates.len() as u32).to_le_bytes());
             for p in self.gates() {
@@ -213,6 +220,10 @@ impl World {
         bytes.push(match self.scenario {
             Scenario::Skirmish => 0,
             Scenario::TutorialEd => 1,
+            Scenario::Passage => 37,
+            Scenario::TutorialUcs => 36,
+            Scenario::Salvage => 39,
+            Scenario::TutorialEd3 => 40,
             Scenario::Ucs if self.scout_wave.is_some() => 13,
             Scenario::Ucs => 2,
             Scenario::Builders => 3,
@@ -232,6 +243,7 @@ impl World {
             Scenario::Lc if self.lc10() => 34,
             Scenario::Lc if self.lc9() => 31,
             Scenario::Lc if self.lc8() => 28,
+            Scenario::Lc if self.tutorial_lc() => 38,
             Scenario::Lc if self.lc7() => 25,
             Scenario::Lc if self.lc2() => 10,
             Scenario::Lc => 9,
@@ -248,6 +260,12 @@ impl World {
             Scenario::Ed9 => 32,
             Scenario::Ed10 => 35,
         });
+        if let Some(t) = self.training {
+            t.write(&mut bytes);
+        }
+        if let Some(t) = self.freight {
+            t.write(&mut bytes);
+        }
         if self.ed7() {
             self.write_ed7(&mut bytes);
         }
@@ -269,7 +287,7 @@ impl World {
         if self.lc8() {
             self.write_lc8(&mut bytes);
         }
-        if self.lc7() {
+        if self.has_orbit() {
             self.write_lc7(&mut bytes);
         }
         if self.lc6() {
@@ -281,6 +299,7 @@ impl World {
         if self.lc4() {
             self.write_lc4(&mut bytes);
         }
+        self.write_salvage(&mut bytes);
         if let Some(shaft) = self.shaft {
             bytes.extend(shaft.builder.get().to_le_bytes());
             match shaft.state {
@@ -479,7 +498,10 @@ impl World {
         world.participants = u16::from_le_bytes(input.take()?);
         let tagged = u32::from_le_bytes(input.take()?);
         let layered = tagged >> 31 != 0;
-        let count = tagged & 0x7fff_ffff;
+        if tagged & (1 << 30) != 0 {
+            world.read_passage(&mut input)?;
+        }
+        let count = tagged & 0x3fff_ffff;
         if layered {
             let n = u32::from_le_bytes(input.take()?) as usize;
             if n > world.land.points().len() {
@@ -548,6 +570,7 @@ impl World {
             || layered
                 && (!matches!(world.scenario, Scenario::Skirmish | Scenario::Ucs)
                     && world.shaft.is_none()
+                    && !world.tutorial_ed1()
                     && !world.siege()
                     && !world.lc8()
                     && !world.lc10()
@@ -570,11 +593,15 @@ impl World {
         if world.lc6_released() || world.ed9_captured() {
             eliminated &= !Player(2).bit()?;
         }
-        if water_platform && !world.ucs7()
+        if water_platform && !world.ucs7() && !world.tutorial_lc()
             || !input.0.is_empty()
             || world.spare_ids().is_none()
             || eliminated.count_ones() > deaths
-            || (deaths != 0 && (world.tick == 0 || world.participants.count_ones() < 2))
+            || (deaths != 0
+                && (world.tick == 0
+                    || world.participants.count_ones() < 2
+                        && !world.passage_aboard()
+                        && !world.tutorial_ed3()))
         {
             return Err(Error::InvalidSnapshot);
         }
@@ -592,7 +619,7 @@ impl World {
                 || unit.is_ship()
                     && (world.scenario != Scenario::Skirmish
                         && !world.ucs7()
-                        && !(world.lc10() && unit.player == Player(0))
+                        && !((world.tutorial_lc() || world.lc10()) && unit.player == Player(0))
                         || !matches!(
                             unit.role,
                             Role::Vehicle {
@@ -645,7 +672,22 @@ impl World {
         }
         self.scenario = match input.take()? {
             [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
+            [39] if self.participants == 7 && self.recipe.is_none() => {
+                self.read_salvage(input)?;
+                Scenario::Salvage
+            }
+            [37] if self.participants == 2 && self.recipe.is_none() && self.tutorial_ed1() => {
+                Scenario::Passage
+            }
             [1] if self.participants == 3 => Scenario::TutorialEd,
+            [36] if self.participants == 3 && self.recipe.is_some() => {
+                self.training = Some(super::tutorial_ucs::Training::read(input)?);
+                Scenario::TutorialUcs
+            }
+            [40] if self.participants == 2 && self.recipe.is_none() => {
+                self.freight = Some(super::tutorial_ed3::Freight::read(input)?);
+                Scenario::TutorialEd3
+            }
             [tag @ (2 | 13)] if self.participants == 3 && self.recipe.is_none() => {
                 if tag == 13 {
                     let cruiser = input.combat()?;
@@ -679,8 +721,10 @@ impl World {
                 self.read_ed6(input)?;
                 Scenario::Ed6
             }
-            [25] if self.participants == 7 && self.recipe.is_none() => {
-                self.read_lc7(input)?;
+            [tag @ (25 | 38)]
+                if self.participants == if tag == 38 { 3 } else { 7 } && self.recipe.is_none() =>
+            {
+                self.read_lc7(tag == 38, input)?;
                 self.defender = Some(input.product()?);
                 Scenario::Lc
             }
@@ -903,6 +947,7 @@ impl World {
                 ledger.launched = u32::from_le_bytes(input.take()?);
             }
         }
+        self.validate_passage()?;
         self.validate_shaft()?;
         if !self.valid_quake() {
             return Err(Error::InvalidSnapshot);
@@ -910,7 +955,7 @@ impl World {
         self.restore_sites()?;
         self.validate_construction(deaths)?;
         let count = u32::from_le_bytes(input.take()?) as usize;
-        if self.lc_outposts() || self.ed3() {
+        if self.tutorial_ed3() || self.lc_outposts() || self.ed3() {
             return if count == 0 {
                 Ok(())
             } else {
@@ -1036,7 +1081,7 @@ impl World {
                 .checked_sub(self.credits[slot])
                 .ok_or(Error::InvalidSnapshot)?;
             let player = Player(slot as u8);
-            if self.conquest() {
+            if self.conquest() || self.tutorial_ed1() {
                 continue;
             }
             if let Some(r) = self.recipe_for(player) {
@@ -1047,7 +1092,8 @@ impl World {
                     && !self.ed8()
                     && (income != 0 || carrying[slot])
                     && (account.production[1].launched == 0
-                        || self.completed_buildings(player, Building::Mine) == Some(0)
+                        || !self.tutorial_ucs()
+                            && self.completed_buildings(player, Building::Mine) == Some(0)
                         || self.completed_buildings(player, Building::Refinery) == Some(0))
                 {
                     return Err(Error::InvalidSnapshot);
@@ -1244,7 +1290,7 @@ impl Reader<'_> {
         })
     }
 
-    fn plan(&mut self) -> Result<Plan, Error> {
+    pub(super) fn plan(&mut self) -> Result<Plan, Error> {
         Ok(Plan {
             combat: self.combat()?,
             price: u32::from_le_bytes(self.take()?),

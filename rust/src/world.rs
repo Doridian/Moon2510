@@ -20,6 +20,8 @@ mod ed6;
 mod ed7;
 mod ed8;
 mod ed9;
+mod passage;
+mod salvage;
 pub(crate) use ed3::Ed3Kit;
 mod air;
 use air::AirDefense;
@@ -60,6 +62,8 @@ mod snapshot;
 mod travel;
 pub(crate) use travel::{Domain, Travel};
 mod tunnels;
+mod tutorial_ed3;
+mod tutorial_ucs;
 #[cfg(test)]
 mod ucs10;
 mod ucs5;
@@ -68,6 +72,7 @@ mod ucs7;
 mod ucs8;
 mod ucs9;
 use crate::mission::Layer;
+pub(crate) use tutorial_ed3::tutorial_ed3_exit;
 mod vision;
 
 use crate::land::Land;
@@ -152,6 +157,9 @@ pub enum Command {
     Attack {
         unit: UnitId,
         target: UnitId,
+    },
+    Dispatch {
+        unit: UnitId,
     },
     Produce {
         unit: UnitId,
@@ -499,6 +507,10 @@ impl std::error::Error for Error {}
 enum Scenario {
     Skirmish,
     TutorialEd,
+    Passage,
+    TutorialUcs,
+    Salvage,
+    TutorialEd3,
     Ucs,
     Builders,
     InstalledBuilders,
@@ -530,6 +542,8 @@ pub struct World {
     last_id: u32,
     credits: [u32; 16],
     scenario: Scenario,
+    training: Option<tutorial_ucs::Training>,
+    freight: Option<tutorial_ed3::Freight>,
     reinforcements: Option<[Combat; 3]>,
     defender: Option<Product>,
     lc_kit: Option<lc::LcKit>,
@@ -539,6 +553,8 @@ pub struct World {
     demolition: Option<ed6::Ed6>,
     dam: Option<ed7::Dam>,
     rcc: Option<ed8::CommandCenters>,
+    salvage: Option<salvage::Salvage>,
+    passage: Option<passage::Passage>,
     radar: Option<ed9::Radar>,
     finale: Option<ed10::Finale>,
     convoy: Option<siege::Convoy>,
@@ -580,6 +596,8 @@ impl World {
             last_id: 0,
             credits: [0; 16],
             scenario: Scenario::Skirmish,
+            training: None,
+            freight: None,
             reinforcements: None,
             defender: None,
             lc_kit: None,
@@ -589,6 +607,8 @@ impl World {
             demolition: None,
             dam: None,
             rcc: None,
+            salvage: None,
+            passage: None,
             radar: None,
             finale: None,
             convoy: None,
@@ -686,7 +706,7 @@ impl World {
     pub(crate) fn is_ucs(&self) -> bool {
         matches!(
             self.scenario,
-            Scenario::Ucs | Scenario::UcsDefense | Scenario::UcsConquest
+            Scenario::TutorialUcs | Scenario::Ucs | Scenario::UcsDefense | Scenario::UcsConquest
         )
     }
 
@@ -773,6 +793,11 @@ impl World {
                     0
                 }
             }
+            (Scenario::Lc, slot) if self.tutorial_lc() => match slot {
+                0 if self.tick > 0 => 10000,
+                1 if self.tick > 0 => 20000,
+                _ => 0,
+            },
             (Scenario::Lc, slot) if self.lc7() => {
                 [120000, 30000, 300000].get(slot).copied().unwrap_or(0)
             }
@@ -791,8 +816,12 @@ impl World {
             (Scenario::Lc, 1) if self.tick > 0 && self.lc2() => 2000,
             (Scenario::Lc | Scenario::Lc3, 1) if self.tick > 0 => 3000,
             (Scenario::Lc | Scenario::Lc3, _) => 0,
+            (Scenario::TutorialUcs, 1) => 20000 + self.training.map_or(0, |t| t.assistance),
+            (Scenario::TutorialUcs, 0) => 20000,
+            (Scenario::Salvage, _) => 0,
+            (Scenario::TutorialEd3, 1) => 10000,
             (Scenario::TutorialEd, 0) => 0,
-            (Scenario::TutorialEd, 1) => 20_000,
+            (Scenario::TutorialEd | Scenario::Passage, 1) => 20_000,
             _ => STARTING_CREDITS,
         }
     }
@@ -824,10 +853,11 @@ impl World {
         let border = self.land.border();
         (border..self.land.width() - border).contains(&pos.x)
             && (border..self.land.height() - border).contains(&pos.y)
-            && self
-                .land
-                .point(pos.x, pos.y)
-                .is_some_and(|p| p.height >= p.water || self.land.bridge(pos.x, pos.y).is_some())
+            && self.land.point(pos.x, pos.y).is_some_and(|p| {
+                p.height >= p.water
+                    || self.passage_bridge(pos)
+                    || self.land.bridge(pos.x, pos.y).is_some()
+            })
     }
 
     // Reserve capacity, not specific numbers. IDs are assigned in the order
@@ -858,6 +888,8 @@ impl World {
     pub fn spawn(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
         self.require_spare_id()?;
         if self.lc()
+            || self.tutorial_ed1()
+            || self.tutorial_ed2()
             || self.ed_campaign()
             || self.ucs6()
             || self.ucs7()
@@ -958,6 +990,7 @@ impl World {
             || matches!(
                 self.scenario,
                 Scenario::TutorialEd
+                    | Scenario::TutorialUcs
                     | Scenario::Ucs
                     | Scenario::UcsDefense
                     | Scenario::UcsConquest
@@ -1073,11 +1106,20 @@ impl World {
     }
 
     fn validate_order(&self, unit: &Unit, order: Order) -> Result<(), Error> {
+        if self.tutorial_ed2()
+            && order != Order::Idle
+            && (unit.player != Player(1) || !matches!(order, Order::Move(_) | Order::Attack(_)))
+        {
+            return Err(Error::WrongUnitType);
+        }
         match order {
             Order::Attack(target)
                 if unit.is_builder()
                     || unit.is_carrier()
-                    || (self.conquest() || self.ed_campaign() || self.lc())
+                    || (self.tutorial_ucs()
+                        || self.conquest()
+                        || self.ed_campaign()
+                        || self.lc())
                         && unit.weapon_damage().is_none()
                         && !self.lc4_can_capture(unit, target) =>
             {
@@ -1085,6 +1127,7 @@ impl World {
             }
             Order::Harvest(_)
                 if unit.layer == Layer::Tunnel
+                    || self.tutorial_ucs() && unit.player != Player(1)
                     || unit.is_ship()
                     || unit.is_aircraft()
                     || unit.is_builder()
@@ -1185,6 +1228,13 @@ impl World {
             {
                 Err(Error::WrongUnitType)
             }
+            Order::Enter(_)
+                if self.tutorial_ed1()
+                    && unit.layer == Layer::Tunnel
+                    && self.passage_done() < 4 =>
+            {
+                Err(Error::Blocked)
+            }
             Order::Enter(to) if !self.gates.contains(&to) || !unit.can_enter() => {
                 Err(Error::Blocked)
             }
@@ -1194,6 +1244,12 @@ impl World {
                 let enemy = self.unit(target).ok_or(Error::UnknownUnit)?;
                 if unit.layer != enemy.layer || !self.visible_unit(unit.player, enemy) {
                     return Err(Error::UnknownUnit);
+                }
+                if self.tutorial_ed2() {
+                    return self
+                        .salvage_action(unit, enemy)
+                        .then_some(())
+                        .ok_or(Error::WrongUnitType);
                 }
                 if !self.hostile(unit.player, enemy.player) {
                     return Err(Error::FriendlyTarget);
@@ -1212,6 +1268,25 @@ impl World {
         if self.finished() {
             return Err(Error::Finished);
         }
+        if self.tutorial_ed2() {
+            if player != Player(1) {
+                return Err(Error::WrongOwner);
+            }
+            if let Command::Produce { unit } = command {
+                return self.salvage_sell(unit);
+            }
+        }
+        if self.tutorial_ed1()
+            && !matches!(
+                command,
+                Command::Stop { .. }
+                    | Command::Move { .. }
+                    | Command::Enter { .. }
+                    | Command::Shaft { .. }
+            )
+        {
+            return Err(Error::WrongUnitType);
+        }
         if self.ucs6() && player == ucs6::TRUCKS
             || (self.lc_scripted_side() || self.lc7()) && player == Player(2)
         {
@@ -1222,6 +1297,7 @@ impl World {
         }
         let (id, order) = match command {
             Command::Orbit { building, at } => return self.orbit_order(player, building, at),
+            Command::Dispatch { unit } => return self.dispatch(player, unit),
             Command::Shaft { unit, at } => return self.start_shaft(player, unit, at),
             Command::Construct { unit, at, building } => {
                 return self.construct(player, unit, building, at);
@@ -1256,6 +1332,9 @@ impl World {
         }
         self.validate_order(unit, order)?;
         self.lc4_redirect(id, order);
+        if self.tutorial_ed2() {
+            self.salvage_redirect(id, order);
+        }
         let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
         let (Role::Vehicle { order: active, .. } | Role::Builder { order: active, .. }) =
             &mut unit.role
@@ -1275,7 +1354,12 @@ impl World {
     /// Only contested skirmishes can end. A draw requires that the remaining
     /// units and production cannot bring a weapon to bear.
     pub fn finished(&self) -> bool {
-        if self.lc() || self.is_ucs() || self.ed_campaign() || self.participants.count_ones() < 2 {
+        if self.tutorial_ed2()
+            || self.lc()
+            || self.is_ucs()
+            || self.ed_campaign()
+            || self.participants.count_ones() < 2
+        {
             return false;
         }
         if self.winner().is_some() {
@@ -1370,11 +1454,25 @@ impl World {
             if self.lc5() {
                 self.tick_lc5();
             }
+            let destination = self.transporter().and_then(|u| {
+                if let Order::Move(at) = u.order() {
+                    Some(at)
+                } else {
+                    None
+                }
+            });
             self.move_units();
+            if self.tutorial_ed1() {
+                self.tick_passage(destination);
+            }
             if self.fog_enabled() {
                 self.refresh_vision();
             }
-            self.fire();
+            if self.tutorial_ed2() {
+                self.tick_salvage()
+            } else {
+                self.fire();
+            }
             self.tick_shaft();
             if self.ed3() {
                 self.tick_repairs();
@@ -1387,7 +1485,7 @@ impl World {
                 if !self.finished() {
                     self.tick_construction();
                     self.tick_factories();
-                    if self.lc7() {
+                    if self.has_orbit() {
                         self.tick_orbit();
                     }
                 }

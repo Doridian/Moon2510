@@ -168,6 +168,7 @@ impl App {
             crate::Objective::Ed7(g) => !g.may_order(state.player),
             crate::Objective::Ed5(g) => !g.may_order(state.player),
             crate::Objective::Lc6(g) => !g.may_order(state.player),
+            crate::Objective::TutorialLc(g) => !g.may_order(state.player),
             crate::Objective::Lc7(g) => !g.may_order(state.player),
             crate::Objective::Lc8(g) => !g.may_order(state.player),
             crate::Objective::Lc9(g) => !g.may_order(state.player),
@@ -209,6 +210,8 @@ impl App {
         self.inputs
             .iter()
             .map(|input| match *input {
+                Command::Produce { .. } if world.tutorial_ed2() => 0,
+                Command::Dispatch { .. } => 5000,
                 Command::Produce { unit } => world.vehicle_cost(unit),
                 Command::Shaft { .. } => World::SHAFT_PRICE,
                 Command::Orbit { building, .. } => world.orbital_cost(building).unwrap_or_default(),
@@ -295,7 +298,18 @@ impl App {
             return self.key(key);
         }
         if button == MouseButton::Left
-            && (world.builder_skirmish() || self.mission_guide(state).is_some())
+            && world.tutorial_ed3()
+            && state.player == crate::Player(1)
+            && !state.auto
+            && !state.finished()
+            && scene::dispatch_hit(&c, cursor, world)
+        {
+            return self.key(KeyCode::KeyB);
+        }
+        if button == MouseButton::Left
+            && (world.builder_skirmish()
+                || world.tutorial_ucs() && state.player == crate::Player(1)
+                || self.mission_guide(state).is_some())
             && let Some(key) = self.builder_hud_hit(&c, state, cursor)
         {
             return self.key(key);
@@ -340,6 +354,32 @@ impl App {
             })
         {
             return Err("Cannot attack an allied unit".into());
+        }
+        if button == MouseButton::Right
+            && world.tutorial_ed2()
+            && let Some(target) = hit
+            && !self.selected.is_empty()
+        {
+            let actions: Vec<_> = self
+                .selected
+                .iter()
+                .copied()
+                .filter(|&id| {
+                    world
+                        .unit(id)
+                        .is_some_and(|u| world.salvage_action(u, target))
+                })
+                .map(|unit| Command::Attack {
+                    unit,
+                    target: target.id(),
+                })
+                .collect();
+            if !actions.is_empty() {
+                return self.queue(&actions);
+            }
+            if target.player() != state.player {
+                return Err("Use ion tank first, then repairer on disabled targets".into());
+            }
         }
         if button == MouseButton::Right
             && let Some(unit) = world.lc4_hacker()
@@ -401,7 +441,7 @@ impl App {
             } else {
                 // A carrier targets a mine. UCS tanks collect at a deposit
                 // and deliver to a friendly factory as in skirmishes.
-                let harvest = if selected.is_carrier() {
+                let harvest = if selected.is_carrier() && !world.tutorial_ucs() {
                     hit.is_some_and(|u| {
                         u.player() == state.player && u.building() == Some(Building::Mine)
                     })
@@ -415,13 +455,15 @@ impl App {
                         && !world.ed8()
                         && !world.ed9()
                         && !world.ed10()
-                        && (world.spare_power(state.player).is_none()
-                            && !world.ucs5()
-                            && !world.ucs6()
-                            && !world.ucs7()
-                            && !world.ucs8()
-                            && !world.ucs9()
-                            && !world.ucs10()
+                        && (world.tutorial_ucs() && selected.is_carrier()
+                            || !world.tutorial_ucs()
+                                && world.spare_power(state.player).is_none()
+                                && !world.ucs5()
+                                && !world.ucs6()
+                                && !world.ucs7()
+                                && !world.ucs8()
+                                && !world.ucs9()
+                                && !world.ucs10()
                             || (world.siege()
                                 || world.ucs5()
                                 || world.ucs6()
@@ -546,12 +588,32 @@ impl App {
             }
             KeyCode::Equal => self.zoom(1.25),
             KeyCode::Minus => self.zoom(0.8),
+            KeyCode::KeyX
+                if self
+                    .state
+                    .as_ref()
+                    .is_some_and(|s| s.game.world().tutorial_ed2() && !s.auto && !s.finished()) =>
+            {
+                let unit = self.single().ok_or("Select the recycler or power plant")?;
+                self.queue(&[Command::Produce { unit }])?;
+            }
             KeyCode::KeyB => {
                 if let Some(state) = &self.state
                     && !state.auto
                     && !state.finished()
                 {
                     let world = state.game.world();
+                    if world.tutorial_ed3() {
+                        if !world.freight_offered() {
+                            return Err("Finish the landing zone and await clearance".into());
+                        }
+                        let unit = world
+                            .units()
+                            .find(|u| u.player() == state.player && u.is_builder())
+                            .ok_or("No builder to dispatch")?
+                            .id();
+                        return self.queue(&[Command::Dispatch { unit }]);
+                    }
                     let unit = self
                         .single()
                         .filter(|&id| {
@@ -1670,6 +1732,104 @@ mod tests {
         assert_eq!(markers(&app), (true, true));
         app.frame_index = end;
         assert_eq!(markers(&app), (false, false));
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_tutorial_ucs_click_ore_with_harvester() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!TutorialUCS")?;
+        let mut state = client().state.unwrap();
+        state.game = crate::Session::tutorial_ucs(land, &mission, &data.parameters()?, &data, 12)?
+            .with_fog()?;
+        state.player = Player(1);
+        state.remaining = 4000;
+        // Stop at the first order to collect ore. The model and command
+        // must still resolve after reloading this in-progress lesson.
+        let (unit, at) = loop {
+            let orders = crate::automatic_orders(&state.game, state.player);
+            if let Some(&Command::Harvest { unit, at }) = orders.first() {
+                break (unit, at);
+            }
+            assert!(state.game.world().tick() < 4000);
+            state
+                .game
+                .advance(crate::local_turn(&state.game, state.player, orders)?)?;
+        };
+        state.game =
+            crate::Session::restore(state.game.world().land().clone(), &state.game.save())?;
+        let assets = models::Models::load(&data, &state.game, &mission)?;
+        for u in state
+            .game
+            .world()
+            .units()
+            .filter(|u| u.player() == state.player)
+        {
+            assert!(
+                assets.index(u).is_some(),
+                "missing UCS artwork for {:?}",
+                u.id()
+            );
+        }
+        let mut app = App::new(state);
+        app.key(KeyCode::Digit4)?;
+        assert_eq!(app.single(), Some(unit));
+        let size = PhysicalSize::new(1200, 740);
+        let c = Canvas::new(size.width, size.height);
+        let view = app
+            .camera
+            .view(&c, app.state.as_ref().unwrap().game.world());
+        app.cursor = view.center(at);
+        app.click(size, MouseButton::Right)?;
+        assert_eq!(app.inputs, [Command::Harvest { unit, at }]);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_tutorial_ed3_order_shortcuts() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (m, land) = data.mission("!TutorialEDBase1")?;
+        let mut state = client().state.unwrap();
+        state.game =
+            crate::Session::tutorial_ed3(land, &m, &data.parameters()?, &data, 12)?.with_fog()?;
+        state.player = Player(1);
+        state.remaining = 1000;
+        let models = models::Models::load(&data, &state.game, &m)?;
+        let mut app = App::new(state);
+        let unit = app.single().unwrap();
+        let expected = crate::automatic_orders(&app.state.as_ref().unwrap().game, Player(1));
+        let [Command::Construct { at, .. }] = expected[..] else {
+            panic!()
+        };
+        let size = PhysicalSize::new(1200, 740);
+        let c = Canvas::new(size.width, size.height);
+        let view = app
+            .camera
+            .view(&c, app.state.as_ref().unwrap().game.world());
+        app.key(KeyCode::KeyH)?;
+        app.cursor = view.center(at);
+        app.click(size, MouseButton::Right)?;
+        assert_eq!(app.inputs, expected);
+        for _ in 0..104 {
+            app.submit()?;
+        }
+        app.frame_index = TICKS_PER_TURN;
+        let w = app.state.as_ref().unwrap().game.world();
+        assert!(w.units().all(|u| models.index(u).is_some()));
+        app.cursor = [109., 710.];
+        app.click(size, MouseButton::Left)?;
+        assert_eq!(app.inputs, [Command::Dispatch { unit }]);
+        app.key(KeyCode::Backspace)?;
+        app.key(KeyCode::KeyB)?;
+        assert_eq!(app.inputs, [Command::Dispatch { unit }]);
+        app.submit()?;
+        let w = app.state.as_ref().unwrap().game.world();
+        assert_eq!(w.delivery().unwrap().0, unit);
+        assert_eq!(w.credits(Player(1)), 4500);
+        Ok(())
     }
 
     #[test]

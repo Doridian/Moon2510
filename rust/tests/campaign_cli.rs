@@ -24,6 +24,12 @@ fn surface_entries_and_incomplete_results() {
         result
     };
     for (flag, campaign, slot) in [
+        ("--tutorial-ed1", "TutorialED1", None),
+        ("--tutorial-ed2", "TutorialED2", None),
+        ("--tutorial", "TutorialED", None),
+        ("--tutorial-lc", "TutorialLC", None),
+        ("--tutorial-ed3", "TutorialED3", None),
+        ("--tutorial-ucs", "TutorialUCS", None),
         ("--lc", "campaignlc_ds", Some("0")),
         ("--ed1", "campaignED_LS", Some("1")),
         ("--ucs", "campaignUCS_LS", None),
@@ -69,7 +75,11 @@ fn surface_entries_and_incomplete_results() {
             ],
             false,
         );
-        assert!(String::from_utf8_lossy(&invalid.stderr).contains("still running"));
+        // Training has no campaign journal callback. Neither kind of
+        // unfinished save may advance a campaign.
+        if !campaign.starts_with("Tutorial") {
+            assert!(String::from_utf8_lossy(&invalid.stderr).contains("still running"));
+        }
         let save = format!("{campaign}-resumed.save");
         resumed.extend(
             run(

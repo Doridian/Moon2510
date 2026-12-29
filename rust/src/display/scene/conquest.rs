@@ -225,6 +225,53 @@ impl App {
             Objective::Lc6(goal) if goal.outcome().is_none() => {
                 Some(Guide::lc6(world, goal, state.player))
             }
+            Objective::TutorialLc(g) => {
+                let (target, label) = if state.player != HUMAN {
+                    (
+                        None,
+                        if g.enemy_ai() {
+                            "DEFEND YOUR SHIPS"
+                        } else {
+                            "AWAITING UCS ACTIVATION"
+                        }
+                        .into(),
+                    )
+                } else if !g.enabled(world.tick())[0] {
+                    (
+                        world.tutorial_lc_home(),
+                        format!("EXPLORE   CONTROLLER IN {} TICKS", 603 - world.tick()),
+                    )
+                } else {
+                    let label = match g.completed() {
+                        0 => "P   PLACE A SOLAR CONTROLLER".into(),
+                        1 => format!(
+                            "V   SOLAR PANELS NEAR CONTROLLER   {}/4",
+                            world.units().filter(|u| u.lc_kind() == Some(23)).count()
+                        ),
+                        2 => "A   PLACE A BATTERY".into(),
+                        3 => "F   PLACE A FACTORY".into(),
+                        4 => "M   PLACE A MINE NEAR ORE".into(),
+                        5 => format!(
+                            "SELECT FACTORY   B TRAIN TANKS   {}/{}",
+                            army(world, HUMAN).count(),
+                            g.tank_target()
+                        ),
+                        _ => g.hint().to_uppercase(),
+                    };
+                    (
+                        if g.completed() < 6 {
+                            world.tutorial_lc_home()
+                        } else {
+                            world
+                                .visible_units(HUMAN)
+                                .find(|u| u.is_ship())
+                                .map(Unit::pos)
+                        },
+                        label,
+                    )
+                };
+                Some(Guide { target, label })
+            }
             Objective::Lc7(goal) if goal.outcome().is_none() => {
                 Some(Guide::lc7(world, goal, state.player))
             }
@@ -263,7 +310,9 @@ impl App {
                 super::ed2::factory_button(c, w);
             }
         } else {
-            let mode = if w.lc7() {
+            let mode = if w.tutorial_lc() {
+                if player == HUMAN { "LC" } else { "UCS" }
+            } else if w.lc7() {
                 if player == HUMAN { "LC 7" } else { "ED" }
             } else if w.lc6() {
                 if player == HUMAN { "LC 6" } else { "UCS" }

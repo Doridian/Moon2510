@@ -164,12 +164,15 @@ impl App {
         }
         let layer = self.camera.layer;
         match key {
-            KeyCode::Digit1 if state.game.objective().is_defense() && state.player == Player(1) => {
+            KeyCode::Digit1
+                if (state.game.objective().is_defense() || w.tutorial_ed1())
+                    && state.player == Player(1) =>
+            {
                 let builder = w
                     .shaft_builder()
                     .and_then(|id| w.unit(id))
                     .ok_or("Constructor lost")?;
-                self.camera.layer = Layer::Surface;
+                self.camera.layer = builder.layer();
                 self.camera.following = None;
                 self.camera.focus = super::symbol(builder).0;
                 self.selected = [builder.id()].into();
@@ -177,13 +180,24 @@ impl App {
                 self.placing = None;
                 self.headings.observe(w, state.player, self.camera.layer);
             }
-            KeyCode::KeyG if state.game.objective().is_defense() && state.player == Player(1) => {
+            KeyCode::KeyG
+                if (state.game.objective().is_defense() || w.tutorial_ed1())
+                    && state.player == Player(1) =>
+            {
                 let unit = self
                     .single()
                     .filter(|&id| Some(id) == w.shaft_builder())
                     .ok_or("Press 1 to select the constructor")?;
-                if w.shaft_busy(unit) || w.gates().next().is_some() {
+                if w.shaft_busy(unit) || !w.tutorial_ed1() && w.gates().next().is_some() {
                     return Err("Shaft already ordered".into());
+                }
+                if w.tutorial_ed1() {
+                    let at = w
+                        .shaft_tiles(unit)
+                        .next()
+                        .ok_or("Move Gruz to the construction marker first")?;
+                    self.queue(&[Command::Shaft { unit, at }])?;
+                    return Ok(true);
                 }
                 let size = self
                     .window

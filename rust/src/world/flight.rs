@@ -119,8 +119,8 @@ impl World {
 
     pub(super) fn valid_flight(&self, u: &Unit) -> bool {
         let Some(f) = u.flight else { return true };
-        let scripted = self.ed7()
-            && (u.player == Player(1) || f.rotor && self.ed7_arrival(u) == Some(2))
+        let scripted = self.tutorial_ed1() && !f.rotor
+            || self.ed7() && (u.player == Player(1) || f.rotor && self.ed7_arrival(u) == Some(2))
             || self.ed8() && f.rotor && self.ed8_arrival(u) == Some(1)
             || self.lc10()
             || self.lc9()
@@ -172,8 +172,9 @@ impl World {
         let mut changes = Vec::new();
         for u in self.units() {
             let Some(mut flight) = u.flight else { continue };
-            let active =
-                self.lc4_fixed(u) || u.order() != Order::Idle && u.order() != Order::Move(u.pos);
+            let active = self.passage_aboard()
+                || self.lc4_fixed(u)
+                || u.order() != Order::Idle && u.order() != Order::Move(u.pos);
             let slots = occupied[index(u.pos)];
             flight.tick(
                 active,

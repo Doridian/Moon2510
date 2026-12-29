@@ -540,6 +540,36 @@ fn installed_lc10_recovery() {
     recover_mission::<2>("--lc10", 89995);
 }
 
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_tutorial_ed1_recovery() {
+    recover_mission::<2>("--tutorial-ed1", 1250);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_tutorial_ucs_recovery() {
+    recover_mission::<2>("--tutorial-ucs", 620);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_tutorial_ed2_recovery() {
+    recover_mission::<3>("--tutorial-ed2", 250);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_tutorial_lc_recovery() {
+    recover_mission::<2>("--tutorial-lc", 715);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_tutorial_ed3_recovery() {
+    recover_mission::<2>("--tutorial-ed3", 520);
+}
+
 fn recover_mission<const N: usize>(flag: &str, frontier: u32) {
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("moon{flag}-reconnect-{}", std::process::id()));

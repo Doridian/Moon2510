@@ -197,7 +197,10 @@ impl World {
                     return None;
                 };
                 let target = self.unit(id)?;
-                (!u.can_attack(target) && !self.lc4_can_capture(u, id)).then_some(u.id)
+                (!u.can_attack(target)
+                    && !self.lc4_can_capture(u, id)
+                    && !self.salvage_action(u, target))
+                .then_some(u.id)
             })
             .collect();
         for id in stale {

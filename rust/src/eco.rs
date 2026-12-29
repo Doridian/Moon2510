@@ -32,6 +32,8 @@ pub mod lc9;
 pub mod machine;
 mod runtime;
 pub mod startup;
+pub mod tutorial_ed3;
+pub mod tutorial_lc;
 pub mod ucs;
 pub mod ucs10;
 pub mod ucs2;

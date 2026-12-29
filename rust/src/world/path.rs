@@ -230,8 +230,10 @@ impl World {
         self.tick_lc4();
     }
 
-    fn attack_position(&self, unit: &Unit, p: Pos, enemy: &Unit) -> bool {
-        if self.lc4_can_capture(unit, enemy.id) {
+    pub(super) fn attack_position(&self, unit: &Unit, p: Pos, enemy: &Unit) -> bool {
+        if self.lc4_can_capture(unit, enemy.id)
+            || self.tutorial_ed2() && unit.weapon_damage().is_none()
+        {
             enemy.tiles().any(|at| p.distance(at) == 1)
         } else {
             unit.reaches_target_from(p, enemy)
@@ -323,21 +325,22 @@ impl World {
             let known = views.get(&unit.player.0).unwrap_or(occupied);
             let step = match order {
                 Order::Idle => continue,
-                Order::Harvest(at) if unit.is_carrier() => docks[usize::from(unit.player.0)]
-                    .iter()
-                    .find(|d| d.mine.at == at)
-                    .and_then(|d| {
-                        let dock = if unit.cargo() == 0 {
-                            d.mine
-                        } else {
-                            d.refinery
-                        };
-                        if dock.adjacent(unit.pos) {
-                            return None;
-                        }
-                        self.search(unit.domain(), unit.pos, known, |p| dock.adjacent(p))
-                            .map(|(first, _)| first)
-                    }),
+                Order::Harvest(at) if unit.is_carrier() && !self.tutorial_ucs() => docks
+                    [usize::from(unit.player.0)]
+                .iter()
+                .find(|d| d.mine.at == at)
+                .and_then(|d| {
+                    let dock = if unit.cargo() == 0 {
+                        d.mine
+                    } else {
+                        d.refinery
+                    };
+                    if dock.adjacent(unit.pos) {
+                        return None;
+                    }
+                    self.search(unit.domain(), unit.pos, known, |p| dock.adjacent(p))
+                        .map(|(first, _)| first)
+                }),
                 // Search for the closest reachable unloading tile. A blocked
                 // factory can't hide another one behind it in the ID list.
                 Order::Harvest(_) if unit.cargo() != 0 => self.next_step(
