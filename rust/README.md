@@ -331,9 +331,60 @@ to list unfinished prerequisites in queue order and estimate the total
 cost and duration. The ED example costs 22,000 credits over 26,400 base
 ticks before laboratory modifiers.
 
-The preview uses the balance from the base scripts. Planning a project
-leaves the journal and battle unchanged. Live spending, map-specific
-modifiers and applying unlocks to production are pending.
+Planning leaves the journal unchanged. Use `--plan` before adding orders.
+Its totals use base durations. An active queue uses an estimate of the
+number of powered laboratories at the starting base.
+
+## Research between missions
+
+In a local campaign window with a choice of missions, press **R** to
+open research. Use the arrows or Page Up and Page Down to select a
+project. Press **Q** to queue it, **H** to hold or release it, **C** to
+cancel, or **P** to pause or resume research. Escape returns to mission
+selection. Use `--save-journal NEW` on launch to keep the orders and the
+victory together. The chooser keeps orders in memory until you win.
+Some campaigns load a mission directly. In that case use the command
+line to save orders before starting.
+
+Build the release binary and run this example from `rust/` with `WD`
+set to your WDFiles directory. Use fresh filenames.
+
+```sh
+cargo build --release --locked --features graphics
+moon=target/release/moon2510
+"$moon" research "$WD" campaignED_LS --queue RES_ED_MOBART --save-journal orders.journal
+"$moon" demo --campaign "$WD" campaignED_LS --journal orders.journal --select 1 --seed 12 --fog --save-journal first.journal
+"$moon" research "$WD" campaignED_LS --journal first.journal --design EDWART
+"$moon" demo --campaign "$WD" campaignED_LS --journal first.journal --select 2 --seed 12 --fog --save-journal second.journal
+"$moon" research "$WD" campaignED_LS --journal second.journal --design EDWART
+```
+
+With the tested installation, the three home labs reduce the project
+to 18,480 ticks. After ED1 it has 2,695 ticks left with 18,744 credits
+paid. After ED2 the artillery weapon is ready. To try cancelling after
+ED1 while keeping the original branch, run
+
+```sh
+"$moon" research "$WD" campaignED_LS --journal first.journal --cancel RES_ED_MOBART --save-journal refund.journal
+```
+
+This returns the balance to 40,000 credits. Other actions are
+`--hold KEY`, `--release KEY`, `--pause` and `--resume`. Choose one
+action per invocation. `--queue` includes unfinished prerequisites.
+A locked prerequisite rejects the whole order. Cancelling a project
+cancels dependent work and refunds payments to contributing levels.
+
+`--designs` lists the highest researched version of each design in
+the home faction's catalog. `--design NAME` shows the outstanding
+research, including pending grants. A ready design may still require a
+compatible mount, a particular factory or script permission.
+
+Each funded journal records the order history. Reopening it reconstructs
+the base payments from campaign time and checks the result. Keep using
+the same input journal when resuming a mission. A standalone tactical
+save or a sequence of `--after` files omits base orders. Research advances
+when a victory is applied to the campaign. Spending is separate from
+the tactical map and factories still use their mission designs.
 
 ## Fog of war
 

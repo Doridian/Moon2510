@@ -443,7 +443,11 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
             .args(["demo", "--campaign"])
             .arg(&data)
             .arg(format!("campaign{faction}_LS"))
-            .args(["--seed", "12", "--fog"])
+            .args(if args.contains(&"--load") {
+                &[][..]
+            } else {
+                &["--seed", "12", "--fog"][..]
+            })
             .args(args)
             .output()?;
         let messages = String::from_utf8(result.stderr)?;
@@ -481,6 +485,74 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
             cash += result.world().credits(Player(1));
         }
         history.extend(["--after", name]);
+    }
+    if faction == "ED" {
+        // Replay the same two victories with a home-base research order.
+        // Its funding must leave the original battle saves untouched.
+        let research = |args: &[&str]| -> Result<String, Box<dyn std::error::Error>> {
+            let result = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+                .current_dir(&dir)
+                .arg("research")
+                .arg(&data)
+                .arg("campaignED_LS")
+                .args(args)
+                .output()?;
+            assert!(
+                result.status.success(),
+                "{args:?} {}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            Ok(String::from_utf8(result.stdout)?)
+        };
+        let key = "RES_ED_MOBART";
+        let opening = research(&["--queue", key, "--save-journal", "orders"])?;
+        assert!(opening.contains("18480 ticks left"), "{opening}");
+        let selected = research(&["--journal", "orders", "--select", "1", "--design", "EDWART"])?;
+        assert!(
+            selected.contains("29976 credits") && selected.contains("Queued   RES_ED_MOBART"),
+            "{selected}"
+        );
+        run(&[
+            "--journal",
+            "orders",
+            "--select",
+            "1",
+            "--load",
+            "one",
+            "--save-journal",
+            "paid",
+        ])?;
+        let partial = research(&["--journal", "paid", "--design", "edwart"])?;
+        assert!(
+            partial.contains("18744/22000 credits paid") && partial.contains("Locked"),
+            "{partial}"
+        );
+        let refund = research(&[
+            "--journal",
+            "paid",
+            "--cancel",
+            key,
+            "--save-journal",
+            "cancelled",
+        ])?;
+        assert!(
+            refund.contains("40000 credits") && refund.contains("idle"),
+            "{refund}"
+        );
+        run(&[
+            "--journal",
+            "paid",
+            "--select",
+            "2",
+            "--load",
+            "two",
+            "--save-journal",
+            "researched",
+        ])?;
+        let complete = research(&["--journal", "researched", "--design", "EDWART"])?;
+        assert!(complete.contains("Ready   Weapon   EDWART"), "{complete}");
+        let still_pending = research(&["--journal", "paid", "--design", "EDWART"])?;
+        assert_eq!(partial, still_pending);
     }
     let skirmish = |mut args: Vec<&str>| {
         if faction == "ED" {

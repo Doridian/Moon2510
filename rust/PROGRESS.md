@@ -9,16 +9,16 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 28 December 2026
 
-About **55%** of the full port is playable and tested, with a rough range
-of **50–60%**. This estimate weighs shared systems, campaign coverage and
+About **57%** of the full port is playable and tested, with a rough range
+of **50–65%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52410892771) passed at rules 50. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | All 30 numbered missions and all six tutorials. | Live research, base logistics and general transfers. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52412949875) passed at rules 51. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Campaign | All 30 numbered missions, all six tutorials and research between missions. | Research-driven production, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
@@ -64,7 +64,40 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### Training missions
+### Research between missions
+
+[Run the ED example](README.md#research-between-missions) or use **R**
+in the local mission chooser. Orders apply after the preceding mission.
+The second journal format accepts zero wins and up to 256 orders.
+Ordinary journals continue to use version 1. Standalone tactical files
+are unchanged. Use the same research journal when resuming a battle.
+
+- [Lab counts](src/eco/base/labs.rs) and [timed grants](src/eco/base/research.rs)
+  feed a [replay of the home account](src/journal/funding.rs). The
+  journal saves commands and a verification digest. The digest covers
+  the queue and all four balances. No stored credit amount authorizes
+  spending. The check detects drift and accidental damage.
+- [Queue checkpoints](src/research/snapshot.rs) reconstruct costs and
+  dependencies from the installed catalog. Restore rejects unknown
+  definitions, reordered projects with invalid prerequisites, bad
+  payment state and incompatible catalog revisions.
+- [The browser](src/display/browser/research.rs) branches the journal
+  in memory. [The CLI](src/planning.rs) can also save one action at a
+  time, inspect prerequisites and list the highest available versions
+  of [designs](src/parameters/research/designs.rs).
+
+The installed ED run tested both a full refund after mission one and
+completion of `RES_ED_MOBART` during mission two. The latter made
+`EDWART` available to the design report. All 198 generated files
+matched between Apple silicon and Foxcompute Linux. Both readers
+produce the same 300-tick funding trace. The local comparison loaded
+both builds' paused queue files at tick 65, replayed the remaining
+payments, and passed 39 interchange tests and two recovery exercises.
+The graphics run passed 19 browser, journal and planner tests. The
+research window still shows internal names. The next milestone is
+choosing a valid researched vehicle for an actual campaign factory.
+
+### Training missions at 8dcc5188
 
 See the [controls](README.md#training-missions) and
 [limits](DRIFT.md#training-missions-at-rules-52). The installed scripts
@@ -130,9 +163,8 @@ Resolve names again for each version. The updated catalog includes
   `research_interchange` trace matched byte for byte over 300 ticks on
   Apple silicon and Foxcompute Linux x86-64.
 
-The next step is to persist queue orders and funding between missions
-and connect completed projects to the production menu. The planner is
-read-only. No rules change at this checkpoint.
+At this checkpoint the planner was read-only. The journal integration
+above supersedes that limitation.
 
 ### Windows recovery stack at 78323839
 

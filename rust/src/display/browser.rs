@@ -1,4 +1,5 @@
 //! Local, direct launches only. No match exists until a mission is confirmed.
+mod research;
 use super::scene::{GOLD, INK, MUTED, PAPER, minimap};
 use super::*;
 use crate::{
@@ -322,6 +323,9 @@ fn row(index: usize) -> [f32; 4] {
 
 #[derive(Debug, PartialEq)]
 enum Action {
+    Research,
+    Project(usize),
+    Order(crate::journal::Action),
     Select(usize),
     Launch,
     Skirmish,
@@ -376,6 +380,7 @@ fn load_preview(data: &Archive, row: &Row) -> Result<Land> {
 }
 
 struct Menu {
+    research: Option<research::Panel>,
     options: Options,
     rows: Vec<Row>,
     home: Option<u32>,
@@ -410,6 +415,7 @@ impl Menu {
                 .collect()
         };
         let mut menu = Self {
+            research: None,
             library: Some(data),
             options,
             rows,
@@ -479,7 +485,11 @@ impl Menu {
 
     fn key(&self, key: KeyCode) -> Option<Action> {
         use KeyCode::*;
+        if let Some(panel) = &self.research {
+            return panel.key(key);
+        }
         Some(match key {
+            KeyR if self.can_research() => Action::Research,
             Escape => Action::Quit,
             Enter | NumpadEnter if self.can_start() => Action::Launch,
             KeyB if self.alternative() && self.preview.is_ok() => Action::Skirmish,
@@ -499,6 +509,12 @@ impl Menu {
         let x = x / c.scale - (c.w - 1200.) / 2.;
         let y = y / c.scale - (c.h - 740.) / 2.;
         let hit = |[u, v, w, h]: [f32; 4]| (u..u + w).contains(&x) && (v..v + h).contains(&y);
+        if let Some(panel) = &self.research {
+            return panel.click(hit);
+        }
+        if self.can_research() && hit(research::OPEN) {
+            return Some(Action::Research);
+        }
         if hit(BUILD) && self.alternative() && self.preview.is_ok() {
             return Some(Action::Skirmish);
         }
@@ -549,6 +565,13 @@ impl Menu {
         let y = (c.h - 740.) / 2.;
         let demo = matches!(self.options.mode, Mode::Demo);
         c.rect(0., 0., c.w, c.h, INK);
+        if let Some(panel) = &self.research {
+            panel.draw(c, x, y, self.options.save_journal.is_some());
+            return;
+        }
+        if self.can_research() {
+            research::open_button(c, x, y);
+        }
         c.text(x + 40., y + 38., "MOON2510", 3., CYAN);
         let row_info = &self.rows[self.selected];
         let campaign = row_info.entry.is_some();
@@ -717,7 +740,7 @@ impl Menu {
             MUTED,
         );
         if let Some(error) = self.error.as_ref().or_else(|| map.as_ref().err()) {
-            c.text(x + 40., y + 631., "Unable to start mission", 1.8, 0xff9281);
+            c.text(x + 40., y + 631., "Action unavailable", 1.8, 0xff9281);
             let msg: String = error
                 .chars()
                 .filter(|ch| ch.is_ascii_graphic() || *ch == ' ')
@@ -843,6 +866,13 @@ impl Browser {
         window.request_redraw();
         match action {
             Some(Action::Quit) => events.exit(),
+            Some(Action::Research) => self.menu.toggle_research(),
+            Some(Action::Project(index)) => {
+                if let Some(panel) = &mut self.menu.research {
+                    panel.select(index);
+                }
+            }
+            Some(Action::Order(order)) => self.menu.order(order),
             Some(Action::Select(i)) => self.menu.select(i),
             Some(action @ (Action::Launch | Action::Skirmish)) => {
                 match self.menu.prepare(action == Action::Skirmish) {
@@ -942,6 +972,7 @@ mod tests {
     fn menu() -> Menu {
         Menu {
             options: options("missing"),
+            research: None,
             library: None,
             selected: 0,
             home: None,
@@ -949,6 +980,23 @@ mod tests {
             preview: Ok(Land::arena()),
             error: None,
         }
+    }
+
+    #[test]
+    fn research_controls_are_local_to_offered_campaign_missions() {
+        let mut menu = menu();
+        let c = Canvas::new(1200, 740);
+        menu.home = Some(100);
+        assert_eq!(menu.key(KeyCode::KeyR), None);
+        menu.options = campaign("missing", "script");
+        assert_eq!(menu.key(KeyCode::KeyR), Some(Action::Research));
+        assert_eq!(menu.click(&c, [940., 49.]), Some(Action::Research));
+        menu.options.builders = true;
+        assert_eq!(menu.key(KeyCode::KeyR), None);
+        menu.options.builders = false;
+        menu.options.mode = Mode::Host("local".into());
+        assert_eq!(menu.key(KeyCode::KeyR), None);
+        assert_eq!(menu.click(&c, [940., 49.]), None);
     }
 
     #[test]
@@ -1047,7 +1095,7 @@ mod tests {
         Ok(())
     }
 
-    fn campaign(dir: &str, script: &str) -> Options {
+    pub(super) fn campaign(dir: &str, script: &str) -> Options {
         crate::parse(
             "play".into(),
             ["--campaign", dir, script, "--window", "--fog"]

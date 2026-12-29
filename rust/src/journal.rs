@@ -8,15 +8,28 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+mod funding;
+use funding::Order;
+pub(super) use funding::{Action, Funding};
+const FUNDED: &[u8; 6] = b"M25J\x02\0";
 const FORMAT: &[u8; 6] = b"M25J\x01\0";
 const LIMIT: usize = 16;
-const MAX_BYTES: usize = FORMAT.len() + 8 + 1 + LIMIT * (8 + MAX_SAVE) + 8;
+const MAX_BYTES: usize =
+    FORMAT.len() + 8 + 1 + LIMIT * (8 + MAX_SAVE) + 8 + 10 + 6 * funding::LIMIT;
 
 #[derive(Clone, Default)]
 pub(super) struct Journal {
     // Legacy --after imports acquire their identity and slots on replay.
     campaign: Option<u64>,
     wins: Vec<Win>,
+    orders: Vec<Order>,
+    expected: u64,
+}
+
+struct History<'a> {
+    run: CampaignRuntime<'a>,
+    boundaries: Vec<u32>,
+    funding: Option<Funding>,
 }
 
 #[derive(Clone)]
@@ -50,7 +63,10 @@ impl Journal {
     /// campaign retains its last surface in the VM, so test ended first.
     pub(super) fn inspect(mut self, data: &Archive, name: &str, mut out: impl Write) -> Result<()> {
         let script = data.script(name)?;
-        let run = self.replay(data, &script)?;
+        let History { run, funding, .. } = self.replay(data, &script)?;
+        if let Some(state) = funding {
+            state.describe(&data.parameters()?, &mut out)?;
+        }
         writeln!(
             out,
             "{}   {} victories   {} campaign ticks",
@@ -95,12 +111,15 @@ impl Journal {
             Ok(out)
         }
         let (mut bytes, sum) = bytes.split_last_chunk::<8>().ok_or("short journal")?;
-        if checksum(bytes) != u64::from_le_bytes(*sum) || &read(&mut bytes)? != FORMAT {
+        let ok = checksum(bytes) == u64::from_le_bytes(*sum);
+        let header = read(&mut bytes)?;
+        let funded = &header == FUNDED;
+        if !ok || (!funded && &header != FORMAT) {
             return Err("damaged or incompatible campaign journal".into());
         }
         let campaign = u64::from_le_bytes(read(&mut bytes)?);
         let [count] = read(&mut bytes)?;
-        if !(1..=LIMIT).contains(&usize::from(count)) {
+        if (!funded && count == 0) || usize::from(count) > LIMIT {
             return Err("invalid journal result count".into());
         }
         let mut wins = Vec::new();
@@ -116,20 +135,48 @@ impl Journal {
                 save: save.into(),
             });
         }
+        let mut orders = vec![];
+        let mut expected = 0;
+        if funded {
+            let total = usize::from(u16::from_le_bytes(read(&mut bytes)?));
+            if !(1..=funding::LIMIT).contains(&total) {
+                return Err("invalid research order count".into());
+            }
+            let mut after = 0;
+            for _ in 0..total {
+                let order = Order::read(read(&mut bytes)?)?;
+                if !(after..=count).contains(&order.after) {
+                    return Err("out-of-order research action".into());
+                }
+                after = order.after;
+                orders.push(order);
+            }
+            expected = u64::from_le_bytes(read(&mut bytes)?);
+        }
         if !bytes.is_empty() {
             return Err("trailing journal data".into());
         }
         Ok(Self {
             campaign: Some(campaign),
             wins,
+            orders,
+            expected,
         })
     }
 
     fn encode(&self) -> Result<Vec<u8>> {
-        if !(1..=LIMIT).contains(&self.len()) {
+        if (self.orders.is_empty() && self.len() == 0)
+            || self.len() > LIMIT
+            || self.orders.len() > funding::LIMIT
+        {
             return Err("invalid journal result count".into());
         }
-        let mut bytes = FORMAT.to_vec();
+        let mut bytes = if self.orders.is_empty() {
+            FORMAT
+        } else {
+            FUNDED
+        }
+        .to_vec();
         bytes.extend(self.campaign.ok_or("missing campaign id")?.to_le_bytes());
         bytes.push(self.len() as u8);
         for win in &self.wins {
@@ -139,6 +186,13 @@ impl Journal {
             bytes.extend(win.slot.ok_or("missing mission slot")?.to_le_bytes());
             bytes.extend((win.save.len() as u32).to_le_bytes());
             bytes.extend(&*win.save);
+        }
+        if !self.orders.is_empty() {
+            bytes.extend((self.orders.len() as u16).to_le_bytes());
+            for order in &self.orders {
+                order.write(&mut bytes);
+            }
+            bytes.extend(self.expected.to_le_bytes());
         }
         bytes.extend(checksum(&bytes).to_le_bytes());
         Ok(bytes)
@@ -165,15 +219,108 @@ impl Journal {
         surface.report(run, slot, &previous)
     }
 
+    #[cfg(test)]
     pub(super) fn apply<'a>(
         &self,
         data: &Archive,
         script: &'a Script,
     ) -> Result<CampaignRuntime<'a>> {
-        self.clone().replay(data, script)
+        Ok(self.funded(data, script)?.0)
+    }
+    #[cfg(test)]
+    pub(super) fn funded<'a>(
+        &self,
+        data: &Archive,
+        script: &'a Script,
+    ) -> Result<(CampaignRuntime<'a>, Option<Funding>)> {
+        self.selected(data, script, None)
+    }
+    pub(super) fn selected<'a>(
+        &self,
+        data: &Archive,
+        script: &'a Script,
+        slot: Option<u32>,
+    ) -> Result<(CampaignRuntime<'a>, Option<Funding>)> {
+        let History {
+            mut run,
+            mut boundaries,
+            mut funding,
+        } = self.clone().replay(data, script)?;
+        if let Some(slot) = slot {
+            if run.ended() {
+                return Err("campaign complete, no more missions to launch".into());
+            }
+            if !run.can_choose() || !run.choices().any(|m| m.slot == slot) {
+                return Err(format!("campaign does not currently offer slot {slot}").into());
+            }
+            run.select(slot)?;
+            // Selection advances the script. Anchor preceding orders
+            // to the original victory times.
+            if funding.is_some() {
+                boundaries.push(run.ticks());
+                funding = Some(Funding::rebuild(data, &run, &boundaries, &self.orders)?);
+            }
+        }
+        Ok((run, funding))
+    }
+    #[cfg(feature = "graphics")]
+    pub(super) fn research(&self, data: &Archive, script: &Script) -> Result<Funding> {
+        let History {
+            run,
+            boundaries,
+            funding,
+        } = self.clone().replay(data, script)?;
+        if run.ended() {
+            return Err("campaign complete".into());
+        }
+        match funding {
+            Some(state) => Ok(state),
+            None => Funding::rebuild(data, &run, &boundaries, &[]),
+        }
     }
 
-    fn replay<'a>(&mut self, data: &Archive, script: &'a Script) -> Result<CampaignRuntime<'a>> {
+    pub(super) fn order(
+        &self,
+        data: &Archive,
+        script: &Script,
+        action: Action,
+        path: &Path,
+    ) -> Result<Funding> {
+        let (next, state) = self.with_order(data, script, action)?;
+        next.write(path)?;
+        Ok(state)
+    }
+
+    /// Keep changes on a private branch until the caller saves it.
+    pub(super) fn with_order(
+        &self,
+        data: &Archive,
+        script: &Script,
+        action: Action,
+    ) -> Result<(Self, Funding)> {
+        let mut next = self.clone();
+        let History {
+            run,
+            boundaries,
+            funding,
+        } = next.replay(data, script)?;
+        if run.ended() || next.orders.len() >= funding::LIMIT {
+            return Err("cannot add more research orders".into());
+        }
+        let mut state = match funding {
+            Some(value) => value,
+            None => Funding::rebuild(data, &run, &boundaries, &[])?,
+        };
+        action.apply(&mut state, data.parameters()?.research_items())?;
+        next.orders.push(Order {
+            after: next.len() as u8,
+            action,
+        });
+        next.expected = state.digest();
+        Ok((next, state))
+    }
+
+    fn replay<'a>(&mut self, data: &Archive, script: &'a Script) -> Result<History<'a>> {
         let id = script.id();
         if self.campaign.is_some_and(|saved| saved != id) {
             return Err("journal belongs to a different campaign".into());
@@ -181,6 +328,7 @@ impl Journal {
         self.campaign = Some(id);
         let mut run = CampaignRuntime::start(script)?;
         run.advance_to_choice(200)?;
+        let mut boundaries = vec![run.ticks().max(1)];
         // Legacy --after files are in mission order. LC starts at zero.
         let first = u32::from(
             !run.campaign()
@@ -190,8 +338,22 @@ impl Journal {
         for (i, win) in self.wins.iter_mut().enumerate() {
             let slot = *win.slot.get_or_insert(first + i as u32);
             Self::report(data, &mut run, slot, &win.save)?;
+            boundaries.push(run.ticks());
         }
-        Ok(run)
+        let funding = if self.orders.is_empty() {
+            None
+        } else {
+            let state = Funding::rebuild(data, &run, &boundaries, &self.orders)?;
+            if state.digest() != self.expected {
+                return Err("research state differs from journal".into());
+            }
+            Some(state)
+        };
+        Ok(History {
+            run,
+            boundaries,
+            funding,
+        })
     }
 
     /// Validate the appended result on an independent branch before
@@ -212,7 +374,11 @@ impl Journal {
         let data = Archive::open(dir)?;
         let script = data.script(name)?;
         let mut next = self.clone();
-        let mut run = next.replay(&data, &script)?;
+        let History {
+            mut run,
+            mut boundaries,
+            ..
+        } = next.replay(&data, &script)?;
         let slot = if run.can_choose() {
             let surface = Surface::ALL
                 .into_iter()
@@ -236,6 +402,10 @@ impl Journal {
         let save = game.save();
         Self::report(&data, &mut run, slot, &save)?;
         let complete = run.ended();
+        if !next.orders.is_empty() {
+            boundaries.push(run.ticks());
+            next.expected = Funding::rebuild(&data, &run, &boundaries, &next.orders)?.digest();
+        }
         next.wins.push(Win {
             slot: Some(slot),
             save: save.into(),
@@ -257,13 +427,15 @@ impl Journal {
 }
 
 #[cfg(test)]
-mod tests {
+mod legacy_tests {
     use super::*;
     use std::fs;
 
     fn sample() -> Journal {
         Journal {
             campaign: Some(123),
+            orders: vec![],
+            expected: 0,
             wins: vec![Win {
                 slot: Some(7),
                 save: Arc::from([6, 7, 8]),
@@ -380,3 +552,6 @@ mod tests {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests;

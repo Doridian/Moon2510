@@ -89,18 +89,15 @@ pub(super) fn resolve(
 ) -> Result<Launch> {
     let data = Archive::open(Path::new(&dir))?;
     let script = data.script(name)?;
-    let mut run = history.apply(&data, &script)?;
+    let (run, funding) = history.selected(&data, &script, slot)?;
     // The script keeps the last surface active even after a victory.
     if run.ended() {
         return Err("campaign complete, no more missions to launch".into());
     }
-    if let Some(slot) = slot {
-        if !run.can_choose() || !run.choices().any(|m| m.slot == slot) {
-            return Err(format!("campaign does not currently offer slot {slot}").into());
-        }
-        run.select(slot)?;
-    }
-    let home = if let Some(player) = run.base_home() {
+    let home = if let Some(state) = funding {
+        state.describe(&data.parameters()?, stderr())?;
+        Some(state.cash())
+    } else if let Some(player) = run.base_home() {
         let bases = run.bases(&data)?;
         let base = bases
             .iter()

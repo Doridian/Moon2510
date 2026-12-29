@@ -26,7 +26,12 @@ impl Research {
     }
 }
 
+mod designs;
+pub(super) use designs::Series;
+pub use designs::{DesignKind, DesignStatus};
+
 pub(super) struct Catalog {
+    series: Vec<Series>,
     items: Vec<Research>,
     names: BTreeMap<String, u32>,
     requirements: BTreeMap<String, Vec<u32>>,
@@ -99,6 +104,7 @@ impl Catalog {
     pub(super) fn read(
         r: &mut Reader<'_>,
         requirements: BTreeMap<String, Vec<u32>>,
+        series: Vec<Series>,
     ) -> io::Result<Self> {
         let count = r.word()?;
         r.word()?; // array metadata
@@ -155,6 +161,7 @@ impl Catalog {
             items,
             names,
             requirements,
+            series,
         })
     }
 }
@@ -331,6 +338,102 @@ mod tests {
         assert_eq!(db.prerequisites("edwch2"), Some([0].as_slice()));
         assert_eq!(db.prerequisites("EDWSHR1"), Some([18, 55].as_slice()));
         assert_eq!(db.prerequisites("LCUMO1"), Some([].as_slice()));
+        Ok(())
+    }
+
+    #[test]
+    fn upgrades_wait_for_all_levels_and_script_grants() -> io::Result<()> {
+        use super::super::tests::{entry, group};
+        use crate::research::{Mode, Queue};
+        let mut b = group(4);
+        b[16..20].copy_from_slice(&2u32.to_le_bytes());
+        for (name, ids) in [
+            ("Hull", &[][..]),
+            ("Middle", &[2, 1]),
+            ("Last", &[1, 0]),
+            ("Unused", &[]),
+        ] {
+            let offset = b.len() + 4 + name.len();
+            entry(&mut b, name.as_bytes(), &[0; 14], None);
+            let fields = std::iter::once(ids.len() as u32).chain(ids.iter().copied());
+            b.splice(offset..offset + 4, fields.flat_map(u32::to_le_bytes));
+        }
+        b.extend(&file(&[("future", 2, &[]), ("gate", 0, &[1]), ("later", 2, &[])])[16..]);
+        let p = Parameters::parse(&b)?;
+        let mut q = Queue::new(2, Mode::Campaign).unwrap();
+        let initial = p.designs(&q)?.collect::<Vec<_>>();
+        assert_eq!(initial.len(), 4);
+        assert!(initial[0].best);
+        assert_eq!(initial[2].missing, [2, 1, 0]);
+        assert_eq!(p.design_status("lAsT", &q)?.unwrap(), initial[2]);
+        assert!(p.design_status("missing", &q)?.is_none());
+        let foreign = Queue::new(1, Mode::Campaign).unwrap();
+        assert!(p.designs(&foreign)?.next().is_none());
+        let items = p.research_items();
+        q.enqueue(items, 2).unwrap();
+        assert_eq!(p.designs(&q)?.collect::<Vec<_>>(), initial);
+        q.grant(items, 2).unwrap();
+        assert!(q.enqueue(items, 1).is_err());
+        assert_eq!(p.design_status("middle", &q)?.unwrap().missing, [1]);
+        q.grant(items, 1).unwrap();
+        let levels = p.designs(&q)?.collect::<Vec<_>>();
+        assert!(levels[0].unlocked && !levels[0].best);
+        assert!(levels[1].best);
+        assert_eq!(levels[2].missing, [0]);
+        q.grant(items, 0).unwrap();
+        let levels = p.designs(&q)?.collect::<Vec<_>>();
+        assert!(levels[2].best);
+        assert!(!levels[3].unlocked);
+        assert_eq!(
+            levels,
+            p.designs(&Queue::decode(&q.encode(), items)?)?
+                .collect::<Vec<_>>()
+        );
+        let other = Parameters::parse(&file(&[("changed", 2, &[])]))?;
+        assert!(other.designs(&q).is_err());
+        assert!(other.design_status("hull", &q).is_err());
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_design_readiness() -> io::Result<()> {
+        use crate::research::{Mode, Queue};
+        let dir = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+        let p = Archive::open(&dir)?.parameters()?;
+        let items = p.research_items();
+        for (race, hull, building, total, initial, trained) in [
+            (1, "UCSUSL2", "UCSBUC", 277, 75, 136),
+            (2, "EDUFAKE2", "EDBUC", 292, 78, 136),
+            (3, "LCULU2", "LCBUC", 225, 68, 113),
+        ] {
+            let mut q = Queue::new(race, Mode::Campaign).unwrap();
+            let levels = p.designs(&q)?.collect::<Vec<_>>();
+            assert_eq!(levels.len(), total);
+            assert_eq!(levels.iter().filter(|s| s.best).count(), initial);
+            assert!(levels.iter().any(|s| s.kind == DesignKind::Shield));
+            assert!(levels.iter().any(|s| s.kind == DesignKind::Equipment));
+            let entry = p.design_status(hull, &q)?.unwrap();
+            assert_eq!(entry.kind, DesignKind::Hull);
+            assert!(!entry.unlocked);
+            for id in entry.missing {
+                q.enqueue(items, id).unwrap();
+            }
+            assert!(!p.design_status(hull, &q)?.unwrap().unlocked);
+            for item in items {
+                if q.is_enabled(items, item.id) {
+                    q.grant(items, item.id).unwrap();
+                }
+            }
+            assert!(p.design_status(hull, &q)?.unwrap().unlocked);
+            assert_eq!(p.designs(&q)?.filter(|s| s.best).count(), trained);
+            let gate = p.research_named("RES_MISSION_PACK1_ONLY").unwrap();
+            let entry = p.design_status(building, &q)?.unwrap();
+            assert_eq!(entry.kind, DesignKind::Building);
+            assert_eq!(entry.missing, [gate.id]);
+            q.grant(items, gate.id).unwrap();
+            assert!(p.design_status(building, &q)?.unwrap().unlocked);
+        }
         Ok(())
     }
 }

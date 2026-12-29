@@ -1,0 +1,212 @@
+//! Replay commands at mission boundaries. Derive money and completed
+//! projects from the campaign scripts and the elapsed simulation ticks.
+use crate::{Archive, Result};
+use moon2510::{
+    eco::{
+        base::{BaseLab, ResearchEffect},
+        campaign::CampaignRuntime,
+    },
+    parameters::{Parameters, Research},
+    research::{Mode, Queue},
+    session::checksum,
+};
+use std::io::Write;
+
+pub(super) const LIMIT: usize = 256;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Action {
+    Queue(u32),
+    Cancel(u32),
+    Hold(u32),
+    Release(u32),
+    Pause(bool),
+}
+impl Action {
+    fn parts(self) -> (u8, u32) {
+        match self {
+            Self::Queue(id) => (0, id),
+            Self::Cancel(id) => (1, id),
+            Self::Hold(id) => (2, id),
+            Self::Release(id) => (3, id),
+            Self::Pause(on) => (4, u32::from(on)),
+        }
+    }
+    pub(super) fn apply(self, state: &mut Funding, items: &[Research]) -> Result<()> {
+        let q = &mut state.queue;
+        let changed = match self {
+            Self::Queue(id) => q.enqueue(items, id)? != 0,
+            Self::Cancel(id) => q.cancel(id, &mut state.credits)? != 0,
+            Self::Hold(id) => q.hold(id, true),
+            Self::Release(id) => q.hold(id, false),
+            Self::Pause(on) => {
+                let changed = on != q.paused();
+                q.set_paused(on);
+                changed
+            }
+        };
+        if !changed {
+            return Err("research order would have no effect".into());
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Order {
+    pub after: u8,
+    pub action: Action,
+}
+impl Order {
+    pub fn write(self, bytes: &mut Vec<u8>) {
+        let (tag, id) = self.action.parts();
+        bytes.extend([self.after, tag]);
+        bytes.extend(id.to_le_bytes());
+    }
+    pub fn read([after, tag, a, b, c, d]: [u8; 6]) -> Result<Self> {
+        let n = u32::from_le_bytes([a, b, c, d]);
+        let action = match tag {
+            0 => Action::Queue(n),
+            1 => Action::Cancel(n),
+            2 => Action::Hold(n),
+            3 => Action::Release(n),
+            4 if n <= 1 => Action::Pause(n == 1),
+            _ => return Err("invalid research order".into()),
+        };
+        Ok(Self { after, action })
+    }
+}
+
+pub(crate) struct Funding {
+    pub queue: Queue,
+    credits: [u32; 4],
+}
+impl Funding {
+    pub fn cash(&self) -> u32 {
+        self.credits[usize::from(self.queue.race())]
+    }
+    pub fn describe(&self, params: &Parameters, mut out: impl Write) -> Result<()> {
+        let queue = &self.queue;
+        let labs: u32 = queue.labs().into_iter().map(u32::from).sum();
+        let status = if queue.paused() {
+            "paused"
+        } else if queue.payment_short() {
+            "short of credits"
+        } else if queue.current().is_some() {
+            "running"
+        } else {
+            "idle"
+        };
+        writeln!(
+            out,
+            "Home base   {} credits   {labs} labs   research {status}",
+            self.cash()
+        )?;
+        for entry in queue.entries() {
+            let name = &params
+                .research(entry.id)
+                .ok_or("unknown research entry")?
+                .name;
+            let state = if entry.held {
+                "Held"
+            } else if queue.current() == Some(entry) {
+                "Active"
+            } else {
+                "Queued"
+            };
+            writeln!(
+                out,
+                "  {state}   {name}   {}/{} credits paid   {} ticks left",
+                entry.paid(),
+                entry.cost,
+                entry.time_left
+            )?;
+        }
+        Ok(())
+    }
+    pub(super) fn digest(&self) -> u64 {
+        let mut bytes = self.queue.encode();
+        for value in self.credits {
+            bytes.extend(value.to_le_bytes());
+        }
+        checksum(&bytes)
+    }
+    pub(super) fn rebuild(
+        data: &Archive,
+        run: &CampaignRuntime<'_>,
+        boundaries: &[u32],
+        orders: &[Order],
+    ) -> Result<Self> {
+        if run.ended()
+            && orders
+                .iter()
+                .any(|o| usize::from(o.after) + 1 == boundaries.len())
+        {
+            return Err("research order after campaign completion".into());
+        }
+        let player = run
+            .base_home()
+            .ok_or("campaign has no supported home base")?;
+        let params = data.parameters()?;
+        let labs = BaseLab::counts(&run.starting_labs(data, &params)?, player);
+        // UCS starts at tick zero. Let the base initialize on a private
+        // copy before scheduling its first order. Keep the campaign
+        // clock unchanged and charge only from tick two.
+        let mut run = run.clone();
+        if run.ticks() == 0 {
+            run.tick()?;
+        }
+        let mut events = run.research_events(data, player)?.into_iter().peekable();
+        let mut state = Self {
+            queue: Queue::new(player, Mode::Campaign)?,
+            credits: [0; 4],
+        };
+        state.queue.set_labs(labs);
+        let level = usize::from(player);
+        let mut tick = 0;
+        let mut orders = orders.iter().peekable();
+        for (n, &until) in boundaries.iter().enumerate() {
+            // Cash and permission events precede payment. Orders at a
+            // victory boundary take effect after the last committed tick.
+            while tick <= until {
+                while events.peek().is_some_and(|e| e.tick == tick) {
+                    match events.next().ok_or("missing base event")?.effect {
+                        ResearchEffect::SetCash(cash) => state.credits[level] = cash,
+                        ResearchEffect::AddCash(cash) => {
+                            state.credits[level] = state.credits[level]
+                                .checked_add(cash)
+                                .ok_or("base balance overflow")?
+                        }
+                        ResearchEffect::Grant(name) => {
+                            if let Some(item) = params.research_named(&name) {
+                                state.queue.grant(params.research_items(), item.id)?;
+                            }
+                        }
+                        ResearchEffect::Enable(name, on) => {
+                            if let Some(item) = params.research_named(&name) {
+                                state
+                                    .queue
+                                    .set_enabled(params.research_items(), item.id, on)?;
+                            }
+                        }
+                    }
+                }
+                if tick != 0 {
+                    state.queue.tick(labs, &mut state.credits);
+                }
+                tick += 1;
+            }
+            while orders.peek().is_some_and(|o| usize::from(o.after) == n) {
+                orders
+                    .next()
+                    .ok_or("missing research order")?
+                    .action
+                    .apply(&mut state, params.research_items())?;
+            }
+        }
+        if events.next().is_some() || orders.next().is_some() {
+            return Err("research event outside campaign".into());
+        }
+        Ok(state)
+    }
+}

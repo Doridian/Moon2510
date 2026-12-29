@@ -12,7 +12,7 @@ use std::{collections::BTreeMap, io, sync::Arc};
 mod lc;
 mod research;
 pub use lc::{LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN};
-pub use research::Research;
+pub use research::{DesignKind, DesignStatus, Research};
 
 const BUILDING: u32 = 0x0001_0101;
 const VEHICLE: u32 = 0x00c0_0101;
@@ -105,7 +105,20 @@ struct ShieldDesign {
     price: Option<u32>,
 }
 
+// src/building.h BuildingValues. Preserve these for installed buildings
+// independently of production unlocks. Only base inspection requires them.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct BasePower {
+    pub purpose: u32,
+    pub demand: u16,
+    pub carries: u16,
+    pub output: u16,
+    pub reach: u16,
+    pub source_reach: u16,
+}
+
 struct Object {
+    power: Option<BasePower>,
     // Cost and duration for reproducing an installed loadout independent
     // of the unlocked first-level designs in a new skirmish.
     production: Option<(u32, u32)>,
@@ -403,7 +416,18 @@ impl<'a> Reader<'a> {
                     .transpose()?,
             });
         }
+        let power = || {
+            Some(BasePower {
+                purpose: purpose?,
+                demand: values[53]?.try_into().ok()?,
+                carries: values[56]?.try_into().ok()?,
+                output: values[57]?.try_into().ok()?,
+                reach: values[58]?.try_into().ok()?,
+                source_reach: values[59]?.try_into().ok()?,
+            })
+        };
         Ok(Some(Object {
+            power: power(),
             production: if side == 2 && matches!(group, 1 | 2) {
                 values[4].zip(values[5])
             } else {
@@ -432,6 +456,7 @@ impl Parameters {
         r.word()?;
         let mut entries = BTreeMap::new();
         let mut requirements = BTreeMap::new();
+        let mut series = Vec::new();
         let mut shields = BTreeMap::new();
         let mut ed = Vec::new();
         let mut ucs = Vec::new();
@@ -440,6 +465,7 @@ impl Parameters {
             let side = r.word()?;
             let group = r.word()?;
             let data_group = matches!(group, 7..=10);
+            let mut family = research::Series::new(side, group);
             let mut generators = Vec::new();
             let mut names = Vec::new();
             for level in 0..r.word()? {
@@ -472,6 +498,9 @@ impl Parameters {
                     &mut generators,
                     needs.is_empty(),
                 )?;
+                if let Some(s) = &mut family {
+                    s.push(name);
+                }
                 if !needs.is_empty() {
                     requirements.insert(key.clone(), needs);
                 }
@@ -482,6 +511,7 @@ impl Parameters {
                     return Err(invalid("duplicate parameter entry"));
                 }
             }
+            series.extend(family);
             if group == 7 {
                 let levels: Arc<[Option<ShieldDesign>]> = generators.into();
                 for name in names {
@@ -489,7 +519,7 @@ impl Parameters {
                 }
             }
         }
-        let research = research::Catalog::read(&mut r, requirements)?;
+        let research = research::Catalog::read(&mut r, requirements, series)?;
         if !matches!(r.0, [] | [0]) {
             return Err(invalid("trailing data in parameters"));
         }
@@ -536,6 +566,12 @@ impl Parameters {
 
     fn object(&self, name: &str) -> Option<&Object> {
         self.entries.get(&name.to_ascii_lowercase())?.as_ref()
+    }
+
+    pub(crate) fn base_power(&self, name: &str) -> io::Result<BasePower> {
+        self.object(name)
+            .and_then(|o| o.power)
+            .ok_or_else(|| invalid(format!("invalid base power fields for {name}")))
     }
 
     pub(crate) fn is_builder(&self, name: &str) -> bool {

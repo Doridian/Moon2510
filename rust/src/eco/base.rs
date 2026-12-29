@@ -11,8 +11,10 @@ use crate::mission::{Layer, Mission};
 use crate::session::invalid;
 use std::{io, rc::Rc};
 
+mod labs;
 mod research;
-pub use research::BaseResearch;
+pub use labs::BaseLab;
+pub use research::{BaseResearch, ResearchEffect, ResearchEvent};
 
 const OWNER: i32 = 17;
 const PLAYER: i32 = 256;
@@ -103,8 +105,17 @@ impl CampaignRuntime<'_> {
     /// Reconstruct the three auxiliary VMs from the installed scripts. No VM
     /// bytes or dispatch timestamps are stored in the campaign checkpoint.
     pub fn bases(&self, archive: &Archive) -> io::Result<Vec<Base>> {
+        Ok(self.replay_bases(archive, None)?.0)
+    }
+
+    fn replay_bases(
+        &self,
+        archive: &Archive,
+        observe: Option<u8>,
+    ) -> io::Result<(Vec<Base>, Vec<ResearchEvent>)> {
+        let mut events = Vec::new();
         if self.levels().iter().all(|l| l.level == 0) {
-            return Ok(Vec::new());
+            return Ok((Vec::new(), events));
         }
         let home = self
             .base_home()
@@ -123,16 +134,22 @@ impl CampaignRuntime<'_> {
             let script = archive.script(&format!("Scripts/Campaigns/{}", entry.script_name))?;
             let (mission, _) = archive.mission(&entry.mission_name)?;
             let mut runner = Runner::new(&script, &mission, *level, id == home)?;
+            runner.host.trace.player = observe;
             for (t, msg) in self.timed_messages().filter(|(_, msg)| msg.level == id) {
                 // Dispatch immediately, before the level's tick. Several
                 // messages can arrive during one campaign teardown.
                 runner.advance(t.saturating_sub(1))?;
-                runner.deliver(msg)?;
+                runner.deliver(t, msg)?;
             }
             runner.advance(self.ticks())?;
-            bases.push(runner.finish());
+            let (base, trace) = runner.finish();
+            bases.push(base);
+            events.extend(trace);
         }
-        Ok(bases)
+        // Base runs are appended in ascending level order. A stable sort
+        // preserves that ordering, including each VM's order within a tick.
+        events.sort_by_key(|e| e.tick);
+        Ok((bases, events))
     }
 }
 
@@ -144,6 +161,7 @@ struct Host<'s> {
     // Most wakes touch neither permissions nor their resource names.
     permissions: Rc<Vec<Permission>>,
     calls: u32,
+    trace: research::Trace,
 }
 
 impl Natives for Host<'_> {
@@ -155,16 +173,24 @@ impl Natives for Host<'_> {
         let b = &mut self.base;
         let p = PLAYER + i32::from(b.player);
         let id = |k: i32| startup::text(self.script, k);
-        let mut record = |effect| Rc::make_mut(&mut self.permissions).push(effect);
+        let mut record = |effect| {
+            self.trace.permission(b.player, &effect);
+            Rc::make_mut(&mut self.permissions).push(effect);
+        };
         match (n, args) {
             (1110, [OWNER, slot @ 1..=3]) => return Ok(PLAYER + slot),
-            (557, [player, cash @ 0..=i32::MAX]) if *player == p => b.cash = *cash as u32,
+            (557, [player, cash @ 0..=i32::MAX]) if *player == p => {
+                b.cash = *cash as u32;
+                self.trace.record(b.player, ResearchEffect::SetCash(b.cash));
+            }
             (558, [player, cash @ 0..=i32::MAX]) if *player == p => {
                 b.cash = (b.cash as i32)
                     .checked_add(*cash)
                     .ok_or_else(|| invalid("base balance exceeds signed word"))?
                     as u32;
                 b.grants.push(*cash as u32);
+                self.trace
+                    .record(b.player, ResearchEffect::AddCash(*cash as u32));
             }
             (518, [player, limit @ 0..=i32::MAX]) if *player == p => {
                 b.military_limit = Some(*limit as u32)
@@ -274,6 +300,7 @@ impl<'s> Runner<'s> {
                 base,
                 permissions: Rc::default(),
                 calls: 0,
+                trace: research::Trace::default(),
             },
             wakes: 0,
         })
@@ -291,29 +318,32 @@ impl<'s> Runner<'s> {
                 }
                 self.wakes += 1;
             }
+            self.host.trace.tick = self.host.base.ticks + 1;
             self.vm.tick(&mut self.host)?;
             self.host.base.ticks += 1;
         }
         Ok(())
     }
 
-    fn deliver(&mut self, msg: MissionMessage) -> io::Result<()> {
+    fn deliver(&mut self, tick: u32, msg: MissionMessage) -> io::Result<()> {
         let b = &self.host.base;
         if msg.event != 14 || msg.level != b.level || msg.slot != b.slot {
             return Err(invalid("unexpected auxiliary message"));
         }
+        self.host.trace.tick = tick;
         self.vm.event(msg.event, &msg.args, &mut self.host)?;
         self.host.base.delivered += 1;
         self.host.base.handled += u32::from(self.host.script.events()[msg.event] != 0);
         Ok(())
     }
-    fn finish(self) -> Base {
-        Base {
+    fn finish(self) -> (Base, Vec<ResearchEvent>) {
+        let base = Base {
             state: self.vm.variables()[0] as u32,
             wait: self.vm.wait(),
             permissions: Rc::unwrap_or_clone(self.host.permissions),
             ..self.host.base
-        }
+        };
+        (base, Rc::unwrap_or_clone(self.host.trace.events))
     }
 }
 
@@ -365,9 +395,17 @@ mod tests {
             event: 14,
             args: [3, 1000, 0, 0],
         };
-        assert!(runner.deliver(MissionMessage { slot: 30, ..msg }).is_err());
-        assert!(runner.deliver(MissionMessage { event: 15, ..msg }).is_err());
-        runner.deliver(msg)?;
+        assert!(
+            runner
+                .deliver(0, MissionMessage { slot: 30, ..msg })
+                .is_err()
+        );
+        assert!(
+            runner
+                .deliver(0, MissionMessage { event: 15, ..msg })
+                .is_err()
+        );
+        runner.deliver(0, msg)?;
         assert_eq!(runner.host.base.delivered, 1);
         assert_eq!(runner.host.base.handled, 0);
         assert_eq!(runner.host.base.cash, 0);
@@ -414,6 +452,7 @@ mod tests {
                 .iter()
                 .any(|p| matches!(p, Permission::AddResearch { player: 1, .. }))
         );
+        let mut payouts = Vec::new();
         for slot in 0..=2 {
             run.advance_to_choice(200)?;
             run.select(slot)?;
@@ -426,7 +465,22 @@ mod tests {
                 1 => run.finish_lc2(2000)?,
                 _ => run.finish_lc3(3000)?,
             }
+            payouts.push(ResearchEvent {
+                tick: run.ticks(),
+                effect: ResearchEffect::AddCash((slot + 1) * 1000),
+            });
         }
+        let events = run.research_events(&data, 3)?;
+        let replay = CampaignRuntime::restore(&script, &run.save())?;
+        assert_eq!(events, replay.research_events(&data, 3)?);
+        assert!(events.is_sorted_by_key(|e| e.tick));
+        assert_eq!(
+            events
+                .into_iter()
+                .filter(|e| matches!(e.effect, ResearchEffect::AddCash(_)))
+                .collect::<Vec<_>>(),
+            payouts
+        );
         let bases = restored(&run, &script, &data)?;
         for b in &bases[..2] {
             assert_eq!((b.delivered, b.handled, b.cash), (4, 0, 10_000));

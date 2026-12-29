@@ -1042,6 +1042,7 @@ mod tests {
 
     fn client_on(land: Land) -> App {
         App::new(Match {
+            history: Default::default(),
             game: skirmish::start(land, None, 12).unwrap(),
             player: Player(0),
             peer: None,

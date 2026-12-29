@@ -43,7 +43,7 @@ scripted camera moves and dialogs. Training stops on the last goal.
   designs. Research and post-training free play are absent. ED holds
   position unless a peer issues orders.
 
-## Research permissions and planning
+## Campaign research
 
 The [base planner](src/eco/base/research.rs) applies script grants even
 across factions. Like [AddResearch](../src/natives_player.cpp#L727-L738)
@@ -56,8 +56,32 @@ part of a dependency chain before reaching a locked item. Rust rejects
 the whole request. The queue uses integer time scaling and caps spending
 at the contributor's balance. C++ rounds rate changes through single
 precision. Test cancellation and refunds with `cargo test --lib research`.
-Surface missions still use fixed designs. The planner excludes surface
-script grants and live resource collection.
+The [campaign journal](src/journal.rs) stores ordered inputs at victory
+boundaries. Rust replays the elapsed campaign ticks when a victory is
+reported. This includes mission selection and excludes padding after the
+result. UCS starts on a surface at tick zero. Research uses a private
+first tick to initialize the base and accepts orders after that tick.
+Only scripted home income funds projects. Tactical harvesting, surface
+research grants and base construction do not affect this queue yet.
+
+[Starting labs](src/eco/base/labs.rs) estimate power using opening
+daylight, links and nearby demand. The model excludes battery discharge,
+load shedding and changes during play. All three home maps have three
+powered labs with the tested installation, including a damaged UCS lab.
+Compare [building power](../src/building.cpp#L2798) and
+[player lab registration](../src/player.cpp#L601).
+
+[Design readiness](src/parameters/research/designs.rs) uses the highest
+consecutive level supported by current grants. C++ can depend on the order
+of earlier script grants when replacing a level in
+[production.cpp](../src/production.cpp#L765-L855). The report excludes
+mount compatibility, local permissions and available factories. Missions
+still produce their existing fixed designs.
+
+Tactical saves and replays carry no home queue. Orders from the local
+chooser become persistent with a victory journal. To keep an order
+across an interrupted battle, write a research journal before launch
+and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
 ## Reviewing the next C++ changes
 

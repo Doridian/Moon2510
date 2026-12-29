@@ -384,6 +384,8 @@ impl Trace {
 
 /// Terminal, graphical client and bots share one order and recording path.
 struct Match {
+    // Carry the actual launch branch, including orders entered in the chooser.
+    history: journal::Journal,
     game: Session,
     player: Player,
     peer: Option<Peer>,
@@ -654,12 +656,9 @@ fn run() -> Result<()> {
     let mut opts = parse(first, args)?;
     opts.history = journal::Journal::open(&opts.after, opts.journal.as_deref())?;
     let journal = match (&opts.map, &opts.save_journal) {
-        (Map::Campaign(dir, name), Some(path)) => Some((
-            opts.history.clone(),
-            PathBuf::from(dir),
-            name.clone(),
-            path.clone(),
-        )),
+        (Map::Campaign(dir, name), Some(path)) => {
+            Some((PathBuf::from(dir), name.clone(), path.clone()))
+        }
         _ => None,
     };
     let save = opts.save.take();
@@ -687,8 +686,8 @@ fn run() -> Result<()> {
         world.tick(),
         world.units().count()
     );
-    if let Some((history, dir, name, path)) = journal {
-        history.save_victory(&dir, &name, &game, &path)?;
+    if let Some((dir, name, path)) = journal {
+        state.history.save_victory(&dir, &name, &game, &path)?;
     }
     if let Trace::Failed(error) = state.trace {
         return Err(format!("cannot write trace: {error}").into());
@@ -843,6 +842,7 @@ fn prepare(mut opts: options::Options) -> Result<Prepared> {
         .map(|path| Recorder::start(BufWriter::new(File::create_new(path)?), &game))
         .transpose()?;
     let state = Match {
+        history: opts.history,
         game,
         player,
         peer,

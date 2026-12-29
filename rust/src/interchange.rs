@@ -29,7 +29,7 @@ pub(crate) fn convoy_land() -> Land {
     Land::flat(32, 32).unwrap().with_tunnel(5, 18)
 }
 
-fn native_outputs() -> Option<[PathBuf; 3]> {
+pub(crate) fn native_outputs() -> Option<[PathBuf; 3]> {
     let root = PathBuf::from(std::env::var_os("MOON_INTERCHANGE")?);
     Some(
         [

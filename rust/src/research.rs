@@ -2,6 +2,8 @@
 //! each command, then the four maps' live budgets and lab counts each tick.
 //! Entries store IDs and the selected price and duration, never references
 //! to a map, UI command or PAR buffer. Only one project runs at a time.
+mod snapshot;
+
 use crate::parameters::Research;
 use std::{collections::BTreeSet, fmt};
 
@@ -11,6 +13,15 @@ pub enum Mode {
     Skirmish,
 }
 
+impl Mode {
+    fn terms(self, it: &Research) -> (u32, u32) {
+        match self {
+            Self::Campaign => (it.campaign_cost, it.campaign_ticks),
+            Self::Skirmish => (it.skirmish_cost, it.skirmish_ticks),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
     InvalidRace,
@@ -18,11 +29,13 @@ pub enum Error {
     Disabled(u32),
     Cycle(u32),
     RefundOverflow,
+    InvalidCatalog,
 }
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::InvalidCatalog => f.write_str("oversized or changed research definitions"),
             Self::InvalidRace => f.write_str("invalid research faction"),
             Self::Unknown(id) => write!(f, "unknown research item {id}"),
             Self::Disabled(id) => write!(f, "research item {id} is unavailable"),
@@ -113,6 +126,7 @@ fn item(items: &[Research], id: u32) -> Result<&Research, Error> {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Queue {
+    catalog: u64,
     race: u8,
     mode: Mode,
     granted: BTreeSet<u32>,
@@ -133,6 +147,7 @@ impl Queue {
             return Err(Error::InvalidRace);
         }
         Ok(Self {
+            catalog: 0,
             race,
             mode,
             granted: BTreeSet::new(),
@@ -146,6 +161,15 @@ impl Queue {
             first: false,
             short: false,
         })
+    }
+    pub fn race(&self) -> u8 {
+        self.race
+    }
+    pub fn mode(&self) -> Mode {
+        self.mode
+    }
+    pub fn labs(&self) -> [u16; 4] {
+        self.labs
     }
     pub fn entries(&self) -> &[Entry] {
         &self.entries
@@ -195,17 +219,21 @@ impl Queue {
         enabled: bool,
     ) -> Result<bool, Error> {
         item(items, id)?;
-        Ok(if enabled {
-            self.disabled.remove(&id)
+        self.bind(items)?;
+        if enabled {
+            let removed = self.disabled.remove(&id);
+            self.unbind_if_empty();
+            Ok(removed)
         } else {
-            self.disabled.insert(id)
-        })
+            Ok(self.disabled.insert(id))
+        }
     }
 
     /// Explicit AddResearch bypasses prerequisites and faction/mission locks.
     /// Already paid amounts remain spent. Other queued items are unaffected.
     pub fn grant(&mut self, items: &[Research], id: u32) -> Result<bool, Error> {
         item(items, id)?;
+        self.bind(items)?;
         if !self.granted.insert(id) {
             return Ok(false);
         }
@@ -243,10 +271,7 @@ impl Queue {
             }
             visiting.remove(&id);
             scheduled.insert(id);
-            let (cost, ticks) = match self.mode {
-                Mode::Campaign => (it.campaign_cost, it.campaign_ticks),
-                Mode::Skirmish => (it.skirmish_cost, it.skirmish_ticks),
-            };
+            let (cost, ticks) = self.mode.terms(it);
             let whole_time = scale(ticks, 100, rate(self.labs));
             add.push(Entry {
                 id,
@@ -259,6 +284,7 @@ impl Queue {
             });
         }
         let n = add.len();
+        self.bind(items)?;
         self.entries.extend(add);
         if self.current.is_none() {
             self.begin();
@@ -287,6 +313,7 @@ impl Queue {
         if self.current.is_some_and(|n| removed.contains(&n)) {
             self.begin();
         }
+        self.unbind_if_empty();
         Ok(removed.len())
     }
 
@@ -394,7 +421,7 @@ impl Queue {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn project(id: u32, prerequisites: &[u32]) -> Research {
+    pub(super) fn project(id: u32, prerequisites: &[u32]) -> Research {
         Research {
             id,
             race: 1,
@@ -489,6 +516,7 @@ mod tests {
         let mut trace = String::new();
         q.enqueue(&items, 2).unwrap();
         q.enqueue(&items, 0).unwrap();
+        let mut mid = Vec::new();
         for tick in 1..=300 {
             match tick {
                 24 => {
@@ -505,13 +533,43 @@ mod tests {
                 _ => [2, 0, 1, 0],
             };
             let completed = q.tick(labs, &mut funds);
+            if tick == 65 {
+                // Pause mid-project with a payment from each map. Continue
+                // from a different native writer during the comparison job.
+                for value in funds {
+                    mid.extend(value.to_le_bytes());
+                }
+                mid.extend(q.encode());
+                if let Some(builds) = crate::interchange::native_outputs() {
+                    for build in builds {
+                        let bytes = std::fs::read(build.join("research-mid.save")).unwrap();
+                        assert_eq!(bytes, mid);
+                        for (slot, word) in funds.iter_mut().zip(bytes[..16].as_chunks::<4>().0) {
+                            *slot = u32::from_le_bytes(*word);
+                        }
+                        q = Queue::decode(&bytes[16..], &items).unwrap();
+                    }
+                }
+            }
+            if matches!(tick, 1 | 21 | 65 | 81 | 130) {
+                q = Queue::decode(&q.encode(), &items).unwrap();
+            }
             let active = q.current().map(|e| (e.id, e.time_left, e.paid_by_level));
-            writeln!(&mut trace, "{tick} {funds:?} {active:?} {completed:?}").unwrap();
+            writeln!(
+                &mut trace,
+                "{tick} {funds:?} {active:?} {completed:?} {:016x}",
+                crate::session::checksum(&q.encode())
+            )
+            .unwrap();
         }
         assert!(q.granted().eq([0, 1]));
         assert_eq!(funds.iter().sum::<u32>(), 100);
         if let Some(dir) = std::env::var_os("MOON_TEST_OUTPUT") {
             use std::io::Write as _;
+            std::fs::File::create_new(std::path::PathBuf::from(&dir).join("research-mid.save"))
+                .unwrap()
+                .write_all(&mid)
+                .unwrap();
             std::fs::File::create_new(std::path::PathBuf::from(dir).join("research.txt"))
                 .unwrap()
                 .write_all(trace.as_bytes())
@@ -686,6 +744,19 @@ mod tests {
                 assert!(finished.insert(e.id));
             }
             assert!(!q.entries().is_empty());
+            let labs = [1, 1, 0, 0];
+            let mut money = [10_000; 4];
+            q.tick(labs, &mut money);
+            let mut copy = Queue::decode(&q.encode(), items)?;
+            assert_eq!(copy, q);
+            let mut wallet = money;
+            for n in 0..100 {
+                let active = if n < 40 { labs } else { [1, 1, 1, 0] };
+                assert_eq!(copy.tick(active, &mut wallet), q.tick(active, &mut money));
+            }
+            assert_eq!(wallet, money);
+            assert_eq!(copy, q);
+            assert_eq!(Queue::decode(&q.encode(), items)?, q);
         }
         Ok(())
     }

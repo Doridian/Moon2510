@@ -253,6 +253,7 @@ jobs:
             cmp "$linux/builders.rec" "$peer/builders.rec"
             cmp "$linux/builders-mid.save" "$peer/builders-mid.save"
             cmp "$linux/builders.save" "$peer/builders.save"
+            cmp "$linux/research-mid.save" "$peer/research-mid.save"
             cmp "$linux/research.txt" "$peer/research.txt"
             cmp "$linux/tutorial.rec" "$peer/tutorial.rec"
             cmp "$linux/tutorial.save" "$peer/tutorial.save"
