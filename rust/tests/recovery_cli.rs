@@ -584,6 +584,12 @@ fn installed_factory_selection_recovery() {
 
 #[test]
 #[ignore = "set MOON_WD to the installed directory and allow loopback sockets"]
+fn installed_lc_factory_selection_recovery() {
+    recover_from_map::<2>("--lc", 500, Opening::Factory(["LCUMO2", "LCWSR2"]));
+}
+
+#[test]
+#[ignore = "set MOON_WD to the installed directory and allow loopback sockets"]
 fn installed_ed4_shipment_recovery() {
     // One peer receives payment, then must undo it before retrying
     // the tick with the replacement host.
@@ -606,10 +612,15 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
         if let Opening::Factory([hull, weapon]) = opening
             && args.contains(&"--seed")
         {
+            let (campaign, slot) = match flag {
+                "--ed1" => ("campaignED_LS", "1"),
+                "--lc" => ("campaignlc_ds", "0"),
+                _ => panic!("missing campaign for {flag}"),
+            };
             cmd.arg("--campaign").arg(&wd).args([
-                "campaignED_LS",
+                campaign,
                 "--select",
-                "1",
+                slot,
                 "--factory-design",
                 hull,
                 weapon,

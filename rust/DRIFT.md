@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 56. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 57. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -94,8 +94,9 @@ ED1, ED2 and ED4–6 allow one unshielded ground or amphibious hull with
 one primary weapon. The choice is fixed for the mission. Vehicles use
 Rust's direct combat model, including artillery. Splash, trajectories,
 air targeting, rank, resupply, shields, a second mount and refits remain
-open. Later ED missions use special loadouts. UCS3–10 accept a ground walker. The UCS7
-airfield keeps its bomber. UCS2 and LC retain their mission products. The design list does not model all per-level build
+open. Later ED missions use special loadouts. UCS2–10 accept a ground
+walker. The UCS7 airfield keeps its bomber. LC1, LC2 and LC7–10 allow
+ground vehicle selection. The design list omits some per-level build
 restrictions. Standalone recordings can validate an installed ammo
 variant but cannot demonstrate that a campaign earned it.
 
@@ -103,6 +104,25 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## LC and UCS2 production at rules 57
+
+The [factory selection](src/world/design.rs) changes one product per
+mission. LC3–6 use static outposts. The LC tutorial retains its teaching
+vehicle. Starting units, air defense and scripted arrivals keep their
+equipment. Choosing a primary gun does not add anti-air targeting.
+The installed-data check verifies the selected product. LC orbital
+construction plans still rely on the snapshot checks during restore.
+
+UCS2 uses three existing factories. Its demo reserves the shaft payment
+before ordering walkers. The [restore check](src/world/defense.rs) uses
+the builder's ID to distinguish starting units from new UCS defenders
+and allows for queues lost when a factory is destroyed.
+
+The Rust UCS5 demo now replaces its destroyed power plant even when
+both factories survive. Some weapons leave the demo with no armed
+units and too few credits to buy another. A surviving builder cannot
+mine. The mission stays open under its existing defeat rules.
 
 ## UCS production at rules 56
 

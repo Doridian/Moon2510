@@ -713,6 +713,7 @@ mod tests {
         state.game =
             crate::Session::lc(land, &mission, &data.parameters()?, &data, 12)?.with_fog()?;
         state.player = Player(0);
+        assert!(super::super::factory_key(&data, &state).is_none());
         let mut invader = App::new(state);
         invader.key(KeyCode::Digit2)?;
         assert_eq!(invader.selected.len(), 28);
@@ -744,6 +745,9 @@ mod tests {
         let mut state = invader.state.unwrap();
         state.player = HUMAN;
         state.remaining = 500;
+        let key = super::super::factory_key(&data, &state).unwrap();
+        use moon2510::parameters::{LC_DEFENDER, LC_DEFENDER_GUN};
+        assert_eq!(key, format!("{LC_DEFENDER} + {LC_DEFENDER_GUN}"));
         let mut app = App::new(state);
         app.key(KeyCode::Digit1)?;
         let first = app.single().unwrap();
@@ -771,6 +775,14 @@ mod tests {
         let ticks = w.vehicle_ticks(unit);
         let factory = w.unit(unit).unwrap();
         assert!(factory.is_factory());
+        assert_eq!(
+            super::super::factory_line(w, HUMAN, unit, &key),
+            Some(format!(
+                "{key}   {} CR   {ticks} TICKS",
+                w.vehicle_cost(unit)
+            ))
+        );
+        assert!(super::super::factory_line(w, Player(0), unit, &key).is_none());
         let tile = factory.tiles().find(|&p| p != factory.pos()).unwrap();
         let canvas = Canvas::new(1200, 740);
         app.cursor = app.camera.view(&canvas, w).center(tile);

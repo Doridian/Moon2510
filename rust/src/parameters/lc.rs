@@ -7,9 +7,11 @@ use crate::world::{Combat, LcSite, OrbitPlan, Orbital};
 
 pub const LC7_DEFENDER: &str = "LCULU3";
 pub const LC7_GUN: &str = "LCWSR3";
+pub const LC8_DEFENDER: &str = "LCUHT1";
+pub const LC8_GUN: &str = "LCWHC1";
 
 pub(super) fn campaign_part(name: &str) -> bool {
-    [LC7_DEFENDER, LC7_GUN, "LCUHT1", "LCWHC1"]
+    [LC7_DEFENDER, LC7_GUN, LC8_DEFENDER, LC8_GUN]
         .iter()
         .any(|n| name.eq_ignore_ascii_case(n))
 }
@@ -92,7 +94,7 @@ impl Parameters {
 
     // Retain the siege tank available from the earlier LC relief column.
     pub(crate) fn lc8_defender(&self) -> io::Result<Product> {
-        self.lc_product("LCUHT1", "LCWHC1")
+        self.lc_product(LC8_DEFENDER, LC8_GUN)
     }
 
     fn lc_product(&self, hull: &str, gun: &str) -> io::Result<Product> {

@@ -18,8 +18,9 @@ impl Menu {
     fn factory_race(&self) -> Option<u8> {
         use Surface::*;
         match self.rows[self.selected].surface? {
-            Ucs3 | Ucs4 | Ucs5 | Ucs6 | Ucs7 | Ucs8 | Ucs9 | Ucs10 => Some(1),
+            Ucs2 | Ucs3 | Ucs4 | Ucs5 | Ucs6 | Ucs7 | Ucs8 | Ucs9 | Ucs10 => Some(1),
             Ed1 | Ed2 | Ed4 | Ed5 | Ed6 => Some(2),
+            Lc | Lc2 | Lc7 | Lc8 | Lc9 | Lc10 => Some(3),
             _ => None,
         }
     }
@@ -124,10 +125,11 @@ impl Panel {
             })
             .unwrap_or(0);
         Ok(Self {
-            title: if race == 1 {
-                "UCS FACTORY"
-            } else {
-                "ED FACTORY"
+            title: match race {
+                1 => "UCS FACTORY",
+                2 => "ED FACTORY",
+                3 => "LC FACTORY",
+                _ => return Err("unknown factory".into()),
             },
             choices,
             selected: current,
@@ -310,8 +312,12 @@ mod tests {
     #[test]
     #[ignore = "requires MOON_WD"]
     fn installed_product_follows_selected_slot_and_research() -> Result<()> {
+        check_product("campaignED_LS", 1, "ED FACTORY")?;
+        check_product("campaignlc_ds", 0, "LC FACTORY")
+    }
+
+    fn check_product(name: &str, slot: u32, title: &str) -> Result<()> {
         let dir = std::env::var("MOON_WD")?;
-        let name = "campaignED_LS";
         let options = super::super::tests::campaign(&dir, name);
         let Launch::Offered(entries, home) =
             campaigns::resolve(dir.clone(), name, None, false, &options.history)?
@@ -323,6 +329,7 @@ mod tests {
         let initial = menu.prepare(false)?.state.game.save();
         menu.toggle_factory();
         let panel = menu.factory.as_mut().expect("factory");
+        assert_eq!(panel.title, title);
         let design = panel.choices[1].as_ref().expect("researched design");
         let keys = design.keys.clone();
         assert_ne!(keys, design.names);
@@ -354,11 +361,25 @@ mod tests {
         menu.toggle_research();
         assert_eq!(menu.options.factory_design.as_ref(), Some(&keys));
         let ready = menu.prepare(false)?.state;
+        // Compare the picker path for a surface the campaign has already
+        // opened with the normal path that selects the same slot at launch.
+        let mut active = menu.options.clone();
+        active.selected = Some(slot);
+        let map = campaigns::choose(dir, name, active.selected, false, &active.history)?;
+        let resumed = crate::prepare_with_active(active, Some(map))?.state;
+        assert_eq!(ready.game.save(), resumed.game.save());
         let data = menu.library.as_ref().expect("campaign archive");
         let params = data.parameters()?;
-        let funding = menu.options.history.factory_research(data, name, Some(1))?;
+        let funding = menu
+            .options
+            .history
+            .factory_research(data, name, Some(slot))?;
         let resolved = params.ground_design(&funding.queue, &keys[0], &keys[1])?;
         assert!(ready.game.world().matches_factory_design(&resolved));
+        assert_eq!(
+            crate::display::scene::factory_key(data, &ready),
+            Some(format!("{} + {}", keys[0], keys[1]))
+        );
         let skirmish = menu.prepare(true)?.state;
         assert!(
             skirmish.game.world().builder_skirmish()

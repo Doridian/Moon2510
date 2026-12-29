@@ -68,7 +68,9 @@ pub fn ucs5_orders(w: &World, player: Player, mission: Ucs5) -> Vec<Command> {
             continue;
         }
         if u.is_builder() {
-            if factories < 2
+            // Two surviving factories can still have their paid queues
+            // paused after a raid destroys the power plant.
+            if (factories < 2 || !own().any(Unit::is_power_plant))
                 && let Some((cmd, cost)) = build_order(w, u, budget)
             {
                 budget -= cost;

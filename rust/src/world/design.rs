@@ -7,10 +7,14 @@ use std::io;
 
 impl World {
     /// Campaign side with a single configurable ground production slot.
-    /// UCS2 uses fixed defenders. Later ED missions have special loadouts.
+    /// UCS2 uses its original factories. Later ED missions have special loadouts.
     pub fn factory_race(&self) -> Option<u8> {
         match self.scenario {
             Scenario::UcsConquest => Some(1),
+            Scenario::UcsDefense if self.shaft.is_some() => Some(1),
+            // LC3–6 use static outposts. The tutorial shares LC7's orbital
+            // grid but teaches a fixed product.
+            Scenario::Lc if !self.tutorial_lc() => Some(3),
             Scenario::Ed1 | Scenario::Ed2 | Scenario::Ed4 | Scenario::Ed5 | Scenario::Ed6 => {
                 Some(2)
             }
@@ -20,8 +24,10 @@ impl World {
 
     fn factory_product(&self) -> Option<Product> {
         match self.factory_race()? {
+            1 if self.is_defense() => self.defender,
             1 => Some(self.kit?.vehicle),
             2 => Some(self.recipe?.vehicle),
+            3 => self.defender,
             _ => None,
         }
     }
@@ -43,6 +49,25 @@ impl World {
     /// costs and power terms stay fixed throughout these missions. For a
     /// custom vehicle, also verify the product with matches_factory_design.
     pub fn matches_factory_economy(&self, params: &Parameters) -> io::Result<bool> {
+        if self.factory_race().is_some() && self.defender.is_some() {
+            // UCS2 and LC keep the vehicle product separate from deployed
+            // sites, scripted arrivals and construction costs.
+            if let Some(ids) = self.factory_design {
+                return Ok(params
+                    .installed_ground_designs(ids)?
+                    .any(|d| self.matches_factory_design(&d)));
+            }
+            let default = if self.is_defense() {
+                params.ucs_defender()?
+            } else if self.lc7() {
+                params.lc7_defender()?
+            } else if self.lc8() || self.lc9() || self.lc10() {
+                params.lc8_defender()?
+            } else {
+                params.lc_defender()?
+            };
+            return Ok(self.defender == Some(default));
+        }
         if self.conquest() {
             let Some(kit) = self.kit else {
                 return Ok(false);
@@ -111,6 +136,13 @@ impl World {
                 }
                 self.recipe = Some(recipe);
             }
+            (Some(1 | 3), None, None)
+                if self.defender.is_some()
+                    && product.combat.valid(false)
+                    && product.combat.weapon.is_some() =>
+            {
+                self.defender = Some(product);
+            }
             _ => return Err(invalid("mission has no configurable ground factory")),
         }
         self.factory_design = Some(ids);
@@ -134,6 +166,7 @@ fn ground([hull, gun]: [u32; 2], product: Product) -> bool {
     hull >> 16 != gun >> 16
         && product.price >= 2
         && product.ticks >= 2
+        && product.combat.weapon.is_some()
         && product.combat.shield.is_none()
         && matches!(
             product.combat.travel,
@@ -418,6 +451,79 @@ mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ucs2_factory_preserves_shaft_and_wave_profiles() -> io::Result<()> {
+        use crate::archive::Archive;
+        use crate::eco::{base::BaseResearch, campaign::CampaignRuntime};
+        use crate::research::{Mode, Queue};
+        use crate::session::Session;
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&dir))?;
+        let params = data.parameters()?;
+        let script = data.script("campaignUCS_LS")?;
+        let mut runtime = CampaignRuntime::start(&script)?;
+        runtime.advance_to_choice(200)?;
+        let queue = BaseResearch::replay(&params, &runtime.bases(&data)?, 1)?.queue;
+        let (m, land) = data.mission("!ds_ucsmission2")?;
+        let game =
+            Session::ucs_defense(land.clone(), &m, &params, &data.script("ls_ucs_m02")?, 12)?
+                .with_fog()?;
+        let base = game.world();
+        assert_eq!(base.factory_race(), Some(1));
+        assert!(base.matches_default_factory_design(&params)?);
+        let default = params.ucs_defender()?;
+        let custom = params
+            .ground_designs(&queue)?
+            .find(|d| d.product != default && d.price() + World::SHAFT_PRICE <= base.credits(HUMAN))
+            .expect("UCS ground design affordable alongside a shaft");
+        let foreign = Queue::new(2, Mode::Campaign).unwrap();
+        let ed = params.ground_designs(&foreign)?.next().unwrap();
+        assert!(
+            game.fork()
+                .with_factory_design(&params, &foreign, ed.ids)
+                .is_err()
+        );
+        let selected = game
+            .fork()
+            .with_factory_design(&params, &queue, custom.ids)?;
+        let restored = Session::restore(land.clone(), &selected.save())?;
+        let w = restored.world();
+        assert!(w.matches_factory_economy(&params)?);
+        assert!(w.matches_factory_design(&params.ground_design_by_id(&queue, custom.ids)?));
+        assert!(!w.matches_default_factory_design(&params)?);
+        let mut reverted = w.clone();
+        reverted.factory_design = None;
+        reverted.defender = Some(default);
+        assert_eq!(reverted.snapshot(), base.snapshot());
+        let mut wrong = custom;
+        wrong.product.ticks += 1;
+        for other in [ed, wrong] {
+            let mut bad = w.clone();
+            bad.defender = Some(other.product);
+            bad.factory_design = Some(other.ids);
+            let loaded = World::restore(land.clone(), &bad.snapshot()).unwrap();
+            assert!(!loaded.matches_factory_economy(&params)?);
+            assert!(
+                !params
+                    .installed_ground_designs(other.ids)?
+                    .any(|d| loaded.matches_factory_design(&d))
+            );
+        }
+        let factories = w
+            .units()
+            .filter(|u| u.is_factory())
+            .map(|u| u.id())
+            .collect::<Vec<_>>();
+        assert_eq!(factories.len(), 3);
+        assert!(
+            factories
+                .iter()
+                .all(|&id| w.production_plan(id) == Some(custom.product))
+        );
+        verify_recording(restored, factories[0], custom, &params)
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_ucs_ground_factory_preserves_placed_units_and_airfield() -> io::Result<()> {
         use crate::archive::Archive;
         use crate::research::{Mode, Queue};
@@ -489,7 +595,107 @@ mod tests {
         Ok(())
     }
 
-    // Use a real ED6 factory. Record the launch choice and an ordinary
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_lc_factory_choice_preserves_placed_units_and_scripted_profiles() -> io::Result<()>
+    {
+        use crate::archive::Archive;
+        use crate::eco::{base::BaseResearch, campaign::CampaignRuntime};
+        use crate::research::{Mode, Queue};
+        use crate::session::Session;
+
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&dir))?;
+        let params = data.parameters()?;
+        let script = data.script("campaignLC_DS")?;
+        let mut runtime = CampaignRuntime::start(&script)?;
+        runtime.advance_to_choice(200)?;
+        let queue = BaseResearch::replay(&params, &runtime.bases(&data)?, 3)?.queue;
+        let custom = params.ground_design(&queue, "LCULU2", "LCWCH2")?;
+        let ids = custom.ids;
+        let ucs = Queue::new(1, Mode::Campaign).unwrap();
+        let foreign = params.ground_designs(&ucs)?.next().unwrap();
+        let openings = [
+            Session::lc_with_roster,
+            Session::lc2_with_roster,
+            Session::lc3_with_roster,
+            Session::lc4_with_roster,
+            Session::lc5_with_roster,
+            Session::lc6_with_roster,
+            Session::lc7_with_roster,
+            Session::lc8_with_roster,
+            Session::lc9_with_roster,
+            Session::lc10_with_roster,
+            Session::tutorial_lc_with_roster,
+        ];
+        for (n, open) in (1..).zip(openings) {
+            let name = if n == 11 {
+                "!TutorialLC".into()
+            } else {
+                format!("!ds_lcmission{n}")
+            };
+            let (mission, land) = data.mission(&name)?;
+            let (game, _) = open(land.clone(), &mission, &params, &data, 12)?;
+            if matches!(n, 3..=6 | 11) {
+                assert_eq!(game.world().factory_race(), None);
+                let mut bad = game.world().clone();
+                bad.factory_design = Some(ids);
+                assert!(World::restore(land, &bad.snapshot()).is_err());
+                assert!(game.with_factory_design(&params, &queue, ids).is_err());
+                continue;
+            }
+            let game = game.with_fog()?;
+            assert_eq!(game.world().factory_race(), Some(3));
+            assert!(game.world().matches_default_factory_design(&params)?);
+            assert!(
+                game.fork()
+                    .with_factory_design(&params, &ucs, foreign.ids)
+                    .is_err()
+            );
+            let selected = game.fork().with_factory_design(&params, &queue, ids)?;
+            let restored = Session::restore(land.clone(), &selected.save())?;
+            let w = restored.world();
+            assert!(w.matches_factory_design(&params.ground_design_by_id(&queue, ids)?));
+            assert!(w.matches_factory_economy(&params)?);
+            assert!(
+                params
+                    .installed_ground_designs(ids)?
+                    .any(|d| w.matches_factory_design(&d))
+            );
+            // Neither the kit, orbital plans, nor any deployed unit changed.
+            let mut original = w.clone();
+            original.factory_design = None;
+            assert!(!original.matches_default_factory_design(&params)?);
+            original.defender = game.world().defender;
+            assert_eq!(original.snapshot(), game.world().snapshot());
+            if n == 1 {
+                for mut forged in [custom, foreign] {
+                    if forged.ids == ids {
+                        forged.product.ticks += 1;
+                    }
+                    let mut bad = w.clone();
+                    bad.factory_design = Some(forged.ids);
+                    bad.defender = Some(forged.product);
+                    let loaded = World::restore(land.clone(), &bad.snapshot()).unwrap();
+                    assert!(!loaded.matches_factory_economy(&params)?);
+                    assert!(
+                        !params
+                            .installed_ground_designs(forged.ids)?
+                            .any(|d| loaded.matches_factory_design(&d))
+                    );
+                }
+                let factory = w
+                    .units()
+                    .find(|u| u.is_factory() && w.powered(u.id()))
+                    .unwrap()
+                    .id();
+                verify_recording(restored, factory, custom, &params)?;
+            }
+        }
+        Ok(())
+    }
+
+    // Use a real factory. Record the launch choice and an ordinary
     // order, then verify the partial production countdown without assets.
     fn verify_recording(
         mut game: crate::session::Session,
@@ -500,10 +706,11 @@ mod tests {
         use crate::replay::{self, Recorder};
         use crate::turns::{MachineId, OrderSource, Turn};
         let mut tape = Recorder::start(Vec::new(), &game)?;
-        let before = game.world().credits(HUMAN);
+        let mut before = 0;
         let mut source = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
         while game.world().tick() < 70 {
             let orders = if game.world().tick() == 65 {
+                before = game.world().credits(HUMAN);
                 vec![source.issue(Command::Produce { unit: factory }).unwrap()]
             } else {
                 vec![]
@@ -521,7 +728,10 @@ mod tests {
             |_| {},
         )?;
         assert_eq!(recovered.save(), game.save());
-        let w = recovered.world();
+        let loaded =
+            crate::session::Session::restore(game.world().land().clone(), &recovered.save())?;
+        assert_eq!(loaded.save(), game.save());
+        let w = loaded.world();
         assert!(w.matches_factory_design(&design));
         assert!(w.matches_factory_economy(params)?);
         assert_eq!(

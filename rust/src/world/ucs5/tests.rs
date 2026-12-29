@@ -191,3 +191,52 @@ fn breakout_interchange() {
         }
     }
 }
+
+#[test]
+fn bot_restores_power_to_two_paid_factory_queues() {
+    let mut g = opening();
+    while !mission(&g).controls() {
+        assert!(g.world().tick() < 2500);
+        g.advance(turn(&g, HUMAN, [])).unwrap();
+    }
+    let mut w = g.world().clone();
+    let unit = w.units().find(|u| u.is_builder()).unwrap().id();
+    for (building, x, y) in [
+        (Building::PowerPlant, 89, 194),
+        (Building::Factory, 90, 193),
+        (Building::Factory, 91, 194),
+    ] {
+        w.issue(
+            HUMAN,
+            Command::Construct {
+                unit,
+                building,
+                at: Pos { x, y },
+            },
+        )
+        .unwrap();
+        for _ in 0..10 {
+            w.step().unwrap();
+        }
+    }
+    let factories: Vec<_> = w.units().filter(|u| u.is_factory()).map(Unit::id).collect();
+    assert_eq!(factories.len(), 2);
+    for &unit in &factories {
+        w.issue(HUMAN, Command::Produce { unit }).unwrap();
+    }
+    let plant = w.units().find(|u| u.is_power_plant()).unwrap().id();
+    w.units.remove(&plant);
+    w.step().unwrap();
+    for &id in &factories {
+        assert_eq!(w.unit(id).unwrap().production(), Some((1, 10)));
+    }
+    for cmd in crate::skirmish::ucs5_orders(&w, HUMAN, mission(&g)) {
+        w.issue(HUMAN, cmd).unwrap();
+    }
+    for _ in 0..10 {
+        w.step().unwrap();
+    }
+    for id in factories {
+        assert_eq!(w.unit(id).unwrap().production(), Some((1, 9)));
+    }
+}

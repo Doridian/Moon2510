@@ -17,8 +17,8 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52419981319) passed at rules 53. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on five ED and eight UCS maps and ED4 credits and carriers. | Other factories, base logistics and general transfers. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52440163256) passed at rules 55. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on five ED, nine UCS and six LC maps and ED4 credits and carriers. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 56, world snapshot 56, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 55 are incompatible.
+Rules 57, world snapshot 57, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 56 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +63,29 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### LC and UCS2 production at rules 57
+
+[Factory selection](README.md#choose-a-factory-vehicle) now covers
+20 numbered missions. See [the limits](DRIFT.md#lc-and-ucs2-production-at-rules-57).
+
+- LC1, LC2 and LC7–10 use the selected vehicle in ground factories.
+  `lc_factory_interchange` saves a paid hovercraft order at tick 15
+  and checks the delivered vehicle, income and ending balance.
+- The installed LC1 host handoff passed with LCUMO2 + LCWSR2. In a
+  separate fog run with seed 12, both direct and campaign playback
+  reproduced the loss of the research center at tick 19,140.
+- UCS2 can buy a shaft and queue defenders in the same turn. Its
+  restore tests cover altered payments and altered vehicle profiles.
+- UCS5 now restores power to both paid queues after a raid. The
+  regression test checks that both orders resume.
+- The UCS2 fog run with UCSUML3 + UCSWSCH2 won at tick 60,080.
+  Both replays matched the save byte for byte. Windowed launches
+  now preserve the campaign when a mission opens automatically.
+- The ten-mission LC campaign, 40 graphics and client tests and strict
+  Clippy passed. The local arm64 Mac and Foxcompute x86-64 Linux builds
+  produced 214 identical files. The Mac passed 43 interchange checks
+  and two host changes using files from those two platforms.
 
 ### UCS production at rules 56
 

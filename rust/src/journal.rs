@@ -377,8 +377,8 @@ impl Journal {
     ) -> Result<Funding> {
         let script = data.script(name)?;
         let (run, funding) = self.selected(data, &script, slot)?;
-        if !matches!(run.base_home(), Some(1 | 2)) {
-            return Err("factory selection requires a UCS or ED campaign".into());
+        if !run.supports_bases() {
+            return Err("factory selection requires a campaign home base".into());
         }
         match funding {
             Some(value) => Ok(value),

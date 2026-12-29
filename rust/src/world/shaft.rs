@@ -269,6 +269,48 @@ mod tests {
     }
 
     #[test]
+    fn custom_defenders_and_shaft_preserve_separate_payments() {
+        use crate::world::{Travel, Weapon};
+        let (mut w, unit, tank) = setup();
+        let original = w.unit(tank).unwrap().combat;
+        let mut product = w.defender.unwrap();
+        product.price = 700;
+        product.combat.travel = Travel::Vehicle { straight: 4 };
+        product.combat.weapon = Some(Weapon::test_gun());
+        let ids = [12 << 16, 23 << 16];
+        w.select_factory_design(ids, product).unwrap();
+        let factory = w.units().find(|u| u.is_factory()).unwrap().id();
+        w.issue(UCS, Command::Shaft { unit, at: SITE }).unwrap();
+        for _ in 0..2 {
+            w.issue(UCS, Command::Produce { unit: factory }).unwrap();
+        }
+        w.step().unwrap();
+        assert_eq!(w.credits(UCS), 4000 - PRICE - 2 * product.price);
+        let mut restored = resume(&w);
+        assert_eq!(restored.factory_design(), Some(ids));
+        assert_eq!(restored.unit(factory).unwrap().production(), Some((2, 3)));
+        for _ in 1..product.ticks {
+            w.step().unwrap();
+            restored.step().unwrap();
+            assert_eq!(w.snapshot(), restored.snapshot());
+        }
+        let delivered = w.units().last().unwrap();
+        assert_eq!(delivered.combat, product.combat);
+        assert_eq!(w.unit(tank).unwrap().combat, original);
+        let mut bad = w.clone();
+        bad.defender.as_mut().unwrap().combat.max_hp += 1;
+        assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
+        let mut bad = w.clone();
+        bad.credits[1] += product.price;
+        assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
+        // A canceled shaft and a destroyed producer do not refund orders.
+        w.units.remove(&unit);
+        w.units.remove(&factory);
+        w.step().unwrap();
+        assert_eq!(resume(&w).credits(UCS), 4000 - PRICE - 2 * product.price);
+    }
+
+    #[test]
     fn paid_once_reserves_surface_until_open_and_keeps_gate_on_builder_loss() {
         let (mut w, unit, tank) = setup();
         let shaft = Command::Shaft { unit, at: SITE };

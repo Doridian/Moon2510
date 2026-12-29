@@ -714,9 +714,18 @@ struct Prepared {
     mission: Option<Mission>,
 }
 
-fn prepare(mut opts: options::Options) -> Result<Prepared> {
+fn prepare(opts: options::Options) -> Result<Prepared> {
+    prepare_with_active(opts, None)
+}
+
+// The picker can already have an active surface (e.g. UCS5). Preserve
+// the campaign identity for production and never select the slot twice.
+fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Result<Prepared> {
     let campaign = if let Map::Campaign(dir, name) = opts.map {
-        opts.map = campaigns::choose(dir, &name, opts.selected, opts.builders, &opts.history)?;
+        opts.map = match active {
+            Some(map) => map,
+            None => campaigns::choose(dir, &name, opts.selected, opts.builders, &opts.history)?,
+        };
         Some(name)
     } else {
         None

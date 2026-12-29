@@ -459,7 +459,13 @@ impl World {
                         cargo: 0,
                         ..
                     },
-                ) if u.id.get() > initial && u.combat == d.combat => survivors += 1,
+                ) if u.id.get() > initial
+                    && u.combat == d.combat
+                    && !u.is_aircraft()
+                    && u.air.weapon == AirWeapon::None =>
+                {
+                    survivors += 1
+                }
                 (
                     Player(0),
                     Role::Vehicle {

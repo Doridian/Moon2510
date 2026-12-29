@@ -999,7 +999,7 @@ impl ApplicationHandler for Browser {
     }
 }
 
-pub(crate) fn browse(mut options: Options) -> Result<Option<Match>> {
+pub(crate) fn browse(options: Options) -> Result<Option<Match>> {
     let (entries, home) = if let Map::Campaign(dir, name) = &options.map {
         match campaigns::resolve(
             dir.clone(),
@@ -1009,8 +1009,7 @@ pub(crate) fn browse(mut options: Options) -> Result<Option<Match>> {
             &options.history,
         )? {
             Launch::Active(map) => {
-                options.map = map;
-                return run(crate::prepare(options)?).map(Some);
+                return run(crate::prepare_with_active(options, Some(map))?).map(Some);
             }
             Launch::Offered(entries, home) => (entries, home),
         }
@@ -1090,6 +1089,7 @@ mod tests {
                         | Surface::Ed4
                         | Surface::Ed5
                         | Surface::Ed6
+                        | Surface::Ucs2
                         | Surface::Ucs3
                         | Surface::Ucs4
                         | Surface::Ucs5
@@ -1098,6 +1098,12 @@ mod tests {
                         | Surface::Ucs8
                         | Surface::Ucs9
                         | Surface::Ucs10
+                        | Surface::Lc
+                        | Surface::Lc2
+                        | Surface::Lc7
+                        | Surface::Lc8
+                        | Surface::Lc9
+                        | Surface::Lc10
                 )
             );
             assert_eq!(menu.key(KeyCode::KeyF), enabled.then_some(Action::Factory));

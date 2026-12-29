@@ -13,7 +13,7 @@ mod lc;
 mod production;
 pub use production::GroundDesign;
 mod research;
-pub use lc::{LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN};
+pub use lc::{LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN, LC8_DEFENDER, LC8_GUN};
 pub use research::{DesignKind, DesignStatus, Research};
 
 const BUILDING: u32 = 0x0001_0101;

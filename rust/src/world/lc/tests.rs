@@ -169,6 +169,41 @@ fn wave_validation_allows_a_full_map_but_rejects_missing_arrivals_and_labs() {
 }
 
 #[test]
+fn lc_factory_interchange() {
+    let game = opening();
+    let mut product = game.world().defender.unwrap();
+    product.price = 715;
+    product.ticks = 18;
+    product.combat.max_hp = 317;
+    product.combat.travel = Travel::Amphibious {
+        straight: 7,
+        shallow: 8,
+        deep: 10,
+    };
+    let ids = [9 << 16, (13 << 16) + 2];
+    let game = game.with_test_factory(ids, product);
+    // The checkpoint falls between paying for the order and its launch.
+    let end = crate::interchange::mission_with_orders(game, "hover", 15, |g| {
+        let w = g.world();
+        let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
+        if w.tick() == 5 {
+            let unit = w.units().find(|u| u.is_factory()).unwrap().id();
+            let mut src = OrderSource::new(MachineId(1), g.next_sequences()[1]).unwrap();
+            host.submit(src.issue(Command::Produce { unit }).unwrap())
+                .unwrap();
+        }
+        host.seal().unwrap()
+    });
+    let w = end.world();
+    assert_eq!(w.factory_design(), Some(ids));
+    assert_eq!(w.credits(HUMAN), 3000 + w.income(HUMAN) - product.price);
+    assert!(
+        w.units()
+            .any(|u| u.player == HUMAN && u.combat == product.combat)
+    );
+}
+
+#[test]
 fn defend_lc_research_through_first_wave() {
     let mut game = opening();
     let land = game.world().land().clone();

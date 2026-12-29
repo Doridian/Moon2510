@@ -787,6 +787,58 @@ mod tests {
     }
 
     #[test]
+    fn orbital_factory_reloads_custom_ground_product_mid_queue() {
+        let mut w = start().world().clone();
+        let ids = [42 << 16, 53 << 16];
+        let mut product = w.defender.unwrap();
+        product.price = 311;
+        product.ticks = 8;
+        product.combat.travel = Travel::Vehicle { straight: 2 };
+        product.combat.max_hp = 317;
+        let mut invalid = product;
+        invalid.combat.shield = Some(Shield {
+            capacity: 500,
+            period: 10,
+        });
+        assert!(w.select_factory_design(ids, invalid).is_err());
+        invalid = product;
+        invalid.combat.weapon = None;
+        assert!(w.select_factory_design(ids, invalid).is_err());
+        w.select_factory_design(ids, product).unwrap();
+        w.show_lc_area(w.lc7_point(11).unwrap(), 10);
+        for cmd in landing() {
+            w.issue(LC, cmd).unwrap();
+        }
+        for _ in 0..20 {
+            w.step().unwrap();
+        }
+        let unit = w.unit_at(FACTORY).unwrap().id;
+        let before = w.credits(LC);
+        w.issue(LC, Command::Produce { unit }).unwrap();
+        w.step().unwrap();
+        assert_eq!(w.credits(LC), before - product.price);
+        let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+        let mut resumed = restore(&w).unwrap();
+        assert_eq!(resumed.factory_design(), Some(ids));
+        assert_eq!(resumed.unit(unit).unwrap().production(), Some((1, 7)));
+        for _ in 1..product.ticks {
+            w.step().unwrap();
+            resumed.step().unwrap();
+            assert_eq!(resumed.snapshot(), w.snapshot());
+        }
+        let delivered = w.units().last().unwrap();
+        assert_eq!(delivered.combat, product.combat);
+        assert_eq!(delivered.air.weapon, AirWeapon::None);
+        assert_eq!(w.lc7_arrival(delivered), None);
+        let mut bad = restore(&w).unwrap();
+        bad.defender.as_mut().unwrap().price += 1;
+        assert!(restore(&bad).is_err());
+        let mut bad = w.clone();
+        bad.units.get_mut(&delivered.id).unwrap().air.weapon = AirWeapon::Shared;
+        assert!(restore(&bad).is_err());
+    }
+
+    #[test]
     fn orbit_capacity_overlap_and_refund() {
         let mut g = start();
         while g.world().tick() < 35 {

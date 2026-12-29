@@ -36,6 +36,55 @@ impl World {
         Ok(())
     }
 
+    // The shaft builder is placed last at UCS2 startup. Later friendly
+    // IDs can only come from a paid ground queue. Enemy arrivals use the
+    // script profiles and share the ID sequence, so check ownership first.
+    pub(super) fn validate_defender_production(
+        &self,
+        paid_outside_queue: u32,
+        deaths: u32,
+    ) -> Result<(), Error> {
+        let bad = Error::InvalidSnapshot;
+        let initial = self.shaft.ok_or(bad)?.builder;
+        let product = self.defender.ok_or(bad)?;
+        let period = u64::from(product.ticks);
+        let mut live = 0;
+        // A lost factory might have been producing until this tick.
+        let mut capacity = u64::from(deaths).saturating_mul(self.tick / period);
+        for u in self.units().filter(|u| u.player == Player(1)) {
+            if u.id > initial {
+                if !matches!(
+                    u.role,
+                    Role::Vehicle {
+                        kind: super::VehicleKind::Profiled,
+                        ..
+                    }
+                ) || u.combat != product.combat
+                {
+                    return Err(bad);
+                }
+                live += 1;
+            } else if let Some((queued, remaining)) = u.production() {
+                let spent = if queued == 0 {
+                    0
+                } else {
+                    period.checked_sub(u64::from(remaining)).ok_or(bad)?
+                };
+                capacity =
+                    capacity.saturating_add(self.tick.checked_sub(spent).ok_or(bad)? / period);
+            }
+        }
+        // Each casualty can explain at most one missing vehicle or a
+        // destroyed factory's entire prepaid queue.
+        let lost = paid_outside_queue.checked_sub(live).ok_or(bad)?;
+        if lost > deaths.saturating_mul(u32::from(super::production::QUEUE_LIMIT))
+            || u64::from(live) > capacity
+        {
+            return Err(bad);
+        }
+        Ok(())
+    }
+
     // During UCS2 only vehicles can be created. The change in this
     // counter tracks vehicle losses even if a factory finishes on that tick.
     pub(crate) fn missing_vehicles(&self) -> usize {

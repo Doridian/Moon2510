@@ -1644,6 +1644,7 @@ pub(super) fn factory_key(data: &crate::Archive, state: &crate::Match) -> Option
             Some(ids) => params.ground_names(ids),
             None => params.ed_vehicle_design(false),
         },
+        3 => super::models::lc_product(&params, world),
         _ => return None,
     }
     .ok()?;

@@ -9,8 +9,8 @@ use moon2510::mission::Mission;
 use moon2510::objective::Objective;
 use moon2510::parameters::{
     ED_BUILDER, ED7_GUN, ED7_ROCKET, ED7_TANK, LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN,
-    Parameters, Raider, UCS_BUILDER, UCS_FACTORY, UCS_PLANT, UCS5_GUARD, UCS5_GUN, UCS7_BOMB,
-    UCS7_BOMBER,
+    LC8_DEFENDER, LC8_GUN, Parameters, Raider, UCS_BUILDER, UCS_FACTORY, UCS_PLANT, UCS5_GUARD,
+    UCS5_GUN, UCS7_BOMB, UCS7_BOMBER,
 };
 use moon2510::session::Session;
 use moon2510::world::{Building, Orbital, Player, Unit, UnitId};
@@ -177,20 +177,26 @@ impl Models {
             _ => return Err("no visual roster for this scenario".into()),
         };
         let mut products = Vec::new();
+        // Keep script arrivals and the starting roster separate. Only
+        // subsequent factory vehicles use this product on the human side.
+        let lc_vehicle = || -> Result<_> {
+            let (hull, gun) = lc_product(&params, game.world())?;
+            Ok((Product::Vehicle, design(hull, Some(gun))))
+        };
         if game.world().lc10() {
-            products.push((Product::Vehicle, design("LCUHT1", Some("LCWHC1"))));
+            products.push(lc_vehicle()?);
             for i in 0..15 {
                 let d = moon2510::deployment::lc10_design(i).ok_or("missing LC10 design")?;
                 products.push((Product::Lc10(i), d));
             }
         } else if game.world().lc9() {
-            products.push((Product::Vehicle, design("LCUHT1", Some("LCWHC1"))));
+            products.push(lc_vehicle()?);
             for i in 0..10 {
                 let d = moon2510::deployment::lc9_design(i).ok_or("missing UCS design")?;
                 products.push((Product::Lc9(i), d));
             }
         } else if game.world().lc8() {
-            products.push((Product::Vehicle, design("LCUHT1", Some("LCWHC1"))));
+            products.push(lc_vehicle()?);
             for i in 0..14 {
                 let d = moon2510::deployment::lc8_design(i).ok_or("missing UCS design")?;
                 products.push((Product::Lc8(i), d));
@@ -205,7 +211,7 @@ impl Models {
             for kind in Orbital::ALL {
                 products.push((Product::Orbit(kind), params.orbital_appearance(kind)?));
             }
-            products.push((Product::Vehicle, design(LC7_DEFENDER, Some(LC7_GUN))));
+            products.push(lc_vehicle()?);
             products.push((Product::Lc7(0), design("EDUA22", Some("EDWAR2"))));
             for (i, second) in ["EDBANNER", "EDWHC1"].into_iter().enumerate() {
                 let mut vehicle = design("EDUBT2", Some("EDWHC1"));
@@ -277,7 +283,7 @@ impl Models {
             }
             products.push((Product::CapturedHq, design("UCSBHQ", None)));
         } else if game.world().lc() && !game.world().lc3() {
-            products.push((Product::Vehicle, design(LC_DEFENDER, Some(LC_DEFENDER_GUN))));
+            products.push(lc_vehicle()?);
             if !game.world().lc2() {
                 for raider in params.lc_raiders()? {
                     // Repeated wave entries represent the same artwork.
@@ -786,6 +792,22 @@ impl Models {
     }
 }
 
+pub(super) fn lc_product<'a>(
+    params: &'a Parameters,
+    w: &moon2510::world::World,
+) -> std::io::Result<(&'a str, &'a str)> {
+    if let Some(ids) = w.factory_design() {
+        return params.ground_names(ids);
+    }
+    Ok(if w.lc7() {
+        (LC7_DEFENDER, LC7_GUN)
+    } else if w.lc8() || w.lc9() || w.lc10() {
+        (LC8_DEFENDER, LC8_GUN)
+    } else {
+        (LC_DEFENDER, LC_DEFENDER_GUN)
+    })
+}
+
 pub(super) fn ucs_product<'a>(
     params: &'a Parameters,
     w: &moon2510::world::World,
@@ -1177,6 +1199,19 @@ mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ucs2_custom_ground_product_preserves_tunnel_units() -> Result<()> {
+        use moon2510::research::{Mode, Queue};
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_ucsmission2")?;
+        let params = data.parameters()?;
+        let queue = Queue::new(1, Mode::Campaign)?;
+        let game = Session::ucs_defense(land, &mission, &params, &data.script("ls_ucs_m02")?, 12)?;
+        check_product(data, mission, game, queue, params.ucs_vehicle_design(false))
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_ucs7_custom_ground_product_keeps_aircraft_and_waves() -> Result<()> {
         use moon2510::research::{Mode, Queue};
         let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
@@ -1184,17 +1219,43 @@ mod tests {
         let (mission, land) = data.mission("!ds_ucsmission7")?;
         let params = data.parameters()?;
         let queue = Queue::new(1, Mode::Campaign)?;
+        let game = Session::ucs7(land, &mission, &params, &data, 12)?;
+        check_product(data, mission, game, queue, params.ucs_vehicle_design(true))
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_lc10_custom_product_keeps_relief_and_attack_models() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_lcmission10")?;
+        let queue = crate::journal::Journal::default()
+            .factory_research(&data, "campaignlc_ds", Some(0))?
+            .queue;
+        let game = Session::lc10(land, &mission, &data.parameters()?, &data, 12)?;
+        check_product(data, mission, game, queue, (LC8_DEFENDER, LC8_GUN))
+    }
+
+    fn check_product(
+        data: Archive,
+        mission: Mission,
+        game: Session,
+        queue: moon2510::research::Queue,
+        default: (&str, &str),
+    ) -> Result<()> {
+        let params = data.parameters()?;
         let product = params
             .ground_designs(&queue)?
-            .find(|d| (d.hull, d.weapon) != params.ucs_vehicle_design(true))
-            .expect("alternative UCS design");
-        let game = Session::ucs7(land.clone(), &mission, &params, &data, 12)?;
+            .find(|d| (d.hull, d.weapon) != default)
+            .expect("alternative design");
+        let land = game.world().land().clone();
         let art = Artwork::default();
         let initial = Models::with_art(&data, &game, &mission, &art)?;
         let chosen = game.with_factory_design(&params, &queue, product.ids)?;
         let restored = Session::restore(land, &chosen.save())?;
         let models = Models::with_art(&data, &restored, &mission, &art)?;
         assert_eq!(models.initial, initial.initial);
+        assert!(initial.products.iter().any(|(k, _)| *k == Product::Vehicle));
         let expected = Model::load(
             &data,
             &params,

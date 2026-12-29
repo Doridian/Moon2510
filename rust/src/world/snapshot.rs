@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x38";
+const VERSION: &[u8; 4] = b"M25\x39";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -198,7 +198,7 @@ impl World {
             bytes.extend(delivered.to_le_bytes());
         }
         // 0/1 are unchanged. 2 includes IDs plus an ED recipe, 3 includes
-        // IDs alone because UCS stores its product with the conquest kit.
+        // IDs alone. The product follows in the conquest kit or defender slot.
         if let Some(ids) = self.factory_design {
             bytes.push(if self.recipe.is_some() { 2 } else { 3 });
             for id in ids {
@@ -1171,6 +1171,9 @@ impl World {
                     || spent / price < queued
                 {
                     return Err(Error::InvalidSnapshot);
+                }
+                if slot == 1 && self.is_defense() && self.factory_design.is_some() {
+                    self.validate_defender_production(spent / price - queued, deaths)?;
                 }
             }
         }

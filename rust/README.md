@@ -390,8 +390,9 @@ for that mission. Returning to the chooser leaves your journal unchanged.
 
 ## Choose a factory vehicle
 
-Before launching ED1, ED2, ED4–6 or UCS3–10 in the local campaign
-chooser, press **F**. For missions that open automatically, pass
+Ground factories support vehicle selection on ED1, ED2, ED4–6, UCS2–10,
+LC1, LC2 and LC7–10. Press **F** in the local campaign chooser.
+For missions that open automatically, pass
 `--factory-design HULL WEAPON` on the command line. Click a vehicle or use the arrows. **Enter** confirms,
 **Home** highlights the mission default and **Escape** cancels.
 Check the price, production time and weapon in the preview. The names
@@ -408,14 +409,22 @@ but is an escort with no factory. ED4 lets you build the pair.
 "$moon" play --campaign "$WD" campaignED_LS --journal third.journal --select 4 --factory-design EDUHT3 EDWART --fog --window
 ```
 
-For UCS, play the first two missions with the default vehicles. UCS2
-opens automatically. On UCS3 try the heavy plasma walker.
+This UCS example uses the default vehicles for the first two missions.
+UCS2 opens automatically, so add the design flag to the second command
+to change the defenders. Try `--factory-design UCSUML3 UCSWSCH2`.
+On UCS3 try the heavy plasma walker.
 
 ```sh
 "$moon" demo --campaign "$WD" campaignUCS_LS --seed 12 --fog --save-journal ucs1.journal
 "$moon" demo --campaign "$WD" campaignUCS_LS --journal ucs1.journal --seed 12 --fog --save-journal ucs2.journal
 "$moon" research "$WD" campaignUCS_LS --journal ucs2.journal --select 3 --vehicles
 "$moon" demo --campaign "$WD" campaignUCS_LS --journal ucs2.journal --select 3 --factory-design UCSUHL3 UCSWBHP3 --seed 12 --fog --save-journal ucs3.journal
+```
+
+LC1 offers a choice right away. To try a 700-credit vehicle, run
+
+```sh
+"$moon" play --campaign "$WD" campaignlc_ds --select 0 --factory-design LCUMO2 LCWSR2 --fog --window
 ```
 
 The choice applies to ground factories. The UCS7 airfield still produces
